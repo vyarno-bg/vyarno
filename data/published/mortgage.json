@@ -1,6 +1,6 @@
 {
   "schema_version": "3.0",
-  "as_of": "2026-11-02",
+  "as_of": "2026-12-03",
   "source": "ecb+bnb",
   "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.R.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
   "notes": "BG mortgage panel. Two tiers: new_business (ECB MIR — what a home loan costs if you sign one now, over the agreements signed in the month, a renegotiated existing loan among them; the rate excluding charges plus the APRC with them) and outstanding_stock (BNB — what a housing loan already on the books averages). Both official and monthly. No scraped offered-rate tier by design.",
@@ -10,8 +10,8 @@
     "source": "ecb",
     "dataset": "MIR M.BG.B.A2C.A.R.A.2250.BGN.N (to 2025-12) spliced with M.BG.B.A2C.A.R.A.2250.EUR.N (from 2026-01)",
     "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.R.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
-    "ref_period": "2026-09",
-    "value_pct": 2.41,
+    "ref_period": "2026-10",
+    "value_pct": 2.43,
     "series_by_period": {
       "2020-01": 2.97,
       "2020-02": 2.97,
@@ -93,15 +93,16 @@
       "2026-06": 2.41,
       "2026-07": 2.43,
       "2026-08": 2.42,
-      "2026-09": 2.41
+      "2026-09": 2.41,
+      "2026-10": 2.43
     },
     "rate_basis": "the MIR rate excluding charges (DATA_TYPE_MIR=R — the ECB name that code for the annualised agreed rate AND the narrowly defined effective rate, and neither publisher says which of the two Bulgaria reports), new business, households and NPISH, lending for house purchase, all initial rate-fixation periods — this is the interest rate the monthly payment is computed from",
     "aprc": {
       "_role": "the same agreements' total cost of credit (ГПР in Bulgarian) — interest plus the charges the bank requires in order to lend. The notary and the fee for registering the transfer of ownership are outside it by the Directives that define it",
       "dataset": "MIR M.BG.B.A2C.A.C.A.2250.BGN.N spliced with M.BG.B.A2C.A.C.A.2250.EUR.N",
       "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.C.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
-      "ref_period": "2026-09",
-      "value_pct": 2.76,
+      "ref_period": "2026-10",
+      "value_pct": 2.8,
       "series_by_period": {
         "2020-01": 3.26,
         "2020-02": 3.25,
@@ -183,7 +184,8 @@
         "2026-06": 2.75,
         "2026-07": 2.77,
         "2026-08": 2.81,
-        "2026-09": 2.76
+        "2026-09": 2.76,
+        "2026-10": 2.8
       },
       "rate_basis": "annual percentage rate of charge (APRC), new business, households and NPISH, lending for house purchase"
     },
@@ -192,8 +194,8 @@
       "dataset": "MIR M.BG.B.A2C.A.B.A.2250.EUR.N",
       "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.B.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
       "unit": "millions, currency of the period",
-      "ref_period": "2026-09",
-      "value": 644.0,
+      "ref_period": "2026-10",
+      "value": 675.32,
       "series_by_period": {
         "2020-01": 279.0,
         "2020-02": 322.0,
@@ -275,7 +277,8 @@
         "2026-06": 768.56,
         "2026-07": 665.52,
         "2026-08": 622.71,
-        "2026-09": 644.0
+        "2026-09": 644.0,
+        "2026-10": 675.32
       }
     },
     "currency": "EUR",
@@ -287,8 +290,8 @@
     "source": "bnb",
     "dataset": "s_ir_loan_oa_hh_bg.xlsx, sheet LOAN_OA_HH, Жилищни кредити (housing loans) × в евро (EUR) × maturity total",
     "source_url": "https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/s_ir_loan_oa_hh_bg.xlsx",
-    "ref_period": "2026-09",
-    "value_pct": 2.6652,
+    "ref_period": "2026-10",
+    "value_pct": 2.6578,
     "series_by_period": {
       "2007-01": 8.3836,
       "2007-02": 8.365,
@@ -526,17 +529,18 @@
       "2026-06": 2.6609,
       "2026-07": 2.6587,
       "2026-08": 2.6526,
-      "2026-09": 2.6652
+      "2026-09": 2.6652,
+      "2026-10": 2.6578
     },
-    "book_volume_eur_m": 19542.842,
+    "book_volume_eur_m": 19895.779,
     "currency": "EUR",
     "rate_basis": "annual rate on the outstanding stock of EUR housing loans to households and NPISH, weighted by the balances at the end of the month — includes older vintages still being amortised, so it moves slowly and lags new-business rates",
     "methodology_change": "Bulgaria adopted the euro on 2026-01-01. Per the BNB methodological note (st_m_instr_irs_new_2026_bg.pdf, published 19 Feb 2026), OLP and LEONIA Plus (BG's old base rates) were retired, the BGN column was dropped from interest tables, and pre-2026 EUR series were reconstructed by BNB from BGN+EUR aggregates. So the EUR outstanding-stock figures before 2026-01 are a BNB reconstruction, not a contemporaneous observation. See https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/st_m_instr_irs_new_2026_bg.pdf"
   },
   "cross_check": {
-    "bnb_outstanding_pct": 2.6652,
-    "ecb_mir_outstanding_pct": 2.67,
-    "delta_pp": 0.0048,
+    "bnb_outstanding_pct": 2.6578,
+    "ecb_mir_outstanding_pct": 2.66,
+    "delta_pp": 0.0022,
     "tolerance_pp": 0.3,
     "status": "ok",
     "why": "BNB reports MFI Interest Rate Statistics to the ECB, so the two describe the same outstanding housing-loan book. Agreement here is evidence both cells are being read correctly."
@@ -561,35 +565,35 @@
     "source": "bnb",
     "dataset": "s_ir_loan_nbf_hh_bg.xlsx, sheet LOAN_NBF_HH, Жилищни кредити × в евро × период на първоначално фиксиране на лихвения процент",
     "source_url": "https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/s_ir_loan_nbf_hh_bg.xlsx",
-    "ref_period": "2026-09",
-    "total_eur_m": 643.556,
+    "ref_period": "2026-10",
+    "total_eur_m": 673.667,
     "buckets": [
       {
         "bucket": "up_to_1y",
-        "volume_eur_m": 641.219,
-        "share_pct": 99.64,
-        "rate_pct": 2.4082,
+        "volume_eur_m": 672.063,
+        "share_pct": 99.76,
+        "rate_pct": 2.426,
         "cross_check_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.F.R.A.2250.EUR.N?format=jsondata&startPeriod=2020-01"
       },
       {
         "bucket": "1y_to_5y",
-        "volume_eur_m": 2.109,
-        "share_pct": 0.33,
-        "rate_pct": 2.9906,
+        "volume_eur_m": 1.181,
+        "share_pct": 0.18,
+        "rate_pct": 3.1054,
         "cross_check_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.I.R.A.2250.EUR.N?format=jsondata&startPeriod=2020-01"
       },
       {
         "bucket": "5y_to_10y",
-        "volume_eur_m": 0.011,
-        "share_pct": 0.0,
-        "rate_pct": 4.0742,
+        "volume_eur_m": 0.1,
+        "share_pct": 0.01,
+        "rate_pct": 1.2066,
         "cross_check_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.O.R.A.2250.EUR.N?format=jsondata&startPeriod=2020-01"
       },
       {
         "bucket": "over_10y",
-        "volume_eur_m": 0.217,
-        "share_pct": 0.03,
-        "rate_pct": 2.5287,
+        "volume_eur_m": 0.323,
+        "share_pct": 0.05,
+        "rate_pct": 2.5195,
         "cross_check_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.P.R.A.2250.EUR.N?format=jsondata&startPeriod=2020-01"
       }
     ],
@@ -830,7 +834,8 @@
       "2026-06": 99.59,
       "2026-07": 99.75,
       "2026-08": 99.68,
-      "2026-09": 99.64
+      "2026-09": 99.64,
+      "2026-10": 99.76
     },
     "cross_check": "the per-bucket rates are gated against ЕЦБ MIR's own four series (MATURITY_NOT_IRATE F/I/O/P). The VOLUMES have no second publisher: the euro leg of MIR carries no volume by fixation, so this workbook is the only source of the split after 2026-01"
   },
@@ -839,12 +844,12 @@
     "source": "ecb",
     "dataset": "MIR M.BG.B.A2C.A.B.A.2250.EUR.P and M.BG.B.A2C.A.B.A.2250.EUR.R, spliced from their BGN legs",
     "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.B.A.2250.EUR.R?format=jsondata&startPeriod=2020-01",
-    "ref_period": "2026-09",
-    "pure_new_eur_m": 506.85,
-    "renegotiated_eur_m": 137.15,
-    "renegotiated_share_pct": 21.3,
+    "ref_period": "2026-10",
+    "pure_new_eur_m": 538.2,
+    "renegotiated_eur_m": 137.12,
+    "renegotiated_share_pct": 20.3,
     "pure_new_rate_pct": 2.4,
-    "renegotiated_rate_pct": 2.46,
+    "renegotiated_rate_pct": 2.55,
     "renegotiated_share_by_period": {
       "2020-01": 40.14,
       "2020-02": 35.71,
@@ -926,7 +931,8 @@
       "2026-06": 19.94,
       "2026-07": 21.17,
       "2026-08": 21.97,
-      "2026-09": 21.3
+      "2026-09": 21.3,
+      "2026-10": 20.3
     },
     "basis": "IR_BUS_COV — P «pure new loans» and R «renegotiation» partition N «new business», and the gate checks they still add up"
   }
