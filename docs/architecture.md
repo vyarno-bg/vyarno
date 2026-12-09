@@ -272,7 +272,9 @@ green on its head. They report there because `refresh.yml`'s `ci-push` job
 pushes the refresh again with the `PUSH_DEPLOY_KEY` deploy key: a push made with
 the workflow token starts no run a pull request counts, and without the key the
 PR waits for a person to approve its own. Cloudflare Pages builds `main` from
-the push whoever made it, so the token's merge deploys. What it gives up is the
+the push whoever made it, so the token's merge deploys. That merge leaves its
+branch behind, which the repository's delete-on-merge setting does not catch;
+`prune-branches.yml` deletes it daily once the branch head is the merged commit. What it gives up is the
 human look before publication: the gates catch a payload wrong in a way
 somebody already thought of, and CI that the site still renders it.
 
