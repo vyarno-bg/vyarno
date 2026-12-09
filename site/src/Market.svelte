@@ -653,24 +653,24 @@
        `verify_render_market.mjs` §"every figure of ours says so" holds. -->
   {@const queries = urls ?? []}
   <p class="ours">
-    <span class="l-bg"
-      >{explain.bg}
+    <span class="l-bg">
+      {explain.bg}
       {#each queries as url, i (url)}
-        <a href={httpUrl(url)} target="_blank" rel="noopener"
-          >провери{queries.length > 1 ? ` ${i + 1}` : ""}</a
-        >&nbsp;
+        <a href={httpUrl(url)} target="_blank" rel="noopener">
+          провери{queries.length > 1 ? ` ${i + 1}` : ""}
+        </a>&nbsp;
       {/each}
-      <a href="/legal/#sources">{COPY.oursMoreK.bg} →</a></span
-    >
-    <span class="l-en"
-      >{explain.en}
+      <a href="/legal/#sources">{COPY.oursMoreK.bg} →</a>
+    </span>
+    <span class="l-en">
+      {explain.en}
       {#each queries as url, i (url)}
-        <a href={httpUrl(url)} target="_blank" rel="noopener"
-          >check{queries.length > 1 ? ` ${i + 1}` : ""}</a
-        >&nbsp;
+        <a href={httpUrl(url)} target="_blank" rel="noopener">
+          check{queries.length > 1 ? ` ${i + 1}` : ""}
+        </a>&nbsp;
       {/each}
-      <a href="/legal/#sources">{COPY.oursMoreK.en} →</a></span
-    >
+      <a href="/legal/#sources">{COPY.oursMoreK.en} →</a>
+    </span>
   </p>
 {/snippet}
 
@@ -814,8 +814,10 @@
           ? '0'
           : tick.at >= 90
             ? '-100%'
-            : '-50%'})">{tick.year}</span
+            : '-50%'})"
       >
+        {tick.year}
+      </span>
     {/each}
   </div>
 {/snippet}
@@ -1263,14 +1265,14 @@
          printed under the ends, and the `mktRangeMark` label — three places
          already, and a paragraph reading them out loud is the fourth. -->
     <p class="lead">
-      <span class="l-bg"
-        >Числата мерят различни неща и не сочат в една посока: не заемаме страна и не ги събираме в
-        обща оценка.</span
-      >
-      <span class="l-en"
-        >The figures measure different things and do not point one way: we take no side, and nothing
-        here adds up to a single score.</span
-      >
+      <span class="l-bg">
+        Числата мерят различни неща и не сочат в една посока: не заемаме страна и не ги събираме в
+        обща оценка.
+      </span>
+      <span class="l-en">
+        The figures measure different things and do not point one way: we take no side, and nothing
+        here adds up to a single score.
+      </span>
     </p>
 
     <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.mktTblRange, $lang)}>
@@ -1348,14 +1350,14 @@
          сделките» and the same with the rise in everything else taken out — and
          what the base year IS belongs to §prices, where the ×1 rule is drawn. -->
     <p class="cap">
-      <span class="l-bg"
-        >Число, което само расте, винаги стои в десния си край, и това е свойство на самата редица,
-        а не знак, че точно сега се случва нещо.</span
-      >
-      <span class="l-en"
-        >A figure that only ever rises always sits at the right-hand end, and that is a property of
-        the series itself, not a sign that something is happening now.</span
-      >
+      <span class="l-bg">
+        Число, което само расте, винаги стои в десния си край, и това е свойство на самата редица, а
+        не знак, че точно сега се случва нещо.
+      </span>
+      <span class="l-en">
+        A figure that only ever rises always sits at the right-hand end, and that is a property of
+        the series itself, not a sign that something is happening now.
+      </span>
     </p>
   {/if}
 
@@ -1388,34 +1390,34 @@
        is drawn there and not sooner: it needs a reader who has already met both
        of its halves. -->
   <nav class="toc" aria-label={t(COPY.tocNavK, $lang)}>
-    <a href="#prices"
-      ><span class="l-bg">колко струва</span><span class="l-en">what it costs</span></a
-    >
-    <a href="#deal"
-      ><span class="l-bg">средната сделка</span><span class="l-en">the average deal</span></a
-    >
-    <a href="#volume"
-      ><span class="l-bg">колко се търгува</span><span class="l-en">how much changes hands</span></a
-    >
+    <a href="#prices">
+      <span class="l-bg">колко струва</span><span class="l-en">what it costs</span>
+    </a>
+    <a href="#deal">
+      <span class="l-bg">средната сделка</span><span class="l-en">the average deal</span>
+    </a>
+    <a href="#volume">
+      <span class="l-bg">колко се търгува</span><span class="l-en">how much changes hands</span>
+    </a>
     <a href="#cities"><span class="l-bg">по градове</span><span class="l-en">by city</span></a>
-    <a href="#credit"
-      ><span class="l-bg">кой купува с кредит</span><span class="l-en">who borrows</span></a
-    >
-    <a href="#borrowed"
-      ><span class="l-bg">колко от парите са кредит</span><span class="l-en"
-        >how much is borrowed</span
-      ></a
-    >
-    <a href="#stock"
-      ><span class="l-bg">колко жилища преброиха</span><span class="l-en"
-        >what the census counted</span
-      ></a
-    >
-    <a href="#ratio"
-      ><span class="l-bg">скъпо ли е спрямо доходите</span><span class="l-en"
-        >expensive against incomes?</span
-      ></a
-    >
+    <a href="#credit">
+      <span class="l-bg">кой купува с кредит</span><span class="l-en">who borrows</span>
+    </a>
+    <a href="#borrowed">
+      <span class="l-bg">колко от парите са кредит</span><span class="l-en">
+        how much is borrowed
+      </span>
+    </a>
+    <a href="#stock">
+      <span class="l-bg">колко жилища преброиха</span><span class="l-en">
+        what the census counted
+      </span>
+    </a>
+    <a href="#ratio">
+      <span class="l-bg">скъпо ли е спрямо доходите</span><span class="l-en">
+        expensive against incomes?
+      </span>
+    </a>
   </nav>
 
   <!-- 1 ------------------------------------------------------------------ -->
@@ -1440,12 +1442,12 @@
           <thead>
             <tr>
               <th scope="col">{@render colHead(COPY.mktColKind, null)}</th>
-              <th scope="col" class="num"
-                >{@render colHead(COPY.mktColEurostat, priceRate.period)}</th
-              >
-              <th scope="col" class="num"
-                >{@render colHead(COPY.mktColNsi, nsiNational.refPeriod)}</th
-              >
+              <th scope="col" class="num">
+                {@render colHead(COPY.mktColEurostat, priceRate.period)}
+              </th>
+              <th scope="col" class="num">
+                {@render colHead(COPY.mktColNsi, nsiNational.refPeriod)}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -1522,32 +1524,32 @@
            no quarter sits exactly on the rule. What no key can carry is why
            there are points UNDER the rule at all. -->
       <p>
-        <span class="l-bg"
-          >Картинката отдолу мери друго: колко пъти са по-високи цените от една година, взета за
+        <span class="l-bg">
+          Картинката отдолу мери друго: колко пъти са по-високи цените от една година, взета за
           мерило. Тази година е {reading.baseYear} и на картинката е линията ×1. Тя е мерилото, а не началото
-          на редицата, затова вляво от нея има точки под ×1: тогава жилищата са стрували по-малко.</span
-        >
-        <span class="l-en"
-          >The chart below measures something else: how many times higher prices are than one year
+          на редицата, затова вляво от нея има точки под ×1: тогава жилищата са стрували по-малко.
+        </span>
+        <span class="l-en">
+          The chart below measures something else: how many times higher prices are than one year
           taken as the yardstick. That year is {reading.baseYear}, and on the chart it is the ×1
           line. It is the yardstick rather than the start of the record, which is why there are
-          points below ×1 to the left of it: homes cost less then.</span
-        >
+          points below ×1 to the left of it: homes cost less then.
+        </span>
       </p>
 
       <p>
-        <span class="l-bg"
-          >Двата реда мерят едно и също по два начина. Плътният брои пари, колко пъти повече пари се
+        <span class="l-bg">
+          Двата реда мерят едно и също по два начина. Плътният брои пари, колко пъти повече пари се
           дават за жилище. Но парите междувременно купуват по-малко от всичко; пунктираният маха
           точно това и отговаря на другия въпрос: поскъпнали ли са жилищата повече от всичко друго,
-          което купуваме.</span
-        >
-        <span class="l-en"
-          >The two lines measure the same thing two ways. The solid one counts money: how many times
+          което купуваме.
+        </span>
+        <span class="l-en">
+          The two lines measure the same thing two ways. The solid one counts money: how many times
           more of it changes hands for a home. But money buys less of everything than it did; the
           dashed one takes exactly that out and answers the other question: have homes got dearer
-          than everything else we buy.</span
-        >
+          than everything else we buy.
+        </span>
       </p>
       <!-- The two readings said out loud, from the payload. A chart answers
            «how much dearer» only for a reader who can read a line off an axis;
@@ -1558,14 +1560,14 @@
            that moves any of them moves the sentence too. -->
       {#if reading.times != null && reading.realTimes != null}
         <p class="reading">
-          <span class="l-bg"
-            >Парите, които се плащат за жилище днес, са <b>×{fmt(reading.times)}</b> от тези през {reading.baseYear}
+          <span class="l-bg">
+            Парите, които се плащат за жилище днес, са <b>×{fmt(reading.times)}</b> от тези през {reading.baseYear}
             г. Но и всичко останало поскъпна, и мерено спрямо него жилището е
             <b>×{fmt(reading.realTimes)}</b> от тогавашната си цена.
             {#if reading.realBelowPeakPct != null && reading.realPeakPeriod}
               Така мерено, нивото днес е с {fmt(reading.realBelowPeakPct)}% под най-високото, което
-              Евростат е отчитал (през {periodLong(reading.realPeakPeriod, "bg")}).{/if}</span
-          >
+              Евростат е отчитал (през {periodLong(reading.realPeakPeriod, "bg")}).{/if}
+          </span>
           <!-- «×N» is a RATIO and the English has to keep it one. "takes ×2.7
                as much money" is missing the word the construction needs — "as
                much as" governs "times", not a multiplication sign — and "homes
@@ -1573,14 +1575,14 @@
                different figure: ×1,6 is sixty per cent dearer, not a hundred
                and sixty. Both halves say what the level IS a multiple of, which
                is what the axis beside them is labelled in. -->
-          <span class="l-en"
-            >The money paid for a home today is <b>×{fmt(reading.times)}</b> what it was in {reading.baseYear}.
+          <span class="l-en">
+            The money paid for a home today is <b>×{fmt(reading.times)}</b> what it was in {reading.baseYear}.
             But everything else got dearer too, and measured against that a home is
             <b>×{fmt(reading.realTimes)}</b> what it was.
             {#if reading.realBelowPeakPct != null && reading.realPeakPeriod}
               On that measure today's level is {fmt(reading.realBelowPeakPct)}% below the highest
-              Eurostat have recorded, in {periodLong(reading.realPeakPeriod, "en")}.{/if}</span
-          >
+              Eurostat have recorded, in {periodLong(reading.realPeakPeriod, "en")}.{/if}
+          </span>
         </p>
         <p class="ss tsrc">
           {@render srcLine(
@@ -1730,21 +1732,23 @@
           {@render xYears(xTicks(indexSeries))}
         </div>
         <figcaption>
-          <span class="key one"
-            ><span class="l-bg">{COPY.mktKeyNominal.bg}</span><span class="l-en"
-              >{COPY.mktKeyNominal.en}</span
-            ></span
-          >
-          <span class="key two"
-            ><span class="l-bg">{COPY.mktKeyReal.bg}</span><span class="l-en"
-              >{COPY.mktKeyReal.en}</span
-            ></span
-          >
-          <span
-            ><span class="l-bg">{t(COPY.mktRefIndexBase, "bg", { year: reading.baseYear })}</span
-            ><span class="l-en">{t(COPY.mktRefIndexBase, "en", { year: reading.baseYear })}</span
-            ></span
-          >
+          <span class="key one">
+            <span class="l-bg">{COPY.mktKeyNominal.bg}</span><span class="l-en">
+              {COPY.mktKeyNominal.en}
+            </span>
+          </span>
+          <span class="key two">
+            <span class="l-bg">{COPY.mktKeyReal.bg}</span><span class="l-en">
+              {COPY.mktKeyReal.en}
+            </span>
+          </span>
+          <span>
+            <span class="l-bg">
+              {t(COPY.mktRefIndexBase, "bg", { year: reading.baseYear })}
+            </span><span class="l-en">
+              {t(COPY.mktRefIndexBase, "en", { year: reading.baseYear })}
+            </span>
+          </span>
           <!-- Named only where one is drawn. The rules come out of the
                payload's own flags, so a quarter Eurostat stops flagging takes
                its key with it rather than leaving a legend entry for a mark
@@ -1752,18 +1756,18 @@
                reader cannot account for, and these two are the only ones on the
                plot with nothing in the caption to look them up in. -->
           {#if indexRealSeries.peak && indexRealSeries.peak !== indexRealSeries.points.at(-1)}
-            <span class="key peak"
-              ><span class="l-bg">{COPY.mktKeyPeak.bg}</span><span class="l-en"
-                >{COPY.mktKeyPeak.en}</span
-              ></span
-            >
+            <span class="key peak">
+              <span class="l-bg">{COPY.mktKeyPeak.bg}</span><span class="l-en">
+                {COPY.mktKeyPeak.en}
+              </span>
+            </span>
           {/if}
           {#if Object.values(indexSeries.flags).some((f) => f.includes("b"))}
-            <span class="key brk"
-              ><span class="l-bg">{COPY.mktKeyBreak.bg}</span><span class="l-en"
-                >{COPY.mktKeyBreak.en}</span
-              ></span
-            >
+            <span class="key brk">
+              <span class="l-bg">{COPY.mktKeyBreak.bg}</span><span class="l-en">
+                {COPY.mktKeyBreak.en}
+              </span>
+            </span>
           {/if}
         </figcaption>
       </figure>
@@ -1826,14 +1830,14 @@
           <!-- `mktRefZero` states what the rule at zero means. What it cannot
                state is the misreading: a shorter column above the line is a
                smaller rise, and it is read as a fall. -->
-          <span class="l-bg"
-            >По-ниско стълбче над нулата значи по-малко поскъпване, а не поевтиняване: цените падат
-            само в тримесечията със стълбче под линията.</span
-          >
-          <span class="l-en"
-            >A shorter column above the zero line is a smaller rise, not a fall: prices fell only in
-            the quarters whose column is below it.</span
-          >
+          <span class="l-bg">
+            По-ниско стълбче над нулата значи по-малко поскъпване, а не поевтиняване: цените падат
+            само в тримесечията със стълбче под линията.
+          </span>
+          <span class="l-en">
+            A shorter column above the zero line is a smaller rise, not a fall: prices fell only in
+            the quarters whose column is below it.
+          </span>
         </p>
         {@const rateAxis = niceTicks(rateSeries.min, rateSeries.max)}
         <figure class="chart">
@@ -1905,16 +1909,16 @@
          the two figures are Eurostat's, for one scope and one quarter, is the
          three column heads and the period on each of them. -->
     <p>
-      <span class="l-bg"
-        >„Платено общо“ е цената на самите жилища заедно със земята под тях, с ДДС при новото
+      <span class="l-bg">
+        „Платено общо“ е цената на самите жилища заедно със земята под тях, с ДДС при новото
         строителство; нотариусът, комисионата и банковите такси стоят извън нея, така че средната
-        сделка е цената на жилището, а не цената на купуването му.</span
-      >
-      <span class="l-en"
-        >“Total paid” is the price of the dwellings themselves together with the land under them,
-        VAT included on new builds; the notary, the agency commission and the bank fees sit outside
-        it, so the average deal is what a home costs rather than what buying one costs.</span
-      >
+        сделка е цената на жилището, а не цената на купуването му.
+      </span>
+      <span class="l-en">
+        “Total paid” is the price of the dwellings themselves together with the land under them, VAT
+        included on new builds; the notary, the agency commission and the bank fees sit outside it,
+        so the average deal is what a home costs rather than what buying one costs.
+      </span>
     </p>
 
     {#if deal.avg.value}
@@ -1978,16 +1982,16 @@
         the subtraction is the reader's.
       -->
       <p class="reading">
-        <span class="l-bg"
-          >За едно жилище са платени средно <b>{fmt0(deal.avg.value)} €</b> през тримесечието:
+        <span class="l-bg">
+          За едно жилище са платени средно <b>{fmt0(deal.avg.value)} €</b> през тримесечието:
           {fmt0(deal.newBuild)} € за новото строителство и {fmt0(deal.existing)} € за съществуващото.
-          Двата реда отдолу са на един мащаб.</span
-        >
-        <span class="l-en"
-          >A dwelling changed hands for <b>{money(deal.avg.value)}</b> on average in the quarter:
+          Двата реда отдолу са на един мащаб.
+        </span>
+        <span class="l-en">
+          A dwelling changed hands for <b>{money(deal.avg.value)}</b> on average in the quarter:
           {money(deal.newBuild)} for a new build and {money(deal.existing)} for an existing dwelling.
-          The two lines below are drawn on one scale.</span
-        >
+          The two lines below are drawn on one scale.
+        </span>
       </p>
 
       <!-- The two lines apart, never one line for the total ---------------
@@ -2042,16 +2046,16 @@
             {@render xYears(xTicks(dealNewSeries))}
           </div>
           <figcaption>
-            <span class="key one"
-              ><span class="l-bg">{COPY.mktKeyNew.bg}</span><span class="l-en"
-                >{COPY.mktKeyNew.en}</span
-              ></span
-            >
-            <span class="key two"
-              ><span class="l-bg">{COPY.mktKeyExisting.bg}</span><span class="l-en"
-                >{COPY.mktKeyExisting.en}</span
-              ></span
-            >
+            <span class="key one">
+              <span class="l-bg">{COPY.mktKeyNew.bg}</span><span class="l-en">
+                {COPY.mktKeyNew.en}
+              </span>
+            </span>
+            <span class="key two">
+              <span class="l-bg">{COPY.mktKeyExisting.bg}</span><span class="l-en">
+                {COPY.mktKeyExisting.en}
+              </span>
+            </span>
           </figcaption>
         </figure>
         <p class="ss tsrc">
@@ -2106,16 +2110,16 @@
       <span class="l-en">How much changes hands</span>
     </h2>
     <p>
-      <span class="l-bg"
-        >Евростат брои жилищата (апартаменти и къщи), които домакинствата са купили през
-        тримесечието на пазарна цена. Дарения, наследства, продажбите между роднини на занижена цена
-        и построеното за себе си остават извън броя.</span
-      >
-      <span class="l-en"
-        >Eurostat count the dwellings households bought during the quarter, flats and houses, bought
+      <span class="l-bg">
+        Евростат брои жилищата (апартаменти и къщи), които домакинствата са купили през тримесечието
+        на пазарна цена. Дарения, наследства, продажбите между роднини на занижена цена и
+        построеното за себе си остават извън броя.
+      </span>
+      <span class="l-en">
+        Eurostat count the dwellings households bought during the quarter, flats and houses, bought
         at a market price. Gifts, inheritances, discounted sales between relatives and anything
-        built for oneself stay outside the count.</span
-      >
+        built for oneself stay outside the count.
+      </span>
     </p>
 
     {#if volume.deals.value}
@@ -2178,14 +2182,14 @@
              compared against is the derivation note under the chart. A sentence
              here saying either is the same key in a third place. -->
         <p>
-          <span class="l-bg"
-            >Стълбчетата се редуват високо-ниско всяка година, защото зимата и лятото не се търгуват
-            еднакво.</span
-          >
-          <span class="l-en"
-            >The columns alternate high and low every year because winter and summer are not traded
-            alike.</span
-          >
+          <span class="l-bg">
+            Стълбчетата се редуват високо-ниско всяка година, защото зимата и лятото не се търгуват
+            еднакво.
+          </span>
+          <span class="l-en">
+            The columns alternate high and low every year because winter and summer are not traded
+            alike.
+          </span>
         </p>
         {@const volumeAxis = niceTicks(volumeSeries.min, volumeSeries.max)}
         <figure class="chart">
@@ -2222,11 +2226,11 @@
             {@render xYears(xTicks(volumeSeries))}
           </div>
           <figcaption>
-            <span class="key season"
-              ><span class="l-bg">{COPY.mktKeySeason.bg}</span><span class="l-en"
-                >{COPY.mktKeySeason.en}</span
-              ></span
-            >
+            <span class="key season">
+              <span class="l-bg">{COPY.mktKeySeason.bg}</span><span class="l-en">
+                {COPY.mktKeySeason.en}
+              </span>
+            </span>
           </figcaption>
         </figure>
         <p class="ss tsrc">
@@ -2269,18 +2273,18 @@
          read — and the register comparison is the one that decides whether a
          reader trusts the rest of the page. -->
     <p class="cap">
-      <span class="l-bg"
-        >Първата точка на редицата е начало на запис, а не дъно на пазара: преди нея е имало сделки,
+      <span class="l-bg">
+        Първата точка на редицата е начало на запис, а не дъно на пазара: преди нея е имало сделки,
         просто не в тази таблица. И това не е броят на всички сделки с имоти: имотният регистър
         вписва и земя, гаражи, магазини и офиси и затова брои чувствително повече за същото
-        тримесечие. Двете мерят различни неща и нито едното не е сгрешено.</span
-      >
-      <span class="l-en"
-        >The series' first point is the start of a record rather than a floor in the market: there
+        тримесечие. Двете мерят различни неща и нито едното не е сгрешено.
+      </span>
+      <span class="l-en">
+        The series' first point is the start of a record rather than a floor in the market: there
         were sales before it, just not in this table. Nor is this a count of all property sales: the
         land register also records land, garages, shops and offices, and so counts considerably more
-        for the same quarter. The two measure different things and neither is wrong.</span
-      >
+        for the same quarter. The two measure different things and neither is wrong.
+      </span>
     </p>
 
     <!--
@@ -2318,16 +2322,16 @@
            and that both are a change rather than a level is written on each
            panel and again in the key under the pair. -->
       <p>
-        <span class="l-bg"
-          >Двете картинки отдолу са за едни и същи тримесечия, а долната е същата редица, показана
+        <span class="l-bg">
+          Двете картинки отдолу са за едни и същи тримесечия, а долната е същата редица, показана
           цялата в <a href="#prices">„колко струва“</a>, тук само за тримесечията, за които има и
-          брой сделки. Всяка е със собствена мярка, така че числата им са различни по големина.</span
-        >
-        <span class="l-en"
-          >The two charts below are for the same quarters, and the bottom one is the same series
+          брой сделки. Всяка е със собствена мярка, така че числата им са различни по големина.
+        </span>
+        <span class="l-en">
+          The two charts below are for the same quarters, and the bottom one is the same series
           drawn in full under <a href="#prices">what it costs</a>, here only over the quarters that
-          also have a count. Each keeps its own scale, so the two move by very different amounts.</span
-        >
+          also have a count. Each keeps its own scale, so the two move by very different amounts.
+        </span>
       </p>
 
       {@const volumeChangeAxis = niceTicks(pair.volume.min, pair.volume.max)}
@@ -2505,14 +2509,14 @@
              — «Цени на сделките, спрямо година по-рано» and the same for the
              count — and a sentence repeating them is the caveat said twice on
              one screen. -->
-        <span class="l-bg"
-          >НСИ публикува същото движение и за шестте града с над 120 000 жители, а до него и с колко
-          се е променил броят на сделките там.</span
-        >
-        <span class="l-en"
-          >NSI publish the same movement for the six cities over 120,000 people, and beside it how
-          much the number of sales there changed.</span
-        >
+        <span class="l-bg">
+          НСИ публикува същото движение и за шестте града с над 120 000 жители, а до него и с колко
+          се е променил броят на сделките там.
+        </span>
+        <span class="l-en">
+          NSI publish the same movement for the six cities over 120,000 people, and beside it how
+          much the number of sales there changed.
+        </span>
       </p>
 
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -2532,24 +2536,24 @@
                    is a claim about the data rather than a description of it —
                    and it is wrong in the direction nothing catches, because
                    every digit under it stays a digit НСИ published. -->
-              <th scope="col" class="num"
-                >{@render colHead(COPY.mktColPrice, cities.pricePeriod)}</th
-              >
-              <th scope="col" class="spark-col">
-                <span class="l-bg"
-                  >{t(COPY.mktColCityTrend, "bg", {
-                    from: periodLong(cities.cities[0]?.priceSeries.from, "bg"),
-                  })}</span
-                >
-                <span class="l-en"
-                  >{t(COPY.mktColCityTrend, "en", {
-                    from: periodLong(cities.cities[0]?.priceSeries.from, "en"),
-                  })}</span
-                >
+              <th scope="col" class="num">
+                {@render colHead(COPY.mktColPrice, cities.pricePeriod)}
               </th>
-              <th scope="col" class="num"
-                >{@render colHead(COPY.mktColDeals, cities.dealsPeriod)}</th
-              >
+              <th scope="col" class="spark-col">
+                <span class="l-bg">
+                  {t(COPY.mktColCityTrend, "bg", {
+                    from: periodLong(cities.cities[0]?.priceSeries.from, "bg"),
+                  })}
+                </span>
+                <span class="l-en">
+                  {t(COPY.mktColCityTrend, "en", {
+                    from: periodLong(cities.cities[0]?.priceSeries.from, "en"),
+                  })}
+                </span>
+              </th>
+              <th scope="col" class="num">
+                {@render colHead(COPY.mktColDeals, cities.dealsPeriod)}
+              </th>
               <!-- NOT `.num`: this column holds a drawing rather than a figure,
                    and the two figure columns are found by that class — they are
                    the ones that have to carry a quarter in their head, because
@@ -2573,16 +2577,16 @@
                   <span>{pctAxis(cityNowAxis.max)}</span>
                 </span>
                 <span class="keys">
-                  <span class="key one"
-                    ><span class="l-bg">{COPY.mktKeyCityPrice.bg}</span><span class="l-en"
-                      >{COPY.mktKeyCityPrice.en}</span
-                    ></span
-                  >
-                  <span class="key two"
-                    ><span class="l-bg">{COPY.mktKeyCityDeals.bg}</span><span class="l-en"
-                      >{COPY.mktKeyCityDeals.en}</span
-                    ></span
-                  >
+                  <span class="key one">
+                    <span class="l-bg">{COPY.mktKeyCityPrice.bg}</span><span class="l-en">
+                      {COPY.mktKeyCityPrice.en}
+                    </span>
+                  </span>
+                  <span class="key two">
+                    <span class="l-bg">{COPY.mktKeyCityDeals.bg}</span><span class="l-en">
+                      {COPY.mktKeyCityDeals.en}
+                    </span>
+                  </span>
                 </span>
               </th>
             </tr>
@@ -2657,25 +2661,25 @@
         </table>
       </div>
       <p class="cap">
-        <span class="l-bg"
-          >Промените в цените са от {COPY.srcNsi.bg}, от
-          <a href={httpUrl(cities.priceUrl)} target="_blank" rel="noopener"
-            >индекса на цените на жилищата по градове</a
-          >; броят сделки е от
-          <a href={httpUrl(cities.dealsUrl)} target="_blank" rel="noopener"
-            >продажбите на жилища по градове</a
-          >. Всяка стойност е клетка, която НСИ е публикувал; нищо в тази таблица не е сметнато от
-          нас.</span
-        >
-        <span class="l-en"
-          >The price changes are {COPY.srcNsi.en}'s, from
-          <a href={httpUrl(cities.priceUrl)} target="_blank" rel="noopener"
-            >the house price index by city</a
-          >; the sales counts come from
-          <a href={httpUrl(cities.dealsUrl)} target="_blank" rel="noopener"
-            >dwelling sales by city</a
-          >. Every value is a cell NSI published; nothing in this table is computed by us.</span
-        >
+        <span class="l-bg">
+          Промените в цените са от {COPY.srcNsi.bg}, от
+          <a href={httpUrl(cities.priceUrl)} target="_blank" rel="noopener">
+            индекса на цените на жилищата по градове
+          </a>; броят сделки е от
+          <a href={httpUrl(cities.dealsUrl)} target="_blank" rel="noopener">
+            продажбите на жилища по градове
+          </a>. Всяка стойност е клетка, която НСИ е публикувал; нищо в тази таблица не е сметнато
+          от нас.
+        </span>
+        <span class="l-en">
+          The price changes are {COPY.srcNsi.en}'s, from
+          <a href={httpUrl(cities.priceUrl)} target="_blank" rel="noopener">
+            the house price index by city
+          </a>; the sales counts come from
+          <a href={httpUrl(cities.dealsUrl)} target="_blank" rel="noopener">
+            dwelling sales by city
+          </a>. Every value is a cell NSI published; nothing in this table is computed by us.
+        </span>
       </p>
       {@render numbersTable(
         countLabel(COPY.mktOpenCityPrices, cities.cities[0]?.priceSeries.points.length ?? 0),
@@ -2709,18 +2713,18 @@
     {/if}
 
     <p class="cap">
-      <span class="l-bg"
-        >Обявената цена и платената цена са различни неща. Обявените цени на кв. м по градове идват
+      <span class="l-bg">
+        Обявената цена и платената цена са различни неща. Обявените цени на кв. м по градове идват
         от имот.bg и са в калкулатора и в следващия раздел; числата тук са за сделки и идват от
         Евростат. Цена на квадратен метър по сделки за отделен български град не публикува никой,
-        затова тук няма такава таблица.</span
-      >
-      <span class="l-en"
-        >An asking price and a paid price are different things. Asking prices per m² by city come
+        затова тук няма такава таблица.
+      </span>
+      <span class="l-en">
+        An asking price and a paid price are different things. Asking prices per m² by city come
         from imot.bg and are in the calculator and in the section below; the figures here are
         transaction figures and come from Eurostat. Nobody publishes a transaction price per square
-        metre for an individual Bulgarian city, which is why there is no such table here.</span
-      >
+        metre for an individual Bulgarian city, which is why there is no such table here.
+      </span>
     </p>
   </section>
 
@@ -2742,8 +2746,8 @@
            the capital is not at the top, or that the gap narrowed, is a claim
            the next имот.bg read can falsify, and nothing recomputes prose. -->
       <p class="lead">
-        <span class="l-bg"
-          >{#if afford.rows[0].code !== afford.capital.code}Най-дълго се работи не в София, а {bgIn(
+        <span class="l-bg">
+          {#if afford.rows[0].code !== afford.capital.code}Най-дълго се работи не в София, а {bgIn(
               afford.rows[0].bgName
             )}
             {afford.rows[0].bgName}: {fmt(afford.rows[0].latest.value)} години заплата срещу {fmt(
@@ -2751,17 +2755,17 @@
             )} в столицата.
           {:else}Най-дълго се работи в София: {fmt(afford.capital.latest.value)} години заплата.{/if}
           {#if afford.aboveCapital.length > 1}Още в {fmt0(afford.aboveCapital.length - 1)} града се работи
-            по-дълго, отколкото в София.{/if}</span
-        >
-        <span class="l-en"
-          >{#if afford.rows[0].code !== afford.capital.code}The longest is not Sofia but {afford
+            по-дълго, отколкото в София.{/if}
+        </span>
+        <span class="l-en">
+          {#if afford.rows[0].code !== afford.capital.code}The longest is not Sofia but {afford
               .rows[0].enName}: {fmt(afford.rows[0].latest.value)} years of pay against {fmt(
               afford.capital.latest.value
             )} in the capital.
           {:else}The longest is Sofia: {fmt(afford.capital.latest.value)} years of pay.{/if}
           {#if afford.aboveCapital.length > 1}Another
-            {fmt0(afford.aboveCapital.length - 1)} cities take longer than Sofia does.{/if}</span
-        >
+            {fmt0(afford.aboveCapital.length - 1)} cities take longer than Sofia does.{/if}
+        </span>
       </p>
 
       <!-- What «години заплата» is, before the table uses it. A reader has to be
@@ -2769,35 +2773,35 @@
            year with nothing kept back, which is how the calculator's own home
            row says it too. -->
       <p>
-        <span class="l-bg"
-          >„{fmt(afford.rows[0].latest.value)} години“ значи: толкова години цялата заплата, до последното
+        <span class="l-bg">
+          „{fmt(afford.rows[0].latest.value)} години“ значи: толкова години цялата заплата, до последното
           евро, отива за жилището. Смятаме колко струва жилище от {fmt0(afford.m2)} кв. м по средната
           обявена цена в града и делим на средната заплата за областта, след осигуровки и данък. Числото
-          не е бюджет, а мярка за сравнение между градовете.</span
-        >
-        <span class="l-en"
-          >“{fmt(afford.rows[0].latest.value)} years” means: that many years of the whole wage, down to
+          не е бюджет, а мярка за сравнение между градовете.
+        </span>
+        <span class="l-en">
+          “{fmt(afford.rows[0].latest.value)} years” means: that many years of the whole wage, down to
           the last euro, going to the home. We take what a {fmt0(afford.m2)} m² home costs at the city's
           average asking price and divide by the average wage for the oblast, after contributions and
-          tax. The figure is not a budget, it is a yardstick for comparing cities.</span
-        >
+          tax. The figure is not a budget, it is a yardstick for comparing cities.
+        </span>
       </p>
 
       <p>
-        <span class="l-bg"
-          >От {afford.baseYear} г. насам в {fmt0(afford.worse)} от {fmt0(afford.rows.length)} града жилището
+        <span class="l-bg">
+          От {afford.baseYear} г. насам в {fmt0(afford.worse)} от {fmt0(afford.rows.length)} града жилището
           поскъпва по-бързо от заплатата. Най-много: {@render affordMovers("bg")}. В София промяната
           е {pct(afford.capital.changePct)}, а в половината градове тя е над {pct(
             afford.medianChangePct
-          )}.</span
-        >
-        <span class="l-en"
-          >Since {afford.baseYear} a home has grown dearer against pay in {fmt0(afford.worse)} of {fmt0(
+          )}.
+        </span>
+        <span class="l-en">
+          Since {afford.baseYear} a home has grown dearer against pay in {fmt0(afford.worse)} of {fmt0(
             afford.rows.length
           )} cities. Most of all: {@render affordMovers("en")}. In Sofia the change is {pct(
             afford.capital.changePct
-          )}, and in half of them it is above {pct(afford.medianChangePct)}.</span
-        >
+          )}, and in half of them it is above {pct(afford.medianChangePct)}.
+        </span>
       </p>
 
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -2824,20 +2828,20 @@
             <tr>
               <th scope="col">{@render colHead(COPY.mktAffordCol, null)}</th>
               <th scope="col" class="num">
-                <span class="l-bg"
-                  >{t(COPY.mktAffordColYears, "bg", { year: afford.baseYear })}</span
-                >
-                <span class="l-en"
-                  >{t(COPY.mktAffordColYears, "en", { year: afford.baseYear })}</span
-                >
+                <span class="l-bg">
+                  {t(COPY.mktAffordColYears, "bg", { year: afford.baseYear })}
+                </span>
+                <span class="l-en">
+                  {t(COPY.mktAffordColYears, "en", { year: afford.baseYear })}
+                </span>
               </th>
               <th scope="col" class="num">
-                <span class="l-bg"
-                  >{t(COPY.mktAffordColYears, "bg", { year: afford.latestYear })}</span
-                >
-                <span class="l-en"
-                  >{t(COPY.mktAffordColYears, "en", { year: afford.latestYear })}</span
-                >
+                <span class="l-bg">
+                  {t(COPY.mktAffordColYears, "bg", { year: afford.latestYear })}
+                </span>
+                <span class="l-en">
+                  {t(COPY.mktAffordColYears, "en", { year: afford.latestYear })}
+                </span>
               </th>
               <th scope="col" class="num">{@render colHead(COPY.mktAffordColChange, null)}</th>
             </tr>
@@ -2871,28 +2875,28 @@
            disclosure, because the division is the figure: there is no published
            number in this column that is anybody's but ours. -->
       <p class="cap">
-        <span class="l-bg"
-          >Наша сметка от две публикувани числа. Цените са средните обявени цени на кв. м по
-          квартали от
+        <span class="l-bg">
+          Наша сметка от две публикувани числа. Цените са средните обявени цени на кв. м по квартали
+          от
           <a href={httpUrl(afford.priceUrl)} target="_blank" rel="noopener">имот.bg</a>, а заплатите
           са средната брутна заплата по области, както
-          <a href={httpUrl(afford.wageUrlBg)} target="_blank" rel="noopener"
-            >{COPY.srcNsi.bg} я публикува</a
-          >
+          <a href={httpUrl(afford.wageUrlBg)} target="_blank" rel="noopener">
+            {COPY.srcNsi.bg} я публикува
+          </a>
           за {periodLong(afford.refPeriod, "bg")} и за същото тримесечие на всяка предходна година. Никое
-          от двете публикувани числа не е променяно.</span
-        >
-        <span class="l-en"
-          >Our arithmetic over two published figures. The prices are the average asking prices per
-          m² by district from
+          от двете публикувани числа не е променяно.
+        </span>
+        <span class="l-en">
+          Our arithmetic over two published figures. The prices are the average asking prices per m²
+          by district from
           <a href={httpUrl(afford.priceUrl)} target="_blank" rel="noopener">imot.bg</a>, and the
           wages are the average gross wage by oblast
-          <a href={httpUrl(afford.wageUrl)} target="_blank" rel="noopener"
-            >as {COPY.srcNsi.en} publish it</a
-          >
+          <a href={httpUrl(afford.wageUrl)} target="_blank" rel="noopener">
+            as {COPY.srcNsi.en} publish it
+          </a>
           for {periodLong(afford.refPeriod, "en")} and for the same quarter of every earlier year. Neither
-          of the two published figures is altered.</span
-        >
+          of the two published figures is altered.
+        </span>
       </p>
 
       {@render numbersTable(
@@ -2927,16 +2931,16 @@
       })}
 
       <p class="cap">
-        <span class="l-bg"
-          >Обявената цена и платената цена са различни неща: тук са обявените. Заплатата е средната
+        <span class="l-bg">
+          Обявената цена и платената цена са различни неща: тук са обявените. Заплатата е средната
           за цялата област, а не за самия град. Между двете години числата не се движат по права
-          линия: всяка година е в таблицата отгоре.</span
-        >
-        <span class="l-en"
-          >An asking price and a paid price are different things: these are the asking ones. The
-          wage is the average for the whole oblast rather than for the city itself. Between the two
-          years the figures do not move in a straight line: every year is in the table above.</span
-        >
+          линия: всяка година е в таблицата отгоре.
+        </span>
+        <span class="l-en">
+          An asking price and a paid price are different things: these are the asking ones. The wage
+          is the average for the whole oblast rather than for the city itself. Between the two years
+          the figures do not move in a straight line: every year is in the table above.
+        </span>
       </p>
 
       {#if afford.omitted.length}
@@ -2945,18 +2949,18 @@
              missing ones and cannot find out that they are missing has been
              told something false by omission (P11). -->
         <p class="cap">
-          <span class="l-bg"
-            >{t(COPY.mktAffordNoRow, "bg", {
+          <span class="l-bg">
+            {t(COPY.mktAffordNoRow, "bg", {
               places: affordNames(afford.omitted, "bg"),
               year: afford.baseYear,
-            })}</span
-          >
-          <span class="l-en"
-            >{t(COPY.mktAffordNoRow, "en", {
+            })}
+          </span>
+          <span class="l-en">
+            {t(COPY.mktAffordNoRow, "en", {
               places: affordNames(afford.omitted, "en"),
               year: afford.baseYear,
-            })}</span
-          >
+            })}
+          </span>
         </p>
       {/if}
     {/if}
@@ -2973,12 +2977,12 @@
          column head does state, twice over — «Дял от хората», and the
          disclosure under it. -->
     <p>
-      <span class="l-bg"
-        >Числата са на една и съща основа: собствениците и наемателите правят сто.</span
-      >
-      <span class="l-en"
-        >The figures are on one and the same base: owners and renters make a hundred.</span
-      >
+      <span class="l-bg">
+        Числата са на една и съща основа: собствениците и наемателите правят сто.
+      </span>
+      <span class="l-en">
+        The figures are on one and the same base: owners and renters make a hundred.
+      </span>
     </p>
     <!-- The three tenure states stay ONE sentence: split, they stop reading as
          one set, which is the worked example docs/writing-style.md gives for a
@@ -3004,9 +3008,9 @@
           <thead>
             <tr>
               <th scope="col">{@render colHead(COPY.mktColHowLive, null)}</th>
-              <th scope="col" class="num"
-                >{@render colHead(COPY.mktColShareOfPeople, structure.owner.refPeriod)}</th
-              >
+              <th scope="col" class="num">
+                {@render colHead(COPY.mktColShareOfPeople, structure.owner.refPeriod)}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -3067,18 +3071,18 @@
         carries and a reader cannot check against anything on it.
       -->
       <p>
-        <span class="l-bg"
-          >Този ред изглежда невъзможно малък, а не е сгрешен. Той брои хора, а не сделки: колко от
+        <span class="l-bg">
+          Този ред изглежда невъзможно малък, а не е сгрешен. Той брои хора, а не сделки: колко от
           живеещите в страната имат кредит по жилището си, децата и пенсионерите включително. Новите
           кредити са друго нещо, поток от това колко договора се подписват през годината, и двете
-          могат да вървят в различни посоки с години.</span
-        >
-        <span class="l-en"
-          >That row looks impossibly small and it is not wrong. It counts people rather than
+          могат да вървят в различни посоки с години.
+        </span>
+        <span class="l-en">
+          That row looks impossibly small and it is not wrong. It counts people rather than
           purchases: how many of those living in the country have a loan on their home, children and
           pensioners included. New lending is a different thing, a flow of how many contracts are
-          signed in a year, and the two can move in opposite directions for years.</span
-        >
+          signed in a year, and the two can move in opposite directions for years.
+        </span>
       </p>
 
       <!--
@@ -3100,19 +3104,18 @@
       -->
       {#if rent}
         <p>
-          <span class="l-bg"
-            >За хората от последните три реда цената на жилището е наемът. Той се мери всеки месец,
-            а не всяко тримесечие: за {periodLong(rent.refPeriod, "bg")} наемите са {pct(
-              rent.value
-            )} спрямо същия месец година по-рано. Това е цената на наема, а не цената на жилището, и е
-            за всички плащани наеми в страната.</span
-          >
-          <span class="l-en"
-            >For the people in the last three rows the price of housing is the rent. It is measured
+          <span class="l-bg">
+            За хората от последните три реда цената на жилището е наемът. Той се мери всеки месец, а
+            не всяко тримесечие: за {periodLong(rent.refPeriod, "bg")} наемите са {pct(rent.value)} спрямо
+            същия месец година по-рано. Това е цената на наема, а не цената на жилището, и е за всички
+            плащани наеми в страната.
+          </span>
+          <span class="l-en">
+            For the people in the last three rows the price of housing is the rent. It is measured
             every month rather than every quarter: for {periodLong(rent.refPeriod, "en")} rents are
             {pct(rent.value)} against the same month a year earlier. That is the price of renting rather
-            than the price of a home, and it covers every rent actually paid in the country.</span
-          >
+            than the price of a home, and it covers every rent actually paid in the country.
+          </span>
         </p>
         <p class="ss tsrc">
           {@render srcLine(COPY.srcEurostat, rent.sourceUrl, when(rent.refPeriod), rent.apiUrl)}
@@ -3152,16 +3155,16 @@
          A sentence characterising the market before the chart is a claim of
          ours standing where a reader expects one of the publishers'. -->
     <p>
-      <span class="l-bg"
-        >Това се мери по два начина и те не дават едно число. Едната линия е ръстът на жилищните
+      <span class="l-bg">
+        Това се мери по два начина и те не дават едно число. Едната линия е ръстът на жилищните
         кредити в банките: отпуснатото минус погасеното. Другата е само отпуснатото по нови жилищни
-        кредити, без предоговорените стари. Истинското число е между двете.</span
-      >
-      <span class="l-en"
-        >It is measured two ways and the two do not give one figure. One line is the growth in the
+        кредити, без предоговорените стари. Истинското число е между двете.
+      </span>
+      <span class="l-en">
+        It is measured two ways and the two do not give one figure. One line is the growth in the
         banks' housing loans: what was lent less what was repaid. The other is only what was lent on
-        new home loans, with the repriced old ones taken out. The true figure is between the two.</span
-      >
+        new home loans, with the repriced old ones taken out. The true figure is between the two.
+      </span>
     </p>
     {@render howMade({
       bg:
@@ -3189,14 +3192,13 @@
            year below zero carries no sentence about a mark nobody can see. -->
       {#if borrowed.net.min < 0}
         <p>
-          <span class="l-bg"
-            >Под нулата жилищните кредити в банките са намалели за годината: погасено е повече,
-            отколкото е отпуснато.</span
-          >
-          <span class="l-en"
-            >Below zero the banks' housing loans shrank over the year: more was repaid than was
-            lent.</span
-          >
+          <span class="l-bg">
+            Под нулата жилищните кредити в банките са намалели за годината: погасено е повече,
+            отколкото е отпуснато.
+          </span>
+          <span class="l-en">
+            Below zero the banks' housing loans shrank over the year: more was repaid than was lent.
+          </span>
         </p>
       {/if}
       <!-- ONE scale for the two lines, because they are one quantity counted
@@ -3276,21 +3278,21 @@
           {@render xYears(xTicks(borrowed.net))}
         </div>
         <figcaption>
-          <span class="key one"
-            ><span class="l-bg">{COPY.mktKeyBorrowedNet.bg}</span><span class="l-en"
-              >{COPY.mktKeyBorrowedNet.en}</span
-            ></span
-          >
-          <span class="key two"
-            ><span class="l-bg">{COPY.mktKeyBorrowedGross.bg}</span><span class="l-en"
-              >{COPY.mktKeyBorrowedGross.en}</span
-            ></span
-          >
-          <span
-            ><span class="l-bg">{COPY.mktRefBorrowedZero.bg}</span><span class="l-en"
-              >{COPY.mktRefBorrowedZero.en}</span
-            ></span
-          >
+          <span class="key one">
+            <span class="l-bg">{COPY.mktKeyBorrowedNet.bg}</span><span class="l-en">
+              {COPY.mktKeyBorrowedNet.en}
+            </span>
+          </span>
+          <span class="key two">
+            <span class="l-bg">{COPY.mktKeyBorrowedGross.bg}</span><span class="l-en">
+              {COPY.mktKeyBorrowedGross.en}
+            </span>
+          </span>
+          <span>
+            <span class="l-bg">{COPY.mktRefBorrowedZero.bg}</span><span class="l-en">
+              {COPY.mktRefBorrowedZero.en}
+            </span>
+          </span>
         </figcaption>
       </figure>
       <!-- Three publishers, three source lines, each with its own link. One
@@ -3340,26 +3342,26 @@
            because the reader who draws that conclusion is the one who has not
            been thinking about the division at all. -->
       <p class="cap">
-        <span class="l-bg"
-          >Жилищен кредит се тегли и за ремонт, за парцел или за строеж на собствена къща, а
-          Евростат брои само купените жилища.</span
-        >
-        <span class="l-en"
-          >A housing loan is also taken out for a renovation, for a plot or to build a house of
-          one's own, and Eurostat count only the dwellings that were bought.</span
-        >
+        <span class="l-bg">
+          Жилищен кредит се тегли и за ремонт, за парцел или за строеж на собствена къща, а Евростат
+          брои само купените жилища.
+        </span>
+        <span class="l-en">
+          A housing loan is also taken out for a renovation, for a plot or to build a house of one's
+          own, and Eurostat count only the dwellings that were bought.
+        </span>
       </p>
     {/if}
 
     <p class="cap">
-      <span class="l-bg"
-        >Каква част от тези кредити са с плаваща лихва пише на
-        <a href="/credit/#fixation">страницата за кредитите</a>.</span
-      >
-      <span class="l-en"
-        >What part of those loans carry a floating rate is on
-        <a href="/credit/#fixation">the borrowing page</a>.</span
-      >
+      <span class="l-bg">
+        Каква част от тези кредити са с плаваща лихва пише на
+        <a href="/credit/#fixation">страницата за кредитите</a>.
+      </span>
+      <span class="l-en">
+        What part of those loans carry a floating rate is on
+        <a href="/credit/#fixation">the borrowing page</a>.
+      </span>
     </p>
   </section>
 
@@ -3386,31 +3388,31 @@
          is, which no date beside a digit can say. The period is rendered from
          the payload rather than written, like every other one on the page. -->
     <p>
-      <span class="l-bg"
-        >Останалите числа на страницата се мерят всяко тримесечие или всяка година и се сменят с
+      <span class="l-bg">
+        Останалите числа на страницата се мерят всяко тримесечие или всяка година и се сменят с
         новото издание. Това е броене: прави се веднъж и не се обновява, докато не дойде следващото
         преброяване{#if structure.dwellings.refPeriod}; последното е от {periodLong(
             structure.dwellings.refPeriod,
             "bg"
-          )} г{/if}.</span
-      >
-      <span class="l-en"
-        >The other figures on this page are measured every quarter or every year and are replaced by
+          )} г{/if}.
+      </span>
+      <span class="l-en">
+        The other figures on this page are measured every quarter or every year and are replaced by
         the next edition. This is a count: taken once, and not updated until the next census{#if structure.dwellings.refPeriod},
-          the last of which was {periodLong(structure.dwellings.refPeriod, "en")}{/if}.</span
-      >
+          the last of which was {periodLong(structure.dwellings.refPeriod, "en")}{/if}.
+      </span>
     </p>
     <p>
-      <span class="l-bg"
-        >„Необитавано“ значи, че към момента на преброяването жилището не е било постоянен дом на
+      <span class="l-bg">
+        „Необитавано“ значи, че към момента на преброяването жилището не е било постоянен дом на
         никого. Не се пита кой е нощувал там, така че вътре влизат и вилите, и вторите жилища, и
-        жилищата на хора в чужбина, а не само наистина празните.</span
-      >
-      <span class="l-en"
-        >“Unoccupied” means the dwelling was nobody's permanent home at the time of the census. Who
+        жилищата на хора в чужбина, а не само наистина празните.
+      </span>
+      <span class="l-en">
+        “Unoccupied” means the dwelling was nobody's permanent home at the time of the census. Who
         slept there is not the test, so holiday homes, second homes and the homes of people abroad
-        are all inside it, not only the genuinely empty ones.</span
-      >
+        are all inside it, not only the genuinely empty ones.
+      </span>
     </p>
     {@render howMade({
       bg:
@@ -3434,9 +3436,9 @@
           <thead>
             <tr>
               <th scope="col">{@render colHead(COPY.mktColDwelling, null)}</th>
-              <th scope="col" class="num"
-                >{@render colHead(COPY.mktColHowMany, structure.dwellings.refPeriod)}</th
-              >
+              <th scope="col" class="num">
+                {@render colHead(COPY.mktColHowMany, structure.dwellings.refPeriod)}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -3566,14 +3568,14 @@
          and it sat under a heading promising an answer. The cube is still
          published and still gated; nothing on the page reads it. -->
     <p>
-      <span class="l-bg"
-        >Числото отдолу не мери какво струва едно жилище: то брои хората, които дават за жилище над
-        40% от разполагаемия доход на домакинството си.</span
-      >
-      <span class="l-en"
-        >The figure below does not measure what one home costs: it counts the people who spend more
-        than 40% of their household's disposable income on housing.</span
-      >
+      <span class="l-bg">
+        Числото отдолу не мери какво струва едно жилище: то брои хората, които дават за жилище над
+        40% от разполагаемия доход на домакинството си.
+      </span>
+      <span class="l-en">
+        The figure below does not measure what one home costs: it counts the people who spend more
+        than 40% of their household's disposable income on housing.
+      </span>
     </p>
 
     <!-- Twenty years of the overburden share, which was one number ------- -->
@@ -3584,17 +3586,17 @@
            division; that income has outrun them here is a claim about Bulgaria,
            which §ratio does not make (P6). -->
       <p>
-        <span class="l-bg"
-          >В това число се делят две неща едно на друго: разходите за жилище и разполагаемият доход
+        <span class="l-bg">
+          В това число се делят две неща едно на друго: разходите за жилище и разполагаемият доход
           на домакинството. Стълбчето пада, когато разходите заемат по-малка част от дохода, а това
-          става и докато самите сметки растат, стига доходът да расте по-бързо от тях.</span
-        >
-        <span class="l-en"
-          >The figure divides one thing by another: what housing costs, and the household's
+          става и докато самите сметки растат, стига доходът да расте по-бързо от тях.
+        </span>
+        <span class="l-en">
+          The figure divides one thing by another: what housing costs, and the household's
           disposable income. A bar falls when housing takes a smaller share of that income, and that
           happens while the bills themselves are going up, so long as income goes up faster than
-          they do.</span
-        >
+          they do.
+        </span>
       </p>
       <!-- **Two denominators, and both have to be named in the same breath.**
            The figure counts PEOPLE — everyone in a household over the line, not
@@ -3605,18 +3607,18 @@
            a household's worth. So this is a sentence, and the chart beside it is
            the same series a card would have repeated. -->
       <p>
-        <span class="l-bg"
-          >„Разходи за жилище“ тук е всичко около него: ток, парно, вода, поддръжка, застраховка и
+        <span class="l-bg">
+          „Разходи за жилище“ тук е всичко около него: ток, парно, вода, поддръжка, застраховка и
           данък; наем за наемателите, а за собствениците с кредит само лихвата, не и главницата.
           Процентът е дял от хората, а не от домакинствата: брои всички, които живеят в домакинство
           над чертата, от хората в частни домакинства{#if overburdenSeries.value != null}, а за
             {periodLong(overburdenSeries.refPeriod, "bg")} те са {fmt(
               overburdenSeries.value
             )}%{/if}. Огромната част от хората живеят в собствено жилище без кредит, така че този
-          ред се движи от тези сметки, а не от цените на сделките.</span
-        >
-        <span class="l-en"
-          >“Housing costs” here is everything around the home: electricity, heating, water,
+          ред се движи от тези сметки, а не от цените на сделките.
+        </span>
+        <span class="l-en">
+          “Housing costs” here is everything around the home: electricity, heating, water,
           maintenance, insurance and tax; rent for tenants, and for owners with a loan the interest
           alone, never the capital. The percentage is a share of people rather than of households:
           it counts everyone living in a household over the line, out of the people in private
@@ -3624,8 +3626,8 @@
               overburdenSeries.refPeriod,
               "en"
             )} that is {fmt(overburdenSeries.value)}%{/if}. Most people here live in a home they own
-          outright, so this series moves with those bills rather than with transaction prices.</span
-        >
+          outright, so this series moves with those bills rather than with transaction prices.
+        </span>
       </p>
       {@const overburdenAxis = niceTicks(overburdenSeries.min, overburdenSeries.max, 4)}
       <!-- Subject above the box and direction under it, because a reader who
@@ -3695,14 +3697,14 @@
   </section>
 
   <p class="onward">
-    <span class="l-bg"
-      >Как е сметнато всичко останало на сайта е на <a href="/how/">страницата с числата</a>, а
-      твоята собствена сметка е в <a href="/">калкулатора</a>.</span
-    >
-    <span class="l-en"
-      >How everything else on the site is worked out is on <a href="/how/">the numbers page</a>, and
-      your own arithmetic is in <a href="/">the calculator</a>.</span
-    >
+    <span class="l-bg">
+      Как е сметнато всичко останало на сайта е на <a href="/how/">страницата с числата</a>, а
+      твоята собствена сметка е в <a href="/">калкулатора</a>.
+    </span>
+    <span class="l-en">
+      How everything else on the site is worked out is on <a href="/how/">the numbers page</a>, and
+      your own arithmetic is in <a href="/">the calculator</a>.
+    </span>
   </p>
 </main>
 

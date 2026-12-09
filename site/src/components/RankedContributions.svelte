@@ -167,9 +167,9 @@
               })}
             >
               <span class="l-bg">{r.division.bg_name}</span>
-              <span class="l-en">{r.division.en_name}</span><span class="to" aria-hidden="true"
-                >&nbsp;↓</span
-              >
+              <span class="l-en">{r.division.en_name}</span><span class="to" aria-hidden="true">
+                &nbsp;↓
+              </span>
             </button>
             <a
               class="vlink"
@@ -177,15 +177,15 @@
               target="_blank"
               rel="noopener"
               title={`${r.division.cp_code} · ${r.division.eurostat_label ?? ""}`}
-              >{r.division.cp_code} ↗</a
             >
+              {r.division.cp_code} ↗
+            </a>
           </span>
           <span class="rv mono">
             {signedPp(r.contributionPp)}
-            <small
-              ><span class="l-bg">{COPY.rankPp.bg}</span><span class="l-en">{COPY.rankPp.en}</span
-              ></small
-            >
+            <small>
+              <span class="l-bg">{COPY.rankPp.bg}</span><span class="l-en">{COPY.rankPp.en}</span>
+            </small>
           </span>
         </div>
         <div class="track">
@@ -197,38 +197,38 @@
         {#if whyOpen}
           <div class="rankwhy">
             {#if householdNet > 0}
-              <span class="l-bg"
-                >{@html t(RANK_ROW[divisionRateState(r.rate)], "bg", {
+              <span class="l-bg">
+                {@html t(RANK_ROW[divisionRateState(r.rate)], "bg", {
                   s: fmt0(r.spendEur),
                   r: fmt(Math.abs(r.rate)),
                   e: fmt0(Math.abs(r.eurPerMonth)),
-                })}</span
-              >
-              <span class="l-en"
-                >{@html t(RANK_ROW[divisionRateState(r.rate)], "en", {
+                })}
+              </span>
+              <span class="l-en">
+                {@html t(RANK_ROW[divisionRateState(r.rate)], "en", {
                   s: fmt0(r.spendEur),
                   r: fmt(Math.abs(r.rate)),
                   e: fmt0(Math.abs(r.eurPerMonth)),
-                })}</span
-              >
+                })}
+              </span>
             {:else}
-              <span class="l-bg"
-                >{@html t(RANK_ROW_NO_PAY[divisionRateState(r.rate)], "bg", {
+              <span class="l-bg">
+                {@html t(RANK_ROW_NO_PAY[divisionRateState(r.rate)], "bg", {
                   r: fmt(Math.abs(r.rate)),
                   w: fmt0(100 * r.share),
-                })}</span
-              >
-              <span class="l-en"
-                >{@html t(RANK_ROW_NO_PAY[divisionRateState(r.rate)], "en", {
+                })}
+              </span>
+              <span class="l-en">
+                {@html t(RANK_ROW_NO_PAY[divisionRateState(r.rate)], "en", {
                   r: fmt(Math.abs(r.rate)),
                   w: fmt0(100 * r.share),
-                })}</span
-              >
+                })}
+              </span>
             {/if}
             {#if r.rate < 0}
-              · <span class="l-bg">{COPY.rankFalling.bg}</span><span class="l-en"
-                >{COPY.rankFalling.en}</span
-              >
+              · <span class="l-bg">{COPY.rankFalling.bg}</span><span class="l-en">
+                {COPY.rankFalling.en}
+              </span>
             {/if}
           </div>
         {/if}
@@ -236,18 +236,18 @@
     {/each}
     {#if restN > 0}
       <div class="rankrest">
-        <span class="l-bg"
-          >{t(COPY.rankRest, "bg", {
+        <span class="l-bg">
+          {t(COPY.rankRest, "bg", {
             n: restN,
             pp: signedPp(restPp),
-          })}</span
-        >
-        <span class="l-en"
-          >{t(COPY.rankRest, "en", {
+          })}
+        </span>
+        <span class="l-en">
+          {t(COPY.rankRest, "en", {
             n: restN,
             pp: signedPp(restPp),
-          })}</span
-        >
+          })}
+        </span>
       </div>
     {/if}
     <div class="rank-controls">

@@ -15,26 +15,26 @@
 {#if calc.cash > 0}
   <div class="r-row">
     <div class="rr-top">
-      <span class="rr-k"
-        ><span class="l-bg">{COPY.cashK.bg}</span><span class="l-en">{COPY.cashK.en}</span></span
-      >
+      <span class="rr-k">
+        <span class="l-bg">{COPY.cashK.bg}</span><span class="l-en">{COPY.cashK.en}</span>
+      </span>
       <span class="rr-v mono" style="color: var(--erode)">{money(-calc.cashEroded.eaten)}</span>
     </div>
     <div class="rr-t">
-      <span class="l-bg"
-        >{@html t(COPY.cashTxt, "bg", {
+      <span class="l-bg">
+        {@html t(COPY.cashTxt, "bg", {
           c: fmt0(calc.cash),
           t: fmt0(calc.cashEroded.valueToday),
           e: fmt0(calc.cashEroded.eaten),
-        })}</span
-      >
-      <span class="l-en"
-        >{@html t(COPY.cashTxt, "en", {
+        })}
+      </span>
+      <span class="l-en">
+        {@html t(COPY.cashTxt, "en", {
           c: fmt0(calc.cash),
           t: fmt0(calc.cashEroded.valueToday),
           e: fmt0(calc.cashEroded.eaten),
-        })}</span
-      >
+        })}
+      </span>
     </div>
   </div>
 {/if}

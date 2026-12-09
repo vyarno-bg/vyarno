@@ -57,30 +57,30 @@
 {#if calc.budget.hasLeftover}
   <div class="r-row">
     <div class="rr-top">
-      <span class="rr-k"
-        ><span class="l-bg">{COPY.leftK.bg}</span><span class="l-en">{COPY.leftK.en}</span></span
-      >
-      <span class="rr-v mono"
-        >{money(calc.budget.leftover)}<small
-          >/<span class="l-bg">мес</span><span class="l-en">mo</span></small
-        ></span
-      >
+      <span class="rr-k">
+        <span class="l-bg">{COPY.leftK.bg}</span><span class="l-en">{COPY.leftK.en}</span>
+      </span>
+      <span class="rr-v mono">
+        {money(calc.budget.leftover)}<small>
+          /<span class="l-bg">мес</span><span class="l-en">mo</span>
+        </small>
+      </span>
     </div>
     <div class="rr-t">
-      <span class="l-bg"
-        >{@html t(hasHousing ? COPY.leftLeadWithHousing : COPY.leftLeadNoHousing, "bg", {
+      <span class="l-bg">
+        {@html t(hasHousing ? COPY.leftLeadWithHousing : COPY.leftLeadNoHousing, "bg", {
           m: fmt0(calc.budget.leftover),
           p: fmt0(calc.budget.leftoverPct),
           h: fmt0(calc.housingCost),
-        })}</span
-      >
-      <span class="l-en"
-        >{@html t(hasHousing ? COPY.leftLeadWithHousing : COPY.leftLeadNoHousing, "en", {
+        })}
+      </span>
+      <span class="l-en">
+        {@html t(hasHousing ? COPY.leftLeadWithHousing : COPY.leftLeadNoHousing, "en", {
           m: fmt0(calc.budget.leftover),
           p: fmt0(calc.budget.leftoverPct),
           h: fmt0(calc.housingCost),
-        })}</span
-      >
+        })}
+      </span>
     </div>
     <!-- The year's worth and what prices do to it held as cash are a
          projection run forward off the amount above, and the reader has to
@@ -98,20 +98,20 @@
       </summary>
       <div class="rr-more-body">
         <div class="rr-t">
-          <span class="l-bg"
-            >{@html t(COPY.leftYear, "bg", { y: fmt0(calc.budget.leftoverPerYear) })}
+          <span class="l-bg">
+            {@html t(COPY.leftYear, "bg", { y: fmt0(calc.budget.leftoverPerYear) })}
             {#if cashState !== "unsaid"}{@html t(CASH_K[cashState], "bg", {
                 i: fmt(Math.abs(calc.leftoverCash.ratePct)),
                 e: fmt0(Math.abs(calc.leftoverCash.eaten)),
-              })}{/if}</span
-          >
-          <span class="l-en"
-            >{@html t(COPY.leftYear, "en", { y: fmt0(calc.budget.leftoverPerYear) })}
+              })}{/if}
+          </span>
+          <span class="l-en">
+            {@html t(COPY.leftYear, "en", { y: fmt0(calc.budget.leftoverPerYear) })}
             {#if cashState !== "unsaid"}{@html t(CASH_K[cashState], "en", {
                 i: fmt(Math.abs(calc.leftoverCash.ratePct)),
                 e: fmt0(Math.abs(calc.leftoverCash.eaten)),
-              })}{/if}</span
-          >
+              })}{/if}
+          </span>
         </div>
         <div class="rr-note">
           <span class="l-bg">{COPY.leftAssume.bg}</span>
@@ -123,28 +123,28 @@
 {:else if calc.budget.over > 0}
   <div class="r-row">
     <div class="rr-top">
-      <span class="rr-k"
-        ><span class="l-bg">{COPY.leftK.bg}</span><span class="l-en">{COPY.leftK.en}</span></span
-      >
-      <span class="rr-v mono" style="color: var(--erode)"
-        >+{money(calc.budget.over)}<small
-          >/<span class="l-bg">мес</span><span class="l-en">mo</span></small
-        ></span
-      >
+      <span class="rr-k">
+        <span class="l-bg">{COPY.leftK.bg}</span><span class="l-en">{COPY.leftK.en}</span>
+      </span>
+      <span class="rr-v mono" style="color: var(--erode)">
+        +{money(calc.budget.over)}<small>
+          /<span class="l-bg">мес</span><span class="l-en">mo</span>
+        </small>
+      </span>
     </div>
     <div class="rr-t">
-      <span class="l-bg"
-        >{@html t(hasHousing ? COPY.leftOverWithHousing : COPY.leftOverNoHousing, "bg", {
+      <span class="l-bg">
+        {@html t(hasHousing ? COPY.leftOverWithHousing : COPY.leftOverNoHousing, "bg", {
           m: fmt0(calc.budget.over),
           h: fmt0(calc.housingCost),
-        })}</span
-      >
-      <span class="l-en"
-        >{@html t(hasHousing ? COPY.leftOverWithHousing : COPY.leftOverNoHousing, "en", {
+        })}
+      </span>
+      <span class="l-en">
+        {@html t(hasHousing ? COPY.leftOverWithHousing : COPY.leftOverNoHousing, "en", {
           m: fmt0(calc.budget.over),
           h: fmt0(calc.housingCost),
-        })}</span
-      >
+        })}
+      </span>
     </div>
   </div>
 {/if}

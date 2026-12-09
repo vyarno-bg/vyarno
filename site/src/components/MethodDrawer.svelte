@@ -64,22 +64,22 @@
            and the sentence needs none of it: the contribution is said, and the
            arithmetic that produced it is said beside it, so «една четвърт от
            8» carries what the unit was there to disambiguate. -->
-      <span class="l-bg"
-        ><b>Твоята инфлация.</b> Всяка от 13-те групи си има поскъпване и то идва наготово от
+      <span class="l-bg">
+        <b>Твоята инфлация.</b> Всяка от 13-те групи си има поскъпване и то идва наготово от
         Евростат. Ние само го претегляме според това колко от парите си даваш за групата.
         <i>Пример:</i>
         храната е поскъпнала с 8% и ти яде една четвърт от парите, значи в твоето число храната слага
         <b>2%</b> (една четвърт от 8). Същото за другите 12 групи; сборът е твоята инфлация. Плъзгачите
-        променят само дяловете: поскъпванията са на Евростат и не ги пипаме.</span
-      >
-      <span class="l-en"
-        ><b>Your inflation.</b> Each of the 13 groups has its own price rise, taken as published
-        from Eurostat. All we do is weigh it by how much of your money goes to that group.
+        променят само дяловете: поскъпванията са на Евростат и не ги пипаме.
+      </span>
+      <span class="l-en">
+        <b>Your inflation.</b> Each of the 13 groups has its own price rise, taken as published from
+        Eurostat. All we do is weigh it by how much of your money goes to that group.
         <i>Example:</i>
         food is up 8% and takes a quarter of your money, so food puts <b>2%</b> into your number (a quarter
         of 8). Same for the other 12 groups; the total is your inflation. The sliders change only the
-        shares: the price rises are Eurostat's and we never touch them.</span
-      >
+        shares: the price rises are Eurostat's and we never touch them.
+      </span>
     </li>
     <li>
       <!-- WHY IT IS NOT A SUBTRACTION, told as money rather than as
@@ -91,21 +91,21 @@
            prices, so it shrinks with everything else. The arithmetic
            is `pocketReal` (mirror.js) — division, never subtraction —
            and the numbers below are that function's own example. -->
-      <span class="l-bg"
-        ><b>В джоба.</b> Заплатата ти расте, но цените растат заедно с нея, а новите пари ги харчиш
+      <span class="l-bg">
+        <b>В джоба.</b> Заплатата ти расте, но цените растат заедно с нея, а новите пари ги харчиш
         по новите цени. <i>Пример:</i> вместо 1000 € получаваш 1127 €. Само че същата количка с
         покупки, която е струвала 1000 €, вече струва 1052 €. Отгоре ти остават 75 €, но и те отиват
         по новите, скъпи цени, така че вършат работа колкото 71 € преди. Затова реално си напред със
-        <b>7,1%</b>, а не със 7,5%: увеличението също поскъпва.</span
-      >
-      <span class="l-en"
-        ><b>In your pocket.</b> Your pay grows, but prices grow right along with it, and the new
+        <b>7,1%</b>, а не със 7,5%: увеличението също поскъпва.
+      </span>
+      <span class="l-en">
+        <b>In your pocket.</b> Your pay grows, but prices grow right along with it, and the new
         money is spent at the new prices. <i>Example:</i> instead of €1,000 you take home €1,127.
         But the same trolley of shopping that used to cost €1,000 now costs €1,052. That leaves €75
         over, and it too is spent at the new, higher prices, so it does the work €71 used to do.
         Which is why you are really
-        <b>7.1%</b> ahead, not 7.5%: the raise gets more expensive too.</span
-      >
+        <b>7.1%</b> ahead, not 7.5%: the raise gets more expensive too.
+      </span>
     </li>
     <li>
       <!-- WHAT THIS NUMBER IS, exactly, and it is not "the country's
@@ -120,22 +120,23 @@
            docs/site.md §"A correct formula fed the wrong number"
            rule 4 — a sentence can be false while the arithmetic
            behind it is right, and this is the sentence. -->
-      <span class="l-bg"
-        ><b>Спестеното.</b> Парите, които си държал настрана от 2020 г., днес купуват по-малко
-        стока. <i>Пример:</i> ако цените са се вдигнали общо с 30%, <b>1000 €</b>
+      <span class="l-bg">
+        <b>Спестеното.</b> Парите, които си държал настрана от 2020 г., днес купуват по-малко стока.
+        <i>Пример:</i>
+        ако цените са се вдигнали общо с 30%, <b>1000 €</b>
         днес купуват толкова, колкото <b>769 €</b> тогава. {#if cashEroded.basis === "all_items"}Тук
           нарочно ползваме общия ценови индекс на Евростат за цялата страна, а не твоята кошница.{:else}Общият
           индекс на Евростат не се зареди, затова смятаме със средностатистическата кошница
-          (всичките 13 групи с официалните тегла), а не с твоята.{/if}</span
-      >
-      <span class="l-en"
-        ><b>Your savings.</b> Money you have kept aside since 2020 buys less today.
+          (всичките 13 групи с официалните тегла), а не с твоята.{/if}
+      </span>
+      <span class="l-en">
+        <b>Your savings.</b> Money you have kept aside since 2020 buys less today.
         <i>Example:</i>
         if prices are up 30% overall, <b>€1,000</b> today buys what <b>€769</b> bought back then. {#if cashEroded.basis === "all_items"}Here
           we deliberately use Eurostat's all-items price index for the whole country, not your
           basket.{:else}Eurostat's all-items index didn't load, so we use the average basket instead
-          (all 13 groups at the official weights) rather than your own.{/if}</span
-      >
+          (all 13 groups at the official weights) rather than your own.{/if}
+      </span>
     </li>
     <li>
       <!-- WHAT THE €/m² ACTUALLY IS. имот.bg publishes one AVERAGE
@@ -154,25 +155,25 @@
            are stated where the number is, on the housing card's own source
            line and on `/how/`, so both travel with the figure they
            describe rather than with the explanation of it. -->
-      <span class="l-bg"
-        ><b>Домът.</b> имот.bg публикува по една средна <b>оферта</b> на квадратен метър за всеки
+      <span class="l-bg">
+        <b>Домът.</b> имот.bg публикува по една средна <b>оферта</b> на квадратен метър за всеки
         квартал в града (искана цена, не цена по сделка). Подреждаме кварталите от евтин към скъп и
         взимаме средния (това е медианата) по избраната квадратура, или по твоята цена, ако си въвел
         такава. „<b>Години</b>“ значи: толкова години цялата ти заплата, до последното евро, би
         отишла за жилището. Вноската е обичайната за банките равна месечна вноска по кредит за {fmt0(
           100 - downPayPct
-        )}% от цената (останалите {fmt0(downPayPct)}% са самоучастие), с твоята лихва и твоя срок.</span
-      >
-      <span class="l-en"
-        ><b>A home.</b> imot.bg publishes one average <b>asking</b> price per square metre for each
+        )}% от цената (останалите {fmt0(downPayPct)}% са самоучастие), с твоята лихва и твоя срок.
+      </span>
+      <span class="l-en">
+        <b>A home.</b> imot.bg publishes one average <b>asking</b> price per square metre for each
         district of a city (what sellers ask, not what buyers paid). We line the districts up
         cheapest to dearest and take the middle one (that is the median) times the size you picked,
         or your own price if you entered one. “<b>Years</b>” means: that many years of your entire
         pay, down to the last euro, would go to the home. The payment is the ordinary equal monthly
         bank instalment on a loan of {fmt0(100 - downPayPct)}% of the price (the other {fmt0(
           downPayPct
-        )}% being your own money), at your rate and your term.</span
-      >
+        )}% being your own money), at your rate and your term.
+      </span>
     </li>
   </ol>
   <div class="frm">
@@ -205,19 +206,18 @@
                shares of the same thing — yours and the average
                Bulgarian's — and the headers now say so. -->
           <th><span class="l-bg">твоят дял</span><span class="l-en">your share</span></th>
-          <th
-            ><span class="l-bg">среден за страната</span><span class="l-en">national average</span
-            ></th
-          >
-          <th
-            >{$lang === "bg" ? "поскъпване" : "rise"} ({anchor === "y1"
+          <th>
+            <span class="l-bg">среден за страната</span><span class="l-en">national average</span>
+          </th>
+          <th>
+            {$lang === "bg" ? "поскъпване" : "rise"} ({anchor === "y1"
               ? $lang === "bg"
                 ? "за 1 г."
                 : "over 1 yr"
               : $lang === "bg"
                 ? `от ${anchor}`
-                : `since ${anchor}`})</th
-          >
+                : `since ${anchor}`})
+          </th>
           <th><span class="l-bg">провери</span><span class="l-en">verify</span></th>
         </tr>
       </thead>
@@ -243,17 +243,18 @@
             <td>{fmt0(divisionSharePct(i))}%</td>
             <td>{c.weight_pct.toFixed(3).replace(".", $lang === "bg" ? "," : ".")}%</td>
             <td>{signedPct(rateForDivision(i))}</td>
-            <td
-              ><a
+            <td>
+              <a
                 href={estatCatUrl(c)}
                 target="_blank"
                 rel="noopener"
                 title={$lang === "bg"
                   ? `${c.cp_code} · ${c.eurostat_label}: официалните данни на Евростат за точно това число`
                   : `${c.cp_code} · ${c.eurostat_label}: Eurostat's own data for exactly this figure`}
-                >{c.cp_code} ↗</a
-              ></td
-            >
+              >
+                {c.cp_code} ↗
+              </a>
+            </td>
           </tr>
           {#if openDivisions.has(i)}
             {#each c.groups ?? [] as g, gi (g.cp_code)}
@@ -263,21 +264,21 @@
                 <td>
                   <span class="l-bg">↳ {g.bg_name}</span><span class="l-en">↳ {g.en_name}</span>
                 </td>
-                <td
-                  >{fmt0(
-                    spTotal > 0 ? (divisionSharePct(i) * Math.max(0, sp[gi])) / spTotal : 0
-                  )}%</td
-                >
+                <td>
+                  {fmt0(spTotal > 0 ? (divisionSharePct(i) * Math.max(0, sp[gi])) / spTotal : 0)}%
+                </td>
                 <td>{g.weight_pct.toFixed(3).replace(".", $lang === "bg" ? "," : ".")}%</td>
                 <td>{signedPct(rateFor(g, anchor))}</td>
-                <td
-                  ><a
+                <td>
+                  <a
                     href={estatCatUrl(g)}
                     target="_blank"
                     rel="noopener"
-                    title={`${g.cp_code} · ${g.eurostat_label}`}>{g.cp_code} ↗</a
-                  ></td
-                >
+                    title={`${g.cp_code} · ${g.eurostat_label}`}
+                  >
+                    {g.cp_code} ↗
+                  </a>
+                </td>
               </tr>
             {/each}
           {/if}
@@ -301,43 +302,55 @@
     <a
       href="https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_minr/default/table?lang=en"
       target="_blank"
-      rel="noopener">prc_hicp_minr</a
+      rel="noopener"
     >
+      prc_hicp_minr
+    </a>
     ·
     <a
       href="https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_iw/default/table?lang=en"
       target="_blank"
-      rel="noopener">prc_hicp_iw</a
+      rel="noopener"
     >
+      prc_hicp_iw
+    </a>
     ·
     <a
       href="https://ec.europa.eu/eurostat/databrowser/view/earn_ses_monthly/default/table?lang=en"
       target="_blank"
-      rel="noopener">earn_ses_monthly</a
+      rel="noopener"
     >
+      earn_ses_monthly
+    </a>
     ·
     <a
       href="https://ec.europa.eu/eurostat/databrowser/view/une_rt_m/default/table?lang=en"
       target="_blank"
-      rel="noopener">une_rt_m</a
+      rel="noopener"
     >
+      une_rt_m
+    </a>
     ·
-    <a href="https://www.nsi.bg/en/statistical-data/179/569" target="_blank" rel="noopener"
-      >{COPY.srcNsiWages[$lang] ?? COPY.srcNsiWages.en}</a
-    >
+    <a href="https://www.nsi.bg/en/statistical-data/179/569" target="_blank" rel="noopener">
+      {COPY.srcNsiWages[$lang] ?? COPY.srcNsiWages.en}
+    </a>
     ·
     <a href="https://www.imot.bg/sredni-ceni" target="_blank" rel="noopener">imot.bg</a> ·
     <a
       href="https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.R.A.2250.EUR.N?format=jsondata"
       target="_blank"
-      rel="noopener">{COPY.srcEcbMir[$lang] ?? COPY.srcEcbMir.en}</a
+      rel="noopener"
     >
+      {COPY.srcEcbMir[$lang] ?? COPY.srcEcbMir.en}
+    </a>
     ·
     <a
       href="https://bnb.bg/AboutUs/PressOffice/POPressReleases/POPRDate/PR_20240911_1_EN"
       target="_blank"
-      rel="noopener">{COPY.srcBnb[$lang] ?? COPY.srcBnb.en}</a
+      rel="noopener"
     >
+      {COPY.srcBnb[$lang] ?? COPY.srcBnb.en}
+    </a>
   </div>
 </details>
 

@@ -149,9 +149,9 @@
   <!-- P3: every label is read off `cost`, never written in. The wedge at the
        ceiling is the maximum of the curve and the figure the prose quotes. -->
   <text class="lc-lbl" x={PAD_X + 4} y={y(cost.peakWedgePct) + 12}>{fmt(cost.peakWedgePct)}%</text>
-  <text class="lc-lbl" x={W - PAD_X} y={y(cost.endWedgePct) + 12} text-anchor="end"
-    >{fmt(cost.endWedgePct)}%</text
-  >
+  <text class="lc-lbl" x={W - PAD_X} y={y(cost.endWedgePct) + 12} text-anchor="end">
+    {fmt(cost.endWedgePct)}%
+  </text>
   <text class="lc-lbl" x={x(cost.capGross) + 5} y={BASE + 13}>{money(cost.capGross)}</text>
   <text class="lc-lbl" x={W - PAD_X} y={BASE + 13} text-anchor="end">{money(maxGross)}</text>
   <!-- One marker per contract, on the boundary between what arrives and what
@@ -162,35 +162,34 @@
 </svg>
 
 <div class="lc-key">
-  <span class="lk e"
-    ><span class="l-bg">{COPY.lcKeyEmployer.bg}</span><span class="l-en"
-      >{COPY.lcKeyEmployer.en}</span
-    ></span
-  >
-  <span class="lk d"
-    ><span class="l-bg">{COPY.lcKeyEmployee.bg}</span><span class="l-en"
-      >{COPY.lcKeyEmployee.en}</span
-    ></span
-  >
-  <span class="lk n"
-    ><span class="l-bg">{COPY.lcKeyNet.bg}</span><span class="l-en">{COPY.lcKeyNet.en}</span></span
-  >
-  <span class="lk c"
-    ><span class="l-bg">{COPY.wedgeAxisCap.bg}</span><span class="l-en">{COPY.wedgeAxisCap.en}</span
-    ></span
-  >
+  <span class="lk e">
+    <span class="l-bg">{COPY.lcKeyEmployer.bg}</span><span class="l-en">
+      {COPY.lcKeyEmployer.en}
+    </span>
+  </span>
+  <span class="lk d">
+    <span class="l-bg">{COPY.lcKeyEmployee.bg}</span><span class="l-en">
+      {COPY.lcKeyEmployee.en}
+    </span>
+  </span>
+  <span class="lk n">
+    <span class="l-bg">{COPY.lcKeyNet.bg}</span><span class="l-en">{COPY.lcKeyNet.en}</span>
+  </span>
+  <span class="lk c">
+    <span class="l-bg">{COPY.wedgeAxisCap.bg}</span><span class="l-en">{COPY.wedgeAxisCap.en}</span>
+  </span>
 </div>
 <!-- The denominator, under the picture rather than in it. Every percentage on
      this chart is a share of the labour cost, and the axis has to say so or
      the figure reads as a share of the salary — which is the OTHER chart's
      number, ten points lower and equally true. -->
 <p class="lc-denom">
-  <span class="l-bg"
-    >{@html t(COPY.lcDenominator, "bg", { z: fmt(cost.workAccidentMinPct, 1) })}</span
-  >
-  <span class="l-en"
-    >{@html t(COPY.lcDenominator, "en", { z: fmt(cost.workAccidentMinPct, 1) })}</span
-  >
+  <span class="l-bg">
+    {@html t(COPY.lcDenominator, "bg", { z: fmt(cost.workAccidentMinPct, 1) })}
+  </span>
+  <span class="l-en">
+    {@html t(COPY.lcDenominator, "en", { z: fmt(cost.workAccidentMinPct, 1) })}
+  </span>
 </p>
 
 <style>

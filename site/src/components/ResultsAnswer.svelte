@@ -86,19 +86,19 @@
            which way round it is, and «изпреварва с −2,3%» reads as the
            opposite of itself. -->
       {#if answer.pay.state === "ahead"}
-        <span class="l-bg"
-          >{@html t(COPY.answerPayAhead, "bg", { p: fmt(Math.abs(answer.pay.pocketPct)) })}</span
-        >
-        <span class="l-en"
-          >{@html t(COPY.answerPayAhead, "en", { p: fmt(Math.abs(answer.pay.pocketPct)) })}</span
-        >
+        <span class="l-bg">
+          {@html t(COPY.answerPayAhead, "bg", { p: fmt(Math.abs(answer.pay.pocketPct)) })}
+        </span>
+        <span class="l-en">
+          {@html t(COPY.answerPayAhead, "en", { p: fmt(Math.abs(answer.pay.pocketPct)) })}
+        </span>
       {:else if answer.pay.state === "behind"}
-        <span class="l-bg"
-          >{@html t(COPY.answerPayBehind, "bg", { p: fmt(Math.abs(answer.pay.pocketPct)) })}</span
-        >
-        <span class="l-en"
-          >{@html t(COPY.answerPayBehind, "en", { p: fmt(Math.abs(answer.pay.pocketPct)) })}</span
-        >
+        <span class="l-bg">
+          {@html t(COPY.answerPayBehind, "bg", { p: fmt(Math.abs(answer.pay.pocketPct)) })}
+        </span>
+        <span class="l-en">
+          {@html t(COPY.answerPayBehind, "en", { p: fmt(Math.abs(answer.pay.pocketPct)) })}
+        </span>
       {:else}
         <span class="l-bg">{payCopy.bg}</span>
         <span class="l-en">{payCopy.en}</span>
@@ -106,23 +106,25 @@
     </li>
     <li>
       {#if answer.stand.state === "one"}
-        <span class="l-bg">{@html t(COPY.answerStandOne, "bg", { r: fmt0(answer.stand.low) })}</span
-        >
-        <span class="l-en">{@html t(COPY.answerStandOne, "en", { r: fmt0(answer.stand.low) })}</span
-        >
+        <span class="l-bg">
+          {@html t(COPY.answerStandOne, "bg", { r: fmt0(answer.stand.low) })}
+        </span>
+        <span class="l-en">
+          {@html t(COPY.answerStandOne, "en", { r: fmt0(answer.stand.low) })}
+        </span>
       {:else if answer.stand.state === "many"}
-        <span class="l-bg"
-          >{@html t(COPY.answerStandMany, "bg", {
+        <span class="l-bg">
+          {@html t(COPY.answerStandMany, "bg", {
             low: fmt0(answer.stand.low),
             high: fmt0(answer.stand.high),
-          })}</span
-        >
-        <span class="l-en"
-          >{@html t(COPY.answerStandMany, "en", {
+          })}
+        </span>
+        <span class="l-en">
+          {@html t(COPY.answerStandMany, "en", {
             low: fmt0(answer.stand.low),
             high: fmt0(answer.stand.high),
-          })}</span
-        >
+          })}
+        </span>
       {:else}
         <span class="l-bg">{COPY.answerStandAsk.bg}</span>
         <span class="l-en">{COPY.answerStandAsk.en}</span>
@@ -130,31 +132,31 @@
     </li>
     {#if answer.mover.up}
       <li>
-        <span class="l-bg"
-          >{t(COPY.answerMoverUp, "bg", {
+        <span class="l-bg">
+          {t(COPY.answerMoverUp, "bg", {
             name: divisionName(answer.mover.up.division),
             r: fmt(answer.mover.up.ratePct),
-          })}</span
-        >
-        <span class="l-en"
-          >{t(COPY.answerMoverUp, "en", {
+          })}
+        </span>
+        <span class="l-en">
+          {t(COPY.answerMoverUp, "en", {
             name: divisionName(answer.mover.up.division),
             r: fmt(answer.mover.up.ratePct),
-          })}</span
-        >
+          })}
+        </span>
         {#if answer.mover.down}
-          <span class="l-bg"
-            >{t(COPY.answerMoverDown, "bg", {
+          <span class="l-bg">
+            {t(COPY.answerMoverDown, "bg", {
               name: divisionName(answer.mover.down.division),
               r: fmt(answer.mover.down.ratePct),
-            })}</span
-          >
-          <span class="l-en"
-            >{t(COPY.answerMoverDown, "en", {
+            })}
+          </span>
+          <span class="l-en">
+            {t(COPY.answerMoverDown, "en", {
               name: divisionName(answer.mover.down.division),
               r: fmt(answer.mover.down.ratePct),
-            })}</span
-          >
+            })}
+          </span>
         {/if}
       </li>
     {/if}

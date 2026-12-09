@@ -26,14 +26,14 @@
     <span class="l-en">This page isn't here.</span>
   </h1>
   <p class="lead">
-    <span class="l-bg"
-      >Адресът е грешен или страницата е премахната. Числата са си на мястото и калкулаторът е на
-      един клик оттук.</span
-    >
-    <span class="l-en"
-      >The address is wrong, or the page was removed. The numbers are all still there, and the
-      calculator is one click away.</span
-    >
+    <span class="l-bg">
+      Адресът е грешен или страницата е премахната. Числата са си на мястото и калкулаторът е на
+      един клик оттук.
+    </span>
+    <span class="l-en">
+      The address is wrong, or the page was removed. The numbers are all still there, and the
+      calculator is one click away.
+    </span>
   </p>
   <div class="actions">
     <a class="cta" href="/">
@@ -46,16 +46,16 @@
     </a>
   </div>
   <p class="tell mono">
-    <span class="l-bg"
-      >Стигнал си дотук по връзка от наша страница? Пиши на <a href="mailto:{CONTACT.general}"
-        >{CONTACT.general}</a
-      > и ще я оправим.</span
-    >
-    <span class="l-en"
-      >Did a link on our own site bring you here? Write to <a href="mailto:{CONTACT.general}"
-        >{CONTACT.general}</a
-      > and we'll fix it.</span
-    >
+    <span class="l-bg">
+      Стигнал си дотук по връзка от наша страница? Пиши на <a href="mailto:{CONTACT.general}">
+        {CONTACT.general}
+      </a> и ще я оправим.
+    </span>
+    <span class="l-en">
+      Did a link on our own site bring you here? Write to <a href="mailto:{CONTACT.general}">
+        {CONTACT.general}
+      </a> and we'll fix it.
+    </span>
   </p>
 </main>
 

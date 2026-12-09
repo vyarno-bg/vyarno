@@ -140,32 +140,36 @@
        asymptotically and is still 14.8% at €6000 and 11.4% at €20,000, so
        that misreading turns the one counter-intuitive fact on the chart
        into a false one. -->
-  <text class="wedge-lbl" x={WEDGE_PAD_X + 2} y={wedgeY(wedge.peakEffectivePct) - 6}
-    >{fmt(wedge.peakEffectivePct)}%</text
-  >
+  <text class="wedge-lbl" x={WEDGE_PAD_X + 2} y={wedgeY(wedge.peakEffectivePct) - 6}>
+    {fmt(wedge.peakEffectivePct)}%
+  </text>
   {#if wedgeShowEndLabel}
     <text
       class="wedge-lbl"
       x={WEDGE_W - WEDGE_PAD_X}
       y={wedgeY(wedgeEndEffectivePct) - 6}
-      text-anchor="end">{fmt(wedgeEndEffectivePct)}%</text
+      text-anchor="end"
     >
+      {fmt(wedgeEndEffectivePct)}%
+    </text>
   {/if}
   <text
     class="wedge-lbl"
     x={WEDGE_W - WEDGE_PAD_X}
     y={(wedgeY(wedge.marginalAbovePct) + WEDGE_BASE) / 2}
     dominant-baseline="middle"
-    text-anchor="end">{fmt(wedge.marginalAbovePct)}%</text
+    text-anchor="end"
   >
-  <text class="wedge-lbl" x={wedgeX(wedge.capGross) + 5} y={WEDGE_BASE + 13}
-    >{money(wedge.capGross)}</text
-  >
+    {fmt(wedge.marginalAbovePct)}%
+  </text>
+  <text class="wedge-lbl" x={wedgeX(wedge.capGross) + 5} y={WEDGE_BASE + 13}>
+    {money(wedge.capGross)}
+  </text>
   <!-- The frame's right edge, so the line's value there reads as "at this
        salary" rather than "in the end". -->
-  <text class="wedge-lbl" x={WEDGE_W - WEDGE_PAD_X} y={WEDGE_BASE + 13} text-anchor="end"
-    >{money(wedgeMaxGross)}</text
-  >
+  <text class="wedge-lbl" x={WEDGE_W - WEDGE_PAD_X} y={WEDGE_BASE + 13} text-anchor="end">
+    {money(wedgeMaxGross)}
+  </text>
   <!-- One marker per earner: each contract sits at its own point on this
        curve, and a marker at their combined pay would stand where nobody in
        the household does. -->
@@ -179,18 +183,15 @@
   {/each}
 </svg>
 <div class="wedge-key">
-  <span class="wk e"
-    ><span class="l-bg">{COPY.wedgeAxisEff.bg}</span><span class="l-en">{COPY.wedgeAxisEff.en}</span
-    ></span
-  >
-  <span class="wk m"
-    ><span class="l-bg">{COPY.wedgeAxisMar.bg}</span><span class="l-en">{COPY.wedgeAxisMar.en}</span
-    ></span
-  >
-  <span class="wk c"
-    ><span class="l-bg">{COPY.wedgeAxisCap.bg}</span><span class="l-en">{COPY.wedgeAxisCap.en}</span
-    ></span
-  >
+  <span class="wk e">
+    <span class="l-bg">{COPY.wedgeAxisEff.bg}</span><span class="l-en">{COPY.wedgeAxisEff.en}</span>
+  </span>
+  <span class="wk m">
+    <span class="l-bg">{COPY.wedgeAxisMar.bg}</span><span class="l-en">{COPY.wedgeAxisMar.en}</span>
+  </span>
+  <span class="wk c">
+    <span class="l-bg">{COPY.wedgeAxisCap.bg}</span><span class="l-en">{COPY.wedgeAxisCap.en}</span>
+  </span>
 </div>
 
 <style>

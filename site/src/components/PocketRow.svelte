@@ -105,9 +105,9 @@
 <!-- POCKET -->
 <div class="r-row">
   <div class="rr-top">
-    <span class="rr-k"
-      ><span class="l-bg">{COPY.pocket.bg}</span><span class="l-en">{COPY.pocket.en}</span></span
-    >
+    <span class="rr-k">
+      <span class="l-bg">{COPY.pocket.bg}</span><span class="l-en">{COPY.pocket.en}</span>
+    </span>
     <span
       class="rr-v mono"
       style="color: {!calc.raiseDirty || !Number.isFinite(calc.raise)
@@ -116,8 +116,10 @@
           ? 'var(--real-ink)'
           : calc.pocket <= -1
             ? 'var(--erode)'
-            : 'var(--ink)'}">{signedPct(calc.pocket)}</span
+            : 'var(--ink)'}"
     >
+      {signedPct(calc.pocket)}
+    </span>
   </div>
   <div class="rr-t">
     {#if !Number.isFinite(calc.raise)}
@@ -130,34 +132,34 @@
         <span class="l-bg">{missingSentence("bg")}</span>
         <span class="l-en">{missingSentence("en")}</span>
       {:else}
-        <span class="l-bg"
-          >Въведи колко ти вдигнаха заплатата. Без число тук не знаем дали изпреварваш цените си.</span
-        >
-        <span class="l-en"
-          >Enter your pay raise. Without it we can't tell if you're outrunning your prices.</span
-        >
+        <span class="l-bg">
+          Въведи колко ти вдигнаха заплатата. Без число тук не знаем дали изпреварваш цените си.
+        </span>
+        <span class="l-en">
+          Enter your pay raise. Without it we can't tell if you're outrunning your prices.
+        </span>
       {/if}
     {:else}
-      <span class="l-bg"
-        >{COPY.pocketTakeHome.bg}{calc.hasHousehold ? ` (${COPY.pocketCombined.bg})` : ""}:
+      <span class="l-bg">
+        {COPY.pocketTakeHome.bg}{calc.hasHousehold ? ` (${COPY.pocketCombined.bg})` : ""}:
         <span class="b">{signedPct(calc.raise)}</span>{contractNote("bg")} · твоите цени:
         <span class="b">{signedPct(calc.pi)}</span>.<br
         />{pocketVerdict.bg}{#if calc.pocketEur !== 0}&nbsp;{@html t(
             calc.pocketEur > 0 ? COPY.pocketMoneyUp : COPY.pocketMoneyDn,
             "bg",
             { m: fmt0(Math.abs(calc.pocketEur)) }
-          )}{/if}</span
-      >
-      <span class="l-en"
-        >{COPY.pocketTakeHome.en}{calc.hasHousehold ? ` (${COPY.pocketCombined.en})` : ""}:
+          )}{/if}
+      </span>
+      <span class="l-en">
+        {COPY.pocketTakeHome.en}{calc.hasHousehold ? ` (${COPY.pocketCombined.en})` : ""}:
         <span class="b">{signedPct(calc.raise)}</span>{contractNote("en")} · your prices:
         <span class="b">{signedPct(calc.pi)}</span>.<br
         />{pocketVerdict.en}{#if calc.pocketEur !== 0}&nbsp;{@html t(
             calc.pocketEur > 0 ? COPY.pocketMoneyUp : COPY.pocketMoneyDn,
             "en",
             { m: fmt0(Math.abs(calc.pocketEur)) }
-          )}{/if}</span
-      >
+          )}{/if}
+      </span>
     {/if}
   </div>
   <!-- The combined figure is not one of the numbers the reader typed — it is
@@ -195,20 +197,20 @@
                needs a rooted `COPY.<key>.<lang>` leaf per rendered sentence,
                and a key held in a variable reads to it as markup from nowhere.
                BasketEditor spells its housing variants the same way. -->
-          <span class="l-bg"
-            >{@html t(
+          <span class="l-bg">
+            {@html t(
               calc.hasHousehold ? COPY.standStillTxtHousehold : COPY.standStillTxt,
               "bg",
               standStillArgs
-            )}</span
-          >
-          <span class="l-en"
-            >{@html t(
+            )}
+          </span>
+          <span class="l-en">
+            {@html t(
               calc.hasHousehold ? COPY.standStillTxtHousehold : COPY.standStillTxt,
               "en",
               standStillArgs
-            )}</span
-          >
+            )}
+          </span>
         </div>
       </div>
     </details>

@@ -195,18 +195,18 @@
       <div class="stat">
         <div class="sv mono">
           <span>{fmt(headline)}%</span>
-          <span class="sd up mono"
-            >{COPY.yoyLabel[$lang] ?? COPY.yoyLabel.en} · {COPY.srcEurostat[$lang] ??
-              COPY.srcEurostat.en}</span
-          >
+          <span class="sd up mono">
+            {COPY.yoyLabel[$lang] ?? COPY.yoyLabel.en} · {COPY.srcEurostat[$lang] ??
+              COPY.srcEurostat.en}
+          </span>
         </div>
         <div class="sl">
           <span class="l-bg">{COPY.statInfK.bg}</span><span class="l-en">{COPY.statInfK.en}</span>
         </div>
         <div class="ss">
-          <a href={estatHeadlineUrl} target="_blank" rel="noopener"
-            >{COPY.srcEurostat[$lang] ?? COPY.srcEurostat.en}</a
-          >
+          <a href={estatHeadlineUrl} target="_blank" rel="noopener">
+            {COPY.srcEurostat[$lang] ?? COPY.srcEurostat.en}
+          </a>
           · {periodLong(data.hicpHeadline?.ref_period, $lang)}{headlineIsFlash
             ? t(COPY.srcFlash, $lang)
             : ""}
@@ -241,31 +241,31 @@
                  ladder[8] (P80) are interpolated between the SES survey's
                  P10/P50/P90 anchors — more modelled than the median beside
                  them, so they may not be spoken in the same voice as it. -->
-            <span class="l-bg"
-              >{t(COPY.statMedianSub, "bg", { lo: fmt0(ladder[2]), hi: fmt0(ladder[8]) })}
-              {COPY.statMedianSubModelled.bg}</span
-            >
-            <span class="l-en"
-              >{t(COPY.statMedianSub, "en", { lo: fmt0(ladder[2]), hi: fmt0(ladder[8]) })}
-              {COPY.statMedianSubModelled.en}</span
-            >
+            <span class="l-bg">
+              {t(COPY.statMedianSub, "bg", { lo: fmt0(ladder[2]), hi: fmt0(ladder[8]) })}
+              {COPY.statMedianSubModelled.bg}
+            </span>
+            <span class="l-en">
+              {t(COPY.statMedianSub, "en", { lo: fmt0(ladder[2]), hi: fmt0(ladder[8]) })}
+              {COPY.statMedianSubModelled.en}
+            </span>
             {#if salaryShapeUrl}
-              · <a href={salaryShapeUrl} target="_blank" rel="noopener"
-                >{t(COPY.statMedianSrc, $lang, {
+              · <a href={salaryShapeUrl} target="_blank" rel="noopener">
+                {t(COPY.statMedianSrc, $lang, {
                   shapeYear: salaryShapeYear,
                   anchorPeriod: periodLong(salaryAnchorPeriod, $lang),
-                })}</a
-              >
+                })}
+              </a>
             {/if}
           </div>
           {#if salaryShapeYear}
             <div>
-              <span class="l-bg"
-                >{t(COPY.statMedianModelled, "bg", { shapeYear: salaryShapeYear })}</span
-              >
-              <span class="l-en"
-                >{t(COPY.statMedianModelled, "en", { shapeYear: salaryShapeYear })}</span
-              >
+              <span class="l-bg">
+                {t(COPY.statMedianModelled, "bg", { shapeYear: salaryShapeYear })}
+              </span>
+              <span class="l-en">
+                {t(COPY.statMedianModelled, "en", { shapeYear: salaryShapeYear })}
+              </span>
             </div>
           {/if}
           <!-- Gated on the two figures the sentence compares, not on the mean
@@ -275,10 +275,12 @@
                euro of band, because both are drawn as whole euro. -->
           {#if nationalNet - ladder[5] >= 1}
             <div>
-              <span class="l-bg">{t(COPY.statMedianVsMean, "bg", { mean: fmt0(nationalNet) })}</span
-              >
-              <span class="l-en">{t(COPY.statMedianVsMean, "en", { mean: fmt0(nationalNet) })}</span
-              >
+              <span class="l-bg">
+                {t(COPY.statMedianVsMean, "bg", { mean: fmt0(nationalNet) })}
+              </span>
+              <span class="l-en">
+                {t(COPY.statMedianVsMean, "en", { mean: fmt0(nationalNet) })}
+              </span>
             </div>
           {/if}
         </div>
@@ -345,23 +347,23 @@
                there is, which in a broad price fall is still a negative
                one. Nothing guarantees the maximum is above zero. -->
           <span>{signedPct(fastest.annual_rate_pct)}</span>
-          <span class="sd down mono"
-            >{COPY.yoyLabel[$lang] ?? COPY.yoyLabel.en} · {COPY.srcEurostat[$lang] ??
-              COPY.srcEurostat.en}</span
-          >
+          <span class="sd down mono">
+            {COPY.yoyLabel[$lang] ?? COPY.yoyLabel.en} · {COPY.srcEurostat[$lang] ??
+              COPY.srcEurostat.en}
+          </span>
         </div>
         <!-- One span per language, name and caption together: the caption
              opens with its own comma, and markup between the two prints a
              space before it. -->
         <div class="sl">
-          <span class="l-bg">{fastest.bg_name}{fastK.bg}</span><span class="l-en"
-            >{fastest.en_name}{fastK.en}</span
-          >
+          <span class="l-bg">{fastest.bg_name}{fastK.bg}</span><span class="l-en">
+            {fastest.en_name}{fastK.en}
+          </span>
         </div>
         <div class="ss">
-          <a href={estatCatUrl(fastest)} target="_blank" rel="noopener"
-            >{COPY.srcEurostat[$lang] ?? COPY.srcEurostat.en}</a
-          >
+          <a href={estatCatUrl(fastest)} target="_blank" rel="noopener">
+            {COPY.srcEurostat[$lang] ?? COPY.srcEurostat.en}
+          </a>
           · {periodLong(fastest.ref_period, $lang)}
         </div>
       </div>
@@ -384,9 +386,9 @@
           <span class="l-en">{COPY.statUnempK.en}</span>
         </div>
         <div class="ss">
-          <a href={estatUnempUrl} target="_blank" rel="noopener"
-            >{COPY.srcEurostat[$lang] ?? COPY.srcEurostat.en}</a
-          >
+          <a href={estatUnempUrl} target="_blank" rel="noopener">
+            {COPY.srcEurostat[$lang] ?? COPY.srcEurostat.en}
+          </a>
           · {periodLong(data.unemployment.ref_period, $lang)}
         </div>
       </div>
@@ -459,13 +461,14 @@
       <div class="stat wide">
         <div class="sv mono" style="color: var(--erode)">
           <span>{money(hP)}</span>
-          <span class="sd down mono">{$lang === "bg" ? "70 м² по медиана" : "70 m² at median"}</span
-          >
+          <span class="sd down mono">
+            {$lang === "bg" ? "70 м² по медиана" : "70 m² at median"}
+          </span>
         </div>
         <div class="sl">
-          <span class="l-bg"
-            >{t(COPY.statHomeK, "bg", { v: bgIn(cityNameBg), city: cityName("bg") })}</span
-          >
+          <span class="l-bg">
+            {t(COPY.statHomeK, "bg", { v: bgIn(cityNameBg), city: cityName("bg") })}
+          </span>
           <span class="l-en">{t(COPY.statHomeK, "en", { city: cityName("en") })}</span>
         </div>
         {#if cityHistorical.length > 1}
@@ -524,15 +527,17 @@
               <!-- Direct end labels: the first and last observation carry
                    their own value, so the reader never has to match a
                    floating legend to a point. -->
-              <text class="hist-lbl" x={_x(0)} y={_y(cityHistorical[0].eur_per_m2_median) - 9}
-                >{money(cityBaselineMedian)}</text
-              >
+              <text class="hist-lbl" x={_x(0)} y={_y(cityHistorical[0].eur_per_m2_median) - 9}>
+                {money(cityBaselineMedian)}
+              </text>
               <text
                 class="hist-lbl"
                 x={_x(_last)}
                 y={_y(cityHistorical[_last].eur_per_m2_median) - 11}
-                text-anchor="end">{money(cityEurPerM2)}</text
+                text-anchor="end"
               >
+                {money(cityEurPerM2)}
+              </text>
             </svg>
             <!-- The axis reads the ends of the array it is drawn from, never
                  the headline beside it. `cityBaselineYear` is the city's own
@@ -552,39 +557,39 @@
                  reach 2003; a city they began covering last year does not. -->
             {#if cityTrendPublishable}
               <div class="hist-delta mono">
-                <span class="l-bg"
-                  >{@html t(COPY.statHomeDelta, "bg", {
+                <span class="l-bg">
+                  {@html t(COPY.statHomeDelta, "bg", {
                     pct: percentSigned(citySinceBaselinePct, 0, "bg"),
                     y: yearText(cityBaselineYear),
-                  })}</span
-                >
-                <span class="l-en"
-                  >{@html t(COPY.statHomeDelta, "en", {
+                  })}
+                </span>
+                <span class="l-en">
+                  {@html t(COPY.statHomeDelta, "en", {
                     pct: percentSigned(citySinceBaselinePct, 0, "en"),
                     y: yearText(cityBaselineYear),
-                  })}</span
-                >
+                  })}
+                </span>
               </div>
             {/if}
           </div>
         {/if}
         <div class="ss">
           <div title={HOME.eurPerM2_source}>
-            <span class="l-bg"
-              >≈{fmt0(cityEurPerM2)}&nbsp;€/м² · {t(COPY.statHomeMedianOf, "bg", {
+            <span class="l-bg">
+              ≈{fmt0(cityEurPerM2)}&nbsp;€/м² · {t(COPY.statHomeMedianOf, "bg", {
                 city: cityName("bg"),
-              })}</span
-            >
-            <span class="l-en"
-              >≈€{fmt0(cityEurPerM2)}/m² · {t(COPY.statHomeMedianOf, "en", {
+              })}
+            </span>
+            <span class="l-en">
+              ≈€{fmt0(cityEurPerM2)}/m² · {t(COPY.statHomeMedianOf, "en", {
                 city: cityName("en"),
-              })}</span
-            >
+              })}
+            </span>
           </div>
           <div>
-            <a href="https://www.imot.bg/sredni-ceni" target="_blank" rel="noopener"
-              >imot.bg/sredni-ceni</a
-            >
+            <a href="https://www.imot.bg/sredni-ceni" target="_blank" rel="noopener">
+              imot.bg/sredni-ceni
+            </a>
             · {cityNDistricts}
             {$lang === "bg" ? "квартала" : "districts"} · {cityPriceDated || "—"}
           </div>
@@ -601,14 +606,14 @@
                not. Same key, so the two cannot drift into different admissions
                of the same thing. -->
           <div class="ours">
-            <span class="l-bg"
-              >{COPY.oursNote.bg}
-              <a href="/legal/#sources">{COPY.oursMoreK.bg} →</a></span
-            >
-            <span class="l-en"
-              >{COPY.oursNote.en}
-              <a href="/legal/#sources">{COPY.oursMoreK.en} →</a></span
-            >
+            <span class="l-bg">
+              {COPY.oursNote.bg}
+              <a href="/legal/#sources">{COPY.oursMoreK.bg} →</a>
+            </span>
+            <span class="l-en">
+              {COPY.oursNote.en}
+              <a href="/legal/#sources">{COPY.oursMoreK.en} →</a>
+            </span>
           </div>
         </div>
       </div>

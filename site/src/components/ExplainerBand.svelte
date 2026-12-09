@@ -71,24 +71,24 @@
           <span class="l-bg">Какво е Евростат?</span><span class="l-en">What is Eurostat?</span>
         </h3>
         <p>
-          <span class="l-bg"
-            >Евростат е официалната статистическа служба на Европейския съюз. Цените в България
+          <span class="l-bg">
+            Евростат е официалната статистическа служба на Европейския съюз. Цените в България
             (хляб, ток, наеми, гориво, лекарства) ги събира всеки месец НСИ, българската статистика,
             и НСИ сглобява от тях българския индекс. Единните европейски правила и проверката дали
             са спазени са на Евростат, който публикува резултата безплатно за всички. Това
             приложение не измисля цени: то копира официалните числа на Евростат и ти ги показва.
             Затова до всяко число има връзка (иконата ↗) към точната таблица на Евростат, за да
-            провериш сам.</span
-          >
-          <span class="l-en"
-            >Eurostat is the official statistics office of the European Union. The prices in
-            Bulgaria (bread, electricity, rent, fuel, medicine) are collected every month by NSI,
-            the Bulgarian statistics office, which builds Bulgaria's index from them. The one common
+            провериш сам.
+          </span>
+          <span class="l-en">
+            Eurostat is the official statistics office of the European Union. The prices in Bulgaria
+            (bread, electricity, rent, fuel, medicine) are collected every month by NSI, the
+            Bulgarian statistics office, which builds Bulgaria's index from them. The one common
             European method, and the check that it was followed, are Eurostat's, and Eurostat
             publishes the result free for everyone. This app invents no prices: it copies Eurostat's
             official numbers and shows them to you. That's why every figure carries a link (the ↗
-            icon) to the exact Eurostat table, so you can check it yourself.</span
-          >
+            icon) to the exact Eurostat table, so you can check it yourself.
+          </span>
         </p>
 
         <!-- The one route from the calculator to `/how/`, and it belongs in
@@ -115,34 +115,36 @@
           <span class="l-bg">Какво е „индекс“?</span><span class="l-en">What is an “index”?</span>
         </h3>
         <p>
-          <span class="l-bg"
-            >Индексът е число, което следи цените на една група. Само по себе си то не значи нищо:
+          <span class="l-bg">
+            Индексът е число, което следи цените на една група. Само по себе си то не значи нищо:
             значение има отношението между две негови стойности. Ако индексът на храната в края на
             2020 г. е <b>115</b>, а днес е <b>185</b>, храната е с <b>60% по-скъпа</b> (185 ÷ 115 = 1,6).
             Ако днес беше 150, поскъпването щеше да е 30%. Приложението прави точно това сравнение за
             периода, който си избрал: днешното число срещу числото за твоята година. Откъде тръгва всеки
             индекс няма значение: при делението изходната точка се съкращава, затова оставяме числата
-            такива, каквито ги публикува Евростат, и връзката ↗ до реда връща същите цифри.</span
-          >
-          <span class="l-en"
-            >An index is a number that tracks one group's prices. On its own it means nothing: what
+            такива, каквито ги публикува Евростат, и връзката ↗ до реда връща същите цифри.
+          </span>
+          <span class="l-en">
+            An index is a number that tracks one group's prices. On its own it means nothing: what
             means something is the ratio between two of its readings. If food's index at the end of
             2020 was <b>115</b> and today it is <b>185</b>, food is <b>60% more expensive</b> (185 ÷ 115
             = 1.6). Had today's been 150, the rise would be 30%. The app makes exactly that comparison
             for the period you pick: today's number against the number for your year. Where each index
             starts does not matter: the starting point cancels in the division, so we leave the numbers
-            exactly as Eurostat publishes them and the ↗ link on the row returns the same digits.</span
-          >
+            exactly as Eurostat publishes them and the ↗ link on the row returns the same digits.
+          </span>
         </p>
 
         <h3>
           <span class="l-bg">Защо твоето число се различава от „официалната инфлация“?</span><span
-            class="l-en">Why does your number differ from the “official inflation”?</span
+            class="l-en"
           >
+            Why does your number differ from the “official inflation”?
+          </span>
         </h3>
         <p>
-          <span class="l-bg"
-            >Числото в лентата най-горе е официалната инфлация на Евростат за <b>цялата</b>
+          <span class="l-bg">
+            Числото в лентата най-горе е официалната инфлация на Евростат за <b>цялата</b>
             кошница, всички българи, събрани заедно. Твоето число ползва <b>твоите</b> дялове по
             групи, затова се различава: ако харчиш повече за групи, които поскъпват по-бързо, твоята
             инфлация е по-висока, и обратно. {monthsSplit
@@ -150,10 +152,10 @@
                   headline: periodLong(headlineMonth, "bg"),
                   basket: periodLong(basketMonth, "bg"),
                 })
-              : COPY.explainSameMonth.bg}</span
-          >
-          <span class="l-en"
-            >The number in the strip up top is Eurostat's official inflation for the <b>whole</b>
+              : COPY.explainSameMonth.bg}
+          </span>
+          <span class="l-en">
+            The number in the strip up top is Eurostat's official inflation for the <b>whole</b>
             basket, every Bulgarian pooled together. Your number uses <b>your</b> group shares, so
             it differs: if you spend more on faster-rising groups, your inflation is higher, and
             vice-versa.
@@ -162,8 +164,8 @@
                   headline: periodLong(headlineMonth, "en"),
                   basket: periodLong(basketMonth, "en"),
                 })
-              : COPY.explainSameMonth.en}</span
-          >
+              : COPY.explainSameMonth.en}
+          </span>
         </p>
 
         <!-- **No figure is quoted as a literal here.** The two rates this
@@ -182,69 +184,71 @@
              whatever the browser scrolled to. -->
         <h3 id="two-official">
           <span class="l-bg">Защо и двете официални числа не съвпадат точно?</span><span
-            class="l-en">Why don't the two official numbers match exactly?</span
+            class="l-en"
           >
+            Why don't the two official numbers match exactly?
+          </span>
         </h3>
         <p>
-          <span class="l-bg"
-            >Числото в лентата най-горе и „средностатистическата кошница“ в сметката се разминават с
+          <span class="l-bg">
+            Числото в лентата най-горе и „средностатистическата кошница“ в сметката се разминават с
             една-две десети от процента. И двете са верни и двете идват от Евростат, просто са
             сглобени различно. „Средностатистическата кошница“ е сборът на 13-те групи с официалните
             им тегла. Числото в лентата не е такъв сбор: <b>всеки януари Евростат сменя теглата</b>,
             защото хората харчат малко по-различно от миналата година, и свързва новата кошница със
             старата в края на декември. А последните 12 месеца минават <b>през</b> тази смяна, и оттам
             идва разликата. Тя е от начина на смятане, не е грешка; затова показваме и двете числа, вместо
-            да се правим, че са едно.</span
-          >
-          <span class="l-en"
-            >The number in the strip up top and “the average basket” in the calculation sit a tenth
+            да се правим, че са едно.
+          </span>
+          <span class="l-en">
+            The number in the strip up top and “the average basket” in the calculation sit a tenth
             or two of a percentage point apart. Both are correct and both come from Eurostat, they
             are simply assembled differently. “The average basket” is the sum of the 13 groups at
-            their official weights. The strip's number is not such a sum: <b
-              >every January Eurostat changes the weights</b
-            >, because people spend a little differently than last year, and links the new basket to
-            the old one at the end of December. The last 12 months run <b>through</b> that changeover,
+            their official weights. The strip's number is not such a sum: <b>
+              every January Eurostat changes the weights
+            </b>, because people spend a little differently than last year, and links the new basket
+            to the old one at the end of December. The last 12 months run <b>through</b> that changeover,
             and that is where the gap comes from. It is the method, not a mistake; which is why we show
-            both numbers rather than pretending they are one.</span
-          >
+            both numbers rather than pretending they are one.
+          </span>
         </p>
 
         <h3>
-          <span class="l-bg">Защо по новините чуваш малко различно число?</span><span class="l-en"
-            >Why does the news sometimes quote a slightly different number?</span
-          >
+          <span class="l-bg">Защо по новините чуваш малко различно число?</span><span class="l-en">
+            Why does the news sometimes quote a slightly different number?
+          </span>
         </h3>
         <p>
-          <span class="l-bg"
-            >Защото инфлацията в България се мери по два официални начина и те се разминават съвсем
+          <span class="l-bg">
+            Защото инфлацията в България се мери по два официални начина и те се разминават съвсем
             малко. Вярно показва <b>хармонизирания</b> индекс на Евростат (ХИПЦ), мярката, еднаква
             за целия ЕС, по която България влезе в еврозоната. НСИ смята и <b>национален</b> индекс (ИПЦ):
             малко по-различна кошница и различно отчитане на жилищата. Затова двете числа могат да се
             разминат с една-две десети от процента. Никое от тях не е грешно: все едно мериш едно и също
             нещо с две линийки, чиито деления са мъничко различни. Ние показваме само едното (ХИПЦ), за
-            да няма две числа, които спорят кое е вярното.</span
-          >
-          <span class="l-en"
-            >Because inflation in Bulgaria is measured in two official ways, and they differ a
+            да няма две числа, които спорят кое е вярното.
+          </span>
+          <span class="l-en">
+            Because inflation in Bulgaria is measured in two official ways, and they differ a
             little. Vyarno shows Eurostat's <b>harmonised</b> index (HICP), the measure that is the
             same across the EU and the one Bulgaria adopted the euro under. NSI also computes a
             <b>national</b> index (CPI): a slightly different basket and a different treatment of housing.
             So the two can sit a tenth or two apart. Neither is wrong: it is like measuring the same thing
             with two rulers whose markings differ slightly. We show only one of them (HICP) so there aren't
-            two numbers competing to be right.</span
-          >
+            two numbers competing to be right.
+          </span>
         </p>
 
         <h3><span class="l-bg">А моите данни?</span><span class="l-en">And your data?</span></h3>
         <p>
-          <span class="l-bg"
-            >Заплатата и разходите ти <b>никога</b> не напускат устройството ти. Сметката се прави изцяло
-            в браузъра ти. Ние не виждаме и не съхраняваме нищо лично.</span
-          >
-          <span class="l-en"
-            >Your salary and spending <b>never</b> leave your device. The whole calculation runs in your
-            browser. We never see or store anything personal.</span
-          >
+          <span class="l-bg">
+            Заплатата и разходите ти <b>никога</b> не напускат устройството ти. Сметката се прави изцяло
+            в браузъра ти. Ние не виждаме и не съхраняваме нищо лично.
+          </span>
+          <span class="l-en">
+            Your salary and spending <b>never</b> leave your device. The whole calculation runs in your
+            browser. We never see or store anything personal.
+          </span>
         </p>
 
         <!-- The second of the two surfaces `support.js` rule 1 allows, and it
@@ -260,19 +264,19 @@
              copy anywhere on the page, the rule it is permitted by has been
              broken by the code it permits. -->
         <h3>
-          <span class="l-bg">{SUPPORT_COPY.explainK.bg}</span><span class="l-en"
-            >{SUPPORT_COPY.explainK.en}</span
-          >
+          <span class="l-bg">{SUPPORT_COPY.explainK.bg}</span><span class="l-en">
+            {SUPPORT_COPY.explainK.en}
+          </span>
         </h3>
         <p>
-          <span class="l-bg"
-            >{SUPPORT_COPY.explainBody.bg}
-            <a class="support-more" href="/support/">{SUPPORT_COPY.moreK.bg} →</a></span
-          >
-          <span class="l-en"
-            >{SUPPORT_COPY.explainBody.en}
-            <a class="support-more" href="/support/">{SUPPORT_COPY.moreK.en} →</a></span
-          >
+          <span class="l-bg">
+            {SUPPORT_COPY.explainBody.bg}
+            <a class="support-more" href="/support/">{SUPPORT_COPY.moreK.bg} →</a>
+          </span>
+          <span class="l-en">
+            {SUPPORT_COPY.explainBody.en}
+            <a class="support-more" href="/support/">{SUPPORT_COPY.moreK.en} →</a>
+          </span>
         </p>
 
         <!-- THE METHOD, IN ONE PLACE. Every formula behind the four figures in
@@ -315,8 +319,8 @@
               <span class="l-bg">{COPY.explainMath.bg}</span>
               <span class="l-en">{COPY.explainMath.en}</span>
             </summary>
-            <span class="l-bg"
-              ><b>Твоята инфлация.</b> Всяка от 13-те групи си има свое официално поскъпване.
+            <span class="l-bg">
+              <b>Твоята инфлация.</b> Всяка от 13-те групи си има свое официално поскъпване.
               Умножаваме поскъпването на всяка група по това каква част от парите си даваш за нея и
               събираме тринайсетте резултата.
               <code>π = Σ (w<sub>i</sub> ÷ Σw) × r<sub>i</sub></code>. Тук w<sub>i</sub>
@@ -325,19 +329,19 @@
               {#if anchor === "y1"}
                 годишният темп (Евростат, prc_hicp_minr, RCH_A).
               {:else}
-                r<sub>i</sub> = I<sub>i</sub>(сега) ÷ I<sub>i</sub>({anchor}) − 1, където I<sub
-                  >i</sub
-                > е ценовият индекс на групата така, както го публикува Евростат (prc_hicp_minr). Базата
-                на индекса се съкращава при делението, затова не я пипаме.
+                r<sub>i</sub> = I<sub>i</sub>(сега) ÷ I<sub>i</sub>({anchor}) − 1, където I<sub>
+                  i
+                </sub> е ценовият индекс на групата така, както го публикува Евростат (prc_hicp_minr).
+                Базата на индекса се съкращава при делението, затова не я пипаме.
               {/if}
               <br /><b>В джоба.</b> Увеличението не се вади от инфлацията, а се дели на нея, защото
               новите пари също се харчат по новите цени.
               <code>реално = (1 + увеличение) ÷ (1 + π) − 1</code>
               <br /><b>Спестеното.</b> Сумата, която стои настрана от 2020 г., се дели на
               поскъпването оттогава, така че остава стойността ѝ по днешни цени.
-              <code>стойност днес = сума ÷ (1 + поскъпване от 2020)</code>, където поскъпването е {#if cashEroded.basis === "all_items"}<code
-                  >I(сега) ÷ I(2020) − 1</code
-                > по общия индекс на Евростат (prc_hicp_minr, TOTAL), както е публикуван{:else}сборът
+              <code>стойност днес = сума ÷ (1 + поскъпване от 2020)</code>, където поскъпването е {#if cashEroded.basis === "all_items"}<code>
+                  I(сега) ÷ I(2020) − 1
+                </code> по общия индекс на Евростат (prc_hicp_minr, TOTAL), както е публикуван{:else}сборът
                 на 13-те групи с официалните им тегла{/if}
               <br /><b>Домът.</b> Цената на жилището е квадратурата по цената на квадратен метър, а
               „години“ е тази цена, разделена на цялата ти годишна заплата.
@@ -347,16 +351,16 @@
               <code>P = L × m ÷ (1 − (1 + m)<sup>−n</sup>)</code>, където L = {fmt0(
                 100 - downPayPct
               )}% от цената ({fmt0(downPayPct)}% самоучастие), m = годишната лихва ÷ 12, n = срокът
-              × 12.</span
-            >
-            <span class="l-en"
-              ><b>Your inflation.</b> Each of the 13 groups has its own official price rise. We
+              × 12.
+            </span>
+            <span class="l-en">
+              <b>Your inflation.</b> Each of the 13 groups has its own official price rise. We
               multiply each group's rise by the share of your money that goes to it, and add the
               thirteen results up.
               <code>π = Σ (w<sub>i</sub> ÷ Σw) × r<sub>i</sub></code>. Here w<sub>i</sub>
-              is your share for group i (the sliders; dividing by Σw normalises them to 100%). r<sub
-                >i</sub
-              >
+              is your share for group i (the sliders; dividing by Σw normalises them to 100%). r<sub>
+                i
+              </sub>
               is the group's official price rise:
               {#if anchor === "y1"}
                 the annual rate (Eurostat, prc_hicp_minr, RCH_A).
@@ -370,10 +374,10 @@
               <code>real = (1 + raise) ÷ (1 + π) − 1</code>
               <br /><b>Your savings.</b> Money set aside since 2020 is divided by the rise since
               then, which leaves its value in today's prices.
-              <code>value today = amount ÷ (1 + the rise since 2020)</code>, where the rise is {#if cashEroded.basis === "all_items"}<code
-                  >I(now) ÷ I(2020) − 1</code
-                > on Eurostat's all-items index (prc_hicp_minr, TOTAL) as published{:else}the 13
-                groups summed at their official weights{/if}
+              <code>value today = amount ÷ (1 + the rise since 2020)</code>, where the rise is {#if cashEroded.basis === "all_items"}<code>
+                  I(now) ÷ I(2020) − 1
+                </code> on Eurostat's all-items index (prc_hicp_minr, TOTAL) as published{:else}the
+                13 groups summed at their official weights{/if}
               <br /><b>A home.</b> The price is the size times the price per square metre, and
               “years” is that price divided by a whole year of your pay.
               <code>price = €/m² × size</code> ·
@@ -381,8 +385,8 @@
               end of the term, the ordinary bank annuity.
               <code>P = L × m ÷ (1 − (1 + m)<sup>−n</sup>)</code>, where L = {fmt0(
                 100 - downPayPct
-              )}% of the price ({fmt0(downPayPct)}% down), m = annual rate ÷ 12, n = term × 12.</span
-            >
+              )}% of the price ({fmt0(downPayPct)}% down), m = annual rate ÷ 12, n = term × 12.
+            </span>
           </details>
         {/if}
       </div>
