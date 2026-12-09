@@ -313,20 +313,20 @@
 
 {#snippet ours(check = "")}
   <p class="ours">
-    <span class="l-bg"
-      >{COPY.oursNote.bg}
+    <span class="l-bg">
+      {COPY.oursNote.bg}
       {#if check}
         <a href={httpUrl(check)} target="_blank" rel="noopener">провери</a>&nbsp;
       {/if}
-      <a href="/legal/#sources">{COPY.oursMoreK.bg} →</a></span
-    >
-    <span class="l-en"
-      >{COPY.oursNote.en}
+      <a href="/legal/#sources">{COPY.oursMoreK.bg} →</a>
+    </span>
+    <span class="l-en">
+      {COPY.oursNote.en}
       {#if check}
         <a href={httpUrl(check)} target="_blank" rel="noopener">check</a>&nbsp;
       {/if}
-      <a href="/legal/#sources">{COPY.oursMoreK.en} →</a></span
-    >
+      <a href="/legal/#sources">{COPY.oursMoreK.en} →</a>
+    </span>
   </p>
 {/snippet}
 
@@ -348,32 +348,32 @@
        and links them, so a reader read the contents twice and could click
        neither the first time. -->
   <p class="lead">
-    <span class="l-bg"
-      >Тук са официалните числа, с които калкулаторът смята. До всяко стои институцията, която го
-      публикува, периодът, за който се отнася, и връзка към таблицата, от която е взето.</span
-    >
-    <span class="l-en"
-      >These are the official figures the calculator works from. Each one carries the body that
-      publishes it, the period it describes, and a link to the table it was taken from.</span
-    >
+    <span class="l-bg">
+      Тук са официалните числа, с които калкулаторът смята. До всяко стои институцията, която го
+      публикува, периодът, за който се отнася, и връзка към таблицата, от която е взето.
+    </span>
+    <span class="l-en">
+      These are the official figures the calculator works from. Each one carries the body that
+      publishes it, the period it describes, and a link to the table it was taken from.
+    </span>
   </p>
 
   <nav class="toc" aria-label={t(COPY.tocNavK, $lang)}>
     <a href="#inflation"><span class="l-bg">инфлацията</span><span class="l-en">inflation</span></a>
     <a href="#basket"><span class="l-bg">кошницата</span><span class="l-en">the basket</span></a>
     <a href="#pay"><span class="l-bg">бруто и нето</span><span class="l-en">gross and net</span></a>
-    <a href="#ladder"
-      ><span class="l-bg">подредбата на заплатите</span><span class="l-en">the pay ladder</span></a
-    >
-    <a href="#loan"
-      ><span class="l-bg">жилищният кредит</span><span class="l-en">the home loan</span></a
-    >
-    <a href="#home"
-      ><span class="l-bg">цената в обявите</span><span class="l-en">the listed price</span></a
-    >
-    <a href="#work"
-      ><span class="l-bg">работа и заплати</span><span class="l-en">work and pay</span></a
-    >
+    <a href="#ladder">
+      <span class="l-bg">подредбата на заплатите</span><span class="l-en">the pay ladder</span>
+    </a>
+    <a href="#loan">
+      <span class="l-bg">жилищният кредит</span><span class="l-en">the home loan</span>
+    </a>
+    <a href="#home">
+      <span class="l-bg">цената в обявите</span><span class="l-en">the listed price</span>
+    </a>
+    <a href="#work">
+      <span class="l-bg">работа и заплати</span><span class="l-en">work and pay</span>
+    </a>
   </nav>
 
   <!-- 1 ------------------------------------------------------------------ -->
@@ -383,20 +383,20 @@
       <span class="l-en">What inflation is, and why yours is different</span>
     </h2>
     <p>
-      <span class="l-bg"
-        >Официалната инфлация е едно число за цялата страна: с колко са по-скъпи нещата днес спрямо
+      <span class="l-bg">
+        Официалната инфлация е едно число за цялата страна: с колко са по-скъпи нещата днес спрямо
         преди година. Цените ги събира НСИ всеки месец и НСИ изчислява от тях българския индекс;
         единните европейски правила и проверката дали са спазени са на Евростат, който публикува
         резултата. Вярно го взима дословно и не го пресмята наново, за да не се разминава с
-        публикуваното.</span
-      >
-      <span class="l-en"
-        >Official inflation is one number for the whole country: how much dearer things are today
+        публикуваното.
+      </span>
+      <span class="l-en">
+        Official inflation is one number for the whole country: how much dearer things are today
         than a year ago. NSI collects the prices every month and builds Bulgaria's index from them;
         the one common European method, and the check that it was followed, are Eurostat's, and
         Eurostat publishes the result. Vyarno takes it verbatim and never recomputes it, so it
-        cannot drift from what is published.</span
-      >
+        cannot drift from what is published.
+      </span>
     </p>
 
     <div class="stats">
@@ -454,9 +454,9 @@
          uses about their own shopping. The two figures are unchanged and so is
          the reason for the gap; what went is the requirement to already know. -->
     <p>
-      <span class="l-bg"
-        >Двете числа горе идват от Евростат и са еднакво официални. Не са едно и също нещо: горното
-        е инфлацията за цялата страна, точно както Евростат я публикува, а долното е нашият сбор от
+      <span class="l-bg">
+        Двете числа горе идват от Евростат и са еднакво официални. Не са едно и също нещо: горното е
+        инфлацията за цялата страна, точно както Евростат я публикува, а долното е нашият сбор от
         13-те групи, всяка умножена по това каква част от парите отива за нея. {monthsSplit
           ? t(COPY.explainSplitMonth, "bg", {
               headline: periodLong(calc.headlineRefPeriod, "bg"),
@@ -466,10 +466,10 @@
         <b>Всеки януари Евростат обновява кошницата</b>, защото хората харчат малко по-различно от
         предната година. Числото за последните дванадесет месеца минава през тази смяна и хваща и
         двете кошници, старата и новата; нашият сбор ползва само днешната. Затова двете се
-        разминават съвсем малко.</span
-      >
-      <span class="l-en"
-        >Both figures above come from Eurostat and both are equally official. They are not the same
+        разминават съвсем малко.
+      </span>
+      <span class="l-en">
+        Both figures above come from Eurostat and both are equally official. They are not the same
         thing: the first is inflation for the whole country exactly as Eurostat publishes it, and
         the second is our own sum of the 13 groups, each multiplied by the share of the money that
         goes to it. {monthsSplit
@@ -481,18 +481,18 @@
         <b>Every January Eurostat refreshes the basket</b>, because people spend a little
         differently than the year before. The figure for the last twelve months runs through that
         changeover and catches both baskets - the old one and the new; our sum uses only today's.
-        That is why the two come out slightly apart.</span
-      >
+        That is why the two come out slightly apart.
+      </span>
     </p>
     <p>
-      <span class="l-bg"
-        >Твоята инфлация е същата сметка с твоите дялове. Ако храната е една трета от парите ти, а в
-        националната кошница е една пета, поскъпването на храната тежи повече при теб.</span
-      >
-      <span class="l-en"
-        >Your own inflation is that same sum with your shares in it. If food is a third of your
-        money where the national basket puts a fifth, food's price rise weighs more for you.</span
-      >
+      <span class="l-bg">
+        Твоята инфлация е същата сметка с твоите дялове. Ако храната е една трета от парите ти, а в
+        националната кошница е една пета, поскъпването на храната тежи повече при теб.
+      </span>
+      <span class="l-en">
+        Your own inflation is that same sum with your shares in it. If food is a third of your money
+        where the national basket puts a fifth, food's price rise weighs more for you.
+      </span>
     </p>
   </section>
 
@@ -503,21 +503,21 @@
       <span class="l-en">The basket: 13 groups, their weights, and how far each has risen</span>
     </h2>
     <p>
-      <span class="l-bg"
-        >Цените се групират по европейска класификация (ECOICOP), която за България дава тринадесет
+      <span class="l-bg">
+        Цените се групират по европейска класификация (ECOICOP), която за България дава тринадесет
         групи. Делът на всяка група е каква част от всички пари, които домакинствата в страната
         харчат, отива за нея, и Евростат го публикува веднъж годишно. По-старите български таблици
         имат дванадесет групи, защото последната беше сборна: сега CP12 е застраховки и банкови
         услуги, а новата CP13 покрива лична хигиена и социални услуги. Затова двете подредби не се
-        припокриват.</span
-      >
-      <span class="l-en"
-        >Prices are grouped by a European classification (ECOICOP), which for Bulgaria gives
-        thirteen groups. A group's share is how much of everything the country's households spend
-        goes to it; Eurostat publishes it once a year. Older Bulgarian tables show twelve groups
-        because the last one was a catch-all: CP12 is now insurance and financial services and a new
-        CP13 covers personal care and social protection. That is why the two do not line up.</span
-      >
+        припокриват.
+      </span>
+      <span class="l-en">
+        Prices are grouped by a European classification (ECOICOP), which for Bulgaria gives thirteen
+        groups. A group's share is how much of everything the country's households spend goes to it;
+        Eurostat publishes it once a year. Older Bulgarian tables show twelve groups because the
+        last one was a catch-all: CP12 is now insurance and financial services and a new CP13 covers
+        personal care and social protection. That is why the two do not line up.
+      </span>
     </p>
 
     {#if calc.categories.length > 0}
@@ -583,18 +583,18 @@
            elsewhere. -->
       <p class="cap">
         <a href={ESTAT_WEIGHTS_URL} target="_blank" rel="noopener">
-          <span class="l-bg"
-            >{t(COPY.howSrc, "bg", {
+          <span class="l-bg">
+            {t(COPY.howSrc, "bg", {
               s: COPY.srcEurostat.bg,
               p: when(calc.basketRefPeriod).bg,
-            })}</span
-          >
-          <span class="l-en"
-            >{t(COPY.howSrc, "en", {
+            })}
+          </span>
+          <span class="l-en">
+            {t(COPY.howSrc, "en", {
               s: COPY.srcEurostat.en,
               p: when(calc.basketRefPeriod).en,
-            })}</span
-          >
+            })}
+          </span>
         </a>
       </p>
     {/if}
@@ -607,14 +607,14 @@
       <span class="l-en">From gross to net: what tax and contributions take</span>
     </h2>
     <p>
-      <span class="l-bg"
-        >От брутната заплата първо се удържат осигуровките за сметка на работника, а данъкът върху
-        дохода се начислява върху остатъка. Ставките са в закона и се сменят с него, не с пазара.</span
-      >
-      <span class="l-en"
-        >Employee social contributions come out of the gross first, and income tax is charged on
-        what is left. The rates are in statute and change with it rather than with the market.</span
-      >
+      <span class="l-bg">
+        От брутната заплата първо се удържат осигуровките за сметка на работника, а данъкът върху
+        дохода се начислява върху остатъка. Ставките са в закона и се сменят с него, не с пазара.
+      </span>
+      <span class="l-en">
+        Employee social contributions come out of the gross first, and income tax is charged on what
+        is left. The rates are in statute and change with it rather than with the market.
+      </span>
     </p>
 
     <div class="stats">
@@ -651,20 +651,20 @@
     </div>
 
     <p>
-      <span class="l-bg"
-        >Данъкът е един за всички, но осигуровки се плащат само до определена заплата. Под тази
+      <span class="l-bg">
+        Данъкът е един за всички, но осигуровки се плащат само до определена заплата. Под тази
         граница от всяко увеличение се удържа едно и също. Над нея осигуровките спират, така че от
         увеличението остава само данъкът, и колкото по-висока е заплатата, толкова по-малка част от
         нея взима държавата. И кривата, и таблицата под нея са сметнати от ставките и границата
-        горе. Никоя институция не ги публикува: никой не е длъжен да ги състави.</span
-      >
-      <span class="l-en"
-        >The tax is the same for everyone, but contributions are only paid up to a certain salary.
+        горе. Никоя институция не ги публикува: никой не е длъжен да ги състави.
+      </span>
+      <span class="l-en">
+        The tax is the same for everyone, but contributions are only paid up to a certain salary.
         Below that line the same share comes out of any raise. Above it contributions stop, so only
         the tax comes out of a raise, and the higher the pay, the smaller the share of it the state
         takes. Both the curve below and the table under it are worked out from the rates and the
-        line above. No agency publishes them: nobody is obliged to put them together.</span
-      >
+        line above. No agency publishes them: nobody is obliged to put them together.
+      </span>
     </p>
 
     <!-- **The shape, then the figures.** The finding on this section is that
@@ -761,10 +761,10 @@
         <span class="l-en">What a worker costs</span>
       </h3>
       <p>
-        <span class="l-bg"
-          >Освен брутото работодателят внася и своя част от същите пет фонда, <b
-            >{fmt(calc.systemLabourCost.employerRatePct, 2)}%</b
-          >
+        <span class="l-bg">
+          Освен брутото работодателят внася и своя част от същите пет фонда, <b>
+            {fmt(calc.systemLabourCost.employerRatePct, 2)}%
+          </b>
           върху същия осигурителен доход и до същата граница, плюс вноска за трудова злополука между
           <b>{fmt(calc.systemLabourCost.workAccidentMinPct, 1)}%</b>
           и <b>{fmt(calc.systemLabourCost.workAccidentMaxPct, 1)}%</b> според дейността. Под
@@ -772,20 +772,20 @@
           <b>{fmt(calc.systemLabourCost.peakWedgePct)}%</b> от целия разход за труд не стига до заплатата
           на работника, а над нея делът пада: осигуровките спират, заплатата не. В този дял е и вноската
           за втората му пенсия: тя не стига до заплатата, но отива в негова собствена сметка в пенсионен
-          фонд.</span
-        >
-        <span class="l-en"
-          >On top of the gross, the employer pays its own share of the same five funds, <b
-            >{fmt(calc.systemLabourCost.employerRatePct, 2)}%</b
-          >
+          фонд.
+        </span>
+        <span class="l-en">
+          On top of the gross, the employer pays its own share of the same five funds, <b>
+            {fmt(calc.systemLabourCost.employerRatePct, 2)}%
+          </b>
           on the same insurable income, under the same ceiling, plus a work-accident contribution of
           <b>{fmt(calc.systemLabourCost.workAccidentMinPct, 1)}%</b>
           to <b>{fmt(calc.systemLabourCost.workAccidentMaxPct, 1)}%</b> depending on the activity.
           Under the ceiling <b>{fmt(calc.systemLabourCost.peakWedgePct)}%</b> of the whole cost of employment
           never reaches the worker's pay, and above it the share falls: contributions stop, the salary
           does not. That share includes the contribution to their second-pillar pension, which misses
-          their pay but goes to an account of their own at a pension fund.</span
-        >
+          their pay but goes to an account of their own at a pension fund.
+        </span>
       </p>
       <figure class="wedge-fig">
         <LabourCostChart cost={calc.systemLabourCost} />
@@ -795,18 +795,18 @@
            sets them is named and its ДВ permalink is the link. -->
       {#if calc.systemLabourCost.sourceUrl}
         <p class="cap">
-          <span class="l-bg"
-            >източник: <a href={calc.systemLabourCost.sourceUrl} target="_blank" rel="noopener"
-              >Държавен вестник · ЗБДОО 2026, {calc.systemLabourCost.appendix}</a
-            >
-            · {tzpbWhen.bg}</span
-          >
-          <span class="l-en"
-            >source: <a href={calc.systemLabourCost.sourceUrl} target="_blank" rel="noopener"
-              >State Gazette · ЗБДОО 2026, {calc.systemLabourCost.appendix}</a
-            >
-            · {tzpbWhen.en}</span
-          >
+          <span class="l-bg">
+            източник: <a href={calc.systemLabourCost.sourceUrl} target="_blank" rel="noopener">
+              Държавен вестник · ЗБДОО 2026, {calc.systemLabourCost.appendix}
+            </a>
+            · {tzpbWhen.bg}
+          </span>
+          <span class="l-en">
+            source: <a href={calc.systemLabourCost.sourceUrl} target="_blank" rel="noopener">
+              State Gazette · ЗБДОО 2026, {calc.systemLabourCost.appendix}
+            </a>
+            · {tzpbWhen.en}
+          </span>
         </p>
       {/if}
     {/if}
@@ -900,49 +900,49 @@
         </table>
       </div>
       <p class="cap">
-        <span class="l-bg"
-          >Разпъването: <a href={httpUrl(calc.payLadderRows.shapeUrl) || ESTAT_SES_URL}
-            >{t(COPY.howSrc, "bg", {
+        <span class="l-bg">
+          Разпъването: <a href={httpUrl(calc.payLadderRows.shapeUrl) || ESTAT_SES_URL}>
+            {t(COPY.howSrc, "bg", {
               s: COPY.srcEurostat.bg,
               p: calc.payLadderRows.shapeYear,
-            })}</a
-          >. Днешната средна:
-          <a href={httpUrl(calc.payLadderRows.anchorUrl)}
-            >{t(COPY.howSrc, "bg", {
+            })}
+          </a>. Днешната средна:
+          <a href={httpUrl(calc.payLadderRows.anchorUrl)}>
+            {t(COPY.howSrc, "bg", {
               s: COPY.srcNsiWages.bg,
               p: when(calc.payLadderRows.anchorPeriod, wagesArePreliminary).bg,
-            })}</a
-          >.</span
-        >
-        <span class="l-en"
-          >The spread: <a href={httpUrl(calc.payLadderRows.shapeUrl) || ESTAT_SES_URL}
-            >{t(COPY.howSrc, "en", {
+            })}
+          </a>.
+        </span>
+        <span class="l-en">
+          The spread: <a href={httpUrl(calc.payLadderRows.shapeUrl) || ESTAT_SES_URL}>
+            {t(COPY.howSrc, "en", {
               s: COPY.srcEurostat.en,
               p: calc.payLadderRows.shapeYear,
-            })}</a
-          >. Today's average:
-          <a href={httpUrl(calc.payLadderRows.anchorUrl)}
-            >{t(COPY.howSrc, "en", {
+            })}
+          </a>. Today's average:
+          <a href={httpUrl(calc.payLadderRows.anchorUrl)}>
+            {t(COPY.howSrc, "en", {
               s: COPY.srcNsiWages.en,
               p: when(calc.payLadderRows.anchorPeriod, wagesArePreliminary).en,
-            })}</a
-          >.</span
-        >
+            })}
+          </a>.
+        </span>
       </p>
       {@render ours()}
       <p>
-        <span class="l-bg"
-          >Изследването дава три числа за България: колко изкарват най-ниско платените 10%, колко
+        <span class="l-bg">
+          Изследването дава три числа за България: колко изкарват най-ниско платените 10%, колко
           изкарва човекът точно по средата и колко изкарват най-високо платените 10%. Затова числото
           показва приблизително къде се нарежда една заплата, а не точно: никой не е обиколил всички
-          работещи в страната този месец.</span
-        >
-        <span class="l-en"
-          >The survey gives three figures for Bulgaria: what the lowest-paid 10% earn, what the
+          работещи в страната този месец.
+        </span>
+        <span class="l-en">
+          The survey gives three figures for Bulgaria: what the lowest-paid 10% earn, what the
           person exactly in the middle earns, and what the highest-paid 10% earn. So the figure
           shows roughly where a salary sits, not exactly: nobody polled every worker in the country
-          this month.</span
-        >
+          this month.
+        </span>
       </p>
       <!-- Only where the floor actually binds, so the paragraph is not
            explaining a row that is not on the table. It reads off the rungs
@@ -950,45 +950,45 @@
            would be a second thing to keep in step with `flooredCuts`. -->
       {#if calc.payLadderRows.rungs.some((r) => r.atMinWage)}
         <p>
-          <span class="l-bg"
-            >Изследването е от {calc.payLadderRows.shapeYear} г., а минималната заплата оттогава се е
-            вдигнала по-бързо от средната. Затова долните стъпала, преизчислени към днешната средна, излизат
-            под минималната, а под нея не е законно да се плаща на човек на пълен работен ден. Тези стъпала
+          <span class="l-bg">
+            Изследването е от {calc.payLadderRows.shapeYear} г., а минималната заплата оттогава се е вдигнала
+            по-бързо от средната. Затова долните стъпала, преизчислени към днешната средна, излизат под
+            минималната, а под нея не е законно да се плаща на човек на пълен работен ден. Тези стъпала
             показват самата минимална заплата и таблицата ги отбелязва така: тя не е нито измерена от
-            Евростат, нито пресметната между техните числа.</span
-          >
-          <span class="l-en"
-            >The survey is from {calc.payLadderRows.shapeYear}, and the minimum wage has risen
-            faster than the average since. So the bottom rungs, set against today's average, come
-            out below the minimum, and below it is not a lawful wage for a full-time employee. Those
-            rungs show the minimum wage itself, and the table marks them as that: it is neither
-            measured by Eurostat nor worked out between two of their figures.</span
-          >
+            Евростат, нито пресметната между техните числа.
+          </span>
+          <span class="l-en">
+            The survey is from {calc.payLadderRows.shapeYear}, and the minimum wage has risen faster
+            than the average since. So the bottom rungs, set against today's average, come out below
+            the minimum, and below it is not a lawful wage for a full-time employee. Those rungs
+            show the minimum wage itself, and the table marks them as that: it is neither measured
+            by Eurostat nor worked out between two of their figures.
+          </span>
         </p>
       {/if}
     {/if}
 
     <p>
-      <span class="l-bg"
-        >За това трябват две официални числа, защото нито едното не стига само. Първото казва
+      <span class="l-bg">
+        За това трябват две официални числа, защото нито едното не стига само. Първото казва
         <b>колко са разпънати заплатите</b>, тоест с колко човек в горния край изкарва повече от
         човек в долния. То е от изследването на Евростат за заплатите, мери един човек с една
         заплата, но излиза веднъж на четири години, тоест сумите в него са остарели. Второто е
         <b>днешната средна заплата за страната</b>, която НСИ публикува всяко тримесечие. Взимаме
         разпъването от първото и го прилагаме върху днешната средна от второто, за да носят
         стъпалата днешни суми. И двете числа са за цялата страна: никой не публикува как са
-        разпределени заплатите вътре в една област, затова тази подредба не зависи от нея.</span
-      >
-      <span class="l-en"
-        >This needs two official numbers, because neither is enough on its own. The first says
+        разпределени заплатите вътре в една област, затова тази подредба не зависи от нея.
+      </span>
+      <span class="l-en">
+        This needs two official numbers, because neither is enough on its own. The first says
         <b>how far apart wages are</b>: how much more someone near the top earns than someone near
         the bottom. It comes from Eurostat's earnings survey, counts one person and one wage at a
         time, but is published once every four years, so its amounts are out of date. The second is
         <b>today's average wage for the country</b>, which NSI publishes every quarter. We take the
         spread from the first and set it against today's average from the second, so the rungs carry
         today's amounts. Both figures are the whole country's: nobody publishes how wages are spread
-        inside one oblast, so this ladder does not change with the oblast.</span
-      >
+        inside one oblast, so this ladder does not change with the oblast.
+      </span>
     </p>
   </section>
 
@@ -1018,18 +1018,18 @@
       {/if}
     </div>
     <p>
-      <span class="l-bg"
-        >Това е средното по споразуменията, подписани миналия месец, и от него се смята вноската.
-        Три различни числа обаче се наричат „лихвата по жилищен кредит“, ГПР-то е второто от тях, а
-        БНБ поставя и три граници на всеки нов кредит. Всичко това е на
-        <a href={langHref("/credit/", $lang)}>страницата за кредитите</a>.</span
-      >
-      <span class="l-en"
-        >This is the average across the agreements signed last month, and it is what the monthly
+      <span class="l-bg">
+        Това е средното по споразуменията, подписани миналия месец, и от него се смята вноската. Три
+        различни числа обаче се наричат „лихвата по жилищен кредит“, ГПР-то е второто от тях, а БНБ
+        поставя и три граници на всеки нов кредит. Всичко това е на
+        <a href={langHref("/credit/", $lang)}>страницата за кредитите</a>.
+      </span>
+      <span class="l-en">
+        This is the average across the agreements signed last month, and it is what the monthly
         payment is computed from. Three different numbers go by “the mortgage rate” though, the APRC
         is the second of them, and БНБ place three limits on every new loan besides. All of that is
-        on <a href={langHref("/credit/", $lang)}>the borrowing page</a>.</span
-      >
+        on <a href={langHref("/credit/", $lang)}>the borrowing page</a>.
+      </span>
     </p>
   </section>
 
@@ -1040,22 +1040,22 @@
       <span class="l-en">The €/m² in the listings</span>
     </h2>
     <p>
-      <span class="l-bg"
-        >Никоя институция не публикува цената на квадратен метър в България. Евростат казва само с
+      <span class="l-bg">
+        Никоя институция не публикува цената на квадратен метър в България. Евростат казва само с
         колко се е променила, не и колко струва. Затова самата цена идва от обявите: имот.bg
         публикува средна цена на квадратен метър по квартали, за всеки от градовете, които покрива.
         Тук показваме София, защото тази страница е за страната и не пита читателя къде живее;
         калкулаторът показва града, който той е избрал. Това са <b>искани</b> цени, не цени по сключени
-        сделки, и между най-евтиния и най-скъпия квартал разликата е няколко пъти.</span
-      >
-      <span class="l-en"
-        >No institution publishes the price of a square metre in Bulgaria. Eurostat says only how
+        сделки, и между най-евтиния и най-скъпия квартал разликата е няколко пъти.
+      </span>
+      <span class="l-en">
+        No institution publishes the price of a square metre in Bulgaria. Eurostat says only how
         much it has changed, not what it costs. So the price itself comes from listings: imot.bg
         publishes an average €/m² per district, for each city it covers. Sofia is the one shown
         here, because this page is the country's and asks the reader nothing; the calculator shows
         whichever city they picked. These are <b>asking</b> prices rather than prices from closed sales,
-        and the cheapest district and the dearest are several times apart.</span
-      >
+        and the cheapest district and the dearest are several times apart.
+      </span>
     </p>
 
     <div class="stats">
@@ -1095,22 +1095,21 @@
     {#if calc.refCityPriceIsLive}
       {@render ours()}
       <p>
-        <span class="l-bg"
-          >имот.bg публикува по едно число на квартал и нито едно за София като цяло. Медианата на
+        <span class="l-bg">
+          имот.bg публикува по едно число на квартал и нито едно за София като цяло. Медианата на
           {fmt0(calc.cityHome.nDistricts)} квартала и сравнението с {calc.cityHome.baselineYear} г. са
           наши сметки върху техните числа, затова стоят тук, а не се приписват на тях. Числата по сключени
           сделки са на
-          <a href="/market/">страницата за пазара</a>, защото идват от Евростат и НСИ и мерят друго.</span
-        >
-        <span class="l-en"
-          >imot.bg publishes one figure per district and none for Sofia as a whole. The median
-          across
+          <a href="/market/">страницата за пазара</a>, защото идват от Евростат и НСИ и мерят друго.
+        </span>
+        <span class="l-en">
+          imot.bg publishes one figure per district and none for Sofia as a whole. The median across
           {fmt0(calc.cityHome.nDistricts)} districts, and the comparison with {calc.cityHome
             .baselineYear}, are our arithmetic over their figures, which is why they are named here
           rather than attributed to them. The figures from closed sales are on
           <a href="/market/">the market page</a>, because they come from Eurostat and НСИ and
-          measure something else.</span
-        >
+          measure something else.
+        </span>
       </p>
     {/if}
   </section>
@@ -1122,18 +1121,18 @@
       <span class="l-en">Work and pay</span>
     </h2>
     <p>
-      <span class="l-bg"
-        >Безработицата е сезонно изгладена: месечните ѝ колебания от селското стопанство, туризма и
+      <span class="l-bg">
+        Безработицата е сезонно изгладена: месечните ѝ колебания от селското стопанство, туризма и
         строителството са извадени, за да се вижда посоката, а не сезонът. Заплатите под нея са
         тримесечните числа на НСИ за страната, така както са публикувани: избираме клетка, не
-        смятаме средни от техните числа.</span
-      >
-      <span class="l-en"
-        >Unemployment is seasonally adjusted: the month-to-month swings from farming, tourism and
+        смятаме средни от техните числа.
+      </span>
+      <span class="l-en">
+        Unemployment is seasonally adjusted: the month-to-month swings from farming, tourism and
         construction are taken out so the direction shows rather than the season. The wages below
         are NSI's own quarterly figures for the country, exactly as published: a cell is selected,
-        never averaged.</span
-      >
+        never averaged.
+      </span>
     </p>
 
     <div class="stats">
@@ -1155,26 +1154,26 @@
              dot ends the sentence, and a second one renders «г..» on the page
              (БАН's rule for изречение, завършващо със съкращение). The EN span
              keeps its stops: "2026" ends with no dot to reuse. -->
-        <span class="l-bg"
-          >Върхът е {number(unemployment.peak.value, 1, $lang)}% през {periodLong(
+        <span class="l-bg">
+          Върхът е {number(unemployment.peak.value, 1, $lang)}% през {periodLong(
             unemployment.peak.period,
             $lang
           )} Най-ниската стойност, която Евростат е отчел за България в този период, е {number(
             unemployment.trough.value,
             1,
             $lang
-          )}% през {periodLong(unemployment.trough.period, $lang)}</span
-        >
-        <span class="l-en"
-          >The peak is {number(unemployment.peak.value, 1, $lang)}% in {periodLong(
+          )}% през {periodLong(unemployment.trough.period, $lang)}
+        </span>
+        <span class="l-en">
+          The peak is {number(unemployment.peak.value, 1, $lang)}% in {periodLong(
             unemployment.peak.period,
             $lang
           )}. The lowest Eurostat have recorded for Bulgaria over this window is {number(
             unemployment.trough.value,
             1,
             $lang
-          )}% in {periodLong(unemployment.trough.period, $lang)}.</span
-        >
+          )}% in {periodLong(unemployment.trough.period, $lang)}.
+        </span>
       </p>
       <figure class="chart">
         <div class="plot">
@@ -1208,9 +1207,9 @@
                  so is a claim the publisher declined to make. -->
             {#each unemployment.breaks as brk (brk.period)}
               {@const x = xOf(brk.i, unemployment.points.length)}
-              <line class="plot-break" x1={x} y1="0" x2={x} y2={CH_H}
-                ><title>{periodLong(brk.period, $lang)}: {t(COPY.mktFlagB, $lang)}</title></line
-              >
+              <line class="plot-break" x1={x} y1="0" x2={x} y2={CH_H}>
+                <title>{periodLong(brk.period, $lang)}: {t(COPY.mktFlagB, $lang)}</title>
+              </line>
             {/each}
             <path class="plot-line" d={pathOf({ ...unemployment, ...axis }, CH_W, CH_H)} />
             <line class="plot-axis" x1="0" y1={yOf(0, axis)} x2={CH_W} y2={yOf(0, axis)} />
@@ -1224,8 +1223,9 @@
                 y="0"
                 width={bandOf(unemployment.points.length)}
                 height={CH_H}
-                ><title>{periodLong(p.period, $lang)}: {number(p.value, 1, $lang)}%</title></rect
               >
+                <title>{periodLong(p.period, $lang)}: {number(p.value, 1, $lang)}%</title>
+              </rect>
             {/each}
           </svg>
           {@render xYears(xTicks(unemployment))}
@@ -1235,28 +1235,28 @@
                no key is a mark a reader cannot account for, and a key for a mark
                nowhere on the picture is a question they cannot answer. -->
           <figcaption>
-            <span class="key brk"
-              ><span class="l-bg">{COPY.mktKeyBreak.bg}</span><span class="l-en"
-                >{COPY.mktKeyBreak.en}</span
-              ></span
-            >
+            <span class="key brk">
+              <span class="l-bg">{COPY.mktKeyBreak.bg}</span><span class="l-en">
+                {COPY.mktKeyBreak.en}
+              </span>
+            </span>
           </figcaption>
         {/if}
       </figure>
       <p class="cap">
-        <span class="l-bg"
-          >Това не са регистрираните в бюрата по труда, а хората, които изследването на работната
+        <span class="l-bg">
+          Това не са регистрираните в бюрата по труда, а хората, които изследването на работната
           сила брои: без работа през наблюдаваната седмица, търсили активно през последния месец и
           готови да започнат работа до две седмици. Който се е отказал да търси, не влиза нито в
-          безработните, нито в работната сила, а един платен час през седмицата се брои за работа.</span
-        >
-        <span class="l-en"
-          >These are not the people registered at the labour offices. They are the ones the labour
+          безработните, нито в работната сила, а един платен час през седмицата се брои за работа.
+        </span>
+        <span class="l-en">
+          These are not the people registered at the labour offices. They are the ones the labour
           force survey counts: out of work in the reference week, actively looking over the past
           four weeks, and available to start within two. Somebody who has given up looking counts as
           neither unemployed nor in the labour force, and one paid hour in the week counts as
-          employed.</span
-        >
+          employed.
+        </span>
       </p>
     {/if}
 
@@ -1321,22 +1321,22 @@
         </table>
       </div>
       <p class="cap">
-        <span class="l-bg"
-          ><a href={httpUrl(calc.payLadderRows.anchorUrl)} target="_blank" rel="noopener"
-            >{t(COPY.howSrc, "bg", {
+        <span class="l-bg">
+          <a href={httpUrl(calc.payLadderRows.anchorUrl)} target="_blank" rel="noopener">
+            {t(COPY.howSrc, "bg", {
               s: COPY.srcNsiWages.bg,
               p: when(calc.payLadderRows.anchorPeriod, wagesArePreliminary).bg,
-            })}</a
-          ></span
-        >
-        <span class="l-en"
-          ><a href={httpUrl(calc.payLadderRows.anchorUrl)} target="_blank" rel="noopener"
-            >{t(COPY.howSrc, "en", {
+            })}
+          </a>
+        </span>
+        <span class="l-en">
+          <a href={httpUrl(calc.payLadderRows.anchorUrl)} target="_blank" rel="noopener">
+            {t(COPY.howSrc, "en", {
               s: COPY.srcNsiWages.en,
               p: when(calc.payLadderRows.anchorPeriod, wagesArePreliminary).en,
-            })}</a
-          ></span
-        >
+            })}
+          </a>
+        </span>
       </p>
     {/if}
   </section>
@@ -1399,8 +1399,10 @@
           ? '0'
           : tick.at > 95
             ? '-100%'
-            : '-50%'})">{tick.year}</span
+            : '-50%'})"
       >
+        {tick.year}
+      </span>
     {/each}
   </div>
 {/snippet}

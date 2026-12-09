@@ -199,12 +199,12 @@
                reader is on is a control that lies. `aria-current` on a
                non-link would announce a state with no role to hold it, so the
                visually-hidden word is what carries it. -->
-          <span class="route here l-bg"
-            >{route.label.bg}<span class="sr">{COPY.hereK.bg}</span></span
-          >
-          <span class="route here l-en"
-            >{route.label.en}<span class="sr">{COPY.hereK.en}</span></span
-          >
+          <span class="route here l-bg">
+            {route.label.bg}<span class="sr">{COPY.hereK.bg}</span>
+          </span>
+          <span class="route here l-en">
+            {route.label.en}<span class="sr">{COPY.hereK.en}</span>
+          </span>
         {:else}
           <a class="route l-bg" href={langHref(route.href, "bg")}>{route.label.bg}</a>
           <a class="route l-en" href={langHref(route.href, "en")}>{route.label.en}</a>
@@ -226,15 +226,19 @@
         href={langHref(here, "en")}
         hreflang="en"
         aria-label={COPY.langToggle.bg}
-        onclick={(e) => switchLang(e, "en", langHref(here, "en"))}>EN</a
+        onclick={(e) => switchLang(e, "en", langHref(here, "en"))}
       >
+        EN
+      </a>
       <a
         class="pill icon l-en"
         href={langHref(here, "bg")}
         hreflang="bg"
         aria-label={COPY.langToggle.en}
-        onclick={(e) => switchLang(e, "bg", langHref(here, "bg"))}>BG</a
+        onclick={(e) => switchLang(e, "bg", langHref(here, "bg"))}
       >
+        BG
+      </a>
     </div>
   </div>
 </header>

@@ -94,9 +94,9 @@
        owes the reader is what to do about it. -->
   <div class="r-row">
     <div class="rr-top">
-      <span class="rr-k"
-        ><span class="l-bg">{COPY.homeK.bg}</span><span class="l-en">{COPY.homeK.en}</span></span
-      >
+      <span class="rr-k">
+        <span class="l-bg">{COPY.homeK.bg}</span><span class="l-en">{COPY.homeK.en}</span>
+      </span>
       <span class="rr-v mono">—</span>
     </div>
     <div class="rr-note">
@@ -107,9 +107,9 @@
 {:else if homeOn && householdNet > 0}
   <div class="r-row">
     <div class="rr-top">
-      <span class="rr-k"
-        ><span class="l-bg">{COPY.homeK.bg}</span><span class="l-en">{COPY.homeK.en}</span></span
-      >
+      <span class="rr-k">
+        <span class="l-bg">{COPY.homeK.bg}</span><span class="l-en">{COPY.homeK.en}</span>
+      </span>
       <span class="rr-v mono">{fmt(homeYearsVal)} {$lang === "bg" ? "г." : "yrs"}</span>
     </div>
     <!-- Through `t()` with the sentence chosen in front of it, because both the
@@ -124,8 +124,8 @@
          имот.bg's districts, and the two differed: €200 000 over 70 m² is
          €2857, not the €2501 it printed. -->
     <div class="rr-t">
-      <span class="l-bg"
-        >{@html t(cityNameBg ? COPY.homeYears : COPY.homeYearsNoCity, "bg", {
+      <span class="l-bg">
+        {@html t(cityNameBg ? COPY.homeYears : COPY.homeYearsNoCity, "bg", {
           v: bgIn(cityNameBg),
           city: safeText(cityNameBg),
           m: fmt0(m2),
@@ -137,10 +137,10 @@
               ? COPY.homeBasisMedian.bg
               : COPY.homeBasisPlaceholder.bg,
           y: fmt(homeYearsVal),
-        })}</span
-      >
-      <span class="l-en"
-        >{@html t(cityNameBg ? COPY.homeYears : COPY.homeYearsNoCity, "en", {
+        })}
+      </span>
+      <span class="l-en">
+        {@html t(cityNameBg ? COPY.homeYears : COPY.homeYearsNoCity, "en", {
           city: safeText(cityNameEn),
           m: fmt0(m2),
           p: fmt0(homePrice),
@@ -151,8 +151,8 @@
               ? COPY.homeBasisMedian.en
               : COPY.homeBasisPlaceholder.en,
           y: fmt(homeYearsVal),
-        })}</span
-      >
+        })}
+      </span>
     </div>
     <!-- имот.bg's own figure and its provenance, and only where it is what the
          price above came from. Under a price the reader typed it sources
@@ -160,8 +160,8 @@
          itself, beside the box they typed it into. -->
     {#if !basisIsOwn}
       <div class="rr-note">
-        <span class="l-bg"
-          >{@html COPY.homeYearsSrc.bg
+        <span class="l-bg">
+          {@html COPY.homeYearsSrc.bg
             .replace("{pm2}", fmt0(cityEurPerM2))
             .replace(
               "{src}",
@@ -170,10 +170,10 @@
                   ? `имот.bg · ${cityNDistricts} квартала · ${cityPriceDated}`
                   : "очакваме данни"
                 : ""
-            )}</span
-        >
-        <span class="l-en"
-          >{@html COPY.homeYearsSrc.en
+            )}
+        </span>
+        <span class="l-en">
+          {@html COPY.homeYearsSrc.en
             .replace("{pm2}", fmt0(cityEurPerM2))
             .replace(
               "{src}",
@@ -182,29 +182,29 @@
                 : cityNDistricts
                   ? `imot.bg · ${cityNDistricts} districts · ${cityPriceDated}`
                   : "loading"
-            )}</span
-        >
+            )}
+        </span>
       </div>
     {/if}
     <div class="rr-t">
-      <span class="l-bg"
-        >{@html t(COPY.homeMort, $lang, {
+      <span class="l-bg">
+        {@html t(COPY.homeMort, $lang, {
           r: fmt(rate),
           t: fmt0(term),
           d: fmt0(downPayPct),
           pm: fmt0(monthlyMort),
           s: fmt(mortShare, 0),
-        })}</span
-      >
-      <span class="l-en"
-        >{@html t(COPY.homeMort, $lang, {
+        })}
+      </span>
+      <span class="l-en">
+        {@html t(COPY.homeMort, $lang, {
           r: fmt(rate),
           t: fmt0(term),
           d: fmt0(downPayPct),
           pm: fmt0(monthlyMort),
           s: fmt(mortShare, 0),
-        })}</span
-      >
+        })}
+      </span>
     </div>
     <!-- What the payment above does NOT include, directly under it and above
          the 30% bar it is measured against. `content.js#homeMortExcludes`
@@ -246,14 +246,15 @@
              below it: «граница». «линия» is the English "line" carried over,
              and «таван» is what the БНБ limit two paragraphs down is — three
              names for the 30% mark make it read as three different numbers. -->
-        <span class="l-bg" style="margin-left:{prudentDstiPct - 5}%">граница {prudentDstiPct}%</span
-        >
+        <span class="l-bg" style="margin-left:{prudentDstiPct - 5}%">
+          граница {prudentDstiPct}%
+        </span>
         <span class="l-en" style="margin-left:{prudentDstiPct - 5}%">{prudentDstiPct}% line</span>
         <span class="l-bg" style="margin-left:auto">100%</span>
         <span class="l-en" style="margin-left:auto">100%</span>
       </div>
-      <span class="l-bg"
-        >граница {prudentDstiPct}% от нетния доход =
+      <span class="l-bg">
+        граница {prudentDstiPct}% от нетния доход =
         <b>{fmt0(mortCapEur)} €/мес</b>.
         {#if mortCapGap > 0}
           Вноската е с <b style="color:var(--erode)">{fmt0(mortCapGap)} €/мес над</b> границата.
@@ -262,8 +263,8 @@
           в бюджета.
         {/if}
       </span>
-      <span class="l-en"
-        >the {prudentDstiPct}%-of-net cap = <b>{fmt0(mortCapEur)}/mo</b>.
+      <span class="l-en">
+        the {prudentDstiPct}%-of-net cap = <b>{fmt0(mortCapEur)}/mo</b>.
         {#if mortCapGap > 0}
           The payment is <b style="color:var(--erode)">{fmt0(mortCapGap)}/mo over</b> the line.
         {:else}
@@ -289,31 +290,31 @@
         </summary>
         {#if mortCapGap > 0}
           <div class="mort-reverse over">
-            <span class="l-bg"
-              >при този доход, лихва и срок можеш да си позволиш дом до <b
-                >{fmt0(maxAffordPrice)} €</b
-              >
+            <span class="l-bg">
+              при този доход, лихва и срок можеш да си позволиш дом до <b>
+                {fmt0(maxAffordPrice)} €
+              </b>
               · <b>{fmt(maxAffordM2, 0)} м²</b>{cityNameBg
                 ? " " + t(COPY.affordWhere, "bg", { v: bgIn(cityNameBg), city: cityNameBg })
-                : "."}</span
-            >
-            <span class="l-en"
-              >at this income, rate, and term you can afford up to <b>{money(maxAffordPrice)}</b>
+                : "."}
+            </span>
+            <span class="l-en">
+              at this income, rate, and term you can afford up to <b>{money(maxAffordPrice)}</b>
               · <b>{fmt(maxAffordM2, 0)} m²</b>{cityNameEn
                 ? " " + t(COPY.affordWhere, "en", { city: cityNameEn })
-                : "."}</span
-            >
+                : "."}
+            </span>
           </div>
         {:else if monthlyMort > 0}
           <div class="mort-reverse">
-            <span class="l-bg"
-              >можеш да си позволиш дом до <b>{fmt0(maxAffordPrice)} €</b> ·
-              <b>{fmt(maxAffordM2, 0)} м²</b>. Избраният ({fmt0(homePrice)} €) е под границата.</span
-            >
-            <span class="l-en"
-              >you can afford up to <b>{money(maxAffordPrice)}</b> ·
-              <b>{fmt(maxAffordM2, 0)} m²</b>. Your pick ({money(homePrice)}) is under the ceiling.</span
-            >
+            <span class="l-bg">
+              можеш да си позволиш дом до <b>{fmt0(maxAffordPrice)} €</b> ·
+              <b>{fmt(maxAffordM2, 0)} м²</b>. Избраният ({fmt0(homePrice)} €) е под границата.
+            </span>
+            <span class="l-en">
+              you can afford up to <b>{money(maxAffordPrice)}</b> ·
+              <b>{fmt(maxAffordM2, 0)} m²</b>. Your pick ({money(homePrice)}) is under the ceiling.
+            </span>
           </div>
         {/if}
       </details>

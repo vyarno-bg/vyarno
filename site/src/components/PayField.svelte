@@ -187,12 +187,12 @@
          question. Renaming it would break the route silently — the button
          would scroll nowhere and raise no keyboard. -->
     <label for="inSalary">
-      <span class="l-bg"
-        >{calc.hasHousehold ? t(COPY.earnerLabel, "bg", { n: 1 }) : payLabel.bg}</span
-      >
-      <span class="l-en"
-        >{calc.hasHousehold ? t(COPY.earnerLabel, "en", { n: 1 }) : payLabel.en}</span
-      >
+      <span class="l-bg">
+        {calc.hasHousehold ? t(COPY.earnerLabel, "bg", { n: 1 }) : payLabel.bg}
+      </span>
+      <span class="l-en">
+        {calc.hasHousehold ? t(COPY.earnerLabel, "en", { n: 1 }) : payLabel.en}
+      </span>
       <span class="hint">
         <span class="l-bg">{payHint.bg}</span>
         <span class="l-en">{payHint.en}</span>
@@ -254,8 +254,10 @@
             class="earner-rm"
             onclick={() => calc.removeEarner(i)}
             aria-label={t(COPY.earnerRemove, $lang, { n: i + 1 })}
-            title={t(COPY.earnerRemove, $lang, { n: i + 1 })}>×</button
+            title={t(COPY.earnerRemove, $lang, { n: i + 1 })}
           >
+            ×
+          </button>
         </div>
       </div>
     {/each}
@@ -276,12 +278,12 @@
     {/if}
     {#if calc.hasHousehold && calc.householdNet > 0}
       <div class="hint total" style="margin-top:6px">
-        <span class="l-bg"
-          >{@html t(COPY.householdTotal, "bg", { s: fmt0(calc.householdNet) })}</span
-        >
-        <span class="l-en"
-          >{@html t(COPY.householdTotal, "en", { s: fmt0(calc.householdNet) })}</span
-        >
+        <span class="l-bg">
+          {@html t(COPY.householdTotal, "bg", { s: fmt0(calc.householdNet) })}
+        </span>
+        <span class="l-en">
+          {@html t(COPY.householdTotal, "en", { s: fmt0(calc.householdNet) })}
+        </span>
       </div>
     {/if}
 
@@ -307,18 +309,18 @@
              reader edits, and showing only the other half leaves them working out
              which basis the page is in from the wording of a sentence. -->
         <div class="pair mono">
-          <span class="l-bg"
-            >{t(COPY.payBothNet, "bg", {
+          <span class="l-bg">
+            {t(COPY.payBothNet, "bg", {
               n: fmt0(calc.payslip.net),
               g: fmt0(calc.payslip.gross),
-            })}</span
-          >
-          <span class="l-en"
-            >{t(COPY.payBothNet, "en", {
+            })}
+          </span>
+          <span class="l-en">
+            {t(COPY.payBothNet, "en", {
               n: fmt0(calc.payslip.net),
               g: fmt0(calc.payslip.gross),
-            })}</span
-          >
+            })}
+          </span>
         </div>
         <div class="hint deduct">
           <span class="l-bg">{t(summaryKey, "bg", summaryArgs)}</span>
@@ -334,18 +336,18 @@
       {#each calc.payslip.earners as earner (earner.index)}
         {#if calc.payslip.earners.length > 1}
           <div class="earner-head mono">
-            <span class="l-bg"
-              >{t(COPY.earnerPayslipHead, "bg", {
+            <span class="l-bg">
+              {t(COPY.earnerPayslipHead, "bg", {
                 n: fmt0(earner.ordinal),
                 s: fmt0(earner.net),
-              })}</span
-            >
-            <span class="l-en"
-              >{t(COPY.earnerPayslipHead, "en", {
+              })}
+            </span>
+            <span class="l-en">
+              {t(COPY.earnerPayslipHead, "en", {
                 n: fmt0(earner.ordinal),
                 s: fmt0(earner.net),
-              })}</span
-            >
+              })}
+            </span>
           </div>
         {/if}
         <PayslipTable payslip={earner} />
@@ -365,20 +367,20 @@
     {#if calc.earnersDirty}
       {#each calc.regionGaps as gap (gap.index)}
         <div class="gap">
-          <span class="l-bg"
-            >{@html t(calc.hasHousehold ? COPY.statRegionDiffEarner : COPY.statRegionDiff, "bg", {
+          <span class="l-bg">
+            {@html t(calc.hasHousehold ? COPY.statRegionDiffEarner : COPY.statRegionDiff, "bg", {
               n: fmt0(gap.ordinal),
               delta: deltaPhrase(gap, "bg"),
               region: safeText(calc.regionNameBg),
-            })}</span
-          >
-          <span class="l-en"
-            >{@html t(calc.hasHousehold ? COPY.statRegionDiffEarner : COPY.statRegionDiff, "en", {
+            })}
+          </span>
+          <span class="l-en">
+            {@html t(calc.hasHousehold ? COPY.statRegionDiffEarner : COPY.statRegionDiff, "en", {
               n: fmt0(gap.ordinal),
               delta: deltaPhrase(gap, "en"),
               region: safeText(calc.regionNameEn),
-            })}</span
-          >
+            })}
+          </span>
         </div>
       {/each}
     {/if}
@@ -425,40 +427,40 @@
         {#if calc.earnersDirty}
           {#each calc.sector.gaps as gap (gap.index)}
             <div class="gap">
-              <span class="l-bg"
-                >{@html t(calc.hasHousehold ? COPY.sectorDiffEarner : COPY.sectorDiff, "bg", {
+              <span class="l-bg">
+                {@html t(calc.hasHousehold ? COPY.sectorDiffEarner : COPY.sectorDiff, "bg", {
                   n: fmt0(gap.ordinal),
                   delta: deltaPhrase(gap, "bg"),
                   sector: label(spaced(calc.sector.bgName)),
-                })}</span
-              >
-              <span class="l-en"
-                >{@html t(calc.hasHousehold ? COPY.sectorDiffEarner : COPY.sectorDiff, "en", {
+                })}
+              </span>
+              <span class="l-en">
+                {@html t(calc.hasHousehold ? COPY.sectorDiffEarner : COPY.sectorDiff, "en", {
                   n: fmt0(gap.ordinal),
                   delta: deltaPhrase(gap, "en"),
                   sector: label(spaced(calc.sector.enName)),
-                })}</span
-              >
+                })}
+              </span>
             </div>
           {/each}
         {/if}
         <div class="hint src">
-          <a class="l-bg" href={httpUrl(calc.sector.sourceUrlBg)} target="_blank" rel="noopener"
-            >{t(COPY.sectorSrc, "bg", {
+          <a class="l-bg" href={httpUrl(calc.sector.sourceUrlBg)} target="_blank" rel="noopener">
+            {t(COPY.sectorSrc, "bg", {
               gross: fmt0(calc.sector.gross),
               net: fmt0(calc.sector.net),
               period: period(calc.sector.refPeriod),
               prelim: calc.sector.isPreliminary ? t(COPY.srcPrelim, "bg") : "",
-            })}</a
-          >
-          <a class="l-en" href={httpUrl(calc.sector.sourceUrl)} target="_blank" rel="noopener"
-            >{t(COPY.sectorSrc, "en", {
+            })}
+          </a>
+          <a class="l-en" href={httpUrl(calc.sector.sourceUrl)} target="_blank" rel="noopener">
+            {t(COPY.sectorSrc, "en", {
               gross: fmt0(calc.sector.gross),
               net: fmt0(calc.sector.net),
               period: period(calc.sector.refPeriod),
               prelim: calc.sector.isPreliminary ? t(COPY.srcPrelim, "en") : "",
-            })}</a
-          >
+            })}
+          </a>
         </div>
         <p class="hint caveat">
           <span class="l-bg">{COPY.sectorNoRank.bg}</span>
@@ -499,16 +501,16 @@
                  shape underneath it. -->
             {#if calc.averageFlatters?.meanAboveMedian}
               <p class="hint caveat">
-                <span class="l-bg"
-                  >{t(COPY.sectorAverageFlatters, "bg", {
+                <span class="l-bg">
+                  {t(COPY.sectorAverageFlatters, "bg", {
                     shapeYear: period(calc.averageFlatters.shapeYear),
-                  })}</span
-                >
-                <span class="l-en"
-                  >{t(COPY.sectorAverageFlatters, "en", {
+                  })}
+                </span>
+                <span class="l-en">
+                  {t(COPY.sectorAverageFlatters, "en", {
                     shapeYear: period(calc.averageFlatters.shapeYear),
-                  })}</span
-                >
+                  })}
+                </span>
               </p>
             {/if}
             <p class="hint caveat">

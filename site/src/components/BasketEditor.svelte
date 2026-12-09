@@ -166,26 +166,18 @@
          sits INSIDE `t(...)` because the template-safety scanner needs two
          rooted `COPY.<key>.<lang>` leaves — `COPY[key]` fails that check. -->
     <p class="ss-lab">
-      <span class="l-bg"
-        >{@html t(
-          hasHousing ? COPY.spendShareLeadWithHousing : COPY.spendShareLeadNoHousing,
-          "bg",
-          {
-            p: fmt0(calc.spendSharePct),
-            h: fmt0(calc.housingCost),
-          }
-        )}</span
-      >
-      <span class="l-en"
-        >{@html t(
-          hasHousing ? COPY.spendShareLeadWithHousing : COPY.spendShareLeadNoHousing,
-          "en",
-          {
-            p: fmt0(calc.spendSharePct),
-            h: fmt0(calc.housingCost),
-          }
-        )}</span
-      >
+      <span class="l-bg">
+        {@html t(hasHousing ? COPY.spendShareLeadWithHousing : COPY.spendShareLeadNoHousing, "bg", {
+          p: fmt0(calc.spendSharePct),
+          h: fmt0(calc.housingCost),
+        })}
+      </span>
+      <span class="l-en">
+        {@html t(hasHousing ? COPY.spendShareLeadWithHousing : COPY.spendShareLeadNoHousing, "en", {
+          p: fmt0(calc.spendSharePct),
+          h: fmt0(calc.housingCost),
+        })}
+      </span>
     </p>
     <input
       type="range"
@@ -227,18 +219,18 @@
     ></div>
   </div>
   <p class="leg tally">
-    <span class="l-bg"
-      >{@html t(COPY.modeEurTally, "bg", { a: fmt0(calc.budget.entered), s: fmt0(calc.spendable) })}
+    <span class="l-bg">
+      {@html t(COPY.modeEurTally, "bg", { a: fmt0(calc.budget.entered), s: fmt0(calc.spendable) })}
       · {@html calc.budget.over > 0
         ? t(COPY.modeEurOver, "bg", { r: fmt0(calc.budget.over) })
-        : t(COPY.modeEurLeft, "bg", { r: fmt0(calc.budget.leftover) })}</span
-    >
-    <span class="l-en"
-      >{@html t(COPY.modeEurTally, "en", { a: fmt0(calc.budget.entered), s: fmt0(calc.spendable) })}
+        : t(COPY.modeEurLeft, "bg", { r: fmt0(calc.budget.leftover) })}
+    </span>
+    <span class="l-en">
+      {@html t(COPY.modeEurTally, "en", { a: fmt0(calc.budget.entered), s: fmt0(calc.spendable) })}
       · {@html calc.budget.over > 0
         ? t(COPY.modeEurOver, "en", { r: fmt0(calc.budget.over) })
-        : t(COPY.modeEurLeft, "en", { r: fmt0(calc.budget.leftover) })}</span
-    >
+        : t(COPY.modeEurLeft, "en", { r: fmt0(calc.budget.leftover) })}
+    </span>
   </p>
 {/if}
 
@@ -261,8 +253,9 @@
               title={$lang === "bg"
                 ? `${open ? COPY.detailClose.bg : COPY.detailOpen.bg} · ${c.groups.length} подгрупи`
                 : `${open ? COPY.detailClose.en : COPY.detailOpen.en} · ${c.groups.length} sub-groups`}
-              >{open ? "−" : "+"}</button
             >
+              {open ? "−" : "+"}
+            </button>
           {/if}
           <span class="l-bg">{c.bg_name}</span>
           <span class="l-en">{c.en_name}</span>
@@ -278,8 +271,9 @@
               title={$lang === "bg"
                 ? `${c.cp_code} ${c.eurostat_label ? "· " + c.eurostat_label : ""}: официалните данни на Евростат за точно това число`
                 : `${c.cp_code} ${c.eurostat_label ? "· " + c.eurostat_label : ""}: Eurostat's own data for exactly this figure`}
-              >{c.cp_code} ↗</a
             >
+              {c.cp_code} ↗
+            </a>
             <span class="yo mono">· {signedPct(calc.rateForDivision(i))}</span>
           </span>
           {#if edited}
@@ -369,8 +363,10 @@
                       href={calc.estatCatUrl(g)}
                       target="_blank"
                       rel="noopener"
-                      title={`${g.cp_code} · ${g.eurostat_label}`}>{g.cp_code} ↗</a
+                      title={`${g.cp_code} · ${g.eurostat_label}`}
                     >
+                      {g.cp_code} ↗
+                    </a>
                     <span class="yo mono">· {signedPct(rateFor(g, calc.anchor))}</span>
                   </span>
                 </span>

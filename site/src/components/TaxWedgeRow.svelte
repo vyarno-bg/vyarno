@@ -59,9 +59,9 @@
      inputs are state-published and carried, dated, in payroll.json. -->
 <div class="r-row">
   <div class="rr-top">
-    <span class="rr-k"
-      ><span class="l-bg">{COPY.wedgeK.bg}</span><span class="l-en">{COPY.wedgeK.en}</span></span
-    >
+    <span class="rr-k">
+      <span class="l-bg">{COPY.wedgeK.bg}</span><span class="l-en">{COPY.wedgeK.en}</span>
+    </span>
     <span class="rr-v mono">{fmt(wedge.headlineEffectivePct ?? wedge.peakEffectivePct)}%</span>
   </div>
   <div class="rr-t">
@@ -69,20 +69,20 @@
       <!-- The household's own rate, then where each income stands. The ceiling
            is per contract, so a single sentence over several earners would
            bury the one thing this row is drawn to show. -->
-      <span class="l-bg"
-        >{@html t(COPY.wedgeHouseholdLead, "bg", {
+      <span class="l-bg">
+        {@html t(COPY.wedgeHouseholdLead, "bg", {
           gross: fmt0(wedge.householdGross),
           eff: fmt(wedge.headlineEffectivePct),
           cap: fmt0(wedge.capGross),
-        })}</span
-      >
-      <span class="l-en"
-        >{@html t(COPY.wedgeHouseholdLead, "en", {
+        })}
+      </span>
+      <span class="l-en">
+        {@html t(COPY.wedgeHouseholdLead, "en", {
           gross: fmt0(wedge.householdGross),
           eff: fmt(wedge.headlineEffectivePct),
           cap: fmt0(wedge.capGross),
-        })}</span
-      >
+        })}
+      </span>
       <!-- The lead already says the ceiling is per contract, which is the
            finding. Where each income sits against it is the working behind
            that sentence, and on a phone six of these lines stand between the
@@ -96,71 +96,71 @@
         <ul class="wedge-earners">
           {#each wedge.earners as e (e.index)}
             <li>
-              <span class="l-bg"
-                >{@html t(COPY.wedgeEarnerLine, "bg", {
+              <span class="l-bg">
+                {@html t(COPY.wedgeEarnerLine, "bg", {
                   n: fmt0(e.ordinal),
                   gross: fmt0(e.gross),
                   eff: fmt(e.effectivePct),
                   cap: e.overCap ? COPY.wedgeEarnerOverCap.bg : "",
-                })}</span
-              >
-              <span class="l-en"
-                >{@html t(COPY.wedgeEarnerLine, "en", {
+                })}
+              </span>
+              <span class="l-en">
+                {@html t(COPY.wedgeEarnerLine, "en", {
                   n: fmt0(e.ordinal),
                   gross: fmt0(e.gross),
                   eff: fmt(e.effectivePct),
                   cap: e.overCap ? COPY.wedgeEarnerOverCap.en : "",
-                })}</span
-              >
+                })}
+              </span>
             </li>
           {/each}
         </ul>
       </details>
     {:else if only && only.overCap}
-      <span class="l-bg"
-        >{@html t(COPY.wedgeOver, "bg", {
+      <span class="l-bg">
+        {@html t(COPY.wedgeOver, "bg", {
           gross: fmt0(only.gross),
           cap: fmt0(wedge.capGross),
           peak: fmt(wedge.peakEffectivePct),
           eff: fmt(only.effectivePct),
-        })}</span
-      >
-      <span class="l-en"
-        >{@html t(COPY.wedgeOver, "en", {
+        })}
+      </span>
+      <span class="l-en">
+        {@html t(COPY.wedgeOver, "en", {
           gross: fmt0(only.gross),
           cap: fmt0(wedge.capGross),
           peak: fmt(wedge.peakEffectivePct),
           eff: fmt(only.effectivePct),
-        })}</span
-      >
+        })}
+      </span>
     {:else if only}
-      <span class="l-bg"
-        >{@html t(COPY.wedgeUnder, "bg", {
+      <span class="l-bg">
+        {@html t(COPY.wedgeUnder, "bg", {
           gross: fmt0(only.gross),
           eff: fmt(only.effectivePct),
           cap: fmt0(wedge.capGross),
-        })}</span
-      >
-      <span class="l-en"
-        >{@html t(COPY.wedgeUnder, "en", {
+        })}
+      </span>
+      <span class="l-en">
+        {@html t(COPY.wedgeUnder, "en", {
           gross: fmt0(only.gross),
           eff: fmt(only.effectivePct),
           cap: fmt0(wedge.capGross),
-        })}</span
-      >
+        })}
+      </span>
     {:else}
-      <span class="l-bg"
-        >{@html t(COPY.wedgeNone, "bg", {
+      <span class="l-bg">
+        {@html t(COPY.wedgeNone, "bg", {
           peak: fmt(wedge.peakEffectivePct),
           cap: fmt0(wedge.capGross),
-        })}</span
-      >
-      <span class="l-en"
-        >{@html t(COPY.wedgeNone, "en", {
+        })}
+      </span>
+      <span class="l-en">
+        {@html t(COPY.wedgeNone, "en", {
           peak: fmt(wedge.peakEffectivePct),
           cap: fmt0(wedge.capGross),
-        })}</span
-      >
+        })}
+      </span>
     {/if}
   </div>
 
@@ -207,15 +207,15 @@
           </span>
         </div>
         {#if costCase === "one"}
-          <span class="l-bg"
-            >{@html t(COPY.employerCostOne, "bg", { net: netTxt, wedge: wedgeTxt })}</span
-          >
-          <span class="l-en"
-            >{@html t(COPY.employerCostOne, "en", { net: netTxt, wedge: wedgeTxt })}</span
-          >
+          <span class="l-bg">
+            {@html t(COPY.employerCostOne, "bg", { net: netTxt, wedge: wedgeTxt })}
+          </span>
+          <span class="l-en">
+            {@html t(COPY.employerCostOne, "en", { net: netTxt, wedge: wedgeTxt })}
+          </span>
         {:else if costOnly}
-          <span class="l-bg"
-            >{@html t(
+          <span class="l-bg">
+            {@html t(
               costCase === "range" ? COPY.employerCostRange : COPY.employerCostNoSector,
               "bg",
               {
@@ -227,10 +227,10 @@
                 costHigh: costHighTxt,
                 sector: label(spaced(sectorNames.bg)),
               }
-            )}</span
-          >
-          <span class="l-en"
-            >{@html t(
+            )}
+          </span>
+          <span class="l-en">
+            {@html t(
               costCase === "range" ? COPY.employerCostRange : COPY.employerCostNoSector,
               "en",
               {
@@ -242,44 +242,44 @@
                 costHigh: costHighTxt,
                 sector: label(spaced(sectorNames.en)),
               }
-            )}</span
-          >
+            )}
+          </span>
         {:else}
-          <span class="l-bg"
-            >{@html t(COPY.employerCostHousehold, "bg", {
+          <span class="l-bg">
+            {@html t(COPY.employerCostHousehold, "bg", {
               net: netTxt,
               wedge: wedgeTxt,
               cap: capTxt,
-            })}</span
-          >
-          <span class="l-en"
-            >{@html t(COPY.employerCostHousehold, "en", {
+            })}
+          </span>
+          <span class="l-en">
+            {@html t(COPY.employerCostHousehold, "en", {
               net: netTxt,
               wedge: wedgeTxt,
               cap: capTxt,
-            })}</span
-          >
+            })}
+          </span>
           <ul class="cost-earners">
             {#each cost.earners as e (e.index)}
               <li>
-                <span class="l-bg"
-                  >{@html t(COPY.employerCostEarnerLine, "bg", {
+                <span class="l-bg">
+                  {@html t(COPY.employerCostEarnerLine, "bg", {
                     n: fmt0(e.ordinal),
                     cost: fmt0(e.labourCostLow),
                     net: fmt0(e.net),
                     wedge: fmt(e.wedgePctLow),
                     cap: e.overCap ? COPY.wedgeEarnerOverCap.bg : "",
-                  })}</span
-                >
-                <span class="l-en"
-                  >{@html t(COPY.employerCostEarnerLine, "en", {
+                  })}
+                </span>
+                <span class="l-en">
+                  {@html t(COPY.employerCostEarnerLine, "en", {
                     n: fmt0(e.ordinal),
                     cost: fmt0(e.labourCostLow),
                     net: fmt0(e.net),
                     wedge: fmt(e.wedgePctLow),
                     cap: e.overCap ? COPY.wedgeEarnerOverCap.en : "",
-                  })}</span
-                >
+                  })}
+                </span>
               </li>
             {/each}
           </ul>
@@ -310,18 +310,18 @@
       <span class="l-en">{COPY.discloseWedgeWhy.en}</span>
     </summary>
     <div class="rr-note rr-more-body">
-      <span class="l-bg"
-        >{@html t(COPY.wedgeWhy, "bg", {
+      <span class="l-bg">
+        {@html t(COPY.wedgeWhy, "bg", {
           peak: fmt(wedge.peakEffectivePct),
           cap: fmt0(wedge.capGross),
-        })}</span
-      >
-      <span class="l-en"
-        >{@html t(COPY.wedgeWhy, "en", {
+        })}
+      </span>
+      <span class="l-en">
+        {@html t(COPY.wedgeWhy, "en", {
           peak: fmt(wedge.peakEffectivePct),
           cap: fmt0(wedge.capGross),
-        })}</span
-      >
+        })}
+      </span>
     </div>
   </details>
 </div>

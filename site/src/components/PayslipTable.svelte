@@ -65,12 +65,12 @@
           <span class="l-en">{COPY.payslipBase.en}</span>
           {#if payslip.insuranceCapped}
             <span class="pl-note">
-              <span class="l-bg"
-                >{t(COPY.payslipCap, "bg", { cap: fmt(payslip.maxInsurable, 2) })}</span
-              >
-              <span class="l-en"
-                >{t(COPY.payslipCap, "en", { cap: fmt(payslip.maxInsurable, 2) })}</span
-              >
+              <span class="l-bg">
+                {t(COPY.payslipCap, "bg", { cap: fmt(payslip.maxInsurable, 2) })}
+              </span>
+              <span class="l-en">
+                {t(COPY.payslipCap, "en", { cap: fmt(payslip.maxInsurable, 2) })}
+              </span>
             </span>
           {/if}
         </th>

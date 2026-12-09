@@ -136,11 +136,9 @@
       value={calc.anchor === "y1" ? "y1" : String(calc.anchor)}
       onchange={calc.onAnchorChange}
     >
-      <option value="y1"
-        >{COPY.anchorY1[$lang] ?? COPY.anchorY1.bg}{yoyWindowLabel
-          ? ` · ${yoyWindowLabel}`
-          : ""}</option
-      >
+      <option value="y1">
+        {COPY.anchorY1[$lang] ?? COPY.anchorY1.bg}{yoyWindowLabel ? ` · ${yoyWindowLabel}` : ""}
+      </option>
       <!-- Grouped by decade, because the list is two dozen long and the control
            a phone opens shows five rows at a time. A heading every ten rungs is
            what turns the spin into navigation; which decade a year falls in is
@@ -159,23 +157,23 @@
                   : `end of ${y} → ${periodLong(calc.idxLatestYearLabel, "en")}`
                 : ""}
             >
-              {y}</option
-            >
+              {y}
+            </option>
           {/each}
         </optgroup>
       {/each}
     </select>
     <div class="hint">
-      <span class="l-bg"
-        >{calc.anchor === "y1"
+      <span class="l-bg">
+        {calc.anchor === "y1"
           ? t(COPY.anchorY1Hint, "bg", { latest_month: periodLong(calc.basketRefPeriod, "bg") })
-          : t(COPY.anchorSinceHint, "bg")}</span
-      >
-      <span class="l-en"
-        >{calc.anchor === "y1"
+          : t(COPY.anchorSinceHint, "bg")}
+      </span>
+      <span class="l-en">
+        {calc.anchor === "y1"
           ? t(COPY.anchorY1Hint, "en", { latest_month: periodLong(calc.basketRefPeriod, "en") })
-          : t(COPY.anchorSinceHint, "en")}</span
-      >
+          : t(COPY.anchorSinceHint, "en")}
+      </span>
     </div>
   </div>
 </div>
@@ -223,12 +221,12 @@
         <span class="l-bg">ти струва същият живот отпреди година</span>
         <span class="l-en">is what the same life as a year ago costs you</span>
       {:else}
-        <span class="l-bg"
-          >≈ <span class="b">{money(calc.extra)}</span> от всеки твой доход днес</span
-        >
-        <span class="l-en"
-          >≈ <span class="b">{money(calc.extra)}</span> of every paycheck today</span
-        >
+        <span class="l-bg">
+          ≈ <span class="b">{money(calc.extra)}</span> от всеки твой доход днес
+        </span>
+        <span class="l-en">
+          ≈ <span class="b">{money(calc.extra)}</span> of every paycheck today
+        </span>
         <span class="l-bg">отиват само за поскъпването от {calc.anchor} насам</span>
         <span class="l-en">goes purely to price rises since {calc.anchor}</span>
       {/if}
@@ -242,18 +240,20 @@
            said out loud, and it names the group that adds the most. -->
       <span class="l-bg">най-тежко те удря: </span>
       <span class="l-en">the biggest bite: </span>
-      <span class="b"
-        >{$lang === "bg"
+      <span class="b">
+        {$lang === "bg"
           ? calc.bite.category.bg_name.toLowerCase()
-          : calc.bite.category.en_name.toLowerCase()}</span
-      >
+          : calc.bite.category.en_name.toLowerCase()}
+      </span>
       <!-- The slash and the unit share a source line because the newline
            between them was rendering as a space: «≈ €13/ мес», against «€/мес»
            closed up in every other rate on the page. Splitting the amount from
            its unit across two lines is what puts whitespace inside a unit. -->
       ≈ <span class="b">{money(calc.bite.eurPerMonth)}/</span><span class="l-bg">мес</span><span
-        class="l-en">mo</span
+        class="l-en"
       >
+        mo
+      </span>
     </div>
   {/if}
 </div>
@@ -312,19 +312,21 @@
   {#if calc.basketIsOwn}
     <div>
       <div class="gm">
-        <span class="lab"
-          ><span class="l-bg">{COPY.yourBasket.bg}</span><span class="l-en"
-            >{COPY.yourBasket.en}</span
-          ></span
-        >
+        <span class="lab">
+          <span class="l-bg">{COPY.yourBasket.bg}</span><span class="l-en">
+            {COPY.yourBasket.en}
+          </span>
+        </span>
         <span
           class="num mono"
           style="color: {calc.nearOfficial
             ? 'var(--ink)'
             : calc.dpi > 0
               ? 'var(--erode)'
-              : 'var(--real-ink)'}">{fmt(calc.pi)}%</span
+              : 'var(--real-ink)'}"
         >
+          {fmt(calc.pi)}%
+        </span>
       </div>
       <div class="track">
         <div
@@ -340,11 +342,11 @@
   {/if}
   <div>
     <div class="gm">
-      <span class="lab"
-        ><span class="l-bg">{COPY.averageBasket.bg}</span><span class="l-en"
-          >{COPY.averageBasket.en}</span
-        ></span
-      >
+      <span class="lab">
+        <span class="l-bg">{COPY.averageBasket.bg}</span><span class="l-en">
+          {COPY.averageBasket.en}
+        </span>
+      </span>
       <span class="num mono">{fmt(calc.off)}%</span>
     </div>
     <div class="track">

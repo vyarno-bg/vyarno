@@ -170,15 +170,14 @@
   {/each}
 
   <p class="reach mono">
-    <span class="l-bg"
-      >Въпрос за нещо на тази страница: <a href="mailto:{CONTACT.general}">{CONTACT.general}</a
-      ></span
-    >
-    <span class="l-en"
-      >A question about anything on this page: <a href="mailto:{CONTACT.general}"
-        >{CONTACT.general}</a
-      ></span
-    >
+    <span class="l-bg">
+      Въпрос за нещо на тази страница: <a href="mailto:{CONTACT.general}">{CONTACT.general}</a>
+    </span>
+    <span class="l-en">
+      A question about anything on this page: <a href="mailto:{CONTACT.general}">
+        {CONTACT.general}
+      </a>
+    </span>
   </p>
 </main>
 

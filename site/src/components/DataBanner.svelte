@@ -112,14 +112,14 @@
            holds what the panel does with the dates it is given. -->
       {#if asOfDisplay}
         <span>
-          <span class="l-bg"
-            >{t(COPY.dataAsOfLead, "bg")}
-            {periodLong(asOfDisplay, "bg")}</span
-          >
-          <span class="l-en"
-            >{t(COPY.dataAsOfLead, "en")}
-            {periodLong(asOfDisplay, "en")}</span
-          >
+          <span class="l-bg">
+            {t(COPY.dataAsOfLead, "bg")}
+            {periodLong(asOfDisplay, "bg")}
+          </span>
+          <span class="l-en">
+            {t(COPY.dataAsOfLead, "en")}
+            {periodLong(asOfDisplay, "en")}
+          </span>
         </span>
       {/if}
       {#if headline}
@@ -143,22 +143,18 @@
              Eurostat's flash window is the payload's business and nothing
              else on this page prints it. -->
         <span class="off-fig" class:off-late={headlineOverdue}>
-          <span class="l-bg"
-            >{t(COPY.headlineRateLead, "bg")}
+          <span class="l-bg">
+            {t(COPY.headlineRateLead, "bg")}
             {number(headline, 1, "bg")}%
             {t(COPY.headlineRateFor, "bg")}
-            {periodLong(headlineRefPeriod, "bg")}{headlineIsFlash
-              ? t(COPY.srcFlash, "bg")
-              : ""}</span
-          >
-          <span class="l-en"
-            >{t(COPY.headlineRateLead, "en")}
+            {periodLong(headlineRefPeriod, "bg")}{headlineIsFlash ? t(COPY.srcFlash, "bg") : ""}
+          </span>
+          <span class="l-en">
+            {t(COPY.headlineRateLead, "en")}
             {number(headline, 1, "en")}%
             {t(COPY.headlineRateFor, "en")}
-            {periodLong(headlineRefPeriod, "en")}{headlineIsFlash
-              ? t(COPY.srcFlash, "en")
-              : ""}</span
-          >
+            {periodLong(headlineRefPeriod, "en")}{headlineIsFlash ? t(COPY.srcFlash, "en") : ""}
+          </span>
         </span>
       {/if}
     </div>
@@ -175,14 +171,14 @@
         <div class="wrap mono">
           <span class="mark" aria-hidden="true">⚠</span>
           <span class="said">
-            <span class="l-bg"
-              >{t(goneCopy, "bg", { n: gone.length })}
-              {t(goneHint, "bg")}</span
-            >
-            <span class="l-en"
-              >{t(goneCopy, "en", { n: gone.length })}
-              {t(goneHint, "en")}</span
-            >
+            <span class="l-bg">
+              {t(goneCopy, "bg", { n: gone.length })}
+              {t(goneHint, "bg")}
+            </span>
+            <span class="l-en">
+              {t(goneCopy, "en", { n: gone.length })}
+              {t(goneHint, "en")}
+            </span>
           </span>
         </div>
       </div>
@@ -193,14 +189,14 @@
         <div class="wrap mono">
           <span class="mark" aria-hidden="true">⚠</span>
           <span class="said">
-            <span class="l-bg"
-              >{t(staleCopy, "bg", { n: late.length, date: fmtDate(dataOldestAsOf) })}
-              {t(COPY.dataStaleHint, "bg")}</span
-            >
-            <span class="l-en"
-              >{t(staleCopy, "en", { n: late.length, date: fmtDate(dataOldestAsOf) })}
-              {t(COPY.dataStaleHint, "en")}</span
-            >
+            <span class="l-bg">
+              {t(staleCopy, "bg", { n: late.length, date: fmtDate(dataOldestAsOf) })}
+              {t(COPY.dataStaleHint, "bg")}
+            </span>
+            <span class="l-en">
+              {t(staleCopy, "en", { n: late.length, date: fmtDate(dataOldestAsOf) })}
+              {t(COPY.dataStaleHint, "en")}
+            </span>
           </span>
         </div>
       </div>

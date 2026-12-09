@@ -15,40 +15,41 @@
 {#if calc.rent > 0}
   <div class="r-row">
     <div class="rr-top">
-      <span class="rr-k"
-        ><span class="l-bg">{COPY.rentK.bg}</span><span class="l-en">{COPY.rentK.en}</span></span
-      >
+      <span class="rr-k">
+        <span class="l-bg">{COPY.rentK.bg}</span><span class="l-en">{COPY.rentK.en}</span>
+      </span>
       <span
         class="rr-v mono"
         style="color: {calc.rentBurdenPct > 30 ? 'var(--erode)' : 'var(--real-ink)'}"
-        >{fmt(calc.rentBurdenPct, 0)}%</span
       >
+        {fmt(calc.rentBurdenPct, 0)}%
+      </span>
     </div>
     <!-- The rent row's "you entered €X" line, mirroring the
          mortgage row. Wrapped in {@html} because the copy carries
          <b>...</b> markup. -->
     <div class="rr-t">
-      <span class="l-bg"
-        >{@html t(calc.hasHousehold ? COPY.rentEnteredHousehold : COPY.rentEntered, "bg", {
+      <span class="l-bg">
+        {@html t(calc.hasHousehold ? COPY.rentEnteredHousehold : COPY.rentEntered, "bg", {
           r: fmt0(calc.rent),
           p: fmt(calc.rentBurdenPct, 0),
           s: fmt0(calc.householdNet),
-        })}</span
-      >
-      <span class="l-en"
-        >{@html t(calc.hasHousehold ? COPY.rentEnteredHousehold : COPY.rentEntered, "en", {
+        })}
+      </span>
+      <span class="l-en">
+        {@html t(calc.hasHousehold ? COPY.rentEnteredHousehold : COPY.rentEntered, "en", {
           r: fmt0(calc.rent),
           p: fmt(calc.rentBurdenPct, 0),
           s: fmt0(calc.householdNet),
-        })}</span
-      >
+        })}
+      </span>
     </div>
     <!-- The burden line: {p}% / {dir} / {drama} are computed here
          so the COPY string owns the markup. A tag inlined in a
          template literal renders as literal text. -->
     <div class="rr-t">
-      <span class="l-bg"
-        >{@html t(COPY.rentBurdenTxt, $lang, {
+      <span class="l-bg">
+        {@html t(COPY.rentBurdenTxt, $lang, {
           p: fmt(calc.rentBurdenPct, 0),
           dir:
             $lang === "bg"
@@ -64,10 +65,10 @@
               : calc.rentBurdenPct > 30
                 ? t(COPY.rentDramaOver, $lang, { day: ordinalDay(calc.rentDay, $lang) })
                 : t(COPY.rentDramaFine, $lang),
-        })}</span
-      >
-      <span class="l-en"
-        >{@html t(COPY.rentBurdenTxt, $lang, {
+        })}
+      </span>
+      <span class="l-en">
+        {@html t(COPY.rentBurdenTxt, $lang, {
           p: fmt(calc.rentBurdenPct, 0),
           dir: calc.rentBurdenPct > 30 ? COPY.rentDirOver.en : COPY.rentDirUnder.en,
           drama:
@@ -76,8 +77,8 @@
               : calc.rentBurdenPct > 30
                 ? t(COPY.rentDramaOver, $lang, { day: ordinalDay(calc.rentDay, $lang) })
                 : t(COPY.rentDramaFine, $lang),
-        })}</span
-      >
+        })}
+      </span>
     </div>
     <div class="strain" aria-hidden="true">
       <div

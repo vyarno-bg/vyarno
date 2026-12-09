@@ -104,24 +104,24 @@
       <span class="mark" aria-hidden="true">⚠</span>
       <span class="said">
         {#if gone.length}
-          <span class="l-bg"
-            >{t(goneCopy, "bg", { n: gone.length, names: goneNamed("bg") })}
-            {t(goneHint, "bg")}</span
-          >
-          <span class="l-en"
-            >{t(goneCopy, "en", { n: gone.length, names: goneNamed("en") })}
-            {t(goneHint, "en")}</span
-          >
+          <span class="l-bg">
+            {t(goneCopy, "bg", { n: gone.length, names: goneNamed("bg") })}
+            {t(goneHint, "bg")}
+          </span>
+          <span class="l-en">
+            {t(goneCopy, "en", { n: gone.length, names: goneNamed("en") })}
+            {t(goneHint, "en")}
+          </span>
         {/if}
         {#if late.length}
-          <span class="l-bg"
-            >{t(copy, "bg", { n: late.length, names: named("bg") })}
-            {t(COPY.dataLateHint, "bg")}</span
-          >
-          <span class="l-en"
-            >{t(copy, "en", { n: late.length, names: named("en") })}
-            {t(COPY.dataLateHint, "en")}</span
-          >
+          <span class="l-bg">
+            {t(copy, "bg", { n: late.length, names: named("bg") })}
+            {t(COPY.dataLateHint, "bg")}
+          </span>
+          <span class="l-en">
+            {t(copy, "en", { n: late.length, names: named("en") })}
+            {t(COPY.dataLateHint, "en")}
+          </span>
         {/if}
       </span>
     </div>

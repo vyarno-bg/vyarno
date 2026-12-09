@@ -63,11 +63,9 @@
   <select id="region-select" bind:value={$region} disabled={options.length === 0}>
     <option value="">{$lang === "bg" ? COPY.regionNone.bg : COPY.regionNone.en}</option>
     {#each options as o (o.code)}
-      <option value={o.code}
-        >{o.name}{o.coverage === CITY_PRICED
-          ? ""
-          : ` ${t(COPY.regionNoPriceSuffix, $lang)}`}</option
-      >
+      <option value={o.code}>
+        {o.name}{o.coverage === CITY_PRICED ? "" : ` ${t(COPY.regionNoPriceSuffix, $lang)}`}
+      </option>
     {/each}
   </select>
   <p class="hint">

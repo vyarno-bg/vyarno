@@ -146,23 +146,23 @@
                    quarter's, and `credit` runs on three. -->
               {#each row.refPeriodsBeside as beside (beside.period)}
                 <span class="second">
-                  <span class="l-bg"
-                    >{beside.label.bg}
-                    {period(beside.period)}</span
-                  >
-                  <span class="l-en"
-                    >{beside.label.en}
-                    {period(beside.period)}</span
-                  >
+                  <span class="l-bg">
+                    {beside.label.bg}
+                    {period(beside.period)}
+                  </span>
+                  <span class="l-en">
+                    {beside.label.en}
+                    {period(beside.period)}
+                  </span>
                 </span>
               {/each}
             </td>
             <td>{row.asOf ? dateShort(row.asOf, $lang) : "—"}</td>
             <td>
               {#if httpUrl(row.sourceUrl)}
-                <a href={httpUrl(row.sourceUrl)} target="_blank" rel="noopener noreferrer"
-                  >{sourceCopy(row.source)}</a
-                >
+                <a href={httpUrl(row.sourceUrl)} target="_blank" rel="noopener noreferrer">
+                  {sourceCopy(row.source)}
+                </a>
               {:else}
                 {sourceCopy(row.source)}
               {/if}

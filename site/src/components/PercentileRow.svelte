@@ -43,9 +43,9 @@
 <!-- PERCENTILE -->
 <div class="r-row">
   <div class="rr-top">
-    <span class="rr-k"
-      ><span class="l-bg">{COPY.pctK.bg}</span><span class="l-en">{COPY.pctK.en}</span></span
-    >
+    <span class="rr-k">
+      <span class="l-bg">{COPY.pctK.bg}</span><span class="l-en">{COPY.pctK.en}</span>
+    </span>
     <!-- Position from the bottom: "ahead of X%". Higher income →
          bigger number. Honest for below-median incomes (no
          "top 63%" that reads as an achievement). -->
@@ -84,46 +84,46 @@
         <div class="rr-more-body">
           {#each calc.ranks as r (r.index)}
             <div class="rr-t">
-              <span class="l-bg"
-                >{@html t(COPY.pctEarnerLine, "bg", {
+              <span class="l-bg">
+                {@html t(COPY.pctEarnerLine, "bg", {
                   n: fmt0(r.ordinal),
                   s: fmt0(r.net),
                   r: fmt0(r.ahead),
-                })}</span
-              >
-              <span class="l-en"
-                >{@html t(COPY.pctEarnerLine, "en", {
+                })}
+              </span>
+              <span class="l-en">
+                {@html t(COPY.pctEarnerLine, "en", {
                   n: fmt0(r.ordinal),
                   s: fmt0(r.net),
                   r: fmt0(r.ahead),
-                })}</span
-              >
+                })}
+              </span>
             </div>
           {/each}
           <div class="rr-t">
-            <span class="l-bg"
-              >{@html t(COPY.pctMedian, "bg", { m: fmt0(calc.ladder[5] ?? 0) })}</span
-            >
-            <span class="l-en"
-              >{@html t(COPY.pctMedian, "en", { m: fmt0(calc.ladder[5] ?? 0) })}</span
-            >
+            <span class="l-bg">
+              {@html t(COPY.pctMedian, "bg", { m: fmt0(calc.ladder[5] ?? 0) })}
+            </span>
+            <span class="l-en">
+              {@html t(COPY.pctMedian, "en", { m: fmt0(calc.ladder[5] ?? 0) })}
+            </span>
           </div>
         </div>
       </details>
     {:else}
       <div class="rr-t">
-        <span class="l-bg"
-          >{@html t(COPY.pctTopTxt, "bg", {
+        <span class="l-bg">
+          {@html t(COPY.pctTopTxt, "bg", {
             r: fmt0(calc.ranks[0].ahead),
             m: fmt0(calc.ladder[5] ?? 0),
-          })}</span
-        >
-        <span class="l-en"
-          >{@html t(COPY.pctTopTxt, "en", {
+          })}
+        </span>
+        <span class="l-en">
+          {@html t(COPY.pctTopTxt, "en", {
             r: fmt0(calc.ranks[0].ahead),
             m: fmt0(calc.ladder[5] ?? 0),
-          })}</span
-        >
+          })}
+        </span>
       </div>
     {/if}
     <!-- The two things a reader has to know to read the figure at all: it is
@@ -148,32 +148,32 @@
       </summary>
       <div class="rr-more-body">
         <div class="rr-note">
-          <span class="l-bg"
-            >{t(COPY.pctMethod, "bg", { shapeYear: period(calc.salaryShapeYear) })}</span
-          >
-          <span class="l-en"
-            >{t(COPY.pctMethod, "en", { shapeYear: period(calc.salaryShapeYear) })}</span
-          >
+          <span class="l-bg">
+            {t(COPY.pctMethod, "bg", { shapeYear: period(calc.salaryShapeYear) })}
+          </span>
+          <span class="l-en">
+            {t(COPY.pctMethod, "en", { shapeYear: period(calc.salaryShapeYear) })}
+          </span>
         </div>
       </div>
     </details>
     <!-- Source citation (↗) — Eurostat SES shape + NSI level, the
          same every-figure-carries-a-link contract as the baskets. -->
     <div class="rr-note ss">
-      <span class="l-bg"
-        >{@html COPY.pctSrc.bg
+      <span class="l-bg">
+        {@html COPY.pctSrc.bg
           .replace("{shapeUrl}", httpUrl(calc.salaryShapeUrl))
           .replace("{shapeYear}", period(calc.salaryShapeYear))
           .replace("{anchorUrl}", httpUrl(calc.salaryAnchorUrl))
-          .replace("{anchorPeriod}", period(calc.salaryAnchorPeriod))}</span
-      >
-      <span class="l-en"
-        >{@html COPY.pctSrc.en
+          .replace("{anchorPeriod}", period(calc.salaryAnchorPeriod))}
+      </span>
+      <span class="l-en">
+        {@html COPY.pctSrc.en
           .replace("{shapeUrl}", httpUrl(calc.salaryShapeUrl))
           .replace("{shapeYear}", period(calc.salaryShapeYear))
           .replace("{anchorUrl}", httpUrl(calc.salaryAnchorUrl))
-          .replace("{anchorPeriod}", period(calc.salaryAnchorPeriod))}</span
-      >
+          .replace("{anchorPeriod}", period(calc.salaryAnchorPeriod))}
+      </span>
     </div>
     <!-- One marker per earner. Two people at the same rung draw two markers on
          the same spot, which is what the ladder actually says about them —

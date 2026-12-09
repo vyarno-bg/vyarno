@@ -312,33 +312,33 @@
           </span>
           <div class="hint" style="margin-top:4px">
             {#if calc.dataReady && calc.data.mortgage && calc.mortgageRateData.label !== "offline_sentinel"}
-              <span class="l-bg"
-                >{@html t(COPY.rateDefaultLive, $lang, {
+              <span class="l-bg">
+                {@html t(COPY.rateDefaultLive, $lang, {
                   src: rateSourceLabel($lang),
                   pct: fmt(calc.mortgageRateData.pct, 2),
                   p: period(calc.mortgageRateData.refPeriod),
-                })}</span
-              >
-              <span class="l-en"
-                >{@html t(COPY.rateDefaultLive, $lang, {
+                })}
+              </span>
+              <span class="l-en">
+                {@html t(COPY.rateDefaultLive, $lang, {
                   src: rateSourceLabel($lang),
                   pct: fmt(calc.mortgageRateData.pct, 2),
                   p: period(calc.mortgageRateData.refPeriod),
-                })}</span
-              >
+                })}
+              </span>
             {:else}
-              <span class="l-bg"
-                >{@html t(COPY.rateDefaultOffline, $lang, {
+              <span class="l-bg">
+                {@html t(COPY.rateDefaultOffline, $lang, {
                   src: HOME.rateDefaultSource,
                   pct: fmt(HOME.rateDefaultPct, 2),
-                })}</span
-              >
-              <span class="l-en"
-                >{@html t(COPY.rateDefaultOffline, $lang, {
+                })}
+              </span>
+              <span class="l-en">
+                {@html t(COPY.rateDefaultOffline, $lang, {
                   src: HOME.rateDefaultSource,
                   pct: fmt(HOME.rateDefaultPct, 2),
-                })}</span
-              >
+                })}
+              </span>
             {/if}
           </div>
           <!-- The total cost of the same credit: APRC (ГПР), the
@@ -351,18 +351,18 @@
              only number on screen. -->
           {#if calc.mortgageAprcData}
             <div class="hint" style="margin-top:2px">
-              <span class="l-bg"
-                >{@html t(COPY.rateAprc, $lang, {
+              <span class="l-bg">
+                {@html t(COPY.rateAprc, $lang, {
                   pct: fmt(calc.mortgageAprcData.pct, 2),
                   p: period(calc.mortgageAprcData.refPeriod),
-                })}</span
-              >
-              <span class="l-en"
-                >{@html t(COPY.rateAprc, $lang, {
+                })}
+              </span>
+              <span class="l-en">
+                {@html t(COPY.rateAprc, $lang, {
                   pct: fmt(calc.mortgageAprcData.pct, 2),
                   p: period(calc.mortgageAprcData.refPeriod),
-                })}</span
-              >
+                })}
+              </span>
             </div>
           {/if}
         </div>
@@ -399,24 +399,24 @@
                  its own, on the control where somebody is checking their own
                  asking price against ours. -->
             <div class="hint" style="margin-top:4px">
-              <span class="l-bg"
-                >при {calc.m2} м² ≈ <b>{fmt0(calc.manualEurPerM2)} €/м²</b>
+              <span class="l-bg">
+                при {calc.m2} м² ≈ <b>{fmt0(calc.manualEurPerM2)} €/м²</b>
                 {calc.manualEurPerM2 > 0 && calc.cityPriceIsLive
                   ? t(COPY.manualVsMedian, "bg", {
                       city: calc.cityNameBg,
                       pm2: fmt0(calc.cityEurPerM2),
                     })
-                  : ""}.</span
-              >
-              <span class="l-en"
-                >at {calc.m2} m² ≈ <b>€{fmt0(calc.manualEurPerM2)}/m²</b>
+                  : ""}.
+              </span>
+              <span class="l-en">
+                at {calc.m2} m² ≈ <b>€{fmt0(calc.manualEurPerM2)}/m²</b>
                 {calc.manualEurPerM2 > 0 && calc.cityPriceIsLive
                   ? t(COPY.manualVsMedian, "en", {
                       city: calc.cityNameEn,
                       pm2: fmt0(calc.cityEurPerM2),
                     })
-                  : ""}.</span
-              >
+                  : ""}.
+              </span>
             </div>
           </div>
         {/if}
@@ -440,20 +440,20 @@
             />
           </span>
           <div class="hint" style="margin-top:4px">
-            <span class="l-bg"
-              >{@html t(COPY.limitsNote, $lang, {
+            <span class="l-bg">
+              {@html t(COPY.limitsNote, $lang, {
                 ltv: fmt0(100 - calc.downPayPct),
                 d: fmt0(calc.downPayPct),
                 ty: fmt0(calc.limits.maturityMaxYears),
-              })}</span
-            >
-            <span class="l-en"
-              >{@html t(COPY.limitsNote, $lang, {
+              })}
+            </span>
+            <span class="l-en">
+              {@html t(COPY.limitsNote, $lang, {
                 ltv: fmt0(100 - calc.downPayPct),
                 d: fmt0(calc.downPayPct),
                 ty: fmt0(calc.limits.maturityMaxYears),
-              })}</span
-            >
+              })}
+            </span>
           </div>
         </div>
       </div>

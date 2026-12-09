@@ -159,14 +159,14 @@
        own headings, which is a contents page a reader reads before the
        headings and cannot click. -->
   <p class="lede">
-    <span class="l-bg"
-      >Какво струва да вземеш пари назаем в България: жилищен кредит, потребителски, овърдрафт,
-      кредитна карта. Всяко число е на БНБ или на ЕЦБ, с посочен период и връзка към източника.</span
-    >
-    <span class="l-en"
-      >What it costs to borrow money in Bulgaria: a home loan, a consumer loan, an overdraft, a
-      credit card. Every figure is BNB's or the ECB's, with its period and a link to the source.</span
-    >
+    <span class="l-bg">
+      Какво струва да вземеш пари назаем в България: жилищен кредит, потребителски, овърдрафт,
+      кредитна карта. Всяко число е на БНБ или на ЕЦБ, с посочен период и връзка към източника.
+    </span>
+    <span class="l-en">
+      What it costs to borrow money in Bulgaria: a home loan, a consumer loan, an overdraft, a
+      credit card. Every figure is BNB's or the ECB's, with its period and a link to the source.
+    </span>
   </p>
 
   <DataLate {notice} inset />
@@ -183,26 +183,26 @@
           <strong>{figure.value === null ? "—" : `${number(figure.value, 2, $lang)}%`}</strong>
           <span class="lbl">{t(label, $lang)}</span>
           {#if figure.sourceUrl}
-            <a class="src" href={figure.sourceUrl} rel="noopener"
-              >{periodLong(figure.refPeriod, $lang)}</a
-            >
+            <a class="src" href={figure.sourceUrl} rel="noopener">
+              {periodLong(figure.refPeriod, $lang)}
+            </a>
           {/if}
         </div>
       {/each}
     </div>
     <p>
-      <span class="l-bg"
-        >Първата е лихвата, от която се смята вноската. Втората е ГПР, тоест годишен процент на
+      <span class="l-bg">
+        Първата е лихвата, от която се смята вноската. Втората е ГПР, тоест годишен процент на
         разходите: същите кредити, но с таксите, които банката изисква, за да ти отпусне заема.
         Затова е по-висока, и не с нея се смята вноската. Третата не е за нов кредит: в нея влизат и
-        договори отпреди години.</span
-      >
-      <span class="l-en"
-        >The first is the rate the monthly payment is worked out from. The second is the APRC, the
+        договори отпреди години.
+      </span>
+      <span class="l-en">
+        The first is the rate the monthly payment is worked out from. The second is the APRC, the
         annual percentage rate of charge: the same loans with the fees the bank requires in order to
         lend, so it is higher, and it is not the one the payment is worked out from. The third is
-        not for a new loan at all: agreements signed years ago are in it too.</span
-      >
+        not for a new loan at all: agreements signed years ago are in it too.
+      </span>
     </p>
   </section>
 
@@ -216,8 +216,8 @@
         <span class="l-en">How that rate has moved</span>
       </h2>
       <p>
-        <span class="l-bg"
-          >Това е третата лихва отгоре, месец по месец. Мени се бавно, защото е средно по целия
+        <span class="l-bg">
+          Това е третата лихва отгоре, месец по месец. Мени се бавно, защото е средно по целия
           остатък от стари и нови договори: спадне ли пазарът, тук се вижда чак когато старите
           кредити се изплатят или се предоговорят. Върхът е {number(
             stockHistory.peak.value,
@@ -227,10 +227,10 @@
             stockHistory.latest.value,
             2,
             $lang
-          )}%.</span
-        >
-        <span class="l-en"
-          >This is the third rate above, month by month. It moves slowly because it averages the
+          )}%.
+        </span>
+        <span class="l-en">
+          This is the third rate above, month by month. It moves slowly because it averages the
           whole outstanding book of old and new agreements: when the market falls, it shows here
           only as the older loans are repaid or repriced. The peak is {number(
             stockHistory.peak.value,
@@ -240,8 +240,8 @@
             stockHistory.latest.value,
             2,
             $lang
-          )}%.</span
-        >
+          )}%.
+        </span>
       </p>
       <figure class="chart">
         <div class="plot">
@@ -286,8 +286,9 @@
                 y="0"
                 width="4"
                 height={CH_H}
-                ><title>{periodLong(p.period, $lang)}: {number(p.value, 2, $lang)}%</title></rect
               >
+                <title>{periodLong(p.period, $lang)}: {number(p.value, 2, $lang)}%</title>
+              </rect>
             {/each}
           </svg>
           {@render xYears(xTicks(line))}
@@ -296,14 +297,14 @@
       <p class="note">
         <a href={stockHistory.sourceUrl} rel="noopener">{t(COPY.crdWhoseBnb, $lang)}</a>
         · {periodLong(line.from, $lang)} – {periodLong(line.to, $lang)} ·
-        <span class="l-bg"
-          >лихвите в евро преди 2026 г. са възстановени от БНБ от отчетите в лева и в евро, а не
-          наблюдавани по онова време</span
-        >
-        <span class="l-en"
-          >euro rates before 2026 were reconstructed by BNB from the lev and euro reporting, not
-          observed at the time</span
-        >
+        <span class="l-bg">
+          лихвите в евро преди 2026 г. са възстановени от БНБ от отчетите в лева и в евро, а не
+          наблюдавани по онова време
+        </span>
+        <span class="l-en">
+          euro rates before 2026 were reconstructed by BNB from the lev and euro reporting, not
+          observed at the time
+        </span>
       </p>
     </section>
   {/if}
@@ -316,30 +317,28 @@
     </h2>
     <div class="stats">
       <div class="stat wide">
-        <strong
-          >{fixation.floating.value === null
-            ? "—"
-            : `${number(fixation.floating.value, 1, $lang)}%`}</strong
-        >
+        <strong>
+          {fixation.floating.value === null ? "—" : `${number(fixation.floating.value, 1, $lang)}%`}
+        </strong>
         <span class="lbl">{t(COPY.crdKFloating, $lang)}</span>
         {#if fixation.floating.sourceUrl}
-          <a class="src" href={fixation.floating.sourceUrl} rel="noopener"
-            >{t(COPY.crdWhoseBnb, $lang)} · {periodLong(fixation.period, $lang)}</a
-          >
+          <a class="src" href={fixation.floating.sourceUrl} rel="noopener">
+            {t(COPY.crdWhoseBnb, $lang)} · {periodLong(fixation.period, $lang)}
+          </a>
         {/if}
       </div>
     </div>
     <p>
-      <span class="l-bg"
-        >БНБ брои заедно кредитите с плаваща лихва и тези, фиксирани за до една година, и го казва в
+      <span class="l-bg">
+        БНБ брои заедно кредитите с плаваща лихва и тези, фиксирани за до една година, и го казва в
         бележка под таблицата. Затова първият ред отдолу не значи, че лихвата е фиксирана за година,
-        а че банката може да я промени в рамките на година.</span
-      >
-      <span class="l-en"
-        >BNB count variable-rate loans and loans fixed for up to a year as one bucket, and say so in
+        а че банката може да я промени в рамките на година.
+      </span>
+      <span class="l-en">
+        BNB count variable-rate loans and loans fixed for up to a year as one bucket, and say so in
         a footnote under the table. So the first row below does not mean the rate is fixed for a
-        year, but that the bank may change it within a year.</span
-      >
+        year, but that the bank may change it within a year.
+      </span>
     </p>
     {#if fixationHistory}
       {@const line = fixationHistory.series}
@@ -360,22 +359,22 @@
              follow-on sentence opens with an explicit {" "}: Svelte strips the
              whitespace at the block boundary, which rendered «г..Тогава» and
              "2022.Rates" fused. -->
-        <span class="l-bg"
-          >Делът не е падал под {number(fixationHistory.trough.value, 1, $lang)}% нито веднъж през
+        <span class="l-bg">
+          Делът не е падал под {number(fixationHistory.trough.value, 1, $lang)}% нито веднъж през
           периода, който БНБ публикува, а най-ниската му стойност е през {periodLong(
             fixationHistory.trough.period,
             $lang
           )}{#if troughWorthNaming(fixationHistory.series)}&nbsp;Тогава лихвите в Европа се вдигаха
-            и част от хората избраха фиксирана лихва.{/if}</span
-        >
-        <span class="l-en"
-          >The share has never once fallen below {number(fixationHistory.trough.value, 1, $lang)}%
-          in the period BNB publish, and its lowest reading is {periodLong(
+            и част от хората избраха фиксирана лихва.{/if}
+        </span>
+        <span class="l-en">
+          The share has never once fallen below {number(fixationHistory.trough.value, 1, $lang)}% in
+          the period BNB publish, and its lowest reading is {periodLong(
             fixationHistory.trough.period,
             $lang
           )}.{#if troughWorthNaming(fixationHistory.series)}&nbsp;Rates across Europe were rising
-            then and some borrowers did fix.{/if}</span
-        >
+            then and some borrowers did fix.{/if}
+        </span>
       </p>
       <figure class="chart">
         <div class="plot">
@@ -429,31 +428,32 @@
                 y="0"
                 width="4"
                 height={CH_H}
-                ><title>{periodLong(p.period, $lang)}: {number(p.value, 2, $lang)}%</title></rect
               >
+                <title>{periodLong(p.period, $lang)}: {number(p.value, 2, $lang)}%</title>
+              </rect>
             {/each}
           </svg>
           {@render xYears(xTicks(line))}
         </div>
         <figcaption>
-          <span class="key peak"
-            ><span class="l-bg">{COPY.crdKeyTrough.bg}</span><span class="l-en"
-              >{COPY.crdKeyTrough.en}</span
-            ></span
-          >
+          <span class="key peak">
+            <span class="l-bg">{COPY.crdKeyTrough.bg}</span><span class="l-en">
+              {COPY.crdKeyTrough.en}
+            </span>
+          </span>
         </figcaption>
       </figure>
       <p class="note">
         <a href={fixationHistory.sourceUrl} rel="noopener">{t(COPY.crdWhoseBnb, $lang)}</a>
         · {periodLong(line.from, $lang)} – {periodLong(line.to, $lang)} ·
-        <span class="l-bg"
-          >делът е от обема на новото кредитиране, а не от броя на договорите, а данните в евро
-          преди 2026 г. са възстановени от БНБ от отчетите в лева и в евро</span
-        >
-        <span class="l-en"
-          >the share is of the volume of new lending, not of the number of agreements, and the euro
-          figures before 2026 were reconstructed by BNB from the lev and euro reporting</span
-        >
+        <span class="l-bg">
+          делът е от обема на новото кредитиране, а не от броя на договорите, а данните в евро преди
+          2026 г. са възстановени от БНБ от отчетите в лева и в евро
+        </span>
+        <span class="l-en">
+          the share is of the volume of new lending, not of the number of agreements, and the euro
+          figures before 2026 were reconstructed by BNB from the lev and euro reporting
+        </span>
       </p>
     {/if}
 
@@ -470,14 +470,14 @@
           {#each fixation.buckets as bucket (bucket.bucket)}
             <tr>
               <th scope="row">{t(BUCKET_LABEL[bucket.bucket] ?? COPY.crdFixUpTo1y, $lang)}</th>
-              <td class="num"
-                >{bucket.sharePct === null ? "—" : `${number(bucket.sharePct, 2, $lang)}%`}</td
-              >
-              <td class="num"
-                >{bucket.ratePct === null
+              <td class="num">
+                {bucket.sharePct === null ? "—" : `${number(bucket.sharePct, 2, $lang)}%`}
+              </td>
+              <td class="num">
+                {bucket.ratePct === null
                   ? t(COPY.crdNoLending, $lang)
-                  : `${number(bucket.ratePct, 2, $lang)}%`}</td
-              >
+                  : `${number(bucket.ratePct, 2, $lang)}%`}
+              </td>
             </tr>
           {/each}
         </tbody>
@@ -493,30 +493,30 @@
     </h2>
     <div class="stats">
       <div class="stat wide">
-        <strong
-          >{renegotiation.share.value === null
+        <strong>
+          {renegotiation.share.value === null
             ? "—"
-            : `${number(renegotiation.share.value, 1, $lang)}%`}</strong
-        >
+            : `${number(renegotiation.share.value, 1, $lang)}%`}
+        </strong>
         <span class="lbl">{t(COPY.crdKReneg, $lang)}</span>
         {#if renegotiation.share.sourceUrl}
-          <a class="src" href={renegotiation.share.sourceUrl} rel="noopener"
-            >{t(COPY.crdWhoseEcb, $lang)} · {periodLong(renegotiation.share.refPeriod, $lang)}</a
-          >
+          <a class="src" href={renegotiation.share.sourceUrl} rel="noopener">
+            {t(COPY.crdWhoseEcb, $lang)} · {periodLong(renegotiation.share.refPeriod, $lang)}
+          </a>
         {/if}
       </div>
     </div>
     <p>
-      <span class="l-bg"
-        >„Нов бизнес“ в статистиката значи всяко ново споразумение с банка. Предоговарянето на стар
+      <span class="l-bg">
+        „Нов бизнес“ в статистиката значи всяко ново споразумение с банка. Предоговарянето на стар
         кредит също е споразумение, затова се брои като нов бизнес. ЕЦБ отчита двете поотделно, а
-        заглавията за рекорден месец по жилищно кредитиране ги събират в едно число.</span
-      >
-      <span class="l-en"
-        >In the statistics, new business means any new agreement, and repricing an existing loan is
+        заглавията за рекорден месец по жилищно кредитиране ги събират в едно число.
+      </span>
+      <span class="l-en">
+        In the statistics, new business means any new agreement, and repricing an existing loan is
         an agreement too. The ECB report the two apart, while headlines about a record month of home
-        lending do not.</span
-      >
+        lending do not.
+      </span>
     </p>
   </section>
 
@@ -551,30 +551,30 @@
         <div class="stat">
           <strong>{value}</strong>
           <span class="lbl">{t(label, $lang)}</span>
-          <a class="src" href={href ?? limits.sourceUrl} rel="noopener"
-            >{t(COPY.crdWhoseBnb, $lang)}{period ? ` · ${period.replace("-", " ")}` : ""}</a
-          >
+          <a class="src" href={href ?? limits.sourceUrl} rel="noopener">
+            {t(COPY.crdWhoseBnb, $lang)}{period ? ` · ${period.replace("-", " ")}` : ""}
+          </a>
         </div>
       {/snippet}
       <p>
-        <span class="l-bg"
-          >Първите три са в сила от {dateShort(limits.effectiveFrom, $lang)} и важат за всяка банка в
-          страната. Последната не е изискване, а измерване: толкова от дохода си отделят за вноска хората,
-          които са теглили кредит наскоро. Калкулаторът тук спира да нарича вноската поносима над {number(
+        <span class="l-bg">
+          Първите три са в сила от {dateShort(limits.effectiveFrom, $lang)} и важат за всяка банка в страната.
+          Последната не е изискване, а измерване: толкова от дохода си отделят за вноска хората, които
+          са теглили кредит наскоро. Калкулаторът тук спира да нарича вноската поносима над {number(
             limits.prudentDstiPct,
             0,
             $lang
           )}% от чистия доход, по-строго и от тавана на БНБ, и от това, което тези хора носят. Тази
-          граница не се мести.</span
-        >
-        <span class="l-en"
-          >The first three have been in force since {dateShort(limits.effectiveFrom, $lang)} and bind
-          every bank in the country. The last is not a requirement but a measurement: that is how much
-          of their income people who borrowed recently put towards the payment. The calculator here stops
-          calling a payment bearable above {number(limits.prudentDstiPct, 0, $lang)}% of net income,
+          граница не се мести.
+        </span>
+        <span class="l-en">
+          The first three have been in force since {dateShort(limits.effectiveFrom, $lang)} and bind every
+          bank in the country. The last is not a requirement but a measurement: that is how much of their
+          income people who borrowed recently put towards the payment. The calculator here stops calling
+          a payment bearable above {number(limits.prudentDstiPct, 0, $lang)}% of net income,
           stricter than the BNB ceiling and than what those borrowers carry. That line does not
-          move.</span
-        >
+          move.
+        </span>
       </p>
       <p class="note">
         <a href={limits.sourceUrl} rel="noopener">{t(COPY.crdWhoseBnb, $lang)}</a>
@@ -597,36 +597,35 @@
       </h2>
       <div class="stats">
         <div class="stat wide">
-          <strong
-            >{owed.totalEurM === null
-              ? "—"
-              : `${bn(owed.totalEurM)} ${t(COPY.crdBn, $lang)}`}</strong
-          >
+          <strong>
+            {owed.totalEurM === null ? "—" : `${bn(owed.totalEurM)} ${t(COPY.crdBn, $lang)}`}
+          </strong>
           <span class="lbl">{t(COPY.crdKOwed, $lang)}</span>
-          <a class="src" href={owed.sourceUrl} rel="noopener"
-            >{t(COPY.crdWhoseBnb, $lang)} · {periodLong(owed.refPeriod, $lang)}</a
-          >
+          <a class="src" href={owed.sourceUrl} rel="noopener">
+            {t(COPY.crdWhoseBnb, $lang)} · {periodLong(owed.refPeriod, $lang)}
+          </a>
         </div>
         <div class="stat">
-          <strong>{owed.rate.value === null ? "—" : `${number(owed.rate.value, 2, $lang)}%`}</strong
-          >
+          <strong>
+            {owed.rate.value === null ? "—" : `${number(owed.rate.value, 2, $lang)}%`}
+          </strong>
           <span class="lbl">{t(COPY.crdKOwedRate, $lang)}</span>
-          <a class="src" href={owed.rate.sourceUrl} rel="noopener"
-            >{t(COPY.crdWhoseEcb, $lang)} · {periodLong(owed.rate.refPeriod, $lang)}</a
-          >
+          <a class="src" href={owed.rate.sourceUrl} rel="noopener">
+            {t(COPY.crdWhoseEcb, $lang)} · {periodLong(owed.rate.refPeriod, $lang)}
+          </a>
         </div>
       </div>
       <p>
-        <span class="l-bg"
-          >ЕЦБ публикува колко струва дългът, но не и колко е голям. Затова лихвата е на ЕЦБ, а
+        <span class="l-bg">
+          ЕЦБ публикува колко струва дългът, но не и колко е голям. Затова лихвата е на ЕЦБ, а
           сумата до нея е на БНБ. Че двете описват едни и същи кредити, се проверява при всяко
-          обновяване.</span
-        >
-        <span class="l-en"
-          >The ECB publish what the debt costs but not how large it is. So the rate is theirs and
-          the amount beside it is BNB's. That the two describe the same loans is checked on every
-          refresh.</span
-        >
+          обновяване.
+        </span>
+        <span class="l-en">
+          The ECB publish what the debt costs but not how large it is. So the rate is theirs and the
+          amount beside it is BNB's. That the two describe the same loans is checked on every
+          refresh.
+        </span>
       </p>
 
       {#if stock.total?.points.length > 1}
@@ -690,11 +689,12 @@
                   y="0"
                   width="4"
                   height={CH_TALL}
-                  ><title
-                    >{periodLong(p.period, $lang)}: {integer(p.value, $lang)}
-                    {t(COPY.crdStockUnit, $lang)}</title
-                  ></rect
                 >
+                  <title>
+                    {periodLong(p.period, $lang)}: {integer(p.value, $lang)}
+                    {t(COPY.crdStockUnit, $lang)}
+                  </title>
+                </rect>
               {/each}
             </svg>
             {@render xYears(xTicks(stock.total))}
@@ -708,14 +708,14 @@
         <p class="note">
           <a href={owed.sourceUrl} rel="noopener">{t(COPY.crdWhoseBnb, $lang)}</a>
           · {periodLong(stock.total.from, $lang)} – {periodLong(stock.total.to, $lang)} ·
-          <span class="l-bg"
-            >сумите в евро преди 2026 г. са възстановени от БНБ от отчетите в лева и в евро, а не
-            наблюдавани по онова време</span
-          >
-          <span class="l-en"
-            >euro amounts before 2026 were reconstructed by BNB from the lev and euro reporting, not
-            observed at the time</span
-          >
+          <span class="l-bg">
+            сумите в евро преди 2026 г. са възстановени от БНБ от отчетите в лева и в евро, а не
+            наблюдавани по онова време
+          </span>
+          <span class="l-en">
+            euro amounts before 2026 were reconstructed by BNB from the lev and euro reporting, not
+            observed at the time
+          </span>
         </p>
       {/if}
 
@@ -733,31 +733,31 @@
             {#each owed.blocks as row (row.block)}
               <tr>
                 <th scope="row">{t(BLOCK_LABEL[row.block] ?? COPY.crdBlockOther, $lang)}</th>
-                <td class="num"
-                  >{row.volumeEurM === null ? "—" : `${integer(row.volumeEurM, $lang)}`}</td
-                >
-                <td class="num"
-                  >{row.sharePct === null ? "—" : `${number(row.sharePct, 1, $lang)}%`}</td
-                >
-                <td class="num"
-                  >{row.ratePct === null ? "—" : `${number(row.ratePct, 2, $lang)}%`}</td
-                >
+                <td class="num">
+                  {row.volumeEurM === null ? "—" : `${integer(row.volumeEurM, $lang)}`}
+                </td>
+                <td class="num">
+                  {row.sharePct === null ? "—" : `${number(row.sharePct, 1, $lang)}%`}
+                </td>
+                <td class="num">
+                  {row.ratePct === null ? "—" : `${number(row.ratePct, 2, $lang)}%`}
+                </td>
               </tr>
             {/each}
           </tbody>
         </table>
       </div>
       <p class="cap">
-        <span class="l-bg"
-          >Овърдрафтът включва и кредитните карти, защото БНБ ги отчита вътре в него, а не отделно,
+        <span class="l-bg">
+          Овърдрафтът включва и кредитните карти, защото БНБ ги отчита вътре в него, а не отделно,
           така че четирите реда се събират до общото отгоре без нищо да се брои два пъти. Колко
-          точно се дължи по карти е по-долу, при цената на картата.</span
-        >
-        <span class="l-en"
-          >The overdraft row includes credit cards, because BNB report them inside it rather than
+          точно се дължи по карти е по-долу, при цената на картата.
+        </span>
+        <span class="l-en">
+          The overdraft row includes credit cards, because BNB report them inside it rather than
           beside it, so the four rows add up to the total above with nothing counted twice. How much
-          is owed on cards specifically is below, beside what a card costs.</span
-        >
+          is owed on cards specifically is below, beside what a card costs.
+        </span>
       </p>
     </section>
   {/if}
@@ -775,26 +775,24 @@
            two cards ARE is the heading over them, in the same words. -->
       <div class="stats">
         <div class="stat">
-          <strong
-            >{savings.depositsEurM === null
+          <strong>
+            {savings.depositsEurM === null
               ? "—"
-              : `${bn(savings.depositsEurM)} ${t(COPY.crdBn, $lang)}`}</strong
-          >
+              : `${bn(savings.depositsEurM)} ${t(COPY.crdBn, $lang)}`}
+          </strong>
           <span class="lbl">{t(COPY.crdKHeld, $lang)}</span>
-          <a class="src" href={savings.depositsSourceUrl} rel="noopener"
-            >{t(COPY.crdWhoseEcb, $lang)} · {periodLong(savings.refPeriod, $lang)}</a
-          >
+          <a class="src" href={savings.depositsSourceUrl} rel="noopener">
+            {t(COPY.crdWhoseEcb, $lang)} · {periodLong(savings.refPeriod, $lang)}
+          </a>
         </div>
         <div class="stat">
-          <strong
-            >{savings.loansEurM === null
-              ? "—"
-              : `${bn(savings.loansEurM)} ${t(COPY.crdBn, $lang)}`}</strong
-          >
+          <strong>
+            {savings.loansEurM === null ? "—" : `${bn(savings.loansEurM)} ${t(COPY.crdBn, $lang)}`}
+          </strong>
           <span class="lbl">{t(COPY.crdKHeldOwed, $lang)}</span>
-          <a class="src" href={savings.loansSourceUrl} rel="noopener"
-            >{t(COPY.crdWhoseEcb, $lang)} · {periodLong(savings.refPeriod, $lang)}</a
-          >
+          <a class="src" href={savings.loansSourceUrl} rel="noopener">
+            {t(COPY.crdWhoseEcb, $lang)} · {periodLong(savings.refPeriod, $lang)}
+          </a>
         </div>
       </div>
       <!-- The ratio is ours, so it is not a card: every `.stat` on this page is
@@ -807,24 +805,24 @@
         <!-- Said as one euro against the other, because a bare «1,79» beside two
              billion-euro figures reads as a third amount rather than as the
              relation between them. The two operands carry the links. -->
-        <span class="l-bg"
-          >в банката на всяко евро дълг. През {periodLong(savings.from, $lang)} са били {number(
+        <span class="l-bg">
+          в банката на всяко евро дълг. През {periodLong(savings.from, $lang)} са били {number(
             savings.ratioFirst,
             2,
             $lang
           )} €. Наша сметка:
           <a href={savings.depositsSourceUrl} rel="noopener">парите в банката</a>, разделени на
-          <a href={savings.loansSourceUrl} rel="noopener">дълга</a>, за един и същи месец.</span
-        >
-        <span class="l-en"
-          >in the bank for every euro owed. In {periodLong(savings.from, $lang)} it was {euro(
+          <a href={savings.loansSourceUrl} rel="noopener">дълга</a>, за един и същи месец.
+        </span>
+        <span class="l-en">
+          in the bank for every euro owed. In {periodLong(savings.from, $lang)} it was {euro(
             savings.ratioFirst,
             "en",
             2
           )}. Ours: <a href={savings.depositsSourceUrl} rel="noopener">the money in the bank</a>
           divided by <a href={savings.loansSourceUrl} rel="noopener">the debt</a>, for the same
-          month.</span
-        >
+          month.
+        </span>
       </p>
 
       {#if held.deposits?.points.length > 1 && held.loans?.points.length > 1}
@@ -870,14 +868,15 @@
                   y="0"
                   width="4"
                   height={CH_H}
-                  ><title
-                    >{periodLong(p.period, $lang)}: {integer(p.value, $lang)} / {integer(
+                >
+                  <title>
+                    {periodLong(p.period, $lang)}: {integer(p.value, $lang)} / {integer(
                       held.loans.points[i]?.value,
                       $lang
                     )}
-                    {t(COPY.crdStockUnit, $lang)}</title
-                  ></rect
-                >
+                    {t(COPY.crdStockUnit, $lang)}
+                  </title>
+                </rect>
               {/each}
             </svg>
             {@render xYears(xTicks(held.deposits))}
@@ -890,35 +889,35 @@
         <p class="note">
           <a href={savings.depositsSourceUrl} rel="noopener">{t(COPY.crdWhoseEcb, $lang)}</a>
           · {periodLong(savings.from, $lang)} – {periodLong(savings.to, $lang)} ·
-          <span class="l-bg"
-            >ЕЦБ има тези две числа за България само от {periodLong(savings.startsAt, $lang)} насам. Дългът
+          <span class="l-bg">
+            ЕЦБ има тези две числа за България само от {periodLong(savings.startsAt, $lang)} насам. Дългът
             го има и от по-рано, но графиката го спира тук: две линии, които тръгват от различни години,
-            не се сравняват</span
-          >
-          <span class="l-en"
-            >the ECB only have these two figures for Bulgaria from {periodLong(
+            не се сравняват
+          </span>
+          <span class="l-en">
+            the ECB only have these two figures for Bulgaria from {periodLong(
               savings.startsAt,
               $lang
             )} onward. The debt goes back further, but the chart stops it here: two lines that start in
-            different years cannot be compared</span
-          >
+            different years cannot be compared
+          </span>
         </p>
       {/if}
 
       <p class="cap">
-        <span class="l-bg"
-          >Дългът тук е с {number(savings.crossCheckPct, 1, $lang)}% по-голям от общото в таблицата
+        <span class="l-bg">
+          Дългът тук е с {number(savings.crossCheckPct, 1, $lang)}% по-голям от общото в таблицата
           по-горе и двете числа са верни. БНБ и ЕЦБ броят малко различни неща: БНБ брои само
           домакинствата, а ЕЦБ брои с тях и сдруженията с нестопанска цел, тоест читалища, църкви,
-          синдикати. Затова и двете суми тук са на ЕЦБ: така се дели едно и също.</span
-        >
-        <span class="l-en"
-          >The debt here is {number(savings.crossCheckPct, 1, $lang)}% larger than the total in the
+          синдикати. Затова и двете суми тук са на ЕЦБ: така се дели едно и също.
+        </span>
+        <span class="l-en">
+          The debt here is {number(savings.crossCheckPct, 1, $lang)}% larger than the total in the
           table above, and both figures are right. BNB and the ECB count slightly different things:
           BNB count households alone, while the ECB count the non-profits that serve them too,
           meaning community centres, churches and trade unions. So both amounts here are the ECB's,
-          and the ratio divides like by like.</span
-        >
+          and the ratio divides like by like.
+        </span>
       </p>
     </section>
   {/if}
@@ -934,72 +933,72 @@
          unsecured one is not, and only the second survives a month the four
          cards below change places. -->
     <p>
-      <span class="l-bg"
-        >Зад жилищния кредит стои самото жилище, затова той обикновено е най-евтиният начин да
-        вземеш пари назаем.</span
-      >
-      <span class="l-en"
-        >The home itself stands behind a home loan, which is why it is usually the cheapest way to
-        borrow.</span
-      >
+      <span class="l-bg">
+        Зад жилищния кредит стои самото жилище, затова той обикновено е най-евтиният начин да вземеш
+        пари назаем.
+      </span>
+      <span class="l-en">
+        The home itself stands behind a home loan, which is why it is usually the cheapest way to
+        borrow.
+      </span>
     </p>
     <div class="stats">
       {#each products as product (product.key)}
         <div class="stat" class:pays={product.isDeposit}>
           <strong>{number(product.rate.value, 2, $lang)}%</strong>
           <span class="lbl">{t(PRODUCT_LABEL[product.key], $lang)}</span>
-          <a class="src" href={product.rate.sourceUrl} rel="noopener"
-            >{t(COPY.crdWhoseEcb, $lang)} · {periodLong(product.rate.refPeriod, $lang)}</a
-          >
+          <a class="src" href={product.rate.sourceUrl} rel="noopener">
+            {t(COPY.crdWhoseEcb, $lang)} · {periodLong(product.rate.refPeriod, $lang)}
+          </a>
           <!-- The quantity, and it is a second publisher's figure: ЕЦБ MIR
                carries no outstanding volume for BG at all, so the amount is
                БНБ's while the rate above it is the ЕЦБ's. Hence its own source
                line rather than a share of the one above. -->
           {#if product.stockEurM !== null}
-            <span class="qty"
-              ><strong>{integer(product.stockEurM, $lang)}</strong>
+            <span class="qty">
+              <strong>{integer(product.stockEurM, $lang)}</strong>
               {t(COPY.crdStockUnit, $lang)}
-              {t(COPY.crdStockOf, $lang)}</span
-            >
-            <a class="src" href={product.stockSourceUrl} rel="noopener"
-              >{t(COPY.crdWhoseBnb, $lang)} · {periodLong(product.stockRefPeriod, $lang)}</a
-            >
+              {t(COPY.crdStockOf, $lang)}
+            </span>
+            <a class="src" href={product.stockSourceUrl} rel="noopener">
+              {t(COPY.crdWhoseBnb, $lang)} · {periodLong(product.stockRefPeriod, $lang)}
+            </a>
           {/if}
           <!-- The deposit contrast: what a new deposit is quoted against what
                the money already in one earns. Both are the ЕЦБ's own, so this
                pair shares the source line above rather than adding one. -->
           {#if product.monthlyVolumeEurM !== null && product.isDeposit}
-            <span class="qty"
-              ><strong>{integer(product.monthlyVolumeEurM, $lang)}</strong>
+            <span class="qty">
+              <strong>{integer(product.monthlyVolumeEurM, $lang)}</strong>
               {t(COPY.crdStockUnit, $lang)}
-              {t(COPY.crdDepositNew, $lang)}</span
-            >
+              {t(COPY.crdDepositNew, $lang)}
+            </span>
           {/if}
           {#if product.stockRatePct !== null && product.isDeposit}
-            <span class="qty"
-              >{t(COPY.crdDepositStock, $lang)}
-              <strong>{number(product.stockRatePct, 2, $lang)}%</strong></span
-            >
-            <a class="src" href={product.stockSourceUrl} rel="noopener"
-              >{t(COPY.crdWhoseEcb, $lang)} · {periodLong(product.stockRefPeriod, $lang)}</a
-            >
+            <span class="qty">
+              {t(COPY.crdDepositStock, $lang)}
+              <strong>{number(product.stockRatePct, 2, $lang)}%</strong>
+            </span>
+            <a class="src" href={product.stockSourceUrl} rel="noopener">
+              {t(COPY.crdWhoseEcb, $lang)} · {periodLong(product.stockRefPeriod, $lang)}
+            </a>
           {/if}
         </div>
       {/each}
     </div>
     <p class="cap">
-      <span class="l-bg"
-        >При картите сумата е само това, върху което наистина текат лихви: парите, останали
-        неплатени след гратисния период. С карти се харчи много повече, но по-голямата част се връща
-        навреме и не струва нищо. При овърдрафта извадихме картите: лихвата над сумата е на ЕЦБ и не
-        важи за карти.</span
-      >
-      <span class="l-en"
-        >For cards, the amount is only what interest actually runs on: the money left unpaid after
+      <span class="l-bg">
+        При картите сумата е само това, върху което наистина текат лихви: парите, останали неплатени
+        след гратисния период. С карти се харчи много повече, но по-голямата част се връща навреме и
+        не струва нищо. При овърдрафта извадихме картите: лихвата над сумата е на ЕЦБ и не важи за
+        карти.
+      </span>
+      <span class="l-en">
+        For cards, the amount is only what interest actually runs on: the money left unpaid after
         the interest-free period. Far more than that is spent on cards, but most of it is paid back
         in time and costs nothing. For overdrafts we took the cards out: the rate above the amount
-        is the ECB's and does not cover cards.</span
-      >
+        is the ECB's and does not cover cards.
+      </span>
     </p>
 
     {#if productHistory}
@@ -1016,8 +1015,8 @@
            moved» were readings of the series rather than figures out of it,
            and a reading outlives the month it stops being true. -->
       <p>
-        <span class="l-bg"
-          >Потребителският кредит стигна {number(consumer.peak.value, 2, $lang)}% през {periodLong(
+        <span class="l-bg">
+          Потребителският кредит стигна {number(consumer.peak.value, 2, $lang)}% през {periodLong(
             consumer.peak.period,
             $lang
           )}, а сега е {number(consumer.latest.value, 2, $lang)}%. Лихвата по картата тръгва от {number(
@@ -1028,10 +1027,10 @@
             mortgageLine.first.value,
             2,
             $lang
-          )}% и стига {number(mortgageLine.latest.value, 2, $lang)}%.</span
-        >
-        <span class="l-en"
-          >The consumer loan reached {number(consumer.peak.value, 2, $lang)}% in {periodLong(
+          )}% и стига {number(mortgageLine.latest.value, 2, $lang)}%.
+        </span>
+        <span class="l-en">
+          The consumer loan reached {number(consumer.peak.value, 2, $lang)}% in {periodLong(
             consumer.peak.period,
             $lang
           )} and is {number(consumer.latest.value, 2, $lang)}% now. The card rate starts the period
@@ -1043,8 +1042,8 @@
             mortgageLine.latest.value,
             2,
             $lang
-          )}%.</span
-        >
+          )}%.
+        </span>
       </p>
       <figure class="chart">
         <div class="plot">
@@ -1109,12 +1108,13 @@
                 y="0"
                 width="4"
                 height={CH_TALL}
-                ><title
-                  >{periodLong(p.period, $lang)}: {number(p.value, 2, $lang)}% ·
-                  {number(consumer.points[i]?.value, 2, $lang)}% ·
-                  {number(mortgageLine.points[i]?.value, 2, $lang)}%</title
-                ></rect
               >
+                <title>
+                  {periodLong(p.period, $lang)}: {number(p.value, 2, $lang)}% ·
+                  {number(consumer.points[i]?.value, 2, $lang)}% ·
+                  {number(mortgageLine.points[i]?.value, 2, $lang)}%
+                </title>
+              </rect>
             {/each}
           </svg>
           {@render xYears(xTicks(card))}
@@ -1128,18 +1128,18 @@
       <p class="note">
         <a href={productHistory.sourceUrl} rel="noopener">{t(COPY.crdWhoseEcb, $lang)}</a>
         · {periodLong(productHistory.from, $lang)} – {periodLong(productHistory.to, $lang)} ·
-        <span class="l-bg"
-          >това са лихвите по договорите, подписани през съответния месец, а не по това, което вече
+        <span class="l-bg">
+          това са лихвите по договорите, подписани през съответния месец, а не по това, което вече
           изплащаш; до 2026 г. са по кредитите в лева, а оттогава по кредитите в евро. Овърдрафтът и
           депозитите не са на графиката: овърдрафтът се движи като жилищния кредит, а депозитните
-          лихви се публикуват едва от януари 2026 г.</span
-        >
-        <span class="l-en"
-          >these are the rates on agreements signed in each month, not on what you are already
+          лихви се публикуват едва от януари 2026 г.
+        </span>
+        <span class="l-en">
+          these are the rates on agreements signed in each month, not on what you are already
           repaying; through 2025 they are the lev lending and from 2026 the euro lending. The
           overdraft and the deposits are not on the chart: the overdraft moves with the home loan,
-          and the deposit rates are only published from January 2026</span
-        >
+          and the deposit rates are only published from January 2026
+        </span>
       </p>
     {/if}
   </section>
@@ -1155,12 +1155,12 @@
         <span class="l-en">What a company pays, and what a homebuyer pays</span>
       </h2>
       <p class="lede">
-        <span class="l-bg"
-          >Двете лихви се определят по различен начин и не са длъжни да се движат заедно.</span
-        >
-        <span class="l-en"
-          >The two rates are set in different ways, and are under no obligation to move together.</span
-        >
+        <span class="l-bg">
+          Двете лихви се определят по различен начин и не са длъжни да се движат заедно.
+        </span>
+        <span class="l-en">
+          The two rates are set in different ways, and are under no obligation to move together.
+        </span>
       </p>
       <div class="stats">
         {#each [[spread.business, COPY.crdKBusiness], [spread.home, COPY.crdKHomeBuyer]] as [figure, label] (label.bg)}
@@ -1168,9 +1168,9 @@
             <strong>{figure.value === null ? "—" : `${number(figure.value, 2, $lang)}%`}</strong>
             <span class="lbl">{t(label, $lang)}</span>
             {#if figure.sourceUrl}
-              <a class="src" href={figure.sourceUrl} rel="noopener"
-                >{t(COPY.crdWhoseEcb, $lang)} · {periodLong(figure.refPeriod, $lang)}</a
-              >
+              <a class="src" href={figure.sourceUrl} rel="noopener">
+                {t(COPY.crdWhoseEcb, $lang)} · {periodLong(figure.refPeriod, $lang)}
+              </a>
             {/if}
           </div>
         {/each}
@@ -1181,8 +1181,8 @@
            gives its own derived ratio. -->
       <p class="note ours">
         <strong>{signed(spread.gap.latest.value, 2, $lang)}</strong>
-        <span class="l-bg"
-          >пункта разлика през {periodLong(spread.gap.latest.period, $lang)} Наша сметка:
+        <span class="l-bg">
+          пункта разлика през {periodLong(spread.gap.latest.period, $lang)} Наша сметка:
           <a href={spread.business.sourceUrl} rel="noopener">лихвата за фирма</a>
           минус <a href={spread.home.sourceUrl} rel="noopener">лихвата за жилище</a>, за един и същи
           месец. {#if spread.gap.latestIsWidest}Това е най-голямата разлика в целия период, а
@@ -1197,10 +1197,10 @@
               spread.gap.widest.value,
               2,
               $lang
-            )} пункта ({periodLong(spread.gap.widest.period, $lang)}).{/if}</span
-        >
-        <span class="l-en"
-          >points apart in {periodLong(spread.gap.latest.period, $lang)}. Ours:
+            )} пункта ({periodLong(spread.gap.widest.period, $lang)}).{/if}
+        </span>
+        <span class="l-en">
+          points apart in {periodLong(spread.gap.latest.period, $lang)}. Ours:
           <a href={spread.business.sourceUrl} rel="noopener">the company rate</a>
           minus <a href={spread.home.sourceUrl} rel="noopener">the home loan rate</a>, for the same
           month. {#if spread.gap.latestIsWidest}That is the widest the gap has been over the whole
@@ -1215,8 +1215,8 @@
               spread.gap.widest.value,
               2,
               $lang
-            )} points in {periodLong(spread.gap.widest.period, $lang)}.{/if}</span
-        >
+            )} points in {periodLong(spread.gap.widest.period, $lang)}.{/if}
+        </span>
       </p>
       <!-- WHY they can come apart, never which is dearer today: the ordering is
            this month's payload and would outlive the month it inverts, while
@@ -1225,22 +1225,22 @@
            lend companies, so a sentence about every loan they make would be
            one this page cannot show. -->
       <p>
-        <span class="l-bg"
-          >Разделят се заради това откъде идват парите. ЕЦБ определя цената на парите в еврозоната.
+        <span class="l-bg">
+          Разделят се заради това откъде идват парите. ЕЦБ определя цената на парите в еврозоната.
           Но българските банки нямат нужда да заемат скъпо: домакинствата държат в тях повече,
           отколкото им дължат, а по разплащателна сметка получават {overnight === null
             ? "—"
             : number(overnight, 2, $lang)}%. Затова промяна в лихвата на ЕЦБ стига по-бързо до
-          кредита за фирма, отколкото до жилищния.</span
-        >
-        <span class="l-en"
-          >They come apart because of where the money comes from. The ECB sets the price of money in
+          кредита за фирма, отколкото до жилищния.
+        </span>
+        <span class="l-en">
+          They come apart because of where the money comes from. The ECB sets the price of money in
           the euro area. But Bulgarian banks have no need to borrow dear: households hold more in
           them than they owe them, and a current account pays {overnight === null
             ? "—"
             : number(overnight, 2, $lang)}%. So a change in the ECB's rate reaches a loan to a
-          company sooner than it reaches a home loan.</span
-        >
+          company sooner than it reaches a home loan.
+        </span>
       </p>
       <!-- The caveat against reading the gap as a scandal, and nothing after
            it: the chart and the figure over it are what say how big the gap is
@@ -1248,9 +1248,9 @@
            question is a closing line restating its own section. -->
       <p class="cap">
         <span class="l-bg">Двата кредита не са едно и също и разлика между тях е нормална.</span>
-        <span class="l-en"
-          >The two loans are not the same thing, and a gap between them is normal.</span
-        >
+        <span class="l-en">
+          The two loans are not the same thing, and a gap between them is normal.
+        </span>
       </p>
       <figure class="chart">
         <div class="plot">
@@ -1295,12 +1295,13 @@
                 y="0"
                 width="4"
                 height={CH_H}
-                ><title
-                  >{periodLong(p.period, $lang)}: {number(business.points[i]?.value, 2, $lang)}% ·
-                  {number(home.points[i]?.value, 2, $lang)}% ·
-                  {signed(p.value, 2, $lang)}</title
-                ></rect
               >
+                <title>
+                  {periodLong(p.period, $lang)}: {number(business.points[i]?.value, 2, $lang)}% ·
+                  {number(home.points[i]?.value, 2, $lang)}% ·
+                  {signed(p.value, 2, $lang)}
+                </title>
+              </rect>
             {/each}
           </svg>
           {@render xYears(xTicks(home))}
@@ -1313,20 +1314,20 @@
       <p class="note">
         <a href={spread.business.sourceUrl} rel="noopener">{t(COPY.crdWhoseEcb, $lang)}</a>
         · {periodLong(spread.from, $lang)} – {periodLong(spread.to, $lang)} ·
-        <span class="l-bg"
-          >лихвите по договорите, подписани през съответния месец. И двете следват валутата на деня:
+        <span class="l-bg">
+          лихвите по договорите, подписани през съответния месец. И двете следват валутата на деня:
           в лева преди приемането на еврото и в евро след него. Кредитът за фирма е за всякаква цел,
           докато жилищният е само за покупка на жилище, защото ЕЦБ не разделя фирмените кредити по
           цел. Графиката започва от {periodLong(spread.from, $lang)}, защото това е първият месец,
-          за който тук има и двете лихви.</span
-        >
-        <span class="l-en"
-          >the rates on agreements signed in each month. Both follow the currency of the day: the
-          lev before the euro was adopted and the euro after it. A loan to a company is for any
-          purpose where a home loan is only for buying a home, because the ECB publish no purpose
-          split for company lending. The chart starts at {periodLong(spread.from, $lang)} because that
-          is the first month both rates are here for.</span
-        >
+          за който тук има и двете лихви.
+        </span>
+        <span class="l-en">
+          the rates on agreements signed in each month. Both follow the currency of the day: the lev
+          before the euro was adopted and the euro after it. A loan to a company is for any purpose
+          where a home loan is only for buying a home, because the ECB publish no purpose split for
+          company lending. The chart starts at {periodLong(spread.from, $lang)} because that is the first
+          month both rates are here for.
+        </span>
       </p>
     </section>
   {/if}
@@ -1340,64 +1341,60 @@
       </h2>
       <div class="stats">
         <div class="stat wide">
-          <strong
-            >{arrears.households === null
-              ? "—"
-              : `${number(arrears.households, 2, $lang)}%`}</strong
-          >
+          <strong>
+            {arrears.households === null ? "—" : `${number(arrears.households, 2, $lang)}%`}
+          </strong>
           <span class="lbl">{t(COPY.crdKArrears, $lang)}</span>
-          <a class="src" href={arrears.scopeSourceUrls.households} rel="noopener"
-            >{t(COPY.crdWhoseEcb, $lang)} · {periodLong(arrears.refPeriod, $lang)}</a
-          >
+          <a class="src" href={arrears.scopeSourceUrls.households} rel="noopener">
+            {t(COPY.crdWhoseEcb, $lang)} · {periodLong(arrears.refPeriod, $lang)}
+          </a>
         </div>
         <div class="stat">
-          <strong
-            >{arrears.corporations === null
-              ? "—"
-              : `${number(arrears.corporations, 2, $lang)}%`}</strong
-          >
+          <strong>
+            {arrears.corporations === null ? "—" : `${number(arrears.corporations, 2, $lang)}%`}
+          </strong>
           <span class="lbl">{t(COPY.crdKArrearsFirms, $lang)}</span>
-          <a class="src" href={arrears.scopeSourceUrls.corporations} rel="noopener"
-            >{t(COPY.crdWhoseEcb, $lang)} · {periodLong(arrears.refPeriod, $lang)}</a
-          >
+          <a class="src" href={arrears.scopeSourceUrls.corporations} rel="noopener">
+            {t(COPY.crdWhoseEcb, $lang)} · {periodLong(arrears.refPeriod, $lang)}
+          </a>
         </div>
         <div class="stat">
-          <strong
-            >{arrears.allCounterparties === null
+          <strong>
+            {arrears.allCounterparties === null
               ? "—"
-              : `${number(arrears.allCounterparties, 2, $lang)}%`}</strong
-          >
+              : `${number(arrears.allCounterparties, 2, $lang)}%`}
+          </strong>
           <span class="lbl">{t(COPY.crdKArrearsAll, $lang)}</span>
-          <a class="src" href={arrears.scopeSourceUrls.all} rel="noopener"
-            >{t(COPY.crdWhoseEcb, $lang)} · {periodLong(arrears.refPeriod, $lang)}</a
-          >
+          <a class="src" href={arrears.scopeSourceUrls.all} rel="noopener">
+            {t(COPY.crdWhoseEcb, $lang)} · {periodLong(arrears.refPeriod, $lang)}
+          </a>
         </div>
       </div>
       <p>
-        <span class="l-bg"
-          >Когато в новините излезе едно число за необслужваните кредити, то обикновено е за всички
+        <span class="l-bg">
+          Когато в новините излезе едно число за необслужваните кредити, то обикновено е за всички
           кредити на банките наведнъж. Това е третото число тук, а не първото. То събира кредитите
-          на фирмите и на домакинствата, а трите числа горе показват коя част каква е.</span
-        >
-        <span class="l-en"
-          >When a single figure for bad loans turns up in the news, it is usually for all the banks'
+          на фирмите и на домакинствата, а трите числа горе показват коя част каква е.
+        </span>
+        <span class="l-en">
+          When a single figure for bad loans turns up in the news, it is usually for all the banks'
           lending at once. That is the third figure here, not the first. It puts company and
-          household lending together, and the three figures above say which part is which.</span
-        >
+          household lending together, and the three figures above say which part is which.
+        </span>
       </p>
       <p class="cap">
-        <span class="l-bg"
-          >Числата са на тримесечие и излизат около пет месеца след тримесечието, което описват,
+        <span class="l-bg">
+          Числата са на тримесечие и излизат около пет месеца след тримесечието, което описват,
           затова са по-стари от всяка лихва на тази страница. Процентът се смята върху всички
           кредити към същите клиенти. БНБ публикува свой процент в надзорния си доклад, който се
-          смята по друг начин и не съвпада с тези.</span
-        >
-        <span class="l-en"
-          >These are quarterly and land about five months after the quarter they describe, so they
+          смята по друг начин и не съвпада с тези.
+        </span>
+        <span class="l-en">
+          These are quarterly and land about five months after the quarter they describe, so they
           are older than every rate on this page. The percentage is taken over every loan to those
           same borrowers. BNB publish a figure of their own in their supervisory report; it is
-          worked out differently and does not match these.</span
-        >
+          worked out differently and does not match these.
+        </span>
       </p>
 
       {#if arrears.series.households.points.length > 1}
@@ -1445,8 +1442,9 @@
                   y="0"
                   width="8"
                   height={CH_H}
-                  ><title>{periodLong(p.period, $lang)}: {number(p.value, 2, $lang)}%</title></rect
                 >
+                  <title>{periodLong(p.period, $lang)}: {number(p.value, 2, $lang)}%</title>
+                </rect>
               {/each}
             </svg>
             {@render xYears(xTicks(arrears.series.households))}
@@ -1504,8 +1502,10 @@
           ? '0'
           : tick.at > 95
             ? '-100%'
-            : '-50%'})">{tick.year}</span
+            : '-50%'})"
       >
+        {tick.year}
+      </span>
     {/each}
   </div>
 {/snippet}
