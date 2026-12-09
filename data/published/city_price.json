@@ -1,9 +1,9 @@
 {
   "schema_version": "2.0",
-  "as_of": "2026-11-22",
+  "as_of": "2026-12-09",
   "source": "imot.bg",
   "source_url": "https://www.imot.bg/sredni-ceni",
-  "notes": "Per-district €/m² asking-price averages read from imot.bg's sredni-ceni pages on 2026-11-22, for 27 cities. 610 districts parsed in total after counting out 0 values outside [100, 10000] €/m² as injection sanity bounds across the 27 city page(s) that recorded a count; each city-year publishes its own `n_dropped`. The median is the headline, being resistant to long-tail districts; the mean is included for completeness. `snapshot_date` is imot.bg's own newest published snapshot, read from each page's date list — not the day we looked, which is `as_of` above. imot.bg serve a sredni-ceni page for 27 cities (`city_pages`); this run read 27 of them. 26 of 27 cities carry enough consecutive years of comparable coverage for a since-baseline comparison; the rest publish a current €/m² only. Every median and every since-baseline percentage is computed by us from imot.bg's per-district averages — imot.bg publish no city median.",
+  "notes": "Per-district €/m² asking-price averages read from imot.bg's sredni-ceni pages on 2026-12-09, for 27 cities. 611 districts parsed in total after counting out 0 values outside [100, 10000] €/m² as injection sanity bounds across the 27 city page(s) that recorded a count; each city-year publishes its own `n_dropped`. The median is the headline, being resistant to long-tail districts; the mean is included for completeness. `snapshot_date` is imot.bg's own newest published snapshot, read from each page's date list — not the day we looked, which is `as_of` above. imot.bg serve a sredni-ceni page for 27 cities (`city_pages`); this run read 27 of them. 26 of 27 cities carry enough consecutive years of comparable coverage for a since-baseline comparison; the rest publish a current €/m² only. Every median and every since-baseline percentage is computed by us from imot.bg's per-district averages — imot.bg publish no city median.",
   "payload_name": "city_price",
   "city_pages": [
     "vidin",
@@ -40,15 +40,15 @@
       "bg_name": "Видин",
       "en_name": "Vidin",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-vidin",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 18,
       "n_dropped": 0,
-      "eur_per_m2_median": 943.5,
-      "eur_per_m2_mean": 952.8,
-      "eur_per_m2_min": 751,
-      "eur_per_m2_max": 1102,
+      "eur_per_m2_median": 985.0,
+      "eur_per_m2_mean": 1011.4,
+      "eur_per_m2_min": 730,
+      "eur_per_m2_max": 1514,
       "baseline_year": 2007,
-      "since_baseline_median_pct": 104.7,
+      "since_baseline_median_pct": 113.7,
       "trend_publishable": true,
       "historical": [
         {
@@ -207,9 +207,9 @@
           "year": 2026,
           "n_districts": 18,
           "n_dropped": 0,
-          "eur_per_m2_median": 943.5,
-          "eur_per_m2_mean": 952.8,
-          "since_baseline_median_pct": 104.7
+          "eur_per_m2_median": 985.0,
+          "eur_per_m2_mean": 1011.4,
+          "since_baseline_median_pct": 113.7
         }
       ]
     },
@@ -218,11 +218,11 @@
       "bg_name": "Враца",
       "en_name": "Vratsa",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-vratsa",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 15,
       "n_dropped": 0,
       "eur_per_m2_median": 1352,
-      "eur_per_m2_mean": 1378.5,
+      "eur_per_m2_mean": 1377.9,
       "eur_per_m2_min": 1017,
       "eur_per_m2_max": 1767,
       "baseline_year": 2004,
@@ -410,7 +410,7 @@
           "n_districts": 15,
           "n_dropped": 0,
           "eur_per_m2_median": 1352,
-          "eur_per_m2_mean": 1378.5,
+          "eur_per_m2_mean": 1377.9,
           "since_baseline_median_pct": 630.8
         }
       ]
@@ -420,15 +420,15 @@
       "bg_name": "Ловеч",
       "en_name": "Lovech",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-lovech",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 8,
       "n_dropped": 0,
-      "eur_per_m2_median": 1085.0,
-      "eur_per_m2_mean": 1033.6,
+      "eur_per_m2_median": 1116.5,
+      "eur_per_m2_mean": 1061.8,
       "eur_per_m2_min": 478,
       "eur_per_m2_max": 1398,
       "baseline_year": 2009,
-      "since_baseline_median_pct": 168.6,
+      "since_baseline_median_pct": 176.4,
       "trend_publishable": true,
       "historical": [
         {
@@ -571,9 +571,9 @@
           "year": 2026,
           "n_districts": 8,
           "n_dropped": 0,
-          "eur_per_m2_median": 1085.0,
-          "eur_per_m2_mean": 1033.6,
-          "since_baseline_median_pct": 168.6
+          "eur_per_m2_median": 1116.5,
+          "eur_per_m2_mean": 1061.8,
+          "since_baseline_median_pct": 176.4
         }
       ]
     },
@@ -582,15 +582,15 @@
       "bg_name": "Монтана",
       "en_name": "Montana",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-montana",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 10,
       "n_dropped": 0,
-      "eur_per_m2_median": 1340.5,
-      "eur_per_m2_mean": 1368.3,
-      "eur_per_m2_min": 1127,
-      "eur_per_m2_max": 1695,
+      "eur_per_m2_median": 1345.5,
+      "eur_per_m2_mean": 1345.9,
+      "eur_per_m2_min": 1199,
+      "eur_per_m2_max": 1458,
       "baseline_year": 2006,
-      "since_baseline_median_pct": 288.6,
+      "since_baseline_median_pct": 290.0,
       "trend_publishable": true,
       "historical": [
         {
@@ -757,9 +757,9 @@
           "year": 2026,
           "n_districts": 10,
           "n_dropped": 0,
-          "eur_per_m2_median": 1340.5,
-          "eur_per_m2_mean": 1368.3,
-          "since_baseline_median_pct": 288.6
+          "eur_per_m2_median": 1345.5,
+          "eur_per_m2_mean": 1345.9,
+          "since_baseline_median_pct": 290.0
         }
       ]
     },
@@ -768,15 +768,15 @@
       "bg_name": "Плевен",
       "en_name": "Pleven",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-pleven",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 11,
       "n_dropped": 0,
-      "eur_per_m2_median": 1315,
-      "eur_per_m2_mean": 1314.5,
+      "eur_per_m2_median": 1336,
+      "eur_per_m2_mean": 1322.5,
       "eur_per_m2_min": 705,
-      "eur_per_m2_max": 1629,
+      "eur_per_m2_max": 1630,
       "baseline_year": 2003,
-      "since_baseline_median_pct": 727.0,
+      "since_baseline_median_pct": 740.3,
       "trend_publishable": true,
       "historical": [
         {
@@ -967,9 +967,9 @@
           "year": 2026,
           "n_districts": 11,
           "n_dropped": 0,
-          "eur_per_m2_median": 1315,
-          "eur_per_m2_mean": 1314.5,
-          "since_baseline_median_pct": 727.0
+          "eur_per_m2_median": 1336,
+          "eur_per_m2_mean": 1322.5,
+          "since_baseline_median_pct": 740.3
         }
       ]
     },
@@ -978,15 +978,15 @@
       "bg_name": "Велико Търново",
       "en_name": "Veliko Tarnovo",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-veliko-tarnovo",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 11,
       "n_dropped": 0,
-      "eur_per_m2_median": 1473,
-      "eur_per_m2_mean": 1506.8,
+      "eur_per_m2_median": 1493,
+      "eur_per_m2_mean": 1491.5,
       "eur_per_m2_min": 1111,
-      "eur_per_m2_max": 2046,
+      "eur_per_m2_max": 1946,
       "baseline_year": 2004,
-      "since_baseline_median_pct": 323.3,
+      "since_baseline_median_pct": 329.0,
       "trend_publishable": true,
       "historical": [
         {
@@ -1169,9 +1169,9 @@
           "year": 2026,
           "n_districts": 11,
           "n_dropped": 0,
-          "eur_per_m2_median": 1473,
-          "eur_per_m2_mean": 1506.8,
-          "since_baseline_median_pct": 323.3
+          "eur_per_m2_median": 1493,
+          "eur_per_m2_mean": 1491.5,
+          "since_baseline_median_pct": 329.0
         }
       ]
     },
@@ -1180,15 +1180,15 @@
       "bg_name": "Габрово",
       "en_name": "Gabrovo",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-gabrovo",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 15,
       "n_dropped": 0,
-      "eur_per_m2_median": 982,
-      "eur_per_m2_mean": 948.0,
+      "eur_per_m2_median": 999,
+      "eur_per_m2_mean": 930.1,
       "eur_per_m2_min": 319,
       "eur_per_m2_max": 1474,
       "baseline_year": 2005,
-      "since_baseline_median_pct": 254.5,
+      "since_baseline_median_pct": 260.6,
       "trend_publishable": true,
       "historical": [
         {
@@ -1363,9 +1363,9 @@
           "year": 2026,
           "n_districts": 15,
           "n_dropped": 0,
-          "eur_per_m2_median": 982,
-          "eur_per_m2_mean": 948.0,
-          "since_baseline_median_pct": 254.5
+          "eur_per_m2_median": 999,
+          "eur_per_m2_mean": 930.1,
+          "since_baseline_median_pct": 260.6
         }
       ]
     },
@@ -1374,15 +1374,15 @@
       "bg_name": "Разград",
       "en_name": "Razgrad",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-razgrad",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 13,
       "n_dropped": 0,
-      "eur_per_m2_median": 1329,
-      "eur_per_m2_mean": 1315.0,
+      "eur_per_m2_median": 1185,
+      "eur_per_m2_mean": 1291.9,
       "eur_per_m2_min": 761,
       "eur_per_m2_max": 1917,
       "baseline_year": 2013,
-      "since_baseline_median_pct": 359.1,
+      "since_baseline_median_pct": 309.3,
       "trend_publishable": true,
       "historical": [
         {
@@ -1493,9 +1493,9 @@
           "year": 2026,
           "n_districts": 13,
           "n_dropped": 0,
-          "eur_per_m2_median": 1329,
-          "eur_per_m2_mean": 1315.0,
-          "since_baseline_median_pct": 359.1
+          "eur_per_m2_median": 1185,
+          "eur_per_m2_mean": 1291.9,
+          "since_baseline_median_pct": 309.3
         }
       ]
     },
@@ -1504,15 +1504,15 @@
       "bg_name": "Русе",
       "en_name": "Ruse",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-ruse",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 26,
       "n_dropped": 0,
-      "eur_per_m2_median": 1327.0,
-      "eur_per_m2_mean": 1294.7,
+      "eur_per_m2_median": 1319.0,
+      "eur_per_m2_mean": 1303.3,
       "eur_per_m2_min": 668,
       "eur_per_m2_max": 1825,
       "baseline_year": 2003,
-      "since_baseline_median_pct": 729.4,
+      "since_baseline_median_pct": 724.4,
       "trend_publishable": true,
       "historical": [
         {
@@ -1703,9 +1703,9 @@
           "year": 2026,
           "n_districts": 26,
           "n_dropped": 0,
-          "eur_per_m2_median": 1327.0,
-          "eur_per_m2_mean": 1294.7,
-          "since_baseline_median_pct": 729.4
+          "eur_per_m2_median": 1319.0,
+          "eur_per_m2_mean": 1303.3,
+          "since_baseline_median_pct": 724.4
         }
       ]
     },
@@ -1714,15 +1714,15 @@
       "bg_name": "Силистра",
       "en_name": "Silistra",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-silistra",
-      "snapshot_date": "19.11.2026",
-      "n_districts": 9,
+      "snapshot_date": "3.12.2026",
+      "n_districts": 8,
       "n_dropped": 0,
-      "eur_per_m2_median": 1135,
-      "eur_per_m2_mean": 1137.6,
-      "eur_per_m2_min": 662,
+      "eur_per_m2_median": 1046.5,
+      "eur_per_m2_mean": 1094.6,
+      "eur_per_m2_min": 602,
       "eur_per_m2_max": 1588,
       "baseline_year": 2022,
-      "since_baseline_median_pct": 91.4,
+      "since_baseline_median_pct": 76.5,
       "trend_publishable": true,
       "historical": [
         {
@@ -1759,11 +1759,11 @@
         },
         {
           "year": 2026,
-          "n_districts": 9,
+          "n_districts": 8,
           "n_dropped": 0,
-          "eur_per_m2_median": 1135,
-          "eur_per_m2_mean": 1137.6,
-          "since_baseline_median_pct": 91.4
+          "eur_per_m2_median": 1046.5,
+          "eur_per_m2_mean": 1094.6,
+          "since_baseline_median_pct": 76.5
         }
       ]
     },
@@ -1772,15 +1772,15 @@
       "bg_name": "Варна",
       "en_name": "Varna",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-varna",
-      "snapshot_date": "19.11.2026",
-      "n_districts": 67,
+      "snapshot_date": "3.12.2026",
+      "n_districts": 66,
       "n_dropped": 0,
-      "eur_per_m2_median": 1959,
-      "eur_per_m2_mean": 2078.2,
+      "eur_per_m2_median": 1993.0,
+      "eur_per_m2_mean": 2106.4,
       "eur_per_m2_min": 1250,
-      "eur_per_m2_max": 3317,
+      "eur_per_m2_max": 3366,
       "baseline_year": 2003,
-      "since_baseline_median_pct": 439.7,
+      "since_baseline_median_pct": 449.0,
       "trend_publishable": true,
       "historical": [
         {
@@ -1969,11 +1969,11 @@
         },
         {
           "year": 2026,
-          "n_districts": 67,
+          "n_districts": 66,
           "n_dropped": 0,
-          "eur_per_m2_median": 1959,
-          "eur_per_m2_mean": 2078.2,
-          "since_baseline_median_pct": 439.7
+          "eur_per_m2_median": 1993.0,
+          "eur_per_m2_mean": 2106.4,
+          "since_baseline_median_pct": 449.0
         }
       ]
     },
@@ -1982,15 +1982,15 @@
       "bg_name": "Добрич",
       "en_name": "Dobrich",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-dobrich",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 22,
       "n_dropped": 0,
-      "eur_per_m2_median": 1013.0,
-      "eur_per_m2_mean": 1007.8,
-      "eur_per_m2_min": 577,
-      "eur_per_m2_max": 1391,
+      "eur_per_m2_median": 999.5,
+      "eur_per_m2_mean": 1001.6,
+      "eur_per_m2_min": 567,
+      "eur_per_m2_max": 1366,
       "baseline_year": 2005,
-      "since_baseline_median_pct": 387.0,
+      "since_baseline_median_pct": 380.5,
       "trend_publishable": true,
       "historical": [
         {
@@ -2165,9 +2165,9 @@
           "year": 2026,
           "n_districts": 22,
           "n_dropped": 0,
-          "eur_per_m2_median": 1013.0,
-          "eur_per_m2_mean": 1007.8,
-          "since_baseline_median_pct": 387.0
+          "eur_per_m2_median": 999.5,
+          "eur_per_m2_mean": 1001.6,
+          "since_baseline_median_pct": 380.5
         }
       ]
     },
@@ -2176,15 +2176,15 @@
       "bg_name": "Търговище",
       "en_name": "Targovishte",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-targovishte",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 8,
       "n_dropped": 0,
-      "eur_per_m2_median": 1256.5,
-      "eur_per_m2_mean": 1233.0,
+      "eur_per_m2_median": 1262.0,
+      "eur_per_m2_mean": 1229.4,
       "eur_per_m2_min": 973,
-      "eur_per_m2_max": 1408,
+      "eur_per_m2_max": 1376,
       "baseline_year": 2014,
-      "since_baseline_median_pct": 235.1,
+      "since_baseline_median_pct": 236.5,
       "trend_publishable": true,
       "historical": [
         {
@@ -2287,9 +2287,9 @@
           "year": 2026,
           "n_districts": 8,
           "n_dropped": 0,
-          "eur_per_m2_median": 1256.5,
-          "eur_per_m2_mean": 1233.0,
-          "since_baseline_median_pct": 235.1
+          "eur_per_m2_median": 1262.0,
+          "eur_per_m2_mean": 1229.4,
+          "since_baseline_median_pct": 236.5
         }
       ]
     },
@@ -2298,15 +2298,15 @@
       "bg_name": "Шумен",
       "en_name": "Shumen",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-shumen",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 22,
       "n_dropped": 0,
-      "eur_per_m2_median": 1590.0,
-      "eur_per_m2_mean": 1591.1,
+      "eur_per_m2_median": 1576.5,
+      "eur_per_m2_mean": 1568.0,
       "eur_per_m2_min": 1212,
-      "eur_per_m2_max": 1845,
+      "eur_per_m2_max": 1844,
       "baseline_year": 2008,
-      "since_baseline_median_pct": 213.6,
+      "since_baseline_median_pct": 210.9,
       "trend_publishable": true,
       "historical": [
         {
@@ -2457,9 +2457,9 @@
           "year": 2026,
           "n_districts": 22,
           "n_dropped": 0,
-          "eur_per_m2_median": 1590.0,
-          "eur_per_m2_mean": 1591.1,
-          "since_baseline_median_pct": 213.6
+          "eur_per_m2_median": 1576.5,
+          "eur_per_m2_mean": 1568.0,
+          "since_baseline_median_pct": 210.9
         }
       ]
     },
@@ -2468,15 +2468,15 @@
       "bg_name": "Бургас",
       "en_name": "Burgas",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-burgas",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 27,
       "n_dropped": 0,
-      "eur_per_m2_median": 1632,
-      "eur_per_m2_mean": 1624.2,
+      "eur_per_m2_median": 1639,
+      "eur_per_m2_mean": 1598.1,
       "eur_per_m2_min": 737,
-      "eur_per_m2_max": 2614,
+      "eur_per_m2_max": 2605,
       "baseline_year": 2009,
-      "since_baseline_median_pct": 161.1,
+      "since_baseline_median_pct": 162.2,
       "trend_publishable": true,
       "historical": [
         {
@@ -2619,9 +2619,9 @@
           "year": 2026,
           "n_districts": 27,
           "n_dropped": 0,
-          "eur_per_m2_median": 1632,
-          "eur_per_m2_mean": 1624.2,
-          "since_baseline_median_pct": 161.1
+          "eur_per_m2_median": 1639,
+          "eur_per_m2_mean": 1598.1,
+          "since_baseline_median_pct": 162.2
         }
       ]
     },
@@ -2630,15 +2630,15 @@
       "bg_name": "Сливен",
       "en_name": "Sliven",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-sliven",
-      "snapshot_date": "19.11.2026",
-      "n_districts": 11,
+      "snapshot_date": "3.12.2026",
+      "n_districts": 12,
       "n_dropped": 0,
-      "eur_per_m2_median": 1196,
-      "eur_per_m2_mean": 1188.8,
-      "eur_per_m2_min": 850,
+      "eur_per_m2_median": 1098.0,
+      "eur_per_m2_mean": 1152.2,
+      "eur_per_m2_min": 826,
       "eur_per_m2_max": 1551,
       "baseline_year": 2005,
-      "since_baseline_median_pct": 316.0,
+      "since_baseline_median_pct": 281.9,
       "trend_publishable": true,
       "historical": [
         {
@@ -2811,11 +2811,11 @@
         },
         {
           "year": 2026,
-          "n_districts": 11,
+          "n_districts": 12,
           "n_dropped": 0,
-          "eur_per_m2_median": 1196,
-          "eur_per_m2_mean": 1188.8,
-          "since_baseline_median_pct": 316.0
+          "eur_per_m2_median": 1098.0,
+          "eur_per_m2_mean": 1152.2,
+          "since_baseline_median_pct": 281.9
         }
       ]
     },
@@ -2824,15 +2824,15 @@
       "bg_name": "Стара Загора",
       "en_name": "Stara Zagora",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-stara-zagora",
-      "snapshot_date": "19.11.2026",
-      "n_districts": 26,
+      "snapshot_date": "3.12.2026",
+      "n_districts": 27,
       "n_dropped": 0,
-      "eur_per_m2_median": 1370.5,
-      "eur_per_m2_mean": 1363.0,
-      "eur_per_m2_min": 959,
-      "eur_per_m2_max": 1853,
+      "eur_per_m2_median": 1351,
+      "eur_per_m2_mean": 1353.8,
+      "eur_per_m2_min": 938,
+      "eur_per_m2_max": 1981,
       "baseline_year": 2004,
-      "since_baseline_median_pct": 335.1,
+      "since_baseline_median_pct": 328.9,
       "trend_publishable": true,
       "historical": [
         {
@@ -3013,11 +3013,11 @@
         },
         {
           "year": 2026,
-          "n_districts": 26,
+          "n_districts": 27,
           "n_dropped": 0,
-          "eur_per_m2_median": 1370.5,
-          "eur_per_m2_mean": 1363.0,
-          "since_baseline_median_pct": 335.1
+          "eur_per_m2_median": 1351,
+          "eur_per_m2_mean": 1353.8,
+          "since_baseline_median_pct": 328.9
         }
       ]
     },
@@ -3026,15 +3026,15 @@
       "bg_name": "Ямбол",
       "en_name": "Yambol",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-yambol",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 15,
       "n_dropped": 0,
-      "eur_per_m2_median": 1366,
-      "eur_per_m2_mean": 1365.9,
-      "eur_per_m2_min": 853,
+      "eur_per_m2_median": 1324,
+      "eur_per_m2_mean": 1302.9,
+      "eur_per_m2_min": 755,
       "eur_per_m2_max": 1906,
       "baseline_year": 2005,
-      "since_baseline_median_pct": 476.4,
+      "since_baseline_median_pct": 458.6,
       "trend_publishable": true,
       "historical": [
         {
@@ -3209,9 +3209,9 @@
           "year": 2026,
           "n_districts": 15,
           "n_dropped": 0,
-          "eur_per_m2_median": 1366,
-          "eur_per_m2_mean": 1365.9,
-          "since_baseline_median_pct": 476.4
+          "eur_per_m2_median": 1324,
+          "eur_per_m2_mean": 1302.9,
+          "since_baseline_median_pct": 458.6
         }
       ]
     },
@@ -3220,15 +3220,15 @@
       "bg_name": "Благоевград",
       "en_name": "Blagoevgrad",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-blagoevgrad",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 13,
       "n_dropped": 0,
-      "eur_per_m2_median": 1109,
-      "eur_per_m2_mean": 1155.9,
-      "eur_per_m2_min": 999,
-      "eur_per_m2_max": 1482,
+      "eur_per_m2_median": 1113,
+      "eur_per_m2_mean": 1169.4,
+      "eur_per_m2_min": 1023,
+      "eur_per_m2_max": 1472,
       "baseline_year": 2005,
-      "since_baseline_median_pct": 171.8,
+      "since_baseline_median_pct": 172.8,
       "trend_publishable": true,
       "historical": [
         {
@@ -3403,9 +3403,9 @@
           "year": 2026,
           "n_districts": 13,
           "n_dropped": 0,
-          "eur_per_m2_median": 1109,
-          "eur_per_m2_mean": 1155.9,
-          "since_baseline_median_pct": 171.8
+          "eur_per_m2_median": 1113,
+          "eur_per_m2_mean": 1169.4,
+          "since_baseline_median_pct": 172.8
         }
       ]
     },
@@ -3414,15 +3414,15 @@
       "bg_name": "Кюстендил",
       "en_name": "Kyustendil",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-kyustendil",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 11,
       "n_dropped": 0,
-      "eur_per_m2_median": 1097,
-      "eur_per_m2_mean": 1074.5,
+      "eur_per_m2_median": 1056,
+      "eur_per_m2_mean": 1082.9,
       "eur_per_m2_min": 630,
-      "eur_per_m2_max": 1435,
+      "eur_per_m2_max": 1503,
       "baseline_year": 2008,
-      "since_baseline_median_pct": 226.5,
+      "since_baseline_median_pct": 214.3,
       "trend_publishable": true,
       "historical": [
         {
@@ -3573,9 +3573,9 @@
           "year": 2026,
           "n_districts": 11,
           "n_dropped": 0,
-          "eur_per_m2_median": 1097,
-          "eur_per_m2_mean": 1074.5,
-          "since_baseline_median_pct": 226.5
+          "eur_per_m2_median": 1056,
+          "eur_per_m2_mean": 1082.9,
+          "since_baseline_median_pct": 214.3
         }
       ]
     },
@@ -3584,15 +3584,15 @@
       "bg_name": "Перник",
       "en_name": "Pernik",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-pernik",
-      "snapshot_date": "19.11.2026",
-      "n_districts": 19,
+      "snapshot_date": "3.12.2026",
+      "n_districts": 21,
       "n_dropped": 0,
-      "eur_per_m2_median": 1405,
-      "eur_per_m2_mean": 1414.9,
+      "eur_per_m2_median": 1382,
+      "eur_per_m2_mean": 1394.3,
       "eur_per_m2_min": 751,
-      "eur_per_m2_max": 2034,
+      "eur_per_m2_max": 2131,
       "baseline_year": 2004,
-      "since_baseline_median_pct": 651.3,
+      "since_baseline_median_pct": 639.0,
       "trend_publishable": true,
       "historical": [
         {
@@ -3773,11 +3773,11 @@
         },
         {
           "year": 2026,
-          "n_districts": 19,
+          "n_districts": 21,
           "n_dropped": 0,
-          "eur_per_m2_median": 1405,
-          "eur_per_m2_mean": 1414.9,
-          "since_baseline_median_pct": 651.3
+          "eur_per_m2_median": 1382,
+          "eur_per_m2_mean": 1394.3,
+          "since_baseline_median_pct": 639.0
         }
       ]
     },
@@ -3786,13 +3786,13 @@
       "bg_name": "София",
       "en_name": "Sofia",
       "source_url": "https://www.imot.bg/sredni-ceni",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 144,
       "n_dropped": 0,
       "eur_per_m2_median": 2505.0,
-      "eur_per_m2_mean": 2581.0,
-      "eur_per_m2_min": 1111,
-      "eur_per_m2_max": 6075,
+      "eur_per_m2_mean": 2575.6,
+      "eur_per_m2_min": 1110,
+      "eur_per_m2_max": 6273,
       "baseline_year": 2000,
       "since_baseline_median_pct": 1054.4,
       "trend_publishable": true,
@@ -4010,7 +4010,7 @@
           "n_districts": 144,
           "n_dropped": 0,
           "eur_per_m2_median": 2505.0,
-          "eur_per_m2_mean": 2581.0,
+          "eur_per_m2_mean": 2575.6,
           "since_baseline_median_pct": 1054.4
         }
       ]
@@ -4020,15 +4020,15 @@
       "bg_name": "Кърджали",
       "en_name": "Kardzhali",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-kardzhali",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 8,
       "n_dropped": 0,
-      "eur_per_m2_median": 1059.0,
-      "eur_per_m2_mean": 1087.1,
+      "eur_per_m2_median": 1062.5,
+      "eur_per_m2_mean": 1088.6,
       "eur_per_m2_min": 752,
       "eur_per_m2_max": 1362,
       "baseline_year": 2016,
-      "since_baseline_median_pct": 187.8,
+      "since_baseline_median_pct": 188.7,
       "trend_publishable": true,
       "historical": [
         {
@@ -4115,9 +4115,9 @@
           "year": 2026,
           "n_districts": 8,
           "n_dropped": 0,
-          "eur_per_m2_median": 1059.0,
-          "eur_per_m2_mean": 1087.1,
-          "since_baseline_median_pct": 187.8
+          "eur_per_m2_median": 1062.5,
+          "eur_per_m2_mean": 1088.6,
+          "since_baseline_median_pct": 188.7
         }
       ]
     },
@@ -4126,13 +4126,13 @@
       "bg_name": "Пазарджик",
       "en_name": "Pazardzhik",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-pazardzhik",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 13,
       "n_dropped": 0,
       "eur_per_m2_median": 1131,
-      "eur_per_m2_mean": 1071.5,
+      "eur_per_m2_mean": 1069.4,
       "eur_per_m2_min": 668,
-      "eur_per_m2_max": 1235,
+      "eur_per_m2_max": 1238,
       "baseline_year": 2010,
       "since_baseline_median_pct": 248.0,
       "trend_publishable": true,
@@ -4270,7 +4270,7 @@
           "n_districts": 13,
           "n_dropped": 0,
           "eur_per_m2_median": 1131,
-          "eur_per_m2_mean": 1071.5,
+          "eur_per_m2_mean": 1069.4,
           "since_baseline_median_pct": 248.0
         }
       ]
@@ -4280,15 +4280,15 @@
       "bg_name": "Пловдив",
       "en_name": "Plovdiv",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-plovdiv",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 39,
       "n_dropped": 0,
-      "eur_per_m2_median": 1524,
-      "eur_per_m2_mean": 1616.9,
+      "eur_per_m2_median": 1518,
+      "eur_per_m2_mean": 1618.9,
       "eur_per_m2_min": 1024,
       "eur_per_m2_max": 3198,
       "baseline_year": 2010,
-      "since_baseline_median_pct": 182.7,
+      "since_baseline_median_pct": 181.6,
       "trend_publishable": true,
       "historical": [
         {
@@ -4423,9 +4423,9 @@
           "year": 2026,
           "n_districts": 39,
           "n_dropped": 0,
-          "eur_per_m2_median": 1524,
-          "eur_per_m2_mean": 1616.9,
-          "since_baseline_median_pct": 182.7
+          "eur_per_m2_median": 1518,
+          "eur_per_m2_mean": 1618.9,
+          "since_baseline_median_pct": 181.6
         }
       ]
     },
@@ -4434,15 +4434,15 @@
       "bg_name": "Смолян",
       "en_name": "Smolyan",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-smolyan",
-      "snapshot_date": "19.11.2026",
-      "n_districts": 9,
+      "snapshot_date": "3.12.2026",
+      "n_districts": 8,
       "n_dropped": 0,
-      "eur_per_m2_median": 1267,
-      "eur_per_m2_mean": 1269.7,
+      "eur_per_m2_median": 1329.5,
+      "eur_per_m2_mean": 1291.2,
       "eur_per_m2_min": 983,
-      "eur_per_m2_max": 1502,
+      "eur_per_m2_max": 1520,
       "baseline_year": 2025,
-      "since_baseline_median_pct": 1.8,
+      "since_baseline_median_pct": 6.8,
       "trend_publishable": false,
       "historical": [
         {
@@ -4455,11 +4455,11 @@
         },
         {
           "year": 2026,
-          "n_districts": 9,
+          "n_districts": 8,
           "n_dropped": 0,
-          "eur_per_m2_median": 1267,
-          "eur_per_m2_mean": 1269.7,
-          "since_baseline_median_pct": 1.8
+          "eur_per_m2_median": 1329.5,
+          "eur_per_m2_mean": 1291.2,
+          "since_baseline_median_pct": 6.8
         }
       ]
     },
@@ -4468,15 +4468,15 @@
       "bg_name": "Хасково",
       "en_name": "Haskovo",
       "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-haskovo",
-      "snapshot_date": "19.11.2026",
+      "snapshot_date": "3.12.2026",
       "n_districts": 20,
       "n_dropped": 0,
-      "eur_per_m2_median": 1145.0,
-      "eur_per_m2_mean": 1119.5,
+      "eur_per_m2_median": 1115.0,
+      "eur_per_m2_mean": 1120.8,
       "eur_per_m2_min": 694,
       "eur_per_m2_max": 1910,
       "baseline_year": 2010,
-      "since_baseline_median_pct": 194.7,
+      "since_baseline_median_pct": 187.0,
       "trend_publishable": true,
       "historical": [
         {
@@ -4611,9 +4611,9 @@
           "year": 2026,
           "n_districts": 20,
           "n_dropped": 0,
-          "eur_per_m2_median": 1145.0,
-          "eur_per_m2_mean": 1119.5,
-          "since_baseline_median_pct": 194.7
+          "eur_per_m2_median": 1115.0,
+          "eur_per_m2_mean": 1120.8,
+          "since_baseline_median_pct": 187.0
         }
       ]
     }
