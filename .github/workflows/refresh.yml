@@ -209,8 +209,8 @@ jobs:
         id: push
         if: steps.diff.outputs.changed != '' && steps.meta.outputs.real_change == 'yes'
         # **The branch outlives the run that made it.** It is created fresh
-        # from `main` every time, but it is only deleted when its PR merges, so
-        # a refresh that fires while the last one is still awaiting review
+        # from `main` every time, but `prune-branches.yml` deletes it only once
+        # its PR has merged, so a refresh that fires while the last one is still awaiting review
         # meets a `data/<source>` on origin whose history this branch does not
         # contain — and a plain push is refused as non-fast-forward. The whole
         # run then fails at the last step with a correct payload already built.

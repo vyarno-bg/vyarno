@@ -1,0 +1,50 @@
+# Delete a branch once its pull request has merged.
+#
+# **The repository's own "delete head branches" setting is on and misses the
+# data pull requests**, because GitHub auto-merge lands them as
+# `github-actions[bot]`, and that merge leaves the branch behind. Each stale
+# `data/<source>` is then superseded by `merge -s ours` on the next refresh
+# (refresh.yml "Push"), so nothing breaks, but the branch list stops saying
+# which refreshes are still waiting for a merge.
+#
+# **A branch goes only when its head is the commit that merged.** One pushed
+# to after its PR merged holds work nobody has reviewed, and one with an open
+# PR is still in use, so both stay. `main` is never touched.
+
+name: prune-branches
+
+on:
+  schedule:
+    # Daily, off the hour, outside the release watch's bands (watch.yml).
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # deleting a ref
+      pull-requests: read
+    steps:
+      - name: Delete merged branches
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const branches = await github.paginate(github.rest.repos.listBranches, {
+              owner, repo, per_page: 100,
+            });
+            for (const branch of branches) {
+              if (branch.name === 'main' || branch.protected) continue;
+              const pulls = await github.paginate(github.rest.pulls.list, {
+                owner, repo, head: `${owner}:${branch.name}`, state: 'all', per_page: 100,
+              });
+              if (pulls.some((p) => p.state === 'open')) continue;
+              const merged = pulls.find((p) => p.merged_at && p.head.sha === branch.commit.sha);
+              if (!merged) continue;
+              await github.rest.git.deleteRef({ owner, repo, ref: `heads/${branch.name}` });
+              core.notice(`deleted ${branch.name}: #${merged.number} merged at its head`);
+            }
