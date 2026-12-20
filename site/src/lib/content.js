@@ -1486,6 +1486,12 @@ export const COPY = {
   },
   wedgeAxisMar: { bg: "удържа се от увеличението", en: "taken from a raise" },
   wedgeAxisCap: { bg: "дотук се плащат осигуровки", en: "contributions stop here" },
+  // The figures the chart prints, for the reader who cannot see it: inside a
+  // `role="img"` its own labels are not read out.
+  wedgeChartFigures: {
+    bg: "До тази заплата се удържат {peak}% от всяко евро. Над нея от увеличение се удържат {mar}%, а при {max} от цялата заплата се удържат {end}%.",
+    en: "Up to that pay {peak}% of every euro is taken. Above it {mar}% of a raise is taken; at {max} it is {end}% of the whole salary.",
+  },
 
   // ---------------------------------------------------------------------
   // THE LABOUR COST — the same gap, over what the job costs
@@ -1520,6 +1526,11 @@ export const COPY = {
   lcKeyNet: { bg: "нетна заплата", en: "net pay" },
   lcKeyEmployee: { bg: "удържа се от заплатата", en: "deducted from the pay" },
   lcKeyEmployer: { bg: "вноски на работодателя", en: "the employer's contributions" },
+  // `wedgeChartFigures`'s reason.
+  lcChartFigures: {
+    bg: "До тази заплата {peak}% от разхода за труд не стигат до работника, а при {max} бруто са {end}%.",
+    en: "Up to that pay {peak}% of the cost never reaches the worker, and at {max} gross it is {end}%.",
+  },
   // Under the picture, not in it. A percentage on this chart is a share of the
   // labour cost; the same quantity as a share of the salary is the other
   // chart's number, ten points lower and equally true.
@@ -2160,6 +2171,11 @@ export const COPY = {
   statHomeChartLabel: {
     bg: "Медианна цена на кв. м {v} {city}, {from}–{to}",
     en: "Median €/m² in {city}, {from}–{to}",
+  },
+  // The two prices the chart prints at its ends, `wedgeChartFigures`'s reason.
+  statHomeChartFigures: {
+    bg: "През {from} г. е {a}, а през {to} г. е {b}.",
+    en: "It was {a} in {from} and {b} in {to}.",
   },
   // The bracket beside a hand-typed asking price. It names the city the
   // median belongs to, because the €/m² beside it is whichever град the reader

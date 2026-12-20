@@ -1675,6 +1675,68 @@ test(
   }
 );
 
+test("a chart says in words every figure it draws", { skip }, async () => {
+  // Inside `role="img"` a chart's own labels are presentational, so a screen
+  // reader hears the name and nothing drawn: the wedge chart's 22,4% and 14,8%
+  // and the strip's two prices were on screen and nowhere in what was read
+  // out. So every figure a chart prints inside itself is in its name too, a
+  // drawing that is not hidden is an image with a name, and nothing in one
+  // takes a tab stop that would be announced as nothing.
+  for (const path of ["/", "/how/", "/market/", "/credit/"]) {
+    for (const prefix of ["", "/en"]) {
+      await withApp(async (page, errors) => {
+        if (path === "/") {
+          await page.locator("#inSalary").fill("1850");
+          await page.selectOption("#region-select", "sofiya");
+        }
+        await page.evaluate(() => {
+          for (const fold of document.querySelectorAll("details")) fold.open = true;
+        });
+        await page.waitForTimeout(400);
+        const { charts, bare, unsaid, stops } = await page.evaluate(() => {
+          const drawn = (el) => el.getClientRects().length && !el.closest('[aria-hidden="true"]');
+          const nameOf = (el) =>
+            (el.getAttribute("aria-labelledby") ?? "")
+              .split(/\s+/)
+              .map((id) => document.getElementById(id)?.textContent ?? "")
+              .join(" ") + (el.getAttribute("aria-label") ?? "");
+          const tight = (text) => text.replace(/\s+/g, "");
+          const images = [...document.querySelectorAll('[role="img"]')].filter(drawn);
+          return {
+            charts: images.length,
+            bare: [...document.querySelectorAll("svg:not([role])")]
+              .filter(drawn)
+              .filter(
+                (svg) => svg.getBoundingClientRect().width > 24 && !svg.closest('[role="img"]')
+              )
+              .map((svg) => svg.getAttribute("class") ?? "svg"),
+            unsaid: images.flatMap((img) => {
+              const said = nameOf(img).trim();
+              const name = tight(said);
+              if (!/\d/.test(name)) return [`«${said.slice(0, 60)}» states no figure`];
+              return [...img.querySelectorAll("text")]
+                .flatMap((label) => tight(label.textContent).match(/[+\u2212-]?\d[\d.,]*/g) ?? [])
+                .filter((figure) => !name.includes(figure))
+                .map((figure) => `${figure} is drawn in «${said.slice(0, 60)}…» and not said`);
+            }),
+            stops: images.flatMap((img) =>
+              [...img.querySelectorAll("a[href], button, input, select, [tabindex]")].map(
+                (el) => el.tagName
+              )
+            ),
+          };
+        });
+        const where = `${prefix}${path}`;
+        assert.ok(charts > 0, `${where} draws no chart, so nothing here was tested`);
+        assert.deepEqual(bare, [], `${where} draws a picture no screen reader is told of`);
+        assert.deepEqual(unsaid, [], `${where}: ${unsaid[0]}`);
+        assert.deepEqual(stops, [], `${where}: a chart holds a tab stop it hides`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      }, `${prefix}${path}`);
+    }
+  }
+});
+
 test("nothing a page draws sits outside a landmark", { skip }, async () => {
   // A reader moving by landmark goes masthead, main, footer. The as-of strip
   // sat between the first two as a bare `div`, so the dates every figure is
