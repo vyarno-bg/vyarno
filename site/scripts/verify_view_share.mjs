@@ -200,7 +200,7 @@ test("a since-the-euro figure travels with the two months it covers", () => {
       assert.ok(kicker.includes(monthShort(end, lang)), `${end} is not in: ${kicker}`);
     }
     assert.ok(
-      !sentence.includes(`${EURO_BASE_YEAR} насам`) &&
+      !new RegExp(`${EURO_BASE_YEAR}( г\\.)? насам`).test(sentence) &&
         !sentence.includes(`since ${EURO_BASE_YEAR}`),
       `the months since December are called a year: ${sentence}`
     );

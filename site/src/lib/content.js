@@ -510,7 +510,7 @@ export const COPY = {
     en: "From {date} the insurance ceiling is {value}. Today it is {now}.",
   },
   raiseLabel: { bg: "Увеличение за 12 месеца", en: "Raise over 12 months" },
-  raiseSince: { bg: "Увеличение от {y}", en: "Raise since {y}" },
+  raiseSince: { bg: "Увеличение от {y} г. насам", en: "Raise since {y}" },
   raiseHint: { bg: "(приблизително)", en: "(a rough guess)" },
   // One raise per income, because a household's rise is not one number people
   // share. The combined figure is weighted by what each earner was paid BEFORE
@@ -521,7 +521,10 @@ export const COPY = {
     bg: "Увеличение за 12 месеца · доход {n}",
     en: "Raise over 12 months · income {n}",
   },
-  raiseSinceEarner: { bg: "Увеличение от {y} · доход {n}", en: "Raise since {y} · income {n}" },
+  raiseSinceEarner: {
+    bg: "Увеличение от {y} г. насам · доход {n}",
+    en: "Raise since {y} · income {n}",
+  },
   // «насам» is what makes these temporal: «увеличение от еврото» alone reads as
   // a raise the euro caused, which is the one claim this window may not make.
   raiseSinceEuro: { bg: "Увеличение от еврото насам", en: "Raise since the euro" },
@@ -1051,7 +1054,7 @@ export const COPY = {
   // window because «62,4%» since 2015 beside a slider reads as a year's
   // inflation, and the nouns are the comparison bars' own.
   readoutY1: { bg: "инфлация за последните 12 месеца", en: "inflation over the past 12 months" },
-  readoutSince: { bg: "поскъпване от {y} насам", en: "price change since {y}" },
+  readoutSince: { bg: "поскъпване от {y} г. насам", en: "price change since {y}" },
   readoutEuro: { bg: "поскъпване от еврото насам", en: "price change since the euro" },
   readoutAverage: { bg: "средната кошница", en: "the average basket" },
   readoutNudge: {
@@ -3430,7 +3433,7 @@ export const COPY = {
   // both fell and mine fell further, «при мен е по-евтино» is still what
   // happened.
   shareWindowY1: { bg: "за последните 12 месеца", en: "over the past 12 months" },
-  shareWindowSince: { bg: "от {y} насам", en: "since {y}" },
+  shareWindowSince: { bg: "от {y} г. насам", en: "since {y}" },
   // THE SECOND FIGURE IS A BASKET, AND EVERY SURFACE HAS TO CALL IT ONE.
   //
   // It is `officialInflation` — the thirteen published divisions under
@@ -3443,21 +3446,25 @@ export const COPY = {
   // surface: «средната за България» alone reads as the headline rate, and here
   // there is no link to check it against. A stranger reading this in a chat is
   // told what the 5,4% is a rate OVER.
+  //
+  // The sentence names the measure, inflation, because the recipient has no
+  // label to read it off: «Моята кошница: 6,2%» left them to guess 6,2% of
+  // what. And it compares rates, «по-висока», never «по-скъпо»: the figure is a
+  // rate, and a comparative of rates holds at either sign.
   shareLineDearer: {
-    bg: "Моята кошница {w}: {p}%. Средната кошница за България: {o}%. При мен е по-скъпо от средното.",
-    en: "My basket {w}: {p}%. The average Bulgarian's basket: {o}%. Mine is dearer than average.",
+    bg: "Инфлацията на моята кошница {w}: {p}%. На средната кошница за България: {o}%. При мен е по-висока.",
+    en: "Inflation on my basket {w}: {p}%. On the average Bulgarian basket: {o}%. Mine is higher.",
   },
   shareLineCheaper: {
-    bg: "Моята кошница {w}: {p}%. Средната кошница за България: {o}%. При мен е по-евтино от средното.",
-    en: "My basket {w}: {p}%. The average Bulgarian's basket: {o}%. Mine is cheaper than average.",
+    bg: "Инфлацията на моята кошница {w}: {p}%. На средната кошница за България: {o}%. При мен е по-ниска.",
+    en: "Inflation on my basket {w}: {p}%. On the average Bulgarian basket: {o}%. Mine is lower.",
   },
   shareLineClose: {
-    bg: "Моята кошница {w}: {p}%. Средната кошница за България: {o}%. Горе-долу колкото средното.",
-    en: "My basket {w}: {p}%. The average Bulgarian's basket: {o}%. Much the same as average.",
+    bg: "Инфлацията на моята кошница {w}: {p}%. На средната кошница за България: {o}%. Почти еднакви са.",
+    en: "Inflation on my basket {w}: {p}%. On the average Bulgarian basket: {o}%. Much the same.",
   },
-  // ONE rate, because before a basket is described the three lines above are
-  // «Моята кошница: 5,4%. Средната кошница за България: 5,4%. Горе-долу
-  // колкото средното.» — the same figure twice and a clause reporting their
+  // ONE rate, because before a basket is described the three lines above
+  // print the same figure twice and close with a clause reporting their
   // sameness as a finding. The four chips still say «моята кошница»: clicking
   // one is a claim somebody makes, arriving is not.
   //
@@ -3466,8 +3473,8 @@ export const COPY = {
   // first-person string on these surfaces is ungendered by carrying no
   // participle at all.
   shareLineNoBasket: {
-    bg: "Кошницата ми още не е описана. Средната кошница за България {w}: {o}%.",
-    en: "I haven't described my own basket yet. The average Bulgarian's basket {w}: {o}%.",
+    bg: "Инфлацията на средната кошница за България {w}: {o}%. Моята кошница още не е описана.",
+    en: "Inflation on the average Bulgarian basket {w}: {o}%. I haven't described my own basket yet.",
   },
   // The full address, not the bare domain: this is the one surface that CAN
   // carry a link, and P9 asks a format to scale verifiability down only where
@@ -3530,23 +3537,24 @@ export const COPY = {
   // what the ranked list beneath the results already says.
   //
   // **No string drawn onto the card may contain an em dash**, which is why this
-  // one is punctuated unlike every other Bulgarian sentence in the file. «—» is
+  // one puts its figures in brackets where a sentence would take a dash. «—» is
   // what `format.js` returns for a value it cannot render, and the card is the
   // one surface that leaves the device: a reader finds out the period was
   // unparseable when the picture is already in somebody else's chat. So the
   // dash the card cannot use is the dash the check looks for
-  // (`verify_copy.mjs` §"every line on the share card is filled in").
+  // (`verify_copy.mjs` §"every line on the share card is filled in"). The colon
+  // after the verb spares {c}, a group's name, from agreeing with it.
   shareCardTop: {
-    bg: "Най-тежко удря: {c} - {pp} от {p} пункта",
-    en: "The biggest bite: {c} - {pp} of {p} points",
+    bg: "Най-тежко удря: {c} ({pp} от {p} пункта)",
+    en: "The biggest bite: {c} ({pp} of {p} points)",
   },
   // The same row where its contribution is negative. `ranked[0]` is the largest
   // contribution, and where every division has fallen that is the least
   // negative one: «най-тежко удря» over a minus sign is the picture saying the
   // opposite of its own figure, on the one surface that leaves the device.
   shareCardTopDown: {
-    bg: "Най-много смъква: {c} - {pp} от {p} пункта",
-    en: "The biggest saving: {c} - {pp} of {p} points",
+    bg: "Най-много смъква: {c} ({pp} от {p} пункта)",
+    en: "The biggest saving: {c} ({pp} of {p} points)",
   },
   // THE PICTURE HAS TO NAME WHAT ITS BIGGEST OBJECT COUNTS. The card is read by
   // a stranger in a chat window with nothing else on screen, and the largest

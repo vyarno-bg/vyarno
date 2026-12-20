@@ -54,7 +54,7 @@
     calc.anchorKind === "euro"
       ? COPY.sinceEuro[l]
       : l === "bg"
-        ? `от ${calc.anchor} насам`
+        ? `от ${calc.anchor} г. насам`
         : `since ${calc.anchor}`;
   // The since-the-euro window's two months, both off the payload.
   const euroMonths = (l) => ({
