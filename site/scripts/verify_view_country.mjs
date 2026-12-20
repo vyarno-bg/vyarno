@@ -30,11 +30,15 @@ import {
   nationalQuarter,
   nationalRow,
   unemploymentHistory,
+  inflationByYear,
+  pricesSinceEuro,
+  countryFirstScreen,
 } from "../src/lib/view/country.js";
+import { EURO_BASE_YEAR } from "../src/lib/view/basket.js";
 import { sectorOptions, SECTOR_TOTAL_KEY, taxWedgePanel } from "../src/lib/view/payroll.js";
 import { regionQuarter, regionRow, cityRow, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
 import { HOME } from "../src/lib/content.js";
-import { bgNetSalary, flooredCuts, payrollParams } from "../src/lib/mirror.js";
+import { bgNetSalary, flooredCuts, payrollParams, rateFor } from "../src/lib/mirror.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
 
@@ -842,4 +846,153 @@ test("a series with no line in it draws no chart rather than an empty box", () =
   assert.equal(unemploymentHistory({ series_by_period: { "2026-06": 3.0 } }), null);
   assert.equal(unemploymentHistory({}), null);
   assert.equal(unemploymentHistory(null), null);
+});
+
+// ---------------------------------------------------------------------------
+// THE FIRST SCREEN
+//
+// Six tiles and a sentence, each fed by one published field. The wrong wiring
+// here is a tile quoting another tile's payload, a «year earlier» taken from
+// the wrong quarter, and a comparison drawn across a break the publisher
+// declared, and every one of them renders a plausible figure.
+// ---------------------------------------------------------------------------
+
+/** What the first screen reads, as shipped. */
+const FIRST = {
+  hicpHeadline: read("hicp_headline"),
+  sectorSalary: read("sector_salary"),
+  salaryDist: read("salary_dist"),
+  payroll: PAYROLL,
+  unemployment: read("unemployment"),
+};
+
+test("each first-screen tile reads its own payload's field", () => {
+  if (Object.values(FIRST).some((p) => !p)) return;
+  const first = countryFirstScreen(FIRST);
+
+  assert.equal(first.inflation.value, FIRST.hicpHeadline.headline_rate_pct);
+  assert.equal(first.inflation.refPeriod, FIRST.hicpHeadline.ref_period);
+  assert.equal(first.inflation.isFlash, Boolean(FIRST.hicpHeadline.is_flash));
+
+  // The wage is НСИ's «Общо» cell, and the year-earlier figure is the cell
+  // they printed for the same quarter a year before: selected, never worked out.
+  const total = nationalRow(FIRST.sectorSalary);
+  assert.equal(first.wage.value, nationalQuarter(FIRST.sectorSalary).value);
+  const [year, quarter] = first.wage.refPeriod.split("-");
+  const before = `${Number(year) - 1}-${quarter}`;
+  assert.equal(first.wage.yearAgo.refPeriod, before);
+  assert.equal(first.wage.yearAgo.value, total.series_by_period[before]);
+  assert.equal(first.wage.isPreliminary, Boolean(FIRST.sectorSalary.is_preliminary));
+  assert.deepEqual(first.wage.spark.points, seriesCells(total));
+  assert.equal(first.wage.spark.min, 0, "the wage's history is drawn from zero");
+
+  // The middle of the ladder the page prints, not a second computation of it.
+  const ladder = payLadder(FIRST);
+  assert.equal(first.medianNet.value, ladder.rungs.find((r) => r.cut === 50).net);
+  assert.equal(first.medianNet.refPeriod, ladder.anchorPeriod);
+
+  assert.equal(first.minWage.value, FIRST.payroll.min_wage_gross_eur);
+  assert.equal(first.minWage.gazette.issue, FIRST.payroll.gazette_issue);
+
+  const u = FIRST.unemployment;
+  assert.equal(first.unemployment.value, u.value);
+  assert.equal(first.unemployment.refPeriod, u.ref_period);
+  const [uy, um] = u.ref_period.split("-");
+  const uBefore = `${Number(uy) - 1}-${um}`;
+  assert.equal(first.unemployment.yearAgo?.value, u.series_by_period[uBefore]);
+  assert.equal(first.unemployment.spark.latest.value, u.value);
+});
+
+test("a first-screen comparison never reaches across a break the publisher declared", () => {
+  // Eurostat flag a month `b` where their own series is not one measurement
+  // either side of it. A year-earlier figure from the far side of one is two
+  // different counts set side by side as if one had moved into the other.
+  const unemployment = (flags) => ({
+    value: 3.4,
+    ref_period: "2026-10",
+    series_by_period: { "2025-09": 3.6, "2025-10": 3.5, "2026-03": 3.0, "2026-10": 3.4 },
+    status_by_period: flags,
+  });
+  assert.deepEqual(countryFirstScreen({ unemployment: unemployment({}) }).unemployment.yearAgo, {
+    value: 3.5,
+    refPeriod: "2025-10",
+  });
+  assert.equal(
+    countryFirstScreen({ unemployment: unemployment({ "2026-03": "b" }) }).unemployment.yearAgo,
+    null
+  );
+  // Before the window it divides nothing, and the comparison stands.
+  assert.ok(
+    countryFirstScreen({ unemployment: unemployment({ "2025-09": "b" }) }).unemployment.yearAgo
+  );
+});
+
+test("a tile whose payload is missing is absent, never a zero", () => {
+  // A zero on a tile reads as a figure: «0,0%» unemployment, a €0 wage. The
+  // page draws only the tiles it has, and the sentence only what it can say.
+  const first = countryFirstScreen({});
+  for (const [name, tile] of Object.entries(first)) {
+    assert.equal(tile, null, `the ${name} tile is drawn with nothing under it`);
+  }
+  // A year-earlier cell НСИ have not printed is no comparison, not a €0 one.
+  const sectorSalary = {
+    ref_period: "2026-Q3",
+    sectors: [
+      { en_name: SECTOR_TOTAL_KEY, value_eur: 1438, series_by_period: { "2026-Q3": 1438 } },
+    ],
+  };
+  assert.equal(countryFirstScreen({ sectorSalary }).wage.yearAgo, null);
+});
+
+test("inflation by year divides each December by the one before it, and bridges no gap", () => {
+  const years = inflationByYear({
+    index_by_year: { 2003: 100, 2004: 110, 2005: 99, 2007: 120 },
+    api_url_index: "https://ec.europa.eu/eurostat/api/x",
+  });
+  assert.deepEqual(
+    years.points.map((p) => p.period),
+    ["2004", "2005"],
+    "2007 has no 2006 to divide by, and a rate over two years under one year's name is wrong"
+  );
+  assert.ok(near(years.points[0].value, 10, 1e-9));
+  assert.ok(near(years.points[1].value, -10, 1e-9));
+  // From zero both ways, so a fall is drawn below the axis rather than as a
+  // short column.
+  assert.ok(near(years.min, -10, 1e-9));
+  assert.ok(near(years.max, 10, 1e-9));
+  assert.equal(years.peak.period, "2004");
+  assert.equal(years.trough.period, "2005");
+  assert.equal(years.apiUrl, "https://ec.europa.eu/eurostat/api/x");
+  // The index itself travels with it, every December the payload carries.
+  assert.deepEqual(
+    years.index.map((p) => p.period),
+    ["2003", "2004", "2005", "2007"]
+  );
+  assert.equal(inflationByYear({ index_by_year: { 2003: 100, 2004: 110 } }), null);
+  assert.equal(inflationByYear(null), null);
+});
+
+test("inflation by year runs over the shipped index to its newest December", () => {
+  const payload = FIRST.hicpHeadline;
+  if (!payload) return;
+  const years = inflationByYear(payload);
+  const newest = Object.keys(payload.index_by_year).sort().at(-1);
+  assert.equal(years.to, newest);
+  const last = payload.index_by_year[newest] / payload.index_by_year[String(Number(newest) - 1)];
+  assert.ok(near(years.latest.value, 100 * (last - 1), 1e-9));
+});
+
+test("prices since the euro are the calculator's own window over the all-items index", () => {
+  const payload = FIRST.hicpHeadline;
+  if (!payload) return;
+  const since = pricesSinceEuro(payload);
+  assert.equal(since.from, `${EURO_BASE_YEAR}-12`);
+  assert.equal(since.to, payload.latest_index.time);
+  assert.equal(since.value, rateFor(payload, EURO_BASE_YEAR));
+  // No December before the euro, or no month after it, and there is no window.
+  assert.equal(pricesSinceEuro({ ...payload, index_by_year: {} }), null);
+  assert.equal(
+    pricesSinceEuro({ ...payload, latest_index: { time: `${EURO_BASE_YEAR}-12`, value: 1 } }),
+    null
+  );
 });

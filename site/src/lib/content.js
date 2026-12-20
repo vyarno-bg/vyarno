@@ -2755,6 +2755,28 @@ export const COPY = {
     en: "a {m2} m² home at that median",
   },
   howKUnemp: { bg: "безработица, сезонно изгладена", en: "unemployment, seasonally adjusted" },
+  // The first screen's two figures of ours. The middle of the pay ladder is
+  // modelled from a survey four years apart, so its label says «приблизително»
+  // in words rather than leaving the precision of a euro amount to speak.
+  howKSinceEuro: { bg: "цените от еврото насам", en: "prices since the euro" },
+  howKMiddleNet: {
+    bg: "приблизително толкова взима на ръка човекът по средата",
+    en: "roughly what the person in the middle takes home",
+  },
+  howSrcOurEstat: {
+    bg: "наша сметка от числата на Евростат",
+    en: "our arithmetic on Eurostat's figures",
+  },
+  howSrcOurLadder: {
+    bg: "наша сметка от Евростат и НСИ",
+    en: "our arithmetic on Eurostat and NSI figures",
+  },
+  // `oursNote` speaks of one figure under one publisher; under a row of tiles
+  // it has to say which of them it means.
+  howOursTiles: {
+    bg: "Числата с „наша сметка“ под тях не са на институцията: сметнати са от публикуваните ѝ данни.",
+    en: "The figures marked “our arithmetic” are not the publisher's: they are worked out from its published data.",
+  },
   howChartUnemp: {
     bg: "Безработица от {from} до {to}: тръгва от {fromPct}%, най-високо {peakPct}% през {peakAt}, най-ниско {troughPct}% през {troughAt}, а последното измерване е {toPct}%.",
     en: "Unemployment from {from} to {to}: starts at {fromPct}%, highest {peakPct}% in {peakAt}, lowest {troughPct}% in {troughAt}, and the latest reading is {toPct}%.",

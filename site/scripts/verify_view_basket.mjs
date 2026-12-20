@@ -24,6 +24,7 @@ import {
   basketSumQuery,
   allItemsIndexQuery,
   fastestRisingDivision,
+  heaviestDivision,
   divisionRateState,
   anchorYears,
   anchorYearDecades,
@@ -241,6 +242,21 @@ test("fastestRisingDivision names the top of the shipped basket, whichever it is
     cats.every((c) => c.annual_rate_pct <= f.annual_rate_pct),
     "no division may out-rise the one we call fastest"
   );
+});
+
+test("heaviestDivision picks the LARGEST share, and nothing where there is none", () => {
+  const cats = [
+    { cp_code: "A", weight_pct: 9.9 },
+    { cp_code: "B", weight_pct: 22.3 },
+    { cp_code: "C", weight_pct: 14.3 },
+  ];
+  assert.equal(heaviestDivision(cats).cp_code, "B");
+  assert.equal(heaviestDivision([]), null);
+  assert.equal(heaviestDivision(null), null);
+  const shipped = read("hicp_categories")?.categories;
+  if (!shipped) return;
+  const top = heaviestDivision(shipped);
+  assert.ok(shipped.every((c) => c.weight_pct <= top.weight_pct));
 });
 
 test("fastestRisingDivision does not mutate the caller's array", () => {

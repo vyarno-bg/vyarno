@@ -1536,7 +1536,7 @@ for (const path of SKIP_LINK_PAGES) {
       // than asserted to be merely positive: a scroll offset of 8px under a 64px
       // header satisfies `> 0` and lands the reader in exactly the place this is
       // for. /how/ has the most to lose — eleven controls, the header's four and
-      // the contents list's seven, sit before its first sentence — but the two
+      // the section row's seven, sit before its first section — but the two
       // pages share the pattern and the failure, so they share the assertion.
       await withApp(async (page, errors) => {
         const link = page.locator("a.skip");

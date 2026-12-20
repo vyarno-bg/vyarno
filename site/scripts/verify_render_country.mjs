@@ -94,14 +94,18 @@ test("the country page mounts over its prerender rather than beside it", { skip 
     ]) {
       assert.equal(await page.locator(selector).count(), 1, `${what} appears twice on /how/`);
     }
-    // Every section the contents list promises, drawn and carrying figures.
-    const sections = await page.locator("main.how section[id]").count();
-    assert.ok(sections >= 7, `/how/ rendered ${sections} sections`);
-    assert.equal(
-      await page.locator("main.how nav.toc a").count(),
-      sections,
-      "the contents list and the sections have parted company — one of them " +
-        "names something that is not there"
+    // Every section the row under the sentence promises, drawn, in its order.
+    const ids = await page
+      .locator("main.how section[id]")
+      .evaluateAll((els) => els.map((el) => `#${el.id}`));
+    assert.ok(ids.length >= 7, `/how/ rendered ${ids.length} sections`);
+    assert.deepEqual(
+      await page
+        .locator("main.how nav.move a")
+        .evaluateAll((els) => els.map((el) => el.getAttribute("href"))),
+      ids,
+      "the section row and the sections have parted company: one of them names " +
+        "something that is not there, or names them in another order"
     );
     assert.ok(
       (await page.locator("main.how table tbody tr").count()) >= 20,
@@ -110,6 +114,86 @@ test("the country page mounts over its prerender rather than beside it", { skip 
     assert.deepEqual(errors, [], `the page logged errors: ${errors.join(" | ")}`);
   }, "/how/");
 });
+
+/**
+ * Where the first screen ends, measured in the tab: the sentence, the section
+ * row and the first row of tiles, each by its bottom edge, against the top of
+ * the tab bar a phone keeps fixed over the foot of the window.
+ *
+ * Self-contained, because `page.evaluate` ships it to the browser as source.
+ */
+const firstScreen = () => {
+  const main = document.querySelector("main.how");
+  const tiles = [...main.querySelectorAll(".tiles .stat")];
+  const order = (el) => (el ? [...main.querySelectorAll("*")].indexOf(el) : Infinity);
+  const bottom = (el) => (el ? el.getBoundingClientRect().bottom : Infinity);
+  const top = tiles.length ? tiles[0].getBoundingClientRect().top : Infinity;
+  const row = tiles.filter((t) => Math.abs(t.getBoundingClientRect().top - top) < 1);
+  const bar = [...document.querySelectorAll(".routes")].find(
+    (el) => getComputedStyle(el).position === "fixed"
+  );
+  return {
+    screen: bar ? bar.getBoundingClientRect().top : window.innerHeight,
+    width: document.documentElement.scrollWidth,
+    values: tiles.map((t) => t.querySelector(".sv")?.textContent.trim() ?? ""),
+    row: row.length,
+    lead: bottom(main.querySelector(":scope > p.lead")),
+    chips: bottom(main.querySelector(":scope > nav.move")),
+    rowEnds: row.length ? Math.max(...row.map(bottom)) : Infinity,
+    tilesAt: order(main.querySelector(".tiles")),
+    sectionAt: order(main.querySelector("section")),
+  };
+};
+
+test(
+  "the sentence, the sections and the first figures fit a phone's first screen",
+  { skip },
+  async () => {
+    // A reader arrives asking what prices did, what people earn and who has no
+    // work, and the tiles answer above every section. On a phone the sentence,
+    // the section row and the first row of tiles are on the screen together,
+    // above the tab bar rather than under it. A paragraph added above the row is
+    // the edit that undoes this, and it reads as an improvement while making it.
+    // Coarse pointer, because it pitches the section links apart and makes the
+    // row longest.
+    for (const path of ["/how/", "/en/how/"]) {
+      await withApp(
+        async (page, errors) => {
+          const probe = await page.evaluate(firstScreen);
+          assert.equal(
+            probe.values.length,
+            6,
+            `${path} draws ${probe.values.length} tiles. Each answers one question a reader ` +
+              "arrives with, and a page that answers five has quietly picked one to drop."
+          );
+          for (const value of probe.values) {
+            assert.match(value, /\d/, `${path}: a tile renders "${value}" with no digit in it`);
+          }
+          assert.ok(
+            probe.tilesAt < probe.sectionAt,
+            `${path}: a section comes before the tiles, so the summary is under the working`
+          );
+          assert.ok(probe.row >= 2, `${path}: the first row holds ${probe.row} tile at 360px`);
+          for (const [part, edge] of [
+            ["the sentence", probe.lead],
+            ["the section row", probe.chips],
+            ["the first row of tiles", probe.rowEnds],
+          ]) {
+            assert.ok(
+              edge <= probe.screen,
+              `${path}: ${part} ends ${Math.round(edge)}px down, under the tab bar at ` +
+                `${Math.round(probe.screen)}px. Whatever pushed it down costs more than it gives.`
+            );
+          }
+          assert.equal(probe.width, 360, `${path} scrolls sideways at 360px`);
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        path,
+        { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
+      );
+    }
+  }
+);
 
 test("every figure on the country page names a source and a period", { skip }, async () => {
   // P3, on the page whose whole claim is that it holds. A stat block with no

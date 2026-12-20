@@ -2,8 +2,9 @@
   /**
    * The way between the city pages, and between the sections of the page it
    * sits on: every city folded under one button, the sections as a row of
-   * links. `/market/` and every `/market/<city>/` draw it, so a reader learns it
-   * once, and it works without a script: a `<details>` and plain links.
+   * links. `/market/` and every `/market/<city>/` draw it, and `/how/` draws the
+   * section row alone (no `pick`), so a reader learns it once; it works without
+   * a script: a `<details>` and plain links.
    *
    * Every entry takes its taps over 44px (`docs/design.md` §"A thumb gets
    * 44px"), and under a coarse pointer the rows are pitched apart so no two of
@@ -13,11 +14,11 @@
   import { euro } from "./format.js";
 
   /**
-   * @type {{label: string, pick: string, rows?: Array<{code: string, href: string,
+   * @type {{label: string, pick?: string, rows?: Array<{code: string, href: string,
    *   bgName: string, enName: string, eurPerM2: number}>, current?: string|null,
    *   links?: Array<{href: string, label: string, opens?: string}>}}
    */
-  const { label, pick, rows = [], current = null, links = [] } = $props();
+  const { label, pick = "", rows = [], current = null, links = [] } = $props();
 
   // A folded section opens as well as being scrolled to, or the link lands on
   // a closed disclosure and says nothing.
@@ -42,15 +43,16 @@
     if (!el) return;
     const root = document.documentElement;
     const list = el.querySelector("details");
+    const open = () => Boolean(list?.open);
     const wide = matchMedia(WIDE);
     const measure = () => {
       // The row plus the strip drawn under it, which takes no room of its own.
       const covers = el.offsetHeight + STRIP;
-      if (!list.open) {
+      if (!open()) {
         const above = parseFloat(getComputedStyle(root).getPropertyValue("--masthead-h")) || 0;
         stuck = wide.matches && above + covers <= innerHeight / 5;
       }
-      const value = `${stuck && !list.open ? covers : 0}px`;
+      const value = `${stuck && !open() ? covers : 0}px`;
       // Written only when it changes: the write is itself a change to the
       // root's style, which is what the observer below listens for.
       if (root.style.getPropertyValue("--move-h") !== value) {
@@ -63,13 +65,13 @@
     // The masthead writes its height onto the root's style when it changes.
     const masthead = new MutationObserver(measure);
     masthead.observe(root, { attributes: true, attributeFilter: ["style"] });
-    list.addEventListener("toggle", measure);
+    list?.addEventListener("toggle", measure);
     addEventListener("resize", measure);
     wide.addEventListener("change", measure);
     return () => {
       sizes.disconnect();
       masthead.disconnect();
-      list.removeEventListener("toggle", measure);
+      list?.removeEventListener("toggle", measure);
       removeEventListener("resize", measure);
       wide.removeEventListener("change", measure);
       root.style.removeProperty("--move-h");
@@ -78,23 +80,25 @@
 </script>
 
 <nav class="move" class:stuck aria-label={label} bind:this={nav}>
-  <details class="switch">
-    <summary class="tap">{pick}</summary>
-    <ul class="all">
-      {#each rows as row (row.code)}
-        <li>
-          <a
-            href={langHref(row.href, $lang)}
-            aria-current={row.code === current ? "page" : undefined}
-            class:here={row.code === current}
-          >
-            <span>{$lang === "en" ? row.enName : row.bgName}</span>
-            <span class="mono">{euro(row.eurPerM2, $lang)}</span>
-          </a>
-        </li>
-      {/each}
-    </ul>
-  </details>
+  {#if pick}
+    <details class="switch">
+      <summary class="tap">{pick}</summary>
+      <ul class="all">
+        {#each rows as row (row.code)}
+          <li>
+            <a
+              href={langHref(row.href, $lang)}
+              aria-current={row.code === current ? "page" : undefined}
+              class:here={row.code === current}
+            >
+              <span>{$lang === "en" ? row.enName : row.bgName}</span>
+              <span class="mono">{euro(row.eurPerM2, $lang)}</span>
+            </a>
+          </li>
+        {/each}
+      </ul>
+    </details>
+  {/if}
   {#each links as link (link.href)}
     <a class="tap" href={link.href} onclick={opener(link.opens)}>{link.label}</a>
   {/each}
