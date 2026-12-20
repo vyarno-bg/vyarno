@@ -188,6 +188,13 @@
         <span class="me" style="left:{r.ahead}%"></span>
       {/each}
     </div>
+  {:else if calc.ladder.length === 0}
+    <!-- No ladder to rank against. Asking for a salary here is a prompt no
+         answer satisfies: the reader types one, and is asked again. -->
+    <div class="rr-t">
+      <span class="l-bg">{COPY.pctNoLadder.bg}</span>
+      <span class="l-en">{COPY.pctNoLadder.en}</span>
+    </div>
   {:else}
     <div class="rr-t">
       <span class="l-bg">{COPY.pctNoSalary.bg}</span>

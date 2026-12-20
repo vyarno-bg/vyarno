@@ -578,6 +578,35 @@ test("the ladder row ranks nobody who has not typed a salary", { skip }, async (
   });
 });
 
+test("the ladder row with no ladder says so, and asks for nothing", { skip }, async () => {
+  // With `salary_dist.json` failing, the row's only other state was the prompt
+  // for a salary, so a reader who had typed 1850 was asked to enter their pay
+  // by a row that could not have used it.
+  await withApp(
+    async (page, errors) => {
+      await page.locator("#inSalary").fill("1850");
+      await page.waitForTimeout(400);
+      const row = page.locator(".r-row").filter({ hasText: "къде си по заплата" });
+      const text = (await row.innerText()).replace(/\s+/g, " ");
+      assert.match(text, /не се зареди/i, `the row does not say its dataset is missing: ${text}`);
+      // The whole card, because the plain answer above the row asks the same
+      // question in its own words.
+      const card = (await page.locator(".m-results").innerText()).replace(/\s+/g, " ");
+      const asks = card.match(/[^.]*въведи своята заплата[^.]*\./gi) ?? [];
+      assert.deepEqual(asks, [], `the card asks for a salary it already has: ${asks}`);
+      // The 404 is the scenario; anything else the page logged is still held.
+      const unexpected = errors.filter((e) => !/salary_dist\.json|404/.test(e));
+      assert.deepEqual(unexpected, [], unexpected.join(" | "));
+    },
+    "/",
+    {},
+    async (page) =>
+      page.route("**/data/published/salary_dist.json", (r) =>
+        r.fulfill({ status: 404, body: "not found" })
+      )
+  );
+});
+
 test("a row built on an optional figure waits until there is one", { skip }, async () => {
   // The rent and the savings balance are the two amounts the calculator can
   // answer without, and their rows are the two that state a second-person

@@ -307,6 +307,18 @@ test("the plain answer ranks nobody who has not typed a salary", () => {
   assert.equal(answered.stand.low, 34);
 });
 
+test("the plain answer has no standing to state without a ladder", () => {
+  // No ladder means no ranks, which is also what an untyped salary looks like.
+  // Told apart here, because the two want opposite things from the reader:
+  // one is answered by typing a salary and the other by nothing they can do.
+  const gone = answerLine({ salaryAnswered: true, ranks: [], ladderLoaded: false, ranked: [] });
+  assert.equal(gone.stand.state, "absent");
+  const idle = answerLine({ salaryAnswered: false, ranks: [], ladderLoaded: false, ranked: [] });
+  assert.equal(idle.stand.state, "absent");
+  const unanswered = answerLine({ salaryAnswered: true, ranks: [], ranked: [] });
+  assert.equal(unanswered.stand.state, "unsaid");
+});
+
 test("the plain answer states a household's position as a range", () => {
   // The rungs are individual full-time earnings, so there is no single
   // position for a household to occupy and no non-arbitrary way to pick one
