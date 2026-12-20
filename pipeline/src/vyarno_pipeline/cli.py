@@ -1679,10 +1679,6 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
     )
 
 
-if __name__ == "__main__":
-    main()
-
-
 def _refresh_credit(out: Path, as_of: date) -> None:
     """Refresh `credit.json` — household borrowing other than a home loan.
 
@@ -2573,3 +2569,7 @@ def _refresh_nsi_housing(out: Path, as_of: date) -> None:
         f"OK: wrote {NSI_HOUSING_FILE} (national {national['value_pct']['total']}% y/y at "
         f"{payload['ref_period']}, {len(payload['city_price_index_yoy']['cities'])} cities)"
     )
+
+
+if __name__ == "__main__":
+    main()
