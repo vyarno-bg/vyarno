@@ -804,7 +804,7 @@ export function registryFeeCents(baseCents, rule) {
  * @param {{rateMilli:number, minCents:number}} a.registry
  * @param {number} a.vatPct           0 when the notary charges none
  * @param {boolean} a.notaryDrafts    whether the notary also writes the draft (т. 20, б. „а“)
- * @param {number} a.commissionBp     0 for no agent
+ * @param {number} a.commissionBp     0 for no broker
  * @param {number} a.loanCents        0 for no loan; else what the mortgage secures
  * @returns {{lines:Array<{key:string, cents:number}>, costsCents:number, totalCents:number}}
  */
@@ -912,7 +912,7 @@ export function saleTax(saleCents, acquisitionCents, rule) {
  * @param {object} a
  * @param {number} a.priceCents
  * @param {number} a.taxCents       0 when a letter frees the sale
- * @param {number} a.commissionBp   0 for no agent
+ * @param {number} a.commissionBp   0 for no broker
  */
 export function sellerKeeps({ priceCents, taxCents, commissionBp }) {
   const lines = [{ key: "incomeTax", cents: -taxCents }];

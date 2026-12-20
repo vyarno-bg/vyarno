@@ -77,7 +77,6 @@
   let term = $state(HOME.termDefaultYears);
   let valuationText = $state("");
   let transferText = $state(decimalText(dealLawInForce("").transfer.maxPct));
-  let notaryVat = $state(true);
   let notaryDrafts = $state(false);
   let reliefClaimed = $state(false);
   let buyCommissionText = $state("");
@@ -105,7 +104,6 @@
           taxValuation: parseAmount(valuationText),
           transferPct: parseDecimal(transferText),
           reliefClaimed,
-          notaryVat,
           notaryDrafts,
           commissionPct: parseDecimal(buyCommissionText),
           withLoan,
@@ -555,10 +553,10 @@
                 <span class="l-en">{COPY.dealCommissionK.en}</span>
                 <span class="hint">
                   <span class="l-bg">
-                    празно, ако няма агент; процентът е по договор и законът не го определя
+                    празно, ако няма брокер; процентът е по договор и законът не го определя
                   </span>
                   <span class="l-en">
-                    blank if there is no agent; the rate is a matter of contract and no law sets it
+                    blank if there is no broker; the rate is a matter of contract and no law sets it
                   </span>
                 </span>
               </label>
@@ -577,15 +575,6 @@
               </span>
               <FieldNote id="dealBuyCommission-note" copy={commissionNote(buyCommissionText)} />
             </div>
-            <label class="homeTog tap toggle">
-              <input type="checkbox" bind:checked={notaryVat} />
-              <span class="l-bg">Нотариусът е регистриран по ДДС</span>
-              <span class="l-en">The notary is registered for VAT</span>
-            </label>
-            <p class="hint after">
-              <span class="l-bg">Отметнато, защото тогава сумата е по-голямата от двете.</span>
-              <span class="l-en">Ticked, because that is the larger of the two sums.</span>
-            </p>
             <label class="homeTog tap toggle">
               <input type="checkbox" bind:checked={notaryDrafts} />
               <span class="l-bg">Нотариусът пише и проекта на акта</span>
@@ -622,8 +611,8 @@
                 <span class="l-bg">{COPY.dealCommissionK.bg}</span>
                 <span class="l-en">{COPY.dealCommissionK.en}</span>
                 <span class="hint">
-                  <span class="l-bg">празно, ако няма агент</span>
-                  <span class="l-en">blank if there is no agent</span>
+                  <span class="l-bg">празно, ако няма брокер</span>
+                  <span class="l-en">blank if there is no broker</span>
                 </span>
               </label>
               <span class="unit" data-u="%">

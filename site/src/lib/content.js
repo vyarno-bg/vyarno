@@ -4001,7 +4001,7 @@ export const COPY = {
   dealPriceK: { bg: "Цена по договора", en: "Price in the contract" },
   dealValuationK: { bg: "Данъчна оценка", en: "Tax valuation" },
   dealTransferK: { bg: "Местен данък", en: "Municipal transfer tax" },
-  dealCommissionK: { bg: "Комисиона на агента", en: "Agent's commission" },
+  dealCommissionK: { bg: "Комисиона на брокера", en: "Broker's commission" },
   dealNetK: { bg: "Нетна заплата на месец", en: "Net pay a month" },
   dealTermK: { bg: "Срок на кредита", en: "Loan term" },
   // «при покупката» and never «на която го купи»: the aorist «купи» is spelled
@@ -4045,7 +4045,7 @@ export const COPY = {
   dealLnRegistry: { bg: "Вписване в Имотния регистър", en: "Property Register entry" },
   dealLnTransferTax: { bg: "Местен данък при придобиване", en: "Municipal transfer tax" },
   dealLnTransferRelief: { bg: "Намаление за млади семейства", en: "Young-family reduction" },
-  dealLnCommission: { bg: "Комисиона на агента", en: "Agent's commission" },
+  dealLnCommission: { bg: "Комисиона на брокера", en: "Broker's commission" },
   dealLnMortgageNotary: { bg: "Нотариална такса за ипотеката", en: "Notary fee for the mortgage" },
   dealLnMortgageNotaryVat: {
     bg: "ДДС върху таксата за ипотеката",
@@ -4074,7 +4074,7 @@ export const COPY = {
     en: "Local Taxes and Fees Act, art. 45, 46 and 47 · the municipal ordinance",
   },
   dealCiteTransferRelief: { bg: "ЗМДТ, чл. 47а", en: "Local Taxes and Fees Act, art. 47a" },
-  dealCiteCommission: { bg: "договорът с агенцията", en: "the contract with the agency" },
+  dealCiteCommission: { bg: "договорът с брокера", en: "the contract with the broker" },
   dealCiteMortgageNotary: {
     bg: "Тарифа за нотариалните такси, т. 8 · ЗННД, чл. 97, ал. 1, т. 7",
     en: "Notary Fees Tariff, item 8 · Notaries Act, art. 97(1)(7)",
@@ -4094,8 +4094,8 @@ export const COPY = {
     en: "When the notary also writes the draft of the deed, the draft costs the item 8 fee once more.",
   },
   dealWhyVat: {
-    bg: "Нотариус, регистриран по ДДС, начислява {pct}% върху таксите си.",
-    en: "A notary registered for VAT adds {pct}% to their fees.",
+    bg: "Нотариус, регистриран по ДДС, начислява {pct}% върху таксите си. Ако твоят не е регистриран, тази сума не се плаща.",
+    en: "A notary registered for VAT adds {pct}% to their fees. If yours is not registered, this amount is not charged.",
   },
   dealWhyRegistry: {
     bg: "{rate}% от сумата, върху която е таксуван актът, но не по-малко от €{min}.",
@@ -4110,8 +4110,8 @@ export const COPY = {
     en: "From {from}: {pct}% less tax if the buyers are a married couple, both under 30, with at least one child, the home is their only one on the day of the purchase, the price and the tax valuation are up to €{cap}, and neither owes unpaid taxes or other public obligations open to enforcement. The notary checks the conditions.",
   },
   dealWhyCommission: {
-    bg: "Процентът е този от договора ти с агенцията. Никой закон не го определя.",
-    en: "The rate is whatever your contract with the agency says. No law sets it.",
+    bg: "Процентът е този от договора ти с брокера. Никой закон не го определя.",
+    en: "The rate is whatever your contract with the broker says. No law sets it.",
   },
   dealWhyMortgageNotary: {
     bg: "Актът за ипотека е по същата таблица, тук върху сумата на кредита. Ако банката впише по-голяма сума, с лихви и разноски, таксите растат с нея.",
