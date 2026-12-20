@@ -40,7 +40,7 @@ Every request carries `sources.USER_AGENT`
   `unit=I15` nothing. So the freshest CP00 rate can be a month ahead of every
   other figure. `cli.py#_refresh_hicp` detects it from the cube, publishes
   `hicp_headline.json` alone with `is_flash: true`, and leaves
-  `hicp_categories.json` untouched until the full release. Gate 7 refuses a
+  `hicp_categories.json` and `hicp_items.json` untouched until the full release. Gate 7 refuses a
   headline whose flag and whose two months disagree.
 - **`_require_codes` is what makes the unfiltered fetch safe**: every code we
   intend to publish must be present or the fetch raises, so a truncated or
@@ -102,9 +102,43 @@ vintage-specific. Not every BG group carries a non-zero weight, and the ones tha
 do not have no published rate either. Group weights must sum to their parent
 division's weight (gate 4).
 
-Level 3 (classes, `CP0111`) is published upstream but not by us: it is below the
-resolution of anyone's memory of their own budget, so a guess entered as data
-would make the result less accurate rather than more.
+The calculator's basket stops here. Level 3 and below are below the resolution of
+anyone's memory of their own budget, so a slider per class would turn a guess
+into data and make the result less accurate rather than more. They are published
+for reading, in `hicp_items.json` below, and never as basket rows.
+
+## Every item — `hicp_items.json`
+
+`hicp_items.py#build_items`, inside the `hicp` arm and off the same three
+fetches. **An item is every `CPnn…` code `prc_hicp_iw` weights above zero for
+BG this year**, at every depth: 374 at the 2026 vintage, 13 divisions, 46
+groups, 110 classes, 197 subclasses and 8 HICP-only six-digit splits (bread
+apart from other bakery products, the meats by animal, olive oil, potatoes).
+Probed 2026-12-20: every weighted code has an index at the release month and
+no unweighted code has one, so the weights cube is the list. Beside them,
+`total` (CP00) and three of Eurostat's special aggregates in the pairs that
+split the basket: `GD`/`SERV`, `NRG`/`TOT_X_NRG`, `AP`/`TOT_X_AP`.
+
+- **`index_by_year` is every December from `ITEMS_INDEX_SINCE_YEAR` (2020)
+  the series reaches, and nothing is filled.** 370 of the 374 reach 2020;
+  `CP01169` starts 2024-12, `CP13303` 2022-12, `CP0947`/`CP09470` (games of
+  chance, new in ver.2) 2025-12.
+- **`annual_rate_pct` is null where the series is younger than a year**, and
+  the row then carries no `api_url`: Eurostat publish no `RCH_A` for games of
+  chance yet, and a link to an empty extract is not a citation.
+- **A single-child family often repeats its parent.** 84 codes have one child
+  of the same weight. In 72 the two series are identical reading for reading
+  (`CP0947` and `CP09470`), and the page shows that bucket once; in the other 12
+  their histories differ (`CP095` reads 122.26 at 2026-11, `CP0951` 123.40), so
+  both rows stay. Both codes are Eurostat's and both are published.
+- **Not every split covers its parent.** `CP011513` olive oil is 1.1‰ of the
+  basket under vegetable oils' 3.51‰; the HICP publishes the one oil and not the
+  rest, so the weights gate holds splits to "no more than the parent".
+- **What `AP` means**, from `prc_hicp_esms`, read 2026-12-20: administered
+  prices are those «set or affected by decisions of government bodies» in each
+  country. It is Eurostat's classification of Bulgarian items, not ours.
+- **The flash leaves it alone.** It carries no item, so the arm writes the list
+  on a full release only, at the headline's month.
 
 ## ECOICOP ver.2 in Bulgarian — `ecoicop_bg.py`
 
@@ -112,18 +146,17 @@ would make the result less accurate rather than more.
 Commission Delegated Regulation (EU) 2024/3159, and the Bulgarian Official
 Journal prints a name for each of its 509 codes. Eurostat's API has no Bulgarian
 (`lang=BG` is a 400 and the `COICOP18` codelist carries de/en/fr), so
-`ECOICOP2_BG` is that annex verbatim, less the durability tag («(НДТ)», «(У)»…)
-and the final row's full stop. It is fetched from the Publications Office's
-Cellar (`REGULATION_BG_XHTML`), because EUR-Lex answers a script with a 202 and
-an empty body; `test_ecoicop_bg.py` holds the table to the recorded annex and
-the `-m live` probe to the live one.
+`ecoicop_bg.py#ECOICOP2_BG` is that annex verbatim, less the durability tag
+(«(НДТ)», «(У)»…) and the final row's full stop. It is fetched from the
+Publications Office's Cellar (`REGULATION_BG_XHTML`), because EUR-Lex answers a
+script with a 202 and an empty body; `test_ecoicop_bg.py` holds the table to the
+recorded annex and the `-m live` probe to the live one.
 
-**Ours, and to be marked so wherever shown**: the HICP-only six-digit splits
-the regulation does not reach (`HICP_SPLITS_BG`, translated from Eurostat's
-label in the annex's own wording for the parent) and the names of Eurostat's
-special aggregates (`AGGREGATE_NAMES`). Eurostat's reuse terms require a
-translation to be stated to the reader ([`legal.md`](../legal.md) §"The ECOICOP
-names").
+**Ours, and marked so**: the eight six-digit splits the regulation does not
+reach (`HICP_SPLITS_BG`, translated from Eurostat's label in the annex's own
+wording for the parent) and the aggregates' names. Each row says which with
+`names_ours`, because Eurostat's reuse terms require a translation to be stated
+to the reader ([`legal.md`](../legal.md) §"The ECOICOP names").
 
 ## `earn_ses_monthly` — the ladder's shape
 

@@ -39,7 +39,7 @@ from pathlib import Path
 
 import pytest
 
-from vyarno_pipeline import clock, publish, validate
+from vyarno_pipeline import clock, hicp_items, publish, validate
 from vyarno_pipeline.mortgage import CROSS_CHECK_TOLERANCE_PP
 from vyarno_pipeline.regions import PRICED_REGIONS, REGIONS
 from vyarno_pipeline.sources.ecb import splice_join
@@ -735,6 +735,7 @@ def test_published_unemployment_is_monthly_and_seasonally_adjusted() -> None:
 # The payload gates, re-run on what is committed
 # ---------------------------------------------------------------------------
 
+
 # Every gate below takes the published shape, so the offline run is the SAME
 # function the arm ran — not a restatement of it. A restatement is two
 # implementations of one identity, and the one nobody edits is the one that
@@ -744,7 +745,24 @@ def test_published_unemployment_is_monthly_and_seasonally_adjusted() -> None:
 # payload's own `ref_period`, which is how each is called in `cli.py`. Handing
 # a gate the list the payload itself publishes would let a wrong table pass by
 # agreeing with itself, and the coverage lists are the half that cannot.
+def _hicp_items_identities(p) -> None:
+    """The item list's two identities over its own readings: each level sums to
+    the one above, and each complete family rebuilds its parent since December.
+    The months and coverage gates need the monthly cube, which the file is not."""
+    items = p("hicp_items")
+    readings = {
+        row["cp_code"]: {
+            **{f"{y}-12": v for y, v in row["index_by_year"].items()},
+            row["latest_index"]["time"]: row["latest_index"]["value"],
+        }
+        for row in [items["total"], *items["aggregates"], *items["items"]]
+    }
+    hicp_items.validate_item_weights(items)
+    hicp_items.validate_item_chain(items, readings, items["ref_period"])
+
+
 _PAYLOAD_GATES = {
+    "hicp_items": _hicp_items_identities,
     "house_market": lambda p: validate.validate_house_market(p("house_market")),
     "house_market_structure": lambda p: validate.validate_house_market_structure(
         p("house_market_structure")

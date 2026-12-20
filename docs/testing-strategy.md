@@ -637,8 +637,8 @@ suites are what make the page fetch for real.
 transforms, connectors, models. What is left is `cli.py`'s `_refresh_*` arms — fetch, transform,
 validate, write, print — of which two are driven end to end through `respx`
 against real trimmed cubes (`test_cli.py` for HICP, `test_cli_mortgage.py` for
-the mortgage panel) and the rest are not. Eleven arms write thirteen payloads —
-`_refresh_hicp` publishes the headline and the categories, `_refresh_house_market`
+the mortgage panel) and the rest are not. Eleven arms write fourteen payloads —
+`_refresh_hicp` publishes the headline, the categories and the item list, `_refresh_house_market`
 the market and its structure — so the file count in `data/published/` counts
 files and never arms.
 

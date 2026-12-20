@@ -59,6 +59,16 @@ from vyarno_pipeline.credit import (
     validate_stock_series,
     volume_at,
 )
+from vyarno_pipeline.hicp_items import (
+    AGGREGATE_PAIRS,
+    build_items,
+    item_codes_in_basket,
+    validate_item_chain,
+    validate_item_coverage,
+    validate_item_months,
+    validate_item_names,
+    validate_item_weights,
+)
 from vyarno_pipeline.mortgage import (
     MortgageValidationError,
     cross_check_fixation_rates,
@@ -86,6 +96,7 @@ from vyarno_pipeline.publish import (
     CREDIT_FILE,
     HICP_CATEGORIES_FILE,
     HICP_HEADLINE_FILE,
+    HICP_ITEMS_FILE,
     HOUSE_MARKET_FILE,
     HOUSE_MARKET_STRUCTURE_FILE,
     MORTGAGE_FILE,
@@ -98,6 +109,7 @@ from vyarno_pipeline.publish import (
     write_credit_payload,
     write_hicp_categories,
     write_hicp_headline,
+    write_hicp_items,
     write_mortgage_payload,
     write_payload,
     write_salary_distribution_payload,
@@ -656,7 +668,7 @@ def _completed_years(since_year: int, as_of: date, total_by_year: dict[int, floa
 
 
 def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, as_of: date) -> None:
-    """The HICP arm: 13 ECOICOP ver.2 divisions + their groups.
+    """The HICP arm: 13 ECOICOP ver.2 divisions + their groups, and every item.
 
     Everything comes from ver.2 cubes keyed by `coicop18` — `prc_hicp_minr`
     for the index and the rate, `prc_hicp_iw` for the weights — so a code's
@@ -664,7 +676,10 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
     The classification-agreement gate proves it rather than assuming it.
 
     Two release shapes reach this arm. A full release carries every code at the
-    same month and writes both payloads. A **flash** carries the all-items rate
+    same month and writes all three payloads: the headline, the categories and
+    `hicp_items.json`, the whole basket down to its finest split, which comes
+    out of the same three cubes so it cannot describe another release than the
+    divisions above it. A **flash** carries the all-items rate
     alone, two weeks early, and writes the headline only — `is_flash` below
     detects which one arrived by looking at the cube, and says what that costs
     the three gates whose inputs the flash does not include.
@@ -835,6 +850,35 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
         click.echo(f"ERROR: transform failed on the all-items index: {e}", err=True)
         sys.exit(2)
 
+    # The item list is built on a full release only: a flash publishes no item
+    # at all, and the list stays at the month the categories are at.
+    items: dict | None = None
+    item_codes = item_codes_in_basket(weights_cube)
+    if not is_flash:
+        aggregate_codes = ["CP00", *(code for pair in AGGREGATE_PAIRS for code in pair)]
+        try:
+            click.echo(
+                f"→ gate: item names and labels ({len(item_codes)} codes at every depth "
+                f"+ {len(aggregate_codes)} aggregates × the regulation's annex, "
+                f"{IW_DATASET} vs {MINR_DATASET})..."
+            )
+            validate_item_names(item_codes)
+            validate_classification_agreement(
+                codes=[*item_codes, *aggregate_codes],
+                weight_labels=weights_cube.labels,
+                rate_labels=rate_cube.labels,
+                weights_dim=weights_cube.dim,
+                rates_dim=rate_cube.dim,
+            )
+        except ValidationError as e:
+            click.echo(f"GATE FAILED: {e}", err=True)
+            sys.exit(3)
+        try:
+            items = build_items(index_cube, rate_cube, weights_cube)
+        except ValueError as e:
+            click.echo(f"ERROR: transform failed on the item list: {e}", err=True)
+            sys.exit(2)
+
     try:
         if is_flash:
             # Gates 2, 3 and 4 do not run here because their inputs do not
@@ -904,8 +948,30 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
         validate_coverage(list(cats.values()), years=completed_years)
         if not is_flash:
             validate_reference_month(list(cats.values()), headline_period)
+        if items is not None:
+            click.echo(
+                "→ gate: item coverage (every code the basket weights, each December the "
+                "cube holds and no other, a rate wherever a year of index exists)..."
+            )
+            validate_item_coverage(items, item_codes, raw_index, headline_period)
+            click.echo(
+                f"→ gate: item months (every row at {headline_period}, no hole inside a window)..."
+            )
+            validate_item_months(items, raw_index, headline_period)
+            click.echo(
+                "→ gate: item weights (each level sums to the one above it, each aggregate "
+                "pair to the basket)..."
+            )
+            validate_item_weights(items)
+            click.echo(
+                f"→ gate: item chain (every complete family rebuilds its parent since "
+                f"{int(headline_period[:4]) - 1}-12, within what rounding explains)..."
+            )
+            validate_item_chain(items, raw_index, headline_period)
         click.echo("→ gate: every figure at its publisher's precision...")
         validate_no_float_noise([c.model_dump(mode="json") for c in cats.values()], "hicp")
+        if items is not None:
+            validate_no_float_noise(items, "hicp_items")
 
         if not skip_link_check:
             # Both extracts per division, and both for one representative
@@ -925,9 +991,22 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
                 if c.groups:
                     g = c.groups[0]
                     urls += [str(g.api_url), str(g.api_url_index)]
+            # The item list's links come out of the same two functions, so the
+            # sample is the rows most likely to differ: per division its deepest
+            # item, each aggregate, and the total, whose index extract starts at
+            # a different year than the headline's.
+            if items is not None:
+                for division in CP_DIVISIONS:
+                    tree = [i for i in items["items"] if i["cp_code"].startswith(division)]
+                    deepest = max(tree, key=lambda i: (i["level"], i["weight_pct"]))
+                    urls += [u for u in (deepest.get("api_url"), deepest["api_url_index"]) if u]
+                for row in [items["total"], *items["aggregates"]]:
+                    urls += [row["api_url"], row["api_url_index"]]
             click.echo(
                 f"→ gate: link status ({len(urls)} URLs — the headline's pair, both "
-                f"extracts per division plus a sampled group, body inspection)..."
+                f"extracts per division plus a sampled group"
+                + (", per division its deepest item, each aggregate and the total" if items else "")
+                + ", body inspection)..."
             )
             validate_link_status(urls, _is_real_estat_cube)
         else:
@@ -944,6 +1023,7 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
         # anything it carries, and the site's data panel reads `as_of` to decide
         # whether a row is up to date.
         click.echo(f"  {HICP_CATEGORIES_FILE} left untouched — the flash has no divisions")
+        click.echo(f"  {HICP_ITEMS_FILE} left untouched — the flash has no items")
     else:
         write_hicp_categories(
             cats,
@@ -953,6 +1033,14 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
             # One cube, one call, one month: the same period the headline reports.
             # On the envelope so a consumer can date the payload without reading
             # into `categories[]`.
+            ref_period=headline_period,
+        )
+        assert items is not None  # built above on every full release
+        write_hicp_items(
+            items,
+            as_of=as_of,
+            target_dir=out,
+            weights_year=weights_year,
             ref_period=headline_period,
         )
     # `total_latest` is the freshest month in the INDEX cube, which on a flash
@@ -977,15 +1065,15 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
         click.echo(
             f"OK: wrote {HICP_HEADLINE_FILE} only (flash headline {headline_rate}% / "
             f"{headline_period}; index still {total_latest['time']}) — "
-            f"{HICP_CATEGORIES_FILE} untouched"
+            f"{HICP_CATEGORIES_FILE} and {HICP_ITEMS_FILE} untouched"
         )
         return
 
     n_groups = sum(len(c.groups) for c in cats.values())
     click.echo(
         f"OK: wrote {HICP_CATEGORIES_FILE} ({len(cats)} divisions + {n_groups} "
-        f"groups, {weights_year} weights) + {HICP_HEADLINE_FILE} "
-        f"(headline {headline_rate}% / {headline_period})"
+        f"groups, {weights_year} weights) + {HICP_ITEMS_FILE} ({len(item_codes)} items) + "
+        f"{HICP_HEADLINE_FILE} (headline {headline_rate}% / {headline_period})"
     )
 
 

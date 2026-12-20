@@ -81,12 +81,19 @@ hreflang alternate, so quote whichever you read and cite its own URL.
 
 ## The published figures
 
-Thirteen JSON payloads, refreshed by a pipeline and committed to the repository.
+Fourteen JSON payloads, refreshed by a pipeline and committed to the repository.
 Each carries `as_of`, the reference period, and `source_url` to the publisher's
 own table.
 
 - hicp_headline — Eurostat's all-items HICP rate for Bulgaria, and the index
 - hicp_categories — the 13 divisions, their official weights and each rate
+- hicp_items — every item the basket weights, at every depth: its share,
+  Eurostat's annual rate and each December's index from 2020, so the change
+  since the euro and since 2020 can be worked out. The Bulgarian names are the
+  text of Commission Delegated Regulation (EU) 2024/3159, which defines the
+  classification. Also the all-items row and three of Eurostat's pairs that
+  split the basket in two: goods and services, energy and the rest,
+  administered prices and the rest
 - payroll — the tax and social-contribution table, gross to net
 - region_salary — the НСИ quarterly average wage in each of the 28 области
 - sector_salary — the НСИ quarterly average wage by economic activity, 19 NACE

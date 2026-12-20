@@ -1,0 +1,305 @@
+#!/usr/bin/env node
+/**
+ * The price list on `/ceni/`, every item Bulgaria's HICP basket weights.
+ *
+ * Four wrong pages live here, and each of them reads as plausible. A series
+ * that starts in 2024 shown with a change "since 2020" is a hole filled with a
+ * number. A parent and its only child printed as two rows with the same
+ * figures read as two facts. A ranking led by an item a tenth of a permille of
+ * the basket makes the noisiest number the headline. And a search that misses
+ * «hlyab» is a page that has no bread on it for most of the people typing.
+ *
+ * One of the `verify_view_*.mjs` suites; `docs/testing-strategy.md` §"Where a
+ * test belongs" says which of them a new case goes in.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  EVERYDAY_WORDS,
+  MOVER_MIN_WEIGHT_PCT,
+  SECTIONS,
+  basketSplits,
+  dottedCode,
+  headlineMovers,
+  priceRows,
+  priceWindows,
+  queryTerms,
+  rowMatches,
+  rowUrl,
+  skeleton,
+  sortedRows,
+} from "../src/lib/view/prices.js";
+import { EURO_BASE_YEAR, euroWindow } from "../src/lib/view/basket.js";
+import { rateFor } from "../src/lib/mirror.js";
+import { published } from "./published-payload.mjs";
+import { near } from "./near.mjs";
+
+const ITEMS = published("hicp_items");
+
+/** A synthetic payload: one division, a folded pair, a late starter. */
+function payload(items) {
+  const row = (code, extra = {}) => ({
+    cp_code: code,
+    bg_name: `bg ${code}`,
+    en_name: `en ${code}`,
+    eurostat_label: `en ${code}`,
+    weight_pct: 1,
+    annual_rate_pct: 2,
+    index_by_year: { 2020: 100, 2025: 120 },
+    latest_index: { time: "2026-11", value: 126 },
+    api_url: `https://x/?coicop18=${code}&unit=RCH_A`,
+    api_url_index: `https://x/?coicop18=${code}&unit=I15`,
+    ...extra,
+  });
+  return {
+    ref_period: "2026-11",
+    total: row("CP00", { weight_pct: 100 }),
+    aggregates: [],
+    items: items.map(([code, parent, extra]) => ({
+      ...row(code, extra),
+      parent_cp_code: parent,
+      level: code.length - 3,
+    })),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Windows
+// ---------------------------------------------------------------------------
+
+test("since the euro is the calculator's window, read at the same two months", () => {
+  // The list and the calculator print «от еврото насам» over the same months,
+  // or a reader comparing a division here with the basket there is comparing
+  // two windows under one name.
+  if (!ITEMS) return;
+  const cats = published("hicp_categories")?.categories;
+  const windows = priceWindows(ITEMS);
+  assert.deepEqual(windows.euro, { from: `${EURO_BASE_YEAR}-12`, to: ITEMS.ref_period });
+  if (cats) assert.deepEqual(windows.euro, euroWindow(cats));
+  assert.ok(windows.long.year < EURO_BASE_YEAR, `long window starts at ${windows.long.year}`);
+});
+
+test("each change is the row's own index, or Eurostat's own rate, and nothing else", () => {
+  if (!ITEMS) return;
+  const rows = priceRows(ITEMS);
+  const { long } = priceWindows(ITEMS);
+  const byCode = new Map(ITEMS.items.map((it) => [it.cp_code, it]));
+  for (const row of rows) {
+    const it = byCode.get(row.code);
+    assert.ok(near(row.change.euro, rateFor(it, EURO_BASE_YEAR)), `${row.code} since the euro`);
+    assert.equal(row.change.y1, it.annual_rate_pct ?? null, `${row.code} twelve months`);
+    if (it.index_by_year[String(long.year)]) {
+      assert.ok(near(row.change.long, rateFor(it, long.year)), `${row.code} since ${long.year}`);
+    }
+  }
+});
+
+test("a series that starts late has no change before it starts, and says when it starts", () => {
+  const p = payload([
+    ["CP01", "CP00"],
+    ["CP011", "CP01", { index_by_year: { 2024: 90, 2025: 95 }, weight_pct: 0.5 }],
+    ["CP012", "CP01", { index_by_year: { 2025: 100 }, annual_rate_pct: null, weight_pct: 0.5 }],
+  ]);
+  const rows = priceRows(p);
+  const late = rows.find((r) => r.code === "CP011");
+  assert.equal(late.change.long, null);
+  assert.equal(late.firstDecember, "2024-12");
+  const young = rows.find((r) => r.code === "CP012");
+  assert.equal(young.change.y1, null);
+  assert.equal(young.url.y1, null, "a row with no rate links to no rate extract");
+  assert.ok(near(young.change.euro, 26));
+
+  if (!ITEMS) return;
+  const live = priceRows(ITEMS).filter((r) => r.change.long === null);
+  for (const r of live)
+    assert.ok(r.firstDecember > "2020-12", `${r.code} starts ${r.firstDecember}`);
+});
+
+// ---------------------------------------------------------------------------
+// One bucket, one row
+// ---------------------------------------------------------------------------
+
+test("a parent whose only child publishes the same readings is one row with both codes", () => {
+  const p = payload([
+    ["CP01", "CP00"],
+    ["CP012", "CP01"],
+    ["CP0122", "CP012"],
+    ["CP01220", "CP0122"],
+  ]);
+  const rows = priceRows(p);
+  assert.deepEqual(
+    rows.map((r) => r.code),
+    ["CP01220"],
+    "four codes with one reading each are one row"
+  );
+  assert.deepEqual(rows[0].ids, ["cp01", "cp012", "cp0122", "cp01220"]);
+
+  const apart = payload([
+    ["CP09", "CP00"],
+    ["CP095", "CP09", { latest_index: { time: "2026-11", value: 122.26 } }],
+  ]);
+  assert.deepEqual(
+    priceRows(apart).map((r) => r.code),
+    ["CP09", "CP095"],
+    "a child whose history differs is a second series"
+  );
+});
+
+test("every published code lands on exactly one row", () => {
+  if (!ITEMS) return;
+  const rows = priceRows(ITEMS);
+  const codes = rows.flatMap((r) => r.codes).sort();
+  assert.deepEqual(codes, ITEMS.items.map((it) => it.cp_code).sort());
+  const games = rows.find((r) => r.codes.includes("CP0947"));
+  assert.deepEqual(games.codes, ["CP0947", "CP09470"]);
+  const instruments = rows.find((r) => r.codes.includes("CP0951"));
+  assert.ok(
+    rows.some((r) => r.code === "CP095") && !instruments.codes.includes("CP095"),
+    "CP095 and CP0951 publish different histories and both stay"
+  );
+});
+
+// ---------------------------------------------------------------------------
+// The ranked list
+// ---------------------------------------------------------------------------
+
+test("only the finest items above the weight line lead a ranking", () => {
+  if (!ITEMS) return;
+  const rows = priceRows(ITEMS);
+  const parents = new Set(rows.map((r) => r.parent));
+  for (const r of rows) {
+    if (r.section === "movers")
+      assert.ok(r.weight >= MOVER_MIN_WEIGHT_PCT, `${r.code} ${r.weight}`);
+    if (r.section === "small") assert.ok(r.weight < MOVER_MIN_WEIGHT_PCT, `${r.code} ${r.weight}`);
+    if (r.section === "groups") assert.ok(parents.has(r.code), `${r.code} sums nothing`);
+  }
+  // Vegetable oils are mostly not olive oil, and the rest is published nowhere
+  // else, so the parent ranks beside its one split.
+  assert.equal(rows.find((r) => r.code === "CP01151").section, "movers");
+  assert.equal(rows.find((r) => r.code === "CP0115").section, "groups");
+});
+
+test("a ranking keeps the three parts apart and puts a missing figure last", () => {
+  if (!ITEMS) return;
+  const rows = priceRows(ITEMS);
+  for (const kind of ["euro", "y1", "long"]) {
+    for (const sort of ["rise", "fall", "weight"]) {
+      const out = sortedRows(rows, sort, kind);
+      assert.equal(out.length, rows.length);
+      const parts = out.map((r) => SECTIONS.indexOf(r.section));
+      assert.deepEqual(
+        parts,
+        [...parts].sort((a, b) => a - b),
+        `${sort}/${kind} mixes the parts`
+      );
+      for (const section of SECTIONS) {
+        const own = out.filter((r) => r.section === section);
+        const value = (r) => (sort === "weight" ? r.weight : r.change[kind]);
+        const known = own.filter((r) => Number.isFinite(value(r)));
+        assert.deepEqual(own.slice(0, known.length), known, `${sort}/${kind}: a gap ranks first`);
+        for (let i = 1; i < known.length; i++) {
+          const [a, b] = [value(known[i - 1]), value(known[i])];
+          assert.ok(sort === "fall" ? a <= b : a >= b, `${sort}/${kind}: ${known[i].code}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(
+    sortedRows(rows, "tree", "euro").map((r) => r.code),
+    rows.map((r) => r.code)
+  );
+});
+
+test("the headline names the biggest rise and fall among the movers, or nothing", () => {
+  if (!ITEMS) return;
+  const rows = priceRows(ITEMS);
+  const movers = rows.filter((r) => r.section === "movers");
+  const { riser, faller } = headlineMovers(rows, "euro");
+  assert.equal(riser.change.euro, Math.max(...movers.map((r) => r.change.euro)));
+  assert.equal(faller.change.euro, Math.min(...movers.map((r) => r.change.euro)));
+  assert.equal(riser.section, "movers");
+
+  const allUp = payload([["CP01", "CP00"]]);
+  assert.equal(headlineMovers(priceRows(allUp), "euro").faller, null, "a rise is not a fall");
+});
+
+// ---------------------------------------------------------------------------
+// Links and splits
+// ---------------------------------------------------------------------------
+
+test("each row links to the extract that holds the figure on screen", () => {
+  if (!ITEMS) return;
+  for (const r of priceRows(ITEMS)) {
+    assert.ok(rowUrl(r, "euro").includes(`coicop18=${r.code}&unit=I15`), r.code);
+    assert.ok(rowUrl(r, "long").includes(`coicop18=${r.code}&unit=I15`), r.code);
+    if (r.change.y1 !== null) assert.ok(rowUrl(r, "y1").includes(`coicop18=${r.code}&unit=RCH_A`));
+  }
+});
+
+test("each split is two halves of the basket, at Eurostat's weights", () => {
+  if (!ITEMS) return;
+  const { total, pairs } = basketSplits(ITEMS);
+  assert.equal(total.code, "CP00");
+  assert.deepEqual(
+    pairs.map((p) => [p.left.code, p.right.code]),
+    [
+      ["GD", "SERV"],
+      ["NRG", "TOT_X_NRG"],
+      ["AP", "TOT_X_AP"],
+    ]
+  );
+  for (const { left, right } of pairs) {
+    assert.ok(Math.abs(left.weight + right.weight - 100) < 0.01, `${left.code}+${right.code}`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Search
+// ---------------------------------------------------------------------------
+
+const find = (rows, query) =>
+  rows.filter((r) => rowMatches(r, queryTerms(query))).map((r) => r.code);
+
+test("search finds an item typed in Cyrillic, in any of the usual Latin spellings, or by code", () => {
+  if (!ITEMS) return;
+  const rows = priceRows(ITEMS);
+  for (const q of ["хляб", "ХЛЯБ", "hlyab", "hljab", "hliab", "hlqb"]) {
+    assert.ok(find(rows, q).includes("CP011131"), `«${q}» misses bread`);
+  }
+  for (const q of ["chushki", "4ushki", "чушки"]) assert.ok(find(rows, q).includes("CP01172"), q);
+  for (const q of ["zarneni", "zurneni"]) assert.ok(find(rows, q).includes("CP01111"), q);
+  for (const q of ["07.2.2.1", "cp07221", "CP07221", "07221", "нафта", "diesel"]) {
+    assert.ok(find(rows, q).includes("CP07221"), q);
+  }
+  assert.deepEqual(find(rows, "Шоколад какао"), ["CP01185"], "every word must match");
+  assert.ok(find(rows, "").length === rows.length, "an empty query hides nothing");
+});
+
+test("a code typed as digits is never matched against names", () => {
+  if (!ITEMS) return;
+  const rows = priceRows(ITEMS);
+  // «4» and «6» stand for «ч» and «ш» in typed Bulgarian; a bare digit is a code.
+  for (const r of rows.filter((x) => find(rows, "4").includes(x.code))) {
+    assert.ok(
+      r.codes.some((c) => c.includes("4")),
+      `${r.code} matched «4» by its name`
+    );
+  }
+  assert.equal(skeleton("щ"), skeleton("sht"));
+  assert.equal(skeleton("юфка"), skeleton("yufka"));
+});
+
+test("every everyday word points at a code the payload publishes", () => {
+  if (!ITEMS) return;
+  const codes = new Set(ITEMS.items.map((it) => it.cp_code));
+  const lost = Object.keys(EVERYDAY_WORDS).filter((code) => !codes.has(code));
+  assert.deepEqual(lost, [], "search words pointing at no row");
+});
+
+test("dottedCode writes the code the way the regulation prints it", () => {
+  assert.equal(dottedCode("CP07221"), "07.2.2.1");
+  assert.equal(dottedCode("CP011131"), "01.1.1.3.1");
+  assert.equal(dottedCode("CP07"), "07");
+  assert.equal(dottedCode("GD"), "");
+});

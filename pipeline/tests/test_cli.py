@@ -198,6 +198,79 @@ def test_refresh_hicp_publishes_the_headline_from_cp00_at_its_own_month(tmp_path
     assert {c["ref_period"] for c in categories["categories"]} == {headline["ref_period"]}
 
 
+@respx.mock
+def test_refresh_hicp_publishes_every_item_the_basket_weights(tmp_path: Path, cubes):
+    """The item list rides the same three cubes, so it is at the headline's month.
+
+    The shared fixtures stop at the groups, which makes them a basket of
+    divisions and groups as far as the list can tell: every weighted code, the
+    aggregate pairs and the total, each at 2026-06 with its Decembers from 2020.
+    """
+    _mock(cubes)
+
+    result = _run(tmp_path, "--skip-link-check")
+
+    assert result.exit_code == 0, result.output
+    items = json.loads((tmp_path / "hicp_items.json").read_text(encoding="utf-8"))
+    weighted = sorted(
+        c for c, v in _weights(cubes["iw"]).items() if c != "TOTAL" and c.startswith("CP") and v > 0
+    )
+    assert [i["cp_code"] for i in items["items"]] == weighted
+    assert items["ref_period"] == "2026-06"
+    assert items["total"]["latest_index"]["time"] == "2026-06"
+    assert {a["cp_code"] for a in items["aggregates"]} == {
+        "GD",
+        "SERV",
+        "NRG",
+        "TOT_X_NRG",
+        "AP",
+        "TOT_X_AP",
+    }
+    years = ["2020", "2021", "2022", "2023", "2024", "2025"]
+    assert all(list(i["index_by_year"]) == years for i in items["items"])
+    for gate in ("item coverage", "item months", "item weights", "item chain"):
+        assert gate in result.output
+
+
+def _weights(cube: dict) -> dict[str, float]:
+    codes = {i: c for c, i in cube["dimension"]["coicop18"]["category"]["index"].items()}
+    axis = cube["id"].index("coicop18")
+    stride = 1
+    for s in cube["size"][axis + 1 :]:
+        stride *= s
+    return {codes[(int(k) // stride) % cube["size"][axis]]: v for k, v in cube["value"].items()}
+
+
+def _drop_month(cube: dict, code: str, month: str) -> None:
+    """Delete one code's reading at one month, as a cube with a hole returns it."""
+    ids = cube["id"]
+    index = {d: cube["dimension"][d]["category"]["index"] for d in ids}
+    strides = [1] * len(ids)
+    for i in range(len(ids) - 2, -1, -1):
+        strides[i] = strides[i + 1] * cube["size"][i + 1]
+    want = {"coicop18": index["coicop18"][code], "time": index["time"][month]}
+    for key in list(cube["value"]):
+        at = {d: (int(key) // strides[i]) % cube["size"][i] for i, d in enumerate(ids)}
+        if all(at[d] == v for d, v in want.items()):
+            del cube["value"][key]
+
+
+@respx.mock
+def test_a_hole_inside_an_items_window_stops_the_whole_release(tmp_path: Path, cubes):
+    """One group missing April 2023 leaves every Eurostat figure intact and makes
+    its since-2020 change a ratio across a month nobody priced. The run stops
+    before writing anything: the item list is one of the release's three files."""
+    _drop_month(cubes["i15"], "CP072", "2023-04")
+    _mock(cubes)
+
+    result = _run(tmp_path, "--skip-link-check")
+
+    assert result.exit_code == 3, result.output
+    assert "CP072 has no index at 2023-04" in result.output
+    for name in ("hicp_items.json", "hicp_categories.json", "hicp_headline.json"):
+        assert not (tmp_path / name).exists(), name
+
+
 # ---------------------------------------------------------------------------
 # The flash release
 # ---------------------------------------------------------------------------
@@ -222,6 +295,9 @@ def test_refresh_publishes_a_flash_headline_and_leaves_the_categories_alone(tmp_
     stale = tmp_path / "hicp_categories.json"
     stale.write_text('{"ref_period": "2026-06", "categories": []}\n', encoding="utf-8")
     before = stale.read_bytes()
+    stale_items = tmp_path / "hicp_items.json"
+    stale_items.write_text('{"ref_period": "2026-06", "items": []}\n', encoding="utf-8")
+    before_items = stale_items.read_bytes()
     _mock(cubes)
 
     result = _run(tmp_path, "--skip-link-check")
@@ -231,6 +307,7 @@ def test_refresh_publishes_a_flash_headline_and_leaves_the_categories_alone(tmp_
     assert headline["headline_rate_pct"] == pytest.approx(4.1)
     assert headline["ref_period"] == "2026-07"
     assert stale.read_bytes() == before, "the flash rewrote hicp_categories.json"
+    assert stale_items.read_bytes() == before_items, "the flash rewrote hicp_items.json"
 
     # The index stays at the last month Eurostat published one for, naming that
     # month itself. Dropping the key would send the SPA to its fallback, which

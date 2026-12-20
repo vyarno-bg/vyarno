@@ -69,7 +69,7 @@ ARMS = {
 # itself (`refresh_report.owns`), so this table is the other direction: the files
 # the arms actually write, held against the rule — see the test below.
 ARM_PAYLOADS = {
-    "hicp": ["hicp_headline.json", "hicp_categories.json"],
+    "hicp": ["hicp_headline.json", "hicp_categories.json", "hicp_items.json"],
     "unemployment": ["unemployment.json"],
     "mortgage": ["mortgage.json"],
     "credit": ["credit.json"],
@@ -89,7 +89,7 @@ ARM_PAYLOADS = {
 # many series it is run over.
 ARM_GATES = {
     "hicp": {
-        "validate_classification_agreement": 1,  # gate 1
+        "validate_classification_agreement": 2,  # gate 1, and again over every item
         "validate_meta_labels_cover": 1,  # gate 1, the names half
         "validate_chain_reconciliation": 1,  # gate 2
         "validate_reconciliation": 1,  # gate 3
@@ -98,7 +98,12 @@ ARM_GATES = {
         "validate_reference_month": 1,  # gate 5, the month half
         "validate_link_status": 1,  # gate 6
         "validate_headline_flash": 1,  # gate 7
-        "validate_no_float_noise": 1,
+        "validate_no_float_noise": 2,  # the categories and the item list
+        "validate_item_names": 1,  # the item gates, full release only
+        "validate_item_coverage": 1,
+        "validate_item_months": 1,
+        "validate_item_weights": 1,
+        "validate_item_chain": 1,
     },
     "unemployment": {"validate_unemployment": 1, "validate_curves_contiguous": 1},  # gate 9
     "mortgage": {
@@ -293,6 +298,7 @@ def _gate_errors() -> dict[str, str]:
     """Each gate cli.py imports, against the exception its module raises."""
     raised_by = {
         "vyarno_pipeline.validate": "ValidationError",
+        "vyarno_pipeline.hicp_items": "ValidationError",
         "vyarno_pipeline.mortgage": "MortgageValidationError",
         "vyarno_pipeline.credit": "MortgageValidationError",
     }

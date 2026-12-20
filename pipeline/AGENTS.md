@@ -1,7 +1,7 @@
 # pipeline/ — agent instructions
 
 Python 3.11 ingest. Pulls official figures from five upstreams, gates them, and
-writes the thirteen JSON envelopes in `data/published/`. The root `AGENTS.md` has
+writes the fourteen JSON envelopes in `data/published/`. The root `AGENTS.md` has
 the boundaries that apply everywhere; this file is the Python side.
 
 ## Commands
@@ -54,8 +54,8 @@ vyarno-pipeline refresh --source hicp --out ../data/published
 
 `--source`: `hicp`, `unemployment`, `mortgage`, `credit`, `city-price`,
 `region-salary`, `sector-salary`, `salary-dist`, `payroll`, `house-market`,
-`nsi-housing`, `all` — `click.Choice` in `cli.py` is the list. Eleven arms write thirteen files — `hicp` publishes the headline and the
-categories, and `house-market` the transaction series and the structure one. Output is
+`nsi-housing`, `all` — `click.Choice` in `cli.py` is the list. Eleven arms write fourteen files — `hicp` publishes the headline, the
+categories and the item list, and `house-market` the transaction series and the structure one. Output is
 **committed** — the diff is the review.
 
 **`--skip-link-check` is for a sandbox with no outbound HTTP, and never for a

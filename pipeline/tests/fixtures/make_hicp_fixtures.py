@@ -35,15 +35,31 @@ from pathlib import Path
 
 import httpx
 
+from vyarno_pipeline.hicp_items import AGGREGATE_PAIRS, ITEMS_INDEX_SINCE_YEAR
 from vyarno_pipeline.sources.eurostat import INDEX_SINCE_YEAR
 
 BASE = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data"
 HERE = Path(__file__).parent
 
+
+def _months(first: str, last: str) -> list[str]:
+    year, month = (int(p) for p in first.split("-"))
+    out = []
+    while f"{year}-{month:02d}" <= last:
+        out.append(f"{year}-{month:02d}")
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+    return out
+
+
 # Periods the tests need: every December from `INDEX_SINCE_YEAR` (the earliest
-# anchor, and what gate 5 demands of every code) through 2025 (the chain link
-# month), plus the two most recent published months.
-INDEX_PERIODS = [f"{y}-12" for y in range(INDEX_SINCE_YEAR, 2026)] + ["2026-05", "2026-06"]
+# anchor, and what gate 5 demands of every code), then EVERY month from the
+# item list's first December to the newest published one, because
+# `validate_item_months` refuses a window with a hole in it.
+INDEX_PERIODS = [f"{y}-12" for y in range(INDEX_SINCE_YEAR, ITEMS_INDEX_SINCE_YEAR)] + _months(
+    f"{ITEMS_INDEX_SINCE_YEAR}-12", "2026-06"
+)
+# The aggregate pairs `hicp_items.json` publishes beside the items.
+AGGREGATES = {code for pair in AGGREGATE_PAIRS for code in pair}
 RATE_PERIODS = ["2026-05", "2026-06"]
 # The flash fixture adds the month Eurostat published the all-items rate for
 # ahead of everything else. It is a SEPARATE file rather than a third period on
@@ -152,14 +168,20 @@ def main() -> None:
             return r.json()
 
         iw = get("prc_hicp_iw", lastTimePeriod=1)
-        keep = {"TOTAL"} | {
-            c
-            for c in iw["dimension"]["coicop18"]["category"]["index"]
-            if re.fullmatch(r"CP\d{2,3}", c)
-        }
+        keep = (
+            {"TOTAL"}
+            | AGGREGATES
+            | {
+                c
+                for c in iw["dimension"]["coicop18"]["category"]["index"]
+                if re.fullmatch(r"CP\d{2,3}", c)
+            }
+        )
         _write("eurostat_hicp_iw_bg.json", _trim(iw, "coicop18", keep, ["2026"]))
 
-        rch = get("prc_hicp_minr", unit="RCH_A", lastTimePeriod=3)
+        # From the first month the fixtures name rather than the last N, so a
+        # run months after the capture still reaches them.
+        rch = get("prc_hicp_minr", unit="RCH_A", sinceTimePeriod=RATE_PERIODS[0])
         _write("eurostat_hicp_rch_bg.json", _trim(rch, "coicop18", keep, RATE_PERIODS))
 
         # The flash fixture keeps the aggregates too — FOOD, NRG, SERV and the
