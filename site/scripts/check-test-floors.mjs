@@ -208,17 +208,16 @@ export const FLOORS = {
     count: junitAsserted,
     hollow: (text) => junitHollow(text, pytestModules()),
   },
-  // Raised with `/how/`'s first screen and yearly inflation in
-  // `verify_view_country.mjs`, and the heaviest division in `verify_view_basket.mjs`.
+  // Raised with the dataset ids `/how/`'s files name, in `verify_view_country.mjs`.
   node: {
-    floor: 944,
+    floor: 945,
     report: join(SITE, ".report-node.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),
   },
-  // Raised with the method notes opening on a link in `verify_render_country.mjs`.
+  // Raised with `/how/`'s chart readouts and files in `verify_render_country.mjs`.
   render: {
-    floor: 426,
+    floor: 428,
     report: join(SITE, ".report-render.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("test:render")),

@@ -218,6 +218,8 @@ export const COPY = {
     en: "tax and contributions by gross pay level",
   },
   howTblLadder: { bg: "стъпалата на заплатите в страната", en: "the pay rungs, nationwide" },
+  howTblYears: { bg: "инфлацията по години", en: "inflation by year" },
+  howTblUnemp: { bg: "безработицата по месеци", en: "unemployment by month" },
   // The header's two buttons carry a glyph and nothing else, so the accessible
   // name is the only thing that says what they do — and it has to arrive in the
   // language the reader is being served. BG is the primary language here; an
@@ -2776,6 +2778,27 @@ export const COPY = {
   howOursYears: {
     bg: "Годишните проценти са наши: сметнати са от индекса, който Евростат публикува.",
     en: "The yearly rates are ours: they are worked out from the index Eurostat publishes.",
+  },
+  // The columns of the tables under the two charts, and what a downloaded file
+  // calls itself in the line it is cited by.
+  howColDecDec: { bg: "Декември спрямо декември", en: "December on December" },
+  howColDecIndex: { bg: "Индекс за декември ({base} = 100)", en: "December index ({base} = 100)" },
+  howColUnemp: { bg: "Безработица", en: "Unemployment" },
+  howOpenMonths: {
+    bg: "виж числата за всички {n} месеца",
+    en: "read the numbers for all {n} months",
+  },
+  howFileYears: {
+    bg: "Инфлация в България по години, декември спрямо декември",
+    en: "Inflation in Bulgaria by year, December on December",
+  },
+  howFileBasket: {
+    bg: "Кошницата на инфлацията в България: дял и промяна за 12 месеца на 13-те групи",
+    en: "Bulgaria's inflation basket: the share and 12-month change of its 13 groups",
+  },
+  howFileUnemp: {
+    bg: "Безработица в България, сезонно изгладена, % от работната сила",
+    en: "Unemployment in Bulgaria, seasonally adjusted, % of the labour force",
   },
   // The labels of the disclosures each section closes on. «Как е сметнато»
   // (`mktHowMade`) is for a figure that was worked out; these two are for one

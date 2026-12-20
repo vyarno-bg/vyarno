@@ -12,6 +12,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {} from "./render-dist.mjs";
 import { READY, shutdown, skip, withApp } from "./render-harness.mjs";
+import { chartsRead, filesOffered } from "./render-figures.mjs";
 import { published } from "./published-payload.mjs";
 
 /**
@@ -711,10 +712,11 @@ test("a keyboard reader can reach every column of every table", { skip }, async 
       );
 
       // And it actually scrolls once focused, which is the whole point of the
-      // attribute rather than a property of having it.
+      // attribute rather than a property of having it. One in the open: a box
+      // in a closed `<details>` takes focus once the reader opens it.
       const moved = await page.evaluate(async () => {
         const box = [...document.querySelectorAll("main.how .scroll")].find(
-          (el) => el.scrollWidth > el.clientWidth
+          (el) => el.scrollWidth > el.clientWidth && !el.closest("details:not([open])")
         );
         if (!box) return null;
         box.focus();
@@ -936,5 +938,67 @@ test("the unemployment curve is drawn, from zero, with the survey's caveat", { s
     assert.deepEqual(errors, [], `the page logged errors: ${errors.join(" | ")}`);
   }, "/how/");
 });
+
+test(
+  "each chart on the country page is read by pointer, finger and key, and published",
+  {
+    skip,
+  },
+  async () => {
+    // The same reading `/market/` gives its charts (`render-figures.mjs`), and
+    // the same table under each: a `<title>` reaches a mouse and nothing else,
+    // and the table is the text alternative and the way to one exact cell.
+    for (const width of [1280, 360]) {
+      await withApp(
+        async (page, errors) => {
+          const plots = await page.locator("main.how figure.chart .plot").count();
+          const tables = page.locator("main.how details.numbers");
+          assert.equal(await tables.count(), plots, `${plots} charts and their tables`);
+          for (let i = 0; i < plots; i += 1) {
+            assert.ok((await tables.nth(i).locator("tbody tr").count()) > 4, `table ${i}`);
+            assert.match(await tables.nth(i).locator("summary").innerText(), /\d/, `table ${i}`);
+          }
+          // Painted in the series' token: an SVG rect with no rule is black, and
+          // on the dark theme's paper that is a chart nobody can see.
+          const paint = await page.evaluate(() => {
+            const probe = document.createElement("span");
+            probe.style.color = "var(--real)";
+            document.body.append(probe);
+            const real = getComputedStyle(probe).color;
+            probe.remove();
+            const bars = [...document.querySelectorAll("main.how .plot-bar")];
+            return { real, fills: [...new Set(bars.map((b) => getComputedStyle(b).fill))] };
+          });
+          assert.deepEqual(paint.fills, [paint.real], "the columns are not drawn in --real");
+          await chartsRead(page, { main: "main.how", width, charts: 2 });
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        "/how/",
+        { viewport: { width, height: 900 } }
+      );
+    }
+  }
+);
+
+test(
+  "the country page offers Eurostat's tables as files, and nobody else's",
+  { skip },
+  async () => {
+    // НСИ forbid a derived or composite work and БНБ permit their figures only
+    // unaltered, so the wage grid, the ladder and the payroll table are not
+    // offered; ДВ is a law, not a dataset. What remains is Eurostat's three: the
+    // yearly rates over their index, the basket and unemployment.
+    for (const lang of ["bg", "en"]) {
+      await withApp(
+        async (page, errors) => {
+          const anchors = await filesOffered(page, { main: "main.how", route: "/how/", lang });
+          assert.deepEqual(anchors, ["inflation", "basket", "work"]);
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        lang === "en" ? "/en/how/" : "/how/"
+      );
+    }
+  }
+);
 
 test.after(shutdown);
