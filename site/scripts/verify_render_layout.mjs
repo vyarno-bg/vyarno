@@ -290,7 +290,7 @@ for (const path of ["/", "/how/", "/market/", "/credit/", "/salary/", "/sdelka/"
 // as one `{#if}` per route, so when `/credit/` shipped as the sixth route and
 // reached the masthead and not the footer, nothing here went red: the assertion
 // named `/how/` and `/how/` was still fine. The rule is "every content route,
-// from every page, except its own", and stated that way a seventh route is
+// from every page, its own marked", and stated that way a seventh route is
 // covered the moment it is added to the list below.
 //
 // **`/` is on the list, and leaving it off is how the same failure happened
@@ -305,14 +305,16 @@ test("every page carries a route to every other page of figures", { skip }, asyn
     await withApp(
       async (page, errors) => {
         for (const route of CONTENT_ROUTES) {
-          const count = await page.locator(`footer.site a[href="${route}"]`).count();
-          if (route === path) {
-            // A page that links to itself is noise, and the four document links
-            // in the same row already follow that rule.
-            assert.equal(count, 0, `${path} links to itself in its own footer`);
-          } else {
-            assert.equal(count, 1, `${path} offers no route to ${route}`);
-          }
+          const link = page.locator(`footer.site a[href="${route}"]`);
+          assert.equal(await link.count(), 1, `${path} offers no route to ${route}`);
+          // Marked where the reader is, as the masthead marks it, and nowhere
+          // else: a list that drops the current page is a different list on
+          // every page.
+          assert.equal(
+            await link.getAttribute("aria-current"),
+            route === path ? "page" : null,
+            `${path}: ${route} is marked wrong in the footer`
+          );
         }
         // The routes are their own landmark: that nav is labelled "legal" and
         // holds what discharges ЗЕТ чл. 4, and a page of figures is not that.
