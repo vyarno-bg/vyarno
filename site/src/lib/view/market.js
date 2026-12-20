@@ -1237,27 +1237,7 @@ export function marketCityAffordability(cityPrice, regionSalary, payroll) {
       continue;
     }
 
-    const priceBySeries = new Map(
-      (Array.isArray(city.historical) ? city.historical : [])
-        .filter((entry) => Number.isFinite(entry?.eur_per_m2_median))
-        .map((entry) => [entry.year, entry])
-    );
-    const points = [];
-    for (const year of years) {
-      const entry = priceBySeries.get(year);
-      const gross = region?.series_by_period?.[`${year}-${quarter}`];
-      if (!entry || !Number.isFinite(gross) || gross <= 0) continue;
-      const net = bgNetSalary(gross, params).net;
-      const value = homeYears(entry.eur_per_m2_median * m2, net);
-      if (!Number.isFinite(value)) continue;
-      points.push({
-        year,
-        value,
-        gross,
-        net,
-        eurPerM2: entry.eur_per_m2_median,
-      });
-    }
+    const points = yearsOfPayPoints(city, region, { quarter, years, params, m2 });
 
     // Both ends or no row. A city имот.bg's archive reaches back three years for
     // is a real reading and an unreal comparison: printed in a column headed
@@ -1304,6 +1284,37 @@ export function marketCityAffordability(cityPrice, regionSalary, payroll) {
     wageUrl: regionSalary?.source_url ?? null,
     wageUrlBg: regionSalary?.source_url_bg ?? null,
   };
+}
+
+/**
+ * One city's years of pay, a point per year that has both halves at `quarter`.
+ *
+ * The one definition of «години заплата»: `marketCityAffordability` above and
+ * each city's own page both read it, so the figure a reader meets in the
+ * cross-city table and on the city's page cannot be two sums.
+ *
+ * @param {object} city    a `city_price.json` row
+ * @param {object} region  the `region_salary.json` row with the same code
+ * @param {{quarter: string, years: number[], params: object, m2: number}} at
+ * @returns {Array<{year: number, value: number, gross: number, net: number, eurPerM2: number}>}
+ */
+export function yearsOfPayPoints(city, region, { quarter, years, params, m2 }) {
+  const priceBy = new Map(
+    (Array.isArray(city?.historical) ? city.historical : [])
+      .filter((entry) => Number.isFinite(entry?.eur_per_m2_median))
+      .map((entry) => [entry.year, entry])
+  );
+  const points = [];
+  for (const year of years) {
+    const entry = priceBy.get(year);
+    const gross = region?.series_by_period?.[`${year}-${quarter}`];
+    if (!entry || !Number.isFinite(gross) || gross <= 0) continue;
+    const net = bgNetSalary(gross, params).net;
+    const value = homeYears(entry.eur_per_m2_median * m2, net);
+    if (!Number.isFinite(value)) continue;
+    points.push({ year, value, gross, net, eurPerM2: entry.eur_per_m2_median });
+  }
+  return points;
 }
 
 /**
