@@ -1606,6 +1606,7 @@ test(
       "/",
       "/how/",
       "/market/",
+      "/market/varna/",
       "/credit/",
       "/salary/",
       "/sdelka/",
@@ -1682,13 +1683,14 @@ test("a chart says in words every figure it draws", { skip }, async () => {
   // out. So every figure a chart prints inside itself is in its name too, a
   // drawing that is not hidden is an image with a name, and nothing in one
   // takes a tab stop that would be announced as nothing.
-  for (const path of ["/", "/how/", "/market/", "/credit/", "/market/varna/"]) {
+  for (const path of ["/", "/how/", "/market/", "/credit/", "/market/varna/", "/salary/"]) {
     for (const prefix of ["", "/en"]) {
       await withApp(async (page, errors) => {
         if (path === "/") {
           await page.locator("#inSalary").fill("1850");
           await page.selectOption("#region-select", "sofiya");
         }
+        if (path === "/salary/") await page.locator("#salPay").fill("1850");
         await page.evaluate(() => {
           for (const fold of document.querySelectorAll("details")) fold.open = true;
         });

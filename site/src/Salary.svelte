@@ -24,6 +24,7 @@
   import DataLate from "./components/DataLate.svelte";
   import FieldNote from "./components/FieldNote.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
+  import { scrollCue } from "./lib/scrollCue.js";
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
@@ -221,6 +222,7 @@
               <button
                 type="button"
                 class="preset"
+                data-prints
                 class:on={basis === "gross" && amount === p.gross}
                 onclick={() => usePreset(p)}
               >
@@ -313,7 +315,13 @@
         })}
       </span>
     </p>
-    <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.salPayslipK, $lang)}>
+    <div
+      class="scroll"
+      role="region"
+      tabindex="0"
+      aria-label={t(COPY.salPayslipK, $lang)}
+      use:scrollCue
+    >
       <table class="fig-table">
         <thead>
           <tr>
@@ -433,7 +441,13 @@
         })}
       </span>
     </p>
-    <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.salEmployerK, $lang)}>
+    <div
+      class="scroll"
+      role="region"
+      tabindex="0"
+      aria-label={t(COPY.salEmployerK, $lang)}
+      use:scrollCue
+    >
       <table class="fig-table">
         <thead>
           <tr>
@@ -656,7 +670,7 @@
   the reader's comparison only once there is a reader's figure to compare.
 -->
 {#snippet averageTable(table, caption, rowHead, kind)}
-  <div class="scroll" role="region" tabindex="0" aria-label={t(caption, $lang)}>
+  <div class="scroll" role="region" tabindex="0" aria-label={t(caption, $lang)} use:scrollCue>
     <table class="fig-table">
       <caption>
         {t(caption, $lang)} · {periodLong(table.refPeriod, $lang)}{table.isPreliminary

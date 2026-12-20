@@ -1653,8 +1653,8 @@ test(
     //
     // And again as a browser with no scroll timeline, which is Firefox: the
     // script that stands in for it has to reach every box the stylesheet does.
-    // The market page and a city's at 320px, the reflow width, where their
-    // narrowest tables overflow.
+    // The market page, a city's and the payslip's at 320px, the reflow width,
+    // where their narrowest tables overflow.
     const noTimeline = (page) =>
       page.addInitScript(() => {
         const supports = CSS.supports.bind(CSS);
@@ -1681,14 +1681,17 @@ test(
       ["/market/", 360],
       ["/credit/", 360],
       ["/market/varna/", 320],
+      ["/salary/", 320],
       ["/", 600, noTimeline],
       ["/how/", 360, noTimeline],
       ["/market/", 320, noTimeline],
       ["/credit/", 360, noTimeline],
       ["/market/varna/", 320, noTimeline],
+      ["/salary/", 320, noTimeline],
     ]) {
       await withApp(
         async (page, errors) => {
+          if (route === "/salary/") await page.locator("#salPay").fill("1850");
           // Every disclosure, because most of these tables sit inside one.
           await page.evaluate(() => {
             for (const fold of document.querySelectorAll("details")) fold.open = true;

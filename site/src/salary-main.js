@@ -10,7 +10,7 @@
 import "./lib/tokens.css";
 import "./lib/card.css";
 import "./lib/fig-table.css";
-import "./lib/print.css";
+import "./lib/print.js";
 import { mount } from "svelte";
 import Salary from "./Salary.svelte";
 import { loadAll } from "./lib/data.js";
