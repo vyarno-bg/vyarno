@@ -201,6 +201,64 @@ test("the masthead prints its name and not its controls", { skip }, async () => 
     );
     assert.deepEqual(errors, [], errors.join(" | "));
   });
+
+  // Printed from where a phone reader works, inside the basket: there the
+  // basket's strip is pinned and has slid the masthead off the top, and paper
+  // takes neither from the screen.
+  await withApp(
+    async (page, errors) => {
+      await page.locator("#sliders input[type=range]").nth(6).focus();
+      await page.mouse.move(180, 500);
+      await page.mouse.wheel(0, 200);
+      await page.waitForTimeout(300);
+      assert.equal(
+        await page.evaluate(() => document.documentElement.hasAttribute("data-pinned")),
+        true,
+        "the basket's strip never pinned, so nothing here was tested"
+      );
+      await printing(page);
+      const r = await page.evaluate(() => ({
+        moved: getComputedStyle(document.querySelector("header.site")).transform,
+        strip: document.querySelector(".readout").getClientRects().length,
+      }));
+      assert.equal(r.moved, "none", `the masthead prints moved by ${r.moved}, off its sheet`);
+      assert.equal(r.strip, 0, "the basket's strip prints, the headline a second time");
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/",
+    { viewport: { width: 390, height: 844 } }
+  );
+});
+
+test("a calculator printed before its figures arrive prints no blank sheet", { skip }, async () => {
+  // `CalcWait` is a window tall on screen, so the strip under it starts below
+  // the first screen; on paper a window is a sheet, and the grey bars stand
+  // for text that has not arrived. Printed while the payloads were on their
+  // way, the first sheet was outlines. Its sentences still print. The address
+  // carries a query so the page counts as ready once its mount holds anything,
+  // which the build's own markup does: a held fetch lets it reach no more.
+  await withApp(
+    async (page, errors) => {
+      await printing(page);
+      const r = await page.evaluate(() => {
+        const wait = document.querySelector(".wait");
+        return {
+          height: Math.round(wait.getBoundingClientRect().height),
+          bars: [...wait.querySelectorAll(".shape, .answer")].filter(
+            (el) => el.getClientRects().length
+          ).length,
+          said: wait.innerText.trim(),
+        };
+      });
+      assert.ok(r.height < 1123 / 3, `the placeholder prints ${r.height}px tall`);
+      assert.equal(r.bars, 0, "the grey bars standing for text that has not arrived print");
+      assert.ok(r.said.length > 20, `the placeholder prints no sentence: «${r.said}»`);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/?held",
+    { viewport: { width: 794, height: 1123 } },
+    (page) => page.route("**/data/published/**", () => {})
+  );
 });
 
 test.after(shutdown);
