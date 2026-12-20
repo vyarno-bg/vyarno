@@ -106,6 +106,25 @@ Level 3 (classes, `CP0111`) is published upstream but not by us: it is below the
 resolution of anyone's memory of their own budget, so a guess entered as data
 would make the result less accurate rather than more.
 
+## ECOICOP ver.2 in Bulgarian — `ecoicop_bg.py`
+
+**The Bulgarian names are the regulation's.** ECOICOP ver.2 is Annex I to
+Commission Delegated Regulation (EU) 2024/3159, and the Bulgarian Official
+Journal prints a name for each of its 509 codes. Eurostat's API has no Bulgarian
+(`lang=BG` is a 400 and the `COICOP18` codelist carries de/en/fr), so
+`ECOICOP2_BG` is that annex verbatim, less the durability tag («(НДТ)», «(У)»…)
+and the final row's full stop. It is fetched from the Publications Office's
+Cellar (`REGULATION_BG_XHTML`), because EUR-Lex answers a script with a 202 and
+an empty body; `test_ecoicop_bg.py` holds the table to the recorded annex and
+the `-m live` probe to the live one.
+
+**Ours, and to be marked so wherever shown**: the HICP-only six-digit splits
+the regulation does not reach (`HICP_SPLITS_BG`, translated from Eurostat's
+label in the annex's own wording for the parent) and the names of Eurostat's
+special aggregates (`AGGREGATE_NAMES`). Eurostat's reuse terms require a
+translation to be stated to the reader ([`legal.md`](../legal.md) §"The ECOICOP
+names").
+
 ## `earn_ses_monthly` — the ladder's shape
 
 `geo=BG&nace_r2=B-S_X_O&isco08=TOTAL&worktime=FT&age=TOTAL&sex=T&lastTimePeriod=1`.
