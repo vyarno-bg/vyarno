@@ -830,6 +830,10 @@ Three constraints, all argued at length in `stores.js` itself:
   поискана», and a default nobody asked for is the weakest form of that
   argument. `vyarno_inputs` is the reader themselves, so it is the one key
   behind a switch, off by default, deleted in the same action as switching off.
+- **`?city=` from a city's page picks the region and is never written.**
+  Following a link is not the reader choosing, so it is the store's first value,
+  which `persistOnChange` skips; it leaves the address on load, or a reload
+  would undo a city the reader picked after it.
 
 ## `src/lib/content.js` — copy, presets, offline sentinels
 

@@ -219,7 +219,26 @@ const isRegionCode = (v) => typeof v === "string" && /^[a-z][a-z-]{1,30}$/.test(
 
 export const REGION_KEY = "vyarno_region";
 
-export const region = writable(readPreference(REGION_KEY, isRegionCode) ?? "");
+/**
+ * The city a link names, `/?city=varna`, as a city's page links the calculator.
+ *
+ * It is the store's FIRST value and so is never written (`persistOnChange`
+ * skips the first): following a link is not the reader choosing, and the
+ * next visit without it opens on their own choice or on none. The address
+ * drops it once read, or a reload would undo a city the reader then picked.
+ */
+function linkedRegion() {
+  if (typeof location === "undefined") return null;
+  const code = new URLSearchParams(location.search ?? "").get("city");
+  if (code !== null && typeof history !== "undefined") {
+    const url = new URL(location.href);
+    url.searchParams.delete("city");
+    history.replaceState(history.state, "", url);
+  }
+  return isRegionCode(code) ? code : null;
+}
+
+export const region = writable(linkedRegion() ?? readPreference(REGION_KEY, isRegionCode) ?? "");
 
 if (typeof document !== "undefined") {
   // Same `persistOnChange` as lang and theme, and for the same ЗЕТ чл. 4а
