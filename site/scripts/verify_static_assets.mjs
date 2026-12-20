@@ -25,7 +25,8 @@ import { DEPLOY_GRACE_MINUTES, deployVerdict, edgeSwitch, foreignMarkup } from "
 import { SLOT, figuresBlock, fillFigures } from "./gen-llms.mjs";
 import { HSTS_MIN_AGE, hstsProblems } from "./hsts.mjs";
 import { published } from "./published-payload.mjs";
-import { PAYLOADS } from "../src/lib/payloads.js";
+import { PAYLOADS, payloadsFor } from "../src/lib/payloads.js";
+import { DEAL_LAW_READ } from "../src/lib/deal-law.js";
 import { COPY } from "../src/lib/content.js";
 import {
   LANGS,
@@ -386,6 +387,18 @@ test("a page's lastmod is its own payloads' newest as_of, not the site's", () =>
     "2026-12-03",
     `/credit/ took ${onlyHome.file}'s date, a payload it never fetches`
   );
+});
+
+test("the deal page is dated by the day its acts were read, when that is later", () => {
+  // `/sdelka/` takes one payload, for the loan, and prices every fee and tax
+  // by the acts in deal-law.js, so a reading of those dates it as much as a
+  // rate refresh does. No other page takes that day.
+  const old = Object.fromEntries(PAYLOADS.map(({ key }) => [key, { as_of: "2000-01-01" }]));
+  assert.equal(dataLastmod("deal", old), DEAL_LAW_READ, "the page is dated by a payload alone");
+  assert.equal(dataLastmod("credit", old), "2000-01-01", "/credit/ took the law's reading day");
+  const fresh = { ...old };
+  for (const { key } of payloadsFor("deal")) fresh[key] = { as_of: "2999-01-01" };
+  assert.equal(dataLastmod("deal", fresh), "2999-01-01", "a later rate no longer dates the page");
 });
 
 test("the sitemap omits lastmod rather than inventing one", () => {
@@ -1407,10 +1420,12 @@ test("the home page names the site, once, for the line above a search result", (
   assert.ok(site, "index.html carries no WebSite node");
   assert.equal(site.url, `${ORIGIN}/`);
   assert.equal(site.name, "Вярно");
-  for (const file of ["how", "market", "credit", "salary", "sdelka", "legal", "support"].flatMap((p) => [
-    [p, "index.html"],
-    ["en", p, "index.html"],
-  ])) {
+  for (const file of ["how", "market", "credit", "salary", "sdelka", "legal", "support"].flatMap(
+    (p) => [
+      [p, "index.html"],
+      ["en", p, "index.html"],
+    ]
+  )) {
     assert.equal(nodes(file).length, 0, `${file.join("/")} carries a second WebSite node`);
   }
 });

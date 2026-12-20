@@ -51,8 +51,9 @@
     <!--
       A WebPage and nothing more, for the reasons /credit/index.html gives at
       length: no Dataset, no FAQPage, the licence on the application and never
-      on the page. `dateModified` is the slot gen-jsonld.mjs fills, because the
-      loan's rate and limits on this page are the mortgage payload's.
+      on the page. `dateModified` is the slot gen-jsonld.mjs fills with the
+      later of the mortgage payload's date, for the loan's rate and limits, and
+      the day the acts in deal-law.js were read, for every fee and tax.
     -->
     <script type="application/ld+json">
       {

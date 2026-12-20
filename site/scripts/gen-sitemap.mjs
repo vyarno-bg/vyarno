@@ -39,6 +39,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve, join } from "node:path";
 
 import { PAYLOADS, payloadsFor } from "../src/lib/payloads.js";
+import { DEAL_LAW_READ } from "../src/lib/deal-law.js";
 import { cityPagePaths } from "./city-pages.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -72,16 +73,25 @@ export function newestAsOf(payloads) {
 }
 
 /**
+ * The day a route's figures were last read off something that is not a
+ * payload. `/sdelka/` prices by acts transcribed into `deal-law.js`, so the day
+ * they were read dates the page as much as a refreshed rate does.
+ */
+const READ_ON = Object.freeze({ deal: DEAL_LAW_READ });
+
+/**
  * The `lastmod` of a page that fetches `route`'s payloads: the newest `as_of`
  * among those and no others, so a page is never dated by a refresh it does not
- * show. `byKey` is keyed like `loadAll()`'s result.
+ * show, or `READ_ON`'s day where that is later. `byKey` is keyed like
+ * `loadAll()`'s result.
  *
  * @param {string} route  a `payloads.js` route key
  * @param {Record<string, {as_of?: string} | null>} byKey
  * @returns {string | null}
  */
 export function dataLastmod(route, byKey) {
-  return newestAsOf(payloadsFor(route).map((row) => byKey[row.key]));
+  const read = READ_ON[route] ? [{ as_of: READ_ON[route] }] : [];
+  return newestAsOf([...payloadsFor(route).map((row) => byKey[row.key]), ...read]);
 }
 
 /**
