@@ -172,6 +172,11 @@
   .payslip .pl-note {
     color: var(--muted);
     font-size: var(--fs-fine);
+  }
+  /* A rate stays whole beside its bullet. The ceiling's note is a sentence and
+     has to wrap: held on one line it is wider than a phone's card, and the
+     amounts column leaves the card with it. */
+  .payslip .pl-item .pl-note {
     white-space: nowrap;
   }
   .payslip .pl-item .pl-note::before {
