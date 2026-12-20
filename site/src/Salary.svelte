@@ -803,10 +803,13 @@
     margin: 0;
   }
   /* One row of buttons and one of sources, so a name that wraps in one button
-     still leaves the three sources starting on one line. */
+     still leaves the sources starting on one line. As many to a row as hold
+     their longest word, «Осигурителен» and its padding in 6.5rem: three on a
+     360px phone, fewer at 320px or at 200% text, where three would push the
+     page sideways. */
   .presets {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
     grid-template-rows: auto auto;
     gap: 3px 6px;
     list-style: none;

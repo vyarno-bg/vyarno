@@ -732,29 +732,35 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
   // three cards, every disclosure open, both languages: the next long line
   // will be somewhere else. What sits in a scroll box is that box's to clip.
   // And at 200% text, where a payslip's longest word and widest figure no
-  // longer fit a card side by side and the page scrolled sideways.
+  // longer fit a card side by side and the page scrolled sideways. `/salary/`
+  // draws the same payslip and its presets in sections rather than cards.
   for (const [route, text] of [
     ["/", 100],
     ["/en/", 100],
     ["/", 200],
     ["/en/", 200],
+    ["/salary/", 200],
+    ["/en/salary/", 200],
   ]) {
+    const calc = !route.includes("salary");
     await withApp(
       async (page, errors) => {
         if (text !== 100) await page.addStyleTag({ content: `html { font-size: ${text}% }` });
-        await page.locator("#inSalary").fill("5850");
-        await page.locator("#inRent").fill("650");
-        await page.locator("#inCash").fill("12000");
-        await page.locator(".homeTog input[type=checkbox]").check();
+        if (calc) {
+          await page.locator("#inSalary").fill("5850");
+          await page.locator("#inRent").fill("650");
+          await page.locator("#inCash").fill("12000");
+          await page.locator(".homeTog input[type=checkbox]").check();
+        } else await page.locator("#salPay").fill("5850");
         await page.waitForTimeout(300);
         await page.evaluate(() => {
-          for (const fold of document.querySelectorAll(".m-card details")) fold.open = true;
+          for (const fold of document.querySelectorAll("main details")) fold.open = true;
         });
         await page.waitForTimeout(400);
 
         const out = await page.evaluate(() => {
           const escaped = [];
-          for (const card of document.querySelectorAll(".m-card")) {
+          for (const card of document.querySelectorAll(".m-card, main.salary > section")) {
             const edge = card.getBoundingClientRect();
             for (const el of card.querySelectorAll("*")) {
               if (el.closest("svg")) continue;
@@ -779,6 +785,7 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
         assert.deepEqual(out, [], `${where}: ${out.length} element(s) leave their card: ${out[0]}`);
         const page_ = await page.evaluate(() => document.documentElement.scrollWidth);
         assert.ok(page_ <= 360, `${where}: the page is ${page_}px wide in a 360px window`);
+        if (!calc) return assert.deepEqual(errors, [], errors.join(" | "));
         // The rent bar's «30%» label goes under the bar at any text size: hung
         // from it by a fixed offset, a label at 200% is drawn over the bar.
         const under = await page.evaluate(() => {
