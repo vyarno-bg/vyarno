@@ -1077,6 +1077,22 @@ export const COPY = {
   // The verdict card compares the user's basket to this average — "are you
   // close to the average Bulgarian?" — the question the user can answer.
   averageBasket: { bg: "средностатистическата кошница", en: "the average basket" },
+  // The same sum over a window that crosses a January re-weighting: it carries
+  // this year's weights back over every year since, and Eurostat's index does
+  // not, so the noun says whose weights they are (view/results.js#averageBasketSince).
+  averageBasketToday: { bg: "днешната средностатистическа кошница", en: "today's average basket" },
+  // Eurostat's own figure for the bars' window, where the strip's 12-month rate
+  // is another window and nothing else on screen is theirs. Two reasons, because
+  // from the December today's weights are linked to the two are one calculation.
+  allItemsSinceApart: {
+    bg: "По общия индекс на Евростат промяната за същия период е <b>{p}%</b>. Евростат сменя теглата на кошницата всеки януари, а днешната средностатистическа кошница смята целия период с днешните тегла, затова двете числа се разминават.",
+    en: "By Eurostat's all-items index, the change over the same period is <b>{p}%</b>. Eurostat changes its basket's weights every January, while today's average basket uses today's weights for the whole period, which is why the two figures differ.",
+  },
+  allItemsSinceSame: {
+    bg: "По общия индекс на Евростат промяната за същия период е <b>{p}%</b>. През целия този период и Евростат смята с днешните тегла, затова двете числа са еднакви до закръглянето.",
+    en: "By Eurostat's all-items index, the change over the same period is <b>{p}%</b>. Eurostat uses today's weights for this whole period too, so the two figures agree up to rounding.",
+  },
+  allItemsCheck: { bg: "провери", en: "check" },
 
   // ---------------------------------------------------------------------
   // THE PLAIN ANSWER — the three things a reader arrives asking, said once

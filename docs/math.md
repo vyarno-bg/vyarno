@@ -231,6 +231,22 @@ the card's sentence names Eurostat, so it has to *be* Eurostat's number.
 wants a basket-weighted cumulative per division. It is simply not what the
 savings sentence points at, and pointing it there is the failure above.
 
+**At a since-anchor the results card prints both, and names ours by its
+weights.** The average-basket bar is Σ(w·r) at the anchor, which carries this
+year's weights back over every year of the window. Where that window starts
+before the December those weights are chained to, the bar is «днешната
+средностатистическа кошница» / "today's average basket", and a sentence under it
+gives Eurostat's all-items change over the same months, `latest_index /
+index_by_year[anchor] − 1` off `hicp_headline.json`, with the reason the two
+differ: 45.0% against 43.1% since 2020, 162.0% against 132.2% since 2003, on the
+November 2026 release. Its link is a division's own `api_url_index` with
+`coicop18=TOTAL`, and it returns both readings the figure divides. From the
+December the weights are chained to, the chain identity above makes the two one
+figure, so the bar keeps its name and the sentence says they agree. Where the
+headline is at another month, on another base, or lacks that December, the link
+could not return the figure, so it is not printed
+(`view/results.js#averageBasketSince`).
+
 **The base was verified against НСИ's own press release**, which is the check
 that proves it rather than assuming it — a 12-month rate is base-invariant and
 cannot reveal a base bug. Their published 5-year, 3-year, since-December and
@@ -1369,6 +1385,7 @@ basket.
 | the annuity gets the AAR, never the APRC | `view/home.js#mortgagePanel` (`verify_view_home.mjs`) |
 | savings erosion is since-2020, not the user's rate | `view/results.js#savingsSince2020` takes the payloads, not a rate |
 | the savings card deflates by Eurostat's own all-items index | `view/results.js#savingsSince2020` prefers `hicp_headline.json`'s TOTAL index and returns `basis` |
+| a since-anchor's average basket is named by its weights, beside Eurostat's own figure for the window | `view/results.js#averageBasketSince` returns `reweighted` and the all-items change with its link, or no figure where the link could not return it |
 | the loan is bounded by regulation | `mortgagePanel` reads `lending_limits`; it does not accept a down payment |
 | the side of the line is read off the share as printed | `view/results.js#lineVerdict` returns the shown percent with its side; `mortgagePanel`'s `capVerdict` and `rentVerdict` are the only verdicts either row reads |
 | a verify link resolves to the number beside it | `view/basket.js#verifyUrl(row, anchor)` |

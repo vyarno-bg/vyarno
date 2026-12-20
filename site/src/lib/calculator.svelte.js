@@ -126,7 +126,13 @@ import {
   cityRow,
   SOFIA_CITY_CODE,
 } from "./view/region.js";
-import { headlineIsFlash, headlineRate, rentVerdict, savingsSince2020 } from "./view/results.js";
+import {
+  averageBasketSince,
+  headlineIsFlash,
+  headlineRate,
+  rentVerdict,
+  savingsSince2020,
+} from "./view/results.js";
 import { sharePayload } from "./view/share.js";
 import {
   housingCarveOut,
@@ -1550,6 +1556,15 @@ export class Calculator {
    * is written into the front end.
    */
   basketSumUrl = $derived(basketSumQuery(this.categories));
+
+  /** At a since-anchor: which basket `off` is, and Eurostat's figure beside it. */
+  averageSince = $derived(
+    averageBasketSince({
+      headline: this.data.hicpHeadline,
+      categories: this.categories,
+      anchor: this.anchor,
+    })
+  );
 
   // ---------------------------------------------------------------------
   // Handlers. Arrow fields, per the rule in this file's header.

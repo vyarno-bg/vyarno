@@ -22,6 +22,7 @@ import {
   restoredBasket,
   verifyUrl,
   basketSumQuery,
+  allItemsIndexQuery,
   fastestRisingDivision,
   divisionRateState,
   anchorYears,
@@ -181,6 +182,23 @@ test("basketSumQuery takes the endpoint from the payload, never from this repo",
     { cp_code: "CP02" },
   ]);
   assert.equal(url, "https://example.test/x?geo=XX&coicop18=CP01&unit=Q&coicop18=CP02");
+});
+
+test("allItemsIndexQuery swaps only the code on a division's own index extract", () => {
+  // The figure it sits under is TOTAL's index over the same months the rows'
+  // since-anchor rates are read at, so unit, window and geography stay theirs.
+  const cats = read("hicp_categories")?.categories;
+  if (cats) {
+    const url = allItemsIndexQuery(cats);
+    assert.equal(url, cats[0].api_url_index.replace("coicop18=CP01", "coicop18=TOTAL"));
+    assert.equal((url.match(/coicop18=/g) ?? []).length, 1);
+  }
+  assert.equal(
+    allItemsIndexQuery([{ api_url_index: "https://example.test/x?geo=XX&coicop18=CP05&unit=I99" }]),
+    "https://example.test/x?geo=XX&coicop18=TOTAL&unit=I99"
+  );
+  assert.equal(allItemsIndexQuery([{ api_url_index: "https://example.test/x?geo=XX" }]), "");
+  assert.equal(allItemsIndexQuery([{ api_url: "https://example.test/x?coicop18=CP01" }]), "");
 });
 
 test("basketSumQuery returns nothing rather than a link to nowhere", () => {

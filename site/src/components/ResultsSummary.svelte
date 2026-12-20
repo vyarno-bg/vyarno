@@ -19,7 +19,7 @@
    * unusable with a screen reader.
    */
   import { lang } from "../lib/stores.js";
-  import { euro, number, integer, monthShort, periodLong } from "../lib/format.js";
+  import { euro, httpUrl, number, integer, monthShort, periodLong } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
   import { barCeiling } from "../lib/view/share.js";
   import { EURO_BASE_YEAR } from "../lib/view/basket.js";
@@ -243,6 +243,9 @@
     {:else if calc.anchor === "y1"}
       <span class="l-bg">поскъпването на средностатистическата кошница за последната година</span>
       <span class="l-en">the average basket's rise over the past year</span>
+    {:else if calc.averageSince?.reweighted}
+      <span class="l-bg">поскъпването на {COPY.averageBasketToday.bg} {sinceInFull("bg")}</span>
+      <span class="l-en">the rise in {COPY.averageBasketToday.en} {sinceInFull("en")}</span>
     {:else}
       <span class="l-bg">поскъпването на средностатистическата кошница {sinceInFull("bg")}</span>
       <span class="l-en">the average basket's rise {sinceInFull("en")}</span>
@@ -379,9 +382,15 @@
   <div>
     <div class="gm">
       <span class="lab">
-        <span class="l-bg">{COPY.averageBasket.bg}</span><span class="l-en">
-          {COPY.averageBasket.en}
-        </span>
+        {#if calc.averageSince?.reweighted}
+          <span class="l-bg">{COPY.averageBasketToday.bg}</span><span class="l-en">
+            {COPY.averageBasketToday.en}
+          </span>
+        {:else}
+          <span class="l-bg">{COPY.averageBasket.bg}</span><span class="l-en">
+            {COPY.averageBasket.en}
+          </span>
+        {/if}
       </span>
       <span class="num mono">{fmt(calc.off)}%</span>
     </div>
@@ -425,13 +434,39 @@
      answer here would put a third rate beside the bars, which is the second
      headline number `docs/principles.md` closes — and the verdict above is
      figure-free on the same grounds. So this carries the question and nothing
-     else. -->
-<p class="m-gap-route">
-  <button type="button" class="tap" onclick={openReconciliation}>
-    <span class="l-bg">{COPY.explainGapRoute.bg} →</span>
-    <span class="l-en">{COPY.explainGapRoute.en} →</span>
-  </button>
-</p>
+     else.
+
+     At a since-anchor the banner's rate is another window and no figure on the
+     card is Eurostat's for this one, so the sentence prints theirs, with the
+     link that returns its two readings, in place of the route. -->
+{#if calc.averageSince?.allItems}
+  {@const allItems = calc.averageSince.allItems}
+  <p class="m-gap-note">
+    <span class="l-bg">
+      {#if calc.averageSince.reweighted}
+        {@html t(COPY.allItemsSinceApart, "bg", { p: fmt(allItems.pct) })}
+      {:else}
+        {@html t(COPY.allItemsSinceSame, "bg", { p: fmt(allItems.pct) })}
+      {/if}
+      <a href={httpUrl(allItems.url)} target="_blank" rel="noopener">{COPY.allItemsCheck.bg}</a>
+    </span>
+    <span class="l-en">
+      {#if calc.averageSince.reweighted}
+        {@html t(COPY.allItemsSinceApart, "en", { p: fmt(allItems.pct) })}
+      {:else}
+        {@html t(COPY.allItemsSinceSame, "en", { p: fmt(allItems.pct) })}
+      {/if}
+      <a href={httpUrl(allItems.url)} target="_blank" rel="noopener">{COPY.allItemsCheck.en}</a>
+    </span>
+  </p>
+{:else}
+  <p class="m-gap-route">
+    <button type="button" class="tap" onclick={openReconciliation}>
+      <span class="l-bg">{COPY.explainGapRoute.bg} →</span>
+      <span class="l-en">{COPY.explainGapRoute.en} →</span>
+    </button>
+  </p>
+{/if}
 
 <style>
   /* Layout / shell */
@@ -527,10 +562,14 @@
      The underline is `--muted` and not `--line`: it is the only thing on this
      control saying it IS one, so WCAG 1.4.11 asks 3:1 of it against the paper
      and `--line` is 1.4:1. Quiet is the brief, invisible is not. */
-  .m-gap-route {
+  .m-gap-route,
+  .m-gap-note {
     margin: 8px 0 0;
     font-size: var(--fs-small);
     line-height: 1.45;
+  }
+  .m-gap-note {
+    color: var(--ink-2);
   }
   .m-gap-route button {
     display: inline;

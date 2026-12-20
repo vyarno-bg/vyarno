@@ -19,7 +19,9 @@ import {
   allItemsCumulativeSince2020,
   cashErosion,
   officialCumulativeSince2020,
+  rateFor,
 } from "../mirror.js";
+import { allItemsIndexQuery } from "./basket.js";
 import { rankRange } from "./payroll.js";
 
 /**
@@ -129,6 +131,35 @@ export function savingsSince2020(cash, headline, categories) {
     return { ...cashErosion(cash, pct), cumulativePct: pct, basis: "average_basket" };
   }
   return { ...cashErosion(cash, 0), cumulativePct: 0, basis: "none" };
+}
+
+/**
+ * Which basket `off` is at a since-anchor, and Eurostat's all-items change over
+ * the same window. Today's weights carried back past the December they are
+ * chained to part from Eurostat's re-weighted index (docs/math.md §"Two
+ * since-2020 cumulatives"). `allItems` is null where its link could not return
+ * the digits: another month, another base, or no such December.
+ *
+ * @param {object} args
+ * @param {object|null} args.headline  published hicp_headline.json
+ * @param {Array} args.categories      published hicp_categories.json entries
+ * @param {'y1'|number} args.anchor
+ * @returns {null | {reweighted:boolean, allItems: null | {pct:number, url:string}}}
+ */
+export function averageBasketSince({ headline, categories, anchor }) {
+  const rows = categories ?? [];
+  const month = rows[0]?.latest_index?.time;
+  if (anchor === "y1" || !month) return null;
+  const reweighted = Number(anchor) < Number(month.slice(0, 4)) - 1;
+  const base = headline?.index_by_year?.[String(anchor)];
+  const sameWindow =
+    base > 0 &&
+    Number.isFinite(headline.latest_index?.value) &&
+    headline.latest_index.time === month &&
+    rows.every((r) => r?.latest_index?.time === month);
+  const sameBase = rows.every((r) => r?.index_base_year === headline?.index_base_year);
+  const url = sameWindow && sameBase ? allItemsIndexQuery(rows) : "";
+  return { reweighted, allItems: url ? { pct: rateFor(headline, anchor), url } : null };
 }
 
 /** How many contribution rows the ranked view draws before folding the rest. */
