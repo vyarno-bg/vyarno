@@ -299,6 +299,7 @@ async function sweep(collect) {
   await sweepHome((where, probe) => collect(where, probe, { audited: 100, controls: 20 }));
   await sweepMarket((where, probe) => collect(where, probe, { audited: 100, controls: 4 }));
   await sweepSalary((where, probe) => collect(where, probe, { audited: 100, controls: 4 }));
+  await sweepDeal((where, probe) => collect(where, probe, { audited: 100, controls: 10 }));
 }
 
 /**
@@ -377,6 +378,47 @@ async function sweepSalary(collect) {
           collect(`salary ${inDark ? "dark" : "light"}/${where}`, await page.evaluate(AUDIT));
           await theme.click();
           await settled();
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      route,
+      { reducedMotion: "reduce" }
+    );
+  }
+}
+
+/**
+ * `/sdelka/`, with a price typed and a loan asked for: the receipt, each
+ * line's citation and the loan's sentences exist only then, and the citations
+ * are `--muted` at `--fs-micro`. Then the seller's side, which draws its own.
+ */
+async function sweepDeal(collect) {
+  for (const [route, where] of [
+    ["/sdelka/", "bg"],
+    ["/en/sdelka/", "en"],
+  ]) {
+    await withApp(
+      async (page, errors) => {
+        const theme = page.locator("header.site .controls button").first();
+        const settled = () => page.waitForFunction(ON_THE_CLOCK_SETTLED);
+        await page.locator("#dealPrice").fill("150000");
+        await page.locator(".ask .homeTog input").check();
+        await page.evaluate(OPEN_DETAILS);
+        await settled();
+        for (const side of ["buy", "sell"]) {
+          if (side === "sell") {
+            await page.locator(".seg.side .segbtn").last().click();
+            await page.evaluate(OPEN_DETAILS);
+            await settled();
+          }
+          for (const inDark of [false, true]) {
+            collect(
+              `deal ${side} ${inDark ? "dark" : "light"}/${where}`,
+              await page.evaluate(AUDIT)
+            );
+            await theme.click();
+            await settled();
+          }
         }
         assert.deepEqual(errors, [], errors.join(" | "));
       },
