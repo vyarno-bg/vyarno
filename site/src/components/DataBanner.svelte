@@ -88,12 +88,16 @@
   // Picked by the same count as the sentence above it: the hint's pronoun has
   // to agree, in both languages.
   const goneHint = $derived(gone.length === 1 ? COPY.dataGoneHintOne : COPY.dataGoneHint);
+  // The two dates name one month outside Eurostat's flash window, and then the
+  // page's own is the one a narrow screen can do without: the rate's line
+  // states the same month, and stacked they cost a phone a row saying it twice.
+  const sameMonth = $derived(Boolean(headline) && asOfDisplay === headlineRefPeriod);
 </script>
 
 <!-- As-of data banner -->
 {#if dataReady}
   <div class="data-strip">
-    <div class="wrap data-strip-inner mono">
+    <div class="wrap data-strip-inner mono" class:one-month={sameMonth}>
       <!-- Only when there is a month to name. `dataReady` flips even when every
            fetch failed — `loadAll` returns nulls rather than throwing, and the
            calculator is replaced by its failure card — so this line was drawn
@@ -111,7 +115,7 @@
            is missing or malformed, and `verify_view_freshness.mjs`, which
            holds what the panel does with the dates it is given. -->
       {#if asOfDisplay}
-        <span>
+        <span class="as-of">
           <span class="l-bg">
             {t(COPY.dataAsOfLead, "bg")}
             {periodLong(asOfDisplay, "bg")}
@@ -236,6 +240,18 @@
     justify-content: space-between;
     gap: 14px;
     flex-wrap: wrap;
+  }
+  /* Where the two dates stack instead of sharing a row. The strip sits above
+     the page's one question, so what it costs there is the salary field's
+     place on the first screen; a late or missing payload still gets its whole
+     band below, at any width (P4). */
+  @media (max-width: 820px) {
+    .one-month .as-of {
+      display: none;
+    }
+    .data-strip :global(.datapanel:not([open])) {
+      padding-bottom: 2px;
+    }
   }
   /* The verified official figure carries a single stamp-tick — an
      "on the record" mark, in the stamp accent. Deliberately the only

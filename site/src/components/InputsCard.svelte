@@ -20,6 +20,7 @@
   import { COPY, HOME, t } from "../lib/content.js";
   import BasketEditor from "./BasketEditor.svelte";
   import RegionPicker from "./RegionPicker.svelte";
+  import RememberInputs from "./RememberInputs.svelte";
 
   /**
    * @type {{
@@ -464,6 +465,8 @@
   {/if}
 
   <BasketEditor {calc} />
+
+  <RememberInputs />
 </div>
 
 <style>
