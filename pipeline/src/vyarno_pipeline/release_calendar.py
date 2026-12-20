@@ -235,10 +235,13 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             url=_estat("tipsho30"),
             marker=EUROSTAT_UPDATED,
             tz=CET,
-            months=(1, 4, 7, 10),
+            # The deflator is national accounts, which can land a month after
+            # the index it divides: 2026-Q1 came with prc_hpi_q, 2026-Q2 on
+            # 2026-11-03 against prc_hpi_q's 2026-10-01. Both months are watched.
+            months=(1, 2, 4, 5, 7, 8, 10, 11),
             days=tuple(range(1, 15)),
             bands=ESTAT_BANDS,
-            observed="2026-07-02 11:00 Brussels — 2026-Q1",
+            observed="2026-11-03 11:00 Brussels — 2026-Q2, a month behind prc_hpi_q",
         ),
         Release(
             label="ilc_lvho02 — tenure",

@@ -65,6 +65,7 @@ what comes back.
 | **Value of those sales** — `prc_hpi_hsvq` (unit=EUR) | VERIFIED | `house_market.json → value`, and the numerator of `avg_deal_eur`. The consideration for the population the count counts — land in, VAT in on new builds, notary and agency out. Reaches further back than the count cube, so the two are paired on the quarters they share. |
 | **House price index** — `prc_hpi_q` (units I15_Q + RCH_A) | VERIFIED | `house_market.json → price_index`. The level and **Eurostat's own annual rate**, never a rate we computed from the level. Carries Eurostat's own flags per quarter in `status_by_period` — `b` break, `e` estimate, `p` provisional — because a line drawn unbroken across a break they declared is a claim they did not make. |
 | **House price index, deflated** — `tipsho30` (unit I15_Q) | VERIFIED | `house_market.json → price_index_real`. The same index divided by the national accounts deflator for private final consumption, on the **same base year and the same quarters**, so the two are drawn on one axis with nothing rescaled. Neither is the HICP: the page says which deflator this is, because on this site "inflation" already names a different published series. No `purchase` dimension: Eurostat deflate the total only, so no new-build/existing split exists and the page may not imply one. Nominally the index sits far above its 2008 peak; deflated it does not, and a site whose subject is the gap between a number and what it buys cannot publish only the first. |
+| **Both indices for every EU member** — `prc_hpi_q` (I15_Q, RCH_A) and `tipsho30` (I15_Q) | VERIFIED | `house_market.json → price_index_eu`, `price_index_real_eu`. The 26 members Eurostat publish (no Greece in either cube), `EU27_2020` and `EA21`, from the base year's first quarter; the rate at one named quarter, the one the index ends at. One request per cube, by repeating `geo=`. Bulgaria's row is the page's own series, cell for cell. |
 | **Tenure** — `ilc_lvho02` | VERIFIED | `house_market_structure.json → tenure`. Own / own-with-loan / rent, at `hhcomp=TOTAL` × `rskpovth=TOTAL`. A share of the population **in private households** — EU-SILC reaches no institution. |
 | **Census dwelling stock** — `cens_21dwob_r3` | VERIFIED | `house_market_structure.json → census_dwellings`. Total, occupied and unoccupied at `building=TOTAL`. «Occupied» means somebody's usual residence, never who slept there. |
 | **Housing-cost overburden** — `ilc_lvho07a` | VERIFIED | `house_market_structure.json → housing_cost_overburden`. Share of people in households spending over 40% of **disposable** income on housing, at `age`/`sex`/`rskpovth` = TOTAL. An owner's mortgage **interest** counts, never the capital. |
@@ -147,14 +148,14 @@ two individually-correct series can still be wrong.
 5. **Never let a missing code be a silent skip.** A transform that `continue`s
    past a category with no weight makes a whole division invisible. Raise.
 
-### Multi-value filters return nothing — fan out, or do not filter
+### Multi-value filters return nothing — fan out, repeat the parameter, or do not filter
 
 **Multi-value dimension filters on the 5D cubes (`coicop18=A+B+C`,
 `quantile=D1+D2`) return 200 OK with `value: {}`.** Single-value filters work.
 This is the most expensive Eurostat quirk in the project because it fails
 *successfully*: a naive batched query publishes an empty basket with no error.
 
-Two valid responses:
+Three valid responses:
 
 1. **No filter at all** — for HICP, where we want nearly every code. Only safe
    with a presence assertion (`_require_codes`).
@@ -162,10 +163,16 @@ Two valid responses:
    are wanted from a cube too large to pull whole. No connector fans out:
    SES leaves `indic_se` unfiltered and picks its four indicators out of the
    response.
+3. **Repeat the parameter** — `geo=AT&geo=BE`, which is what httpx sends for a
+   list value. Probed 2026-12-20 on `prc_hpi_q` and `tipsho30`: every named
+   country comes back, and a code the cube does not carry is **dropped without
+   an error**, so this too is only safe with a presence assertion
+   (`_require_geos`). The EU house-price comparison is the one connector that
+   uses it.
 
 Diagnosing an empty cube: try a single-value filter. If single works and multi
-does not, this is the quirk — drop the filter or fan out. Do not try cleverer
-filter syntax; `A,B+C` and `A B C` return empty too.
+does not, this is the quirk — drop the filter, fan out or repeat the parameter.
+Do not try cleverer filter syntax; `A,B+C` and `A B C` return empty too.
 
 ### Body-checked link validation
 

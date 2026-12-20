@@ -585,9 +585,14 @@ def house_api_url(dataset: str, params: dict[str, Any]) -> str:
     query with 200 OK and an error payload.
 
     It carries the filters the fetcher used, so "where did this come from" has
-    a complete answer rather than a dataset name and a shrug.
+    a complete answer rather than a dataset name and a shrug. A list value is
+    the repeated-parameter form httpx sends for it, `geo=AT&geo=BE`.
     """
-    query = "&".join(f"{k}={v}" for k, v in params.items())
+    query = "&".join(
+        f"{k}={v}"
+        for k, values in params.items()
+        for v in (values if isinstance(values, list | tuple) else [values])
+    )
     return f"{BASE}/{dataset}?{query}"
 
 
@@ -675,6 +680,104 @@ def fetch_house_price_index_real_bg(geo: str = "BG") -> CubeFetch:
         house_api_url(HOUSE_PRICE_REAL_DATASET, params),
         house_dataset_url(HOUSE_PRICE_REAL_DATASET),
     )
+
+
+# Bulgaria against the rest of the EU: the same two indices for every member
+# state and for the EU and euro-area aggregates. The aggregates are the FIXED
+# compositions, so a later enlargement cannot move the comparison under a code
+# that still reads "EU": `EA21` is the euro area with Bulgaria in it.
+HOUSE_EU_AGGREGATES: tuple[str, ...] = ("EU27_2020", "EA21")
+EU_MEMBER_STATES: tuple[str, ...] = (
+    "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "EL", "ES", "FI", "FR", "HR", "HU",
+    "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK",
+)  # fmt: skip
+# Members neither cube carries, read off both `geo` dimensions on 2026-12-20.
+# Still requested: a member Eurostat start publishing arrives without an edit,
+# and one that stops is refused by `_require_geos` rather than ranked as absent.
+HOUSE_EU_NOT_PUBLISHED: dict[str, str] = {
+    "EL": "Eurostat publish no house price index for Greece in prc_hpi_q or tipsho30",
+}
+# From the first quarter of the base year: every member's series covers it, and
+# every change a page ranks on (a year, five, since the base) starts inside it.
+HOUSE_EU_SINCE_PERIOD = f"{HOUSE_PRICE_INDEX_BASE_YEAR}-Q1"
+
+
+class EuHousePrices(NamedTuple):
+    """The three EU-wide queries `house_market.json` compares Bulgaria in."""
+
+    nominal: CubeFetch
+    real: CubeFetch
+    rate: CubeFetch
+
+
+def _require_geos(rows: list[dict[str, Any]], dataset: str, geos: tuple[str, ...]) -> None:
+    """Every requested country is in the response, or the fetch fails.
+
+    A repeated `geo` parameter naming a country the cube does not carry is
+    dropped without an error, so a member that stopped publishing would leave
+    the ranking one row shorter and nothing else would notice.
+    """
+    present = {str(r.get("geo")) for r in rows}
+    missing = [g for g in geos if g not in present and g not in HOUSE_EU_NOT_PUBLISHED]
+    if missing:
+        raise ValueError(
+            f"{dataset}: no rows for {', '.join(missing)}. A geo the cube does not "
+            f"carry is dropped from a repeated filter without an error, so a "
+            f"ranking built from this response would be short by them."
+        )
+
+
+def _fetch_eu(dataset: str, filters: dict[str, Any]) -> CubeFetch:
+    """One cube over the EU aggregates and every member state, in one request.
+
+    The repeated-parameter form, `geo=AT&geo=BE`, is the one multi-value
+    filter Eurostat honour (`docs/data-sources.md` §"Multi-value filters").
+    """
+    geos = (*HOUSE_EU_AGGREGATES, *EU_MEMBER_STATES)
+    params = {"format": "JSON", "lang": "EN", **filters, "geo": list(geos)}
+    rows = _cube_to_rows(_get(f"{BASE}/{dataset}", params, timeout=60.0))
+    _require_geos(rows, dataset, geos)
+    return CubeFetch(rows, dataset, house_api_url(dataset, params), house_dataset_url(dataset))
+
+
+def fetch_house_price_index_eu() -> CubeFetch:
+    """The nominal index for every member and both aggregates, from the base year."""
+    fetched = _fetch_eu(
+        HOUSE_PRICE_INDEX_DATASET,
+        {
+            "purchase": "TOTAL",
+            "unit": HOUSE_PRICE_INDEX_UNIT,
+            "sinceTimePeriod": HOUSE_EU_SINCE_PERIOD,
+        },
+    )
+    _require_periods(fetched.rows, HOUSE_PRICE_INDEX_DATASET, HOUSE_PRICE_INDEX_UNIT, minimum=40)
+    return fetched
+
+
+def fetch_house_price_index_real_eu() -> CubeFetch:
+    """The deflated index, over the same countries and the same window."""
+    fetched = _fetch_eu(
+        HOUSE_PRICE_REAL_DATASET,
+        {"unit": HOUSE_PRICE_INDEX_UNIT, "sinceTimePeriod": HOUSE_EU_SINCE_PERIOD},
+    )
+    _require_periods(fetched.rows, HOUSE_PRICE_REAL_DATASET, HOUSE_PRICE_INDEX_UNIT, minimum=40)
+    return fetched
+
+
+def fetch_house_price_rate_eu(period: str) -> CubeFetch:
+    """Eurostat's own annual rate for every country, at one named quarter.
+
+    The quarter is named rather than `lastTimePeriod=1`, so the published query
+    goes on returning the figures it was published with after the next release.
+    The rate is read rather than computed from the index for the reason
+    `fetch_house_price_index_bg` gives.
+    """
+    fetched = _fetch_eu(
+        HOUSE_PRICE_INDEX_DATASET,
+        {"purchase": "TOTAL", "unit": HOUSE_PRICE_RATE_UNIT, "time": period},
+    )
+    _require_periods(fetched.rows, HOUSE_PRICE_INDEX_DATASET, HOUSE_PRICE_RATE_UNIT, minimum=1)
+    return fetched
 
 
 # The three structure cubes. None is quarterly and none is about a transaction —

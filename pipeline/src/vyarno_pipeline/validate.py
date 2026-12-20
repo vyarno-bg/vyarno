@@ -44,6 +44,11 @@ from datetime import date
 import httpx
 
 from vyarno_pipeline.payroll import EMPLOYER_RATE_DERIVATION
+from vyarno_pipeline.sources.eurostat import (
+    EU_MEMBER_STATES,
+    HOUSE_EU_AGGREGATES,
+    HOUSE_EU_NOT_PUBLISHED,
+)
 
 # ---------------------------------------------------------------------------
 # Tolerances
@@ -898,6 +903,103 @@ def validate_house_market(payload: dict) -> None:
 
     _validate_index_base(payload)
     _validate_status_flags(payload)
+    _validate_eu_comparison(payload)
+
+
+# A member whose newest quarter is further behind the newest in the block than
+# this has stopped publishing rather than lagged: the latest release found every
+# member at the same quarter, and a year is four releases late.
+EU_LAG_QUARTERS_MAX = 4
+
+
+def _quarter_number(period: str) -> int:
+    year, quarter = period.split("-Q")
+    return int(year) * 4 + int(quarter) - 1
+
+
+def _validate_eu_comparison(payload: dict) -> None:
+    """Every country is present, on the named base, and Bulgaria is the page's own series.
+
+    The ranking a page reads off these blocks has no figure of ours in it, so
+    what can go wrong is the slice: a member missing, a country on another base
+    or purchase type, or the cross-section of rates from a different quarter.
+    Each is a plausible table with one row wrong in it.
+    """
+    expected = [
+        g for g in (*HOUSE_EU_AGGREGATES, *EU_MEMBER_STATES) if g not in HOUSE_EU_NOT_PUBLISHED
+    ]
+    pairs = (("price_index_eu", "price_index"), ("price_index_real_eu", "price_index_real"))
+    for key, own_key in pairs:
+        block = payload.get(key) or {}
+        series = block.get("series_by_geo") or {}
+        missing = [g for g in expected if not series.get(g)]
+        if missing:
+            raise ValidationError(
+                f"house market: {key} has no series for {', '.join(missing)}. A ranking "
+                f"over the rest would read as complete."
+            )
+        base = block.get("base_year")
+        newest = max(max(s) for s in series.values())
+        for geo, points in series.items():
+            quarters = [points.get(f"{base}-Q{q}") for q in range(1, 5)]
+            if None in quarters or min(points) != f"{base}-Q1":
+                raise ValidationError(
+                    f"house market: {key}[{geo}] does not start at {base}-Q1 with all "
+                    f"four quarters of its base year, which every member's series covers."
+                )
+            mean = sum(quarters) / 4  # type: ignore[arg-type]
+            if abs(mean - 100) > 0.05:
+                raise ValidationError(
+                    f"house market: {key}[{geo}] averages {mean:.2f} across {base}, not "
+                    f"100. One country on another base ranks against the rest by the "
+                    f"whole rebasing factor."
+                )
+            lag = _quarter_number(newest) - _quarter_number(max(points))
+            if lag > EU_LAG_QUARTERS_MAX:
+                raise ValidationError(
+                    f"house market: {key}[{geo}] ends at {max(points)}, {lag} quarters "
+                    f"behind {newest}. That is a member that stopped publishing, and a "
+                    f"ranking would compare its old figure with everyone's new one."
+                )
+            validate_status_flags(
+                points, (block.get("status_by_geo") or {}).get(geo), f"house market: {key}[{geo}]"
+            )
+
+        # Bulgaria's row is the page's own index, cell for cell. A different
+        # purchase type or unit for every country passes every check above.
+        own = payload.get(own_key, {}).get("series_by_period", {})
+        for period, value in series["BG"].items():
+            mine = own.get(period)
+            mine = mine.get("total") if isinstance(mine, dict) else mine
+            if mine != value:
+                raise ValidationError(
+                    f"house market: {key}[BG][{period}] is {value} but {own_key} carries "
+                    f"{mine}. The comparison has to rank the series the page draws."
+                )
+
+    block = payload["price_index_eu"]
+    rates = block.get("annual_rate_pct") or {}
+    rate_period = block.get("rate_ref_period")
+    nominal = block["series_by_geo"]
+    if rate_period != max(nominal["BG"]):
+        raise ValidationError(
+            f"house market: the EU rates are at {rate_period} but Bulgaria's index ends "
+            f"at {max(nominal['BG'])}. A 1-year rank read at another quarter than the "
+            f"index beside it compares two releases."
+        )
+    unrated = [g for g, points in nominal.items() if rate_period in points and g not in rates]
+    if unrated:
+        raise ValidationError(
+            f"house market: {', '.join(unrated)} carry an index at {rate_period} and no "
+            f"annual rate there, so the 1-year ranking would be short by them."
+        )
+    bg_rate = payload["price_index"]["annual_rate_pct"].get(rate_period, {}).get("total")
+    if bg_rate is not None and rates.get("BG") != bg_rate:
+        raise ValidationError(
+            f"house market: Bulgaria's rate in the EU cross-section is {rates.get('BG')}, "
+            f"its own block says {bg_rate} at {rate_period}."
+        )
+    validate_status_flags(rates, block.get("rate_status"), "house market: EU annual rates")
 
 
 # Eurostat's own flag letters, and the combinations they publish them in. A

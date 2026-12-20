@@ -52,6 +52,7 @@ from vyarno_pipeline.regions import REGIONS
 from vyarno_pipeline.sources.eurostat import (
     CENSUS_DWELLINGS_DATASET,
     CP_DIVISIONS,
+    HOUSE_EU_NOT_PUBLISHED,
     HOUSE_PRICE_INDEX_BASE_YEAR,
     HOUSE_PRICE_INDEX_UNIT,
     HOUSE_PRICE_RATE_UNIT,
@@ -64,6 +65,7 @@ from vyarno_pipeline.sources.eurostat import (
     MINR_DATASET,
     TENURE_DATASET,
     CubeFetch,
+    EuHousePrices,
     HicpCube,
 )
 from vyarno_pipeline.sources.nsi import HOUSING_CITIES
@@ -250,7 +252,7 @@ def latest_monthly_index(rows: list[dict]) -> dict | None:
     return {"time": str(latest["time"]), "value": float(latest["value"])}
 
 
-def rate_api_url(cp: str, geo: str = "BG") -> str:
+def api_url_rate(cp: str, geo: str = "BG") -> str:
     """The per-code RCH_A (annual rate) dissemination extract — the verify link."""
     return (
         f"https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data"
@@ -276,7 +278,7 @@ def index_api_url(cp: str, geo: str = "BG", since_year: int = INDEX_SINCE_YEAR) 
 def headline_api_urls(geo: str = "BG") -> tuple[str, str]:
     """The all-items rate and index extracts `hicp_headline.json` cites.
     Upstream's code is `TOTAL`; `CP00` is our alias and Eurostat do not know it."""
-    return rate_api_url("TOTAL", geo), index_api_url("TOTAL", geo)
+    return api_url_rate("TOTAL", geo), index_api_url("TOTAL", geo)
 
 
 class MissingSeriesError(ValueError):
@@ -394,7 +396,7 @@ def rows_to_category_observations(
                 index_base_year=INDEX_BASE_YEAR,
                 index_by_year=yearly,
                 latest_index=latest,
-                api_url=HttpUrl(rate_api_url(cp)),
+                api_url=HttpUrl(api_url_rate(cp)),
                 api_url_index=HttpUrl(index_api_url(cp)),
             )
         )
@@ -416,7 +418,7 @@ def rows_to_category_observations(
             eurostat_label=label,
             weight_pct=weight_pct,
             annual_rate_pct=float(rate_row["value"]),
-            api_url=HttpUrl(rate_api_url(cp)),
+            api_url=HttpUrl(api_url_rate(cp)),
             api_url_index=HttpUrl(index_api_url(cp)),
             index_base_year=INDEX_BASE_YEAR,
             index_by_year=yearly,
@@ -883,12 +885,85 @@ def _flags_by_period(rows: list[dict], unit: str | None = None) -> dict[str, dic
     return out
 
 
+def _series_by_geo(rows: list[dict]) -> tuple[dict[str, dict[str, float]], dict[str, dict]]:
+    """{geo: {period: value}} and Eurostat's flags beside it, {geo: {period: letter}}."""
+    series: dict[str, dict[str, float]] = {}
+    flags: dict[str, dict[str, str]] = {}
+    for r in rows:
+        if r.get("value") is None or r.get("time") is None:
+            continue
+        geo, period = str(r["geo"]), str(r["time"])
+        series.setdefault(geo, {})[period] = float(r["value"])
+        if r.get("status"):
+            flags.setdefault(geo, {})[period] = str(r["status"])
+    return (
+        {g: dict(sorted(series[g].items())) for g in sorted(series)},
+        {g: dict(sorted(flags[g].items())) for g in sorted(flags)},
+    )
+
+
+def build_house_price_eu_blocks(eu: EuHousePrices) -> dict[str, dict]:
+    """The nominal and the deflated index for every country Eurostat publish.
+
+    Published per country rather than as a ranking, because the ranks a page
+    wants (a year, five, since the base) are ratios of two cells of one series
+    and the series is what a reader checks them against. Nothing is computed
+    here; the one selection is the window, from the first quarter of the base
+    year, which every country's series covers.
+    """
+    nominal, nominal_flags = _series_by_geo(eu.nominal.rows)
+    real, real_flags = _series_by_geo(eu.real.rows)
+    rates = {str(r["geo"]): float(r["value"]) for r in eu.rate.rows if r.get("value") is not None}
+    rate_flags = {str(r["geo"]): str(r["status"]) for r in eu.rate.rows if r.get("status")}
+    rate_periods = {str(r["time"]) for r in eu.rate.rows}
+    if not nominal or not real or not rates or len(rate_periods) != 1:
+        raise ValueError(
+            "house market: the EU comparison came back empty or the rate cross-"
+            f"section spans {sorted(rate_periods)} rather than one quarter."
+        )
+    shared = {
+        "source_url": eu.nominal.page_url,
+        "unit": f"index_{HOUSE_PRICE_INDEX_BASE_YEAR}=100",
+        "base_year": HOUSE_PRICE_INDEX_BASE_YEAR,
+        "not_published": dict(HOUSE_EU_NOT_PUBLISHED),
+    }
+    return {
+        "price_index_eu": {
+            "_role": "INDEX + RATE: every EU member's house price index and the aggregates, as published",
+            "dataset": eu.nominal.dataset,
+            "api_url": eu.nominal.api_url,
+            "api_url_rate": eu.rate.api_url,
+            **shared,
+            "series_by_geo": nominal,
+            "status_by_geo": nominal_flags,
+            # Eurostat's own annual rate at one quarter, the one a 1-year rank
+            # is read off: computed from the index it misses theirs by up to
+            # 0.05 pp, which is enough to swap two neighbours in a ranking.
+            "annual_rate_pct": dict(sorted(rates.items())),
+            "rate_status": dict(sorted(rate_flags.items())),
+            "rate_ref_period": rate_periods.pop(),
+        },
+        "price_index_real_eu": {
+            "_role": "INDEX: the same comparison deflated, as published",
+            "dataset": eu.real.dataset,
+            "api_url": eu.real.api_url,
+            **shared,
+            "source_url": eu.real.page_url,
+            "unit": f"index_{HOUSE_PRICE_INDEX_BASE_YEAR}=100_deflated",
+            "series_by_geo": real,
+            "status_by_geo": real_flags,
+        },
+    }
+
+
 def build_house_market_payload(
     count: CubeFetch,
     value: CubeFetch,
     index: CubeFetch,
     real_index: CubeFetch,
     as_of: date,
+    *,
+    eu: EuHousePrices,
 ) -> dict:
     """Shape the three Eurostat property cubes into `house_market.json`.
 
@@ -974,7 +1049,7 @@ def build_house_market_payload(
     latest_rate_period = max(rates)
 
     return {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "as_of": as_of.isoformat(),
         "source": "eurostat",
         "source_url": count.page_url,
@@ -994,9 +1069,11 @@ def build_house_market_payload(
             "the sector a dwelling was bought FROM, so what that line excludes "
             "is not settled here. "
             "MODIFICATION NOTICE, per Eurostat's reuse conditions: every figure "
-            "under deals, value, price_index, annual_rate_pct and "
-            "price_index_real is Eurostat's own, unmodified, at the unit each "
-            "block names. `avg_deal_eur` is "
+            "under deals, value, price_index, annual_rate_pct, "
+            "price_index_real, price_index_eu and price_index_real_eu is "
+            "Eurostat's own, unmodified, at the unit each block names; the two "
+            "EU blocks are selected from the first quarter of the base year "
+            "on. `avg_deal_eur` is "
             "OURS — the value cube divided by the count cube, quarter by "
             "quarter and purchase type by purchase type, published only for the "
             "quarters both cubes carry. Eurostat is not responsible for that "
@@ -1058,6 +1135,7 @@ def build_house_market_payload(
                 "nominal one with our arithmetic on it."
             ),
         },
+        **build_house_price_eu_blocks(eu),
         "avg_deal_eur": {
             "_role": "DERIVED BY US: value ÷ count, per quarter and purchase type",
             "derived_from": [value.dataset, count.dataset],

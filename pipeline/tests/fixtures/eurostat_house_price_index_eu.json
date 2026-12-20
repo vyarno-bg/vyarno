@@ -1,0 +1,445 @@
+{
+ "version": "2.0",
+ "class": "dataset",
+ "label": "House price index - quarterly data",
+ "source": "ESTAT",
+ "updated": "2026-10-01T11:00:00+0200",
+ "value": {
+  "0": 98.27,
+  "1": 99.83,
+  "2": 100.81,
+  "3": 101.09,
+  "4": 164.62,
+  "5": 166.51,
+  "6": 168.56,
+  "7": 98.41,
+  "8": 99.87,
+  "9": 100.76,
+  "10": 100.96,
+  "11": 156.82,
+  "12": 158.19,
+  "13": 159.88,
+  "14": 97.94,
+  "15": 99.13,
+  "16": 101.49,
+  "17": 101.43,
+  "18": 147.08,
+  "19": 145.79,
+  "20": 145.99,
+  "21": 98.85,
+  "22": 99.71,
+  "23": 99.21,
+  "24": 102.23,
+  "25": 256.71,
+  "26": 272.63,
+  "27": 284.8,
+  "28": 98.3,
+  "29": 99.4,
+  "30": 100.6,
+  "31": 101.7,
+  "32": 254.1,
+  "33": 259.3,
+  "34": 263.9,
+  "35": 94.52,
+  "36": 100.15,
+  "37": 102.58,
+  "38": 102.75,
+  "39": 156.71,
+  "40": 161.05,
+  "41": 165.56,
+  "42": 97.8,
+  "43": 99.9,
+  "44": 100.4,
+  "45": 101.8,
+  "46": 153.0,
+  "47": 153.1,
+  "48": 153.5,
+  "49": 98.31,
+  "50": 101.6,
+  "51": 99.63,
+  "52": 100.46,
+  "53": 221.27,
+  "54": 228.72,
+  "55": 236.72,
+  "56": 96.43,
+  "57": 98.6,
+  "58": 101.73,
+  "59": 103.25,
+  "60": 203.23,
+  "61": 204.94,
+  "62": 205.94,
+  "63": 96.67,
+  "64": 100.67,
+  "65": 101.34,
+  "66": 101.31,
+  "67": 187.45,
+  "68": 194.06,
+  "69": 200.6,
+  "70": 99.38,
+  "71": 99.55,
+  "72": 100.92,
+  "73": 100.15,
+  "74": 127.46,
+  "75": 126.56,
+  "76": 125.54,
+  "77": 101.08,
+  "78": 99.19,
+  "79": 99.8,
+  "80": 99.94,
+  "81": 238.27,
+  "82": 246.07,
+  "83": 252.62,
+  "84": 99.7,
+  "85": 99.8,
+  "86": 100.7,
+  "87": 99.8,
+  "88": 118.0,
+  "89": 119.1,
+  "90": 121.0,
+  "91": 97.52,
+  "92": 100.59,
+  "93": 102.49,
+  "94": 99.4,
+  "95": 152.91,
+  "96": 155.34,
+  "97": 159.13,
+  "98": 96.63,
+  "99": 100.06,
+  "100": 100.4,
+  "101": 102.91,
+  "102": 223.11,
+  "103": 224.65,
+  "104": 233.49,
+  "105": 97.49,
+  "106": 100.49,
+  "107": 102.07,
+  "108": 99.95,
+  "109": 268.22,
+  "110": 277.17,
+  "111": 291.02,
+  "112": 97.81,
+  "113": 99.82,
+  "114": 101.29,
+  "115": 101.08,
+  "116": 164.04,
+  "117": 164.58,
+  "118": 166.4,
+  "119": 93.6,
+  "120": 98.69,
+  "121": 103.06,
+  "122": 104.65,
+  "123": 389.63,
+  "124": 394.98,
+  "125": 389.61,
+  "126": 95.3,
+  "127": 96.07,
+  "128": 102.72,
+  "129": 105.92,
+  "130": 177.69,
+  "131": 180.93,
+  "132": 183.86,
+  "133": 98.29,
+  "134": 99.2,
+  "135": 101.02,
+  "136": 101.5,
+  "137": 219.02,
+  "138": 221.43,
+  "139": 222.62,
+  "140": 98.19,
+  "141": 99.97,
+  "142": 101.23,
+  "143": 100.61,
+  "144": 168.24,
+  "145": 169.8,
+  "146": 175.42,
+  "147": 99.06,
+  "148": 100.43,
+  "149": 100.63,
+  "150": 99.88,
+  "151": 220.82,
+  "152": 225.89,
+  "153": 229.22,
+  "154": 96.94,
+  "155": 100.57,
+  "156": 100.65,
+  "157": 101.84,
+  "158": 280.21,
+  "159": 290.98,
+  "160": 301.43,
+  "161": 101.01,
+  "162": 99.76,
+  "163": 98.87,
+  "164": 100.36,
+  "165": 168.99,
+  "166": 174.41,
+  "167": 182.04,
+  "168": 100.11,
+  "169": 102.38,
+  "170": 98.77,
+  "171": 98.74,
+  "172": 220.92,
+  "173": 227.45,
+  "174": 234.23,
+  "175": 98.26,
+  "176": 100.16,
+  "177": 100.23,
+  "178": 101.34,
+  "179": 214.92,
+  "180": 222.7,
+  "181": 225.91,
+  "182": 99.49,
+  "183": 100.43,
+  "184": 100.28,
+  "185": 99.8,
+  "186": 98.02,
+  "187": 97.19,
+  "188": 97.5,
+  "189": 95.21,
+  "190": 98.37,
+  "191": 102.12,
+  "192": 104.3,
+  "193": 134.0,
+  "194": 136.76,
+  "195": 139.35
+ },
+ "status": {
+  "20": "p",
+  "21": "b",
+  "27": "p",
+  "47": "p",
+  "48": "p",
+  "62": "p",
+  "76": "p",
+  "83": "p",
+  "90": "p",
+  "91": "b",
+  "104": "p",
+  "118": "p",
+  "123": "p",
+  "124": "p",
+  "125": "p",
+  "130": "p",
+  "131": "p",
+  "132": "p",
+  "139": "p",
+  "146": "p",
+  "173": "p",
+  "174": "p",
+  "188": "p"
+ },
+ "id": [
+  "freq",
+  "purchase",
+  "unit",
+  "geo",
+  "time"
+ ],
+ "size": [
+  1,
+  1,
+  1,
+  28,
+  7
+ ],
+ "dimension": {
+  "freq": {
+   "label": "Time frequency",
+   "category": {
+    "index": {
+     "Q": 0
+    },
+    "label": {
+     "Q": "Quarterly"
+    }
+   }
+  },
+  "purchase": {
+   "label": "Purchases",
+   "category": {
+    "index": {
+     "TOTAL": 0
+    },
+    "label": {
+     "TOTAL": "Total"
+    }
+   }
+  },
+  "unit": {
+   "label": "Unit of measure",
+   "category": {
+    "index": {
+     "I15_Q": 0
+    },
+    "label": {
+     "I15_Q": "Quarterly index, 2015=100"
+    }
+   }
+  },
+  "geo": {
+   "label": "Geopolitical entity (reporting)",
+   "category": {
+    "index": {
+     "EU27_2020": 0,
+     "EA21": 1,
+     "BE": 2,
+     "BG": 3,
+     "CZ": 4,
+     "DK": 5,
+     "DE": 6,
+     "EE": 7,
+     "IE": 8,
+     "ES": 9,
+     "FR": 10,
+     "HR": 11,
+     "IT": 12,
+     "CY": 13,
+     "LV": 14,
+     "LT": 15,
+     "LU": 16,
+     "HU": 17,
+     "MT": 18,
+     "NL": 19,
+     "AT": 20,
+     "PL": 21,
+     "PT": 22,
+     "RO": 23,
+     "SI": 24,
+     "SK": 25,
+     "FI": 26,
+     "SE": 27
+    },
+    "label": {
+     "EU27_2020": "European Union - 27 countries (from 2020)",
+     "EA21": "Euro area – 21 countries (from 2026)",
+     "BE": "Belgium",
+     "BG": "Bulgaria",
+     "CZ": "Czechia",
+     "DK": "Denmark",
+     "DE": "Germany",
+     "EE": "Estonia",
+     "IE": "Ireland",
+     "ES": "Spain",
+     "FR": "France",
+     "HR": "Croatia",
+     "IT": "Italy",
+     "CY": "Cyprus",
+     "LV": "Latvia",
+     "LT": "Lithuania",
+     "LU": "Luxembourg",
+     "HU": "Hungary",
+     "MT": "Malta",
+     "NL": "Netherlands",
+     "AT": "Austria",
+     "PL": "Poland",
+     "PT": "Portugal",
+     "RO": "Romania",
+     "SI": "Slovenia",
+     "SK": "Slovakia",
+     "FI": "Finland",
+     "SE": "Sweden"
+    }
+   }
+  },
+  "time": {
+   "label": "Time",
+   "category": {
+    "index": {
+     "2015-Q1": 0,
+     "2015-Q2": 1,
+     "2015-Q3": 2,
+     "2015-Q4": 3,
+     "2025-Q4": 4,
+     "2026-Q1": 5,
+     "2026-Q2": 6
+    },
+    "label": {
+     "2015-Q1": "2015-Q1",
+     "2015-Q2": "2015-Q2",
+     "2015-Q3": "2015-Q3",
+     "2015-Q4": "2015-Q4",
+     "2025-Q4": "2025-Q4",
+     "2026-Q1": "2026-Q1",
+     "2026-Q2": "2026-Q2"
+    }
+   }
+  }
+ },
+ "extension": {
+  "lang": "EN",
+  "description": "<p>The House Price Index (HPI) shows price changes of residential properties purchased by households. This dataset provides data for all dwellings combined and separately for newly built and existing dwellings, allowing comparisons between these two segments of the housing market.</p><p>Available data units in this dataset (total, newly built, and existing dwellings) include the quarterly index based on 2025=100 and 2015=100, the quarterly rate of change and the annual rate of change.</p>",
+  "id": "PRC_HPI_Q",
+  "agencyId": "ESTAT",
+  "version": "1.0",
+  "datastructure": {
+   "id": "PRC_HPI_Q",
+   "agencyId": "ESTAT",
+   "version": "47.0"
+  },
+  "annotation": [
+   {
+    "type": "CREATED",
+    "date": "2013-03-25T15:00:09+0100"
+   },
+   {
+    "type": "DISSEMINATION_DOI_XML",
+    "title": "<adms:identifier xmlns:adms=\"http://www.w3.org/ns/adms#\" xmlns:skos=\"http://www.w3.org/2004/02/skos/core.html\" xmlns:dct=\"http://purl.org/dc/terms/\" xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><adms:Identifier rdf:about=\"https://doi.org/10.2908/PRC_HPI_Q\"><skos:notation rdf:datatype=\"http://purl.org/spar/datacite/doi\">10.2908/PRC_HPI_Q</skos:notation><dct:creator rdf:resource=\"http://publications.europa.eu/resource/authority/corporate-body/ESTAT\"/><dct:issued rdf:datatype=\"http://www.w3.org/2001/XMLSchema#date\">2023-01-19</dct:issued></adms:Identifier></adms:identifier>"
+   },
+   {
+    "type": "DISSEMINATION_OBJECT_TYPE",
+    "title": "DATASET"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_DATA",
+    "date": "2026-10-01T11:00:00+0200"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_GLOBAL",
+    "date": "2026-12-02T23:00:00+0100"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_PLANNED",
+    "date": "2026-12-02T23:00:00+0100"
+   },
+   {
+    "type": "ESMS_HTML",
+    "title": "Explanatory texts (metadata)",
+    "href": "https://ec.europa.eu/eurostat/cache/metadata/en/prc_hpi_esms.htm"
+   },
+   {
+    "type": "ESMS_SDMX",
+    "title": "Explanatory texts (metadata)",
+    "href": "https://ec.europa.eu/eurostat/api/dissemination/files?file=metadata/prc_hpi_esms.sdmx.zip"
+   },
+   {
+    "type": "OBS_COUNT",
+    "title": "32753"
+   },
+   {
+    "type": "OBS_PERIOD_OVERALL_LATEST",
+    "title": "2026-Q2"
+   },
+   {
+    "type": "OBS_PERIOD_OVERALL_OLDEST",
+    "title": "2005-Q1"
+   },
+   {
+    "type": "SOURCE_INSTITUTIONS",
+    "text": "Eurostat"
+   },
+   {
+    "type": "UPDATE_DATA",
+    "date": "2026-10-01T11:00:00+0200"
+   },
+   {
+    "type": "UPDATE_STRUCTURE",
+    "date": "2026-10-01T11:00:00+0200"
+   }
+  ],
+  "status": {
+   "label": {
+    "p": "provisional",
+    "b": "break in time series"
+   }
+  }
+ }
+}
