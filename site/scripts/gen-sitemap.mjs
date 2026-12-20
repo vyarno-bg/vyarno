@@ -10,11 +10,12 @@
  * HICP refresh moves `/` and leaves `/credit/` where its rates are. The legal
  * page's is its effective date.
  *
- * Ten pages, and that is the whole site: five routes, each at a Bulgarian and
- * an English address. `/404.html` is deliberately absent (it is `noindex`, and
- * listing an error page is a crawl-budget bug), and `/data/published/*` is
- * absent because `robots.txt` disallows it — a sitemap that lists a disallowed
- * path is a contradiction a crawler reports back as an error.
+ * Seven routes, each at a Bulgarian and an English address, and a page per city
+ * in both (`citySitemapPages`): that is the whole site. `/404.html` is
+ * deliberately absent (it is `noindex`, and listing an error page is a
+ * crawl-budget bug), and `/data/published/*` is absent because `robots.txt`
+ * disallows it — a sitemap that lists a disallowed path is a contradiction a
+ * crawler reports back as an error.
  *
  * **Both languages are listed, and neither is a duplicate of the other.** They
  * are separate documents with separate canonicals, each declaring the other as
@@ -154,17 +155,20 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const home = dataLastmod("home", byKey);
   const market = dataLastmod("market", byKey);
   const credit = dataLastmod("credit", byKey);
+  const salary = dataLastmod("salary", byKey);
   const pages = [
     { loc: "/", lastmod: home, changefreq: "monthly" },
     { loc: "/how/", lastmod: home, changefreq: "monthly" },
     { loc: "/market/", lastmod: market, changefreq: "monthly" },
     { loc: "/credit/", lastmod: credit, changefreq: "monthly" },
+    { loc: "/salary/", lastmod: salary, changefreq: "monthly" },
     { loc: "/legal/", lastmod: LEGAL_LASTMOD, changefreq: "yearly" },
     { loc: "/support/", changefreq: "yearly" },
     { loc: "/en/", lastmod: home, changefreq: "monthly" },
     { loc: "/en/how/", lastmod: home, changefreq: "monthly" },
     { loc: "/en/market/", lastmod: market, changefreq: "monthly" },
     { loc: "/en/credit/", lastmod: credit, changefreq: "monthly" },
+    { loc: "/en/salary/", lastmod: salary, changefreq: "monthly" },
     { loc: "/en/legal/", lastmod: LEGAL_LASTMOD, changefreq: "yearly" },
     { loc: "/en/support/", changefreq: "yearly" },
   ];
@@ -173,6 +177,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   await writeFile(join(DIST, "sitemap.xml"), sitemapXml(pages), "utf8");
   console.log(
     `[gen-sitemap] wrote dist/sitemap.xml — ${pages.length} pages, lastmod ` +
-      `home ${home ?? "omitted"}, market ${market ?? "omitted"}, credit ${credit ?? "omitted"}`
+      `home ${home ?? "omitted"}, market ${market ?? "omitted"}, credit ${credit ?? "omitted"}, ` +
+      `salary ${salary ?? "omitted"}`
   );
 }

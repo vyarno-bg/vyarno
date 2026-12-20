@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Post-build step: fill the `dateModified` slot in each entry's JSON-LD.
+ * Post-build step: fill the `dateModified` slot in each entry's JSON-LD, and
+ * the payroll year in the salary page's title.
  *
  * ## Why the date is not written into the entry
  *
@@ -73,11 +74,13 @@ export const DATED = Object.freeze(
     { page: ["how", "index.html"], slot: "__DATA_LASTMOD__", route: "home" },
     { page: ["market", "index.html"], slot: "__DATA_LASTMOD__", route: "market" },
     { page: ["credit", "index.html"], slot: "__DATA_LASTMOD__", route: "credit" },
+    { page: ["salary", "index.html"], slot: "__DATA_LASTMOD__", route: "salary" },
     { page: ["legal", "index.html"], slot: "__LEGAL_LASTMOD__" },
     { page: ["en", "index.html"], slot: "__DATA_LASTMOD__", route: "home" },
     { page: ["en", "how", "index.html"], slot: "__DATA_LASTMOD__", route: "home" },
     { page: ["en", "market", "index.html"], slot: "__DATA_LASTMOD__", route: "market" },
     { page: ["en", "credit", "index.html"], slot: "__DATA_LASTMOD__", route: "credit" },
+    { page: ["en", "salary", "index.html"], slot: "__DATA_LASTMOD__", route: "salary" },
     { page: ["en", "legal", "index.html"], slot: "__LEGAL_LASTMOD__" },
   ].map(Object.freeze)
 );
@@ -118,6 +121,47 @@ export function fillDate(html, slot, value) {
   return html.replaceAll(slot, () => value);
 }
 
+/**
+ * The entries whose title names the payroll year, and the token marking it.
+ *
+ * The same rule as the date: the year a search result reads is the payroll
+ * set's own `effective_year`, a payload's decision, and never the build's
+ * clock, which on 2 January would name rates the payload does not yet hold.
+ */
+export const PAYROLL_YEAR_SLOT = "__PAYROLL_YEAR__";
+export const YEARED = Object.freeze(
+  [
+    ["salary", "index.html"],
+    ["en", "salary", "index.html"],
+  ].map(Object.freeze)
+);
+
+/**
+ * `html` with every `slot` replaced by a four-digit year. Throws on a slot that
+ * is not there and on a year nothing decided, for the reasons `fillDate` does.
+ *
+ * @param {string} html  the built entry
+ * @param {string} slot  the token to substitute
+ * @param {number | string | null} value  the payroll set's `effective_year`
+ * @returns {string}
+ */
+export function fillYear(html, slot, value) {
+  if (!/^\d{4}$/.test(String(value ?? ""))) {
+    throw new Error(
+      `gen-jsonld: ${JSON.stringify(value)} is not a year, and ${slot} names the ` +
+        "rates this page computes with in its title. An unreadable one is a " +
+        "broken payload rather than a year to invent."
+    );
+  }
+  if (!html.includes(slot)) {
+    throw new Error(
+      `gen-jsonld: no ${slot} in the built entry. The token and this step move ` +
+        "together, and a title that lost it would carry no year at all."
+    );
+  }
+  return html.replaceAll(slot, () => String(value));
+}
+
 // --- The build step itself. Skipped when imported by the test. --------------
 //
 // `pathToFileURL`, never `` `file://${process.argv[1]}` ``. Node hands argv[1]
@@ -141,4 +185,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await writeFile(file, fillDate(await readFile(file, "utf8"), "__DATA_LASTMOD__", cityDate));
   }
   console.log(`[gen-jsonld] ${cities.length} city pages — dateModified ${cityDate}`);
+  for (const page of YEARED) {
+    const file = join(SITE, "dist", ...page);
+    const year = payloads.payroll?.effective_year;
+    await writeFile(file, fillYear(await readFile(file, "utf8"), PAYROLL_YEAR_SLOT, year), "utf8");
+    console.log(`[gen-jsonld] dist/${page.join("/")} — payroll year ${year}`);
+  }
 }

@@ -326,6 +326,20 @@ CARDS = (
         "BORROWING IN BULGARIA",
         "BNB AND THE ECB",
     ),
+    # The State Gazette is a source here in its own right: every rate on the
+    # page is cited to its issue, and НСИ publish only the averages under them.
+    (
+        "og-salary.png",
+        STRAPLINE,
+        "ЗАПЛАТАТА, НЕТО И БРУТО",
+        "НСИ И ДЪРЖАВЕН ВЕСТНИК",
+    ),
+    (
+        "og-salary.en.png",
+        STRAPLINE_EN,
+        "PAY, NET AND GROSS",
+        "NSI AND THE STATE GAZETTE",
+    ),
 )
 
 MARGIN = 96

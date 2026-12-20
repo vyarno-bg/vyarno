@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="bg" data-lang="bg" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      The words a reader searches with, and the year is a SLOT: `__PAYROLL_YEAR__`
+      is the payroll set's own `effective_year`, filled by scripts/gen-jsonld.mjs
+      from the payload shipped beside this file. Typed here it would name last
+      year's rates on every result page from the first refresh that forgot it.
+      The rest of the title is COPY.salTitle, which Salary.svelte sets on mount.
+    -->
+    <title>Нетна заплата __PAYROLL_YEAR__: калкулатор от бруто към нето и обратно | Вярно</title>
+    <meta
+      name="description"
+      content="Колко е нетната заплата от брутната и обратно по ставките за __PAYROLL_YEAR__ г.: фишът ред по ред, цената на труда и средните заплати по области от НСИ."
+    />
+    <link rel="canonical" href="https://vyarno.bg/salary/" />
+    <!-- Reciprocal, and naming itself: credit/index.html says why. -->
+    <link rel="alternate" hreflang="bg" href="https://vyarno.bg/salary/" />
+    <link rel="alternate" hreflang="en" href="https://vyarno.bg/en/salary/" />
+    <link rel="alternate" hreflang="x-default" href="https://vyarno.bg/salary/" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+
+    <!-- `website` and not `article`, for the reason credit/index.html gives. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Вярно · vyarno.bg" />
+    <meta property="og:locale" content="bg_BG" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="https://vyarno.bg/salary/" />
+    <meta
+      property="og:title"
+      content="Нетна заплата __PAYROLL_YEAR__: калкулатор от бруто към нето и обратно | Вярно"
+    />
+    <meta
+      property="og:description"
+      content="Фишът ред по ред с процента и броя на Държавен вестник, какво плаща работодателят отгоре и средните заплати по области и дейности."
+    />
+    <!-- No figure on the card: a preview is cached hard (docs/principles.md P4). -->
+    <meta property="og:image" content="https://vyarno.bg/og-salary.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Вярно · vyarno.bg: заплатата, нето и бруто, по закона и данните на НСИ"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!--
+      A WebPage and its application, under the rules credit/index.html sets out:
+      no Dataset, no FAQPage, the licence on the code and never on the page, and
+      `dateModified` a slot gen-jsonld.mjs fills from the payloads.
+    -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Нетна заплата __PAYROLL_YEAR__: от бруто към нето и обратно",
+        "url": "https://vyarno.bg/salary/",
+        "inLanguage": "bg",
+        "dateModified": "__DATA_LASTMOD__",
+        "isPartOf": {
+          "@type": "WebApplication",
+          "name": "Вярно",
+          "url": "https://vyarno.bg/",
+          "license": "https://www.apache.org/licenses/LICENSE-2.0"
+        },
+        "description": "Калкулатор от брутна към нетна заплата и обратно по ставките за __PAYROLL_YEAR__ г., с всяка вноска, данъка и тавана ред по ред и с акта, в който е обнародвана всяка ставка. Средните брутни заплати по области и по икономически дейности са на НСИ, с периода и връзка за проверка."
+      }
+    </script>
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#E8ECEF" />
+    <link
+      rel="preload"
+      href="/fonts/ibm-plex/IBMPlexSans-Regular-Cyrillic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/ibm-plex/IBMPlexSans-Regular-Latin1.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/source-serif/SourceSerif4-Bold.ttf.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>
+      <!--
+        The prerender writes the rates and the НСИ tables into #app, so what a
+        reader without scripts loses is the field, which is what this says. The
+        upstream attribution is a licence condition on every page.
+      -->
+      <div
+        style="
+          max-width: 40rem;
+          margin: 3rem auto;
+          padding: 0 1.25rem;
+          font-family: system-ui, sans-serif;
+          line-height: 1.55;
+        "
+      >
+        <p lang="bg">
+          Ставките и средните заплати на тази страница се четат и без JavaScript. Сметката от бруто
+          към нето става в браузъра ти и затова има нужда от него.
+        </p>
+        <p lang="en">
+          The rates and the average wages on this page read without JavaScript. The sum from gross
+          to net is done in your browser, so it needs it.
+        </p>
+        <p>
+          <small
+            >Данни от Евростат / ЕЦБ / НСИ / БНБ / имот.bg · Data from Eurostat / ECB / NSI / BNB /
+            imot.bg</small
+          >
+        </p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/salary-main.js"></script>
+  </body>
+</html>

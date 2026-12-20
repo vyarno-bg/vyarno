@@ -18,13 +18,14 @@ point somebody would edit it. Everything else is here.
 | Canonical, OG, Twitter card, JSON-LD | each `.html` entry | one canonical URL per entry, a static 1200×630 preview carrying no figure — one per content route per language, so `/market/` unfurls as itself and an English title never sits over Cyrillic artwork (`site.md` §"Share previews") — and a `WebApplication` / `WebPage` node that describes the code rather than the data — **`license` sits on the `WebApplication` and nowhere else**, because on a `WebPage` full of Eurostat's, БНБ's and НСИ's figures it states that those are Apache-2.0 (`verify_legal.mjs`, `docs/legal.md`). `/` alone adds a `WebSite` node with the name and the address, because that is where Google reads the site name it prints above a result |
 | `noindex` on the error page | `site/404.html` | an indexed 404 is a search result that wastes a reader's click |
 | `X-Robots-Tag` on the payloads | `site/public/_headers` | the `robots.txt` rule again, in a header, for anything that reaches a JSON directly |
-| The prerendered pages | `site/scripts/prerender.mjs` | every indexable entry in the served HTML — the prose on all twelve, the published figures on the eight that read payloads, in the one language the entry declares — below; the city pages are written by the same step |
+| The prerendered pages | `site/scripts/prerender.mjs` | every indexable entry in the served HTML — the prose on all fourteen, the published figures on the ten that read payloads, in the one language the entry declares — below; the city pages are written by the same step |
 | A second content page | `site/how/index.html` → `src/How.svelte` | the informational queries the calculator cannot rank for — below |
 | A third content page | `site/market/index.html` → `src/Market.svelte` | the property-market queries, which are asked far more often than the calculator's own and which almost nothing answers with a source attached. §`#m2` is «цена на квадратен метър» for every city имот.bg publish, as a captioned `<table>` whose rows each link the city's own page |
 | A page per city | `site/market/_city/index.html` → `src/City.svelte`, one copy per city by `scripts/city-pages.mjs` | «цени на имоти Варна», «цена на кв. м Бургас»: the one-city query, answered at `/market/<code>/` and `/en/market/<code>/` — below |
 | A fourth content page | `site/credit/index.html` → `src/Credit.svelte` | the borrowing cluster. `/how/` §`#loan` was where it lived, and one page ranks for one cluster — see below. §`#glance` puts every rate on the page in one captioned `<table>` under the lede, the caption carrying the day it was fetched |
-| The English tree | `site/en/*/index.html` | each of the six routes at a second address, declaring `en`, so a document exists for an English query to rank — below |
-| `hreflang`, reciprocal | each `.html` entry and each city page | `bg`, `en` and `x-default` on all twelve and on every city page, each set naming itself; `x-default` is the Bulgarian page. `verify_static_assets.mjs` checks the whole collection, because a one-sided set is discarded silently |
+| A fifth content page | `site/salary/index.html` → `src/Salary.svelte` | the payroll cluster, «нетна заплата» and «от бруто към нето», with the year in the title read off the payload — below |
+| The English tree | `site/en/*/index.html` | each of the seven routes at a second address, declaring `en`, so a document exists for an English query to rank — below |
+| `hreflang`, reciprocal | each `.html` entry and each city page | `bg`, `en` and `x-default` on all fourteen and on every city page, each set naming itself; `x-default` is the Bulgarian page. `verify_static_assets.mjs` checks the whole collection, because a one-sided set is discarded silently |
 
 Core Web Vitals need nothing: a static bundle, one third-party request that is
 `async` and blocks no paint (the CSP in `_headers` is what keeps the list at
@@ -123,10 +124,10 @@ component as a prop. `data.js` is not imported and must not be: that layer is
 `fetch`, and there is no fetch in a Node build step. A payload that will not
 parse fails the build rather than being rendered around.
 
-### Twelve pages, six routes, two languages
+### Fourteen pages, seven routes, two languages
 
 **Every route is served at two addresses: `/how/` and `/en/how/`, and so on for
-all six.** The entries are thirteen files in `site/` — six Bulgarian, six
+all seven.** The entries are fifteen files in `site/` — seven Bulgarian, seven
 English, plus the 404 — and each hardcodes the language it declares in
 `<html data-lang>`. `vite.config.js#rollupOptions.input` is the list; a count
 written here is one nothing checks.
@@ -400,6 +401,25 @@ anything" and
 §"every page carries a route to the country page, except itself" hold all of it.
 One link, because a second to the same page is navigation noise.
 
+## `/salary/` — the payroll cluster
+
+«Нетна заплата», «от бруто към нето» and «осигурителен таван» are questions
+whose answer changes with the year, so the `<title>`, the description and the
+`<h1>` carry the year the page computes for, and none of them is typed. The
+entries hold `__PAYROLL_YEAR__`, which `gen-jsonld.mjs` fills from
+`payroll.json`'s `effective_year`; `COPY.salTitle` holds `{year}` in the same
+place and the component fills it from the same field, so the title is held to
+COPY like every other page's. A title naming last year beside this year's rates
+is the failure; a slot the payload fills cannot produce it, and
+`verify_render_prerender.mjs` refuses any slot left in a served page.
+
+The rates, the acts they were published in and both НСИ tables are prerendered;
+the payslip is not, by §"The rule" above. `llms.txt` gains the net of the
+minimum wage, which is ours and says so, and the insurance ceiling with its
+provision. Nothing on the page ranks a reader: the percentile stays on `/`,
+where `salary_dist` and its caveats are, and `/how/` §`#pay` keeps the
+country-level burden.
+
 ## What is deliberately not done
 
 **No crawler is declined, and that is a decision rather than a default.** This
@@ -441,7 +461,7 @@ what it is allowed to ask.
 recorded the opposite: that the live page answered in two languages off one
 address, that `hreflang` was therefore not expressible, and that undoing it was
 an architecture decision rather than an SEO one. It was taken, and the argument
-is above in §"Twelve pages, six routes, two languages" — the short form is that
+is above in §"Fourteen pages, seven routes, two languages" — the short form is that
 the door this paragraph left open turned out to lead somewhere. The half a
 crawler never saw was not weakly indexed, it was never served: every entry
 declared `data-lang="bg"` and `prerender.mjs` strips the language the entry does

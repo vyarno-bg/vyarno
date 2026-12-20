@@ -53,6 +53,11 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   reported as new lending is an existing loan repriced, and the БНБ limits
   every mortgage is bound by. No input on the page, and no lender named on it:
   БНБ's registers are linked so a reader can check their own.
+- https://vyarno.bg/salary/ — net pay from gross and gross from net under the
+  law in force, the payslip line by line with each rate's issue of the State
+  Gazette, what the employer pays on top, and НСИ's average gross wage by
+  oblast and by economic activity. The arithmetic on what a reader types runs
+  in their browser.
 - https://vyarno.bg/legal/ — terms of use, privacy, the provider's identity
   under ЗЕТ чл. 4, and each upstream's own licence wording.
 - https://vyarno.bg/support/ — who pays for the project. It is free for
@@ -62,6 +67,7 @@ hreflang alternate, so quote whichever you read and cite its own URL.
 - https://vyarno.bg/en/market/ — the residential property market, in English
 - https://vyarno.bg/en/market/<city>/ — each city's page, in English
 - https://vyarno.bg/en/credit/ — what borrowing costs, in English
+- https://vyarno.bg/en/salary/ — net and gross pay, in English
 - https://vyarno.bg/en/legal/ — terms, privacy and the sources, in English
 - https://vyarno.bg/en/support/ — who pays for the project, in English
 

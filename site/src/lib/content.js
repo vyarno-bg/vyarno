@@ -3885,6 +3885,53 @@ export const COPY = {
   crdKHomeBuyer: { bg: "нов кредит за жилище", en: "new loan for a home" },
   crdKeyBusiness: { bg: "фирма", en: "company" },
   crdKeyHomeBuyer: { bg: "жилище", en: "home" },
+
+  // THE SALARY PAGE, `/salary/` (`src/Salary.svelte`)
+  // The entries carry `__PAYROLL_YEAR__` where this carries {year}: the build
+  // and the component fill it from the same payload field.
+  salTitle: {
+    bg: "Нетна заплата {year}: калкулатор от бруто към нето и обратно | Вярно",
+    en: "Bulgaria net salary calculator {year}: gross to net and back | Vyarno",
+  },
+  salFooterK: { bg: "Заплатата: нето и бруто", en: "Pay: net and gross" },
+  salTagline: { bg: "заплатата", en: "pay" },
+  salToCalcK: {
+    bg: "Какво остава от заплатата ти след цените: калкулаторът",
+    en: "What your pay is worth once prices have moved: the calculator",
+  },
+  salPayslipK: { bg: "Фишът ред по ред", en: "The payslip, line by line" },
+  salEmployerK: { bg: "Какво плаща работодателят", en: "What the employer pays" },
+  salColItem: { bg: "Перо", en: "Item" },
+  salColRate: { bg: "Ставка", en: "Rate" },
+  salColAmount: { bg: "Сума", en: "Amount" },
+  // The issue and its year, short enough for a table cell; the full day is in
+  // the link's title. "SG" is how English renderings of Bulgarian law cite it.
+  salCiteDv: { bg: "ДВ, бр. {issue} от {year} г.", en: "SG No. {issue}/{year}" },
+  salEmployerSocial: {
+    bg: "Осигуровки за сметка на работодателя",
+    en: "Employer's social contributions",
+  },
+  salWorkAccident: {
+    bg: "Трудова злополука и професионална болест (ТЗПБ)",
+    en: "Work accident and occupational disease (TZPB)",
+  },
+  salLabourCost: { bg: "Цена на труда", en: "Cost of the job" },
+  salNetShare: { bg: "От нея стига до теб, нето", en: "Of that, reaches you, net" },
+  salRegionK: { bg: "Средна брутна заплата по области", en: "Average gross wage by oblast" },
+  salSectorK: {
+    bg: "Средна брутна заплата по икономически дейности",
+    en: "Average gross wage by economic activity",
+  },
+  salColRegion: { bg: "Област", en: "Oblast" },
+  salColSector: { bg: "Икономическа дейност", en: "Economic activity" },
+  // НСИ publish the gross. The net is our conversion and the header says so,
+  // because a column of nets under НСИ's name is a figure they never printed.
+  salColGross: { bg: "Бруто, НСИ", en: "Gross, NSI" },
+  salColNet: { bg: "Нето, наша сметка", en: "Net, our conversion" },
+  salColYou: { bg: "Твоето нето спрямо него", en: "Your net against it" },
+  salGapAbove: { bg: "{n}% над", en: "{n}% above" },
+  salGapBelow: { bg: "{n}% под", en: "{n}% below" },
+  salGapEqual: { bg: "колкото", en: "about the same" },
 };
 
 /**

@@ -74,6 +74,7 @@ const BAR_ROUTES = [
   "/market/",
   "/market/varna/",
   "/credit/",
+  "/salary/",
   "/legal/",
   "/support/",
   "/404.html",
@@ -82,6 +83,7 @@ const BAR_ROUTES = [
   "/en/market/",
   "/en/market/varna/",
   "/en/credit/",
+  "/en/salary/",
   "/en/legal/",
   "/en/support/",
 ];
@@ -165,7 +167,7 @@ for (const path of BAR_ROUTES) {
                 "clear air between two controls"
             );
             // **Drawn, and the assertion is the other way round on purpose.**
-            // The tagline is the page's own name on five of the six entries, so
+            // The tagline is the page's own name on six of the seven entries, so
             // hiding it on a phone left a reader with nothing saying which page
             // they were on; it fits inside the 44px floor `.brand` already
             // carries, so the header is 97px here either way. What would be a
@@ -246,7 +248,7 @@ for (const path of BAR_ROUTES) {
  * the fold decides it; no element painted in view may also move by half a line
  * of body text, which is where a reader loses their place.
  */
-for (const path of ["/", "/how/", "/market/", "/credit/"]) {
+for (const path of ["/", "/how/", "/market/", "/credit/", "/salary/"]) {
   for (const route of [path, `/en${path}`]) {
     for (const width of [360, 1280]) {
       test(`nothing on ${route} moves under the reader at ${width}px`, { skip }, async () => {
@@ -309,7 +311,7 @@ for (const path of ["/", "/how/", "/market/", "/credit/"]) {
 // list named the three pages ABOUT figures and not the page that computes them,
 // so five of the six footers offered no way back to `/` and this loop reported
 // green over all of them.
-const CONTENT_ROUTES = ["/", "/how/", "/market/", "/credit/"];
+const CONTENT_ROUTES = ["/", "/how/", "/market/", "/credit/", "/salary/"];
 
 test("every page carries a route to every other page of figures", { skip }, async () => {
   for (const path of [...CONTENT_ROUTES, "/legal/", "/support/", "/"]) {
@@ -1079,7 +1081,7 @@ test("every keyboard stop draws the site's own focus ring, in both themes", { sk
   // asserted on the computed outline rather than on a stylesheet: what a reader
   // receives is the effect.
   const REAL = /rgb\(28, 107, 84\)|rgb\(79, 176, 143\)/;
-  for (const route of ["/", "/market/", "/credit/", "/how/"]) {
+  for (const route of ["/", "/market/", "/credit/", "/how/", "/salary/"]) {
     for (const theme of ["light", "dark"]) {
       await withApp(
         async (page) => {
