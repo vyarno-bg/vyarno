@@ -13,7 +13,7 @@
  * in place, every one of those would be on the page twice.
  */
 import "./lib/tokens.css";
-import "./lib/print.css";
+import "./lib/print.js";
 import { mount } from "svelte";
 import NotFound from "./NotFound.svelte";
 import { startAnalytics } from "./lib/analytics.js";

@@ -382,14 +382,19 @@ for a meeting, and **the links are the product**: on paper every verify link was
 underlined text with its address gone, so the printed sheet carried no way to
 check a single figure. P9 says verifiability scales down and never away, and its
 fallback — the source name, the date and the domain — is written for a format
-that _physically cannot_ carry a link. Paper can. So every external link prints
-its full address, in mono at the caption size, on its own line under the link
-text; `break-all`, because a 104-character Eurostat dissemination query has no
-break opportunity in it and one that leaves the page box loses the end a reader
-has to type.
+that _physically cannot_ carry a link. Paper can. So every external address
+prints in full, in mono at the caption size, on its own line under the first
+link to it; `break-all`, because a 104-character Eurostat dissemination query
+has no break opportunity in it and one that leaves the page box loses the end a
+reader has to type. A later link to the same address keeps its words and drops
+the address, the way a citation is given once: the calculator links each
+division's query from its basket row, its ranked row and the method table.
+Which link is first is read off the print layout, so `print.js` marks the
+repeats as the page turns to print; without it every copy prints.
 
-Loaded last by every entry, after `tokens.css` and any shared sheet, so its
-`@media print` block wins on cascade order rather than on selector weight.
+Loaded last by every entry, through `print.js`, after `tokens.css` and any
+shared sheet, so its `@media print` block wins on cascade order rather than on
+selector weight.
 
 | On paper                                                         | Why                                                                                                                                                                                                                  |
 | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

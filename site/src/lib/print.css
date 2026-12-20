@@ -11,9 +11,9 @@
  * P9 says verifiability scales down and never away, and its fallback — the
  * source name, the date and the domain — is written for a format that
  * *physically cannot* carry a link. Paper can: it carries the whole URL, and a
- * reader can type it. So on paper every external link prints its address. That
- * is what makes «точно това число» still true once the page has left the
- * browser, and it is why this stylesheet exists at all.
+ * reader can type it. So on paper every external address prints, once, beside
+ * the first link to it. That is what makes «точно това число» still true once
+ * the page has left the browser, and it is why this stylesheet exists at all.
  *
  * ## What it deliberately does not do
  *
@@ -28,8 +28,8 @@
  * is the whole of the theme handling and there is no second copy of the palette
  * to drift.
  *
- * Loaded by all six entries beside `tokens.css`. `verify_render_print.mjs`
- * drives it under `emulateMedia({media: "print"})`.
+ * Loaded by every entry through `print.js`. `verify_render_print.mjs` drives
+ * it under `emulateMedia({media: "print"})`.
  */
 
 @media print {
@@ -158,6 +158,10 @@
     text-transform: none;
     color: var(--muted);
     word-break: break-all;
+  }
+  /* Printed once, the first time the sheet carries it (`print.js`). */
+  a[data-cited]::after {
+    content: none;
   }
   a[href^="#"] {
     text-decoration: none;
