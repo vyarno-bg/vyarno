@@ -397,7 +397,7 @@
 
 <svelte:window onhashchange={() => (mark = location.hash.slice(1).toLowerCase())} />
 
-<SiteHeader page="/ceni/" tagline={COPY.prcTagline} />
+<SiteHeader page="/ceni/" tagline={COPY.prcTagline} query={groupQuery(group)} />
 
 <main id="main" class="prices wrap">
   <h1>{t(COPY.prcH1, $lang)}</h1>
