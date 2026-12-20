@@ -610,7 +610,8 @@ terms this section quotes can be replaced at any time.
 
 ### A figure taken away as a file
 
-`/market/` offers a CSV and a citation under eleven of its figures, and
+`/market/` offers a CSV and a citation under eleven of its figures, `/how/`
+under three (the yearly inflation rates, the basket and unemployment), and
 `/ceni/` a CSV of its list as the reader has narrowed and ordered it. Every one
 of them is Eurostat's. The file is built in the reader's tab from the payload already
 loaded; `site/src/lib/reuse.js#REUSE` is the table of which
@@ -636,6 +637,8 @@ applied:
 
 The census count and the borrowed share are left without a file on purpose: the
 first is two figures already in a sentence, the second is the composite above.
+On `/how/` the НСИ wage cells, the pay ladder (НСИ's level over Eurostat's
+shape, a composite) and the payroll table, which is legislation, have none.
 The CSV is a copy of published figures with their attribution and is not
 licensed by us; the data still belongs to the publisher, as §"Our own licence"
 says of everything in `data/published/`.

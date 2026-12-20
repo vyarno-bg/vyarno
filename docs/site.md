@@ -157,6 +157,7 @@ site/
 │   ├── verify_docs_map.mjs        # this tree names the files that are there
 │   ├── render-dist.mjs            # dist/ readers, shared, no browser
 │   ├── render-harness.mjs         # serveDist · openApp · withApp · skip
+│   ├── render-figures.mjs         # chart readouts and offered files, both pages
 │   ├── verify_render_prerender.mjs # the built HTML, as a crawler reads it
 │   ├── verify_render_shell.mjs    # it mounts, it logs nothing, both toggles
 │   ├── verify_render_country.mjs  # /how/, live over its own prerender

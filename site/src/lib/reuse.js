@@ -14,6 +14,7 @@
  * handed over as a blob, so it costs the served HTML nothing and asks no new
  * origin for anything (`public/_headers`).
  */
+import { COPY, t } from "./content.js";
 
 /**
  * The publishers a file may carry, with the terms that let it.
@@ -143,6 +144,58 @@ export function citation(c, lang) {
   const by = c.dataset ? `${c.publisher} (${c.dataset})` : c.publisher;
   const stop = c.period.endsWith(".") ? "" : ".";
   return `${c.what}, ${c.period}${stop} ${by}, ${via}: ${where}`;
+}
+
+/**
+ * A table of Eurostat's as `TakeAway.svelte` offers it: the file and the line
+ * to cite it by, built from one description so the two cannot name different
+ * datasets or periods. Eurostat is the one publisher whose terms let a file
+ * carry a column of ours; `ours` names those columns, and the file's head then
+ * says so and carries their clause. The cells are read on the press, so a page
+ * nobody downloads from builds none.
+ *
+ * @param {{file: string, anchor: string, what: {bg: string, en: string},
+ *          period: {bg: string, en: string}, read?: string|null,
+ *          source?: string|null, datasets?: string,
+ *          columns: Array<{bg: string, en: string}>,
+ *          rows: (lang: "bg"|"en") => Array<Array<string|number|null>>,
+ *          ours?: Array<{bg: string, en: string}>}} spec
+ * @param {string} path  the page the table is on, as `/market/`
+ */
+export function eurostatFile(spec, path) {
+  const ours = spec.ours ?? [];
+  const dataset = spec.datasets || null;
+  const cite = (lang) =>
+    citation(
+      {
+        what: spec.what[lang],
+        period: spec.period[lang],
+        publisher: REUSE.eurostat.name[lang],
+        dataset,
+        path,
+        anchor: spec.anchor,
+      },
+      lang
+    );
+  const changed = (lang) =>
+    t(COPY.mktCsvOurs, lang, {
+      cols: ours.map((c) => (lang === "en" ? `“${c.en}”` : `„${c.bg}“`)).join(", "),
+    });
+  const csv = (lang) =>
+    csvText(
+      {
+        publisher: "eurostat",
+        dataset,
+        read: spec.read ?? null,
+        source: spec.source ?? null,
+        cite: cite(lang),
+        changed: ours.length ? { bg: changed("bg"), en: changed("en") } : null,
+        columns: spec.columns.map((c) => c[lang]),
+        rows: spec.rows(lang),
+      },
+      lang
+    );
+  return { file: spec.file, csv, cite };
 }
 
 /**

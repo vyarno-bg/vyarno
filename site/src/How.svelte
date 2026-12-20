@@ -42,9 +42,13 @@
   import { Calculator } from "./lib/calculator.svelte.js";
   import { COPY, t } from "./lib/content.js";
   import { scrollCue } from "./lib/scrollCue.js";
+  import { readout } from "./lib/readout.js";
+  import { eurostatFile } from "./lib/reuse.js";
+  import TakeAway from "./lib/TakeAway.svelte";
   import {
     QUARTERS,
     countryFirstScreen,
+    datasetIds,
     inflationByYear,
     unemploymentHistory,
   } from "./lib/view/country.js";
@@ -326,6 +330,98 @@
   const heaviest = $derived(heaviestDivision(calc.categories));
   const fastest = $derived(fastestRisingDivision(calc.categories));
 
+  /** A table's summary, with how many rows it opens onto. */
+  const countLabel = (key, n) => ({
+    bg: t(key, "bg", { n: integer(n, "bg") }),
+    en: t(key, "en", { n: integer(n, "en") }),
+  });
+  /** What `lib/readout.js` says at mark `i`: the period and figure its `<title>` has. */
+  const reads = (n, text, kind) => ({ n, text, kind, hint: t(COPY.readoutHint, $lang) });
+  const yearAt = (i) => {
+    const p = years?.points[i];
+    return p ? `${p.period} · ${percentSigned(p.value, 1, $lang)}` : "";
+  };
+  const monthAt = (i) => {
+    const p = unemployment?.points[i];
+    return p ? `${periodLong(p.period, $lang)} · ${number(p.value, 1, $lang)}%` : "";
+  };
+
+  // The three Eurostat tables offered as files (`lib/reuse.js#eurostatFile`).
+  // A rate of ours goes at the precision the page prints it; a published cell
+  // goes as published.
+  const PERIOD = { bg: "период", en: "period" };
+  const YEAR = { bg: "година", en: "year" };
+  const CODE = { bg: "код", en: "code" };
+  const round1 = (x) => (Number.isFinite(x) ? Math.round(x * 10) / 10 : null);
+  /** The index column's head names the year the index is 100 in, as published. */
+  const decIndexCol = $derived({
+    bg: t(COPY.howColDecIndex, "bg", { base: years?.base ?? "" }),
+    en: t(COPY.howColDecIndex, "en", { base: years?.base ?? "" }),
+  });
+  const fileYears = $derived(
+    years &&
+      eurostatFile(
+        {
+          file: "vyarno-inflation-by-year",
+          anchor: "inflation",
+          what: COPY.howFileYears,
+          period: { bg: `${years.from}–${years.to}`, en: `${years.from}–${years.to}` },
+          read: calc.data.hicpHeadline?.as_of,
+          source: years.sourceUrl,
+          datasets: years.datasets,
+          columns: [YEAR, COPY.howColDecDec, decIndexCol],
+          rows: () => years.points.map((p) => [p.period, round1(p.value), p.december]),
+          ours: [COPY.howColDecDec],
+        },
+        "/how/"
+      )
+  );
+  const fileBasket = $derived(
+    eurostatFile(
+      {
+        file: "vyarno-basket",
+        anchor: "basket",
+        what: COPY.howFileBasket,
+        period: when(calc.basketRefPeriod),
+        read: calc.data.hicpCategories?.as_of,
+        source: calc.data.hicpCategories?.source_url,
+        datasets: datasetIds(
+          calc.data.hicpCategories?.classification?.weights_dataset,
+          calc.data.hicpCategories?.classification?.rates_dataset
+        ),
+        columns: [CODE, COPY.howColGroup, COPY.howColWeight, COPY.howColYoy],
+        rows: (l) =>
+          calc.categories.map((c) => [
+            c.cp_code,
+            l === "en" ? c.en_name : c.bg_name,
+            c.weight_pct,
+            c.annual_rate_pct,
+          ]),
+      },
+      "/how/"
+    )
+  );
+  const fileWork = $derived(
+    unemployment &&
+      eurostatFile(
+        {
+          file: "vyarno-unemployment",
+          anchor: "work",
+          what: COPY.howFileUnemp,
+          period: {
+            bg: `${periodLong(unemployment.from, "bg")} – ${periodLong(unemployment.to, "bg")}`,
+            en: `${periodLong(unemployment.from, "en")} – ${periodLong(unemployment.to, "en")}`,
+          },
+          read: calc.data.unemployment?.as_of,
+          source: unemployment.sourceUrl,
+          datasets: unemployment.datasets,
+          columns: [PERIOD, COPY.howColUnemp, COPY.mktColFlag],
+          rows: () => unemployment.points.map((p) => [p.period, p.value, p.flag]),
+        },
+        "/how/"
+      )
+  );
+
   // The index of all twenty-seven city pages, and the fallback only. Each city
   // row carries its own page and `cityHome.sourceUrl` is what the cards use —
   // this is what a card links to when the payload has not loaded, which is the
@@ -500,6 +596,51 @@
 
 <!-- A disclosure's label. Closed, it is one line a thumb can open; a fragment
      naming the disclosure opens it (`lib/fragment.js`). -->
+<!-- A chart's own numbers, as a table a reader opens: the text alternative
+     to the plot, and the way to read one exact cell off it. `cols` name the
+     figures after the period `head` names, `rows` are `{key, head, cells}` in the
+     reader's language, and a column marked `text` is not a number. -->
+{#snippet numbers(open, name, head, cols, rows, note = null)}
+  <details class="numbers">
+    {@render summary(open)}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <div class="scroll" use:scrollCue role="region" tabindex="0" aria-label={t(name, $lang)}>
+      <table class="fig-table">
+        <thead>
+          <tr>
+            <th scope="col">
+              <span class="l-bg">{head.bg}</span>
+              <span class="l-en">{head.en}</span>
+            </th>
+            {#each cols as c (c.bg)}
+              <th scope="col" class={c.text ? "" : "num"}>
+                <span class="l-bg">{c.bg}</span>
+                <span class="l-en">{c.en}</span>
+              </th>
+            {/each}
+          </tr>
+        </thead>
+        <tbody>
+          {#each rows as r (r.key)}
+            <tr>
+              <th scope="row" class="mono">{r.head}</th>
+              {#each r.cells as v, i (i)}
+                <td class={cols[i].text ? "mono" : "num mono"}>{v}</td>
+              {/each}
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+    {#if note}
+      <p class="cap">
+        <span class="l-bg">{note.bg}</span>
+        <span class="l-en">{note.en}</span>
+      </p>
+    {/if}
+  </details>
+{/snippet}
+
 {#snippet summary(label)}
   <summary>
     <span class="l-bg">{label.bg}</span>
@@ -675,7 +816,7 @@
       </p>
 
       <figure class="chart">
-        <div class="plot">
+        <div class="plot" use:readout={reads(years.points.length, yearAt, "column")}>
           {@render yAxis(
             axis.values.map((v) => ({ at: tickAt(v, axis), label: percentShare(v, 0, $lang) }))
           )}
@@ -727,7 +868,19 @@
             })}
           </span>
         </a>
+        <TakeAway file={fileYears.file} csv={fileYears.csv} cite={fileYears.cite} />
       </p>
+      {@render numbers(
+        countLabel(COPY.mktOpenYears, years.points.length),
+        COPY.howTblYears,
+        COPY.howColYear,
+        [COPY.howColDecDec, decIndexCol],
+        years.points.map((p) => ({
+          key: p.period,
+          head: p.period,
+          cells: [percentSigned(p.value, 1, $lang), number(p.december, 2, $lang)],
+        }))
+      )}
       {@render ours(years.apiUrl, COPY.howOursYears)}
     {/if}
 
@@ -949,6 +1102,7 @@
             })}
           </span>
         </a>
+        <TakeAway file={fileBasket.file} csv={fileBasket.csv} cite={fileBasket.cite} />
       </p>
       <p class="tool">
         <a href={langHref("/ceni/", $lang)}>
@@ -1527,7 +1681,7 @@
         </span>
       </p>
       <figure class="chart">
-        <div class="plot">
+        <div class="plot" use:readout={reads(unemployment.points.length, monthAt, "line")}>
           {@render yAxis(
             axis.values.map((v) => ({ at: tickAt(v, axis), label: `${number(v, 0, $lang)}%` }))
           )}
@@ -1608,7 +1762,22 @@
             })}
           </span>
         </a>
+        <TakeAway file={fileWork.file} csv={fileWork.csv} cite={fileWork.cite} />
       </p>
+      <!-- Newest first: the month a reader opens this for is the latest. The
+           key is there only when a flag is, `Market.svelte`'s rule. -->
+      {@render numbers(
+        countLabel(COPY.howOpenMonths, unemployment.points.length),
+        COPY.howTblUnemp,
+        COPY.mktColPeriod,
+        [COPY.howColUnemp, { ...COPY.mktColFlag, text: true }],
+        [...unemployment.points].reverse().map((p) => ({
+          key: p.period,
+          head: periodLong(p.period, $lang),
+          cells: [`${number(p.value, 1, $lang)}%`, p.flag],
+        })),
+        unemployment.breaks.length > 0 ? COPY.mktFlagB : null
+      )}
       <details class="method" id="work-how">
         {@render summary(COPY.howHowToRead)}
         <p>
@@ -1869,6 +2038,17 @@
     margin-top: 10px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
   }
+  /* A chart's numbers open the same way a method does: one kind of toggle on
+     the page, so a reader learns it once. */
+  .numbers {
+    margin-top: 8px;
+  }
+  .numbers .scroll {
+    max-height: 22rem;
+    overflow-y: auto;
+    margin-top: 6px;
+  }
+  .numbers > summary,
   .method > summary {
     font-family: var(--mono);
     font-size: var(--fs-small);
@@ -1877,10 +2057,12 @@
     padding: 2px 0;
     width: fit-content;
   }
+  .numbers > summary:hover,
   .method > summary:hover {
     color: var(--ink);
   }
   @media (pointer: coarse) {
+    .numbers > summary,
     .method > summary {
       min-height: 44px;
       padding: 12px 0;
@@ -2005,6 +2187,13 @@
     height: auto;
     display: block;
     margin-top: 8px;
+  }
+  /* The years' columns, in the hue every series on these pages is drawn in.
+     A page rule rather than `chart.css`, as on `/market/`, whose own rule this
+     is: an SVG rect with no fill is painted black, and black on the dark
+     theme's paper is no chart at all. */
+  .plot-bar {
+    fill: var(--real);
   }
   .spark .plot-line {
     stroke-width: 1.5;

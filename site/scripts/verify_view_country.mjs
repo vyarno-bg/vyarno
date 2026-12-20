@@ -33,6 +33,7 @@ import {
   inflationByYear,
   pricesSinceEuro,
   countryFirstScreen,
+  datasetIds,
 } from "../src/lib/view/country.js";
 import { EURO_BASE_YEAR } from "../src/lib/view/basket.js";
 import { sectorOptions, SECTOR_TOTAL_KEY, taxWedgePanel } from "../src/lib/view/payroll.js";
@@ -836,6 +837,13 @@ test("a break the publisher declared reaches the chart as a mark of its own", ()
   });
   assert.deepEqual(atStart.breaks, []);
 
+  // The table and the file print the letter with the cell it qualifies, every
+  // letter and not only the one the chart draws, and the first month's too.
+  assert.deepEqual(
+    atStart.points.map((p) => p.flag),
+    ["b", ""]
+  );
+
   // And a payload from before the flags were published draws no rules rather
   // than failing: `status_by_period` is a field the site reads, not one it
   // requires.
@@ -963,10 +971,15 @@ test("inflation by year divides each December by the one before it, and bridges 
   assert.equal(years.peak.period, "2004");
   assert.equal(years.trough.period, "2005");
   assert.equal(years.apiUrl, "https://ec.europa.eu/eurostat/api/x");
-  // The index itself travels with it, every December the payload carries.
+  // The index itself travels with it, every December the payload carries,
+  // and each column with the published December it was divided from.
   assert.deepEqual(
     years.index.map((p) => p.period),
     ["2003", "2004", "2005", "2007"]
+  );
+  assert.deepEqual(
+    years.points.map((p) => p.december),
+    [110, 99]
   );
   assert.equal(inflationByYear({ index_by_year: { 2003: 100, 2004: 110 } }), null);
   assert.equal(inflationByYear(null), null);
@@ -980,6 +993,25 @@ test("inflation by year runs over the shipped index to its newest December", () 
   assert.equal(years.to, newest);
   const last = payload.index_by_year[newest] / payload.index_by_year[String(Number(newest) - 1)];
   assert.ok(near(years.latest.value, 100 * (last - 1), 1e-9));
+});
+
+test("a file names each Eurostat dataset once, without the filters it was read with", () => {
+  // A file's head is read by somebody looking the dataset up, and
+  // «une_rt_m:s_adj=SA:sex=T» is the pipeline's key, not a name Eurostat's
+  // search finds; a joined read lists both cubes, and a filter-only string none.
+  assert.equal(datasetIds("une_rt_m:s_adj=SA:sex=T:age=TOTAL:unit=PC_ACT"), "une_rt_m");
+  assert.equal(
+    datasetIds("prc_hicp_minr+prc_hicp_iw", "prc_hicp_minr"),
+    "prc_hicp_minr prc_hicp_iw"
+  );
+  assert.equal(datasetIds(null, undefined, "", "a=b"), "");
+  // As shipped, the two series this page offers as files.
+  for (const [key, id] of [
+    ["hicpHeadline", "prc_hicp_minr"],
+    ["unemployment", "une_rt_m"],
+  ]) {
+    if (FIRST[key]) assert.equal(datasetIds(FIRST[key].dataset), id, key);
+  }
 });
 
 test("prices since the euro are the calculator's own window over the all-items index", () => {

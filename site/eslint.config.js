@@ -118,7 +118,11 @@ export default [
   // lint clean until its first `page.evaluate()` and then fail for a reason
   // that has nothing to do with what it asserts.
   {
-    files: ["scripts/verify_render*.mjs", "scripts/render-harness.mjs"],
+    files: [
+      "scripts/verify_render*.mjs",
+      "scripts/render-harness.mjs",
+      "scripts/render-figures.mjs",
+    ],
     languageOptions: { globals: { ...globals.browser } },
   },
 

@@ -1,7 +1,7 @@
 <!--
   The figure as a file and as a line to cite it by, inside the source line it
-  belongs to (`reuse.js` decides which figures may go, and the page builds the
-  file and the line). The citation shows once asked for and stays on the page,
+  belongs to (`reuse.js` decides which figures may go, and `eurostatFile` there
+  builds the file and the line from the page's description of its table). The citation shows once asked for and stays on the page,
   since a refused clipboard leaves the reader nothing to paste; it is a live
   region, so the copy is announced.
 

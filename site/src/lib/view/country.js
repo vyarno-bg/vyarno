@@ -518,12 +518,15 @@ export function quarterGrid(payload) {
  *
  * @param {{series_by_period?: Record<string, number>,
  *          status_by_period?: Record<string, string>, source_url?: string}|null} payload
- * @returns {{points: Array<{period: string, value: number}>, min: number,
- *            max: number, peak: object|null, trough: object|null,
+ * Each point carries the publisher's own flag, as published, for the table
+ * and the file that print the series cell by cell.
+ *
+ * @returns {{points: Array<{period: string, value: number, flag: string}>,
+ *            min: number, max: number, peak: object|null, trough: object|null,
  *            latest: object|null, from: string|null, to: string|null,
- *            breaks: Array<{period: string, i: number}>,
- *            sourceUrl: string|null}|null} null below two points, where there
- *            is no line to draw
+ *            breaks: Array<{period: string, i: number}>, sourceUrl: string|null,
+ *            datasets: string}|null} null below two points, where there is no
+ *            line to draw
  */
 export function unemploymentHistory(payload) {
   const points = seriesCells(payload);
@@ -531,7 +534,7 @@ export function unemploymentHistory(payload) {
   const values = points.map((p) => p.value);
   const flags = payload?.status_by_period ?? {};
   return {
-    points,
+    points: points.map((p) => ({ ...p, flag: String(flags[p.period] ?? "") })),
     min: Math.min(0, ...values),
     max: Math.max(0, ...values),
     peak: points.reduce((best, p) => (best.value >= p.value ? best : p)),
@@ -543,7 +546,24 @@ export function unemploymentHistory(payload) {
       .map((p, i) => ({ period: p.period, i }))
       .filter(({ period, i }) => i > 0 && String(flags[period] ?? "").includes("b")),
     sourceUrl: payload?.source_url ?? null,
+    datasets: datasetIds(payload?.dataset),
   };
+}
+
+/**
+ * The Eurostat datasets a payload names, as a downloaded file's head lists
+ * them: the id alone, without the dimension filters or the `+` the pipeline
+ * keys a joined read by, each once.
+ *
+ * @param {...(string|null|undefined)} names  `dataset` fields as published
+ * @returns {string}  ids separated by a space; empty where none is named
+ */
+export function datasetIds(...names) {
+  const ids = names
+    .flatMap((name) => String(name ?? "").split(/[+\s]+/))
+    .map((name) => name.split(":")[0])
+    .filter((id) => /^[a-z0-9_]+$/.test(id));
+  return [...new Set(ids)].join(" ");
 }
 
 /**
@@ -561,10 +581,15 @@ export function unemploymentHistory(payload) {
  *
  * @param {{index_by_year?: Record<string, number>, api_url_index?: string,
  *          source_url?: string}|null} payload  data.hicpHeadline
- * @returns {{points: Array<{period: string, value: number}>, min: number,
- *            max: number, peak: object, trough: object, latest: object,
- *            from: string, to: string, index: Array<{period: string, value: number}>,
- *            apiUrl: string|null, sourceUrl: string|null}|null} null below two years
+ * Each point carries its own December reading beside the rate, so the table
+ * under the chart puts the published cell next to the figure made from it.
+ *
+ * @returns {{points: Array<{period: string, value: number, december: number}>,
+ *            min: number, max: number, peak: object, trough: object,
+ *            latest: object, from: string, to: string,
+ *            index: Array<{period: string, value: number}>, apiUrl: string|null,
+ *            sourceUrl: string|null, datasets: string, base: number|null}|null}
+ *            null below two years; `base` is the year the index is 100 in
  */
 export function inflationByYear(payload) {
   const byYear = payload?.index_by_year ?? {};
@@ -573,7 +598,9 @@ export function inflationByYear(payload) {
     .sort();
   const points = years.flatMap((y) => {
     const before = byYear[String(Number(y) - 1)];
-    return before > 0 ? [{ period: y, value: 100 * (byYear[y] / before - 1) }] : [];
+    return before > 0
+      ? [{ period: y, value: 100 * (byYear[y] / before - 1), december: byYear[y] }]
+      : [];
   });
   if (points.length < 2) return null;
   const values = points.map((p) => p.value);
@@ -589,6 +616,8 @@ export function inflationByYear(payload) {
     index: years.map((period) => ({ period, value: byYear[period] })),
     apiUrl: payload?.api_url_index ?? null,
     sourceUrl: payload?.source_url ?? null,
+    datasets: datasetIds(payload?.dataset),
+    base: payload?.index_base_year ?? null,
   };
 }
 

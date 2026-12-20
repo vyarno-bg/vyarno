@@ -27,9 +27,9 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 import { withApp, shutdown, skip } from "./render-harness.mjs";
+import { chartsRead, filesOffered } from "./render-figures.mjs";
 import { marketBorrowedShare, marketSupply } from "../src/lib/view/market.js";
 import { percentSigned } from "../src/lib/format.js";
-import { REUSE } from "../src/lib/reuse.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = join(HERE, "..", "..", "data", "published");
@@ -1022,59 +1022,10 @@ test(
   "every chart answers a pointer and the arrow keys with the point under them",
   { skip },
   async () => {
-    // A `<title>` is the browser's tooltip and nothing else: no finger and no
-    // keyboard reaches it. `readout.js` puts the same period and figure in one
-    // line over the plot. Measured on the mark's own centre, so a readout naming
-    // the neighbouring point is red, and on its `<title>`, so the figure is the
-    // one the mark was drawn for.
-    const valueOf = async (mark) => (await mark.locator("title").textContent()).split(": ")[1];
     for (const width of [1280, 360]) {
       await withApp(
         async (page, errors) => {
-          const plots = page.locator("main.market figure.chart .plot");
-          const n = await plots.count();
-          assert.ok(n >= 5, `${n} charts to read`);
-          for (let k = 0; k < n; k += 1) {
-            const plot = plots.nth(k);
-            const pane = plot.locator("svg.pane");
-            const box = plot.locator("p.readout");
-            const marks = pane.locator("rect.plot-bar, rect.plot-hit");
-            const count = await marks.count();
-            const j = Math.floor(count / 3);
-            await pane.scrollIntoViewIfNeeded();
-            const mark = await marks.nth(j).boundingBox();
-            const frame = await pane.boundingBox();
-            await page.mouse.move(mark.x + mark.width / 2, frame.y + frame.height / 2);
-            await assert.doesNotReject(
-              box.waitFor({ state: "visible", timeout: 2000 }),
-              `chart ${k}`
-            );
-            const read = await box.innerText();
-            assert.ok(
-              read.includes(await valueOf(marks.nth(j))),
-              `chart ${k}: the pointer is on mark ${j} and the readout says «${read}»`
-            );
-            assert.doesNotMatch(read, /\b\d{4}-(Q\d|\d{2})\b/, `chart ${k} reads «${read}»`);
-            assert.equal(await pane.locator(".is-read").count(), 1, `chart ${k} marks one point`);
-
-            await page.mouse.move(0, 0);
-            await pane.focus();
-            await page.keyboard.press("End");
-            assert.ok((await box.innerText()).includes(await valueOf(marks.nth(count - 1))));
-            await page.keyboard.press("ArrowLeft");
-            assert.ok(
-              (await box.innerText()).includes(await valueOf(marks.nth(count - 2))),
-              `chart ${k}: one step left reads «${await box.innerText()}»`
-            );
-            await page.keyboard.press("Home");
-            assert.ok((await box.innerText()).includes(await valueOf(marks.nth(0))));
-            // The box sits over the plot, so at either end it may not push a
-            // phone's page sideways.
-            const wide = await page.evaluate(() => document.documentElement.scrollWidth);
-            assert.ok(wide <= width, `chart ${k} at ${width}px scrolls the page to ${wide}px`);
-            await page.keyboard.press("Escape");
-            assert.equal(await box.isVisible(), false, `chart ${k} keeps its readout after Escape`);
-          }
+          await chartsRead(page, { main: "main.market", width, charts: 5 });
           assert.deepEqual(errors, [], errors.join(" | "));
         },
         "/market/",
@@ -1431,137 +1382,11 @@ test(
   "every file offered is Eurostat's, says so at its head, and is the table it sits by",
   { skip },
   async () => {
-    // A file leaves without the page around it, so its head rows are all the
-    // provenance it keeps: whose, which dataset, read when, under which terms,
-    // and, where a column is ours, that and Eurostat's disclaimer. It is offered
-    // only under a line citing nobody but Eurostat, the one publisher here whose
-    // terms let a file carry a figure of ours (`lib/reuse.js`).
-    const fields = (line) => {
-      const out = [""];
-      for (let i = 0, quoted = false; i < line.length; i++) {
-        const c = line[i];
-        if (quoted && c === '"' && line[i + 1] === '"') out[out.length - 1] += line[i++];
-        else if (c === '"') quoted = !quoted;
-        else if (c === "," && !quoted) out.push("");
-        else out[out.length - 1] += c;
-      }
-      return out;
-    };
     for (const lang of ["bg", "en"]) {
       const path = lang === "en" ? "/en/market/" : "/market/";
       await withApp(
         async (page, errors) => {
-          const takes = page.locator("main.market .takeaway");
-          const where = await takes.evaluateAll((els) =>
-            els.map((el) => {
-              // Outside a source line it cites nobody, and reads as citing nobody.
-              const line = el.closest(".ss, .cap") ?? el;
-              const hosts = [...line.querySelectorAll("a[href^='http']")].map(
-                (a) => new URL(a.href).host
-              );
-              const ids = [...document.querySelectorAll("main.market :is(h2, h3, section)[id]")];
-              const anchor = ids.filter((h) => h.compareDocumentPosition(el) & 4).pop()?.id;
-              const prev = line.previousElementSibling;
-              const next = line.nextElementSibling;
-              const table = prev?.matches(".scroll")
-                ? prev.querySelector("table")
-                : next?.matches("details.numbers")
-                  ? next.querySelector("table")
-                  : null;
-              return { hosts, anchor, rows: table?.querySelectorAll("tbody tr").length ?? null };
-            })
-          );
-          assert.ok(where.length > 0, `${path} offers no file at all`);
-          // Each file is read as the page hands it over, and the first one
-          // through the browser's own download too, so the bytes a reader
-          // saves are the ones checked, mark included.
-          await page.evaluate(() => {
-            const click = HTMLAnchorElement.prototype.click;
-            window.files = [];
-            HTMLAnchorElement.prototype.click = function () {
-              if (this.download) window.files.push({ name: this.download, href: this.href });
-              return click.call(this);
-            };
-          });
-          for (const [i, at] of where.entries()) {
-            const take = takes.nth(i);
-            assert.ok(
-              at.hosts.length && at.hosts.every((h) => h === "ec.europa.eu"),
-              `#${at.anchor} offers a file beside a line citing ${at.hosts.join(", ")}`
-            );
-            await take.evaluate((el) => el.scrollIntoView({ block: "center" }));
-            const saved = i === 0 ? page.waitForEvent("download") : null;
-            await take.locator("button").first().click();
-            const file = await page.evaluate(async () => {
-              const a = window.files.pop();
-              return a && { name: a.name, text: await (await fetch(a.href)).text() };
-            });
-            assert.ok(file, `#${at.anchor}: pressing it handed the browser no file`);
-            assert.match(file.name, /^vyarno-[a-z0-9-]+\.csv$/, `#${at.anchor}`);
-            if (saved) {
-              const bytes = readFileSync(await (await saved).path(), "utf8");
-              // The mark that keeps a spreadsheet reading UTF-8 is in the bytes,
-              // and `text()` drops it on the way out.
-              assert.equal(bytes, `\ufeff${file.text}`, `#${at.anchor}: the saved file differs`);
-            }
-            await take.locator("button").nth(1).click();
-            const cited = (await take.locator(".cited").innerText()).trim();
-
-            const lines = file.text.split("\r\n");
-            const gap = lines.indexOf("");
-            const head = Object.fromEntries(lines.slice(0, gap).map(fields));
-            const [columns, ...rows] = lines.slice(gap + 1, -1).map(fields);
-            const label = (k) =>
-              ({
-                publisher: { bg: "Публикува", en: "Publisher" },
-                dataset: { bg: "Набор", en: "Dataset" },
-                read: { bg: "Прочетено на", en: "Read on" },
-                terms: { bg: "Условия", en: "Terms" },
-                cite: { bg: "Цитиране", en: "Attribution" },
-                changed: { bg: "Променено", en: "Modified" },
-                disclaimer: { bg: "Уговорка", en: "Disclaimer" },
-              })[k][lang];
-            assert.equal(head[label("publisher")], REUSE.eurostat.name[lang], `#${at.anchor}`);
-            assert.match(
-              head[label("dataset")] ?? "",
-              /^[a-z0-9_]+( [a-z0-9_]+)*$/,
-              `#${at.anchor}`
-            );
-            assert.match(head[label("read")] ?? "", /^\d{4}-\d{2}-\d{2}/, `#${at.anchor}`);
-            assert.equal(head[label("terms")], REUSE.eurostat.terms, `#${at.anchor}`);
-            if (label("changed") in head) {
-              assert.equal(
-                head[label("disclaimer")],
-                REUSE.eurostat.disclaimer[lang],
-                `#${at.anchor}`
-              );
-            }
-            assert.equal(
-              head[label("cite")],
-              cited,
-              `#${at.anchor}: the file cites itself otherwise`
-            );
-            assert.ok(
-              cited.includes(lang === "en" ? "via Vyarno" : "през Вярно") &&
-                cited.endsWith(
-                  `https://vyarno.bg${lang === "en" ? "/en" : ""}/market/#${at.anchor}`
-                ),
-              `#${at.anchor} cites itself as «${cited}»`
-            );
-            assert.notEqual(at.rows, null, `#${at.anchor}: no table beside the file`);
-            assert.equal(
-              rows.length,
-              at.rows,
-              `#${at.anchor}: the file is not the table beside it`
-            );
-            for (const row of rows) {
-              assert.equal(row.length, columns.length, `#${at.anchor}: ${row.join(",")}`);
-              assert.ok(
-                row.some((f) => /^-?\d+(\.\d+)?$/.test(f)),
-                `#${at.anchor}: ${row.join(",")}`
-              );
-            }
-          }
+          await filesOffered(page, { main: "main.market", route: "/market/", lang });
           assert.deepEqual(errors, [], errors.join(" | "));
         },
         path,

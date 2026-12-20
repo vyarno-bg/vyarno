@@ -96,7 +96,7 @@
   import { indexTimesBase } from "./lib/mirror.js";
   import { readout } from "./lib/readout.js";
   import { nextSort, sortedBy } from "./lib/sort.js";
-  import { REUSE, csvText, citation } from "./lib/reuse.js";
+  import { eurostatFile } from "./lib/reuse.js";
   import TakeAway from "./lib/TakeAway.svelte";
 
   const { payloads = null, servedLang = null } = $props();
@@ -708,46 +708,11 @@
     rowsOf(series, extra).map((r) => [r.period, ...r.values]);
 
   /**
-   * A figure as a file and a citation. Every figure offered is Eurostat's, the
-   * one publisher on this page whose terms let a file carry a column of ours
-   * (`lib/reuse.js`); `ours` names those columns, and the file's head says so.
-   * The cells are read on the press, so a page nobody downloads from builds none.
+   * A figure as a file and a citation. Every figure offered is Eurostat's,
+   * the one publisher on this page whose terms let a file carry a column of
+   * ours (`lib/reuse.js#eurostatFile`).
    */
-  const take = (spec) => ({
-    ours: [],
-    ...spec,
-    cite: (lang) =>
-      citation(
-        {
-          what: spec.what[lang],
-          period: spec.period[lang],
-          publisher: REUSE.eurostat.name[lang],
-          dataset: spec.datasets || null,
-          path: "/market/",
-          anchor: spec.anchor,
-        },
-        lang
-      ),
-  });
-  const csvOf = (spec, lang) =>
-    csvText(
-      {
-        publisher: "eurostat",
-        dataset: spec.datasets || null,
-        read: spec.read ?? null,
-        source: spec.source ?? null,
-        cite: spec.cite(lang),
-        changed: spec.ours.length
-          ? {
-              bg: t(COPY.mktCsvOurs, "bg", { cols: spec.ours.map((c) => `„${c.bg}“`).join(", ") }),
-              en: t(COPY.mktCsvOurs, "en", { cols: spec.ours.map((c) => `“${c.en}”`).join(", ") }),
-            }
-          : null,
-        columns: spec.columns.map((c) => c[lang]),
-        rows: spec.rows(lang),
-      },
-      lang
-    );
+  const take = (spec) => eurostatFile(spec, "/market/");
   const PERIOD = { bg: "период", en: "period" };
   const GEO_CODE = { bg: "код", en: "code" };
   const readMarket = $derived(data.houseMarket?.as_of ?? null);
@@ -1036,7 +1001,7 @@
 <!-- The figure as a file and a citation, inside its source line
      (`lib/TakeAway.svelte`). -->
 {#snippet takeAway(spec)}
-  <TakeAway file={spec.file} csv={(l) => csvOf(spec, l)} cite={spec.cite} />
+  <TakeAway file={spec.file} csv={spec.csv} cite={spec.cite} />
 {/snippet}
 
 <!--
