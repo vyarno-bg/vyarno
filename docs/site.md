@@ -214,6 +214,12 @@ than dropped, and every target in the bar is at least 44×44 CSS px.
 that decided the shape, why a 44px tap reloading the page you are on is a
 control that lies, and the one width `verify_render_layout.mjs` exempts by name.
 
+**Below 760px the bar leaves on the way down and returns on the way up.** Two
+rows are 97px of a 740px screen, so pinned it was an eighth of every screen of
+the reader's own numbers. Keyboard focus inside it always draws it, and a bar
+taller than a fifth of the window (200% text, a phone on its side) does not
+stick at all. The thresholds and the alternative that lost are in the file.
+
 ### The footer is a table of labelled groups, then an imprint
 
 Eleven links in one undifferentiated row is a list of eleven things to read. A

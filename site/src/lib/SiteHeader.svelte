@@ -118,6 +118,62 @@
   }
 
   /**
+   * Off the top while a phone reader scrolls down, back when they scroll up:
+   * two rows of bar are 97px of a 740px screen, and "up" already means "take me
+   * back". Sticking only the wordmark's row needed a second nav or a measured
+   * negative `top`. `loose`: a bar over a fifth of the window (200% text, a
+   * phone on its side) does not stick at all, or its return covers the text.
+   */
+  let bar = $state();
+  let tucked = $state(false);
+  let loose = $state(false);
+
+  // Down is believed sooner than up: a thumb resting on the glass drifts a few
+  // pixels both ways, and a bar that returns on drift flickers over the text.
+  const TUCK_AFTER = 8;
+  const RETURN_AFTER = 32;
+
+  $effect(() => {
+    const el = bar;
+    if (!el) return;
+    const oneRow = matchMedia("(min-width: 760px)");
+    let height = 0;
+    let last = scrollY;
+    let turn = last;
+    let down = false;
+    const measure = () => {
+      height = el.offsetHeight;
+      loose = height > innerHeight / 5;
+      if (oneRow.matches) tucked = false;
+    };
+    const onScroll = () => {
+      // Clamped, because a rubber-band bounce at either end reports positions
+      // the document does not have, and the one at the bottom reads as "up".
+      const end = document.documentElement.scrollHeight - innerHeight;
+      const y = Math.max(0, Math.min(scrollY, end));
+      if (y === last) return;
+      if (y > last !== down) {
+        down = y > last;
+        turn = last;
+      }
+      last = y;
+      if (oneRow.matches || y <= height) tucked = false;
+      else if (down && y - turn > TUCK_AFTER) tucked = true;
+      else if (!down && turn - y > RETURN_AFTER) tucked = false;
+    };
+    measure();
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(el);
+    addEventListener("resize", measure);
+    addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      sizes.disconnect();
+      removeEventListener("resize", measure);
+      removeEventListener("scroll", onScroll);
+    };
+  });
+
+  /**
    * Record the choice, and keep the reader's place if there is one to keep.
    *
    * The default action is only taken over for a plain left click: a modified
@@ -149,7 +205,7 @@
   <span class="l-bg">{COPY.skipK.bg}</span>
   <span class="l-en">{COPY.skipK.en}</span>
 </a>
-<header class="site">
+<header class="site" class:tucked class:loose bind:this={bar}>
   <div class="wrap bar">
     <a class="brand" href={brandHref}>
       <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
@@ -256,6 +312,28 @@
        that is not there. This is the one page rule that is doing a control's
        job, which is the distinction `tokens.css` draws between the two tokens. */
     border-bottom: 1px solid var(--control-line);
+  }
+  header.site.loose {
+    position: static;
+  }
+  /* The width the routes take a line of their own at, which is where the bar is
+     tall enough to be worth moving. `:focus-visible` and not `:focus-within`: a
+     tap on the theme switch leaves focus on it, which would hold the bar down
+     for the rest of the scroll, while a keyboard reader tabbing back into a bar
+     that is off the screen has to see where they are. */
+  @media (max-width: 759.98px) {
+    header.site {
+      transition: transform 0.18s ease-out;
+    }
+    header.site.tucked:not(:has(:focus-visible)) {
+      transform: translateY(-100%);
+    }
+    /* Focus scrolls its target into view, and a bar still sliding in is still
+       off the screen when the browser looks: the page jumped 445px to "reach"
+       a bar that does not move with it. */
+    header.site:has(:focus-visible) {
+      transition: none;
+    }
   }
   /**
    * One row that wraps into two, rather than two rows that merge into one.
