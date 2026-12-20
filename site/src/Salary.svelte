@@ -13,11 +13,12 @@
    *
    * The amount lives in this component and nowhere else: not in the URL, where
    * a fragment with a salary in it could reach the visit counter's referrer,
-   * and not in storage. Which payload state feeds each figure is decided in
-   * `view/salary.js`, never in a `$derived` here.
+   * and in storage only across a language switch, which the page that opens
+   * deletes as it reads (`stores.js#carryAcrossLanguage`). Which payload state
+   * feeds each figure is decided in `view/salary.js`, never in a `$derived` here.
    */
   import { onMount } from "svelte";
-  import { lang, langHref } from "./lib/stores.js";
+  import { lang, langHref, offerToLanguageSwitch, takeCarriedPay } from "./lib/stores.js";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import PayrollNote from "./lib/PayrollNote.svelte";
@@ -99,6 +100,17 @@
   // the table under them stays a month's, as a payslip is.
   let months = $state(1);
   const split = $derived(salarySplit(slip, months));
+
+  // What the other language's page held a moment ago, before anything is drawn.
+  const carried = prerender ? null : takeCarriedPay();
+  if (carried) {
+    basis = carried.basis;
+    typed = amountText(carried.amount, $lang);
+    months = carried.months;
+  }
+  $effect(() =>
+    offerToLanguageSwitch(() => (amount > 0 ? { basis, amount, months } : null), "salary")
+  );
 
   /** The toggle converts in place, so the figures under it do not move. */
   function setBasis(to) {

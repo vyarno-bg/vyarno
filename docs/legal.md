@@ -847,7 +847,8 @@ Verified against the code on 2026-07-30 and corrected where it did not hold.
   section, per the notice's own rule that anything leaving something in the
   reader's browser changes the version in the same release.
 - **`vyarno_carry` is the same figures for the length of a language switch**,
-  and only while the switch above is off. The other language is another
+  and only while the switch above is off, plus `/salary/`'s amount, which is
+  stored nowhere else and so always goes across. The other language is another
   document, so the page being left writes the snapshot to the tab's
   `sessionStorage` on the click and the page that opens deletes it as it reads
   it; one that never opens goes with the tab. It does not travel in the URL
