@@ -101,7 +101,10 @@
 
 <!-- As-of data banner -->
 {#if dataReady}
-  <div class="data-strip">
+  <!-- A named region: the strip is drawn between the masthead and `main`, and
+       outside every landmark a reader moving by landmark never reaches the
+       dates the whole page is measured to. -->
+  <section class="data-strip" aria-label={t(COPY.dataStripLabel, $lang)}>
     <div class="wrap data-strip-inner mono" class:one-month={sameMonth}>
       <!-- Only when there is a month to name. `dataReady` flips even when every
            fetch failed — `loadAll` returns nulls rather than throwing, and the
@@ -228,7 +231,7 @@
     {:else if holdPanel}
       <div class="wrap" aria-hidden="true"><div class="panel-room">&nbsp;</div></div>
     {/if}
-  </div>
+  </section>
 {/if}
 
 <style>

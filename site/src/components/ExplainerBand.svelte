@@ -51,7 +51,10 @@
   const quotesRealFigures = $derived(cashEroded.basis !== "none");
 </script>
 
-<section class="explain-band">
+<!-- An `aside`, which is a landmark with no name to keep: the band comes after
+     `main`, and a bare `section` there is outside every landmark, so a reader
+     moving by region steps from the calculator straight to the footer. -->
+<aside class="explain-band">
   <div class="wrap">
     <details class="how explain">
       <summary>
@@ -404,7 +407,7 @@
       </div>
     </details>
   </div>
-</section>
+</aside>
 
 <style>
   /* "How does this work / what is Eurostat" explainer */

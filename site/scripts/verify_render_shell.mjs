@@ -1434,27 +1434,108 @@ test(
   }
 );
 
-test("every name a screen reader is given is in the page's language", { skip }, async () => {
-  // The test above holds the header's glyph buttons; a landmark is named the
-  // same way. A literal `aria-label="legal"` reads a BG footer out in English,
-  // and a label fixed to `"bg"` reads an EN one in Bulgarian, on every route.
-  // Drawn elements only: the language link's hidden twin carries the other
-  // language's name by design.
+test(
+  "every name a screen reader is given is in the page's language, and holds the control's own words",
+  { skip },
+  async () => {
+    // The test above holds the header's glyph buttons; a landmark is named the
+    // same way. A literal `aria-label="legal"` reads a BG footer out in English,
+    // and a label fixed to `"bg"` reads an EN one in Bulgarian, on every route.
+    // Drawn elements only: the language link's hidden twin carries the other
+    // language's name by design.
+    //
+    // The second half is WCAG 2.5.3. The language pill showed «EN» under the
+    // name «смени езика», so "click EN" said to voice control matched nothing.
+    // Where a control draws words and is also given a name, the name contains
+    // them; a glyph is not a word and is left to the test above.
+    for (const path of [
+      "/",
+      "/how/",
+      "/market/",
+      "/credit/",
+      "/legal/",
+      "/support/",
+      "/404.html",
+    ]) {
+      for (const prefix of ["", "/en"]) {
+        if (path === "/404.html" && prefix) continue;
+        await withApp(async (page, errors) => {
+          const { wrong, unsaid } = await page.evaluate(() => {
+            const en = document.documentElement.dataset.lang === "en";
+            const drawn = [...document.querySelectorAll("[aria-label]")].filter(
+              (el) => el.getClientRects().length && !el.closest('[aria-hidden="true"]')
+            );
+            const flat = (text) => text.toLowerCase().replace(/\s+/g, " ").trim();
+            // What a sighted reader reads off the control: its text without the
+            // hidden language twin, the visually hidden spans and the glyphs
+            // marked as decoration.
+            const written = (el) => {
+              const copy = el.cloneNode(true);
+              const twins = [...copy.querySelectorAll("*")];
+              [...el.querySelectorAll("*")].forEach((node, i) => {
+                const gone =
+                  node.getAttribute("aria-hidden") === "true" ||
+                  node.classList.contains("sr") ||
+                  getComputedStyle(node).display === "none";
+                if (gone) twins[i].textContent = "";
+              });
+              return flat(copy.textContent);
+            };
+            return {
+              wrong: drawn
+                .map((el) => el.getAttribute("aria-label"))
+                .filter((name) => /\p{L}/u.test(name) && /[Ѐ-ӿ]/.test(name) === en),
+              unsaid: drawn
+                .filter((el) => el.matches("a, button, summary, [role=button]"))
+                .map((el) => ({ name: flat(el.getAttribute("aria-label")), text: written(el) }))
+                .filter(({ name, text }) => /\p{L}/u.test(text) && !name.includes(text))
+                .map(({ name, text }) => `«${text}» is named «${name}»`),
+            };
+          });
+          assert.deepEqual(
+            wrong,
+            [],
+            `${prefix}${path} names ${wrong.length} element(s) in the other language`
+          );
+          assert.deepEqual(
+            unsaid,
+            [],
+            `${prefix}${path}: a control's name leaves out the words drawn on it: ${unsaid}`
+          );
+          assert.deepEqual(errors, [], errors.join(" | "));
+        }, `${prefix}${path}`);
+      }
+    }
+  }
+);
+
+test("nothing a page draws sits outside a landmark", { skip }, async () => {
+  // A reader moving by landmark goes masthead, main, footer. The as-of strip
+  // sat between the first two as a bare `div`, so the dates every figure is
+  // measured to were on a part of the page that route never visits. The skip
+  // link is the one exception: it exists to come before every landmark.
+  const LANDMARKS =
+    "header, nav, main, footer, aside, section[aria-label], section[aria-labelledby], " +
+    '[role="region"][aria-label]';
   for (const path of ["/", "/how/", "/market/", "/credit/", "/legal/", "/support/", "/404.html"]) {
     for (const prefix of ["", "/en"]) {
       if (path === "/404.html" && prefix) continue;
       await withApp(async (page, errors) => {
-        const wrong = await page.evaluate(() => {
-          const en = document.documentElement.dataset.lang === "en";
-          return [...document.querySelectorAll("[aria-label]")]
-            .filter((el) => el.getClientRects().length && !el.closest('[aria-hidden="true"]'))
-            .map((el) => el.getAttribute("aria-label"))
-            .filter((name) => /\p{L}/u.test(name) && /[Ѐ-ӿ]/.test(name) === en);
-        });
+        const stray = await page.evaluate((landmarks) => {
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          const found = new Set();
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const el = node.parentElement;
+            if (!node.textContent.trim() || !el.getClientRects().length) continue;
+            if (el.closest(`script, style, noscript, a.skip, ${landmarks}`)) continue;
+            found.add(node.textContent.trim().slice(0, 50));
+          }
+          return [...found];
+        }, LANDMARKS);
         assert.deepEqual(
-          wrong,
+          stray,
           [],
-          `${prefix}${path} names ${wrong.length} element(s) in the other language`
+          `${prefix}${path} draws ${stray.length} piece(s) of text outside every landmark`
         );
         assert.deepEqual(errors, [], errors.join(" | "));
       }, `${prefix}${path}`);
