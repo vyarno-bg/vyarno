@@ -377,6 +377,28 @@ export function rowParts(ordered, sort) {
   return SECTIONS.map((key) => ({ key, rows: ordered.filter((r) => r.section === key) }));
 }
 
+/** How many rows the whole list opens on: a phone's first few screens of it. */
+export const LIST_FIRST = 30;
+
+/**
+ * The rows the whole list draws before the reader asks for the rest: the first
+ * `LIST_FIRST` in the order on screen, and on through the row an address names,
+ * so a link to the 250th lands on it. Null where every row is drawn: a division
+ * or a search, which a reader narrowed themselves, or the list opened whole.
+ * Search, the file and the served page read every row whatever this says.
+ *
+ * @param {Array<{rows: Array<{code: string, ids: string[]}>}>} parts  `rowParts`
+ * @param {{narrowed: boolean, whole: boolean, mark: string}} state
+ * @returns {Set<string>|null}
+ */
+export function listCut(parts, { narrowed, whole, mark }) {
+  if (narrowed || whole) return null;
+  const order = parts.flatMap((part) => part.rows);
+  const named = mark ? order.findIndex((row) => row.ids.includes(mark)) : -1;
+  const through = Math.max(LIST_FIRST, named + 1);
+  return order.length > through ? new Set(order.slice(0, through).map((row) => row.code)) : null;
+}
+
 /**
  * The order a page opens in. A link to a group (`#cp0722`, fuels) means "show
  * me what is in it", which Eurostat's order does and a ranking does not: there

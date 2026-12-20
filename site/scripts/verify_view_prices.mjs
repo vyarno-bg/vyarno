@@ -16,6 +16,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  LIST_FIRST,
+  listCut,
   EVERYDAY_WORDS,
   MOVER_MIN_WEIGHT_PCT,
   SECTIONS,
@@ -534,6 +536,39 @@ test("every published row's readings are on the base it names", () => {
     if (at !== undefined) assert.equal(at, 100, `${row.code} does not read 100 at ${named}`);
   }
   assert.ok(own.includes("CP0947"), "games of chance read 100 in 2025-12, not in 2015");
+});
+
+test("the whole list draws its first rows in the order on screen, and on to a named one", () => {
+  const rows = Array.from({ length: 75 }, (_, i) => ({
+    code: `CP${i}`,
+    ids: [`cp${i}`, ...(i === 60 ? ["cp60x"] : [])],
+  }));
+  // Two parts, so "first" is the order the bodies print in, not the array's.
+  const parts = [
+    { key: "movers", rows: rows.slice(40) },
+    { key: "small", rows: rows.slice(0, 40) },
+  ];
+  const codes = (set) => [...set];
+  const open = { narrowed: false, whole: false, mark: "" };
+  const first = listCut(parts, open);
+  assert.equal(first.size, LIST_FIRST);
+  assert.deepEqual(
+    codes(first),
+    rows.slice(40, 40 + LIST_FIRST).map((r) => r.code)
+  );
+  // Through a folded child's id as through its own, and never short of the first rows.
+  assert.deepEqual(
+    codes(listCut(parts, { ...open, mark: "cp5" })),
+    [...rows.slice(40), ...rows.slice(0, 6)].map((r) => r.code)
+  );
+  assert.equal(listCut(parts, { ...open, mark: "cp60x" }).size, LIST_FIRST);
+  assert.equal(listCut(parts, { ...open, mark: "cp41" }).size, LIST_FIRST);
+  assert.equal(listCut(parts, { ...open, mark: "nowhere" }).size, LIST_FIRST);
+  // Whole wherever the reader narrowed it, opened it, or a link named the last row.
+  assert.equal(listCut(parts, { ...open, narrowed: true }), null);
+  assert.equal(listCut(parts, { ...open, whole: true }), null);
+  assert.equal(listCut(parts, { ...open, mark: "cp39" }), null);
+  assert.equal(listCut([{ key: "tree", rows: rows.slice(0, LIST_FIRST) }], open), null);
 });
 
 // ---------------------------------------------------------------------------

@@ -9,7 +9,7 @@
    * bundle adds the menu's narrowing, the search, the other orders and each
    * row's story in money. The wiring is `view/prices.js`.
    */
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { lang, langHref } from "./lib/stores.js";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
@@ -30,6 +30,7 @@
     groupQuery,
     headlineMovers,
     inGroup,
+    listCut,
     priceGroups,
     priceList,
     priceSheet,
@@ -93,6 +94,8 @@
   let mark = $state(fragment.toLowerCase());
   // The one row whose story is open, by code.
   let open = $state(null);
+  // Whether the reader opened the whole list past its first rows.
+  let whole = $state(false);
 
   const ordered = $derived(sortedRows(list.rows, sort, win));
   const parts = $derived(rowParts(ordered, sort));
@@ -100,6 +103,11 @@
   const terms = $derived(queryTerms(priceQuery));
   const scope = $derived(list.rows.filter((r) => inGroup(r, group)));
   const shown = $derived(new Set(scope.filter((r) => rowMatches(r, terms)).map((r) => r.code)));
+  // The served page draws every row: a crawler and a link have only that one.
+  const cut = $derived(
+    prerender ? null : listCut(parts, { narrowed: Boolean(group) || terms.length > 0, whole, mark })
+  );
+  const cutAway = (row) => cut !== null && !cut.has(row.code);
   // What the search finds in the other divisions, offered when this one has none.
   const elsewhere = $derived(
     group && terms.length ? list.rows.filter((r) => rowMatches(r, terms)).length : 0
@@ -212,11 +220,23 @@
     event.preventDefault();
     choose(code);
   }
-  /** A tile names a row the reader has to see, so whatever hid it goes. */
+  /**
+   * A tile names a row the reader has to see, so whatever hid it goes. Marked
+   * before the browser follows the link, so `listCut` has drawn it by then.
+   */
   function reveal(row) {
-    if (shown.has(row.code)) return;
-    if (!inGroup(row, group)) choose(null);
-    forget();
+    if (!shown.has(row.code)) {
+      if (!inGroup(row, group)) choose(null);
+      forget();
+    }
+    mark = rowId(row.code);
+  }
+  /** The rest of the list, and the keyboard on the first row it adds. */
+  async function openWhole() {
+    const next = parts.flatMap((part) => part.rows).find(cutAway);
+    whole = true;
+    await tick();
+    if (next) document.getElementById(rowId(next.code))?.querySelector("button, a")?.focus();
   }
   const forget = () => (priceQuery = "");
 
@@ -568,7 +588,11 @@
       {#each parts as part (part.key)}
         <tbody>
           {#if part.key !== "tree"}
-            <tr class="part" hidden={!part.rows.some((r) => shown.has(r.code))}>
+            <tr
+              class="part"
+              class:cut={part.rows.every((r) => !shown.has(r.code) || cutAway(r))}
+              hidden={!part.rows.some((r) => shown.has(r.code))}
+            >
               <th colspan={windows.length + 2} scope="colgroup">
                 {t(PART_HEAD[part.key], $lang, { w: line })}
               </th>
@@ -578,6 +602,7 @@
             <tr
               id={rowId(row.code)}
               hidden={!shown.has(row.code)}
+              class:cut={cutAway(row)}
               class:mark={row.ids.includes(mark)}
               style:--d={sort === "tree" ? row.depth : null}
             >
@@ -622,6 +647,13 @@
         </tbody>
       {/each}
     </table>
+    {#if cut}
+      <p class="whole">
+        <button type="button" class="tap" onclick={openWhole}>
+          {t(COPY.prcShowAll, $lang, { n: integer(list.rows.length, $lang) })}
+        </button>
+      </p>
+    {/if}
     {#if $lang === "bg" && [total, ...list.rows].some((r) => r?.ours)}
       <p class="note">{t(COPY.prcOurs, $lang)}</p>
     {/if}
@@ -1170,6 +1202,32 @@
   }
   .tale .inputs a {
     color: var(--real);
+  }
+  /* The rows past the first thirty. Off the screen only: paper carries the
+     list the reader's own choices left, and the cut was not one of them. */
+  @media screen {
+    .plist :global(tr.cut) {
+      display: none;
+    }
+  }
+  /* A whole-width bar under the last row, where a thumb that scrolled through
+     thirty rows arrives, so it reads as the list going on. */
+  .whole button {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 8px;
+    padding: 8px 12px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--real-ink);
+    background: var(--paper-2);
+    border: 1px solid var(--control-line);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .whole button:hover {
+    color: var(--ink);
   }
   .count .more {
     padding: 0;
