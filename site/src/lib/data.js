@@ -16,18 +16,35 @@ import { payloadsFor } from "./payloads.js";
 
 const BASE = "/data/published";
 
-async function fetchJson(name) {
+/**
+ * How long one payload may take, body included, before it counts as missing.
+ * A request the network holds open never rejects on its own, and `loadAll`
+ * waits for every payload, so without this one stalled file leaves the page
+ * unmounted with nothing on screen saying why. Past it the payload is `null`,
+ * and the banner names it like any other that failed (P4).
+ */
+export const FETCH_TIMEOUT_MS = 15_000;
+
+async function fetchJson(name, timeoutMs) {
   const url = `${BASE}/${name}.json`;
+  // A controller and a timer rather than `AbortSignal.timeout`, which Safari
+  // before 16 lacks: there it would throw inside the `try` and every payload
+  // would come back null.
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), timeoutMs);
   try {
-    const res = await fetch(url, { cache: "no-cache" });
+    const res = await fetch(url, { cache: "no-cache", signal: abort.signal });
     if (!res.ok) {
       console.warn(`[vyarno] ${name}.json: HTTP ${res.status}`);
       return null;
     }
     return await res.json();
   } catch (e) {
-    console.warn(`[vyarno] ${name}.json: ${e.message}`);
+    const why = abort.signal.aborted ? `no answer within ${timeoutMs / 1000} s` : e.message;
+    console.warn(`[vyarno] ${name}.json: ${why}`);
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -63,11 +80,12 @@ async function fetchJson(name) {
  *   percent. `ilc_di01` is the wrong unit for this and is not published.
  *
  * @param {string} page  the route key, matched against each row's `pages`
+ * @param {{timeoutMs?: number}} [options]  the per-payload limit; a test shortens it
  * @returns {Promise<Record<string, object|null>>} keyed by `PAYLOADS[].key`
  */
-export async function loadAll(page) {
+export async function loadAll(page, { timeoutMs = FETCH_TIMEOUT_MS } = {}) {
   const wanted = payloadsFor(page);
-  const loaded = await Promise.all(wanted.map((entry) => fetchJson(entry.file)));
+  const loaded = await Promise.all(wanted.map((entry) => fetchJson(entry.file, timeoutMs)));
   return Object.fromEntries(wanted.map((entry, i) => [entry.key, loaded[i]]));
 }
 

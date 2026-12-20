@@ -293,8 +293,9 @@ the rendered text against the payload the page fetched.
 3. `App.svelte` constructs a `Calculator` seeded with them, and its `onMount`
    calls `calc.load(payloads)`, which dates them against the reader's clock.
 4. `data.js` does `Promise.all` of one `fetch('/data/published/<name>.json',
-{ cache: 'no-cache' })` per manifest row and returns whichever succeeded; failures become
-   `null` and the page renders whatever subset loaded. The list is
+{ cache: 'no-cache' })` per manifest row and returns whichever succeeded; failures,
+   and a request still open after `FETCH_TIMEOUT_MS`, become `null` and the page
+   renders whatever subset loaded. The list is
    `payloads.js#PAYLOADS`, not a copy of it (below).
 5. `Calculator#load` computes `dataAge` over the route's own manifest rows
    (`payloadsFor(PAGE)`, not the whole manifest — a page is not stale for a

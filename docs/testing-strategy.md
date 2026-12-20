@@ -490,9 +490,9 @@ it meant.
   day it was read, in `data-sources.md` — the pattern
   [`legal.md`](./legal.md) uses for licence terms, and for the same reason.
 - **A line the coverage report shows uncovered**, where the answer to "why not"
-  is written down. `data.js`'s two `fetchJson` arms and the `_refresh_*` arms
-  in `cli.py` that no end-to-end test drives are the two, and both entries
-  below say what covering them would cost and what it would buy.
+  is written down. The `_refresh_*` arms in `cli.py` that no end-to-end test
+  drives are the case, and the entry below says what covering them would cost
+  and what it would buy.
 
 ## Is the core logic well covered?
 
@@ -627,11 +627,10 @@ for is the question a reviewer should be able to ask about any uncovered line �
 
 **JavaScript.** The layers that can produce a wrong number are effectively
 complete: `src/lib/view/`, `mirror.js`, `legal.js` and `support.js` are at or near
-100%. One real gap:
-
-| File | Why |
-|---|---|
-| `data.js` | `fetchJson`'s success return and its warn-and-return-null catch arm, which is the whole of what the coverage run reports uncovered. `verify_data_contracts.mjs` covers the fallback chains — the part that can pick a wrong number — with `fetch` stubbed. Covering the two remaining arms means a stub asserting that `fetch` was called, which tests the mock. The real coverage of them is the render suites, which load the page and make it fetch |
+100%. `data.js`'s `fetchJson` is driven with `fetch` stubbed for the one
+behaviour a stub can show, a request held open past `FETCH_TIMEOUT_MS` coming
+back `null` while the rest arrive (`verify_data_contracts.mjs`); the render
+suites are what make the page fetch for real.
 
 **Python.** Everything below the CLI is high and none of it is the gap: gates,
 transforms, connectors, models. What is left is `cli.py`'s `_refresh_*` arms — fetch, transform,

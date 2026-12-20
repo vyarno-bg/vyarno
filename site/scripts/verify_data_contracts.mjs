@@ -35,6 +35,7 @@ import {
   mortgageAprc,
   mortgageLendingLimits,
   loadAll,
+  FETCH_TIMEOUT_MS,
 } from "../src/lib/data.js";
 import { PAYLOAD_KEYS, PAYLOAD_PAGES, PAYLOADS, payloadsFor } from "../src/lib/payloads.js";
 import { cityRow, regionQuarter, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
@@ -589,6 +590,42 @@ test("loadAll fetches exactly the route's manifest rows, under the manifest's ke
     globalThis.fetch = originalFetch;
   }
 });
+
+test(
+  "a payload that never answers becomes null, and the others still arrive",
+  { timeout: 5000 },
+  async (t) => {
+    // A held-open request never rejects by itself, and `loadAll` waits on every
+    // payload, so without a limit one stalled file leaves the page unmounted and
+    // silent. Past the limit it is `null` like a 404, which the banner names. If
+    // `fetchJson` drops its signal the stub below never settles and this times out.
+    const [stalled, ...rest] = payloadsFor("home");
+    const originalFetch = globalThis.fetch;
+    const originalWarn = console.warn;
+    globalThis.fetch = (url, { signal } = {}) =>
+      url.endsWith(`/${stalled.file}.json`)
+        ? new Promise((_, reject) => signal?.addEventListener("abort", () => reject(signal.reason)))
+        : Promise.resolve({ ok: true, json: async () => ({ as_of: "2026-01-01" }) });
+    console.warn = () => {};
+    // `after` rather than `finally`: a timed-out body never reaches its `finally`.
+    t.after(() => {
+      globalThis.fetch = originalFetch;
+      console.warn = originalWarn;
+    });
+    const loaded = await loadAll("home", { timeoutMs: 50 });
+    assert.equal(loaded[stalled.key], null, `${stalled.file}.json never answered and was not null`);
+    for (const entry of rest) {
+      assert.ok(
+        loaded[entry.key],
+        `${entry.file}.json answered and was dropped with the stalled one`
+      );
+    }
+    assert.ok(
+      Number.isFinite(FETCH_TIMEOUT_MS) && FETCH_TIMEOUT_MS > 0 && FETCH_TIMEOUT_MS <= 30_000,
+      `FETCH_TIMEOUT_MS is ${FETCH_TIMEOUT_MS}: a reader waits that long on a blank page`
+    );
+  }
+);
 
 test("a route no payload names is an error, not an empty fetch list", () => {
   // The failure this catches is silent in the worst way. `payloadsFor` returning
