@@ -2933,8 +2933,8 @@ export const COPY = {
     en: "Building cost and new-dwelling prices, by quarter",
   },
   mktChartCost: {
-    bg: "Цената на строежа на жилищна сграда и цените на новите жилища, като средното за {year} г. е 100, по тримесечия от {from} до {to}. За {to}: строежът {cost}, новите жилища {price}.",
-    en: "The cost of putting up a residential building and the price of new dwellings, with the {year} average as 100, by quarter from {from} to {to}. For {to}: building {cost}, new dwellings {price}.",
+    bg: "Цената на строежа на жилищна сграда и цените на новите жилища, като средното за {year} г. е 100, от {from} до {to}, по тримесечия. За {to}: строежът {cost}, новите жилища {price}.",
+    en: "The cost of putting up a residential building and the price of new dwellings, with the {year} average as 100, from {from} to {to}, by quarter. For {to}: building {cost}, new dwellings {price}.",
   },
   mktCostFlagsLead: {
     bg: "Бележките са на Евростат и са за цената на строежа:",
@@ -3028,8 +3028,19 @@ export const COPY = {
     bg: "Средно платено за жилище, и числата, от които идва",
     en: "Average paid per dwelling, and the figures it comes from",
   },
-  mktTblTenure: { bg: "Как живеят хората", en: "How people live" },
-  mktTblStock: { bg: "Жилищен фонд при преброяването", en: "The dwelling stock at the census" },
+  mktTblTenure: {
+    bg: "Хората според това дали жилището им е тяхно или под наем",
+    en: "People by whether the home they live in is their own or rented",
+  },
+  // §living's table. The age band is the cube's (`docs/sources/eurostat.md`
+  // says why 25-34), and it is in the head because «при родителите» alone
+  // reads as everybody's share.
+  mktTblLiving: {
+    bg: "Пренаселените жилища и 25–34-годишните при родителите си, във всяка държава от ЕС",
+    en: "Overcrowded homes and people aged 25 to 34 living with their parents, in every EU member",
+  },
+  mktColCrowded: { bg: "Пренаселени", en: "Overcrowded" },
+  mktColWithParents: { bg: "При родителите, 25–34 г.", en: "With parents, aged 25 to 34" },
   mktColHowLive: { bg: "Как живеят", en: "How people live" },
   mktColShareOfPeople: { bg: "Дял от хората", en: "Share of people" },
   mktRowOwn: { bg: "В собствено жилище", en: "In a home they own" },
@@ -3046,12 +3057,6 @@ export const COPY = {
     bg: "от тях на намален наем или без наем",
     en: "of them at a reduced rent or none",
   },
-  mktColDwelling: { bg: "Жилища", en: "Dwellings" },
-  mktColHowMany: { bg: "Колко", en: "How many" },
-  mktRowAllDwellings: { bg: "Всички жилища", en: "All dwellings" },
-  mktRowOccupied: { bg: "Обитавани", en: "Occupied" },
-  mktRowUnoccupied: { bg: "Необитавани", en: "Unoccupied" },
-  mktRowUnoccupiedShare: { bg: "Дял необитавани", en: "Share unoccupied" },
   // The numbers tables under the charts. A plot shows a shape and hides every
   // value in it; twenty-one years of an index is exactly the case where a
   // reader wants ONE quarter and the chart cannot give it to them. The table is
@@ -3125,8 +3130,8 @@ export const COPY = {
   // read a number and told nothing; «два цяло и седем пъти повече, отколкото
   // през две хиляди и петнайсета» is the same cell and is a sentence.
   mktChartIndex: {
-    bg: "Цената на жилищата спрямо {base} г., по тримесечия от {from} до {to}. В пари: най-ниско ×{low} през {lowAt}, най-високо ×{peak} през {peakAt}, а за {to} е ×{last}. Спрямо всичко друго, което купуваме: най-високо ×{realPeak} през {realPeakAt}, а за {to} е ×{realLast}.",
-    en: "House prices against {base}, by quarter from {from} to {to}. In money: the lowest is ×{low} in {lowAt}, the highest ×{peak} in {peakAt}, and for {to} it is ×{last}. Against everything else we buy: the highest is ×{realPeak} in {realPeakAt}, and for {to} it is ×{realLast}.",
+    bg: "Цената на жилищата спрямо {base} г., от {from} до {to}, по тримесечия. В пари: най-ниско ×{low} през {lowAt}, най-високо ×{peak} през {peakAt}, а за {to} е ×{last}. Спрямо всичко друго, което купуваме: най-високо ×{realPeak} през {realPeakAt}, а за {to} е ×{realLast}.",
+    en: "House prices against {base}, from {from} to {to}, by quarter. In money: the lowest is ×{low} in {lowAt}, the highest ×{peak} in {peakAt}, and for {to} it is ×{last}. Against everything else we buy: the highest is ×{realPeak} in {realPeakAt}, and for {to} it is ×{realLast}.",
   },
   mktChartDeal: {
     bg: "Средно платено за жилище по тримесечия, от {from} до {to}, отделно за ново строителство и за съществуващи жилища. За {to} са {new} евро за ново и {existing} евро за съществуващо.",
@@ -3245,14 +3250,6 @@ export const COPY = {
   // year's own points rather than through one — and a caption promising "the
   // {year} level" sends a reader looking for the quarter that touches the line.
   mktRefIndexBase: { bg: "×1 = средното за {year} г.", en: "×1 = the {year} average" },
-  // The threshold is in the label, because a bar standing for "housing costs"
-  // is a bar a reader reads as a cost and this is a headcount over a line.
-  // «разполагаемия» and never a bare «дохода» — 40% of a gross figure is a
-  // different line, which `verify_payload_prose.mjs` holds every surface to.
-  mktPanelOverburden: {
-    bg: "дял от хората, които дават над 40% от разполагаемия си доход за жилище",
-    en: "share of people spending over 40% of their disposable income on housing",
-  },
   // The direction, on the one chart here whose obvious reading is wrong: it is
   // a ratio, and its fall happened while the bills in its numerator rose. Which
   // end is the good end depends on whether the reader is over the line, so this
@@ -3260,13 +3257,6 @@ export const COPY = {
   mktRefOverburdenDown: {
     bg: "надолу = по-малко хора над тази черта, а не по-малки сметки",
     en: "down = fewer people over that line, not smaller bills",
-  },
-  // §borrowed's panel. It names the WHOLE both lines are a share of, because
-  // the two are one quantity counted two ways and each line's own name is in
-  // the key under the plot.
-  mktPanelBorrowed: {
-    bg: "каква част от платеното за жилища идва от банков кредит",
-    en: "what part of the money paid for dwellings comes from a bank loan",
   },
   // The two lines, named where each of them ends. `.second` is the gross count
   // and it is the upper line on the published record, which is not a fact the
@@ -3311,8 +3301,8 @@ export const COPY = {
   // The charts' accessible names. Built from the payload at render, because a
   // description naming a peak or a period is a figure written into prose.
   mktChartVolume: {
-    bg: "Брой продадени жилища по тримесечия, от {from} до {to}. Най-много са {peak} през {peakAt}, а през {to} са {last}.",
-    en: "Dwellings sold per quarter, {from} to {to}. The highest is {peak} in {peakAt}; in {to} it is {last}.",
+    bg: "Брой продадени жилища от {from} до {to}, по тримесечия. Най-много са {peak} през {peakAt}, а през {to} са {last}.",
+    en: "Dwellings sold from {from} to {to}, per quarter. The highest is {peak} in {peakAt}; in {to} it is {last}.",
   },
 
   // The cross-city table's first column, and a city page's comparison table's.

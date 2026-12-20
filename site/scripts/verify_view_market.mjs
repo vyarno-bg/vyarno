@@ -45,6 +45,7 @@ import {
   marketPriceToIncome,
   PRICE_TO_INCOME_DECIMALS,
   marketHousingConditions,
+  marketConditionsTable,
   CONDITIONS_DECIMALS,
   marketRegionPopulation,
   marketRegionPopulationLines,
@@ -1855,6 +1856,39 @@ test("Bulgaria's halves come with their breaks, on a scale shared with the headl
   );
   assert.deepEqual(o.lines[1].flags, { 2016: "b" });
   assert.deepEqual(o.scale, { min: 0, max: 42.5 });
+});
+
+test("each row of the conditions table is one country's two shares, averages unranked", () => {
+  const { rows, halves } = marketConditionsTable(conditions());
+  const row = (geo) => rows.find((r) => r.geo === geo);
+  // Ranked apart, so a join by position would pair Bulgaria's crowding with
+  // Croatia's young adults.
+  assert.deepEqual(row("BG"), {
+    geo: "BG",
+    average: false,
+    overcrowding: 32.5,
+    overcrowdingRank: 3,
+    withParents: 42.7,
+    withParentsRank: 2,
+    flag: null,
+  });
+  assert.equal(row("HR").overcrowding, null);
+  assert.equal(row("HR").withParents, 62.3);
+  assert.equal(row("RO").flag, "p");
+  assert.equal(row("SK"), undefined);
+  assert.deepEqual(
+    rows.filter((r) => r.average).map((r) => [r.geo, r.overcrowdingRank, r.withParents]),
+    [
+      ["EU27_2020", null, 30.1],
+      ["EA21", null, 31.2],
+    ]
+  );
+  assert.deepEqual(halves, { belowPoverty: 40.3, abovePoverty: 30.4, men: 56.5, women: 27.8 });
+
+  // A split a year behind its headline is not read beside it.
+  const behind = conditions();
+  delete behind.with_parents.bg_halves.F[2025];
+  assert.equal(marketConditionsTable(behind).halves.women, null);
 });
 
 test("an absent structure payload gives empty housing conditions, never a throw", () => {

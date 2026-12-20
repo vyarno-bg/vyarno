@@ -1518,6 +1518,60 @@ export function marketHousingConditions(structure) {
   };
 }
 
+/**
+ * Both shares in one table, a row per country, for `/market/#living`.
+ *
+ * **Joined on the geo code, never on position**: the two cubes rank their
+ * members separately, so a row built by index would put one country's
+ * crowding beside another's young adults. The aggregates are rows too,
+ * marked `average` and never ranked. A note is both cubes' letters, once each.
+ *
+ * `halves` are Bulgaria's two splits at the headline's own year, or `null`
+ * where a split is at another year: the sentence reads them beside it.
+ *
+ * @param {object|null} structure  house_market_structure.json
+ */
+export function marketConditionsTable(structure) {
+  const { overcrowding, withParents } = marketHousingConditions(structure);
+  const byGeo = (share) =>
+    new Map([...share.rows, ...[share.eu, share.euroArea].filter(Boolean)].map((r) => [r.geo, r]));
+  const crowded = byGeo(overcrowding);
+  const parents = byGeo(withParents);
+  const averages = [EU_AVERAGE, EURO_AREA];
+  const geos = [...new Set([...crowded.keys(), ...parents.keys()])].sort(
+    (a, b) => averages.includes(a) - averages.includes(b)
+  );
+  const rows = geos.map((geo) => {
+    const a = crowded.get(geo);
+    const b = parents.get(geo);
+    const letters = [...new Set(`${a?.flag ?? ""}${b?.flag ?? ""}`)].join("");
+    return {
+      geo,
+      average: averages.includes(geo),
+      overcrowding: a?.value ?? null,
+      overcrowdingRank: a?.rank ?? null,
+      withParents: b?.value ?? null,
+      withParentsRank: b?.rank ?? null,
+      flag: letters || null,
+    };
+  });
+  const half = (share, code) => {
+    const at = share.split.halves.find((h) => h.code === code)?.latest ?? null;
+    return at && at.period === share.year ? at.value : null;
+  };
+  return {
+    rows,
+    overcrowding,
+    withParents,
+    halves: {
+      belowPoverty: half(overcrowding, "B_60"),
+      abovePoverty: half(overcrowding, "A_60"),
+      men: half(withParents, "M"),
+      women: half(withParents, "F"),
+    },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Population by област
 // ---------------------------------------------------------------------------
