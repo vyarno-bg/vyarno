@@ -125,7 +125,7 @@ a headline stops being the published cell.
 **The `Total` row is in the payload and is what the percentile ladder anchors
 on** — §"Salary distribution" in [eurostat.md](./eurostat.md) has why a national
 spread needs a national level. That is its one use. It is not an economic
-activity anybody works in, so offered in a list labelled «Твоят сектор» it
+activity anybody works in, so offered in a list labelled «Сектор» it
 collects the reader who cannot find their own line and answers them with a
 distance from the whole economy. `view/payroll.js#sectorOptions` leaves it out and
 `sectorComparison` refuses it at the lookup, so one list's contents are not the

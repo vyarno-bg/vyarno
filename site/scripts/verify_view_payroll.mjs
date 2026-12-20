@@ -979,7 +979,7 @@ test("every published section has a hint decision recorded, empty or not", () =>
 
 test("the all-activities row is not offered as somebody's sector", () => {
   // НСИ head the table with `Total` / «Общо», the figure the sections are read
-  // against. Offered in a list labelled «Твоят сектор» it collects the reader
+  // against. Offered in a list labelled «Сектор» it collects the reader
   // who cannot find their own line and answers «твоята нетна заплата е 83% над
   // средната за „Общо“» — a comparison against the whole economy, under a
   // caveat that calls the options broad КИД-2008 sections. It is not one.

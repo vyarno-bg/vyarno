@@ -363,7 +363,7 @@ test(
       // The base is `spendable`, so with no housing entered it IS the net pay
       // and the label may say so plainly. The housing branch is asserted at the
       // end, after a rent has been typed.
-      assert.match(await page.locator(".ss-lab").innerText(), /чистия си доход/);
+      assert.match(await page.locator(".ss-lab").innerText(), /нетния си доход/);
       assert.equal(
         await control.inputValue(),
         "100",

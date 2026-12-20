@@ -111,7 +111,7 @@
     <li>
       <!-- WHAT THIS NUMBER IS, exactly, and it is not "the country's
            overall official price rise" / «общото официално поскъпване
-           за страната». It is the same «средностатистическа кошница»
+           за страната». It is the same «средната кошница за България»
            the results card already names: Σ w·(Iᵢ(now)/Iᵢ(2020) − 1)
            at Eurostat's current weights, which on today's data is
            ~41.8% where Eurostat's own chain-linked all-items index
@@ -127,16 +127,16 @@
         ако цените са се вдигнали общо с 30%, <b>1000 €</b>
         днес купуват толкова, колкото <b>769 €</b> тогава. {#if cashEroded.basis === "all_items"}Тук
           нарочно ползваме общия ценови индекс на Евростат за цялата страна, а не твоята кошница.{:else}Общият
-          индекс на Евростат не се зареди, затова смятаме със средностатистическата кошница
-          (всичките 13 групи с официалните тегла), а не с твоята.{/if}
+          индекс на Евростат не се зареди, затова смятаме със средната кошница за България (всичките
+          13 групи с официалните тегла), а не с твоята.{/if}
       </span>
       <span class="l-en">
         <b>Your savings.</b> Money you have kept aside since 2020 buys less today.
         <i>Example:</i>
         if prices are up 30% overall, <b>€1,000</b> today buys what <b>€769</b> bought back then. {#if cashEroded.basis === "all_items"}Here
           we deliberately use Eurostat's all-items price index for the whole country, not your
-          basket.{:else}Eurostat's all-items index didn't load, so we use the average basket instead
-          (all 13 groups at the official weights) rather than your own.{/if}
+          basket.{:else}Eurostat's all-items index didn't load, so we use the average Bulgarian
+          basket instead (all 13 groups at the official weights) rather than your own.{/if}
       </span>
     </li>
     <li>
@@ -157,7 +157,7 @@
            line and on `/how/`, so both travel with the figure they
            describe rather than with the explanation of it. -->
       <span class="l-bg">
-        <b>Домът.</b> имот.bg публикува по една средна <b>оферта</b> на квадратен метър за всеки
+        <b>Жилището.</b> имот.bg публикува по една средна <b>оферта</b> на квадратен метър за всеки
         квартал в града (искана цена, не цена по сделка). Подреждаме кварталите от евтин към скъп,
         взимаме този по средата (това е медианата) и умножаваме цената му по избраната квадратура.
         Ако въведеш своя цена, смятаме по нея. „<b>Години</b>“ значи: толкова години цялата ти

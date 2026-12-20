@@ -109,7 +109,7 @@ test("the headline says whose basket it is until the reader says otherwise", { s
     );
     assert.match(
       before,
-      /средностатистическата кошница/,
+      /средната кошница за България/,
       `the headline names no basket at all: "${before}"`
     );
     assert.equal(await note.count(), 1, "nothing on the card says whose basket the figure is");
@@ -392,7 +392,7 @@ test(
       );
 
       const said = (await verdict.innerText()).replace(/\s+/g, " ").trim();
-      assert.match(said, /по-скъпо|по-евтино/, `the verdict states no direction: "${said}"`);
+      assert.match(said, /по-висока|по-ниска/, `the verdict states no direction: "${said}"`);
       assert.doesNotMatch(
         said,
         /\d/,

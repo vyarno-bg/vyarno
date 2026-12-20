@@ -432,13 +432,13 @@ test("the pocket row names its raise for the pocket it reaches", { skip }, async
     await page.waitForTimeout(400);
     const row = async () =>
       (await page.locator(".r-row", { hasText: /В джоба/i }).innerText()).replace(/\s+/g, " ");
-    assert.match(await row(), /На ръка: \+5,[1-9]% \(по договор \+5,0%\)/i, await row());
+    assert.match(await row(), /Нето: \+5,[1-9]% \(бруто \+5,0%\)/i, await row());
 
     // Net mode: what was typed is what reaches the pocket, and nothing is beside it.
     await page.getByRole("button", { name: /^нето$/i }).click();
     await page.waitForTimeout(400);
-    assert.match(await row(), /На ръка: \+5,0% · /i, await row());
-    assert.doesNotMatch(await row(), /по договор/i, "net mode named a contract figure");
+    assert.match(await row(), /Нето: \+5,0% · /i, await row());
+    assert.doesNotMatch(await row(), /бруто/i, "net mode named a contract figure");
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
