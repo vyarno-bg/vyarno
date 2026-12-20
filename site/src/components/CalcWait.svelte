@@ -117,8 +117,10 @@
   }
   /* A reader without scripts is not waiting for anything: the outlines of
      cards that will never arrive are a promise, and a window of empty room
-     above the figures they can read is the same promise. */
-  @media (scripting: none) {
+     above the figures they can read is the same promise. Paper cannot keep it
+     either, and there a window is a sheet: printed while the payloads were on
+     their way, the page was a blank sheet of outlines. */
+  @media (scripting: none), print {
     .wait {
       min-height: 0;
     }
