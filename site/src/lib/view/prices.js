@@ -13,6 +13,7 @@
  * `scripts/verify_view_prices.mjs`.
  */
 
+import { number } from "../format.js";
 import { rateFor } from "../mirror.js";
 import { EURO_BASE_YEAR, euroWindow, verifyUrl } from "./basket.js";
 import { statusLettersUsed } from "./market.js";
@@ -106,6 +107,10 @@ export function priceList(data = {}) {
     refPeriod: payload?.ref_period ?? null,
     weightYear: payload?.classification?.weights_ref_year ?? null,
     indexBase: payload?.index_base_year ?? null,
+    // What the head of the list as a file names (`lib/reuse.js#csvText`).
+    datasets: String(payload?.dataset ?? "").replaceAll("+", " ") || null,
+    read: payload?.as_of ?? null,
+    source: payload?.source_url ?? null,
   };
 }
 
@@ -541,6 +546,56 @@ export function priceStory(row, windows) {
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([at, value]) => ({ at, value }));
   return { money, history, late, inputs };
+}
+
+// ---------------------------------------------------------------------------
+// The list as a file
+// ---------------------------------------------------------------------------
+
+/**
+ * The rows a reader has on screen as a file's cells, in their order.
+ *
+ * Every figure is Eurostat's as published but the changes worked out from the
+ * index (`ours`), and the readings each was worked out from stand in the same
+ * row, so a spreadsheet can redo it. A change of ours carries the digits the
+ * page prints, so file and screen never differ in the last one. The weight is
+ * `prc_hicp_iw`'s per mille: the payload holds it over ten to three places.
+ *
+ * @param {Array<object>} rows  `priceRows` rows, the all-items `figure` among them
+ * @param {object} windows  from `priceWindows`
+ * @param {"bg"|"en"} lang
+ * @returns {{at: string[], windows: string[], ours: string[],
+ *   rows: Array<Array<string|number|null>>}}
+ */
+export function priceSheet(rows, windows, lang) {
+  const at = [...new Set([windows.long?.from, windows.euro?.from, windows.y1?.to])].filter(Boolean);
+  const kinds = WINDOWS.filter((w) => windows[w]);
+  return {
+    at,
+    windows: kinds,
+    ours: kinds.filter((w) => w !== "y1"),
+    rows: rows.map((r) => [
+      r.code,
+      r.name[lang],
+      Number.isFinite(r.weight) ? Math.round(r.weight * 1000) / 100 : null,
+      ...at.map((m) => readingAt(r, m)),
+      ...kinds.map((w) => (w === "y1" ? (r.change.y1 ?? null) : tenths(r.change[w]))),
+    ]),
+  };
+}
+
+/** A row's index for one month: a December, or the latest month it reached. */
+function readingAt(row, at) {
+  const latest = row.readings?.latest;
+  if (latest?.time === at) return latest.value ?? null;
+  return at.endsWith("-12") ? (row.readings?.years?.[at.slice(0, 4)] ?? null) : null;
+}
+
+/** A change at the page's precision, rounded by the formatter that prints it. */
+function tenths(x) {
+  if (!Number.isFinite(x)) return null;
+  const digits = number(Math.abs(x), 1, "en").replaceAll(",", "");
+  return Number(digits) === 0 ? 0 : Math.sign(x) * Number(digits);
 }
 
 // ---------------------------------------------------------------------------

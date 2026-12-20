@@ -22,6 +22,7 @@ import {
   sortedRows,
 } from "../src/lib/view/prices.js";
 import { euro } from "../src/lib/format.js";
+import { REUSE } from "../src/lib/reuse.js";
 
 const ITEMS = published("hicp_items");
 const ROWS = ITEMS ? priceRows(ITEMS) : [];
@@ -681,6 +682,92 @@ test(
       }
       assert.deepEqual(errors, [], errors.join(" | "));
     }, "/ceni/");
+  }
+);
+
+test(
+  "the list leaves as a file the way the reader has it, saying whose it is and what is ours",
+  { skip: noData },
+  async () => {
+    // Division, search and order are the reader's, so the file is the rows on
+    // screen in their order, all items first. Its head is all the provenance
+    // it keeps once it leaves the page (`lib/reuse.js`).
+    const fields = (line) => {
+      const out = [""];
+      for (let i = 0, quoted = false; i < line.length; i++) {
+        const c = line[i];
+        if (quoted && c === '"' && line[i + 1] === '"') out[out.length - 1] += line[i++];
+        else if (c === '"') quoted = !quoted;
+        else if (c === "," && !quoted) out.push("");
+        else out[out.length - 1] += c;
+      }
+      return out;
+    };
+    const take = async (page) => {
+      await page.evaluate(() => {
+        const click = HTMLAnchorElement.prototype.click;
+        window.files = [];
+        HTMLAnchorElement.prototype.click = function () {
+          if (this.download) window.files.push({ name: this.download, href: this.href });
+          return click.call(this);
+        };
+      });
+      await page.locator("main.prices .take button").click();
+      const file = await page.evaluate(async () => {
+        const a = window.files.pop();
+        return a && { name: a.name, text: await (await fetch(a.href)).text() };
+      });
+      assert.ok(file, "pressing it handed the browser no file");
+      const lines = file.text.split("\r\n");
+      const gap = lines.indexOf("");
+      const [columns, ...rows] = lines.slice(gap + 1, -1).map(fields);
+      for (const row of rows) assert.equal(row.length, columns.length, row.join(","));
+      return {
+        name: file.name,
+        head: Object.fromEntries(lines.slice(0, gap).map(fields)),
+        codes: rows.map((r) => r[0].toLowerCase()),
+      };
+    };
+
+    await withApp(async (page, errors) => {
+      await live(page);
+      await page.locator("main.prices .groups a", { hasText: "Транспорт и гориво" }).click();
+      await page.locator("main.prices select").selectOption("rise");
+      await page.locator("main.prices .seg button", { hasText: "12 месеца" }).click();
+      const file = await take(page);
+      assert.equal(file.name, "vyarno-prices-cp07.csv");
+      assert.deepEqual(file.codes, ["cp00", ...(await visibleRows(page))]);
+      assert.equal(file.head["Публикува"], REUSE.eurostat.name.bg);
+      assert.equal(file.head["Набор"], ITEMS.dataset.replaceAll("+", " "));
+      assert.equal(file.head["Прочетено на"], ITEMS.as_of);
+      assert.equal(file.head["Източник"], ITEMS.source_url);
+      assert.equal(file.head["Условия"], REUSE.eurostat.terms);
+      const cp07 = ROWS.find((r) => r.code === "CP07").name.bg;
+      assert.ok(file.head["Цитиране"].startsWith(`Промяна на цените в България, „${cp07}“`));
+      assert.ok(file.head["Цитиране"].endsWith("https://vyarno.bg/ceni/?g=cp07#list"));
+      assert.equal(await page.locator("#list").evaluate((el) => el.tagName), "TABLE");
+      // The two changes worked out from the index are named; Eurostat's rate is not.
+      const changed = file.head["Променено"];
+      assert.ok(changed.includes("„Промяна, от еврото, %“"), changed);
+      assert.ok(!changed.includes("12 месеца"), changed);
+      assert.equal(file.head["Уговорка"], REUSE.eurostat.disclaimer.bg);
+
+      // A search narrows the file as it narrows the screen.
+      await page.fill("#prc-q", "нафта");
+      assert.deepEqual((await take(page)).codes, ["cp00", ...(await visibleRows(page))]);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/ceni/");
+
+    await withApp(async (page, errors) => {
+      await live(page);
+      const file = await take(page);
+      assert.equal(file.name, "vyarno-prices.csv");
+      assert.equal(file.codes.length, 1 + ROWS.length);
+      assert.equal(file.head.Publisher, "Eurostat");
+      assert.ok(file.head.Attribution.endsWith("https://vyarno.bg/en/ceni/#list"));
+      assert.equal(file.head.Disclaimer, REUSE.eurostat.disclaimer.en);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/en/ceni/");
   }
 );
 

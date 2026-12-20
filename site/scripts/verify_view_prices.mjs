@@ -29,6 +29,7 @@ import {
   priceGroups,
   priceList,
   priceRows,
+  priceSheet,
   priceStory,
   priceWindows,
   queryTerms,
@@ -43,6 +44,7 @@ import {
 import { PRICE_GROUP_NAMES } from "../src/lib/content.js";
 import { EURO_BASE_YEAR, euroWindow } from "../src/lib/view/basket.js";
 import { rateFor } from "../src/lib/mirror.js";
+import { signed } from "../src/lib/format.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
 
@@ -510,6 +512,69 @@ test("every published row's money is its own change, and its history ends on it"
     assert.equal(story.history[0].value, 100, row.code);
     assert.ok(near(story.history.at(-1).value, 100 + row.change.long), row.code);
     assert.equal(story.history.filter((h) => h.latest).length, 1, row.code);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// The list as a file
+// ---------------------------------------------------------------------------
+
+test("a file's row carries the readings each change of ours is worked out from", () => {
+  const p = payload([
+    ["CP01", "CP00", { weight_pct: 2.095 }],
+    ["CP011", "CP01", { index_by_year: { 2024: 90, 2025: 95 }, annual_rate_pct: null }],
+  ]);
+  const { rows, windows } = priceList({ hicpItems: p });
+  const sheet = priceSheet(rows, windows, "en");
+  assert.deepEqual(sheet.at, ["2020-12", "2025-12", "2026-11"]);
+  assert.deepEqual(sheet.windows, ["euro", "y1", "long"]);
+  assert.deepEqual(sheet.ours, ["euro", "long"], "twelve months is Eurostat's own rate");
+  // Per mille as `prc_hicp_iw` publishes it; 126 against 120 and against 100.
+  assert.deepEqual(sheet.rows[0], ["CP01", "en CP01", 20.95, 100, 120, 126, 5, 2, 26]);
+  // A December nobody published is an empty cell, and so is what needs it.
+  assert.deepEqual(sheet.rows[1].slice(3), [null, 95, 126, 32.6, null, null]);
+});
+
+test("a change in the file is rounded as the page prints it", () => {
+  // At a half, the double under the digits decides: Math.round sends −0.15 to
+  // −0.1 and toFixed sends 0.15 to 0.1, while the page prints −0,2 and 0,2.
+  const row = (euro, long) => ({
+    code: "CP01",
+    name: { bg: "x", en: "x" },
+    weight: 1,
+    readings: { years: {}, latest: null },
+    change: { euro, y1: null, long },
+  });
+  const windows = { euro: { from: "2025-12", to: "2026-11" }, y1: null, long: null };
+  for (const x of [-0.15, 0.15, 1.15, -0.05, 0.04, -0.04]) {
+    const [cell] = priceSheet([row(x, null)], windows, "bg").rows[0].slice(-1);
+    assert.equal(signed(cell, 1, "en"), signed(x, 1, "en"), `${x} became ${cell}`);
+  }
+});
+
+test("every published row's file cells redo its changes and are Eurostat's otherwise", () => {
+  if (!ITEMS) return;
+  const list = priceList({ hicpItems: ITEMS });
+  const rows = [list.splits.total, ...list.rows];
+  const sheet = priceSheet(rows, list.windows, "bg");
+  const col = (w) => 3 + sheet.at.length + sheet.windows.indexOf(w);
+  const from = { euro: list.windows.euro?.from, long: list.windows.long?.from };
+  for (const [i, cells] of sheet.rows.entries()) {
+    const row = rows[i];
+    assert.equal(cells[0], row.code);
+    assert.equal(Math.round(cells[2] * 100), Math.round(row.weight * 1000), row.code);
+    assert.equal(cells[col("y1")], row.change.y1, `${row.code}: twelve months is not Eurostat's`);
+    const index = (m) => cells[3 + sheet.at.indexOf(m)];
+    for (const w of sheet.ours) {
+      const v = cells[col(w)];
+      if (v === null) {
+        assert.equal(row.change[w], null, `${row.code} lost its ${w} change`);
+        continue;
+      }
+      assert.equal(signed(v, 1, "bg"), signed(row.change[w], 1, "bg"), row.code);
+      const redone = 100 * (index(list.windows[w].to) / index(from[w]) - 1);
+      assert.ok(Math.abs(redone - v) <= 0.05 + 1e-9, `${row.code} ${w}: ${v} is not ${redone}`);
+    }
   }
 });
 

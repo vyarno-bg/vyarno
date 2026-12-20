@@ -4492,6 +4492,23 @@ export const COPY = {
     bg: "Цените ги събира всеки месец НСИ, а Евростат публикува индексите и дяловете. Връзката на всеки ред отваря числата му там.",
     en: "NSI collect the prices every month, and Eurostat publish the indexes and the shares. The link on each row opens its own figures there.",
   },
+  // The list as a file (`Prices.svelte#download`); its button is `mktCsv`.
+  prcCsvWhat: {
+    bg: "Промяна на цените в България по стоки и услуги",
+    en: "Price changes in Bulgaria, item by item",
+  },
+  prcCsvWhatIn: {
+    bg: "Промяна на цените в България, „{g}“",
+    en: "Price changes in Bulgaria, “{g}”",
+  },
+  prcCsvCode: { bg: "Код", en: "Code" },
+  prcCsvWeight: { bg: "Тегло в кошницата {y}, ‰", en: "Basket weight {y}, ‰" },
+  prcCsvIndex: { bg: "Индекс {b} = 100, {m}", en: "Index {b} = 100, {m}" },
+  prcCsvChange: { bg: "Промяна, {w}, %", en: "Change, {w}, %" },
+  prcCsvOurs: {
+    bg: "Наша сметка от индекса на Евростат, по колони: {cols}. Всяка е промяната между две от колоните с индекса в същия ред, закръглена както на страницата. Другите числа са на Евростат, без промяна.",
+    en: "Our arithmetic on Eurostat's index, by column: {cols}. Each is the change between two of the same row's index columns, rounded as the page prints it. Every other figure is Eurostat's, unaltered.",
+  },
 };
 
 /**
