@@ -6,7 +6,9 @@
  * The fragment is handed in rather than left to `landOnFragment` alone: a link
  * to a group (`#cp07`) opens the list in Eurostat's order, so the row the
  * browser scrolled to in the served HTML is somewhere else once the bundle
- * mounts, and the reader is put back on it unless they had scrolled away.
+ * mounts, and the reader is put back on it unless they had scrolled away. The
+ * division the list is narrowed to is `?g=`, which the served page cannot
+ * read: every division's address serves the same static file.
  */
 import "./lib/tokens.css";
 import "./lib/fig-table.css";
@@ -26,7 +28,8 @@ loadAll("prices").then((payloads) => {
   const served = fragment ? document.getElementById(fragment.toLowerCase()) : null;
   const unmoved = scrollY === 0 || (served && Math.abs(served.getBoundingClientRect().top) < 120);
   target.replaceChildren();
-  mount(Prices, { target, props: { payloads, fragment } });
+  const group = new URLSearchParams(location.search).get("g") ?? "";
+  mount(Prices, { target, props: { payloads, fragment, group } });
   target.dataset.live = "";
   if (fragment && unmoved) document.getElementById(fragment.toLowerCase())?.scrollIntoView();
 });

@@ -23,7 +23,10 @@ import {
   barScale,
   basketSplits,
   dottedCode,
+  groupQuery,
   headlineMovers,
+  inGroup,
+  priceGroups,
   priceRows,
   priceWindows,
   queryTerms,
@@ -32,8 +35,10 @@ import {
   rowUrl,
   skeleton,
   sortedRows,
+  startGroup,
   startSort,
 } from "../src/lib/view/prices.js";
+import { PRICE_GROUP_NAMES } from "../src/lib/content.js";
 import { EURO_BASE_YEAR, euroWindow } from "../src/lib/view/basket.js";
 import { rateFor } from "../src/lib/mirror.js";
 import { published } from "./published-payload.mjs";
@@ -318,6 +323,87 @@ test("a link to a group opens Eurostat's order, a link to an item the ranking", 
     for (const id of r.ids)
       assert.equal(startSort(rows, id), r.section === "groups" ? "tree" : "rise", id);
   }
+});
+
+// ---------------------------------------------------------------------------
+// The menu of divisions
+// ---------------------------------------------------------------------------
+
+test("the menu offers every division the list has, in Eurostat's order, and nothing else", () => {
+  // A division folded into its only child still has its entry: the row is
+  // the child's, and the menu narrows by the division's code.
+  const p = payload([
+    ["CP01", "CP00"],
+    ["CP011", "CP01", { weight_pct: 0.5 }],
+    ["CP012", "CP01", { weight_pct: 0.5 }],
+    ["CP02", "CP00"],
+    ["CP021", "CP02"],
+  ]);
+  const rows = priceRows(p);
+  assert.deepEqual(priceGroups(rows), [
+    { code: "CP01", id: "cp01" },
+    { code: "CP02", id: "cp02" },
+  ]);
+  const folded = rows.find((r) => r.code === "CP021");
+  assert.ok(inGroup(folded, startGroup(rows, "cp02")), "a folded division narrows to nothing");
+
+  if (!ITEMS) return;
+  const live = priceRows(ITEMS);
+  const divisions = ITEMS.items.filter((it) => it.cp_code.length === 4).map((it) => it.cp_code);
+  assert.deepEqual(
+    priceGroups(live).map((g) => g.code),
+    divisions
+  );
+});
+
+test("an address names a division or opens the whole list, in the order each asks for", () => {
+  if (!ITEMS) return;
+  const rows = priceRows(ITEMS);
+  assert.equal(startGroup(rows, "cp07"), "CP07");
+  assert.equal(startGroup(rows, "CP07"), "CP07");
+  // A row below a division, a word and nothing all open the whole list.
+  for (const param of ["cp0722", "cp07221", "transport", "", null, undefined]) {
+    assert.equal(startGroup(rows, param), null, String(param));
+  }
+  assert.equal(startSort(rows, "", "CP07"), "tree");
+  assert.equal(startSort(rows, "cp07221", "CP07"), "tree");
+  assert.equal(groupQuery("CP07"), "?g=cp07");
+  assert.equal(groupQuery(null), "");
+  for (const g of priceGroups(rows))
+    assert.equal(startGroup(rows, groupQuery(g.code).slice(3)), g.code);
+});
+
+test("a division keeps its own rows and every row stands in one division", () => {
+  if (!ITEMS) return;
+  const rows = priceRows(ITEMS);
+  const groups = priceGroups(rows);
+  const counted = groups.reduce((n, g) => n + rows.filter((r) => inGroup(r, g.code)).length, 0);
+  assert.equal(counted, rows.length, "a row is in no division, or in two");
+  for (const r of rows.filter((row) => inGroup(row, "CP07"))) {
+    assert.ok(
+      r.codes.every((code) => code.startsWith("CP07")),
+      r.code
+    );
+  }
+  assert.equal(rows.filter((r) => inGroup(r, null)).length, rows.length);
+});
+
+test("each division is called what the calculator calls it", () => {
+  // Two pages naming one group two ways read as two groups. The calculator's
+  // names are `hicp_categories.json`'s, and the menu's are a copy of them.
+  if (!ITEMS) return;
+  const divisions = priceGroups(priceRows(ITEMS)).map((g) => g.code);
+  assert.deepEqual(
+    Object.keys(PRICE_GROUP_NAMES),
+    divisions,
+    "a division with no name, or a name with no division"
+  );
+  const cats = published("hicp_categories")?.categories;
+  if (!cats) return;
+  assert.deepEqual(
+    Object.fromEntries(cats.map((c) => [c.cp_code, { bg: c.bg_name, en: c.en_name }])),
+    { ...PRICE_GROUP_NAMES }
+  );
 });
 
 // ---------------------------------------------------------------------------

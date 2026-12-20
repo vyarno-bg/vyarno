@@ -372,14 +372,18 @@ export function rowParts(ordered, sort) {
 }
 
 /**
- * The order a page opens in. A link to a group (`#cp07` from the calculator's
- * transport row) means "show me what is in it", which Eurostat's order does
- * and a ranking does not: there the group sits among the other groups.
+ * The order a page opens in. A link to a group (`#cp0722`, fuels) means "show
+ * me what is in it", which Eurostat's order does and a ranking does not: there
+ * the group sits among the other groups. A list narrowed to one division
+ * (`startGroup`, the calculator's way in) opens in that order for the same
+ * reason.
  *
  * @param {Array<object>} rows
  * @param {string} fragment  the URL's, without the `#`
+ * @param {string|null} [group]  the division the list is narrowed to
  */
-export function startSort(rows, fragment) {
+export function startSort(rows, fragment, group = null) {
+  if (group) return "tree";
   const id = String(fragment ?? "").toLowerCase();
   const row = id ? rows.find((r) => r.ids.includes(id)) : null;
   return row?.section === "groups" ? "tree" : "rise";
@@ -421,6 +425,46 @@ function figure(row, windows) {
 function linksOf(row) {
   const rated = Number.isFinite(row?.annual_rate_pct) && Boolean(row?.api_url);
   return { y1: rated ? verifyUrl(row, "y1") : null, index: verifyUrl(row, EURO_BASE_YEAR) };
+}
+
+// ---------------------------------------------------------------------------
+// The divisions
+// ---------------------------------------------------------------------------
+
+/**
+ * The divisions the list can be narrowed to, in Eurostat's order: the rows at
+ * the top of the tree. Read off the rows rather than listed, so the menu never
+ * offers a division the list has no row for.
+ *
+ * @param {Array<object>} rows  from `priceRows`
+ * @returns {Array<{code:string, id:string}>}
+ */
+export function priceGroups(rows) {
+  return rows
+    .filter((r) => r.depth === 0)
+    .map((r) => ({ code: r.division, id: rowId(r.division) }));
+}
+
+/**
+ * The division a `?g=` names, as its code, or null where it names none: an
+ * address from an older list, or typed by hand, opens the whole list.
+ *
+ * @param {Array<object>} rows
+ * @param {string|null} param  the URL's `g`
+ */
+export function startGroup(rows, param) {
+  const id = String(param ?? "").toLowerCase();
+  return (id && priceGroups(rows).find((g) => g.id === id)?.code) || null;
+}
+
+/** Whether a row stands in the division chosen; every row does when none is. */
+export function inGroup(row, group) {
+  return !group || row.division === group;
+}
+
+/** The query that names a division in the address, or none for the whole list. */
+export function groupQuery(group) {
+  return group ? `?g=${rowId(group)}` : "";
 }
 
 // ---------------------------------------------------------------------------

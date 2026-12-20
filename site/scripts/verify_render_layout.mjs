@@ -737,8 +737,13 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
                 if (el.closest("svg")) continue;
                 const box = el.getBoundingClientRect();
                 if (box.width === 0 || box.height === 0) continue;
+                // The card itself counts: `/ceni/`'s menu is a card that scrolls.
                 let clipped = false;
-                for (let up = el.parentElement; up && up !== card; up = up.parentElement) {
+                for (
+                  let up = el.parentElement;
+                  up && up !== card.parentElement;
+                  up = up.parentElement
+                ) {
                   if (/auto|scroll/.test(getComputedStyle(up).overflowX)) clipped = true;
                 }
                 if (clipped) continue;

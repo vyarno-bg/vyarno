@@ -3,10 +3,11 @@
    * `/ceni/`, the price list: every item Bulgaria's basket weights, and what
    * its price did since the euro, over twelve months and since 2020.
    *
-   * The search box and the list are the page, on the first screen of a phone.
-   * Every row is in the served HTML in the default order, so a crawler and a
-   * reader without JavaScript get the whole list; the bundle adds the search
-   * and the other orders. The wiring is `view/prices.js`.
+   * The menu of divisions, the search box and the list are the page, on the
+   * first screen of a phone. Every row is in the served HTML in the default
+   * order, so a crawler and a reader without JavaScript get the whole list; the
+   * bundle adds the menu's narrowing, the search and the other orders. The
+   * wiring is `view/prices.js`.
    */
   import { onMount } from "svelte";
   import { lang, langHref } from "./lib/stores.js";
@@ -14,9 +15,10 @@
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
   import JumpTo from "./components/JumpTo.svelte";
-  import { COPY, t } from "./lib/content.js";
+  import { COPY, PRICE_GROUP_NAMES, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
+  import { scrollCue } from "./lib/scrollCue.js";
   import { dataAge, dataNotice } from "./lib/view/freshness.js";
   import { statusLettersUsed } from "./lib/view/market.js";
   import {
@@ -24,7 +26,10 @@
     WINDOWS,
     barLength,
     barScale,
+    groupQuery,
     headlineMovers,
+    inGroup,
+    priceGroups,
     priceList,
     queryTerms,
     rowId,
@@ -32,28 +37,38 @@
     rowParts,
     rowUrl,
     sortedRows,
+    startGroup,
     startSort,
   } from "./lib/view/prices.js";
   import { httpUrl, integer, monthShort, number, percentSigned } from "./lib/format.js";
 
-  const { payloads = null, servedLang = null, fragment = "" } = $props();
+  const { payloads = null, servedLang = null, fragment = "", group: asked = "" } = $props();
 
   if (servedLang) lang.set(servedLang);
 
   let data = $state(payloads ?? {});
   let notice = $state(null);
+  let menu = $state();
 
   onMount(async () => {
     if (!payloads) data = await loadAll("prices");
     notice = dataNotice({ age: dataAge(data, payloadsFor("prices")), ready: true });
+    // A division far along the row is off a phone's screen until brought in.
+    const chosen = menu?.querySelector("[aria-current]");
+    if (chosen && group)
+      menu.scrollLeft = chosen.offsetLeft - (menu.clientWidth - chosen.offsetWidth) / 2;
   });
 
   const list = $derived(priceList(data));
   const total = $derived(list.splits.total);
-  // The window and the order are the reader's; the page opens on the first
-  // and on whatever a link to a group asked for (`view/prices.js#startSort`).
+  const groups = $derived(priceGroups(list.rows));
+  // The division, the window and the order are the reader's; the page opens
+  // on whatever the address asked for (`view/prices.js#startGroup`,
+  // `#startSort`) and on the first window.
+  const served = priceList(payloads ?? {}).rows;
+  let group = $state(startGroup(served, asked));
   let win = $state("euro");
-  let sort = $state(startSort(priceList(payloads ?? {}).rows, fragment));
+  let sort = $state(startSort(served, fragment, group));
   let priceQuery = $state("");
   let field = $state();
   // The row a link named. `:target` alone cannot say it: the browser fixed
@@ -64,7 +79,12 @@
   const parts = $derived(rowParts(ordered, sort));
   const windows = $derived(WINDOWS.filter((w) => list.windows[w]));
   const terms = $derived(queryTerms(priceQuery));
-  const shown = $derived(new Set(list.rows.filter((r) => rowMatches(r, terms)).map((r) => r.code)));
+  const scope = $derived(list.rows.filter((r) => inGroup(r, group)));
+  const shown = $derived(new Set(scope.filter((r) => rowMatches(r, terms)).map((r) => r.code)));
+  // What the search finds in the other divisions, offered when this one has none.
+  const elsewhere = $derived(
+    group && terms.length ? list.rows.filter((r) => rowMatches(r, terms)).length : 0
+  );
   const top = $derived(headlineMovers(list.rows, win));
   const scale = $derived(barScale(list.rows, win));
   const flags = $derived(statusLettersUsed(list.rows.map((r) => ({ f: r.flags.join("") }))));
@@ -91,11 +111,94 @@
   const TOP_LEAD = { euro: COPY.prcTopEuro, y1: COPY.prcTopY1, long: COPY.prcTopLong };
   const FLAG = { b: COPY.mktFlagB, e: COPY.mktFlagE, p: COPY.mktFlagP, d: COPY.mktFlagD };
 
+  // One drawing per division, to `Icon.svelte`'s rules: 24 units, a 1.75
+  // stroke, round ends and no fill. Here rather than there because no other
+  // page draws a division.
+  const ICON = {
+    all: [
+      "M5.5 4h3A1.5 1.5 0 0 1 10 5.5v3A1.5 1.5 0 0 1 8.5 10h-3A1.5 1.5 0 0 1 4 8.5v-3A1.5 1.5 0 0 1 5.5 4z",
+      "M15.5 4h3A1.5 1.5 0 0 1 20 5.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 14 8.5v-3A1.5 1.5 0 0 1 15.5 4z",
+      "M5.5 14h3a1.5 1.5 0 0 1 1.5 1.5v3A1.5 1.5 0 0 1 8.5 20h-3A1.5 1.5 0 0 1 4 18.5v-3A1.5 1.5 0 0 1 5.5 14z",
+      "M15.5 14h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5v-3a1.5 1.5 0 0 1 1.5-1.5z",
+    ],
+    CP01: [
+      "M4 13.5C4 9.4 7.6 6.5 12 6.5s8 2.9 8 7V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z",
+      "M9 9.5 7.8 12.5M12.6 9l-1.2 3M16.2 9.5 15 12.5",
+    ],
+    CP02: [
+      "M7.5 3.5h9c.4 1.6.6 3 .6 4.3 0 2.7-2.1 4.7-5.1 4.7s-5.1-2-5.1-4.7c0-1.3.2-2.7.6-4.3z",
+      "M7 7.5h10M12 12.5V20M8.5 20.5h7",
+    ],
+    CP03: ["M9 4 4.5 6.3l1.7 4 2.3-1V20h7V9.3l2.3 1 1.7-4L15 4c-.4 1.4-1.6 2.3-3 2.3S9.4 5.4 9 4z"],
+    CP04: ["M3.5 11 12 4l8.5 7M6 9.2V20h12V9.2", "M12.8 11.5 10.5 15h3l-2.3 3.5"],
+    CP05: [
+      "M5.5 11V8.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2V11",
+      "M3 13a2 2 0 0 1 4 0v1.5h10V13a2 2 0 0 1 4 0v4.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z",
+      "M5.5 18.5V20M18.5 18.5V20",
+    ],
+    CP06: ["M9.5 4.5h5v5h5v5h-5v5h-5v-5h-5v-5h5z"],
+    CP07: [
+      "M5 17H3.8a.8.8 0 0 1-.8-.8V13l2.1-4.6a2 2 0 0 1 1.8-1.2h10.2a2 2 0 0 1 1.8 1.2L21 13v3.2a.8.8 0 0 1-.8.8H19",
+      "M9 17h6M3.5 12.5h17",
+      "M5 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0zM15 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0z",
+    ],
+    CP08: [
+      "M8.5 3h7A1.5 1.5 0 0 1 17 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19.5v-15A1.5 1.5 0 0 1 8.5 3z",
+      "M11 18h2",
+    ],
+    CP09: [
+      "M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z",
+      "M14.5 6.5V8M14.5 11v2M14.5 16v1.5",
+    ],
+    CP10: [
+      "M12 6.5C10.4 5.2 8 4.5 3.5 4.5v13c4.5 0 6.9.7 8.5 2 1.6-1.3 4-2 8.5-2v-13c-4.5 0-6.9.7-8.5 2z",
+      "M12 6.5v13",
+    ],
+    CP11: ["M6.5 3.5V8a2.5 2.5 0 0 0 5 0V3.5M9 3.5v17", "M17.5 20.5v-17c-1.9 1.3-3 3.8-3 7v3.5h3"],
+    CP12: ["M3.5 9.5 12 4.5l8.5 5z", "M6 12v5.5M10 12v5.5M14 12v5.5M18 12v5.5M3.5 20h17"],
+    CP13: [
+      "M4 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0zM15 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0z",
+      "M8.3 15.7 18 4M15.7 15.7 6 4",
+    ],
+  };
+
   const windowName = (w) => t(WINDOW_NAME[w], $lang, { y: list.windows.long?.year ?? "" });
   const span = (w) => {
     const at = list.windows[w];
     return { from: at?.from ? month(at.from) : "", to: at?.to ? month(at.to) : "" };
   };
+  /** A division by the calculator's name for it, or Eurostat's where it has none. */
+  const groupName = (code) =>
+    PRICE_GROUP_NAMES[code]
+      ? t(PRICE_GROUP_NAMES[code], $lang)
+      : (list.rows.find((r) => r.depth === 0 && r.division === code)?.name[$lang] ?? "");
+
+  /**
+   * Narrow the list to one division, or open it whole. The address follows,
+   * replaced rather than pushed: a reader trying the menu out is not making
+   * history, and a pushed address would count each tap as a visit.
+   */
+  function choose(code) {
+    group = code;
+    sort = code ? "tree" : "rise";
+    mark = "";
+    history.replaceState(history.state, "", `${location.pathname}${groupQuery(code)}`);
+  }
+  /** A plain click narrows in place; a modified one opens the address it names. */
+  function pick(event, code) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    choose(code);
+  }
+  /** A tile names a row the reader has to see, so whatever hid it goes. */
+  function reveal(row) {
+    if (shown.has(row.code)) return;
+    if (!inGroup(row, group)) choose(null);
+    forget();
+  }
+  const forget = () => (priceQuery = "");
 
   /** What a change cell prints, and what it prints where there is no change. */
   function cell(row, w) {
@@ -130,13 +233,44 @@
             <a
               class="mover {tone(row.change[win])}"
               href="#{rowId(row.code)}"
-              onclick={() => shown.has(row.code) || (priceQuery = "")}
+              onclick={() => reveal(row)}
             >
               <span class="sr">
                 {t(row.change[win] > 0 ? COPY.prcRose : COPY.prcFell, $lang)}
               </span>
               <b class="mono">{pct(row.change[win])}</b>
               <span class="nm">{row.name[$lang]}</span>
+            </a>
+          </li>
+        {/each}
+      </ul>
+    </div>
+  {/if}
+
+  <!-- Links rather than buttons: each division is an address, which opens in
+       a new tab and can be sent. One row that scrolls on a phone, where
+       fourteen tiles wrapped would push the list off the first screen. -->
+  {#if groups.length}
+    <div
+      class="groups scroll"
+      role="region"
+      aria-label={t(COPY.prcGroupsLabel, $lang)}
+      tabindex="0"
+      bind:this={menu}
+      use:scrollCue
+    >
+      <ul>
+        {#each [null, ...groups.map((g) => g.code)] as code (code ?? "all")}
+          <li>
+            <a
+              href={langHref(`/ceni/${groupQuery(code)}`, $lang)}
+              aria-current={group === code ? "page" : undefined}
+              onclick={(event) => pick(event, code)}
+            >
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+                {#each ICON[code ?? "all"] ?? [] as d (d)}<path {d} />{/each}
+              </svg>
+              <span>{code ? groupName(code) : t(COPY.prcGroupAll, $lang)}</span>
             </a>
           </li>
         {/each}
@@ -175,13 +309,26 @@
   </div>
   <div class="bar">
     <p class="count" aria-live="polite">
-      {#if !terms.length}
+      {#if !terms.length && group}
+        {t(COPY.prcCountGroup, $lang, { n: integer(scope.length, $lang), g: groupName(group) })}
+      {:else if !terms.length}
         {t(COPY.prcCountAll, $lang, { n: integer(list.rows.length, $lang) })}
+      {:else if shown.size && group}
+        {t(COPY.prcCountIn, $lang, {
+          k: integer(shown.size, $lang),
+          n: integer(scope.length, $lang),
+          g: groupName(group),
+        })}
       {:else if shown.size}
         {t(COPY.prcCount, $lang, {
           k: integer(shown.size, $lang),
           n: integer(list.rows.length, $lang),
         })}
+      {:else if elsewhere}
+        {t(COPY.prcNoneIn, $lang, { g: groupName(group) })}
+        <button type="button" class="more tap" onclick={() => choose(null)}>
+          {t(COPY.prcNoneAll, $lang)}
+        </button>
       {:else}
         {t(COPY.prcNone, $lang)}
         <JumpTo to="prc-q">{t(COPY.prcNoneTry, $lang)}</JumpTo>
@@ -209,7 +356,9 @@
   {#if list.rows.length}
     <table class="fig-table figs plist" data-w={win} data-sort={sort}>
       <caption>
-        {t(COPY.prcCaption, $lang, { to: month(list.refPeriod) })}
+        {group
+          ? t(COPY.prcCaptionIn, $lang, { g: groupName(group), to: month(list.refPeriod) })
+          : t(COPY.prcCaption, $lang, { to: month(list.refPeriod) })}
       </caption>
       <thead>
         <tr>
@@ -449,6 +598,92 @@
   .mover.down b {
     color: var(--real-ink);
   }
+  /* The divisions as pills, an icon beside a name of two lines at most. On a
+     phone one row of them, 44px tall, that scrolls under a thumb and fades at
+     the edge it hides pills behind (`scrollCue.js`); fourteen wrapped there
+     are a screen of menu with the list under it. Wider, they wrap, and past
+     900px stand as seven tiles to a row, the icon over the name. Round, with
+     the current one filled and hover a tint, because they are a way to go
+     (`docs/design.md` §"Two corners"): the housing row's family. */
+  .groups {
+    margin: 0 0 12px;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  /* Inside the pill: drawn outside it, the box would clip the ring. */
+  .groups a:focus-visible {
+    outline-offset: -4px;
+  }
+  .groups ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    gap: 6px;
+    width: max-content;
+  }
+  .groups li {
+    display: flex;
+  }
+  .groups a {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 11.5rem;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 4px 14px 4px 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    color: var(--ink-2);
+    font-size: var(--fs-fine);
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+  }
+  .groups a:hover {
+    color: var(--ink);
+    background: var(--wash);
+    border-color: var(--control-line);
+  }
+  .groups a[aria-current] {
+    color: var(--surface);
+    background: var(--ink);
+    border-color: var(--ink);
+    font-weight: 600;
+  }
+  .groups svg {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  @media (min-width: 640px) {
+    .groups ul {
+      flex-wrap: wrap;
+      width: auto;
+    }
+  }
+  @media (min-width: 900px) {
+    .groups ul {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+    .groups a {
+      flex: 1;
+      flex-direction: column;
+      gap: 5px;
+      max-width: none;
+      padding: 10px 6px 9px;
+      border-radius: var(--radius-tile);
+      text-align: center;
+    }
+  }
   .finder {
     display: flex;
     align-items: center;
@@ -623,7 +858,7 @@
     }
   }
   .plist :global(tr.part th) {
-    padding-top: 12px;
+    padding-top: 6px;
     font-size: var(--fs-small);
     font-weight: 600;
     color: var(--muted);
@@ -667,6 +902,15 @@
     width: 44px;
     text-decoration: none;
     color: var(--real);
+  }
+  .count .more {
+    padding: 0;
+    font: inherit;
+    color: var(--real);
+    text-decoration: underline;
+    background: none;
+    border: 0;
+    cursor: pointer;
   }
   .plist :global(sup.flag) {
     margin-left: 2px;
@@ -718,7 +962,8 @@
      there is a ribbon over the rows below. A row the search hid keeps
      `hidden`, which a `display` here would undo. */
   @media print {
-    .finder.blank {
+    .finder.blank,
+    .groups {
       display: none;
     }
     .figs,
