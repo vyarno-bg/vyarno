@@ -47,7 +47,7 @@
  * this is a rule without one.
  */
 import { HOME, PRESETS } from "./content.js";
-import { parseAmount, parseDecimal } from "./format.js";
+import { parseAmount, parsePercent } from "./format.js";
 import { loadAll, mortgageDefaultRate, mortgageAprc, mortgageLendingLimits } from "./data.js";
 import { payloadsFor } from "./payloads.js";
 import {
@@ -607,7 +607,7 @@ export class Calculator {
       amount: e.amount,
       amountText: "",
       stashed: null,
-      raise: parseDecimal(e.raiseText),
+      raise: parsePercent(e.raiseText),
       raiseText: e.raiseText,
     }));
     this.earnersDirty = saved.earnersDirty;
@@ -1582,7 +1582,7 @@ export class Calculator {
     // worse answer than the one they are replacing. A rate of zero or less is
     // refused for the same reason, and `min="0.1"` never refused it — the page
     // has no form, so the attribute drew the spinner and validated nothing.
-    const parsed = parseDecimal(event.currentTarget.value);
+    const parsed = parsePercent(event.currentTarget.value);
     if (parsed > 0) this.rate = parsed;
   };
 
@@ -1655,14 +1655,14 @@ export class Calculator {
     this.raiseDirty = true;
     const text = event.currentTarget.value;
     this.earners[i].raiseText = text;
-    // `parseDecimal`, not `parseFloat`: the field is `type="text"` now, so it
+    // `parsePercent`, not `parseFloat`: the field is `type="text"` now, so it
     // hands over whatever was typed rather than whatever the number sanitiser
     // left of it, and «3,5» has to mean 3.5 rather than 35. `parseFloat` reads
     // the leading run of digits and discards the rest, which turns «3,5» into
     // 3 and «1.2.3» into 1.2 — a number, quietly, out of something that is not
     // one. NaN is the honest answer to both, and every row downstream already
     // treats an unparsed raise as unsaid.
-    this.earners[i].raise = parseDecimal(text);
+    this.earners[i].raise = parsePercent(text);
   };
 
   /**

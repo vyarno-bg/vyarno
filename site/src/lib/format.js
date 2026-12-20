@@ -46,7 +46,8 @@ function locale(lang) {
  *
  * Both separators are accepted, because both are things a person here types.
  * Spaces go too. `\s` covers the non-breaking and narrow ones `toLocaleString`
- * puts in a thousands group, so a figure pasted back off this very page reads.
+ * puts in a thousands group, so a figure pasted back off this very page reads,
+ * and so does the page's minus: `signed` writes U+2212, which `Number` refuses.
  * A string carrying both separators is refused rather than guessed at: «1,234»
  * is one number to a Bulgarian reader and a different one to an English one,
  * and there is no answer here that is right for both.
@@ -55,13 +56,25 @@ function locale(lang) {
  * 100 000 and «0x10» as 16, a figure the box never showed.
  */
 export function parseDecimal(raw) {
-  const text = String(raw ?? "").replace(/\s/g, "");
+  const text = String(raw ?? "")
+    .replace(/\s/g, "")
+    .replace(/\u2212/g, "-");
   if (text.includes(",") && text.includes(".")) return NaN;
   const plain = text.replace(",", ".");
   return DECIMAL.test(plain) ? Number(plain) : NaN;
 }
 
 const DECIMAL = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
+
+/**
+ * A percentage, as the rate and the raise fields read it: `parseDecimal` after
+ * one trailing percent sign. The page prints every rate with the sign beside it
+ * («−2,0%», «2,41%»), and a figure copied off it reads back in the field it
+ * came from. The euro sign stays `parseAmount`'s, for the reason given there.
+ */
+export function parsePercent(raw) {
+  return parseDecimal(String(raw ?? "").replace(/%\s*$/, ""));
+}
 
 /**
  * 1–3 digits, then groups of three behind ONE separator, then optionally a one-
@@ -124,7 +137,7 @@ export function unreadable(raw, parse) {
   const typed = String(raw ?? "")
     .trim()
     .replace(/[.,]$/, "");
-  if (typed === "" || typed === "-" || typed === "+") return false;
+  if (/^[-+\u2212]?$/.test(typed)) return false;
   const value = parse(typed);
   return value === null || Number.isNaN(value);
 }

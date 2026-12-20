@@ -23,7 +23,7 @@
     decimalText,
     amountText,
     parseAmount,
-    parseDecimal,
+    parsePercent,
     unreadable,
   } from "../lib/format.js";
   import { COPY, HOME, t } from "../lib/content.js";
@@ -92,13 +92,13 @@
   const amountNote = (field) =>
     unreadable(calc[`${field}Text`], parseAmount) ? COPY.fieldNotNumber : null;
   const raiseNote = (earner) =>
-    unreadable(earner.raiseText, parseDecimal)
+    unreadable(earner.raiseText, parsePercent)
       ? COPY.fieldNotPercent
       : earner.raise <= -100
         ? COPY.fieldRaiseFloor
         : null;
   const rateNote = $derived(
-    unreadable(rateDraft, (text) => (parseDecimal(text) > 0 ? 1 : null)) ? COPY.fieldRateKept : null
+    unreadable(rateDraft, (text) => (parsePercent(text) > 0 ? 1 : null)) ? COPY.fieldRateKept : null
   );
 
   // Short source label for the live-mortgage hint. We map the fallback chain
