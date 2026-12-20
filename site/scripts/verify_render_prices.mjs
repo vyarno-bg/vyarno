@@ -14,8 +14,10 @@ import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { published } from "./published-payload.mjs";
 import {
+  LIST_FIRST,
   priceList,
   priceRows,
+  rowParts,
   priceStory,
   queryTerms,
   rowMatches,
@@ -56,8 +58,8 @@ test(
     await withApp(async (page, errors) => {
       assert.equal(
         (await visibleRows(page)).length,
-        ROWS.length,
-        "the list opens with a row hidden"
+        LIST_FIRST,
+        "the list opens past its first rows"
       );
       const count = page.locator("main.prices .count");
       assert.equal(await count.getAttribute("aria-live"), "polite");
@@ -85,9 +87,67 @@ test(
       assert.equal(heads.length, 0, "a part heading stands over no rows");
 
       await page.fill("#prc-q", "");
-      assert.equal((await visibleRows(page)).length, ROWS.length);
+      assert.equal((await visibleRows(page)).length, LIST_FIRST);
       assert.deepEqual(errors, [], errors.join(" | "));
     }, "/ceni/");
+  }
+);
+
+test(
+  "the whole list opens on its first rows, and the rest is one press away by keyboard",
+  { skip: noData },
+  async () => {
+    // 302 rows are 28 phone screens before the footer. A division and a search
+    // draw whole; the file and the served page carry every row regardless.
+    const order = (sort = "rise") =>
+      rowParts(sortedRows(ROWS, sort, "euro"), sort)
+        .flatMap((part) => part.rows)
+        .map((r) => r.code.toLowerCase());
+    await withApp(async (page, errors) => {
+      await live(page);
+      assert.deepEqual(await visibleRows(page), order().slice(0, LIST_FIRST));
+      const more = page.locator("main.prices .whole button");
+      assert.equal(await more.innerText(), `Покажи всичките ${ROWS.length}`);
+      await page.selectOption("main.prices select", "tree");
+      assert.deepEqual(await visibleRows(page), order("tree").slice(0, LIST_FIRST));
+      await more.focus();
+      await page.keyboard.press("Enter");
+      assert.deepEqual(await visibleRows(page), order("tree"));
+      assert.equal(await more.count(), 0, "the button outlived what it opens");
+      assert.equal(
+        await page.evaluate(() => document.activeElement?.closest("tr")?.id),
+        order("tree")[LIST_FIRST],
+        "the keyboard was not handed the first row it opened"
+      );
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/ceni/");
+
+    // A link to a row past the first thirty opens the list down to it. An
+    // item rather than a group, which a link opens in Eurostat's order instead.
+    const far = ROWS.filter((r) => r.section !== "groups")
+      .map((r) => r.code.toLowerCase())
+      .sort((a, b) => order().indexOf(b) - order().indexOf(a))[0];
+    await withApp(async (page, errors) => {
+      await live(page);
+      const at = order().indexOf(far);
+      assert.ok(at > LIST_FIRST, `${far} is among the first rows`);
+      assert.deepEqual(await visibleRows(page), order().slice(0, at + 1));
+      const top = await page.locator(`tr#${far}`).evaluate((tr) => tr.getBoundingClientRect().top);
+      assert.ok(top >= 0 && top < 740, `the named row is at ${top}px`);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, `/ceni/#${far}`);
+
+    // A division draws whole however long it is.
+    const [longest] = [...new Set(ROWS.map((r) => r.division))].sort(
+      (a, b) => inDivision(b).length - inDivision(a).length
+    );
+    assert.ok(inDivision(longest).length > LIST_FIRST, "no division outruns the first rows");
+    await withApp(async (page, errors) => {
+      await live(page);
+      assert.deepEqual(await visibleRows(page), inDivision(longest));
+      assert.equal(await page.locator("main.prices .whole button").count(), 0);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, `/ceni/?g=${longest.toLowerCase()}`);
   }
 );
 
@@ -240,7 +300,7 @@ test("the search clears with a named button and gives the box back", { skip: noD
       await clear.click();
       assert.equal(await page.inputValue("#prc-q"), "");
       assert.equal(await page.evaluate(() => document.activeElement?.id), "prc-q");
-      assert.equal((await visibleRows(page)).length, ROWS.length);
+      assert.equal((await visibleRows(page)).length, LIST_FIRST);
       assert.deepEqual(errors, [], errors.join(" | "));
     },
     "/ceni/",
@@ -631,6 +691,7 @@ test(
     const late = ROWS.find((r) => r.change.long === null && r.change.euro !== null);
     await withApp(async (page, errors) => {
       await live(page);
+      await page.locator("main.prices .whole button").click();
       const row = page.locator("tr#cp07221");
       const button = row.locator("button.opens");
       assert.equal(await button.getAttribute("aria-expanded"), "false");

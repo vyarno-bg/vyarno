@@ -4499,6 +4499,8 @@ export const COPY = {
   // Never echoes the query: what a reader typed goes to the input and to
   // `view/prices.js#queryTerms`, and nowhere else (`site/AGENTS.md`).
   prcNone: { bg: "Нищо не отговаря.", en: "Nothing matches." },
+  // Under the first rows of the whole list (`view/prices.js#listCut`).
+  prcShowAll: { bg: "Покажи всичките {n}", en: "Show all {n}" },
   // The ask is the way back to the box (`JumpTo`).
   prcNoneTry: {
     bg: "Опитай с една дума или с началото ѝ.",
