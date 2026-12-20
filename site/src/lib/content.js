@@ -968,6 +968,16 @@ export const COPY = {
   // able to type instead of hunting for a field a screen and a half back up.
   startingSalaryCta: { bg: "Въведи своята заплата", en: "Enter your own pay" },
   yourBasket: { bg: "твоята кошница", en: "your basket" },
+  // The strip that follows a phone reader through the basket. It names the
+  // window because «62,4%» since 2015 beside a slider reads as a year's
+  // inflation, and the nouns are the comparison bars' own.
+  readoutY1: { bg: "поскъпване за последната година", en: "price change over the past year" },
+  readoutSince: { bg: "поскъпване от {y} насам", en: "price change since {y}" },
+  readoutAverage: { bg: "средностатистическата", en: "the average one" },
+  readoutNudge: {
+    bg: "Промени някой ред и става твоя.",
+    en: "Change any row and it becomes yours.",
+  },
   // **The route from the two rates to where they are reconciled, and it states
   // no figure of its own.** The banner's official rate and the average-basket
   // bar are visible together on a 1100×1000 screen, they differ for two

@@ -769,4 +769,112 @@ test(
   }
 );
 
+test("a phone reader moving a basket row sees the number it moves", { skip }, async () => {
+  // On one column the sliders are five screens under the headline, so a reader
+  // dragging one watched nothing answer and could not tell the page was
+  // listening. The strip has to state the headline's own two figures: a second
+  // rendering that drifted from the card would be worse than the empty screen.
+  const shown = (page, sel) =>
+    page.evaluate((s) => {
+      const el = [...document.querySelectorAll(s)].find((e) => e.getClientRects().length);
+      return el ? el.textContent.replace(/\s+/g, "") : null;
+    }, sel);
+  const boxes = (page) =>
+    page.evaluate(() => {
+      const box = (el) => {
+        const r = el.getBoundingClientRect();
+        return { top: Math.round(r.top), bottom: Math.round(r.bottom) };
+      };
+      return {
+        strip: box(document.querySelector(".readout")),
+        bar: box(document.querySelector("header.site")),
+        focus: box(document.activeElement),
+        live: Boolean(document.querySelector(".readout").closest("[aria-live]")),
+      };
+    });
+  await withApp(
+    async (page, errors) => {
+      const slider = page.locator("#sliders input[type=range]").first();
+      await slider.focus();
+      await page.waitForTimeout(300);
+      const before = await shown(page, ".readout .mine");
+      assert.equal(before, await shown(page, ".r-big"), "the strip opens on a different figure");
+      assert.equal(
+        await shown(page, ".readout .average"),
+        null,
+        "two figures before any row moved"
+      );
+
+      for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
+      await page.waitForTimeout(300);
+      const mine = await shown(page, ".readout .mine");
+      assert.notEqual(mine, before, "six steps of the first row moved nothing on screen");
+      assert.equal(mine, await shown(page, ".r-big"), "the strip and the headline disagree");
+      assert.equal(
+        await shown(page, ".readout .average"),
+        await shown(page, ".vbars > div:last-child .num"),
+        "the strip's average is not the average bar's"
+      );
+
+      // Stuck to the top, over the rows and never over the one in hand, with
+      // the masthead staying away even on the upward scroll that returns it.
+      await page.locator("#sliders input[type=range]").nth(6).focus();
+      await page.mouse.move(180, 500);
+      await page.mouse.wheel(0, 320);
+      await page.mouse.wheel(0, -150);
+      await page.waitForTimeout(350);
+      const stuck = await boxes(page);
+      assert.equal(stuck.strip.top, 0, "the strip is not pinned while the basket is on screen");
+      assert.ok(stuck.bar.bottom <= 0, "the masthead came back on top of the strip");
+      assert.ok(stuck.strip.bottom <= 740 / 5, `the strip is ${stuck.strip.bottom}px of 740`);
+      // Backwards, because that is the direction that parks a control at the
+      // top edge of the window, which is where the strip is.
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press("Shift+Tab");
+        await page.waitForTimeout(120);
+        const at = await boxes(page);
+        assert.equal(at.strip.top, 0, "tabbing back up the basket unpinned the strip");
+        assert.ok(
+          at.focus.top >= at.strip.bottom,
+          `a control focused at y=${at.focus.top} is under the strip (${at.strip.bottom}px)`
+        );
+      }
+      // The headline's own region announces the change; a second would read
+      // every drag twice.
+      assert.equal(stuck.live, false, "the strip is inside a live region");
+
+      // A window the strip would take more than a fifth of: it stays where the
+      // basket starts and scrolls away, and stops holding the masthead off.
+      await page.setViewportSize({ width: 360, height: 300 });
+      await page.mouse.move(180, 150);
+      await page.mouse.wheel(0, 240);
+      await page.waitForTimeout(350);
+      const short = await boxes(page);
+      assert.ok(short.strip.bottom <= 0, "the strip is pinned over a 300px window");
+      assert.equal(
+        await page.evaluate(() => document.documentElement.hasAttribute("data-pinned")),
+        false,
+        "a strip that is not pinned is holding the masthead away"
+      );
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/",
+    { viewport: { width: 360, height: 740 } }
+  );
+
+  // Beside the results on a wide screen it would be the headline twice.
+  await withApp(async (page, errors) => {
+    await page.locator("#sliders input[type=range]").first().focus();
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(250);
+    assert.equal(await shown(page, ".readout .mine"), null, "the strip is drawn at 1280px");
+    assert.equal(
+      await page.evaluate(() => document.documentElement.hasAttribute("data-pinned")),
+      false,
+      "a strip nobody sees is holding the masthead away"
+    );
+    assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
+
 test.after(shutdown);
