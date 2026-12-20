@@ -14,9 +14,22 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DIST } from "./render-dist.mjs";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
-import { number, periodLong } from "../src/lib/format.js";
-import { officialInflation } from "../src/lib/mirror.js";
+import { published } from "./published-payload.mjs";
+import { COPY, PRESETS } from "../src/lib/content.js";
+import { integer, number, percentSigned, periodLong } from "../src/lib/format.js";
+import {
+  bgNetSalary,
+  homeYears,
+  officialInflation,
+  payrollParams,
+  personalInflationDetailed,
+  pocketPerMonth,
+  pocketReal,
+  rentBurden,
+} from "../src/lib/mirror.js";
 import { EURO_BASE_YEAR, euroWindow } from "../src/lib/view/basket.js";
+import { householdRaise, standStillPay } from "../src/lib/view/payroll.js";
+import { basketBudget, leftoverIfHeldAsCash } from "../src/lib/view/spend.js";
 
 test("the results card announces the headline, not fifty numbers", { skip }, async () => {
   // The whole `.m-card` was a polite live region, so a screen-reader user
@@ -966,6 +979,141 @@ test("every figure a receipt row emphasises is painted like an emphasis", { skip
           "sentence it sits in — bold alone at this size is not a figure standing out"
       );
     }
+    assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
+
+test("each row is worked out from the figure it is about", { skip }, async () => {
+  // **A row fed its neighbour's number is still a plausible row.** On first
+  // paint the reader's inflation IS the official rate and what is left after
+  // housing IS the take-home, so a row passes on either. This reader differs
+  // on every axis, and each figure is held to its own pure function run on
+  // the published payloads, so no expectation here is a number written down.
+  const GROSS = 3000;
+  const RAISE = 4;
+  const RENT = 600;
+  const ANCHOR = 2020;
+  const SPEND_SHARE = 80;
+  const PRICE = 150000;
+
+  const payroll = published("payroll");
+  const categories = published("hicp_categories").categories;
+  const pay = { basis: "gross", amounts: [GROSS] };
+  const net = bgNetSalary(GROSS, payrollParams(payroll)).net;
+  const raise = householdRaise({ pay, raises: [RAISE], payroll }).pct;
+  const weights = PRESETS.pensioner;
+  const off = officialInflation(categories, ANCHOR);
+  const pi = personalInflationDetailed(
+    weights,
+    categories,
+    weights.map(() => null),
+    ANCHOR,
+    off
+  );
+  const pocket = pocketReal(raise, pi);
+  const pocketEur = Math.round(pocketPerMonth(net, pocket));
+  const ask = standStillPay({ payroll, pay, pocketPct: pocket });
+  const budget = basketBudget({
+    spendMode: "pct",
+    amounts: weights,
+    spendable: net - RENT,
+    spendSharePct: SPEND_SHARE,
+  });
+  const cash = leftoverIfHeldAsCash({
+    leftoverPerMonth: budget.leftover,
+    headline: published("hicp_headline"),
+  });
+
+  // The scenario is only worth running while it tells the candidates apart at
+  // the precision the page prints. If a refresh ever closes one of these gaps
+  // the rows below would pass on the wrong figure, so that is a failure here.
+  const pct = (x) => percentSigned(x, 1, "bg");
+  assert.notEqual(pct(pocket), pct(pocketReal(raise, off)), "this basket now tracks the official");
+  assert.notEqual(pct(off), pct(officialInflation(categories, "y1")), "both windows print alike");
+  assert.ok(pocketEur < 0 && ask.grossGap >= 1, "this reader is no longer behind their prices");
+  assert.ok(budget.hasLeftover && Math.round(cash.eaten) > 0, "nothing is left unplaced");
+
+  const row = (page, heading) =>
+    page.locator(".r-rows > .r-row").filter({ has: page.locator(".rr-k", { hasText: heading }) });
+  const figure = async (page, heading) =>
+    (await row(page, heading).locator(".rr-v").innerText()).replace(/\s+/g, " ").trim();
+  // Every euro amount a Bulgarian sentence states, as numbers: «4 016 €» is
+  // 4016, and a search for «16 €» inside it would be a pass on a substring.
+  const euros = (text) =>
+    [...text.matchAll(/(\d[\d\s]*)\s€/g)].map(([, digits]) => Number(digits.replace(/\s/g, "")));
+  const whole = (x) => Number(integer(Math.abs(x), "en").replace(/\D/g, ""));
+
+  await withApp(async (page, errors) => {
+    await page.locator(".seg.basis button").nth(1).click();
+    await page.locator("#inSalary").fill(String(GROSS));
+    await page.locator("#inRaise").fill(String(RAISE));
+    await page.locator("#inRent").fill(String(RENT));
+    await page.locator('[data-preset="pensioner"]').click();
+    await page.locator("#inAnchor").selectOption(String(ANCHOR));
+    await page.getByLabel(COPY.spendShareAria.bg).fill(String(SPEND_SHARE));
+    await page.waitForTimeout(400);
+
+    const official = page
+      .locator(".gm")
+      .filter({ has: page.locator(".lab", { hasText: COPY.averageBasket.bg }) });
+    assert.equal(
+      (await official.locator(".num").innerText()).trim(),
+      `${number(off, 1, "bg")}%`,
+      "the official bar is not the official rate over the window the reader chose"
+    );
+
+    assert.equal(
+      await figure(page, COPY.pocket.bg),
+      pct(pocket),
+      "«в джоба» is not the household's raise measured against its own prices"
+    );
+    const said = await row(page, COPY.pocket.bg).locator(".rr-t > .l-bg").first().innerText();
+    assert.ok(
+      euros(said).includes(whole(pocketEur)),
+      `the pocket row prices the real change at ${euros(said).join(", ")} €, not ${whole(pocketEur)} €`
+    );
+    const asked = await row(page, COPY.pocket.bg).locator("details .l-bg").allTextContents();
+    for (const [what, amount] of Object.entries({
+      "the gross that would stand still": ask.grossNeeded,
+      "the raise that takes on the contract": ask.grossGap,
+    })) {
+      assert.ok(
+        euros(asked.join(" ")).includes(whole(amount)),
+        `${what} is ${whole(amount)} € and the row says «${asked.join(" ").replace(/\s+/g, " ")}»`
+      );
+    }
+
+    const burden = `${number(rentBurden(RENT, net), 0, "bg")}%`;
+    assert.equal(
+      await figure(page, COPY.rentK.bg),
+      burden,
+      "the rent row is not the rent over the household's take-home"
+    );
+
+    const held = await row(page, COPY.leftK.bg).locator("details .l-bg").allTextContents();
+    assert.ok(
+      euros(held.join(" ")).includes(whole(cash.eaten)),
+      `a year of the unplaced ${whole(budget.leftover)} € loses ${whole(cash.eaten)} € as cash ` +
+        `and the row says «${held.join(" ").replace(/\s+/g, " ")}»`
+    );
+
+    // A home, at a price the reader typed: the mortgage now comes out of what
+    // is left after housing and has a share of its own, and neither is what a
+    // home or a rent is measured against.
+    await page.locator(".homeTog input").check();
+    await page.locator('input[name="priceMode"][value="manual"]').check();
+    await page.locator("#inManualPrice").fill(String(PRICE));
+    await page.waitForTimeout(400);
+    assert.equal(
+      await figure(page, COPY.homeK.bg),
+      `${number(homeYears(PRICE, net), 1, "bg")} г.`,
+      "the home is not priced in years of the household's take-home"
+    );
+    assert.equal(
+      await figure(page, COPY.rentK.bg),
+      burden,
+      "the rent row moved when a mortgage was added beside it"
+    );
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
