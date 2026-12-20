@@ -30,16 +30,13 @@ import {
   marketPriceIndexSeries,
   marketPriceIndexRealSeries,
   marketIndexReading,
-  indexVerdictState,
   marketRent,
   marketPriceRateSeries,
   marketVolumeChangeSeries,
   marketVolumeAgainstPrices,
   marketAverageDealSeries,
   marketOverburdenSeries,
-  marketRangeStrip,
   marketBorrowedShare,
-  RANGE_MIN_POINTS,
   statusLettersUsed,
   marketCityAffordability,
   marketCityPrices,
@@ -54,6 +51,7 @@ import {
   marketRegionPopulation,
   marketRegionPopulationLines,
   POPULATION_CHANGE_DECIMALS,
+  marketFirstScreen,
 } from "../src/lib/view/market.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
@@ -1380,148 +1378,6 @@ test("a city's two changes are drawable only when they describe one quarter", ()
   assert.equal(parted.pricePct, one.value_pct, "the figures themselves stop being published");
 });
 
-test("the range strip places every row against its own published extremes", () => {
-  // The strip at the top of `/market/` says where the newest reading of each
-  // series sits inside that series' own record. Two things make that claim
-  // true and both are here, checked against the committed payloads rather than
-  // against literals — a fixture would pass for one quarter and then report a
-  // refreshed market as a regression.
-  const market = read("house_market");
-  const structure = read("house_market_structure");
-  if (!market || !structure) return; // no refresh in this checkout
-
-  const strip = marketRangeStrip(market, structure);
-  assert.equal(strip.rows.length, 5, "the strip places five series");
-  // **Which unit a row prints in and which section it opens are per-row facts,
-  // and neither reads wrong on its own.** Two rows' formats exchanged prints
-  // «×0,1» where a share belongs and «+2,7%» where a multiple does — both
-  // formatters succeed, both figures are the published one, and the sentence
-  // the row makes is false. Two hrefs exchanged sends a reader checking the
-  // volume row to the price section, where the working for the figure they
-  // clicked is not. The rule below catches a row printed in a unit that needs a
-  // reference beside it; only the table catches a unit that is merely another
-  // row's.
-  assert.deepEqual(
-    strip.rows.map((r) => [r.key, r.format, r.href]),
-    [
-      ["dealsChange", "signedPct", "#volume"],
-      ["index", "times", "#prices"],
-      ["indexReal", "times", "#prices"],
-      ["rate", "signedPct", "#prices"],
-      ["overburden", "pct", "#ratio"],
-    ]
-  );
-
-  // **THE COUNT IS PLACED BY ITS YEAR-ON-YEAR CHANGE AND NEVER BY ITS LEVEL.**
-  // A level of this series carries the calendar: the record's highest readings
-  // are all fourth quarters, so a first-quarter count sits near the bottom of
-  // that record whatever the market is doing, and a dot near the left-hand end
-  // reports the month of the year as though it were news. Held as a property of
-  // the published data rather than as a spelling — with the level row gone,
-  // what is asserted is that the level and the change would still have placed
-  // differently, which is the fact that justifies the removal and the fact that
-  // stops the row coming back.
-  const counts = Object.entries(market.deals.series_by_period)
-    .sort()
-    .map(([, r]) => r.total)
-    .filter(Number.isFinite);
-  const levelAt =
-    (counts[counts.length - 1] - Math.min(...counts)) / (Math.max(...counts) - Math.min(...counts));
-  const change = strip.rows.find((r) => r.key === "dealsChange");
-  assert.equal(
-    change.sourceUrl,
-    market.deals.source_url,
-    "the count's change row cites a publisher other than the block it is computed from"
-  );
-  assert.ok(
-    Math.abs(levelAt - change.at) > 0.05,
-    `the count's level places at ${levelAt.toFixed(2)} and its year-on-year change at ` +
-      `${change.at.toFixed(2)} — within a rounding of each other. The level row was dropped ` +
-      "because the two say different things and the level's is the calendar; if they now agree, " +
-      "the reason has gone and the removal should be revisited rather than left standing."
-  );
-  assert.ok(
-    change.low < 0 && change.high > 0,
-    `the change row spans ${change.low} to ${change.high} and does not cross zero — a signed ` +
-      "series whose record is one-sided is not the year-on-year change of a count that has fallen."
-  );
-
-  // **A series whose value does not read on its own does not get a row**, and
-  // that rule is what the strip's shape rests on. Every figure in the «сега»
-  // column here stands alone — a count, «×2,7», «+14,8%», «6,9%» — so the
-  // position beside it adds a second fact rather than needing one. An index
-  // defined against a reference the row has nowhere to print would read as a
-  // verdict instead: a dot at one end of a labelled line, with the level it is
-  // measured from nowhere on it.
-  for (const row of strip.rows) {
-    assert.ok(
-      ["count", "times", "signedPct", "pct"].includes(row.format),
-      `${row.key} is drawn in ${row.format}, which is not one of the units a strip row can ` +
-        "print without a reference beside it"
-    );
-  }
-
-  for (const row of strip.rows) {
-    // **The extremes are the series' own, and the position is the arithmetic
-    // over them.** `plotSeries` floors a chart's scale at or below zero so no
-    // axis can be cropped; measured that way each of these sits in the top
-    // fifth of its track and the strip says the same thing six times.
-    assert.ok(row.low <= row.value && row.value <= row.high, `${row.key} sits outside its range`);
-    assert.ok(near(row.at, (row.value - row.low) / (row.high - row.low), 1e-9), row.key);
-    assert.ok(row.at >= 0 && row.at <= 1, `${row.key} is placed at ${row.at}`);
-
-    // Every row carries what a caption under it has to print: the window it is
-    // a position inside, the periods of the three readings it names, and a
-    // publisher's page plus the query that returns the figure.
-    for (const field of ["from", "to", "latestPeriod", "lowPeriod", "highPeriod"]) {
-      assert.ok(row[field], `${row.key} states no ${field}`);
-    }
-    assert.match(row.sourceUrl ?? "", /^https:\/\//, `${row.key} cites no publisher page`);
-    assert.match(row.apiUrl ?? "", /^https:\/\//, `${row.key} links no query`);
-    assert.match(row.href, /^#/, `${row.key} points at ${row.href} rather than at a section`);
-  }
-
-  // The two index rows arrive as multiples of their own base, which is how the
-  // rest of the page reads them. A level of 272.63 in a column headed «сега»
-  // beside «×2,7» in the card above it is the same figure written twice, and
-  // the reader is left to work out that it is.
-  for (const key of ["index", "indexReal"]) {
-    const row = strip.rows.find((r) => r.key === key);
-    assert.ok(
-      row.value > 0.2 && row.value < 20,
-      `${key} is placed at ${row.value}, not a multiple`
-    );
-  }
-
-  // A row that cannot be placed is ABSENT rather than empty, the way the
-  // deflated-peak sentence renders nothing rather than «0,0% под него». An
-  // empty cell on a strip of positions reads as a position.
-  assert.deepEqual(marketRangeStrip(null, null).rows, []);
-  assert.deepEqual(marketRangeStrip({}, {}).rows, []);
-  // A series too short to have a record: the same points either side of the
-  // floor, and the row appears only above it.
-  const short = (n) => ({
-    housing_cost_overburden: {
-      source_url: "https://ec.europa.eu/x",
-      api_url: "https://ec.europa.eu/y",
-      series_by_period: Object.fromEntries(
-        Array.from({ length: n }, (_, i) => [String(2000 + i), 10 + i])
-      ),
-    },
-  });
-  assert.equal(marketRangeStrip(null, short(RANGE_MIN_POINTS - 1)).rows.length, 0);
-  assert.equal(marketRangeStrip(null, short(RANGE_MIN_POINTS)).rows.length, 1);
-  // …and a series that never moved has no range to place anything in.
-  assert.deepEqual(
-    marketRangeStrip(null, {
-      housing_cost_overburden: {
-        series_by_period: { 2000: 10, 2001: 10, 2002: 10, 2003: 10, 2004: 10 },
-      },
-    }).rows,
-    []
-  );
-});
-
 test("the borrowed share joins two publishers in one currency, over whole years", () => {
   // The one figure on the page built from three payloads, and every seam in it
   // is a wrong NUMBER rather than a wrong picture: Eurostat's value cube is in
@@ -1596,60 +1452,6 @@ test("the borrowed share joins two publishers in one currency, over whole years"
       borrowed.axis.slice(series.offset, series.offset + series.points.length),
       `${name}'s readings do not sit on the years its offset claims`
     );
-  }
-});
-
-test("indexVerdictState reads an index below its base as cheaper, not dearer", () => {
-  // The defect it retires, and it was live rather than hypothetical: the
-  // caption said «Колко пъти по-скъпи са жилищата» while naming its own lowest
-  // reading, and the nominal record opens at ×0,76. A multiple under 1 is the
-  // wrong half of the same chart.
-  assert.equal(indexVerdictState(2.73), "dearer");
-  assert.equal(indexVerdictState(0.76), "cheaper");
-  assert.equal(indexVerdictState(1), "level");
-
-  // Symmetric about the base: a ratio and its reciprocal must land in opposite
-  // states, or the function is right in one direction only.
-  for (const x of [1.6, 2.73, 4]) {
-    assert.equal(indexVerdictState(x), "dearer", `×${x} is not dearer`);
-    assert.equal(indexVerdictState(1 / x), "cheaper", `×${(1 / x).toFixed(3)} is not cheaper`);
-  }
-});
-
-test("indexVerdictState says nothing at a difference the page rounds away", () => {
-  // The pages draw a multiple at one decimal, so everything in this band paints
-  // «×1,0» and a verdict beside it narrates a difference the digits do not
-  // show. The dead band IS the printed precision, which is why it is 0,05 here
-  // and 1 pp on the pocket row.
-  for (const x of [0.96, 0.99, 1, 1.01, 1.049]) {
-    assert.equal(indexVerdictState(x), "level", `×${x} draws as ×1,0 and must carry no verdict`);
-  }
-  assert.equal(indexVerdictState(1.05), "dearer");
-  assert.equal(indexVerdictState(0.95), "cheaper");
-});
-
-test("indexVerdictState refuses a reading that is not one", () => {
-  // A zero or negative index is not a cheap home, it is a broken series, and
-  // the card renders nothing rather than «×0,0 от цената». `unsaid` is what the
-  // component's table has no entry for.
-  for (const bad of [null, undefined, NaN, 0, -1, Infinity, "1.6"]) {
-    assert.equal(indexVerdictState(bad), "unsaid", `${bad} produced a verdict`);
-  }
-});
-
-test("indexVerdictState agrees with the multiple the page actually prints", () => {
-  // Against the shipped payload, so the state and the figure beside it cannot
-  // disagree on today's data. No multiple is written down here: which way the
-  // index points is upstream's to move, and a pinned expectation turns a
-  // refresh that is only a refresh red.
-  const market = published("house_market");
-  if (!market) return;
-  const r = marketIndexReading(market);
-  for (const times of [r.times, r.realTimes]) {
-    if (!Number.isFinite(times)) continue;
-    const state = indexVerdictState(times);
-    if (state === "dearer") assert.ok(times > 1, `${times} called dearer`);
-    if (state === "cheaper") assert.ok(times < 1, `${times} called cheaper`);
   }
 });
 
@@ -2389,4 +2191,87 @@ test("the published population ranks agree with an independent reading of the pa
     p.rows.every((r) => r.bgName && r.enName),
     "a published област has no name"
   );
+});
+
+// ---------------------------------------------------------------------------
+// The first screen
+// ---------------------------------------------------------------------------
+
+/** The four payloads the tiles read, as the deploy serves them. */
+const firstScreenPayloads = () => ({
+  houseMarket: read("house_market"),
+  mortgage: read("mortgage"),
+  sectorSalary: read("sector_salary"),
+});
+
+test("each tile quotes the figure its own section reads, at that section's period", () => {
+  // The sentence and the tiles sit a screen above the sections that show the
+  // working, so a tile reading another block than its section is two figures
+  // for one thing on one page.
+  const p = firstScreenPayloads();
+  const first = marketFirstScreen(p);
+  const rate = marketPriceRate(p.houseMarket);
+  assert.equal(first.prices.value, rate.total.value);
+  assert.equal(first.prices.period, rate.period);
+  const eu = marketEuComparison(p.houseMarket);
+  assert.equal(first.prices.real.value, eu.real.rankings.year.bg.value);
+  assert.equal(first.rank.rank, eu.nominal.rankings.year.bg.rank);
+  assert.equal(first.rank.of, eu.nominal.rankings.year.of);
+  const volume = marketVolume(p.houseMarket);
+  assert.equal(first.sales.value, volume.deals.value);
+  assert.equal(first.sales.changePct.value, volume.changePct.value);
+  assert.equal(first.years.value, marketDealInYearsOfPay(p.houseMarket, p.sectorSalary).value);
+  const supply = marketSupply(p.houseMarket);
+  assert.equal(first.permits.value, supply.permits.changePct.value);
+  assert.equal(first.permits.refPeriod, supply.permits.period);
+  assert.equal(
+    first.permits.spark.latest.period,
+    supply.permits.period,
+    "a sparkline off the tile's quarter"
+  );
+  assert.equal(first.rate.value, p.mortgage.new_business.value_pct);
+});
+
+test("the loan rate a year earlier is the same month of the year before, never across the splice", () => {
+  // Before the euro the ECB's key counted the lev loans alone, so a month on
+  // the far side of `splice` is another population and no year-earlier figure
+  // at all.
+  const months = { "2025-03": 3.1, "2025-10": 2.9, "2026-03": 2.6, "2026-10": 2.4 };
+  const nb = (ref, splice = null) => ({
+    new_business: { value_pct: months[ref], ref_period: ref, series_by_period: months, splice },
+  });
+  const after = { last_month_before: "2025-12", first_month_after: "2026-01" };
+  assert.deepEqual(marketFirstScreen({ mortgage: nb("2026-10") }).rate.yearAgo, {
+    value: 2.9,
+    refPeriod: "2025-10",
+  });
+  assert.equal(marketFirstScreen({ mortgage: nb("2026-10", after) }).rate.yearAgo, null);
+  const later = { last_month_before: "2024-12", first_month_after: "2025-01" };
+  assert.equal(marketFirstScreen({ mortgage: nb("2026-03", later) }).rate.yearAgo.value, 3.1);
+  assert.equal(marketFirstScreen({ mortgage: nb("2025-03") }).rate.yearAgo, null);
+});
+
+test("the one disclosure under the tiles links every query a tile's figure is ours from", () => {
+  // Three tiles carry our arithmetic and one paragraph discloses all three,
+  // so its links are their queries together, each once.
+  const p = firstScreenPayloads();
+  const first = marketFirstScreen(p);
+  const expected = [
+    ...first.prices.real.derivedFrom,
+    ...marketVolume(p.houseMarket).changePct.derivedFrom,
+    ...marketDealInYearsOfPay(p.houseMarket, p.sectorSalary).derivedFrom,
+  ];
+  assert.ok(expected.length >= 3);
+  for (const url of expected) assert.ok(first.derivedFrom.includes(url), `${url} is not linked`);
+  assert.equal(new Set(first.derivedFrom).size, first.derivedFrom.length, "a query linked twice");
+});
+
+test("an absent payload gives empty tiles, never a throw", () => {
+  const first = marketFirstScreen({});
+  assert.equal(first.prices.value, null);
+  assert.equal(first.prices.real, null);
+  assert.equal(first.rank, null);
+  assert.equal(first.rate.value, null);
+  assert.equal(first.rate.yearAgo, null);
+  assert.equal(first.derivedFrom, null);
 });

@@ -9,7 +9,7 @@
  * ## Why a stylesheet and not a component
  *
  * The same answer `fig-table.css` gives, for the same reason. `/market/` draws
- * columns with a seasonal tint, sparklines, a range strip and a signed pair;
+ * columns with a seasonal tint, sparklines and a signed pair;
  * `/credit/` draws stacked levels over nineteen years. A component would have to
  * take every one of those differences as a prop, and `Market.svelte`'s own
  * `numbersTable` snippet already takes seven parameters for a table.

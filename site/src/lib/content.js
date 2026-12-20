@@ -2851,60 +2851,27 @@ export const COPY = {
     bg: "Цената на кв. м {in} и историята ѝ по имот.bg, мястото сред градовете, години заплата и вноска по кредит, всяко с източник и дата.",
     en: "The price per m² {in} and its history from imot.bg, its rank among the cities, years of pay and a mortgage payment, each with its source and date.",
   },
-  // The four answers at the top of the page, and every one of them is a
-  // SENTENCE that names what is counted, of whom, and against what. The row
-  // they replaced was «67,8 · цени спрямо доходите, при 100 = собствената
-  // дългосрочна средна» — a definition standing in for a statement, of a ratio
-  // of a ratio to its own historical average, which the chart three paragraphs
-  // above already drew with the rule at 100 in it.
-  //
-  // «толкова» carries the figure into the sentence, so the card reads as one
-  // line out loud: «×2,7 — толкова пъти повече се плаща за жилище днес». A
-  // label that repeats the unit («×2,7 пъти повече») says «times» twice.
-  // **The English half is written as English, not carried across word for
-  // word.** «толкова пъти повече се плаща» is how the figure is said out loud
-  // in Bulgarian; "that many times more is paid for a home today" is the same
-  // clause with the same parts in the same order, and it reads as a translation
-  // because it is one — a passive with the subject withheld, under a number
-  // that has already given it. English puts the home first and the multiple
-  // where «толкова» is, which is the same job done the way the language does
-  // it.
-  //
-  // Three labels rather than one, chosen by `view/market.js#indexVerdictState`.
-  // «пъти повече» needs the multiple above it to exceed 1 and the record opens
-  // at ×0,76, so the one label was already describing the wrong half of its own
-  // chart. Which way it points is a figure like the figure itself.
-  mktKTimesNominal: {
-    bg: "толкова пъти повече се плаща за жилище днес, отколкото през {year} г.",
-    en: "a home today costs that many times what it cost in {year}",
+  // The six tiles at the top of `/market/`. Each label is a statement that
+  // names what is counted, of whom and against what, because the figure above
+  // it is a bare number and the period is in the source line under it.
+  mktTilePrices: {
+    bg: "промяна в цените на жилищата за година",
+    en: "change in house prices over a year",
   },
-  mktKTimesNominalDown: {
-    bg: "толкова от цената през {year} г. се плаща за жилище днес",
-    en: "that is the share of the {year} price a home costs today",
+  mktTileOnYear: { bg: "{p} за година", en: "{p} on a year earlier" },
+  mktTileYearAgo: { bg: "година по-рано: {v}", en: "a year earlier: {v}" },
+  mktTilePermits: {
+    bg: "промяна в разрешените за строеж нови жилища, спрямо същото тримесечие година по-рано",
+    en: "change in new dwellings given a building permit, against the same quarter a year earlier",
   },
-  mktKTimesNominalLevel: {
-    bg: "толкова, колкото и през {year} г., се плаща за жилище днес",
-    en: "a home today costs what it cost in {year}",
+  mktTileOf: { bg: "от {n} държави в ЕС", en: "of {n} EU members" },
+  mktTileRank: {
+    bg: "място по промяната в цените за година, от най-високата",
+    en: "place by the year's change in house prices, highest first",
   },
-  // The year is on BOTH multiples and not only on the first. A card carrying a
-  // «×N» whose base is stated on the card beside it reads correctly only while
-  // the two stay adjacent, and it is the second card that a reader quotes — the
-  // deflated figure is the one nobody else in Bulgaria publishes with a source
-  // attached. A multiple with no anchor named is the mild form of what keeps a
-  // figure off the range strip: a value that does not read on its own
-  // (view/market.js#marketRangeStrip).
-  mktKTimesReal: {
-    bg: "толкова пъти повече от {year} г., след като се извади поскъпването на всичко останало",
-    en: "that many times what it cost in {year}, once the change in everything else is taken out",
-  },
-  mktKTimesRealDown: {
-    bg: "толкова от цената през {year} г., след като се извади поскъпването на всичко останало",
-    en: "that share of what it cost in {year}, once the change in everything else is taken out",
-  },
-  mktKTimesRealLevel: {
-    bg: "толкова, колкото и през {year} г., след като се извади поскъпването на всичко останало",
-    en: "what it cost in {year}, once the change in everything else is taken out",
-  },
+  // The way between the city pages and this page's sections (`CityMove`).
+  mktMoveK: { bg: "Градовете и разделите", en: "The cities and the sections" },
+  mktMovePick: { bg: "Избери град", en: "Pick a city" },
   // "dwellings households across the country bought in the quarter" is four
   // nouns before the verb that governs them, which English readers parse by
   // backtracking: «жилища са купили домакинствата» is ordinary Bulgarian and
@@ -2919,12 +2886,10 @@ export const COPY = {
   // wedge.
   //
   // **That caveat belongs beside the figure and not inside this label.** It is
-  // stated in full in the «наша сметка» block directly under the answer row —
-  // on screen, in body type, unopened — and a card that carries it as well is
-  // carrying it twice: at 360px the second copy runs the label to eight lines,
-  // this card is the tallest of the four, and a flex row is as tall as its
-  // tallest member, so the duplicate sets the height of the whole summary a
-  // reader came for.
+  // stated in full in the «наша сметка» block directly under the tiles, on
+  // screen and unopened, and a tile that carries it as well is carrying it
+  // twice: at 360px the second copy runs the label to eight lines, and a flex
+  // row is as tall as its tallest member.
   mktKYearsOfPay: {
     bg: "толкова години средна заплата струва средното жилище",
     en: "the average home costs that many years of the average wage",
@@ -2991,51 +2956,6 @@ export const COPY = {
   // so it carries every point rather than a sample.
   mktColPeriod: { bg: "Период", en: "Period" },
 
-  // The range strip: one row per published series, saying where the newest
-  // reading sits inside that series' own record. Positions, never scores —
-  // nothing here weighs one row against another, and there is no combined
-  // figure for a label to name (view/market.js#marketRangeStrip).
-  mktTblRange: {
-    bg: "Къде е всяко число в собствената си история",
-    en: "Where each figure sits in its own record",
-  },
-  mktColRangeWhat: { bg: "Показател", en: "Indicator" },
-  mktColRangeWhere: { bg: "Спрямо своята история", en: "Against its own history" },
-  mktColRangeNow: { bg: "Сега", en: "Now" },
-  // The two price rows are the same measurement twice, so the pair has to read
-  // as a pair: the second is the first with the rise in everything else taken
-  // out. A term of art in either half breaks that — a label on a strip is read
-  // with nothing around it, so it may not depend on a paragraph elsewhere on
-  // the page having been read first.
-  mktRangeIndex: { bg: "цените на сделките", en: "transaction prices" },
-  mktRangeIndexReal: {
-    bg: "цените на сделките, без поскъпването на всичко останало",
-    en: "transaction prices, with the rise in everything else taken out",
-  },
-  // **«промяната» alone is not enough on a strip that places two of them.** A
-  // row headed «промяната за една година» three rows under «промяната в броя
-  // сделки за една година» is a reader's mistake waiting to happen: a strip row
-  // is read with nothing around it, and the two are a percentage each with no
-  // unit to tell them apart. Each says what it is the change IN.
-  mktRangeRate: {
-    bg: "промяната в цените за една година",
-    en: "the change in prices over one year",
-  },
-  mktRangeDealsChange: {
-    bg: "промяната в броя сделки за една година",
-    en: "the change in dwellings sold over one year",
-  },
-  mktRangeOverburden: {
-    bg: "дял на хората с тежки разходи за жилище",
-    en: "share of people with heavy housing costs",
-  },
-  // The track's own text alternative. A dot on a line is unreadable without
-  // one, and the three readings it names are the three a reader would take off
-  // the chart in the section this row links to.
-  mktRangeMark: {
-    bg: "{what}: най-ниско {low} през {lowAt}, най-високо {high} през {highAt}. Сега {now} през {nowAt}.",
-    en: "{what}: lowest {low} in {lowAt}, highest {high} in {highAt}. Now {now} in {nowAt}.",
-  },
   mktOpenQuarters: {
     bg: "виж числата за всички {n} тримесечия",
     en: "read the numbers for all {n} quarters",

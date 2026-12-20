@@ -237,6 +237,8 @@ site/
         │                      # is not this year's
         ├── LimitsNote.svelte  # a БНБ lending decision announced and not yet in
         │                      # force, beside the limits it replaces
+        ├── CityMove.svelte    # the city list and the section links, one nav
+        │                      # for /market/ and every /market/<city>/
         └── tokens.css · print.css · card.css · result-row.css ·
             disclosure.css · fig-table.css · chart.css
 ```
@@ -488,10 +490,10 @@ what is a warning a reader can do nothing with.
 Both compute the verdict in `onMount` and never from the prerender prop, for the
 reason `calculator.svelte.js`'s constructor gives: it is a function of the clock,
 and a page stamped fresh at build time goes on saying so for as long as it is
-served. On `/market/` the band sits under the four answer cards rather than above
-the page, which was measured rather than chosen — at 360px the cards already end
-710px down an 800px screen, and a full-bleed band above them costs 74px with one
-payload late and 113px with three.
+served. On `/market/` the band sits under the six tiles rather than above the
+page, which was measured rather than chosen: at 360px the first row of tiles ends
+691px down a 740px screen, and the band above the sentence pushes it to 842px with
+one payload late.
 
 **`pages` is what stops the manifest costing every reader every payload**, and
 the route it names has to be the one the panel is dated from. `view/freshness.js#dataAge`

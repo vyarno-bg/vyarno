@@ -30,7 +30,6 @@ import {
   lessSharePct,
   payrollParams,
   quarterYearAgo,
-  rangePosition,
   rankDescending,
   rebaseToYear,
   sharePctByKey,
@@ -45,6 +44,7 @@ import {
 // the one a reader has already been shown, with nothing on either page saying so.
 import { HOME } from "../content.js";
 import { regionDisplayName, SOFIA_CITY_CODE } from "./region.js";
+import { creditRates } from "./credit.js";
 
 /**
  * A figure with everything the page has to print beside it.
@@ -666,30 +666,6 @@ export function marketPriceIndexRealSeries(houseMarket) {
 }
 
 /**
- * Which way a multiple of the base year points, as a state rather than a word.
- *
- * **An index below its base is not «по-скъпи», and this series goes there.**
- * The nominal record opens at ×0,76 and the deflated one sat at ×0,97 as
- * recently as 2013-Q1, so a caption with «по-скъпи» fixed between its slots
- * describes the wrong half of its own chart — the reading is a figure, and so
- * is its direction.
- *
- * The dead band is the PRINTED precision, not a taste: the pages draw a
- * multiple at one decimal, so anything inside ±0,05 renders as ×1,0 and a
- * verdict there narrates a difference the digits beside it do not show. Same
- * refusal as `pocketVerdictState`'s ±1 pp, sized to what this surface prints.
- *
- * @param {number|null|undefined} times  a reading over its base, from `indexTimesBase`
- * @returns {'dearer'|'cheaper'|'level'|'unsaid'}
- */
-export function indexVerdictState(times) {
-  if (!Number.isFinite(times) || times <= 0) return "unsaid";
-  if (times >= 1.05) return "dearer";
-  if (times <= 0.95) return "cheaper";
-  return "level";
-}
-
-/**
  * The index said out loud: how many times the base year, and where the deflated
  * line sits against its own highest reading.
  *
@@ -969,140 +945,6 @@ export function marketRent(hicpCategories) {
     sourceUrl: hicpCategories?.source_url ?? null,
     apiUrl: row.api_url ?? null,
   };
-}
-
-/**
- * The fewest points a series needs before the page will place a reading in it.
- *
- * Five, which is the gate every chart on `/market/` already draws behind. A
- * range over two readings is not a range — it is the pair of them, and a marker
- * halfway along it says "mid-range" about a series with no middle.
- */
-export const RANGE_MIN_POINTS = 5;
-
-/**
- * Which series the strip places, in the order it draws them, and where each
- * one's working is on the page.
- *
- * `times` divides by the series' own reference, so an index arrives at the
- * strip in the multiples the rest of the page reads it in rather than as a
- * level nobody has a feel for. `signedPct` and `pct` are already in their
- * units — a change carries its sign, a share does not.
- */
-const RANGE_ROWS = Object.freeze(
-  [
-    // **The count is placed by its year-on-year change and never by its level,
-    // because a level of this series carries the calendar in it.** Transactions
-    // have a season: the record's highest readings are all fourth quarters, so
-    // a first-quarter count sits in the bottom quarter of that record whatever
-    // the market is doing — 16 227 dwellings placed at 26% of a track running
-    // 11 669 to 29 130, against 55% of the range the first quarters alone
-    // occupy. A dot near the left-hand end reads as news, and the news it
-    // reports is the month of the year. The change against the same quarter a
-    // year earlier has the season divided out of it by construction, which is
-    // the same repair the tint on §volume's chart makes for the picture.
-    //
-    // Signed, for the reason the price rate is: every reading of it is a
-    // direction, and «18,5%» without its sign is two different quarters.
-    { key: "dealsChange", format: "signedPct", href: "#volume" },
-    { key: "index", format: "times", href: "#prices" },
-    { key: "indexReal", format: "times", href: "#prices" },
-    // Signed, because every reading of it is a direction: the series runs
-    // +34.6% to -26.8% and «6,9%» without its sign is two different quarters.
-    { key: "rate", format: "signedPct", href: "#prices" },
-    // Unsigned, because it is a share of the population and not a change. The
-    // signed formatter would print «+6,9%» and invent a movement.
-    { key: "overburden", format: "pct", href: "#ratio" },
-    // **§borrowed's two shares are NOT here, and the reason is the rule above
-    // rather than room.** Each is one publisher's lending over another's
-    // turnover, so a row would place a reading of ours inside a record of ours
-    // on a strip whose whole claim is that every line is one publisher's one
-    // series. The two charts carry their own extremes.
-  ].map(Object.freeze)
-);
-
-/**
- * **Where today's reading sits inside each published series' own range.**
- *
- * The page answers four questions at the top and then spends every section
- * below on the working, and a reader who wants the whole picture at once has to
- * read all of it. This is that picture: one line per series, each saying how
- * far along its own record the newest reading is — and nothing else.
- *
- * **IT POSITIONS AND IT DOES NOT SCORE.** There is no weighting, no total, and
- * no composite, and that is a constraint rather than an omission. Prices,
- * volume, rates and cost burden point in different directions on purpose;
- * combining them into one figure would decide on the reader's behalf which of
- * them is the bad news, using credibility that belongs to Eurostat, and would
- * produce the single number on this site nobody could check against anything
- * (docs/principles.md P6). Every row here is one publisher's one series, and a
- * reader can open the numbers table under its own chart and find the same three
- * readings.
- *
- * **The extremes are the SERIES' own, never the drawn scale's.** `plotSeries`
- * clamps its `min` at or below zero so a chart cannot crop its axis, which is
- * the right rule for a plot and the wrong one here: placed against a floor of
- * zero, every one of these sits in the top fifth and the strip says the same
- * thing six times. `peak` and `trough` are the highest and lowest readings the
- * publisher has actually printed, which is what "inside its own range" means.
- *
- * **A series whose VALUE does not read on its own does not get a row**, whatever
- * else recommends it. Every figure in a row here stands alone — «×2,7»,
- * «+14,8%», «6,9%» — so the position beside it adds a second fact. An index
- * defined against a reference the row has nowhere to print reads as a verdict
- * instead: a dot at one end of a labelled line, with the level it is measured
- * from nowhere on it.
- *
- * **A row that cannot be placed is absent rather than empty.** A series with
- * fewer than `RANGE_MIN_POINTS` readings, a payload that failed to fetch, a
- * flat series whose peak and trough are the same figure — each returns no row,
- * the way the deflated-peak sentence renders nothing rather than «0,0% под
- * него». An empty cell on a strip of positions reads as a position.
- *
- * @param {object|null} houseMarket
- * @param {object|null} structure
- * @returns {{rows: Array<object>, sources: Array<object>}}
- */
-export function marketRangeStrip(houseMarket, structure) {
-  const nominal = marketPriceIndexSeries(houseMarket);
-  const real = marketPriceIndexRealSeries(houseMarket);
-  const series = {
-    deals: marketVolumeSeries(houseMarket),
-    dealsChange: marketVolumeChangeSeries(houseMarket),
-    index: nominal,
-    indexReal: real,
-    rate: marketPriceRateSeries(houseMarket),
-    overburden: marketOverburdenSeries(structure),
-  };
-
-  const rows = [];
-  for (const row of RANGE_ROWS) {
-    const s = series[row.key];
-    if (!s || s.points.length < RANGE_MIN_POINTS) continue;
-    const at = rangePosition(s.latest?.value, s.trough?.value, s.peak?.value);
-    if (at === null) continue;
-    // In the units the page shows, so the low, the latest and the high on one
-    // line are the three figures a reader could read off the chart below.
-    const shown = (v) => (row.format === "times" ? indexTimesBase(v, s.reference) : v);
-    rows.push({
-      key: row.key,
-      format: row.format,
-      href: row.href,
-      at,
-      value: shown(s.latest?.value),
-      low: shown(s.trough?.value),
-      high: shown(s.peak?.value),
-      latestPeriod: s.latest?.period ?? null,
-      lowPeriod: s.trough?.period ?? null,
-      highPeriod: s.peak?.period ?? null,
-      from: s.from,
-      to: s.to,
-      sourceUrl: s.sourceUrl,
-      apiUrl: s.apiUrl,
-    });
-  }
-
-  return { rows };
 }
 
 /**
@@ -1879,4 +1721,101 @@ export function marketRegionPopulationLines(structure, code) {
       }))
     : [];
   return { code, lines, scale: sharedScale(lines) };
+}
+
+/**
+ * What the first screen of `/market/` quotes: the sentence and the six tiles.
+ *
+ * Each tile is one publisher's figure at its own period, with the series its
+ * sparkline is drawn from. Which figure is which tile is decided here, so the
+ * sentence and the tile under it cannot quote two different quarters.
+ *
+ * The deflated change is ours (`tipsho30` a year apart, from the EU ranking's
+ * own reading of Bulgaria), as are the change in sales and the years of pay;
+ * `derivedFrom` is the queries of all three, for the one disclosure under the
+ * tiles. The permits tile is Eurostat's own rate on the quarterly index, drawn
+ * over that index. The loan rate a year earlier is the published month, read,
+ * and only where no currency splice lies between the two months: across one,
+ * the earlier month describes the lev loans alone (`mortgage.json` `splice`).
+ *
+ * @param {{houseMarket?: object|null, mortgage?: object|null,
+ *          sectorSalary?: object|null}} payloads
+ */
+export function marketFirstScreen({
+  houseMarket = null,
+  mortgage = null,
+  sectorSalary = null,
+} = {}) {
+  const rate = marketPriceRate(houseMarket);
+  const eu = marketEuComparison(houseMarket, EU_NEIGHBOUR);
+  const nominal = eu.nominal.rankings.year;
+  const real = eu.real.rankings.year;
+  const volume = marketVolume(houseMarket);
+  const supply = marketSupply(houseMarket);
+  const { aar } = creditRates(mortgage);
+  const aarByMonth = mortgage?.new_business?.series_by_period ?? {};
+  const aarSeries = plotSeries(aarByMonth);
+  const [year, month] = String(aar.refPeriod ?? "").split("-");
+  const splice = mortgage?.new_business?.splice ?? null;
+  const crossesSplice = (from) =>
+    Boolean(splice) &&
+    from <= splice.last_month_before &&
+    aar.refPeriod >= splice.first_month_after;
+  const yearAgoMonth = year && month ? `${Number(year) - 1}-${month}` : null;
+  const years = marketDealInYearsOfPay(houseMarket, sectorSalary);
+  const realYear = real.bg
+    ? {
+        value: real.bg.value,
+        refPeriod: real.to,
+        sourceUrl: real.sourceUrl,
+        apiUrl: real.apiUrl,
+        method: real.method,
+        derivedFrom: real.derivedFrom,
+      }
+    : null;
+  const derivedFrom = [
+    ...new Set(
+      [realYear?.derivedFrom, volume.changePct.derivedFrom, years.derivedFrom].flatMap(
+        (urls) => urls ?? []
+      )
+    ),
+  ];
+  return {
+    prices: {
+      ...rate.total,
+      period: rate.period,
+      real: realYear,
+      spark: marketPriceIndexSeries(houseMarket),
+    },
+    sales: {
+      ...volume.deals,
+      period: volume.period,
+      changePct: volume.changePct,
+      spark: marketVolumeSeries(houseMarket),
+    },
+    years,
+    rate: {
+      ...aar,
+      yearAgo:
+        Number.isFinite(aarByMonth[yearAgoMonth ?? ""]) && !crossesSplice(yearAgoMonth)
+          ? { value: aarByMonth[yearAgoMonth], refPeriod: yearAgoMonth }
+          : null,
+      spark: aarSeries.points.length > 2 ? aarSeries : null,
+    },
+    permits: {
+      ...supply.permits.changePct,
+      spark: plotSeries(houseMarket?.building_permits?.series_by_period),
+    },
+    rank: nominal.bg
+      ? {
+          rank: nominal.bg.rank,
+          of: nominal.of,
+          value: nominal.bg.value,
+          refPeriod: nominal.to,
+          sourceUrl: nominal.sourceUrl,
+          apiUrl: nominal.apiUrl,
+        }
+      : null,
+    derivedFrom: derivedFrom.length ? derivedFrom : null,
+  };
 }

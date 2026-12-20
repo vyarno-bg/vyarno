@@ -117,10 +117,9 @@ test("every figure on the market page carries a source under it", { skip }, asyn
       const uncited = await tables.evaluateAll((els) =>
         els
           .map((el, i) => {
-            // A table that cites on every ROW needs no line beside it. The
-            // range strip is the case: six series against six different
-            // windows, so one caption under it could not carry six periods and
-            // the provenance sits on the row it belongs to.
+            // A table that cites on every ROW needs no line beside it: rows
+            // read on different dates or from different files could not share
+            // one caption, so the provenance sits on the row it belongs to.
             const rows = [...el.querySelectorAll("tbody tr")];
             if (rows.length && rows.every((r) => r.querySelector(".ss a[href^='http']"))) {
               return null;
@@ -401,68 +400,146 @@ test(
   }
 );
 
-test(
-  "the four answers are the first figures on the page, and fit one screen",
-  { skip },
-  async () => {
-    // A reader arriving here wants four things: is it dearer than it used to be,
-    // by how much really, what does one cost in something I can picture, and are
-    // people buying. Every one of them was reachable and reaching it meant
-    // scrolling to a section and reading a chart — and the page then ENDED on a
-    // row of cards whose labels were definitions rather than statements.
-    //
-    // So the summary is above the working, and both halves of that are asserted:
-    // no chart and no table may come before it, and on the phone all four have to
-    // be on the screen at once. The second is the brittle-looking one and it is
-    // the one worth having — a paragraph added above the row is exactly the edit
-    // that undoes this, it reads as an improvement while making it, and nothing
-    // else on the page would notice.
-    await withApp(
-      async (page, errors) => {
-        const probe = await page.evaluate(() => {
-          const main = document.querySelector("main.market");
-          const cards = [...main.querySelectorAll(".answers .stat")];
-          const order = (selector) => {
-            const first = main.querySelector(selector);
-            return first ? [...main.querySelectorAll("*")].indexOf(first) : Infinity;
-          };
-          return {
-            values: cards.map((c) => c.querySelector(".sv").textContent.trim()),
-            bottom: Math.max(...cards.map((c) => c.getBoundingClientRect().bottom)),
-            screen: window.innerHeight,
-            answersAt: order(".answers"),
-            chartAt: order("figure.chart"),
-            tableAt: order("table.fig-table"),
-          };
-        });
+/**
+ * Where the first screen ends, measured in the tab: the sentence, the city
+ * list's button and the first row of tiles, each by its bottom edge.
+ *
+ * Self-contained, because `page.evaluate` ships it to the browser as source.
+ */
+const firstScreen = () => {
+  const main = document.querySelector("main.market");
+  const tiles = [...main.querySelectorAll(".tiles .stat")];
+  const order = (el) => (el ? [...main.querySelectorAll("*")].indexOf(el) : Infinity);
+  const bottom = (el) => (el ? el.getBoundingClientRect().bottom : Infinity);
+  const top = tiles.length ? tiles[0].getBoundingClientRect().top : Infinity;
+  const row = tiles.filter((t) => Math.abs(t.getBoundingClientRect().top - top) < 1);
+  return {
+    screen: window.innerHeight,
+    width: document.documentElement.scrollWidth,
+    values: tiles.map((t) => t.querySelector(".sv")?.textContent.trim() ?? ""),
+    row: row.length,
+    lead: bottom(main.querySelector(":scope > p.lead")),
+    pick: bottom(main.querySelector("nav.move summary")),
+    rowEnds: row.length ? Math.max(...row.map(bottom)) : Infinity,
+    tilesAt: order(main.querySelector(".tiles")),
+    chartAt: order(main.querySelector("figure.chart")),
+    tableAt: order(main.querySelector("table.fig-table")),
+  };
+};
 
-        assert.equal(
-          probe.values.length,
-          4,
-          `the answer row draws ${probe.values.length} cards. It answers the four questions a ` +
-            "reader arrives with, and a page that answers three of them has quietly picked one to drop."
-        );
-        for (const value of probe.values) {
-          assert.match(value, /\d/, `an answer card renders "${value}" with no digit in it`);
-        }
-        assert.ok(
-          probe.answersAt < probe.chartAt && probe.answersAt < probe.tableAt,
-          "a chart or a table comes before the answer row. The summary is above the working, " +
-            "or a reader has to read the working to reach the summary."
-        );
-        assert.ok(
-          probe.bottom <= probe.screen,
-          `the answer row ends ${Math.round(probe.bottom)}px down a ${probe.screen}px screen at ` +
-            "360px wide, so a reader has to scroll to see all four. Whatever sits above the row " +
-            "costs more than it gives."
-        );
-        assert.deepEqual(errors, [], errors.join(" | "));
-      },
-      "/market/",
-      { viewport: { width: 360, height: 800 } }
+/** The first screen's promise, asserted the same way under every condition. */
+const assertFirstScreen = (probe, where) => {
+  for (const [part, edge] of [
+    ["the sentence", probe.lead],
+    ["the city list's button", probe.pick],
+    ["the first row of tiles", probe.rowEnds],
+  ]) {
+    assert.ok(
+      edge <= probe.screen,
+      `${where}: ${part} ends ${Math.round(edge)}px down a ${probe.screen}px screen at 360px. ` +
+        "The sentence, the way to a city and the first figures are the first screen; " +
+        "whatever pushed them down costs more than it gives."
     );
   }
+};
+
+test(
+  "the sentence, the way to a city and the first figures fit the first screen",
+  { skip },
+  async () => {
+    // A reader arrives asking how prices moved, how many sell, what a home costs
+    // in pay, what a loan costs, whether anyone is building and where Bulgaria
+    // stands. Six tiles answer, above every chart, and on a phone the sentence,
+    // the city button and the first row are on the screen together. A paragraph
+    // added above the row is the edit that undoes this, and it reads as an
+    // improvement while making it. Coarse pointer, because it pitches the
+    // section links apart and makes the row longest.
+    for (const path of ["/market/", "/en/market/"]) {
+      await withApp(
+        async (page, errors) => {
+          const probe = await page.evaluate(firstScreen);
+          assert.equal(
+            probe.values.length,
+            6,
+            `${path} draws ${probe.values.length} tiles. Each answers one question a reader ` +
+              "arrives with, and a page that answers five has quietly picked one to drop."
+          );
+          for (const value of probe.values) {
+            assert.match(value, /\d/, `${path}: a tile renders "${value}" with no digit in it`);
+          }
+          assert.ok(
+            probe.tilesAt < probe.chartAt && probe.tilesAt < probe.tableAt,
+            `${path}: a chart or a table comes before the tiles. The summary is above the ` +
+              "working, or a reader has to read the working to reach the summary."
+          );
+          assert.ok(probe.row >= 2, `${path}: the first row holds ${probe.row} tile at 360px`);
+          assertFirstScreen(probe, path);
+          assert.equal(probe.width, 360, `${path} scrolls sideways at 360px`);
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        path,
+        { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
+      );
+    }
+  }
 );
+
+test("the city list and the section links each take a thumb", { skip }, async () => {
+  // The same walk as the calculator's (`verify_render_layout.mjs`), over the one
+  // nav the hub and every city page share, with the list of cities open so its
+  // rows are measured too: a chip's hit area lying under the next row of chips
+  // is as small as the chip.
+  for (const path of ["/market/", "/en/market/", "/market/varna/"]) {
+    await withApp(
+      async (page, errors) => {
+        const { found, measured } = await page.evaluate(async () => {
+          const nav = document.querySelector("nav.move");
+          nav.querySelector("details").open = true;
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const box = (el) => {
+            const r = el.getBoundingClientRect();
+            const after = getComputedStyle(el, "::after");
+            if (after.content === "none" || after.position !== "absolute") return r;
+            const own = getComputedStyle(el);
+            const left = r.left + parseFloat(own.borderLeftWidth) + parseFloat(after.left);
+            const top = r.top + parseFloat(own.borderTopWidth) + parseFloat(after.top);
+            return new DOMRect(left, top, parseFloat(after.width), parseFloat(after.height));
+          };
+          const found = [];
+          const controls = [...nav.querySelectorAll("summary, a")];
+          for (const el of controls) {
+            el.scrollIntoView({ block: "center" });
+            const b = box(el);
+            const name = `${el.tagName.toLowerCase()} «${el.textContent.trim().slice(0, 24)}»`;
+            if (b.width < 43.5 || b.height < 43.5) {
+              found.push(`${name} is ${Math.round(b.width)}x${Math.round(b.height)}`);
+              continue;
+            }
+            const cx = b.left + b.width / 2;
+            const cy = b.top + b.height / 2;
+            for (const [dx, dy] of [
+              [0, -21],
+              [0, 21],
+              [-21, 0],
+              [21, 0],
+            ]) {
+              const hit = document.elementFromPoint(cx + dx, cy + dy);
+              if (hit === el || el.contains(hit)) continue;
+              found.push(`${name} loses the tap ${dx || dy}px off its centre to <${hit?.tagName}>`);
+              break;
+            }
+          }
+          return { found, measured: controls.length };
+        });
+        assert.ok(measured > 30, `${path}: the nav drew ${measured} controls`);
+        assert.deepEqual(found, [], `${path}: ${found.length} control(s) under a thumb's width`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      path,
+      { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
+    );
+  }
+});
 
 test(
   "a payload that stopped refreshing says so on the page, and names itself",
@@ -493,27 +570,15 @@ test(
         );
         assert.match(text, /\d+/, `the warning does not say how late it is: "${text}"`);
 
-        // …and the four answers still fit the phone with it up. This is the one
-        // that makes the placement honest: a warning between the header and the
-        // page pushes everything under it down, and the summary a reader came for
-        // is what would go off the bottom.
-        const probe = await page.evaluate(() => {
-          const cards = [...document.querySelectorAll("main.market .answers .stat")];
-          return {
-            bottom: Math.max(...cards.map((c) => c.getBoundingClientRect().bottom)),
-            screen: window.innerHeight,
-          };
-        });
-        assert.ok(
-          probe.bottom <= probe.screen,
-          `with the overdue warning up the answer row ends ${Math.round(probe.bottom)}px down a ` +
-            `${probe.screen}px screen at 360px. The warning belongs above the page and the four ` +
-            "answers belong on the first screen; if both cannot hold, the warning is not what moves."
-        );
+        // …and the first screen still holds with it up. This is what makes the
+        // placement honest: a warning above the page pushes everything under it
+        // down, and the figures a reader came for are what would go off the
+        // bottom, so it sits under the tiles.
+        assertFirstScreen(await page.evaluate(firstScreen), "with the overdue warning up");
         assert.deepEqual(errors, [], errors.join(" | "));
       },
       "/market/",
-      { viewport: { width: 360, height: 800 } },
+      { viewport: { width: 360, height: 740 } },
       servedStale("house_market")
     );
 
@@ -581,18 +646,7 @@ test("a payload that never arrived says so too, and names itself", { skip }, asy
       // The same phone constraint the overdue band keeps, re-asserted because
       // this sentence is the longer of the two: it names the payloads AND says
       // nothing was substituted for them.
-      const probe = await page.evaluate(() => {
-        const cards = [...document.querySelectorAll("main.market .answers .stat")];
-        return {
-          bottom: Math.max(...cards.map((c) => c.getBoundingClientRect().bottom)),
-          screen: window.innerHeight,
-        };
-      });
-      assert.ok(
-        probe.bottom <= probe.screen,
-        `with the missing-data warning up the answer row ends ${Math.round(probe.bottom)}px down ` +
-          `a ${probe.screen}px screen at 360px.`
-      );
+      assertFirstScreen(await page.evaluate(firstScreen), "with the missing-data warning up");
 
       // The deliberate 404 is one the browser reports, so the empty-list
       // assertion the other tests make would fail on the scenario itself.
@@ -601,7 +655,7 @@ test("a payload that never arrived says so too, and names itself", { skip }, asy
       assert.deepEqual(unexpected, [], unexpected.join(" | "));
     },
     "/market/",
-    { viewport: { width: 360, height: 800 } },
+    { viewport: { width: 360, height: 740 } },
     servedMissing("house_market_structure")
   );
 });
@@ -709,122 +763,6 @@ test("the charts are legible on the phone, not only on the desk", { skip }, asyn
     },
     "/market/",
     { viewport: { width: 360, height: 800 } }
-  );
-});
-
-test("the range strip puts every marker where the published figures put it", { skip }, async () => {
-  // The strip's whole claim is that a dot on a line says where the newest
-  // reading sits inside its own series' record. A marker that is anywhere else
-  // is worse than no marker: it is a picture of a number, drawn wrong, on the
-  // page that exists to be checked.
-  //
-  // So the position is recomputed here from the committed payloads and compared
-  // against where the browser actually painted the dot — the drawn centre as a
-  // fraction of the drawn track, not the `cx` attribute, because a CSS rule
-  // that scales or offsets the box would leave the attribute right and the
-  // picture wrong.
-  //
-  // **The extremes are the SERIES' own, never zero.** `plotSeries` floors its
-  // scale at or below zero so no chart can crop an axis, and reusing that here
-  // would put all six of these in the top fifth of their tracks and make the
-  // strip say the same thing six times. What is asserted is the arithmetic the
-  // strip claims: peak, trough, latest.
-  const market = payload("house_market");
-  const structure = payload("house_market_structure");
-  if (!market || !structure) return; // no refresh in this checkout
-
-  const at = (entries) => {
-    const values = Object.keys(entries)
-      .sort()
-      .map((k) => entries[k])
-      .filter(Number.isFinite);
-    const low = Math.min(...values);
-    const high = Math.max(...values);
-    return (values[values.length - 1] - low) / (high - low);
-  };
-  const col = (rows, f) =>
-    Object.fromEntries(Object.entries(rows).map(([k, r]) => [k, f ? r[f] : r]));
-
-  // The count is placed by its change against the same quarter a year earlier
-  // and never by its level, because a level of this series carries the
-  // calendar: transactions peak in fourth quarters, so a first-quarter reading
-  // sits low in its own record whatever the market is doing, and the marker
-  // moves with the month of the year.
-  const yoy = {};
-  const counts = market.deals.series_by_period;
-  for (const period of Object.keys(counts).sort()) {
-    const [year, quarter] = period.split("-");
-    const before = counts[`${Number(year) - 1}-${quarter}`]?.total;
-    if (Number.isFinite(before) && before !== 0) {
-      yoy[period] = ((counts[period].total - before) / before) * 100;
-    }
-  }
-
-  const expected = [
-    ["the change in dwellings sold", at(yoy)],
-    ["house price index", at(col(market.price_index.series_by_period, "total"))],
-    ["deflated index", at(col(market.price_index_real.series_by_period))],
-    ["annual price change", at(col(market.price_index.annual_rate_pct, "total"))],
-    // Price-to-income is deliberately not on the strip — its published value is
-    // already an index against its own long-run average, and a one-line row
-    // cannot draw that 100. `verify_view_market.mjs` holds the absence with its
-    // reason.
-    ["housing cost overburden", at(col(structure.housing_cost_overburden.series_by_period))],
-  ];
-
-  await withApp(
-    async (page, errors) => {
-      const drawn = await page.evaluate(() =>
-        [...document.querySelectorAll("main.market table.range tbody tr")].map((tr) => {
-          const track = tr.querySelector("line.rng-track").getBoundingClientRect();
-          const dot = tr.querySelector("circle.rng-dot").getBoundingClientRect();
-          return {
-            label: tr.querySelector("th a").innerText.trim(),
-            at: (dot.left + dot.width / 2 - track.left) / track.width,
-            named: tr.querySelector("svg.rng").getAttribute("aria-label") ?? "",
-          };
-        })
-      );
-
-      assert.equal(
-        drawn.length,
-        expected.length,
-        `the strip draws ${drawn.length} rows and this test knows ${expected.length}. Every ` +
-          "series it places is measured here, or the rule guards the ones it remembers."
-      );
-      for (const [i, [what, want]] of expected.entries()) {
-        // The track is drawn with round caps and the dot has a radius, so the
-        // two boxes differ by a stroke either side. A whole percent of the
-        // track is well inside that and nowhere near the gap a wrong series
-        // would open.
-        assert.ok(
-          Math.abs(drawn[i].at - want) < 0.02,
-          `the ${what} marker sits at ${(drawn[i].at * 100).toFixed(1)}% of its track where the ` +
-            `published series puts it at ${(want * 100).toFixed(1)}%. A dot that is not where ` +
-            "the arithmetic says is a picture of a number, drawn wrong."
-        );
-        assert.ok(
-          drawn[i].named.length > 30 && /\d/.test(drawn[i].named),
-          `the ${what} track has no text alternative naming its readings: "${drawn[i].named}"`
-        );
-      }
-
-      // …and the strip carries no total, no rank and no score. Six positions
-      // against six different records do not add up to anything, and a seventh
-      // row summing them would be the one figure on this site nobody could
-      // check (docs/principles.md P6).
-      const heads = await page.locator("main.market table.range thead th").allInnerTexts();
-      assert.equal(heads.length, 3, `the strip has ${heads.length} columns: ${heads.join(" | ")}`);
-      assert.equal(
-        await page.locator("main.market table.range tfoot").count(),
-        0,
-        "the range strip grew a footer row. Six positions against six different records " +
-          "do not total, and anything drawn across them is a composite this page may not make."
-      );
-      assert.deepEqual(errors, [], errors.join(" | "));
-    },
-    "/market/",
-    {}
   );
 });
 

@@ -30,7 +30,8 @@
    */
   import { onMount } from "svelte";
   import { lang, langHref } from "./lib/stores.js";
-  import { CITY_CODE, cityHref } from "./lib/view/city.js";
+  import { CITY_CODE, cityHref, cityRoster } from "./lib/view/city.js";
+  import CityMove from "./lib/CityMove.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -44,7 +45,6 @@
     marketAverageDeal,
     marketPriceRate,
     marketStructure,
-    marketDealInYearsOfPay,
     marketCities,
     marketNsiNationalRate,
     marketVolumeSeries,
@@ -55,13 +55,12 @@
     marketOverburdenSeries,
     marketPriceIndexRealSeries,
     marketIndexReading,
-    indexVerdictState,
-    marketRangeStrip,
     marketRent,
     marketBorrowedShare,
     statusLettersUsed,
     marketCityAffordability,
     marketCityPrices,
+    marketFirstScreen,
   } from "./lib/view/market.js";
   import {
     dateShort,
@@ -129,21 +128,6 @@
   const fmt = (x, d = 1) => number(x, d, $lang);
   const fmt0 = (x) => integer(x, $lang);
   const money = (x, d = 0) => euro(x, $lang, d);
-
-  // Which label each ×N card carries. The STATE is decided in `view/market.js`
-  // so a suite can reach it; the words stay here, because this layer is the one
-  // that knows COPY. The tables hold the entries rather than their names, so
-  // `verify_copy.mjs`'s dead-key scan can still see every one of the six.
-  const K_NOMINAL = {
-    dearer: COPY.mktKTimesNominal,
-    cheaper: COPY.mktKTimesNominalDown,
-    level: COPY.mktKTimesNominalLevel,
-  };
-  const K_REAL = {
-    dearer: COPY.mktKTimesReal,
-    cheaper: COPY.mktKTimesRealDown,
-    level: COPY.mktKTimesRealLevel,
-  };
 
   /**
    * A period as a `{bg, en}` pair, never picked by `$lang`.
@@ -238,7 +222,16 @@
   const deal = $derived(marketAverageDeal(data.houseMarket));
   const priceRate = $derived(marketPriceRate(data.houseMarket));
   const structure = $derived(marketStructure(data.houseMarketStructure));
-  const yearsOfPay = $derived(marketDealInYearsOfPay(data.houseMarket, data.sectorSalary));
+  /** The sentence and the six tiles at the top, each read in `view/market.js`. */
+  const first = $derived(marketFirstScreen(data));
+  /** Every city with a page, for the list folded under «Избери град». */
+  const roster = $derived(cityRoster(data.cityPrice ?? null));
+  /**
+   * Which way a change went, at the decimal it is printed at, so the sentence
+   * never calls a figure that prints as 0,0 a rise or a fall.
+   */
+  const way = (x) => (!Number.isFinite(x) || Math.abs(x) < 0.05 ? "flat" : x > 0 ? "up" : "down");
+  const abs1 = (x) => fmt(Math.abs(x));
   const cities = $derived(marketCities(data.nsiHousing));
   /**
    * The cross-city years-of-pay table, joined in the reader's own tab.
@@ -468,57 +461,12 @@
   const cityNowAxis = $derived(niceTicks(cities.changeScale.min, cities.changeScale.max, 3));
 
   /**
-   * Where the newest reading of each series sits inside that series' own range.
-   *
-   * The arithmetic is `mirror.js#rangePosition` and the wiring is
-   * `view/market.js#marketRangeStrip`; what is here is the box it is drawn in, the
-   * same split every plot on this page follows.
-   */
-  const rangeStrip = $derived(marketRangeStrip(data.houseMarket, data.houseMarketStructure));
-  const RG_W = 100,
-    RG_H = 14;
-  /**
-   * Where a position lands on the track, in the track's own coordinates.
-   *
-   * Inset by the marker's own radius at each end, because a reading AT its
-   * series' record is drawn at 0 or at 1 — and a dot centred on the end of the
-   * line has half of itself outside the box. `overflow: visible` would paint it
-   * and it would still be the only mark on the strip whose centre is not on the
-   * track it belongs to.
-   */
-  const RG_R = 3.5;
-  const rangeX = (at) => RG_R + at * (RG_W - 2 * RG_R);
-
-  /**
-   * The city column's own box, and it is drawn in a different unit from the
-   * strip's on purpose.
-   *
-   * The range strip places ONE reading inside a record and needs room for a
-   * marker centred on the end of a line; this draws TWO bars from a shared zero
-   * and needs no inset at all — a bar at the extreme of the scale is meant to
-   * reach the edge, which is what a length read from a baseline means.
+   * The city column's own box. It draws TWO bars from a shared zero and needs
+   * no inset: a bar at the extreme of the scale is meant to reach the edge,
+   * which is what a length read from a baseline means.
    */
   const NOW_W = 100,
     NOW_H = 18;
-
-  /** A strip row's figure, written the way the section it links to writes it. */
-  const rangeValue = (row, value) => {
-    if (!Number.isFinite(value)) return "—";
-    if (row.format === "count") return fmt0(value);
-    if (row.format === "times") return `×${fmt(value)}`;
-    if (row.format === "signedPct") return pct(value);
-    if (row.format === "pct") return `${fmt(value)}%`;
-    return fmt(value);
-  };
-
-  /** A strip row's label. Words, so they live in the component's copy file. */
-  const RANGE_LABEL = {
-    dealsChange: COPY.mktRangeDealsChange,
-    index: COPY.mktRangeIndex,
-    indexReal: COPY.mktRangeIndexReal,
-    rate: COPY.mktRangeRate,
-    overburden: COPY.mktRangeOverburden,
-  };
 
   /**
    * The rows of a numbers table: one period, one value per column.
@@ -585,6 +533,24 @@
     hint: t(COPY.readoutHint, $lang),
   });
 
+  /**
+   * The sections, as the row of links under the city list. The order is the
+   * page's: what a home costs, how many change hands, where, and what is
+   * borrowed, counted and earned around it.
+   */
+  const SECTIONS = [
+    { href: "#prices", label: { bg: "Цени", en: "Prices" } },
+    { href: "#deal", label: { bg: "Средна сделка", en: "Average deal" } },
+    { href: "#volume", label: { bg: "Сделки", en: "Sales" } },
+    { href: "#cities", label: { bg: "Шестте града", en: "Six cities" } },
+    { href: "#m2", label: { bg: "Цена на кв. м", en: "Price per m²" } },
+    { href: "#afford", label: { bg: "Години заплата", en: "Years of pay" } },
+    { href: "#credit", label: { bg: "Собственост", en: "Ownership" } },
+    { href: "#borrowed", label: { bg: "Кредит", en: "Borrowing" } },
+    { href: "#stock", label: { bg: "Преброяване", en: "Census" } },
+    { href: "#ratio", label: { bg: "Спрямо доходите", en: "Against incomes" } },
+  ];
+
   /** Eurostat's own key, for the letters this page's series actually carry. */
   const FLAG_COPY = {
     b: COPY.mktFlagB,
@@ -601,21 +567,38 @@
 <SiteHeader page="/market/" tagline={COPY.taglineMarket} />
 
 <!--
-  One figure, with everything that has to travel under it.
+  One tile: the figure, how it moved, its history, what it is, and everything
+  that has to travel under it.
 
-  `label`, `source` and `period` arrive as `{bg, en}` pairs and both languages
-  render into the DOM, hidden by the rule in `tokens.css` — the served HTML is
-  what a crawler and a citing agent read, so a caption picked by `$lang` would
-  reach them in one language.
-
-  `period` is what the figure DESCRIBES, never the day it was fetched. On a
-  page that may be served for longer than its data is current, that is also the
-  mitigation: a figure that has fallen behind is visibly behind rather than
-  silently wrong.
+  `label`, `change`, `source` and `period` arrive as `{bg, en}` pairs and both
+  languages render into the DOM, hidden by the rule in `tokens.css`: the served
+  HTML is what a crawler and a citing agent read. `period` is what the figure
+  DESCRIBES, never the day it was fetched.
 -->
-{#snippet figure(value, label, source, href, period, apiHref = null)}
+{#snippet tile(value, change, history, label, source, href, period, apiHref = null)}
   <div class="stat">
     <div class="sv mono">{value}</div>
+    {#if change}
+      <div class="sd mono">
+        <span class="l-bg">{change.bg}</span>
+        <span class="l-en">{change.en}</span>
+      </div>
+    {/if}
+    <!-- The tile's own series, drawn small from zero; its numbers are in the
+         section below, so the picture is not announced on its own. -->
+    {#if history?.points?.length > 2}
+      <svg class="spark tile-spark" viewBox="0 0 {SP_W} {SP_H}" aria-hidden="true">
+        <path
+          class="plot-line"
+          d={history.points
+            .map(
+              (p, i) =>
+                `${i ? "L" : "M"}${((SP_W * i) / (history.points.length - 1)).toFixed(2)} ${spY(p.value, history).toFixed(2)}`
+            )
+            .join(" ")}
+        />
+      </svg>
+    {/if}
     <div class="sl">
       <span class="l-bg">{label.bg}</span>
       <span class="l-en">{label.en}</span>
@@ -1133,281 +1116,200 @@
     <span class="l-en">Property prices and the housing market</span>
   </h1>
 
-  <!-- Two sentences, because the four answers under them are what a reader came
-       for. At 360px anything longer here pushes the last two cards past the
-       fold, on a page whose first job is to answer four questions. -->
-  <p class="lead">
-    <span class="l-bg">
-      Официалните числа за жилищата в България и обявените цени на квадратен метър по градове.
-    </span>
-    <span class="l-en">
-      The official figures for housing in Bulgaria, and the asking price per square metre by city.
-    </span>
-  </p>
-  <!--
-    The four answers, before anything else on the page.
+  <!-- One sentence with the two figures most asked for, both slots from the
+       tiles under it, so the prose and the tile cannot quote two quarters. -->
+  {#if first.prices.value != null && first.sales.changePct.value != null}
+    {@const price = way(first.prices.value)}
+    {@const sold = way(first.sales.changePct.value)}
+    <p class="lead">
+      <span class="l-bg">
+        За година до {periodLong(first.prices.period, "bg")} жилищата
+        {#if price === "up"}поскъпнаха с {abs1(
+            first.prices.value
+          )}%{:else if price === "down"}поевтиняха с {abs1(first.prices.value)}%{:else}запазиха
+          цената си{/if}, а продадените жилища
+        {#if sold === "up"}се увеличиха с {abs1(
+            first.sales.changePct.value
+          )}%{:else if sold === "down"}намаляха с {abs1(first.sales.changePct.value)}%{:else}бяха
+          колкото година по-рано{/if}.
+      </span>
+      <span class="l-en">
+        In the year to {periodLong(first.prices.period, "en")} homes
+        {#if price === "up"}rose {abs1(first.prices.value)}% in price{:else if price === "down"}fell
+          {abs1(first.prices.value)}% in price{:else}held their price{/if}, and
+        {#if sold === "up"}{abs1(first.sales.changePct.value)}% more{:else if sold === "down"}{abs1(
+            first.sales.changePct.value
+          )}% fewer{:else}as many{/if}
+        were sold.
+      </span>
+    </p>
+  {/if}
 
-    A reader arriving here wants to know four things: is it dearer than it used
-    to be, by how much really, what does one cost in something I can picture,
-    and are people buying. Every one of them is answered by a chart in a section
-    below, and a summary that made a reader read the working to reach it is a
-    summary that arrives after the reader has left.
+  <!-- The city list before the tiles: at 360px six tiles run past the first
+       screen, and the way to a reader's own city may not. -->
+  <CityMove
+    label={t(COPY.mktMoveK, $lang)}
+    pick={t(COPY.mktMovePick, $lang)}
+    rows={roster.rows}
+    links={SECTIONS.map((s) => ({ href: s.href, label: t(s.label, $lang) }))}
+  />
 
-    So the summary is at the top and the working is below it, and every card
-    still carries its publisher, the period it describes and the query that
-    returns it. Nothing here is a figure the page does not go on to show whole,
-    and a card's LABEL is a statement rather than the name of a measure.
-  -->
-  <div class="stats answers">
-    {#if K_NOMINAL[indexVerdictState(reading.times)]}
-      {@render figure(
-        `×${fmt(reading.times)}`,
-        {
-          bg: t(K_NOMINAL[indexVerdictState(reading.times)], "bg", { year: reading.baseYear }),
-          en: t(K_NOMINAL[indexVerdictState(reading.times)], "en", { year: reading.baseYear }),
-        },
+  <div class="stats tiles">
+    {#if first.prices.value != null}
+      {@render tile(
+        pct(first.prices.value),
+        first.prices.real
+          ? {
+              bg: `${COPY.mktKeyReal.bg} ${percentSigned(first.prices.real.value, 1, "bg")}`,
+              en: `${COPY.mktKeyReal.en} ${percentSigned(first.prices.real.value, 1, "en")}`,
+            }
+          : null,
+        first.prices.spark,
+        COPY.mktTilePrices,
         COPY.srcEurostat,
-        reading.sourceUrl,
-        when(reading.period),
-        reading.apiUrl
+        first.prices.sourceUrl,
+        when(first.prices.period),
+        first.prices.apiUrl
       )}
     {/if}
-    {#if K_REAL[indexVerdictState(reading.realTimes)]}
-      {@render figure(
-        `×${fmt(reading.realTimes)}`,
-        {
-          bg: t(K_REAL[indexVerdictState(reading.realTimes)], "bg", { year: reading.baseYear }),
-          en: t(K_REAL[indexVerdictState(reading.realTimes)], "en", { year: reading.baseYear }),
-        },
-        COPY.srcEurostat,
-        reading.realSourceUrl,
-        when(reading.period),
-        reading.realApiUrl
-      )}
-    {/if}
-    {#if volume.deals.value}
-      {@render figure(
-        fmt0(volume.deals.value),
+    {#if first.sales.value}
+      {@render tile(
+        fmt0(first.sales.value),
+        first.sales.changePct.value != null
+          ? {
+              bg: t(COPY.mktTileOnYear, "bg", {
+                p: percentSigned(first.sales.changePct.value, 1, "bg"),
+              }),
+              en: t(COPY.mktTileOnYear, "en", {
+                p: percentSigned(first.sales.changePct.value, 1, "en"),
+              }),
+            }
+          : null,
+        first.sales.spark,
         COPY.mktKDeals,
         COPY.srcEurostat,
-        volume.deals.sourceUrl,
-        when(volume.period),
-        volume.deals.apiUrl
+        first.sales.sourceUrl,
+        when(first.sales.period),
+        first.sales.apiUrl
       )}
     {/if}
-    {#if yearsOfPay.value != null}
-      {@render figure(
-        fmt(yearsOfPay.value),
+    {#if first.years.value != null}
+      {@render tile(
+        fmt(first.years.value),
+        null,
+        null,
         COPY.mktKYearsOfPay,
         COPY.srcEurostatNsi,
-        yearsOfPay.wageUrl,
-        whenPair(yearsOfPay.dealPeriod, COPY.srcEurostat, yearsOfPay.wagePeriod, COPY.srcNsi)
+        first.years.wageUrl,
+        whenPair(first.years.dealPeriod, COPY.srcEurostat, first.years.wagePeriod, COPY.srcNsi)
+      )}
+    {/if}
+    {#if first.rate.value != null}
+      {@render tile(
+        `${fmt(first.rate.value, 2)}%`,
+        first.rate.yearAgo
+          ? {
+              bg: t(COPY.mktTileYearAgo, "bg", {
+                v: `${number(first.rate.yearAgo.value, 2, "bg")}%`,
+              }),
+              en: t(COPY.mktTileYearAgo, "en", {
+                v: `${number(first.rate.yearAgo.value, 2, "en")}%`,
+              }),
+            }
+          : null,
+        first.rate.spark,
+        COPY.howKAar,
+        COPY.srcEcbMir,
+        first.rate.sourceUrl,
+        when(first.rate.refPeriod)
+      )}
+    {/if}
+    {#if first.permits.value != null}
+      {@render tile(
+        pct(first.permits.value),
+        null,
+        first.permits.spark,
+        COPY.mktTilePermits,
+        COPY.srcEurostat,
+        first.permits.sourceUrl,
+        when(first.permits.refPeriod),
+        first.permits.apiUrl
+      )}
+    {/if}
+    {#if first.rank}
+      {@render tile(
+        fmt0(first.rank.rank),
+        {
+          bg: t(COPY.mktTileOf, "bg", { n: integer(first.rank.of, "bg") }),
+          en: t(COPY.mktTileOf, "en", { n: integer(first.rank.of, "en") }),
+        },
+        null,
+        COPY.mktTileRank,
+        COPY.srcEurostat,
+        first.rank.sourceUrl,
+        when(first.rank.refPeriod),
+        first.rank.apiUrl
       )}
     {/if}
   </div>
 
-  <!-- Under the four answers rather than above the page, and measured rather
-       than chosen: at 360px the cards already end 710px down an 800px screen,
-       and a full-bleed band above them costs 74px with one payload late and
-       113px with three — so the summary a reader came for is what would go off
-       the bottom on exactly the day the page most needs reading. Here it is the
-       first thing after the row, in the erode accent, and it qualifies
-       everything below it. Each card carries its own period either way. -->
+  <!-- What the price is not: the notary, the taxes and the cash on the day,
+       which the deal-cost calculator adds up for one purchase. -->
+  <p class="onward deal">
+    <span class="l-bg"><a href="/sdelka/">Колко струва самата сделка →</a></span>
+    <span class="l-en"><a href={langHref("/sdelka/", "en")}>What the deal itself costs →</a></span>
+  </p>
+
+  <!-- Under the tiles rather than above the page: at 360px a band above them
+       pushes the first row off the screen on exactly the day it matters. -->
   <DataLate {notice} inset />
 
-  <!--
-    Directly under the cards it discloses. Three of the four are ours rather
-    than read off a table, and Eurostat permit that on condition it is stated
-    clearly to the end user — a statement further down the page than a reader
-    goes is one that is stated to nobody.
-
-    What stays on screen is what changes the READING: the wage is gross, so a
-    reader taking it for take-home has the answer wrong by the whole tax wedge,
-    and both halves are country-wide averages, so this is not one buyer's
-    arithmetic in one city. The divisions, the two publishers' clocks and НСИ's
-    coverage are how it was made and sit behind the disclosure.
-  -->
-  {#if yearsOfPay.value != null}
+  <!-- Directly under the tiles it discloses: three of them are ours, and
+       Eurostat permit that on condition it is stated to the end user. -->
+  {#if first.prices.real || first.sales.changePct.value != null || first.years.value != null}
     {@render ourSum(
       {
         bg:
-          `Числата с „×“ и това в години са наша сметка от публикувани числа. Заплатата в тях е ` +
-          `брутната, както я публикува НСИ, а не парите на ръка, а жилището и заплатата са ` +
-          `средни за цялата страна, а не сметката на конкретен купувач в конкретен град.`,
+          `Три от числата горе са наша сметка от публикувани числа: промяната ` +
+          `${COPY.mktKeyReal.bg}, промяната в продадените жилища и годините заплата. Заплатата ` +
+          `в последното е брутната, както я публикува НСИ, а не парите на ръка, а жилището и ` +
+          `заплатата са средни за цялата страна, а не сметката на конкретен купувач в ` +
+          `конкретен град.`,
         en:
-          `The multiples and the years figure are our arithmetic, both from published numbers. ` +
-          `The wage in them is the one before tax and contributions, as NSI publish it, and both ` +
-          `it and the dwelling are country-wide averages rather than any particular buyer's ` +
+          `Three of the figures above are our arithmetic from published numbers: the change ` +
+          `${COPY.mktKeyReal.en}, the change in dwellings sold and the years of pay. The wage in ` +
+          `the last is the one before tax and contributions, as NSI publish it, and both it and ` +
+          `the dwelling are country-wide averages rather than any particular buyer's ` +
           `arithmetic in any particular city.`,
       },
-      yearsOfPay.derivedFrom
+      first.derivedFrom
     )}
     {@render howMade({
       bg:
-        `„Колко пъти“ е индексът на Евростат, разделен на нивото от ${reading.baseYear} г. ` +
-        `„Колко години заплата“ е средната сделка на Евростат, разделена на дванадесет средни ` +
-        `месечни заплати на НСИ за всички дейности. Двата файла се срещат едва тук, в браузъра ` +
-        `ти, така че във всеки от тях стоят числата само на един публикуващ орган. Таблицата на ` +
-        `НСИ мери наетите по трудово правоотношение, така че работещите на свободна практика и ` +
-        `собствениците на фирми не влизат в тази средна заплата. Смятаме с брутната заплата, ` +
-        `защото нетната зависи от данъчните правила за съответната година, а те биха добавили ` +
-        `трети източник към сметка между две институции.`,
+        `Промяната ${COPY.mktKeyReal.bg} е индексът на Евростат без общото поскъпване, ` +
+        `тримесечието срещу същото тримесечие година по-рано; промяната в продадените жилища ` +
+        `сравнява броя по същия начин. „Колко години заплата“ е средната сделка на Евростат, ` +
+        `разделена на дванадесет средни месечни заплати на НСИ за всички дейности. Двата файла ` +
+        `се срещат едва тук, в браузъра ти, така че във всеки от тях стоят числата само на един ` +
+        `публикуващ орган. Таблицата на НСИ мери наетите по трудово правоотношение, така че ` +
+        `работещите на свободна практика и собствениците на фирми не влизат в тази средна ` +
+        `заплата. Смятаме с брутната заплата, защото нетната зависи от данъчните правила за ` +
+        `съответната година, а те биха добавили трети източник към сметка между две институции.`,
       en:
-        `The multiple is Eurostat's index divided by its ${reading.baseYear} level. The years ` +
-        `figure is Eurostat's average transaction divided by twelve of NSI's published average ` +
-        `monthly wages across all activities. The two files meet only here, in your browser, ` +
-        `which is what keeps each of them one publisher's data. NSI's table measures employees ` +
-        `under a labour contract, so the self-employed and company owners are not in that ` +
-        `average. We use the gross wage because the net one depends on each year's tax rules, ` +
-        `and those would add a third source to arithmetic between two publishers.`,
+        `The change ${COPY.mktKeyReal.en} is Eurostat's index with the general rise in prices ` +
+        `taken out, the quarter against the same quarter a year earlier; the change in ` +
+        `dwellings sold compares the count the same way. The years figure is Eurostat's average ` +
+        `transaction divided by twelve of NSI's published average monthly wages across all ` +
+        `activities. The two files meet only here, in your browser, which is what keeps each of ` +
+        `them one publisher's data. NSI's table measures employees under a labour contract, so ` +
+        `the self-employed and company owners are not in that average. We use the gross wage ` +
+        `because the net one depends on each year's tax rules, and those would add a third ` +
+        `source to arithmetic between two publishers.`,
     })}
   {/if}
 
-  <!--
-    Where today sits inside each series' own record — the whole page, on one
-    screen, without a verdict in it.
-
-    THE ANSWER TO "why not one market-health score". A section and a chart per
-    measure give a reader no way to see everything at once, which is the real
-    complaint, and a single composite would answer it by deciding on their
-    behalf which of these is the bad news: whose fall counts as good news
-    depends on whether they own or are buying, and any weighting of prices,
-    volume, rates and cost burden makes that call using credibility that
-    belongs to Eurostat. It would also be the one figure on this site nobody can
-    check against anything. So every row is one publisher's one series, placed
-    against its own extremes and against nothing else, and each links the
-    section that shows the working.
-
-    ONE HUE, and it is `--real` — the accent every data mark on this page is
-    already drawn in. Not red-to-green and not a two-ended scale: `--erode`
-    means "money leaving you" and `--real` its opposite everywhere else on the
-    site, so painting a position in either says which end is the bad end. Drawn
-    identically on every row, the accent says "this is the reading" and
-    nothing more.
-
-    BELOW the answer cards rather than above them. At 360px the four cards
-    already end 710px down an 800px screen, so there is no room above them for
-    anything at all — and pushing the summary a reader came for off their screen
-    to make space for a second one is the trade this strip exists to avoid.
-  -->
-  {#if rangeStrip.rows.length}
-    <!-- The refusal to score is stated HERE and nowhere else on the page. Six
-         positions on six tracks are the one thing on it a reader could take for
-         a composite waiting to be totalled, so the sentence declining to total
-         them belongs against the picture.
-
-         **And that is the whole of what it says.** What the dot and the two
-         ends ARE is the column head («Спрямо своята история»), the two figures
-         printed under the ends, and the `mktRangeMark` label — three places
-         already, and a paragraph reading them out loud is the fourth. -->
-    <p class="lead">
-      <span class="l-bg">
-        Числата мерят различни неща и не сочат в една посока: не заемаме страна и не ги събираме в
-        обща оценка.
-      </span>
-      <span class="l-en">
-        The figures measure different things and do not point one way: we take no side, and nothing
-        here adds up to a single score.
-      </span>
-    </p>
-
-    <div
-      class="scroll"
-      use:scrollCue
-      role="region"
-      tabindex="0"
-      aria-label={t(COPY.mktTblRange, $lang)}
-    >
-      <table class="fig-table range">
-        <thead>
-          <tr>
-            <th scope="col">{@render colHead(COPY.mktColRangeWhat, null)}</th>
-            <th scope="col">{@render colHead(COPY.mktColRangeWhere, null)}</th>
-            <th scope="col" class="num">{@render colHead(COPY.mktColRangeNow, null)}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each rangeStrip.rows as row (row.key)}
-            {@const label = RANGE_LABEL[row.key]}
-            <tr>
-              <th scope="row">
-                <a href={row.href}>
-                  <span class="l-bg">{label.bg}</span>
-                  <span class="l-en">{label.en}</span>
-                </a>
-                <!-- The row's own provenance, on the row. The publisher is the
-                     same across the strip and the WINDOW is not: these six
-                     records start in four different years, and a position means
-                     nothing without the span it is a position inside. -->
-                <span class="ss">
-                  {@render srcLine(COPY.srcEurostat, row.sourceUrl, spanned(row), row.apiUrl)}
-                </span>
-              </th>
-              <td class="track">
-                <svg
-                  class="rng"
-                  viewBox="0 0 {RG_W} {RG_H}"
-                  role="img"
-                  aria-label={t(COPY.mktRangeMark, $lang, {
-                    what: t(label, $lang),
-                    low: rangeValue(row, row.low),
-                    lowAt: at(row.lowPeriod),
-                    high: rangeValue(row, row.high),
-                    highAt: at(row.highPeriod),
-                    now: rangeValue(row, row.value),
-                    nowAt: at(row.latestPeriod),
-                  })}
-                >
-                  <line
-                    class="rng-track"
-                    x1={rangeX(0)}
-                    y1={RG_H / 2}
-                    x2={rangeX(1)}
-                    y2={RG_H / 2}
-                  />
-                  <circle class="rng-dot" cx={rangeX(row.at)} cy={RG_H / 2} r={RG_R} />
-                </svg>
-                <!-- Each end's figure under the end it belongs to. Written as
-                     one «low … high» string the pair is a second thing to
-                     decode: a reader has to work out that the left number
-                     belongs to the left of the track, and at 360px the string
-                     is centred under a 108px line so neither number is under
-                     anything. Split and pushed apart, the picture states its
-                     own scale and the paragraph above it has one less job. -->
-                <small class="q mono ends">
-                  <span>{rangeValue(row, row.low)}</span>
-                  <span>{rangeValue(row, row.high)}</span>
-                </small>
-              </td>
-              <td class="num mono">{rangeValue(row, row.value)}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
-    <!-- One sentence, and it is the one the picture cannot make: a rising
-         series sits at its right end whatever it is doing this quarter, and a
-         reader who takes the position for news reads a record as a quarter.
-         Why prices take two rows is on the two rows — the labels are «цените на
-         сделките» and the same with the rise in everything else taken out — and
-         what the base year IS belongs to §prices, where the ×1 rule is drawn. -->
-    <p class="cap">
-      <span class="l-bg">
-        Число, което само расте, винаги стои в десния си край, и това е свойство на самата редица, а
-        не знак, че точно сега се случва нещо.
-      </span>
-      <span class="l-en">
-        A figure that only ever rises always sits at the right-hand end, and that is a property of
-        the series itself, not a sign that something is happening now.
-      </span>
-    </p>
-  {/if}
-
-  <!-- Interface documentation for a pattern the page uses two dozen times. It
-       serves the reader who follows a link and finds six measures where they
-       expected one, and every other reader pays for it in the flow — so it sits
-       one interaction from the source lines it is about, which is where that
-       reader is already looking. -->
+  <!-- Interface documentation for a pattern the page uses two dozen times, one
+       interaction from the source lines it is about. -->
   {@render howMade(
     {
       bg:
@@ -1423,49 +1325,6 @@
     },
     COPY.mktHowLinks
   )}
-
-  <!-- The order the sections are in, and the order is an editorial decision
-       rather than an inheritance. A reader arrives asking what a home costs, so
-       the page answers that first — in the published rate and the index, then
-       in euros — and turns to how many changed hands after. The two questions
-       meet in the pair of panels at the foot of §volume, which is why that pair
-       is drawn there and not sooner: it needs a reader who has already met both
-       of its halves. -->
-  <nav class="toc" aria-label={t(COPY.tocNavK, $lang)}>
-    <a class="tap" href="#prices">
-      <span class="l-bg">колко струва</span><span class="l-en">what it costs</span>
-    </a>
-    <a class="tap" href="#deal">
-      <span class="l-bg">средната сделка</span><span class="l-en">the average deal</span>
-    </a>
-    <a class="tap" href="#volume">
-      <span class="l-bg">колко се търгува</span><span class="l-en">how much changes hands</span>
-    </a>
-    <a class="tap" href="#cities">
-      <span class="l-bg">по градове</span><span class="l-en">by city</span>
-    </a>
-    <a class="tap" href="#m2">
-      <span class="l-bg">цена на кв. м</span><span class="l-en">price per m²</span>
-    </a>
-    <a class="tap" href="#credit">
-      <span class="l-bg">кой купува с кредит</span><span class="l-en">who borrows</span>
-    </a>
-    <a class="tap" href="#borrowed">
-      <span class="l-bg">колко от парите са кредит</span><span class="l-en">
-        how much is borrowed
-      </span>
-    </a>
-    <a class="tap" href="#stock">
-      <span class="l-bg">колко жилища преброиха</span><span class="l-en">
-        what the census counted
-      </span>
-    </a>
-    <a class="tap" href="#ratio">
-      <span class="l-bg">скъпо ли е спрямо доходите</span><span class="l-en">
-        expensive against incomes?
-      </span>
-    </a>
-  </nav>
 
   <!-- 1 ------------------------------------------------------------------ -->
   <section id="prices">
@@ -1977,16 +1836,6 @@
         “Total paid” is the price of the dwellings themselves together with the land under them, VAT
         included on new builds; the notary, the agency commission and the bank fees sit outside it,
         so the average deal is what a home costs rather than what buying one costs.
-      </span>
-    </p>
-    <p class="cap">
-      <span class="l-bg">
-        Колко струва самото купуване, ред по ред и с члена от закона, пише на
-        <a href="/sdelka/">страницата за сделката</a>.
-      </span>
-      <span class="l-en">
-        What the buying itself costs, line by line and with the article of law, is on
-        <a href={langHref("/sdelka/", "en")}>the deal page</a>.
       </span>
     </p>
 
@@ -4052,27 +3901,12 @@
     padding-left: 10px;
     border-left: 2px solid var(--erode);
   }
-  .toc {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    margin-top: 18px;
-    font-family: var(--mono);
-    font-size: var(--fs-small);
-  }
-  /* Rows a thumb apart, so each link's 44px area has its own. */
-  @media (pointer: coarse) {
-    .toc {
-      row-gap: 23px;
-    }
-  }
   /* Every in-text link on the page, in one rule. `section p a` covers body copy
      as well as the quiet registers, because a cross-reference between two
      sections belongs in the sentence that makes it — and an unstyled anchor in
      body copy is the one link on the page a reader cannot tell goes anywhere.
      The `.cap` and `.ours` paragraphs inside a section match both selectors and
      take the same declarations either way. */
-  .toc a,
   section p a,
   .cap a,
   .ours a,
@@ -4081,7 +3915,6 @@
     text-decoration: none;
     border-bottom: 1px solid var(--real-soft);
   }
-  .toc a:hover,
   section p a:hover,
   .cap a:hover,
   .ours a:hover,
@@ -4106,12 +3939,29 @@
   .stats:empty {
     display: none;
   }
-  /* The answer row. Four cards on one line at the page's own measure and two
-     by two at 360px, which is what a 150px basis buys — the summary a reader
-     is meant to take in at once has to fit on the screen they are holding, and
-     four stacked 190px cards ran to more than a phone shows. */
-  .answers {
-    margin-top: 20px;
+  /* The six tiles: three across at the page's measure and two at 360px, which
+     is what the basis below buys. */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(max(9.375rem, 28%), 1fr));
+    gap: 18px 22px;
+    margin-top: 18px;
+  }
+  .tiles .sl {
+    font-size: var(--fs-small);
+  }
+  /* How the figure moved, in the figure's own face and a step quieter. */
+  .stat .sd {
+    margin-top: 6px;
+    font-size: var(--fs-small);
+    color: var(--ink-2);
+  }
+  .tile-spark {
+    margin-top: 8px;
+  }
+  .onward.deal {
+    margin-top: 18px;
+    font-size: var(--fs-meta);
   }
   /* Hung from a rule rather than drawn as a box — `docs/site.md` §"A figure is
      hung from a rule, not drawn in a box" is the argument, and it covers the
@@ -4453,63 +4303,6 @@
     color: var(--muted);
     font-size: var(--fs-micro);
   }
-  /* The range strip. A row is a label, a track and a figure, and the track cell
-     is what has to hold its width — at 360px the label column takes what it
-     needs and the figure column is `nowrap`, so a track with no floor of its
-     own is the cell that collapses. 96px is the narrowest a six-position line
-     is still readable at, measured at 360. */
-  .fig-table.range td.track {
-    width: 108px;
-    padding-right: 12px;
-  }
-  .fig-table.range tbody th {
-    font-weight: 400;
-    padding-right: 12px;
-  }
-  /* The label is the route to the working. Drawn as the page's other in-text
-     links are, so a reader can tell it goes somewhere. */
-  .fig-table.range tbody th > a {
-    color: var(--real-ink);
-    text-decoration: none;
-    border-bottom: 1px solid var(--real-soft);
-    font-weight: 500;
-  }
-  .fig-table.range tbody th > a:hover {
-    border-bottom-color: var(--real);
-  }
-  .fig-table.range .ss {
-    display: block;
-    margin-top: 3px;
-  }
-  .fig-table.range .q {
-    margin-top: 2px;
-  }
-  /* The two ends, each under its own end of the track. `width: 108px` is the
-     track's own, so the row cannot drift wider than the line it labels. */
-  .fig-table.range .ends {
-    display: flex;
-    justify-content: space-between;
-    width: 108px;
-    gap: 4px;
-  }
-  .rng {
-    width: 108px;
-    height: auto;
-    display: block;
-    overflow: visible;
-  }
-  .rng-track {
-    stroke: var(--rule);
-    stroke-width: 3;
-    stroke-linecap: round;
-  }
-  /* ONE HUE, and the same one on every row. `--real` is the accent every data
-     mark on this page is drawn in; `--erode` beside it would mean "this one
-     costs you", which is a reading of the position rather than the position. */
-  .rng-dot {
-    fill: var(--real);
-  }
-
   /* A city's history, in a table cell. `height: auto` keeps the box 1:1 rather
      than stretching to the row — a sparkline drawn with one axis scaled and the
      other not is the distortion `verify_render_strip.mjs` fails a chart for. */
