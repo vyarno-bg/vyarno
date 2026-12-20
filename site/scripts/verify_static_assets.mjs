@@ -437,6 +437,7 @@ test("the generated sitemap carries every indexable page, /how/ included", () =>
       "/market/",
       "/credit/",
       "/salary/",
+      "/sdelka/",
       "/legal/",
       "/support/",
       "/en/",
@@ -444,6 +445,7 @@ test("the generated sitemap carries every indexable page, /how/ included", () =>
       "/en/market/",
       "/en/credit/",
       "/en/salary/",
+      "/en/sdelka/",
       "/en/legal/",
       "/en/support/",
     ],
@@ -482,6 +484,7 @@ const ENTRIES = [
   { file: ["market", "index.html"], url: "/market/index.html" },
   { file: ["credit", "index.html"], url: "/credit/index.html" },
   { file: ["salary", "index.html"], url: "/salary/index.html" },
+  { file: ["sdelka", "index.html"], url: "/sdelka/index.html" },
   { file: ["legal", "index.html"], url: "/legal/index.html" },
   { file: ["support", "index.html"], url: "/support/index.html" },
   { file: ["en", "index.html"], url: "/en/index.html" },
@@ -489,6 +492,7 @@ const ENTRIES = [
   { file: ["en", "market", "index.html"], url: "/en/market/index.html" },
   { file: ["en", "credit", "index.html"], url: "/en/credit/index.html" },
   { file: ["en", "salary", "index.html"], url: "/en/salary/index.html" },
+  { file: ["en", "sdelka", "index.html"], url: "/en/sdelka/index.html" },
   { file: ["en", "legal", "index.html"], url: "/en/legal/index.html" },
   { file: ["en", "support", "index.html"], url: "/en/support/index.html" },
   { file: ["404.html"], url: "/404.html" },
@@ -596,6 +600,7 @@ test("every page a stranger is sent unfurls as a card, and the card is a file", 
     "/market/index.html",
     "/credit/index.html",
     "/salary/index.html",
+    "/sdelka/index.html",
   ];
   const withCard = [];
   for (const { file, url } of ENTRIES) {
@@ -775,6 +780,7 @@ test("every prerendered page has a mount point, and one place that empties it", 
     market: "market-main.js",
     credit: "credit-main.js",
     salary: "salary-main.js",
+    deal: "deal-main.js",
     notfound: "notfound-main.js",
   };
   for (const { name, pages } of PRERENDERED) {
@@ -1401,7 +1407,7 @@ test("the home page names the site, once, for the line above a search result", (
   assert.ok(site, "index.html carries no WebSite node");
   assert.equal(site.url, `${ORIGIN}/`);
   assert.equal(site.name, "Вярно");
-  for (const file of ["how", "market", "credit", "salary", "legal", "support"].flatMap((p) => [
+  for (const file of ["how", "market", "credit", "salary", "sdelka", "legal", "support"].flatMap((p) => [
     [p, "index.html"],
     ["en", p, "index.html"],
   ])) {

@@ -18,12 +18,16 @@ import {
   DEAL_ACTS,
   DEAL_LINE_SOURCES,
   buyerPanel,
+  dayOf,
   dealLawInForce,
   dealMortgage,
+  dealTariffTable,
   pctInRange,
   sellerPanel,
 } from "../src/lib/view/deal.js";
 import { HOME } from "../src/lib/content.js";
+import { BGN_PER_EUR, NOTARY_TARIFF } from "../src/lib/deal-law.js";
+import { bgnToEurCents } from "../src/lib/mirror.js";
 import { published } from "./published-payload.mjs";
 
 const BUYER = {
@@ -205,7 +209,11 @@ test("a sale the page does not price says so instead of pricing it", () => {
 test("without both dates there is no verdict and no tax", () => {
   const p = sellerPanel({ ...SELLER, acquired: "" });
   assert.equal(p.needsDates, true);
+  assert.equal(p.datesReversed, false);
   assert.equal(p.ready, false);
+  const reversed = sellerPanel({ ...SELLER, acquired: "2027-01-01" });
+  assert.equal(reversed.needsDates, true);
+  assert.equal(reversed.datesReversed, true);
   assert.equal(p.keptCents, null);
   assert.equal(
     p.lines.find((l) => l.key === "incomeTax"),
@@ -233,12 +241,20 @@ test("an exempt sale needs no purchase price and owes nothing", () => {
   assert.equal(p.keptCents, p.priceCents);
 });
 
-test("a taxed sale says the first day each rule would free it", () => {
+test("a taxed sale names the first day the same sale would owe nothing", () => {
   const p = sellerPanel({ ...SELLER, acquired: "2025-01-15" });
   assert.equal(p.exemption, "");
-  assert.deepEqual(p.freeFrom, { home: "2028-01-16", any: "2030-01-16" });
+  assert.equal(p.taxFreeFrom, "2028-01-16");
   const other = sellerPanel({ ...SELLER, home: false, acquired: "2025-01-15" });
-  assert.deepEqual(other.freeFrom, { home: null, any: "2030-01-16" });
+  assert.equal(other.taxFreeFrom, "2030-01-16");
+  // Held past three years with this year's home exemption spent: the letter
+  // comes back on 1 January, ahead of the five-year one in 2028.
+  const spent = sellerPanel({ ...SELLER, acquired: "2023-06-01", homesUsed: 1 });
+  assert.equal(spent.exemption, "");
+  assert.equal(spent.taxFreeFrom, "2027-01-01");
+  const both = sellerPanel({ ...SELLER, home: false, acquired: "2021-06-01", anyUsed: 2 });
+  assert.equal(both.taxFreeFrom, "2027-01-01");
+  assert.equal(sellerPanel({ ...SELLER }).taxFreeFrom, null);
 });
 
 test("what the seller keeps is the price less the tax and the agent", () => {
@@ -246,4 +262,27 @@ test("what the seller keeps is the price less the tax and the agent", () => {
   // 200 000 − 120 000 = 80 000 gain; 72 000 taxable; 7 200 tax; 6 000 to the agent.
   assert.equal(p.tax.taxCents, 720000);
   assert.equal(p.keptCents, 20000000 - 720000 - 600000);
+});
+
+test("three pickers name a day only when the calendar has it", () => {
+  assert.equal(dayOf({ y: "2026", m: "12", d: "20" }), "2026-12-20");
+  assert.equal(dayOf({ y: 2028, m: 2, d: 29 }), "2028-02-29");
+  // Rolled over by `Date`, which would date the deal to 3 March.
+  assert.equal(dayOf({ y: "2027", m: "2", d: "31" }), "");
+  assert.equal(dayOf({ y: "2027", m: "2", d: "29" }), "");
+  assert.equal(dayOf({ y: "", m: "2", d: "1" }), "");
+  assert.equal(dayOf({ y: "2027", m: "13", d: "1" }), "");
+});
+
+test("the printed notary table pairs every euro row with the lev row it came from", () => {
+  const table = dealTariffTable();
+  assert.equal(table.rows.length, NOTARY_TARIFF.brackets.length);
+  for (const [i, row] of table.rows.entries()) {
+    const lev = NOTARY_TARIFF.brackets[i];
+    assert.equal(row.overSt, lev.overSt);
+    assert.equal(row.overCents, bgnToEurCents(lev.overSt, BGN_PER_EUR), `row ${i}`);
+    assert.equal(row.fixedCents, bgnToEurCents(lev.fixedSt, BGN_PER_EUR), `row ${i}`);
+  }
+  assert.equal(table.capCents, 306775);
+  assert.equal(table.registryMinCents, 511);
 });

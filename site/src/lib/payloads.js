@@ -377,7 +377,8 @@ export const PAYLOADS = Object.freeze(
       // `/market/` reads the lending VOLUMES rather than the rate: how much was
       // handed over on new home loans, less the part that is a household
       // repricing a loan it already had, against what was paid for dwellings.
-      pages: ["home", "credit", "market", "city"],
+      // `/sdelka/` prices a buyer's loan off the same rate and limits.
+      pages: ["home", "credit", "market", "city", "deal"],
       // ECB MIR and БНБ both publish monthly.
       cadenceDays: 31,
       name: { bg: "Лихва по жилищни кредити", en: "Home loan rate" },

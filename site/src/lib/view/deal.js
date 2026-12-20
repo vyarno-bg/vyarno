@@ -24,6 +24,7 @@ import {
 } from "../mirror.js";
 import {
   BGN_PER_EUR,
+  DEAL_LAW_READ,
   EURO_ACT,
   NOTARY_ACT,
   NOTARY_TARIFF,
@@ -65,6 +66,46 @@ export function dealLawInForce(day) {
     reliefFrom: YOUNG_FAMILY_RELIEF.from,
     sale: SALE_INCOME_TAX,
   };
+}
+
+/**
+ * The notary table as «Как е сметнато» prints it: every row in euro beside
+ * the lev figure it was converted from, so a reader can hold one against the
+ * gazette. The registry's floor goes with it for the same reason.
+ */
+export function dealTariffTable() {
+  const eur = notaryTariffEur(NOTARY_TARIFF, BGN_PER_EUR);
+  return {
+    rows: NOTARY_TARIFF.brackets.map((b, i) => ({
+      overSt: b.overSt,
+      fixedSt: b.fixedSt,
+      rateMilli: b.rateMilli,
+      overCents: eur.brackets[i].overCents,
+      fixedCents: eur.brackets[i].fixedCents,
+    })),
+    capSt: NOTARY_TARIFF.capSt,
+    capCents: eur.capCents,
+    registryMinSt: REGISTRY_TARIFF.minSt,
+    registryMinCents: bgnToEurCents(REGISTRY_TARIFF.minSt, BGN_PER_EUR),
+    bgnPerEur: BGN_PER_EUR.bgn / BGN_PER_EUR.eur,
+    read: DEAL_LAW_READ,
+  };
+}
+
+/**
+ * The day three pickers name, or "" until they name a real one. A 31 February
+ * is no day at all, and pricing it as 3 March would date the deal to a
+ * different set of rows than the one the reader chose.
+ *
+ * @param {{y: string|number, m: string|number, d: string|number}} parts
+ */
+export function dayOf({ y, m, d }) {
+  const [yy, mm, dd] = [y, m, d].map(Number);
+  if (![yy, mm, dd].every(Number.isInteger) || yy < 1 || mm < 1 || dd < 1) return "";
+  const at = new Date(Date.UTC(yy, mm - 1, dd));
+  if (at.getUTCFullYear() !== yy || at.getUTCMonth() !== mm - 1 || at.getUTCDate() !== dd)
+    return "";
+  return at.toISOString().slice(0, 10);
 }
 
 /**
@@ -115,10 +156,12 @@ export const DEAL_LINE_SOURCES = Object.freeze({
  */
 export function dealMortgage(mortgage, day) {
   const rate = mortgageDefaultRate(mortgage);
+  const tier = { new_business: "new_business", outstanding_stock: "outstanding_stock" }[rate.label];
   return {
     ratePct: rate.pct,
     rateLabel: rate.label,
     rateRefPeriod: rate.refPeriod,
+    rateUrl: tier ? (mortgage?.[tier]?.source_url ?? null) : null,
     limits: mortgageLendingLimits(
       mortgageInForce(mortgage, day),
       offlineLendingLimits(HOME.lendingLimits, day)
@@ -270,18 +313,29 @@ export function sellerPanel(a) {
     priceCents,
     ready,
     needsDates: exemption === null,
+    // Both picked and in the wrong order, which asks for a different sentence
+    // than a date not picked yet.
+    datesReversed: isDay(a.acquired) && isDay(a.sold) && a.sold < a.acquired,
     needsAcquisition: exemption === "" && !hasAcquisition,
     exemption,
     tax,
     lines,
     keptCents: ready ? keeps.keptCents : null,
-    // The first day each letter frees this property, for the sentence that
-    // says when the tax stops being owed. Null without an acquisition date.
-    freeFrom: isDay(a.acquired)
-      ? {
-          home: a.home ? firstDayPastYears(a.acquired, rule.homeYears) : null,
-          any: firstDayPastYears(a.acquired, rule.anyYears),
-        }
-      : null,
+    taxFreeFrom: exemption === "" ? firstTaxFreeDay(a, rule) : null,
   };
+}
+
+/**
+ * The first day a sale of the same property would owe nothing, for the
+ * sentence under a taxed one. A letter already used up this year is free
+ * again on 1 January, because чл. 13 counts the sales «през данъчната година».
+ */
+function firstTaxFreeDay(a, rule) {
+  const soldYear = Number(a.sold.slice(0, 4));
+  const free = (day, used, perYear) =>
+    used < perYear || Number(day.slice(0, 4)) > soldYear ? day : `${soldYear + 1}-01-01`;
+  const any = free(firstDayPastYears(a.acquired, rule.anyYears), a.anyUsed, rule.anyPerYear);
+  if (!a.home) return any;
+  const home = free(firstDayPastYears(a.acquired, rule.homeYears), a.homesUsed, rule.homesPerYear);
+  return home < any ? home : any;
 }

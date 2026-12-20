@@ -1,0 +1,1688 @@
+<script>
+  /**
+   * `/sdelka/` — what a property deal costs the buyer and leaves the seller,
+   * line by line, with the act and article under every line.
+   *
+   * THE CALCULATOR IS THE PAGE. The price and the side are the first two
+   * controls, the answer sits under them and moves as the reader types, and
+   * everything longer than a sentence folds behind «Как е сметнато». A reader
+   * here has a deal in front of them, not an afternoon to read about one.
+   *
+   * Every figure is the reader's own arithmetic, done in this tab: the price,
+   * the dates and the pay never leave it, and nothing is written to the URL.
+   * So the calculator region is the build's to hold and not to fill
+   * (`scripts/prerender.mjs` §"What may be prerendered"), while the method
+   * under it is the law's and is prerendered in full.
+   *
+   * Which number feeds which formula is `view/deal.js`; the words are here.
+   */
+  import { onMount } from "svelte";
+  import { lang } from "./lib/stores.js";
+  import SiteFooter from "./lib/SiteFooter.svelte";
+  import SiteHeader from "./lib/SiteHeader.svelte";
+  import LimitsNote from "./lib/LimitsNote.svelte";
+  import DataLate from "./components/DataLate.svelte";
+  import FieldNote from "./components/FieldNote.svelte";
+  import { COPY, HOME, t } from "./lib/content.js";
+  import { loadAll } from "./lib/data.js";
+  import { payloadsFor } from "./lib/payloads.js";
+  import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
+  import {
+    DEAL_ACTS,
+    buyerPanel,
+    dayOf,
+    dealLawInForce,
+    dealTariffTable,
+    sellerPanel,
+  } from "./lib/view/deal.js";
+  import {
+    dateShort,
+    decimalText,
+    euro,
+    httpUrl,
+    integer,
+    number,
+    parseAmount,
+    parseDecimal,
+    periodLong,
+    unreadable,
+  } from "./lib/format.js";
+
+  const { prerender = false, payloads = null, servedLang = null } = $props();
+
+  if (servedLang) lang.set(servedLang);
+
+  let data = $state(payloads ?? {});
+  let notice = $state(null);
+  // The reader's day in Sofia, and "" at build: the build has no deal to date.
+  const today = prerender ? "" : sofiaDay(Date.now());
+  const [todayY, todayM, todayD] = today ? today.split("-") : ["", "", ""];
+
+  onMount(async () => {
+    if (!payloads) data = await loadAll("deal");
+    notice = dataNotice({ age: dataAge(data, payloadsFor("deal")), ready: true });
+  });
+
+  // ---- what the reader typed ------------------------------------------------
+  let side = $state("buy");
+  let priceText = $state("");
+  const deal = $state({
+    y: todayY,
+    m: String(Number(todayM) || ""),
+    d: String(Number(todayD) || ""),
+  });
+
+  let withLoan = $state(false);
+  let netText = $state("");
+  let term = $state(HOME.termDefaultYears);
+  let valuationText = $state("");
+  let transferText = $state(decimalText(dealLawInForce("").transfer.maxPct));
+  let notaryVat = $state(true);
+  let notaryDrafts = $state(false);
+  let reliefClaimed = $state(false);
+  let buyCommissionText = $state("");
+
+  let how = $state("bought");
+  let acquisitionText = $state("");
+  const acq = $state({ y: "", m: "", d: "" });
+  let home = $state(true);
+  let homesUsed = $state(0);
+  let anyUsed = $state(0);
+  let sellCommissionText = $state("");
+
+  // ---- what the page makes of it --------------------------------------------
+  const picked = $derived(dayOf(deal));
+  const day = $derived(picked || today);
+  const law = $derived(dealLawInForce(day));
+  const table = dealTariffTable();
+  const price = $derived(parseAmount(priceText));
+  const mortgage = $derived(data.mortgage ?? null);
+
+  const buyer = $derived(
+    side === "buy"
+      ? buyerPanel({
+          price,
+          taxValuation: parseAmount(valuationText),
+          transferPct: parseDecimal(transferText),
+          reliefClaimed,
+          notaryVat,
+          notaryDrafts,
+          commissionPct: parseDecimal(buyCommissionText),
+          withLoan,
+          netSalary: parseAmount(netText),
+          termYears: term,
+          mortgage,
+          day,
+        })
+      : null
+  );
+  const seller = $derived(
+    side === "sell"
+      ? sellerPanel({
+          price,
+          how,
+          acquisitionPrice: parseAmount(acquisitionText),
+          home,
+          acquired: dayOf(acq),
+          sold: day,
+          homesUsed: Number(homesUsed),
+          anyUsed: Number(anyUsed),
+          commissionPct: parseDecimal(sellCommissionText),
+        })
+      : null
+  );
+  const loan = $derived(buyer?.mortgage ?? null);
+  const lines = $derived(buyer?.lines ?? (seller?.covered ? seller.lines : []));
+  // The acts this receipt cites, once each, for the list a printed sheet keeps.
+  const cited = $derived([...new Set(lines.flatMap((line) => line.sources))]);
+
+  // ---- the words ------------------------------------------------------------
+  const LINE = {
+    notary: [COPY.dealLnNotary, COPY.dealCiteNotary],
+    notaryDraft: [COPY.dealLnNotaryDraft, COPY.dealCiteNotaryDraft],
+    notaryVat: [COPY.dealLnNotaryVat, COPY.dealCiteVat],
+    registry: [COPY.dealLnRegistry, COPY.dealCiteRegistry],
+    transferTax: [COPY.dealLnTransferTax, COPY.dealCiteTransferTax],
+    transferRelief: [COPY.dealLnTransferRelief, COPY.dealCiteTransferRelief],
+    commission: [COPY.dealLnCommission, COPY.dealCiteCommission],
+    mortgageNotary: [COPY.dealLnMortgageNotary, COPY.dealCiteMortgageNotary],
+    mortgageNotaryVat: [COPY.dealLnMortgageNotaryVat, COPY.dealCiteVat],
+    mortgageRegistry: [COPY.dealLnMortgageRegistry, COPY.dealCiteRegistry],
+    incomeTax: [COPY.dealLnIncomeTax, COPY.dealCiteIncomeTax],
+  };
+  const ACT = {
+    notaryTariff: COPY.dealActNotaryTariff,
+    notaryAct: COPY.dealActNotaryAct,
+    registryTariff: COPY.dealActRegistryTariff,
+    euroAct: COPY.dealActEuroAct,
+    vat: COPY.dealActVat,
+    localTax: COPY.dealActLocalTax,
+    sofia: COPY.dealActSofia,
+    relief: COPY.dealActRelief,
+    incomeTax: COPY.dealActIncomeTax,
+    incomeTax2009: COPY.dealActIncomeTax2009,
+    incomeTaxRate: COPY.dealActIncomeTaxRate,
+  };
+
+  // Whole euros say so in a sentence; the receipt keeps both decimals so its
+  // column lines up on the cent.
+  const cents = (c, l) => number(c / 100, c % 100 ? 2 : 0, l);
+  const money = (c, l) => euro(c / 100, l, 2);
+  const pct = (x, l) => decimalText(x, l);
+  const registryArgs = (l) => ({
+    rate: pct(law.registry.rateMilli / 10, l),
+    min: cents(law.registry.minCents, l),
+  });
+
+  /** The sentence under a line's citation, with the law's own figures in it. */
+  function why(key, l) {
+    const args = {
+      notary: [COPY.dealWhyNotary, {}],
+      notaryDraft: [COPY.dealWhyNotaryDraft, {}],
+      notaryVat: [COPY.dealWhyVat, { pct: pct(law.vatPct, l) }],
+      mortgageNotaryVat: [COPY.dealWhyVat, { pct: pct(law.vatPct, l) }],
+      registry: [COPY.dealWhyRegistry, registryArgs(l)],
+      mortgageRegistry: [COPY.dealWhyMortgageRegistry, registryArgs(l)],
+      transferTax: [
+        COPY.dealWhyTransferTax,
+        {
+          min: pct(law.transfer.minPct, l),
+          max: pct(law.transfer.maxPct, l),
+          sofia: pct(law.transfer.sofia.pct, l),
+        },
+      ],
+      transferRelief: [COPY.dealWhyTransferRelief, reliefArgs(l)],
+      commission: [COPY.dealWhyCommission, {}],
+      mortgageNotary: [COPY.dealWhyMortgageNotary, {}],
+      incomeTax: [
+        COPY.dealWhyIncomeTax,
+        { rate: pct(law.sale.ratePct, l), exp: pct(law.sale.expensesPct, l) },
+      ],
+    }[key];
+    return args ? t(args[0], l, args[1]) : "";
+  }
+
+  function reliefArgs(l) {
+    const relief = dealLawInForce(law.reliefFrom).relief;
+    return {
+      from: dateShort(law.reliefFrom, l),
+      pct: pct(relief.pct, l),
+      cap: integer(relief.maxBaseCents / 100, l),
+    };
+  }
+
+  // ---- the notes under the boxes --------------------------------------------
+  const amountNote = (text) => (unreadable(text, parseAmount) ? COPY.fieldNotNumber : null);
+  const transferNote = $derived(
+    unreadable(transferText, parseDecimal)
+      ? COPY.dealPctUnread
+      : buyer?.transfer.clamped
+        ? COPY.dealPctClamped
+        : null
+  );
+  const transferArgs = $derived({
+    pct: buyer ? pct(buyer.transfer.pct, $lang) : pct(law.transfer.maxPct, $lang),
+    min: pct(law.transfer.minPct, $lang),
+    max: pct(law.transfer.maxPct, $lang),
+  });
+  const commissionNote = (text) =>
+    unreadable(text, parseDecimal) ? COPY.dealCommissionUnread : null;
+  const dealDayNote = $derived(deal.y && deal.m && deal.d && !picked ? COPY.dealNoSuchDay : null);
+  const acqDayNote = $derived(acq.y && acq.m && acq.d && !dayOf(acq) ? COPY.dealNoSuchDay : null);
+
+  // ---- the pickers ----------------------------------------------------------
+  const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1));
+  const monthName = (i, l) =>
+    new Date(Date.UTC(2000, i, 1)).toLocaleDateString(l === "bg" ? "bg-BG" : "en-GB", {
+      month: "short",
+      timeZone: "UTC",
+    });
+  // A deal is this year or the next two: the rows the page holds start in
+  // 2026, the year the tariffs became euro, and a deal further out would be
+  // priced by law nobody has written yet.
+  const dealYears = todayY ? [0, 1, 2].map((k) => String(Number(todayY) + k)) : [];
+  const acqYears = todayY
+    ? Array.from({ length: Number(todayY) - 1949 }, (_, k) => String(Number(todayY) - k))
+    : [];
+
+  const RATE_SOURCE = {
+    new_business: COPY.dealRateNew,
+    outstanding_stock: COPY.dealRateStock,
+  };
+</script>
+
+{#snippet datePick(id, legend, parts, years, note)}
+  <fieldset class="field date" aria-describedby={note ? `${id}-note` : undefined}>
+    <legend>
+      <span class="l-bg">{legend.bg}</span>
+      <span class="l-en">{legend.en}</span>
+    </legend>
+    <div class="dmy">
+      <select id="{id}-d" bind:value={parts.d} aria-label={t(COPY.dealDayK, $lang)}>
+        <option value="">{t(COPY.dealDayK, $lang)}</option>
+        {#each DAYS as d (d)}<option value={d}>{d}</option>{/each}
+      </select>
+      <select id="{id}-m" bind:value={parts.m} aria-label={t(COPY.dealMonthK, $lang)}>
+        <option value="">{t(COPY.dealMonthK, $lang)}</option>
+        {#each DAYS.slice(0, 12) as m, i (m)}<option value={m}>{monthName(i, $lang)}</option>{/each}
+      </select>
+      <select id="{id}-y" bind:value={parts.y} aria-label={t(COPY.dealYearK, $lang)}>
+        <option value="">{t(COPY.dealYearK, $lang)}</option>
+        {#each years as y (y)}<option value={y}>{y}</option>{/each}
+      </select>
+    </div>
+    <FieldNote id="{id}-note" copy={note} />
+  </fieldset>
+{/snippet}
+
+{#snippet amountField(id, label, hint, value, onInput, unit = "€")}
+  <div class="field">
+    <label for={id}>
+      <span class="l-bg">{label.bg}</span>
+      <span class="l-en">{label.en}</span>
+      {#if hint}
+        <span class="hint">
+          <span class="l-bg">{hint.bg}</span>
+          <span class="l-en">{hint.en}</span>
+        </span>
+      {/if}
+    </label>
+    <span class="unit" data-u={unit}>
+      <input
+        {id}
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        {value}
+        oninput={(e) => onInput(e.currentTarget.value)}
+        aria-invalid={amountNote(value) ? "true" : undefined}
+        aria-describedby={amountNote(value) ? `${id}-note` : undefined}
+      />
+    </span>
+    <FieldNote id="{id}-note" copy={amountNote(value)} />
+  </div>
+{/snippet}
+
+{#snippet basis(line)}
+  <details class="basis">
+    <summary class="tap">
+      <span class="l-bg">{LINE[line.key][1].bg}</span>
+      <span class="l-en">{LINE[line.key][1].en}</span>
+    </summary>
+    <p class="why">
+      <span class="l-bg">{why(line.key, "bg")}</span>
+      <span class="l-en">{why(line.key, "en")}</span>
+    </p>
+    {#if line.sources.length}
+      <ul class="acts">
+        {#each line.sources as id (id)}
+          <li>
+            <a href={httpUrl(DEAL_ACTS[id])} target="_blank" rel="noopener noreferrer">
+              <span class="l-bg">{ACT[id].bg}</span>
+              <span class="l-en">{ACT[id].en}</span> ↗
+            </a>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </details>
+{/snippet}
+
+{#snippet row(label, amount, cls = "")}
+  <tr class={cls}>
+    <th scope="row">
+      <span class="l-bg">{label.bg}</span>
+      <span class="l-en">{label.en}</span>
+    </th>
+    <td class="num mono">{amount}</td>
+  </tr>
+{/snippet}
+
+<SiteHeader page="/sdelka/" tagline={COPY.dealTagline} />
+
+<main id="main" class="deal wrap">
+  <h1>
+    <span class="l-bg">Колко струва сделката с имот</span>
+    <span class="l-en">What a property deal costs</span>
+  </h1>
+  <p class="lede">
+    <span class="l-bg">
+      За купувача и за продавача, ред по ред, с члена от закона. Сметката остава в браузъра ти.
+    </span>
+    <span class="l-en">
+      For the buyer and for the seller, line by line, with the article of law. The sums stay in your
+      browser.
+    </span>
+  </p>
+
+  {#if prerender}
+    <!-- The calculator's place, held by the build (the module comment says
+         why). A window tall, so the method under it starts below the first
+         screen either way and nothing a reader is looking at moves when the
+         bundle mounts. -->
+    <div class="deal-grid wait">
+      <div class="m-card">
+        <span class="shape seg-shape" aria-hidden="true"></span>
+        <span class="shape label" aria-hidden="true"></span>
+        <span class="shape box" aria-hidden="true"></span>
+        <noscript>
+          <p class="nojs">
+            <span class="l-bg">
+              Сметката се прави в браузъра ти и без JavaScript не може да тръгне. Как се смята всеки
+              ред е описано по-долу.
+            </span>
+            <span class="l-en">
+              The sums are done in your browser and cannot start without JavaScript. How each line
+              is worked out is set out below.
+            </span>
+          </p>
+        </noscript>
+      </div>
+    </div>
+  {:else}
+    <DataLate {notice} inset />
+    <div class="deal-grid">
+      <div class="deal-col">
+        <!-- ASK: the side, the price and the day, and what decides the rest. -->
+        <div class="m-card ask">
+          <div class="seg side" role="group" aria-label={t(COPY.dealSideK, $lang)}>
+            <button
+              type="button"
+              class="segbtn"
+              aria-pressed={side === "buy"}
+              onclick={() => (side = "buy")}
+            >
+              <span class="l-bg">Купувам</span>
+              <span class="l-en">I am buying</span>
+            </button>
+            <button
+              type="button"
+              class="segbtn"
+              aria-pressed={side === "sell"}
+              onclick={() => (side = "sell")}
+            >
+              <span class="l-bg">Продавам</span>
+              <span class="l-en">I am selling</span>
+            </button>
+          </div>
+
+          {@render amountField(
+            "dealPrice",
+            COPY.dealPriceK,
+            null,
+            priceText,
+            (v) => (priceText = v)
+          )}
+          {#if side === "sell"}
+            <!-- The seller's verdict turns on this day, so it is asked first;
+                 the buyer's figures only move with it at a change in the law,
+                 so it waits under «Уточнения» with today in it. -->
+            {@render datePick("dealDay", COPY.dealDateK, deal, dealYears, dealDayNote)}
+          {/if}
+
+          {#if side === "buy"}
+            <label class="homeTog tap toggle">
+              <input type="checkbox" bind:checked={withLoan} />
+              <span class="l-bg">С ипотечен кредит</span>
+              <span class="l-en">With a mortgage</span>
+            </label>
+            {#if withLoan}
+              <div class="f-row">
+                {@render amountField(
+                  "dealNet",
+                  COPY.dealNetK,
+                  { bg: "по желание, за границата от 30%", en: "optional, for the 30% line" },
+                  netText,
+                  (v) => (netText = v)
+                )}
+                <div class="field">
+                  <label for="dealTerm">
+                    <span class="l-bg">{COPY.dealTermK.bg}</span>
+                    <span class="l-en">{COPY.dealTermK.en}</span>
+                    <span class="hint">
+                      <span class="l-bg">до {buyer?.credit.limits.maturityMaxYears ?? 30} г.</span>
+                      <span class="l-en">
+                        up to {buyer?.credit.limits.maturityMaxYears ?? 30} years
+                      </span>
+                    </span>
+                  </label>
+                  <span class="unit" data-u={$lang === "bg" ? "г." : "yrs"}>
+                    <input
+                      id="dealTerm"
+                      type="number"
+                      inputmode="numeric"
+                      min="1"
+                      max={buyer?.credit.limits.maturityMaxYears ?? 30}
+                      step="1"
+                      bind:value={term}
+                    />
+                  </span>
+                </div>
+              </div>
+            {/if}
+          {:else}
+            <fieldset class="field how-got">
+              <legend>
+                <span class="l-bg">Как го придоби</span>
+                <span class="l-en">How you came to own it</span>
+              </legend>
+              <label class="homeTog tap">
+                <input type="radio" name="dealHow" value="bought" bind:group={how} />
+                <span class="l-bg">Купих го</span>
+                <span class="l-en">I bought it</span>
+              </label>
+              <label class="homeTog tap">
+                <input type="radio" name="dealHow" value="other" bind:group={how} />
+                <span class="l-bg">Наследих го, получих го като подарък или го построих</span>
+                <span class="l-en">I inherited it, was given it, or built it</span>
+              </label>
+            </fieldset>
+            {#if how === "bought"}
+              {@render datePick("dealAcq", COPY.dealAcqDateK, acq, acqYears, acqDayNote)}
+              {@render amountField(
+                "dealAcqPrice",
+                COPY.dealAcqPriceK,
+                {
+                  bg: "по нотариалния акт; ако е в левове, раздели на 1,95583",
+                  en: "as in the deed; if it is in leva, divide by 1.95583",
+                },
+                acquisitionText,
+                (v) => (acquisitionText = v)
+              )}
+              <label class="homeTog tap toggle">
+                <input type="checkbox" bind:checked={home} />
+                <span class="l-bg">Жилище е, а не парцел, магазин или офис</span>
+                <span class="l-en">It is a home, not land, a shop or an office</span>
+              </label>
+            {/if}
+          {/if}
+        </div>
+
+        <!-- MORE: what has a stated default, so a reader who skips it still
+             gets a figure and is told which way the default leans. -->
+        <div class="m-card more">
+          <h2>
+            <span class="l-bg">Уточнения</span>
+            <span class="l-en">Details</span>
+          </h2>
+          {#if side === "buy"}
+            {@render datePick("dealDay", COPY.dealDateK, deal, dealYears, dealDayNote)}
+            {@render amountField(
+              "dealValuation",
+              COPY.dealValuationK,
+              {
+                bg: "от удостоверението на общината; ако е над цената, таксите и данъкът са върху нея",
+                en: "from the municipality's certificate; if it is above the price, the fees and the tax are charged on it",
+              },
+              valuationText,
+              (v) => (valuationText = v)
+            )}
+            <div class="field">
+              <label for="dealTransfer">
+                <span class="l-bg">{COPY.dealTransferK.bg}</span>
+                <span class="l-en">{COPY.dealTransferK.en}</span>
+                <span class="hint">
+                  <span class="l-bg">
+                    всяка община решава между {pct(law.transfer.minPct, "bg")}% и {pct(
+                      law.transfer.maxPct,
+                      "bg"
+                    )}%; стои най-високият, който е и този в София
+                  </span>
+                  <span class="l-en">
+                    each municipality sets it between {pct(law.transfer.minPct, "en")}% and {pct(
+                      law.transfer.maxPct,
+                      "en"
+                    )}%; it starts at the highest, which is also Sofia's
+                  </span>
+                </span>
+              </label>
+              <span class="unit" data-u="%">
+                <input
+                  id="dealTransfer"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  bind:value={transferText}
+                  aria-invalid={transferNote ? "true" : undefined}
+                  aria-describedby={transferNote ? "dealTransfer-note" : undefined}
+                />
+              </span>
+              <FieldNote id="dealTransfer-note" copy={transferNote} args={transferArgs} />
+            </div>
+            <div class="field">
+              <label for="dealBuyCommission">
+                <span class="l-bg">{COPY.dealCommissionK.bg}</span>
+                <span class="l-en">{COPY.dealCommissionK.en}</span>
+                <span class="hint">
+                  <span class="l-bg">
+                    празно, ако няма агент; процентът е по договор и законът не го определя
+                  </span>
+                  <span class="l-en">
+                    blank if there is no agent; the rate is a matter of contract and no law sets it
+                  </span>
+                </span>
+              </label>
+              <span class="unit" data-u="%">
+                <input
+                  id="dealBuyCommission"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  bind:value={buyCommissionText}
+                  aria-invalid={commissionNote(buyCommissionText) ? "true" : undefined}
+                  aria-describedby={commissionNote(buyCommissionText)
+                    ? "dealBuyCommission-note"
+                    : undefined}
+                />
+              </span>
+              <FieldNote id="dealBuyCommission-note" copy={commissionNote(buyCommissionText)} />
+            </div>
+            <label class="homeTog tap toggle">
+              <input type="checkbox" bind:checked={notaryVat} />
+              <span class="l-bg">Нотариусът е регистриран по ДДС</span>
+              <span class="l-en">The notary is registered for VAT</span>
+            </label>
+            <p class="hint after">
+              <span class="l-bg">Отметнато, защото тогава сумата е по-голямата от двете.</span>
+              <span class="l-en">Ticked, because that is the larger of the two sums.</span>
+            </p>
+            <label class="homeTog tap toggle">
+              <input type="checkbox" bind:checked={notaryDrafts} />
+              <span class="l-bg">Нотариусът пише и проекта на акта</span>
+              <span class="l-en">The notary also writes the draft of the deed</span>
+            </label>
+            <p class="hint after">
+              <span class="l-bg">
+                Тогава за проекта се плаща още веднъж таксата за акта. Когато проектът е от адвокат,
+                тази такса я няма.
+              </span>
+              <span class="l-en">
+                The draft then costs the deed fee once more. When a lawyer writes the draft, this
+                fee drops out.
+              </span>
+            </p>
+            {#if buyer?.reliefOffered}
+              <label class="homeTog tap toggle">
+                <input type="checkbox" bind:checked={reliefClaimed} />
+                <span class="l-bg">
+                  Купуваме единственото си жилище като семейни под 30 години с поне едно дете
+                </span>
+                <span class="l-en">
+                  We are a married couple under 30 with at least one child, buying our only home
+                </span>
+              </label>
+              <p class="hint after">
+                <span class="l-bg">{t(COPY.dealWhyTransferRelief, "bg", reliefArgs("bg"))}</span>
+                <span class="l-en">{t(COPY.dealWhyTransferRelief, "en", reliefArgs("en"))}</span>
+              </p>
+            {/if}
+          {:else}
+            <div class="field">
+              <label for="dealSellCommission">
+                <span class="l-bg">{COPY.dealCommissionK.bg}</span>
+                <span class="l-en">{COPY.dealCommissionK.en}</span>
+                <span class="hint">
+                  <span class="l-bg">празно, ако няма агент</span>
+                  <span class="l-en">blank if there is no agent</span>
+                </span>
+              </label>
+              <span class="unit" data-u="%">
+                <input
+                  id="dealSellCommission"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  bind:value={sellCommissionText}
+                  aria-invalid={commissionNote(sellCommissionText) ? "true" : undefined}
+                  aria-describedby={commissionNote(sellCommissionText)
+                    ? "dealSellCommission-note"
+                    : undefined}
+                />
+              </span>
+              <FieldNote id="dealSellCommission-note" copy={commissionNote(sellCommissionText)} />
+            </div>
+            <div class="field">
+              <label for="dealHomesUsed">
+                <span class="l-bg">
+                  {t(COPY.dealHomesUsedK, "bg", { y: day.slice(0, 4), n: law.sale.homeYears })}
+                </span>
+                <span class="l-en">
+                  {t(COPY.dealHomesUsedK, "en", { y: day.slice(0, 4), n: law.sale.homeYears })}
+                </span>
+              </label>
+              <select id="dealHomesUsed" bind:value={homesUsed}>
+                <option value={0}>0</option>
+                <option value={1}>1</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="dealAnyUsed">
+                <span class="l-bg">
+                  {t(COPY.dealAnyUsedK, "bg", { y: day.slice(0, 4), n: law.sale.anyYears })}
+                </span>
+                <span class="l-en">
+                  {t(COPY.dealAnyUsedK, "en", { y: day.slice(0, 4), n: law.sale.anyYears })}
+                </span>
+              </label>
+              <select id="dealAnyUsed" bind:value={anyUsed}>
+                <option value={0}>0</option>
+                <option value={1}>1</option>
+                <option value={2}>2</option>
+              </select>
+            </div>
+          {/if}
+        </div>
+      </div>
+
+      <!-- ANSWER: one figure, one sentence under it, and the receipt. -->
+      <section class="m-card answer" aria-labelledby="dealAnswerHead">
+        <h2 id="dealAnswerHead" class="sr">
+          <span class="l-bg">Резултат</span>
+          <span class="l-en">Result</span>
+        </h2>
+        {#if price === null}
+          <p class="empty">
+            <span class="l-bg">Напиши цената и тук излизат сумата и всеки ред от нея.</span>
+            <span class="l-en">Type the price and the sum appears here with every line of it.</span>
+          </p>
+        {:else if buyer}
+          <div class="figure" aria-live="polite" aria-atomic="true">
+            <strong class="mono">{money(buyer.cashCents, $lang)}</strong>
+            <span class="k">{t(COPY.dealBuyCashK, $lang)}</span>
+          </div>
+          <p class="said">
+            {#if loan}
+              {t(COPY.dealBuyWithLoan, $lang, {
+                loan: cents(buyer.loanCents, $lang),
+                ltv: integer(100 - loan.downPaymentPct, $lang),
+                down: cents(buyer.priceCents - buyer.loanCents, $lang),
+                costs: cents(buyer.costsCents, $lang),
+              })}
+            {:else}
+              {t(COPY.dealBuyNoLoan, $lang, {
+                price: cents(buyer.priceCents, $lang),
+                costs: cents(buyer.costsCents, $lang),
+              })}
+            {/if}
+          </p>
+        {:else if seller && !seller.covered}
+          <p class="said">
+            <span class="l-bg">
+              Наследен, подарен или построен имот: законът има отделни правила за него и тази
+              страница не ги смята.
+            </span>
+            <span class="l-en">
+              An inherited, gifted or self-built property: the law has separate rules for it and
+              this page does not compute them.
+            </span>
+          </p>
+        {:else if seller}
+          {#if seller.ready}
+            <div class="figure" aria-live="polite" aria-atomic="true">
+              <strong class="mono">{money(seller.keptCents, $lang)}</strong>
+              <span class="k">{t(COPY.dealSellKeptK, $lang)}</span>
+            </div>
+          {/if}
+          <p class="said">
+            {#if seller.datesReversed}
+              {t(COPY.dealSaleReversed, $lang)}
+            {:else if seller.needsDates}
+              {t(COPY.dealSaleNeedsDates, $lang)}
+            {:else if seller.exemption === "a"}
+              {t(COPY.dealSaleExemptA, $lang, { n: law.sale.homeYears })}
+            {:else if seller.exemption === "b"}
+              {t(COPY.dealSaleExemptB, $lang, { n: law.sale.anyYears, k: law.sale.anyPerYear })}
+            {:else if seller.needsAcquisition}
+              {t(COPY.dealSaleNeedsPrice, $lang)}
+            {:else if seller.tax.gainCents <= 0}
+              {t(COPY.dealSaleNoGain, $lang)}
+            {:else}
+              {t(COPY.dealSaleTaxed, $lang, {
+                gain: cents(seller.tax.gainCents, $lang),
+                exp: pct(law.sale.expensesPct, $lang),
+                taxable: cents(seller.tax.taxableCents, $lang),
+                rate: pct(law.sale.ratePct, $lang),
+              })}
+            {/if}
+            {#if seller.taxFreeFrom && seller.tax?.taxCents > 0}
+              {` ${t(COPY.dealSaleFreeFrom, $lang, { date: dateShort(seller.taxFreeFrom, $lang) })}`}
+            {/if}
+          </p>
+        {/if}
+
+        {#if buyer || (seller?.covered && seller.ready)}
+          <!-- What a printed sheet needs and the screen already shows above:
+               the side, the price and the day the receipt was priced for. -->
+          <p class="print-only facts">
+            {#if buyer}
+              <span class="l-bg">Купувач, сделка на {dateShort(day, "bg")}</span>
+              <span class="l-en">Buyer, deal dated {dateShort(day, "en")}</span>
+            {:else}
+              <span class="l-bg">Продавач, сделка на {dateShort(day, "bg")}</span>
+              <span class="l-en">Seller, deal dated {dateShort(day, "en")}</span>
+            {/if}
+          </p>
+          <table class="receipt">
+            <caption>
+              {t(buyer ? COPY.dealReceiptBuy : COPY.dealReceiptSell, $lang)}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">{t(COPY.dealColLine, $lang)}</th>
+                <th scope="col" class="num">{t(COPY.dealColSum, $lang)}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {@render row(COPY.dealRowPrice, money(buyer?.priceCents ?? seller.priceCents, $lang))}
+              {#each lines as line (line.key)}
+                <tr>
+                  <th scope="row">
+                    <span class="ln">
+                      <span class="l-bg">{LINE[line.key][0].bg}</span>
+                      <span class="l-en">{LINE[line.key][0].en}</span>
+                    </span>
+                    {@render basis(line)}
+                  </th>
+                  <td class="num mono">{money(line.cents, $lang)}</td>
+                </tr>
+              {/each}
+              {#if buyer}
+                {@render row(COPY.dealRowCosts, money(buyer.costsCents, $lang), "sum")}
+                {@render row(
+                  COPY.dealRowTotal,
+                  money(buyer.totalCents, $lang),
+                  loan ? "sum" : "sum grand"
+                )}
+                {#if loan}
+                  {@render row(COPY.dealRowLoan, money(-buyer.loanCents, $lang))}
+                  {@render row(COPY.dealRowCash, money(buyer.cashCents, $lang), "sum grand")}
+                {/if}
+              {:else}
+                {@render row(COPY.dealRowKept, money(seller.keptCents, $lang), "sum grand")}
+              {/if}
+            </tbody>
+          </table>
+        {/if}
+
+        {#if loan && price !== null}
+          <div class="loan">
+            {#if loan.termMissing}
+              <p>
+                <span class="l-bg">{COPY.homeNoTerm.bg}</span>
+                <span class="l-en">{COPY.homeNoTerm.en}</span>
+              </p>
+            {:else}
+              <p class="pay">
+                {t(COPY.dealBuyPayment, $lang, {
+                  pm: integer(loan.payment, $lang),
+                  t: integer(Math.min(term, buyer.credit.limits.maturityMaxYears), $lang),
+                  r: pct(buyer.credit.ratePct, $lang),
+                })}
+                {#if RATE_SOURCE[buyer.credit.rateLabel]}
+                  {t(RATE_SOURCE[buyer.credit.rateLabel], $lang, {
+                    p: periodLong(buyer.credit.rateRefPeriod, $lang),
+                  })}
+                  {#if buyer.credit.rateUrl}
+                    <a class="src" href={httpUrl(buyer.credit.rateUrl)} rel="noopener">↗</a>
+                  {/if}
+                {:else}
+                  {t(COPY.dealRateOffline, $lang)}
+                {/if}
+              </p>
+              {#if buyer.hasNet}
+                <p>
+                  {t(COPY.dealBuyShare, $lang, {
+                    s: integer(loan.capVerdict.shown, $lang),
+                    cap: integer(loan.capPct, $lang),
+                    dsti: integer(buyer.credit.limits.dstiMaxPct, $lang),
+                  })}
+                  {#if loan.capVerdict.side === "over"}
+                    <b class="over">
+                      {t(COPY.dealBuyOver, $lang, { gap: integer(loan.capGap, $lang) })}
+                    </b>
+                  {:else if loan.capVerdict.side === "under"}
+                    <b class="under">
+                      {t(COPY.dealBuyUnder, $lang, { gap: integer(-loan.capGap, $lang) })}
+                    </b>
+                  {:else}
+                    <b class="over">{t(COPY.dealBuyAt, $lang)}</b>
+                  {/if}
+                </p>
+              {:else}
+                <p class="note">{t(COPY.dealBuyNoNet, $lang)}</p>
+              {/if}
+              <p class="note">
+                <span class="l-bg">{COPY.homeMortExcludes.bg}</span>
+                <span class="l-en">{COPY.homeMortExcludes.en}</span>
+              </p>
+            {/if}
+            <LimitsNote ahead={buyer.credit.limitsAhead} />
+          </div>
+        {/if}
+
+        {#if cited.length}
+          <div class="cited">
+            <p class="note">
+              <span class="l-bg">
+                Текстовете, по които е сметнато, прочетени на {dateShort(table.read, "bg")}
+              </span>
+              <span class="l-en">
+                The texts it is worked out from, as read on {dateShort(table.read, "en")}
+              </span>
+            </p>
+            <ul>
+              {#each cited as id (id)}
+                <li>
+                  <a href={httpUrl(DEAL_ACTS[id])} target="_blank" rel="noopener noreferrer">
+                    <span class="l-bg">{ACT[id].bg}</span>
+                    <span class="l-en">{ACT[id].en}</span>
+                  </a>
+                  <!-- The address as a reader types it: the euro act's file name
+                       is Cyrillic, and percent-encoded it prints as 300
+                       characters nobody can copy off a sheet. -->
+                  <span class="print-only url">{decodeURI(httpUrl(DEAL_ACTS[id]))}</span>
+                </li>
+              {/each}
+            </ul>
+          </div>
+          <button type="button" class="print" onclick={() => window.print()}>
+            <span class="l-bg">Отпечатай сметката</span>
+            <span class="l-en">Print the breakdown</span>
+          </button>
+        {/if}
+      </section>
+    </div>
+  {/if}
+
+  <p class="advice">
+    <span class="l-bg">
+      Това е информация, а не правен или данъчен съвет. Окончателните суми са тези, които начисляват
+      нотариусът, Агенцията по вписванията и общината.
+    </span>
+    <span class="l-en">
+      This is information, not legal or tax advice. The final sums are the ones the notary, the
+      Registry Agency and the municipality charge.
+    </span>
+  </p>
+
+  <!-- METHOD: the law, which is the same for every reader, so the build writes
+       it in full and a crawler reads the tariff the sums come from. -->
+  <section class="method" id="method">
+    <details class="how" id="how-computed">
+      <summary class="tap">
+        <span class="l-bg">Как е сметнато</span>
+        <span class="l-en">How it is worked out</span>
+        <span class="plus" aria-hidden="true">+</span>
+      </summary>
+      <div class="body">
+        <h3>
+          <span class="l-bg">Върху каква сума</span>
+          <span class="l-en">On what amount</span>
+        </h3>
+        <p>
+          <span class="l-bg">
+            Нотариалната такса, вписването и местният данък се смятат върху по-голямото от цената по
+            договора и данъчната оценка на имота (ЗННД, чл. 96, ал. 3 и чл. 97, ал. 3; ЗМДТ, чл. 46,
+            ал. 2, т. 1). Комисионата е процент от цената.
+          </span>
+          <span class="l-en">
+            The notary fee, the registration and the municipal tax are charged on the larger of the
+            contract price and the property's tax valuation (Notaries Act, art. 96(3) and 97(3);
+            Local Taxes and Fees Act, art. 46(2)(1)). The commission is a share of the price.
+          </span>
+        </p>
+
+        <h3>
+          <span class="l-bg">Нотариалната такса, в евро и в левове</span>
+          <span class="l-en">The notary fee, in euro and in leva</span>
+        </h3>
+        <p>
+          <span class="l-bg">
+            Тарифата е обнародвана в левове и не е преиздадена в евро. Законът за въвеждане на
+            еврото чете всяка сума в лева в действащ акт като сума в евро по курса {number(
+              table.bgnPerEur,
+              5,
+              "bg"
+            )} (чл. 11, ал. 2 и чл. 12) и я закръглява до цент (чл. 13). Така е превърнат всеки ред.
+          </span>
+          <span class="l-en">
+            The tariff was promulgated in leva and has not been reissued in euro. The euro act reads
+            every lev amount in an act in force as a euro amount at the rate of {number(
+              table.bgnPerEur,
+              5,
+              "en"
+            )} (art. 11(2) and 12) and rounds it to the cent (art. 13). Each row was converted that way.
+          </span>
+        </p>
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.dealCiteNotary, $lang)}>
+          <table class="fig-table tariff">
+            <thead>
+              <tr>
+                <th scope="col">
+                  <span class="l-bg">Сума над</span>
+                  <span class="l-en">Amount over</span>
+                </th>
+                <th scope="col">
+                  <span class="l-bg">Такса</span>
+                  <span class="l-en">Fee</span>
+                </th>
+                <th scope="col">
+                  <span class="l-bg">В тарифата, лв.</span>
+                  <span class="l-en">In the tariff, leva</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each table.rows as r (r.overSt)}
+                <tr>
+                  <td class="num mono">{euro(r.overCents / 100, $lang, 2)}</td>
+                  <td class="mono">
+                    {euro(r.fixedCents / 100, $lang, 2)}{r.rateMilli
+                      ? ` + ${pct(r.rateMilli / 10, $lang)}%`
+                      : ""}
+                  </td>
+                  <td class="mono">
+                    {number(r.overSt / 100, 2, $lang)} · {number(
+                      r.fixedSt / 100,
+                      2,
+                      $lang
+                    )}{r.rateMilli ? ` + ${pct(r.rateMilli / 10, $lang)}%` : ""}
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+        <p class="note">
+          <span class="l-bg">
+            Процентът е върху частта над долната граница на реда. Таксата е най-много {euro(
+              table.capCents / 100,
+              "bg",
+              2
+            )} ({number(table.capSt / 100, 0, "bg")} лв.). Когато нотариусът пише и проекта на акта, за
+            него се плаща още веднъж същата такса (т. 20, буква „а“). Нотариус, регистриран по ДДС, добавя
+            {pct(law.vatPct, "bg")}%.
+          </span>
+          <span class="l-en">
+            The percentage is of the part above the row's lower bound. The fee is at most {euro(
+              table.capCents / 100,
+              "en",
+              2
+            )} ({number(table.capSt / 100, 0, "en")} leva). When the notary also writes the draft of the
+            deed, the same fee is paid once more (item 20(a)). A notary registered for VAT adds {pct(
+              law.vatPct,
+              "en"
+            )}%.
+          </span>
+        </p>
+
+        <h3>
+          <span class="l-bg">Вписването</span>
+          <span class="l-en">The registration</span>
+        </h3>
+        <p>
+          <span class="l-bg">
+            {pct(law.registry.rateMilli / 10, "bg")}% от сумата, върху която е таксуван актът, но не
+            по-малко от {euro(table.registryMinCents / 100, "bg", 2)} ({number(
+              table.registryMinSt / 100,
+              0,
+              "bg"
+            )} лв.), по тарифата на Агенцията по вписванията, чл. 2, ал. 1. Ипотеката се вписва по същото
+            правило.
+          </span>
+          <span class="l-en">
+            {pct(law.registry.rateMilli / 10, "en")}% of the amount the deed was charged on, and no
+            less than {euro(table.registryMinCents / 100, "en", 2)} ({number(
+              table.registryMinSt / 100,
+              0,
+              "en"
+            )} leva), under the Registry Agency's tariff, art. 2(1). A mortgage is registered under the
+            same rule.
+          </span>
+        </p>
+
+        <h3>
+          <span class="l-bg">Местният данък</span>
+          <span class="l-en">The municipal tax</span>
+        </h3>
+        <p>
+          <span class="l-bg">
+            Всяка община определя процента си между {pct(law.transfer.minPct, "bg")}% и {pct(
+              law.transfer.maxPct,
+              "bg"
+            )}% (ЗМДТ, чл. 47, ал. 2). От {dateShort(law.transfer.sofia.from, "bg")} в София е {pct(
+              law.transfer.sofia.pct,
+              "bg"
+            )}%. Процентът на другите общини е в наредбата на общинския съвет и сметката стои на
+            най-високия, докато не впишеш друг. Купувачът плаща данъка, освен ако не сте се
+            уговорили друго или купувачът е в чужбина (чл. 45).
+          </span>
+          <span class="l-en">
+            Each municipality sets its rate between {pct(law.transfer.minPct, "en")}% and {pct(
+              law.transfer.maxPct,
+              "en"
+            )}% (Local Taxes and Fees Act, art. 47(2)). In Sofia it is {pct(
+              law.transfer.sofia.pct,
+              "en"
+            )}% from {dateShort(law.transfer.sofia.from, "en")}. Other municipalities' rates are in
+            their council's ordinance, and the sum stays at the highest until you enter another. The
+            buyer pays the tax unless you agreed otherwise or the buyer is abroad (art. 45).
+          </span>
+        </p>
+        <p>
+          <span class="l-bg">{t(COPY.dealWhyTransferRelief, "bg", reliefArgs("bg"))}</span>
+          <span class="l-en">{t(COPY.dealWhyTransferRelief, "en", reliefArgs("en"))}</span>
+        </p>
+
+        <h3>
+          <span class="l-bg">Кредитът</span>
+          <span class="l-en">The loan</span>
+        </h3>
+        <p>
+          <span class="l-bg">
+            Заемът е най-големият дял от цената, който БНБ позволява на датата на сделката. Вноската
+            е по същата формула като в калкулатора, с годишната лихва по новите жилищни кредити в
+            България според ЕЦБ. ГПР не влиза във формулата: в него са и таксите по кредита и той
+            служи за сравнение на оферти. Актът за ипотека е сметнат върху сумата на кредита (ЗННД,
+            чл. 97, ал. 1, т. 7). Ако банката впише по-голяма сума, която покрива лихви и разноски,
+            таксите растат.
+          </span>
+          <span class="l-en">
+            The loan is the largest share of the price BNB allows on the date of the deal. The
+            payment uses the same formula as the calculator, with the annual rate on new home loans
+            in Bulgaria according to the ECB. The APRC is not in the formula: it includes the loan's
+            charges and is for comparing offers. The mortgage deed is priced on the amount of the
+            loan (Notaries Act, art. 97(1)(7)). If the bank registers a larger sum covering interest
+            and costs, the fees grow.
+          </span>
+        </p>
+
+        <h3>
+          <span class="l-bg">Продавачът</span>
+          <span class="l-en">The seller</span>
+        </h3>
+        <p>
+          <span class="l-bg">
+            Доходът от продажбата не се облага (ЗДДФЛ, чл. 13, ал. 1, т. 1), ако през същата година
+            продаваш едно жилище, твое повече от {law.sale.homeYears} години, или до {law.sale
+              .anyPerYear} имота от какъвто и да е вид, твои повече от {law.sale.anyYears} години. Срокът
+            трябва да е изтекъл: продажба точно на годишнината се облага. Срок, който свършва в ден, който
+            месецът няма, свършва в последния ден на месеца. Иначе данъкът е {pct(
+              law.sale.ratePct,
+              "bg"
+            )}% (чл. 48, ал. 1) върху печалбата, от която законът приспада {pct(
+              law.sale.expensesPct,
+              "bg"
+            )}% като разходи (чл. 33, ал. 1). Освобождаването не важи за доход от стопанска дейност
+            като търговец, включително едноличен. Местният данък не е на продавача, освен ако не сте
+            се уговорили друго или купувачът е в чужбина (ЗМДТ, чл. 45).
+          </span>
+          <span class="l-en">
+            Income from the sale is not taxed (Personal Income Tax Act, art. 13(1)(1)) if in the
+            same year you sell one home that has been yours for more than {law.sale.homeYears} years,
+            or up to
+            {law.sale.anyPerYear} properties of any kind that have been yours for more than {law
+              .sale.anyYears} years. The period has to have run out: a sale on the anniversary itself
+            is taxed. A period that ends on a day the month does not have ends on the month's last day.
+            Otherwise the tax is {pct(law.sale.ratePct, "en")}% (art. 48(1)) of the gain, after the
+            law deducts {pct(law.sale.expensesPct, "en")}% of it as expenses (art. 33(1)). The
+            exemption does not cover income from business as a trader, sole traders included. The
+            municipal tax is not the seller's unless you agreed otherwise or the buyer is abroad
+            (Local Taxes and Fees Act, art. 45).
+          </span>
+        </p>
+      </div>
+    </details>
+
+    <details class="how" id="not-covered">
+      <summary class="tap">
+        <span class="l-bg">Какво не е сметнато тук</span>
+        <span class="l-en">What is not worked out here</span>
+        <span class="plus" aria-hidden="true">+</span>
+      </summary>
+      <ul class="body">
+        <li>
+          <span class="l-bg">Покупка, при която продавачът начислява ДДС върху цената.</span>
+          <span class="l-en">A purchase where the seller charges VAT on the price.</span>
+        </li>
+        <li>
+          <span class="l-bg">
+            Таксите по сделката, ако сте се уговорили продавачът да ги плати. Тогава редовете на
+            купувача стават негови.
+          </span>
+          <span class="l-en">
+            The deal's fees, if you agreed the seller pays them. The buyer's lines are then the
+            seller's.
+          </span>
+        </li>
+        <li>
+          <span class="l-bg">Наследен, подарен или построен имот.</span>
+          <span class="l-en">An inherited, gifted or self-built property.</span>
+        </li>
+        <li>
+          <span class="l-bg">Продажба на част от имот.</span>
+          <span class="l-en">The sale of a share of a property.</span>
+        </li>
+        <li>
+          <span class="l-bg">Продавач, който не живее в България.</span>
+          <span class="l-en">A seller who does not live in Bulgaria.</span>
+        </li>
+        <li>
+          <span class="l-bg">Продажба като търговец или едноличен търговец.</span>
+          <span class="l-en">A sale as a trader or a sole trader.</span>
+        </li>
+        <li>
+          <span class="l-bg">
+            Покупка отпреди 1998 г., чиято цена законът преизчислява с инфлацията.
+          </span>
+          <span class="l-en">
+            A purchase from before 1998, whose price the law restates for inflation.
+          </span>
+        </li>
+        <li>
+          <span class="l-bg">
+            Надбавките, когато нотариусът работи извън кантората или в неработно време (т. 23 от
+            тарифата).
+          </span>
+          <span class="l-en">
+            The surcharges when the notary works outside the office or out of hours (item 23 of the
+            tariff).
+          </span>
+        </li>
+        <li>
+          <span class="l-bg">
+            Таксите на банката, оценката на имота, удостоверенията от общината и кадастъра и
+            застраховките по кредита.
+          </span>
+          <span class="l-en">
+            The bank's fees, the property valuation, the certificates from the municipality and the
+            cadastre, and the insurance a loan requires.
+          </span>
+        </li>
+      </ul>
+    </details>
+  </section>
+</main>
+
+<SiteFooter page="deal" />
+
+<style>
+  .deal {
+    padding-bottom: 64px;
+    /* The skip link's target and the two disclosures a link can name, offset
+       as `Market.svelte`'s are, so neither lands under the sticky header. */
+    scroll-margin-top: 64px;
+  }
+  .method details {
+    scroll-margin-top: 64px;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-size: var(--fs-title);
+    line-height: 1.12;
+    letter-spacing: -0.018em;
+    margin: 28px 0 8px;
+  }
+  .lede {
+    font-size: var(--fs-lead);
+    color: var(--ink-2);
+    max-width: var(--measure);
+    margin: 0 0 18px;
+  }
+  .deal-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .deal-col {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  /* One column on a phone, and the answer between the two cards: the price
+     and the side decide it, the details only refine it. `display: contents`
+     is what lets one DOM order serve both layouts (`card.css` §".m-col"). */
+  @media (max-width: 820px) {
+    .deal-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .deal-col {
+      display: contents;
+    }
+    .ask {
+      order: 1;
+    }
+    .answer {
+      order: 2;
+    }
+    .more {
+      order: 3;
+    }
+  }
+  .wait {
+    min-height: 100vh;
+    min-height: 100svh;
+    align-items: start;
+  }
+  .wait .m-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .shape {
+    display: block;
+    background: var(--paper-2);
+    border-radius: var(--radius);
+  }
+  .seg-shape {
+    width: 220px;
+    height: 34px;
+  }
+  .label {
+    width: 140px;
+    height: 14px;
+  }
+  .box {
+    height: 40px;
+  }
+  .nojs {
+    margin: 0;
+    color: var(--ink-2);
+  }
+
+  .m-card h2 {
+    margin-bottom: 12px;
+  }
+  .side {
+    margin-bottom: 16px;
+  }
+  .ask > :global(.field),
+  .more > :global(.field) {
+    margin-bottom: 14px;
+  }
+  fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0 0 14px;
+    min-width: 0;
+  }
+  legend {
+    padding: 0;
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    color: var(--ink-2);
+    margin-bottom: 5px;
+  }
+  .dmy {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) 6rem;
+    gap: 8px;
+  }
+  .how-got {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .homeTog {
+    min-height: 34px;
+    font-size: var(--fs-meta);
+  }
+  .toggle {
+    margin: 2px 0 0;
+  }
+  @media (pointer: coarse) {
+    .homeTog {
+      min-height: 44px;
+    }
+  }
+  .hint.after {
+    margin: 0 0 12px 22px;
+    font-size: var(--fs-small);
+    color: var(--muted);
+    max-width: var(--measure);
+  }
+
+  .answer {
+    min-width: 0;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .empty {
+    margin: 0;
+    color: var(--muted);
+  }
+  .figure {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border-top: 2px solid var(--ink);
+    padding-top: 10px;
+  }
+  .figure strong {
+    font-size: var(--fs-figure);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .figure .k {
+    font-size: var(--fs-meta);
+    color: var(--ink-2);
+  }
+  .said {
+    margin: 10px 0 14px;
+    color: var(--ink-2);
+    max-width: var(--measure);
+  }
+
+  .receipt {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-meta);
+  }
+  .receipt caption {
+    text-align: left;
+    font-size: var(--fs-small);
+    color: var(--muted);
+    padding-bottom: 6px;
+  }
+  .receipt thead th {
+    font-size: var(--fs-fine);
+    font-weight: 600;
+    color: var(--muted);
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    padding: 0 0 4px;
+  }
+  .receipt th,
+  .receipt td {
+    vertical-align: top;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .receipt tbody th {
+    font-weight: 400;
+    text-align: left;
+    padding-right: 12px;
+  }
+  .receipt .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .receipt .ln {
+    display: block;
+    color: var(--ink);
+  }
+  .receipt .sum th,
+  .receipt .sum td {
+    font-weight: 600;
+  }
+  .receipt .grand th,
+  .receipt .grand td {
+    border-top: 2px solid var(--ink);
+    border-bottom: 0;
+  }
+
+  /* The legal basis, one tap under the line: the citation is the summary, so
+     it reads without opening, and what opens is the one sentence and the
+     links. */
+  .basis {
+    margin-top: 2px;
+  }
+  .basis summary {
+    display: inline;
+    cursor: pointer;
+    font-size: var(--fs-small);
+    color: var(--muted);
+    border-bottom: 1px dotted var(--muted);
+    list-style: none;
+  }
+  .basis summary::-webkit-details-marker {
+    display: none;
+  }
+  .basis summary:hover,
+  .basis[open] summary {
+    color: var(--real-ink);
+    border-bottom-color: var(--real);
+  }
+  .basis .why {
+    margin: 6px 0 4px;
+    font-size: var(--fs-small);
+    color: var(--ink-2);
+    line-height: 1.5;
+  }
+  .basis .acts,
+  .cited ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-small);
+    line-height: 1.5;
+  }
+  .basis .acts a,
+  .cited a {
+    color: var(--real-ink);
+  }
+
+  .loan {
+    margin-top: 16px;
+    font-size: var(--fs-meta);
+  }
+  .loan p {
+    margin: 0 0 10px;
+    max-width: var(--measure);
+  }
+  .loan .over {
+    color: var(--erode-ink);
+  }
+  .loan .under {
+    color: var(--real-ink);
+  }
+  .note {
+    font-size: var(--fs-small);
+    color: var(--muted);
+  }
+  .src {
+    font-family: var(--mono);
+    font-size: var(--fs-fine);
+    color: var(--muted);
+  }
+  .cited {
+    margin-top: 16px;
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+  }
+  .cited .note {
+    margin: 0 0 4px;
+  }
+  .print {
+    margin-top: 14px;
+    font: inherit;
+    font-size: var(--fs-meta);
+    color: var(--ink-2);
+    background: var(--paper-2);
+    border: 1px solid var(--control-line);
+    border-radius: var(--radius);
+    padding: 8px 14px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  .print-only {
+    display: none;
+  }
+
+  .advice {
+    margin: 18px 0 0;
+    font-size: var(--fs-small);
+    color: var(--muted);
+    max-width: var(--measure);
+  }
+  .method {
+    margin-top: 28px;
+    max-width: var(--col-box);
+  }
+  .method .body {
+    padding: 0 14px 14px;
+    font-size: var(--fs-meta);
+    color: var(--ink-2);
+    line-height: 1.55;
+  }
+  .method h3 {
+    font-size: var(--fs-meta);
+    margin: 14px 0 4px;
+    color: var(--ink);
+  }
+  .method p {
+    margin: 0 0 10px;
+    max-width: var(--measure);
+  }
+  .method ul.body {
+    margin: 0;
+    padding-left: 30px;
+  }
+  .tariff {
+    margin: 4px 0 8px;
+  }
+
+  /* The receipt on the first sheet: the answer, each line with its citation
+     and the texts cited, once each, with the inputs summarised in a line. The
+     method follows from the second sheet, because print.css's promise is that
+     the working prints, and a reader who wants only the receipt prints page 1. */
+  @media print {
+    .lede,
+    .ask,
+    .more,
+    .print,
+    .basis .why,
+    .basis .acts,
+    :global(.limits-note) {
+      display: none !important;
+    }
+    .deal-grid {
+      display: block;
+    }
+    .print-only {
+      display: block;
+    }
+    .m-card {
+      border: 0;
+      padding: 0;
+    }
+    .deal {
+      padding-bottom: 0;
+    }
+    h1 {
+      font-size: var(--fs-h2);
+      margin: 4px 0 6px;
+    }
+    .figure {
+      flex-direction: row;
+      align-items: baseline;
+      flex-wrap: wrap;
+      column-gap: 12px;
+    }
+    .figure strong {
+      font-size: var(--fs-h2);
+    }
+    .said,
+    .loan {
+      font-size: var(--fs-small);
+      line-height: 1.4;
+    }
+    .said {
+      margin: 6px 0;
+      max-width: none;
+    }
+    .facts {
+      margin: 0 0 4px;
+      font-size: var(--fs-small);
+    }
+    /* The facts line above names the table on paper and says on which day,
+       and a column of euro amounts needs no heading saying so. */
+    .receipt caption,
+    .receipt thead {
+      display: none;
+    }
+    /* A citation beside its line rather than under it halves the receipt's
+       height, and the receipt is most of the sheet. */
+    .receipt {
+      font-size: var(--fs-small);
+      line-height: 1.25;
+    }
+    .receipt th,
+    .receipt td {
+      padding: 1px 0;
+    }
+    .receipt .ln {
+      float: left;
+      margin-right: 0.75em;
+    }
+    .basis {
+      margin: 0;
+      padding-top: 2px;
+      font-size: var(--fs-micro);
+    }
+    .basis summary {
+      border-bottom: 0;
+      font-size: inherit;
+    }
+    .loan {
+      margin-top: 8px;
+    }
+    .loan p {
+      margin-bottom: 4px;
+      max-width: none;
+    }
+    .note {
+      font-size: var(--fs-fine);
+    }
+    .cited {
+      margin-top: 8px;
+      padding-top: 6px;
+    }
+    /* Name and address side by side, a reference list rather than prose:
+       stacked, the seven texts were a quarter of the sheet. */
+    .cited ul {
+      font-size: var(--fs-micro);
+      line-height: 1.25;
+    }
+    .cited li {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      column-gap: 12px;
+      margin-bottom: 2px;
+    }
+    .cited a::after {
+      content: none;
+    }
+    .cited .url {
+      display: block;
+      font-family: var(--mono);
+      color: var(--muted);
+      word-break: break-all;
+    }
+    .advice {
+      margin-top: 8px;
+      max-width: none;
+      font-size: var(--fs-fine);
+    }
+    .method {
+      break-before: page;
+      margin-top: 0;
+      max-width: none;
+    }
+    /* print.css drops the marker of a disclosure that is open on paper; this
+       one draws its own. */
+    .plus {
+      display: none;
+    }
+  }
+</style>

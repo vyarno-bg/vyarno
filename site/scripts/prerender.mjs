@@ -191,6 +191,14 @@ export const PRERENDERED = Object.freeze(
       ],
     },
     {
+      name: "deal",
+      source: "src/Deal.svelte",
+      pages: [
+        ["sdelka", "index.html"],
+        ["en", "sdelka", "index.html"],
+      ],
+    },
+    {
       name: "legal",
       source: "src/Legal.svelte",
       pages: [

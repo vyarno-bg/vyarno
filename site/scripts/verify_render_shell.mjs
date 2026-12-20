@@ -1278,7 +1278,7 @@ test(
     // «#%» is not a valid escape, and `decodeURIComponent` throws on it after
     // the live page has mounted: an uncaught error on every entry that lands a
     // fragment, for a link somebody else wrote.
-    for (const route of ["/en/how/", "/en/market/", "/en/credit/"]) {
+    for (const route of ["/en/how/", "/en/market/", "/en/credit/", "/en/sdelka/"]) {
       await withApp(async (page, errors) => {
         await page.waitForFunction(() => "live" in document.getElementById("app").dataset);
         await page.waitForTimeout(150);
@@ -1354,6 +1354,7 @@ const SKIP_LINK_PAGES = [
   "/how/",
   "/market/",
   "/market/varna/",
+  "/sdelka/",
   "/legal/",
   "/support/",
   "/404.html",
@@ -1517,6 +1518,7 @@ test(
       "/market/",
       "/credit/",
       "/salary/",
+      "/sdelka/",
       "/legal/",
       "/support/",
       "/404.html",
@@ -1587,6 +1589,7 @@ test("nothing a page draws sits outside a landmark", { skip }, async () => {
     "/market/",
     "/credit/",
     "/salary/",
+    "/sdelka/",
     "/legal/",
     "/support/",
     "/404.html",
@@ -1620,7 +1623,16 @@ test("a link the mounted page shows stays in the page's language", { skip }, asy
   // `verify_render_prerender.mjs` holds this over the served HTML. The
   // calculator's cards are mounted by the bundle and are in no served file, so
   // their links are read here, where the pair's other half is hidden.
-  for (const path of ["/", "/how/", "/market/", "/credit/", "/salary/", "/legal/", "/support/"]) {
+  for (const path of [
+    "/",
+    "/how/",
+    "/market/",
+    "/credit/",
+    "/salary/",
+    "/sdelka/",
+    "/legal/",
+    "/support/",
+  ]) {
     for (const prefix of ["", "/en"]) {
       await withApp(async (page) => {
         const crossing = await page.evaluate(
@@ -1701,7 +1713,16 @@ test("no page prints a double stop or fuses two sentences", { skip }, async () =
   // punctuation. So the rule is read off the rendered text, over every route,
   // and cannot go stale as sentences move: any new site of either class fails
   // here by name.
-  for (const path of ["/", "/how/", "/market/", "/credit/", "/salary/", "/legal/", "/support/"]) {
+  for (const path of [
+    "/",
+    "/how/",
+    "/market/",
+    "/credit/",
+    "/salary/",
+    "/sdelka/",
+    "/legal/",
+    "/support/",
+  ]) {
     for (const prefix of ["", "/en"]) {
       await withApp(async (page, errors) => {
         // Every disclosure open first: `innerText` skips a closed one, and the

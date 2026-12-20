@@ -381,7 +381,7 @@ text; `break-all`, because a 104-character Eurostat dissemination query has no
 break opportunity in it and one that leaves the page box loses the end a reader
 has to type.
 
-Loaded last by all six entries, after `tokens.css` and any shared sheet, so its
+Loaded last by every entry, after `tokens.css` and any shared sheet, so its
 `@media print` block wins on cascade order rather than on selector weight.
 
 | On paper                                                         | Why                                                                                                                                                                                                                  |
@@ -397,3 +397,10 @@ Loaded last by all six entries, after `tokens.css` and any shared sheet, so its
 than what the stylesheet declares. It is not a second design and must not become
 one: no running heads, no rearranged layout, nothing that needs maintaining
 against a medium nobody looks at.
+
+**`/sdelka/` is the one page with print rules of its own, in `Deal.svelte`.**
+Its receipt is what a reader takes to a notary or a bank, so the first sheet is
+the answer, each line with its citation beside it and every cited text with an
+address a person can type, and the method starts on the second sheet, still
+printed. `verify_render_deal.mjs` prints the longest receipt the page draws and
+fails if it needs a second A4 sheet or if the method is missing.

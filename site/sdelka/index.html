@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="bg" data-lang="bg" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Разходи при покупка и продажба на имот: такси и данъци | Вярно</title>
+    <!--
+      In the words a buyer searches with: the notary fee, the registration and
+      the local tax, then the seller's side. Kept under ~160 characters so a
+      result does not cut it mid-clause.
+    -->
+    <meta
+      name="description"
+      content="Колко струва покупката на жилище: нотариална такса, вписване, местен данък и ипотека. Колко остава на продавача. Ред по ред, с члена от закона."
+    />
+    <link rel="canonical" href="https://vyarno.bg/sdelka/" />
+    <!-- The pair and itself, for the reason /credit/index.html gives. -->
+    <link rel="alternate" hreflang="bg" href="https://vyarno.bg/sdelka/" />
+    <link rel="alternate" hreflang="en" href="https://vyarno.bg/en/sdelka/" />
+    <link rel="alternate" hreflang="x-default" href="https://vyarno.bg/sdelka/" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+
+    <!-- `website` and not `article`, as on /credit/: the page has no date of its own. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Вярно · vyarno.bg" />
+    <meta property="og:locale" content="bg_BG" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="https://vyarno.bg/sdelka/" />
+    <meta
+      property="og:title"
+      content="Разходи при покупка и продажба на имот: такси и данъци | Вярно"
+    />
+    <meta
+      property="og:description"
+      content="Колко струва покупката на жилище: нотариална такса, вписване, местен данък и ипотека. Колко остава на продавача. Ред по ред, с члена от закона."
+    />
+    <!--
+      This page's own card, carrying no figure: every sum on the page is the
+      reader's, and a cached preview would freeze one nobody asked for.
+      scripts/make_og_image.py's CARDS block carries the rest.
+    -->
+    <meta property="og:image" content="https://vyarno.bg/og-deal.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Вярно · vyarno.bg: колко струва сделката с имот, по закона"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!--
+      A WebPage and nothing more, for the reasons /credit/index.html gives at
+      length: no Dataset, no FAQPage, the licence on the application and never
+      on the page. `dateModified` is the slot gen-jsonld.mjs fills, because the
+      loan's rate and limits on this page are the mortgage payload's.
+    -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Колко струва сделката с имот, за купувача и за продавача",
+        "url": "https://vyarno.bg/sdelka/",
+        "inLanguage": "bg",
+        "dateModified": "__DATA_LASTMOD__",
+        "isPartOf": {
+          "@type": "WebApplication",
+          "name": "Вярно",
+          "url": "https://vyarno.bg/",
+          "license": "https://www.apache.org/licenses/LICENSE-2.0"
+        },
+        "description": "Нотариалната такса, вписването, местният данък и ипотеката на купувача, и данъкът и комисионата на продавача, ред по ред, с акта и члена, по които е сметнат всеки ред. Сметката се прави в браузъра на читателя."
+      }
+    </script>
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#E8ECEF" />
+    <link
+      rel="preload"
+      href="/fonts/ibm-plex/IBMPlexSans-Regular-Cyrillic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/ibm-plex/IBMPlexSans-Regular-Latin1.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/source-serif/SourceSerif4-Bold.ttf.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>
+      <!--
+        The method is prerendered and reads without JavaScript; the sums are
+        the reader's own and are computed in their tab, which is what these two
+        sentences say. The attribution line is here for the reason every
+        entry's is: a licence condition, whether or not the bundle runs.
+      -->
+      <div
+        style="
+          max-width: 40rem;
+          margin: 3rem auto;
+          padding: 0 1.25rem;
+          font-family: system-ui, sans-serif;
+          line-height: 1.55;
+        "
+      >
+        <p lang="bg">
+          Сметката се прави в браузъра ти и затова има нужда от JavaScript. Как се смята всеки ред
+          се чете и без него.
+        </p>
+        <p lang="en">
+          The sums are done in your browser, so they need JavaScript. How each line is worked out
+          reads without it.
+        </p>
+        <p>
+          <small
+            >Данни от Евростат / ЕЦБ / НСИ / БНБ / имот.bg · Data from Eurostat / ECB / NSI / BNB /
+            imot.bg</small
+          >
+        </p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/deal-main.js"></script>
+  </body>
+</html>

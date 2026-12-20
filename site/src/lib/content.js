@@ -3984,6 +3984,282 @@ export const COPY = {
   salGapAbove: { bg: "{n}% над", en: "{n}% above" },
   salGapBelow: { bg: "{n}% под", en: "{n}% below" },
   salGapEqual: { bg: "колкото", en: "about the same" },
+  // ---- /sdelka/ -----------------------------------------------------------
+  // What JavaScript picks on the deal page: the receipt's line labels and
+  // their citations by line key, the sentences with a figure in them, and the
+  // notes under a box. Every legal number in them is a slot filled from
+  // `deal-law.js`, so the sentence and the sum cannot cite two different laws.
+  // «сделка» because the buyer and the seller both call the day at the notary
+  // that; «покупка» would leave the seller out of the masthead.
+  dealTagline: { bg: "сделката с имот", en: "a property deal" },
+  dealFooterK: { bg: "Разходите по сделка с имот", en: "What a property deal costs" },
+  dealSideK: { bg: "страна в сделката", en: "side of the deal" },
+  dealPriceK: { bg: "Цена по договора", en: "Price in the contract" },
+  dealValuationK: { bg: "Данъчна оценка", en: "Tax valuation" },
+  dealTransferK: { bg: "Местен данък", en: "Municipal transfer tax" },
+  dealCommissionK: { bg: "Комисиона на агента", en: "Agent's commission" },
+  dealNetK: { bg: "Нетна месечна заплата", en: "Monthly take-home pay" },
+  dealTermK: { bg: "Срок на кредита", en: "Loan term" },
+  // «при покупката» and never «на която го купи»: the aorist «купи» is spelled
+  // as the imperative, and `legal.js#commercialSignals` reads it as a checkout.
+  dealAcqPriceK: { bg: "Цена при покупката", en: "Price you paid for it" },
+  dealDateK: { bg: "Дата на сделката", en: "Date of the deal" },
+  dealAcqDateK: { bg: "Дата на покупката", en: "Date you bought it" },
+  dealDayK: { bg: "ден", en: "day" },
+  dealMonthK: { bg: "месец", en: "month" },
+  dealYearK: { bg: "година", en: "year" },
+  dealHomesUsedK: {
+    bg: "Жилища, които вече продаде без данък през {y} г. като държани над {n} години",
+    en: "Homes you already sold tax-free in {y} as held over {n} years",
+  },
+  dealAnyUsedK: {
+    bg: "Имоти, които вече продаде без данък през {y} г. като държани над {n} години",
+    en: "Properties you already sold tax-free in {y} as held over {n} years",
+  },
+  dealReceiptBuy: {
+    bg: "Разходите на купувача, ред по ред",
+    en: "The buyer's costs, line by line",
+  },
+  dealReceiptSell: {
+    bg: "Какво остава на продавача, ред по ред",
+    en: "What the seller keeps, line by line",
+  },
+  dealColLine: { bg: "Ред и основание", en: "Line and legal basis" },
+  dealColSum: { bg: "Сума", en: "Amount" },
+  dealRowPrice: { bg: "Цена", en: "Price" },
+  dealRowCosts: { bg: "Разходи общо", en: "Costs in total" },
+  dealRowTotal: { bg: "Цена и разходи", en: "Price and costs" },
+  dealRowLoan: { bg: "Кредит от банката", en: "Loan from the bank" },
+  dealRowCash: { bg: "Твоите пари", en: "Your own money" },
+  dealRowKept: { bg: "Остават ти", en: "You keep" },
+
+  // One label per receipt line, keyed as `mirror.js#buyerCosts` and
+  // `sellerKeeps` name them.
+  dealLnNotary: { bg: "Нотариална такса за акта", en: "Notary fee for the deed" },
+  dealLnNotaryDraft: { bg: "Нотариална такса за проекта", en: "Notary fee for the draft" },
+  dealLnNotaryVat: { bg: "ДДС върху нотариалната такса", en: "VAT on the notary fee" },
+  dealLnRegistry: { bg: "Вписване в Имотния регистър", en: "Property Register entry" },
+  dealLnTransferTax: { bg: "Местен данък при придобиване", en: "Municipal transfer tax" },
+  dealLnTransferRelief: { bg: "Намаление за млади семейства", en: "Young-family reduction" },
+  dealLnCommission: { bg: "Комисиона на агента", en: "Agent's commission" },
+  dealLnMortgageNotary: { bg: "Нотариална такса за ипотеката", en: "Notary fee for the mortgage" },
+  dealLnMortgageNotaryVat: {
+    bg: "ДДС върху таксата за ипотеката",
+    en: "VAT on the mortgage notary fee",
+  },
+  dealLnMortgageRegistry: { bg: "Вписване на ипотеката", en: "Registering the mortgage" },
+  dealLnIncomeTax: { bg: "Данък върху дохода от продажбата", en: "Income tax on the sale" },
+
+  // The citation each line is drawn with, which is also what a printed sheet
+  // keeps of it: the act and the article, short enough to sit under the label.
+  dealCiteNotary: {
+    bg: "Тарифа за нотариалните такси, т. 8 · ЗННД, чл. 96 и 97",
+    en: "Notary Fees Tariff, item 8 · Notaries Act, art. 96 and 97",
+  },
+  dealCiteNotaryDraft: {
+    bg: "Тарифа за нотариалните такси, т. 20, буква „а“",
+    en: "Notary Fees Tariff, item 20(a)",
+  },
+  dealCiteVat: { bg: "ЗДДС, чл. 66, ал. 1, т. 1", en: "VAT Act, art. 66(1)(1)" },
+  dealCiteRegistry: {
+    bg: "Тарифа за таксите на Агенцията по вписванията, чл. 2, ал. 1",
+    en: "Registry Agency Fees Tariff, art. 2(1)",
+  },
+  dealCiteTransferTax: {
+    bg: "ЗМДТ, чл. 45, 46 и 47 · наредбата на общината",
+    en: "Local Taxes and Fees Act, art. 45, 46 and 47 · the municipal ordinance",
+  },
+  dealCiteTransferRelief: { bg: "ЗМДТ, чл. 47а", en: "Local Taxes and Fees Act, art. 47a" },
+  dealCiteCommission: { bg: "договорът с агенцията", en: "the contract with the agency" },
+  dealCiteMortgageNotary: {
+    bg: "Тарифа за нотариалните такси, т. 8 · ЗННД, чл. 97, ал. 1, т. 7",
+    en: "Notary Fees Tariff, item 8 · Notaries Act, art. 97(1)(7)",
+  },
+  dealCiteIncomeTax: {
+    bg: "ЗДДФЛ, чл. 13, 33 и 48",
+    en: "Personal Income Tax Act, art. 13, 33 and 48",
+  },
+
+  // What opens under a citation: one sentence on how the line is worked out.
+  dealWhyNotary: {
+    bg: "По таблицата в т. 8, върху по-голямото от цената и данъчната оценка. Тарифата е в левове и всяка сума от нея е превърната в евро по закона за еврото.",
+    en: "From the table in item 8, on the larger of the price and the tax valuation. The tariff is in leva and each of its figures is converted to euro under the euro act.",
+  },
+  dealWhyNotaryDraft: {
+    bg: "Когато нотариусът пише и проекта на акта, за проекта се плаща още веднъж таксата по т. 8.",
+    en: "When the notary also writes the draft of the deed, the draft costs the item 8 fee once more.",
+  },
+  dealWhyVat: {
+    bg: "Нотариус, регистриран по ДДС, начислява {pct}% върху таксите си.",
+    en: "A notary registered for VAT adds {pct}% to their fees.",
+  },
+  dealWhyRegistry: {
+    bg: "{rate}% от сумата, върху която е таксуван актът, но не по-малко от €{min}.",
+    en: "{rate}% of the amount the deed was charged on, and no less than €{min}.",
+  },
+  dealWhyTransferTax: {
+    bg: "Общината определя процента между {min}% и {max}%; в София е {sofia}%. Плаща го купувачът, освен ако не сте се уговорили друго.",
+    en: "The municipality sets the rate between {min}% and {max}%; in Sofia it is {sofia}%. The buyer pays it unless you agreed otherwise.",
+  },
+  dealWhyTransferRelief: {
+    bg: "От {from}: {pct}% по-малко данък, когато семейни под 30 години с поне едно дете купуват единственото си жилище с оценка до €{cap}. Нотариусът проверява условията.",
+    en: "From {from}: {pct}% less tax when a married couple under 30 with at least one child buy their only home, valued at up to €{cap}. The notary checks the conditions.",
+  },
+  dealWhyCommission: {
+    bg: "Процентът е този от договора ти с агенцията. Никой закон не го определя.",
+    en: "The rate is whatever your contract with the agency says. No law sets it.",
+  },
+  dealWhyMortgageNotary: {
+    bg: "Актът за ипотека е по същата таблица, тук върху сумата на кредита. Ако банката впише по-голяма сума, с лихви и разноски, таксите растат с нея.",
+    en: "The mortgage deed follows the same table, here on the amount of the loan. If the bank registers a larger sum, interest and costs included, the fees grow with it.",
+  },
+  dealWhyMortgageRegistry: {
+    bg: "Същото правило като за вписването на имота: {rate}% от сумата, но не по-малко от €{min}.",
+    en: "The same rule as for registering the property: {rate}% of the amount, and no less than €{min}.",
+  },
+  dealWhyIncomeTax: {
+    bg: "{rate}% върху печалбата, след като законът приспадне {exp}% от нея като разходи.",
+    en: "{rate}% of the gain, after the law deducts {exp}% of it as expenses.",
+  },
+
+  // The answer, over the receipt.
+  dealBuyCashK: { bg: "трябват ти в деня на сделката", en: "you need on the day of the deal" },
+  dealBuyNoLoan: {
+    bg: "Цената €{price} и разходите по сделката €{costs}.",
+    en: "The price of €{price} and €{costs} in costs of the deal.",
+  },
+  dealBuyWithLoan: {
+    bg: "Банката може да даде до €{loan}, {ltv}% от цената. Остават самоучастие €{down} и разходите по сделката €{costs}.",
+    en: "The bank can lend up to €{loan}, {ltv}% of the price. That leaves a down payment of €{down} and €{costs} in costs of the deal.",
+  },
+  dealBuyPayment: {
+    bg: "Вноската е €{pm} на месец за {t} години при лихва {r}%.",
+    en: "The payment is €{pm} a month over {t} years at {r}%.",
+  },
+  dealRateNew: {
+    bg: "Лихвата е средната по новите жилищни кредити в България за {p}, по данни на ЕЦБ.",
+    en: "The rate is the average on new home loans in Bulgaria for {p}, from ECB data.",
+  },
+  dealRateStock: {
+    bg: "Лихвата е средната по жилищните кредити, които вече се изплащат, за {p}, по данни на БНБ.",
+    en: "The rate is the average on home loans already being repaid for {p}, from BNB data.",
+  },
+  dealRateOffline: {
+    bg: "Данните за лихвата не се заредиха и сметката е с резервна стойност.",
+    en: "The rate data did not load, so the sum uses a fallback value.",
+  },
+  dealBuyShare: {
+    bg: "Това е {s}% от нетната ти заплата. Границата на този сайт е {cap}%, по-строга от {dsti}%, които БНБ допуска.",
+    en: "That is {s}% of your take-home pay. This site's line is {cap}%, stricter than the {dsti}% BNB allows.",
+  },
+  dealBuyOver: {
+    bg: "Вноската е с €{gap} над границата.",
+    en: "The payment is €{gap} over the line.",
+  },
+  dealBuyUnder: {
+    bg: "Вноската е с €{gap} под границата.",
+    en: "The payment is €{gap} under the line.",
+  },
+  dealBuyAt: { bg: "Вноската е на границата.", en: "The payment is at the line." },
+  dealBuyNoNet: {
+    bg: "С нетната си заплата ще видиш каква част от нея е вноската.",
+    en: "With your take-home pay typed in, you will see what share of it the payment is.",
+  },
+  dealSellKeptK: { bg: "остават ти след сделката", en: "you keep after the deal" },
+  dealSaleExemptA: {
+    bg: "Продажбата не се облага: жилището е твое повече от {n} години и е първото такова, продадено през годината.",
+    en: "The sale is not taxed: the home has been yours for more than {n} years and is the first such home sold this year.",
+  },
+  dealSaleExemptB: {
+    bg: "Продажбата не се облага: имотът е твой повече от {n} години, а без данък през годината се продават до {k} такива.",
+    en: "The sale is not taxed: the property has been yours for more than {n} years, and up to {k} such properties a year sell tax-free.",
+  },
+  dealSaleTaxed: {
+    bg: "Печалбата е €{gain}. Законът признава {exp}% от нея за разходи и облага останалите €{taxable} с {rate}%.",
+    en: "The gain is €{gain}. The law counts {exp}% of it as expenses and taxes the remaining €{taxable} at {rate}%.",
+  },
+  dealSaleNoGain: {
+    bg: "Цената не е по-висока от цената при покупката, затова печалба и данък няма.",
+    en: "The price is no higher than what you paid, so there is no gain and no tax.",
+  },
+  dealSaleFreeFrom: {
+    bg: "Същата продажба на {date} или по-късно не се облага.",
+    en: "The same sale on {date} or later is not taxed.",
+  },
+  dealSaleNeedsDates: {
+    bg: "Избери датата на покупката. От нея зависи дали продажбата се облага.",
+    en: "Pick the date you bought it. Whether the sale is taxed depends on it.",
+  },
+  dealSaleReversed: {
+    bg: "Датата на покупката е след датата на сделката.",
+    en: "The purchase date is after the date of the deal.",
+  },
+  dealSaleNeedsPrice: {
+    bg: "Тази продажба се облага. Напиши цената при покупката, за да се сметне данъкът.",
+    en: "This sale is taxed. Type what you paid for it and the tax will be worked out.",
+  },
+
+  // Under a box the page could not use as typed.
+  dealPctUnread: {
+    bg: "Това не се чете като процент, затова сметката е с {pct}%.",
+    en: "This does not read as a percentage, so the sum uses {pct}%.",
+  },
+  dealPctClamped: {
+    bg: "Законът позволява между {min}% и {max}%, затова сметката е с {pct}%.",
+    en: "The law allows between {min}% and {max}%, so the sum uses {pct}%.",
+  },
+  dealCommissionUnread: {
+    bg: "Това не се чете като процент, затова в сметката няма комисиона.",
+    en: "This does not read as a percentage, so the sum has no commission in it.",
+  },
+  dealNoSuchDay: {
+    bg: "Такава дата няма в календара, затова сметката е по закона към днес.",
+    en: "That date is not in the calendar, so the sum follows the law as of today.",
+  },
+
+  // The texts behind the links, by the ids `view/deal.js#DEAL_ACTS` gives
+  // them. Each names the issue of the gazette, or the copy, it was read in.
+  dealActNotaryTariff: {
+    bg: "Тарифа за нотариалните такси, ДВ бр. 39 от 2009 г.",
+    en: "Notary Fees Tariff, State Gazette No. 39 of 2009",
+  },
+  dealActNotaryAct: {
+    bg: "Закон за нотариусите и нотариалната дейност",
+    en: "Notaries and Notarial Activity Act",
+  },
+  dealActRegistryTariff: {
+    bg: "Тарифа за таксите на Агенцията по вписванията, ДВ бр. 13 от 2014 г.",
+    en: "Registry Agency Fees Tariff, State Gazette No. 13 of 2014",
+  },
+  dealActEuroAct: {
+    bg: "Закон за въвеждане на еврото в Република България, чл. 11 до 13",
+    en: "Euro Adoption Act, art. 11 to 13",
+  },
+  dealActVat: { bg: "ЗДДС, ДВ бр. 63 от 2006 г.", en: "VAT Act, State Gazette No. 63 of 2006" },
+  dealActLocalTax: {
+    bg: "ЗМДТ, чл. 47, ДВ бр. 95 от 2009 г.",
+    en: "Local Taxes and Fees Act, art. 47, State Gazette No. 95 of 2009",
+  },
+  dealActSofia: {
+    bg: "Решение № 1036 на Столичния общински съвет от 18.12.2025 г.",
+    en: "Sofia Municipal Council Decision No. 1036 of 18.12.2025",
+  },
+  dealActRelief: {
+    bg: "ЗМДТ, чл. 47а, ДВ бр. 110 от 2026 г.",
+    en: "Local Taxes and Fees Act, art. 47a, State Gazette No. 110 of 2026",
+  },
+  dealActIncomeTax: {
+    bg: "ЗДДФЛ, ДВ бр. 95 от 2006 г.",
+    en: "Personal Income Tax Act, State Gazette No. 95 of 2006",
+  },
+  dealActIncomeTax2009: {
+    bg: "ЗДДФЛ, чл. 13, изм. ДВ бр. 95 от 2009 г.",
+    en: "Personal Income Tax Act, art. 13 as amended, State Gazette No. 95 of 2009",
+  },
+  dealActIncomeTaxRate: {
+    bg: "ЗДДФЛ, чл. 48, изм. ДВ бр. 113 от 2007 г.",
+    en: "Personal Income Tax Act, art. 48 as amended, State Gazette No. 113 of 2007",
+  },
 };
 
 /**
