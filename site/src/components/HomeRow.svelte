@@ -22,6 +22,9 @@
     /** Annual interest rate (%) and term in years, as entered. */
     rate = 0,
     term = 0,
+    /** True while the term is empty or under a year: nothing that depends on
+        it is quoted (`view/home.js#termIsUsable`). */
+    termMissing = false,
     /** Deposit share (%), so the loan is (100 − downPayPct)% of the price. */
     downPayPct = 0,
     /** Size in m² and the resulting price. */
@@ -186,38 +189,44 @@
         </span>
       </div>
     {/if}
-    <div class="rr-t">
-      <span class="l-bg">
-        {@html t(COPY.homeMort, $lang, {
-          r: fmt(rate),
-          t: fmt0(term),
-          d: fmt0(downPayPct),
-          pm: fmt0(monthlyMort),
-          s: fmt(mortShare, 0),
-        })}
-      </span>
-      <span class="l-en">
-        {@html t(COPY.homeMort, $lang, {
-          r: fmt(rate),
-          t: fmt0(term),
-          d: fmt0(downPayPct),
-          pm: fmt0(monthlyMort),
-          s: fmt(mortShare, 0),
-        })}
-      </span>
-    </div>
-    <!-- What the payment above does NOT include, directly under it and above
+    {#if termMissing}
+      <div class="rr-note">
+        <span class="l-bg">{COPY.homeNoTerm.bg}</span>
+        <span class="l-en">{COPY.homeNoTerm.en}</span>
+      </div>
+    {:else}
+      <div class="rr-t">
+        <span class="l-bg">
+          {@html t(COPY.homeMort, $lang, {
+            r: fmt(rate),
+            t: fmt0(term),
+            d: fmt0(downPayPct),
+            pm: fmt0(monthlyMort),
+            s: fmt(mortShare, 0),
+          })}
+        </span>
+        <span class="l-en">
+          {@html t(COPY.homeMort, $lang, {
+            r: fmt(rate),
+            t: fmt0(term),
+            d: fmt0(downPayPct),
+            pm: fmt0(monthlyMort),
+            s: fmt(mortShare, 0),
+          })}
+        </span>
+      </div>
+      <!-- What the payment above does NOT include, directly under it and above
          the 30% bar it is measured against. `content.js#homeMortExcludes`
          carries the reasoning; the short of it is that the annuity is what a
          bank amortises and not what a mortgage costs per month, and the line
          the reader is about to be graded against is drawn on the annuity. -->
-    <div class="rr-note">
-      <span class="l-bg">{COPY.homeMortExcludes.bg}</span>
-      <span class="l-en">{COPY.homeMortExcludes.en}</span>
-    </div>
-    <!-- 30%-of-net affordability cap: visual bar + text + reverse afford calc. -->
-    <div class="rr-note mort-cap">
-      <!-- Visual cap bar: 0–100% of salary, vertical line at the
+      <div class="rr-note">
+        <span class="l-bg">{COPY.homeMortExcludes.bg}</span>
+        <span class="l-en">{COPY.homeMortExcludes.en}</span>
+      </div>
+      <!-- 30%-of-net affordability cap: visual bar + text + reverse afford calc. -->
+      <div class="rr-note mort-cap">
+        <!-- Visual cap bar: 0–100% of salary, vertical line at the
            prudentDstiPct% cap, marker showing where
            the user's actual payment lands. The marker is clamped
            to [0, 100] so an over-budget payment still has a
@@ -228,51 +237,51 @@
            the user crosses the cap (gap sign flips). The
            remount triggers the .pulse CSS animation for a
            brief visual ping. -->
-      {#key Math.sign(mortCapGap)}
-        <div class="mort-bar" aria-hidden="true">
-          <div
-            class="mort-bar-fill"
-            style="background:{mortCapGap > 0 ? 'var(--erode)' : 'var(--real)'};
+        {#key Math.sign(mortCapGap)}
+          <div class="mort-bar" aria-hidden="true">
+            <div
+              class="mort-bar-fill"
+              style="background:{mortCapGap > 0 ? 'var(--erode)' : 'var(--real)'};
                  width:{Math.min(100, mortShare)}%"
-          ></div>
-          <div class="mort-bar-cap" style="left:{prudentDstiPct}%"></div>
-          <div class="mort-bar-mark pulse" style="left:{Math.min(100, mortShare)}%"></div>
-        </div>
-      {/key}
-      <div class="mort-bar-legend mono">
-        <span class="l-bg">0%</span>
-        <span class="l-en">0%</span>
-        <!-- One Bulgarian word for one threshold, here and in every sentence
+            ></div>
+            <div class="mort-bar-cap" style="left:{prudentDstiPct}%"></div>
+            <div class="mort-bar-mark pulse" style="left:{Math.min(100, mortShare)}%"></div>
+          </div>
+        {/key}
+        <div class="mort-bar-legend mono">
+          <span class="l-bg">0%</span>
+          <span class="l-en">0%</span>
+          <!-- One Bulgarian word for one threshold, here and in every sentence
              below it: «граница». «линия» is the English "line" carried over,
              and «таван» is what the БНБ limit two paragraphs down is — three
              names for the 30% mark make it read as three different numbers. -->
-        <span class="l-bg" style="margin-left:{prudentDstiPct - 5}%">
-          граница {prudentDstiPct}%
+          <span class="l-bg" style="margin-left:{prudentDstiPct - 5}%">
+            граница {prudentDstiPct}%
+          </span>
+          <span class="l-en" style="margin-left:{prudentDstiPct - 5}%">{prudentDstiPct}% line</span>
+          <span class="l-bg" style="margin-left:auto">100%</span>
+          <span class="l-en" style="margin-left:auto">100%</span>
+        </div>
+        <span class="l-bg">
+          граница {prudentDstiPct}% от нетния доход =
+          <b>{fmt0(mortCapEur)} €/мес</b>.
+          {#if mortCapGap > 0}
+            Вноската е с <b style="color:var(--erode)">{fmt0(mortCapGap)} €/мес над</b> границата.
+          {:else}
+            Вноската е с <b style="color:var(--real)">{fmt0(-mortCapGap)} €/мес под</b> границата и се
+            побира в бюджета.
+          {/if}
         </span>
-        <span class="l-en" style="margin-left:{prudentDstiPct - 5}%">{prudentDstiPct}% line</span>
-        <span class="l-bg" style="margin-left:auto">100%</span>
-        <span class="l-en" style="margin-left:auto">100%</span>
-      </div>
-      <span class="l-bg">
-        граница {prudentDstiPct}% от нетния доход =
-        <b>{fmt0(mortCapEur)} €/мес</b>.
-        {#if mortCapGap > 0}
-          Вноската е с <b style="color:var(--erode)">{fmt0(mortCapGap)} €/мес над</b> границата.
-        {:else}
-          Вноската е с <b style="color:var(--real)">{fmt0(-mortCapGap)} €/мес под</b> границата и се побира
-          в бюджета.
-        {/if}
-      </span>
-      <span class="l-en">
-        the {prudentDstiPct}%-of-net cap = <b>{fmt0(mortCapEur)}/mo</b>.
-        {#if mortCapGap > 0}
-          The payment is <b style="color:var(--erode)">{fmt0(mortCapGap)}/mo over</b> the line.
-        {:else}
-          The payment is <b style="color:var(--real)">{fmt0(-mortCapGap)}/mo under</b> the line and within
-          budget.
-        {/if}
-      </span>
-      <!-- Reverse: "what can I afford?" — given salary, rate, term,
+        <span class="l-en">
+          the {prudentDstiPct}%-of-net cap = <b>{fmt0(mortCapEur)}/mo</b>.
+          {#if mortCapGap > 0}
+            The payment is <b style="color:var(--erode)">{fmt0(mortCapGap)}/mo over</b> the line.
+          {:else}
+            The payment is <b style="color:var(--real)">{fmt0(-mortCapGap)}/mo under</b> the line and
+            within budget.
+          {/if}
+        </span>
+        <!-- Reverse: "what can I afford?" — given salary, rate, term,
            what's the max home the user could finance and stay under
            the 30% cap? Shown whenever the gap > 0 (i.e. the user's
            current pick is unaffordable).
@@ -282,66 +291,68 @@
            I". The line above states which side of the 30% mark the payment
            falls, and the БНБ comparison under it says what that line is and
            is not — both are the claim and its caveat, and both stay. -->
-      <details class="rr-more">
-        <summary class="disclose">
-          <span class="dc-caret" aria-hidden="true">›</span>
-          <span class="l-bg">{COPY.discloseAfford.bg}</span>
-          <span class="l-en">{COPY.discloseAfford.en}</span>
-        </summary>
-        {#if mortCapGap > 0}
-          <div class="mort-reverse over">
-            <span class="l-bg">
-              при този доход, лихва и срок можеш да си позволиш дом до <b>
-                {fmt0(maxAffordPrice)} €
-              </b>
-              · <b>{fmt(maxAffordM2, 0)} м²</b>{cityNameBg
-                ? " " + t(COPY.affordWhere, "bg", { v: bgIn(cityNameBg), city: cityNameBg })
-                : "."}
-            </span>
-            <span class="l-en">
-              at this income, rate, and term you can afford up to <b>{money(maxAffordPrice)}</b>
-              · <b>{fmt(maxAffordM2, 0)} m²</b>{cityNameEn
-                ? " " + t(COPY.affordWhere, "en", { city: cityNameEn })
-                : "."}
-            </span>
-          </div>
-        {:else if monthlyMort > 0}
-          <div class="mort-reverse">
-            <span class="l-bg">
-              можеш да си позволиш дом до <b>{fmt0(maxAffordPrice)} €</b> ·
-              <b>{fmt(maxAffordM2, 0)} м²</b>. Избраният ({fmt0(homePrice)} €) е под границата.
-            </span>
-            <span class="l-en">
-              you can afford up to <b>{money(maxAffordPrice)}</b> ·
-              <b>{fmt(maxAffordM2, 0)} m²</b>. Your pick ({money(homePrice)}) is under the ceiling.
-            </span>
-          </div>
-        {/if}
-      </details>
-      <!-- Where our line sits versus the regulator's and versus
+        <details class="rr-more">
+          <summary class="disclose">
+            <span class="dc-caret" aria-hidden="true">›</span>
+            <span class="l-bg">{COPY.discloseAfford.bg}</span>
+            <span class="l-en">{COPY.discloseAfford.en}</span>
+          </summary>
+          {#if mortCapGap > 0}
+            <div class="mort-reverse over">
+              <span class="l-bg">
+                при този доход, лихва и срок можеш да си позволиш дом до <b>
+                  {fmt0(maxAffordPrice)} €
+                </b>
+                · <b>{fmt(maxAffordM2, 0)} м²</b>{cityNameBg
+                  ? " " + t(COPY.affordWhere, "bg", { v: bgIn(cityNameBg), city: cityNameBg })
+                  : "."}
+              </span>
+              <span class="l-en">
+                at this income, rate, and term you can afford up to <b>{money(maxAffordPrice)}</b>
+                · <b>{fmt(maxAffordM2, 0)} m²</b>{cityNameEn
+                  ? " " + t(COPY.affordWhere, "en", { city: cityNameEn })
+                  : "."}
+              </span>
+            </div>
+          {:else if monthlyMort > 0}
+            <div class="mort-reverse">
+              <span class="l-bg">
+                можеш да си позволиш дом до <b>{fmt0(maxAffordPrice)} €</b> ·
+                <b>{fmt(maxAffordM2, 0)} м²</b>. Избраният ({fmt0(homePrice)} €) е под границата.
+              </span>
+              <span class="l-en">
+                you can afford up to <b>{money(maxAffordPrice)}</b> ·
+                <b>{fmt(maxAffordM2, 0)} m²</b>. Your pick ({money(homePrice)}) is under the
+                ceiling.
+              </span>
+            </div>
+          {/if}
+        </details>
+        <!-- Where our line sits versus the regulator's and versus
            what BG borrowers actually carry. A bank may approve up
            to DSTI 50% — that is not the same as affordable, and
            showing both keeps "this is a stretch" visible instead
            of letting the looser number imply comfort. -->
-      <div class="rr-note" style="margin-top:6px">
-        <span class="l-bg">
-          {prudentDstiPct}% е разумната граница, не законовата: БНБ допуска вноски до
-          <b>{fmt0(limits.dstiMaxPct)}%</b>
-          от чистия доход{#if limits.observedDstiPct}, а средният българин с ипотека е на ~{fmt(
-              limits.observedDstiPct,
-              0
-            )}%{/if}. Банка може да ти одобри повече, отколкото е удобно да плащаш.
-        </span>
-        <span class="l-en">
-          {prudentDstiPct}% is the sensible line, not the legal one: BNB allows payments up to
-          <b>{fmt0(limits.dstiMaxPct)}%</b>
-          of net income{#if limits.observedDstiPct}, and the average BG borrower sits at ~{fmt(
-              limits.observedDstiPct,
-              0
-            )}%{/if}. A bank can approve more than is comfortable to pay.
-        </span>
+        <div class="rr-note" style="margin-top:6px">
+          <span class="l-bg">
+            {prudentDstiPct}% е разумната граница, не законовата: БНБ допуска вноски до
+            <b>{fmt0(limits.dstiMaxPct)}%</b>
+            от чистия доход{#if limits.observedDstiPct}, а средният българин с ипотека е на ~{fmt(
+                limits.observedDstiPct,
+                0
+              )}%{/if}. Банка може да ти одобри повече, отколкото е удобно да плащаш.
+          </span>
+          <span class="l-en">
+            {prudentDstiPct}% is the sensible line, not the legal one: BNB allows payments up to
+            <b>{fmt0(limits.dstiMaxPct)}%</b>
+            of net income{#if limits.observedDstiPct}, and the average BG borrower sits at ~{fmt(
+                limits.observedDstiPct,
+                0
+              )}%{/if}. A bank can approve more than is comfortable to pay.
+          </span>
+        </div>
       </div>
-    </div>
+    {/if}
   </div>
 {/if}
 

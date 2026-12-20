@@ -1982,6 +1982,13 @@ export const COPY = {
     bg: "Още нямаме цена на квадратен метър, с която да сметнем жилището. Кажи по-горе къде живееш или въведи цена.",
     en: "We have no €/m² to price a home with yet. Say above where you live, or enter a price yourself.",
   },
+  // Where the payment, the 30% bar and the "what could I afford" reading would
+  // be, while the term box is empty or holds less than a year
+  // (`view/home.js#termIsUsable`).
+  homeNoTerm: {
+    bg: "Въведи срок на кредита в години, за да сметнем месечната вноска.",
+    en: "Enter the loan term in years and we will work out the monthly payment.",
+  },
   // **The sentence names имот.bg, so it has to be true of имот.bg.** It reads
   // for the one област whose towns are not among the 27 cities they publish,
   // and it names no place: «за София» was flatly false — имот.bg publish

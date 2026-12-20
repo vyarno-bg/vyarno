@@ -1387,6 +1387,7 @@ export class Calculator {
       limits: this.limits,
     })
   );
+  homeTermMissing = $derived(this.home.termMissing);
   downPayPct = $derived(this.home.downPaymentPct);
   monthlyMort = $derived(this.home.payment);
   mortShare = $derived(this.home.sharePct);

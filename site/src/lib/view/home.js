@@ -96,6 +96,21 @@ export function clampTerm(termYears, limits) {
 }
 
 /**
+ * Whether the term is one a payment can be quoted over.
+ *
+ * The box's `min` stops the spinner and nothing else, so a cleared, zero or
+ * negative term reaches the annuity: an infinite payment, or a negative one
+ * that sits "under the line and within budget". The box steps in whole years,
+ * so anything short of one is a keystroke on the way to a term.
+ *
+ * @param {number|null} termYears
+ * @returns {boolean}
+ */
+export function termIsUsable(termYears) {
+  return typeof termYears === "number" && Number.isFinite(termYears) && termYears >= 1;
+}
+
+/**
  * Everything the home result row shows, from one call.
  *
  * `ratePct` is the **AAR** — the annualised agreed rate on new business. It is
@@ -119,7 +134,7 @@ export function clampTerm(termYears, limits) {
  * @param {number} args.netSalary    monthly NET take-home
  * @param {number} args.eurPerM2     for the "what could I afford" size
  * @param {{minDownPaymentPct:number, prudentDstiPct:number, maturityMaxYears:number}} args.limits
- * @returns {{downPaymentPct:number, downPayment:number, loan:number,
+ * @returns {{termMissing:boolean, downPaymentPct:number, downPayment:number, loan:number,
  *            payment:number, sharePct:number, capPct:number, capEur:number,
  *            capGap:number, overCap:boolean, maxLoan:number, maxPrice:number,
  *            maxM2:number}}
@@ -128,17 +143,21 @@ export function mortgagePanel({ price, ratePct, termYears, netSalary, eurPerM2, 
   const downPaymentPct = limits?.minDownPaymentPct ?? 15;
   const capPct = limits?.prudentDstiPct ?? 30;
   const term = clampTerm(termYears, limits);
+  // Zeros rather than a verdict: every figure below the loan is a function of
+  // the term, and the row says it is waiting for one (`termIsUsable`).
+  const termMissing = !termIsUsable(term);
 
   const loanFraction = 1 - downPaymentPct / 100;
   const loan = Math.max(0, price) * loanFraction;
-  const payment = annuityPayment(loan, ratePct, term);
+  const payment = termMissing ? 0 : annuityPayment(loan, ratePct, term);
   const sharePct = netSalary > 0 ? (100 * payment) / netSalary : 0;
 
   const capEur = Math.max(0, netSalary) * (capPct / 100);
-  const maxLoan = annuityReverse(capEur, ratePct, term);
+  const maxLoan = termMissing ? 0 : annuityReverse(capEur, ratePct, term);
   const maxPrice = loanFraction > 0 ? maxLoan / loanFraction : 0;
 
   return {
+    termMissing,
     downPaymentPct,
     downPayment: Math.max(0, price) - loan,
     loan,
@@ -146,8 +165,8 @@ export function mortgagePanel({ price, ratePct, termYears, netSalary, eurPerM2, 
     sharePct,
     capPct,
     capEur,
-    capGap: payment - capEur,
-    overCap: payment > capEur,
+    capGap: termMissing ? 0 : payment - capEur,
+    overCap: !termMissing && payment > capEur,
     maxLoan,
     maxPrice,
     maxM2: eurPerM2 > 0 ? maxPrice / eurPerM2 : 0,

@@ -63,6 +63,7 @@
       householdNet={calc.householdNet}
       rate={calc.rate}
       term={calc.term}
+      termMissing={calc.homeTermMissing}
       downPayPct={calc.downPayPct}
       m2={calc.m2}
       homePrice={calc.homePrice}
