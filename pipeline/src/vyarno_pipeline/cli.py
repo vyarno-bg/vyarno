@@ -45,6 +45,7 @@ from vyarno_pipeline.credit import (
     blended_stock_rate,
     cross_check_household_stock,
     cross_check_stock_rate,
+    overdraft_excluding_cards,
     product_block,
     savings_ratio,
     validate_business_splice,
@@ -1852,21 +1853,9 @@ def _refresh_credit(out: Path, as_of: date) -> None:
             block: series_through(series, stock_ref) for block, series in volume_by_period.items()
         }
         ref_row = revolving_by_period[stock_ref]
-        # ЕЦБ A2Z1 «revolving loans and overdrafts» EXCLUDES card credit and
-        # БНБ's block includes it, so the amount that belongs beside the 6.45%
-        # already on the page is the block less its own sub-block. The rate that
-        # subtraction leaves behind is gated against A2Z1 below, which is what
-        # proves it happened — €205 m at 6.46% looks no more right than €695 m
-        # at 13.2%.
-        overdraft_ex_cards_eur_m = round(ref_row["overdraft_eur_m"] - ref_row["card_eur_m"], 3)
-        overdraft_ex_cards_rate_pct = round(
-            (
-                ref_row["overdraft_eur_m"] * ref_row["overdraft_rate_pct"]
-                - ref_row["card_eur_m"] * ref_row["card_rate_pct"]
-            )
-            / overdraft_ex_cards_eur_m,
-            4,
-        )
+        # The rate this leaves behind is gated against A2Z1 below, which is
+        # what proves the subtraction happened.
+        overdraft_ex_cards_eur_m, overdraft_ex_cards_rate_pct = overdraft_excluding_cards(ref_row)
         stock_blocks = {
             purpose: {
                 "volume_eur_m": stock_by_purpose[purpose][stock_ref]["volume_eur_m"],
