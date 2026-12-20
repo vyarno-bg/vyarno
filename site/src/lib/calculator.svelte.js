@@ -92,7 +92,7 @@ import {
   systemWedgeLadder,
   wedgeCurve,
 } from "./view/country.js";
-import { dataAge, dataNotice } from "./view/freshness.js";
+import { dataAge, dataNotice, sofiaDay } from "./view/freshness.js";
 import { homePriceFor, homePriceBasis, clampTerm, mortgagePanel } from "./view/home.js";
 import {
   convertPay,
@@ -104,6 +104,8 @@ import {
   regionGap,
   standStillPay,
   taxWedgePanel,
+  payrollInForce,
+  payrollNotice,
   payslipPanel,
 } from "./view/payroll.js";
 import { employerCostPanel, systemLabourWedge } from "./view/employer.js";
@@ -195,6 +197,14 @@ export class Calculator {
    * different places to begin with (view/freshness.js#dataNotice).
    */
   dataAgeNow = $state(null);
+  /**
+   * The reader's calendar day in Sofia, "" until `load()` runs.
+   *
+   * Empty at build for the reason the freshness verdict is: the build's clock
+   * is not the reader's, and a statutory date compared against it would freeze
+   * whichever side of 1 January the deploy happened to fall on into the HTML.
+   */
+  today = $state("");
   reloading = $state(false);
 
   // ---------------------------------------------------------------------
@@ -433,6 +443,7 @@ export class Calculator {
     // Handed in by a bootstrap that already fetched them; the retry passes none.
     this.data = payloads ?? (await fetchPayloads());
     this.dataReady = true;
+    this.today = sofiaDay(Date.now());
     // Staleness is age-based off `as_of` (the date the pipeline last refreshed
     // each JSON) — no hardcoded release date to maintain — and it is judged per
     // payload against that payload's own cadence, so a quarterly series two
@@ -849,11 +860,23 @@ export class Calculator {
   // another quarter's marker.
   regionWageIsPreliminary = $derived(Boolean(this.regionQuarter?.isPreliminary));
 
+  /**
+   * `payroll.json` as the law stands on the reader's date in Sofia.
+   *
+   * Everything below that is handed a payroll payload is handed THIS and never
+   * `data.payroll`: the payload is stamped the day the pipeline ran, and the
+   * set dated ahead inside it comes into force at a midnight no refresh
+   * attends (view/payroll.js#payrollInForce).
+   */
+  payrollNow = $derived(payrollInForce(this.data.payroll, this.today));
+  /** What the reader is owed about the payroll year. See view/payroll.js#payrollNotice. */
+  payrollNote = $derived(payrollNotice(this.data.payroll, this.today));
+
   // Payroll parameters — live from the pipeline-published payroll.json when
   // loaded, else the frozen offline sentinel (BG_PAYROLL_DEFAULT). All
   // gross↔net math below flows through these, so a BG law change only needs a
   // pipeline re-run, no SPA code change.
-  payroll = $derived(payrollParams(this.data.payroll));
+  payroll = $derived(payrollParams(this.payrollNow));
 
   // ---------------------------------------------------------------------
   // Derived: the country, with nobody in it
@@ -867,9 +890,9 @@ export class Calculator {
   // into a sentence about Sofia.
   // ---------------------------------------------------------------------
   /** The tax wedge at round gross salaries — the system's curve, not a person's. */
-  systemWedge = $derived(systemWedgeLadder({ payroll: this.data.payroll }));
+  systemWedge = $derived(systemWedgeLadder({ payroll: this.payrollNow }));
   /** The same wedge as a shape, over the range the table's own rows span. */
-  systemWedgeCurve = $derived(wedgeCurve({ payroll: this.data.payroll }));
+  systemWedgeCurve = $derived(wedgeCurve({ payroll: this.payrollNow }));
 
   /**
    * The labour-cost partition with nobody standing on it — `/how/`'s own.
@@ -879,13 +902,13 @@ export class Calculator {
    * every shareable surface (P2), and the system's curve at published
    * parameters is the version the closed list leaves open by name.
    */
-  systemLabourCost = $derived(systemLabourWedge({ payroll: this.data.payroll }));
+  systemLabourCost = $derived(systemLabourWedge({ payroll: this.payrollNow }));
   /** The SES ladder as rows, each saying whether SES surveyed it or we modelled it. */
   payLadderRows = $derived(
     payLadder({
       salaryDist: this.data.salaryDist,
       sectorSalary: this.data.sectorSalary,
-      payroll: this.data.payroll,
+      payroll: this.payrollNow,
     })
   );
   /** A median Sofia flat priced against the Sofia average wage, in years of it. */
@@ -895,7 +918,7 @@ export class Calculator {
       cityCode: this.referenceCode,
       regionSalary: this.data.regionSalary,
       regionCode: this.referenceCode,
-      payroll: this.data.payroll,
+      payroll: this.payrollNow,
       m2: HOME.m2Default,
     })
   );
@@ -929,7 +952,7 @@ export class Calculator {
    * `pay` — rent, the basket and the 30% mortgage line are all statements about
    * take-home, and fed a gross each is wrong by around 29%.
    */
-  nets = $derived(netsOf(this.pay, this.data.payroll));
+  nets = $derived(netsOf(this.pay, this.payrollNow));
   householdNet = $derived(sumHouseholdNet(this.nets));
   /** True once the reader has described more than one income. */
   hasHousehold = $derived(this.earners.length > 1);
@@ -946,7 +969,7 @@ export class Calculator {
   // household fix: each contract is inverted against its own insurance
   // ceiling, then the columns are added. The panel takes no scalar, so the
   // total cannot be passed here even by accident.
-  payslip = $derived(payslipPanel({ payroll: this.data.payroll, pay: this.pay }));
+  payslip = $derived(payslipPanel({ payroll: this.payrollNow, pay: this.pay }));
   regionNet = $derived(bgNetSalary(this.regionMeanGrossEur, this.payroll).net);
 
   // "The flat tax is not flat" — the tax wedge. Takes the PUBLISHED payroll
@@ -986,7 +1009,7 @@ export class Calculator {
    * and one place where the empty case is built.
    */
   wedgePay = $derived(this.earnersDirty ? this.pay : { basis: this.payBasis, amounts: [] });
-  wedge = $derived(taxWedgePanel({ payroll: this.data.payroll, pay: this.wedgePay }));
+  wedge = $derived(taxWedgePanel({ payroll: this.payrollNow, pay: this.wedgePay }));
 
   /**
    * The same contracts costed from the employer's side, for the disclosure the
@@ -1004,7 +1027,7 @@ export class Calculator {
    */
   employerCost = $derived(
     employerCostPanel({
-      payroll: this.data.payroll,
+      payroll: this.payrollNow,
       pay: this.wedgePay,
       sectorKey: this.sectorKey,
     })
@@ -1028,7 +1051,7 @@ export class Calculator {
           sectorSalary: this.data.sectorSalary,
           key: this.sectorKey,
           nets: this.nets,
-          payroll: this.data.payroll,
+          payroll: this.payrollNow,
         })
       : null
   );
@@ -1075,7 +1098,7 @@ export class Calculator {
     householdRaise({
       pay: this.pay,
       raises: this.earners.map((e) => e.raise),
-      payroll: this.data.payroll,
+      payroll: this.payrollNow,
     })
   );
   raise = $derived(this.raiseState.pct);
@@ -1242,7 +1265,7 @@ export class Calculator {
   // the prices alone answers for somebody who was given nothing.
   // See view/payroll.js#standStillPay.
   standStill = $derived(
-    standStillPay({ payroll: this.data.payroll, pay: this.pay, pocketPct: this.pocket })
+    standStillPay({ payroll: this.payrollNow, pay: this.pay, pocketPct: this.pocket })
   );
 
   // Savings erosion. Takes the PAYLOADS, not a rate: the card's copy says «от
@@ -1621,7 +1644,7 @@ export class Calculator {
    */
   setPayBasis = (next) => {
     if (next === this.payBasis) return;
-    const converted = convertPay(this.pay, this.data.payroll);
+    const converted = convertPay(this.pay, this.payrollNow);
     this.earners = this.earners.map((e, i) => ({
       ...e,
       amount: e.stashed ?? converted[i],

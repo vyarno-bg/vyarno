@@ -243,8 +243,12 @@ NSI_SECTION_DIVISIONS: dict[str, tuple[str, ...]] = {
 # ---------------------------------------------------------------------------
 # The dated table. Newest entries LAST. Each entry is the full parameter set
 # in force from `effective_from` until the next entry's `effective_from`.
-# `scheduled_changes` documents a known future change that is not yet a full
-# entry (e.g. a value pending the state budget) so the SPA can warn about it.
+#
+# Two ways the future gets in, and they are different facts. An entry dated
+# ahead is a whole set already promulgated: `build_payroll_payload` publishes
+# it as `next` and the site moves onto it by the reader's own date.
+# `scheduled_changes` is ONE figure whose act is printed while the rest of its
+# year is not — a minimum-wage decree in November, before the December ЗБДОО.
 # ---------------------------------------------------------------------------
 BG_PAYROLL_TABLE: list[dict[str, Any]] = [
     {
@@ -419,7 +423,34 @@ BG_PAYROLL_TABLE: list[dict[str, Any]] = [
             "gazette_date": date(2026, 7, 28),
         },
         "min_wage_gross_bgn": 1213.0,
-        "scheduled_changes": [],
+        # ПМС № 235 от 29.10.2026 г., обн. ДВ бр. 100 от 3.11.2026 г., read at
+        # material 247238 on 2026-12-20. It is a scheduled change and not an
+        # entry because an entry is the whole set, and the rest of 2027 is
+        # ЗБДОО 2027's: ДВ list that act for бр. 115 от 22.12.2026 (material
+        # 248405) and on 2026-12-20 served no text under it.
+        "scheduled_changes": [
+            {
+                "field": "min_wage_gross",
+                "value_eur": 660.0,
+                "effective_from": "2027-01-01",
+                "gazette": {
+                    "dv_material_id": 247238,
+                    "provision": "ПМС № 235 от 29.10.2026 г., член единствен, ал. 1",
+                    "gazette_issue": 100,
+                    "gazette_date": date(2026, 11, 3),
+                    # The act's own words, which `dv.fetch_provision` has to
+                    # find in the material before the figure is published.
+                    "quote": "минималната месечна работна заплата за страната 660 евро",
+                },
+                "note": (
+                    "The statutory minimum monthly wage rises from €620.20 to "
+                    "€660 on 2027-01-01 (hourly €3.98), under Council of "
+                    "Ministers Decree No 235 of 2026-10-29 on the basis of "
+                    "Labour Code art. 244, promulgated in ДВ бр. 100 of "
+                    "2026-11-03."
+                ),
+            },
+        ],
         # ДВ is where the act is promulgated, and now that it has been, it is
         # the citation rather than the National Assembly's bill page: бр. 68 of
         # 2026-07-28 is the text in force. The issue and its date travel as
@@ -514,6 +545,59 @@ def in_force_entry(as_of: date) -> dict[str, Any]:
     return applicable[-1] if applicable else BG_PAYROLL_TABLE[0]
 
 
+def next_entry(as_of: date) -> dict[str, Any] | None:
+    """The first parameter set that comes into force AFTER `as_of`, if the
+    table already holds one."""
+    later = [e for e in BG_PAYROLL_TABLE if e["effective_from"] > as_of]
+    return later[0] if later else None
+
+
+# The day in December from which a table with no entry for the coming year is
+# reported. ЗБДОО is promulgated in the second half of the month in an ordinary
+# year, so an earlier date would be a weekly alert about an act that does not
+# exist yet, and a later one leaves no working week before 1 January.
+NEXT_YEAR_DUE = (12, 15)
+
+
+def calendar_gap(today: date) -> str | None:
+    """What the table owes the calendar on `today`, or None when it owes nothing.
+
+    Two states, one message each, and both name the same job. BEHIND: the
+    newest entry is for an earlier year, so every net pay is being computed
+    under a ЗБДОО whose own text ends on 31 December. DUE: it is past
+    `NEXT_YEAR_DUE` and no entry for next year exists, which is the same
+    failure with two weeks' notice. `test_payroll.py` holds the first as a
+    required check and `freshness-check.yml` prints both every Monday.
+    """
+    newest = BG_PAYROLL_TABLE[-1]["effective_year"]
+    how = (
+        "Add an entry to BG_PAYROLL_TABLE in pipeline/src/vyarno_pipeline/"
+        "payroll.py effective 1 January, transcribed from the promulgated acts "
+        "only (ЗБДОО and ЗБНЗОК for the ceiling, the rates and the ТЗПБ "
+        "appendix, the ПМС for the minimum wage), with its own "
+        "`tzpb.dv_material_id` and gazette pair. If no budget act is printed, "
+        "the entry cites the act that extends the old one. Then `make "
+        "refresh-local SOURCE=payroll`. docs/sources/legislative.md "
+        '§"The January entry" is the procedure.'
+    )
+    if newest < today.year:
+        return (
+            f"the newest BG_PAYROLL_TABLE entry is for {newest} and it is now "
+            f"{today.isoformat()}. ЗБДОО is re-enacted every year, so "
+            f"`in_force_entry` is still resolving to {newest}'s ceiling, employer "
+            f"split and ТЗПБ appendix, and the site says so under every payroll "
+            f"figure. {how}"
+        )
+    if (today.month, today.day) >= NEXT_YEAR_DUE and newest < today.year + 1:
+        return (
+            f"it is {today.isoformat()} and BG_PAYROLL_TABLE has no entry for "
+            f"{today.year + 1}. On 1 January the required pipeline check goes "
+            f"red on every pull request, the data refreshes included, until one "
+            f"exists. {how}"
+        )
+    return None
+
+
 def build_work_accident_block(fetched: dict[str, Any]) -> dict[str, Any]:
     """The ТЗПБ block: the statutory span, and the range each НСИ section spans.
 
@@ -572,20 +656,65 @@ def build_work_accident_block(fetched: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def build_payroll_payload(as_of: date, *, tzpb: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Assemble the `payroll.json` payload for the set in force on `as_of`.
+def _scheduled_changes(
+    entry: dict[str, Any], as_of: date, verified: dict[int, dict[str, Any]] | None
+) -> list[dict[str, Any]]:
+    """An entry's scheduled changes as published rows.
+
+    **A change is published from the day its act was promulgated, never
+    before.** A row cites the ДВ issue that printed it, and a payload rebuilt
+    for a date before that issue would otherwise announce a decree nobody had
+    signed — the table rewriting what it knew on a past day.
+
+    **The permalink follows `_ceiling_citation`'s rule**: only for a material
+    this run opened, whose header and wording `dv.fetch_provision` matched. An
+    offline build still carries the issue and its date, which is a citation; a
+    run that verified a different material stops.
+    """
+    rows = []
+    for sc in entry.get("scheduled_changes", []):
+        cite = sc.get("gazette")
+        if cite is not None and cite["gazette_date"] > as_of:
+            continue
+        # The side the act sets is the one the entry carries; the euro figure
+        # is published either way, because that is the one the site reads.
+        eur, _ = _pair({**sc, "effective_from": entry["effective_from"]}, "value")
+        row: dict[str, Any] = {k: v for k, v in sc.items() if k != "gazette"} | {"value_eur": eur}
+        if cite is not None:
+            want = (cite["dv_material_id"], cite["gazette_issue"], cite["gazette_date"].isoformat())
+            row |= {
+                "provision": cite["provision"],
+                "gazette_issue": want[1],
+                "gazette_date": want[2],
+            }
+            if verified is not None:
+                seen = verified.get(want[0]) or {}
+                got = (seen.get("material_id"), seen.get("gazette_issue"), seen.get("gazette_date"))
+                if got != want:
+                    raise ValueError(
+                        f"the scheduled {sc['field']} change cites ДВ material "
+                        f"{want[0]} (бр. {want[1]} от {want[2]}), and this run "
+                        f"verified {got}. Open that material with "
+                        f"`dv.fetch_provision` or drop the citation."
+                    )
+                row["source_url"] = seen["source_url"]
+        rows.append(row)
+    return rows
+
+
+def _parameter_block(e: dict[str, Any], tzpb: dict[str, Any] | None) -> dict[str, Any]:
+    """One entry's parameters in published shape.
+
+    A function of the entry alone so the set in force and the set that follows
+    it are built by the same lines: `next` is this, called on the next entry,
+    and the site can move onto it without learning a second shape.
 
     Each amount is published as a EUR/BGN pair, and `_pair` derives whichever
-    side the statute does not set — BGN→EUR for the pre-euro figures, EUR→BGN
-    from 2026-01-01 onward, where Bulgaria legislates in euro (the ЗБДОО 2026
-    ceiling is €2300 exactly, and its BGN side is the derived one). Both sides
-    always come from one value at the fixed 1.95583 rate, so they cannot drift
-    apart in the output whichever direction the conversion ran.
+    side the statute does not set, so the two cannot drift apart in the output
+    whichever direction the conversion ran.
     """
-    e = in_force_entry(as_of)
     rates = dict(e["employee_contrib_rates"])
-    total = round(sum(rates.values()), 6)
-    rates_out = {**rates, "total": total}
+    rates_out = {**rates, "total": round(sum(rates.values()), 6)}
 
     employer = dict(e["employer_contrib_rates"])
     # The employer total EXCLUDES ТЗПБ, and the field name cannot say so — so
@@ -600,31 +729,15 @@ def build_payroll_payload(as_of: date, *, tzpb: dict[str, Any] | None = None) ->
     gazette_issue, gazette_date = _gazette(e)
     ceiling = _ceiling_citation(e, tzpb)
 
-    # Scheduled changes: fill EUR alongside the BGN so the SPA needn't convert.
-    scheduled = []
-    for sc in e.get("scheduled_changes", []):
-        item = dict(sc)
-        # Prefer an explicit EUR value (post-euro, figures are cited in EUR);
-        # otherwise derive it from the BGN value at the fixed rate.
-        if "value_eur" not in item and "value_bgn" in sc:
-            item["value_eur"] = _eur(sc["value_bgn"])
-        scheduled.append(item)
-
     return {
-        "schema_version": "1.0",
-        "as_of": as_of.isoformat(),
-        "source": "legislation",
-        "source_url": e.get("source_url", ""),
         # Both keys always, `null` where the entry's parameters come from more
         # than one act. An absent key would leave the site unable to tell "this
         # set has no single instrument" from "an envelope written before the
         # citation was published", and those want different captions.
         "gazette_issue": gazette_issue,
         "gazette_date": gazette_date,
-        "payload_name": "payroll",
         "effective_year": e["effective_year"],
         "effective_from": e["effective_from"].isoformat(),
-        "bgn_per_eur": BGN_PER_EUR,
         "employee_contrib_rates": rates_out,
         "employer_contrib_rates": employer_out,
         # Absent when the build did not fetch it, and `validate.py` refuses to
@@ -647,15 +760,57 @@ def build_payroll_payload(as_of: date, *, tzpb: dict[str, Any] | None = None) ->
         # real figure and worth publishing WHEN something renders it — add it
         # with its consumer and its test in the same commit, not ahead of
         # them. A payload field nothing reads is a number nobody checks.
-        "scheduled_changes": scheduled,
+    }
+
+
+def build_payroll_payload(
+    as_of: date,
+    *,
+    tzpb: dict[str, Any] | None = None,
+    next_tzpb: dict[str, Any] | None = None,
+    verified: dict[int, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Assemble the `payroll.json` payload for the set in force on `as_of`.
+
+    **And the set that follows it, when the table already holds one.** The site
+    is static and a statutory boundary falls at midnight, so a payload that
+    carried only today's law would need a refresh to run, merge and deploy
+    before the first reader of 1 January — and ДВ refuse the runner often
+    enough that it has not. `next` is that entry in the same shape, and
+    `site/src/lib/view/payroll.js#payrollInForce` picks between the two by the
+    reader's own date in Sofia.
+
+    `tzpb` and `next_tzpb` are each entry's own appendix, fetched; `verified`
+    is every other ДВ material this run opened, by `idMat`.
+    """
+    e = in_force_entry(as_of)
+    block = _parameter_block(e, tzpb)
+    following = next_entry(as_of)
+
+    return {
+        "schema_version": "1.0",
+        "as_of": as_of.isoformat(),
+        "source": "legislation",
+        "source_url": e.get("source_url", ""),
+        "gazette_issue": block.pop("gazette_issue"),
+        "gazette_date": block.pop("gazette_date"),
+        "payload_name": "payroll",
+        "effective_year": block.pop("effective_year"),
+        "effective_from": block.pop("effective_from"),
+        "bgn_per_eur": BGN_PER_EUR,
+        **block,
+        "scheduled_changes": _scheduled_changes(e, as_of, verified),
+        **({"next": _parameter_block(following, next_tzpb)} if following else {}),
         "notes": (
             "Bulgarian payroll parameters for employee net-pay math "
             f"(effective {e['effective_year']}). Employee social contributions "
-            f"total {total * 100:.2f}% (III категория труд, born after 1959) "
+            f"total {block['employee_contrib_rates']['total'] * 100:.2f}% (III "
+            "категория труд, born after 1959) "
             f"plus a {e['income_tax_rate'] * 100:.0f}% flat income tax; social "
             "contributions are capped at the maximum insurable income (the "
             "income-tax base is NOT capped). The employer pays a further "
-            f"{employer_out['total'] * 100:.2f}% on the same capped base, and "
+            f"{block['employer_contrib_rates']['total'] * 100:.2f}% on the same "
+            "capped base, and "
             "that total EXCLUDES ТЗПБ, which is set per economic activity and "
             "published under `work_accident` as a range. Legislative constants "
             "— there is no machine-readable feed; maintained as a dated table "

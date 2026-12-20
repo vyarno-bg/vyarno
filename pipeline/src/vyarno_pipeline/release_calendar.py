@@ -505,7 +505,11 @@ BACKSTOP: dict[str, tuple[str, ...]] = {
     # run picks up the entry that came into force five minutes earlier. Firing
     # on the 1st in UTC would be two hours later for no gain; firing before
     # 22:00 UTC would publish the table the new law replaced.
-    "payroll": ("5 22 28,29,30,31 * *",),
+    #
+    # The second line is that run's retries, morning and evening on the 1st to
+    # the 3rd. ДВ refuse the runner for days at a time, and without them a
+    # boundary run that died waits a month for its next go.
+    "payroll": ("5 22 28,29,30,31 * *", "35 4,16 1,2,3 * *"),
 }
 
 # When `watch.yml` asks to look: the UTC hours a window can occupy

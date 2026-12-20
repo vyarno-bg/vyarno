@@ -536,6 +536,160 @@ export function sectorOptions(sectorSalary, hints = SECTOR_HINTS) {
 /** НСИ's own label for the all-activities row, which is not a sector. */
 export const SECTOR_TOTAL_KEY = "Total";
 
+/** What `payroll.json` says about itself; every other key is a parameter. */
+const ENVELOPE_KEYS = [
+  "schema_version",
+  "as_of",
+  "source",
+  "source_url",
+  "payload_name",
+  "bgn_per_eur",
+  "scheduled_changes",
+  "notes",
+];
+
+/** The figures a single act can move ahead of its year, by `scheduled_changes` field. */
+const SCHEDULED_FIELDS = Object.freeze({
+  min_wage_gross: "min_wage_gross",
+  max_insurable_income: "max_insurable_income",
+});
+
+const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+/**
+ * The payroll payload as the law stands on `today`, in the payload's own shape.
+ *
+ * **The one place a date picks a parameter set.** `payroll.json` is stamped the
+ * day the pipeline ran and the site is static, so on its own it answers "what
+ * was the law when we last published" — and the statutory boundary is midnight
+ * on 1 January, when no refresh has run, merged and deployed. Two things in the
+ * payload are dated ahead, and each is applied from its day by the reader's
+ * calendar in Sofia:
+ *
+ * - `next`, the whole following set, replaces every parameter. Only the
+ *   envelope survives, so a citation or an accident range the new set does not
+ *   carry cannot be inherited from the old one.
+ * - a `scheduled_changes` row replaces the one figure it names, where its act
+ *   is in the gazette and the rest of its year is not. Its lev twin goes and
+ *   its citation becomes the row's: left behind, they describe another number.
+ *
+ * Every caller passes the result where it passed `data.payroll`, which is why
+ * it is the same shape. `today` is an argument, never read here: an empty one
+ * (the build, which has no reader) returns the payload untouched.
+ *
+ * @param {object|null} payload  data.payroll (payroll.json), unmodified
+ * @param {string} today  `view/freshness.js#sofiaDay`, "" when there is no reader
+ * @returns {object|null}
+ */
+export function payrollInForce(payload, today) {
+  if (!payload || !isDay(today)) return payload ?? null;
+  const rows = Array.isArray(payload.scheduled_changes) ? payload.scheduled_changes : [];
+  const next = payload.next;
+  const promoted = next && isDay(next.effective_from) && next.effective_from <= today;
+
+  let out = payload;
+  if (promoted) {
+    out = Object.fromEntries(ENVELOPE_KEYS.filter((k) => k in payload).map((k) => [k, payload[k]]));
+    Object.assign(out, next);
+  }
+  const arrived = rows.filter(
+    (r) =>
+      r?.field in SCHEDULED_FIELDS &&
+      isDay(r.effective_from) &&
+      r.effective_from <= today &&
+      Number.isFinite(r.value_eur) &&
+      // A set that came into force on or after the change's own day already
+      // carries it; applying the row again would let it outlive a later act.
+      !(isDay(out.effective_from) && out.effective_from >= r.effective_from)
+  );
+  if (!promoted && !arrived.length) return payload;
+
+  out = { ...out, scheduled_changes: rows.filter((r) => !arrived.includes(r)) };
+  for (const r of arrived) {
+    const field = SCHEDULED_FIELDS[r.field];
+    out[`${field}_eur`] = r.value_eur;
+    delete out[`${field}_bgn`];
+    // The figure's citation is now the row's own act, or none: the set's
+    // gazette issue never printed this number.
+    out[`${field}_source`] = {
+      source_url: r.source_url ?? "",
+      provision: r.provision ?? "",
+      gazette_issue: r.gazette_issue ?? null,
+      gazette_date: r.gazette_date ?? null,
+    };
+  }
+  return out;
+}
+
+/**
+ * What a reader is owed about the payroll year: that the sums are a year
+ * behind, and what is already known to change.
+ *
+ * `lag` is P4 for a statute. From 1 January every net pay, payslip line, wedge
+ * and rank here is computed under last year's ЗБДОО until somebody transcribes
+ * the new one, and each figure looks ordinary. It says which year the sums use
+ * and nothing about why: whether the act is unprinted or merely unentered is
+ * not something the payload knows. It clears itself when a refreshed payload
+ * carries the year.
+ *
+ * `upcoming` is one row per figure with a dated change ahead — from `next`
+ * where the whole set is published, otherwise from `scheduled_changes` — each
+ * with the figure it replaces, so the sentence can state both. `nextSet` is the
+ * day the whole set changes over, which can move a rate no row here names.
+ *
+ * @param {object|null} payload  data.payroll (payroll.json), unmodified
+ * @param {string} today  `view/freshness.js#sofiaDay`
+ * @returns {{lag: null|{year:number, currentYear:number, minWageCurrent:boolean},
+ *            nextSet: null|{effectiveFrom:string, year:number},
+ *            upcoming: Array<{field:string, valueEur:number, nowEur:number,
+ *              effectiveFrom:string, gazetteIssue:number|null, gazetteDate:string,
+ *              sourceUrl:string}>}}
+ */
+export function payrollNotice(payload, today) {
+  const none = { lag: null, nextSet: null, upcoming: [] };
+  if (!payload || !isDay(today)) return none;
+  const now = payrollInForce(payload, today);
+  const currentYear = Number(today.slice(0, 4));
+
+  const lag =
+    Number.isInteger(now.effective_year) && now.effective_year < currentYear
+      ? {
+          year: now.effective_year,
+          currentYear,
+          // The one figure that can already be this year's while the set is not.
+          minWageCurrent: now.min_wage_gross_eur !== payload.min_wage_gross_eur,
+        }
+      : null;
+
+  const upcoming = [];
+  const ahead = now.next && isDay(now.next.effective_from) ? now.next : null;
+  for (const field of Object.values(SCHEDULED_FIELDS)) {
+    const nowEur = now[`${field}_eur`];
+    const row = (now.scheduled_changes ?? []).find((r) => r?.field === field);
+    // The whole set outranks a single row about the same day: it is the later
+    // and fuller statement, and the two agree or the pipeline was wrong.
+    const from = ahead ?? row;
+    const valueEur = ahead ? ahead[`${field}_eur`] : row?.value_eur;
+    if (!from || !isDay(from.effective_from) || !Number.isFinite(valueEur)) continue;
+    if (!Number.isFinite(nowEur) || valueEur === nowEur) continue;
+    const cited = Number.isInteger(from.gazette_issue) && isDay(from.gazette_date);
+    upcoming.push({
+      field,
+      valueEur,
+      nowEur,
+      effectiveFrom: from.effective_from,
+      gazetteIssue: cited ? from.gazette_issue : null,
+      gazetteDate: cited ? from.gazette_date : "",
+      sourceUrl: !ahead && typeof row?.source_url === "string" ? row.source_url : "",
+    });
+  }
+  const nextSet =
+    ahead && Number.isInteger(ahead.effective_year)
+      ? { effectiveFrom: ahead.effective_from, year: ahead.effective_year }
+      : null;
+  return { lag, nextSet, upcoming };
+}
+
 /**
  * The `scheduled_changes` row describing the insurance ceiling, or undefined.
  *

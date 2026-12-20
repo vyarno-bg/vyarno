@@ -60,6 +60,10 @@ function isoDay(value) {
  * - `cadenceDays` how long after a refresh a newer upstream figure is expected.
  *                 Past it the row is "due"; past 1.5× it is "overdue" and the
  *                 page raises the banner. See `view/freshness.js#payloadStatus`.
+ * - `lapsesAfter` optional: the last day the payload's own figures apply on,
+ *                 dug out of the payload. For a statute, which the calendar
+ *                 supersedes however recently it was fetched; past that day
+ *                 the row is overdue whatever its age.
  * - `name`        the panel's row label.
  * - `feeds`       what this payload produces ON THE PAGE. Not decoration: it is
  *                 the reader-facing half of the rule `verify_wiring.mjs` holds
@@ -127,6 +131,14 @@ export const PAYLOADS = Object.freeze(
       // parliament amends it. A year plus a day, so a January refresh landing
       // late is not reported as a skipped one.
       cadenceDays: 366,
+      // ЗБДОО is enacted a year at a time and its own text ends on 31 December
+      // («от 1 август до 31 декември 2026 г.»), so the newest year the payload
+      // carries a parameter set for is the last one it can speak about. `next`
+      // counts: a set already published for January is not a lapse.
+      lapsesAfter: (p) => {
+        const years = [p?.effective_year, p?.next?.effective_year].filter(Number.isInteger);
+        return years.length ? `${Math.max(...years)}-12-31` : null;
+      },
       name: { bg: "Данъци и осигуровки", en: "Tax and contributions" },
       feeds: {
         bg: "превръщането на брутна в нетна заплата и данъчната тежест",

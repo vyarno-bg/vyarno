@@ -74,7 +74,7 @@ from vyarno_pipeline.mortgage import (
     validate_new_business_split,
     validate_rate_series,
 )
-from vyarno_pipeline.payroll import build_payroll_payload, in_force_entry
+from vyarno_pipeline.payroll import build_payroll_payload, in_force_entry, next_entry
 from vyarno_pipeline.publish import (
     CITY_PRICE_FILE,
     CREDIT_FILE,
@@ -117,7 +117,7 @@ from vyarno_pipeline.sources.bnb import FIXATION_URL as BNB_FIXATION_URL
 from vyarno_pipeline.sources.bnb import OVERDRAFT_SHEET as BNB_OVERDRAFT_SHEET
 from vyarno_pipeline.sources.bnb import OVERDRAFT_URL as BNB_OVERDRAFT_URL
 from vyarno_pipeline.sources.bnb import SOURCE_URL as BNB_SOURCE_URL
-from vyarno_pipeline.sources.dv import fetch_tzpb_appendix
+from vyarno_pipeline.sources.dv import fetch_provision, fetch_tzpb_appendix
 from vyarno_pipeline.sources.ecb import (
     BSI_KEYS,
     BSI_SERIES_START,
@@ -1254,41 +1254,75 @@ def _refresh_payroll(out: Path, as_of: date) -> None:
     Publishing them makes the SPA's gross→net math data-driven instead of
     hardcoded — to reflect a law change, edit the table and re-run this.
 
-    The one network call is ТЗПБ: 87 per-activity rates that ЗБДОО resets every
+    What is fetched is ТЗПБ: 87 per-activity rates that ЗБДОО resets every
     year, read from the act itself by `sources/dv.py`. It is not best-effort.
     A payroll payload with no `work_accident` block fails `validate.py`, so a
     ДВ outage stops the run rather than publishing a labour cost that is
-    complete-looking and short by up to 1,1% of gross.
+    complete-looking and short by up to 1,1% of gross. The other ДВ reads check
+    a transcription and fetch no figure.
     """
     click.echo("→ building payroll.json (BG payroll parameters)...")
-    entry = in_force_entry(as_of)
-    citation = entry["tzpb"]
-    click.echo(f"  fetching {citation['appendix']} from ДВ...")
-    try:
-        tzpb = fetch_tzpb_appendix(
-            citation["dv_material_id"],
-            citation["appendix"],
-            expect_issue=citation["gazette_issue"],
-            expect_date=citation["gazette_date"].isoformat(),
+
+    def from_dv(what: str, fetch: Callable[[], dict]) -> dict:
+        try:
+            return fetch()
+        except httpx.HTTPError as e:
+            # **Exit 4, like every other arm that talks to an upstream.** Exit 1
+            # is "the code is broken"; exit 4 is "the upstream was unreachable",
+            # and the operator's next move differs: one opens the code, the
+            # other waits for the schedule or runs `make refresh-local` from a
+            # connection ДВ answers.
+            click.echo(f"ERROR: ДВ {what} fetch failed: {e}", err=True)
+            sys.exit(4)
+        except ValueError as e:
+            # The document is not the act the entry cites, or does not carry
+            # what the entry says it does. A changed upstream or a mistyped
+            # table, never a flake: exit 2.
+            click.echo(f"ERROR: ДВ {what} parse failed: {e}", err=True)
+            sys.exit(2)
+
+    def appendix(entry: dict) -> dict:
+        citation = entry["tzpb"]
+        click.echo(f"  fetching {citation['appendix']} from ДВ...")
+        got = from_dv(
+            "ТЗПБ",
+            lambda: fetch_tzpb_appendix(
+                citation["dv_material_id"],
+                citation["appendix"],
+                expect_issue=citation["gazette_issue"],
+                expect_date=citation["gazette_date"].isoformat(),
+            ),
         )
-    except httpx.HTTPError as e:
-        # **Exit 4, like every other arm that talks to an upstream.** The
-        # 2026-10-29 run died here with a raw `httpx.ConnectError` traceback
-        # and exit 1, because this arm was the only one of the eleven without
-        # this handler. Exit 1 is "the code is broken"; exit 4 is "the
-        # upstream was unreachable" — and the operator's next move differs: one
-        # waits for the schedule, the other opens the code. The traceback is
-        # still printed, because the failure is worth reading either way.
-        click.echo(f"ERROR: ДВ ТЗПБ fetch failed: {e}", err=True)
-        sys.exit(4)
-    except ValueError as e:
-        # The document is not the act the entry cites, or the table does not
-        # parse whole. That is a changed upstream, not a flake: exit 2.
-        click.echo(f"ERROR: ДВ ТЗПБ parse failed: {e}", err=True)
-        sys.exit(2)
-    click.echo(f"  read {len(tzpb['activities'])} economic activities")
+        click.echo(f"  read {len(got['activities'])} economic activities")
+        return got
+
+    entry = in_force_entry(as_of)
+    tzpb = appendix(entry)
+    # The set that follows, when the table already holds it: published beside
+    # today's so the site can change over at midnight without this arm running.
+    following = next_entry(as_of)
+    next_tzpb = appendix(following) if following else None
+
+    # Every scheduled change that cites an act has that act opened and its own
+    # wording found in it, so a mistyped amount stops here and not on the page.
+    verified = {}
+    for change in entry.get("scheduled_changes", []):
+        cite = change.get("gazette")
+        if cite is None or cite["gazette_date"] > as_of:
+            continue
+        click.echo(f"  checking {cite['provision']} against ДВ...")
+        verified[cite["dv_material_id"]] = from_dv(
+            cite["provision"],
+            lambda cite=cite: fetch_provision(
+                cite["dv_material_id"],
+                expect_issue=cite["gazette_issue"],
+                expect_date=cite["gazette_date"].isoformat(),
+                quote=cite["quote"],
+            ),
+        )
+
     try:
-        payload = build_payroll_payload(as_of, tzpb=tzpb)
+        payload = build_payroll_payload(as_of, tzpb=tzpb, next_tzpb=next_tzpb, verified=verified)
     except ValueError as e:
         # The appendix parsed and no longer carries a division the section map
         # names: the same changed upstream as a failed parse, so the same code.

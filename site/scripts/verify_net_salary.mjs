@@ -59,6 +59,8 @@ import {
   BG_2026_TOTAL_EMPLOYEE_RATE,
   BG_CONTRIB_LINES,
 } from "../src/lib/mirror.js";
+import { payrollInForce } from "../src/lib/view/payroll.js";
+import { published } from "./published-payload.mjs";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -358,6 +360,49 @@ test("net→gross satisfies its own breakdown", () => {
         `${(p.gross - p.totalDeductions).toFixed(2)}, not the ${targetNet} asked for`
     );
   }
+});
+
+test("a reported gross pays back its net under each year's set, across the boundary", () => {
+  // The property above holds for the sentinel. On 1 January the page moves to
+  // another set by the reader's date, with other rates and another ceiling,
+  // and the inversion picks its branch from the ceiling: a branch chosen off
+  // one year's ceiling and priced at the other's rates is a gross a few euro
+  // out that nothing else would flag. The set dated ahead here is invented,
+  // with BOTH moved, so each side has its own kink to be sampled across.
+  const shipped = published("payroll");
+  if (!shipped) return;
+  const lines = { pension2: 0.022, sickness_maternity: 0.014, unemployment: 0.004, health: 0.032 };
+  const staged = {
+    ...shipped,
+    scheduled_changes: [],
+    next: {
+      effective_year: 2031,
+      effective_from: "2031-01-01",
+      employee_contrib_rates: { ...lines, pension: 0.0758, total: 0.1478 },
+      employer_contrib_rates: shipped.employer_contrib_rates,
+      income_tax_rate: 0.1,
+      max_insurable_income_eur: 2600,
+      min_wage_gross_eur: 700,
+    },
+  };
+  const eve = payrollParams(payrollInForce(staged, "2030-12-31"));
+  const day = payrollParams(payrollInForce(staged, "2031-01-01"));
+  assert.equal(eve.maxInsurable, shipped.max_insurable_income_eur);
+  assert.equal(day.maxInsurable, 2600);
+
+  for (const params of [eve, day]) {
+    const kink = bgNetSalary(params.maxInsurable, params).net;
+    for (const net of [600, 1500, kink - 0.01, kink, kink + 0.01, 2500, 4000]) {
+      const gross = bgGrossFromNet(net, params);
+      const back = bgNetSalary(gross, params).net;
+      assert.ok(Math.abs(back - net) < 0.005, `${net} → gross ${gross} → ${back}`);
+      const slip = bgPayslipFromNet(net, params);
+      assert.ok(Math.abs(slip.gross - slip.totalDeductions - net) < 0.005, `payslip for ${net}`);
+    }
+  }
+  // And the day really is another answer: the same take-home is a different
+  // contract under the set that follows.
+  assert.ok(bgGrossFromNet(1500, day) - bgGrossFromNet(1500, eve) > 10);
 });
 
 test("bgGrossFromNet(2100) takes the at-ceiling branch, not net / 0.77598", () => {

@@ -36,6 +36,7 @@
 -->
 <script>
   import { COPY, t } from "$lib/content.js";
+  import { dateShort } from "$lib/format.js";
 
   const {
     /**
@@ -78,8 +79,16 @@
    * neither language builds its singular by editing its plural.
    */
   const copy = $derived(late.length === 1 ? COPY.dataLateOne : COPY.dataLateSome);
+  // A lapsed statute names its last day: its age is when we fetched it, which
+  // can be yesterday and is not what is wrong with it.
   const named = (lang) =>
-    late.map((r) => t(COPY.dataLateAge, lang, { name: r.name[lang], n: r.daysOld })).join(", ");
+    late
+      .map((r) =>
+        r.lapsedOn
+          ? t(COPY.dataLateLapsed, lang, { name: r.name[lang], date: dateShort(r.lapsedOn, lang) })
+          : t(COPY.dataLateAge, lang, { name: r.name[lang], n: r.daysOld })
+      )
+      .join(", ");
 
   /**
    * The same choice for the absent ones, and their names WITHOUT an age.

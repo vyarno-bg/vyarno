@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from vyarno_pipeline import clock
+from vyarno_pipeline import clock, payroll
 from vyarno_pipeline.payroll import (
     BG_PAYROLL_TABLE,
     BGN_PER_EUR,
@@ -24,6 +24,7 @@ from vyarno_pipeline.payroll import (
     NSI_SECTION_DIVISIONS,
     build_payroll_payload,
     build_work_accident_block,
+    calendar_gap,
     in_force_entry,
 )
 from vyarno_pipeline.sources import dv
@@ -97,6 +98,33 @@ def _fixture_tzpb(as_of: date) -> dict:
         "gazette_date": citation["gazette_date"].isoformat(),
         "activities": dv.parse_tzpb_table(page, citation["appendix"]),
     }
+
+
+# The ДВ material each cited scheduled change is checked against, offline.
+SCHEDULED_FIXTURES = {247238: "dv_pms_235_2026_min_wage.html"}
+
+
+def _fixture_verified(as_of: date, monkeypatch: pytest.MonkeyPatch) -> dict:
+    """What the payroll arm's `verified` holds on `as_of`, off the fixtures.
+
+    It goes through `dv.fetch_provision` rather than restating its result, so
+    the shipped payload's minimum wage is compared with the decree's own text
+    on every run of this suite and not only on the day somebody refreshed.
+    """
+    out = {}
+    for change in in_force_entry(as_of).get("scheduled_changes", []):
+        cite = change.get("gazette")
+        if cite is None or cite["gazette_date"] > as_of:
+            continue
+        page = (FIXTURES / SCHEDULED_FIXTURES[cite["dv_material_id"]]).read_text(encoding="utf-8")
+        monkeypatch.setattr(dv, "_get_page", lambda url, page=page: page)
+        out[cite["dv_material_id"]] = dv.fetch_provision(
+            cite["dv_material_id"],
+            expect_issue=cite["gazette_issue"],
+            expect_date=cite["gazette_date"].isoformat(),
+            quote=cite["quote"],
+        )
+    return out
 
 
 def test_in_force_entry_picks_latest_applicable() -> None:
@@ -338,9 +366,96 @@ def test_a_scheduled_change_carries_a_real_date_not_a_condition() -> None:
     renders "when it does" with no date, so a reader five days from the change
     has no way to know. A date is checkable; a condition is prose that rots.
     """
-    for entry in (build_payroll_payload(date(2026, 7, 24)),):
+    for entry in BG_PAYROLL_TABLE:
         for sc in entry["scheduled_changes"]:
             date.fromisoformat(sc["effective_from"])  # raises if it is prose
+
+
+def test_the_minimum_wage_decree_is_announced_from_the_day_it_was_promulgated() -> None:
+    """€660 from 2027-01-01, ПМС № 235, ДВ бр. 100 от 3.11.2026 — and not a day
+    before that issue.
+
+    A payload rebuilt for 2 November has to be the one that shipped on
+    2 November. Announcing the decree there is the table rewriting what it knew
+    on a past day, which is the thing "never mutate an entry" is against.
+    """
+    assert build_payroll_payload(date(2026, 11, 2))["scheduled_changes"] == []
+    (change,) = build_payroll_payload(date(2026, 11, 3))["scheduled_changes"]
+    assert change["field"] == "min_wage_gross"
+    assert change["value_eur"] == 660.0
+    assert change["effective_from"] == "2027-01-01"
+    assert (change["gazette_issue"], change["gazette_date"]) == (100, "2026-11-03")
+    # The figure in force is untouched: this is an announcement, not the law yet.
+    assert build_payroll_payload(date(2026, 12, 31))["min_wage_gross_eur"] == pytest.approx(620.20)
+
+
+def test_a_scheduled_change_links_only_to_an_act_this_run_opened(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Offline it carries the issue and no link; verified, the link that was
+    fetched; and a run that verified some other material stops.
+
+    The site applies this figure from its date with no refresh in between, so
+    an amount nobody compared with the decree must not reach `data/published/`
+    — `validate.py` refuses the linkless row, and this is what makes the link
+    mean something.
+    """
+    as_of = date(2026, 12, 20)
+    assert "source_url" not in build_payroll_payload(as_of)["scheduled_changes"][0]
+
+    verified = _fixture_verified(as_of, monkeypatch)
+    (change,) = build_payroll_payload(as_of, verified=verified)["scheduled_changes"]
+    assert change["source_url"].endswith("idMat=247238")
+
+    with pytest.raises(ValueError, match="this run verified"):
+        build_payroll_payload(as_of, verified={})
+    wrong_issue = {247238: {**verified[247238], "gazette_issue": 99}}
+    with pytest.raises(ValueError, match="this run verified"):
+        build_payroll_payload(as_of, verified=wrong_issue)
+
+
+def test_the_set_that_follows_is_published_beside_the_one_in_force(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An entry dated ahead ships as `next`, whole, until its day comes.
+
+    The boundary is midnight and the site is static, so the December payload
+    has to carry January's law for a reader's own date to pick it. The entry
+    appended here is a made-up one with a made-up ceiling: what is under test
+    is that whatever the table holds for the future is published in the shape
+    of the present, and stops being `next` the day it is in force.
+    """
+    ahead = {
+        **BG_PAYROLL_TABLE[-1],
+        "effective_from": date(2031, 1, 1),
+        "effective_year": 2031,
+        "max_insurable_income_eur": 9999.0,
+        "scheduled_changes": [],
+    }
+    ahead.pop("max_insurable_income_gazette")
+    monkeypatch.setattr(payroll, "BG_PAYROLL_TABLE", [*BG_PAYROLL_TABLE, ahead])
+
+    assert "next" not in build_payroll_payload(date(2031, 1, 1))
+    before = build_payroll_payload(
+        date(2030, 12, 31),
+        tzpb=_fixture_tzpb(date(2030, 12, 31)),
+        next_tzpb=_fixture_tzpb(date(2031, 1, 1)),
+    )
+    assert before["max_insurable_income_eur"] == 2300.0
+    after = build_payroll_payload(date(2031, 1, 1), tzpb=_fixture_tzpb(date(2031, 1, 1)))
+    # Everything the site reads off the top level, and nothing it does not.
+    assert before["next"] == {k: after[k] for k in before["next"]}
+    assert before["next"]["effective_from"] == "2031-01-01"
+    assert before["next"]["max_insurable_income_eur"] == 9999.0
+    assert set(before["next"]) >= {
+        "effective_year",
+        "employee_contrib_rates",
+        "employer_contrib_rates",
+        "work_accident",
+        "income_tax_rate",
+        "min_wage_gross_eur",
+        "gazette_issue",
+    }
 
 
 def test_the_spa_sentinel_matches_the_payroll_json_actually_shipped() -> None:
@@ -365,7 +480,9 @@ def test_the_spa_sentinel_matches_the_payroll_json_actually_shipped() -> None:
     )
 
 
-def test_the_published_payroll_is_a_pipeline_output_and_never_behind_the_law() -> None:
+def test_the_published_payroll_is_a_pipeline_output_and_never_behind_the_law(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """The shipped payload must be this table's own output, and must not be
     computing net pay under a parameter set the law has already replaced.
 
@@ -400,12 +517,16 @@ def test_the_published_payroll_is_a_pipeline_output_and_never_behind_the_law() -
 
     The rebuild reads the ТЗПБ appendix out of the committed ДВ fixture rather
     than off the network, which makes this the check that the shipped
-    `work_accident` block is the act's own table and not a hand-edited one.
+    `work_accident` block is the act's own table and not a hand-edited one. The
+    scheduled changes are rebuilt the same way, against the decree's own text.
     """
     p = _published_payroll()
 
     stamped = date.fromisoformat(p["as_of"])
-    assert p == build_payroll_payload(stamped, tzpb=_fixture_tzpb(stamped)), (
+    rebuilt = build_payroll_payload(
+        stamped, tzpb=_fixture_tzpb(stamped), verified=_fixture_verified(stamped, monkeypatch)
+    )
+    assert p == rebuilt, (
         "data/published/payroll.json is not what `build_payroll_payload` emits "
         f"for its own as_of ({p['as_of']}) — it has been edited by hand, or "
         "BG_PAYROLL_TABLE moved under it. Re-run "
@@ -446,13 +567,33 @@ def test_the_table_itself_has_not_fallen_behind_the_calendar() -> None:
     act. So the year is the honest thing to assert on.
     """
     newest = BG_PAYROLL_TABLE[-1]
-    assert newest["effective_year"] >= clock.today().year, (
-        f"the newest BG_PAYROLL_TABLE entry is for {newest['effective_year']} "
-        f"and it is now {clock.today().isoformat()}. ЗБДОО is re-enacted every "
-        f"year, so `in_force_entry` is still resolving to {newest['effective_year']}'s "
-        "ceiling, employer split and ТЗПБ appendix. Add the new entry with its "
-        "own `tzpb.dv_material_id` and gazette pair."
-    )
+    assert newest["effective_year"] >= clock.today().year, calendar_gap(clock.today())
+
+
+def test_the_calendar_is_reported_two_weeks_before_it_turns_the_suite_red(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Silent until mid-December, then says what to add; from 1 January it is
+    the tripwire's own message.
+
+    The test above cannot warn: it reads today's year, so it is green on
+    31 December and red on 1 January, on every pull request at once.
+    `freshness-check.yml` prints this every Monday, which is the notice. A year
+    whose entry is already in the table owes nothing on either side of it.
+    """
+    year = BG_PAYROLL_TABLE[-1]["effective_year"]
+    assert calendar_gap(date(year, 12, 14)) is None
+    assert f"no entry for {year + 1}" in calendar_gap(date(year, 12, 15))
+    assert f"is for {year}" in calendar_gap(date(year + 1, 1, 1))
+    for message in (calendar_gap(date(year, 12, 31)), calendar_gap(date(year + 1, 1, 1))):
+        assert "promulgated" in message and "refresh-local SOURCE=payroll" in message
+
+    covered = {**BG_PAYROLL_TABLE[-1], "effective_from": date(year + 1, 1, 1)}
+    covered["effective_year"] = year + 1
+    monkeypatch.setattr(payroll, "BG_PAYROLL_TABLE", [*BG_PAYROLL_TABLE, covered])
+    assert calendar_gap(date(year, 12, 31)) is None
+    assert calendar_gap(date(year + 1, 1, 1)) is None
+    assert calendar_gap(date(year + 1, 12, 14)) is None
 
 
 def test_every_employer_rate_reconstructs_from_the_statute_it_cites() -> None:

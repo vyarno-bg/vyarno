@@ -49,25 +49,67 @@ function daysSince(asOf, now) {
 }
 
 /**
+ * The calendar day in Bulgaria at `now`, as "YYYY-MM-DD".
+ *
+ * A statute comes into force at midnight in Sofia, not in the reader's zone
+ * and not in UTC, so every "has that day come" question on the site is asked
+ * of this. Injected wherever it is used: a function that read the clock itself
+ * could not be tested on either side of a boundary.
+ *
+ * @param {number} [now]  epoch ms
+ * @returns {string} "" when `now` is not a time
+ */
+export function sofiaDay(now = Date.now()) {
+  if (!Number.isFinite(now)) return "";
+  // en-CA is the locale whose short date IS the ISO one.
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Sofia",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(now));
+}
+
+/**
  * One payload's freshness against ITS OWN cadence: fresh, due, or overdue.
  *
  * `absent` is its own verdict rather than a silent pass. A payload that failed
  * to fetch is not fresh, and reporting it as fresh is how a page renders
  * fallback sentinels while claiming today's date.
  *
+ * **`lapsesAfter` outranks the cadence.** A cadence measures how long ago we
+ * fetched, and a statute is superseded by the calendar however recently it was
+ * fetched: on a cadence alone the payroll table is fresh for 366 days from any
+ * refresh, across the 1 January on which its own act stops applying. Past that
+ * day the row is overdue and says which day, whatever `as_of` is.
+ *
  * @param {{as_of?: string} | null} payload
  * @param {number} [cadenceDays]  from the manifest; STALE_AFTER_DAYS if absent
  * @param {number} [now]  epoch ms, injectable for tests
- * @returns {{status: "fresh"|"due"|"overdue"|"absent", daysOld: number|null, cadenceDays: number}}
+ * @param {string|null} [lapsesAfter]  ISO day, the last one the payload's own
+ *   figures apply on; from the manifest row, null for a payload with no such day
+ * @returns {{status: "fresh"|"due"|"overdue"|"absent", daysOld: number|null,
+ *            cadenceDays: number, lapsedOn: string|null}}
  */
-export function payloadStatus(payload, cadenceDays = STALE_AFTER_DAYS, now = Date.now()) {
+export function payloadStatus(
+  payload,
+  cadenceDays = STALE_AFTER_DAYS,
+  now = Date.now(),
+  lapsesAfter = null
+) {
   const cadence = Number.isFinite(cadenceDays) && cadenceDays > 0 ? cadenceDays : STALE_AFTER_DAYS;
   const daysOld = daysSince(payload?.as_of, now);
-  if (daysOld === null) return { status: "absent", daysOld: null, cadenceDays: cadence };
-  if (daysOld > cadence * OVERDUE_MULTIPLE) {
-    return { status: "overdue", daysOld, cadenceDays: cadence };
+  if (daysOld === null) {
+    return { status: "absent", daysOld: null, cadenceDays: cadence, lapsedOn: null };
   }
-  return { status: daysOld > cadence ? "due" : "fresh", daysOld, cadenceDays: cadence };
+  if (/^\d{4}-\d{2}-\d{2}$/.test(lapsesAfter ?? "") && sofiaDay(now) > lapsesAfter) {
+    return { status: "overdue", daysOld, cadenceDays: cadence, lapsedOn: lapsesAfter };
+  }
+  if (daysOld > cadence * OVERDUE_MULTIPLE) {
+    return { status: "overdue", daysOld, cadenceDays: cadence, lapsedOn: null };
+  }
+  const status = daysOld > cadence ? "due" : "fresh";
+  return { status, daysOld, cadenceDays: cadence, lapsedOn: null };
 }
 
 /**
@@ -97,7 +139,12 @@ export function payloadStatus(payload, cadenceDays = STALE_AFTER_DAYS, now = Dat
 export function dataAge(parts, manifest = [], now = Date.now()) {
   const rows = manifest.map((entry) => {
     const payload = parts?.[entry.key] ?? null;
-    const { status, daysOld, cadenceDays } = payloadStatus(payload, entry.cadenceDays, now);
+    const { status, daysOld, cadenceDays, lapsedOn } = payloadStatus(
+      payload,
+      entry.cadenceDays,
+      now,
+      entry.lapsesAfter?.(payload) ?? null
+    );
     return {
       key: entry.key,
       file: entry.file,
@@ -106,6 +153,7 @@ export function dataAge(parts, manifest = [], now = Date.now()) {
       status,
       daysOld,
       cadenceDays,
+      lapsedOn,
       asOf: payload?.as_of ?? null,
       refPeriod: entry.refPeriod?.(payload) ?? null,
       refPeriodIsDayDate: entry.refPeriodIsDayDate === true,

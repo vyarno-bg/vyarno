@@ -88,17 +88,81 @@ An entry therefore sets **exactly one** of `<field>_eur` / `<field>_bgn`;
 both or neither is set**, so the two can never disagree in the output.
 
 **To reflect a law change: add a new effective-dated entry — never mutate an old
-one — and re-run `--source payroll`.** `build_payroll_payload(as_of)`
-picks whichever entry was in force on the publish date, so an entry can be
-landed before it takes effect. `scheduled_changes` documents
-known-but-not-yet-effective changes so the SPA can surface them, and each one's
-`effective_from` must be an **ISO date, never a condition** — "2026 (pending the
-regular state budget)" was true until it wasn't, and nothing could tell.
+one — and re-run `--source payroll`.** The future reaches the payload two ways,
+and which one depends on how much of the next set is promulgated.
+
+- **A whole set dated ahead is `next`.** `build_payroll_payload(as_of)` publishes
+  the entry in force and, beside it, the first entry whose `effective_from` is
+  after `as_of`, in the same shape and held to every gate the first one is. The
+  site reads the payload by the reader's date in Sofia
+  (`view/payroll.js#payrollInForce`) and moves onto `next` on its day, so the
+  boundary does not wait for a refresh to run. That matters because ДВ refuses
+  GitHub's runners for weeks at a time (below): a 1 January that depended on a
+  cron would be a 1 January on last year's law.
+- **One figure dated ahead is a row in `scheduled_changes`.** An entry is the
+  whole set, so a decree that sets one figure while the rest of the year is
+  unprinted cannot be one. The row names the field, the euro value, an ISO
+  `effective_from` — **never a condition**: "2026 (pending the regular state
+  budget)" was true until it wasn't, and nothing could tell — and a `gazette`
+  citation with the act's own words. It is published only from its promulgation
+  date, and only after `sources/dv.py#fetch_provision` opened that material in
+  this run and found the quote in it. The site applies the figure from its day
+  with the row's citation in place of the set's, and announces it before then.
+  Two fields can be scheduled this way, `min_wage_gross` and
+  `max_insurable_income`; a row naming anything else is published and applied
+  by nothing, because a rate moved without its other half is a wrong payslip.
+
+### The January entry
+
+ЗБДОО and ЗБНЗОК are re-enacted every year and are promulgated in the second
+half of December, so every 1 January is the same job on the same deadline.
+`payroll.py#calendar_gap` says when it is owed: `freshness-check.yml` prints it
+every Monday from 15 December while the table has no entry for the coming year,
+and from 1 January `test_payroll.py` fails the required pipeline check on every
+pull request, the data refreshes included, until one exists. That red is the
+design. The alternative is a table that quietly computes this year's pay under
+an act whose own text ended on 31 December.
+
+1. **Find the acts in ДВ, and read only what is printed.** An issue's contents
+   are at `https://dv.parliament.bg/DVWeb/materiali.faces?idObj=<n>`, with `n`
+   running in issue order, and each title links its `idMat`. A material listed
+   under an issue dated ahead answers with its header and no text; that is not
+   a promulgated act and nothing is transcribed from it, or from a bill, a
+   ministry page or the press.
+2. **Add one entry effective 1 January** with the year's ceiling (ЗБДОО чл. 9),
+   the ten contribution rates, the flat tax, the minimum wage, the entry's own
+   `tzpb.dv_material_id` and appendix name, and the gazette pair. A decree
+   already carried as a scheduled row becomes the entry's own figure and the
+   row goes.
+3. **If no budget act is printed**, the entry cites the act that extends the
+   old one and carries the old figures under that citation. An entry that cites
+   nothing is the one thing not to add: it turns the check green over a year
+   nobody read.
+4. **If a rate or its split moved**, `EMPLOYER_RATE_DERIVATION` is one working
+   for the whole table and has to become the entry's own before the sums check
+   passes, and the figures restated outside the table move in the same commit:
+   the `BG_2026_*` sentinel in `mirror.js`, the rate prose in `content.js` and
+   `How.svelte`, `docs/math.md`, and the payload's `notes`.
+5. `make refresh-local SOURCE=payroll` from an ordinary connection, and commit
+   the payload with the entry.
+
+**Where 2027 stands, read 2026-12-20.** The minimum wage is promulgated: ПМС №
+235 от 29.10.2026 г., обн. ДВ бр. 100 от 3.11.2026 г., [material
+247238](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=247238), член
+единствен, ал. 1 — «минималната месечна работна заплата за страната 660 евро»
+from 1 January 2027 — and it is the table's one scheduled row. ЗБДОО 2027 and
+ЗБНЗОК 2027 are listed for бр. 115 от 22.12.2026 as materials 248405 and 248406
+and served no text on that day, so the ceiling, the rates and the ТЗПБ appendix
+for 2027 are in nobody's table yet. ЗИД на ЗДДФЛ, обн. ДВ бр. 110 от 8.12.2026
+г. (material 247995), does not amend чл. 48, so the flat rate stands at 10%. It
+does add an advance use of the child reliefs through the employer (чл. 22г1),
+which changes a parent's monthly net and is outside what this table models.
 
 ## Държавен вестник — `sources/dv.py`
 
-The one payroll figure that is fetched, and the line is whether it exists as a
-published cell. КСО чл. 6, ал. 1, т. 7 sets only the span — «от 0,4 до 1,1 на
+Two things are read from ДВ on every payroll run: the one figure that is
+fetched rather than transcribed, and the words of each decree a scheduled row
+cites. For the first, the line is whether it exists as a published cell. КСО чл. 6, ал. 1, т. 7 sets only the span — «от 0,4 до 1,1 на
 сто» — and delegates the per-activity rates to the year's ЗБДОО; чл. 6, ал. 6
 puts the whole line on the осигурител. That is 87 rows in an appendix, reset
 every year: a table, and 87 chances to mistype. The rate splits above are the
@@ -115,8 +179,18 @@ whatever a search currently returns, and `fetch_tzpb_appendix` refuses a
 material whose own «брой: N, от дата D.M.YYYY» header disagrees with the
 entry's citation.
 
+**A scheduled figure is checked against the decree's own sentence.**
+`fetch_provision(material_id, expect_issue=…, expect_date=…, quote=…)` opens the
+material, holds its header to the recorded pair the way the appendix fetch
+does, and then requires the quoted words, whitespace aside, in the text. The
+header alone proves which act was opened and nothing about what it says: «660
+евро» recorded against a decree that prints another amount is a mistyped
+figure with a working link under it. A quote that is not there stops the run
+with exit 2, and the fix is to re-read the act, never to edit the quote until
+it matches.
+
 **ДВ refuses the runner, and the refusal is not the upstream being down.**
-The payroll arm's one fetch is a single GET of a ДВ material. On 2026-10-29 it
+Every fetch the payroll arm makes is a single GET of a ДВ material. On 2026-10-29 it
 died on `httpx.ConnectError: [Errno 111] Connection refused` — and the host
 answered 200 in 0,6 s from the development box at the same minute, and from
 every runner between 2026-08-29 and 2026-10-01. What the runner sees is a SYN
@@ -138,9 +212,16 @@ that the fetch retries.
 
 Nothing about the published payload changes while this fails. `payroll.json`
 carries a 366-day cadence because the table is legislative, so a refused fetch
-leaves the last good payload in place and the freshness check silent — the arm
-is due on the last four days of a month precisely because the boundary is
-statutory, and it fails loudly rather than publishing a half-verified rate.
+leaves the last good payload in place and the freshness check silent. The arm
+is due on the last four days of a month and again twice a day on the first
+three of the next, because the boundary is statutory and a single refused run
+on the 31st would otherwise wait four weeks for its retry. It fails loudly
+rather than publishing a half-verified rate.
+
+The cadence has one exception, and it is the year. A payload whose newest
+parameter set is for a year that has ended is overdue from 1 January in Sofia
+however recently it was fetched (`payloads.js`, the payroll row's
+`lapsesAfter`), because a refresh restamps `as_of` and never the act.
 
 **Name the appendix, never "the ТЗПБ table".** ЗБДОО 2026 legislates the whole
 year and чл. 14 splits it: Приложение № 2 runs 1 January – 31 July, № 2А from

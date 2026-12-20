@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
+from datetime import date
 
 import httpx
 
@@ -1133,8 +1134,8 @@ def validate_hpi_across_publishers(nsi_housing: dict, house_market: dict) -> Non
 # ---------------------------------------------------------------------------
 
 
-def validate_payroll(payload: dict) -> None:
-    """Gate `payroll.json` before it is written.
+def _validate_payroll_block(payload: dict, where: str) -> None:
+    """The gate on one parameter set — the one in force, or the one that follows.
 
     The employee half has never needed one: it is five constants that a pytest
     parity check already holds against `mirror.js`. The employer half does,
@@ -1168,7 +1169,7 @@ def validate_payroll(payload: dict) -> None:
     wa = payload.get("work_accident")
     if not wa:
         raise ValidationError(
-            "payroll: no `work_accident` block. ТЗПБ is employer-only and per "
+            f"{where}: no `work_accident` block. ТЗПБ is employer-only and per "
             "economic activity, so its absence does not read as zero — it reads "
             "as a labour cost that is complete and up to 1,1% of gross short. "
             "The ДВ fetch is not best-effort; fix it rather than publishing."
@@ -1177,7 +1178,7 @@ def validate_payroll(payload: dict) -> None:
     lo, hi = wa.get("min"), wa.get("max")
     if not isinstance(lo, float) or not isinstance(hi, float) or not 0.004 <= lo <= hi <= 0.011:
         raise ValidationError(
-            f"payroll: ТЗПБ spans {lo}–{hi}, outside КСО чл. 6, ал. 1, т. 7's "
+            f"{where}: ТЗПБ spans {lo}–{hi}, outside КСО чл. 6, ал. 1, т. 7's "
             f"«от 0,4 до 1,1 на сто». ЗБДОО may place any activity anywhere "
             f"inside that span and nowhere outside it, so this is the act "
             f"disagreeing with the code it is set under, not a wide year."
@@ -1188,13 +1189,13 @@ def validate_payroll(payload: dict) -> None:
         s_lo, s_hi = band.get("min"), band.get("max")
         if not (isinstance(s_lo, float) and isinstance(s_hi, float) and lo <= s_lo <= s_hi <= hi):
             raise ValidationError(
-                f"payroll: section {name!r} spans {s_lo}–{s_hi}, which is not "
+                f"{where}: section {name!r} spans {s_lo}–{s_hi}, which is not "
                 f"inside the act's own {lo}–{hi}. A section's range is a "
                 f"selection from the appendix and cannot exceed it."
             )
     if not sections:
         raise ValidationError(
-            "payroll: `by_nsi_section` is empty, so no reader's sector resolves "
+            f"{where}: `by_nsi_section` is empty, so no reader's sector resolves "
             "to a ТЗПБ range and the card falls back to the whole span for "
             "everyone — silently more vague than the law is."
         )
@@ -1204,19 +1205,19 @@ def validate_payroll(payload: dict) -> None:
     summed = round(sum(v for k, v in employer.items() if k != "total"), 6)
     if stated != summed:
         raise ValidationError(
-            f"payroll: employer lines sum to {summed} under a stated total of "
+            f"{where}: employer lines sum to {summed} under a stated total of "
             f"{stated}. The breakdown and the total must be the same number."
         )
     if stated is None:
         raise ValidationError(
-            "payroll: `employer_contrib_rates` states no total. The site prints "
+            f"{where}: `employer_contrib_rates` states no total. The site prints "
             "it as the employer's whole capped share, and an absent one falls "
             "back to the SPA's frozen sentinel without saying so."
         )
     lines = set(employer) - {"total"}
     if lines != set(EMPLOYER_RATE_DERIVATION):
         raise ValidationError(
-            f"payroll: the employer breakdown is keyed {sorted(lines)}, not the "
+            f"{where}: the employer breakdown is keyed {sorted(lines)}, not the "
             f"{sorted(EMPLOYER_RATE_DERIVATION)} capped funds. ТЗПБ belongs "
             f"under `work_accident` as a range, and a sixth line here folds a "
             f"rate that differs by sector into a total that claims not to vary."
@@ -1225,13 +1226,68 @@ def validate_payroll(payload: dict) -> None:
         derived = round(sum(working["employer_parts"]) / 100, 6)
         if round(employer[fund], 6) != derived:
             raise ValidationError(
-                f"payroll: the employer's {fund} line is published at "
+                f"{where}: the employer's {fund} line is published at "
                 f"{employer[fund]}, and {working['statute']} sums to {derived}. "
                 f"A line that is over its statute by a ТЗПБ-sized amount is the "
                 f"shape a folded accident rate takes once the total is made to "
                 f"agree with it; a line that is over for any other reason is a "
                 f"table that has drifted from the working beside it."
             )
+
+
+def validate_payroll(payload: dict) -> None:
+    """Gate `payroll.json` before it is written.
+
+    The set in force and, where the table already holds one, the set that
+    follows it: the site moves onto `next` by the reader's own date with no
+    refresh in between, so `next` is a published parameter set and is held to
+    every rule the first one is. Two rules are its own. It must take effect
+    AFTER the day the payload is stamped, or a reader's date picks a set the
+    payload also calls current; and a scheduled change must carry a date the
+    site can compare, or it is applied never, or always.
+    """
+    _validate_payroll_block(payload, "payroll")
+
+    for change in payload.get("scheduled_changes") or []:
+        try:
+            date.fromisoformat(change.get("effective_from"))
+        except (TypeError, ValueError):
+            raise ValidationError(
+                f"payroll: the scheduled {change.get('field')!r} change takes "
+                f"effect on {change.get('effective_from')!r}, which is not a "
+                f"date. The site applies it from that day by comparing strings."
+            ) from None
+        value = change.get("value_eur")
+        if not isinstance(value, float) or value <= 0:
+            raise ValidationError(
+                f"payroll: the scheduled {change.get('field')!r} change is to "
+                f"{value!r}, not a euro amount."
+            )
+        if "gazette_issue" in change and not change.get("source_url"):
+            raise ValidationError(
+                f"payroll: the scheduled {change.get('field')!r} change cites ДВ "
+                f"бр. {change['gazette_issue']} and carries no link, so this run "
+                f"did not open the act. The site applies the figure from its "
+                f"date; an amount nobody compared with its decree may not get "
+                f"that far."
+            )
+
+    following = payload.get("next")
+    if following is None:
+        return
+    _validate_payroll_block(following, "payroll.next")
+    try:
+        ahead = date.fromisoformat(following.get("effective_from")) > date.fromisoformat(
+            payload.get("as_of")
+        )
+    except (TypeError, ValueError):
+        ahead = False
+    if not ahead:
+        raise ValidationError(
+            f"payroll.next: takes effect {following.get('effective_from')!r}, "
+            f"not after this payload's own as_of {payload.get('as_of')!r}. A set "
+            f"already in force belongs at the top level."
+        )
 
 
 # ---------------------------------------------------------------------------

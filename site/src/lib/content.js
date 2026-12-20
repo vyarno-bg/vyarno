@@ -472,6 +472,34 @@ export const COPY = {
     bg: "Ставки за {year} г., трета категория труд, родени след 1959 г. Осигуровките се смятат до осигурителния таван, а данъкът върху целия облагаем доход.",
     en: "{year} rates, third labour category, born after 1959. Contributions are charged up to the insurance ceiling; the tax is charged on the whole taxable income.",
   },
+  // The payroll year, said beside the sums it applies to (lib/PayrollNote).
+  // `payrollLag` names the year the sums use and not a reason: whether the new
+  // act is unprinted or only unentered is not something the payload knows.
+  payrollLag: {
+    bg: "Сметнато е по ставките и границите за {year} г. Тези за {now} г. още не са въведени тук, затова числата може да се различават от фиша за заплата.",
+    en: "Worked out with the {year} rates and thresholds. The {now} ones have not been entered here yet, so the figures may differ from a payslip.",
+  },
+  // Under each result row: the same fact at a length three rows can carry.
+  payrollLagShort: {
+    bg: "Сметнато е по ставките за {year} г. Тези за {now} г. още не са въведени тук.",
+    en: "Worked out with the {year} rates. The {now} ones have not been entered here yet.",
+  },
+  payrollLagMinWage: {
+    bg: "Минималната заплата вече е тази за {now} г.",
+    en: "The minimum wage is already the {now} one.",
+  },
+  payrollNextSet: {
+    bg: "От {date} сметките тук минават по ставките и границите за {year} г.",
+    en: "From {date} the sums here move to the {year} rates and thresholds.",
+  },
+  payrollNextMinWage: {
+    bg: "От {date} минималната заплата става {value}. Сега е {now}.",
+    en: "From {date} the minimum wage is {value}. Today it is {now}.",
+  },
+  payrollNextCeiling: {
+    bg: "От {date} осигурителният таван става {value}. Сега е {now}.",
+    en: "From {date} the insurance ceiling is {value}. Today it is {now}.",
+  },
   raiseLabel: { bg: "Увеличение за 1 година", en: "Raise over 1 year" },
   raiseSince: { bg: "Увеличение от {y}", en: "Raise since {y}" },
   raiseHint: { bg: "(приблизително)", en: "(a rough guess)" },
@@ -2154,6 +2182,9 @@ export const COPY = {
   dataRowDue: { bg: "предстои обновяване", en: "refresh due" },
   dataRowOverdue: { bg: "закъсняло с {n} дни", en: "{n} days overdue" },
   dataRowAbsent: { bg: "не се зареди", en: "did not load" },
+  // A statute past the last day its own text applies on (payloads.js
+  // `lapsesAfter`). The day and not an age: it can have been fetched yesterday.
+  dataRowLapsed: { bg: "важеше до {date}", en: "applied until {date}" },
   // The staleness banner. `n` is the COUNT OF OVERDUE PAYLOADS, not a day count:
   // one late payload out of nine is a different situation from all nine, and a
   // sentence about "the data" not being refreshed claims the latter. The date is
@@ -2199,6 +2230,7 @@ export const COPY = {
   // shortest cadence on the site is a month and a row is overdue only past
   // 1.5× its own.
   dataLateAge: { bg: "{name} (преди {n} дни)", en: "{name} ({n} days ago)" },
+  dataLateLapsed: { bg: "{name} (важеше до {date})", en: "{name} (applied until {date})" },
   dataLateHint: {
     bg: "Показаното е последното официално публикувано. Нищо тук не е предположение, а под всяко число пише за кой период е.",
     en: "What is shown is the last officially published figure. Nothing here is estimated, and under each one is the period it describes.",

@@ -19,12 +19,19 @@
 # Four days rather than one because months end on four different numbers. The
 # three that are not the month's last day publish the table already live, which
 # `refresh.yml` detects as a cached read and drops before any pull request.
+#
+# **The second line retries that run**, morning and evening on the 1st to the
+# 3rd. ДВ refuse a runner's connection for days at a time (all four runs of
+# October 2026 died on it), and without these a failed boundary run waits for
+# the 28th of the next month. A retry that finds the boundary already published
+# is the same cached read. `release_calendar.BACKSTOP` holds both lines.
 
 name: refresh-payroll
 
 on:
   schedule:
     - cron: "5 22 28,29,30,31 * *"
+    - cron: "35 4,16 1,2,3 * *"
   workflow_dispatch:
     inputs:
       detected:

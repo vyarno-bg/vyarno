@@ -323,7 +323,9 @@ needed a gate — five constants, parity-tested against `mirror.js` by
 figure assembled from a **fetch**, and every way that fetch goes quietly wrong
 ends as a labour cost that looks finished.
 
-Four properties, each of them a wrong number on screen rather than an exception:
+Six properties, each of them a wrong number on screen rather than an exception.
+The first four hold for the set in force and again, under the name
+`payroll.next`, for a set published ahead of its date:
 
 1. **The ТЗПБ block exists.** ДВ being unreachable is not a reason to publish
    without it. Absent, the site has no accident rate at all and the employer's
@@ -342,6 +344,15 @@ Four properties, each of them a wrong number on screen rather than an exception:
    the sectors sitting at the floor and wrong for the rest, under a figure that
    claims to be the whole employer cost — which is what a well-meaning edit
    produces, and what makes it survive a spot check.
+
+5. **A scheduled change is one the site can apply and a reader can follow.**
+   Each row's `effective_from` is an ISO date, its `value_eur` a positive
+   amount, and a row that names a ДВ issue carries the permalink of the
+   material this run opened. An issue number with no link is a citation
+   nothing followed.
+6. **`next` is in the future.** Its `effective_from` is after the payload's own
+   `as_of`. A set dated on or before it is the set in force published in the
+   wrong slot, and the site would apply both.
 
 `sources/dv.py` raises before any of this (exit 2) when the appendix heading is
 absent, the material's own ДВ header disagrees with the entry's citation, a rate
@@ -547,7 +558,7 @@ admits every cell in the workbook.
 | `region-salary` | all 28 области present, no district row we do not name, София-city the maximum. The connector guards exit 2; the payload gate exits 3 | Three-part regression guard on the row selector — an off-by-one that shifts every reading by one област passes any two of them |
 | `sector-salary` | gate 8 (below) + three connector guards, else exit 2 / exit 3 | Both language editions must agree cell for cell |
 | `salary-dist` | No published-JSON gate. The arm fetches, transforms and writes | **The P1 floor is not here.** It applies after the ladder is re-levelled to today's София average, which happens in the reader's browser (`mirror.js#composeLadder`, minimum wage out of `payroll.json`) — flooring an unlevelled rung would floor a number that is not a wage |
-| `payroll` | the four payroll gates (above) over the assembled payload, plus `sources/dv.py`'s five refusals on the fetched appendix. `payroll.py` still raises on an entry setting both or neither currency side, and on half a ДВ citation or one dated after the entry is in force | One network call — ЗБДОО's ТЗПБ appendix. It is not best-effort: no `work_accident` block, no publish. `test_payroll.py` reads `mirror.js` and rebuilds the shipped payload from a committed ДВ fixture |
+| `payroll` | the six payroll gates (above) over the assembled payload, plus `sources/dv.py`'s five refusals on the fetched appendix and its refusal of a decree that does not print the words a scheduled row quotes. `payroll.py` still raises on an entry setting both or neither currency side, and on half a ДВ citation or one dated after the entry is in force | One network call per act: ЗБДОО's ТЗПБ appendix for the set in force, the same for `next` when there is one, and each decree a scheduled row cites. None is best-effort: no `work_accident` block, no publish. `test_payroll.py` reads `mirror.js` and rebuilds the shipped payload from a committed ДВ fixture |
 | `unemployment` | gate 9 (above) over the assembled payload, plus the transform's own refusal on a shape mismatch | The three pinned dimensions have no fallback: each neighbour is a different statistic |
 | `nsi-housing` | every published figure is a cell НСИ published, and the national price index change reconciles with Eurostat's at the newest shared quarter | The reconciliation reads `house_market.json` off disk and says so when it is absent rather than passing quietly |
 | `house-market` | the two blocks above: the derivation reproduces, the purchase codes are not swapped, the average is inside €10k–€500k, both indices average 100 across the base year they name, every published flag is one of Eurostat's own letters at a quarter the series carries, and the tenure and census identities hold. Gate 6 over every published `api_url` unless `--skip-link-check` | One arm, two payloads — the stems both start `house_market` because a refresh matches them against the `--source` name, and a payload no arm owns publishes nothing while the run reports success |

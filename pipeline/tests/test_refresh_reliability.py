@@ -259,3 +259,34 @@ def test_every_request_a_connector_makes_says_who_is_asking() -> None:
     sent = [call.request.headers.get("user-agent") for call in respx.calls]
     assert len(sent) == 6
     assert set(sent) == {USER_AGENT}, f"a connector asked as {sorted(set(sent))}"
+
+
+def test_the_payroll_arm_stops_on_a_decree_that_does_not_say_what_the_table_says(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A cited scheduled change is checked against its act before anything is
+    written, and the two ways that check fails keep the arm's two codes.
+
+    The site applies the figure from its date with no refresh in between, so
+    this is the last place a mistyped amount can be stopped. Driven through the
+    arm for the reason above: a check that exists and is not called passes
+    every test of the check.
+    """
+    from vyarno_pipeline import cli
+
+    as_of = date(2026, 12, 20)
+    tzpb = {"activities": {}}
+    monkeypatch.setattr(cli, "fetch_tzpb_appendix", lambda *a, **k: tzpb)
+
+    def refuse(error: Exception):
+        return lambda *a, **k: (_ for _ in ()).throw(error)
+
+    for error, code in (
+        (ValueError("does not contain «660 евро»"), 2),
+        (httpx.ConnectError("Connection refused"), 4),
+    ):
+        monkeypatch.setattr(cli, "fetch_provision", refuse(error))
+        with pytest.raises(SystemExit) as exc:
+            cli._refresh_payroll(tmp_path, as_of)
+        assert exc.value.code == code, f"{error!r} exited {exc.value.code}, expected {code}"
+    assert not list(tmp_path.iterdir()), "a payload was written past a failed check"

@@ -1,8 +1,9 @@
 # Weekly freshness check — and who is holding the data up.
 #
 # Alerts when any payload in data/published/ is a week older than ITS OWN
-# cadence, AND when a `data/<source>` pull request has been sitting open without
-# being merged.
+# cadence, when a `data/<source>` pull request has been sitting open without
+# being merged, AND when the payroll table has no entry for the year that is
+# about to begin or has already begun (`payroll.calendar_gap`).
 #
 # **The cadence is per payload and comes from the manifest**, because one
 # threshold cannot serve a monthly HICP release, a quarterly Eurostat cube and
@@ -130,6 +131,26 @@ jobs:
               f.write("stale<<EOF\n" + ", ".join(old) + "\nEOF\n")
           PY
 
+      - name: Ask the payroll table what it owes the calendar
+        id: payroll
+        # ЗБДОО is re-enacted every year and nothing fetches it, so no cadence
+        # above can see a table that stopped at last year's act. `calendar_gap`
+        # decides, where `make check` runs it; this step only prints the
+        # answer. `payroll.py` imports nothing outside the standard library,
+        # which is why no install precedes it.
+        run: |
+          set -euo pipefail
+          PYTHONPATH=pipeline/src python3 - <<'PY'
+          import os
+          from vyarno_pipeline import clock
+          from vyarno_pipeline.payroll import calendar_gap
+
+          gap = calendar_gap(clock.today()) or ""
+          print(f"payroll_gap={gap}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("gap<<EOF\n" + gap + "\nEOF\n")
+          PY
+
       - name: List the data pull requests nobody merged
         id: prs
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -184,11 +205,16 @@ jobs:
           OPEN_COUNT: ${{ steps.prs.outputs.open_count }}
           LATE_COUNT: ${{ steps.prs.outputs.late_count }}
           LATE: ${{ steps.prs.outputs.late }}
+          PAYROLL_GAP: ${{ steps.payroll.outputs.gap }}
         run: |
           set -euo pipefail
           echo "payloads a week past their own cadence: ${STALE_COUNT}"
           echo "open data PRs: ${OPEN_COUNT}, of them past a review cycle: ${LATE_COUNT}"
           FAIL=0
+          if [[ -n "${PAYROLL_GAP}" ]]; then
+            echo "::error::payroll: ${PAYROLL_GAP}"
+            FAIL=1
+          fi
           if [[ "${STALE_COUNT}" != "0" ]]; then
             echo "::error::${STALE_COUNT} payload(s) a week past their own cadence: ${STALE}"
             FAIL=1

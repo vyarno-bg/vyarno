@@ -16,6 +16,7 @@
   import { euro, number, integer, label, spaced } from "$lib/format.js";
   import WedgeChart from "$lib/WedgeChart.svelte";
   import LabourCostChart from "$lib/LabourCostChart.svelte";
+  import PayrollNote from "$lib/PayrollNote.svelte";
 
   const {
     /** The whole panel from view/payroll.js#taxWedgePanel: points, cap, peak, earners. */
@@ -24,6 +25,8 @@
     cost,
     /** The chosen section's own name in both languages, or empty strings. */
     sectorNames = { bg: "", en: "" },
+    /** view/payroll.js#payrollNotice — said here only when the year is behind. */
+    payrollNote = undefined,
   } = $props();
 
   const fmt = (x, d = 1) => number(x, d, $lang);
@@ -64,6 +67,7 @@
     </span>
     <span class="rr-v mono">{fmt(wedge.headlineEffectivePct ?? wedge.peakEffectivePct)}%</span>
   </div>
+  <PayrollNote note={payrollNote} />
   <div class="rr-t">
     {#if wedge.earners.length > 1}
       <!-- The household's own rate, then where each income stands. The ceiling

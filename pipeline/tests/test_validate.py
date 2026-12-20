@@ -1036,6 +1036,47 @@ def test_parliament_raising_a_fund_is_not_read_as_a_folded_accident_rate(monkeyp
     validate_payroll(_payroll(employer_contrib_rates=rates))
 
 
+def test_the_set_that_follows_is_held_to_every_rule_the_first_one_is() -> None:
+    """The site moves onto `next` at midnight with no refresh in between, so a
+    `next` that would be refused at the top level is refused where it sits —
+    and one already in force is a second answer to "what is the law today"."""
+    good = {**_payroll(), "effective_from": "2027-01-01"}
+    validate_payroll(_payroll(as_of="2026-12-28", next=good))
+    with pytest.raises(ValidationError, match=r"payroll\.next: no `work_accident` block"):
+        validate_payroll(_payroll(as_of="2026-12-28", next={**good, "work_accident": None}))
+    with pytest.raises(ValidationError, match="not after this payload's own as_of"):
+        validate_payroll(_payroll(as_of="2027-01-01", next=good))
+    with pytest.raises(ValidationError, match="not after this payload's own as_of"):
+        validate_payroll(_payroll(as_of="2026-12-28", next={**good, "effective_from": None}))
+
+
+def test_a_scheduled_change_the_site_could_not_apply_or_trust_is_refused() -> None:
+    """The site applies the figure from `effective_from` by its own clock.
+
+    So a date that is prose is applied never, an amount that is not a number is
+    applied as nothing, and a cited change with no link is one this run did not
+    compare with its act — the one state a hand-typed 690 would arrive in.
+    """
+    change = {
+        "field": "min_wage_gross",
+        "value_eur": 660.0,
+        "effective_from": "2027-01-01",
+        "gazette_issue": 100,
+        "gazette_date": "2026-11-03",
+        "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=247238",
+    }
+    validate_payroll(_payroll(scheduled_changes=[change]))
+    with pytest.raises(ValidationError, match="not a date"):
+        validate_payroll(_payroll(scheduled_changes=[{**change, "effective_from": "2027"}]))
+    with pytest.raises(ValidationError, match="not a date"):
+        validate_payroll(_payroll(scheduled_changes=[{**change, "effective_from": None}]))
+    with pytest.raises(ValidationError, match="not a euro amount"):
+        validate_payroll(_payroll(scheduled_changes=[{**change, "value_eur": None}]))
+    with pytest.raises(ValidationError, match="did not open the act"):
+        unlinked = {k: v for k, v in change.items() if k != "source_url"}
+        validate_payroll(_payroll(scheduled_changes=[unlinked]))
+
+
 def test_the_shipped_payroll_payload_passes_its_own_gate() -> None:
     published = json.loads(
         (Path(__file__).resolve().parents[2] / "data" / "published" / "payroll.json").read_text(
