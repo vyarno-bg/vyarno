@@ -7,6 +7,9 @@
 remote=$1
 fail=0
 while read -r _ local_sha remote_ref remote_sha; do
+  # A deletion publishes nothing, so nothing about it is judged: removing a
+  # branch named after an agent is the cleanup AGENTS.md asks for.
+  case "$local_sha" in *[!0]*) ;; *) continue ;; esac
   case "$remote_ref" in
     refs/heads/*)
       if ! why=$(branch_reason "$remote_ref"); then
@@ -15,7 +18,6 @@ while read -r _ local_sha remote_ref remote_sha; do
       fi
       ;;
   esac
-  case "$local_sha" in *[!0]*) ;; *) continue ;; esac # a deletion
   case "$remote_sha" in
     *[!0]*) revs=("$remote_sha..$local_sha") ;;
     *) revs=("$local_sha" --not "--remotes=$remote") ;; # a new branch
