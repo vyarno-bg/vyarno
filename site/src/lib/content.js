@@ -1043,8 +1043,8 @@ export const COPY = {
   rankShowAll: { bg: "покажи всички {n} групи", en: "show all {n} groups" },
   rankShowFewer: { bg: "покажи по-малко", en: "show fewer" },
   rankNoSalary: {
-    bg: "въведи заплата горе, за да видиш и в евро",
-    en: "enter your pay above to see this in euros too",
+    bg: "въведи заплата, за да видиш и в евро",
+    en: "enter your pay to see this in euros too",
   },
   // Results card
   yourReal: { bg: "Как е реално при теб", en: "Your real picture" },
@@ -1198,16 +1198,16 @@ export const COPY = {
   },
   // The lowest rung is a bound, for the reason `pctTopTxtBottom` gives.
   answerStandOneBottom: {
-    bg: "По чиста заплата си в долните <b>{r}%</b> от работещите в страната. Приблизително, не точно.",
-    en: "By take-home pay you are in the bottom <b>{r}%</b> of earners in the country. Roughly, not exactly.",
+    bg: "По нетна заплата си в долните <b>{r}%</b> от работещите в страната. Приблизително, не точно.",
+    en: "By net pay you are in the bottom <b>{r}%</b> of earners in the country. Roughly, not exactly.",
   },
   answerStandManyBottom: {
     bg: "Заплатите в домакинството са в долните <b>{low}%</b> от работещите в страната. Всяка поотделно, приблизително.",
     en: "The household's wages are in the bottom <b>{low}%</b> of earners in the country. Each on its own, roughly.",
   },
   answerStandManyFromBottom: {
-    bg: "Заплатите в домакинството са от долните <b>{low}%</b> до пред <b>{high}%</b> от работещите в страната. Всяка поотделно, приблизително.",
-    en: "The household's wages run from the bottom <b>{low}%</b> to ahead of <b>{high}%</b> of earners in the country. Each on its own, roughly.",
+    bg: "Най-ниската заплата в домакинството е в долните <b>{low}%</b> от работещите в страната, а най-високата е пред <b>{high}%</b>. Всяка поотделно, приблизително.",
+    en: "The household's lowest wage is in the bottom <b>{low}%</b> of earners in the country, and its highest is ahead of <b>{high}%</b>. Each on its own, roughly.",
   },
   answerStandAsk: {
     bg: "Въведи своята заплата, за да видиш къде си спрямо останалите.",
@@ -1464,8 +1464,8 @@ export const COPY = {
   wedgeEarnerOverCap: { bg: " (над границата)", en: " (over the line)" },
   // Shown when no salary has been entered — the figure without a person in it.
   wedgeNone: {
-    bg: "Удръжките стигат до <b>{peak}%</b> от заплатата при <b>€{cap}</b> бруто на месец, а над тази граница делът намалява. Въведи заплата горе, за да видиш къде си.",
-    en: "Deductions reach <b>{peak}%</b> of pay at <b>€{cap}</b> gross a month; above that line the share shrinks. Enter your pay above to see where you are.",
+    bg: "Удръжките стигат до <b>{peak}%</b> от заплатата при <b>€{cap}</b> бруто на месец, а над тази граница делът намалява. Въведи заплата, за да видиш къде си.",
+    en: "Deductions reach <b>{peak}%</b> of pay at <b>€{cap}</b> gross a month; above that line the share shrinks. Enter your pay to see where you are.",
   },
   // The one line that says why this is worth looking at. Asserts only the
   // directional finding (rate FALLS above the ceiling); earlier drafts
@@ -1559,8 +1559,8 @@ export const COPY = {
   // floor: 0,4% is a specific claim about this reader that happens to be the
   // cheapest one, and what is actually known is the span.
   employerCostNoSector: {
-    bg: "До сметката ти стигат <b>€{net}</b>: <b>{wedgeLow}–{wedgeHigh}%</b> от разхода за труд не стигат до нея. Вноската за трудова злополука се определя по дейност и е между {zLow}% и {zHigh}%. Избери сектор горе, за да се стесни сметката.",
-    en: "<b>€{net}</b> reaches your account: <b>{wedgeLow}–{wedgeHigh}%</b> of the cost of employing you does not. The work-accident contribution is set per activity and runs {zLow}% to {zHigh}%. Choose a sector above to narrow it.",
+    bg: "До сметката ти стигат <b>€{net}</b>: <b>{wedgeLow}–{wedgeHigh}%</b> от разхода за труд не стигат до нея. Вноската за трудова злополука се определя по дейност и е между {zLow}% и {zHigh}%. Избери сектора си, за да се стесни сметката.",
+    en: "<b>€{net}</b> reaches your account: <b>{wedgeLow}–{wedgeHigh}%</b> of the cost of employing you does not. The work-accident contribution is set per activity and runs {zLow}% to {zHigh}%. Choose your sector to narrow it.",
   },
   // Several incomes. The household's own rate is total cost over total cost,
   // and each contract is then stated on its own — the ceiling is per contract
@@ -2192,8 +2192,8 @@ export const COPY = {
   // имот.bg's name or in ours as the case may be, and repeating it here would
   // be the same admission twice on one screen.
   homeNoPrice: {
-    bg: "Още нямаме цена на квадратен метър, с която да сметнем жилището. Кажи по-горе къде живееш или въведи цена.",
-    en: "We have no €/m² to price a home with yet. Say above where you live, or enter a price yourself.",
+    bg: "Още нямаме цена на квадратен метър, с която да сметнем жилището. Избери къде живееш или въведи цена.",
+    en: "We have no €/m² to price a home with yet. Choose where you live, or enter a price yourself.",
   },
   // Where the payment, the 30% bar and the "what could I afford" reading would
   // be, while the term box is empty or holds less than a year

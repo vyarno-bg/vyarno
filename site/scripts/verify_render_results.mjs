@@ -854,7 +854,7 @@ test("the wedge row states no gross for anyone who has not typed a salary", { sk
     );
     assert.match(
       idle,
-      /Въведи заплата горе/i,
+      /Въведи заплата, за да видиш къде си/i,
       `the wedge row lost the sentence written for this state: ${idle.replace(/\s+/g, " ")}`
     );
     assert.ok(await page.locator("svg.wedge").count(), "the system curve stopped being drawn");

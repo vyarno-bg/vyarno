@@ -1019,8 +1019,8 @@ export class Calculator {
    * `peakEffectivePct` from `payroll.json` alone, so the system curve, the
    * ceiling and the chart all still draw. What goes is `earners`, which is the
    * only part of the panel the reader is in — and with it empty the component
-   * already renders `wedgeNone` («Удръжките стигат до 22,4% … Въведи заплата
-   * горе, за да видиш къде си»), drops the markers and lets the right-edge
+   * already renders `wedgeNone` («Удръжките стигат до 22,4% … Въведи заплата,
+   * за да видиш къде си»), drops the markers and lets the right-edge
    * label back. That branch was written for exactly this state and was
    * unreachable while the placeholder sat in the box.
    *
