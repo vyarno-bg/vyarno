@@ -60,6 +60,7 @@ import {
   BG_CONTRIB_LINES,
 } from "../src/lib/mirror.js";
 import { payrollInForce } from "../src/lib/view/payroll.js";
+import { salaryPayslip } from "../src/lib/view/salary.js";
 import { published } from "./published-payload.mjs";
 
 // ---------------------------------------------------------------------------
@@ -403,6 +404,46 @@ test("a reported gross pays back its net under each year's set, across the bound
   // And the day really is another answer: the same take-home is a different
   // contract under the set that follows.
   assert.ok(bgGrossFromNet(1500, day) - bgGrossFromNet(1500, eve) > 10);
+});
+
+test("the salary page's gross pays back the net it was asked for, both ways round", () => {
+  // `/salary/` answers net→gross through its own view, and a reader checks it
+  // by flipping the toggle and typing the gross back. Both directions have to
+  // land on the cent they started from, under each year's set, on both sides
+  // of each ceiling.
+  const shipped = published("payroll");
+  if (!shipped) return;
+  const staged = {
+    ...shipped,
+    scheduled_changes: [],
+    next: {
+      ...shipped,
+      effective_year: 2031,
+      effective_from: "2031-01-01",
+      employee_contrib_rates: { ...shipped.employee_contrib_rates, pension: 0.0758, total: 0.1478 },
+      max_insurable_income_eur: 2600,
+    },
+  };
+  for (const today of ["2030-12-31", "2031-01-01"]) {
+    const params = payrollParams(payrollInForce(staged, today));
+    const kink = bgNetSalary(params.maxInsurable, params).net;
+    for (const net of [620.2, 805, 1500, kink - 0.01, kink, kink + 0.01, 2100, 4000]) {
+      const asked = Math.round(net * 100) / 100;
+      const slip = salaryPayslip({
+        payroll: staged,
+        today,
+        pay: { basis: "net", amounts: [asked] },
+      });
+      assert.equal(slip.net, asked, `${today}: ${asked} net → gross ${slip.gross} → ${slip.net}`);
+      const back = salaryPayslip({
+        payroll: staged,
+        today,
+        pay: { basis: "gross", amounts: [slip.gross] },
+      });
+      assert.equal(back.net, asked, `${today}: gross ${slip.gross} typed back pays ${back.net}`);
+      assert.equal(back.gross, slip.gross);
+    }
+  }
 });
 
 test("bgGrossFromNet(2100) takes the at-ceiling branch, not net / 0.77598", () => {
