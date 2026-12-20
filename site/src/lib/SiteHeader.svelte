@@ -1,44 +1,33 @@
 <!--
-  The masthead: wordmark, the routes to every other page, theme toggle, language
-  toggle — plus the skip link that has to precede it in the tab order.
+  The masthead: the wordmark, the way to every tool, the theme and language
+  controls, the skip link ahead of them, and on the four housing pages the row
+  that moves between them.
 
-  Shared by every page for the same reason `SiteFooter.svelte` is, and it is a
-  different reason. The footer is shared because it carries obligations — the
-  upstream attribution is a licence condition and the ЗЕТ чл. 4 identity has to
-  be reachable from every page. This one is shared because it is a CONTROL BAR,
-  and a control that behaves differently on one page than on another is a
-  control a reader has to learn twice. The language link, the theme button and
-  the skip target are the same three affordances everywhere; the only things
-  that legitimately differ are which page you are on and what it is called.
+  Shared by every page because it is a CONTROL BAR, and a control that behaves
+  differently on one page than on another is one a reader learns twice. Two
+  props, the two things a page knows about itself:
 
-  So exactly two props, and they are the two things a page knows about itself:
-
-    page     the Bulgarian path, which decides where the language control
-             points, where the wordmark goes and which route is left out of the
-             row. `null` on /404.html, which is served for a path that matched
-             nothing and therefore has no counterpart in the other tree.
+    page     the Bulgarian path, which decides what is current, where the
+             language link points and where the wordmark goes. `null` on
+             /404.html, which has no counterpart in the other tree.
     tagline  the {bg, en} pair under the wordmark.
 
-  Everything else — the route words, the two boxed toggles, the glyphs, the
-  accessible names and the rule that folds the routes onto the control row — is
-  the same on all seven entries and lives here once. It owns no state: the two
-  toggles write to the `theme`/`lang` stores in $lib/stores.js, which every other
-  component reads from directly.
+  The entries are `nav.js#BAR`, and this file draws them twice over from ONE
+  list of links: as a row of words on a wide screen, and as a tab bar fixed to
+  the bottom of a phone, where a thumb is. One DOM for both, so a crawler and a
+  screen reader meet each destination once.
 
-  **A ROUTE IS A WORD AND A TOGGLE IS A BOX, and the shapes carry the
-  difference.** Four navigating lozenges beside two switching ones meant the
-  first thing a reader met was six identical outlined boxes to sort out. It also
-  cost the width that made the bar a compromise: without the pills' borders and
-  side padding, all five routes plus the current-page mark fit ONE row at 360px
-  in both languages — measured, with the document not widening and no target
-  under 44x44 — where three bordered pills had needed 400px against a 328px
-  budget.
+  **EVERY DESTINATION IS A WORD, and nothing is folded behind a `☰`.** The tap
+  a disclosure costs is not the objection; `☰` has to be recognised before it
+  can be used and a word does not, and this site is read by people who came for
+  one number. The tab bar's icons sit above their words, never instead of them.
+  The one disclosure is «Жилище» on a wide screen, a labelled button whose four
+  entries are also the row under the bar on every housing page.
 
-  EVERY TARGET IS STILL AT LEAST 44x44 CSS PX. The routes take their own line
-  below 760px and join the wordmark's above it; 320px is the one width where
-  they wrap to two lines, and that is below what this bar is designed to hold.
+  EVERY TARGET IS AT LEAST 44x44 CSS PX, on both layouts.
 -->
 <script>
+  import { onMount } from "svelte";
   import {
     theme,
     lang,
@@ -48,18 +37,21 @@
     toggleTheme,
   } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
+  import { BAR, HOUSING, currentness, isHousing } from "$lib/nav.js";
+  import { loadAll } from "$lib/data.js";
+  import { sofiaDay } from "$lib/view/freshness.js";
+  import { toolFigures } from "$lib/view/nav.js";
+  import Icon from "$lib/Icon.svelte";
 
   const { page = null, tagline = COPY.brandSmall } = $props();
 
-  // The calculator is an entry here rather than a way back, which is why its
-  // label carries no arrow: from `/market/` it is beside you, not behind you.
-  const ROUTES = [
-    { href: "/", label: COPY.calcNavShortK },
-    { href: "/how/", label: COPY.howNavK },
-    { href: "/market/", label: COPY.marketNavK },
-    { href: "/credit/", label: COPY.creditNavK },
-    { href: "/salary/", label: COPY.salNavK },
-  ];
+  /**
+   * Where the layout changes, measured rather than picked off a device list: the
+   * width at which the wordmark, the five words and the two controls fit one row
+   * at 44px in BOTH languages, English being the wider. Below it the words are
+   * the tab bar. The CSS below repeats it, and has to.
+   */
+  const WIDE = "(min-width: 960px)";
 
   /**
    * Where the language control points, and it is this page's own address.
@@ -72,29 +64,22 @@
   const here = $derived(page ?? "/");
 
   /**
-   * The wordmark's target, and the two answers are the same intent.
-   *
-   * On the calculator, home is the page the reader is already on, so the
-   * wordmark is an in-page jump past the bar to the content. Everywhere else
-   * it is the route home. A single `href="/"` would cost the calculator its
-   * jump; a single `href="#main"` would leave five pages with a wordmark that
-   * does nothing recognisable.
+   * The wordmark's target, and the two answers are the same intent. On the
+   * calculator, home is the page the reader is already on, so the wordmark is
+   * an in-page jump past the bar. Everywhere else it is the route home.
    */
   const brandHref = $derived(page === "/" ? "#main" : langHref("/", $lang));
+
+  const housing = $derived(isHousing(page));
 
   /**
    * The section the reader is looking at, or "" near the top of the page.
    *
    * The language control is a navigation to another document, so the browser
    * lands them at the top of it — and `/legal/` is 24 screens, `/market/` 16.
-   * A reader who switched language two-thirds of the way down one of them
-   * started that document again, which is a cost they did not ask for and had
-   * no way to avoid.
-   *
    * A fragment is what can carry a place across two documents without storing
    * anything: both trees are the same components, so the id under the reader
-   * here exists there. Nothing is written, nothing is transmitted, and the
-   * address they arrive at says where they are.
+   * here exists there.
    *
    * Three things are skipped, and each of them lands the reader at the top
    * while claiming not to:
@@ -129,72 +114,12 @@
   }
 
   /**
-   * Off the top while a phone reader scrolls down, back when they scroll up:
-   * two rows of bar are 97px of a 740px screen, and "up" already means "take me
-   * back". Sticking only the wordmark's row needed a second nav or a measured
-   * negative `top`. `loose`: a bar over a fifth of the window (200% text, a
-   * phone on its side) does not stick at all, or its return covers the text.
-   */
-  let bar = $state();
-  let tucked = $state(false);
-  let loose = $state(false);
-
-  // Down is believed sooner than up: a thumb resting on the glass drifts a few
-  // pixels both ways, and a bar that returns on drift flickers over the text.
-  const TUCK_AFTER = 8;
-  const RETURN_AFTER = 32;
-
-  $effect(() => {
-    const el = bar;
-    if (!el) return;
-    const oneRow = matchMedia("(min-width: 760px)");
-    let height = 0;
-    let last = scrollY;
-    let turn = last;
-    let down = false;
-    // `--masthead-h` is where a strip stuck under a wide bar goes
-    // (`BasketReadout.svelte`); a bar that tucks is never above one.
-    const measure = () => {
-      height = el.offsetHeight;
-      loose = height > innerHeight / 5;
-      if (oneRow.matches) tucked = false;
-      document.documentElement.style.setProperty("--masthead-h", `${loose ? 0 : height}px`);
-    };
-    const onScroll = () => {
-      // Clamped, because a rubber-band bounce at either end reports positions
-      // the document does not have, and the one at the bottom reads as "up".
-      const end = document.documentElement.scrollHeight - innerHeight;
-      const y = Math.max(0, Math.min(scrollY, end));
-      if (y === last) return;
-      if (y > last !== down) {
-        down = y > last;
-        turn = last;
-      }
-      last = y;
-      if (oneRow.matches || y <= height) tucked = false;
-      else if (down && y - turn > TUCK_AFTER) tucked = true;
-      else if (!down && turn - y > RETURN_AFTER) tucked = false;
-    };
-    measure();
-    const sizes = new ResizeObserver(measure);
-    sizes.observe(el);
-    addEventListener("resize", measure);
-    addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      sizes.disconnect();
-      removeEventListener("resize", measure);
-      removeEventListener("scroll", onScroll);
-    };
-  });
-
-  /**
    * Record the choice, and keep the reader's place if there is one to keep.
    *
    * The default action is only taken over for a plain left click: a modified
-   * one is the reader asking for a new tab, and `preventDefault` there would
-   * answer a different question than the one they asked. With JavaScript off
-   * none of this runs and the anchor's own href still goes to the counterpart
-   * page, which is the property the control is a link for.
+   * one is the reader asking for a new tab. With JavaScript off none of this
+   * runs and the anchor's own href still goes to the counterpart page, which
+   * is the property the control is a link for.
    */
   function switchLang(event, to, href) {
     chooseLang(to);
@@ -207,20 +132,118 @@
     event.preventDefault();
     location.assign(`${href}#${spot}`);
   }
+
+  /**
+   * What stays on screen while the page scrolls, and `--masthead-h` is its
+   * height: the one property every sticky offset and landing margin on the
+   * site reads (`BasketReadout.svelte`, the pages' `scroll-margin-top`). The
+   * CSS below states it for a page whose bundle has not run.
+   *
+   * A wide screen keeps the bar, and the housing row under it; a phone keeps
+   * only the housing row, because its bar scrolls away and the tab bar is at
+   * the other edge. **Over a fifth of the window nothing sticks** (200% text, a
+   * phone on its side): what was there to be reachable would cover what it is
+   * there for. The row goes first, then the bar.
+   */
+  let bar = $state();
+  let sub = $state();
+  let barLoose = $state(false);
+  let subLoose = $state(false);
+
+  $effect(() => {
+    const el = bar;
+    const row = sub;
+    if (!el) return;
+    const wide = matchMedia(WIDE);
+    const root = document.documentElement;
+    const measure = () => {
+      const room = innerHeight / 5;
+      const barH = wide.matches ? el.offsetHeight : 0;
+      const subH = row ? row.offsetHeight : 0;
+      barLoose = barH > room;
+      subLoose = barLoose || barH + subH > room;
+      const stuck = barLoose ? 0 : barH;
+      if (row) row.style.top = `${stuck}px`;
+      root.style.setProperty("--masthead-h", `${stuck + (subLoose ? 0 : subH)}px`);
+    };
+    measure();
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(el);
+    if (row) sizes.observe(row);
+    addEventListener("resize", measure);
+    wide.addEventListener("change", measure);
+    return () => {
+      sizes.disconnect();
+      removeEventListener("resize", measure);
+      wide.removeEventListener("change", measure);
+    };
+  });
+
+  /**
+   * «Жилище» on a wide screen: a button that opens its four pages.
+   *
+   * A REAL DISCLOSURE, because it hides four destinations: it opens on a click
+   * and on Enter or Space, says so in `aria-expanded`, and closes on Escape, on
+   * a press anywhere else and when focus leaves it. Hover does not open it: a
+   * panel that opens under a passing pointer and closes on the click meant for
+   * it is a control that fights the reader.
+   *
+   * Built only once the bundle runs. Served, the entry is the link to the hub
+   * it is on a phone, and the hub carries the same four in its row, so a
+   * reader without JavaScript loses one click and nothing else. Both are drawn
+   * the same size, so the swap moves nothing.
+   *
+   * The panel's figures are fetched on the first open and not before: three
+   * payloads nobody needs until they ask, and a fetch that fails costs a line
+   * of figures rather than the menu.
+   */
+  let mounted = $state(false);
+  let open = $state(false);
+  let figures = $state(null);
+  let menu = $state();
+  let menuButton = $state();
+  onMount(() => (mounted = true));
+
+  // The tools that can carry a figure, so their line is held while it loads.
+  const FIGURED = new Set(Object.keys(toolFigures(null)));
+
+  function toggle() {
+    open = !open;
+    if (open && !figures) {
+      loadAll("menu").then((payloads) => (figures = toolFigures(payloads, sofiaDay(Date.now()))));
+    }
+  }
+
+  $effect(() => {
+    if (!open) return;
+    const away = (event) => {
+      if (!menu?.contains(event.target)) open = false;
+    };
+    const key = (event) => {
+      if (event.key !== "Escape") return;
+      open = false;
+      menuButton?.focus();
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("focusin", away);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("focusin", away);
+      document.removeEventListener("keydown", key);
+    };
+  });
 </script>
 
 <!-- The skip link. The first Tab stop would otherwise be the wordmark, which
-     does jump to #main on the calculator but announces itself as the logo —
-     and on every other page navigates away instead. So a keyboard or
-     screen-reader user has no signposted way past the header without this.
-     `scroll-margin-top` on #main keeps the sticky header off the target once
-     it lands. It is the one control under the 44px floor, because a target
-     that is off-screen until focused has no size to hold. -->
+     announces itself as the logo and on every page but one navigates away. It
+     is the one control under the 44px floor, because a target that is
+     off-screen until focused has no size to hold. -->
 <a class="skip" href="#main">
   <span class="l-bg">{COPY.skipK.bg}</span>
   <span class="l-en">{COPY.skipK.en}</span>
 </a>
-<header class="site" class:tucked class:loose bind:this={bar}>
+<header class="site" class:loose={barLoose} bind:this={bar}>
   <div class="wrap bar">
     <a class="brand" href={brandHref}>
       <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
@@ -241,59 +264,78 @@
         </small>
       </span>
     </a>
-    <!-- Written out rather than folded behind a `☰`. The tap a disclosure costs
-         is not the objection; `☰` has to be recognised before it can be used
-         and a row of words does not, and this site is read by people who came
-         for one number rather than by people who read interfaces.
-
-         The labels are ONE WORD EACH IN BOTH LANGUAGES, and the English half is
-         the one to watch: «числата» is 71px and "the numbers" was 106px, which
-         is what put every English page's bar past the right edge of a 360px
-         phone while the Bulgarian one fitted. One anchor per language, because
-         the href differs and a pair is how this codebase writes anything that
-         does — an English reader sent to the Bulgarian page would arrive at a
-         document that declares `bg`, since the URL is what decides the language. -->
+    <!-- One anchor per language, because the href differs and a pair is how
+         this codebase writes anything that does: an English reader sent to the
+         Bulgarian page would arrive at a document that declares `bg`. -->
     <nav class="routes" aria-label={t(COPY.routesNavK, $lang)}>
-      {#each ROUTES as route (route.href)}
-        {#if route.href === page}
-          <!-- **Marked, not removed.** Dropping the current route left the bar a
-               different shape on every page — «имоти» is third from the left on
-               `/` and second on `/credit/` — so a reader could not learn where a
-               route lives, and on a phone, where the tagline that names the page
-               was hidden, nothing on screen said which of the five they were
-               reading. The `--real-soft` band with `--real-ink` on it is the
-               chip the strip already uses for «this is the one», so it is a mark
-               a reader has met.
-
-               A `span` rather than an `a` with `aria-current`, because the
-               target does not go anywhere: a 44px tap that reloads the page a
-               reader is on is a control that lies. `aria-current` on a
-               non-link would announce a state with no role to hold it, so the
-               visually-hidden word is what carries it. -->
-          <span class="route here l-bg">
-            {route.label.bg}<span class="sr">{COPY.hereK.bg}</span>
-          </span>
-          <span class="route here l-en">
-            {route.label.en}<span class="sr">{COPY.hereK.en}</span>
-          </span>
-        {:else}
-          <a class="route l-bg" href={langHref(route.href, "bg")}>{route.label.bg}</a>
-          <a class="route l-en" href={langHref(route.href, "en")}>{route.label.en}</a>
-        {/if}
-      {/each}
+      <ul>
+        {#each BAR as item (item.id)}
+          {@const now = currentness(item, page)}
+          <li class="item {item.on}" class:built={item.menu && mounted}>
+            {#each ["bg", "en"] as l (l)}
+              <a class="route l-{l}" href={langHref(item.href, l)} aria-current={now ?? undefined}>
+                <span class="glyph"><Icon name={item.icon} /></span>
+                <span class="word">{item.label[l]}</span>
+                {#if item.menu}<span class="chev"><Icon name="chevron" size={16} /></span>{/if}
+              </a>
+            {/each}
+            {#if item.menu && mounted}
+              <div class="disclosure" bind:this={menu}>
+                <button
+                  class="route"
+                  aria-expanded={open}
+                  aria-controls="housing-panel"
+                  aria-current={now ?? undefined}
+                  bind:this={menuButton}
+                  onclick={toggle}
+                >
+                  <span class="word">{t(item.label, $lang)}</span>
+                  <span class="chev"><Icon name="chevron" size={16} /></span>
+                </button>
+                <div class="panel" id="housing-panel" hidden={!open}>
+                  <ul>
+                    {#each HOUSING as tool (tool.id)}
+                      {@const fig = figures?.[tool.id]}
+                      <li>
+                        <a
+                          class="entry"
+                          href={langHref(tool.href, $lang)}
+                          aria-current={currentness(tool, page) ?? undefined}
+                        >
+                          <span class="badge"><Icon name={tool.icon} /></span>
+                          <span class="text">
+                            <span class="name">{t(tool.label, $lang)}</span>
+                            <span class="says">{t(tool.says, $lang)}</span>
+                            {#if FIGURED.has(tool.id)}
+                              <span class="fig">
+                                {#if fig}
+                                  <b>{fig.value[$lang]}</b>
+                                  {fig.what[$lang]}
+                                  <small>{fig.source[$lang]}</small>
+                                {/if}
+                              </span>
+                            {/if}
+                          </span>
+                        </a>
+                      </li>
+                    {/each}
+                  </ul>
+                </div>
+              </div>
+            {/if}
+          </li>
+        {/each}
+      </ul>
     </nav>
     <div class="controls">
-      <button class="pill icon" onclick={toggleTheme} aria-label={t(COPY.themeToggle, $lang)}>
-        {$theme === "dark" ? "☀" : "☾"}
+      <button class="pill" onclick={toggleTheme} aria-label={t(COPY.themeToggle, $lang)}>
+        <Icon name={$theme === "dark" ? "sun" : "moon"} size={20} />
       </button>
       <!-- The language control, and it is a LINK rather than a button: the two
            languages are two URLs, and a handler that flipped a store would be
-           unreachable with JavaScript off, where every entry hardcodes its own
-           `data-lang` and nothing on the page can change it. `switchLang`
-           records the choice on the way out and adds the section the reader
-           was on; the navigation happens whether or not it runs. -->
+           unreachable with JavaScript off. -->
       <a
-        class="pill icon l-bg"
+        class="pill l-bg"
         href={langHref(here, "en")}
         hreflang="en"
         aria-label={COPY.langToggle.bg}
@@ -302,7 +344,7 @@
         EN
       </a>
       <a
-        class="pill icon l-en"
+        class="pill l-en"
         href={langHref(here, "bg")}
         hreflang="bg"
         aria-label={COPY.langToggle.en}
@@ -313,76 +355,64 @@
     </div>
   </div>
 </header>
+{#if housing}
+  <!-- The four housing pages, one tap apart: a buyer moves between the market,
+       a city, the deal and the loan and back. Not the hub's own section chips,
+       which move within `/market/`. A sibling of the header rather than inside
+       it, so it sticks on a phone, where the bar above it scrolls away. -->
+  <nav class="sub" class:loose={subLoose} aria-label={t(COPY.housingNavK, $lang)} bind:this={sub}>
+    <div class="wrap">
+      <ul class="seg">
+        {#each HOUSING as tool (tool.id)}
+          {@const now = currentness(tool, page)}
+          <li>
+            {#each ["bg", "en"] as l (l)}
+              <a
+                class="part tap l-{l}"
+                href={langHref(tool.href, l)}
+                aria-current={now ?? undefined}
+              >
+                <span class="glyph"><Icon name={tool.icon} size={18} /></span>
+                <span>{tool.label[l]}</span>
+              </a>
+            {/each}
+          </li>
+        {/each}
+      </ul>
+    </div>
+  </nav>
+{/if}
 
 <style>
+  /**
+   * `display` is set on single-class selectors only, and that is a rule
+   * rather than a habit. Half of every link here is a `.l-bg` / `.l-en` pair,
+   * hidden by `html[data-lang] .l-en` in `tokens.css`, which is (0,2,1). One
+   * class plus Svelte's scoping class is (0,2,0) and loses to it; two classes
+   * win, and the hidden language is drawn beside the other.
+   */
   header.site {
-    position: sticky;
-    top: 0;
+    position: relative;
     z-index: 50;
     background: var(--hdr);
-    backdrop-filter: blur(10px);
-    /* `--control-line` and not `--line`. The bar's bottom edge is the boundary
-       between two surfaces a reader has to be able to tell apart while one of
-       them slides under the other, and `--line` on `--paper` is 1.40:1 — a rule
-       that is not there. This is the one page rule that is doing a control's
-       job, which is the distinction `tokens.css` draws between the two tokens. */
+    /* `--control-line` and not `--line`: the bar's edge is the boundary between
+       two surfaces a reader has to tell apart while one slides under the other,
+       and `--line` on `--paper` is 1.40:1, a rule that is not there. */
     border-bottom: 1px solid var(--control-line);
   }
-  header.site.loose {
-    position: static;
-  }
-  /* The width the routes take a line of their own at, which is where the bar is
-     tall enough to be worth moving. `:focus-visible` and not `:focus-within`: a
-     tap on the theme switch leaves focus on it, which would hold the bar down
-     for the rest of the scroll, while a keyboard reader tabbing back into a bar
-     that is off the screen has to see where they are. */
-  @media (max-width: 759.98px) {
-    header.site {
-      transition: transform 0.18s ease-out;
-    }
-    header.site.tucked:not(:has(:focus-visible)) {
-      transform: translateY(-100%);
-    }
-    /* Focus scrolls its target into view, and a bar still sliding in is still
-       off the screen when the browser looks: the page jumped 445px to "reach"
-       a bar that does not move with it. */
-    header.site:has(:focus-visible) {
-      transition: none;
-    }
-  }
-  /* `BasketReadout.svelte` sets the attribute while its strip is stuck to the
-     top of a phone screen. The bar would return on an upward scroll and cover
-     the figure the reader is adjusting, and the two together are a fifth of
-     the window. */
-  :global(html[data-pinned]) header.site:not(:has(:focus-visible)) {
-    transform: translateY(-100%);
-  }
-  /**
-   * One row that wraps into two, rather than two rows that merge into one.
-   *
-   * `.routes` is a third flex item taking a full basis below 760px, so the same
-   * nav — one DOM, one set of links — sits on its own line there and between
-   * the wordmark and the controls above it. Rendering it twice and showing one
-   * copy per width would put every route in the document twice for every
-   * crawler and every reader whose software ignores `display`.
-   *
-   * `min-height` rather than `height`, and it is a floor and not a layout: a
-   * fixed height with no wrap does not make content fit, it makes the overflow
-   * leave the box, and a control past the right edge scrolls the whole DOCUMENT
-   * sideways on the narrowest phones.
-   */
+  /* Wraps rather than overflowing: at 200% text the wordmark alone is a
+     phone's width, and the two switches take a row under it. */
   .bar {
     display: flex;
-    align-items: center;
     flex-wrap: wrap;
+    align-items: center;
     column-gap: 16px;
-    min-height: 56px;
+    min-height: 60px;
   }
-  /* The floor reaches the wordmark too: below 560px the tagline is hidden,
-     which left this box 22px tall — the smallest target in the header, and the
-     one that goes home from six of the seven entries. */
+  /* The floor reaches the wordmark too: it is the target that goes home. */
   .brand {
     display: flex;
+    min-width: 0;
     align-items: center;
     gap: 9px;
     min-height: 44px;
@@ -396,178 +426,390 @@
     flex-direction: column;
     line-height: 1;
   }
+  /* The tagline names the page on every entry but two, and on a phone it is
+     the only thing at the top that does: the tab bar names the section. */
   .brand small {
+    display: block;
+    margin-top: 3px;
     font-family: var(--mono);
     font-weight: 500;
     font-size: var(--fs-micro);
     color: var(--muted);
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    display: block;
-    margin-top: 2px;
   }
-  .routes,
-  .controls {
+  .routes ul,
+  .seg {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .item {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
   }
-  .routes {
-    order: 3;
-    flex-basis: 100%;
-    padding-bottom: 8px;
-    /* Five words in 328px: 4px here and 4px either side of each word. */
-    gap: 4px;
-  }
-  .controls {
-    margin-left: auto;
-  }
-  /* No `display` on `.pill` or `.route`, deliberately. `.controls` and `.routes`
-     are flex containers, so an anchor is blockified anyway — and a `display`
-     declaration here ties on specificity with `html[data-lang] .l-en` in
-     `tokens.css` once Svelte's scoping class is added, which would leave the
-     hidden half of every pair showing or not depending on stylesheet order.
-     That is why the 44px height is bought with `padding` and a stated
-     `line-height` rather than with `inline-flex`. */
-
-  /**
-   * A route, and it is a word on a bar rather than a box.
-   *
-   * **Six outlined lozenges across the top of a ledger was the one place on this
-   * site that looked like a component library.** Four of them navigated and two
-   * changed a setting, drawn identically, so the first thing a reader met was six
-   * boxes to tell apart. Words for the destinations and a box only on the two
-   * controls makes the distinction the shape rather than something to read: the
-   * routes are the masthead's sections, the boxed pair are switches.
-   *
-   * WCAG 1.4.11 is not what the border was buying. It asks 3:1 of a control whose
-   * BOUNDARY identifies it — a text field with no visible edge, the case
-   * `--control-line` exists for — and a word inside a `nav` landmark is
-   * identified by being a word inside a `nav`. 2.5.5 still binds and is bought
-   * the same way it was: 13px on a stated `line-height` inside 12px of vertical
-   * padding is 44px tall, and `verify_render_layout.mjs` measures every drawn
-   * target in the bar at 360px in both languages.
-   */
   .route {
-    font-family: var(--mono);
-    font-size: var(--fs-small);
-    line-height: 20px;
-    padding: 12px 4px;
-    /* «нето» and "pay" are narrower than the 44px a target needs. */
-    min-width: 44px;
-    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     color: var(--ink-2);
     text-decoration: none;
     white-space: nowrap;
-    border-radius: var(--radius);
-    /* Reserved at rest so hovering a route does not move the one beside it. */
-    box-shadow: inset 0 -2px 0 transparent;
+    font: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
   }
-  .route:hover {
-    color: var(--ink);
-    box-shadow: inset 0 -2px 0 var(--real);
+  .glyph,
+  .chev {
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
-  /* The page a reader is on. `--real-soft` under `--real-ink` is the pair the
-     national strip's «up» chip already uses, and the reason it is a band rather
-     than the hover's underline is that the two must not be confusable: an
-     underline appearing under the cursor and an underline meaning "you are here"
-     are one mark doing two jobs. */
-  .route.here {
-    color: var(--real-ink);
-    background: var(--real-soft);
-    box-shadow: none;
+  .controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-left: auto;
   }
-  /* Announced, never drawn. `clip-path` rather than `display: none`, which takes
-     the text out of the accessibility tree along with the layout. */
-  .sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  /* **The corner is the site's own, not a lozenge.** `--radius` is what every
-     field and picker on the site is drawn with (`card.css`), and these two are
-     the same kind of thing — something you operate. A fully-rounded box was the
-     one shape in the tree borrowed from somewhere else, at the top of every
-     page. The tag name is spelled out rather than written as markup because
-     `verify_template_safety.mjs` scans this file's source for a text-entry
-     surface, and it is right to: it cannot tell a comment from a template. */
+  /* The two switches, round so they read as switches beside the words, and
+     edged at 3:1 because a reader finds them by their edge. */
   .pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     font-family: var(--mono);
     font-size: var(--fs-small);
-    line-height: 18px;
-    padding: 12px;
+    font-weight: 600;
     border: 1px solid var(--control-line);
-    border-radius: var(--radius);
+    border-radius: var(--radius-pill);
     background: var(--surface);
     color: var(--ink-2);
     cursor: pointer;
     text-decoration: none;
-    white-space: nowrap;
-    text-align: center;
-  }
-  /* The two controls labelled by a glyph or two letters. Without a width floor
-     the theme button renders 23.8px wide at 360px — under WCAG 2.5.8's 24x24
-     minimum, not merely under 2.5.5's 44x44. */
-  .pill.icon {
-    min-width: 44px;
-    padding-left: 8px;
-    padding-right: 8px;
   }
   .pill:hover {
-    border-color: var(--muted);
+    border-color: var(--ink-2);
     color: var(--ink);
   }
-  /* **The tagline is drawn at every width, and it is free.** `.brand` carries a
-     44px floor for the target; the wordmark and the tagline stacked are 20 + 2 +
-     11 = 33px, so the line sits inside a box the bar was already paying for and
-     the header is 97px on a phone either way — measured at 320, 360 and 390 in
-     both languages.
 
-     It had been hidden below 560px, which is the width where it matters most:
-     the tagline is the page's own subject on six of the seven entries («ЧИСЛАТА»,
-     «ИМОТЕН ПАЗАР», «КРЕДИТИТЕ», «ЗАПЛАТАТА», «ПРАВНА ИНФОРМАЦИЯ», «ПОДКРЕПА»), so a phone
-     reader had nothing on screen
-     saying which of them they were reading, and on `/` they never saw the one
-     sentence the project leads with. Both languages fit on one line at 320px:
-     «икономиката, честно» is the longest and it is 137px of an available 216. */
-  /* Where the routes stop needing a line of their own. 760px is measured rather
-     than picked off a device list: it is the width at which the wordmark, five
-     route pills and the two toggles fit one line at the 44px floor in BOTH
-     languages, English being the binding half. */
-  @media (min-width: 760px) {
-    .routes {
-      order: 2;
-      flex-basis: auto;
-      margin-left: auto;
-      padding-bottom: 0;
+  /* ---- The phone: a top bar that scrolls away, the tab bar at the bottom -- */
+  /**
+   * `--tabbar-h` is the tab bar's height and the ONE property the page reserves
+   * it through: the bar is drawn that tall, the body is padded by it so the
+   * last line of every page clears it, and the scroll padding is set from it so
+   * a control tabbed to or a field scrolled to is never under it. In px, with
+   * the label capped at 13px, so five words still fit a 360px phone at 200%
+   * text rather than pushing the page sideways.
+   */
+  @media screen and (max-width: 959.98px) {
+    :global(:root) {
+      --tabbar-h: calc(62px + env(safe-area-inset-bottom, 0px));
     }
-    /* Ruled off from the routes, because on one line the two groups are 22px
-       apart and the routes are 12px apart from each other — so the break between
-       "places to go" and "switches" was smaller than the gaps inside either. On
-       the phone the controls sit beside the wordmark instead and the routes have
-       a line of their own, which is separation enough without a rule. */
-    .controls {
-      order: 3;
-      margin-left: 0;
-      padding-left: 15px;
-      border-left: 1px solid var(--line);
+    :global(:root:has(nav.sub)) {
+      --masthead-h: 59px;
+    }
+    :global(body) {
+      padding-bottom: var(--tabbar-h);
+    }
+    :global(html) {
+      scroll-padding-bottom: var(--tabbar-h);
+    }
+    .routes {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 60;
+      height: var(--tabbar-h);
+      padding: 0 var(--gutter) env(safe-area-inset-bottom, 0px);
+      background: var(--surface);
+      border-top: 1px solid var(--control-line);
+      transition:
+        transform 0.18s ease-out,
+        visibility 0.18s;
+    }
+    /* Out of the keyboard's way. A tab bar riding on the on-screen keyboard
+       covers the field being typed into on a short phone, and a reader typing
+       a salary is not about to change page. Boxes, radios and sliders raise no
+       keyboard and keep the bar. */
+    :global(
+        html:has(
+          :is(
+            input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"]),
+            textarea
+          ):focus
+        )
+      )
+      .routes {
+      transform: translateY(100%);
+      visibility: hidden;
+    }
+    .routes ul {
+      display: flex;
+      justify-content: space-between;
+      height: 61px;
+    }
+    .item {
+      flex: 1 1 auto;
+      min-width: 44px;
+    }
+    .wide {
+      display: none;
+    }
+    .route {
+      flex: 1;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 3px;
+      padding-top: 7px;
+      font-size: min(var(--fs-fine), 13px);
+      line-height: 16px;
+      font-weight: 500;
+    }
+    /* The current tab is marked three ways, so no one of them carries it alone:
+       a filled shape behind the icon, a heavier word, and the accent. */
+    .route .glyph {
+      width: 52px;
+      max-width: 100%;
+      height: 30px;
+      border-radius: var(--radius-pill);
+    }
+    .route[aria-current] {
+      color: var(--real-ink);
+      font-weight: 700;
+    }
+    .route[aria-current] .glyph {
+      background: var(--real-soft);
+    }
+    .route .chev,
+    .disclosure {
+      display: none;
     }
   }
+
+  /* ---- A wide screen: one sticky row of words ---------------------------- */
+  @media screen and (min-width: 960px) {
+    :global(:root) {
+      --masthead-h: 65px;
+    }
+    :global(:root:has(nav.sub)) {
+      --masthead-h: 124px;
+    }
+    header.site {
+      position: sticky;
+      top: 0;
+      backdrop-filter: blur(10px);
+    }
+    header.site.loose {
+      position: static;
+    }
+    .bar {
+      min-height: 64px;
+    }
+    .routes {
+      margin-left: clamp(8px, 2.5vw, 40px);
+    }
+    .routes ul {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .phone,
+    .route .glyph {
+      display: none;
+    }
+    .route {
+      gap: 4px;
+      height: 44px;
+      padding: 0 16px;
+      border-radius: var(--radius-pill);
+      font-size: var(--fs-body);
+      font-weight: 500;
+    }
+    .route:hover {
+      color: var(--ink);
+      background: var(--wash);
+    }
+    /* The page a reader is on, as a filled shape: unmistakable from across the
+       room, and nothing like the hover, which only tints. */
+    .route[aria-current] {
+      color: var(--surface);
+      background: var(--ink);
+    }
+    .built > .route {
+      display: none;
+    }
+    .disclosure {
+      position: relative;
+    }
+    .route[aria-expanded="true"]:not([aria-current]) {
+      color: var(--real-ink);
+      background: var(--real-soft);
+    }
+    .route[aria-expanded="true"] .chev {
+      transform: rotate(180deg);
+    }
+    .chev {
+      margin-right: -6px;
+      transition: transform 0.15s ease-out;
+    }
+    .panel {
+      position: absolute;
+      top: calc(100% + 10px);
+      left: 50%;
+      translate: -50% 0;
+      width: min(38rem, calc(100vw - 2 * var(--gutter)));
+      padding: 8px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-card);
+      box-shadow: var(--lift);
+    }
+    .panel[hidden] {
+      display: none;
+    }
+    .panel ul {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+    .entry {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 14px;
+      border-radius: var(--radius-tile);
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .entry:hover,
+    .entry[aria-current] {
+      background: var(--wash);
+    }
+    .badge {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-tile);
+      background: var(--real-soft);
+      color: var(--real-ink);
+    }
+    .text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .name {
+      font-weight: 600;
+      font-size: var(--fs-lead);
+      line-height: 1.3;
+    }
+    .says {
+      font-size: var(--fs-meta);
+      line-height: 1.4;
+      color: var(--ink-2);
+    }
+    .fig {
+      min-height: 2.6em;
+      margin-top: 4px;
+      font-size: var(--fs-small);
+      line-height: 1.3;
+      color: var(--ink-2);
+    }
+    .fig b {
+      font-family: var(--mono);
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .fig small {
+      display: block;
+      font-size: var(--fs-fine);
+      color: var(--muted);
+    }
+  }
+
+  /* ---- The housing row ---------------------------------------------------- */
+  .sub {
+    position: sticky;
+    top: 0;
+    z-index: 45;
+    padding-block: 6px;
+    background: var(--hdr);
+    border-bottom: 1px solid var(--line);
+  }
+  .sub.loose {
+    position: static;
+  }
+  .seg {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+    padding: 2px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+  }
+  .seg li {
+    display: flex;
+  }
+  .part {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 8px;
+    border-radius: var(--radius-pill);
+    color: var(--ink-2);
+    font-size: min(var(--fs-meta), 16px);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .part:hover {
+    color: var(--ink);
+    background: var(--wash);
+  }
+  .part[aria-current] {
+    color: var(--surface);
+    background: var(--ink);
+    font-weight: 600;
+  }
+  /* The icons once a segment has room for one beside its word. */
+  .part .glyph {
+    display: none;
+  }
+  @media screen and (min-width: 600px) {
+    .part .glyph {
+      display: flex;
+    }
+  }
+  @media screen and (min-width: 960px) {
+    .sub {
+      top: 65px;
+    }
+    .seg {
+      display: inline-grid;
+      grid-template-columns: repeat(4, auto);
+    }
+    .part {
+      padding: 0 18px;
+    }
+  }
+
   /* Off-screen until focused. `left` rather than `display: none` or
-     `visibility: hidden`, because both of those take the link out of the tab
-     order and the link exists to BE the first tab stop. */
+     `visibility: hidden`, because both take the link out of the tab order and
+     it exists to BE the first tab stop. */
   .skip {
     position: absolute;
     left: -999px;
   }
-  /* `color` and `text-decoration` are on the focused state and not inherited:
-     this is the one link on the page drawn as a box on the surface colour, and
-     the link colour means «your number is the good one» in this app rather than
-     anything about navigation. */
   .skip:focus {
     left: 16px;
     top: 10px;

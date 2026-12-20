@@ -390,6 +390,12 @@ export async function openApp(path = "/", context = {}, before = null) {
   // could open without it — `READY["/"]` has waited on `.load-fail` all along
   // and nothing was able to produce one.
   if (before) await before(page);
+  // With scripts off nothing mounts and no predicate can come true: the served
+  // page is the page, and a reader without JavaScript has it at `load`.
+  if (context.javaScriptEnabled === false) {
+    await page.goto(`${origin}${path}`, { waitUntil: "load" });
+    return { page, errors };
+  }
   await page.goto(`${origin}${path}`, { waitUntil: "domcontentloaded" });
   try {
     await page.waitForFunction(READY[path] ?? MOUNTED);

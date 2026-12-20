@@ -1,8 +1,11 @@
 /**
  * The site's tools, and the one list of them.
  *
- * `/vsichko/` and the calculator's tiles draw every tool from this file, so a
- * page is added to both by adding one entry here.
+ * The masthead, the phone's tab bar, the housing row, the calculator's tiles
+ * and `/vsichko/` all read this file, so a page is added to every one of them
+ * by adding one entry here. Five surfaces with a list each are five chances
+ * for a page to be missing from the one a reader uses, and for one page to go
+ * by three names.
  *
  * `verify_render_prerender.mjs` holds it from both ends: every page the build
  * writes is reached from an entry here or from `/vsichko/`, and every entry
@@ -11,11 +14,14 @@
  * Labels and promises are COPY keys, so the copy rules reach them.
  */
 import { COPY } from "./content.js";
+import { cityCodeFromPath } from "./view/city.js";
 
 /** The three groups, in the order every surface draws them. */
 export const GROUPS = Object.freeze([
   { id: "money", label: COPY.navGroupMoney },
-  { id: "housing", label: COPY.navHousing },
+  // A group with an address of its own: the masthead draws it as one entry
+  // that opens on the four, and with JavaScript off that entry is the hub.
+  { id: "housing", label: COPY.navHousing, href: "/market/", icon: "house" },
   { id: "numbers", label: COPY.navGroupNumbers },
 ]);
 
@@ -106,3 +112,68 @@ export const DIRECTORY = Object.freeze({
 
 /** A group's tools, in order. */
 export const toolsIn = (group) => TOOLS.filter((tool) => tool.group === group);
+
+/** The four housing pages, which the housing row moves between. */
+export const HOUSING = toolsIn("housing");
+
+/**
+ * The masthead's entries, which on a phone are the tab bar's five tabs.
+ *
+ * Each money tool is an entry of its own, housing is one entry for its four,
+ * and the fifth differs by width: «Числата» where a desktop bar has room, and
+ * «Всичко» on a phone, where five tabs is the most a thumb can tell apart and
+ * the directory is the way to everything a tab does not name. One list with a
+ * width on each entry rather than two lists, so the order cannot fork.
+ *
+ * `on`: "both", "wide" (the desktop bar only) or "phone" (the tab bar only).
+ */
+export const BAR = Object.freeze(
+  [
+    ...toolsIn("money").map((tool) => ({ ...tool, on: "both" })),
+    { ...GROUPS[1], on: "both", menu: true },
+    ...toolsIn("numbers").map((tool) => ({ ...tool, on: "wide" })),
+    { ...DIRECTORY, on: "phone" },
+  ].map(Object.freeze)
+);
+
+/**
+ * The entry a Bulgarian path is, or null: a tool, the directory, or for a city
+ * page «Градове». `/legal/`, `/support/` and `/404.html` are none of them.
+ *
+ * @param {string|null} page
+ */
+export function toolAt(page) {
+  if (!page) return null;
+  if (page === DIRECTORY.href) return DIRECTORY;
+  const exact = TOOLS.find((tool) => tool.href === page);
+  if (exact) return exact;
+  return cityCodeFromPath(page) ? TOOLS.find((tool) => tool.id === "cities") : null;
+}
+
+/** Whether a page is one of the four the housing row sits on. */
+export const isHousing = (page) => toolAt(page)?.group === "housing";
+
+/**
+ * How a link is current on a page: `"page"` when it goes to the page itself,
+ * `"true"` when it names the section the page is in, null when neither. The
+ * two values are `aria-current`'s own, and the difference is what a screen
+ * reader says: «Жилище» on `/credit/` is the section, not the page.
+ *
+ * «Всичко» is the section of every page that no other tab names, which is
+ * `/how/`, `/legal/`, `/support/` and itself. The 404 is nobody's.
+ *
+ * @param {{id: string, href: string, menu?: boolean}} item  a BAR or HOUSING entry
+ * @param {string|null} page
+ * @returns {"page"|"true"|null}
+ */
+export function currentness(item, page) {
+  if (!page) return null;
+  if (item.href === page) return "page";
+  const at = toolAt(page);
+  if (item.menu) return at?.group === item.id ? "true" : null;
+  if (item.id === DIRECTORY.id) {
+    const tabbed = BAR.some((tab) => tab.on !== "wide" && tab !== item && currentness(tab, page));
+    return tabbed ? null : "true";
+  }
+  return at && at === TOOLS.find((tool) => tool.id === item.id) ? "true" : null;
+}

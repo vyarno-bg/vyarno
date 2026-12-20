@@ -80,9 +80,10 @@ function blocksBeside(p, blocks) {
  *                 nobody sees. `/legal/` and `/support/` name no payload at all
  *                 and fetch nothing, which is why they are absent from every
  *                 row rather than present with an empty list. `directory` is
- *                 `/vsichko/`, whose tools each carry a figure
- *                 (`view/nav.js`), and so do the calculator's tiles, which is
- *                 why `home` reads `nsiHousing`.
+ *                 `/vsichko/`, and `menu` is the masthead's housing panel,
+ *                 which fetches its three on the first open: each carries a
+ *                 tool's figure (`view/nav.js`), and so do the calculator's
+ *                 tiles, which is why `home` reads `nsiHousing`.
  * - `cadenceDays` how long after a refresh a newer upstream figure is expected.
  *                 Past it the row is "due"; past 1.5× it is "overdue" and the
  *                 page raises the banner. See `view/freshness.js#payloadStatus`.
@@ -278,7 +279,7 @@ export const PAYLOADS = Object.freeze(
       // `/market/` reads the `historical` blocks the calculator never opens:
       // one median per year per city, which is the price half of the cross-city
       // years-of-pay table.
-      pages: ["home", "market", "city", "directory"],
+      pages: ["home", "market", "city", "directory", "menu"],
       // imot.bg publishes no release calendar, so this is our own refresh
       // expectation rather than a schedule anyone promised us. A quarter,
       // because a €/m² average moves slowly enough that a month's lag is not a
@@ -375,7 +376,7 @@ export const PAYLOADS = Object.freeze(
     {
       key: "nsiHousing",
       file: "nsi_housing",
-      pages: ["market", "city", "home", "directory"],
+      pages: ["market", "city", "home", "directory", "menu"],
       // НСИ publish the quarter about three months after it closes and roughly
       // a week ahead of Eurostat's dissemination of the same figures, so this
       // moves on the same clock as `houseMarket` and slightly earlier.
@@ -394,7 +395,7 @@ export const PAYLOADS = Object.freeze(
       // handed over on new home loans, less the part that is a household
       // repricing a loan it already had, against what was paid for dwellings.
       // `/sdelka/` prices a buyer's loan off the same rate and limits.
-      pages: ["home", "credit", "market", "city", "deal", "directory"],
+      pages: ["home", "credit", "market", "city", "deal", "directory", "menu"],
       // ECB MIR and БНБ both publish monthly.
       cadenceDays: 31,
       name: { bg: "Лихва по жилищни кредити", en: "Home loan rate" },

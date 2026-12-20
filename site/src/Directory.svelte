@@ -2,9 +2,10 @@
   /**
    * `/vsichko/` — every page of the site, on one page.
    *
-   * The answer to "what is on this site": every tool by its group with what it
-   * promises and its live figure, every city's page by name, the legal
-   * documents and where the project lives. Prerendered like every other
+   * The phone's fifth tab, and the answer to "what is on this site" for a
+   * reader the masthead's five words did not answer: every tool by its group
+   * with what it promises and its live figure, every city's page by name, the
+   * legal documents and where the project lives. Prerendered like every other
    * entry, so a crawler and a reader without JavaScript get the whole list,
    * and `verify_render_prerender.mjs` holds that every page the build writes
    * is reachable from here or from `nav.js`.

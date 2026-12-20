@@ -162,7 +162,7 @@ site/
 │   ├── verify_render_basket.mjs   # the thirteen rows, presets, chips
 │   ├── verify_render_results.mjs  # headline · verdict · ladder · working
 │   ├── verify_render_layout.mjs   # phone · tablet · wide, the routes, the keyboard journey
-│   ├── verify_render_nav.mjs      # the calculator's tiles in a browser
+│   ├── verify_render_nav.mjs      # the tab bar, the housing row, the «Жилище» menu, the tiles
 │   ├── verify_render_print.mjs    # what a printer receives: light ground, every address on it
 │   ├── verify_render_payroll.mjs  # payroll and more than one income
 │   ├── verify_render_share.mjs    # the share card and the share text
@@ -221,7 +221,8 @@ site/
         ├── build.js      # the build stamp (__BUILD_ID__, or "dev")
         ├── nav.js        # the site's tools and their groups: the ONE list
         │                 # every way between pages reads
-        ├── SiteHeader.svelte  # wordmark + routes + theme + language
+        ├── SiteHeader.svelte  # wordmark + bar or tab bar + housing row +
+        │                      # theme + language
         ├── SiteFooter.svelte  # attribution + legal links + build stamp
         ├── ToolTiles.svelte   # a tool as a tile: icon, name, promise, figure
         ├── Icon.svelte        # the one set of icons, drawn on a 24 grid
@@ -259,26 +260,26 @@ unchecked for both.
 `SiteHeader.svelte` is shared because it is a control bar, and a control that
 behaves differently per page is one a reader learns twice. It takes two props —
 `page` (the Bulgarian path: where the language link points, whether the wordmark
-jumps to `#main` or goes home, which route the row MARKS; `null` on
-`/404.html`) and `tagline` (the `{bg, en}` under the wordmark). A masthead that
-needs a third prop is a page asking for a second header — `site/AGENTS.md`
-§"`components/` is the calculator's" is why. A new route is one entry in its
-`ROUTES` list.
+jumps to `#main` or goes home, which entry is current; `null` on `/404.html`)
+and `tagline` (the `{bg, en}` under the wordmark). A masthead that needs a third
+prop is a page asking for a second header — `site/AGENTS.md`
+§"`components/` is the calculator's" is why.
 
-**A route is a word and a toggle is a box**, the current page is marked rather
-than dropped, and every target in the bar is at least 44×44 CSS px.
-`SiteHeader.svelte` carries the measurements behind all three — the 360px budget
-that decided the shape, why a 44px tap reloading the page you are on is a
-control that lies, and the one width `verify_render_layout.mjs` exempts by name.
+**Every way between pages reads `src/lib/nav.js`**: the masthead, the phone's
+tab bar, the housing row, the calculator's tiles and `/vsichko/`. A new page is
+one entry there, and `verify_render_prerender.mjs` fails a page the build writes
+that neither `nav.js` nor `/vsichko/` reaches.
 
-**Below 760px the bar leaves on the way down and returns on the way up.** Two
-rows are 97px of a 740px screen, so pinned it was an eighth of every screen of
-the reader's own numbers. Keyboard focus inside it always draws it, and a bar
-taller than a fifth of the window (200% text, a phone on its side) does not
-stick at all. It also stays away while `BasketReadout` is stuck to the top of a
-one-column screen, so the two are never on screen together; beside the results
-the strip sticks under the bar instead, at the `--masthead-h` the bar publishes.
-The thresholds and the alternative that lost are in the file.
+**Every destination is a word, and nothing is folded behind a `☰`.** On a wide
+screen the bar is one sticky row of words with «Жилище» as a labelled
+disclosure of its four pages; below 960px the same links are a tab bar fixed to
+the bottom, five icons each above its word, and the top bar scrolls away. The
+four housing pages carry a row that moves between them, sticky on both. The
+current entry is a filled shape and carries `aria-current`, and every target is
+at least 44×44 CSS px. `--masthead-h` is what stays stuck at the top and
+`--tabbar-h` what the tab bar takes at the bottom; `SiteHeader.svelte` sets the
+one and states the other, and says why nothing sticks once it would take more
+than a fifth of the window.
 
 ### The footer is a table of labelled groups, then an imprint
 

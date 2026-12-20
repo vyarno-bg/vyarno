@@ -346,11 +346,11 @@
 <SiteFooter page="calc" />
 
 <style>
-  /* The header is sticky, so an unadorned #main jump parks the first heading
-     underneath it. This is the offset that makes the skip link in SiteHeader
-     actually land the reader on visible content. */
+  /* On a wide screen the header is sticky, so an unadorned #main jump parks
+     the first heading underneath it. `--masthead-h` is what is stuck, and this
+     is the offset that makes the skip link land the reader on visible content. */
   #main {
-    scroll-margin-top: 64px;
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   /* In the national strip's register, which is the section under it. */
   .more {

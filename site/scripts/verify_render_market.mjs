@@ -1574,24 +1574,20 @@ test("the English page names every publisher in its own alphabet", { skip }, asy
 });
 
 test("the market page is reachable from the calculator, and links back", { skip }, async () => {
-  // Three entry points, and the one that converts is the home row's: a reader
-  // just told how many years of pay a home costs is the reader already asking
-  // what the market is doing. The header pill serves everyone.
+  // Several entry points, and the one that converts is the home row's: a
+  // reader just told how many years of pay a home costs is the reader already
+  // asking what the market is doing. The masthead serves everyone: on a wide
+  // screen through «Жилище», which opens on the four housing pages.
   await withApp(
     async (page, errors) => {
-      assert.equal(
-        await page.locator('header.site .routes a[href="/market/"]').count(),
-        1,
-        "the calculator's header carries no route to /market/"
-      );
       assert.ok(
-        (await page.locator('a[href="/market/"]').count()) >= 2,
-        "the calculator offers only one route to /market/ — the header pill, " +
-          "the home row's link and the footer are three surfaces with three jobs"
+        (await page.locator('main a[href="/market/"]').count()) >= 1,
+        "the calculator's own page offers no route to /market/, only the chrome around it"
       );
-      await page.locator('header.site .routes a[href="/market/"]').click();
+      await page.locator("header.site .disclosure button").click();
+      await page.locator('#housing-panel a[href="/market/"]').click();
       await page.waitForURL(/\/market\/?$/);
-      assert.ok(await page.locator("main.market").count(), "the header link did not land");
+      assert.ok(await page.locator("main.market").count(), "the masthead's entry did not land");
       assert.deepEqual(errors, [], errors.join(" | "));
     },
     "/",

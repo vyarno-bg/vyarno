@@ -199,7 +199,7 @@
      longest continuous reading on the site, so the line length matters here more
      than anywhere. */
   .legal {
-    scroll-margin-top: 64px;
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
     /* Block axis only: `How.svelte`'s `main.how` carries why. */
     padding-block: 26px 10px;
     max-width: var(--col-box);
@@ -238,13 +238,13 @@
 
   article {
     padding-top: 30px;
-    scroll-margin-top: 66px;
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 14px);
   }
   article + article {
     border-top: 1px solid var(--line-2);
   }
   section {
-    scroll-margin-top: 66px;
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 14px);
   }
 
   /* Three levels, and the sizes are what make the nesting legible: the page,

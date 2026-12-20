@@ -1299,11 +1299,11 @@
   .deal {
     padding-bottom: 64px;
     /* The skip link's target and the two disclosures a link can name, offset
-       as `Market.svelte`'s are, so neither lands under the sticky header. */
-    scroll-margin-top: 64px;
+       as `Market.svelte`'s are, so neither lands under what is stuck on top. */
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   .method details {
-    scroll-margin-top: 64px;
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   h1 {
     font-family: var(--serif);
