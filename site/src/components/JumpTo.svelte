@@ -13,8 +13,9 @@
    * other order scrolls twice, the browser's own way undoing this one. Focus
    * is the point on a phone, since it raises the keyboard. `center` clears
    * the masthead and the basket's strip: each is a fifth of the window at most
-   * or it stops sticking, and the two never stick at once. A heading that sets
-   * its own `scroll-margin-top` asks for `start`, to land with what it heads.
+   * or it stops sticking, so stacked on a wide screen they end above the
+   * middle. A heading that sets its own `scroll-margin-top` asks for `start`,
+   * to land with what it heads.
    * Instant, because a smooth flight across 3,000px is a long time to watch.
    *
    * @param {string} id
