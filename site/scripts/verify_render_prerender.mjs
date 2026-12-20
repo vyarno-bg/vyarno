@@ -702,6 +702,13 @@ test(
         ],
       ],
       ["city", CITY_PAGES.map(({ page }) => page)],
+      [
+        "deal",
+        [
+          ["sdelka", "index.html"],
+          ["en", "sdelka", "index.html"],
+        ],
+      ],
     ]) {
       const newest = dataLastmod(route, byKey);
       assert.match(String(newest), /^\d{4}-\d{2}-\d{2}$/, `no ${route} payload carries an as_of`);

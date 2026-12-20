@@ -58,6 +58,13 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   Gazette, what the employer pays on top, and НСИ's average gross wage by
   oblast and by economic activity. The arithmetic on what a reader types runs
   in their browser.
+- https://vyarno.bg/sdelka/ — what a property deal costs each side: the
+  buyer's notary fee, registration, local tax and mortgage deed, the loan the
+  БНБ limits allow on the deal's date and its monthly payment, and the
+  seller's income tax and what they keep. Every line names the act and the
+  article it is computed under, and links the text. The sums are the reader's
+  own and are computed in their browser; the method and the notary table are
+  in the page itself, under «Как е сметнато».
 - https://vyarno.bg/legal/ — terms of use, privacy, the provider's identity
   under ЗЕТ чл. 4, and each upstream's own licence wording.
 - https://vyarno.bg/support/ — who pays for the project. It is free for
@@ -68,6 +75,7 @@ hreflang alternate, so quote whichever you read and cite its own URL.
 - https://vyarno.bg/en/market/<city>/ — each city's page, in English
 - https://vyarno.bg/en/credit/ — what borrowing costs, in English
 - https://vyarno.bg/en/salary/ — net and gross pay, in English
+- https://vyarno.bg/en/sdelka/ — what a property deal costs, in English
 - https://vyarno.bg/en/legal/ — terms, privacy and the sources, in English
 - https://vyarno.bg/en/support/ — who pays for the project, in English
 

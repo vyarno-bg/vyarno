@@ -247,6 +247,9 @@ async function newPage(options) {
  *   `#app[data-live]` in the task that swaps it out (`main.js` says why), so
  *   the mark is both facts at once; the element half rules out a page that
  *   mounted something else.
+ * - **`/sdelka/`** — the method is prerendered and the calculator is not, so
+ *   the price box is the element that proves the client ran, and the mark
+ *   rules out reading the build's placeholder.
  * - **`/legal/` and `/support/`** — prerendered for the same reason and waited
  *   for the same way. Their prose is assembled from in-repo constants rather
  *   than from a payload, which changes nothing about what a predicate has to
@@ -266,6 +269,7 @@ const READY_BY_ROUTE = {
   "/market/": () => document.querySelector("#app[data-live] #prices table.fig-table") !== null,
   "/credit/": () => document.querySelector("#app[data-live] main.credit .stat .src") !== null,
   "/salary/": () => document.querySelector("#app[data-live] main.salary #salPay") !== null,
+  "/sdelka/": () => document.querySelector("#app[data-live] main.deal #dealPrice") !== null,
   "/legal/": () =>
     document.readyState === "complete" && document.querySelector("main.legal article") !== null,
   "/support/": () =>

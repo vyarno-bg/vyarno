@@ -560,12 +560,18 @@ A trader or sole trader selling in the course of business is outside all of it
 (чл. 13, ал. 4 in the text as promulgated in ДВ, бр. 95 от 2006 г.; the current
 numbering was not read in a primary text, so the page names the article alone).
 
-**What the page leaves out, and says so:** VAT on a purchase from a company, a
-property bought before it was built, a gift or an inheritance, a share of a
-property, a non-resident seller, the notary's surcharges for work outside the
-office (Тарифа т. 23), the bank's own fees, and certificates a municipality
-charges for. Each is either a different tax or a figure no act sets for
-everybody.
+**A taxed sale is told the first day it would not be.** `view/deal.js` takes, for
+each letter the property can reach, the day after its anniversary, and moves it
+to 1 January of the next year when the letter's places for the sale's year are
+already used. The earlier of the two is the day the page names.
+
+**What the page leaves out, and says so:** a purchase the seller charges VAT on,
+fees the parties agreed the seller pays, a gift, an inheritance or a self-built
+home, a share of a property, a non-resident seller, a trader's sale, a purchase
+from before 1998 whose price the law restates for inflation, the notary's
+surcharges for work outside the office (Тарифа т. 23), and the bank's fees, the
+valuation, the certificates and the loan's insurance. Each is either a different
+rule or a figure no act sets for everybody.
 
 ## What households owe — three pieces of arithmetic over БНБ's cells
 

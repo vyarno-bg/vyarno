@@ -690,6 +690,52 @@ capped base and the split is applied to it. чл. 157, ал. 6 puts ДЗПО on 
 same base, and ЗЗО чл. 40, ал. 1, т. 1 does the same for health — so all six
 employer lines stop at the ceiling, exactly as the employee's do.
 
+### The property deal tables
+
+`site/src/lib/deal-law.js` transcribes what `/sdelka/` prices by: two tariffs
+adopted by the Council of Ministers, five statutes and one rate set by the
+Sofia council. The rights answer is the one above, ЗАПСП чл. 4, т. 1, for every
+act promulgated in Държавен вестник. The Sofia decision is a council's act rather
+than a state body's, and the page takes one rate from it and links the
+decision.
+
+What is owed is provenance, and each constant carries the act, the article, the
+ДВ issue and the address it was read at. All were read on **2026-12-20**
+(`DEAL_LAW_READ`):
+
+| Constant | Act and article | Read at |
+|---|---|---|
+| Notary fee brackets, the 6000 лв. cap, the draft fee | Тарифа за нотариалните такси, т. 8, т. 20, б. „а“ (ДВ бр. 39/2009) | the Notary Chamber's consolidated PDF |
+| What the fee is charged on | ЗННД чл. 96, ал. 3; чл. 97, ал. 1, т. 7 and ал. 3 | the Notary Chamber's text of the act |
+| Registration 0,1%, at least 10 лв. | Тарифа за таксите на Агенцията по вписванията, чл. 2, ал. 1 (ДВ бр. 13/2014) | the Agency's consolidated PDF, still in leva |
+| Lev to euro, unrounded, to the cent on the third decimal | ЗВЕРБ чл. 11, ал. 2, чл. 12 and 13 (ДВ бр. 70/2024) | a court's published consolidated text |
+| VAT 20% | ЗДДС чл. 66, ал. 1, т. 1 (ДВ бр. 63/2006) | dv.parliament.bg |
+| Transfer tax 0,1–3% | ЗМДТ чл. 47, ал. 2 (ДВ бр. 95/2009) | dv.parliament.bg |
+| The 23% relief from 2027 | ЗМДТ чл. 47а (ДВ бр. 110/2026) | dv.parliament.bg |
+| Sofia's 3% | Решение № 1036 на СОС от 18.12.2025 | council.sofia.bg |
+| The seller's exemptions, 10% expenses, 10% rate | ЗДДФЛ чл. 13, ал. 1, т. 1; чл. 33, ал. 1; чл. 48, ал. 1 (ДВ бр. 95/2006, 113/2007, 95/2009) | dv.parliament.bg |
+
+**Neither tariff exists in euro.** Both were promulgated in leva and neither
+has been restated, so the page converts each lev figure under ЗВЕРБ's own rule
+and prints the lev row beside the euro one in its method, which keeps the
+gazette's text the thing a reader checks against. `payroll.py#_pair` is the
+same arrangement for the pay tables. If either decree is restated in euro, its
+euro text replaces the conversion and the dates in `deal-law.js` move with it.
+
+**Where a gazette copy could not be used.** lex.bg answered every request with
+403; kik-info.com's terms forbid automated agents, so nothing was read there.
+The ЗМДТ чл. 45 and чл. 46, ал. 2, т. 1 wording the page paraphrases (who pays
+the transfer tax, and that it is charged on the higher of price and valuation)
+was readable only in a secondary copy, so the page cites both articles by number
+and links only the issue behind чл. 47's range. Only Sofia's rate was read in a
+council's own text. Every other municipality is the reader's to type,
+defaulting to the 3% ceiling, and the page says so.
+
+These figures pass no pipeline gate, because nothing fetches them:
+`verify_deal_costs.mjs` holds the arithmetic and `verify_view_deal.mjs` the
+rows in force on a day. A change in any of these acts is a code change that
+moves `DEAL_LAW_READ`.
+
 ## The published identity (ЗЕТ чл. 4)
 
 `site/src/lib/legal.js` declares `LEGAL_FORM` — today `natural_person`,

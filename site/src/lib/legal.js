@@ -491,8 +491,8 @@ export const UPSTREAMS = [
     // started reading ЗБДОО's ТЗПБ appendix rather than transcribing it, the
     // honest answer for the labour-cost figures is «от акта».
     provides: {
-      bg: "Осигурителната вноска за фонд „Трудова злополука и професионална болест“ по икономически дейности, от приложението към Закона за бюджета на държавното обществено осигуряване, което я определя за годината. Тя е изцяло за сметка на работодателя и е единствената ставка в сметката за разхода за труд, която не е една и съща за всички.",
-      en: "The work-accident and occupational-disease contribution by economic activity, from the appendix to the State Social Insurance Budget Act that sets it for the year. It is the employer's alone, and the only rate in the labour-cost figures that is not the same for everybody.",
+      bg: "Осигурителната вноска за фонд „Трудова злополука и професионална болест“ по икономически дейности, от приложението към Закона за бюджета на държавното обществено осигуряване, което я определя за годината. Тя е изцяло за сметка на работодателя и е единствената ставка в сметката за разхода за труд, която не е една и съща за всички. Също всяка такса и всеки данък на страницата за сделката с имот: тарифите за нотариалните такси и за таксите на Агенцията по вписванията, законите за ДДС, за местните данъци, за данъците върху доходите и за въвеждането на еврото, като всеки ред сочи текста, по който е сметнат.",
+      en: "The work-accident and occupational-disease contribution by economic activity, from the appendix to the State Social Insurance Budget Act that sets it for the year. It is the employer's alone, and the only rate in the labour-cost figures that is not the same for everybody. Also every fee and tax on the property deal page: the notary and Registry Agency tariffs, the VAT, local taxes, personal income tax and euro acts, each line linking the text it is worked out from.",
     },
     requires: {
       bg: "Нищо. ЗАПСП чл. 4, т. 1 изключва нормативните актове от авторско право, така че текстът на закон не е ничий, за да се лицензира. Затова и редът „Данни от…“ в подножието не го изброява: той стои там, защото няколко от издателите го изискват като условие. Остава задължението към читателя, а не към издателя: числата сочат към самото приложение, с броя и датата на „Държавен вестник“, в който е обнародвано.",
@@ -588,6 +588,10 @@ const DOC_BODIES = [
           {
             bg: "Ипотечният панел прилага надзорните ограничения на БНБ и стандартна анюитетна формула върху публикувана лихва. Границата от 30% от нетния доход е наша и е по-строга от това, което законът допуска. Тя не е решение на кредитор и никоя банка не е обвързана с нея. Решение за кредит взимат кредиторът и ти.",
             en: "The mortgage panel applies BNB's borrower-based limits and a standard annuity formula to a published interest rate. The 30%-of-net-income line is ours and is deliberately stricter than the law allows. It is not a lender's decision and no bank is bound by it. A credit decision is made by the lender and by you.",
+          },
+          {
+            bg: "Страницата за сделката с имот смята таксите и данъците по актовете, които цитира до всеки ред, такива, каквито са прочетени на датата, посочена там. Окончателните суми са тези, които начисляват нотариусът, Агенцията по вписванията и общината.",
+            en: "The property deal page works out the fees and taxes from the acts it cites beside each line, as read on the date it states there. The final sums are the ones the notary, the Registry Agency and the municipality charge.",
           },
         ],
       },

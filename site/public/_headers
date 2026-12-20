@@ -172,6 +172,12 @@
 /salary/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
+/sdelka/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/sdelka/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
 /legal/
   Cache-Control: public, max-age=0, must-revalidate
 
@@ -223,6 +229,12 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /en/salary/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/en/sdelka/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/en/sdelka/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
 /en/legal/

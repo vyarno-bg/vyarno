@@ -340,6 +340,21 @@ CARDS = (
         "PAY, NET AND GROSS",
         "NSI AND THE STATE GAZETTE",
     ),
+    # The source line names the law rather than a publisher: no institution
+    # publishes these sums, and the acts they are worked out under are the
+    # claim that separates the page from a broker's estimate.
+    (
+        "og-deal.png",
+        STRAPLINE,
+        "КОЛКО СТРУВА СДЕЛКАТА",
+        "ТАКСИТЕ И ДАНЪЦИТЕ ПО ЗАКОНА",
+    ),
+    (
+        "og-deal.en.png",
+        STRAPLINE_EN,
+        "WHAT A DEAL COSTS",
+        "THE FEES AND TAXES, BY THE LAW",
+    ),
 )
 
 MARGIN = 96
