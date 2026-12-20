@@ -1265,6 +1265,23 @@ for (const [route, counterpart, stopAbove, settle] of [
   });
 }
 
+test(
+  "a malformed fragment is a page with no section to land on, not an error",
+  { skip },
+  async () => {
+    // «#%» is not a valid escape, and `decodeURIComponent` throws on it after
+    // the live page has mounted: an uncaught error on every entry that lands a
+    // fragment, for a link somebody else wrote.
+    for (const route of ["/en/how/", "/en/market/", "/en/credit/"]) {
+      await withApp(async (page, errors) => {
+        await page.waitForFunction(() => "live" in document.getElementById("app").dataset);
+        await page.waitForTimeout(150);
+        assert.deepEqual(errors, [], `${route}#%: ${errors.join(" | ")}`);
+      }, `${route}#%`);
+    }
+  }
+);
+
 for (const [route, id] of [
   ["/en/how/", "pay"],
   ["/en/market/", "afford"],

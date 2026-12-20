@@ -50,13 +50,18 @@ function locale(lang) {
  * A string carrying both separators is refused rather than guessed at: «1,234»
  * is one number to a Bulgarian reader and a different one to an English one,
  * and there is no answer here that is right for both.
+ *
+ * Digits and one separator, nothing else. `Number` alone reads «1e5» as
+ * 100 000 and «0x10» as 16, a figure the box never showed.
  */
 export function parseDecimal(raw) {
   const text = String(raw ?? "").replace(/\s/g, "");
-  if (text === "" || (text.includes(",") && text.includes("."))) return NaN;
-  const value = Number(text.replace(",", "."));
-  return Number.isFinite(value) ? value : NaN;
+  if (text.includes(",") && text.includes(".")) return NaN;
+  const plain = text.replace(",", ".");
+  return DECIMAL.test(plain) ? Number(plain) : NaN;
 }
+
+const DECIMAL = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
 
 /**
  * 1–3 digits, then groups of three behind ONE separator, then optionally a one-
@@ -84,6 +89,10 @@ const THOUSANDS = /^([1-9]\d{0,2})((?:([.,])\d{3})(?:\3\d{3})*)(?:([.,])(\d{1,2}
  * percentages, and a field that quietly accepted «€2,75» as a rate would be
  * reading a figure out of something that is not one.
  *
+ * **The euro is the only unit dropped.** «1 956 лв.» with its unit stripped is
+ * €1 956, about twice the pay it names, so a figure in any other currency is
+ * no figure and the box says so.
+ *
  * **A separator followed by exactly three digits is a thousands group.** The
  * English page writes «1,164 €» and «1.500» is how many Bulgarians type a
  * thousand and a half, and read as decimals both were a salary of €2. A euro
@@ -96,7 +105,7 @@ const THOUSANDS = /^([1-9]\d{0,2})((?:([.,])\d{3})(?:\3\d{3})*)(?:([.,])(\d{1,2}
  */
 export function parseAmount(raw) {
   const text = String(raw ?? "")
-    .replace(/€|лв\.?|BGN|EUR/gi, "")
+    .replace(/€|euros?|eur|евро/gi, "")
     .replace(/\s/g, "");
   const g = THOUSANDS.exec(text);
   const plain =
@@ -146,16 +155,23 @@ export function amountText(x, lang = "bg") {
 /** `x` to `digits` decimal places, or "—" when there is no number to show. */
 export function number(x, digits = 1, lang = "bg") {
   if (x === null || x === undefined || !Number.isFinite(x)) return "—";
-  return x.toLocaleString(locale(lang), {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  });
+  return unsignedZero(
+    x.toLocaleString(locale(lang), {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    })
+  );
 }
 
 /** `x` rounded to whole units — every € amount on the page. */
 export function integer(x, lang = "bg") {
   if (x === null || x === undefined || !Number.isFinite(x)) return "—";
-  return x.toLocaleString(locale(lang), { maximumFractionDigits: 0 });
+  return unsignedZero(x.toLocaleString(locale(lang), { maximumFractionDigits: 0 }));
+}
+
+/** «-0,0» claims a direction no digit shows, the call `signed` makes too. */
+function unsignedZero(text) {
+  return /[1-9]/.test(text) ? text : text.replace(/^[-−]/, "");
 }
 
 /**
