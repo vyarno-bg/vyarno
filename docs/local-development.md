@@ -474,7 +474,7 @@ that check reports the payload by name, beside any `data/*` pull request still
 open.
 
 A successful `--source hicp` run prints its fetches, then **every gate by name,
-in order**, then the publish. **Seven gate lines is the pass condition** — a run
+in order**, then the publish. **Eight gate lines is the pass condition** — a run
 that publishes with fewer has skipped one, usually via `--skip-link-check`. The
 full transcript of a good run, and of a failing one, is in
 [`validation-gates.md`](./validation-gates.md).

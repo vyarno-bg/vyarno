@@ -1041,6 +1041,35 @@ def validate_curves_contiguous(
     walk(payload, "")
 
 
+# No publisher behind data/published/ stores a figure past four decimals, so a
+# float still carrying digits at six is binary noise: БНБ's 1946.592 read back
+# as 1946.5919999999999, or a per-thousand weight divided by ten.
+NOISE_DECIMALS = 6
+
+
+def validate_no_float_noise(payload: object, what: str) -> None:
+    """Refuse a figure that is not at the precision its publisher prints.
+
+    The arms round each series at intake; this holds what is about to be
+    written, so arithmetic after the rounding cannot reintroduce the noise.
+    """
+
+    def walk(node: object, path: str) -> None:
+        if isinstance(node, float) and node != round(node, NOISE_DECIMALS):
+            raise ValidationError(
+                f"{what}.{path} is {node!r}, a figure no publisher printed. "
+                f"Round the series to its publisher's precision before it is published."
+            )
+        if isinstance(node, dict):
+            for key, value in node.items():
+                walk(value, f"{path}.{key}" if path else str(key))
+        elif isinstance(node, list):
+            for i, value in enumerate(node):
+                walk(value, f"{path}[{i}]")
+
+    walk(payload, "")
+
+
 def _validate_status_flags(payload: dict) -> None:
     """The house market's two indices, through the shared flag check."""
     for key in ("price_index", "price_index_real"):

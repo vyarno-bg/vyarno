@@ -799,6 +799,13 @@ def test_no_committed_curve_skips_a_period(name: str) -> None:
     validate.validate_curves_contiguous(_published(name), name)
 
 
+@pytest.mark.parametrize("name", sorted(p.stem for p in DATA_DIR.glob("*.json")))
+def test_no_committed_figure_carries_float_noise(name: str) -> None:
+    """Every payload, including those of the arms that run no noise gate: a
+    figure with digits past any publisher's is what a tooltip prints."""
+    validate.validate_no_float_noise(_published(name), name)
+
+
 def spliced_blocks(node: object, path: str = ""):
     """Every block whose `dataset` joins a lev key to a euro key, by its path."""
     if isinstance(node, dict):

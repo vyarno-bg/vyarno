@@ -149,6 +149,27 @@ def volume_at(series: dict[str, float], period: str, what: str) -> float:
     return series[period]
 
 
+# The decimals БНБ store an amount at, the thousand euro (the sheets display
+# one). Amount cells read back with float noise past it, 1946.5919999999999 for
+# 1946.592, and rounding here drops nothing else. Their rate cells carry none.
+BNB_AMOUNT_DP = 3
+# ЕЦБ's own DECIMALS attribute on both BSI household series.
+ECB_BSI_DP = 2
+
+
+def at_bnb_precision(row: dict[str, Any]) -> dict[str, Any]:
+    """One workbook row with every amount at the decimals БНБ store it at."""
+
+    def fix(key: str, value: Any) -> Any:
+        if isinstance(value, dict):
+            return {k: fix(key, v) for k, v in value.items()}
+        if isinstance(value, float) and key.endswith("_eur_m"):
+            return round(value, BNB_AMOUNT_DP)
+        return value
+
+    return {key: fix(key, value) for key, value in row.items()}
+
+
 # Measured over the full published history of each block (2007-01 → 2026-06),
 # then given room above. Consumer has run €1.9–11.3 bn, housing €1.8–18.6 bn,
 # «Други кредити» €0.17–0.61 bn, overdraft €0.4–1.0 bn and the card balance

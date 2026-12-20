@@ -34,6 +34,7 @@ from vyarno_pipeline.validate import (
     validate_headline_flash,
     validate_link_status,
     validate_meta_labels_cover,
+    validate_no_float_noise,
     validate_payroll,
     validate_reconciliation,
     validate_reference_month,
@@ -1240,3 +1241,21 @@ def test_only_a_gap_named_with_the_publishers_reason_passes():
     validate_curves_contiguous(payload, "x", {"x.c 2026-01→2026-03": "a reason, theirs"})
     with pytest.raises(ValidationError, match="DOCUMENTED_GAPS"):
         validate_curves_contiguous(payload, "x", {"x.c 2026-02→2026-03": "a different gap"})
+
+
+def test_a_figure_read_back_with_binary_noise_is_refused_by_its_path():
+    with pytest.raises(
+        ValidationError, match=re.escape("x.block.by_period.2026-06 is 1946.5919999999999")
+    ):
+        validate_no_float_noise({"block": {"by_period": {"2026-06": 1946.5919999999999}}}, "x")
+    with pytest.raises(ValidationError, match=re.escape("x.rows[1].weight_pct")):
+        validate_no_float_noise(
+            {"rows": [{"weight_pct": 6.543}, {"weight_pct": 20.131999999999998}]}, "x"
+        )
+
+
+def test_a_figure_at_any_publishers_precision_passes():
+    validate_no_float_noise(
+        {"rate_pct": 3.4567, "eur_m": 1946.592, "count": 12, "flag": None, "rows": [[0.1, 2.25]]},
+        "x",
+    )
