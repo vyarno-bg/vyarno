@@ -12,9 +12,13 @@ pull request and does one thing:
 - **arms GitHub auto-merge** (`MERGE_METHOD`, the way every data PR has landed)
   when branch protection is what stands between it and `main`. GitHub then
   merges it the moment the five required CI checks report green;
+- **merges it** when nothing is left to wait for: GitHub reports it mergeable
+  and every check branch protection requires of it succeeded on its head. That
+  is a PR released from `needs-review` after CI went green, which auto-merge
+  cannot be switched on for;
 - **refuses** anything else: a PR that changes a file outside `PUBLISHED`, a
-  conflict, or a PR nothing is holding back, where arming would merge it before
-  CI has reported at all.
+  conflict, or a PR no required check has vouched for, where arming would
+  merge it before CI has reported at all.
 
 Exit 0 when it did what the labels and the branch state ask, 1 when it refused
 or the API failed; the PR then waits for a person, which is the safe default.
@@ -76,15 +80,45 @@ mutation($id: ID!) {
 }
 """
 
+#: Asked only of a PR GitHub calls CLEAN, so the read every PR needs stays small.
+CHECKS = """
+query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      commits(last: 1) { nodes { commit { oid statusCheckRollup {
+        contexts(first: 100) {
+          totalCount
+          nodes {
+            __typename
+            ... on CheckRun { name conclusion isRequired(pullRequestNumber: $number) }
+            ... on StatusContext { context state isRequired(pullRequestNumber: $number) }
+          }
+        }
+      } } } }
+    }
+  }
+}
+"""
+
+MERGE = """
+mutation($id: ID!, $oid: GitObjectID!, $method: PullRequestMergeMethod!) {
+  mergePullRequest(
+    input: {pullRequestId: $id, expectedHeadOid: $oid, mergeMethod: $method}
+  ) { clientMutationId }
+}
+"""
+
 
 class ApiError(RuntimeError):
     """GitHub answered with an error, or did not answer."""
 
 
-def decide(pr: dict) -> tuple[str, str]:
+def decide(pr: dict, checks: list[dict] | None = None) -> tuple[str, str]:
     """What to do with this pull request, and the sentence that says why.
 
-    One of `skip`, `held`, `disarm`, `armed`, `arm`, `wait` or `refuse`.
+    One of `skip`, `held`, `disarm`, `armed`, `arm`, `wait`, `verify`, `merge`
+    or `refuse`. `checks` is `_checks`' reading of the head, which only a CLEAN
+    pull request needs: `verify` asks for it.
     """
     if pr["state"] != "OPEN":
         return "skip", f"the pull request is {pr['state'].lower()}"
@@ -122,11 +156,24 @@ def decide(pr: dict) -> tuple[str, str]:
         return "wait", "GitHub has not worked out whether it can merge yet"
     if status == "DIRTY":
         return "refuse", "it conflicts with main"
-    return "refuse", (
-        f"nothing is holding it back ({status}), so auto-merge would merge it before "
-        "CI reports. Either CI is already green and a person can merge it, or branch "
-        "protection no longer requires the five CI checks"
-    )
+    if status != "CLEAN":
+        return "refuse", f"GitHub reports it {status}, which no rule here merges"
+    # CLEAN is two things GitHub does not tell apart: every required check is
+    # green, or protection requires none and the PR was CLEAN the moment it
+    # opened. Only the checks themselves say which.
+    if checks is None:
+        return "verify", "nothing is holding it back (CLEAN)"
+    required = [check for check in checks if check["required"]]
+    red = sorted({check["name"] for check in required if not check["green"]})
+    if red:
+        return "refuse", f"required of it and not green on its head: {', '.join(red)}"
+    if not required:
+        return "refuse", (
+            "nothing is holding it back (CLEAN) and branch protection requires no "
+            "check of it, so no CI run has vouched for this head"
+        )
+    names = len({check["name"] for check in required})
+    return "merge", f"all {names} required checks are green on its head; merged now"
 
 
 def _graphql(query: str, variables: dict, token: str) -> dict:
@@ -154,6 +201,34 @@ def _read(repo: str, number: int, token: str) -> dict:
     return data["repository"]["pullRequest"]
 
 
+def _checks(repo: str, number: int, token: str, head: str) -> list[dict]:
+    """Every check on `head`: its name, whether protection requires it, whether it passed.
+
+    A skipped or neutral run counts as not green. GitHub lets either satisfy a
+    required check, and a skipped job standing in for the gate is the trap
+    `ci.yml`'s header describes.
+    """
+    owner, name = repo.split("/", 1)
+    data = _graphql(CHECKS, {"owner": owner, "name": name, "number": number}, token)
+    commit = data["repository"]["pullRequest"]["commits"]["nodes"][0]["commit"]
+    rollup = (commit["statusCheckRollup"] or {}).get("contexts") or {"totalCount": 0, "nodes": []}
+    checks = [
+        {
+            "name": node.get("name") or node.get("context") or "?",
+            "required": bool(node.get("isRequired")),
+            "green": (node.get("conclusion") or node.get("state")) == "SUCCESS",
+        }
+        for node in rollup["nodes"]
+    ]
+    # A head that moved since the first read, or more checks than one page
+    # holds, is a head this did not read: required, and not green.
+    if commit["oid"] != head or rollup["totalCount"] != len(checks):
+        checks.append(
+            {"name": "a head this could not read in full", "required": True, "green": False}
+        )
+    return checks
+
+
 def run(repo: str, number: int, token: str) -> int:
     """Read the PR, settle what to do, do it. Prints workflow annotations."""
     try:
@@ -165,9 +240,13 @@ def run(repo: str, number: int, token: str) -> int:
             time.sleep(POLL_WAIT)
             pr = _read(repo, number, token)
             action, why = decide(pr)
+        if action == "verify":
+            action, why = decide(pr, _checks(repo, number, token, pr["headRefOid"]))
+        variables = {"id": pr["id"], "oid": pr["headRefOid"], "method": MERGE_METHOD}
         if action == "arm":
-            variables = {"id": pr["id"], "oid": pr["headRefOid"], "method": MERGE_METHOD}
             _graphql(ENABLE, variables, token)
+        elif action == "merge":
+            _graphql(MERGE, variables, token)
         elif action == "disarm":
             _graphql(DISABLE, {"id": pr["id"]}, token)
     except ApiError as err:

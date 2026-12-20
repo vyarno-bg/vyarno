@@ -313,7 +313,11 @@ somebody already thought of, and CI that the site still renders it.
 **`hold` or `needs-review` stops it.** A refresh that raised soft flags labels
 its own PR `needs-review`; a person adds `hold`. Either one keeps the PR for a
 hand merge, and `data-pr-hold.yml` switches auto-merge off when one is added
-after the PR armed, and back on when the last comes off. The PR's own *Disable
+after the PR armed, and back on when the last comes off. Where CI finished green
+while the label was on there is nothing left to arm, since GitHub refuses
+auto-merge on a PR with nothing to wait for, so `automerge.py` merges it itself:
+on the head it read, and only after reading that every check branch protection
+requires of that head succeeded. The PR's own *Disable
 auto-merge* button is the immediate stop. The bot arms raise no soft flag: every
 gate is hard, and a payload that fails one exits before any PR exists.
 
@@ -326,7 +330,9 @@ only on this repository's own branches.
 
 Three things that follow. **Arming is refused unless branch protection is
 holding the PR**, since auto-merge on an unprotected PR merges before CI reports,
-so the five required checks are now the whole publication gate. **A merge made
+so the five required checks are now the whole publication gate. The direct merge
+is held to the same line: a PR with no required check on its head is refused,
+and a skipped run does not count as a green one. **A merge made
 by the automatic token raises no workflow run**, so `ci.yml` does not re-check
 `main` after it: the head was checked, and if `main` moved in between, the
 rebased combination was not. `ci.yml`'s weekly cron is what bounds that, at a

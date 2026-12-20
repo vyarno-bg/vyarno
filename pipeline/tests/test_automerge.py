@@ -4,7 +4,9 @@ Two failures, and the second is the one that publishes. **A held PR that merges
 anyway** puts a figure somebody flagged in front of every reader. **An armed PR
 nothing was holding back** merges the instant auto-merge is switched on, before
 the five CI checks have reported at all, which is the gate the whole policy
-rests on. Nothing here touches the network: `_graphql` is what GitHub would say.
+rests on. A PR merged directly is held to the same gate: every check protection
+requires of it, green on the head that is merged. Nothing here touches the
+network: `_graphql` is what GitHub would say.
 """
 
 from __future__ import annotations
@@ -53,7 +55,10 @@ def _pr(
         (_pr("BLOCKED", armed=True), "armed"),
         (_pr("UNKNOWN"), "wait"),
         (_pr("DIRTY"), "refuse"),
-        (_pr("CLEAN"), "refuse"),
+        (_pr("CLEAN"), "verify"),
+        (_pr("CLEAN", labels=["needs-review"]), "held"),
+        (_pr("CLEAN", paths=("data/published/x.json", "README.md")), "refuse"),
+        (_pr("CLEAN", draft=True), "skip"),
         (_pr("UNSTABLE"), "refuse"),
         (_pr("BLOCKED", state="MERGED"), "skip"),
         (_pr("BLOCKED", draft=True), "skip"),
@@ -69,7 +74,30 @@ def test_only_a_pr_branch_protection_is_holding_is_armed(pr: dict, action: str) 
     assert automerge.decide(pr)[0] == action
 
 
-def _scripted(monkeypatch, *answers: dict) -> list[tuple[str, dict]]:
+REQUIRED = ("pipeline", "site", "windows", "authorship", "data")
+
+
+def _run(name="pipeline", conclusion="SUCCESS", required=True) -> dict:
+    return {
+        "__typename": "CheckRun",
+        "name": name,
+        "conclusion": conclusion,
+        "isRequired": required,
+    }
+
+
+def _head(*nodes: dict, oid="570ff0f", total=None, rollup=True) -> dict:
+    """What `CHECKS` returns: the head commit and every check that reported on it."""
+    contexts = {"totalCount": len(nodes) if total is None else total, "nodes": list(nodes)}
+    commit = {"oid": oid, "statusCheckRollup": {"contexts": contexts} if rollup else None}
+    return {"repository": {"pullRequest": {"commits": {"nodes": [{"commit": commit}]}}}}
+
+
+# CI runs twice on a same-repo PR, once per trigger, and both report on the head.
+GREEN = _head(*[_run(name) for name in REQUIRED * 2], _run("Cloudflare Pages", required=False))
+
+
+def _scripted(monkeypatch, *answers: dict, head: dict | None = None) -> list[tuple[str, dict]]:
     """Answer each query with the next PR in `answers`; record the mutations."""
     queue = list(answers)
     mutations: list[tuple[str, dict]] = []
@@ -77,6 +105,8 @@ def _scripted(monkeypatch, *answers: dict) -> list[tuple[str, dict]]:
     def _fake(query: str, variables: dict, token: str) -> dict:
         if query is automerge.QUERY:
             return {"repository": {"pullRequest": queue.pop(0)}}
+        if query is automerge.CHECKS:
+            return head or _head()
         mutations.append((query, variables))
         return {}
 
@@ -103,8 +133,48 @@ def test_a_hold_label_switches_auto_merge_off_and_passes(monkeypatch) -> None:
 @pytest.mark.parametrize("status", ["CLEAN", "UNSTABLE", "DIRTY"])
 def test_nothing_is_armed_where_auto_merge_would_not_wait_for_ci(monkeypatch, status) -> None:
     """Without required checks a PR is CLEAN the moment it opens, and arming merges it."""
-    mutations = _scripted(monkeypatch, _pr(status))
+    unrequired = _head(*[_run(name, required=False) for name in REQUIRED])
+    mutations = _scripted(monkeypatch, _pr(status), head=unrequired)
     assert automerge.run("o/r", 211, "t") == 1
+    assert mutations == []
+
+
+def test_a_pr_released_after_ci_went_green_merges_on_the_head_that_was_checked(
+    monkeypatch,
+) -> None:
+    """`needs-review` comes off a PR whose checks finished: nothing is left to arm.
+
+    GitHub refuses auto-merge on a PR with nothing to wait for, so the PR body's
+    "remove the label and it merges itself" was true only when the label came
+    off before CI finished. The merge names the head the checks were read on,
+    so a push in between is refused by GitHub rather than merged unchecked.
+    """
+    mutations = _scripted(monkeypatch, _pr("CLEAN"), head=GREEN)
+    assert automerge.run("o/r", 228, "t") == 0
+    assert mutations == [
+        (automerge.MERGE, {"id": "PR_kw", "oid": "570ff0f", "method": "REBASE"}),
+    ]
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        _head(*[_run(name) for name in REQUIRED], _run("site", "FAILURE")),
+        # GitHub lets a skipped or neutral run satisfy a required check.
+        _head(*[_run(name) for name in REQUIRED[1:]], _run("pipeline", "SKIPPED")),
+        _head(*[_run(name) for name in REQUIRED[1:]], _run("pipeline", "NEUTRAL")),
+        _head(*[_run(name) for name in REQUIRED[1:]], _run("pipeline", None)),
+        _head(*[_run(name) for name in REQUIRED], oid="0ther5ha"),
+        _head(*[_run(name) for name in REQUIRED], total=101),
+        _head(rollup=False),
+    ],
+    ids=["failed", "skipped", "neutral", "running", "head-moved", "unread-page", "no-checks"],
+)
+def test_a_clean_pr_is_not_merged_on_anything_less_than_every_required_check(
+    monkeypatch, head
+) -> None:
+    mutations = _scripted(monkeypatch, _pr("CLEAN"), head=head)
+    assert automerge.run("o/r", 228, "t") == 1
     assert mutations == []
 
 

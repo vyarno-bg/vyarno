@@ -1,6 +1,7 @@
 # A data PR arms auto-merge when it opens, and GitHub then merges on the last
 # green check whatever its labels say. So a `hold` or `needs-review` added later
 # switches auto-merge off here, and removing the last one switches it back on,
+# or merges at once where CI already finished green and nothing is left to arm,
 # through the `automerge.py` every PR-opening workflow calls. A check landing
 # seconds after the label can win that race; "Disable auto-merge" cannot lose it.
 
