@@ -3754,6 +3754,95 @@ export const COPY = {
   crdGlanceColRate: { bg: "Лихва", en: "Rate" },
   crdGlanceColSource: { bg: "Период и източник", en: "Period and source" },
 
+  // ---- /credit/ · the loan calculator --------------------------------------
+  // The reader's own loan, at the top of the page. Each sentence describes
+  // their arithmetic and none says what to do about it (P6); which side of a
+  // line a figure is on is the view's state, so no sentence here carries one.
+  crdAskK: { bg: "Какво да сметнем", en: "What to work out" },
+  crdAmountK: { bg: "Сума на кредита", en: "Loan amount" },
+  crdPaymentK: { bg: "Вноска, която можеш да плащаш", en: "Payment you can carry" },
+  crdNetK: { bg: "Нетен доход на месец", en: "Net income a month" },
+  crdPriceK: { bg: "Цена на жилището", en: "Price of the home" },
+  crdRateOwn: { bg: "Сметнато с твоята лихва.", en: "Worked out at your rate." },
+  crdRateBack: { bg: "Върни средната лихва, {pct}%", en: "Back to the average rate, {pct}%" },
+  crdRateNone: {
+    bg: "Средната лихва не се зареди. Напиши лихвата, която ти предлагат.",
+    en: "The average rate did not load. Type the rate you were offered.",
+  },
+  crdRateUnread: {
+    bg: "Тук трябва лихва в проценти, например 3,5.",
+    en: "A rate in per cent goes here, for example 3.5.",
+  },
+  // Beside the box so the cheaper figure is never the only one a reader sees,
+  // and said to be for comparing: compounding the charges monthly as if they
+  // were interest overstates the payment (docs/math.md).
+  crdRateAprc: {
+    bg: "С таксите по кредита (ГПР) същите кредити за {p} излизат {pct}%. За сравнение, не за вноската.",
+    en: "With the loan's charges (APRC) the same loans in {p} come to {pct}%. For comparing, not for the payment.",
+  },
+  crdWaitAmount: {
+    bg: "Напиши сумата на кредита и тук излизат вноската и колко връщаш общо.",
+    en: "Type the loan amount and the payment, and all you repay, appear here.",
+  },
+  crdWaitPayment: {
+    bg: "Напиши вноската, която можеш да плащаш, и тук излиза какъв кредит изплаща тя.",
+    en: "Type the payment you can carry and the loan it repays appears here.",
+  },
+  crdWaitRate: {
+    bg: "Напиши лихвата и тук излиза сметката.",
+    en: "Type the rate and the sums appear here.",
+  },
+  crdPayK: { bg: "месечна вноска", en: "a month" },
+  crdBorrowK: { bg: "толкова кредит изплаща тази вноска", en: "the loan this payment repays" },
+  crdTermCut: {
+    bg: "Максималният срок по правилата на БНБ е {max} години, затова сметката е за {max}.",
+    en: "BNB's rules set the longest term at {max} years, so the sums are for {max}.",
+  },
+  crdReceipt: { bg: "Кредитът, ред по ред", en: "The loan, line by line" },
+  crdColLine: { bg: "Ред", en: "Line" },
+  crdRowLoan: { bg: "Кредит", en: "Loan" },
+  crdRowTerm: { bg: "Срок", en: "Term" },
+  crdRowTermV: { bg: "{t} г., {n} вноски", en: "{t} years, {n} payments" },
+  crdRowRatePub: { bg: "Лихва, средната за {p}", en: "Rate, the average for {p}" },
+  crdRowRateOwn: { bg: "Лихва, твоята", en: "Rate, yours" },
+  crdRowPayment: { bg: "Месечна вноска", en: "Monthly payment" },
+  crdRowInterest: { bg: "Лихва за целия срок", en: "Interest over the whole term" },
+  crdRowTotal: { bg: "Връщаш общо", en: "You repay in all" },
+  crdChartSplit: {
+    bg: "Вноските за всяка година, разделени на лихва и главница. Година 1: {i1} € лихва и {p1} € главница. Година {tN}: {iN} € лихва и {pN} € главница.",
+    en: "Each year's payments, split into interest and principal. Year 1: €{i1} interest and €{p1} principal. Year {tN}: €{iN} interest and €{pN} principal.",
+  },
+  crdSplitYear: {
+    bg: "Година {y}: {i} € лихва, {p} € главница",
+    en: "Year {y}: €{i} interest, €{p} principal",
+  },
+  crdYearN: { bg: "година {y}", en: "year {y}" },
+  crdSplitEnd: { bg: "{i} € лихва", en: "€{i} interest" },
+  crdKeyInterest: { bg: "лихва", en: "interest" },
+  crdKeyPrincipal: { bg: "главница", en: "principal" },
+  crdOverCeiling: {
+    bg: "Това е и над {dsti}%, които БНБ допуска.",
+    en: "That is over the {dsti}% BNB allows too.",
+  },
+  crdMeter: {
+    bg: "Вноската е {s}% от нетния доход. Границата на този сайт е {cap}%, таванът на БНБ е {dsti}%.",
+    en: "The payment is {s}% of net income. This site's line is {cap}%, BNB's ceiling {dsti}%.",
+  },
+  crdMeterLine: { bg: "граница {cap}%", en: "line {cap}%" },
+  crdMeterBnb: { bg: "БНБ {dsti}%", en: "BNB {dsti}%" },
+  crdLtv: {
+    bg: "Кредитът е {ltv}% от цената, а самоучастието е {down} €. БНБ допуска кредит до {max}% от цената, тоест самоучастие поне {min} €.",
+    en: "The loan is {ltv}% of the price and the down payment €{down}. BNB allows a loan of up to {max}% of the price, which is a down payment of at least €{min}.",
+  },
+  crdLtvOver: {
+    bg: "Самоучастието е с {gap} € по-малко от това.",
+    en: "The down payment is €{gap} short of that.",
+  },
+  crdLtvAt: { bg: "Самоучастието е точно толкова.", en: "The down payment is exactly that." },
+  crdStepsK: { bg: "Същият кредит при по-висока лихва", en: "The same loan at a higher rate" },
+  crdColPayment: { bg: "Вноска", en: "Payment" },
+  crdColMore: { bg: "Разлика на месец", en: "Difference a month" },
+
   // ---- /credit/ · what is owed --------------------------------------------
   // The page had five prices and no quantity. These are the labels for the
   // amounts, and every one of them names WHOSE loans over WHAT period, because

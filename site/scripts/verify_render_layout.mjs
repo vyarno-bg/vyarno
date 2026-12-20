@@ -689,6 +689,14 @@ test("the two input cards read as one on a wide screen", { skip }, async () => {
   });
 });
 
+/** `/credit/` with every part of its answer drawn, the button back included. */
+const fillLoan = async (page) => {
+  await page.fill("#crAmount", "100000");
+  await page.fill("#crRate", "3,1");
+  await page.fill("#crNet", "1200");
+  await page.fill("#crPrice", "110000");
+};
+
 test("nothing drawn in a card leaves the card on a phone", { skip }, async () => {
   // The payslip's ceiling note was held on one line, wider than a 360px card,
   // so the amounts ran past the border with their euro signs cut off. The
@@ -699,7 +707,8 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
   // And at 200% text, where a payslip's longest word and widest figure no
   // longer fit a card side by side and the page scrolled sideways. `/salary/`
   // draws the same payslip and its presets in sections rather than cards,
-  // `/sdelka/` is measured with a buyer's receipt and then a seller's, and
+  // `/sdelka/` is measured with a buyer's receipt and then a seller's,
+  // `/credit/` with a loan, a reader's own rate, a pay and a price typed, and
   // `/ceni/`'s list and split table as they open and then with a search typed.
   for (const [route, text] of [
     ["/", 100],
@@ -710,12 +719,15 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
     ["/en/salary/", 200],
     ["/sdelka/", 200],
     ["/en/sdelka/", 200],
+    ["/credit/", 200],
+    ["/en/credit/", 200],
     ["/ceni/", 200],
     ["/en/ceni/", 200],
   ]) {
     const calc = route === "/" || route === "/en/";
     const deal = route.includes("sdelka");
     const prices = route.includes("ceni");
+    const loan = route.includes("credit");
     await withApp(
       async (page, errors) => {
         if (text !== 100) await page.addStyleTag({ content: `html { font-size: ${text}% }` });
@@ -776,6 +788,8 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
           await page.locator(".ask .homeTog input").check();
           await page.locator("#dealNet").fill("2500");
           await page.locator("#dealBuyCommission").fill("2");
+        } else if (loan) {
+          await fillLoan(page);
         } else if (!prices) await page.locator("#salPay").fill("5850");
         await openAll();
         await measure(deal ? `${where}, buying` : where);
@@ -932,8 +946,10 @@ test("every control on every page takes a thumb", { skip }, async () => {
   // under the next row is as small as the box it was meant to grow. A rail is
   // seized along its length, so only its height is held, and every disclosure
   // is opened so that what it draws is measured too. `/sdelka/` is the second
-  // calculator, filled so its receipt draws a citation to tap on every line;
-  // `/ceni/` is searched, so its box draws the button that clears it.
+  // calculator, filled so its receipt draws a citation to tap on every line,
+  // and `/credit/` the third, filled so its answer and the way back to the
+  // published rate are drawn; `/ceni/` is searched, so its box draws the
+  // button that clears it.
   let arrowsMeasured = 0;
   for (const path of BAR_ROUTES) {
     await withApp(
@@ -941,6 +957,8 @@ test("every control on every page takes a thumb", { skip }, async () => {
         if (path.endsWith("/sdelka/")) {
           await page.fill("#dealPrice", "150000");
           await page.locator(".ask .homeTog input").check();
+        } else if (path.endsWith("/credit/")) {
+          await fillLoan(page);
         } else if (path.endsWith("/ceni/")) {
           await page.fill("#prc-q", "хляб");
         } else if (await page.locator(".homeTog input").count()) {

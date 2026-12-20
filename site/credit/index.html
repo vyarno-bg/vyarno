@@ -3,16 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Лихви по жилищни (ипотечни) и потребителски кредити | Вярно</title>
+    <title>Кредитен калкулатор и лихви по жилищни кредити | Вярно</title>
     <!--
-    The description names what this page answers that the calculator does not:
-    how long a Bulgarian mortgage's rate is fixed for, and how much of what is
-    reported as new lending is an existing loan repriced. Kept under ~160
-    characters so a search result does not truncate mid-clause.
+    The title and the description lead with the loan calculator, under the two
+    names it is searched by: «кредитен калкулатор» in the title, «ипотечен» in
+    the description. The rates follow, which are what the page published before
+    it computed anything. Kept under ~160 characters so a search result does
+    not truncate mid-clause, and with no figure, for og:description's reason.
   -->
     <meta
       name="description"
-      content="Лихвите по жилищни (ипотечни) и потребителски кредити в България, ГПР, плаваща или фиксирана лихва и ограниченията на БНБ, с източник и период."
+      content="Ипотечен калкулатор: вноската, колко можеш да вземеш и колко връщаш общо. Лихвите по жилищни и потребителски кредити в България, ГПР и лимитите на БНБ."
     />
     <link rel="canonical" href="https://vyarno.bg/credit/" />
     <!--
@@ -69,10 +70,7 @@
   -->
     <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:url" content="https://vyarno.bg/credit/" />
-    <meta
-      property="og:title"
-      content="Лихви по жилищни (ипотечни) и потребителски кредити | Вярно"
-    />
+    <meta property="og:title" content="Кредитен калкулатор и лихви по жилищни кредити | Вярно" />
     <!--
       «Плаваща» is the word said out loud, and the description may not use it
       alone: the bucket БНБ publish holds variable-rate loans TOGETHER WITH
@@ -83,13 +81,13 @@
     -->
     <meta
       property="og:description"
-      content="Лихвите по жилищни (ипотечни) и потребителски кредити в България, ГПР, плаваща или фиксирана лихва и ограниченията на БНБ, с източник и период."
+      content="Ипотечен калкулатор: вноската, колко можеш да вземеш и колко връщаш общо. Лихвите по жилищни и потребителски кредити в България, ГПР и лимитите на БНБ."
     />
     <!--
-    This page's own card. The figures on its first screen — 99,6%, 19,9%, three
-    rates — move every month, so none of them may go ON the card: a preview is
-    cached hard by every platform (docs/principles.md P4). The headline says
-    what the page answers and the answers stay where a refresh reaches them.
+    This page's own card. Every rate on the page moves every month, so none of
+    them may go ON the card: a preview is cached hard by every platform
+    (docs/principles.md P4). The headline says what the page answers and the
+    answers stay where a refresh reaches them.
 
     scripts/make_og_image.py's CARDS block carries the rest: why a card per
     page, why one per language, and what an entry with none unfurls as.
@@ -144,7 +142,7 @@
       {
         "@context": "https://schema.org",
         "@type": "WebPage",
-        "name": "Лихвите по кредити в България, с числата на институциите",
+        "name": "Кредитен калкулатор и лихвите по кредити в България",
         "url": "https://vyarno.bg/credit/",
         "inLanguage": "bg",
         "dateModified": "__DATA_LASTMOD__",
@@ -154,7 +152,7 @@
           "url": "https://vyarno.bg/",
           "license": "https://www.apache.org/licenses/LICENSE-2.0"
         },
-        "description": "Какво струва един жилищен кредит в България, за колко време му е фиксирана лихвата, колко от новото кредитиране е предоговорен стар кредит и докъде БНБ позволява да стигне един заем. Всяко число носи публикуващата институция, периода и връзка за проверка."
+        "description": "Колко е месечната вноска по един кредит и колко можеш да вземеш, сметнато в браузъра ти. Какво струва един жилищен кредит в България, за колко време му е фиксирана лихвата, колко от новото кредитиране е предоговорен стар кредит и докъде БНБ позволява да стигне един заем. Всяко число носи публикуващата институция, периода и връзка за проверка."
       }
     </script>
 
@@ -194,12 +192,13 @@
     <div id="app"></div>
     <noscript>
       <!--
-        `scripts/prerender.mjs` writes this page — figures and all — into #app
-        at build time, so a reader with JavaScript off already has the numbers.
-        What they lose is the calculator behind the link, which is what these
-        two sentences say. The upstream attribution is a licence condition that
-        must appear on every page including this one, whether the bundle runs or
-        the prerender step ever stops running.
+        `scripts/prerender.mjs` writes this page's figures into #app at build
+        time, so a reader with JavaScript off already has the rates. What they
+        lose is the loan calculator, whose sums are their own and are done in
+        their tab, which is what these two sentences say. The upstream
+        attribution is a licence condition that must appear on every page
+        including this one, whether the bundle runs or the prerender step ever
+        stops running.
       -->
       <div
         style="
@@ -211,12 +210,12 @@
         "
       >
         <p lang="bg">
-          Числата на тази страница се четат и без JavaScript. Тази страница няма какво да смята: на
-          нея няма нито едно поле за въвеждане. Калкулаторът има, и там JavaScript трябва.
+          Кредитният калкулатор смята в браузъра ти и затова има нужда от JavaScript. Лихвите на
+          тази страница се четат и без него.
         </p>
         <p lang="en">
-          The figures on this page read without JavaScript. There is nothing here to compute: this
-          page has no input field of any kind. The calculator does, and there JavaScript is needed.
+          The loan calculator works in your browser, so it needs JavaScript. The rates on this page
+          read without it.
         </p>
         <p>
           <small

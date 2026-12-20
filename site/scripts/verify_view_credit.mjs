@@ -2,7 +2,8 @@
 /**
  * Which published field feeds which figure on `/credit/`.
  *
- * The page has no input on it, so nothing a reader does can reach any of this.
+ * Nothing a reader types reaches any of this: the loan they price is
+ * `view/loan.js`'s, and this module only decides what it starts from.
  * What is left to get wrong is the wiring: a share read off the wrong bucket,
  * the ГПР rendered where the AAR belongs, a bucket order taken from a list here
  * rather than from the payload. Each renders a number that is correct and a
@@ -27,6 +28,7 @@ import {
   creditFixationHistory,
   creditGlance,
   creditLimits,
+  creditLoanBasis,
   creditOutstanding,
   creditProductHistory,
   creditProducts,
@@ -130,6 +132,57 @@ const HALF_REFRESHED = Object.freeze({
       },
     },
   },
+});
+
+test("the loan calculator starts from the charge-free rate on new loans, and from no other", () => {
+  // docs/math.md §"Which rate goes into the annuity": the APRC folds the
+  // bank's charges in and the outstanding book is what old loans pay, and
+  // either one offered in the box prices a new loan at a rate nobody quoted.
+  const basis = creditLoanBasis(PUBLISHED, "2026-12-20");
+  assert.equal(basis.rate.value, PUBLISHED.new_business.value_pct);
+  assert.equal(basis.rate.sourceUrl, PUBLISHED.new_business.source_url);
+  assert.equal(basis.rate.refPeriod, PUBLISHED.new_business.ref_period);
+  assert.equal(basis.aprc.value, PUBLISHED.new_business.aprc.value_pct);
+  // Pull the new-business rate and the box is empty, not the book's rate.
+  const { value_pct: _gone, ...noRate } = PUBLISHED.new_business;
+  const without = { ...PUBLISHED, new_business: noRate };
+  assert.equal(creditLoanBasis(without, "2026-12-20").rate, null);
+  assert.equal(creditLoanBasis(null, "2026-12-20").rate, null);
+  // Three distinct figures, so the assertion above could not pass by accident.
+  const three = new Set([
+    PUBLISHED.new_business.value_pct,
+    PUBLISHED.new_business.aprc.value_pct,
+    PUBLISHED.outstanding_stock.value_pct,
+  ]);
+  assert.equal(three.size, 3);
+});
+
+test("the loan calculator measures against the БНБ limits in force on the reader's day", () => {
+  const { next: _next, ...now } = PUBLISHED.lending_limits;
+  const staged = {
+    ...PUBLISHED,
+    lending_limits: {
+      ...now,
+      next: {
+        ...now,
+        effective_from: "2031-03-01",
+        ltv_max_pct: now.ltv_max_pct - 5,
+        min_down_payment_pct: now.min_down_payment_pct + 5,
+        dsti_max_pct: now.dsti_max_pct - 5,
+      },
+    },
+  };
+  const before = creditLoanBasis(staged, "2031-02-28");
+  assert.equal(before.limits.minDownPaymentPct, now.min_down_payment_pct);
+  assert.equal(before.limits.dstiMaxPct, now.dsti_max_pct);
+  assert.equal(before.limitsAhead.effectiveFrom, "2031-03-01");
+  const from = creditLoanBasis(staged, "2031-03-01");
+  assert.equal(from.limits.minDownPaymentPct, now.min_down_payment_pct + 5);
+  assert.equal(from.limits.dstiMaxPct, now.dsti_max_pct - 5);
+  assert.equal(from.limitsAhead, null);
+  // Our line is the payload's own, and on neither day is it БНБ's ceiling.
+  assert.equal(from.limits.prudentDstiPct, now.prudent_dsti_pct);
+  assert.notEqual(from.limits.prudentDstiPct, from.limits.dstiMaxPct);
 });
 
 test("the third rate is the housing book, which is what its label claims", () => {

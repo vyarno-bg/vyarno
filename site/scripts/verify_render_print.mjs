@@ -40,6 +40,14 @@ async function priceDeal(page) {
   await page.waitForTimeout(300);
 }
 
+/** `/credit/` with a loan, a pay and a price, so every part of the answer is drawn. */
+async function priceLoan(page) {
+  await page.locator("#crAmount").fill("100000");
+  await page.locator("#crNet").fill("1200");
+  await page.locator("#crPrice").fill("110000");
+  await page.waitForTimeout(300);
+}
+
 test("a page printed in the dark theme comes out on a light ground", { skip }, async () => {
   // A dark theme printed is a full-bleed black rectangle per sheet: unreadable
   // on a monochrome laser, most of a cartridge on anything else, and the reader
@@ -147,11 +155,21 @@ test("nothing printed is wider than the sheet", { skip }, async () => {
   //
   // Measured against the body's own box at a page-width viewport, which is what
   // the printer's page box corresponds to.
-  for (const route of ["/", "/market/", "/how/", "/salary/", "/sdelka/", "/ceni/", "/vsichko/"]) {
+  for (const route of [
+    "/",
+    "/market/",
+    "/how/",
+    "/credit/",
+    "/salary/",
+    "/sdelka/",
+    "/ceni/",
+    "/vsichko/",
+  ]) {
     await withApp(
       async (page) => {
         if (route === "/salary/") await page.locator("#salPay").fill("1850");
         if (route === "/sdelka/") await priceDeal(page);
+        if (route === "/credit/") await priceLoan(page);
         if (route === "/ceni/") await page.locator("#prc-q").fill("хляб");
         await printing(page);
         const over = await page.evaluate(() => {
@@ -227,12 +245,23 @@ test("nothing on paper only acts, and an unmade choice prints no prompt", { skip
   // words are content opts back in, and a choice made prints as itself:
   // the ranked list's group names, and `/salary/`'s published amounts.
   // `/ceni/` as it opens, so its empty search box would print its hint.
-  for (const path of ["/", "/salary/", "/market/varna/", "/sdelka/", "/ceni/", "/vsichko/"]) {
+  // `/credit/` priced, so its sums print and the boxes and buttons that made
+  // them do not.
+  for (const path of [
+    "/",
+    "/salary/",
+    "/market/varna/",
+    "/sdelka/",
+    "/credit/",
+    "/ceni/",
+    "/vsichko/",
+  ]) {
     await withApp(
       async (page, errors) => {
         if (path === "/") await page.locator("#inSalary").fill("1850");
         if (path === "/salary/") await page.locator("#salPay").fill("1850");
         if (path === "/sdelka/") await priceDeal(page);
+        if (path === "/credit/") await priceLoan(page);
         const onPaper = () =>
           page.evaluate(() => {
             const shown = (el) => el.checkVisibility();
@@ -263,6 +292,18 @@ test("nothing on paper only acts, and an unmade choice prints no prompt", { skip
         );
         if (path === "/" || path === "/salary/") {
           assert.ok(blank.content > 0, `${path}: a button that is content is not on the sheet`);
+        }
+        if (path === "/credit/") {
+          const sheet = await page.evaluate(() =>
+            [".answer .figure", ".answer .receipt", ".split-fig", ".meter", "#crAmount"].map(
+              (sel) => document.querySelector(sel)?.checkVisibility() ?? false
+            )
+          );
+          assert.deepEqual(
+            sheet,
+            [true, true, true, true, false],
+            "the loan prints as its answer, receipt, split and share, without its boxes"
+          );
         }
         if (path === "/") {
           await page.emulateMedia({ media: "screen" });

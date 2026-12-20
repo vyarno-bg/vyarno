@@ -2,11 +2,13 @@
 /**
  * `/credit/` in a browser.
  *
- * The page renders published figures and has no input on it, so what these
- * assert is that the figures ARRIVE and arrive captioned. Nothing else can see
- * that: a keyed `{#each}` naming a field the payload does not have evaluates
- * every key to `undefined`, Svelte rejects it at runtime, and the page renders
- * blank while every other suite in the repository stays green.
+ * Two things are asserted here that nothing else can see. The published
+ * figures ARRIVE and arrive captioned: a keyed `{#each}` naming a field the
+ * payload does not have evaluates every key to `undefined`, Svelte rejects it
+ * at runtime, and the page renders blank while every other suite stays green.
+ * And the loan calculator on top of them answers: its arithmetic is
+ * `verify_mirror_math.mjs`'s and its choice of rate and limits
+ * `verify_view_credit.mjs`'s, and only a browser shows the two wired together.
  *
  * The one claim worth a test of its own is the fixed/floating split. It is the
  * figure the page exists for, it is a share of a total, and a reader may sign a
@@ -16,6 +18,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { published } from "./published-payload.mjs";
+import { lendingLimitsOn } from "../src/lib/view/home.js";
+import { sofiaDay } from "../src/lib/view/freshness.js";
 
 /**
  * A rendered figure back to a number, in either language. `format.js#number`
@@ -125,7 +129,7 @@ test(
 test("the English page is in English and carries the same figures", { skip }, async () => {
   await withApp(async (page, errors) => {
     const heading = await page.locator("main.credit h1").innerText();
-    assert.match(heading, /Loan interest rates in Bulgaria/);
+    assert.match(heading, /Loan calculator and interest rates in Bulgaria/);
     assert.ok(
       (await page.locator("main.credit .stat").count()) >= 13,
       "the English page drew fewer figures than the Bulgarian one"
@@ -353,6 +357,116 @@ test("from its own day in Sofia the announced decision is the limit", { skip }, 
     {},
     staged.before
   );
+});
+
+// ---- the loan calculator ---------------------------------------------------
+
+/**
+ * The payment on a loan, from the formula in `docs/math.md` and written out
+ * here rather than imported, so a change to `mirror.js` is checked against the
+ * formula and not against itself.
+ */
+const annuity = (loan, ratePct, years) => {
+  const m = (1 + ratePct / 100) ** (1 / 12) - 1;
+  return (loan * m) / (1 - (1 + m) ** -(years * 12));
+};
+const PUBLISHED_RATE = published("mortgage").new_business.value_pct;
+const answer = async (page) => figure(await page.locator(".answer .figure strong").innerText());
+
+test("the loan calculator answers at the published rate, line by line", { skip }, async () => {
+  await withApp(async (page, errors) => {
+    assert.equal(
+      figure(await page.inputValue("#crRate")),
+      PUBLISHED_RATE,
+      "the rate box does not start at the published rate on new home loans"
+    );
+    await page.fill("#crAmount", "100000");
+    const expected = annuity(100000, PUBLISHED_RATE, 25);
+    assert.ok(
+      Math.abs((await answer(page)) - expected) < 0.006,
+      `100 000 € over 25 years at ${PUBLISHED_RATE}% is ${expected.toFixed(2)} € a month, ` +
+        `and the page says ${await answer(page)}`
+    );
+    // The receipt adds up: three hundred payments, and the interest is what
+    // they come to over the loan.
+    const total = figure(await page.locator(".answer .receipt tr.grand td").innerText());
+    assert.ok(Math.abs(total - expected * 300) < 0.01, `the total repaid is ${total}`);
+    const interest = figure(
+      await page.locator(".answer .receipt tbody tr").nth(4).locator("td").innerText()
+    );
+    assert.ok(Math.abs(interest - (total - 100000)) < 0.011, `the interest line is ${interest}`);
+    // The split under it reads year by year from the keyboard, the newest
+    // year first, and every column is one year.
+    const pane = page.locator(".split-fig svg.pane");
+    assert.equal(await pane.locator(".plot-bar").count(), 25);
+    await pane.focus();
+    await page.keyboard.press("End");
+    assert.match(await page.locator(".split-fig .readout").innerText(), /Година 25:/);
+    await page.keyboard.press("Home");
+    assert.match(await page.locator(".split-fig .readout").innerText(), /Година 1:/);
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/credit/");
+});
+
+test("the two questions invert each other", { skip }, async () => {
+  // «Колко ще плащам» and «Колко мога да взема» are one formula read both ways,
+  // so the payment one prints, typed into the other, comes back as the loan
+  // to within what rounding the payment to the cent moves it.
+  await withApp(async (page, errors) => {
+    await page.fill("#crAmount", "100000");
+    const payment = await page.locator(".answer .figure strong").innerText();
+    await page.locator(".ask .side .segbtn").nth(1).click();
+    await page.fill("#crPayment", payment.replace(/[^\d,.]/g, ""));
+    const loan = await answer(page);
+    assert.ok(Math.abs(loan - 100000) < 2, `${payment} a month repays ${loan}, not 100 000`);
+    // A reader's own rate prices the loan, and one tap puts the published one back.
+    await page.locator(".ask .side .segbtn").nth(0).click();
+    await page.fill("#crRate", "3,1");
+    assert.ok(Math.abs((await answer(page)) - annuity(100000, 3.1, 25)) < 0.006);
+    await page.locator(".ask button.back").click();
+    assert.equal(figure(await page.inputValue("#crRate")), PUBLISHED_RATE);
+    assert.ok(Math.abs((await answer(page)) - annuity(100000, PUBLISHED_RATE, 25)) < 0.006);
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/credit/");
+});
+
+test("the share of pay is drawn against the 30% line and BNB's ceiling", { skip }, async () => {
+  // Both lines from the payload, never from the stylesheet: the site's line
+  // is `prudent_dsti_pct`, БНБ's is the limit in force on the reader's day.
+  const limits = lendingLimitsOn(published("mortgage"), sofiaDay(Date.now()));
+  const payment = annuity(100000, PUBLISHED_RATE, 25);
+  await withApp(async (page, errors) => {
+    await page.fill("#crAmount", "100000");
+    for (const net of [2400, 1200]) {
+      await page.fill("#crNet", String(net));
+      const at = await page.locator(".meter").evaluate((el) => ({
+        line: parseFloat(el.querySelector(".mark.line").style.left),
+        ceil: parseFloat(el.querySelector(".mark.ceil").style.left),
+        fill: parseFloat(el.querySelector(".fill").style.width),
+        label: el.querySelector(".mark.line").textContent,
+      }));
+      const share = (100 * payment) / net;
+      assert.ok(
+        Math.abs(at.line / at.ceil - limits.prudentDstiPct / limits.dstiMaxPct) < 1e-3,
+        `the two lines sit at ${at.line}% and ${at.ceil}% of the bar`
+      );
+      assert.ok(
+        Math.abs(at.fill / at.line - share / limits.prudentDstiPct) < 2e-3,
+        `a share of ${share.toFixed(1)}% is drawn at ${at.fill}% of a bar whose line is at ${at.line}%`
+      );
+      assert.match(at.label, new RegExp(`${limits.prudentDstiPct}%`));
+      const side = share > limits.prudentDstiPct ? "over" : "under";
+      assert.equal(await page.locator(`.answer .said b.${side}`).count(), 1, `${net} € is ${side}`);
+    }
+    // The price against the down payment БНБ asks of it.
+    await page.fill("#crPrice", "110000");
+    const short = (110000 * limits.minDownPaymentPct) / 100 - 10000;
+    const said = await page.locator(".answer .said b.over").last().innerText();
+    // Whole euros, read as digits: the sentence's «по-малко» carries a hyphen.
+    const shown = Number(said.match(/\d[\d\s]*/)[0].replace(/\D/g, ""));
+    assert.equal(shown, short, `the down payment is ${short} short, the page says «${said}»`);
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/credit/");
 });
 
 test.after(shutdown);
