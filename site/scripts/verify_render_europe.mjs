@@ -38,8 +38,20 @@ const geoName = (code, lang) => COPY[`geo${code}`][lang];
 
 /** One space for any run of them, no-break ones included, as `words` leaves it. */
 const flat = (text) => text.replace(/\s+/g, " ");
-/** Served markup as the words a reader gets: comments, tags and runs of space gone. */
-const words = (html) => flat(html.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, " "));
+/**
+ * Served markup as the words a reader gets: comments, tags and runs of space
+ * gone. Comments are taken out until none is left, because one pass can leave
+ * the two halves of another standing side by side, and with nothing in their
+ * place, because Svelte's markers sit inside a figure («63,2<!---->%»).
+ */
+const words = (html) => {
+  let text = html;
+  for (let before = ""; before !== text;) {
+    before = text;
+    text = text.replace(/<!--[\s\S]*?-->/g, "");
+  }
+  return flat(text.replace(/<[^>]+>/g, " "));
+};
 
 test(
   "the served page prints the payload's figures and places, and names who is missing",
