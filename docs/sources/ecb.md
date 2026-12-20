@@ -210,6 +210,9 @@ the same key a minute later. The arms fetch sequentially — the credit one make
 25 requests at a ~0.3 s median — so a single 60 s stall anywhere in the sequence
 kills a job that otherwise finishes in about eight seconds.
 
+Every request carries `sources.USER_AGENT`
+([`data-sources.md`](../data-sources.md) §"Who is asking, and how often").
+
 So a transient fault is retried once, `RETRY_WAIT` seconds apart, and there are
 two attempts in total. `TransportError` is the catch, which covers the observed
 `ReadTimeout` along with `ConnectError`, `ReadError` and connection resets; a 5xx

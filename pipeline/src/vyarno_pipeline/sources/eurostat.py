@@ -54,6 +54,8 @@ from typing import Any, NamedTuple
 
 import httpx
 
+from vyarno_pipeline.sources import HEADERS
+
 BASE = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data"
 
 # ---------------------------------------------------------------------------
@@ -192,7 +194,7 @@ def _cube_labels(payload: dict[str, Any], dim: str) -> dict[str, str]:
 
 def _get(url: str, params: dict[str, Any], timeout: float = 30.0) -> dict[str, Any]:
     """Single GET with sane defaults. Raises on non-2xx."""
-    with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+    with httpx.Client(timeout=timeout, follow_redirects=True, headers=HEADERS) as client:
         r = client.get(url, params=params)
         r.raise_for_status()
         return r.json()

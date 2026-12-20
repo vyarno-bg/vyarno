@@ -7,6 +7,8 @@ them is in the machine-readable response.
 [`data-sources.md`](../data-sources.md) is the index, the cross-cutting rules and
 the checklist for adding a connector. **Never batch a multi-value filter** — the
 rule and what it costs are §"Multi-value filters return nothing" there.
+Every request carries `sources.USER_AGENT`
+([`data-sources.md`](../data-sources.md) §"Who is asking, and how often").
 
 ## `prc_hicp_minr` — the rate and the index, one cube
 

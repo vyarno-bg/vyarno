@@ -39,6 +39,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
@@ -67,6 +68,25 @@ TIMEOUT = 20.0
 # "nothing new" — a probe that gives up silently stops the watcher watching.
 RETRIES = 2
 RETRY_WAIT = 3.0
+
+# A host that names its own wait in `Retry-After` is given it, up to here: a
+# tick has ten minutes, and 25 probes each waiting as long as asked has not.
+RETRY_AFTER_MAX = 30.0
+
+# One publisher is asked at most this often. НСИ's seven files went out 0.4 s
+# apart and 12 of December 2026's 39 sweeps came back 429, 403 or 5xx.
+HOST_GAP = 2.0
+
+# Two files refused running and the rest of that host's are not asked on this
+# tick: НСИ refuse a runner, not a file, and each further request is a retry
+# and a wait spent on the same answer.
+HOST_REFUSALS = 2
+
+# A refused probe inside the release's own window starts the arm unseen, this
+# long after the arm last ran: the connector asks with its own client and may
+# get through. Six hours is one run early in НСИ's four-hour band and one
+# after it closes, where a day apart reads a morning's release a day late.
+BLIND_EVERY = timedelta(hours=6)
 
 # Statuses that say the upstream would not answer THIS request now, not that
 # the address is wrong: on 2026-11-18 НСИ sent one runner 403 for all seven
@@ -102,7 +122,23 @@ def backed(source: str, cadence: dict[str, int] | None) -> bool:
     return bool(days) and min(days) <= BACKSTOP_DAYS
 
 
+_asked: dict[str, float] = {}
+
+
+def _host(url: str) -> str:
+    return urllib.parse.urlsplit(url).hostname or url
+
+
+def _pace(host: str) -> None:
+    """Wait until `host` was last asked `HOST_GAP` ago."""
+    wait = _asked.get(host, float("-inf")) + HOST_GAP - time.monotonic()
+    if wait > 0:
+        time.sleep(wait)
+    _asked[host] = time.monotonic()
+
+
 def _request(url: str, method: str) -> tuple[dict[str, str], bytes]:
+    _pace(_host(url))
     request = urllib.request.Request(url, method=method, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
         return dict(response.headers), response.read()
@@ -125,6 +161,25 @@ def _fetch_marker(release: Release) -> datetime:
     raise ProbeError(f"{release.label}: unknown marker {release.marker!r}")
 
 
+def retry_wait(err: BaseException, now: datetime) -> float:
+    """Seconds before asking again: the host's `Retry-After` when it sends one.
+
+    Either form the header takes, never less than `RETRY_WAIT` and never more
+    than `RETRY_AFTER_MAX`.
+    """
+    asked = err.headers.get("Retry-After") if isinstance(err, urllib.error.HTTPError) else None
+    if not asked:
+        return RETRY_WAIT
+    try:
+        seconds = float(asked)
+    except ValueError:
+        try:
+            seconds = (parsedate_to_datetime(asked).astimezone(UTC) - now).total_seconds()
+        except (TypeError, ValueError):
+            return RETRY_WAIT
+    return min(max(seconds, RETRY_WAIT), RETRY_AFTER_MAX)
+
+
 def marker_of(release: Release) -> datetime:
     """`_fetch_marker` with one retry, so a dropped connection is not a red run."""
     last: Exception | None = None
@@ -134,7 +189,7 @@ def marker_of(release: Release) -> datetime:
         except (OSError, http.client.HTTPException, ValueError, ProbeError) as err:
             last = err
             if attempt + 1 < RETRIES:
-                time.sleep(RETRY_WAIT)
+                time.sleep(retry_wait(err, datetime.now(UTC)))
     said = str(last) if isinstance(last, ProbeError) else f"{release.label}: {last}"
     raise ProbeError(said, transient=_transient(last))
 
@@ -271,6 +326,14 @@ def arm_alarms(
     return alarms
 
 
+def last_attempt(last_runs: dict[str, list[dict[str, str]]], source: str) -> datetime:
+    """When this arm last started at all, red, green or still running."""
+    for run in last_runs.get(source) or []:
+        if run.get("conclusion") not in UNREAD_CONCLUSIONS and run.get("created_at"):
+            return _instant(run["created_at"])
+    return EPOCH
+
+
 def last_read(
     repo: Path, source: str, last_runs: dict[str, list[dict[str, str]]] | None
 ) -> datetime:
@@ -350,23 +413,36 @@ def sweep(
     windows open at `now` are, which is a hand run with no history.
 
     `failed` fails the tick; `refused` is a transient failure of an arm that
-    `backed` says freshness-check covers, and is a warning.
+    `backed` says freshness-check covers, and is a warning. Either way an arm
+    refused inside its own window is started unseen, `BLIND_EVERY` apart.
     """
     everything = watch_all or (since is not None and sweep_due(since, now))
     watching = WATCHED if everything else releases_due(now, since)
     refresh: list[dict[str, str]] = []
     failed: list[str] = []
     refused: list[str] = []
+    refusals: dict[str, int] = {}
     probed = 0
 
     for source, releases in sorted(watching.items()):
         ours = last_read(repo, source, last_runs)
         newest: tuple[datetime, Release] | None = None
+        unseen: list[Release] = []
         for release in releases:
-            probed += 1
+            host = _host(release.url)
             try:
+                if refusals.get(host, 0) >= HOST_REFUSALS:
+                    raise ProbeError(
+                        f"{release.label}: not asked, {host} refused the "
+                        f"{HOST_REFUSALS} requests before it",
+                        transient=True,
+                    )
+                probed += 1
                 marker = marker_of(release)
             except ProbeError as err:
+                if err.transient:
+                    refusals[host] = refusals.get(host, 0) + 1
+                    unseen.append(release)
                 if err.transient and backed(source, cadence):
                     print(f"  REFUSED {err}", file=sys.stderr)
                     refused.append(release.label)
@@ -374,6 +450,7 @@ def sweep(
                     print(f"  FAILED {err}", file=sys.stderr)
                     failed.append(release.label)
                 continue
+            refusals[host] = 0
             ahead = marker > ours
             print(
                 f"  {source}: {release.label} — upstream {marker.isoformat()}, "
@@ -389,6 +466,18 @@ def sweep(
                     "detected": f"{newest[1].label} published {newest[0].isoformat()}",
                 }
             )
+        elif unseen and last_runs is not None:
+            attempt = last_attempt(last_runs, source)
+            blind = [release for release in unseen if release.due_between(attempt, now)]
+            if blind and now - attempt >= BLIND_EVERY:
+                print(f"  {source}: refused inside its window — started unseen", file=sys.stderr)
+                refresh.append(
+                    {
+                        "source": source,
+                        "detected": f"{blind[0].label}: probe refused inside its release "
+                        "window, so the arm reads without one",
+                    }
+                )
 
     return {
         "refresh": refresh,

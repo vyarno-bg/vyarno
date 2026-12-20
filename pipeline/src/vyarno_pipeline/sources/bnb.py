@@ -73,6 +73,8 @@ from typing import Any
 import httpx
 import openpyxl
 
+from vyarno_pipeline.sources import HEADERS
+
 # БНБ's firewall answers a share of identical requests with a ~740-byte page and
 # HTTP 200 instead of the workbook: measured 2026-11-19, the same URL alternated
 # between the 110 kB file and this page on consecutive requests four seconds
@@ -91,7 +93,7 @@ def is_firewall_page(body: bytes) -> bool:
 def _download(url: str) -> bytes:
     """One workbook's bytes. RETRIES counts attempts, as in `ecb.py` and `dv.py`."""
     for attempt in range(RETRIES):
-        with httpx.Client(timeout=60.0, follow_redirects=True) as client:
+        with httpx.Client(timeout=60.0, follow_redirects=True, headers=HEADERS) as client:
             r = client.get(url)
             r.raise_for_status()
         if not is_firewall_page(r.content):
