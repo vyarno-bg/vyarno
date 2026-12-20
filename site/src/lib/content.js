@@ -154,8 +154,8 @@ export const COPY = {
   // names neither, and on a phone it is all a stranger reads before deciding
   // whether to scroll.
   lede: {
-    bg: "Сметни по официалните данни колко поскъпна твоят живот, а не средният. Трябва само заплатата ти.",
-    en: "Work out from the official data how much pricier your own life got, not the average one. All it needs is your pay.",
+    bg: "Сметни по официалните данни колко е поскъпнал собственият ти живот. Трябва само заплатата ти.",
+    en: "Work out from the official data how much dearer your own life has got. All it needs is your pay.",
   },
   // P1 IN THE APP'S OWN VOICE, AND UNCONDITIONALLY. The promise this product
   // stands on is that a reader's figures never leave their device — `mirror.js`
@@ -326,28 +326,28 @@ export const COPY = {
   // carries on either way and the reader's question is why a row went quiet.
   // The examples are written the way the language's own decimal is typed.
   fieldNotNumber: {
-    bg: "Това не се чете като число. Напиши само цифрите, например 1200 или 1200,50.",
-    en: "This does not read as a number. Type the digits alone, for example 1200 or 1200.50.",
+    bg: "Тук трябва число. Напиши само цифрите, например 1200 или 1200,50.",
+    en: "A number goes here. Type the digits alone, for example 1200 or 1200.50.",
   },
   fieldPayZero: {
     bg: "От нула няма какво да се сметне. Напиши колко получаваш на месец.",
     en: "There is nothing to work out from zero. Type what you are paid a month.",
   },
   fieldNotPercent: {
-    bg: "Това не се чете като процент. Напиши само числото, например 5 или 5,5. Ако заплатата е паднала, сложи минус отпред.",
-    en: "This does not read as a percentage. Type the number alone, for example 5 or 5.5. If the pay fell, put a minus in front.",
+    bg: "Тук трябва процент. Напиши само числото, например 5 или 5,5. Ако заплатата е намаляла, сложи минус отпред.",
+    en: "A percentage goes here. Type the number alone, for example 5 or 5.5. If the pay went down, put a minus in front.",
   },
   // `mirror.js#householdNetRaisePct` treats −100% and below as unanswered, so
   // the row asks for a raise again while one is sitting in the box.
   fieldRaiseFloor: {
-    bg: "Заплата не пада със 100% или повече. Напиши с колко процента е паднала, например -10.",
-    en: "Pay does not fall by 100% or more. Type by how many per cent it fell, for example -10.",
+    bg: "Тук се смята само намаление под 100%. Напиши с колко процента е намаляла заплатата, например -10.",
+    en: "Only a fall of less than 100% can be worked out here. Type by how many per cent the pay went down, for example -10.",
   },
   // `onRateInput` keeps the last rate it could read, so the note says which
   // one the mortgage row is still drawn from.
   fieldRateKept: {
-    bg: "Това не се чете като лихва, затова сметката остава с {rate}%.",
-    en: "This does not read as a rate, so the sum still uses {rate}%.",
+    bg: "Тук трябва лихва в проценти, например 3,5. Дотогава вноската е сметната с {rate}%.",
+    en: "A rate in per cent goes here, for example 3.5. Until then the payment is worked out at {rate}%.",
   },
 
   // MORE THAN ONE INCOME
@@ -524,16 +524,16 @@ export const COPY = {
     en: "The minimum wage is already the {now} one.",
   },
   payrollNextSet: {
-    bg: "От {date} сметките тук минават по ставките и границите за {year} г.",
-    en: "From {date} the sums here move to the {year} rates and thresholds.",
+    bg: "От {date} тук се смята по ставките и границите за {year} г.",
+    en: "From {date} the sums here use the {year} rates and thresholds.",
   },
   payrollNextMinWage: {
     bg: "От {date} минималната заплата става {value}. Сега е {now}.",
-    en: "From {date} the minimum wage is {value}. Today it is {now}.",
+    en: "From {date} the minimum wage becomes {value}. Today it is {now}.",
   },
   payrollNextCeiling: {
     bg: "От {date} осигурителният таван става {value}. Сега е {now}.",
-    en: "From {date} the insurance ceiling is {value}. Today it is {now}.",
+    en: "From {date} the insurance ceiling becomes {value}. Today it is {now}.",
   },
   raiseLabel: { bg: "Увеличение за 12 месеца", en: "Raise over 12 months" },
   raiseSince: { bg: "Увеличение от {y} г. насам", en: "Raise since {y}" },
@@ -2504,8 +2504,8 @@ export const COPY = {
     en: "The down payment becomes at least {v}% (today {now}%).",
   },
   limitsAheadDsti: {
-    bg: "Вноските може да стигат до {v}% от нетния доход (сега {now}%).",
-    en: "Payments may reach {v}% of net income (today {now}%).",
+    bg: "Вноската може да е до {v}% от нетния доход (сега {now}%).",
+    en: "The payment may be up to {v}% of net income (today {now}%).",
   },
   limitsAheadTerm: {
     bg: "Срокът може да е до {v} г. (сега {now} г.).",
