@@ -48,7 +48,7 @@
  * Bump, always. The shortcut is only ever available before anything has been
  * served at all, and that moment has passed.
  */
-export const LEGAL_VERSION = "1.9";
+export const LEGAL_VERSION = "1.10";
 export const LEGAL_EFFECTIVE = { bg: "20 декември 2026 г.", en: "20 December 2026" };
 
 import { COPY } from "./content.js";
@@ -712,6 +712,10 @@ const DOC_BODIES = [
           {
             bg: "Четири неща, и всяко от тях само ако го поискаш: езикът, светлата или тъмната тема, мястото, за което гледаш числата, и (единствено ако ти включиш „Помни числата ми на това устройство“) самите въведени числа. Ако не пипнеш нищо, не записваме нищо: първото зареждане не оставя следа в браузъра ти. Смениш ли някое от тях, то се пази в localStorage под ключа vyarno_lang, vyarno_theme, vyarno_region или vyarno_inputs. Това не са бисквитки, но правилото за съхраняване на данни в устройството ти важи и за тях (чл. 4а от Закона за електронната търговия); пазим ги, защото ти поиска точно това, и затова не те питаме отново. Мястото е предпочитание за това кои публикувани числа да ти покажем, а не факт за теб: не се изпраща никъде и не се свързва с нищо друго, въведено от теб. Нито един от четирите не се изпраща заедно със заявките. Първите три не съдържат нищо лично; четвъртият съдържа точно твоите числа и затова има свой раздел веднага след този. Изчистваш ги от настройките на браузъра си, когато поискаш.",
             en: "Four things, and each of them only if you ask for it: the language, the light or dark theme, the place you are looking at the figures for, and (only if you yourself switch on “Remember my figures on this device”) the figures you typed. Touch nothing and nothing is written: a first load leaves no trace in your browser. Change one and it is kept in localStorage under the key vyarno_lang, vyarno_theme, vyarno_region or vyarno_inputs. These are not cookies, but the rule about storing data on your device covers them anyway (art. 4a of the Bulgarian E-Commerce Act); we keep them because you asked for exactly that, which is why we do not ask you again. The place is a preference about which published figures to show you rather than a fact about you: it is sent nowhere and tied to nothing else you typed. None of the four is ever sent with a request. The first three contain nothing personal; the fourth contains your own figures, which is why it has a section of its own directly below. You can clear them from your browser's settings whenever you like.",
+          },
+          {
+            bg: "И пето, само докато сменяш езика. Ако „Помни числата ми“ е изключен и смениш езика на калкулатора, числата в него се предават на страницата на другия език през sessionStorage на този раздел, под ключа vyarno_carry. Тя ги изтрива веднага щом ги прочете при отварянето си; ако не се отвори, браузърът ги изтрива, когато затвориш раздела. Не минават през адреса на страницата, защото той стига до брояча на посещенията, и както другите четири не се изпращат никъде.",
+            en: "And a fifth, only while you switch language. If “Remember my figures” is off and you switch the calculator's language, the figures in it are handed to the page in the other language through this tab's sessionStorage, under the key vyarno_carry. That page deletes them as soon as it reads them on opening; if it never opens, your browser deletes them when you close the tab. They do not travel in the page's address, because the address reaches the visit counter, and like the other four they are sent nowhere.",
           },
         ],
       },

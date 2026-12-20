@@ -1,7 +1,9 @@
 /**
  * What this device is allowed to keep: the language, the theme, the област,
  * and — only if the reader asks for it — the figures they typed. Persisted to
- * localStorage; `theme` falls back to prefers-color-scheme, `lang` does not
+ * localStorage, except the copy of the figures a language switch hands across
+ * (§"The figures across a change of language"); `theme` falls back to
+ * prefers-color-scheme, `lang` does not
  * consult the browser at all. Every storage accessor swallows its errors:
  * private mode, an exhausted quota or a policy-disabled store must cost the
  * visitor a persisted preference, never the page.
@@ -26,7 +28,7 @@
  * change. What a visitor can see is identical; what the notice says becomes
  * true.
  */
-import { writable } from "svelte/store";
+import { get, writable } from "svelte/store";
 
 function writeLocalStorage(key, value) {
   try {
@@ -429,6 +431,64 @@ export function forgetInputs() {
 export function setRememberInputs(on) {
   if (on) rememberInputs.set(true);
   else forgetInputs();
+}
+
+// ---------------------------------------------------------------------------
+// The figures across a change of language
+//
+// The language control navigates to another document, so with remember off a
+// reader who switched arrived at the €900 placeholder: everything they had
+// typed stayed behind with the page they left. The address cannot carry it,
+// because the query string and the referrer reach the visit counter
+// (`docs/principles.md` P1). So the page being left hands the snapshot to the
+// one being opened through this tab's sessionStorage, and the page that opens
+// deletes it in the same breath as reading it. A new tab starts with none, and
+// the browser deletes what is left when the tab closes.
+//
+// With remember on there is nothing to carry: the figures are already on disk.
+// ---------------------------------------------------------------------------
+
+export const CARRY_KEY = "vyarno_carry";
+
+/** The calculator's snapshot, registered while the calculator is mounted. */
+let carrier = null;
+
+/**
+ * Offer the calculator's current state to a language switch.
+ *
+ * @param {() => Record<string, unknown>} snapshot
+ * @returns {() => void}  withdraws the offer
+ */
+export function offerToLanguageSwitch(snapshot) {
+  carrier = snapshot;
+  return () => {
+    if (carrier === snapshot) carrier = null;
+  };
+}
+
+/** Called on the click that leaves for the other language, never on arrival. */
+export function carryAcrossLanguage() {
+  if (!carrier || get(rememberInputs)) return;
+  try {
+    sessionStorage.setItem(CARRY_KEY, JSON.stringify({ ...carrier(), v: INPUTS_VERSION }));
+  } catch {
+    /* private mode, exhausted quota, storage disabled by policy */
+  }
+}
+
+/**
+ * What the other language's page handed over, or `null`, and gone either way:
+ * read once, by the first page that opens, and never left to be read twice.
+ */
+export function takeCarriedInputs() {
+  let raw;
+  try {
+    raw = sessionStorage.getItem(CARRY_KEY);
+    sessionStorage.removeItem(CARRY_KEY);
+  } catch {
+    return null;
+  }
+  return raw === null ? null : parseInputs(raw);
 }
 
 // ---------------------------------------------------------------------------

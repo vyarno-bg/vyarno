@@ -473,6 +473,45 @@ test("switching off deletes the figures, it does not merely stop writing", async
   }
 });
 
+test("a language switch carries the figures once, and only when nothing keeps them", async () => {
+  // The other language is another document, so with remember off the figures
+  // ride across in this tab's sessionStorage. Three ways this goes wrong, each
+  // a line below: a copy written while remember is on (a second place the
+  // figures live), a copy read and left (a reload days later puts them back),
+  // and a copy written with no calculator mounted (nothing to carry).
+  const storage = fakeStorage({});
+  const session = fakeStorage({});
+  globalThis.sessionStorage = session;
+  try {
+    const { mod } = await loadStores({ storage, language: "bg-BG" });
+
+    mod.carryAcrossLanguage();
+    assert.equal(read(session, mod.CARRY_KEY), null, "carried with no calculator on the page");
+
+    const withdraw = mod.offerToLanguageSwitch(() => SAVED);
+    mod.carryAcrossLanguage();
+    assert.deepEqual([...storage.map.keys()], [], "the carry reached localStorage");
+    assert.deepEqual(mod.takeCarriedInputs(), SAVED, "what arrived is not what was carried");
+    assert.equal(read(session, mod.CARRY_KEY), null, "the carried copy outlived its reading");
+    assert.equal(mod.takeCarriedInputs(), null, "the carried copy was read twice");
+
+    mod.setRememberInputs(true);
+    mod.carryAcrossLanguage();
+    assert.equal(read(session, mod.CARRY_KEY), null, "carried what the device already keeps");
+
+    mod.setRememberInputs(false);
+    withdraw();
+    mod.carryAcrossLanguage();
+    assert.equal(read(session, mod.CARRY_KEY), null, "carried after the calculator withdrew");
+
+    session.setItem(mod.CARRY_KEY, "{not json");
+    assert.equal(mod.takeCarriedInputs(), null);
+    assert.equal(read(session, mod.CARRY_KEY), null, "an unreadable carry was left in the tab");
+  } finally {
+    delete globalThis.sessionStorage;
+  }
+});
+
 test("a snapshot from another shape is dropped, and not left lying there", async () => {
   // A basket saved against thirteen divisions and read back against fourteen is
   // a wrong personal inflation wearing the appearance of the reader's own

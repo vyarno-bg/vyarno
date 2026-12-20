@@ -1103,6 +1103,94 @@ test("the language control navigates, and the path survives it", { skip }, async
   }
 });
 
+test("the figures go with the reader to the other language, and no further", { skip }, async () => {
+  // The language control is a navigation, so with remember off the figures a
+  // reader typed stayed on the page they left and the other language opened on
+  // the €900 placeholder. They ride across in this tab's sessionStorage
+  // (`stores.js#carryAcrossLanguage`), which the arriving page empties as it
+  // reads, and nothing reaches localStorage. Both ways, because the two
+  // documents are two builds of the entry.
+  for (const [from, to] of [
+    ["/", "/en/"],
+    ["/en/", "/"],
+  ]) {
+    await withApp(async (page, errors) => {
+      const salary = page.locator("#inSalary");
+      const firstWeight = page.locator("#sliders .cat input[type=range]").first();
+      await salary.fill("1234");
+      await firstWeight.fill("40");
+      await page.waitForTimeout(300);
+
+      await langLink(page).click();
+      await page.waitForURL((url) => url.pathname === to);
+      await page.waitForFunction(READY[to]);
+      await page.waitForTimeout(300);
+
+      assert.equal(await salary.inputValue(), "1234", `${from} to ${to} lost the salary`);
+      assert.equal(await firstWeight.inputValue(), "40", `${from} to ${to} lost the basket`);
+      assert.equal(await rememberBox(page).isChecked(), false, "carrying switched remember on");
+      assert.deepEqual(
+        await page.evaluate(() => [
+          sessionStorage.getItem("vyarno_carry"),
+          localStorage.getItem("vyarno_inputs"),
+        ]),
+        [null, null],
+        "a copy of the figures outlived the switch"
+      );
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, from);
+  }
+});
+
+test(
+  "a language switch carries nothing the device keeps, and a new tab finds nothing",
+  { skip },
+  async () => {
+    // The click is let through to the handler and the navigation is stopped, so
+    // what the click wrote can be read on the page that wrote it.
+    const switchInPlace = async (page) => {
+      await page.evaluate(() =>
+        document.addEventListener("click", (e) => e.preventDefault(), { capture: true, once: true })
+      );
+      await langLink(page).click();
+      return page.evaluate(() => sessionStorage.getItem("vyarno_carry"));
+    };
+
+    // Remember on: the figures are on disk already, and a second copy in the tab
+    // is a second place they live.
+    await withApp(async (page, errors) => {
+      await page.locator("#inSalary").fill("1234");
+      await rememberBox(page).check();
+      await page.waitForTimeout(300);
+      assert.equal(await switchInPlace(page), null, "carried what the device already keeps");
+      assert.deepEqual(errors, [], errors.join(" | "));
+    });
+
+    // Remember off: the copy is the tab's, so a tab opened beside it, or by a
+    // modified click on the control itself, starts from the placeholder.
+    await withApp(async (page, errors) => {
+      await page.locator("#inSalary").fill("1234");
+      await page.waitForTimeout(300);
+      assert.ok(await switchInPlace(page), "the switch carried nothing, so this proves nothing");
+
+      const [opened] = await Promise.all([
+        page.context().waitForEvent("page"),
+        langLink(page).click({ modifiers: ["Control"] }),
+      ]);
+      await opened.waitForFunction(READY["/en/"]);
+      await opened.waitForTimeout(300);
+      assert.notEqual(
+        await opened.locator("#inSalary").inputValue(),
+        "1234",
+        "a new tab opened with the figures of the one beside it"
+      );
+      assert.equal(await opened.evaluate(() => sessionStorage.getItem("vyarno_carry")), null);
+      await opened.close();
+      assert.deepEqual(errors, [], errors.join(" | "));
+    });
+  }
+);
+
 test("a stored language decides the root, and no other address", { skip }, async () => {
   // The two halves of the rule, in a browser, because neither is visible from
   // `stores.js` alone: what a document DECLARES is written into the entry file
