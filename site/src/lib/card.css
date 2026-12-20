@@ -204,6 +204,19 @@
   outline-offset: 1px;
   border-color: var(--real);
 }
+/* A box the page cannot use, and the sentence under it (`FieldNote`). The edge
+   and the words take `--erode`, the hue a missing dataset already speaks in,
+   and nothing else moves: a typo is not an alarm. The words are the signal;
+   the colour only says which box they belong to. */
+.field input[aria-invalid="true"] {
+  border-color: var(--erode);
+}
+.field-note p {
+  margin: 4px 0 0;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--erode);
+}
 .field .unit {
   position: relative;
   display: block;

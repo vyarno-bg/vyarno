@@ -19,8 +19,13 @@
   padding: 13px 0;
   border-bottom: 1px solid var(--line-2);
 }
+/* The figure drops under its label when the two cannot share a line, and
+   breaks inside itself only past the card's own width. Without the floor on
+   the label a fourteen-digit balance squeezes it to nothing and is printed
+   straight over it. */
 .r-row .rr-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 0;
 }
@@ -31,7 +36,7 @@
   flex: 1;
   display: flex;
   align-items: baseline;
-  min-width: 0;
+  min-width: min-content;
   font-size: var(--fs-small);
   font-weight: 600;
   letter-spacing: 0.03em;
@@ -46,7 +51,11 @@
   border-bottom: 1px dotted var(--line);
 }
 .r-row .rr-v {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  margin-left: auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: right;
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--fs-h3);

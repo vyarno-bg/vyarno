@@ -885,6 +885,7 @@ code it constrains.
 | `BasketReadout`       | The headline's two rates, stuck to the top of a one-column screen while the basket is under it. Prints `calc.pi` and `calc.off`; not a live region                             |
 | `CalcWait`            | What the build serves where the cards will mount: no figure, a window tall, and a first card that opens where `PayField`'s does. `DataBanner` keeps the panel's row to match   |
 | `PayAnswer`           | The results card's euro line, repeated under the pay field on the one-column layout only, where the card is a screen down. Reads `calc.extra` and names the pay it used        |
+| `FieldNote`           | Always in the DOM, with only its sentence coming and going: a live region inserted together with its text is not announced                                                     |
 | `PocketRow`           | Seven states, one per verdict; «точно» is bound to `pocket === 0` and may not be said inside the dead zone                                                                     |
 | `ShareCard`           | The only canvas in an app that draws every chart as inline SVG. An SVG serialised into an `<img>` resolves no `@font-face`, so the card would come back in the system stack    |
 | `WedgeChart`          | Draws whatever markers it is handed and cannot tell whose gross they are, so who lands on the curve is decided in `view/`, where a suite can reach it                          |

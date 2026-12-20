@@ -54,8 +54,10 @@
     safeText,
     amountText,
     parseAmount,
+    unreadable,
   } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
+  import FieldNote from "./FieldNote.svelte";
   import PayslipTable from "./PayslipTable.svelte";
   import PayAnswer from "./PayAnswer.svelte";
   import PrivacyLine from "./PrivacyLine.svelte";
@@ -92,6 +94,16 @@
   const selectPlaceholder = (event) => {
     if (!calc.earnersDirty) event.currentTarget.select();
   };
+
+  // Which sentence a pay box owes, if any. Zero has its own because it parses:
+  // every row then asks for a salary while one is sitting in the field.
+  const payNote = (earner) =>
+    unreadable(earner.amountText, parseAmount)
+      ? COPY.fieldNotNumber
+      : earner.amount === 0
+        ? COPY.fieldPayZero
+        : null;
+  const firstNote = $derived(payNote(calc.earners[0]));
 
   // The direction word carries the sign, so the magnitude is unsigned. Emitting
   // both produced «-39% под средната» / "-39% below the average" — a double
@@ -219,8 +231,11 @@
         oninput={(e) => calc.onEarnerInput(0, e)}
         onfocus={selectPlaceholder}
         aria-label={calc.hasHousehold ? t(COPY.earnerLabel, $lang, { n: 1 }) : t(payLabel, $lang)}
+        aria-invalid={firstNote ? "true" : undefined}
+        aria-describedby={firstNote ? "inSalary-note" : undefined}
       />
     </span>
+    <FieldNote id="inSalary-note" copy={firstNote} />
     <!-- The hint describes the €900 in the box, so it goes when the €900 does.
          Left ungated it told a reader who had just typed their own pay that
          «числото е просто начална стойност — смени го със своята заплата», which
@@ -245,6 +260,7 @@
          would collapse them into one. -->
     {#each calc.earners.slice(1) as _, k (k)}
       {@const i = k + 1}
+      {@const note = payNote(calc.earners[i])}
       <div class="earner">
         <label for="inEarner{i}">
           <span class="l-bg">{t(COPY.earnerLabel, "bg", { n: i + 1 })}</span>
@@ -260,6 +276,8 @@
               value={calc.earners[i].amountText}
               oninput={(e) => calc.onEarnerInput(i, e)}
               aria-label={t(COPY.earnerLabel, $lang, { n: i + 1 })}
+              aria-invalid={note ? "true" : undefined}
+              aria-describedby={note ? `inEarner${i}-note` : undefined}
             />
           </span>
           <button
@@ -272,6 +290,7 @@
             ×
           </button>
         </div>
+        <FieldNote id="inEarner{i}-note" copy={note} />
       </div>
     {/each}
 

@@ -308,6 +308,35 @@ export const COPY = {
     bg: "числото е просто начална стойност. Смени го със своята заплата",
     en: "that's just a starting value. Replace it with your own pay",
   },
+  // WHAT A BOX SAYS WHEN IT CANNOT USE WHAT IS IN IT
+  //
+  // Each one names what to type rather than what went wrong, because the page
+  // carries on either way and the reader's question is why a row went quiet.
+  // The examples are written the way the language's own decimal is typed.
+  fieldNotNumber: {
+    bg: "Това не се чете като число. Напиши само цифрите, например 1200 или 1200,50.",
+    en: "This does not read as a number. Type the digits alone, for example 1200 or 1200.50.",
+  },
+  fieldPayZero: {
+    bg: "От нула няма какво да се сметне. Напиши колко получаваш на месец.",
+    en: "There is nothing to work out from zero. Type what you are paid a month.",
+  },
+  fieldNotPercent: {
+    bg: "Това не се чете като процент. Напиши само числото, например 5 или 5,5. Ако заплатата е паднала, сложи минус отпред.",
+    en: "This does not read as a percentage. Type the number alone, for example 5 or 5.5. If the pay fell, put a minus in front.",
+  },
+  // `mirror.js#householdNetRaisePct` treats −100% and below as unanswered, so
+  // the row asks for a raise again while one is sitting in the box.
+  fieldRaiseFloor: {
+    bg: "Заплата не пада със 100% или повече. Напиши с колко процента е паднала, например -10.",
+    en: "Pay does not fall by 100% or more. Type by how many per cent it fell, for example -10.",
+  },
+  // `onRateInput` keeps the last rate it could read, so the note says which
+  // one the mortgage row is still drawn from.
+  fieldRateKept: {
+    bg: "Това не се чете като лихва, затова сметката остава с {rate}%.",
+    en: "This does not read as a rate, so the sum still uses {rate}%.",
+  },
 
   // MORE THAN ONE INCOME
   //

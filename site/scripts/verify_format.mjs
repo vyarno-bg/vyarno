@@ -25,6 +25,7 @@ import {
   ordinalDay,
   parseAmount,
   parseDecimal,
+  unreadable,
   decimalText,
   amountText,
   bgIn,
@@ -134,6 +135,19 @@ test("an amount nobody answered is null, and a negative one is refused", () => {
   // figure in the box the reader did not type.
   assert.equal(parseAmount("-500"), null);
   assert.equal(parseAmount("0"), 0);
+});
+
+test("a box is unreadable once it holds a finished figure neither parser accepts", () => {
+  for (const typed of ["abc", "-5", "1,2,3", "12 лв. и нещо"]) {
+    assert.equal(unreadable(typed, parseAmount), true, typed);
+  }
+  // Empty is unanswered, and each of the others is one keystroke short of a
+  // figure both parsers read. A note that flashes there fires on every decimal.
+  for (const typed of ["", "  ", "1850", "1 200,50", "1200,", "1.500,", "-", "+"]) {
+    assert.equal(unreadable(typed, parseAmount), false, typed);
+  }
+  assert.equal(unreadable("-3,5", parseDecimal), false);
+  assert.equal(unreadable("3,5%", parseDecimal), true);
 });
 
 test("a field is handed the number back in the reader's own notation", () => {
