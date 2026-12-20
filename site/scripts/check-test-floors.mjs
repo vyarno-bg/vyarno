@@ -215,9 +215,9 @@ export const FLOORS = {
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),
   },
-  // Raised with `/how/`'s chart readouts and files in `verify_render_country.mjs`.
+  // Raised with the basket groups' links to /ceni/ in `verify_render_country.mjs`.
   render: {
-    floor: 428,
+    floor: 429,
     report: join(SITE, ".report-render.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("test:render")),
