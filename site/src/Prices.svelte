@@ -1002,19 +1002,12 @@
     hyphens: auto;
     overflow-wrap: anywhere;
   }
-  /* In the middle of its row, so the hit area a thumb gets stays inside it. */
+  /* A thumb wide (`tokens.css`'s `td.lnk`), and in the middle of its row, so
+     the hit area a thumb gets stays inside it. */
   .figs :global(.lnk) {
-    width: 44px;
-    text-align: center;
     vertical-align: middle;
-    padding-right: 0;
   }
-  /* A thumb wide in its own right, so the column cannot be squeezed under it
-     at 200% text and leave the hit area hanging past the page's edge. */
   .figs :global(.lnk a) {
-    display: block;
-    width: 44px;
-    text-decoration: none;
     color: var(--real);
   }
   /* The name is the button that opens the row's story: the whole cell,

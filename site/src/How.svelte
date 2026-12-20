@@ -585,7 +585,7 @@
                      cannot match to the cube it claims to come from. -->
                 <td class="num mono">{fmt(cat.weight_pct, 3)}%</td>
                 <td class="num mono">{fmt(cat.annual_rate_pct)}%</td>
-                <td class="mono">
+                <td class="mono lnk">
                   <a
                     href={httpUrl(calc.estatCatUrl(cat))}
                     target="_blank"

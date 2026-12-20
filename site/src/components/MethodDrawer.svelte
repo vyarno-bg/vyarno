@@ -248,7 +248,7 @@
             <td>{fmt0(divisionSharePct(i))}%</td>
             <td>{c.weight_pct.toFixed(3).replace(".", $lang === "bg" ? "," : ".")}%</td>
             <td>{signedPct(rateForDivision(i))}</td>
-            <td>
+            <td class="lnk">
               <a
                 href={estatCatUrl(c)}
                 target="_blank"
@@ -277,7 +277,7 @@
                 </td>
                 <td>{g.weight_pct.toFixed(3).replace(".", $lang === "bg" ? "," : ".")}%</td>
                 <td>{signedPct(rateFor(g, anchor))}</td>
-                <td>
+                <td class="lnk">
                   <a
                     href={estatCatUrl(g)}
                     target="_blank"
@@ -368,6 +368,11 @@
 <style>
   .how table tr.subrow td {
     color: var(--muted);
+  }
+  /* A block a thumb wide (`tokens.css`'s `td.lnk`), which the text links'
+     underline would rule from edge to edge. */
+  .how td.lnk a {
+    border-bottom: 0;
   }
   /* Five columns do not fit a 360px phone in either language, and what says so
      is the fading edge every scroll box gets from `tokens.css`, plus the focus

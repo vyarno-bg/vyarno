@@ -929,12 +929,12 @@ test("one group left out of the ranked table is counted as one", { skip }, async
 test("every control on every page takes a thumb", { skip }, async () => {
   // WCAG 2.5.5, over every control a page draws and not a list of them, and
   // measured where a finger lands: a hit area clipped by its parent or lying
-  // under the next row is as small as the box it was meant to grow. Links in
-  // running text are text. A rail is seized along its length, so only its
-  // height is held, and every disclosure is opened so that what it draws is
-  // measured too. `/sdelka/` is the second calculator, filled so its receipt
-  // draws a citation to tap on every line; `/ceni/` is searched, so its box
-  // draws the button that clears it.
+  // under the next row is as small as the box it was meant to grow. A rail is
+  // seized along its length, so only its height is held, and every disclosure
+  // is opened so that what it draws is measured too. `/sdelka/` is the second
+  // calculator, filled so its receipt draws a citation to tap on every line;
+  // `/ceni/` is searched, so its box draws the button that clears it.
+  let arrowsMeasured = 0;
   for (const path of BAR_ROUTES) {
     await withApp(
       async (page, errors) => {
@@ -947,7 +947,7 @@ test("every control on every page takes a thumb", { skip }, async () => {
           await page.locator(".homeTog input").check();
           await page.locator(".remember input").check();
         }
-        const { found, measured } = await page.evaluate(async () => {
+        const { found, measured, arrows } = await page.evaluate(async () => {
           for (const d of document.querySelectorAll("details")) d.open = true;
           for (const b of document.querySelectorAll('[aria-expanded="false"]')) b.click();
           const frame = () => new Promise((done) => requestAnimationFrame(done));
@@ -974,9 +974,19 @@ test("every control on every page takes a thumb", { skip }, async () => {
           };
           const found = [];
           const seen = new Set();
-          const controls = document.querySelectorAll(
-            'button, summary, select, input:not([type="hidden"]), nav a'
+          // A link drawn as «↗» alone is a target with no word around it, in a
+          // column or beside a name. A link inside running text is a word of
+          // its sentence, sized by the line it sits on (WCAG 2.5.8's inline
+          // exception), and so is a «↗» closing a paragraph: those stay out.
+          const arrows = [...document.querySelectorAll("main a")].filter(
+            (a) => a.textContent.trim() === "↗" && !a.closest("p")
           );
+          const controls = [
+            ...document.querySelectorAll(
+              'button, summary, select, input:not([type="hidden"]), nav a'
+            ),
+            ...arrows,
+          ];
           for (const control of controls) {
             const el = /checkbox|radio/.test(control.type) ? control.closest("label") : control;
             if (seen.has(el) || !el.getClientRects().length || el.closest("a.skip")) continue;
@@ -987,6 +997,13 @@ test("every control on every page takes a thumb", { skip }, async () => {
             const rail = el.type === "range";
             if ((!rail && b.width < 43.5) || b.height < 43.5) {
               found.push(`${name} is ${Math.round(b.width)}x${Math.round(b.height)}`);
+              continue;
+            }
+            // An arrow's own box is its column: a glyph grown by `.tap` alone
+            // spills its taps over whatever stands beside it.
+            const drawn = el.getBoundingClientRect().width;
+            if (arrows.includes(el) && drawn < 43.5) {
+              found.push(`${name} is drawn ${Math.round(drawn)}px wide, under its own column`);
               continue;
             }
             // The middle of each edge of a 44px square on the control's centre.
@@ -1006,8 +1023,9 @@ test("every control on every page takes a thumb", { skip }, async () => {
               break;
             }
           }
-          return { found, measured: seen.size };
+          return { found, measured: seen.size, arrows: arrows.filter((a) => seen.has(a)).length };
         });
+        arrowsMeasured += arrows;
         assert.ok(measured > 10, `${path} drew ${measured} controls, so nothing was measured`);
         assert.deepEqual(found, [], `${path}: ${found.length} control(s) under a thumb's width`);
         assert.deepEqual(errors, [], errors.join(" | "));
@@ -1016,6 +1034,7 @@ test("every control on every page takes a thumb", { skip }, async () => {
       { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
     );
   }
+  assert.ok(arrowsMeasured > 0, "no page drew a «↗» link alone, so none was measured");
 });
 
 test("the two marked links in the footer stay on one row", { skip }, async () => {
