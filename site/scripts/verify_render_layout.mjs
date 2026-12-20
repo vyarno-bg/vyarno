@@ -731,9 +731,17 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
   // document did not scroll, so no overflow check saw it. Every element of all
   // three cards, every disclosure open, both languages: the next long line
   // will be somewhere else. What sits in a scroll box is that box's to clip.
-  for (const route of ["/", "/en/"]) {
+  // And at 200% text, where a payslip's longest word and widest figure no
+  // longer fit a card side by side and the page scrolled sideways.
+  for (const [route, text] of [
+    ["/", 100],
+    ["/en/", 100],
+    ["/", 200],
+    ["/en/", 200],
+  ]) {
     await withApp(
       async (page, errors) => {
+        if (text !== 100) await page.addStyleTag({ content: `html { font-size: ${text}% }` });
         await page.locator("#inSalary").fill("5850");
         await page.locator("#inRent").fill("650");
         await page.locator("#inCash").fill("12000");
@@ -767,7 +775,31 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
           }
           return escaped;
         });
-        assert.deepEqual(out, [], `${route}: ${out.length} element(s) leave their card: ${out[0]}`);
+        const where = `${route} at ${text}% text`;
+        assert.deepEqual(out, [], `${where}: ${out.length} element(s) leave their card: ${out[0]}`);
+        const page_ = await page.evaluate(() => document.documentElement.scrollWidth);
+        assert.ok(page_ <= 360, `${where}: the page is ${page_}px wide in a 360px window`);
+        // The rent bar's «30%» label goes under the bar at any text size: hung
+        // from it by a fixed offset, a label at 200% is drawn over the bar.
+        const under = await page.evaluate(() => {
+          const bar = document.querySelector(".m-card .strain").getBoundingClientRect();
+          const label = [...document.querySelectorAll(".m-card i")].find((i) =>
+            /30\s?%/.test(i.textContent)
+          );
+          return Math.round(label.getBoundingClientRect().top - bar.bottom);
+        });
+        assert.ok(under >= 0, `${where}: the rent bar's 30% label is drawn ${-under}px over it`);
+        // The payslip's rows are drawn as lines that wrap, and are still a
+        // table's rows to a screen reader: a header and a figure each.
+        const tree = await page.locator(".m-pay details.payslip table").first().ariaSnapshot();
+        const count = (role) => tree.match(new RegExp(`- '?${role}\\b`, "g"))?.length ?? 0;
+        assert.ok(
+          tree.startsWith("- table") &&
+            count("row") > 5 &&
+            count("rowheader") === count("row") &&
+            count("cell") === count("row"),
+          `${where}: the payslip is no longer read as a table of rows:\n${tree.slice(0, 300)}`
+        );
         assert.deepEqual(errors, [], errors.join(" | "));
       },
       route,

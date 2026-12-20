@@ -86,19 +86,20 @@
         })}
       </span>
     </div>
-    <div class="strain" aria-hidden="true">
-      <div
-        class="fill"
-        style="width:{Math.min(100, calc.rentBurdenPct)}%;background: {strained
-          ? 'var(--erode)'
-          : 'var(--real)'}"
-      ></div>
-      <div class="limit" style="left:30%">
-        <i>
-          <span class="l-bg">граница 30%</span>
-          <span class="l-en">30% line</span>
-        </i>
+    <div class="gauge" aria-hidden="true">
+      <div class="strain">
+        <div
+          class="fill"
+          style="width:{Math.min(100, calc.rentBurdenPct)}%;background: {strained
+            ? 'var(--erode)'
+            : 'var(--real)'}"
+        ></div>
+        <div class="limit"></div>
       </div>
+      <i class="limit-lab">
+        <span class="l-bg">граница 30%</span>
+        <span class="l-en">30% line</span>
+      </i>
     </div>
   </div>
 {/if}
@@ -121,21 +122,28 @@
   }
   .strain .limit {
     position: absolute;
+    left: 30%;
     top: -4px;
     bottom: -4px;
     width: 2px;
     background: var(--ink);
   }
-  /* The limit label sits BELOW the bar: hung above it (top:-14px) it collides
-     with the rent-burden text on the line above. */
-  .strain .limit i {
-    position: absolute;
-    bottom: -16px;
-    left: 50%;
-    transform: translateX(-50%);
+  .gauge {
+    container-type: inline-size;
+  }
+  /* The limit's label sits BELOW the bar: above it, it collides with the
+     rent-burden text on the line above. In the flow, so it has room at 200%
+     text instead of being drawn over the bar, and centred on the line only
+     as far as the bar's left edge, so a long one starts there and stays in
+     the card. */
+  .limit-lab {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    margin: 3px 0 0 calc(30% + 1px);
+    transform: translateX(max(-50%, -30cqw - 1px));
     font-style: normal;
     font-size: var(--fs-micro);
     color: var(--muted);
-    white-space: nowrap;
   }
 </style>
