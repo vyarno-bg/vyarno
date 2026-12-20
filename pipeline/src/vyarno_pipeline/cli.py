@@ -6,6 +6,7 @@ Usage:
     vyarno-pipeline refresh --source hicp --out ../data/published --since-year 2020
     vyarno-pipeline refresh --source house-market --out ../data/published
     vyarno-pipeline refresh --source unemployment --out ../data/published
+    vyarno-pipeline refresh --source eu-compare --out ../data/published
     vyarno-pipeline refresh --source mortgage --out ../data/published
     vyarno-pipeline refresh --source all --out ../data/published
 
@@ -94,6 +95,7 @@ from vyarno_pipeline.payroll import (
 from vyarno_pipeline.publish import (
     CITY_PRICE_FILE,
     CREDIT_FILE,
+    EU_COMPARE_FILE,
     HICP_CATEGORIES_FILE,
     HICP_HEADLINE_FILE,
     HICP_ITEMS_FILE,
@@ -159,11 +161,13 @@ from vyarno_pipeline.sources.ecb import (
 )
 from vyarno_pipeline.sources.eurostat import (
     CP_DIVISIONS,
+    EU_COMPARE,
     INDEX_SINCE_YEAR,
     IW_DATASET,
     MINR_DATASET,
     EuHousePrices,
     fetch_construction_bg,
+    fetch_eu_compare,
     fetch_hicp_index_bg,
     fetch_hicp_rates_bg,
     fetch_hicp_weights_bg,
@@ -205,6 +209,7 @@ from vyarno_pipeline.sources.nsi import (
 from vyarno_pipeline.transform import (
     COICOP_META,
     MissingSeriesError,
+    build_eu_compare_payload,
     build_house_market_payload,
     build_house_market_structure_payload,
     build_nsi_housing_payload,
@@ -225,6 +230,8 @@ from vyarno_pipeline.validate import (
     validate_classification_agreement,
     validate_coverage,
     validate_curves_contiguous,
+    validate_eu_compare,
+    validate_eu_compare_against_site,
     validate_group_consistency,
     validate_headline_flash,
     validate_house_market,
@@ -244,7 +251,7 @@ from vyarno_pipeline.validate import (
 
 # Every arm the CLI offers. `all` is appended where a bulk refresh makes sense
 # and left off where a single arm is required, so a command that can date a
-# commit with one `as_of` cannot be handed eleven.
+# commit with one `as_of` cannot be handed one per arm.
 REFRESH_SOURCES = [
     "hicp",
     "unemployment",
@@ -257,6 +264,7 @@ REFRESH_SOURCES = [
     "payroll",
     "house-market",
     "nsi-housing",
+    "eu-compare",
 ]
 
 
@@ -342,8 +350,8 @@ def verify_citations(published: Path, only: str | None, quiet: bool) -> None:
     required=True,
     type=click.Choice(REFRESH_SOURCES),
     help=(
-        "The arm that has just written. `all` is not accepted: eleven arms "
-        "carry eleven as_of dates and a commit can only be dated with one."
+        "The arm that has just written. `all` is not accepted: every arm "
+        "carries its own as_of date and a commit can only be dated with one."
     ),
 )
 @click.option(
@@ -523,7 +531,11 @@ def _spliced(bgn_key: str, eur_key: str) -> str:
         "price index change and the same figure for the six cities over 120,000 "
         "people, beside the change in the number of sales for those cities. "
         "Every figure is a cell they published; the filenames are discovered "
-        "from their portal rather than hardcoded."
+        "from their portal rather than hardcoded. "
+        "'eu-compare' reads six Eurostat cubes for every EU member and the EU "
+        "aggregate at one period each — inflation, price level, net earnings, "
+        "minimum wage, unemployment, GDP per head — and checks Bulgaria's "
+        "inflation and unemployment against the two payloads already on disk."
     ),
 )
 @click.option(
@@ -574,6 +586,7 @@ def refresh(
         ("payroll", lambda: _refresh_payroll(out, as_of)),
         ("house-market", lambda: _refresh_house_market(out, geo, skip_link_check, as_of)),
         ("nsi-housing", lambda: _refresh_nsi_housing(out, as_of)),
+        ("eu-compare", lambda: _refresh_eu_compare(out, skip_link_check, as_of)),
     ]
 
     if source in dict(arms):
@@ -2852,6 +2865,73 @@ def _refresh_nsi_housing(out: Path, as_of: date) -> None:
         f"OK: wrote {NSI_HOUSING_FILE} (national {national['value_pct']['total']}% y/y at "
         f"{payload['ref_period']}, {len(payload['city_price_index_yoy']['cities'])} cities)"
     )
+
+
+def _refresh_eu_compare(out: Path, skip_link_check: bool, as_of: date) -> None:
+    """Publish `eu_compare.json` — Bulgaria against every member on six figures.
+
+    One file for six cubes on four clocks, because a page reads them as one
+    table of where the country stands and each block names its own period.
+    The inflation and unemployment rows are the same cells two other arms
+    publish, so the reconciliation reads those payloads off disk and says so
+    when one is not there.
+    """
+    try:
+        fetches = {}
+        for indicator in EU_COMPARE:
+            click.echo(f"→ fetching {indicator.key} ({indicator.dataset}) for every member...")
+            fetches[indicator.key] = fetch_eu_compare(indicator)
+            rows = fetches[indicator.key].rows
+            click.echo(f"  got {len(rows)} cells at {rows[0]['time']}")
+    except httpx.HTTPError as e:
+        click.echo(f"ERROR: network failure: {e}", err=True)
+        sys.exit(4)
+    except ValueError as e:
+        click.echo(f"ERROR: upstream response failed its shape check: {e}", err=True)
+        sys.exit(2)
+
+    try:
+        payload = build_eu_compare_payload(fetches, as_of)
+    except ValueError as e:
+        click.echo(f"ERROR: transform failed: {e}", err=True)
+        sys.exit(2)
+
+    try:
+        validate_eu_compare(payload)
+        click.echo("  gate: every block current, in its unit, Bulgaria and the EU in it")
+        click.echo("  gate: every member without a figure is named, none ranked as zero")
+        on_disk = {
+            name: json.loads((out / name).read_text("utf-8"))
+            for name in (HICP_HEADLINE_FILE, UNEMPLOYMENT_FILE)
+            if (out / name).exists()
+        }
+        validate_eu_compare_against_site(
+            payload, on_disk.get(HICP_HEADLINE_FILE), on_disk.get(UNEMPLOYMENT_FILE)
+        )
+        if len(on_disk) == 2:
+            click.echo("  gate: Bulgaria's inflation and unemployment are the site's own")
+        else:
+            click.echo(
+                f"  gate PARTIAL: {out} lacks {HICP_HEADLINE_FILE} or {UNEMPLOYMENT_FILE}, "
+                f"so Bulgaria's row was held against what is there and no more.",
+                err=True,
+            )
+        if not skip_link_check:
+            validate_link_status(
+                [payload[indicator.key]["api_url"] for indicator in EU_COMPARE],
+                _is_real_estat_cube,
+            )
+            click.echo(f"  gate: all {len(EU_COMPARE)} published api_urls return a real cube")
+    except ValidationError as e:
+        click.echo(f"ERROR: validation failed: {e}", err=True)
+        sys.exit(3)
+
+    write_payload(payload, out, EU_COMPARE_FILE)
+    summary = ", ".join(
+        f"{i.key} {payload[i.key]['values']['BG']} at {payload[i.key]['ref_period']}"
+        for i in EU_COMPARE
+    )
+    click.echo(f"OK: wrote {EU_COMPARE_FILE} (Bulgaria: {summary})")
 
 
 if __name__ == "__main__":

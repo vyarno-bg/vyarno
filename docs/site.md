@@ -135,6 +135,7 @@ site/
 │   ├── verify_view_deal.mjs       # what a property deal costs each side, on its day
 │   ├── verify_view_prices.mjs     # the price list: windows, one row per bucket, search
 │   ├── verify_view_nav.mjs        # which live figure a tool's tile may quote
+│   ├── verify_view_europe.mjs     # Bulgaria's place among the 27, and the site's own figures
 │   ├── verify_render_credit.mjs   # /credit/ in a browser: the loan answers, the figures arrive
 │   ├── verify_render_city.mjs     # a city's page in a browser: it draws, fits a phone, compares
 │   ├── verify_render_salary.mjs   # /salary/: every printed figure against mirror.js
@@ -213,6 +214,7 @@ site/
         │   ├── salary.js     # …and on /salary/, under which day's law
         │   ├── deal.js       # what a property deal costs each side, on its day
         │   ├── prices.js     # …and on /ceni/, the price list
+        │   ├── europe.js     # …and on /evropa/, each member's place
         │   └── nav.js        # which live figure a tool's tile may quote
         ├── calculator.svelte.js  # the STATE the components read
         ├── content.js    # BG/EN copy + presets + HOME constants
@@ -636,6 +638,7 @@ holds the pairing in both directions, so neither half can be added alone.
 | `salary.js`    | Which day's law is each figure on `/salary/` under, and which act says so?        | `verify_view_salary.mjs`    |
 | `deal.js`      | What does a property deal cost each side, under the law of the day it is signed?  | `verify_view_deal.mjs`      |
 | `prices.js`    | Which published field feeds which figure on `/ceni/`?                             | `verify_view_prices.mjs`    |
+| `europe.js`    | Where does Bulgaria stand among the 27, and does it agree with the site's own?    | `verify_view_europe.mjs`    |
 | `nav.js`       | Which live figure may a tool's tile quote, and from which publisher and period?   | `verify_view_nav.mjs`       |
 
 What the pairing buys is not tidiness. It makes _where is the test for this

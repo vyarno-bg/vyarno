@@ -1,0 +1,35 @@
+# Bulgaria among the 27: six Eurostat cubes of every member (eu_compare.json).
+#
+# **Any member's release moves Bulgaria's rank.** Each cube is re-loaded as a
+# country reports, so `watch.yml` dispatches this arm whenever one of the six
+# stamps passes the last run's, and a run that finds only the date changed
+# opens no pull request.
+#
+# The cron is the backstop for that watcher being broken, on the 21st, after
+# the monthly windows `release_calendar.py` records have closed.
+
+name: refresh-eu-compare
+
+on:
+  schedule:
+    - cron: "10 12 21 * *"
+  workflow_dispatch:
+    inputs:
+      detected:
+        description: "The upstream publication a watcher saw. Reaches the PR body."
+        required: false
+        default: ""
+        type: string
+
+jobs:
+  refresh:
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    uses: ./.github/workflows/refresh.yml
+    with:
+      source: eu-compare
+      detected: ${{ inputs.detected || '' }}
+    secrets:
+      PUSH_DEPLOY_KEY: ${{ secrets.PUSH_DEPLOY_KEY }}

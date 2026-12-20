@@ -1,0 +1,271 @@
+{
+ "version": "2.0",
+ "class": "dataset",
+ "label": "GDP per capita in PPS",
+ "source": "ESTAT",
+ "updated": "2026-12-17T11:00:00+0100",
+ "value": {
+  "20": 118,
+  "1": 114,
+  "2": 70,
+  "13": 102,
+  "3": 92,
+  "5": 117,
+  "4": 128,
+  "6": 81,
+  "8": 71,
+  "9": 93,
+  "0": 100,
+  "26": 102,
+  "10": 96,
+  "11": 79,
+  "17": 75,
+  "7": 219,
+  "12": 96,
+  "15": 87,
+  "16": 242,
+  "14": 70,
+  "18": 108,
+  "19": 131,
+  "21": 80,
+  "22": 82,
+  "23": 79,
+  "27": 111,
+  "24": 91,
+  "25": 75
+ },
+ "status": {
+  "1": "p",
+  "13": "p",
+  "5": "p",
+  "8": "p",
+  "9": "p",
+  "10": "p",
+  "11": "p",
+  "17": "p",
+  "16": "p",
+  "22": "p",
+  "23": "p"
+ },
+ "id": [
+  "freq",
+  "indic_ppp",
+  "ppp_cat18",
+  "geo",
+  "time"
+ ],
+ "size": [
+  1,
+  1,
+  1,
+  28,
+  1
+ ],
+ "dimension": {
+  "freq": {
+   "label": "Time frequency",
+   "category": {
+    "index": {
+     "A": 0
+    },
+    "label": {
+     "A": "Annual"
+    }
+   }
+  },
+  "indic_ppp": {
+   "label": "Purchasing power parities indicator",
+   "category": {
+    "index": {
+     "VI_PPS_EU27_2020_HAB": 0
+    },
+    "label": {
+     "VI_PPS_EU27_2020_HAB": "Volume indices of real expenditure per capita (in PPS_EU27_2020=100)"
+    }
+   }
+  },
+  "ppp_cat18": {
+   "label": "Analytical categories for purchasing power parities (PPPs) calculation (based on COICOP18)",
+   "category": {
+    "index": {
+     "GDP": 0
+    },
+    "label": {
+     "GDP": "Gross domestic product"
+    }
+   }
+  },
+  "geo": {
+   "label": "Geopolitical entity (reporting)",
+   "category": {
+    "index": {
+     "EU27_2020": 0,
+     "BE": 1,
+     "BG": 2,
+     "CZ": 3,
+     "DK": 4,
+     "DE": 5,
+     "EE": 6,
+     "IE": 7,
+     "EL": 8,
+     "ES": 9,
+     "FR": 10,
+     "HR": 11,
+     "IT": 12,
+     "CY": 13,
+     "LV": 14,
+     "LT": 15,
+     "LU": 16,
+     "HU": 17,
+     "MT": 18,
+     "NL": 19,
+     "AT": 20,
+     "PL": 21,
+     "PT": 22,
+     "RO": 23,
+     "SI": 24,
+     "SK": 25,
+     "FI": 26,
+     "SE": 27
+    },
+    "label": {
+     "EU27_2020": "European Union - 27 countries (from 2020)",
+     "BE": "Belgium",
+     "BG": "Bulgaria",
+     "CZ": "Czechia",
+     "DK": "Denmark",
+     "DE": "Germany",
+     "EE": "Estonia",
+     "IE": "Ireland",
+     "EL": "Greece",
+     "ES": "Spain",
+     "FR": "France",
+     "HR": "Croatia",
+     "IT": "Italy",
+     "CY": "Cyprus",
+     "LV": "Latvia",
+     "LT": "Lithuania",
+     "LU": "Luxembourg",
+     "HU": "Hungary",
+     "MT": "Malta",
+     "NL": "Netherlands",
+     "AT": "Austria",
+     "PL": "Poland",
+     "PT": "Portugal",
+     "RO": "Romania",
+     "SI": "Slovenia",
+     "SK": "Slovakia",
+     "FI": "Finland",
+     "SE": "Sweden"
+    }
+   }
+  },
+  "time": {
+   "label": "Time",
+   "category": {
+    "index": {
+     "2025": 0
+    },
+    "label": {
+     "2025": "2025"
+    }
+   }
+  }
+ },
+ "extension": {
+  "lang": "EN",
+  "description": "<p>The volume index of GDP per capita in Purchasing Power Standards (PPS) is expressed in relation to the European Union average set to equal 100.&nbsp;An index value above 100 indicates that a country's GDP per capita is higher than the EU average, while a value below 100 signifies that it is lower. This index is often used to compare the economic well-being of populations. However, GDP includes certain components and transactions that are arguably less relevant to measuring a household's current material well-being. PPS is the technical term used by Eurostat to denote a common currency that eliminates the differences in price levels between countries allowing meaningful comparisons. PPS values are derived by dividing a country's economic aggregates in national currency by the respective PPPs.&nbsp;Data are primarily intended for cross-country comparisons rather than for comparisons over time.</p>",
+  "id": "TEC00114",
+  "agencyId": "ESTAT",
+  "version": "1.0",
+  "datastructure": {
+   "id": "TEC00114",
+   "agencyId": "ESTAT",
+   "version": "38.0"
+  },
+  "annotation": [
+   {
+    "type": "CREATED",
+    "date": "2020-01-31T12:01:36+0100"
+   },
+   {
+    "type": "DISSEMINATION_DOI_XML",
+    "title": "<adms:identifier xmlns:adms=\"http://www.w3.org/ns/adms#\" xmlns:skos=\"http://www.w3.org/2004/02/skos/core.html\" xmlns:dct=\"http://purl.org/dc/terms/\" xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><adms:Identifier rdf:about=\"https://doi.org/10.2908/TEC00114\"><skos:notation rdf:datatype=\"http://purl.org/spar/datacite/doi\">10.2908/TEC00114</skos:notation><dct:creator rdf:resource=\"http://publications.europa.eu/resource/authority/corporate-body/ESTAT\"/><dct:issued rdf:datatype=\"http://www.w3.org/2001/XMLSchema#date\">2023-01-19</dct:issued></adms:Identifier></adms:identifier>"
+   },
+   {
+    "type": "DISSEMINATION_OBJECT_TYPE",
+    "title": "DATASET"
+   },
+   {
+    "type": "DISSEMINATION_PRESENTATIONS",
+    "title": "[{\"names\":{\"de\":{\"locale\":\"de\",\"value\":\"Standardpräsentation\",\"html\":false},\"en\":{\"locale\":\"en\",\"value\":\"Default presentation\",\"html\":false},\"fr\":{\"locale\":\"fr\",\"value\":\"Présentation par défaut\",\"html\":false}},\"descriptions\":{},\"code\":\"default\",\"useAsDefault\":true,\"order\":0,\"defaultView\":\"view.table\",\"jsonFormat\":null,\"preselection\":[{\"code\":\"freq\",\"multipleSelection\":null,\"singleSelection\":\"A\"},{\"code\":\"indic_ppp\",\"multipleSelection\":null,\"singleSelection\":\"VI_PPS_EU27_2020_HAB\"},{\"code\":\"ppp_cat18\",\"multipleSelection\":null,\"singleSelection\":\"GDP\"},{\"code\":\"geo\",\"multipleSelection\":null,\"singleSelection\":null}],\"preselectionTimeFilter\":{\"code\":\"time\",\"multipleSelection\":null,\"singleSelection\":null,\"mode\":\"ALL\",\"from\":null,\"to\":null,\"fixed\":null},\"layoutFormat\":{\"layoutAxes\":{\"y1\":\"time\",\"x1\":\"geo\"},\"fixedMinMax\":false,\"mapProjection\":null,\"mapShowAllGeo\":true,\"mapNumberOfColors\":0,\"rankingMode\":false,\"highlightMode\":false,\"labelOption\":null,\"labelByDimension\":null,\"businessRulesStrategy\":null,\"mapClassificartionMethode\":null}}]"
+   },
+   {
+    "type": "DISSEMINATION_PRESENTATIONS_VERSION",
+    "title": "v0_4_X"
+   },
+   {
+    "type": "DISSEMINATION_SOURCE_DATASET",
+    "title": "PRC_PPP_IND_1"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_DATA",
+    "date": "2026-12-17T11:00:00+0100"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_GLOBAL",
+    "date": "2026-12-17T11:00:00+0100"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_PLANNED",
+    "date": "2026-12-17T11:00:00+0100"
+   },
+   {
+    "type": "ESMS_HTML",
+    "title": "Explanatory texts (metadata)",
+    "href": "https://ec.europa.eu/eurostat/cache/metadata/en/prc_ppp_esms.htm"
+   },
+   {
+    "type": "ESMS_SDMX",
+    "title": "Explanatory texts (metadata)",
+    "href": "https://ec.europa.eu/eurostat/api/dissemination/files?file=metadata/prc_ppp_esms.sdmx.zip"
+   },
+   {
+    "type": "OBS_COUNT",
+    "title": "528"
+   },
+   {
+    "type": "OBS_PERIOD_OVERALL_LATEST",
+    "title": "2025"
+   },
+   {
+    "type": "OBS_PERIOD_OVERALL_OLDEST",
+    "title": "2014"
+   },
+   {
+    "type": "SOURCE_INSTITUTIONS",
+    "text": "Eurostat"
+   },
+   {
+    "type": "UPDATE_DATA",
+    "date": "2026-12-17T11:00:00+0100"
+   },
+   {
+    "type": "UPDATE_STRUCTURE",
+    "date": "2026-12-17T11:00:00+0100"
+   }
+  ],
+  "status": {
+   "label": {
+    "p": "provisional"
+   }
+  },
+  "positions-with-no-data": {
+   "freq": [],
+   "indic_ppp": [],
+   "ppp_cat18": [],
+   "geo": [],
+   "time": []
+  }
+ }
+}

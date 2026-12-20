@@ -1,0 +1,253 @@
+{
+ "version": "2.0",
+ "class": "dataset",
+ "label": "Price level indices",
+ "source": "ESTAT",
+ "updated": "2026-12-17T11:00:00+0100",
+ "value": {
+  "20": 112.8,
+  "1": 116.0,
+  "2": 63.2,
+  "13": 90.0,
+  "3": 89.8,
+  "5": 106.9,
+  "4": 141.8,
+  "6": 98.6,
+  "8": 84.8,
+  "9": 89.0,
+  "0": 100.0,
+  "26": 120.1,
+  "10": 111.8,
+  "11": 77.4,
+  "17": 78.5,
+  "7": 137.9,
+  "12": 98.0,
+  "15": 83.5,
+  "16": 133.7,
+  "14": 83.5,
+  "18": 92.9,
+  "19": 116.2,
+  "21": 74.5,
+  "22": 85.9,
+  "23": 65.8,
+  "27": 122.4,
+  "24": 90.2,
+  "25": 85.2
+ },
+ "id": [
+  "freq",
+  "indic_ppp",
+  "ppp_cat18",
+  "geo",
+  "time"
+ ],
+ "size": [
+  1,
+  1,
+  1,
+  28,
+  1
+ ],
+ "dimension": {
+  "freq": {
+   "label": "Time frequency",
+   "category": {
+    "index": {
+     "A": 0
+    },
+    "label": {
+     "A": "Annual"
+    }
+   }
+  },
+  "indic_ppp": {
+   "label": "Purchasing power parities indicator",
+   "category": {
+    "index": {
+     "PLI_EU27_2020": 0
+    },
+    "label": {
+     "PLI_EU27_2020": "Price level indices (EU27_2020=100)"
+    }
+   }
+  },
+  "ppp_cat18": {
+   "label": "Analytical categories for purchasing power parities (PPPs) calculation (based on COICOP18)",
+   "category": {
+    "index": {
+     "E011": 0
+    },
+    "label": {
+     "E011": "Household final consumption expenditure"
+    }
+   }
+  },
+  "geo": {
+   "label": "Geopolitical entity (reporting)",
+   "category": {
+    "index": {
+     "EU27_2020": 0,
+     "BE": 1,
+     "BG": 2,
+     "CZ": 3,
+     "DK": 4,
+     "DE": 5,
+     "EE": 6,
+     "IE": 7,
+     "EL": 8,
+     "ES": 9,
+     "FR": 10,
+     "HR": 11,
+     "IT": 12,
+     "CY": 13,
+     "LV": 14,
+     "LT": 15,
+     "LU": 16,
+     "HU": 17,
+     "MT": 18,
+     "NL": 19,
+     "AT": 20,
+     "PL": 21,
+     "PT": 22,
+     "RO": 23,
+     "SI": 24,
+     "SK": 25,
+     "FI": 26,
+     "SE": 27
+    },
+    "label": {
+     "EU27_2020": "European Union - 27 countries (from 2020)",
+     "BE": "Belgium",
+     "BG": "Bulgaria",
+     "CZ": "Czechia",
+     "DK": "Denmark",
+     "DE": "Germany",
+     "EE": "Estonia",
+     "IE": "Ireland",
+     "EL": "Greece",
+     "ES": "Spain",
+     "FR": "France",
+     "HR": "Croatia",
+     "IT": "Italy",
+     "CY": "Cyprus",
+     "LV": "Latvia",
+     "LT": "Lithuania",
+     "LU": "Luxembourg",
+     "HU": "Hungary",
+     "MT": "Malta",
+     "NL": "Netherlands",
+     "AT": "Austria",
+     "PL": "Poland",
+     "PT": "Portugal",
+     "RO": "Romania",
+     "SI": "Slovenia",
+     "SK": "Slovakia",
+     "FI": "Finland",
+     "SE": "Sweden"
+    }
+   }
+  },
+  "time": {
+   "label": "Time",
+   "category": {
+    "index": {
+     "2025": 0
+    },
+    "label": {
+     "2025": "2025"
+    }
+   }
+  }
+ },
+ "extension": {
+  "lang": "EN",
+  "description": "<p>Shows the the price levels for household final consumption expenditure based on purchasing power parities (PPPs). Expressed as an index where the EU-27 average is set at 100. If the index for a country is higher/ lower than 100, the country concerned is relatively expensive/cheap as compared with the EU average. Please note that the data displayed in this tool refers to the European Union 27 (EU27) as of 2020, meaning the 27 EU countries, without the United Kingdom (UK).</p>",
+  "id": "TEC00120",
+  "agencyId": "ESTAT",
+  "version": "1.0",
+  "datastructure": {
+   "id": "TEC00120",
+   "agencyId": "ESTAT",
+   "version": "41.0"
+  },
+  "annotation": [
+   {
+    "type": "CREATED",
+    "date": "2020-01-31T12:01:47+0100"
+   },
+   {
+    "type": "DISSEMINATION_DOI_XML",
+    "title": "<adms:identifier xmlns:adms=\"http://www.w3.org/ns/adms#\" xmlns:skos=\"http://www.w3.org/2004/02/skos/core.html\" xmlns:dct=\"http://purl.org/dc/terms/\" xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><adms:Identifier rdf:about=\"https://doi.org/10.2908/TEC00120\"><skos:notation rdf:datatype=\"http://purl.org/spar/datacite/doi\">10.2908/TEC00120</skos:notation><dct:creator rdf:resource=\"http://publications.europa.eu/resource/authority/corporate-body/ESTAT\"/><dct:issued rdf:datatype=\"http://www.w3.org/2001/XMLSchema#date\">2023-01-23</dct:issued></adms:Identifier></adms:identifier>"
+   },
+   {
+    "type": "DISSEMINATION_OBJECT_TYPE",
+    "title": "DATASET"
+   },
+   {
+    "type": "DISSEMINATION_PRESENTATIONS",
+    "title": "[{\"names\":{\"de\":{\"locale\":\"de\",\"value\":\"Standardpräsentation\",\"html\":false},\"en\":{\"locale\":\"en\",\"value\":\"Default presentation\",\"html\":false},\"fr\":{\"locale\":\"fr\",\"value\":\"Présentation par défaut\",\"html\":false}},\"descriptions\":{},\"code\":\"default\",\"useAsDefault\":true,\"order\":0,\"defaultView\":\"view.table\",\"jsonFormat\":null,\"preselection\":[{\"code\":\"freq\",\"multipleSelection\":null,\"singleSelection\":\"A\"},{\"code\":\"indic_ppp\",\"multipleSelection\":null,\"singleSelection\":\"PLI_EU27_2020\"},{\"code\":\"ppp_cat18\",\"multipleSelection\":null,\"singleSelection\":\"E011\"},{\"code\":\"geo\",\"multipleSelection\":null,\"singleSelection\":null}],\"preselectionTimeFilter\":{\"code\":\"time\",\"multipleSelection\":null,\"singleSelection\":null,\"mode\":\"ALL\",\"from\":null,\"to\":null,\"fixed\":null},\"layoutFormat\":{\"layoutAxes\":{\"y1\":\"time\",\"x1\":\"geo\"},\"fixedMinMax\":false,\"mapProjection\":null,\"mapShowAllGeo\":true,\"mapNumberOfColors\":0,\"rankingMode\":false,\"highlightMode\":false,\"labelOption\":null,\"labelByDimension\":null,\"businessRulesStrategy\":null,\"mapClassificartionMethode\":null}}]"
+   },
+   {
+    "type": "DISSEMINATION_PRESENTATIONS_VERSION",
+    "title": "v0_4_X"
+   },
+   {
+    "type": "DISSEMINATION_SOURCE_DATASET",
+    "title": "PRC_PPP_IND_1"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_DATA",
+    "date": "2026-12-17T11:00:00+0100"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_GLOBAL",
+    "date": "2026-12-17T11:00:00+0100"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_PLANNED",
+    "date": "2026-12-17T11:00:00+0100"
+   },
+   {
+    "type": "ESMS_HTML",
+    "title": "Explanatory texts (metadata)",
+    "href": "https://ec.europa.eu/eurostat/cache/metadata/en/prc_ppp_esms.htm"
+   },
+   {
+    "type": "ESMS_SDMX",
+    "title": "Explanatory texts (metadata)",
+    "href": "https://ec.europa.eu/eurostat/api/dissemination/files?file=metadata/prc_ppp_esms.sdmx.zip"
+   },
+   {
+    "type": "OBS_COUNT",
+    "title": "528"
+   },
+   {
+    "type": "OBS_PERIOD_OVERALL_LATEST",
+    "title": "2025"
+   },
+   {
+    "type": "OBS_PERIOD_OVERALL_OLDEST",
+    "title": "2014"
+   },
+   {
+    "type": "SOURCE_INSTITUTIONS",
+    "text": "Eurostat"
+   },
+   {
+    "type": "UPDATE_DATA",
+    "date": "2026-12-17T11:00:00+0100"
+   },
+   {
+    "type": "UPDATE_STRUCTURE",
+    "date": "2026-12-17T11:00:00+0100"
+   }
+  ],
+  "positions-with-no-data": {
+   "freq": [],
+   "indic_ppp": [],
+   "ppp_cat18": [],
+   "geo": [],
+   "time": []
+  }
+ }
+}

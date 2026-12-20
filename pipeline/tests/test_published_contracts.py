@@ -768,6 +768,7 @@ _PAYLOAD_GATES = {
         p("house_market_structure")
     ),
     "nsi_housing": lambda p: validate.validate_nsi_housing(p("nsi_housing")),
+    "eu_compare": lambda p: validate.validate_eu_compare(p("eu_compare")),
     "unemployment": lambda p: validate.validate_unemployment(p("unemployment")),
     "payroll": lambda p: validate.validate_payroll(p("payroll")),
     "region_salary": lambda p: validate.validate_region_salary(
@@ -875,6 +876,19 @@ def test_the_two_house_price_publishers_still_agree_on_the_committed_files() -> 
     another, which is why a refresh of either arm alone cannot satisfy it.
     """
     validate.validate_hpi_across_publishers(_published("nsi_housing"), _published("house_market"))
+
+
+def test_bulgaria_among_the_27_is_still_the_site_s_own_bulgaria() -> None:
+    """The ranking's inflation and unemployment are cells two other arms publish.
+
+    The arm checks them against whatever is on disk when it runs, and a refresh
+    of `hicp` or `unemployment` alone moves one side without re-asking. Off the
+    committed files the question is always asked: at a month both carry, a
+    disagreement is a filter one of the three arms got wrong.
+    """
+    validate.validate_eu_compare_against_site(
+        _published("eu_compare"), _published("hicp_headline"), _published("unemployment")
+    )
 
 
 def test_the_published_revolving_amounts_are_still_nested_and_not_added() -> None:

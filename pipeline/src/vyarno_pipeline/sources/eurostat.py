@@ -1103,3 +1103,188 @@ def fetch_unemployment_bg(
             {"format": "JSON", "lang": "EN", "geo": geo, "sinceTimePeriod": since_period},
         )
     )
+
+
+# ---------------------------------------------------------------------------
+# Bulgaria among the 27
+# ---------------------------------------------------------------------------
+
+# Six figures people hold Bulgaria against the rest of the EU by, each from the
+# cube Eurostat publish it in, every member and the EU at one period per cube.
+# The aggregate is Eurostat's own: a mean of 27 published figures is not the
+# EU's figure, because each member counts by its weight in theirs.
+EU_COMPARE_AGGREGATE = "EU27_2020"
+
+# Read on 2026-12-20 from `earn_minw_esms` §3.7: «There is no national minimum
+# wage in 5 EU Member States [...] (data is flagged (m)). Denmark, Italy,
+# Austria, Finland and Sweden [...]: minimum wages are set by sectoral
+# collective agreements. No EU aggregates are calculated due to the nature of
+# the data». So these five are named as having none and never ranked as zero.
+MINIMUM_WAGE_NONE: dict[str, str] = dict.fromkeys(
+    ("AT", "DK", "FI", "IT", "SE"),
+    "no national minimum wage: minimum wages are set by sectoral collective agreements",
+)
+
+
+class EuIndicator(NamedTuple):
+    """One figure ranked across the members: where it is published and how.
+
+    `filters` pins every dimension but `geo` and `time`, each to the code whose
+    English label the cube must still give it (`labels`): a code that kept its
+    spelling and changed its meaning answers 200 with a plausible cross-section.
+    `lookback` is how many periods the probe asks for, enough to find one that
+    both `anchors` carry when a member or the aggregate lags the newest.
+    """
+
+    key: str
+    dataset: str
+    filters: dict[str, str | tuple[str, ...]]
+    labels: dict[str, str]
+    lookback: int
+    aggregate: bool
+    not_applicable: Mapping[str, str]
+
+
+EU_COMPARE: tuple[EuIndicator, ...] = (
+    # `prc_hicp_minr`, the ver.2 cube the HICP arm reads, so Bulgaria's rate is
+    # the calculator's own. `prc_hicp_manr` is the archived ver.1 cube and ends
+    # at 2025-12.
+    EuIndicator(
+        "inflation",
+        "prc_hicp_minr",
+        {"unit": "RCH_A", "coicop18": "TOTAL"},
+        {"unit": "Annual rate of change", "coicop18": "Total"},
+        3,
+        True,
+        {},
+    ),
+    # The price level of what households buy, EU = 100. `tec00120` is the
+    # household-consumption cut of `prc_ppp_ind_1` (COICOP 2018); the COICOP
+    # 1999 cube `prc_ppp_ind` stopped at 2024.
+    EuIndicator(
+        "price_level",
+        "tec00120",
+        {"indic_ppp": "PLI_EU27_2020", "ppp_cat18": "E011"},
+        {
+            "indic_ppp": "Price level indices (EU27_2020=100)",
+            "ppp_cat18": "Household final consumption expenditure",
+        },
+        2,
+        True,
+        {},
+    ),
+    # Euro only. The PPS column of this cube gives Bulgaria fewer PPS than euro
+    # for 2019-2025 (12,374.07 PPS against €14,449.94 in 2025) although its
+    # prices are under two thirds of the EU's: the euro series reads as
+    # converted with the lev's parity. Every other member's PPS exceed its euro.
+    EuIndicator(
+        "net_earnings",
+        "earn_nt_net",
+        {"currency": "EUR", "estruct": "NET", "ecase": "P1_NCH_AW100"},
+        {
+            "currency": "Euro",
+            "estruct": "Net earning",
+            "ecase": "Single person without children earning 100% of the average earning",
+        },
+        2,
+        True,
+        {},
+    ),
+    # Both units in one request: the euro amount a reader knows and the same
+    # wage in purchasing power. No aggregate exists, so Bulgaria anchors the
+    # period alone.
+    EuIndicator(
+        "minimum_wage",
+        "earn_mw_cur",
+        {"currency": ("EUR", "PPS")},
+        {"currency": "Euro|Purchasing Power Standard"},
+        2,
+        False,
+        MINIMUM_WAGE_NONE,
+    ),
+    # The series `unemployment.json` reads for Bulgaria, pinned the same way.
+    EuIndicator(
+        "unemployment",
+        UNEMPLOYMENT_DATASET,
+        {"s_adj": "SA", "age": "TOTAL", "sex": "T", "unit": "PC_ACT"},
+        {
+            "s_adj": "Seasonally adjusted data, not calendar adjusted data",
+            "age": "Total",
+            "sex": "Total",
+            "unit": "Percentage of population in the labour force",
+        },
+        3,
+        True,
+        {},
+    ),
+    EuIndicator(
+        "gdp_per_head",
+        "tec00114",
+        {"indic_ppp": "VI_PPS_EU27_2020_HAB", "ppp_cat18": "GDP"},
+        {
+            "indic_ppp": "Volume indices of real expenditure per capita (in PPS_EU27_2020=100)",
+            "ppp_cat18": "Gross domestic product",
+        },
+        2,
+        True,
+        {},
+    ),
+)
+
+
+def _eu_compare_params(indicator: EuIndicator) -> dict[str, Any]:
+    geos = ([EU_COMPARE_AGGREGATE] if indicator.aggregate else []) + list(EU_MEMBER_STATES)
+    filters = {k: list(v) if isinstance(v, tuple) else v for k, v in indicator.filters.items()}
+    return {"format": "JSON", "lang": "EN", **filters, "geo": geos}
+
+
+def _require_labels(payload: dict[str, Any], indicator: EuIndicator) -> None:
+    """Every pinned code still carries the meaning it was pinned for."""
+    for dim, expected in indicator.labels.items():
+        got = "|".join(_cube_labels(payload, dim).values()) if dim in payload["id"] else None
+        if got != expected:
+            raise ValueError(
+                f"{indicator.dataset}: {dim} reads {got!r}, not {expected!r}. A code "
+                f"that kept its spelling and changed its meaning still answers 200."
+            )
+
+
+def fetch_eu_compare(indicator: EuIndicator) -> CubeFetch:
+    """Every member and the EU at the newest period both Bulgaria and the EU carry.
+
+    Bulgaria alone anchors the period where Eurostat publish no EU figure.
+    Two requests. The probe finds the period; the second names it, and is the
+    query published, so the link goes on returning these figures after the
+    next release. Anchoring on the aggregate keeps a flash month out: the
+    euro-area flash carries no EU figure, and a period without one cannot draw
+    the EU's mark. A member without a figure at that period is absent from the
+    rows and named as missing downstream, never filled.
+    """
+    url = f"{BASE}/{indicator.dataset}"
+    base = _eu_compare_params(indicator)
+    anchors = {"BG", EU_COMPARE_AGGREGATE} if indicator.aggregate else {"BG"}
+    probe = _cube_to_rows(_get(url, {**base, "lastTimePeriod": indicator.lookback}, timeout=60.0))
+    carried: dict[str, set[str]] = {}
+    for r in probe:
+        carried.setdefault(str(r["time"]), set()).add(str(r["geo"]))
+    periods = sorted(p for p, geos in carried.items() if anchors <= geos)
+    if not periods:
+        raise ValueError(
+            f"{indicator.dataset}: none of the last {indicator.lookback} periods carries "
+            f"{' and '.join(sorted(anchors))}. A filter that matches nothing answers 200."
+        )
+    params = {**base, "time": periods[-1]}
+    payload = _get(url, params, timeout=60.0)
+    _require_labels(payload, indicator)
+    rows = _cube_to_rows(payload)
+    if not anchors <= {str(r["geo"]) for r in rows}:
+        raise ValueError(
+            f"{indicator.dataset}: {periods[-1]} lost {' or '.join(sorted(anchors))} "
+            f"between the probe and the query. The cube was re-loaded mid-run."
+        )
+    return CubeFetch(
+        rows,
+        indicator.dataset,
+        house_api_url(indicator.dataset, params),
+        house_dataset_url(indicator.dataset),
+    )

@@ -92,7 +92,7 @@ hreflang alternate, so quote whichever you read and cite its own URL.
 
 ## The published figures
 
-Fourteen JSON payloads, refreshed by a pipeline and committed to the repository.
+Fifteen JSON payloads, refreshed by a pipeline and committed to the repository.
 Each carries `as_of`, the reference period, and `source_url` to the publisher's
 own table.
 
@@ -151,6 +151,12 @@ own table.
   each other
 - mortgage — home-loan rates and the БНБ borrowing caps
 - unemployment — the monthly seasonally adjusted rate
+- eu_compare — Bulgaria and every other EU member on six of Eurostat's
+  measures: inflation, the price level, take-home pay on the average wage, the
+  minimum wage, unemployment and GDP per head, each with Eurostat's own EU27
+  figure and the period it describes. A member with no figure is listed as
+  missing, never as zero. The places are OURS, counted on the printed figure,
+  so two members that print the same share a place
 
 ## Getting the data by machine
 

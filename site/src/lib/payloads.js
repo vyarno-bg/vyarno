@@ -164,8 +164,9 @@ export const PAYLOADS = Object.freeze(
       key: "payroll",
       file: "payroll",
       // `/market/` reads the table for the take-home figure in its
-      // affordability rows.
-      pages: ["home", "market", "city", "salary", "directory"],
+      // affordability rows, `/evropa/` for the law's minimum wage beside
+      // Eurostat's.
+      pages: ["home", "market", "city", "salary", "directory", "europe"],
       // Legislative, not statistical: the table changes on 1 January and when
       // parliament amends it. A year plus a day, so a January refresh landing
       // late is not reported as a skipped one.
@@ -483,6 +484,28 @@ export const PAYLOADS = Object.freeze(
         en: "the unemployment rate in the national figures strip",
       },
       refPeriod: (p) => p?.ref_period ?? null,
+    },
+    {
+      key: "euCompare",
+      file: "eu_compare",
+      pages: ["europe"],
+      // Six cubes on four clocks, and the inflation rate is monthly: a month
+      // without a new figure in any of them is a refresh that did not run.
+      cadenceDays: 31,
+      name: { bg: "България в ЕС", en: "Bulgaria in the EU" },
+      feeds: {
+        bg: "мястото на България сред 27-те държави по цени, заплати, безработица и БВП на човек",
+        en: "where Bulgaria stands among the 27 members on prices, pay, unemployment and GDP per head",
+      },
+      refPeriod: (p) => p?.ref_period ?? null,
+      refPeriodsBeside: (p) =>
+        blocksBeside(p, [
+          [p?.price_level, { bg: "ценово равнище", en: "price level" }],
+          [p?.net_earnings, { bg: "нетна заплата", en: "net earnings" }],
+          [p?.minimum_wage, { bg: "минимална заплата", en: "minimum wage" }],
+          [p?.unemployment, { bg: "безработица", en: "unemployment" }],
+          [p?.gdp_per_head, { bg: "БВП на човек", en: "GDP per head" }],
+        ]),
     },
   ].map(Object.freeze)
 );

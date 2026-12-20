@@ -55,6 +55,9 @@ from vyarno_pipeline.sources.eurostat import (
     CONSTRUCTION_INDEX_UNIT,
     CONSTRUCTION_RATE_UNIT,
     CP_DIVISIONS,
+    EU_COMPARE,
+    EU_COMPARE_AGGREGATE,
+    EU_MEMBER_STATES,
     HOUSE_EU_NOT_PUBLISHED,
     HOUSE_PRICE_INDEX_BASE_YEAR,
     HOUSE_PRICE_INDEX_UNIT,
@@ -76,6 +79,7 @@ from vyarno_pipeline.sources.eurostat import (
     ConstructionCubes,
     CubeFetch,
     EuHousePrices,
+    EuIndicator,
     HicpCube,
     HousingConditionsEu,
 )
@@ -1717,4 +1721,162 @@ def build_nsi_housing_payload(workbooks: dict[str, dict], as_of: date) -> dict:
             "costs. The asking prices per square metre elsewhere on this site "
             "are имот.bg's listings and a different measurement."
         ),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Bulgaria among the 27
+# ---------------------------------------------------------------------------
+
+# What each figure is, in Eurostat's own words where they give them: the
+# dataflow descriptions of prc_hicp_minr, tec00120, earn_nt_net and tec00114,
+# `earn_minw_esms` §3.1, §3.4 and §3.7, and `une_rt_m_esms` §3.4, read
+# 2026-12-20. The unit is ours, so a reader of the file knows what a value is
+# without opening the cube.
+EU_COMPARE_SHAPE: dict[str, dict[str, str]] = {
+    "inflation": {
+        "unit": "percent_annual_rate",
+        "frequency": "monthly",
+        "note": (
+            "All-items HICP, the annual rate of change: the percentage change in "
+            "a reference month compared to the same month of the previous year "
+            "(also called annual inflation)."
+        ),
+    },
+    "price_level": {
+        "unit": "index_EU27_2020=100",
+        "frequency": "annual",
+        "note": (
+            "The price levels for household final consumption expenditure based "
+            "on purchasing power parities (PPPs), expressed as an index where the "
+            "EU-27 average is set at 100. If the index for a country is higher/ "
+            "lower than 100, the country concerned is relatively expensive/cheap "
+            "as compared with the EU average."
+        ),
+    },
+    "net_earnings": {
+        "unit": "EUR_per_year",
+        "frequency": "annual",
+        "note": (
+            "Annual net earnings of a single person without children earning "
+            "100% of the average earning: gross pay less income tax and the "
+            "worker's social security contributions, plus family allowances when "
+            "relevant. A model worker on the average wage as Eurostat define it "
+            "for comparing countries, not a national average of what people take home."
+        ),
+    },
+    "minimum_wage": {
+        "unit": "EUR_per_month",
+        "frequency": "half-yearly",
+        "note": (
+            "National monthly minimum wages, at 1 January (S1) and 1 July (S2), in "
+            "euro and in purchasing power standards. Where a minimum wage is paid "
+            "for more than 12 months a year it is adjusted to twelve (monthly rate x "
+            "14 / 12). There is no national minimum wage in Denmark, Italy, Austria, "
+            "Finland and Sweden, where minimum wages are set by sectoral collective "
+            "agreements, and Eurostat calculate no EU aggregate."
+        ),
+    },
+    "unemployment": {
+        "unit": "percent_of_labour_force",
+        "frequency": "monthly",
+        "note": (
+            "Monthly unemployment rate, seasonally adjusted, 15-74, both sexes, "
+            "percentage of the labour force. ILO definition: not employed in the "
+            "reference week, actively looking for the past four weeks, and "
+            "available to start within two."
+        ),
+    },
+    "gdp_per_head": {
+        "unit": "index_EU27_2020=100",
+        "frequency": "annual",
+        "note": (
+            "The volume index of GDP per capita in purchasing power standards "
+            "(PPS), expressed in relation to the European Union average set to "
+            "equal 100. GDP includes certain components and transactions that are "
+            "arguably less relevant to measuring a household's current material "
+            "well-being. Data are primarily intended for cross-country comparisons "
+            "rather than for comparisons over time."
+        ),
+    },
+}
+
+
+def _eu_compare_block(indicator: EuIndicator, fetch: CubeFetch) -> dict:
+    """One figure for every member at one period, the EU's beside it, as published.
+
+    A member with no figure at the period is listed in `missing` and has no
+    entry in `values`, never a zero. The minimum wage also carries its PPS
+    column, and the members without one are named apart from the missing.
+    """
+    periods = {str(r["time"]) for r in fetch.rows}
+    if len(periods) != 1:
+        raise ValueError(f"{fetch.dataset}: one period expected, got {sorted(periods)}")
+    period = periods.pop()
+    second = "currency" if indicator.key == "minimum_wage" else None
+
+    def column(code: str | None) -> tuple[dict[str, float], dict[str, str]]:
+        rows = [r for r in fetch.rows if second is None or r.get(second) == code]
+        values = {str(r["geo"]): float(r["value"]) for r in rows if r.get("value") is not None}
+        flags = {str(r["geo"]): str(r["status"]) for r in rows if r.get("status")}
+        return values, flags
+
+    values, flags = column("EUR" if second else None)
+    members = {g: values[g] for g in EU_MEMBER_STATES if g in values}
+    excused = dict(indicator.not_applicable)
+    block: dict[str, Any] = {
+        "_role": f"EU COMPARISON: {indicator.key.replace('_', ' ')}, every member at one period",
+        "dataset": fetch.dataset,
+        "source_url": fetch.page_url,
+        "api_url": fetch.api_url,
+        "unit": EU_COMPARE_SHAPE[indicator.key]["unit"],
+        "frequency": EU_COMPARE_SHAPE[indicator.key]["frequency"],
+        "ref_period": period,
+        "eu": values.get(EU_COMPARE_AGGREGATE) if indicator.aggregate else None,
+        "eu_status": flags.get(EU_COMPARE_AGGREGATE) if indicator.aggregate else None,
+        "values": dict(sorted(members.items())),
+        "status": {g: flags[g] for g in sorted(flags) if g in members},
+        "missing": [g for g in EU_MEMBER_STATES if g not in members and g not in excused],
+    }
+    if second:
+        pps, pps_flags = column("PPS")
+        block["values_pps"] = {g: pps[g] for g in sorted(pps) if g in EU_MEMBER_STATES}
+        block["status_pps"] = {g: pps_flags[g] for g in sorted(pps_flags) if g in pps}
+        block["unit_pps"] = "PPS_per_month"
+    if excused:
+        block["not_applicable"] = dict(sorted(excused.items()))
+    block["note"] = EU_COMPARE_SHAPE[indicator.key]["note"]
+    return block
+
+
+def build_eu_compare_payload(fetches: dict[str, CubeFetch], as_of: date) -> dict:
+    """Shape the six cross-sections into `eu_compare.json`.
+
+    Nothing is computed. Every value is the cell Eurostat published at the
+    block's own period, and a rank, a gap or a share of the EU's figure is the
+    reader's browser's arithmetic. The envelope is dated by the newest block,
+    which is the monthly inflation rate; the others name their own periods.
+    """
+    blocks = {ind.key: _eu_compare_block(ind, fetches[ind.key]) for ind in EU_COMPARE}
+    first = blocks[EU_COMPARE[0].key]
+    return {
+        "schema_version": "1.0",
+        "as_of": as_of.isoformat(),
+        "source": "eurostat",
+        "source_url": first["source_url"],
+        "notes": (
+            "Bulgaria against every EU member on six figures, each read from its "
+            "own Eurostat cube at the newest period that carries both Bulgaria and "
+            "the EU aggregate (Bulgaria alone for the minimum wage, which has no "
+            "EU figure). The EU figure is Eurostat's own EU27_2020 aggregate, "
+            "never an average of the members. Every value is the published cell, "
+            "unmodified; a member with no figure at its block's period is listed "
+            "under `missing`. Ranks and any comparison between figures are "
+            "computed in the reader's browser."
+        ),
+        "payload_name": "eu_compare",
+        "ref_period": first["ref_period"],
+        "aggregate": EU_COMPARE_AGGREGATE,
+        "members": list(EU_MEMBER_STATES),
+        **blocks,
     }

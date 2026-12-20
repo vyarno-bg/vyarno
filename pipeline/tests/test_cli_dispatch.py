@@ -63,6 +63,7 @@ ARMS = {
     "payroll": "_refresh_payroll",
     "house-market": "_refresh_house_market",
     "nsi-housing": "_refresh_nsi_housing",
+    "eu-compare": "_refresh_eu_compare",
 }
 
 # What each arm is allowed to write. A refresh derives this from the source name
@@ -80,6 +81,7 @@ ARM_PAYLOADS = {
     "payroll": ["payroll.json"],
     "house-market": ["house_market.json", "house_market_structure.json"],
     "nsi-housing": ["nsi_housing.json"],
+    "eu-compare": ["eu_compare.json"],
 }
 
 # The gates each arm runs, as call sites in its own body, in the terms
@@ -148,6 +150,11 @@ ARM_GATES = {
         "validate_link_status": 1,
     },
     "nsi-housing": {"validate_nsi_housing": 1, "validate_hpi_across_publishers": 1},
+    "eu-compare": {  # gate 10
+        "validate_eu_compare": 1,
+        "validate_eu_compare_against_site": 1,
+        "validate_link_status": 1,
+    },
 }
 
 # A gate is a call to one of these. The names are the pipeline's own
@@ -278,7 +285,7 @@ def test_a_connector_refusing_its_response_exits_2_in_every_arm(
 def test_every_arm_calls_the_gates_the_table_gives_it(source: str) -> None:
     """A gate that is not called protects no published number.
 
-    Nine of the eleven arms are driven by no end-to-end test, so nothing else
+    Most arms are driven by no end-to-end test, so nothing else
     notices a `validate_*` line replaced by `pass`: the gate's own tests still
     pass, because the gate still works. This reads the arm's body instead. It
     proves the call is there and no more; whether the right series reaches it

@@ -318,7 +318,8 @@ export function ordinalDay(day, lang = "bg") {
 }
 
 /**
- * A reference period as the publisher writes it: "2026-05", "2026-Q1", "2026".
+ * A reference period as the publisher writes it: "2026-05", "2026-Q1", "2026",
+ * and Eurostat's half-year "2026-S2", which only the minimum wage comes in.
  *
  * Period labels come from the published payloads and several are rendered
  * inside `{@html …}` alongside copy that carries markup. Everything the
@@ -329,7 +330,7 @@ export function ordinalDay(day, lang = "bg") {
  */
 export function period(value) {
   const text = String(value ?? "");
-  return /^[0-9]{4}(-([0-9]{2}|Q[1-4]))?$/.test(text) ? text : "—";
+  return /^[0-9]{4}(-([0-9]{2}|Q[1-4]|S[12]))?$/.test(text) ? text : "—";
 }
 
 /**
@@ -359,6 +360,11 @@ export function periodLong(value, lang = "bg") {
   if (!part) return year;
   if (part.startsWith("Q")) {
     return lang === "bg" ? `${quarterName(part, "bg")} ${year} г.` : `${part} ${year}`;
+  }
+  if (part.startsWith("S")) {
+    return lang === "bg"
+      ? `${part === "S1" ? "I" : "II"} полугодие ${year} г.`
+      : `H${part[1]} ${year}`;
   }
   return new Date(Date.UTC(Number(year), Number(part) - 1, 1)).toLocaleDateString(locale(lang), {
     month: "long",

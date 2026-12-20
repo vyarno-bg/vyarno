@@ -353,6 +353,80 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             observed="2026-02-09 23:00 Brussels",
         ),
     ),
+    # Six cubes of every member, each re-loaded as any member reports, and here
+    # that is the point: another country's new figure moves Bulgaria's rank, so
+    # every stamp the sweep sees is worth the run. The first two are the cubes
+    # `hicp` and `unemployment` watch, on the days their EU figure lands.
+    "eu-compare": (
+        Release(
+            label="prc_hicp_minr — every member's annual rate",
+            url=_estat("prc_hicp_minr"),
+            marker=EUROSTAT_UPDATED,
+            tz=CET,
+            # Only the full release: the flash carries no EU figure, and the
+            # arm keeps to periods that have one.
+            months=(),
+            days=(15, 16, 17, 18, 19, 20),
+            bands=ESTAT_BANDS,
+            observed="2026-12-17 11:00 Brussels — November, every member",
+        ),
+        Release(
+            label="une_rt_m — every member's unemployment rate",
+            url=_estat("une_rt_m"),
+            marker=EUROSTAT_UPDATED,
+            tz=CET,
+            months=(),
+            days=tuple(range(1, 21)),
+            bands=ESTAT_BANDS,
+            observed="2026-12-18 23:00 Brussels — a re-load, three members' November",
+        ),
+        Release(
+            label="tec00120 — price level of household consumption",
+            url=_estat("tec00120"),
+            marker=EUROSTAT_UPDATED,
+            tz=CET,
+            # PPP results come twice a year: the previous year's estimate in
+            # December and its revision in June.
+            months=(6, 12),
+            days=tuple(range(10, 21)),
+            bands=ESTAT_BANDS,
+            observed="2026-12-17 11:00 Brussels — 2025",
+        ),
+        Release(
+            label="tec00114 — GDP per head in PPS",
+            url=_estat("tec00114"),
+            marker=EUROSTAT_UPDATED,
+            tz=CET,
+            months=(6, 12),
+            days=tuple(range(10, 21)),
+            bands=ESTAT_BANDS,
+            observed="2026-12-17 11:00 Brussels — 2025, with tec00120",
+        ),
+        Release(
+            label="earn_nt_net — net earnings of the average worker",
+            url=_estat("earn_nt_net"),
+            marker=EUROSTAT_UPDATED,
+            tz=CET,
+            # Annual, and one edition observed, so it is watched in that
+            # month until a second says whether November is its month.
+            months=(11,),
+            days=tuple(range(1, 21)),
+            bands=ESTAT_BANDS,
+            observed="2026-11-10 11:00 Brussels — 2025",
+        ),
+        Release(
+            label="earn_mw_cur — monthly minimum wages",
+            url=_estat("earn_mw_cur"),
+            marker=EUROSTAT_UPDATED,
+            tz=CET,
+            # The rates in force on 1 January and 1 July, published in the
+            # weeks after. Every day but the 21st, when the backstop runs.
+            months=(1, 2, 7, 8),
+            days=tuple(d for d in range(1, 32) if d != 21),
+            bands=ESTAT_BANDS,
+            observed="2026-07-31 11:00 Brussels — 2026-S2",
+        ),
+    ),
     "mortgage": (
         Release(
             label="ЕЦБ MIR — new-business housing rates",
@@ -559,6 +633,7 @@ BACKSTOP: dict[str, tuple[str, ...]] = {
     "region-salary": ("40 12 21 2,5,8,11 *",),
     "sector-salary": ("50 12 21 2,5,8,11 *",),
     "nsi-housing": ("20 12 29 3,6,9,12 *",),
+    "eu-compare": ("10 12 21 * *",),
     # Not a backstop — the whole schedule. `clock.py` stamps `as_of` in Sofia,
     # so 22:05 UTC on the last day of a month is 00:05 on the 1st there and the
     # run picks up the entry that came into force five minutes earlier. Firing

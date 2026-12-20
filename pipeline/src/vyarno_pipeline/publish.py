@@ -49,6 +49,7 @@ HOUSE_MARKET_FILE: str = "house_market.json"
 HOUSE_MARKET_STRUCTURE_FILE: str = "house_market_structure.json"
 NSI_HOUSING_FILE: str = "nsi_housing.json"
 CREDIT_FILE: str = "credit.json"
+EU_COMPARE_FILE: str = "eu_compare.json"
 
 
 def write_payload(payload: dict, target_dir: Path, filename: str) -> Path:

@@ -491,6 +491,7 @@ def test_refresh_advertises_exactly_the_supported_sources(tmp_path):
         "payroll",
         "house-market",
         "nsi-housing",
+        "eu-compare",
         "all",
     }, f"the --source list changed: {sorted(choices)}"
     assert "mortgage-scrape" not in choices
