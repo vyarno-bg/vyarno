@@ -472,8 +472,8 @@ export function dateShort(value, lang = "bg") {
  * **The one value on this page that is text and comes from a publisher.**
  * Every other substitution is a number, a date or one of our own COPY strings,
  * which is what makes rendering the templates through `{@html}` safe at all —
- * `verify_template_safety.mjs` holds that, and the app deliberately has no
- * free-text input surface. An област's name breaks the pattern: it is НСИ's
+ * `verify_template_safety.mjs` holds that, and no words a visitor types reach
+ * a template. An област's name breaks the pattern: it is НСИ's
  * own string, read out of a payload at runtime, and it lands inside a sentence
  * whose `<b>` has to survive.
  *

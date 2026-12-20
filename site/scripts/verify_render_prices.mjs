@@ -1,0 +1,364 @@
+#!/usr/bin/env node
+/**
+ * `/ceni/` in a browser: the price list.
+ *
+ * What only a browser can see here is the list answering the reader. The view
+ * decides which rows match a query and in which order they stand
+ * (`verify_view_prices.mjs`); these check that the page draws that decision,
+ * that the count a screen reader hears follows it, and that a link naming a
+ * row puts the reader on that row once the live page has replaced the served
+ * one.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { shutdown, skip, withApp } from "./render-harness.mjs";
+import { published } from "./published-payload.mjs";
+import { priceRows, queryTerms, rowMatches, sortedRows } from "../src/lib/view/prices.js";
+
+const ITEMS = published("hicp_items");
+const ROWS = ITEMS ? priceRows(ITEMS) : [];
+const noData = skip || (!ITEMS && "no hicp_items.json");
+
+/** The ids of the item rows a reader can see, in the order they stand. */
+const visibleRows = (page) =>
+  page
+    .locator("table.plist tbody:not(.ref) tr[id]")
+    .evaluateAll((trs) => trs.filter((tr) => tr.getClientRects().length).map((tr) => tr.id));
+
+/** The rows the view says a query matches, as the page's ids. */
+const expected = (query) =>
+  new Set(ROWS.filter((r) => rowMatches(r, queryTerms(query))).map((r) => r.code.toLowerCase()));
+
+/** The live page, after its bootstrap replaced the served one. */
+const live = async (page) => {
+  await page.waitForFunction(() => "live" in document.getElementById("app").dataset);
+  await page.waitForTimeout(150);
+};
+
+test(
+  "search narrows the list to what the view matches, and says how many",
+  { skip: noData },
+  async () => {
+    await withApp(async (page, errors) => {
+      assert.equal(
+        (await visibleRows(page)).length,
+        ROWS.length,
+        "the list opens with a row hidden"
+      );
+      const count = page.locator("main.prices .count");
+      assert.equal(await count.getAttribute("aria-live"), "polite");
+      // A code is for the anchor and the link; nobody searches by one they
+      // cannot remember, so the page never shows one (decimals here are commas).
+      assert.doesNotMatch(await page.locator("main.prices").innerText(), /\b\d{2}(\.\d)+\b/);
+      assert.doesNotMatch(await page.locator("#prc-q").getAttribute("placeholder"), /\d/);
+
+      // Cyrillic, the Latin a phone keyboard types it in, and a code.
+      for (const query of ["хляб", "hlyab", "07.2.2", "кафе"]) {
+        await page.fill("#prc-q", query);
+        const shown = await visibleRows(page);
+        assert.deepEqual(new Set(shown), expected(query), `«${query}» shows the wrong rows`);
+        assert.ok(shown.length > 0, `«${query}» finds nothing`);
+        assert.equal(await count.innerText(), `${shown.length} от ${ROWS.length}`);
+      }
+      assert.ok((await visibleRows(page)).includes("cp01220"), "«кафе» misses coffee");
+
+      await page.fill("#prc-q", "zzzz");
+      assert.deepEqual(await visibleRows(page), []);
+      assert.match(await count.innerText(), /^Нищо не отговаря/);
+      const heads = await page
+        .locator("table.plist tr.part")
+        .evaluateAll((trs) => trs.filter((tr) => tr.getClientRects().length));
+      assert.equal(heads.length, 0, "a part heading stands over no rows");
+
+      await page.fill("#prc-q", "");
+      assert.equal((await visibleRows(page)).length, ROWS.length);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/ceni/");
+  }
+);
+
+test(
+  "the order and the window are the reader's, and the control says which",
+  { skip: noData },
+  async () => {
+    await withApp(async (page, errors) => {
+      const first = async () => (await visibleRows(page))[0];
+      const lead = (sort, kind) => sortedRows(ROWS, sort, kind)[0].code.toLowerCase();
+      assert.equal(await first(), lead("rise", "euro"));
+
+      const y1 = page.locator("main.prices .seg button", { hasText: "12 месеца" });
+      await y1.click();
+      assert.equal(await y1.getAttribute("aria-pressed"), "true");
+      assert.equal(await first(), lead("rise", "y1"));
+
+      await page.selectOption("main.prices select", "fall");
+      assert.equal(await first(), lead("fall", "y1"));
+      await page.selectOption("main.prices select", "tree");
+      assert.equal(await first(), ROWS[0].code.toLowerCase());
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/ceni/");
+  }
+);
+
+// The ids of the rows drawn with a background. Only the row a link named
+// should be; where a row sits on screen does not say it is the one meant, in
+// a list whose lines all look alike.
+const tinted = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("main.prices table.plist tbody:not(.ref) tr")]
+      .filter((tr) => getComputedStyle(tr).backgroundColor !== "rgba(0, 0, 0, 0)")
+      .map((tr) => tr.id)
+  );
+
+// The served page is in the ranked order and the live one may not be, so the
+// browser's own jump to the fragment is lost at the swap; each case loses it
+// on purpose, and what is asserted is that the bootstrap puts the reader back.
+const loseItAtTheSwap = (page) =>
+  page.addInitScript(() => {
+    const swap = Element.prototype.replaceChildren;
+    Element.prototype.replaceChildren = function (...nodes) {
+      const done = swap.apply(this, nodes);
+      if (this.id === "app") scrollTo(0, 0);
+      return done;
+    };
+  });
+
+for (const [id, order, why] of [
+  ["cp07221", "rise", "an item opens the ranking"],
+  ["cp07", "tree", "a group opens Eurostat's order, where what is in it follows it"],
+  ["cp0951", "rise", "a folded code lands on the row that carries it"],
+]) {
+  test(`/ceni/#${id} lands on its row: ${why}`, { skip: noData }, async () => {
+    await withApp(
+      async (page, errors) => {
+        await live(page);
+        assert.equal(await page.locator("main.prices select").inputValue(), order);
+        const top = await page.evaluate((target) => {
+          const el = document.getElementById(target);
+          return el ? Math.round(el.closest("tr").getBoundingClientRect().top) : null;
+        }, id);
+        assert.ok(top !== null && top >= 0 && top < 200, `#${id} is ${top}px from the top`);
+        const row = await page.evaluate(
+          (target) => document.getElementById(target).closest("tr").id,
+          id
+        );
+        assert.deepEqual(await tinted(page), [row], `#${id} is not the one row tinted`);
+        if (order === "tree") {
+          const after = await page.evaluate(
+            (target) => document.getElementById(target).nextElementSibling?.id ?? "",
+            id
+          );
+          assert.ok(after.startsWith(id), `#${id} is followed by #${after}, not by what is in it`);
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      `/ceni/#${id}`,
+      {},
+      loseItAtTheSwap
+    );
+  });
+}
+
+test("on a phone the row a link names lands below the masthead", { skip: noData }, async () => {
+  // The masthead is two rows under 760px, and a row under it is one the reader
+  // was sent to and cannot see.
+  await withApp(
+    async (page, errors) => {
+      await live(page);
+      const { row, header } = await page.evaluate(() => ({
+        row: document.getElementById("cp04510").getBoundingClientRect().top,
+        header: document.querySelector("header.site").getBoundingClientRect().bottom,
+      }));
+      assert.ok(
+        row >= header && row < header + 120,
+        `#cp04510 at ${row}px, masthead to ${header}px`
+      );
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/ceni/#cp04510",
+    { viewport: { width: 360, height: 740 } },
+    loseItAtTheSwap
+  );
+});
+
+test("the language switch keeps the row a link named", { skip: noData }, async () => {
+  // A row lands under the masthead, below the line the switch reads the
+  // reader's place from, so the place it found was the row above.
+  for (const viewport of [
+    { width: 360, height: 740 },
+    { width: 1280, height: 800 },
+  ]) {
+    await withApp(
+      async (page, errors) => {
+        await live(page);
+        // A phone's bar went up with the jump down; a reader brings it back.
+        await page.mouse.move(180, 400);
+        await page.mouse.wheel(0, -60);
+        await page.waitForTimeout(300);
+        await page
+          .locator('header.site .controls a.pill[hreflang="en"]')
+          .locator("visible=true")
+          .click();
+        await page.waitForURL((url) => url.pathname === "/en/ceni/");
+        await live(page);
+        assert.equal(await page.evaluate(() => location.hash), "#cp04510");
+        assert.deepEqual(await tinted(page), ["cp04510"], "the row is not the one tinted");
+        const top = await page.evaluate(
+          () => document.getElementById("cp04510").getBoundingClientRect().top
+        );
+        assert.ok(top >= 0 && top < 300, `#cp04510 is ${top}px down at ${viewport.width}px`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/ceni/#cp04510",
+      { viewport }
+    );
+  }
+});
+
+test("the search clears with a named button and gives the box back", { skip: noData }, async () => {
+  // The browser's own «×» is a few pixels wide and has no name.
+  await withApp(
+    async (page, errors) => {
+      const clear = page.locator(".finder button.clear");
+      assert.equal(await clear.count(), 0, "an empty box offers to clear itself");
+      await page.fill("#prc-q", "хляб");
+      assert.equal(await clear.getAttribute("aria-label"), "Изчисти търсенето");
+      const box = await clear.boundingBox();
+      assert.ok(
+        box.width >= 44 && box.height >= 44,
+        `the clear button is ${box.width}x${box.height}`
+      );
+      await clear.click();
+      assert.equal(await page.inputValue("#prc-q"), "");
+      assert.equal(await page.evaluate(() => document.activeElement?.id), "prc-q");
+      assert.equal((await visibleRows(page)).length, ROWS.length);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/ceni/",
+    { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
+  );
+});
+
+test("each row's «↗» and each top tile takes a thumb", { skip: noData }, async () => {
+  // The layout suite's walk measures the controls every page has; a link in a
+  // table is this page's own, and a phone reader taps one per row.
+  await withApp(
+    async (page, errors) => {
+      await page.fill("#prc-q", "мляко");
+      const short = await page.evaluate(() => {
+        const found = [];
+        const links = document.querySelectorAll("main.prices .top a, main.prices td.lnk a");
+        for (const el of links) {
+          if (!el.getClientRects().length) continue;
+          el.scrollIntoView({ block: "center" });
+          const r = el.getBoundingClientRect();
+          const after = getComputedStyle(el, "::after");
+          const tall = after.position === "absolute" ? parseFloat(after.height) : r.height;
+          const wide = after.position === "absolute" ? parseFloat(after.width) : r.width;
+          const name = `${el.closest("tr")?.id ?? "tile"}`;
+          if (wide < 43.5 || tall < 43.5) found.push(`${name} is ${wide}x${tall}`);
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          for (const [dx, dy] of [
+            [0, -21],
+            [0, 21],
+            [-21, 0],
+            [21, 0],
+          ]) {
+            const hit = document.elementFromPoint(cx + dx, cy + dy);
+            if (hit !== el && !el.contains(hit)) {
+              found.push(`${name} loses the tap ${dx || dy}px off its centre`);
+              break;
+            }
+          }
+        }
+        return { found, seen: links.length };
+      });
+      assert.ok(short.seen > 4, `only ${short.seen} links measured`);
+      assert.deepEqual(short.found, [], short.found.join(" | "));
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/ceni/",
+    { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
+  );
+});
+
+test(
+  "on paper the list is the one on screen, each row with its address",
+  { skip: noData },
+  async () => {
+    // 302 rows and their addresses are thirty sheets, so the sheet is what the
+    // reader left on screen: the rows the search kept, in the window chosen.
+    // The address goes under its row, out of the «↗» column a thumb wide.
+    await withApp(
+      async (page, errors) => {
+        await page.fill("#prc-q", "хляб");
+        await page.emulateMedia({ media: "print" });
+        await page.waitForTimeout(250);
+        const sheet = await page.evaluate(() => {
+          const right = document.body.getBoundingClientRect().right;
+          return {
+            rows: [...document.querySelectorAll("table.plist tbody:not(.ref) tr[id]")]
+              .filter((tr) => tr.checkVisibility())
+              .map((tr) => tr.id),
+            searched: document.querySelector("#prc-q").checkVisibility(),
+            addresses: [...document.querySelectorAll("table.plist td.lnk a")]
+              .filter((a) => a.checkVisibility())
+              .map((a) => {
+                const row = a.closest("tr").querySelector("th").getBoundingClientRect();
+                const cell = a.closest("td").getBoundingClientRect();
+                const after = getComputedStyle(a, "::after");
+                return {
+                  id: a.closest("tr").id,
+                  full: after.content.includes(a.getAttribute("href")),
+                  under: cell.top >= row.bottom - 1 && cell.left <= row.left + 1,
+                  inside: cell.right <= right + 2,
+                  // Painted out of the flow, the address takes no room and
+                  // prints over the rows under it.
+                  held: a.getBoundingClientRect().height >= 8,
+                };
+              }),
+          };
+        });
+        assert.deepEqual(new Set(sheet.rows), expected("хляб"), "the sheet is not the search");
+        assert.equal(sheet.searched, true, "the sheet does not say what it was searched for");
+        for (const a of sheet.addresses) {
+          assert.ok(a.full, `#${a.id} prints no address`);
+          assert.ok(
+            a.under && a.inside && a.held,
+            `#${a.id}'s address is not on a line of its own under its row`
+          );
+        }
+        assert.ok(sheet.addresses.length > sheet.rows.length, "the total row prints no address");
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/ceni/",
+      { viewport: { width: 794, height: 1123 } }
+    );
+  }
+);
+
+test("a top tile leads to its row, even past a search that hid it", { skip: noData }, async () => {
+  await withApp(
+    async (page, errors) => {
+      const tile = page.locator("main.prices .top a").first();
+      const id = (await tile.getAttribute("href")).slice(1);
+      await page.fill("#prc-q", "zzzz");
+      await tile.click();
+      await page.waitForTimeout(150);
+      const top = await page.evaluate(
+        (target) => document.getElementById(target)?.getBoundingClientRect().top ?? null,
+        id
+      );
+      assert.ok(top !== null && top >= 0 && top < 400, `the tile's row #${id} is at ${top}px`);
+      assert.deepEqual(await tinted(page), [id], "the tile's row is not the one tinted");
+      assert.equal(await page.inputValue("#prc-q"), "", "the search that hid the row stayed");
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    // Arriving on another row first: the tint has to move with the reader.
+    "/ceni/#cp04510",
+    { viewport: { width: 360, height: 740 } }
+  );
+});
+
+test.after(shutdown);

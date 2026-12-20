@@ -95,6 +95,7 @@
     { href: "/credit/", page: "credit", label: COPY.creditFooterK },
     { href: "/salary/", page: "salary", label: COPY.salFooterK },
     { href: "/sdelka/", page: "deal", label: COPY.dealFooterK },
+    { href: "/ceni/", page: "prices", label: COPY.prcFooterK },
   ];
 
   /**

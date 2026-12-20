@@ -451,6 +451,7 @@ test("the generated sitemap carries every indexable page, /how/ included", () =>
       "/credit/",
       "/salary/",
       "/sdelka/",
+      "/ceni/",
       "/legal/",
       "/support/",
       "/en/",
@@ -459,6 +460,7 @@ test("the generated sitemap carries every indexable page, /how/ included", () =>
       "/en/credit/",
       "/en/salary/",
       "/en/sdelka/",
+      "/en/ceni/",
       "/en/legal/",
       "/en/support/",
     ],
@@ -498,6 +500,7 @@ const ENTRIES = [
   { file: ["credit", "index.html"], url: "/credit/index.html" },
   { file: ["salary", "index.html"], url: "/salary/index.html" },
   { file: ["sdelka", "index.html"], url: "/sdelka/index.html" },
+  { file: ["ceni", "index.html"], url: "/ceni/index.html" },
   { file: ["legal", "index.html"], url: "/legal/index.html" },
   { file: ["support", "index.html"], url: "/support/index.html" },
   { file: ["en", "index.html"], url: "/en/index.html" },
@@ -506,6 +509,7 @@ const ENTRIES = [
   { file: ["en", "credit", "index.html"], url: "/en/credit/index.html" },
   { file: ["en", "salary", "index.html"], url: "/en/salary/index.html" },
   { file: ["en", "sdelka", "index.html"], url: "/en/sdelka/index.html" },
+  { file: ["en", "ceni", "index.html"], url: "/en/ceni/index.html" },
   { file: ["en", "legal", "index.html"], url: "/en/legal/index.html" },
   { file: ["en", "support", "index.html"], url: "/en/support/index.html" },
   { file: ["404.html"], url: "/404.html" },
@@ -614,6 +618,7 @@ test("every page a stranger is sent unfurls as a card, and the card is a file", 
     "/credit/index.html",
     "/salary/index.html",
     "/sdelka/index.html",
+    "/ceni/index.html",
   ];
   const withCard = [];
   for (const { file, url } of ENTRIES) {
@@ -794,6 +799,7 @@ test("every prerendered page has a mount point, and one place that empties it", 
     credit: "credit-main.js",
     salary: "salary-main.js",
     deal: "deal-main.js",
+    prices: "prices-main.js",
     notfound: "notfound-main.js",
   };
   for (const { name, pages } of PRERENDERED) {
@@ -1420,12 +1426,19 @@ test("the home page names the site, once, for the line above a search result", (
   assert.ok(site, "index.html carries no WebSite node");
   assert.equal(site.url, `${ORIGIN}/`);
   assert.equal(site.name, "Вярно");
-  for (const file of ["how", "market", "credit", "salary", "sdelka", "legal", "support"].flatMap(
-    (p) => [
-      [p, "index.html"],
-      ["en", p, "index.html"],
-    ]
-  )) {
+  for (const file of [
+    "how",
+    "market",
+    "credit",
+    "salary",
+    "sdelka",
+    "ceni",
+    "legal",
+    "support",
+  ].flatMap((p) => [
+    [p, "index.html"],
+    ["en", p, "index.html"],
+  ])) {
     assert.equal(nodes(file).length, 0, `${file.join("/")} carries a second WebSite node`);
   }
 });

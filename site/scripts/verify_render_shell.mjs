@@ -1062,6 +1062,7 @@ test("the language control navigates, and the path survives it", { skip }, async
     ["/how/", "/en/how/"],
     ["/salary/", "/en/salary/"],
     ["/sdelka/", "/en/sdelka/"],
+    ["/ceni/", "/en/ceni/"],
     ["/market/varna/", "/en/market/varna/"],
   ]) {
     await withApp(async (page, errors) => {
@@ -1116,6 +1117,8 @@ test("the figures go with the reader to the other language, and no further", { s
   // reads, and nothing reaches localStorage. Both ways, because the two
   // documents are two builds of the entry. The amount on `/salary/` goes across
   // as a net, by the year, as typed; the deal's price with its loan ticked.
+  // Not `/ceni/`: its search and its window are a tap to set again, and the
+  // row a reader was sent to goes across in the address (`verify_render_prices`).
   const CALC = [
     ["#inSalary", "1234"],
     ["#sliders .cat input[type=range] >> nth=0", "40"],
@@ -1410,7 +1413,7 @@ test(
     // «#%» is not a valid escape, and `decodeURIComponent` throws on it after
     // the live page has mounted: an uncaught error on every entry that lands a
     // fragment, for a link somebody else wrote.
-    for (const route of ["/en/how/", "/en/market/", "/en/credit/", "/en/sdelka/"]) {
+    for (const route of ["/en/how/", "/en/market/", "/en/credit/", "/en/sdelka/", "/en/ceni/"]) {
       await withApp(async (page, errors) => {
         await page.waitForFunction(() => "live" in document.getElementById("app").dataset);
         await page.waitForTimeout(150);
@@ -1425,6 +1428,7 @@ for (const [route, id] of [
   ["/en/market/", "afford"],
   ["/en/credit/", "owed"],
   ["/en/salary/", "averages"],
+  ["/en/ceni/", "cp07"],
 ]) {
   test(
     `an arrival at ${route}#${id} is on that section once the live page is in`,
@@ -1487,6 +1491,7 @@ const SKIP_LINK_PAGES = [
   "/market/",
   "/market/varna/",
   "/sdelka/",
+  "/ceni/",
   "/legal/",
   "/support/",
   "/404.html",
@@ -1654,6 +1659,7 @@ test(
       "/credit/",
       "/salary/",
       "/sdelka/",
+      "/ceni/",
       "/legal/",
       "/support/",
       "/404.html",
@@ -1661,6 +1667,8 @@ test(
       for (const prefix of ["", "/en"]) {
         if (path === "/404.html" && prefix) continue;
         await withApp(async (page, errors) => {
+          // A search, so the button that clears it is drawn.
+          if (path === "/ceni/") await page.locator("#prc-q").fill("хляб");
           // A price and a loan, so the receipt's rate line and its «↗» are drawn.
           if (path === "/sdelka/") {
             await page.locator("#dealPrice").fill("150000");
@@ -1735,7 +1743,9 @@ test("a chart says in words every figure it draws", { skip }, async () => {
   // and the strip's two prices were on screen and nowhere in what was read
   // out. So every figure a chart prints inside itself is in its name too, a
   // drawing that is not hidden is an image with a name, and nothing in one
-  // takes a tab stop that would be announced as nothing.
+  // takes a tab stop that would be announced as nothing. Not `/sdelka/`, which
+  // draws no chart, nor `/ceni/`, whose bars are a cell's background behind a
+  // figure that is the cell's own text.
   for (const path of ["/", "/how/", "/market/", "/credit/", "/market/varna/", "/salary/"]) {
     for (const prefix of ["", "/en"]) {
       await withApp(async (page, errors) => {
@@ -1807,6 +1817,7 @@ test("nothing a page draws sits outside a landmark", { skip }, async () => {
     "/credit/",
     "/salary/",
     "/sdelka/",
+    "/ceni/",
     "/legal/",
     "/support/",
     "/404.html",
@@ -1847,6 +1858,7 @@ test("a link the mounted page shows stays in the page's language", { skip }, asy
     "/credit/",
     "/salary/",
     "/sdelka/",
+    "/ceni/",
     "/legal/",
     "/support/",
   ]) {
@@ -1937,6 +1949,7 @@ test("no page prints a double stop or fuses two sentences", { skip }, async () =
     "/credit/",
     "/salary/",
     "/sdelka/",
+    "/ceni/",
     "/legal/",
     "/support/",
   ]) {

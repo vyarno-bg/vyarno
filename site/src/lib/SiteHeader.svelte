@@ -108,12 +108,17 @@
    *     to it. Its figures go across another way: `stores.js#carryAcrossLanguage`.
    *
    * Form controls are skipped too: landing on a text box is not landing on a
-   * section.
+   * section. And a place a link named whose start is still on screen goes
+   * across as named: `/ceni/` lands a row under the masthead, below the line
+   * read here, so the row above it would be carried instead.
    */
   function nearestSectionId() {
     if (typeof document === "undefined" || page === "/") return "";
     const reading = scrollY + 80;
     if (reading < 240) return "";
+    const named = location.hash && document.getElementById(location.hash.slice(1));
+    const box = named?.parentElement?.closest("main") && named.getBoundingClientRect();
+    if (box && box.height && box.top >= 0 && box.top < innerHeight) return named.id;
     let found = "";
     for (const el of document.querySelectorAll("main [id]")) {
       if (/^(input|select|textarea|button)$/i.test(el.tagName)) continue;

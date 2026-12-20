@@ -89,6 +89,9 @@ test("every source address prints, once, at the first link to it", { skip }, asy
   //
   // Asserted through the rendered pseudo-element rather than through the
   // stylesheet, over the links the sheet carries, in the order it carries them.
+  // Not `/sdelka/`, whose addresses print from its own list, and not `/ceni/`,
+  // where every link is its own row's extract: neither links an address twice
+  // for this to test. `verify_render_prices.mjs` holds `/ceni/`'s on paper.
   for (const [path, floor] of [
     ["/market/", 20],
     ["/", 20],
@@ -138,11 +141,12 @@ test("nothing printed is wider than the sheet", { skip }, async () => {
   //
   // Measured against the body's own box at a page-width viewport, which is what
   // the printer's page box corresponds to.
-  for (const route of ["/", "/market/", "/how/", "/salary/", "/sdelka/"]) {
+  for (const route of ["/", "/market/", "/how/", "/salary/", "/sdelka/", "/ceni/"]) {
     await withApp(
       async (page) => {
         if (route === "/salary/") await page.locator("#salPay").fill("1850");
         if (route === "/sdelka/") await priceDeal(page);
+        if (route === "/ceni/") await page.locator("#prc-q").fill("хляб");
         await printing(page);
         const over = await page.evaluate(() => {
           const limit = document.body.getBoundingClientRect().right;
@@ -216,7 +220,8 @@ test("nothing on paper only acts, and an unmade choice prints no prompt", { skip
   // under their labels, as though the prompt were the answer. A button whose
   // words are content opts back in, and a choice made prints as itself:
   // the ranked list's group names, and `/salary/`'s published amounts.
-  for (const path of ["/", "/salary/", "/market/varna/", "/sdelka/"]) {
+  // `/ceni/` as it opens, so its empty search box would print its hint.
+  for (const path of ["/", "/salary/", "/market/varna/", "/sdelka/", "/ceni/"]) {
     await withApp(
       async (page, errors) => {
         if (path === "/") await page.locator("#inSalary").fill("1850");
@@ -231,10 +236,11 @@ test("nothing on paper only acts, and an unmade choice prints no prompt", { skip
                 .filter(shown)
                 .map(text),
               content: [...document.querySelectorAll("button[data-prints]")].filter(shown).length,
-              prompts: [...document.querySelectorAll("select, label")]
+              prompts: [...document.querySelectorAll("select, input, label")]
                 .filter(shown)
                 .filter((el) => {
                   const pick = el.tagName === "LABEL" ? el.control : el;
+                  if (pick?.type === "search") return pick.value === "";
                   return pick?.tagName === "SELECT" && pick.value === "";
                 })
                 .map((el) => `${el.tagName.toLowerCase()} «${text(el)}»`),

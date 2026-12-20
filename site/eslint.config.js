@@ -63,13 +63,10 @@ export default [
   {
     files: ["src/**/*.svelte"],
     rules: {
-      // Switched off deliberately, and backed by a test rather than a promise:
-      // `scripts/verify_template_safety.mjs` asserts that every `{@html …}`
-      // expression is rooted in an in-repo constant (a COPY key or a legal
-      // paragraph), and that the app has no free-text input at all — every
-      // control is a number, range, checkbox or radio. There is therefore no
-      // path from an untrusted string to the DOM as markup. If either
-      // invariant breaks, that suite fails and this line has to come out.
+      // Off deliberately, and backed by `scripts/verify_template_safety.mjs`:
+      // every `{@html …}` is rooted in an in-repo constant (a COPY key or a
+      // legal paragraph), and no words a visitor types reach one (site/AGENTS.md
+      // §"{@html}"). If either breaks, that suite fails and this line comes out.
       "svelte/no-at-html-tags": "off",
     },
   },

@@ -355,6 +355,20 @@ CARDS = (
         "WHAT A DEAL COSTS",
         "THE FEES AND TAXES, BY THE LAW",
     ),
+    # NSI first: it collects the prices and compiles the index, and Eurostat
+    # publishes what NSI sends (docs/sources/eurostat.md).
+    (
+        "og-ceni.png",
+        STRAPLINE,
+        "КАКВО ПОСКЪПНА",
+        "НСИ И ЕВРОСТАТ",
+    ),
+    (
+        "og-ceni.en.png",
+        STRAPLINE_EN,
+        "WHAT WENT UP IN PRICE",
+        "NSI AND EUROSTAT",
+    ),
 )
 
 MARGIN = 96
