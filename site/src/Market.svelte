@@ -2331,14 +2331,14 @@
            panel and again in the key under the pair. -->
       <p>
         <span class="l-bg">
-          Двете картинки отдолу са за едни и същи тримесечия, а долната е същата редица, показана
-          цялата в <a href="#prices">„колко струва“</a>, тук само за тримесечията, за които има и
-          брой сделки. Всяка е със собствена мярка, така че числата им са различни по големина.
+          Двете картинки отдолу са за едни и същи тримесечия, всяка със собствена мярка. Долната е
+          редицата от <a href="#prices">„колко струва“</a>, тук само за тримесечията, за които има и
+          брой сделки.
         </span>
         <span class="l-en">
-          The two charts below are for the same quarters, and the bottom one is the same series
-          drawn in full under <a href="#prices">what it costs</a>, here only over the quarters that
-          also have a count. Each keeps its own scale, so the two move by very different amounts.
+          The two charts below cover the same quarters, each on its own scale. The bottom one is the
+          series from <a href="#prices">what it costs</a>, here only over the quarters that also
+          have a count.
         </span>
       </p>
 
@@ -3505,17 +3505,15 @@
          the payload rather than written, like every other one on the page. -->
     <p>
       <span class="l-bg">
-        Останалите числа на страницата се мерят всяко тримесечие или всяка година и се сменят с
-        новото издание. Това е броене: прави се веднъж и не се обновява, докато не дойде следващото
-        преброяване{#if structure.dwellings.refPeriod}; последното е от {periodLong(
-            structure.dwellings.refPeriod,
-            "bg"
-          )} г{/if}.
+        Числата тук са от преброяване, което се прави веднъж: не се обновяват до следващото{#if structure.dwellings.refPeriod};
+          последното е от {periodLong(structure.dwellings.refPeriod, "bg")} г{/if}.
       </span>
       <span class="l-en">
-        The other figures on this page are measured every quarter or every year and are replaced by
-        the next edition. This is a count: taken once, and not updated until the next census{#if structure.dwellings.refPeriod},
-          the last of which was {periodLong(structure.dwellings.refPeriod, "en")}{/if}.
+        These figures come from a census, which is taken once: they are not updated until the next
+        one{#if structure.dwellings.refPeriod}, and the last was {periodLong(
+            structure.dwellings.refPeriod,
+            "en"
+          )}{/if}.
       </span>
     </p>
     <p>

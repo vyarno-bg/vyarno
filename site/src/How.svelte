@@ -466,33 +466,31 @@
          the reason for the gap; what went is the requirement to already know. -->
     <p>
       <span class="l-bg">
-        Двете числа горе идват от Евростат и са еднакво официални. Не са едно и също нещо: горното е
-        инфлацията за цялата страна, точно както Евростат я публикува, а долното е нашият сбор от
-        13-те групи, всяка умножена по това каква част от парите отива за нея. {monthsSplit
+        Първото число горе е инфлацията за цялата страна, точно както Евростат я публикува. Второто
+        е наша сметка от числата на Евростат: сборът от 13-те групи, всяка умножена по това каква
+        част от парите отива за нея. {monthsSplit
           ? t(COPY.explainSplitMonth, "bg", {
               headline: periodLong(calc.headlineRefPeriod, "bg"),
               basket: periodLong(calc.basketRefPeriod, "bg"),
             })
-          : COPY.explainSameMonth.bg} Остава още една разлика, и тя е от смятането.
-        <b>Всеки януари Евростат обновява кошницата</b>, защото хората харчат малко по-различно от
-        предната година. Числото за последните дванадесет месеца минава през тази смяна и хваща и
-        двете кошници, старата и новата; нашият сбор ползва само днешната. Затова двете се
-        разминават съвсем малко.
+          : COPY.explainSameMonth.bg} Остава една разлика, от смятането:
+        <b>всеки януари Евростат обновява кошницата</b>, защото хората харчат малко по-различно от
+        предната година. Числото за последните 12 месеца хваща и старата, и новата кошница, а нашият
+        сбор ползва само днешната. Затова двете се разминават съвсем малко.
       </span>
       <span class="l-en">
-        Both figures above come from Eurostat and both are equally official. They are not the same
-        thing: the first is inflation for the whole country exactly as Eurostat publishes it, and
-        the second is our own sum of the 13 groups, each multiplied by the share of the money that
-        goes to it. {monthsSplit
+        The first figure above is inflation for the whole country, exactly as Eurostat publishes it.
+        The second is our arithmetic on Eurostat's figures: the sum of the 13 groups, each
+        multiplied by the share of the money that goes to it. {monthsSplit
           ? t(COPY.explainSplitMonth, "en", {
               headline: periodLong(calc.headlineRefPeriod, "en"),
               basket: periodLong(calc.basketRefPeriod, "en"),
             })
-          : COPY.explainSameMonth.en} One difference is still left, and it comes from the arithmetic.
-        <b>Every January Eurostat refreshes the basket</b>, because people spend a little
-        differently than the year before. The figure for the last twelve months runs through that
-        changeover and catches both baskets, the old one and the new; our sum uses only today's.
-        That is why the two come out slightly apart.
+          : COPY.explainSameMonth.en} One difference is left, from the arithmetic:
+        <b>every January Eurostat refreshes the basket</b>, because people spend a little
+        differently than the year before. The figure for the last 12 months catches both the old
+        basket and the new, and our sum uses only today's. That is why the two come out slightly
+        apart.
       </span>
     </p>
     <p>
@@ -949,14 +947,12 @@
         <span class="l-bg">
           Изследването дава три числа за България: колко изкарват най-ниско платените 10%, колко
           изкарва човекът точно по средата и колко изкарват най-високо платените 10%. Затова числото
-          показва приблизително къде се нарежда една заплата, а не точно: никой не е обиколил всички
-          работещи в страната този месец.
+          показва приблизително къде се нарежда една заплата, а не точно.
         </span>
         <span class="l-en">
           The survey gives three figures for Bulgaria: what the lowest-paid 10% earn, what the
           person exactly in the middle earns, and what the highest-paid 10% earn. So the figure
-          shows roughly where a salary sits, not exactly: nobody polled every worker in the country
-          this month.
+          shows roughly where a salary sits, not exactly.
         </span>
       </p>
       <!-- Only where the floor actually binds, so the paragraph is not
@@ -985,24 +981,20 @@
 
     <p>
       <span class="l-bg">
-        За това трябват две официални числа, защото нито едното не стига само. Първото казва
-        <b>колко далеч една от друга са заплатите</b>, тоест с колко човек в горния край изкарва
-        повече от човек в долния. То е от изследването на Евростат за заплатите, мери един човек с
-        една заплата, но излиза веднъж на четири години, тоест сумите в него са остарели. Второто е
-        <b>днешната средна заплата за страната</b>, която НСИ публикува всяко тримесечие. Взимаме
-        разликите от първото и ги прилагаме върху днешната средна от второто, за да носят стъпалата
-        днешни суми. И двете числа са за цялата страна: никой не публикува как са разпределени
-        заплатите вътре в една област, затова тази подредба не зависи от нея.
+        Стъпалата идват от две официални числа. <b>Колко далеч една от друга са заплатите</b> казва
+        изследването на Евростат, което мери по една заплата на човек, но излиза веднъж на четири
+        години. НСИ публикува <b>днешната средна заплата за страната</b> всяко тримесечие. Прилагаме разликите
+        от първото върху днешната средна, за да носят стъпалата днешни суми. И двете са за цялата страна:
+        никой не публикува как са разпределени заплатите вътре в една област, затова подредбата не зависи
+        от нея.
       </span>
       <span class="l-en">
-        This needs two official numbers, because neither is enough on its own. The first says
-        <b>how far apart wages are</b>: how much more someone near the top earns than someone near
-        the bottom. It comes from Eurostat's earnings survey, counts one person and one wage at a
-        time, but is published once every four years, so its amounts are out of date. The second is
-        <b>today's average wage for the country</b>, which NSI publishes every quarter. We take the
-        spread from the first and set it against today's average from the second, so the rungs carry
-        today's amounts. Both figures are the whole country's: nobody publishes how wages are spread
-        inside one oblast, so this ladder does not change with the oblast.
+        The rungs come from two official figures. <b>How far apart wages are</b> comes from
+        Eurostat's earnings survey, which counts one wage per person but is published once every
+        four years. NSI publishes <b>today's average wage for the country</b> every quarter. We set the
+        spread from the first against today's average, so the rungs carry today's amounts. Both are the
+        whole country's: nobody publishes how wages are spread inside one oblast, so the ladder does not
+        change with the oblast.
       </span>
     </p>
   </section>
@@ -1059,17 +1051,17 @@
         Никоя институция не публикува цената на квадратен метър в България. Евростат казва само с
         колко се е променила, не и колко струва. Затова самата цена идва от обявите: имот.bg
         публикува средна цена на квадратен метър по квартали, за всеки от градовете, които покрива.
-        Тук показваме София, защото тази страница е за страната и не пита читателя къде живее;
-        калкулаторът показва града, който той е избрал. Това са <b>искани</b> цени, не цени по сключени
-        сделки, и между най-евтиния и най-скъпия квартал разликата е няколко пъти.
+        Тук е София, защото тази страница е за цялата страна и не пита къде живееш; калкулаторът
+        показва града, който избереш. Това са <b>искани</b> цени, не цени по сключени сделки, и между
+        най-евтиния и най-скъпия квартал разликата е няколко пъти.
       </span>
       <span class="l-en">
         No institution publishes the price of a square metre in Bulgaria. Eurostat says only how
         much it has changed, not what it costs. So the price itself comes from listings: imot.bg
         publishes an average €/m² per district, for each city it covers. Sofia is the one shown
-        here, because this page is the country's and asks the reader nothing; the calculator shows
-        whichever city they picked. These are <b>asking</b> prices rather than prices from closed sales,
-        and the cheapest district and the dearest are several times apart.
+        here, because this page is the whole country's and does not ask where you live; the
+        calculator shows the city you pick. These are <b>asking</b> prices rather than prices from closed
+        sales, and the cheapest district and the dearest are several times apart.
       </span>
     </p>
 
