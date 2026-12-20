@@ -88,6 +88,7 @@
     pathOf,
   } from "./lib/plot.js";
   import { indexTimesBase } from "./lib/mirror.js";
+  import { readout } from "./lib/readout.js";
 
   const { payloads = null, servedLang = null } = $props();
 
@@ -555,6 +556,35 @@
     }));
   };
 
+  /**
+   * What the readout says over a chart (`readout.js`): the period the way this
+   * page writes it, then each line's figure at that period, named by the key
+   * under the chart when there is more than one. Matched on the period, for the
+   * reason `rowsOf` gives.
+   */
+  const readAt =
+    (series, extra, fmtv, keys = null) =>
+    (i) => {
+      const p = series.points[i];
+      if (!p) return "";
+      const values = [
+        p.value,
+        ...extra.map((e) => e.points.find((q) => q.period === p.period)?.value),
+      ];
+      const figures = values.map((v, j) => {
+        const figure = Number.isFinite(v) ? fmtv(v) : "—";
+        return keys ? `${t(keys[j], $lang)} ${figure}` : figure;
+      });
+      return [at(p.period), ...figures].join(" · ");
+    };
+  /** The action's parameters for one chart; `kind` is how its marks are placed. */
+  const reads = (series, text, kind = "line") => ({
+    n: series.points.length,
+    text,
+    kind,
+    hint: t(COPY.readoutHint, $lang),
+  });
+
   /** Eurostat's own key, for the letters this page's series actually carry. */
   const FLAG_COPY = {
     b: COPY.mktFlagB,
@@ -709,8 +739,8 @@
 
   EVERY MARK CARRIES A `<title>`. It is the browser's own tooltip, it costs one
   element per point, it needs no script and no CSP exception, and it is the
-  answer to "what is that bar" for anyone with a pointer. It is NOT the whole
-  answer: a `<title>` is unreachable by touch and by keyboard, which is why
+  answer to "what is that bar" for anyone with a pointer. Touch and the keyboard
+  get the same point from `use:readout` on the plot (`lib/readout.js`), and
   every chart on this page is also published as a table.
 
   THE TABLE IS THE CHART. `numbersTable` below renders the same series as rows,
@@ -1646,7 +1676,13 @@
         reference: indexScale.reference,
       }}
       <figure class="chart">
-        <div class="plot labelled">
+        <div
+          class="plot labelled"
+          use:readout={reads(
+            indexSeries,
+            readAt(indexSeries, [indexRealSeries], times, [COPY.mktKeyNominal, COPY.mktKeyReal])
+          )}
+        >
           <!-- The axis is in multiples, which is what makes it readable at all.
                «272,63» names no unit, is anchored to a year somebody picked, and
                connects to nothing a reader has ever paid; «×2,7» is the same
@@ -1864,7 +1900,7 @@
         </p>
         {@const rateAxis = niceTicks(rateSeries.min, rateSeries.max)}
         <figure class="chart">
-          <div class="plot">
+          <div class="plot" use:readout={reads(rateSeries, readAt(rateSeries, [], pct), "column")}>
             {@render yAxis(
               rateAxis.values.map((v) => ({
                 at: tickAt(v, rateAxis),
@@ -2043,7 +2079,16 @@
       {#if dealNewSeries.points.length > 4}
         {@const dealAxis = niceTicks(dealScale.min, dealScale.max, 4)}
         <figure class="chart">
-          <div class="plot labelled">
+          <div
+            class="plot labelled"
+            use:readout={reads(
+              dealNewSeries,
+              readAt(dealNewSeries, [dealExistingSeries], money, [
+                COPY.mktKeyNew,
+                COPY.mktKeyExisting,
+              ])
+            )}
+          >
             {@render yAxis(
               dealAxis.values.map((v) => ({
                 at: tickAt(v, dealAxis),
@@ -2238,7 +2283,10 @@
         </p>
         {@const volumeAxis = niceTicks(volumeSeries.min, volumeSeries.max)}
         <figure class="chart">
-          <div class="plot">
+          <div
+            class="plot"
+            use:readout={reads(volumeSeries, readAt(volumeSeries, [], fmt0), "column")}
+          >
             {@render yAxis(
               volumeAxis.values.map((v) => ({
                 at: tickAt(v, volumeAxis),
@@ -2387,7 +2435,10 @@
           <span class="l-en">{COPY.mktPanelDeals.en}</span>
         </p>
         <figure class="chart">
-          <div class="plot">
+          <div
+            class="plot"
+            use:readout={reads(pair.volume, readAt(pair.volume, [], pct), "column")}
+          >
             {@render yAxis(
               volumeChangeAxis.values.map((v) => ({
                 at: tickAt(v, volumeChangeAxis),
@@ -2445,7 +2496,7 @@
              draws these quarters as columns, and a reader who meets them again
              here as a line has no way to see that they are the same figures. -->
         <figure class="chart">
-          <div class="plot">
+          <div class="plot" use:readout={reads(pair.price, readAt(pair.price, [], pct), "column")}>
             {@render yAxis(
               priceChangeAxis.values.map((v) => ({
                 at: tickAt(v, priceChangeAxis),
@@ -3390,7 +3441,16 @@
         <span class="l-en">{COPY.mktPanelBorrowed.en}</span>
       </p>
       <figure class="chart">
-        <div class="plot labelled">
+        <div
+          class="plot labelled"
+          use:readout={reads(
+            borrowed.net,
+            readAt(borrowed.net, [borrowed.gross], share, [
+              COPY.mktKeyBorrowedNet,
+              COPY.mktKeyBorrowedGross,
+            ])
+          )}
+        >
           {@render yAxis(
             borrowedAxis.values.map((v) => ({
               at: tickAt(v, borrowedAxis),
@@ -3820,7 +3880,14 @@
         <span class="l-en">{COPY.mktPanelOverburden.en}</span>
       </p>
       <figure class="chart">
-        <div class="plot">
+        <div
+          class="plot"
+          use:readout={reads(
+            overburdenSeries,
+            readAt(overburdenSeries, [], (v) => `${fmt(v)}%`),
+            "column"
+          )}
+        >
           {@render yAxis(
             overburdenAxis.values.map((v) => ({
               at: tickAt(v, overburdenAxis),

@@ -1223,6 +1223,72 @@ test("every chart publishes its own numbers, and every mark names itself", { ski
   );
 });
 
+test(
+  "every chart answers a pointer and the arrow keys with the point under them",
+  { skip },
+  async () => {
+    // A `<title>` is the browser's tooltip and nothing else: no finger and no
+    // keyboard reaches it. `readout.js` puts the same period and figure in one
+    // line over the plot. Measured on the mark's own centre, so a readout naming
+    // the neighbouring point is red, and on its `<title>`, so the figure is the
+    // one the mark was drawn for.
+    const valueOf = async (mark) => (await mark.locator("title").textContent()).split(": ")[1];
+    for (const width of [1280, 360]) {
+      await withApp(
+        async (page, errors) => {
+          const plots = page.locator("main.market figure.chart .plot");
+          const n = await plots.count();
+          assert.ok(n >= 5, `${n} charts to read`);
+          for (let k = 0; k < n; k += 1) {
+            const plot = plots.nth(k);
+            const pane = plot.locator("svg.pane");
+            const box = plot.locator("p.readout");
+            const marks = pane.locator("rect.plot-bar, rect.plot-hit");
+            const count = await marks.count();
+            const j = Math.floor(count / 3);
+            await pane.scrollIntoViewIfNeeded();
+            const mark = await marks.nth(j).boundingBox();
+            const frame = await pane.boundingBox();
+            await page.mouse.move(mark.x + mark.width / 2, frame.y + frame.height / 2);
+            await assert.doesNotReject(
+              box.waitFor({ state: "visible", timeout: 2000 }),
+              `chart ${k}`
+            );
+            const read = await box.innerText();
+            assert.ok(
+              read.includes(await valueOf(marks.nth(j))),
+              `chart ${k}: the pointer is on mark ${j} and the readout says «${read}»`
+            );
+            assert.doesNotMatch(read, /\b\d{4}-(Q\d|\d{2})\b/, `chart ${k} reads «${read}»`);
+            assert.equal(await pane.locator(".is-read").count(), 1, `chart ${k} marks one point`);
+
+            await page.mouse.move(0, 0);
+            await pane.focus();
+            await page.keyboard.press("End");
+            assert.ok((await box.innerText()).includes(await valueOf(marks.nth(count - 1))));
+            await page.keyboard.press("ArrowLeft");
+            assert.ok(
+              (await box.innerText()).includes(await valueOf(marks.nth(count - 2))),
+              `chart ${k}: one step left reads «${await box.innerText()}»`
+            );
+            await page.keyboard.press("Home");
+            assert.ok((await box.innerText()).includes(await valueOf(marks.nth(0))));
+            // The box sits over the plot, so at either end it may not push a
+            // phone's page sideways.
+            const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+            assert.ok(wide <= width, `chart ${k} at ${width}px scrolls the page to ${wide}px`);
+            await page.keyboard.press("Escape");
+            assert.equal(await box.isVisible(), false, `chart ${k} keeps its readout after Escape`);
+          }
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        "/market/",
+        { viewport: { width, height: 900 } }
+      );
+    }
+  }
+);
+
 test("the six-city table draws each city's own history on one shared scale", { skip }, async () => {
   // Six sparklines each drawn to its own range are six pictures of the same
   // shape, and comparing rows is the only reason to put a chart in a column.

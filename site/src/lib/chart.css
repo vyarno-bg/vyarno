@@ -53,6 +53,8 @@
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: 8px;
   align-items: stretch;
+  /* What `readout.js` places its box and its rule against. */
+  position: relative;
 }
 
 /* The third column is opt-in rather than always declared: `auto` over an empty
@@ -244,6 +246,45 @@
    two-pixel stroke. */
 .plot-hit {
   fill: transparent;
+}
+
+/* The point `readout.js` is reading: the line drawn down through it, the figure
+   in a box over the plot. Over it rather than in the flow, so a box that comes
+   and goes under a finger moves nothing on the page; never wider than the
+   plot, so a long reading wraps rather than scrolling a phone sideways. */
+.readout {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 3px 8px;
+  font-family: var(--mono);
+  font-size: var(--fs-micro);
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  pointer-events: none;
+}
+.readout-rule {
+  position: absolute;
+  width: 0;
+  border-left: 1px solid var(--muted);
+  pointer-events: none;
+}
+.readout[hidden],
+.readout-rule[hidden] {
+  display: none;
+}
+.chart .plot-bar.is-read {
+  fill: var(--real-ink);
+  opacity: 1;
+}
+.chart svg.pane:focus-visible {
+  outline-offset: 4px;
 }
 
 /* The two kinds of furniture: a year boundary down the plot and a value gridline
