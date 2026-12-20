@@ -335,6 +335,13 @@
       transition: none;
     }
   }
+  /* `BasketReadout.svelte` sets the attribute while its strip is stuck to the
+     top of a phone screen. The bar would return on an upward scroll and cover
+     the figure the reader is adjusting, and the two together are a fifth of
+     the window. */
+  :global(html[data-pinned]) header.site:not(:has(:focus-visible)) {
+    transform: translateY(-100%);
+  }
   /**
    * One row that wraps into two, rather than two rows that merge into one.
    *

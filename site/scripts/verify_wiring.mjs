@@ -622,6 +622,31 @@ test("the share card carries the reader's rate, the official one and the month b
   );
 });
 
+test("the basket's pinned strip states the headline's two rates and computes nothing", () => {
+  // The strip is the headline a second time, five screens from the first, and
+  // nothing on a phone shows both at once. So a strip that worked its figure
+  // out again, or captioned the average as the reader's, is a disagreement no
+  // reader can see. `verify_render_basket.mjs` compares the two on one state;
+  // this holds WHICH values are printed, for every state.
+  const strip = live(read("components", "BasketReadout.svelte"));
+  const markup = strip.slice(strip.indexOf("</script>"), strip.indexOf("<style>"));
+  assert.match(strip, /const fmt = \(x\) => number\(x, 1, \$lang\);/, "not the headline's format");
+  assert.deepEqual(
+    [...markup.matchAll(/\{fmt\(([^)]*)\)\}%/g)].map((m) => m[1].trim()).sort(),
+    ["off", "pi", "pi"],
+    "the strip prints a figure other than the headline's π and the average bar's rate"
+  );
+  assert.match(markup, /class="fig average mono">\{fmt\(off\)\}%/, "the average cell is not `off`");
+  for (const [, expression] of markup.matchAll(/\{([^{}]+)\}/g)) {
+    const code = expression.replace(/(["'])(?:(?!\1).)*\1/g, "");
+    assert.doesNotMatch(
+      code,
+      /[\w)\]]\s*[-+*/%]\s*[\w(]|Math\./,
+      `the strip does arithmetic in its template: {${expression}}`
+    );
+  }
+});
+
 test("the Sofia comparator reads the live НСИ wage and links to it", () => {
   // The card compares the reader's net pay with Sofia's average wage. It must
   // read the live `region_salary.json` rather than a hardcoded number, and link

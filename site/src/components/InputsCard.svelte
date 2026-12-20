@@ -19,6 +19,7 @@
   import { number, integer, period, decimalText, amountText, parseAmount } from "../lib/format.js";
   import { COPY, HOME, t } from "../lib/content.js";
   import BasketEditor from "./BasketEditor.svelte";
+  import BasketReadout from "./BasketReadout.svelte";
   import RegionPicker from "./RegionPicker.svelte";
   import RememberInputs from "./RememberInputs.svelte";
 
@@ -464,7 +465,9 @@
     </div>
   {/if}
 
-  <BasketEditor {calc} />
+  <BasketReadout {calc}>
+    <BasketEditor {calc} />
+  </BasketReadout>
 
   <RememberInputs />
 </div>
