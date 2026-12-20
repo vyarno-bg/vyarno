@@ -606,6 +606,22 @@ def _is_real_estat_cube(payload: dict) -> bool:
     )
 
 
+def _completed_years(since_year: int, as_of: date, total_by_year: dict[int, float]) -> list[int]:
+    """The years the coverage gate demands of every division and group.
+
+    A year is completed once its December reading is published, and Eurostat
+    publishes December in mid-January. So in January the all-items series says
+    whether last year counts yet; demanding it by the calendar fails the gate on
+    correct data and takes the December flash down with it. From February the
+    calendar decides again, so a December that never arrived is a gate failure
+    and not a shorter window.
+    """
+    last = as_of.year - 1
+    if as_of.month == 1 and last not in total_by_year:
+        last -= 1
+    return list(range(since_year, last + 1))
+
+
 def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, as_of: date) -> None:
     """The HICP arm: 13 ECOICOP ver.2 divisions + their groups.
 
@@ -840,15 +856,13 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
             flash=is_flash,
         )
 
-        # Coverage gate requires every CP to have every COMPLETED year.
-        # A year is "completed" only if its December reading has been
-        # published — the as_of year itself is partial mid-year and
-        # rows_to_yearly_index drops it. Requiring [as_of.year] would
-        # be a permanent gate fail for ~11 months of every year.
-        completed_years = list(range(since_year, as_of.year))
+        # Coverage gate requires every CP to have every COMPLETED year
+        # (`_completed_years`). Requiring [as_of.year] would be a permanent
+        # gate fail for ~11 months of every year.
+        completed_years = _completed_years(since_year, as_of, total_by_year)
         click.echo(
             f"→ gate: coverage (every division AND group, every completed year "
-            f"{since_year}→{as_of.year - 1}; partial {as_of.year} excluded)..."
+            f"{since_year}→{completed_years[-1]}; partial {completed_years[-1] + 1} excluded)..."
         )
         validate_coverage(list(cats.values()), years=completed_years)
 

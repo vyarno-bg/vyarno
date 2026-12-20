@@ -137,8 +137,14 @@ group-discovery filter drops something it should not.
 
 For every division **and every group**, `index_by_year` must contain a value for
 every year from `since_year` (default `INDEX_SINCE_YEAR`) through the most
-recent completed year — `as_of.year - 1`, matching the partial-year exclusion in
-the transform.
+recent completed year, matching the partial-year exclusion in the transform.
+
+**A year is completed once its December is published, which Eurostat does in
+mid-January.** `cli.py::_completed_years` therefore asks the all-items series in
+January whether last year counts yet, and the calendar from February on. Asking
+the calendar in January fails correct data and blocks the December flash; asking
+the series all year would let a December that never arrived shorten the window
+instead of tripping the gate.
 
 The site's anchor selector lets users pick any year in that range at both levels
 of detail; a missing year renders nothing rather than an error.

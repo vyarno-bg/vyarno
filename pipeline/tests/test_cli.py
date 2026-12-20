@@ -12,6 +12,7 @@ the documented code (2 = input/transform, 3 = gate, 4 = network).
 """
 
 import json
+from datetime import date
 from pathlib import Path
 
 import httpx
@@ -19,7 +20,8 @@ import pytest
 import respx
 from click.testing import CliRunner
 
-from vyarno_pipeline.cli import main
+from vyarno_pipeline import clock
+from vyarno_pipeline.cli import _completed_years, main
 
 FIXTURES = Path(__file__).parent / "fixtures"
 MINR_URL = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr"
@@ -29,6 +31,18 @@ INW_V1_URL = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/dat
 
 def _fixture(name: str) -> dict:
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+
+
+#: The fixture cubes were captured in mid-2026 and end at 2026-06, so the run
+#: that reads them is a 2026 run. Read off the wall clock instead, every test
+#: here that reaches the coverage gate starts demanding a December the capture
+#: can never hold, on the first of January.
+CAPTURED = date(2026, 7, 20)
+
+
+@pytest.fixture(autouse=True)
+def _run_on_the_day_the_cubes_were_captured(monkeypatch):
+    monkeypatch.setattr(clock, "today", lambda: CAPTURED)
 
 
 @pytest.fixture
@@ -395,6 +409,47 @@ def test_refresh_aborts_on_coverage_failure(tmp_path: Path, cubes):
     assert result.exit_code == 3, result.output
     assert "coverage" in result.output.lower()
     assert not (tmp_path / "hicp_categories.json").exists()
+
+
+def test_a_year_counts_as_completed_once_its_december_is_published() -> None:
+    """Eurostat publishes December in mid-January. Until it does, last year is
+    still the partial one; from February a December that never arrived is the
+    gate's business, not a reason to ask for less."""
+    through_2025 = dict.fromkeys(range(2003, 2026), 100.0)
+    through_2026 = {**through_2025, 2026: 100.0}
+
+    assert _completed_years(2003, date(2026, 7, 20), through_2025)[-1] == 2025
+    assert _completed_years(2003, date(2027, 1, 7), through_2025)[-1] == 2025
+    assert _completed_years(2003, date(2027, 1, 20), through_2026)[-1] == 2026
+    assert _completed_years(2003, date(2027, 2, 3), through_2025)[-1] == 2026
+    assert _completed_years(2003, date(2027, 1, 7), through_2025)[0] == 2003
+
+
+@respx.mock
+def test_a_january_run_publishes_before_eurostat_has_released_december(
+    tmp_path: Path, cubes, monkeypatch
+):
+    """The capture holds no 2026-12, which is what every run between New Year
+    and Eurostat's full December release sees. Demanding 2026 by the calendar
+    exited 3 on correct data, and the December flash went with it."""
+    _mock(cubes)
+    monkeypatch.setattr(clock, "today", lambda: date(2027, 1, 7))
+
+    result = _run(tmp_path, "--skip-link-check")
+
+    assert result.exit_code == 0, f"CLI failed:\n{result.output}"
+    assert "every completed year 2003→2025" in result.output
+
+
+@respx.mock
+def test_a_december_still_missing_in_february_fails_coverage(tmp_path: Path, cubes, monkeypatch):
+    _mock(cubes)
+    monkeypatch.setattr(clock, "today", lambda: date(2027, 2, 3))
+
+    result = _run(tmp_path, "--skip-link-check")
+
+    assert result.exit_code == 3, result.output
+    assert "coverage" in result.output and "[2026]" in result.output
 
 
 @respx.mock
