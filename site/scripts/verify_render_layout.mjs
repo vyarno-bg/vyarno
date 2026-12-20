@@ -822,6 +822,28 @@ test("a narrow column folds the ranked table and still adds up", { skip }, async
   });
 });
 
+test("one group left out of the ranked table is counted as one", { skip }, async () => {
+  // The quickest way to a remainder of one is a reader who does not smoke:
+  // zero a division, unfold the table, and the only row not drawn is that one.
+  await withApp(
+    async (page, errors) => {
+      await page.locator("#sliders .cat > input[type=range]").first().fill("0");
+      await page.locator(".rank .rank-all").click();
+      await page.waitForTimeout(300);
+      const rest = (await page.locator(".rank .rankrest").textContent()).replace(/\s+/g, " ");
+      assert.match(rest, /една група/, `no remainder of one to read: «${rest}»`);
+      assert.doesNotMatch(
+        rest,
+        /(?<!\d)1 (групи|groups)/,
+        `one group, counted as several: «${rest}»`
+      );
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/",
+    { viewport: { width: 390, height: 664 } }
+  );
+});
+
 test("the two marked links in the footer stay on one row", { skip }, async () => {
   // They are one flex item so that `justify-content: space-between` cannot
   // place them independently. Left as two, the row count decided where each

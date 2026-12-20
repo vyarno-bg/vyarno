@@ -236,18 +236,23 @@
     {/each}
     {#if restN > 0}
       <div class="rankrest">
-        <span class="l-bg">
-          {t(COPY.rankRest, "bg", {
-            n: restN,
-            pp: signedPp(restPp),
-          })}
-        </span>
-        <span class="l-en">
-          {t(COPY.rankRest, "en", {
-            n: restN,
-            pp: signedPp(restPp),
-          })}
-        </span>
+        {#if restN === 1}
+          <span class="l-bg">{t(COPY.rankRestOne, "bg", { pp: signedPp(restPp) })}</span>
+          <span class="l-en">{t(COPY.rankRestOne, "en", { pp: signedPp(restPp) })}</span>
+        {:else}
+          <span class="l-bg">
+            {t(COPY.rankRest, "bg", {
+              n: restN,
+              pp: signedPp(restPp),
+            })}
+          </span>
+          <span class="l-en">
+            {t(COPY.rankRest, "en", {
+              n: restN,
+              pp: signedPp(restPp),
+            })}
+          </span>
+        {/if}
       </div>
     {/if}
     <div class="rank-controls">
@@ -333,6 +338,10 @@
     color: inherit;
     background: none;
     border: 0;
+    /* A button centres its text, which only shows once a name wraps: the
+       second line of «Жилище, вода, ток и горива» then sits under the middle
+       of the first instead of under its start. */
+    text-align: start;
     cursor: pointer;
   }
   .rk-to .to {

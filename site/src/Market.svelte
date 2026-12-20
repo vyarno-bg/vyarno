@@ -2754,8 +2754,10 @@
               afford.capital.latest.value
             )} в столицата.
           {:else}Най-дълго се работи в София: {fmt(afford.capital.latest.value)} години заплата.{/if}
-          {#if afford.aboveCapital.length > 1}Още в {fmt0(afford.aboveCapital.length - 1)} града се работи
-            по-дълго, отколкото в София.{/if}
+          {#if afford.aboveCapital.length === 2}Още в един град се работи по-дълго, отколкото в
+            София.
+          {:else if afford.aboveCapital.length > 2}Още в {fmt0(afford.aboveCapital.length - 1)} града
+            се работи по-дълго, отколкото в София.{/if}
         </span>
         <span class="l-en">
           {#if afford.rows[0].code !== afford.capital.code}The longest is not Sofia but {afford
@@ -2763,7 +2765,8 @@
               afford.capital.latest.value
             )} in the capital.
           {:else}The longest is Sofia: {fmt(afford.capital.latest.value)} years of pay.{/if}
-          {#if afford.aboveCapital.length > 1}Another
+          {#if afford.aboveCapital.length === 2}One more city takes longer than Sofia does.
+          {:else if afford.aboveCapital.length > 2}Another
             {fmt0(afford.aboveCapital.length - 1)} cities take longer than Sofia does.{/if}
         </span>
       </p>

@@ -967,6 +967,12 @@ export const COPY = {
     bg: "останалите {n} групи заедно · {pp} пункта",
     en: "the other {n} groups together · {pp} points",
   },
+  // One group left over is its own string: «останалите 1 групи заедно» has
+  // the article, the noun and the adverb all in the wrong number.
+  rankRestOne: {
+    bg: "останалата една група · {pp} пункта",
+    en: "the one other group · {pp} points",
+  },
   // The control that unfolds the rest of the table where it was capped for
   // width. It names the full count rather than saying «повече», so the reader
   // knows the size of what they are opening before they open it — thirteen
