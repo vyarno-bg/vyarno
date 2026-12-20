@@ -321,8 +321,8 @@ export const PAYLOADS = Object.freeze(
       cadenceDays: 99,
       name: { bg: "Сделки с жилища", en: "Home sales" },
       feeds: {
-        bg: "колко жилища се купуват, колко се плаща за тях и средната сделка",
-        en: "how many dwellings are bought, what is paid, and the average deal",
+        bg: "колко жилища се купуват, колко се плаща за тях, средната сделка и цените спрямо ЕС",
+        en: "how many dwellings are bought, what is paid, the average deal, and prices against the EU",
       },
       refPeriod: (p) => p?.ref_period ?? null,
       // Permits and construction cost are short-term statistics on their own

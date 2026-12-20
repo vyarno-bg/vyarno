@@ -1337,6 +1337,27 @@ export function marketEuComparison(houseMarket, neighbour = EU_NEIGHBOUR) {
   };
 }
 
+/**
+ * A ranking of the members as the table the page draws it: the members in rank
+ * order, and the EU and euro-area averages placed where their own figure falls
+ * but never given a rank (`euRanking` says why they are not in it). `scale`
+ * spans every row and zero, so each row's bar is read from the same baseline.
+ *
+ * @param {{rows?: Array<{geo: string, value: number, rank: number}>,
+ *          eu?: {geo: string, value: number}|null,
+ *          euroArea?: {geo: string, value: number}|null}|null} ranking
+ */
+export function rankedWithAverages(ranking) {
+  const averages = [ranking?.eu, ranking?.euroArea]
+    .filter((a) => a && Number.isFinite(a.value))
+    .map((a) => ({ ...a, rank: null }));
+  // A stable sort over members-then-averages: an average level with a member
+  // sits under it, so the ranked row is never the one displaced.
+  const rows = [...(ranking?.rows ?? []), ...averages].sort((a, b) => b.value - a.value);
+  const values = rows.map((r) => r.value);
+  return { rows, scale: { min: Math.min(0, ...values), max: Math.max(0, ...values) } };
+}
+
 // ---------------------------------------------------------------------------
 // Supply: permits and the cost of building
 // ---------------------------------------------------------------------------

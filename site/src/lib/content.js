@@ -2872,6 +2872,59 @@ export const COPY = {
   // The way between the city pages and this page's sections (`CityMove`).
   mktMoveK: { bg: "Градовете и разделите", en: "The cities and the sections" },
   mktMovePick: { bg: "Избери град", en: "Pick a city" },
+  // Bulgaria against the EU. The switches choose which published side and
+  // span the table shows; they take nothing from the reader.
+  mktEuGroupSide: { bg: "Как е мерено", en: "How it is measured" },
+  mktEuGroupSpan: { bg: "За какъв период", en: "Over what span" },
+  mktEuYear: { bg: "за година", en: "over a year" },
+  mktEuFive: { bg: "за пет години", en: "over five years" },
+  mktEuBase: { bg: "от {year} г.", en: "since {year}" },
+  mktColRank: { bg: "Място", en: "Place" },
+  mktColCountry: { bg: "Държава", en: "Country" },
+  mktTblEu: {
+    bg: "Промяната в цените на жилищата във всяка държава от ЕС",
+    en: "The change in house prices in every EU member",
+  },
+  mktTblEuNumbers: {
+    bg: "Индексът на цените на жилищата в България, съседната държава и ЕС, по тримесечия",
+    en: "The house price index in Bulgaria, the neighbour and the EU, by quarter",
+  },
+  mktChartEu: {
+    bg: "Индексът на цените на жилищата, {side}, в България, {nbName} и средно за ЕС, по тримесечия от {from} до {to}, като средното за {year} г. е 100. За {to}: България {bg}, {nbName} {nb}, ЕС {eu}.",
+    en: "The house price index, {side}, in Bulgaria, {nbName} and the EU average, by quarter from {from} to {to}, with the {year} average as 100. For {to}: Bulgaria {bg}, {nbName} {nb}, the EU {eu}.",
+  },
+  mktEuRef: { bg: "100 = средното за {year} г.", en: "100 = the {year} average" },
+  // Eurostat's geo codes, as the tables name them. The two averages are
+  // Eurostat's aggregates, never ranked among the members.
+  geoAT: { bg: "Австрия", en: "Austria" },
+  geoBE: { bg: "Белгия", en: "Belgium" },
+  geoBG: { bg: "България", en: "Bulgaria" },
+  geoCY: { bg: "Кипър", en: "Cyprus" },
+  geoCZ: { bg: "Чехия", en: "Czechia" },
+  geoDE: { bg: "Германия", en: "Germany" },
+  geoDK: { bg: "Дания", en: "Denmark" },
+  geoEE: { bg: "Естония", en: "Estonia" },
+  geoEL: { bg: "Гърция", en: "Greece" },
+  geoES: { bg: "Испания", en: "Spain" },
+  geoFI: { bg: "Финландия", en: "Finland" },
+  geoFR: { bg: "Франция", en: "France" },
+  geoHR: { bg: "Хърватия", en: "Croatia" },
+  geoHU: { bg: "Унгария", en: "Hungary" },
+  geoIE: { bg: "Ирландия", en: "Ireland" },
+  geoIT: { bg: "Италия", en: "Italy" },
+  geoLT: { bg: "Литва", en: "Lithuania" },
+  geoLU: { bg: "Люксембург", en: "Luxembourg" },
+  geoLV: { bg: "Латвия", en: "Latvia" },
+  geoMT: { bg: "Малта", en: "Malta" },
+  geoNL: { bg: "Нидерландия", en: "Netherlands" },
+  geoPL: { bg: "Полша", en: "Poland" },
+  geoPT: { bg: "Португалия", en: "Portugal" },
+  geoRO: { bg: "Румъния", en: "Romania" },
+  geoSE: { bg: "Швеция", en: "Sweden" },
+  geoSI: { bg: "Словения", en: "Slovenia" },
+  geoSK: { bg: "Словакия", en: "Slovakia" },
+  geoEU: { bg: "Средно за ЕС", en: "EU average" },
+  geoEA: { bg: "Средно за еврозоната", en: "Euro area average" },
   // "dwellings households across the country bought in the quarter" is four
   // nouns before the verb that governs them, which English readers parse by
   // backtracking: «жилища са купили домакинствата» is ordinary Bulgarian and

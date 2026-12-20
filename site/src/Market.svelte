@@ -61,6 +61,9 @@
     marketCityAffordability,
     marketCityPrices,
     marketFirstScreen,
+    marketEuComparison,
+    rankedWithAverages,
+    EU_HORIZONS,
   } from "./lib/view/market.js";
   import {
     dateShort,
@@ -72,6 +75,7 @@
     periodLong,
     httpUrl,
     bgIn,
+    ordinalDay,
   } from "./lib/format.js";
   import {
     plotY,
@@ -232,6 +236,56 @@
    */
   const way = (x) => (!Number.isFinite(x) || Math.abs(x) < 0.05 ? "flat" : x > 0 ? "up" : "down");
   const abs1 = (x) => fmt(Math.abs(x));
+
+  /**
+   * Bulgaria against every EU member, both sides and all three spans, read
+   * once. The two switches pick which of the six published rankings the table
+   * shows: a view over figures already on the page, never a figure of the
+   * reader's, so the rule that this page has no input holds.
+   */
+  const eu = $derived(marketEuComparison(data.houseMarket));
+  let euSide = $state("nominal");
+  let euSpan = $state("year");
+  const euShown = $derived(eu[euSide]);
+  const euRank = $derived(euShown.rankings[euSpan]);
+  const euTable = $derived(rankedWithAverages(euRank));
+  const EU_SPAN_COPY = { year: COPY.mktEuYear, five: COPY.mktEuFive, base: COPY.mktEuBase };
+  /** A span's label, with the base year from the payload rather than a literal. */
+  const spanLabel = (key, lang) => t(EU_SPAN_COPY[key], lang, { year: euShown.baseYear });
+
+  /** Eurostat's geo codes as the page names them; an unknown code reads as itself. */
+  const GEO = {
+    AT: COPY.geoAT,
+    BE: COPY.geoBE,
+    BG: COPY.geoBG,
+    CY: COPY.geoCY,
+    CZ: COPY.geoCZ,
+    DE: COPY.geoDE,
+    DK: COPY.geoDK,
+    EE: COPY.geoEE,
+    EL: COPY.geoEL,
+    ES: COPY.geoES,
+    FI: COPY.geoFI,
+    FR: COPY.geoFR,
+    HR: COPY.geoHR,
+    HU: COPY.geoHU,
+    IE: COPY.geoIE,
+    IT: COPY.geoIT,
+    LT: COPY.geoLT,
+    LU: COPY.geoLU,
+    LV: COPY.geoLV,
+    MT: COPY.geoMT,
+    NL: COPY.geoNL,
+    PL: COPY.geoPL,
+    PT: COPY.geoPT,
+    RO: COPY.geoRO,
+    SE: COPY.geoSE,
+    SI: COPY.geoSI,
+    SK: COPY.geoSK,
+    EU27_2020: COPY.geoEU,
+    EA21: COPY.geoEA,
+  };
+  const geo = (code) => GEO[code] ?? { bg: code, en: code };
   const cities = $derived(marketCities(data.nsiHousing));
   /**
    * The cross-city years-of-pay table, joined in the reader's own tab.
@@ -467,6 +521,8 @@
    */
   const NOW_W = 100,
     NOW_H = 18;
+  /** A row's bar in a ranking table, drawn 1:1 in its own small box. */
+  const BAR_W = 64;
 
   /**
    * The rows of a numbers table: one period, one value per column.
@@ -540,14 +596,13 @@
    */
   const SECTIONS = [
     { href: "#prices", label: { bg: "Цени", en: "Prices" } },
+    { href: "#eu", label: { bg: "ЕС", en: "EU" } },
     { href: "#deal", label: { bg: "Средна сделка", en: "Average deal" } },
     { href: "#volume", label: { bg: "Сделки", en: "Sales" } },
-    { href: "#cities", label: { bg: "Шестте града", en: "Six cities" } },
     { href: "#m2", label: { bg: "Цена на кв. м", en: "Price per m²" } },
     { href: "#afford", label: { bg: "Години заплата", en: "Years of pay" } },
     { href: "#credit", label: { bg: "Собственост", en: "Ownership" } },
     { href: "#borrowed", label: { bg: "Кредит", en: "Borrowing" } },
-    { href: "#stock", label: { bg: "Преброяване", en: "Census" } },
     { href: "#ratio", label: { bg: "Спрямо доходите", en: "Against incomes" } },
   ];
 
@@ -1094,6 +1149,24 @@
       </p>
     {/if}
   </details>
+{/snippet}
+
+<!-- A signed figure as a bar from the column's one zero, so each row is read
+     against every other row. Hidden from assistive technology: the figure is
+     the text beside it, and the bar adds only the comparison by eye. -->
+{#snippet signedBar(value, scale)}
+  {@const span = scale.max - scale.min || 1}
+  {@const xOf = (v) => ((v - scale.min) / span) * BAR_W}
+  <svg class="rowbar" viewBox="0 0 {BAR_W} 10" preserveAspectRatio="none" aria-hidden="true">
+    <rect
+      class="rowbar-fill"
+      x={Math.min(xOf(0), xOf(value))}
+      y="1"
+      width={Math.max(0.8, Math.abs(xOf(value) - xOf(0)))}
+      height="8"
+    />
+    <line class="rowbar-zero" x1={xOf(0)} y1="0" x2={xOf(0)} y2="10" />
+  </svg>
 {/snippet}
 
 <!-- A column head with the quarter its own workbook or cube is at. Two
@@ -1815,6 +1888,273 @@
         )}
       {/if}
     {/if}
+  </section>
+
+  <!-- Bulgaria in the EU --------------------------------------------------- -->
+  <section id="eu">
+    <h2>
+      <span class="l-bg">България в ЕС</span>
+      <span class="l-en">Bulgaria in the EU</span>
+    </h2>
+    {#if euRank.bg}
+      {@const sideK = euSide === "real" ? COPY.mktKeyReal : COPY.mktKeyNominal}
+      {@const nb = euRank.neighbour}
+      <!-- One sentence, read off the same ranking as the row it names, so the
+           place and the figure cannot come from two spans. -->
+      <p>
+        <span class="l-bg">
+          {#if euSpan === "year"}За година до{:else if euSpan === "five"}За пет години до{:else}От
+            средното за {euShown.baseYear} г. до{/if}
+          {periodLong(euRank.to, "bg")} България е на {ordinalDay(euRank.bg.rank, "bg")} място от {euRank.of}
+          държави в ЕС по промяната в цените на жилищата, {sideK.bg}: {percentSigned(
+            euRank.bg.value,
+            1,
+            "bg"
+          )}.
+          {#if euRank.eu}{geo(euRank.eu.geo).bg}: {percentSigned(
+              euRank.eu.value,
+              1,
+              "bg"
+            )}{/if}{#if nb};
+            {geo(nb.geo).bg}: {percentSigned(nb.value, 1, "bg")}{/if}.
+        </span>
+        <span class="l-en">
+          {#if euSpan === "year"}In the year to{:else if euSpan === "five"}In the five years to{:else}From
+            the {euShown.baseYear} average to{/if}
+          {periodLong(euRank.to, "en")} Bulgaria comes {ordinalDay(euRank.bg.rank, "en")} of {euRank.of}
+          EU members by the change in house prices, {sideK.en}: {percentSigned(
+            euRank.bg.value,
+            1,
+            "en"
+          )}.
+          {#if euRank.eu}{geo(euRank.eu.geo).en}: {percentSigned(
+              euRank.eu.value,
+              1,
+              "en"
+            )}{/if}{#if nb};
+            {geo(nb.geo).en}: {percentSigned(nb.value, 1, "en")}{/if}.
+        </span>
+      </p>
+
+      <div class="switches">
+        <div class="switch-row" role="group" aria-label={t(COPY.mktEuGroupSide, $lang)}>
+          {#each [["nominal", COPY.mktKeyNominal], ["real", COPY.mktKeyReal]] as [key, label] (key)}
+            <button
+              type="button"
+              class="tap"
+              aria-pressed={euSide === key}
+              onclick={() => (euSide = key)}
+            >
+              {t(label, $lang)}
+            </button>
+          {/each}
+        </div>
+        <div class="switch-row" role="group" aria-label={t(COPY.mktEuGroupSpan, $lang)}>
+          {#each EU_HORIZONS as key (key)}
+            <button
+              type="button"
+              class="tap"
+              aria-pressed={euSpan === key}
+              onclick={() => (euSpan = key)}
+            >
+              {spanLabel(key, $lang)}
+            </button>
+          {/each}
+        </div>
+      </div>
+
+      <div
+        class="scroll tall"
+        use:scrollCue
+        role="region"
+        tabindex="0"
+        aria-label={t(COPY.mktTblEu, $lang)}
+      >
+        <table class="fig-table eu">
+          <thead>
+            <tr>
+              <th scope="col" class="num">{@render colHead(COPY.mktColRank, null)}</th>
+              <th scope="col">{@render colHead(COPY.mktColCountry, null)}</th>
+              <th scope="col" class="num">
+                <span class="l-bg">{COPY.mktColChange.bg}, {spanLabel(euSpan, "bg")}</span>
+                <span class="l-en">{COPY.mktColChange.en}, {spanLabel(euSpan, "en")}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each euTable.rows as row (row.geo)}
+              <tr
+                class:mark={row.geo === "BG" || row.geo === eu.neighbour}
+                class:avg={row.rank === null}
+              >
+                <td class="num mono">{row.rank ?? "—"}</td>
+                <th scope="row">
+                  <span class="l-bg">{geo(row.geo).bg}</span>
+                  <span class="l-en">{geo(row.geo).en}</span>
+                </th>
+                <td class="num mono">
+                  {@render signedBar(row.value, euTable.scale)}{pct(row.value)}
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="ss tsrc">
+        {@render srcLine(
+          COPY.srcEurostat,
+          euRank.sourceUrl,
+          euSpan === "year"
+            ? when(euRank.to)
+            : {
+                bg: `${periodLong(euRank.from, "bg")} – ${periodLong(euRank.to, "bg")}`,
+                en: `${periodLong(euRank.from, "en")} – ${periodLong(euRank.to, "en")}`,
+              },
+          euRank.apiUrl
+        )}
+      </p>
+      {#if euRank.method}
+        {@render ourSum(
+          {
+            bg:
+              (euSpan === "base"
+                ? `Тази промяна е наша сметка: индексът на всяка държава за ` +
+                  `${periodLong(euRank.to, "bg")}, разделен на средното ѝ за ${euShown.baseYear} г., ` +
+                  `което по определение е 100.`
+                : `Тази промяна е наша сметка: индексът на всяка държава за ` +
+                  `${periodLong(euRank.to, "bg")} срещу същото тримесечие ` +
+                  `${euSpan === "five" ? "пет години" : "година"} по-рано в нейния собствен ред.`) +
+              ` Числото на Евростат е само промяната за година в пари.`,
+            en:
+              (euSpan === "base"
+                ? `This change is our arithmetic: each country's index for ` +
+                  `${periodLong(euRank.to, "en")} over its own ${euShown.baseYear} average, which ` +
+                  `is 100 by definition.`
+                : `This change is our arithmetic: each country's index for ` +
+                  `${periodLong(euRank.to, "en")} against the same quarter ` +
+                  `${euSpan === "five" ? "five years" : "a year"} earlier in its own series.`) +
+              ` Eurostat's own figure is only the one-year change in money.`,
+          },
+          euRank.derivedFrom
+        )}
+      {/if}
+    {/if}
+
+    {#if euShown.lines.find((l) => l.geo === "BG")?.points.length > 8}
+      {@const bgLine = euShown.lines.find((l) => l.geo === "BG")}
+      {@const others = euShown.lines.filter((l) => l.geo !== "BG")}
+      {@const axis = niceTicks(0, euShown.scale.max)}
+      {@const last = (l) => l.points.at(-1)?.value}
+      {@const nbLine = others.find((l) => l.geo === eu.neighbour)}
+      {@const euLine = others.find((l) => l.geo !== eu.neighbour)}
+      <figure class="chart">
+        <div
+          class="plot labelled"
+          use:readout={reads(
+            bgLine,
+            readAt(
+              bgLine,
+              others,
+              fmt0,
+              [bgLine, ...others].map((l) => geo(l.geo))
+            )
+          )}
+        >
+          {@render yAxis(axis.values.map((v) => ({ at: tickAt(v, axis), label: fmt0(v) })))}
+          <svg
+            class="pane"
+            viewBox="0 0 {CH_W} {CH_H}"
+            role="img"
+            aria-label={t(COPY.mktChartEu, $lang, {
+              side: t(euSide === "real" ? COPY.mktKeyReal : COPY.mktKeyNominal, $lang),
+              nbName: t(geo(eu.neighbour), $lang),
+              from: at(bgLine.from),
+              to: at(bgLine.to),
+              year: euShown.baseYear,
+              bg: fmt0(last(bgLine)),
+              nb: fmt0(nbLine ? last(nbLine) : null),
+              eu: fmt0(euLine ? last(euLine) : null),
+            })}
+          >
+            {@render gridlines(axis, 100)}
+            {@render yearRules(xTicks(bgLine))}
+            <line class="plot-base" x1="0" y1={yOf(100, axis)} x2={CH_W} y2={yOf(100, axis)} />
+            <!-- Bulgaria last, so its stroke is on top; the other two are
+                 `.second`, the class the chart's measurement steps over. -->
+            {#each others as line (line.geo)}
+              <path
+                class="plot-line second {line.geo === eu.neighbour ? '' : 'third'}"
+                d={path({ ...line, ...axis })}
+              />
+            {/each}
+            <path class="plot-line" d={path({ ...bgLine, ...axis })} />
+            {@render lastPoint({ ...bgLine, ...axis }, axis)}
+            {@render dots({ ...bgLine, ...axis }, fmt0)}
+            <line class="plot-axis" x1="0" y1={yOf(0, axis)} x2={CH_W} y2={yOf(0, axis)} />
+          </svg>
+          {@render sLabels(
+            [bgLine, ...others]
+              .filter((l) => Number.isFinite(last(l)))
+              .map((l) => ({ at: tickAt(last(l), axis), label: fmt0(last(l)) }))
+          )}
+          {@render xYears(xTicks(bgLine))}
+        </div>
+        <figcaption>
+          <span class="key one">
+            <span class="l-bg">{COPY.geoBG.bg}</span><span class="l-en">{COPY.geoBG.en}</span>
+          </span>
+          <span class="key two">
+            <span class="l-bg">{geo(eu.neighbour).bg}</span><span class="l-en">
+              {geo(eu.neighbour).en}
+            </span>
+          </span>
+          {#if euLine}
+            <span class="key three">
+              <span class="l-bg">{geo(euLine.geo).bg}</span><span class="l-en">
+                {geo(euLine.geo).en}
+              </span>
+            </span>
+          {/if}
+          <span>
+            <span class="l-bg">{t(COPY.mktEuRef, "bg", { year: euShown.baseYear })}</span><span
+              class="l-en"
+            >
+              {t(COPY.mktEuRef, "en", { year: euShown.baseYear })}
+            </span>
+          </span>
+        </figcaption>
+      </figure>
+      <p class="ss tsrc">
+        {@render srcLine(COPY.srcEurostat, bgLine.sourceUrl, spanned(bgLine), bgLine.apiUrl)}
+      </p>
+      {@render numbersTable(
+        countLabel(COPY.mktOpenQuarters, bgLine.points.length),
+        COPY.mktTblEuNumbers,
+        [bgLine, ...others].map((l) => geo(l.geo)),
+        rowsOf(bgLine, others),
+        (v) => fmt(v, 2)
+      )}
+    {/if}
+    {@render howMade({
+      bg:
+        `Класирани са само държавите членки; средните за ЕС и за еврозоната стоят там, където ` +
+        `пада тяхната промяна, без място. Две държави с еднакво закръглено число делят едно ` +
+        `място. „${COPY.mktKeyReal.bg}“ е индексът на Евростат, разделен на дефлатора за ` +
+        `крайното потребление на домакинствата.` +
+        (eu.notPublished.length
+          ? ` ${eu.notPublished.map((g) => geo(g).bg).join(", ")} липсва: Евростат не ` +
+            `публикува индекс на цените на жилищата за нея.`
+          : ""),
+      en:
+        `Only member states are ranked; the EU and euro-area averages sit where their own ` +
+        `change falls, with no place. Two countries with the same rounded figure share a ` +
+        `place. “${COPY.mktKeyReal.en}” is Eurostat's index divided by the deflator for ` +
+        `household final consumption.` +
+        (eu.notPublished.length
+          ? ` ${eu.notPublished.map((g) => geo(g).en).join(", ")} is missing: Eurostat publish ` +
+            `no house price index for it.`
+          : ""),
+    })}
   </section>
 
   <!-- 2 ------------------------------------------------------------------ -->
@@ -4117,6 +4457,89 @@
      looking for a stroke that is not there. */
   .key.two::before {
     background: var(--series-2);
+  }
+  /* The third line on a shared scale is an average, so it takes the quiet ink
+     and a dot pattern the two series above it do not use. */
+  .key.three::before {
+    background: var(--muted);
+  }
+  .plot-line.third {
+    stroke: var(--muted);
+    stroke-dasharray: 1.5 3.5;
+  }
+
+  /* The switches over a table: which published side and span it shows. Chips
+     like the section links, pitched apart under a finger for the same reason. */
+  .switches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    margin: 12px 0;
+  }
+  .switch-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .switch-row button {
+    font: inherit;
+    font-size: var(--fs-small);
+    line-height: 1.4;
+    padding: 4px 11px;
+    border: 1px solid var(--control-line);
+    border-radius: 999px;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .switch-row button[aria-pressed="true"] {
+    border-color: var(--real);
+    background: var(--real-soft);
+    color: var(--real-ink);
+    font-weight: 600;
+  }
+  @media (pointer: coarse) {
+    .switches,
+    .switch-row {
+      row-gap: 16px;
+    }
+  }
+
+  /* A ranking of every member is thirty rows; the box shows about ten at a
+     time, so the chart under it stays near the sentence that reads it. Print
+     releases the height (`print.css`). */
+  .scroll.tall {
+    max-height: 24rem;
+    overflow-y: auto;
+  }
+  .scroll.tall thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--paper);
+  }
+  /* A row's bar in a ranking table, before its figure. */
+  .rowbar {
+    display: inline-block;
+    width: 64px;
+    height: 10px;
+    margin-right: 8px;
+    vertical-align: -1px;
+  }
+  .rowbar-fill {
+    fill: var(--real);
+  }
+  .rowbar-zero {
+    stroke: var(--ink);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  tr.avg th,
+  tr.avg td {
+    color: var(--muted);
+  }
+  tr.avg .rowbar-fill {
+    fill: var(--muted);
   }
   /* The marked quarters' swatch, drawn at the tint the columns are drawn at, or
      the key names a colour that is nowhere on the plot. Taller than a line

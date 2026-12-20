@@ -43,6 +43,7 @@ import {
   marketEuComparison,
   EU_HORIZONS,
   EU_NEIGHBOUR,
+  rankedWithAverages,
   marketSupply,
   marketPriceToIncome,
   PRICE_TO_INCOME_DECIMALS,
@@ -1612,6 +1613,36 @@ test("the EU chart draws Bulgaria, the EU and the neighbour on one scale from ze
   assert.equal(c.nominal.scale.max, Math.max(...c.nominal.lines.map((l) => l.max)));
   assert.deepEqual(c.nominal.lines[1].flags, { "2026-Q2": "p" });
   assert.deepEqual(c.notPublished, ["EL"]);
+});
+
+test("an average sits where its own figure falls in the table, and is never ranked", () => {
+  // Five years in this fixture: the EU and the euro area rose fastest of all,
+  // so a table that ranked them would put Bulgaria third rather than first.
+  const five = marketEuComparison({ price_index_eu: euBlock() }).nominal.rankings.five;
+  const table = rankedWithAverages(five);
+  assert.deepEqual(
+    table.rows.map((r) => [r.geo, r.rank]),
+    [
+      ["EU27_2020", null],
+      ["EA21", null],
+      ["BG", 1],
+      ["RO", 2],
+      ["PT", 3],
+    ]
+  );
+  assert.equal(table.scale.min, 0, "a bar is drawn from zero");
+  assert.ok(near(table.scale.max, 200, 1e-9));
+
+  // Level with a member, an average goes under it rather than displacing it.
+  const level = rankedWithAverages({
+    rows: [{ geo: "BG", value: 4.7, rank: 1 }],
+    eu: { geo: "EU27_2020", value: 4.7 },
+  });
+  assert.deepEqual(
+    level.rows.map((r) => r.geo),
+    ["BG", "EU27_2020"]
+  );
+  assert.deepEqual(rankedWithAverages(null).rows, []);
 });
 
 test("the published EU ranking agrees with an independent sort of the payload", () => {

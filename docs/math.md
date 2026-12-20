@@ -1419,6 +1419,11 @@ or feed the staleness banner, and are not listed per block below.
 | `avg_deal_eur.series_by_period.total` | the average-deal table and the years-of-pay card |
 | `avg_deal_eur.derived_from_api_urls` | the two disclosure links, twice |
 | `ref_period`, `rate_ref_period` | every period caption in the section |
+| `price_index_eu.annual_rate_pct`, `rate_ref_period` | the EU ranking over a year in money, read as published |
+| `price_index_eu.series_by_geo` | the EU ranking over five years and since the base, and the Bulgaria, neighbour and EU lines of the EU chart with its numbers table |
+| `price_index_real_eu.series_by_geo` | the same ranking and lines deflated, behind the section's switch |
+| `price_index_eu.not_published` | the sentence naming the member the ranking lacks |
+| `price_index_eu.base_year` | the «от {year} г.» switch, the chart's 100 and its text alternative |
 
 Not drawn, and why. **`value`'s forty-five quarters of total turnover, as a
 line of its own**: it is the count times the average and both of those are
@@ -1431,8 +1436,10 @@ the split is on the page as the tables' three rows. **`avg_deal_eur` as a total
 LINE**: a mean over whatever sold that quarter moves with the mix, and a line
 invites the reading the mix will not support. **`avg_deal_eur.latest`**: the
 same cell as `series_by_period[ref_period]`, which is the one the payload dates.
-**`price_index_eu` and `price_index_real_eu`**: no section of the page draws
-`view/market.js#marketEuComparison` yet. **`building_permits` and
+**`price_index_eu.status_by_geo`, `.rate_status` and their deflated twin**:
+the ranking has no flag column, because the newest quarter is provisional for
+most members at once and thirty rows would carry one letter that says so; the
+query under the table returns them. **`building_permits` and
 `construction_cost`**: no section of the page draws `view/market.js#marketSupply`
 yet; when one does, the quarterly permit index and the annual index stay
 undrawn, as the levels the rate and the count are checked against.
