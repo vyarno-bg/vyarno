@@ -659,6 +659,12 @@
       {/if}
     </div>
     <PayrollNote note={calc.payrollNote} announce />
+    <p class="tool">
+      <a href={langHref("/salary/", $lang)}>
+        <span class="l-bg">{COPY.howToSalaryK.bg} →</span>
+        <span class="l-en">{COPY.howToSalaryK.en} →</span>
+      </a>
+    </p>
 
     <p>
       <span class="l-bg">
@@ -1506,6 +1512,7 @@
   .toc a,
   .cap a,
   .ours a,
+  .tool a,
   .onward a {
     color: var(--real-ink);
     text-decoration: none;
@@ -1514,8 +1521,16 @@
   .toc a:hover,
   .cap a:hover,
   .ours a:hover,
+  .tool a:hover,
   .onward a:hover {
     border-bottom-color: var(--real);
+  }
+  /* The one line from the explanation to the page that computes it, set as a
+     route out the way `.onward` is rather than as a sentence of the prose. */
+  p.tool {
+    margin-top: 16px;
+    font-family: var(--mono);
+    font-size: var(--fs-small);
   }
   .onward {
     margin: 34px 0 0;

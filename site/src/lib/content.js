@@ -3940,6 +3940,16 @@ export const COPY = {
     bg: "Какво остава от заплатата ти след цените: калкулаторът",
     en: "What your pay is worth once prices have moved: the calculator",
   },
+  // `/how/#pay` explains the wedge and `/salary/` computes it; one line each
+  // way, each saying what the other page answers, so the two stop competing.
+  salToHowK: {
+    bg: "Защо удръжките са толкова и защо над тавана делът им пада",
+    en: "Why the deductions are what they are, and why their share falls above the ceiling",
+  },
+  howToSalaryK: {
+    bg: "Сметни своята заплата от бруто към нето и обратно, ред по ред",
+    en: "Work out your own pay, gross to net and back, line by line",
+  },
   salPayslipK: { bg: "Фишът ред по ред", en: "The payslip, line by line" },
   salEmployerK: { bg: "Какво плаща работодателят", en: "What the employer pays" },
   salColItem: { bg: "Перо", en: "Item" },

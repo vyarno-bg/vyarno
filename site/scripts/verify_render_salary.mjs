@@ -397,4 +397,22 @@ test("the calculator's pay field and the salary page link to each other", { skip
   }
 });
 
+// `/how/#pay` explains and `/salary/` computes: one line each way, inside the
+// section a reader is in when the other page is the next question.
+test("/how/#pay and the payslip each link once to the other", { skip }, async () => {
+  for (const [from, where, to] of [
+    ["/how/", "#pay", "/salary/"],
+    ["/en/how/", "#pay", "/en/salary/"],
+    ["/salary/", "#payslip", "/how/#pay"],
+    ["/en/salary/", "#payslip", "/en/how/#pay"],
+  ]) {
+    await withApp(async (page, errors) => {
+      const link = `a[href="${to}"]:visible`;
+      assert.equal(await page.locator(`main ${where} ${link}`).count(), 1, `${from}${where}`);
+      assert.equal(await page.locator(`main ${link}`).count(), 1, `${from} links ${to} twice`);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, from);
+  }
+});
+
 test.after(shutdown);

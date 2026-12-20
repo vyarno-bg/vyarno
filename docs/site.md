@@ -67,6 +67,8 @@ wage and the ceiling in force, НСИ's all-activities average), and the answer
 with the cost of the job split four ways under it (`salarySplit`), for a month
 or a year. `verify_render_salary.mjs` holds all of it above the fold of a
 360×740 phone, and nothing in the box until the reader puts it there.
+`/how/#pay` explains the same wedge and computes nobody's; each page links the
+other once, from the section where it is the next question.
 
 `/support/` is a page rather than a section of `/legal/` because it is not a
 legal document: it carries no obligation, it is not versioned with the four,
