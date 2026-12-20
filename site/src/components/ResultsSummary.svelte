@@ -23,6 +23,7 @@
   import { COPY, t } from "../lib/content.js";
   import { barCeiling } from "../lib/view/share.js";
   import { EURO_BASE_YEAR } from "../lib/view/basket.js";
+  import CostLine from "./CostLine.svelte";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
@@ -252,24 +253,7 @@
     {/if}
   </div>
   {#if calc.householdNet > 0}
-    <div class="r-money">
-      {#if calc.anchor === "y1"}
-        ≈ <span class="b">{money(calc.extra)}</span>
-        <span class="l-bg">повече всеки месец</span>
-        <span class="l-en">more every month</span>
-        <span class="l-bg">ти струва същият живот отпреди година</span>
-        <span class="l-en">is what the same life as a year ago costs you</span>
-      {:else}
-        <span class="l-bg">
-          ≈ <span class="b">{money(calc.extra)}</span> от всеки твой доход днес
-        </span>
-        <span class="l-en">
-          ≈ <span class="b">{money(calc.extra)}</span> of every paycheck today
-        </span>
-        <span class="l-bg">отиват само за поскъпването {since("bg")}</span>
-        <span class="l-en">goes purely to price rises {since("en")}</span>
-      {/if}
-    </div>
+    <div class="r-money"><CostLine {calc} /></div>
   {/if}
   {#if calc.bite.category && calc.householdNet > 0 && calc.weights.reduce((s, x) => s + x, 0) > 0}
     <div class="r-money">
@@ -621,7 +605,8 @@
     color: var(--ink-2);
     margin-top: 6px;
   }
-  .r-money .b {
+  .r-money .b,
+  .r-money :global(b) {
     color: var(--ink);
     font-weight: 600;
   }

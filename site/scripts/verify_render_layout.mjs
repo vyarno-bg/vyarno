@@ -525,12 +525,12 @@ for (const path of ["/", "/en/"]) {
           (await page.locator(sel).first().innerText()).replace(/[^0-9]/g, "");
         const first = await digits(".pay-answer b");
         assert.ok(first.length > 0, "the first answer states no figure");
-        assert.equal(first, await digits(".m-results .r-money .b"));
+        assert.equal(first, await digits(".m-results .r-money b"));
         await page.locator("#inSalary").fill("2468");
         await page.waitForTimeout(250);
         const typed = await digits(".pay-answer b");
         assert.notEqual(typed, first, "typing a salary did not move the answer under it");
-        assert.equal(typed, await digits(".m-results .r-money .b"));
+        assert.equal(typed, await digits(".m-results .r-money b"));
         assert.deepEqual(errors, [], errors.join(" | "));
       },
       path,

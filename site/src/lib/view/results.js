@@ -21,7 +21,7 @@ import {
   officialCumulativeSince2020,
   rateFor,
 } from "../mirror.js";
-import { allItemsIndexQuery } from "./basket.js";
+import { allItemsIndexQuery, anchorKind, divisionRateState } from "./basket.js";
 import { rankRange } from "./payroll.js";
 
 /**
@@ -256,6 +256,29 @@ function standState(count, { low, high, bottom }) {
   if (count < 2) return bottom ? "oneBottom" : "one";
   if (!bottom) return "many";
   return low === high ? "manyBottom" : "manyFromBottom";
+}
+
+/**
+ * Which sentence states what the same life now costs, and the euro it carries.
+ *
+ * One sentence per window and per direction, because `extraPerMonth` is signed
+ * and a rise word over a falling basket would print «≈ −12 € повече всеки месец».
+ * The amount goes out unsigned for the words to carry the sign. Flat inside
+ * `divisionRateState`'s band and where the euro rounds to nothing, since
+ * «≈ 0 € повече» states a direction no figure on the page has.
+ *
+ * @param {object} args
+ * @param {'y1'|number} args.anchor  the window, by `anchorKind`
+ * @param {number} args.ratePct      the headline rate over that window
+ * @param {number} args.extraEur     `calc.extra`, signed
+ * @returns {{key: string, eur: number} | null}  key is e.g. "y1Up", "euroFlat"
+ */
+export function costLine({ anchor, ratePct, extraEur }) {
+  const state = divisionRateState(ratePct);
+  if (state === "unsaid" || !Number.isFinite(extraEur)) return null;
+  const eur = Math.abs(extraEur);
+  const dir = state === "flat" || Math.round(eur) === 0 ? "Flat" : state === "up" ? "Up" : "Down";
+  return { key: anchorKind(anchor) + dir, eur };
 }
 
 /**

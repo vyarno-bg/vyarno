@@ -223,7 +223,8 @@ test("a figure measured since the euro names both of its months", { skip }, asyn
       for (const repeat of [".pay-answer", ".readout .when"]) {
         const said = (await page.locator(repeat).textContent()).replace(/\s+/g, " ");
         assert.ok(
-          said.includes(COPY.sinceEuro[lang]) && !said.includes(String(EURO_BASE_YEAR)),
+          said.toLowerCase().includes(COPY.sinceEuro[lang]) &&
+            !said.includes(String(EURO_BASE_YEAR)),
           `${path}: ${repeat} words the since-the-euro window as a year: "${said.trim()}"`
         );
       }
