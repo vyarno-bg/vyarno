@@ -4,6 +4,7 @@
   import { integer, period, httpUrl } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
   import PayrollNote from "../lib/PayrollNote.svelte";
+  import JumpTo from "./JumpTo.svelte";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
@@ -205,8 +206,10 @@
     </div>
   {:else}
     <div class="rr-t">
-      <span class="l-bg">{COPY.pctNoSalary.bg}</span>
-      <span class="l-en">{COPY.pctNoSalary.en}</span>
+      <JumpTo to="inSalary">
+        <span class="l-bg">{COPY.pctNoSalary.bg}</span>
+        <span class="l-en">{COPY.pctNoSalary.en}</span>
+      </JumpTo>
     </div>
   {/if}
 </div>

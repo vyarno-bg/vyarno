@@ -11,6 +11,7 @@
   import { lang, langHref } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
   import { bgIn, euro, number, integer, safeText } from "$lib/format.js";
+  import JumpTo from "./JumpTo.svelte";
 
   const {
     /** The row renders only when the home block is switched on. */
@@ -108,8 +109,10 @@
       <span class="rr-v mono">—</span>
     </div>
     <div class="rr-note">
-      <span class="l-bg">{COPY.homeNoPrice.bg}</span>
-      <span class="l-en">{COPY.homeNoPrice.en}</span>
+      <JumpTo to="region-select">
+        <span class="l-bg">{COPY.homeNoPrice.bg}</span>
+        <span class="l-en">{COPY.homeNoPrice.en}</span>
+      </JumpTo>
     </div>
   </div>
 {:else if homeOn && householdNet > 0}
@@ -196,8 +199,10 @@
     {/if}
     {#if termMissing}
       <div class="rr-note">
-        <span class="l-bg">{COPY.homeNoTerm.bg}</span>
-        <span class="l-en">{COPY.homeNoTerm.en}</span>
+        <JumpTo to="inTerm">
+          <span class="l-bg">{COPY.homeNoTerm.bg}</span>
+          <span class="l-en">{COPY.homeNoTerm.en}</span>
+        </JumpTo>
       </div>
     {:else}
       <div class="rr-t">

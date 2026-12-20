@@ -8,6 +8,7 @@
   import { integer, percentSigned } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
   import { pocketVerdictState } from "../lib/view/results.js";
+  import JumpTo, { raiseFieldId } from "./JumpTo.svelte";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
@@ -129,17 +130,21 @@
            part of a household presented as the household's — so the row waits
            and says who it is waiting for. -->
       {#if calc.hasHousehold && calc.missingRaises.length}
-        <span class="l-bg">{missingSentence("bg")}</span>
-        <span class="l-en">{missingSentence("en")}</span>
+        <JumpTo to={raiseFieldId(calc.missingRaises[0].index)}>
+          <span class="l-bg">{missingSentence("bg")}</span>
+          <span class="l-en">{missingSentence("en")}</span>
+        </JumpTo>
       {:else}
-        <span class="l-bg">
-          Въведи колко ти вдигнаха заплатата. Без това число не може да се сметне дали изпреварваш
-          цените си.
-        </span>
-        <span class="l-en">
-          Enter your pay raise. Without it there is no way to tell whether you are outrunning your
-          prices.
-        </span>
+        <JumpTo to={raiseFieldId(0)}>
+          <span class="l-bg">
+            Въведи колко ти вдигнаха заплатата. Без това число не може да се сметне дали изпреварваш
+            цените си.
+          </span>
+          <span class="l-en">
+            Enter your pay raise. Without it there is no way to tell whether you are outrunning your
+            prices.
+          </span>
+        </JumpTo>
       {/if}
     {:else}
       <span class="l-bg">

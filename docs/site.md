@@ -968,6 +968,7 @@ code it constrains.
 | `PayAnswer`           | The results card's euro line, repeated under the pay field on the one-column layout only, where the card is a screen down. Reads `calc.extra` and names the pay it used        |
 | `CostLine`            | That euro line itself, one sentence per window and direction from `view/results.js#costLine`. The amount arrives unsigned, so no sentence can print a minus beside «повече»    |
 | `FieldNote`           | Always in the DOM, with only its sentence coming and going: a live region inserted together with its text is not announced                                                     |
+| `JumpTo`              | A sentence that asks for a figure is the route to its box: focus before scroll, so the keyboard rises, and centred, so it clears the sticky bars                               |
 | `PocketRow`           | Seven states, one per verdict; «точно» is bound to `pocket === 0` and may not be said inside the dead zone                                                                     |
 | `ShareCard`           | The only canvas in an app that draws every chart as inline SVG. An SVG serialised into an `<img>` resolves no `@font-face`, so the card would come back in the system stack    |
 | `WedgeChart`          | Draws whatever markers it is handed and cannot tell whose gross they are, so who lands on the curve is decided in `view/`, where a suite can reach it                          |
