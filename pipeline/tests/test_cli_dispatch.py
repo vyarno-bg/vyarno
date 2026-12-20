@@ -24,9 +24,14 @@ from __future__ import annotations
 
 import ast
 import re
+import runpy
+import sys
+import time
 from pathlib import Path
 
+import httpx
 import pytest
+import respx
 from click.testing import CliRunner
 
 from vyarno_pipeline import cli
@@ -114,6 +119,31 @@ def test_source_all_runs_every_one_of_them(tmp_path: Path, called) -> None:
         f"which is the panel going quietly out of date one file at a time."
     )
     assert len(called) == len(set(called)), f"`--source all` runs an arm twice: {called}"
+
+
+@respx.mock
+@pytest.mark.parametrize("source", sorted(ARMS))
+def test_each_arm_is_reachable_when_the_module_is_run_as_a_script(
+    tmp_path: Path, monkeypatch, source: str
+) -> None:
+    """`python -m vyarno_pipeline.cli` runs `main()` where the guard stands.
+
+    An arm defined below the guard does not exist yet when `main()` dispatches
+    to it, so `-m` dies on a NameError for that arm alone while the console
+    script, which imports the whole module first, is unaffected. Every upstream
+    is unreachable here, so the arm that is reached exits 4 on its first fetch.
+    """
+    respx.route().mock(side_effect=httpx.ConnectError("no route to host"))
+    monkeypatch.setattr(time, "sleep", lambda _seconds: None)
+    monkeypatch.setattr(
+        sys, "argv", ["vyarno_pipeline.cli", "refresh", "--source", source, "--out", str(tmp_path)]
+    )
+
+    with pytest.raises(SystemExit) as stopped:
+        runpy.run_path(cli.__file__, run_name="__main__")
+
+    assert stopped.value.code == 4, f"--source {source} exited {stopped.value.code}"
+    assert not list(tmp_path.iterdir())
 
 
 def test_a_failed_arm_names_what_all_already_wrote_and_keeps_its_exit_code(
