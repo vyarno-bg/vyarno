@@ -96,7 +96,7 @@ TRANSIENT_STATUSES = frozenset({403, 429})
 
 # A transient failure is a warning only where freshness-check.yml's per-payload
 # cadence reports the same outage within a quarter: the arm stops publishing,
-# its `as_of` freezes, and the weekly check fires once it is a cadence old.
+# its `as_of` freezes, and the weekly check fires a week past its cadence.
 # `salary_dist`'s four-yearly cadence would report a dead SES probe years late.
 BACKSTOP_DAYS = 99
 

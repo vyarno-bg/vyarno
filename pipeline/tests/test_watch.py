@@ -584,8 +584,8 @@ def test_freshness_reports_every_arm_s_outage_within_a_quarter_but_ses() -> None
 
     If НСИ refused runners for a month, `region_salary` and `sector_salary`
     (92 days) and `nsi_housing` (99) stop advancing, and a refusal spanning the
-    next upload fires the Monday after each is a cadence old — within a week of
-    the release it cost. `salary_dist` is the one that would not: 1462 days.
+    next upload fires the Monday after each is a week past its cadence — within a
+    fortnight of the release it cost. `salary_dist` is the one that would not: 1462 days.
     A new arm landing in this set is a decision, not a fixture to update.
     """
     cadence = _manifest_cadence()

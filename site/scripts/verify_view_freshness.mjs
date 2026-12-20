@@ -16,9 +16,12 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 import { dataAge, dataNotice, payloadStatus, STALE_AFTER_DAYS } from "../src/lib/view/freshness.js";
 import { PAYLOADS } from "../src/lib/payloads.js";
+import { alertAfterDays } from "./payload-cadence.mjs";
 import { published } from "./published-payload.mjs";
 
 const read = published;
@@ -404,4 +407,43 @@ test("the shipped payloads are all fresh against their own cadences as committed
       "than their own cadence allows"
   );
   assert.equal(rows.length, PAYLOADS.length, "every manifest payload must have a row");
+});
+
+test("the weekly alert waits out a release that slipped, and still beats the banner", () => {
+  // 2026-11-02: `mortgage` was 32 days old on a 31-day cadence, hours after the
+  // ЕЦБ published. And December's release follows November's by 36 days.
+  assert.equal(32 > alertAfterDays(31), false, "a release two days late is not an outage");
+  assert.equal(36 + 2 > alertAfterDays(31), false, "nor is the one after the holidays");
+  assert.equal(39 > alertAfterDays(31), true, "a monthly payload at 39 days is");
+
+  // The check is weekly, so a payload one day short of its line is named seven
+  // days later. The reader must still be on *due* that day, with no banner up.
+  const WEEKLY = 7;
+  for (const { file, cadenceDays } of PAYLOADS) {
+    const named = alertAfterDays(cadenceDays) + WEEKLY;
+    const then = Date.parse("2026-01-01") + named * DAY;
+    assert.ok(alertAfterDays(cadenceDays) > cadenceDays, file);
+    assert.equal(
+      payloadStatus({ as_of: "2026-01-01" }, cadenceDays, then).status,
+      "due",
+      `${file}: the alert can arrive on day ${named}, after the page has called it overdue`
+    );
+  }
+});
+
+test("payload-cadence.mjs prints the cadence, and the alert's line only when asked", () => {
+  const script = fileURLToPath(new URL("./payload-cadence.mjs", import.meta.url));
+  const run = (...flags) => spawnSync(process.execPath, [script, ...flags], { encoding: "utf8" });
+  const table = (days) => Object.fromEntries(PAYLOADS.map((p) => [p.file, days(p.cadenceDays)]));
+
+  // The watcher and the refresh report read the plain table, and both mean the cadence.
+  assert.deepEqual(
+    JSON.parse(run().stdout),
+    table((d) => d)
+  );
+  assert.deepEqual(JSON.parse(run("--alert").stdout), table(alertAfterDays));
+  // A misspelt flag printing the cadence would bring the false alarm back unseen.
+  const typo = run("--alerts");
+  assert.notEqual(typo.status, 0);
+  assert.equal(typo.stdout, "");
 });

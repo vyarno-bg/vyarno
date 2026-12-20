@@ -1,8 +1,8 @@
 # Weekly freshness check — and who is holding the data up.
 #
-# Alerts when any payload in data/published/ is older than ITS OWN cadence, AND
-# when a `data/<source>` pull request has been sitting open without being
-# merged.
+# Alerts when any payload in data/published/ is a week older than ITS OWN
+# cadence, AND when a `data/<source>` pull request has been sitting open without
+# being merged.
 #
 # **The cadence is per payload and comes from the manifest**, because one
 # threshold cannot serve a monthly HICP release, a quarterly Eurostat cube and
@@ -32,10 +32,12 @@
 # that have gone quiet" list in its pull-request body, and
 # `test_cli_dispatch.py` holds the two to that table rather than to each other —
 # a number they agree on is still a number that can drift from the manifest both
-# of them are describing. This fires at a payload's cadence and the page raises
-# its banner at 1.5× the same figure (view/freshness.js#payloadStatus), so the
-# alert reaches a maintainer with a fortnight in hand on the shortest cadence in
-# the table and longer on every other.
+# of them are describing. This fires a week past a payload's cadence, because
+# releases do not come a cadence apart (`payload-cadence.mjs#alertAfterDays`),
+# and the page raises its banner at 1.5× the cadence
+# (view/freshness.js#payloadStatus). On the shortest cadence in the table that
+# leaves the alert two days ahead of the banner at worst, and longer on every
+# other.
 #
 # **Two more jobs ask the live origin**, because neither a failed deploy nor a
 # script the CDN's dashboard adds to the page arrives as a commit: `deployed`
@@ -95,7 +97,7 @@ jobs:
         # already been learned to ignore.
         run: |
           set -euo pipefail
-          node site/scripts/payload-cadence.mjs > /tmp/cadence.json
+          node site/scripts/payload-cadence.mjs --alert > /tmp/cadence.json
           python3 - <<'PY'
           import datetime, glob, json, os
           cadence = json.load(open("/tmp/cadence.json"))
@@ -119,7 +121,7 @@ jobs:
                   continue
               days = (today - datetime.date.fromisoformat(as_of)).days
               if days > threshold_days:
-                  old.append(f"{stem} ({days}d, cadence {threshold_days}d)")
+                  old.append(f"{stem} ({days}d, alert after {threshold_days}d)")
 
           print(f"stale_count={len(old)}")
           print(f"stale={old}")
@@ -184,11 +186,11 @@ jobs:
           LATE: ${{ steps.prs.outputs.late }}
         run: |
           set -euo pipefail
-          echo "payloads past their own cadence: ${STALE_COUNT}"
+          echo "payloads a week past their own cadence: ${STALE_COUNT}"
           echo "open data PRs: ${OPEN_COUNT}, of them past a review cycle: ${LATE_COUNT}"
           FAIL=0
           if [[ "${STALE_COUNT}" != "0" ]]; then
-            echo "::error::${STALE_COUNT} payload(s) past their own cadence: ${STALE}"
+            echo "::error::${STALE_COUNT} payload(s) a week past their own cadence: ${STALE}"
             FAIL=1
           fi
           if [[ "${LATE_COUNT}" != "0" ]]; then

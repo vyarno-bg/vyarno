@@ -52,8 +52,8 @@ paragraph is the two of them in one place, because separately neither says that
 the payload can also go stale in silence.
 
 **The reminder is `freshness-check.yml`, every Monday.** `payloads.js` gives
-`city_price` `cadenceDays: 92`, and past it that check reports the payload
-overdue by name. The page itself follows: `view/freshness.js` calls it `due`
+`city_price` `cadenceDays: 92`, and a week past it that check reports the
+payload by name. The page itself has its own lines: `view/freshness.js` calls it `due`
 past a quarter and `overdue` past 138 days (`OVERDUE_MULTIPLE` is 1.5), when
 `dataNotice` raises the banner a reader sees. The 46 days between the two are
 the slack the quarterly run gets before a reader is told.
