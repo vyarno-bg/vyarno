@@ -465,6 +465,14 @@ every rung rather than to P1.
 tab. The salary input is net, so `mirror.js#buildLadder` converts each rung
 through `bgNetSalary` and the comparison is net against net.
 
+**The floor makes the bottom rungs one.** At today's level P1 and P10 both sit
+on the minimum wage's net, and a pay there ties with everyone paid it and
+out-earns none of them. So `mirror.js#ladderPosition` answers a bound for it,
+«в долните 10%», and interpolates only above the flat run. The bound reaches a
+cent past the unrounded rung because the minimum wage's own payslip rounds each
+deduction and reads a fraction of a cent higher; without that, the same pay
+typed as a gross and as its payslip's net would get two answers.
+
 **Caveats**, carried in the payload's `disclaimer` and split across the SPA's
 `pctCaveat` and `pctMethod`: the level is live and the shape is a 2022 survey
 re-levelled to today; the middle deciles and the tails are modelled, not surveyed;

@@ -334,6 +334,19 @@ test("the plain answer states a household's position as a range", () => {
   assert.equal(many.stand.high, 62);
 });
 
+test("the plain answer says «in the bottom» for a pay on the lowest rung", () => {
+  // A pay on the floored rung has a bound, not a position
+  // (`mirror.js#ladderPosition`), and «пред 10%» over it claims a lead over
+  // the people paid the same. Each sentence has its own state.
+  const floor = { ahead: 10, bottom: true };
+  const state = (ranks) => answerLine({ salaryAnswered: true, ranks, ranked: [] }).stand;
+  assert.equal(state([floor]).state, "oneBottom");
+  assert.equal(state([floor, floor]).state, "manyBottom");
+  const from = state([{ ahead: 41, bottom: false }, floor]);
+  assert.deepEqual([from.state, from.low, from.high], ["manyFromBottom", 10, 41]);
+  assert.equal(state([{ ahead: 41, bottom: false }]).state, "one");
+});
+
 test("the plain answer names movers out of the reader's own basket", () => {
   // A division the reader spends nothing on contributes nothing to their
   // number, so naming it as what is rising fastest describes somebody else's

@@ -1145,6 +1145,19 @@ export const COPY = {
     bg: "Заплатите в домакинството са пред <b>{low}%</b> до <b>{high}%</b> от работещите в страната. Всяка поотделно, приблизително.",
     en: "The household's wages are ahead of <b>{low}%</b> to <b>{high}%</b> of earners in the country. Each on its own, roughly.",
   },
+  // The lowest rung is a bound, for the reason `pctTopTxtBottom` gives.
+  answerStandOneBottom: {
+    bg: "По чиста заплата си в долните <b>{r}%</b> от работещите в страната. Приблизително, не точно.",
+    en: "By take-home pay you are in the bottom <b>{r}%</b> of earners in the country. Roughly, not exactly.",
+  },
+  answerStandManyBottom: {
+    bg: "Заплатите в домакинството са в долните <b>{low}%</b> от работещите в страната. Всяка поотделно, приблизително.",
+    en: "The household's wages are in the bottom <b>{low}%</b> of earners in the country. Each on its own, roughly.",
+  },
+  answerStandManyFromBottom: {
+    bg: "Заплатите в домакинството са от долните <b>{low}%</b> до пред <b>{high}%</b> от работещите в страната. Всяка поотделно, приблизително.",
+    en: "The household's wages run from the bottom <b>{low}%</b> to ahead of <b>{high}%</b> of earners in the country. Each on its own, roughly.",
+  },
   answerStandAsk: {
     bg: "Въведи своята заплата, за да видиш къде си спрямо останалите.",
     en: "Enter your own pay to see where you sit against everyone else.",
@@ -1267,6 +1280,23 @@ export const COPY = {
   pctEarnerLine: {
     bg: "Доход {n} (<b>€{s}</b>) изпреварва <b>{r}%</b> от работещите в страната.",
     en: "Income {n} (<b>€{s}</b>) is ahead of <b>{r}%</b> of earners in the country.",
+  },
+  // A pay on the ladder's lowest rung has no position, only a bound: the
+  // minimum-wage floor makes several cuts one rung, and a pay on it ties with
+  // everyone there (`mirror.js#ladderPosition`). «изпреварваш 10%» claims a lead
+  // over people paid the same, so these say «в долните» instead.
+  pctTopTxtBottom: {
+    bg: "По нетна заплата си в долните <b>{r}%</b> от работещите в страната. Медианната нетна заплата е <b>€{m}/мес</b>.",
+    en: "By net pay you're in the bottom <b>{r}%</b> of earners in the country. The median net pay is <b>€{m}/mo</b>.",
+  },
+  pctEarnerLineBottom: {
+    bg: "Доход {n} (<b>€{s}</b>) е в долните <b>{r}%</b> от работещите в страната.",
+    en: "Income {n} (<b>€{s}</b>) is in the bottom <b>{r}%</b> of earners in the country.",
+  },
+  pctCornerBottom: { bg: "в долните {r}%", en: "bottom {r}%" },
+  pctCornerFromBottom: {
+    bg: "от долните {low}% до пред {high}%",
+    en: "bottom {low}% to ahead of {high}%",
   },
   pctMedian: {
     bg: "Медианната нетна заплата в страната е <b>€{m}/мес</b>.",

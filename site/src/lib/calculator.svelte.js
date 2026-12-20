@@ -105,6 +105,7 @@ import {
 import {
   convertPay,
   earnerRanks,
+  rankRange as earnerRankRange,
   householdRaise,
   netsOf,
   sectorComparison,
@@ -1337,17 +1338,13 @@ export class Calculator {
   // person on €1,800. See view/payroll.js#earnerRanks.
   //
   // Position from the BOTTOM: "you're ahead of {ahead}% of earners".
-  // percentile() returns 1 = bottom 1%, 99 = top 1%. We render that directly
+  // ladderPosition() returns 1 = bottom 1%, 99 = top 1%. We render that directly
   // (NOT `100 - rank` / "top N%") so higher income → bigger number → the
   // marker moves right and a below-median income never reads as an
   // achievement. `pctAhead` clamps to [1,99] so the extremes don't show 0%.
   ranks = $derived(earnerRanks({ nets: this.nets, ladder: this.ladder }));
   /** The span the row's corner states when there is more than one earner. */
-  rankRange = $derived.by(() => {
-    const ahead = this.ranks.map((r) => r.ahead);
-    if (!ahead.length) return null;
-    return { low: Math.min(...ahead), high: Math.max(...ahead) };
-  });
+  rankRange = $derived(earnerRankRange(this.ranks));
   // Provenance for the percentile-card source line (same ↗-link contract as
   // the basket cards). SHAPE = Eurostat SES; LEVEL = НСИ's national average.
   salaryShapeUrl = $derived(this.data.salaryDist?.shape?.source_url ?? "");
