@@ -240,9 +240,12 @@
 
    Only the units-bearing fields, and only the ones a reader types a number into:
    a right-aligned `<select>` reads as a mistake, and the app's text-entry
-   surfaces are all numeric by the invariant `verify_template_safety.mjs` holds. */
+   surfaces are all numeric by the invariant `verify_template_safety.mjs` holds.
+
+   The gutter is in rem because the glyph's font is: one fixed in px holds «yrs»
+   at 100% and lets it run over the «25» at 200% text. */
 .field .unit input {
-  padding-right: 38px;
+  padding-right: calc(12px + 1.625rem);
   text-align: right;
 }
 .field .unit::after {

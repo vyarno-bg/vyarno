@@ -853,35 +853,48 @@ test(
     // an absolutely positioned one resolves BOTH `left` and `right` to used
     // values, so the pair answers where it actually landed whichever of the two
     // the rule set. Over every unit on the page rather than the first: the next
-    // suffix added is the case this is for.
-    await withApp(async (page, errors) => {
-      const glyphs = await page.locator(".field .unit").evaluateAll((els) =>
-        els.map((unit) => {
-          const after = getComputedStyle(unit, "::after");
-          const input = unit.querySelector("input");
-          return {
-            glyph: after.content,
-            right: parseFloat(after.right),
-            width: parseFloat(after.width),
-            gutter: parseFloat(getComputedStyle(input).paddingRight),
-          };
-        })
-      );
-      assert.ok(
-        glyphs.length >= 2,
-        `${glyphs.length} unit suffixes are drawn, so this checks little`
-      );
-      for (const g of glyphs) {
-        assert.ok(g.width > 0, `the ${g.glyph} suffix renders no glyph at all`);
-        assert.ok(
-          g.right >= 0 && g.right + g.width <= g.gutter,
-          `the ${g.glyph} suffix reaches ${(g.right + g.width).toFixed(1)}px in from the ` +
-            `field's right edge, past the ${g.gutter}px of padding the input keeps clear ` +
-            "for it — so it is drawn over the reader's own digits"
+    // suffix added is the case this is for. At 200% text too, where the glyph
+    // doubles and a gutter fixed in px does not.
+    for (const [route, text] of [
+      ["/", 100],
+      ["/", 200],
+      ["/en/sdelka/", 200],
+      ["/en/credit/", 200],
+      ["/credit/", 200],
+    ]) {
+      await withApp(async (page, errors) => {
+        if (text !== 100) await page.addStyleTag({ content: `html { font-size: ${text}% }` });
+        if (route.includes("sdelka")) await page.locator(".ask .homeTog input").check();
+        await page.waitForTimeout(300);
+        const glyphs = await page.locator(".field .unit").evaluateAll((els) =>
+          els.map((unit) => {
+            const after = getComputedStyle(unit, "::after");
+            const input = unit.querySelector("input");
+            return {
+              glyph: after.content,
+              right: parseFloat(after.right),
+              width: parseFloat(after.width),
+              gutter: parseFloat(getComputedStyle(input).paddingRight),
+            };
+          })
         );
-      }
-      assert.deepEqual(errors, [], errors.join(" | "));
-    });
+        const where = `${route} at ${text}% text`;
+        assert.ok(
+          glyphs.length >= 2,
+          `${where}: ${glyphs.length} unit suffixes are drawn, so this checks little`
+        );
+        for (const g of glyphs) {
+          assert.ok(g.width > 0, `${where}: the ${g.glyph} suffix renders no glyph at all`);
+          assert.ok(
+            g.right >= 0 && g.right + g.width <= g.gutter,
+            `${where}: the ${g.glyph} suffix reaches ${(g.right + g.width).toFixed(1)}px ` +
+              `in from the field's right edge, past the ${g.gutter}px of padding the ` +
+              "input keeps clear for it — so it is drawn over the reader's own digits"
+          );
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      }, route);
+    }
   }
 );
 
