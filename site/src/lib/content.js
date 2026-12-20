@@ -3997,9 +3997,10 @@ export const COPY = {
   crdKeyOwedBsi: { bg: "дълг", en: "owed" },
   // What a screen reader gets instead of the two lines. Said as the sentence a
   // person would say out loud, because the shape is the only thing the picture
-  // carries that the figures above it do not.
+  // carries that the figures above it do not. In Bulgarian no sentence stops
+  // on a month, which brings its own «г.» (`explainSplitMonth`).
   crdChartSavings: {
-    bg: "Пари в банката срещу дълг на домакинствата, от {from} до {to}. Парите в банката са от {dFrom} до {dTo} млн. евро, а дългът от {lFrom} до {lTo} млн. евро. На всеки 1 евро дълг се падат {rFrom} евро в банката в началото и {rTo} евро за {to}.",
+    bg: "Пари в банката срещу дълг на домакинствата от {from} до {to}: парите в банката са от {dFrom} до {dTo} млн. евро, а дългът от {lFrom} до {lTo} млн. евро. На всеки 1 евро дълг се падат {rFrom} евро в банката в началото и {rTo} евро за {to}",
     en: "Money in the bank against household debt, from {from} to {to}. The money in the bank runs from {dFrom} to {dTo} million euro and the debt from {lFrom} to {lTo} million euro. Every euro owed is matched by {rFrom} euro in the bank at the start and {rTo} euro in {to}.",
   },
   // The deposit contrast, and it may be the most useful pair on the page for an
@@ -4039,11 +4040,11 @@ export const COPY = {
   // false the month the maximum is also the latest reading. Where it sits at
   // either end, the second form states the same figure without the shape.
   crdChartStockRate: {
-    bg: "Средна лихва по изплащаните жилищни кредити от {from} до {to}: от {fromPct}% до {toPct}%, с връх {peakPct}% през {peakAt}.",
+    bg: "Средна лихва по изплащаните жилищни кредити от {from} до {to}: от {fromPct}% до {toPct}%, с връх {peakPct}% през {peakAt}",
     en: "Average rate on housing loans being repaid from {from} to {to}: from {fromPct}% to {toPct}%, peaking at {peakPct}% in {peakAt}.",
   },
   crdChartStockRateNoPeak: {
-    bg: "Средна лихва по изплащаните жилищни кредити от {from} до {to}: от {fromPct}% до {toPct}%, а най-високата стойност за периода е {peakPct}% през {peakAt}.",
+    bg: "Средна лихва по изплащаните жилищни кредити от {from} до {to}: от {fromPct}% до {toPct}%, а най-високата стойност за периода е {peakPct}% през {peakAt}",
     en: "Average rate on housing loans being repaid from {from} to {to}: from {fromPct}% to {toPct}%, and the highest reading in the period is {peakPct}% in {peakAt}.",
   },
   crdKeyFirms: { bg: "фирми", en: "companies" },
@@ -4072,7 +4073,7 @@ export const COPY = {
   // rates is the higher one is a fact about this month's payload, so the
   // label says «{from}% срещу {to}%» and leaves the reading to the numbers.
   crdChartSpread: {
-    bg: "Две лихви по нови кредити от {from} до {to}: за фирма от {bFrom}% до {bTo}%, за жилище от {hFrom}% до {hTo}%. Разликата между тях се движи от {min} пункта през {minAt} до {max} пункта през {maxAt}.",
+    bg: "Две лихви по нови кредити от {from} до {to}: за фирма от {bFrom}% до {bTo}%, за жилище от {hFrom}% до {hTo}%. Разликата между тях се движи от {min} пункта през {minAt} до {max} пункта през {maxAt}",
     en: "Two rates on new lending from {from} to {to}: to a company from {bFrom}% to {bTo}%, for a home from {hFrom}% to {hTo}%. The difference between them runs from {min} points in {minAt} to {max} points in {maxAt}.",
   },
   crdKBusiness: { bg: "нов кредит за фирма", en: "new loan to a company" },
