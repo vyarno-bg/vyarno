@@ -405,12 +405,15 @@
   }
   /* Drawn exactly like the links in the nav beside it: they sit in the same row
      of small type, and being a different landmark is a fact about the
-     accessibility tree rather than something a reader should be able to see. */
+     accessibility tree rather than something a reader should be able to see.
+     Free to break, as they are: the row wraps between links first, and a label
+     breaks only where it alone is wider than the row, which «Разходите по
+     сделка с имот» is at 200% text on a phone. Held to one line, it pushes the
+     page sideways. */
   .route-link {
     color: var(--ink-2);
     text-decoration: none;
     border-bottom: 1px solid var(--line);
-    white-space: nowrap;
   }
   .route-link:hover {
     color: var(--real-ink);
