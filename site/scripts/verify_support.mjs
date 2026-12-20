@@ -374,3 +374,37 @@ test("the footer links direct only while exactly one channel is open", () => {
     "the footer's link does not agree with the platforms marked live"
   );
 });
+
+test("no entry says what donations pay for in words support.js#line does not use", () => {
+  // A head tag, a JSON-LD node and a <noscript> are read with no page beside
+  // them to correct them: a search result, an unfurl, an agent's summary. So
+  // the cost they name is `line`'s, word for word. Strip every occurrence of
+  // it and nothing about what donations pay for may be left; «домейнът и
+  // сървърът» in the node named a server cost nobody has.
+  const flat = (s) => s.replace(/\s+/g, " ");
+  const entries = [];
+  const walk = (dir) => {
+    for (const name of readdirSync(dir, { withFileTypes: true })) {
+      if (name.isDirectory()) {
+        if (!["node_modules", "dist", "public", "src", "scripts"].includes(name.name)) {
+          walk(resolve(dir, name.name));
+        }
+      } else if (name.name.endsWith(".html")) entries.push(resolve(dir, name.name));
+    }
+  };
+  walk(resolve(__dirname, ".."));
+  assert.ok(entries.length >= 13, `found ${entries.length} entries, so this checked too few`);
+  for (const file of entries) {
+    let text = flat(readFileSync(file, "utf8").replace(/<!--[\s\S]*?-->/g, " "));
+    for (const said of [SUPPORT_COPY.line.bg, SUPPORT_COPY.line.en]) {
+      text = text.split(flat(said)).join(" ");
+    }
+    const left = text.match(/[^.;"<>]*(?:от дарения|by donations)[^.;"<>]*/gi) ?? [];
+    assert.deepEqual(
+      left,
+      [],
+      `${file} states what donations cover in its own words. Quote ` +
+        "SUPPORT_COPY.line instead, so the cost it names is the one support.js owns."
+    );
+  }
+});
