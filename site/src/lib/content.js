@@ -3068,6 +3068,16 @@ export const COPY = {
     en: "People in {place} on 1 January, from {from} to {to}: everybody from {allFrom} to {allTo}, aged 15 to 64 from {wFrom} to {wTo}, aged 65 and over from {oFrom} to {oTo}.",
   },
   mktMillions: { bg: "{n} млн.", en: "{n}m" },
+  // The two controls at the end of a figure's source line, and the head row
+  // of its file when a column is ours (`lib/reuse.js` says why only
+  // Eurostat's figures are offered as files on this page).
+  mktCsv: { bg: "Изтегли CSV", en: "Download CSV" },
+  mktCite: { bg: "Цитирай", en: "Cite" },
+  mktCited: { bg: "Копирано", en: "Copied" },
+  mktCsvOurs: {
+    bg: "Наша сметка от числата на Евростат, по колони: {cols}. Как е сметнато пише под числото на страницата.",
+    en: "Our arithmetic on Eurostat's figures, by column: {cols}. How it is worked out is under the figure on the page.",
+  },
   mktThousands: { bg: "{n} хил.", en: "{n}k" },
   mktColHowLive: { bg: "Как живеят", en: "How people live" },
   mktColShareOfPeople: { bg: "Дял от хората", en: "Share of people" },

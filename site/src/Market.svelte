@@ -96,6 +96,7 @@
   import { indexTimesBase } from "./lib/mirror.js";
   import { readout } from "./lib/readout.js";
   import { nextSort, sortedBy } from "./lib/sort.js";
+  import { REUSE, csvText, citation, downloadCsv } from "./lib/reuse.js";
 
   const { payloads = null, servedLang = null } = $props();
 
@@ -684,6 +685,277 @@
     { href: "#people", label: { bg: "Население", en: "Population" } },
   ];
 
+  /** A dataset's code, read off its query: `…/data/prc_hpi_q?…` is prc_hpi_q. */
+  const datasetOf = (url) => /\/data\/([^?/]+)/.exec(url ?? "")?.[1] ?? null;
+  /**
+   * The datasets behind some series, each once: its own query's, then, for a
+   * series of ours, those of the queries it was worked out from.
+   */
+  const datasetsOf = (series) => {
+    const urls = series.flatMap((s) => {
+      const { apiUrl, derivedFrom } = s ?? {};
+      return [apiUrl, ...(derivedFrom ?? [])];
+    });
+    return [...new Set(urls.map(datasetOf).filter(Boolean))].join(" ");
+  };
+  /** A figure of ours, at the precision the page prints it at. */
+  const round1 = (x) => (Number.isFinite(x) ? Math.round(x * 10) / 10 : null);
+  /** A per-period file's cells: the period as the payload keys it, then each series. */
+  const periodRows = (series, extra = []) =>
+    rowsOf(series, extra).map((r) => [r.period, ...r.values]);
+
+  /**
+   * A figure as a file and a citation. Every figure offered is Eurostat's, the
+   * one publisher on this page whose terms let a file carry a column of ours
+   * (`lib/reuse.js`); `ours` names those columns, and the file's head says so.
+   * The cells are read on the press, so a page nobody downloads from builds none.
+   */
+  const take = (spec) => ({
+    ours: [],
+    ...spec,
+    cite: (lang) =>
+      citation(
+        {
+          what: spec.what[lang],
+          period: spec.period[lang],
+          publisher: REUSE.eurostat.name[lang],
+          dataset: spec.datasets || null,
+          path: "/market/",
+          anchor: spec.anchor,
+        },
+        lang
+      ),
+  });
+  const csvOf = (spec, lang) =>
+    csvText(
+      {
+        publisher: "eurostat",
+        dataset: spec.datasets || null,
+        read: spec.read ?? null,
+        source: spec.source ?? null,
+        cite: spec.cite(lang),
+        changed: spec.ours.length
+          ? {
+              bg: t(COPY.mktCsvOurs, "bg", { cols: spec.ours.map((c) => `„${c.bg}“`).join(", ") }),
+              en: t(COPY.mktCsvOurs, "en", { cols: spec.ours.map((c) => `“${c.en}”`).join(", ") }),
+            }
+          : null,
+        columns: spec.columns.map((c) => c[lang]),
+        rows: spec.rows(lang),
+      },
+      lang
+    );
+  /** Which citations a reader opened, and which reached their clipboard. */
+  const cited = $state({});
+  const copied = $state({});
+  const cite = async (spec) => {
+    cited[spec.file] = true;
+    try {
+      await navigator.clipboard.writeText(spec.cite($lang));
+      copied[spec.file] = true;
+    } catch {
+      // No clipboard here, an insecure origin or a refused permission: the
+      // line is on the page, where a reader can select it.
+    }
+  };
+  const PERIOD = { bg: "период", en: "period" };
+  const GEO_CODE = { bg: "код", en: "code" };
+  const readMarket = $derived(data.houseMarket?.as_of ?? null);
+  const readStructure = $derived(data.houseMarketStructure?.as_of ?? null);
+  const geoRows = (rows, values) => (lang) =>
+    rows.map((row) => [row.geo, geo(row.geo)[lang], ...values(row)]);
+
+  const takePrices = $derived(
+    take({
+      file: "vyarno-house-prices",
+      anchor: "prices",
+      what: COPY.mktTblIndexNumbers,
+      period: spanned(indexSeries),
+      read: readMarket,
+      source: indexSeries.sourceUrl,
+      datasets: datasetsOf([indexSeries, indexRealSeries]),
+      columns: [PERIOD, COPY.mktColIndex, COPY.mktColIndexReal],
+      rows: () => periodRows(indexSeries, [indexRealSeries]),
+    })
+  );
+  const takeEu = $derived(
+    take({
+      file: `vyarno-eu-house-prices-${euSide}-${euSpan}`,
+      anchor: "eu",
+      what: {
+        bg: `${COPY.mktTblEu.bg}, ${t(euSide === "real" ? COPY.mktKeyReal : COPY.mktKeyNominal, "bg")}`,
+        en: `${COPY.mktTblEu.en}, ${t(euSide === "real" ? COPY.mktKeyReal : COPY.mktKeyNominal, "en")}`,
+      },
+      period:
+        euSpan === "year"
+          ? when(euRank.to)
+          : {
+              bg: `${periodLong(euRank.from, "bg")} – ${periodLong(euRank.to, "bg")}`,
+              en: `${periodLong(euRank.from, "en")} – ${periodLong(euRank.to, "en")}`,
+            },
+      read: readMarket,
+      source: euRank.sourceUrl,
+      datasets: datasetsOf([euRank]),
+      columns: [GEO_CODE, COPY.mktColCountry, COPY.mktColChange, COPY.mktColRank],
+      rows: geoRows(euTable.rows, (row) => [round1(row.value), row.rank]),
+      ours: euRank.method ? [COPY.mktColChange] : [],
+    })
+  );
+  const takeDeal = $derived(
+    take({
+      file: "vyarno-average-deal",
+      anchor: "deal",
+      what: COPY.mktTblDealNumbers,
+      period: spanned(dealNewSeries),
+      read: readMarket,
+      source: dealNewSeries.sourceUrl,
+      datasets: datasetsOf([dealNewSeries, dealExistingSeries]),
+      columns: [PERIOD, COPY.mktColAvgNew, COPY.mktColAvgExisting],
+      rows: () =>
+        periodRows(dealNewSeries, [dealExistingSeries]).map(([p, ...v]) => [
+          p,
+          ...v.map((x) => (Number.isFinite(x) ? Math.round(x) : null)),
+        ]),
+      ours: [COPY.mktColAvgNew, COPY.mktColAvgExisting],
+    })
+  );
+  const takeVolume = $derived(
+    take({
+      file: "vyarno-dwellings-sold",
+      anchor: "volume",
+      what: COPY.mktTblVolumeNumbers,
+      period: spanned(volumeSeries),
+      read: readMarket,
+      source: volumeSeries.sourceUrl,
+      datasets: datasetsOf([volumeSeries]),
+      columns: [PERIOD, COPY.mktColSold],
+      rows: () => periodRows(volumeSeries),
+    })
+  );
+  const takePti = $derived(
+    take({
+      file: "vyarno-price-to-income",
+      anchor: "pti",
+      what: COPY.mktTblPti,
+      period: when(pti.year),
+      read: readStructure,
+      source: pti.sourceUrl,
+      datasets: datasetsOf([pti]),
+      columns: [GEO_CODE, COPY.mktColCountry, COPY.mktColPti, COPY.mktColRank],
+      rows: geoRows(ptiTable.rows, (row) => [row.value, row.rank]),
+    })
+  );
+  const takePermits = $derived(
+    take({
+      file: "vyarno-building-permits",
+      anchor: "supply",
+      what: COPY.mktTblPermitsNumbers,
+      period: spanned(supply.permits.annual),
+      read: readMarket,
+      source: supply.permits.annual.sourceUrl,
+      datasets: datasetsOf([supply.permits.annual]),
+      columns: [PERIOD, COPY.mktColPermits],
+      rows: () => periodRows(supply.permits.annual),
+    })
+  );
+  const takeCost = $derived.by(() => {
+    const lines = supply.costAgainstPrice.lines;
+    const cost = lines.find((l) => l.key === "cost");
+    const price = lines.find((l) => l.key === "newBuildPrice");
+    return take({
+      file: "vyarno-building-cost",
+      anchor: "cost",
+      what: COPY.mktTblCostNumbers,
+      period: spanned(cost),
+      read: readMarket,
+      source: cost.sourceUrl,
+      datasets: datasetsOf(lines),
+      columns: [PERIOD, COPY.mktKeyCost, COPY.mktKeyNew],
+      rows: () => periodRows(cost, [price]).map(([p, c, n]) => [p, c, round1(n)]),
+      ours: [COPY.mktKeyNew],
+    });
+  });
+  const takeLiving = $derived(
+    take({
+      file: "vyarno-overcrowding-and-living-with-parents",
+      anchor: "living",
+      what: COPY.mktTblLiving,
+      period: when(living.overcrowding.year),
+      read: readStructure,
+      source: living.overcrowding.sourceUrl,
+      datasets: datasetsOf([living.overcrowding, living.withParents]),
+      columns: [GEO_CODE, COPY.mktColCountry, COPY.mktColCrowded, COPY.mktColWithParents],
+      rows: geoRows(living.rows, (row) => [row.overcrowding, row.withParents]),
+    })
+  );
+  const takeTenure = $derived(
+    take({
+      file: "vyarno-tenure",
+      anchor: "tenure",
+      what: COPY.mktTblTenure,
+      period: when(structure.owner.refPeriod),
+      read: readStructure,
+      source: structure.owner.sourceUrl,
+      datasets: datasetsOf([structure.owner]),
+      columns: [COPY.mktColHowLive, COPY.mktColShareOfPeople],
+      rows: (lang) =>
+        [
+          [COPY.mktRowOwn, structure.owner],
+          [COPY.mktRowOwnLoan, structure.ownerWithMortgage],
+          [COPY.mktRowOwnNoLoan, structure.ownerNoMortgage],
+          [COPY.mktRowRent, structure.renter],
+          [COPY.mktRowRentMarket, structure.renterAtMarketPrice],
+          [COPY.mktRowRentReduced, structure.renterReducedOrFree],
+        ].map(([label, figure]) => [label[lang], figure.value]),
+    })
+  );
+  const takeOverburden = $derived(
+    take({
+      file: "vyarno-housing-cost-overburden",
+      anchor: "ratio",
+      what: COPY.mktTblOverburdenNumbers,
+      period: spanned(overburdenSeries),
+      read: readStructure,
+      source: overburdenSeries.sourceUrl,
+      datasets: datasetsOf([overburdenSeries]),
+      columns: [PERIOD, COPY.mktColShare],
+      rows: () => periodRows(overburdenSeries),
+    })
+  );
+  const takePeople = $derived(
+    take({
+      file: "vyarno-population-by-oblast",
+      anchor: "people",
+      what: {
+        bg: t(COPY.mktTblPeople, "bg", { from: people.from }),
+        en: t(COPY.mktTblPeople, "en", { from: people.from }),
+      },
+      period: when(people.year),
+      read: readStructure,
+      source: people.sourceUrl,
+      datasets: datasetsOf([people]),
+      columns: [
+        { bg: "NUTS 3", en: "NUTS 3" },
+        COPY.salColRegion,
+        onJanFirst(people.year),
+        sinceCol(people.from),
+        COPY.mktColWorkingAge,
+      ],
+      rows: (lang) =>
+        [
+          ...people.rows,
+          { nuts3: "BG", bgName: COPY.geoBG.bg, enName: COPY.geoBG.en, ...people.national },
+        ].map((row) => [
+          row.nuts3,
+          (lang === "bg" ? row.bgName : row.enName) ?? row.code,
+          row.population,
+          round1(row.changePct),
+          round1(row.workingAgePct),
+        ]),
+      ours: [sinceCol(people.from), COPY.mktColWorkingAge],
+    })
+  );
+
   /** Eurostat's own key, for the letters this page's series actually carry. */
   const FLAG_COPY = {
     b: COPY.mktFlagB,
@@ -769,6 +1041,38 @@
       <span class="l-en">{COPY.mktSrcQuery.en} ↗</span>
     </a>
   {/if}
+{/snippet}
+
+<!--
+  The figure as a file and as a line to cite it by, inside the source line it
+  belongs to (`lib/reuse.js` decides which figures may go). The citation shows
+  once asked for and stays on the page, since a refused clipboard leaves the
+  reader nothing to paste; it is a live region, so the copy is announced.
+-->
+{#snippet takeAway(spec)}
+  <span class="takeaway">
+    <button
+      type="button"
+      class="take tap"
+      onclick={() => {
+        const text = csvOf(spec, $lang);
+        if (text) downloadCsv(spec.file, text);
+      }}
+    >
+      <span class="l-bg">{COPY.mktCsv.bg}</span>
+      <span class="l-en">{COPY.mktCsv.en}</span>
+    </button>
+    <button type="button" class="take tap" onclick={() => cite(spec)}>
+      {#if copied[spec.file]}
+        <span class="l-bg">{COPY.mktCited.bg}</span>
+        <span class="l-en">{COPY.mktCited.en}</span>
+      {:else}
+        <span class="l-bg">{COPY.mktCite.bg}</span>
+        <span class="l-en">{COPY.mktCite.en}</span>
+      {/if}
+    </button>
+    <span class="cited" aria-live="polite">{cited[spec.file] ? spec.cite($lang) : ""}</span>
+  </span>
 {/snippet}
 
 <!--
@@ -1763,6 +2067,7 @@
           spanned(indexSeries),
           indexSeries.apiUrl
         )}
+        {@render takeAway(takePrices)}
       </p>
       {@render numbersTable(
         countLabel(COPY.mktOpenQuarters, indexSeries.points.length),
@@ -1953,6 +2258,7 @@
               },
           euRank.apiUrl
         )}
+        {@render takeAway(takeEu)}
       </p>
       {#if euRank.method}
         {@render ourSum(
@@ -2279,6 +2585,7 @@
             spanned(dealNewSeries),
             deal.avg.apiUrl
           )}
+          {@render takeAway(takeDeal)}
         </p>
         {@render numbersTable(
           countLabel(COPY.mktOpenQuarters, dealNewSeries.points.length),
@@ -2459,6 +2766,7 @@
             spanned(volumeSeries),
             volume.deals.apiUrl
           )}
+          {@render takeAway(takeVolume)}
         </p>
         {@render numbersTable(
           countLabel(COPY.mktOpenQuarters, volumeSeries.points.length),
@@ -2938,6 +3246,7 @@
       </div>
       <p class="ss tsrc">
         {@render srcLine(COPY.srcEurostat, pti.sourceUrl, when(pti.year), pti.apiUrl)}
+        {@render takeAway(takePti)}
       </p>
       {#if ptiFlagKey.length}
         <p class="cap">
@@ -3142,6 +3451,7 @@
             quarter.apiUrl
           )}
         {/if}
+        {@render takeAway(takePermits)}
       </p>
       {@render numbersTable(
         countLabel(COPY.mktOpenYears, annual.points.length),
@@ -3264,6 +3574,7 @@
           spanned(priceLine),
           priceLine.apiUrl
         )}
+        {@render takeAway(takeCost)}
       </p>
       {@render numbersTable(
         countLabel(COPY.mktOpenQuarters, costLine.points.length),
@@ -3635,6 +3946,7 @@
         {@render srcLine(COPY.srcEurostat, oc.sourceUrl, when(oc.year), oc.apiUrl)}
         <span class="sep">·</span>
         {@render srcLine(COPY.srcEurostat, wp.sourceUrl, when(wp.year), wp.apiUrl)}
+        {@render takeAway(takeLiving)}
       </p>
       {#if livingFlagKey.length}
         <p class="cap">
@@ -3756,6 +4068,7 @@
           when(structure.owner.refPeriod),
           structure.owner.apiUrl
         )}
+        {@render takeAway(takeTenure)}
       </p>
       <!-- The renters' own price beside the rows that count them, as body copy:
            it is a monthly index from another cube, and set as a row it would be
@@ -3870,6 +4183,7 @@
           spanned(overburdenSeries),
           overburdenSeries.apiUrl
         )}
+        {@render takeAway(takeOverburden)}
       </p>
       {@render numbersTable(
         countLabel(COPY.mktOpenYears, overburdenSeries.points.length),
@@ -4225,6 +4539,7 @@
       </div>
       <p class="ss tsrc">
         {@render srcLine(COPY.srcEurostat, people.sourceUrl, when(people.year), people.apiUrl)}
+        {@render takeAway(takePeople)}
       </p>
       {@render ourSum(
         {
@@ -4499,6 +4814,45 @@
   }
   .tsrc .sep {
     margin: 0 6px;
+  }
+  /* The file and the citation, a row of their own under the publisher they
+     came from. Styled as the numbers' disclosure is, since both are ways to
+     take the figure further, and grown to a thumb the same way. */
+  .takeaway {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 20px;
+    margin-top: 2px;
+  }
+  .take {
+    font: inherit;
+    color: var(--real-ink);
+    background: none;
+    border: 0;
+    padding: 2px 0;
+    cursor: pointer;
+  }
+  .take:hover {
+    color: var(--ink);
+  }
+  @media (pointer: coarse) {
+    .take {
+      min-height: 44px;
+    }
+  }
+  /* One tap selects the whole line, and its address breaks anywhere rather
+     than pushing a phone sideways. */
+  .cited {
+    flex-basis: 100%;
+    color: var(--ink-2);
+    user-select: all;
+    overflow-wrap: anywhere;
+  }
+  @media print {
+    .takeaway {
+      display: none;
+    }
   }
   .q-link {
     margin-left: 8px;

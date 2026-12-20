@@ -1,0 +1,170 @@
+/**
+ * Taking a figure away: the CSV a reader downloads and the line they cite it by.
+ *
+ * **Which publisher's figures may be offered as a file is a licence decision,
+ * and this table is where it is made** (`docs/legal.md` §"Upstream licensing").
+ * Eurostat and the ЕЦБ permit reuse with the source named, and a modification
+ * stated; Eurostat add a non-responsibility clause when the data are modified.
+ * БНБ permit it only unaltered, and НСИ forbid distributing a derived or
+ * composite work, so a file carrying either of theirs is offered only as their
+ * own cells, from one table. имот.bg has no entry and must never get one: no
+ * term of theirs grants reuse, so no file of ours carries their figures.
+ *
+ * The CSV is built in the reader's tab from the payload already loaded and
+ * handed over as a blob, so it costs the served HTML nothing and asks no new
+ * origin for anything (`public/_headers`).
+ */
+
+/**
+ * The publishers a file may carry, with the terms that let it.
+ *
+ * `modify` says whether a figure we computed from theirs may travel in the
+ * file at all; `disclaimer` is what must travel with it when one does. The
+ * terms URLs are `legal.js#UPSTREAMS`' own, held equal by `verify_reuse.mjs`,
+ * and repeated here so the market bundle does not carry the four documents.
+ */
+export const REUSE = Object.freeze({
+  eurostat: Object.freeze({
+    name: { bg: "Евростат", en: "Eurostat" },
+    terms: "https://ec.europa.eu/eurostat/help/copyright-notice",
+    modify: true,
+    disclaimer: {
+      bg: "Евростат не носи отговорност за преизчислените от нас числа, нито за изводите от тях.",
+      en: "Eurostat bear no responsibility for the figures we recomputed or for any conclusion drawn from them.",
+    },
+  }),
+  ecb: Object.freeze({
+    name: { bg: "ЕЦБ", en: "ECB" },
+    terms: "https://www.ecb.europa.eu/services/disclaimer/html/index.en.html",
+    modify: true,
+    disclaimer: null,
+  }),
+  bnb: Object.freeze({
+    name: { bg: "БНБ", en: "BNB" },
+    terms: "https://www.bnb.bg/AboutUs/PressOffice/PORightsUsing/index.htm",
+    modify: false,
+    disclaimer: null,
+  }),
+  nsi: Object.freeze({
+    name: { bg: "НСИ", en: "NSI" },
+    terms:
+      "https://www.nsi.bg/pages/licenz-za-izpolzvaneto-na-statisticheskata-informaciya-proizvejdana-i-razprostranyavana-ot-nacionalniya-statisticheski-institut-485",
+    modify: false,
+    disclaimer: null,
+  }),
+});
+
+const ORIGIN = "https://vyarno.bg";
+
+/** The head rows' labels, in the language of the page the file came from. */
+const HEAD = {
+  publisher: { bg: "Публикува", en: "Publisher" },
+  dataset: { bg: "Набор", en: "Dataset" },
+  read: { bg: "Прочетено на", en: "Read on" },
+  source: { bg: "Източник", en: "Source" },
+  terms: { bg: "Условия", en: "Terms" },
+  cite: { bg: "Цитиране", en: "Attribution" },
+  changed: { bg: "Променено", en: "Modified" },
+  disclaimer: { bg: "Уговорка", en: "Disclaimer" },
+};
+
+/** One CSV field: quoted when it has to be, its quotes doubled (RFC 4180). */
+export function csvField(value) {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
+  const s = String(value);
+  return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+}
+
+/**
+ * Whether a file may be offered for these publishers at all.
+ *
+ * A file mixing НСИ with anybody is a composite work, and one carrying a
+ * figure of ours over БНБ's or НСИ's cells is an altered one; both are
+ * refused here rather than at each call site.
+ *
+ * @param {string[]} publishers  keys of `REUSE`
+ * @param {boolean} modified     whether any column is our arithmetic
+ */
+export function mayOffer(publishers, modified) {
+  if (!publishers.length || publishers.some((p) => !REUSE[p])) return false;
+  if (publishers.includes("nsi") && publishers.length > 1) return false;
+  return !modified || publishers.every((p) => REUSE[p].modify);
+}
+
+/**
+ * The whole file as text.
+ *
+ * The head rows come first and say whose figures these are, which dataset, the
+ * day the payload read them and how to credit them; then, where a column is
+ * ours, what was changed and Eurostat's clause. A blank line, then the table.
+ *
+ * @param {{publisher: string, dataset: string|null, read: string|null,
+ *          source: string|null, cite: string, changed?: {bg: string, en: string}|null,
+ *          columns: string[], rows: Array<Array<string|number|null>>}} doc
+ * @param {"bg"|"en"} lang
+ * @returns {string|null}  null where the terms do not allow the file
+ */
+export function csvText(doc, lang) {
+  const terms = REUSE[doc.publisher];
+  if (!mayOffer([doc.publisher], Boolean(doc.changed))) return null;
+  const head = [
+    [HEAD.publisher[lang], terms.name[lang]],
+    [HEAD.dataset[lang], doc.dataset],
+    [HEAD.read[lang], doc.read],
+    [HEAD.source[lang], doc.source],
+    [HEAD.terms[lang], terms.terms],
+    [HEAD.cite[lang], doc.cite],
+  ];
+  if (doc.changed) {
+    head.push([HEAD.changed[lang], doc.changed[lang]]);
+    if (terms.disclaimer) head.push([HEAD.disclaimer[lang], terms.disclaimer[lang]]);
+  }
+  const lines = [
+    ...head.map((row) => row.map(csvField).join(",")),
+    "",
+    doc.columns.map(csvField).join(","),
+    ...doc.rows.map((row) => row.map(csvField).join(",")),
+  ];
+  return `${lines.join("\r\n")}\r\n`;
+}
+
+/**
+ * How to cite a figure: what it is, its period, the publisher and dataset, and
+ * the section it was read on, as one line.
+ *
+ * @param {{what: string, period: string, publisher: string, dataset?: string|null,
+ *          path: string, anchor: string}} c
+ * @param {"bg"|"en"} lang
+ */
+export function citation(c, lang) {
+  const via = lang === "en" ? "via Vyarno" : "през Вярно";
+  const where = `${ORIGIN}${lang === "en" ? "/en" : ""}${c.path}#${c.anchor}`;
+  const by = c.dataset ? `${c.publisher} (${c.dataset})` : c.publisher;
+  const stop = c.period.endsWith(".") ? "" : ".";
+  return `${c.what}, ${c.period}${stop} ${by}, ${via}: ${where}`;
+}
+
+/**
+ * Hand the text to the browser as a file.
+ *
+ * A byte-order mark leads, so a spreadsheet opening the file on a Bulgarian
+ * desktop reads UTF-8 rather than windows-1251 and «Евростат» survives. The
+ * browser reads the blob after the click returns, and on a busy machine a
+ * blob revoked on the next tick is gone before it is read: no file arrives.
+ *
+ * @param {string} name  the file name, without the extension
+ * @param {string} text
+ */
+export function downloadCsv(name, text) {
+  const blob = new Blob(["\ufeff", text], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${name}.csv`;
+  a.hidden = true;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
