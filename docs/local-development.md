@@ -576,7 +576,13 @@ missing header — [`site.md`](./site.md) §"Hosting: `public/_headers`" has wha
 drift there costs a reader. It also fails on HTML the edge rewrote (a script
 the build did not write, a link turned into a `/cdn-cgi/` address) and on a
 visit-counter script that no longer answers, since a CDN dashboard toggle
-produces either one with no commit here.
+produces either one with no commit here. `freshness-check.yml` runs it weekly
+for that reason, and each finding prints the dashboard switch behind it.
+
+`npm run check:version` in `site/` asks the same origin which commit it is
+serving and compares that with the checkout's HEAD, so it means something on
+`main` and reports any working branch as not deployed. The same workflow runs it
+daily.
 
 ## Pre-commit checklist
 

@@ -66,6 +66,7 @@ import { dirname, join } from "node:path";
 
 import { ORIGIN } from "./gen-sitemap.mjs";
 import { PLAUSIBLE_SCRIPT } from "../src/lib/analytics.js";
+import { edgeSwitch, foreignMarkup } from "./live-site.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = join(HERE, "..");
@@ -361,28 +362,6 @@ async function checkCanonicalHost(origin) {
   return bad;
 }
 
-/**
- * The served HTML is the HTML the build wrote, with nothing the edge added.
- *
- * Every `<script>` the build emits is a hashed `/assets/` bundle or JSON-LD, and
- * no attribute points into `/cdn-cgi/`. An edge analytics beacon, a bot-challenge
- * snippet and email obfuscation each break that, and the last turns the ЗЕТ чл. 4
- * contact address into «[email protected]» for anyone without JavaScript.
- */
-function foreignMarkup(html) {
-  const found = [];
-  for (const [, attrs] of html.matchAll(/<script\b([^>]*)>/gi)) {
-    const type = attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i)?.[1]?.toLowerCase();
-    const src = attrs.match(/\bsrc\s*=\s*["']?([^"'\s>]+)/i)?.[1];
-    if (type === "application/ld+json" || src?.startsWith("/assets/")) continue;
-    found.push(src ? `a script from ${src}` : `an inline script <script${attrs}>`);
-  }
-  // The fragment is the address, encoded per link, so it is dropped to report the rule once.
-  const links = html.match(/\b(?:href|action)\s*=\s*["']?\/cdn-cgi\/[^"'\s>#]*/gi) ?? [];
-  for (const attr of links) found.push(`a link rewritten into the CDN: ${attr}`);
-  return [...new Set(found)];
-}
-
 /** The pages' markup, and the one third-party script they load, as served. */
 async function checkServedMarkup(origin) {
   const bad = [];
@@ -397,7 +376,11 @@ async function checkServedMarkup(origin) {
     if (found.length === 0) console.log(`ok ${route} — markup carries only what the build wrote`);
     for (const what of found) where.set(what, [...(where.get(what) ?? []), route]);
   }
-  for (const [what, routes] of where) bad.push(`   ${what}\n     on ${routes.join(" ")}`);
+  for (const [what, routes] of where) {
+    const fix =
+      edgeSwitch(what)?.replace(/^/gm, "     ") ?? "     No known edge feature writes this.";
+    bad.push(`   ${what}\n     on ${routes.join(" ")}\n${fix}`);
+  }
   if (where.size) {
     bad[bad.length - 1] +=
       "\n   Each of those is an edge feature rewriting the page, switched off in the\n" +

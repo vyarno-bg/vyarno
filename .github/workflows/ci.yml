@@ -53,6 +53,12 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  # A merge made by the workflow token starts no run, so between two pushes by
+  # a person nothing checks `main`: a data merge and a code merge that are each
+  # green and broken together would sit there deployed. Weekly bounds that, and
+  # it is also the only run that meets a new runner image with no change here.
+  schedule:
+    - cron: "37 2 * * 3"
 
 permissions:
   contents: read

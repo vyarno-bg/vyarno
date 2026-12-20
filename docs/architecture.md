@@ -196,7 +196,7 @@ it to the one thing it needs, and assume anything ever committed is permanent.
 ## CI
 
 `.github/workflows/ci.yml` runs on every push to every branch, on every pull
-request, and on demand. Its jobs are `pipeline` (pytest, offline), `site` (the
+request, on demand, and weekly on `main`. Its jobs are `pipeline` (pytest, offline), `site` (the
 module suites, the build and the built page in a browser), `windows` (the same
 run on `windows-latest`, so the Makefile-free path stays true), `authorship`
 (no commit, commit message or branch carries a coding agent's name) and `data` (every published
@@ -213,7 +213,8 @@ pull request therefore runs twice, and the second run is not a duplicate of the
 first.
 
 It does **not** refresh data — the refresh workflows are separate files with
-separate triggers, and this one holds no upstream credential and no schedule.
+separate triggers, and this one holds no upstream credential. Its one schedule
+re-runs the suites on `main` and publishes nothing.
 Every arm but one lives in `.github/workflows/refresh-*.yml` and opens a pull
 request against `main` so the diff stays the review. The
 exception is `city-price`: `имот.bg` answers a datacenter IP with a 403, no
@@ -328,7 +329,18 @@ holding the PR**, since auto-merge on an unprotected PR merges before CI reports
 so the five required checks are now the whole publication gate. **A merge made
 by the automatic token raises no workflow run**, so `ci.yml` does not re-check
 `main` after it: the head was checked, and if `main` moved in between, the
-rebased combination was not. And a PR that CI fails waits for a person.
+rebased combination was not. `ci.yml`'s weekly cron is what bounds that, at a
+week. And a PR that CI fails waits for a person.
+
+**Nor does a merge prove a deploy.** The host builds `main` outside this
+repository, so a build it failed leaves `main` on the new figures and readers on
+the old ones with every check here green. `freshness-check.yml`'s `deployed` job
+asks `/version.json` daily and fails once the live commit has trailed `main`'s
+head for an hour, naming the payloads a reader is not getting
+(`live-site.mjs#deployVerdict`). Its `headers` job runs `make headers` weekly,
+because a script the CDN's dashboard adds to the page arrives with no commit
+either. Each is a job of its own, so one staying red does not stand in for
+another.
 
 **What is left waiting is reported weekly, by name.** `freshness-check.yml`
 reports and never merges: it takes `pull-requests: read`, and
