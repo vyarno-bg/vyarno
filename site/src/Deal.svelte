@@ -9,7 +9,9 @@
    * here has a deal in front of them, not an afternoon to read about one.
    *
    * Every figure is the reader's own arithmetic, done in this tab: the price,
-   * the dates and the pay never leave it, and nothing is written to the URL.
+   * the dates and the pay never leave it, nothing is written to the URL, and
+   * storage holds them only across a language switch, deleted by the page
+   * that reads them (`stores.js#carryAcrossLanguage`).
    * So the calculator region is the build's to hold and not to fill
    * (`scripts/prerender.mjs` §"What may be prerendered"), while the method
    * under it is the law's and is prerendered in full.
@@ -17,7 +19,7 @@
    * Which number feeds which formula is `view/deal.js`; the words are here.
    */
   import { onMount } from "svelte";
-  import { lang } from "./lib/stores.js";
+  import { lang, offerToLanguageSwitch, takeCarriedFor } from "./lib/stores.js";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import LimitsNote from "./lib/LimitsNote.svelte";
@@ -90,6 +92,84 @@
   let homesUsed = $state(0);
   let anyUsed = $state(0);
   let sellCommissionText = $state("");
+
+  // What the other language's page held a moment ago, field by field, and
+  // nothing unless every field is one this page could have written.
+  const text = (x) => typeof x === "string" && x.length <= 40;
+  const flag = (x) => typeof x === "boolean";
+  const count = (x) => Number.isInteger(x) && x >= 0 && x <= 100;
+  // A number box reads back `null` while empty, and the reader may type 2.5.
+  const loanYears = (x) => x === null || (Number.isFinite(x) && x >= 0 && x <= 100);
+  const date = (x) => Boolean(x) && ["y", "m", "d"].every((k) => text(x[k]));
+  const CARRIED = {
+    side: (x) => x === "buy" || x === "sell",
+    priceText: text,
+    deal: date,
+    withLoan: flag,
+    netText: text,
+    term: loanYears,
+    valuationText: text,
+    transferText: text,
+    notaryDrafts: flag,
+    reliefClaimed: flag,
+    buyCommissionText: text,
+    how: (x) => x === "bought" || x === "other",
+    acquisitionText: text,
+    acq: date,
+    home: flag,
+    homesUsed: count,
+    anyUsed: count,
+    sellCommissionText: text,
+  };
+  const carried = prerender ? null : takeCarriedFor("deal", CARRIED);
+  if (carried) {
+    side = carried.side;
+    priceText = carried.priceText;
+    withLoan = carried.withLoan;
+    netText = carried.netText;
+    term = carried.term;
+    valuationText = carried.valuationText;
+    transferText = carried.transferText;
+    notaryDrafts = carried.notaryDrafts;
+    reliefClaimed = carried.reliefClaimed;
+    buyCommissionText = carried.buyCommissionText;
+    how = carried.how;
+    acquisitionText = carried.acquisitionText;
+    home = carried.home;
+    homesUsed = carried.homesUsed;
+    anyUsed = carried.anyUsed;
+    sellCommissionText = carried.sellCommissionText;
+    Object.assign(deal, carried.deal);
+    Object.assign(acq, carried.acq);
+  }
+  $effect(() =>
+    offerToLanguageSwitch(
+      () =>
+        priceText.trim()
+          ? {
+              side,
+              priceText,
+              deal: { y: deal.y, m: deal.m, d: deal.d },
+              withLoan,
+              netText,
+              term,
+              valuationText,
+              transferText,
+              notaryDrafts,
+              reliefClaimed,
+              buyCommissionText,
+              how,
+              acquisitionText,
+              acq: { y: acq.y, m: acq.m, d: acq.d },
+              home,
+              homesUsed,
+              anyUsed,
+              sellCommissionText,
+            }
+          : null,
+      "deal"
+    )
+  );
 
   // ---- what the page makes of it --------------------------------------------
   const picked = $derived(dayOf(deal));
