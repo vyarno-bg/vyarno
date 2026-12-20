@@ -72,6 +72,7 @@ site/
 │   ├── check-live-headers.mjs # the deployed origin against _headers, over HTTP
 │   ├── check-live-version.mjs # the deployed origin against main's head, over HTTP
 │   ├── live-site.mjs          # what those two decide, apart from the fetching
+│   ├── hsts.mjs               # the edge's HSTS rule: a year, this host only
 │   ├── release-build.mjs      # build + the release-only guards, one command
 │   ├── prerender.mjs          # post-build: every indexable entry, figures and all
 │   ├── copy-data.mjs          # post-build: ../data/published/*.json → dist/

@@ -21,6 +21,7 @@ import { ORIGIN, dataLastmod, newestAsOf, sitemapXml } from "./gen-sitemap.mjs";
 import { fillDate } from "./gen-jsonld.mjs";
 import { DEPLOY_GRACE_MINUTES, deployVerdict, edgeSwitch, foreignMarkup } from "./live-site.mjs";
 import { SLOT, figuresBlock, fillFigures } from "./gen-llms.mjs";
+import { HSTS_MIN_AGE, hstsProblems } from "./hsts.mjs";
 import { published } from "./published-payload.mjs";
 import { PAYLOADS } from "../src/lib/payloads.js";
 import { COPY } from "../src/lib/content.js";
@@ -1400,4 +1401,25 @@ test("a page's title is one string, in the entry and in the bundle that replaces
       );
     }
   }
+});
+
+test("the deploy check wants a year of HSTS on this host only", () => {
+  // The edge sends this header, so `check-live-headers.mjs` is the only thing
+  // that reads it, and a rule that is never run against a known bad value is
+  // a rule nobody knows works. The month the edge sent on 2026-12-20 is the
+  // first case.
+  assert.deepEqual(hstsProblems(`max-age=${HSTS_MIN_AGE}`), []);
+  assert.deepEqual(hstsProblems("max-age=63072000"), []);
+  assert.equal(hstsProblems("max-age=2592000").length, 1, "a month passed");
+  assert.equal(hstsProblems(null).length, 1, "no header passed");
+  assert.equal(hstsProblems(`max-age=${HSTS_MIN_AGE}; includeSubDomains`).length, 1);
+  assert.equal(hstsProblems(`max-age=${HSTS_MIN_AGE}; preload`).length, 1);
+  // Two headers, edge and origin, arrive joined into one value.
+  assert.ok(hstsProblems(`max-age=${HSTS_MIN_AGE}, max-age=2592000`).length >= 1);
+  // And `_headers` keeps out of it, for the reason its header comment gives.
+  assert.doesNotMatch(
+    read("public", "_headers").replace(/^\s*#.*$/gm, ""),
+    /strict-transport-security/i,
+    "_headers declares HSTS while the edge sends its own: two answers"
+  );
 });

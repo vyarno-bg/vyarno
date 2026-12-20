@@ -65,6 +65,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 import { ORIGIN } from "./gen-sitemap.mjs";
+import { hstsProblems } from "./hsts.mjs";
 import { PLAUSIBLE_SCRIPT } from "../src/lib/analytics.js";
 import { edgeSwitch, foreignMarkup } from "./live-site.mjs";
 
@@ -507,6 +508,22 @@ for (const [path, patterns] of probes) {
     for (const line of wrong) console.log(line);
   }
   for (const line of notes) console.log(line);
+}
+
+// HSTS is the edge's header rather than `_headers`'s, so it is checked against
+// `hsts.mjs` and not against a declaration. The fix for a failure here is the
+// CDN's HSTS setting.
+console.log();
+const hsts = await fetch(new URL("/", origin), { method: "HEAD", redirect: "follow" })
+  .then((res) => hstsProblems(res.headers.get("strict-transport-security")))
+  .catch((err) => [err.message]);
+if (hsts.length) {
+  problems += hsts.length;
+  console.log("FAIL Strict-Transport-Security on /");
+  for (const line of hsts) console.log(`   ${line}`);
+  console.log("   Set it at the CDN: 12 months, no subdomains, no preload.");
+} else {
+  console.log("ok Strict-Transport-Security on / — a year, this host only");
 }
 
 console.log();
