@@ -39,6 +39,9 @@
   import InputsCard from "./components/InputsCard.svelte";
   import ResultsCard from "./components/ResultsCard.svelte";
   import CalcWait from "./components/CalcWait.svelte";
+  import ToolTiles from "./lib/ToolTiles.svelte";
+  import { DIRECTORY, TOOLS } from "./lib/nav.js";
+  import { toolFigures } from "./lib/view/nav.js";
   import { COPY, t } from "./lib/content.js";
   import { CONTACT } from "./lib/legal-nav.js";
   import { dateShort } from "./lib/format.js";
@@ -83,6 +86,10 @@
   // Reading the initial value is the whole intent: `payloads` is set once, at
   // build time or before the mount, and the Calculator holds what it was given.
   const calc = new Calculator(payloads);
+
+  // The tiles: every tool but this one, and the directory last, as the way to
+  // everything a tile does not name.
+  const tools = [...TOOLS.filter((tool) => tool.id !== "calc"), DIRECTORY];
 
   // The freshness verdict still runs here, against the reader's own clock.
   onMount(() => calc.load(payloads));
@@ -276,6 +283,21 @@
          under exactly one condition rather than under two that can disagree —
          and moving it inside the branch above would tie a country reference to
          whether the reader's own region is being rendered. -->
+    <!-- Every other tool, under the calculator's answer: a reader who has just
+         seen what their own life costs is the one most likely to ask what
+         their pay takes home or what a home costs. Outside the branch above
+         for the strip's reason below, so the build serves it to a crawler. -->
+    <section class="more" aria-labelledby="more-h">
+      <div class="more-head">
+        <h2 id="more-h">
+          <span class="l-bg">{COPY.navTilesK.bg}</span>
+          <span class="l-en">{COPY.navTilesK.en}</span>
+        </h2>
+        <span class="rule"></span>
+      </div>
+      <ToolTiles {tools} figures={toolFigures(calc.data, calc.today)} />
+    </section>
+
     {#if calc.dataReady && calc.categories.length > 0}
       <NationalStrip
         categories={calc.categories}
@@ -329,6 +351,29 @@
      actually land the reader on visible content. */
   #main {
     scroll-margin-top: 64px;
+  }
+  /* In the national strip's register, which is the section under it. */
+  .more {
+    margin-top: 40px;
+  }
+  .more-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .more-head h2 {
+    margin: 0;
+    font-weight: 700;
+    font-size: var(--fs-body);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .more-head .rule {
+    flex: 1;
+    height: 1px;
+    background: var(--line);
   }
   /* The data-failed state. Sized and styled like a card rather than a one-line
      error, because it is the whole page for as long as it is up — and set on

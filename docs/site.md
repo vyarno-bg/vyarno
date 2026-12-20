@@ -162,6 +162,7 @@ site/
 │   ├── verify_render_basket.mjs   # the thirteen rows, presets, chips
 │   ├── verify_render_results.mjs  # headline · verdict · ladder · working
 │   ├── verify_render_layout.mjs   # phone · tablet · wide, the routes, the keyboard journey
+│   ├── verify_render_nav.mjs      # the calculator's tiles in a browser
 │   ├── verify_render_print.mjs    # what a printer receives: light ground, every address on it
 │   ├── verify_render_payroll.mjs  # payroll and more than one income
 │   ├── verify_render_share.mjs    # the share card and the share text

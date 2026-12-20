@@ -1,8 +1,8 @@
 /**
  * The site's tools, and the one list of them.
  *
- * `/vsichko/` draws every tool from this file, so a page is added to it by
- * adding one entry here.
+ * `/vsichko/` and the calculator's tiles draw every tool from this file, so a
+ * page is added to both by adding one entry here.
  *
  * `verify_render_prerender.mjs` holds it from both ends: every page the build
  * writes is reached from an entry here or from `/vsichko/`, and every entry

@@ -81,7 +81,8 @@ function blocksBeside(p, blocks) {
  *                 and fetch nothing, which is why they are absent from every
  *                 row rather than present with an empty list. `directory` is
  *                 `/vsichko/`, whose tools each carry a figure
- *                 (`view/nav.js`).
+ *                 (`view/nav.js`), and so do the calculator's tiles, which is
+ *                 why `home` reads `nsiHousing`.
  * - `cadenceDays` how long after a refresh a newer upstream figure is expected.
  *                 Past it the row is "due"; past 1.5× it is "overdue" and the
  *                 page raises the banner. See `view/freshness.js#payloadStatus`.
@@ -374,15 +375,15 @@ export const PAYLOADS = Object.freeze(
     {
       key: "nsiHousing",
       file: "nsi_housing",
-      pages: ["market", "city", "directory"],
+      pages: ["market", "city", "home", "directory"],
       // НСИ publish the quarter about three months after it closes and roughly
       // a week ahead of Eurostat's dissemination of the same figures, so this
       // moves on the same clock as `houseMarket` and slightly earlier.
       cadenceDays: 99,
       name: { bg: "Цени и сделки по градове", en: "Prices and sales by city" },
       feeds: {
-        bg: "как се движат цените и броят сделки в шестте най-големи града",
-        en: "how prices and transaction counts move in the six largest cities",
+        bg: "как се движат цените на жилищата в страната и в шестте най-големи града, и броят сделки",
+        en: "how home prices move nationally and in the six largest cities, and how many sales there are",
       },
       refPeriod: (p) => p?.ref_period ?? null,
     },

@@ -1,7 +1,8 @@
 <!--
   A set of tools drawn as tiles: icon, name, the one line it promises, and the
-  live figure `view/nav.js` allows it. Every group on `/vsichko/` is this
-  component, so a tool looks the same wherever a reader meets it.
+  live figure `view/nav.js` allows it. The calculator's «Още във Вярно» and every
+  group on `/vsichko/` are this component, so a tool looks the same wherever a
+  reader meets it.
 
   Everything in a tile is decided by a published payload or by `nav.js`, none of
   it by the reader, so it is prerendered with the rest of the page: a crawler

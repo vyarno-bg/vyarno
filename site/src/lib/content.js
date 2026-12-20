@@ -316,6 +316,9 @@ export const COPY = {
   navWhoNsi: { bg: "НСИ", en: "NSI" },
   navWhoEcb: { bg: "ЕЦБ", en: "ECB" },
   navWhoImot: { bg: "имот.bg", en: "imot.bg" },
+  // The calculator's tiles, under its first result. «Още» because the reader
+  // has just used one of them.
+  navTilesK: { bg: "Още във Вярно", en: "More on Vyarno" },
   // `/vsichko/`. The lede says what the page is for a reader who arrived from
   // a search result, where the masthead's «Всичко» explained nothing.
   dirH1: { bg: "Всичко във Вярно", en: "Everything on Vyarno" },
