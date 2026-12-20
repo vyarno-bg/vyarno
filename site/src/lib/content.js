@@ -3041,6 +3041,34 @@ export const COPY = {
   },
   mktColCrowded: { bg: "Пренаселени", en: "Overcrowded" },
   mktColWithParents: { bg: "При родителите, 25–34 г.", en: "With parents, aged 25 to 34" },
+  // §people. The three age bands are Eurostat's, and they add up to the total.
+  mktColPeople: { bg: "Хора", en: "People" },
+  mktOnJanFirst: { bg: "1 януари {year} г.", en: "1 January {year}" },
+  mktColSince: { bg: "Промяна от {from} г.", en: "Change since {from}" },
+  mktColWorkingAge: { bg: "Дял на 15–64 г.", en: "Share aged 15 to 64" },
+  mktTblPeople: {
+    bg: "Хората във всяка област, промяната от {from} г. и делът на 15–64-годишните",
+    en: "People in every oblast, the change since {from} and the share aged 15 to 64",
+  },
+  // The chart's label names the place, because a press on the table under it
+  // changes which place that is.
+  mktPeopleHead: {
+    bg: "Хората {in} {place} на 1 януари, по години",
+    en: "People in {place} on 1 January, by year",
+  },
+  mktPeopleHint: {
+    bg: "натисни име в таблицата под графиката, за да видиш друга област",
+    en: "press a name in the table under the chart to see another oblast",
+  },
+  mktKeyPeopleAll: { bg: "всички", en: "everybody" },
+  mktKeyPeopleWorking: { bg: "на 15–64 г.", en: "aged 15 to 64" },
+  mktKeyPeopleOld: { bg: "на 65 и повече г.", en: "aged 65 and over" },
+  mktChartPeople: {
+    bg: "Хората {in} {place} на 1 януари, от {from} до {to}: всички от {allFrom} до {allTo}, на 15–64 години от {wFrom} до {wTo}, на 65 и повече години от {oFrom} до {oTo}.",
+    en: "People in {place} on 1 January, from {from} to {to}: everybody from {allFrom} to {allTo}, aged 15 to 64 from {wFrom} to {wTo}, aged 65 and over from {oFrom} to {oTo}.",
+  },
+  mktMillions: { bg: "{n} млн.", en: "{n}m" },
+  mktThousands: { bg: "{n} хил.", en: "{n}k" },
   mktColHowLive: { bg: "Как живеят", en: "How people live" },
   mktColShareOfPeople: { bg: "Дял от хората", en: "Share of people" },
   mktRowOwn: { bg: "В собствено жилище", en: "In a home they own" },

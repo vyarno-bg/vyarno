@@ -62,6 +62,8 @@
     marketPriceToIncome,
     marketSupply,
     marketConditionsTable,
+    marketRegionPopulation,
+    marketRegionPopulationLines,
     rankedWithAverages,
     EU_HORIZONS,
     PRICE_TO_INCOME_DECIMALS,
@@ -345,6 +347,62 @@
       $lang
     )
   );
+  /**
+   * Each област's people and the country's, served most-grown first, and the
+   * place the chart draws: the country until a reader presses a name. The
+   * country's row sorts among the области by its figures and last by name.
+   */
+  const people = $derived(marketRegionPopulation(data.houseMarketStructure, data.regionSalary));
+  let peoplePick = $state("BG");
+  const peopleLines = $derived(marketRegionPopulationLines(data.houseMarketStructure, peoplePick));
+  let peopleSort = $state({ key: "change", dir: "desc" });
+  const setPeopleSort = (next) => (peopleSort = next);
+  const peopleRows = $derived(
+    sortedBy(
+      [
+        ...people.rows,
+        {
+          code: "BG",
+          bgName: COPY.geoBG.bg,
+          enName: COPY.geoBG.en,
+          national: true,
+          ...people.national,
+        },
+      ],
+      {
+        name: (row) => (row.national ? null : $lang === "bg" ? row.bgName : row.enName),
+        population: (row) => row.population,
+        change: (row) => row.changePct,
+        workingAge: (row) => row.workingAgePct,
+      }[peopleSort.key],
+      peopleSort.dir,
+      $lang
+    )
+  );
+  const pickedName = $derived.by(() => {
+    const row = peopleRows.find((r) => r.code === peoplePick);
+    return { bg: row?.bgName ?? peoplePick, en: row?.enName ?? peoplePick };
+  });
+  const peopleHead = $derived({
+    bg: t(COPY.mktPeopleHead, "bg", { in: bgIn(pickedName.bg), place: pickedName.bg }),
+    en: t(COPY.mktPeopleHead, "en", { place: pickedName.en }),
+  });
+  /**
+   * A head count on the chart: millions for the country, thousands for an
+   * област, so an axis never reads «1,3 млн.» for a tick at 1 250 000.
+   */
+  const heads = (v, millions) =>
+    millions
+      ? t(COPY.mktMillions, $lang, { n: number(v / 1e6, Number.isInteger(v / 1e6) ? 0 : 1, $lang) })
+      : t(COPY.mktThousands, $lang, { n: integer(Math.round(v / 1e3), $lang) });
+  const onJanFirst = (year) => ({
+    bg: t(COPY.mktOnJanFirst, "bg", { year }),
+    en: t(COPY.mktOnJanFirst, "en", { year }),
+  });
+  const sinceCol = (from) => ({
+    bg: t(COPY.mktColSince, "bg", { from }),
+    en: t(COPY.mktColSince, "en", { from }),
+  });
   const livingFlagKey = $derived(
     statusLettersUsed([Object.fromEntries(living.rows.map((r) => [r.geo, r.flag ?? ""]))])
   );
@@ -370,7 +428,7 @@
    * written into a COPY string is grammar the string cannot carry — the rule
    * `format.js#ordinalDay` exists for. Built in, so it adds no dependency.
    */
-  const affordNames = (rows, lang) =>
+  const namesJoined = (rows, lang) =>
     new Intl.ListFormat(lang, { style: "long", type: "conjunction" }).format(
       rows.map((row) => (lang === "bg" ? row.bgName : row.enName))
     );
@@ -623,6 +681,7 @@
     { href: "#supply", label: { bg: "Строителство", en: "Building" } },
     { href: "#credit", label: { bg: "Кредит", en: "Borrowing" } },
     { href: "#living", label: { bg: "Как живеем", en: "How we live" } },
+    { href: "#people", label: { bg: "Население", en: "Population" } },
   ];
 
   /** Eurostat's own key, for the letters this page's series actually carry. */
@@ -2779,13 +2838,13 @@
         <p class="cap">
           <span class="l-bg">
             {t(COPY.mktAffordNoRow, "bg", {
-              places: affordNames(afford.omitted, "bg"),
+              places: namesJoined(afford.omitted, "bg"),
               year: afford.baseYear,
             })}
           </span>
           <span class="l-en">
             {t(COPY.mktAffordNoRow, "en", {
-              places: affordNames(afford.omitted, "en"),
+              places: namesJoined(afford.omitted, "en"),
               year: afford.baseYear,
             })}
           </span>
@@ -3965,6 +4024,239 @@
     {/if}
   </section>
 
+  <!-- 8 ------------------------------------------------------------------ -->
+  <!-- How many people each област has and how that moved: the demand under
+       every price above, which a buyer and a seller read in opposite
+       directions, so the page states it and stops (P6). The change is what
+       the table is served in order of, because a size is not news. -->
+  {#if people.rows.length && people.national.population != null}
+    {@const n = people.national}
+    {@const moved = way(n.changePct)}
+    {@const grew = people.rows.filter((r) => people.grew.includes(r.code))}
+    {@const named = grew.every((r) => r.bgName && r.enName)}
+    {@const [all, working, old] = peopleLines.lines}
+    {@const millions = peopleLines.scale.max >= 2e6}
+    <section id="people">
+      <h2>
+        <span class="l-bg">Къде живеят хората</span>
+        <span class="l-en">Where people live</span>
+      </h2>
+      <p>
+        <span class="l-bg">
+          На 1 януари {people.year} г. в България живеят {fmt0(n.population)} души, {#if moved === "up"}с
+            {abs1(n.changePct)}% повече, отколкото{:else if moved === "down"}с {abs1(n.changePct)}%
+            по-малко, отколкото{:else}колкото{/if} през {people.from} г. {#if named && grew.length && grew.length < people.of}Повече
+            хора, отколкото тогава, живеят само {bgIn(grew[0].bgName)}
+            {namesJoined(grew, "bg")}.{:else if !grew.length}Във всяка област хората са по-малко,
+            отколкото тогава.{/if} Хората на 15–64 години са {share(n.workingAgePct)} от всички.
+        </span>
+        <span class="l-en">
+          On 1 January {people.year}, {fmt0(n.population)} people live in Bulgaria, {#if moved === "up"}{abs1(
+              n.changePct
+            )}% more{:else if moved === "down"}{abs1(n.changePct)}% fewer{:else}as many{/if} than in {people.from}.
+          {#if named && grew.length && grew.length < people.of}Only in {namesJoined(grew, "en")} do more
+            people live than then.{:else if !grew.length}Every oblast has fewer people than then.{/if}
+          People aged 15 to 64 are {share(n.workingAgePct)} of everybody.
+        </span>
+      </p>
+
+      {#if all && working && old && all.points.length > 4}
+        {@const axis = niceTicks(peopleLines.scale.min, peopleLines.scale.max)}
+        {@const popKey = statusLettersUsed([all.flags])}
+        <!-- Which place the lines are, said where the eye goes first and
+             announced when a press changes it. The hint is for a hand and
+             does not print. -->
+        <p class="panel" aria-live="polite">
+          <span class="l-bg">{peopleHead.bg}</span>
+          <span class="l-en">{peopleHead.en}</span>
+          <span class="hint">
+            <span class="l-bg">· {COPY.mktPeopleHint.bg}</span>
+            <span class="l-en">· {COPY.mktPeopleHint.en}</span>
+          </span>
+        </p>
+        <figure class="chart">
+          <div
+            class="plot labelled"
+            use:readout={reads(
+              all,
+              readAt(all, [working, old], fmt0, [
+                COPY.mktKeyPeopleAll,
+                COPY.mktKeyPeopleWorking,
+                COPY.mktKeyPeopleOld,
+              ])
+            )}
+          >
+            {@render yAxis(
+              axis.values.map((v) => ({
+                at: tickAt(v, axis),
+                label: v === 0 ? "0" : heads(v, millions),
+              }))
+            )}
+            <svg
+              class="pane"
+              viewBox="0 0 {CH_W} {CH_H}"
+              role="img"
+              aria-label={t(COPY.mktChartPeople, $lang, {
+                in: bgIn(pickedName.bg),
+                place: pickedName[$lang],
+                from: at(all.from),
+                to: at(all.to),
+                allFrom: fmt0(all.points[0]?.value),
+                allTo: fmt0(all.latest?.value),
+                wFrom: fmt0(working.points[0]?.value),
+                wTo: fmt0(working.latest?.value),
+                oFrom: fmt0(old.points[0]?.value),
+                oTo: fmt0(old.latest?.value),
+              })}
+            >
+              {@render gridlines(axis)}
+              {@render yearRules(xTicks(all))}
+              <path class="plot-line second third" d={path({ ...old, ...axis })} />
+              <path class="plot-line second" d={path({ ...working, ...axis })} />
+              <path class="plot-line" d={path({ ...all, ...axis })} />
+              {@render lastPoint({ ...all, ...axis }, axis)}
+              {@render dots({ ...all, ...axis }, fmt0)}
+              <line class="plot-axis" x1="0" y1={yOf(0, axis)} x2={CH_W} y2={yOf(0, axis)} />
+            </svg>
+            {@render sLabels(
+              [all, working, old].map((l) => ({
+                at: tickAt(l.latest.value, axis),
+                label: heads(l.latest.value, millions),
+              }))
+            )}
+            {@render xYears(xTicks(all))}
+          </div>
+          <figcaption>
+            <span class="key one">
+              <span class="l-bg">{COPY.mktKeyPeopleAll.bg}</span><span class="l-en">
+                {COPY.mktKeyPeopleAll.en}
+              </span>
+            </span>
+            <span class="key two">
+              <span class="l-bg">{COPY.mktKeyPeopleWorking.bg}</span><span class="l-en">
+                {COPY.mktKeyPeopleWorking.en}
+              </span>
+            </span>
+            <span class="key three">
+              <span class="l-bg">{COPY.mktKeyPeopleOld.bg}</span><span class="l-en">
+                {COPY.mktKeyPeopleOld.en}
+              </span>
+            </span>
+          </figcaption>
+        </figure>
+        <p class="ss tsrc">
+          {@render srcLine(COPY.srcEurostat, people.sourceUrl, spanned(all), people.apiUrl)}
+        </p>
+        {@render numbersTable(
+          countLabel(COPY.mktOpenYears, all.points.length),
+          peopleHead,
+          [COPY.mktKeyPeopleAll, COPY.mktKeyPeopleWorking, COPY.mktKeyPeopleOld],
+          rowsOf(all, [working, old]),
+          fmt0,
+          popKey.length > 0,
+          popKey.length
+            ? {
+                bg: `${COPY.mktFlagsLead.bg} ${popKey.map((l) => FLAG_COPY[l].bg).join(" · ")}`,
+                en: `${COPY.mktFlagsLead.en} ${popKey.map((l) => FLAG_COPY[l].en).join(" · ")}`,
+              }
+            : null
+        )}
+      {/if}
+
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <div
+        class="scroll tall"
+        use:scrollCue
+        role="region"
+        tabindex="0"
+        aria-label={t(COPY.mktTblPeople, $lang, { from: people.from })}
+      >
+        <table class="fig-table people">
+          <thead>
+            <tr>
+              {@render sortHead(peopleSort, setPeopleSort, "name", COPY.salColRegion, null, "asc")}
+              {@render sortHead(
+                peopleSort,
+                setPeopleSort,
+                "population",
+                COPY.mktColPeople,
+                onJanFirst(people.year)
+              )}
+              {@render sortHead(
+                peopleSort,
+                setPeopleSort,
+                "change",
+                sinceCol(people.from),
+                yearCol(people.year)
+              )}
+              {@render sortHead(
+                peopleSort,
+                setPeopleSort,
+                "workingAge",
+                COPY.mktColWorkingAge,
+                yearCol(people.year)
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {#each peopleRows as row (row.code)}
+              <tr class:mark={row.code === peoplePick} class:avg={row.national}>
+                <!-- `data-prints`: the button's words are the row's name, and
+                     on paper it goes on being that. -->
+                <th scope="row">
+                  <button
+                    type="button"
+                    class="pick tap"
+                    data-prints
+                    aria-pressed={row.code === peoplePick}
+                    onclick={() => (peoplePick = row.code)}
+                  >
+                    <span class="l-bg">{row.bgName ?? row.code}</span>
+                    <span class="l-en">{row.enName ?? row.code}</span>
+                  </button>
+                </th>
+                <td class="num mono">{fmt0(row.population)}</td>
+                <td class="num mono">{pct(row.changePct)}</td>
+                <td class="num mono">{share(row.workingAgePct)}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="ss tsrc">
+        {@render srcLine(COPY.srcEurostat, people.sourceUrl, when(people.year), people.apiUrl)}
+      </p>
+      {@render ourSum(
+        {
+          bg:
+            `Промяната и дяловете са наша сметка от броя на хората на Евростат: всеки брой на ` +
+            `1 януари ${people.year} г. срещу същия брой на 1 януари ${people.from} г., и всяка ` +
+            `възрастова група като дял от всички в същата област. Евростат не отговаря за тези ` +
+            `сметки, нито за изводите от тях.`,
+          en:
+            `The changes and the shares are our arithmetic on Eurostat's head counts: each count ` +
+            `on 1 January ${people.year} against the same count on 1 January ${people.from}, and ` +
+            `each age group as a share of everybody in the same oblast. Eurostat are not ` +
+            `responsible for that arithmetic or for conclusions drawn from it.`,
+        },
+        people.derivedFrom
+      )}
+      {@render howMade({
+        bg:
+          `Хората са обичайно пребиваващите на 1 януари, както Евростат ги публикува за страната ` +
+          `и за всяка от ${people.of}-те области. Трите възрастови групи дават заедно всички, а ` +
+          `областите дават страната. Числото за 1 януари е броят в началото на годината, а не ` +
+          `средното за нея. „София“ е столичната област, а „Софийска област“ е тази около нея.`,
+        en:
+          `People are the usual residents on 1 January, as Eurostat publish them for the country ` +
+          `and for each of the ${people.of} oblasts. The three age groups add up to everybody, ` +
+          `and the oblasts to the country. A 1 January figure is the count at the start of the ` +
+          `year, not its average. “Sofia” is the capital's oblast, and “Sofia oblast” is the one ` +
+          `around it.`,
+      })}
+    </section>
+  {/if}
+
   <p class="onward">
     <span class="l-bg">
       Как е сметнато всичко останало на сайта е на <a href="/how/">страницата с числата</a>, а
@@ -4403,6 +4695,47 @@
     height: 9px;
   }
 
+  /* Which place the population chart draws, as a caption ABOUT the box: a rule
+     under it, the way a table's head is ruled off from its cells. */
+  .panel {
+    margin-top: 14px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: var(--fs-micro);
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  @media print {
+    .panel .hint {
+      display: none;
+    }
+  }
+  /* An област's name in the population table is the button that draws it,
+     underlined as something to press, and the pressed one in the weight the
+     switches use for theirs. 30px and the cell's own padding space the rows
+     44px apart, which is what `.tap` grows each one's hit area to: taller, and
+     the ink of two names would touch. */
+  .fig-table th button.pick {
+    display: block;
+    width: 100%;
+    min-height: 30px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--real-ink);
+    font: inherit;
+    text-align: left;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .fig-table th button.pick[aria-pressed="true"] {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
   /* The census stock as one bar. `preserveAspectRatio="none"` is safe here and
      nowhere else on the page: this draws two widths and no line, no stroke and
      no diagonal, so stretching the box distorts nothing that carries meaning —
@@ -4557,7 +4890,8 @@
   /* Every head sits on the bottom of the head block, so each label is the line
      directly above the first row rather than three rows of air above it. */
   .fig-table.m2 thead th,
-  .fig-table.living thead th {
+  .fig-table.living thead th,
+  .fig-table.people thead th {
     vertical-align: bottom;
   }
   /* НСИ's two heads name the comparison as well as the measure and run to
