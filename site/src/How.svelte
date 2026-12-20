@@ -579,7 +579,14 @@
                 <td class="num mono">{fmt(cat.weight_pct, 3)}%</td>
                 <td class="num mono">{fmt(cat.annual_rate_pct)}%</td>
                 <td class="mono">
-                  <a href={httpUrl(calc.estatCatUrl(cat))} target="_blank" rel="noopener">↗</a>
+                  <a
+                    href={httpUrl(calc.estatCatUrl(cat))}
+                    target="_blank"
+                    rel="noopener"
+                    aria-label={t(COPY.howCheckK, $lang, { code: cat.cp_code })}
+                  >
+                    ↗
+                  </a>
                 </td>
               </tr>
             {/each}

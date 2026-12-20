@@ -249,6 +249,9 @@
             <button
               class="disc tap tap-up"
               aria-expanded={open}
+              aria-label={t(COPY.detailGroupsK, $lang, {
+                d: $lang === "bg" ? c.bg_name : c.en_name,
+              })}
               onclick={() => calc.toggleDivision(i)}
               title={$lang === "bg"
                 ? `${open ? COPY.detailClose.bg : COPY.detailOpen.bg} · ${c.groups.length} подгрупи`
