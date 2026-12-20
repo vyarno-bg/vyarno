@@ -394,9 +394,8 @@ test(
       ["/en/", "/en"],
     ]) {
       await withApp(async (page, errors) => {
-        const code = (await page.locator(".rank .rankrow .vlink").first().textContent())
-          .replace("↗", "")
-          .trim();
+        const extract = await page.locator(".rank .rankrow .vlink").first().getAttribute("href");
+        const code = new URL(extract).searchParams.get("coicop18");
         const link = page.locator(".rank .toitems a:visible");
         assert.equal(await link.count(), 1, `${path}: not one link to the heaviest group`);
         assert.equal(await link.getAttribute("href"), `${prefix}/ceni/#${code.toLowerCase()}`);

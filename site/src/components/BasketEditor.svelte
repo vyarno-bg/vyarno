@@ -268,7 +268,7 @@
           {/if}
           <span class="l-bg">{c.bg_name}</span>
           <span class="l-en">{c.en_name}</span>
-          <!-- Code link and rate travel together (nowrap): when the
+          <!-- The link and the rate travel together (nowrap): when the
                name is long enough to wrap, an orphaned "+1.4%" on
                its own line reads as a broken layout. -->
           <span class="meta">
@@ -277,11 +277,14 @@
               href={calc.estatCatUrl(c)}
               target="_blank"
               rel="noopener"
+              aria-label={t(COPY.detailEstatK, $lang, {
+                d: $lang === "bg" ? c.bg_name : c.en_name,
+              })}
               title={$lang === "bg"
-                ? `${c.cp_code} ${c.eurostat_label ? "· " + c.eurostat_label : ""}: официалните данни на Евростат за точно това число`
-                : `${c.cp_code} ${c.eurostat_label ? "· " + c.eurostat_label : ""}: Eurostat's own data for exactly this figure`}
+                ? `${c.eurostat_label ? c.eurostat_label + ": " : ""}официалните данни на Евростат за точно това число`
+                : `${c.eurostat_label ? c.eurostat_label + ": " : ""}Eurostat's own data for exactly this figure`}
             >
-              {c.cp_code} ↗
+              ↗
             </a>
             <span class="yo mono">· {signedPct(calc.rateForDivision(i))}</span>
           </span>
@@ -375,9 +378,12 @@
                       href={calc.estatCatUrl(g)}
                       target="_blank"
                       rel="noopener"
-                      title={`${g.cp_code} · ${g.eurostat_label}`}
+                      aria-label={t(COPY.detailEstatK, $lang, {
+                        d: $lang === "bg" ? g.bg_name : g.en_name,
+                      })}
+                      title={g.eurostat_label}
                     >
-                      {g.cp_code} ↗
+                      ↗
                     </a>
                     <span class="yo mono">· {signedPct(rateFor(g, calc.anchor))}</span>
                   </span>
@@ -862,7 +868,7 @@
     font-size: var(--fs-fine);
     color: var(--muted);
   }
-  /* Keeps "CP07 ↗ · +11.0%" on one line when the name above it wraps. */
+  /* Keeps "↗ · +11.0%" on one line when the name above it wraps. */
   .meta {
     white-space: nowrap;
   }
@@ -955,7 +961,7 @@
   /* Under a thumb every rail is a 44px box from the foot of the line above it,
      and its padding puts the track back where 24px drew it, so the groove, the
      handle and the row's height do not move. It stops at that line because the
-     line holds the «CP01 ↗» link; positioned, it keeps the blank top of
+     line holds the «↗» link; positioned, it keeps the blank top of
      whatever follows. */
   @media (pointer: coarse) {
     .cat input[type="range"],

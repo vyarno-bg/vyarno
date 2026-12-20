@@ -9,7 +9,7 @@
 -->
 <script>
   import { lang } from "$lib/stores.js";
-  import { COPY } from "$lib/content.js";
+  import { COPY, t } from "$lib/content.js";
   import { scrollCue } from "$lib/scrollCue.js";
   import { integer, percentSigned } from "$lib/format.js";
   import { rateFor } from "$lib/mirror.js";
@@ -253,11 +253,14 @@
                 href={estatCatUrl(c)}
                 target="_blank"
                 rel="noopener"
+                aria-label={t(COPY.detailEstatK, $lang, {
+                  d: $lang === "bg" ? c.bg_name : c.en_name,
+                })}
                 title={$lang === "bg"
-                  ? `${c.cp_code} · ${c.eurostat_label}: официалните данни на Евростат за точно това число`
-                  : `${c.cp_code} · ${c.eurostat_label}: Eurostat's own data for exactly this figure`}
+                  ? `${c.eurostat_label}: официалните данни на Евростат за точно това число`
+                  : `${c.eurostat_label}: Eurostat's own data for exactly this figure`}
               >
-                {c.cp_code} ↗
+                ↗
               </a>
             </td>
           </tr>
@@ -279,9 +282,12 @@
                     href={estatCatUrl(g)}
                     target="_blank"
                     rel="noopener"
-                    title={`${g.cp_code} · ${g.eurostat_label}`}
+                    aria-label={t(COPY.detailEstatK, $lang, {
+                      d: $lang === "bg" ? g.bg_name : g.en_name,
+                    })}
+                    title={g.eurostat_label}
                   >
-                    {g.cp_code} ↗
+                    ↗
                   </a>
                 </td>
               </tr>

@@ -523,16 +523,17 @@
         Цените се групират по европейска класификация (ECOICOP), която за България дава тринадесет
         групи. Делът на всяка група е каква част от всички пари, които домакинствата в страната
         харчат, отива за нея, и Евростат го публикува веднъж годишно. По-старите български таблици
-        имат дванадесет групи, защото последната беше сборна: сега CP12 е застраховки и банкови
-        услуги, а новата CP13 покрива лична грижа, социални грижи и други услуги. Затова двете
-        подредби не съвпадат.
+        имат дванадесет групи, защото последната беше сборна: сега дванадесетата е застраховки и
+        банкови услуги, а новата тринадесета покрива лична грижа, социални грижи и други услуги.
+        Затова двете подредби не съвпадат.
       </span>
       <span class="l-en">
         Prices are grouped by a European classification (ECOICOP), which for Bulgaria gives thirteen
         groups. A group's share is how much of everything the country's households spend goes to it;
         Eurostat publishes it once a year. Older Bulgarian tables show twelve groups because the
-        last one was a catch-all: CP12 is now insurance and financial services and a new CP13 covers
-        personal care, social care and other services. That is why the two do not line up.
+        last one was a catch-all: the twelfth is now insurance and financial services and a new
+        thirteenth covers personal care, social care and other services. That is why the two do not
+        line up.
       </span>
     </p>
 
@@ -575,7 +576,6 @@
             {#each calc.categories as cat (cat.cp_code)}
               <tr>
                 <th scope="row">
-                  <span class="code mono">{cat.cp_code}</span>
                   <span class="l-bg">{cat.bg_name}</span>
                   <span class="l-en">{cat.en_name}</span>
                 </th>
@@ -590,7 +590,9 @@
                     href={httpUrl(calc.estatCatUrl(cat))}
                     target="_blank"
                     rel="noopener"
-                    aria-label={t(COPY.howCheckK, $lang, { code: cat.cp_code })}
+                    aria-label={t(COPY.detailEstatK, $lang, {
+                      d: $lang === "bg" ? cat.bg_name : cat.en_name,
+                    })}
                   >
                     ↗
                   </a>
@@ -1700,11 +1702,6 @@
     font-size: var(--fs-micro);
     text-transform: uppercase;
     letter-spacing: 0.04em;
-  }
-  .fig-table .code {
-    color: var(--muted);
-    font-size: var(--fs-micro);
-    margin-right: 6px;
   }
   .fig-table .soft {
     color: var(--muted);

@@ -794,7 +794,7 @@ number. That property is why the toggle is safe to offer.
 **The ranked contribution view**, one row per division, most-severe first:
 
 ```
-Transport & fuel        CP07 ↗                        +1.6 points
+Transport & fuel ↓ ↗                                  +1.6 points
 ████████████████████████████████████
 you spend ≈ €216/mo · it rose 11.0% · that costs you ≈ €21 more a month
 ```
@@ -839,7 +839,9 @@ both directions**, with a companion for the non-Eurostat upstreams.
 groups link to _theirs_, because a group inheriting its parent's link would send
 the user to a different number than the one on their screen. Each row's tooltip
 carries `eurostat_label`, Eurostat's own wording for the code, so our
-plain-language name is checkable rather than authoritative.
+plain-language name is checkable rather than authoritative. The link draws «↗»
+and is named by its group; the code is in its address only, because nobody
+remembers a group by «CP07».
 
 **The tooltip is where it goes, and not the row.** Rendered under the name, the
 label puts «Housing, water, electricity, gas and other fuels» beneath «Ток,
