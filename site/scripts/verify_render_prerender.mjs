@@ -727,6 +727,13 @@ test(
         ],
       ],
       [
+        "europe",
+        [
+          ["evropa", "index.html"],
+          ["en", "evropa", "index.html"],
+        ],
+      ],
+      [
         "directory",
         [
           ["vsichko", "index.html"],

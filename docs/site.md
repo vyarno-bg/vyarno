@@ -9,21 +9,22 @@ calculator. The user's browser never calls an upstream API.
 with no router and no rewrite rules (`vite.config.js#rollupOptions.input`, which
 is the list to read this off — a count written here is a count nothing checks):
 
-| Entry                                                                                                                                                                   | URL               | What it is                                                           |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------- |
-| `index.html` → `src/main.js` → `App.svelte`                                                                                                                             | `/`               | the calculator                                                       |
-| `how/index.html` → `src/how-main.js` → `How.svelte`                                                                                                                     | `/how/`           | the country's figures, with their sources                            |
-| `market/index.html` → `src/market-main.js` → `Market.svelte`                                                                                                            | `/market/`        | the residential property market, with every figure sourced           |
-| `market/_city/index.html` → `src/city-main.js` → `City.svelte`                                                                                                          | `/market/<city>/` | a city's prices, rank, pay, loan and its област's people; per city   |
-| `credit/index.html` → `src/credit-main.js` → `Credit.svelte`                                                                                                            | `/credit/`        | what borrowing costs, and how long a mortgage's rate is fixed for    |
-| `salary/index.html` → `src/salary-main.js` → `Salary.svelte`                                                                                                            | `/salary/`        | gross to net and back, the payslip and the НСИ averages              |
-| `sdelka/index.html` → `src/deal-main.js` → `Deal.svelte`                                                                                                                | `/sdelka/`        | what a property deal costs the buyer and leaves the seller           |
-| `ceni/index.html` → `src/prices-main.js` → `Prices.svelte`                                                                                                              | `/ceni/`          | every good and service in the basket, its share and its price change |
-| `legal/index.html` → `src/legal-main.js` → `Legal.svelte`                                                                                                               | `/legal/`         | terms, privacy, ЗЕТ чл. 4 identity, sources                          |
-| `support/index.html` → `src/support-main.js` → `Support.svelte`                                                                                                         | `/support/`       | how the project is paid for                                          |
-| `vsichko/index.html` → `src/directory-main.js` → `Directory.svelte`                                                                                                     | `/vsichko/`       | every page, by group, each tool with its live figure                 |
-| `en/index.html`, `en/how/…`, `en/market/…`, `en/market/_city/…`, `en/credit/…`, `en/salary/…`, `en/sdelka/…`, `en/ceni/…`, `en/legal/…`, `en/support/…`, `en/vsichko/…` | `/en/…`           | those eleven again, declaring `en`                                   |
-| `404.html` → `src/notfound-main.js` → `NotFound.svelte`                                                                                                                 | `/404.html`       | served for any unmatched path by name                                |
+| Entry                                                                                                                                                                                  | URL               | What it is                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------- |
+| `index.html` → `src/main.js` → `App.svelte`                                                                                                                                            | `/`               | the calculator                                                       |
+| `how/index.html` → `src/how-main.js` → `How.svelte`                                                                                                                                    | `/how/`           | the country's figures, with their sources                            |
+| `market/index.html` → `src/market-main.js` → `Market.svelte`                                                                                                                           | `/market/`        | the residential property market, with every figure sourced           |
+| `market/_city/index.html` → `src/city-main.js` → `City.svelte`                                                                                                                         | `/market/<city>/` | a city's prices, rank, pay, loan and its област's people; per city   |
+| `credit/index.html` → `src/credit-main.js` → `Credit.svelte`                                                                                                                           | `/credit/`        | what borrowing costs, and how long a mortgage's rate is fixed for    |
+| `salary/index.html` → `src/salary-main.js` → `Salary.svelte`                                                                                                                           | `/salary/`        | gross to net and back, the payslip and the НСИ averages              |
+| `sdelka/index.html` → `src/deal-main.js` → `Deal.svelte`                                                                                                                               | `/sdelka/`        | what a property deal costs the buyer and leaves the seller           |
+| `ceni/index.html` → `src/prices-main.js` → `Prices.svelte`                                                                                                                             | `/ceni/`          | every good and service in the basket, its share and its price change |
+| `evropa/index.html` → `src/europe-main.js` → `Europe.svelte`                                                                                                                           | `/evropa/`        | Bulgaria among the 27 on six of Eurostat's measures, each ranked     |
+| `legal/index.html` → `src/legal-main.js` → `Legal.svelte`                                                                                                                              | `/legal/`         | terms, privacy, ЗЕТ чл. 4 identity, sources                          |
+| `support/index.html` → `src/support-main.js` → `Support.svelte`                                                                                                                        | `/support/`       | how the project is paid for                                          |
+| `vsichko/index.html` → `src/directory-main.js` → `Directory.svelte`                                                                                                                    | `/vsichko/`       | every page, by group, each tool with its live figure                 |
+| `en/index.html`, `en/how/…`, `en/market/…`, `en/market/_city/…`, `en/credit/…`, `en/salary/…`, `en/sdelka/…`, `en/ceni/…`, `en/evropa/…`, `en/legal/…`, `en/support/…`, `en/vsichko/…` | `/en/…`           | those twelve again, declaring `en`                                   |
+| `404.html` → `src/notfound-main.js` → `NotFound.svelte`                                                                                                                                | `/404.html`       | served for any unmatched path by name                                |
 
 **The `en/` entries name the same bootstraps and the same components as their
 Bulgarian counterparts.** What separates a pair is the `data-lang` on `<html>`,
@@ -141,6 +142,7 @@ site/
 │   ├── verify_render_salary.mjs   # /salary/: every printed figure against mirror.js
 │   ├── verify_render_deal.mjs     # /sdelka/ typed into: the receipt sums, prints on a sheet
 │   ├── verify_render_prices.mjs   # /ceni/ in a browser: the group menu, search, order, a row's story, the CSV
+│   ├── verify_render_europe.mjs   # /evropa/: the payload's places, 27 rows on a phone, the unit switch
 │   ├── verify_wiring.mjs          # which value the template feeds which function
 │   ├── verify_copy.mjs            # copy invariants, against the imported COPY
 │   ├── verify_payload_prose.mjs   # retired claims, across payload prose and page alike
@@ -158,7 +160,7 @@ site/
 │   ├── verify_docs_map.mjs        # this tree names the files that are there
 │   ├── render-dist.mjs            # dist/ readers, shared, no browser
 │   ├── render-harness.mjs         # serveDist · openApp · withApp · skip
-│   ├── render-figures.mjs         # chart readouts and offered files, both pages
+│   ├── render-figures.mjs         # chart readouts and offered files, every page with them
 │   ├── verify_render_prerender.mjs # the built HTML, as a crawler reads it
 │   ├── verify_render_shell.mjs    # it mounts, it logs nothing, both toggles
 │   ├── verify_render_country.mjs  # /how/, live over its own prerender
@@ -179,8 +181,8 @@ site/
 │   ├── favicon.svg · og-*.png · fonts/ (self-hosted, vendored unmodified)
 └── src/
     ├── App.svelte · How.svelte · Market.svelte · City.svelte · Credit.svelte
-    │   · Salary.svelte · Deal.svelte · Prices.svelte · Legal.svelte · Support.svelte
-    │   · Directory.svelte · NotFound.svelte
+    │   · Salary.svelte · Deal.svelte · Prices.svelte · Europe.svelte · Legal.svelte
+    │   · Support.svelte · Directory.svelte · NotFound.svelte
     ├── components/   # the calculator, one file per part
     └── lib/
         ├── payloads.js   # WHICH payloads exist at all (the manifest)
@@ -360,7 +362,7 @@ the rendered text against the payload the page fetched.
    page stays on screen meanwhile; once the payloads resolve, `main.js` empties
    `#app` and mounts `App.svelte` with them in one task, so nothing a reader
    can see moves when the figures arrive. `/how/`, `/market/`, `/credit/`,
-   `/salary/`, `/sdelka/` and `/ceni/` boot the same way.
+   `/salary/`, `/sdelka/`, `/ceni/` and `/evropa/` boot the same way.
 3. `App.svelte` constructs a `Calculator` seeded with them, and its `onMount`
    calls `calc.load(payloads)`, which dates them against the reader's clock.
 4. `data.js` does `Promise.all` of one `fetch('/data/published/<name>.json',
@@ -589,7 +591,9 @@ action on a `.plot`: a pointer, a tap or the arrow keys on the focused plot put
 that point's period and figure in one line over it. It picks the point with the
 same arithmetic this module places the marks with (`pick`, `placeOf`, held to it
 by `verify_plot.mjs`), and nothing it draws is in the served HTML: every figure
-it can show is already a row of the numbers table under the chart.
+it can show is already a row of the numbers table under the chart. A `row`
+chart, `/evropa/`'s rankings, is read down rather than across, and focus opens
+on the row the page is about (`start`) rather than the newest.
 
 **Every function takes its box**, because `/market/` draws one plot taller than
 the other five. `Market.svelte` binds them to its own 600-by-240 in six lines,
@@ -1146,7 +1150,8 @@ every build, and `.gitignore` covers it.
 
 **A page unfurls as itself, or it does not unfurl.** Static 1200×630 PNGs in
 `public/`, one per content route per language (`og-image`, `og-how`,
-`og-market`, `og-credit` and `og-ceni`, each with an `.en` twin), declared
+`og-market`, `og-credit`, `og-salary`, `og-deal`, `og-ceni` and `og-evropa`,
+each with an `.en` twin), declared
 beside `og:url`, `og:type`, `og:site_name`, `og:locale`, `canonical` and
 `twitter:card`.
 `scripts/make_og_image.py`'s `CARDS` block carries the reasoning; the short

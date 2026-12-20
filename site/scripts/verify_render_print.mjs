@@ -106,6 +106,7 @@ test("every source address prints, once, at the first link to it", { skip }, asy
     ["/market/varna/", 5],
     ["/salary/", 3],
     ["/ceni/", 2],
+    ["/evropa/", 6],
   ]) {
     await withApp(async (page, errors) => {
       if (path === "/") await page.locator("#inSalary").fill("1850");
@@ -163,6 +164,7 @@ test("nothing printed is wider than the sheet", { skip }, async () => {
     "/salary/",
     "/sdelka/",
     "/ceni/",
+    "/evropa/",
     "/vsichko/",
   ]) {
     await withApp(
@@ -254,6 +256,7 @@ test("nothing on paper only acts, and an unmade choice prints no prompt", { skip
     "/sdelka/",
     "/credit/",
     "/ceni/",
+    "/evropa/",
     "/vsichko/",
   ]) {
     await withApp(

@@ -273,6 +273,7 @@ const READY_BY_ROUTE = {
   "/salary/": () => document.querySelector("#app[data-live] main.salary #salPay") !== null,
   "/sdelka/": () => document.querySelector("#app[data-live] main.deal #dealPrice") !== null,
   "/ceni/": () => document.querySelector("#app[data-live] main.prices table.plist") !== null,
+  "/evropa/": () => document.querySelector("#app[data-live] main.europe #gdp .plot") !== null,
   "/vsichko/": () => document.querySelector("#app[data-live] main.dir") !== null,
   "/legal/": () =>
     document.readyState === "complete" && document.querySelector("main.legal article") !== null,

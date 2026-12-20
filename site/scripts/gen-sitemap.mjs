@@ -168,6 +168,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const salary = dataLastmod("salary", byKey);
   const deal = dataLastmod("deal", byKey);
   const prices = dataLastmod("prices", byKey);
+  const europe = dataLastmod("europe", byKey);
   const directory = dataLastmod("directory", byKey);
   const pages = [
     { loc: "/", lastmod: home, changefreq: "monthly" },
@@ -177,6 +178,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { loc: "/salary/", lastmod: salary, changefreq: "monthly" },
     { loc: "/sdelka/", lastmod: deal, changefreq: "monthly" },
     { loc: "/ceni/", lastmod: prices, changefreq: "monthly" },
+    { loc: "/evropa/", lastmod: europe, changefreq: "monthly" },
     { loc: "/legal/", lastmod: LEGAL_LASTMOD, changefreq: "yearly" },
     { loc: "/support/", changefreq: "yearly" },
     { loc: "/vsichko/", lastmod: directory, changefreq: "monthly" },
@@ -187,6 +189,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { loc: "/en/salary/", lastmod: salary, changefreq: "monthly" },
     { loc: "/en/sdelka/", lastmod: deal, changefreq: "monthly" },
     { loc: "/en/ceni/", lastmod: prices, changefreq: "monthly" },
+    { loc: "/en/evropa/", lastmod: europe, changefreq: "monthly" },
     { loc: "/en/legal/", lastmod: LEGAL_LASTMOD, changefreq: "yearly" },
     { loc: "/en/support/", changefreq: "yearly" },
     { loc: "/en/vsichko/", lastmod: directory, changefreq: "monthly" },
@@ -198,6 +201,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     `[gen-sitemap] wrote dist/sitemap.xml — ${pages.length} pages, lastmod ` +
       `home ${home ?? "omitted"}, market ${market ?? "omitted"}, credit ${credit ?? "omitted"}, ` +
       `salary ${salary ?? "omitted"}, deal ${deal ?? "omitted"}, prices ${prices ?? "omitted"}, ` +
-      `directory ${directory ?? "omitted"}`
+      `europe ${europe ?? "omitted"}, directory ${directory ?? "omitted"}`
   );
 }

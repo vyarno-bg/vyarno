@@ -302,6 +302,7 @@ async function sweep(collect) {
   await sweepDeal((where, probe) => collect(where, probe, { audited: 100, controls: 10 }));
   await sweepCredit((where, probe) => collect(where, probe, { audited: 100, controls: 10 }));
   await sweepPrices((where, probe) => collect(where, probe, { audited: 100, controls: 6 }));
+  await sweepEurope((where, probe) => collect(where, probe, { audited: 100, controls: 12 }));
 }
 
 /**
@@ -495,6 +496,41 @@ async function sweepPrices(collect) {
           for (const inDark of [false, true]) {
             collect(
               `prices ${searched ? "searched" : "landed"} ${inDark ? "dark" : "light"}/${where}`,
+              await page.evaluate(AUDIT)
+            );
+            await theme.click();
+            await settled();
+          }
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      route,
+      { reducedMotion: "reduce" }
+    );
+  }
+}
+
+/**
+ * `/evropa/`, every ranking's table open and the minimum wage in PPS: the flag
+ * column and the bars' value list are `--muted` at `--fs-micro`, and Bulgaria's
+ * row is drawn on its own band.
+ */
+async function sweepEurope(collect) {
+  for (const [route, where] of [
+    ["/evropa/", "bg"],
+    ["/en/evropa/", "en"],
+  ]) {
+    await withApp(
+      async (page, errors) => {
+        const theme = page.locator("header.site .controls button").first();
+        const settled = () => page.waitForFunction(ON_THE_CLOCK_SETTLED);
+        await page.evaluate(OPEN_DETAILS);
+        await settled();
+        for (const unit of ["eur", "pps"]) {
+          if (unit === "pps") await page.locator("#min-wage .seg button").nth(1).click();
+          for (const inDark of [false, true]) {
+            collect(
+              `europe ${unit} ${inDark ? "dark" : "light"}/${where}`,
               await page.evaluate(AUDIT)
             );
             await theme.click();

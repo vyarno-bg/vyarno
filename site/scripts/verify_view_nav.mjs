@@ -124,6 +124,14 @@ const MORTGAGE = {
   outstanding_stock: { value_pct: 3.05, ref_period: "2026-10" },
 };
 
+// Bulgaria's price level beside a rate of its own, so a tile reading the
+// wrong block quotes 6,0% rather than 63,2%.
+const EU_COMPARE = {
+  as_of: "2026-12-20",
+  price_level: { ref_period: "2025", values: { BG: 63.2, DK: 141.6 }, eu: 100 },
+  inflation: { ref_period: "2026-11", values: { BG: 6.0, DK: 2.1 }, eu: 3.7 },
+};
+
 const ALL = {
   hicpHeadline: HEADLINE,
   hicpCategories: CATEGORIES,
@@ -131,6 +139,7 @@ const ALL = {
   nsiHousing: NSI,
   cityPrice: CITY_PRICE,
   mortgage: MORTGAGE,
+  euCompare: EU_COMPARE,
 };
 const TODAY = "2026-12-21";
 
@@ -149,6 +158,8 @@ test("each tool's figure is the plainest reading of its own field", () => {
   assert.equal(f.cities.what.en, "Sofia, per m²");
   assert.equal(f.credit.value.bg, "2,43%", "the tile quotes the AAR, not the APRC or the book");
   assert.equal(f.credit.value.en, "2.43%");
+  assert.equal(f.europe.value.bg, "63,2%", "the tile quotes the price level, EU = 100");
+  assert.equal(f.europe.value.en, "63.2%");
 });
 
 test("every figure names its publisher and the period it describes", () => {
@@ -159,6 +170,8 @@ test("every figure names its publisher and the period it describes", () => {
   assert.equal(f.market.source.bg, "НСИ, II трим. 2026 г.");
   assert.equal(f.market.source.en, "NSI, Q2 2026");
   assert.equal(f.credit.source.en, "ECB, October 2026");
+  assert.equal(f.europe.source.bg, "Евростат, 2025 г.");
+  assert.equal(f.europe.source.en, "Eurostat, 2025");
   assert.equal(f.cities.source.bg, "имот.bg, 3.12.2026 г.");
   assert.equal(f.salary.source.bg, "ДВ бр. 68 от 28.07.2026 г.");
   assert.equal(
@@ -282,7 +295,7 @@ test("with no reader's day, only a payload with no date is refused", () => {
   const old = Object.fromEntries(
     Object.entries(ALL).map(([k, p]) => [k, { ...p, as_of: "2020-01-01" }])
   );
-  assert.equal(Object.values(toolFigures(old, "")).filter(Boolean).length, 7);
+  assert.equal(Object.values(toolFigures(old, "")).filter(Boolean).length, 8);
   const undated = Object.fromEntries(
     Object.entries(ALL).map(([k, p]) => [k, { ...p, as_of: undefined }])
   );

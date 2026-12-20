@@ -20,7 +20,7 @@
   import { lang } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
   import { scrollCue } from "$lib/scrollCue.js";
-  import { dateShort, period, periodLong, httpUrl } from "$lib/format.js";
+  import { dateShort, periodLong, httpUrl } from "$lib/format.js";
 
   let {
     /** Rows from `view/freshness.js#dataAge`. One per manifest payload, in panel order. */
@@ -160,11 +160,11 @@
                 <span class="second">
                   <span class="l-bg">
                     {beside.label.bg}
-                    {period(beside.period)}
+                    {periodLong(beside.period, "bg")}
                   </span>
                   <span class="l-en">
                     {beside.label.en}
-                    {period(beside.period)}
+                    {periodLong(beside.period, "en")}
                   </span>
                 </span>
               {/each}

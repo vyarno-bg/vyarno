@@ -488,7 +488,9 @@ export const PAYLOADS = Object.freeze(
     {
       key: "euCompare",
       file: "eu_compare",
-      pages: ["europe"],
+      // The calculator's tile and `/vsichko/`'s row quote its price level
+      // (`view/nav.js#EU_TILE_BLOCK`).
+      pages: ["europe", "home", "directory"],
       // Six cubes on four clocks, and the inflation rate is monthly: a month
       // without a new figure in any of them is a refresh that did not run.
       cadenceDays: 31,

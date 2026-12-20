@@ -267,6 +267,7 @@ export const COPY = {
   // with. «Как смятаме» would promise the method, and the method is in the
   // calculator's own drawer.
   navNumbers: { bg: "Числата", en: "Numbers" },
+  navEurope: { bg: "България в ЕС", en: "Bulgaria in the EU" },
   navAll: { bg: "Всичко", en: "Everything" },
   navGroupMoney: { bg: "Твоите пари", en: "Your money" },
   navGroupNumbers: { bg: "За числата", en: "About the numbers" },
@@ -296,6 +297,10 @@ export const COPY = {
     bg: "Официалните числа, с които смята калкулаторът",
     en: "The official figures the calculator works from",
   },
+  navEuropeSays: {
+    bg: "Къде е България сред 27-те по цени и заплати",
+    en: "Where Bulgaria stands among the 27 on prices and pay",
+  },
   navAllSays: {
     bg: "Всички страници на сайта на едно място",
     en: "Every page of the site in one place",
@@ -309,6 +314,7 @@ export const COPY = {
   navFigMarket: { bg: "за година", en: "over a year" },
   navFigCities: { bg: "{city}, на м²", en: "{city}, per m²" },
   navFigCredit: { bg: "лихва по нови жилищни кредити", en: "on new home loans" },
+  navFigEurope: { bg: "от цените в ЕС", en: "of the EU's price level" },
   // The deal's sample, in the words of the boxes a reader would leave as they
   // are on `/sdelka/` to get the same receipt, and the four acts its lines
   // cite, short enough for a tile half a phone wide.
@@ -4683,6 +4689,49 @@ export const COPY = {
     bg: "Наша сметка от индекса на Евростат, по колони: {cols}. Всяка е промяната между две от колоните с индекса в същия ред, закръглена както на страницата. Другите числа са на Евростат, без промяна.",
     en: "Our arithmetic on Eurostat's index, by column: {cols}. Each is the change between two of the same row's index columns, rounded as the page prints it. Every other figure is Eurostat's, unaltered.",
   },
+
+  // `/evropa/`, Bulgaria among the 27 (`src/Europe.svelte`).
+  euTagline: { bg: "България в ЕС", en: "Bulgaria in the EU" },
+  // Each figure's name on its tile, in its file and in its chart's name.
+  euFigPriceLevel: { bg: "Цени спрямо ЕС", en: "Prices against the EU" },
+  euFigNetEarnings: {
+    bg: "На ръка за година, при средна заплата",
+    en: "Take-home for a year, on the average wage",
+  },
+  euFigMinimumWage: { bg: "Минимална заплата на месец", en: "Minimum wage a month" },
+  euFigInflation: { bg: "Годишна инфлация", en: "Annual inflation" },
+  euFigUnemployment: { bg: "Безработица", en: "Unemployment" },
+  euFigGdp: { bg: "БВП на човек спрямо ЕС", en: "GDP per head against the EU" },
+  // The unit a table's figures are in, as its column says it.
+  euColShareEu: { bg: "% от средното за ЕС", en: "% of the EU average" },
+  euColEurYear: { bg: "€ на ръка за година", en: "€ take-home a year" },
+  euColEurMonth: { bg: "€ на месец, бруто", en: "€ a month, gross" },
+  euColPpsMonth: { bg: "СПС на месец, бруто", en: "PPS a month, gross" },
+  euColRateYear: { bg: "% за 12 месеца", en: "% over 12 months" },
+  euColLabour: { bg: "% от работната сила", en: "% of the labour force" },
+  // A member's place, counted among the members with a figure.
+  euPlace: { bg: "{rank} място от {of}", en: "{rank} of {of}" },
+  euChart: {
+    bg: "{what}, {when}: {of} държави от най-високото към най-ниското, от {top} с {topV} до {bottom} с {bottomV}. България е на {place}, с {bgV}.",
+    en: "{what}, {when}: {of} members from highest to lowest, from {top} at {topV} to {bottom} at {bottomV}. Bulgaria is {place}, at {bgV}.",
+  },
+  euReadoutHint: {
+    bg: "Стрелките нагоре и надолу четат държавите една по една.",
+    en: "The up and down arrow keys read the members one by one.",
+  },
+  euUnitK: { bg: "Мерна единица", en: "Unit" },
+  euUnitEur: { bg: "в евро", en: "in euro" },
+  euUnitPps: { bg: "в СПС", en: "in PPS" },
+  euEuTile: { bg: "ЕС: {v}", en: "EU: {v}" },
+  euEuNone: { bg: "ЕС: не се изчислява", en: "EU: not computed" },
+  euTbl: { bg: "{what}: всяка държава и ЕС", en: "{what}: every member and the EU" },
+  euOpenTable: {
+    bg: "виж числата за всички {n} държави",
+    en: "read the numbers for all {n} members",
+  },
+  euFileWhat: { bg: "{what}, по държави от ЕС", en: "{what}, by EU member" },
+  euWhatK: { bg: "Какво мери това число", en: "What this figure measures" },
+  euOnwardK: { bg: "Още за числата", en: "More on the numbers" },
 };
 
 /**

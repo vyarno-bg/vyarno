@@ -36,8 +36,16 @@ const pct = (digits) => (v) => `${number(v, digits, "en")}%`;
  * @param {Record<string, any>} payloads
  */
 export function latestFigures(payloads) {
-  const { hicpHeadline, unemployment, sectorSalary, payroll, mortgage, credit, houseMarket } =
-    payloads;
+  const {
+    hicpHeadline,
+    unemployment,
+    sectorSalary,
+    payroll,
+    mortgage,
+    credit,
+    houseMarket,
+    euCompare,
+  } = payloads;
   const out = [];
   const add = (label, value, show, { period, url, asOf, page, note = null }) => {
     if (!Number.isFinite(value) || !period || !/^https:\/\//.test(String(url ?? ""))) return;
@@ -177,6 +185,19 @@ export function latestFigures(payloads) {
       page: "/market/#prices",
     }
   );
+  // Eurostat's own index against the EU's 100, so no arithmetic of ours.
+  for (const [key, label, anchor] of [
+    ["price_level", "Price level of household consumption, EU27 = 100", "prices"],
+    ["gdp_per_head", "GDP per head in purchasing power standards, EU27 = 100", "gdp"],
+  ]) {
+    const block = euCompare?.[key];
+    add(label, block?.values?.BG, (v) => number(v, key === "price_level" ? 1 : 0, "en"), {
+      period: block?.ref_period,
+      url: block?.source_url,
+      asOf: euCompare?.as_of,
+      page: `/evropa/#${anchor}`,
+    });
+  }
   return out;
 }
 

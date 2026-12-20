@@ -204,7 +204,7 @@ threshold, on purpose.
 | `docs/` | **[Start here](./docs/README.md)** — the engineer entry point: architecture, data sources, math, validation gates, local dev, site structure, and which suite a test belongs in |
 | `pipeline/` | Python 3.11 ingest from Eurostat / БНБ / ЕЦБ / имот.bg / НСИ, plus dated payroll-law and mortgage-limit tables, behind validation gates. CLI: `vyarno-pipeline refresh --source <name>`. Writes fifteen JSONs to `data/published/` |
 | `data/published/` | Versioned JSONs produced by the pipeline. Committed. The site reads these at runtime and never hits an upstream API. **These figures are not ours to license — see [Licence](#licence)** |
-| `site/` | Vite 8 + Svelte 5. Nine routes in both languages — the calculator, `/how/`, `/market/` with a page per city, `/credit/`, `/salary/`, `/sdelka/`, `/ceni/`, `/legal/`, `/support/` — plus a 404. Builds to a static directory |
+| `site/` | Vite 8 + Svelte 5. Eleven routes in both languages — the calculator, `/how/`, `/market/` with a page per city, `/credit/`, `/salary/`, `/sdelka/`, `/ceni/`, `/evropa/`, `/legal/`, `/support/`, `/vsichko/` — plus a 404. Builds to a static directory |
 | `.github/workflows/ci.yml` | Both test suites and the production build, on every push to every branch and on every pull request. Does not refresh data |
 
 For the plain-language version — what Eurostat is and why the numbers are

@@ -491,6 +491,7 @@ function entryShells() {
     "salary",
     "sdelka",
     "ceni",
+    "evropa",
     "legal",
     "support",
     "vsichko",

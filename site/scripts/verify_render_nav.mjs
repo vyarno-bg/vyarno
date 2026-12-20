@@ -35,6 +35,7 @@ const PAGES = [
   ["/sdelka/", "housing", "deal"],
   ["/credit/", "housing", "credit"],
   ["/how/", "all", null],
+  ["/evropa/", "all", null],
   ["/legal/", "all", null],
   ["/support/", "all", null],
   ["/vsichko/", "all", null],
@@ -147,7 +148,9 @@ test("on a wide screen the bar marks each page, as a filled shape", { skip }, as
   for (const [path, tab, part] of PAGES) {
     for (const lang of ["bg", "en"]) {
       const url = langHref(path, lang);
-      const want = tab === "all" ? (path === "/how/" ? "how" : null) : tab;
+      // A page under «Всичко» on a phone is current on the wide bar only if it
+      // has a word of its own there.
+      const want = tab === "all" ? (WORDS.find((item) => item.href === path)?.id ?? null) : tab;
       await withApp(
         async (page, errors) => {
           const bar = await page.evaluate(drawn, "header.site nav.routes");
@@ -185,6 +188,33 @@ test("on a wide screen the bar marks each page, as a filled shape", { skip }, as
         WIDE
       );
     }
+  }
+});
+
+test("at 960px, the narrowest wide bar, the masthead is one row", { skip }, async () => {
+  // A sixth word on the bar put the theme and language buttons on a second
+  // row under it in both languages, so the bar holds what fits here
+  // (`nav.js#BAR`) and the directory holds the rest.
+  for (const url of ["/", "/en/"]) {
+    await withApp(
+      async (page, errors) => {
+        const rows = await page.evaluate(() =>
+          [...document.querySelectorAll("header.site :is(.brand, nav.routes a, .controls > *)")]
+            .filter((el) => el.getClientRects().length)
+            .map((el) => [el.innerText.trim(), Math.round(el.getBoundingClientRect().bottom)])
+        );
+        const low = Math.max(...rows.map(([, y]) => y));
+        const first = Math.min(...rows.map(([, y]) => y));
+        assert.ok(
+          low - first < 24,
+          `${url}: ${rows.filter(([, y]) => y - first >= 24).map(([w]) => `«${w}»`)} ` +
+            "sit on a second row"
+        );
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      url,
+      { viewport: { width: 960, height: 800 } }
+    );
   }
 });
 

@@ -71,6 +71,11 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   2020, each with a link to its Eurostat series. Searchable by name. Also the
   basket split in two three ways: goods and services, energy and the rest,
   prices the state sets or steers and all others.
+- https://vyarno.bg/evropa/ — Bulgaria among the 27 EU members on six of
+  Eurostat's measures: the price level, take-home pay on the average wage, the
+  minimum wage, inflation, unemployment and GDP per head. Each is Bulgaria's
+  figure beside Eurostat's own EU figure, with every member ranked from highest
+  to lowest and the ones with no figure named. The ranks are ours.
 - https://vyarno.bg/legal/ — terms of use, privacy, the provider's identity
   under ЗЕТ чл. 4, and each upstream's own licence wording.
 - https://vyarno.bg/support/ — who pays for the project. It is free for
@@ -86,6 +91,7 @@ hreflang alternate, so quote whichever you read and cite its own URL.
 - https://vyarno.bg/en/salary/ — net and gross pay, in English
 - https://vyarno.bg/en/sdelka/ — what a property deal costs, in English
 - https://vyarno.bg/en/ceni/ — every item's price change, in English
+- https://vyarno.bg/en/evropa/ — Bulgaria among the 27, in English
 - https://vyarno.bg/en/legal/ — terms, privacy and the sources, in English
 - https://vyarno.bg/en/support/ — who pays for the project, in English
 - https://vyarno.bg/en/vsichko/ — every page on one page, in English
