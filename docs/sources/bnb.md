@@ -11,19 +11,21 @@ the checklist for adding a connector. Every request carries `sources.USER_AGENT`
 
 `www.bnb.bg` serves a certificate issued by `GeoTrust EV RSA CA G2` but **does
 not send that intermediate**, so a default trust store fails with `unable to get
-local issuer certificate`. **Never disable verification.** Fetch the
-intermediate from the leaf's own AIA URL:
+local issuer certificate`. **Never disable verification.** The intermediate is
+committed at `pipeline/certs/geotrust-ev-rsa-ca-g2.pem`:
 
 ```bash
-curl -sSL -o /tmp/g2.crt 'http://cacerts.digicert.com/GeoTrustEVRSACAG2.crt'
-openssl x509 -in /tmp/g2.crt -inform DER -out /tmp/g2.pem
+PEM=pipeline/certs/geotrust-ev-rsa-ca-g2.pem
+
+# before trusting it: it must chain to a root this machine already holds
+openssl verify "$PEM"
 
 # system-wide (preferred for a long-lived runtime)
-sudo cp /tmp/g2.pem /usr/local/share/ca-certificates/bnb-geotrust-g2.crt
+sudo cp "$PEM" /usr/local/share/ca-certificates/bnb-geotrust-g2.crt
 sudo update-ca-certificates --fresh
 
 # or, without root, a one-off bundle
-cat /etc/ssl/certs/ca-certificates.crt /tmp/g2.pem > /tmp/bnb-bundle.pem
+cat /etc/ssl/certs/ca-certificates.crt "$PEM" > /tmp/bnb-bundle.pem
 export SSL_CERT_FILE=/tmp/bnb-bundle.pem
 
 # verify (expect 200)
@@ -32,6 +34,20 @@ curl -sS -o /dev/null -w '%{http_code}\n' \
 ```
 
 Unfixed, `refresh --source mortgage` exits **4** and the error points back here.
+
+**Why a committed file and not a download.** The leaf names its issuer at
+`http://cacerts.digicert.com/GeoTrustEVRSACAG2.crt`, which is plain HTTP, as an
+AIA URL always is. A workflow that fetches it and appends the answer to its
+trust store trusts whoever answered, in a job that can push. The committed
+file is that certificate: DigiCert serves the same bytes over HTTPS, it is
+signed by DigiCert Global Root G2, and `test_cli_dispatch.py` pins its SHA-256.
+Both workflows run `openssl verify` against certifi's own roots before
+appending it, so the file can complete a chain and never start one.
+
+It expires on 2030-07-02, and БНБ may move to another issuer sooner. Either
+way the arm exits 4 with a certificate error. Replace the file with the
+intermediate the new leaf names, confirm `openssl verify` passes, and update
+the pinned fingerprint in the same commit.
 
 ## Finding a БНБ file at all
 

@@ -100,10 +100,17 @@ jobs:
         # `www.bnb.bg` presents a leaf issued by GeoTrust EV RSA CA G2 and does
         # not always send that intermediate, so a default trust store cannot
         # build the chain and the arm exits 4 with "unable to get local issuer
-        # certificate". The fix is to supply the missing link from the leaf's
-        # own AIA URL — never to disable verification, which would hand the
-        # connectors that fetch a rate over a bank's own TLS to anyone on the
-        # path (docs/data-sources.md §"TLS setup").
+        # certificate". The fix is to supply the missing link — never to
+        # disable verification, which would hand the connectors that fetch a
+        # rate over a bank's own TLS to anyone on the path
+        # (docs/sources/bnb.md §"TLS setup").
+        #
+        # **The link is the committed file, and it is verified before it is
+        # trusted.** The leaf's AIA URL is plain HTTP, and this job can push:
+        # whatever answered that request would become a root for every fetch
+        # the arm makes. `openssl verify` holds the file to a root certifi
+        # already carries, so appending it can complete a chain and never
+        # start one.
         #
         # **Both arms that reach `sources/bnb.py`, not just the mortgage one.**
         # `credit` reads the revolving and non-financial workbooks off the same
@@ -119,10 +126,10 @@ jobs:
         # bundle whatever the environment says.
         run: |
           set -euo pipefail
-          curl -sSL -o /tmp/g2.crt 'http://cacerts.digicert.com/GeoTrustEVRSACAG2.crt'
-          openssl x509 -in /tmp/g2.crt -inform DER -out /tmp/g2.pem
+          PEM=pipeline/certs/geotrust-ev-rsa-ca-g2.pem
           BUNDLE=$(pipeline/.venv/bin/python -c 'import certifi; print(certifi.where())')
-          cat /tmp/g2.pem >> "$BUNDLE"
+          openssl verify -no-CApath -no-CAstore -CAfile "$BUNDLE" "$PEM"
+          cat "$PEM" >> "$BUNDLE"
           echo "SSL_CERT_FILE=$BUNDLE" >> "$GITHUB_ENV"
           curl -sS -o /dev/null -w 'бнб chain builds: %{http_code}\n' --cacert "$BUNDLE" \
             https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/s_ir_loan_oa_hh_bg.xlsx

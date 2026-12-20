@@ -105,17 +105,17 @@ jobs:
         # fetch fails with "unable to get local issuer certificate" — which
         # would arrive here as a citation that looks broken and is not.
         #
-        # The fix is the missing link from the leaf's own AIA URL, never
-        # disabling verification: these connectors read a bank's own figures
-        # over that bank's TLS, and turning the check off hands them to anyone
-        # on the path (docs/data-sources.md §"TLS setup"). Same step as
-        # `refresh.yml` runs for the two arms that reach `sources/bnb.py`.
+        # The fix is the missing link, never disabling verification: these
+        # connectors read a bank's own figures over that bank's TLS, and turning
+        # the check off hands them to anyone on the path (docs/sources/bnb.md
+        # §"TLS setup"). Same step as `refresh.yml` runs for the two arms that
+        # reach `sources/bnb.py`, and the reason the file is committed is there.
         run: |
           set -euo pipefail
-          curl -sSL -o /tmp/g2.crt 'http://cacerts.digicert.com/GeoTrustEVRSACAG2.crt'
-          openssl x509 -in /tmp/g2.crt -inform DER -out /tmp/g2.pem
+          PEM=pipeline/certs/geotrust-ev-rsa-ca-g2.pem
           BUNDLE=$(pipeline/.venv/bin/python -c 'import certifi; print(certifi.where())')
-          cat /tmp/g2.pem >> "$BUNDLE"
+          openssl verify -no-CApath -no-CAstore -CAfile "$BUNDLE" "$PEM"
+          cat "$PEM" >> "$BUNDLE"
           echo "SSL_CERT_FILE=$BUNDLE" >> "$GITHUB_ENV"
           curl -sS -o /dev/null -w 'бнб chain builds: %{http_code}\n' --cacert "$BUNDLE" \
             https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/s_ir_loan_oa_hh_bg.xlsx
