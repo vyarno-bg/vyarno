@@ -180,11 +180,12 @@ widen the gate.
 Every URL below must return HTTP 200 **and** carry a real Eurostat ND-cube
 rather than an error payload:
 
+- both extracts for the all-items headline, which `hicp_headline.json` cites,
 - both extracts for each of the 13 divisions (`api_url`, the RCH_A rate, and
   `api_url_index`, the I15 monthly index), and
 - both extracts for one sampled group per division.
 
-52 calls. Which URLs are covered is load-bearing: the SPA's "↗" resolves to
+54 calls. Which URLs are covered is load-bearing: the SPA's "↗" resolves to
 `api_url_index` whenever the anchor is a year, and every group row carries its
 own pair, so a gate checking division rates alone would not be gating
 provenance. Sampling one group per division is a deliberate cost trade — group
@@ -613,7 +614,7 @@ admits every cell in the workbook.
 → gate: group consistency (each division's groups sum to it)...
 → gate: flash marker (is_flash agrees with the two published months)...
 → gate: coverage (every division AND group at 2026-06, every completed year 2003→2025; partial 2026 excluded)...
-→ gate: link status (52 URLs — both extracts per division plus a sampled group, body inspection)...
+→ gate: link status (54 URLs — the headline's pair, both extracts per division plus a sampled group, body inspection)...
 → publishing to ../data/published/
 OK: wrote hicp_categories.json (13 divisions + 46 groups, 2026 weights) + hicp_headline.json (headline 5.2% / 2026-06)
 ```
@@ -630,7 +631,7 @@ skipped one — usually `--skip-link-check`.
 → gates: chain reconciliation, basket sum, group consistency SKIPPED — no index and no divisions at the flash month to feed them
 → gate: flash marker (is_flash agrees with the two published months)...
 → gate: coverage (every division AND group, every completed year 2003→2025; partial 2026 excluded)...
-→ gate: link status (52 URLs — both extracts per division plus a sampled group, body inspection)...
+→ gate: link status (54 URLs — the headline's pair, both extracts per division plus a sampled group, body inspection)...
 → publishing to ../data/published/
   hicp_categories.json left untouched — the flash has no divisions
 OK: wrote hicp_headline.json only (flash headline 4.1% / 2026-07; index still 2026-06) — hicp_categories.json untouched

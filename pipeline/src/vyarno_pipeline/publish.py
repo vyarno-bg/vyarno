@@ -22,6 +22,7 @@ from vyarno_pipeline.sources.eurostat import (
     IW_DATASET,
     MINR_DATASET,
 )
+from vyarno_pipeline.transform import headline_api_urls
 
 # Site reads these exact filenames. If you rename, grep for these in site/.
 HICP_CATEGORIES_FILE: str = "hicp_categories.json"
@@ -236,6 +237,10 @@ def write_hicp_headline(
     A publisher that knows which release it fetched owes the reader the fact
     rather than the evidence for it. `validate_headline_flash` keeps the two
     honest: the flag and the months have to agree or nothing is written.
+
+    Schema 1.1 adds `dataset`, `api_url` (the rate's query) and
+    `api_url_index` (the index's), the links each `hicp_categories.json` row
+    already carries, so the most-read figure is checkable from its own file.
     """
     payload = _envelope(
         as_of=as_of,
@@ -259,6 +264,9 @@ def write_hicp_headline(
             + INDEX_DERIVATION_NOTE
         ),
     )
+    payload["schema_version"] = "1.1"
+    payload["dataset"] = MINR_DATASET
+    payload["api_url"] = headline_api_urls()[0]
     payload["headline_rate_pct"] = headline_rate_pct
     payload["ref_period"] = ref_period
     # Always present, both ways round. A field that appears only on a flash is
@@ -272,6 +280,8 @@ def write_hicp_headline(
         payload["index_by_year"] = {str(y): v for y, v in sorted(index_by_year.items())}
     if latest_index:
         payload["latest_index"] = latest_index
+    if index_by_year or latest_index:
+        payload["api_url_index"] = headline_api_urls()[1]
     return write_payload(payload, target_dir, filename)
 
 
@@ -328,6 +338,9 @@ def write_salary_distribution_payload(
     GROSS EUR/month. The SPA converts each rung to NET via the single BG-payroll
     function (mirror.js#bgNetSalary) before comparing, because the salary input
     is net take-home.
+
+    Schema 1.1 adds `shape.api_url`, the query the four figures came from, and
+    `shape.population`, who the survey slice covers.
     """
     env = _envelope(
         as_of=as_of,
@@ -349,6 +362,7 @@ def write_salary_distribution_payload(
     )
     payload = {
         **env,
+        "schema_version": "1.1",
         "payload_name": "salary_dist",
         "unit": "eur_per_month_gross",
         "ref_period": ses["ref_year"],
@@ -358,6 +372,8 @@ def write_salary_distribution_payload(
             "dataset": ses["dataset"],
             "ref_year": ses["ref_year"],
             "source_url": ses["source_url"],
+            "api_url": ses["api_url"],
+            "population": ses["population"],
             "ses_gross_eur": {
                 "d1": ses["d1"],
                 "median": ses["median"],

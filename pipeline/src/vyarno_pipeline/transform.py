@@ -273,6 +273,12 @@ def index_api_url(cp: str, geo: str = "BG", since_year: int = INDEX_SINCE_YEAR) 
     )
 
 
+def headline_api_urls(geo: str = "BG") -> tuple[str, str]:
+    """The all-items rate and index extracts `hicp_headline.json` cites.
+    Upstream's code is `TOTAL`; `CP00` is our alias and Eurostat do not know it."""
+    return rate_api_url("TOTAL", geo), index_api_url("TOTAL", geo)
+
+
 class MissingSeriesError(ValueError):
     """A code we intend to publish has no usable rate / weight / index.
 

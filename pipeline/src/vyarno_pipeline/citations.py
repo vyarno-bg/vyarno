@@ -471,7 +471,7 @@ _VALUE_KEY = re.compile(r"(_pct|_eur_m|_index|_count)$|^value$")
 # against an index of 182,45 — which is what a name-order guess did, on all
 # thirteen divisions and both their groups at once.
 EUROSTAT_UNIT_FIELDS: dict[str, tuple[str, ...]] = {
-    "RCH_A": ("annual_rate_pct", "rate_annual_pct", "rate_pct"),
+    "RCH_A": ("annual_rate_pct", "rate_annual_pct", "rate_pct", "headline_rate_pct"),
     "I15": ("latest_index", "value"),
 }
 

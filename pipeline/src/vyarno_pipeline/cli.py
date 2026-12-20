@@ -189,6 +189,7 @@ from vyarno_pipeline.transform import (
     build_region_salary_payload,
     build_sector_salary_payload,
     build_ses_shape_ladder,
+    headline_api_urls,
     index_fields,
     rows_to_category_observations,
     rows_to_unemployment_observation,
@@ -904,15 +905,15 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
             # built by the same two functions as the divisions', so a shape
             # change breaks them together, and a per-code failure would already
             # have tripped the classification gate.
-            urls: list[str] = []
+            urls: list[str] = list(headline_api_urls())
             for c in cats.values():
                 urls += [str(c.api_url), str(c.api_url_index)]
                 if c.groups:
                     g = c.groups[0]
                     urls += [str(g.api_url), str(g.api_url_index)]
             click.echo(
-                f"→ gate: link status ({len(urls)} URLs — both extracts "
-                f"per division plus a sampled group, body inspection)..."
+                f"→ gate: link status ({len(urls)} URLs — the headline's pair, both "
+                f"extracts per division plus a sampled group, body inspection)..."
             )
             validate_link_status(urls, _is_real_estat_cube)
         else:

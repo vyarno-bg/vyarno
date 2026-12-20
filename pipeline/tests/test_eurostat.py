@@ -35,6 +35,7 @@ from vyarno_pipeline.sources.eurostat import (
     fetch_hicp_weights_bg,
     fetch_ses_earnings_bg,
     group_codes_in_basket,
+    ses_api_url,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -203,6 +204,19 @@ def test_the_ses_slice_is_pinned_and_read_in_euro_rather_than_pps():
     # euro rungs may be one of these.
     pps = {623.0, 1170.0, 1575.0, 2820.0}
     assert not pps & {ses[k] for k in ("d1", "median", "mean", "d9")}
+
+
+@respx.mock
+def test_the_ses_link_is_the_query_the_figures_came_from():
+    """`api_url` is published as the four rungs' link, so it has to be the
+    request itself: a link to the cube's default table shows other slices."""
+    route = respx.get(SES_URL).mock(return_value=httpx.Response(200, json=SES))
+
+    ses = fetch_ses_earnings_bg(geo="BG")
+
+    assert ses["api_url"] == str(route.calls.last.request.url) == ses_api_url("BG")
+    assert "10 or more employees" in ses["population"]
+    assert "B-S_X_O" in ses["population"] and "worktime=FT" in ses["population"]
 
 
 @respx.mock
