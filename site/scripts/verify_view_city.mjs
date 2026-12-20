@@ -25,12 +25,19 @@ import {
   cityNsi,
   cityPage,
   cityPay,
+  cityPeople,
   cityRoster,
   cityStanding,
   cityTable,
   compareDefault,
 } from "../src/lib/view/city.js";
-import { marketCities, marketCityAffordability, marketCityPrices } from "../src/lib/view/market.js";
+import {
+  marketCities,
+  marketCityAffordability,
+  marketCityPrices,
+  marketRegionPopulation,
+} from "../src/lib/view/market.js";
+import { regionDisplayName, regionRow } from "../src/lib/view/region.js";
 import { bgIn } from "../src/lib/format.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
@@ -41,6 +48,7 @@ const PAYLOADS = {
   payroll: published("payroll"),
   nsiHousing: published("nsi_housing"),
   mortgage: published("mortgage"),
+  houseMarketStructure: published("house_market_structure"),
 };
 const CODES = (PAYLOADS.cityPrice?.cities ?? []).map((c) => c.code);
 
@@ -335,6 +343,35 @@ test("every payload city's page is whole, and holds no NaN", () => {
   assert.equal(cityPage({}, "varna", ""), null);
 });
 
+test("every payload city counts the people of its own област, Sofia's being Sofia-city", () => {
+  // The join is the code: a city is the row of the област it is the centre of,
+  // under the same slug in all three payloads. So this walks the payload's
+  // cities rather than a list of 27, and a city added without an област of its
+  // own fails here instead of shipping a page with the count missing.
+  const { houseMarketStructure: structure, regionSalary } = PAYLOADS;
+  const hub = marketRegionPopulation(structure, regionSalary);
+  assert.ok(CODES.length > 0 && hub.rows.length > 0, "nothing to walk");
+  for (const code of CODES) {
+    const people = cityPeople(structure, regionSalary, code);
+    assert.ok(people, `${code} resolves to no област, so its page says nothing of its people`);
+    const row = hub.rows.find((r) => r.code === code);
+    assert.equal(people.population, row.population, `${code}: not /market/#people's count`);
+    assert.equal(people.changePct, row.changePct, `${code}: not /market/#people's change`);
+    assert.equal(people.year, hub.year);
+    assert.equal(people.from, hub.from);
+    assert.ok(people.sourceUrl && people.apiUrl, `${code}'s count has no source line`);
+    const region = regionRow(regionSalary, code);
+    assert.equal(people.regionBg, regionDisplayName(region.bg_name, "bg"), code);
+    assert.equal(people.regionEn, regionDisplayName(region.en_name, "en"), code);
+    assert.equal(cityPage(PAYLOADS, code).people.population, people.population, code);
+  }
+  // BG412 is the област around the capital and has no city of its own.
+  assert.equal(cityPeople(structure, regionSalary, "sofiya").nuts3, "BG411");
+  assert.equal(cityPeople(structure, regionSalary, "atlantis"), null);
+  // Without the names a count would stand under the city's heading alone.
+  assert.equal(cityPeople(structure, null, "varna"), null);
+});
+
 test("a field the payload lacks costs its row, never a blank or a zero", () => {
   const varna = PAYLOADS.cityPrice.cities.find((c) => c.code === "varna");
   const bare = {
@@ -357,6 +394,7 @@ test("a field the payload lacks costs its row, never a blank or a zero", () => {
   assert.equal(page.pay, null);
   assert.equal(page.loan, null);
   assert.equal(page.nsi, null);
+  assert.equal(page.people, null);
   for (const [path, n] of numbersIn(page)) assert.ok(Number.isFinite(n), `${path} is ${n}`);
 
   // A comparison against a page missing a figure drops that row from both sides.

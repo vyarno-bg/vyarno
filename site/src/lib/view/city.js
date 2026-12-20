@@ -31,6 +31,7 @@ import {
   marketCityAffordability,
   marketCityPrices,
   marketNsiNationalRate,
+  marketRegionPopulation,
   median,
   plotSeries,
   yearsOfPayPoints,
@@ -324,6 +325,38 @@ export function cityPay(
 }
 
 /**
+ * How many people live in the city's област, and the change since the first
+ * year: `/market/#people`'s row, read and never recounted.
+ *
+ * The област is the row under the city's own code. The population block,
+ * `region_salary.json` and `city_price.json` are keyed by `regions.py`'s codes,
+ * the city's slug for the област it is the capital of, so `sofiya` is BG411,
+ * Sofia-city, and Софийска област has no city page. `nuts3` is returned so the
+ * test that walks every payload city can say which region it resolved to.
+ * Null without a name for the област: a count under no name reads as the city's.
+ *
+ * @param {object|null} structure  house_market_structure.json
+ * @param {object|null} regionSalary  region_salary.json, for the name
+ * @param {string} code
+ */
+export function cityPeople(structure, regionSalary, code) {
+  const people = marketRegionPopulation(structure, regionSalary);
+  const row = people.rows.find((r) => r.code === code);
+  if (!row || !row.bgName || !row.enName || !Number.isFinite(row.population)) return null;
+  return {
+    nuts3: row.nuts3,
+    regionBg: row.bgName,
+    regionEn: row.enName,
+    population: row.population,
+    changePct: row.changePct,
+    year: people.year,
+    from: people.from,
+    sourceUrl: people.sourceUrl,
+    apiUrl: people.apiUrl,
+  };
+}
+
+/**
  * What a loan on the city's standard home costs today, and against which line.
  *
  * The home is the calculator's (`HOME.m2Default` at the city's median), the
@@ -396,6 +429,7 @@ export function cityPage(payloads, code, today = "") {
     regionSalary = null,
     payroll = null,
     nsiHousing = null,
+    houseMarketStructure = null,
   } = payloads ?? {};
   const price = cityPriceNow(cityPrice, code);
   if (!price) return null;
@@ -410,6 +444,7 @@ export function cityPage(payloads, code, today = "") {
     standing: cityStanding(cityPrice, code),
     nsi: cityNsi(nsiHousing, code),
     pay,
+    people: cityPeople(houseMarketStructure, regionSalary, code),
     loan: cityLoan({
       cityPrice,
       mortgage: payloads?.mortgage ?? null,

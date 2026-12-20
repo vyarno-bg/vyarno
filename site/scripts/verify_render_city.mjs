@@ -11,7 +11,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { published } from "./published-payload.mjs";
-import { euro } from "../src/lib/format.js";
+import { euro, integer } from "../src/lib/format.js";
 
 const PRICES = published("city_price");
 const years = (code) => PRICES.cities.find((c) => c.code === code).historical.length;
@@ -38,6 +38,44 @@ test("a city page mounts, and its chart, tiles and tables draw", { skip }, async
     assert.deepEqual(errors, []);
   }, "/market/varna/");
 });
+
+test(
+  "a city page counts its област's people, by the hub's figure and source",
+  { skip },
+  async () => {
+    // The English capital is the case the label is built for: "Sofia oblast" is
+    // this site's name for Софийска област, which is not the count shown.
+    const block = published("house_market_structure").population;
+    for (const [path, code, lang, place] of [
+      ["/market/varna/", "varna", "bg", /област · Варна$/],
+      ["/en/market/sofiya/", "sofiya", "en", /oblast · Sofia$/],
+    ]) {
+      await withApp(async (page, errors) => {
+        await page.waitForFunction(LIVE);
+        const tile = await page.evaluate(() => {
+          const box = document.querySelector('#now .tile a[href$="#people"]')?.closest(".tile");
+          return (
+            box && {
+              label: box.querySelector("dt").textContent.trim(),
+              value: box.querySelector(".tv").textContent.trim(),
+              links: [...box.querySelectorAll("a")].map((a) => a.getAttribute("href")),
+            }
+          );
+        });
+        assert.ok(tile, `${path} says nothing of how many people live there`);
+        const count = block.series_by_region[code].TOTAL[block.ref_period];
+        assert.equal(tile.value, integer(count, lang), `${path} is not the област's count`);
+        assert.match(tile.label, place, `${path} labels the count «${tile.label}»`);
+        assert.deepEqual(tile.links, [
+          block.source_url,
+          block.api_url,
+          lang === "bg" ? "/market/#people" : "/en/market/#people",
+        ]);
+        assert.deepEqual(errors, []);
+      }, path);
+    }
+  }
+);
 
 test("a phone holds a city page without scrolling it sideways", { skip }, async () => {
   for (const path of ["/market/veliko-tarnovo/", "/en/market/smolyan/"]) {
