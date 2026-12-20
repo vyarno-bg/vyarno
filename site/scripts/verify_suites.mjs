@@ -30,8 +30,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PAYLOAD_FILES } from "../src/lib/payloads.js";
-import { readdirSync, readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { junitHollow, tapHollow } from "./check-test-floors.mjs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -142,3 +145,65 @@ test("every payload a suite opens is one this repository publishes", () => {
 // to test the reader's own behaviour — absent, malformed and fine. They are
 // deliberately not payloads.
 const SCRATCH_STEMS = ["absent", "corrupt", "fine"];
+
+test("a suite file that asserted nothing is reported as having passed nothing", () => {
+  // **A file can be emptied and the run stays green**: its tests are gone, the
+  // runner still names it, and the total clears its floor on slack. A skip, a
+  // todo and a `describe` with nothing in it all reach the reporter as a pass,
+  // so this runs the reporter over one of each and reads what the floors read.
+  const dir = mkdtempSync(join(tmpdir(), "vyarno-suites-"));
+  try {
+    const head = `import { test, describe } from "node:test";\n`;
+    writeFileSync(join(dir, "verify_full.mjs"), `${head}test("one", () => {});\n`);
+    writeFileSync(
+      join(dir, "verify_hollow.mjs"),
+      `${head}test("skipped", { skip: true }, () => {});\n` +
+        `test("later", { todo: true }, () => {});\ndescribe("empty", () => {});\n`
+    );
+    writeFileSync(join(dir, "verify_blank.mjs"), "\n");
+    const files = ["verify_blank.mjs", "verify_full.mjs", "verify_hollow.mjs"];
+    // Inside a test the runner marks its children through this variable, and a
+    // child that sees it reports to the parent instead of to its own reporter.
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    // As a URL: node imports the reporter, and `D:\…` reads as the scheme "d:".
+    const reporter = pathToFileURL(join(HERE, "tap-by-suite.mjs")).href;
+    const run = spawnSync(process.execPath, ["--test", `--test-reporter=${reporter}`, ...files], {
+      cwd: dir,
+      env,
+      encoding: "utf8",
+    });
+    assert.match(run.stdout, /^# pass \d+$/m, `the reporter printed no TAP: ${run.stderr}`);
+    assert.deepEqual(tapHollow(run.stdout, files), ["verify_blank.mjs", "verify_hollow.mjs"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a report from the built-in reporter holds no file up", () => {
+  // The per-file lines are this repository's own. A runner switched back to
+  // `--test-reporter=tap` writes a report with a healthy total and none of
+  // them, and that has to read as every file unaccounted for, never as none.
+  assert.deepEqual(tapHollow("ok 1 - a test\n# pass 1\n", ["a.mjs", "b.mjs"]), ["a.mjs", "b.mjs"]);
+});
+
+test("a pytest module whose every case skipped or failed passed nothing", () => {
+  const junit =
+    `<testsuite><testcase classname="tests.test_full" name="a" time="0.1" />` +
+    `<testcase classname="tests.test_skipped" name="a"><skipped message="x" /></testcase>` +
+    `<testcase classname="tests.test_red" name="a"><failure message="x">boom</failure></testcase>` +
+    `<testcase classname="tests.test_mixed" name="a"><skipped /></testcase>` +
+    `<testcase classname="tests.test_mixed.TestGroup" name="b"></testcase></testsuite>`;
+  const modules = [
+    "test_absent.py",
+    "test_full.py",
+    "test_mixed.py",
+    "test_red.py",
+    "test_skipped.py",
+  ];
+  assert.deepEqual(junitHollow(junit, modules), [
+    "test_absent.py",
+    "test_red.py",
+    "test_skipped.py",
+  ]);
+});

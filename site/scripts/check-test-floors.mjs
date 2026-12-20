@@ -80,6 +80,15 @@
  * exactly like a file of passes — reaches whichever suite is counted by its
  * run size.
  *
+ * ## A file that passed nothing
+ *
+ * A floor is one total per runner, and it is deliberately loose. Four whole
+ * suites can be emptied inside that slack, the `{@html}` scanner and the
+ * contrast check among them, and the total still clears. So each report is
+ * also read per file: a suite file the runner names, or a pytest module on
+ * disk, that passed no test fails the run whatever the total says. That needs
+ * no number here. One is the only count that cannot go stale.
+ *
  * ## And one thing that is not a count
  *
  * A floor cannot see a suite that was never in the argument list, and neither
@@ -90,7 +99,7 @@
  *
  *     node scripts/check-test-floors.mjs pytest node render
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 
@@ -134,21 +143,90 @@ const junitAsserted = (text) => {
   return ran && skipped ? Number(ran[1]) - Number(skipped[1]) : null;
 };
 
+/** The suite files an npm script hands to `node --test`, as it spells them. */
+function namedBy(runner) {
+  const scripts = JSON.parse(readFileSync(join(SITE, "package.json"), "utf8")).scripts ?? {};
+  return (scripts[runner] ?? "").match(/scripts\/verify_[A-Za-z0-9_]+\.mjs/g) ?? [];
+}
+
+/**
+ * Every test in this module is marked `live` and the default run deselects
+ * them, so it is the one file whose absence from the report is the design.
+ */
+const DESELECTED_BY_DEFAULT = ["test_live_upstreams.py"];
+
+/** The pytest modules on disk that a default run is expected to report. */
+function pytestModules() {
+  return readdirSync(join(ROOT, "pipeline", "tests"))
+    .filter((f) => /^test_.*\.py$/.test(f) && !DESELECTED_BY_DEFAULT.includes(f))
+    .sort();
+}
+
+/**
+ * Which of `files` passed nothing, from the `# file` lines `tap-by-suite.mjs`
+ * writes under the report. A report with none of those lines names every
+ * file, which is what a runner switched back to the built-in reporter gives.
+ *
+ * @param {string} text
+ * @param {string[]} files
+ * @returns {string[]}
+ */
+export function tapHollow(text, files) {
+  const passed = new Map(
+    [...text.matchAll(/^# file (\S+) pass (\d+)$/gm)].map(([, file, n]) => [file, Number(n)])
+  );
+  return files.filter((file) => !passed.get(file));
+}
+
+/**
+ * Which of `modules` passed nothing. junit-xml names the module on every
+ * case, and a case that skipped, failed or errored carries a child saying so.
+ *
+ * @param {string} text
+ * @param {string[]} modules
+ * @returns {string[]}
+ */
+export function junitHollow(text, modules) {
+  const asserted = new Set();
+  for (const [, cls, body] of text.matchAll(
+    /<testcase classname="([^"]*)"[^>]*?(?:\/>|>([\s\S]*?)<\/testcase>)/g
+  )) {
+    const module = cls.split(".").find((part) => part.startsWith("test_"));
+    if (module && !/<(skipped|failure|error)\b/.test(body ?? "")) asserted.add(`${module}.py`);
+  }
+  return modules.filter((f) => !asserted.has(f));
+}
+
 /** THE ONLY TEST COUNTS IN THE REPOSITORY. Read the header before changing one. */
 export const FLOORS = {
   // Raised with `test_local_refresh.py` and the data-only cases in
   // `test_automerge.py`.
-  pytest: { floor: 691, report: join(ROOT, ".report-pytest.xml"), count: junitAsserted },
+  pytest: {
+    floor: 691,
+    report: join(ROOT, ".report-pytest.xml"),
+    count: junitAsserted,
+    hollow: (text) => junitHollow(text, pytestModules()),
+  },
   // Raised with the thousands-group cases for `parseAmount` in
   // `verify_format.mjs`, the same-quarter wage in `verify_view_market.mjs`,
   // the emptied-term cases in `verify_view_home.mjs` and
   // `verify_view_spend.mjs`, the half-refreshed housing book in
   // `verify_view_credit.mjs`, and `monthlySavingsErosion` in
   // `verify_mirror_math.mjs`.
-  node: { floor: 694, report: join(SITE, ".report-node.tap"), count: tapPassed },
+  node: {
+    floor: 694,
+    report: join(SITE, ".report-node.tap"),
+    count: tapPassed,
+    hollow: (text) => tapHollow(text, namedBy("verify:math")),
+  },
   // Raised with the layout-shift rule in `verify_render_layout.mjs` running on
   // both languages at a phone's width and a desk's: sixteen cases, not four.
-  render: { floor: 249, report: join(SITE, ".report-render.tap"), count: tapPassed },
+  render: {
+    floor: 249,
+    report: join(SITE, ".report-render.tap"),
+    count: tapPassed,
+    hollow: (text) => tapHollow(text, namedBy("test:render")),
+  },
 };
 
 /**
@@ -178,6 +256,18 @@ export function counted(key) {
   const { report, count } = FLOORS[key];
   if (!existsSync(report)) return null;
   return count(readFileSync(report, "utf8"));
+}
+
+/**
+ * The files in a suite's run that passed no test. Empty when there is no
+ * report, because that is `counted`'s failure to name and not a second one.
+ *
+ * @param {keyof typeof FLOORS} key
+ * @returns {string[]}
+ */
+export function emptied(key) {
+  const { report, hollow } = FLOORS[key];
+  return existsSync(report) ? hollow(readFileSync(report, "utf8")) : [];
 }
 
 /**
@@ -248,6 +338,13 @@ export function checkFloors(keys) {
       continue;
     }
     summary.push(`${key} ${actual} (floor ${floor})`);
+    const hollow = emptied(key);
+    if (hollow.length) {
+      problems.push(
+        `${key}: ${hollow.join(", ")} passed no test — a file that asserts nothing ` +
+          `keeps its place in the run while the total's slack hides what it stopped checking`
+      );
+    }
     if (actual < floor) {
       problems.push(
         `${key}: ${actual} tests against a floor of ${floor} — ${floor - actual} went missing`
@@ -271,7 +368,9 @@ export function floorsMessage(problems) {
     `the floor in site/scripts/check-test-floors.mjs alongside it and say in the commit\n` +
     `message which tests went and why.\n\n` +
     `A STALE floor means the suite outgrew it and it now guards nothing. Raise it to\n` +
-    `the count the run reported, in the commit that grew the suite.\n`
+    `the count the run reported, in the commit that grew the suite.\n\n` +
+    `A FILE THAT PASSED NO TEST was emptied, skipped whole, or never reported. Put its\n` +
+    `tests back, or delete the file in a commit that says what still checks the same thing.\n`
   );
 }
 
