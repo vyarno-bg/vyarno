@@ -5,7 +5,7 @@ import "./lib/tokens.css";
 import "./lib/disclosure.css";
 import "./lib/card.css";
 import "./lib/result-row.css";
-import "./lib/print.css";
+import "./lib/print.js";
 import { mount } from "svelte";
 import App from "./App.svelte";
 import { fetchPayloads } from "./lib/calculator.svelte.js";

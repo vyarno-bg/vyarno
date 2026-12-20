@@ -18,7 +18,7 @@
 import "./lib/tokens.css";
 import "./lib/fig-table.css";
 import "./lib/chart.css";
-import "./lib/print.css";
+import "./lib/print.js";
 import { mount } from "svelte";
 import Credit from "./Credit.svelte";
 import { loadAll } from "./lib/data.js";

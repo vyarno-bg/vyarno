@@ -70,29 +70,47 @@ test("a page printed in the dark theme comes out on a light ground", { skip }, a
   });
 });
 
-test("every source link prints the address behind it", { skip }, async () => {
+test("every source address prints, once, at the first link to it", { skip }, async () => {
   // The links are the product. On screen «точно това число» is a click; on
   // paper it was underlined text pointing nowhere, so a printed page of sourced
-  // official statistics carried no way to check a single figure.
+  // official statistics carried no way to check a single figure. And printed
+  // after every link, the calculator's thirteen division queries came out
+  // three times each, 104 characters a time.
   //
   // Asserted through the rendered pseudo-element rather than through the
-  // stylesheet, and on the page with the most of them.
-  await withApp(async (page, errors) => {
-    await printing(page);
-    const r = await page.evaluate(() => {
-      const links = [...document.querySelectorAll('a[href^="http"]')];
-      const missing = links.filter(
-        (a) => !getComputedStyle(a, "::after").content.includes(a.getAttribute("href"))
-      );
-      return {
-        total: links.length,
-        missing: missing.slice(0, 3).map((a) => a.getAttribute("href")),
-      };
-    });
-    assert.ok(r.total > 20, `only ${r.total} external links on /market/ — the page changed shape`);
-    assert.deepEqual(r.missing, [], `links printed with no address: ${r.missing.join(" ")}`);
-    assert.deepEqual(errors, [], errors.join(" | "));
-  }, "/market/");
+  // stylesheet, over the links the sheet carries, in the order it carries them.
+  for (const path of ["/market/", "/"]) {
+    await withApp(async (page, errors) => {
+      if (path === "/") await page.locator("#inSalary").fill("1850");
+      await printing(page);
+      const r = await page.evaluate(() => {
+        const shown = [...document.querySelectorAll('a[href^="http"]')]
+          .filter((a) => a.checkVisibility())
+          .map((a) => {
+            const box = a.getClientRects()[0];
+            const said = getComputedStyle(a, "::after").content;
+            return { href: a.getAttribute("href"), at: [box.top, box.left], said };
+          })
+          .sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1]);
+        const printed = shown.filter((a) => a.said.includes(a.href)).map((a) => a.href);
+        const all = [...new Set(shown.map((a) => a.href))];
+        const first = all.map((href) => shown.find((a) => a.href === href));
+        return {
+          links: shown.length,
+          all: all.length,
+          missing: all.filter((href) => !printed.includes(href)),
+          twice: printed.filter((href, i) => printed.indexOf(href) !== i),
+          late: first.filter((a) => !a.said.includes(a.href)).map((a) => a.href),
+        };
+      });
+      assert.ok(r.all > 20, `only ${r.all} sources on ${path}: the page changed shape`);
+      assert.ok(r.links > r.all, `no source on ${path} is linked twice, so nothing was tested`);
+      assert.deepEqual(r.missing, [], `${path}: addresses never printed: ${r.missing.join(" ")}`);
+      assert.deepEqual(r.twice, [], `${path}: addresses printed twice: ${r.twice.join(" ")}`);
+      assert.deepEqual(r.late, [], `${path}: printed after a link to it: ${r.late.join(" ")}`);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, path);
+  }
 });
 
 test("nothing printed is wider than the sheet", { skip }, async () => {
