@@ -87,9 +87,11 @@
 
   <!-- A real table: eight rows of four parallel facts is tabular data, and a
        screen reader announcing "период, юни 2026" beats a bare string. The
-       horizontal scroll sits on the wrapper so the page body never scrolls
-       sideways on a phone. -->
-  <div class="scroll">
+       scroll sits on the wrapper so the page body never scrolls sideways, and
+       the wrapper is a named tab stop: between the phone stack and about 700px
+       no key reaches the last two columns otherwise. -->
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.dataPanelTitle, $lang)}>
     <table class="mono">
       <thead>
         <tr>
@@ -138,7 +140,7 @@
                  `verify_view_freshness.mjs` for what the panel does with
                  them). A named vintage's label — «форма: Евростат SES»,
                  copy — sits beside the period it labels, not inside it. -->
-            <td>
+            <td data-k={t(COPY.dataPanelHeadPeriod, $lang)}>
               {periodCopy(row)}
               <!-- A payload on more than one release names every one of them.
                    Dating `salary_dist` by its anchor quarter alone would
@@ -157,8 +159,10 @@
                 </span>
               {/each}
             </td>
-            <td>{row.asOf ? dateShort(row.asOf, $lang) : "—"}</td>
-            <td>
+            <td data-k={t(COPY.dataPanelHeadFetched, $lang)}>
+              {row.asOf ? dateShort(row.asOf, $lang) : "—"}
+            </td>
+            <td data-k={t(COPY.dataPanelHeadSource, $lang)}>
               {#if httpUrl(row.sourceUrl)}
                 <a href={httpUrl(row.sourceUrl)} target="_blank" rel="noopener noreferrer">
                   {sourceCopy(row.source)}
@@ -307,6 +311,50 @@
   .second {
     display: block;
     margin-top: 3px;
+  }
+  /* On a phone each row is a stack, each value behind its column's own name:
+     four columns need about 630px, so at 360px «Период» read «ноември 20» and
+     two columns were off-screen. The heads go with `display: none`, because a
+     table laid out as blocks loses its roles in some browsers and the label
+     drawn beside each value is the naming that reaches every reader. */
+  @media (max-width: 480px) {
+    table,
+    tbody,
+    tr,
+    th,
+    td {
+      display: block;
+    }
+    thead {
+      display: none;
+    }
+    tbody tr {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line-2);
+    }
+    tbody th,
+    td {
+      padding: 0;
+      border-bottom: 0;
+      white-space: normal;
+    }
+    .col-name {
+      min-width: 0;
+    }
+    /* Indented to the name, past the status dot and its margin. */
+    td {
+      display: grid;
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+      margin: 4px 0 0 16px;
+    }
+    td::before {
+      content: attr(data-k);
+      letter-spacing: 0.045em;
+      text-transform: uppercase;
+    }
+    td > * {
+      grid-column: 2;
+    }
   }
   .note {
     margin: 14px 0 0;

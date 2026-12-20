@@ -99,7 +99,7 @@ and a retune cannot drift between two.
 **The focus ring is a bare `:focus-visible`, deliberately not a list.** It had
 named `button`, `.pill`, `a` and `.chip`, which left every disclosure summary
 and every range slider on Chrome's own `1px auto rgb(16, 16, 16)` — a near-black
-hairline in *both* themes, so on the dark ground a keyboard reader had no
+hairline in _both_ themes, so on the dark ground a keyboard reader had no
 visible focus across thirteen disclosures on `/market/` and the whole basket.
 A list has to be kept level with the markup and this one was not.
 `verify_render_layout.mjs` walks every stop with the real Tab key, on four
@@ -136,6 +136,28 @@ the rgba ones included, since `--rule`, `--track`, `--gain-band` and the two
 the **computed** size is ≥24px or ≥18.66px at weight ≥700. Both themes, both
 languages. It is the guard; the `.support` recompute stays because the render
 suite skips without a browser and `verify_contrast.mjs` never does.
+
+### A scroll box fades at the edge it hides columns behind
+
+Every `overflow-x: auto` box around a table carries `.scroll`, and `tokens.css`
+fades the edge that has hidden width behind it: the right edge at rest, both in
+the middle, the left at the end, and neither where the table fits. It is there
+and not in `fig-table.css` because the calculator draws two such boxes and does
+not load that sheet.
+
+**A mask, because nothing painted works on this palette.** A shadow or a cover
+layer is drawn in the colour of the ground, and these boxes sit on `--paper`, on
+`--surface` and over `.mark` rows tinted `--real-soft`. A mask thins whatever is
+under it and names no colour.
+
+It is driven by the box's own scroll position through a scroll timeline, so a
+browser without one draws the clipped column and nothing else. Two things in the
+rule are load-bearing: the `!important` on both animation declarations, which
+outranks the reduced-motion reset for a fade that only moves under the reader's
+own finger, and `:not(:focus-visible)`, because a mask is clipped to the border
+box and the keyboard's ring is drawn outside it, so a masked box has no ring.
+`verify_render_market.mjs` §"a table wider than its box says so" measures it on
+every page that has one.
 
 ### `--line` rules a page; `--control-line` bounds something you operate
 
@@ -225,11 +247,11 @@ figure, none of them chosen, beside Cyrillic set in Plex. The four weights mirro
 the Cyrillic set exactly, because «≈ €46 повече» is one line with both scripts in
 it and a weight present on one side only renders that line in two fonts.
 
-| Page | webfont before | after |
-|---|---|---|
-| `/` | 191 kB | 344 kB |
-| `/en/` | 119 kB | 272 kB |
-| `/support/` | 151 kB | 209 kB |
+| Page        | webfont before | after  |
+| ----------- | -------------- | ------ |
+| `/`         | 191 kB         | 344 kB |
+| `/en/`      | 119 kB         | 272 kB |
+| `/support/` | 151 kB         | 209 kB |
 
 Worst case is +153 kB against a page that already transfers ~930 kB, behind
 `font-display: swap` and cached after the first visit. `✓`, `≈` and `№` live in
@@ -327,7 +349,7 @@ for a meeting, and **the links are the product**: on paper every verify link was
 underlined text with its address gone, so the printed sheet carried no way to
 check a single figure. P9 says verifiability scales down and never away, and its
 fallback — the source name, the date and the domain — is written for a format
-that *physically cannot* carry a link. Paper can. So every external link prints
+that _physically cannot_ carry a link. Paper can. So every external link prints
 its full address, in mono at the caption size, on its own line under the link
 text; `break-all`, because a 104-character Eurostat dissemination query has no
 break opportunity in it and one that leaves the page box loses the end a reader
@@ -336,13 +358,13 @@ has to type.
 Loaded last by all six entries, after `tokens.css` and any shared sheet, so its
 `@media print` block wins on cascade order rather than on selector weight.
 
-| On paper | Why |
-|---|---|
-| The dark theme comes out light | Gated in `tokens.css` with `@media screen`; the three grounds go white here, because browsers drop backgrounds by default and half of readers would otherwise get a green-grey wash and half would not |
-| The masthead keeps its wordmark, loses its nav and switches | Sticky prints over the first page break; six words that do nothing are the top of the sheet a reader looks at most |
-| Disclosures print open, except `.numbers` | The `.method` ones hold the derivations, which is the method this project publishes. A `.numbers` one holds the upstream's own series — 372 rows across `/market/` — which is what the printed URL beside it fetches |
-| `white-space`, `overflow` and `max-height` are released together | An element past the page box is LOST, not scrolled. Releasing the overflow of `/market/`'s 22rem scroll box without its height prints 60 rows **on top of** the prose under it |
-| `break-inside: avoid` only on things that fit a sheet | On a block taller than the page box the browser cannot satisfy it: it ejects the block, overflows it anyway, and leaves the previous sheet blank. The calculator's cards run to three sheets each |
+| On paper                                                         | Why                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The dark theme comes out light                                   | Gated in `tokens.css` with `@media screen`; the three grounds go white here, because browsers drop backgrounds by default and half of readers would otherwise get a green-grey wash and half would not               |
+| The masthead keeps its wordmark, loses its nav and switches      | Sticky prints over the first page break; six words that do nothing are the top of the sheet a reader looks at most                                                                                                   |
+| Disclosures print open, except `.numbers`                        | The `.method` ones hold the derivations, which is the method this project publishes. A `.numbers` one holds the upstream's own series — 372 rows across `/market/` — which is what the printed URL beside it fetches |
+| `white-space`, `overflow` and `max-height` are released together | An element past the page box is LOST, not scrolled. Releasing the overflow of `/market/`'s 22rem scroll box without its height prints 60 rows **on top of** the prose under it                                       |
+| `break-inside: avoid` only on things that fit a sheet            | On a block taller than the page box the browser cannot satisfy it: it ejects the block, overflows it anyway, and leaves the previous sheet blank. The calculator's cards run to three sheets each                    |
 
 `verify_render_print.mjs` drives all of it under
 `emulateMedia({media: "print"})`, which measures what a printer receives rather
