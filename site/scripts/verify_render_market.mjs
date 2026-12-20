@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 import { withApp, shutdown, skip } from "./render-harness.mjs";
-import { marketBorrowedShare } from "../src/lib/view/market.js";
+import { marketBorrowedShare, marketSupply } from "../src/lib/view/market.js";
 import { percentSigned } from "../src/lib/format.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -261,10 +261,13 @@ test(
     };
 
     const borrowed = marketBorrowedShare(market, payload("credit"), payload("mortgage"));
+    const supply = marketSupply(market);
+    const costLine = supply.costAgainstPrice.lines.find((l) => l.key === "cost");
 
     // **In the order the page draws them**, which is the order a reader meets
     // them in: what a home costs, against the EU, what one changed hands for,
-    // how many did, against income, what was borrowed, and the burden.
+    // how many did, against income, how many are permitted and what building
+    // costs, what was borrowed, and the burden.
     const expected = [
       // Both index lines share one scale, so the nominal line's extremes are
       // drawn against whichever of the two maxima is larger.
@@ -284,6 +287,13 @@ test(
       ["dwellings sold", ratioOf(col(market.deals.series_by_period, "total"))],
       // Bulgaria's line; the EU's is a `.second` on the same scale.
       ["price to income", ratioOf(Object.values(structure.price_to_income.series_by_geo.BG))],
+      [
+        "dwellings permitted",
+        ratioOf(Object.values(market.building_permits.annual.dwellings_thousands_by_year)),
+      ],
+      // The cost line over the window both indices share, which the view cuts;
+      // the payload's cost series runs on past it and starts years before.
+      ["building cost", ratioOf(costLine.points.map((p) => p.value))],
       // The one chart here whose drawn values are in no payload: each line is
       // one publisher's lending over another's turnover, and recomputing the
       // join a third time would duplicate what `verify_view_market.mjs` pins

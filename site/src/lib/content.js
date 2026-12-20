@@ -2913,6 +2913,33 @@ export const COPY = {
     bg: "100 = собственото средно на всяка за годините, публикувани за нея",
     en: "100 = each one's own average over the years published for it",
   },
+  // Dwellings given a building permit, counted in thousands a year.
+  mktPermitsK: { bg: "{n} хил. жилища", en: "{n} thousand dwellings" },
+  mktPermitsUnit: { bg: "В хиляди жилища, по години", en: "In thousands of dwellings, by year" },
+  mktColPermits: { bg: "Хиляди жилища", en: "Thousand dwellings" },
+  mktTblPermitsNumbers: {
+    bg: "Разрешени за строеж нови жилища, в хиляди, по години",
+    en: "New dwellings given a building permit, in thousands, by year",
+  },
+  mktChartPermits: {
+    bg: "Разрешени за строеж нови жилища, в хиляди, по години от {from} до {to}. Най-много: {peak} хил. през {peakAt}; най-малко: {low} хил. през {lowAt}; за {to}: {last} хил.",
+    en: "New dwellings given a building permit, in thousands, by year from {from} to {to}. Most: {peak} thousand in {peakAt}; fewest: {low} thousand in {lowAt}; for {to}: {last} thousand.",
+  },
+  // What building costs against what a new home sells for, both at 100 for
+  // the cost index's base year. The price line is ours, rebased.
+  mktKeyCost: { bg: "цена на строежа", en: "building cost" },
+  mktTblCostNumbers: {
+    bg: "Цената на строежа и цените на новите жилища, по тримесечия",
+    en: "Building cost and new-dwelling prices, by quarter",
+  },
+  mktChartCost: {
+    bg: "Цената на строежа на жилищна сграда и цените на новите жилища, като средното за {year} г. е 100, по тримесечия от {from} до {to}. За {to}: строежът {cost}, новите жилища {price}.",
+    en: "The cost of putting up a residential building and the price of new dwellings, with the {year} average as 100, by quarter from {from} to {to}. For {to}: building {cost}, new dwellings {price}.",
+  },
+  mktCostFlagsLead: {
+    bg: "Бележките са на Евростат и са за цената на строежа:",
+    en: "The notes are Eurostat's, on the building cost:",
+  },
   mktPtiFlagsLead: {
     bg: "Бележките са на Евростат и са за числата на България:",
     en: "The notes are Eurostat's, on Bulgaria's figures:",

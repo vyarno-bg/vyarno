@@ -60,6 +60,7 @@
     marketFirstScreen,
     marketEuComparison,
     marketPriceToIncome,
+    marketSupply,
     rankedWithAverages,
     EU_HORIZONS,
     PRICE_TO_INCOME_DECIMALS,
@@ -316,6 +317,12 @@
    * from a norm and never a price level (`view/market.js#marketPriceToIncome`).
    */
   const pti = $derived(marketPriceToIncome(data.houseMarketStructure));
+  /**
+   * The dwellings given a permit and what building one costs against what a
+   * new one sells for. The one figure of ours in it is the new-dwelling line
+   * put on the cost index's base year (`view/market.js#marketSupply`).
+   */
+  const supply = $derived(marketSupply(data.houseMarket));
   const ptiTable = $derived(rankedWithAverages(pti));
   const ratio = (x) => fmt(x, PRICE_TO_INCOME_DECIMALS);
   /** Eurostat's letters on the ranking's rows, for the key under it. */
@@ -2965,6 +2972,256 @@
           (pti.missing.length
             ? ` No figure from Eurostat for: ${pti.missing.map((g) => geo(g).en).join(", ")}.`
             : ""),
+      })}
+    {/if}
+  </section>
+
+  <!-- 5½ ----------------------------------------------------------------- -->
+  <!-- What is being started under the prices above: the permits a year, and
+       what building costs against what a new home sells for. Two Eurostat
+       cubes on their own clocks, each dated under its own figure. -->
+  <section id="supply">
+    <h2>
+      <span class="l-bg">Ново строителство</span>
+      <span class="l-en">New building</span>
+    </h2>
+
+    {#if supply.permits.annual.points.length > 4}
+      {@const annual = supply.permits.annual}
+      {@const quarter = supply.permits.changePct}
+      {@const permitsAxis = niceTicks(0, annual.max)}
+      {@const permitsK = (v) => t(COPY.mktPermitsK, $lang, { n: fmt(v) })}
+      <p>
+        <span class="l-bg">
+          През {annual.to} г. са разрешени за строеж {fmt(annual.latest.value)} хил. нови жилища. Най-много
+          са през {annual.peak.period} г., {fmt(annual.peak.value)} хил., а най-малко през {annual
+            .trough.period} г., {fmt(annual.trough.value)} хил. {#if quarter.value != null}
+            За {periodLong(quarter.refPeriod, "bg")} разрешените жилища са {pct(quarter.value)} спрямо
+            същото тримесечие година по-рано.{/if}
+        </span>
+        <span class="l-en">
+          In {annual.to} building permits were given for {fmt(annual.latest.value)} thousand new dwellings.
+          The most were in {annual.peak.period}, {fmt(annual.peak.value)} thousand, and the fewest in
+          {annual.trough.period}, {fmt(annual.trough.value)} thousand. {#if quarter.value != null}
+            For {periodLong(quarter.refPeriod, "en")} the dwellings permitted are {pct(
+              quarter.value
+            )}
+            on the same quarter a year earlier.{/if}
+        </span>
+      </p>
+      <figure class="chart">
+        <div class="plot" use:readout={reads(annual, readAt(annual, [], permitsK), "column")}>
+          {@render yAxis(
+            permitsAxis.values.map((v) => ({ at: tickAt(v, permitsAxis), label: fmt0(v) }))
+          )}
+          <svg
+            class="pane"
+            viewBox="0 0 {CH_W} {CH_H}"
+            role="img"
+            aria-label={t(COPY.mktChartPermits, $lang, {
+              from: at(annual.from),
+              to: at(annual.to),
+              peak: fmt(annual.peak?.value),
+              peakAt: at(annual.peak?.period),
+              low: fmt(annual.trough?.value),
+              lowAt: at(annual.trough?.period),
+              last: fmt(annual.latest?.value),
+            })}
+          >
+            {@render gridlines(permitsAxis)}
+            {@render yearRules(xTicks(annual))}
+            {@render columns(annual, permitsK, permitsAxis)}
+            <line
+              class="plot-axis"
+              x1="0"
+              y1={yOf(0, permitsAxis)}
+              x2={CH_W}
+              y2={yOf(0, permitsAxis)}
+            />
+          </svg>
+          {@render xYears(xTicks(annual))}
+        </div>
+        <figcaption>
+          <span class="l-bg">{COPY.mktPermitsUnit.bg}</span>
+          <span class="l-en">{COPY.mktPermitsUnit.en}</span>
+        </figcaption>
+      </figure>
+      <!-- The count and the quarter are two cubes, so two links: the annual
+           table does not carry the rate the sentence quotes. -->
+      <p class="ss tsrc">
+        {@render srcLine(COPY.srcEurostat, annual.sourceUrl, spanned(annual), annual.apiUrl)}
+        {#if quarter.value != null}
+          <span class="sep">·</span>
+          {@render srcLine(
+            COPY.srcEurostat,
+            quarter.sourceUrl,
+            when(quarter.refPeriod),
+            quarter.apiUrl
+          )}
+        {/if}
+      </p>
+      {@render numbersTable(
+        countLabel(COPY.mktOpenYears, annual.points.length),
+        COPY.mktTblPermitsNumbers,
+        [COPY.mktColPermits],
+        rowsOf(annual),
+        (v) => fmt(v)
+      )}
+      {@render howMade({
+        bg:
+          `Евростат брои жилищата в жилищните сгради, получили разрешение за строеж, без ` +
+          `общежитията и другите сгради за колективно живеене. Разрешението е план: жилището ` +
+          `може да бъде построено години по-късно или никога. Промяната за тримесечието е на ` +
+          `Евростат, спрямо същото тримесечие година по-рано, защото през годината се разрешава ` +
+          `неравномерно.`,
+        en:
+          `Eurostat count the dwellings in residential buildings given a building permit, leaving ` +
+          `out halls of residence and other buildings for communities. A permit is a plan: the ` +
+          `home may be built years later or never. The quarter's change is Eurostat's, against ` +
+          `the same quarter a year earlier, because permits are not spread evenly through the ` +
+          `year.`,
+      })}
+    {/if}
+
+    {#if supply.costAgainstPrice.lines.every((l) => l.points.length > 4)}
+      {@const cost = supply.costAgainstPrice}
+      {@const costLine = cost.lines.find((l) => l.key === "cost")}
+      {@const priceLine = cost.lines.find((l) => l.key === "newBuildPrice")}
+      {@const costAxis = niceTicks(0, cost.scale.max)}
+      {@const costKey = statusLettersUsed([costLine.flags])}
+      <h3 id="cost">
+        <span class="l-bg">Колко струва да се построи</span>
+        <span class="l-en">What it costs to build</span>
+      </h3>
+      <p>
+        <span class="l-bg">
+          От средното за {cost.baseYear} г. до {periodLong(cost.to, "bg")} цената на строежа на жилищна
+          сграда се е променила с {pct(cost.costSincePct)}, а цената на новите жилища с {pct(
+            cost.newBuildPriceSincePct
+          )}.
+        </span>
+        <span class="l-en">
+          From the {cost.baseYear} average to {periodLong(cost.to, "en")} the cost of putting up a residential
+          building changed by {pct(cost.costSincePct)}, and the price of new dwellings by {pct(
+            cost.newBuildPriceSincePct
+          )}.
+        </span>
+      </p>
+      <figure class="chart">
+        <div
+          class="plot labelled"
+          use:readout={reads(
+            costLine,
+            readAt(costLine, [priceLine], (v) => fmt(v), [COPY.mktKeyCost, COPY.mktKeyNew])
+          )}
+        >
+          {@render yAxis(costAxis.values.map((v) => ({ at: tickAt(v, costAxis), label: fmt0(v) })))}
+          <svg
+            class="pane"
+            viewBox="0 0 {CH_W} {CH_H}"
+            role="img"
+            aria-label={t(COPY.mktChartCost, $lang, {
+              year: cost.baseYear,
+              from: at(cost.from),
+              to: at(cost.to),
+              cost: fmt(costLine.latest?.value),
+              price: fmt(priceLine.latest?.value),
+            })}
+          >
+            {@render gridlines(costAxis, 100)}
+            {@render yearRules(xTicks(costLine))}
+            <line
+              class="plot-base"
+              x1="0"
+              y1={yOf(100, costAxis)}
+              x2={CH_W}
+              y2={yOf(100, costAxis)}
+            />
+            <path class="plot-line second" d={path({ ...priceLine, ...costAxis })} />
+            <path class="plot-line" d={path({ ...costLine, ...costAxis })} />
+            {@render lastPoint({ ...priceLine, ...costAxis }, costAxis, CH_H, true)}
+            {@render lastPoint({ ...costLine, ...costAxis }, costAxis)}
+            {@render dots({ ...costLine, ...costAxis }, (v) => fmt(v))}
+            <line class="plot-axis" x1="0" y1={yOf(0, costAxis)} x2={CH_W} y2={yOf(0, costAxis)} />
+          </svg>
+          {@render sLabels(
+            [costLine, priceLine].map((l) => ({
+              at: tickAt(l.latest.value, costAxis),
+              label: fmt(l.latest.value),
+            }))
+          )}
+          {@render xYears(xTicks(costLine))}
+        </div>
+        <figcaption>
+          <span class="key one">
+            <span class="l-bg">{COPY.mktKeyCost.bg}</span><span class="l-en">
+              {COPY.mktKeyCost.en}
+            </span>
+          </span>
+          <span class="key two">
+            <span class="l-bg">{COPY.mktKeyNew.bg}</span><span class="l-en">
+              {COPY.mktKeyNew.en}
+            </span>
+          </span>
+          <span>
+            <span class="l-bg">{t(COPY.mktEuRef, "bg", { year: cost.baseYear })}</span><span
+              class="l-en"
+            >
+              {t(COPY.mktEuRef, "en", { year: cost.baseYear })}
+            </span>
+          </span>
+        </figcaption>
+      </figure>
+      <p class="ss tsrc">
+        {@render srcLine(COPY.srcEurostat, costLine.sourceUrl, spanned(costLine), costLine.apiUrl)}
+        <span class="sep">·</span>
+        {@render srcLine(
+          COPY.srcEurostat,
+          priceLine.sourceUrl,
+          spanned(priceLine),
+          priceLine.apiUrl
+        )}
+      </p>
+      {@render numbersTable(
+        countLabel(COPY.mktOpenQuarters, costLine.points.length),
+        COPY.mktTblCostNumbers,
+        [COPY.mktKeyCost, COPY.mktKeyNew],
+        rowsOf(costLine, [priceLine]),
+        (v) => fmt(v),
+        true,
+        costKey.length
+          ? {
+              bg: `${COPY.mktCostFlagsLead.bg} ${costKey.map((l) => FLAG_COPY[l].bg).join(" · ")}`,
+              en: `${COPY.mktCostFlagsLead.en} ${costKey.map((l) => FLAG_COPY[l].en).join(" · ")}`,
+            }
+          : null
+      )}
+      {@render ourSum(
+        {
+          bg:
+            `Линията за новите жилища е наша сметка: индексът на Евростат за цените на новите ` +
+            `жилища, разделен на собственото си средно за ${cost.baseYear} г., за да е 100 в ` +
+            `същата година като строежа. Двете промени са всеки индекс срещу това 100. Евростат ` +
+            `не отговаря за сметката, нито за изводите от нея.`,
+          en:
+            `The new-dwelling line is our arithmetic: Eurostat's index of new-dwelling prices ` +
+            `divided by its own ${cost.baseYear} average, so that it reads 100 in the same year ` +
+            `as building cost. The two changes are each index against that 100. Eurostat are not ` +
+            `responsible for the arithmetic or for conclusions drawn from it.`,
+        },
+        priceLine.derivedFrom
+      )}
+      {@render howMade({
+        bg:
+          `Цената на строежа е индексът на Евростат за материалите и труда при строеж на нова ` +
+          `жилищна сграда, както България го отчита. Цената на новото жилище съдържа още земята, ` +
+          `ДДС и печалбата на строителя, а индексът на строежа не съдържа нито едно от тях, така ` +
+          `че разликата между двете линии не казва колко печели строителят.`,
+        en:
+          `Building cost is Eurostat's index of materials and labour for putting up a new ` +
+          `residential building, as Bulgaria reports it. The price of a new home also carries ` +
+          `the land, VAT and the builder's margin, and the cost index carries none of them, so ` +
+          `the gap between the two lines does not say what a builder earns.`,
       })}
     {/if}
   </section>
