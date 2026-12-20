@@ -17,6 +17,7 @@ from vyarno_pipeline.credit import (
     blended_stock_rate,
     cross_check_household_stock,
     cross_check_stock_rate,
+    overdraft_excluding_cards,
     product_block,
     validate_business_splice,
     validate_card_above_mortgage,
@@ -175,6 +176,22 @@ def test_the_three_revolving_amounts_are_nested_rather_than_summed():
         validate_card_nesting({**row, "card_outside_grace_eur_m": 600.0})
     with pytest.raises(MortgageValidationError, match="unreadable cell"):
         validate_card_nesting({**row, "card_eur_m": None})
+
+
+def test_the_overdraft_block_less_its_cards_keeps_what_the_rest_is_charged():
+    """€300 m at 10% is €30 m of interest a year, and €20 m of that is the
+    €100 m of card balances at 20%. What is left is €200 m paying €10 m.
+
+    Adding the cards' interest where it is taken out gives 25% on the same
+    €200 m, and the amount beside it still looks right.
+    """
+    row = {
+        "overdraft_eur_m": 300.0,
+        "overdraft_rate_pct": 10.0,
+        "card_eur_m": 100.0,
+        "card_rate_pct": 20.0,
+    }
+    assert overdraft_excluding_cards(row) == (200.0, 5.0)
 
 
 def test_a_bnb_cell_that_stops_reproducing_its_ecb_series_stops_the_run():
