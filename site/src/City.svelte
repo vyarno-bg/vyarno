@@ -41,6 +41,7 @@
     periodLong,
   } from "./lib/format.js";
   import { columnW, columnX, niceTicks, plotY, sparkY, tickAt, yearTicks } from "./lib/plot.js";
+  import { scrollCue } from "./lib/scrollCue.js";
 
   const { payloads = null, servedLang = null, code = "" } = $props();
 
@@ -502,6 +503,7 @@
           role="region"
           tabindex="0"
           aria-label={t({ bg: "Цената по години", en: "The price year by year" }, $lang)}
+          use:scrollCue
         >
           <table class="fig-table">
             <caption>
@@ -592,6 +594,7 @@
             role="region"
             tabindex="0"
             aria-label={t({ bg: "Двата града", en: "The two cities" }, $lang)}
+            use:scrollCue
           >
             <table class="fig-table vs">
               <caption>
@@ -629,6 +632,7 @@
           role="region"
           tabindex="0"
           aria-label={t({ bg: "Съседите по цена", en: "The nearest by price" }, $lang)}
+          use:scrollCue
         >
           <table class="fig-table near">
             <caption>
@@ -732,6 +736,7 @@
             role="region"
             tabindex="0"
             aria-label={t({ bg: "Години заплата по години", en: "Years of pay by year" }, $lang)}
+            use:scrollCue
           >
             <table class="fig-table">
               <caption>
@@ -808,6 +813,7 @@
           role="region"
           tabindex="0"
           aria-label={t({ bg: "Сметката на кредита", en: "The loan, worked out" }, $lang)}
+          use:scrollCue
         >
           <table class="fig-table loan">
             <caption>

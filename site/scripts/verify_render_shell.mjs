@@ -1682,7 +1682,7 @@ test("a chart says in words every figure it draws", { skip }, async () => {
   // out. So every figure a chart prints inside itself is in its name too, a
   // drawing that is not hidden is an image with a name, and nothing in one
   // takes a tab stop that would be announced as nothing.
-  for (const path of ["/", "/how/", "/market/", "/credit/"]) {
+  for (const path of ["/", "/how/", "/market/", "/credit/", "/market/varna/"]) {
     for (const prefix of ["", "/en"]) {
       await withApp(async (page, errors) => {
         if (path === "/") {

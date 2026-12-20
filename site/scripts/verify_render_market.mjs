@@ -1653,7 +1653,8 @@ test(
     //
     // And again as a browser with no scroll timeline, which is Firefox: the
     // script that stands in for it has to reach every box the stylesheet does.
-    // The market page at 320px, the reflow width, where its m² table overflows.
+    // The market page and a city's at 320px, the reflow width, where their
+    // narrowest tables overflow.
     const noTimeline = (page) =>
       page.addInitScript(() => {
         const supports = CSS.supports.bind(CSS);
@@ -1679,10 +1680,12 @@ test(
       ["/how/", 360],
       ["/market/", 360],
       ["/credit/", 360],
+      ["/market/varna/", 320],
       ["/", 600, noTimeline],
       ["/how/", 360, noTimeline],
       ["/market/", 320, noTimeline],
       ["/credit/", 360, noTimeline],
+      ["/market/varna/", 320, noTimeline],
     ]) {
       await withApp(
         async (page, errors) => {
