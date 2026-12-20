@@ -93,6 +93,7 @@ catches. What is below is everything that is not one of those.
 | Get a published payload **onto a page** | [`site.md`](./site.md) §"`src/lib/payloads.js` — the manifest". A payload with no manifest row publishes and renders nowhere, and no SPA suite catches it: they iterate the manifest, so a row with no file goes red and a file with no row is silent. `freshness-check.yml` reports it, weekly |
 | Change UI copy that makes a claim about our own numbers | `site/src/lib/content.js` → `verify_copy.mjs`. A sentence can be false while the arithmetic is right |
 | Change the annuity | [`math.md`](./math.md) §"Which rate goes into the annuity" → `mirror.js` → `verify_mirror_math.mjs` |
+| Change how net pay is worked out from gross, or back | `mirror.js#bgNetSalary` → `verify_net_salary.mjs`, which round-trips both the calculator's inverse and `/salary/`'s. Which day's law a figure on `/salary/` is under is `view/salary.js` |
 | Change the affordability line or the regulatory caps | `site/src/lib/view/home.js#mortgagePanel` → `verify_view_home.mjs`. It reads the caps out of the published limits rather than accepting them, which is the point |
 | Add a package, a font, or a chart library | [`AGENTS.md`](../AGENTS.md) §Boundaries "Ask first". For charts the answer is already no — [`site.md`](./site.md) §"The two charts" |
 | Change a colour | [`design.md`](./design.md) → `site/src/lib/tokens.css` → `verify_contrast.mjs` (WCAG AA, both themes) |

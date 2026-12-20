@@ -265,6 +265,7 @@ const READY_BY_ROUTE = {
   "/how/": () => document.querySelector("#app[data-live] #basket table") !== null,
   "/market/": () => document.querySelector("#app[data-live] #prices table.fig-table") !== null,
   "/credit/": () => document.querySelector("#app[data-live] main.credit .stat .src") !== null,
+  "/salary/": () => document.querySelector("#app[data-live] main.salary #salPay") !== null,
   "/legal/": () =>
     document.readyState === "complete" && document.querySelector("main.legal article") !== null,
   "/support/": () =>

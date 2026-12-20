@@ -233,11 +233,13 @@ const ROUTES = [
   "/how/",
   "/market/",
   "/credit/",
+  "/salary/",
   "/legal/",
   "/support/",
   "/en/how/",
   "/en/market/",
   "/en/credit/",
+  "/en/salary/",
   "/en/legal/",
   "/en/support/",
 ];

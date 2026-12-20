@@ -298,6 +298,7 @@ const OPEN_DETAILS = () => {
 async function sweep(collect) {
   await sweepHome((where, probe) => collect(where, probe, { audited: 100, controls: 20 }));
   await sweepMarket((where, probe) => collect(where, probe, { audited: 100, controls: 4 }));
+  await sweepSalary((where, probe) => collect(where, probe, { audited: 100, controls: 4 }));
 }
 
 /**
@@ -354,6 +355,35 @@ async function sweepMarket(collect) {
     "/en/market/",
     { reducedMotion: "reduce" }
   );
+}
+
+/**
+ * `/salary/`, with an amount typed: the payslip, the employer's side and the
+ * reader's column in both average tables exist only once there is one, and the
+ * source columns under them are `--muted` at the smallest steps on the page.
+ */
+async function sweepSalary(collect) {
+  for (const [route, where] of [
+    ["/salary/", "bg"],
+    ["/en/salary/", "en"],
+  ]) {
+    await withApp(
+      async (page, errors) => {
+        const theme = page.locator("header.site .controls button").first();
+        const settled = () => page.waitForFunction(ON_THE_CLOCK_SETTLED);
+        await page.locator("#salPay").fill("1500");
+        await settled();
+        for (const inDark of [false, true]) {
+          collect(`salary ${inDark ? "dark" : "light"}/${where}`, await page.evaluate(AUDIT));
+          await theme.click();
+          await settled();
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      route,
+      { reducedMotion: "reduce" }
+    );
+  }
 }
 
 async function sweepHome(collect) {

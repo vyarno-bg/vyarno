@@ -183,6 +183,14 @@ export const PRERENDERED = Object.freeze(
       ],
     },
     {
+      name: "salary",
+      source: "src/Salary.svelte",
+      pages: [
+        ["salary", "index.html"],
+        ["en", "salary", "index.html"],
+      ],
+    },
+    {
       name: "legal",
       source: "src/Legal.svelte",
       pages: [

@@ -1292,6 +1292,7 @@ for (const [route, id] of [
   ["/en/how/", "pay"],
   ["/en/market/", "afford"],
   ["/en/credit/", "owed"],
+  ["/en/salary/", "averages"],
 ]) {
   test(
     `an arrival at ${route}#${id} is on that section once the live page is in`,
@@ -1515,6 +1516,7 @@ test(
       "/how/",
       "/market/",
       "/credit/",
+      "/salary/",
       "/legal/",
       "/support/",
       "/404.html",
@@ -1579,7 +1581,16 @@ test("nothing a page draws sits outside a landmark", { skip }, async () => {
   const LANDMARKS =
     "header, nav, main, footer, aside, section[aria-label], section[aria-labelledby], " +
     '[role="region"][aria-label]';
-  for (const path of ["/", "/how/", "/market/", "/credit/", "/legal/", "/support/", "/404.html"]) {
+  for (const path of [
+    "/",
+    "/how/",
+    "/market/",
+    "/credit/",
+    "/salary/",
+    "/legal/",
+    "/support/",
+    "/404.html",
+  ]) {
     for (const prefix of ["", "/en"]) {
       if (path === "/404.html" && prefix) continue;
       await withApp(async (page, errors) => {
@@ -1668,7 +1679,7 @@ test("no page prints a double stop or fuses two sentences", { skip }, async () =
   // punctuation. So the rule is read off the rendered text, over every route,
   // and cannot go stale as sentences move: any new site of either class fails
   // here by name.
-  for (const path of ["/", "/how/", "/market/", "/credit/", "/legal/", "/support/"]) {
+  for (const path of ["/", "/how/", "/market/", "/credit/", "/salary/", "/legal/", "/support/"]) {
     for (const prefix of ["", "/en"]) {
       await withApp(async (page, errors) => {
         // Every disclosure open first: `innerText` skips a closed one, and the

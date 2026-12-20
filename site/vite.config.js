@@ -113,12 +113,15 @@ export default defineConfig({
     target: "es2022",
     outDir: "dist",
     emptyOutDir: true,
-    // Nine entries, nine real URLs on a static host with no rewrite rules:
+    // One entry per URL, each real on a static host with no rewrite rules:
     //   index.html         → /            the calculator
     //   how/index.html     → /how/        the country's figures, with their sources
+    //   market/index.html  → /market/     the property market
+    //   credit/index.html  → /credit/     what borrowing costs
+    //   salary/index.html  → /salary/     gross to net and back, the payslip
     //   legal/index.html   → /legal/      terms, privacy, ЗЕТ чл. 4 identity, sources
     //   support/index.html → /support/    how the project is paid for
-    //   en/…               → /en/…        each of those four again, in English
+    //   en/…               → /en/…        each of those again, in English
     //   404.html           → /404.html    served by name for any unmatched path,
     //                                     which every static host does unconfigured
     //
@@ -129,7 +132,7 @@ export default defineConfig({
     // be separate for a second reason: one page ranks for one cluster of
     // queries, and the calculator is answering a different one (docs/seo.md).
     //
-    // **The `en/` four are that same argument applied to language.** A page
+    // **The `en/` entries are that same argument applied to language.** A page
     // that ranks does so as a DOCUMENT, and the document a crawler is served
     // carries one language: `prerender.mjs` writes the language its entry
     // declares and drops the other, so a single URL answering in two languages
@@ -148,6 +151,7 @@ export default defineConfig({
         market: resolve(__dirname, "market/index.html"),
         marketCity: resolve(__dirname, "market/_city/index.html"),
         credit: resolve(__dirname, "credit/index.html"),
+        salary: resolve(__dirname, "salary/index.html"),
         legal: resolve(__dirname, "legal/index.html"),
         support: resolve(__dirname, "support/index.html"),
         enMain: resolve(__dirname, "en/index.html"),
@@ -155,6 +159,7 @@ export default defineConfig({
         enMarket: resolve(__dirname, "en/market/index.html"),
         enMarketCity: resolve(__dirname, "en/market/_city/index.html"),
         enCredit: resolve(__dirname, "en/credit/index.html"),
+        enSalary: resolve(__dirname, "en/salary/index.html"),
         enLegal: resolve(__dirname, "en/legal/index.html"),
         enSupport: resolve(__dirname, "en/support/index.html"),
         notFound: resolve(__dirname, "404.html"),

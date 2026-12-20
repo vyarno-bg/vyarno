@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve, join } from "node:path";
 
 import { integer, number, periodLong } from "../src/lib/format.js";
+import { bgNetSalary, payrollParams } from "../src/lib/mirror.js";
 import { ORIGIN } from "./gen-sitemap.mjs";
 import { CITY_CODE, cityHref } from "../src/lib/view/city.js";
 
@@ -83,6 +84,34 @@ export function latestFigures(payloads) {
       ? `Държавен вестник issue ${payroll.gazette_issue}, in force from ${payroll.effective_from}`
       : null,
   });
+  // Ours, at the set as published: a build has no reader's day. Guarded on the
+  // payload's own figure, because a missing one comes out as a net of €0.
+  const minWage = payroll?.min_wage_gross_eur;
+  add(
+    "Net monthly pay on the minimum wage",
+    Number.isFinite(minWage) ? bgNetSalary(minWage, payrollParams(payroll)).net : null,
+    (v) => `€${number(v, 2, "en")}`,
+    {
+      period: payroll?.effective_year ? String(payroll.effective_year) : null,
+      url: payroll?.source_url,
+      asOf: payroll?.as_of,
+      page: "/salary/",
+      note: "our arithmetic: the gross less the worker's contributions and income tax",
+    }
+  );
+  const ceiling = payroll?.max_insurable_income_source;
+  add(
+    "Insurance ceiling, the most a month's pay is charged contributions on",
+    payroll?.max_insurable_income_eur,
+    (v) => `€${integer(v, "en")}`,
+    {
+      period: payroll?.effective_year ? String(payroll.effective_year) : null,
+      url: ceiling?.source_url ?? payroll?.source_url,
+      asOf: payroll?.as_of,
+      page: "/salary/#payslip",
+      note: ceiling?.provision || null,
+    }
+  );
 
   const nb = mortgage?.new_business;
   const rate = (label, block, value, page, extra = {}) =>

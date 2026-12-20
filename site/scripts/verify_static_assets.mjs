@@ -20,7 +20,7 @@ import { dirname, join } from "node:path";
 import { ORIGIN, citySitemapPages, dataLastmod, newestAsOf, sitemapXml } from "./gen-sitemap.mjs";
 import { CITY_TEMPLATES, cityPagePaths, fillCityHead } from "./city-pages.mjs";
 import { cityHead, cityPage } from "../src/lib/view/city.js";
-import { fillDate } from "./gen-jsonld.mjs";
+import { fillDate, fillYear, PAYROLL_YEAR_SLOT, YEARED } from "./gen-jsonld.mjs";
 import { DEPLOY_GRACE_MINUTES, deployVerdict, edgeSwitch, foreignMarkup } from "./live-site.mjs";
 import { SLOT, figuresBlock, fillFigures } from "./gen-llms.mjs";
 import { HSTS_MIN_AGE, hstsProblems } from "./hsts.mjs";
@@ -226,6 +226,13 @@ test("llms.txt types no figure: the build writes every one, dated and sourced", 
     !figuresBlock(bare).includes("Inflation"),
     "an inflation figure with no source link reached llms.txt"
   );
+  // The net is ours over the payroll set's own minimum wage. Read through
+  // `payrollParams` instead, a missing one is its fallback, or a net of €0.
+  const noMin = { ...payloads, payroll: { ...payloads.payroll, min_wage_gross_eur: undefined } };
+  assert.ok(
+    !figuresBlock(noMin).includes("minimum wage"),
+    "a net of the minimum wage reached llms.txt with no minimum wage in the payload"
+  );
   assert.throws(() => fillFigures("no slot here", "- x"), /no __LATEST_FIGURES__/);
 });
 
@@ -429,12 +436,14 @@ test("the generated sitemap carries every indexable page, /how/ included", () =>
       "/how/",
       "/market/",
       "/credit/",
+      "/salary/",
       "/legal/",
       "/support/",
       "/en/",
       "/en/how/",
       "/en/market/",
       "/en/credit/",
+      "/en/salary/",
       "/en/legal/",
       "/en/support/",
     ],
@@ -472,12 +481,14 @@ const ENTRIES = [
   { file: ["how", "index.html"], url: "/how/index.html" },
   { file: ["market", "index.html"], url: "/market/index.html" },
   { file: ["credit", "index.html"], url: "/credit/index.html" },
+  { file: ["salary", "index.html"], url: "/salary/index.html" },
   { file: ["legal", "index.html"], url: "/legal/index.html" },
   { file: ["support", "index.html"], url: "/support/index.html" },
   { file: ["en", "index.html"], url: "/en/index.html" },
   { file: ["en", "how", "index.html"], url: "/en/how/index.html" },
   { file: ["en", "market", "index.html"], url: "/en/market/index.html" },
   { file: ["en", "credit", "index.html"], url: "/en/credit/index.html" },
+  { file: ["en", "salary", "index.html"], url: "/en/salary/index.html" },
   { file: ["en", "legal", "index.html"], url: "/en/legal/index.html" },
   { file: ["en", "support", "index.html"], url: "/en/support/index.html" },
   { file: ["404.html"], url: "/404.html" },
@@ -584,6 +595,7 @@ test("every page a stranger is sent unfurls as a card, and the card is a file", 
     "/how/index.html",
     "/market/index.html",
     "/credit/index.html",
+    "/salary/index.html",
   ];
   const withCard = [];
   for (const { file, url } of ENTRIES) {
@@ -762,6 +774,7 @@ test("every prerendered page has a mount point, and one place that empties it", 
     support: "support-main.js",
     market: "market-main.js",
     credit: "credit-main.js",
+    salary: "salary-main.js",
     notfound: "notfound-main.js",
   };
   for (const { name, pages } of PRERENDERED) {
@@ -975,6 +988,27 @@ test("the dateModified slot is filled from a payload, never left in the page", (
       /is not an ISO day/,
       `${JSON.stringify(bad)} reached the served page as this site's freshness`
     );
+  }
+});
+
+test("the salary page's year is a slot the payroll payload fills", () => {
+  // The title a search result shows names the rates the page computes with,
+  // and those move on 1 January. Typed into the entry, the year outlives the
+  // payload that changed it; filled from the build's clock, it names rates
+  // the payload does not hold yet.
+  for (const page of YEARED) {
+    const html = read(page.join("/"));
+    const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "";
+    assert.ok(title.includes(PAYROLL_YEAR_SLOT), `${page.join("/")} types its year: ${title}`);
+    assert.ok(!/\b20\d{2}\b/.test(title), `${page.join("/")} carries a literal year: ${title}`);
+  }
+  assert.equal(
+    fillYear("<title>x __PAYROLL_YEAR__</title>", PAYROLL_YEAR_SLOT, 2026),
+    "<title>x 2026</title>"
+  );
+  assert.throws(() => fillYear("<title>x</title>", PAYROLL_YEAR_SLOT, 2026), /no __PAYROLL_YEAR__/);
+  for (const bad of [null, undefined, "", "26", "2026-08-01"]) {
+    assert.throws(() => fillYear(PAYROLL_YEAR_SLOT, PAYROLL_YEAR_SLOT, bad), /is not a year/);
   }
 });
 
@@ -1367,7 +1401,7 @@ test("the home page names the site, once, for the line above a search result", (
   assert.ok(site, "index.html carries no WebSite node");
   assert.equal(site.url, `${ORIGIN}/`);
   assert.equal(site.name, "Вярно");
-  for (const file of ["how", "market", "credit", "legal", "support"].flatMap((p) => [
+  for (const file of ["how", "market", "credit", "salary", "legal", "support"].flatMap((p) => [
     [p, "index.html"],
     ["en", p, "index.html"],
   ])) {
@@ -1376,7 +1410,7 @@ test("the home page names the site, once, for the line above a search result", (
 });
 
 test("a page's title is one string, in the entry and in the bundle that replaces it", () => {
-  // Three components set document.title from COPY once they mount, so a
+  // Four components set document.title from COPY once they mount, so a
   // crawler that runs the bundle reads COPY and one that does not reads the
   // entry. Edited in one place only, the page has two titles and the search
   // result shows whichever crawler came last. og:title is what a shared link
@@ -1386,19 +1420,18 @@ test("a page's title is one string, in the entry and in the bundle that replaces
     ["title", []],
     ["howTitle", ["how"]],
     ["marketTitle", ["market"]],
+    ["salTitle", ["salary"]],
   ]) {
     for (const lang of ["bg", "en"]) {
       const file = [...(lang === "en" ? ["en"] : []), ...page, "index.html"];
       const html = read(...file);
       const label = file.join("/");
-      assert.equal(
-        tag(html, /<title>([^<]*)<\/title>/),
-        COPY[key][lang],
-        `${label} vs COPY.${key}`
-      );
+      // The entry carries the build's slot where COPY carries the component's.
+      const want = COPY[key][lang].replace("{year}", PAYROLL_YEAR_SLOT);
+      assert.equal(tag(html, /<title>([^<]*)<\/title>/), want, `${label} vs COPY.${key}`);
       assert.equal(
         tag(html, /property="og:title"\s+content="([^"]*)"/),
-        COPY[key][lang],
+        want,
         `${label}'s og:title is not its title`
       );
     }

@@ -484,7 +484,7 @@ function svelteFiles(dir = SRC) {
 /** Every static entry shell, as [repo-relative path, contents]. */
 function entryShells() {
   const shells = ["404.html", "index.html", "en/index.html"];
-  for (const route of ["how", "market", "credit", "legal", "support"])
+  for (const route of ["how", "market", "credit", "salary", "legal", "support"])
     shells.push(`${route}/index.html`, `en/${route}/index.html`);
   return shells.map((path) => [path, readFileSync(join(SITE, path), "utf8")]);
 }

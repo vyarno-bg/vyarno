@@ -93,6 +93,7 @@
     { href: "/how/", page: "how", label: COPY.howFooterK },
     { href: "/market/", page: "market", label: COPY.marketFooterK },
     { href: "/credit/", page: "credit", label: COPY.creditFooterK },
+    { href: "/salary/", page: "salary", label: COPY.salFooterK },
   ];
 
   /**

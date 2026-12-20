@@ -148,7 +148,7 @@ export const PAYLOADS = Object.freeze(
       file: "payroll",
       // `/market/` reads the table for the take-home figure in its
       // affordability rows.
-      pages: ["home", "market", "city"],
+      pages: ["home", "market", "city", "salary"],
       // Legislative, not statistical: the table changes on 1 January and when
       // parliament amends it. A year plus a day, so a January refresh landing
       // late is not reported as a skipped one.
@@ -174,8 +174,8 @@ export const PAYLOADS = Object.freeze(
       // `/market/` reads the quarterly series, which the calculator does not:
       // the cross-city table divides имот.bg's median by each област's wage at
       // one quarter of every year, and neither published file may carry the
-      // other's number (docs/legal.md §НСИ).
-      pages: ["home", "market", "city"],
+      // other's number (docs/legal.md §НСИ). `/salary/` prints all 28 rows.
+      pages: ["home", "market", "city", "salary"],
       // НСИ publishes the regional wage series quarterly.
       cadenceDays: 92,
       name: { bg: "Средна заплата по области", en: "Average wage by oblast" },
@@ -191,8 +191,8 @@ export const PAYLOADS = Object.freeze(
       // `/market/` reads the all-activities row, and only that row: the average
       // dwelling transaction expressed in years of pay is Eurostat's figure over
       // НСИ's, joined in the browser because neither published file may carry
-      // the other's number.
-      pages: ["home", "market"],
+      // the other's number. `/salary/` prints every row.
+      pages: ["home", "market", "salary"],
       // The same НСИ quarterly release as `regionSalary` — one publisher, two
       // cuts of the same labour statistic, so they go stale together.
       cadenceDays: 92,
