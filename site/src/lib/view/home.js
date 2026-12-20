@@ -15,6 +15,8 @@
  * module per subject" says which one a new derived value goes in.
  */
 
+import { HOME } from "../content.js";
+import { mortgageLendingLimits } from "../data.js";
 import { annuityPayment, annuityReverse } from "../mirror.js";
 import { lineVerdict } from "./results.js";
 
@@ -107,6 +109,22 @@ export function mortgageInForce(mortgage, today) {
 export function offlineLendingLimits(rows, today) {
   const come = isDay(today) ? rows.filter((r) => r.from <= today) : [];
   return come.at(-1) ?? rows[0];
+}
+
+/**
+ * The БНБ limits a loan signed on `day` is bound by, from the payload when one
+ * arrived and from `HOME.lendingLimits` when none did. The one choice every
+ * page that prices a loan makes, so `/sdelka/` and `/credit/` cannot disagree
+ * about the down payment on the same day.
+ *
+ * @param {object|null} mortgage  data.mortgage, unmodified
+ * @param {string} day  ISO day in Sofia, "" when there is no reader
+ */
+export function lendingLimitsOn(mortgage, day) {
+  return mortgageLendingLimits(
+    mortgageInForce(mortgage, day),
+    offlineLendingLimits(HOME.lendingLimits, day)
+  );
 }
 
 /**
