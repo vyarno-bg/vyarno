@@ -956,6 +956,9 @@ def _refresh_unemployment(out: Path, geo: str, as_of: date) -> None:
     except httpx.HTTPError as e:
         click.echo(f"ERROR: network failure: {e}", err=True)
         sys.exit(4)
+    except ValueError as e:
+        click.echo(f"ERROR: upstream response failed its shape check: {e}", err=True)
+        sys.exit(2)
 
     try:
         obs = rows_to_unemployment_observation(rows, as_of=as_of)
@@ -1207,6 +1210,9 @@ def _refresh_salary_dist(out: Path, as_of: date) -> None:
     except httpx.HTTPError as e:
         click.echo(f"ERROR: network failure: {e}", err=True)
         sys.exit(4)
+    except ValueError as e:
+        click.echo(f"ERROR: upstream response failed its shape check: {e}", err=True)
+        sys.exit(2)
 
     try:
         shape = build_ses_shape_ladder(ses)
@@ -1265,8 +1271,18 @@ def _refresh_payroll(out: Path, as_of: date) -> None:
         click.echo(f"ERROR: ДВ ТЗПБ parse failed: {e}", err=True)
         sys.exit(2)
     click.echo(f"  read {len(tzpb['activities'])} economic activities")
-    payload = build_payroll_payload(as_of, tzpb=tzpb)
-    validate_payroll(payload)
+    try:
+        payload = build_payroll_payload(as_of, tzpb=tzpb)
+    except ValueError as e:
+        # The appendix parsed and no longer carries a division the section map
+        # names: the same changed upstream as a failed parse, so the same code.
+        click.echo(f"ERROR: payroll build failed: {e}", err=True)
+        sys.exit(2)
+    try:
+        validate_payroll(payload)
+    except ValidationError as e:
+        click.echo(f"GATE FAILED: {e}", err=True)
+        sys.exit(3)
     write_payload(payload, target_dir=out, filename=PAYROLL_FILE)
     r = payload["employee_contrib_rates"]["total"]
     wa = payload["work_accident"]
@@ -2454,6 +2470,9 @@ def _refresh_house_market(out: Path, geo: str, skip_link_check: bool, as_of: dat
     except httpx.HTTPError as e:
         click.echo(f"ERROR: network failure: {e}", err=True)
         sys.exit(4)
+    except ValueError as e:
+        click.echo(f"ERROR: upstream response failed its shape check: {e}", err=True)
+        sys.exit(2)
 
     try:
         payload = build_house_market_payload(count, value, index, real_index, as_of)
