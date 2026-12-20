@@ -4002,7 +4002,7 @@ export const COPY = {
   dealValuationK: { bg: "Данъчна оценка", en: "Tax valuation" },
   dealTransferK: { bg: "Местен данък", en: "Municipal transfer tax" },
   dealCommissionK: { bg: "Комисиона на агента", en: "Agent's commission" },
-  dealNetK: { bg: "Нетна месечна заплата", en: "Monthly take-home pay" },
+  dealNetK: { bg: "Нетна заплата на месец", en: "Net pay a month" },
   dealTermK: { bg: "Срок на кредита", en: "Loan term" },
   // «при покупката» and never «на която го купи»: the aorist «купи» is spelled
   // as the imperative, and `legal.js#commercialSignals` reads it as a checkout.
@@ -4106,8 +4106,8 @@ export const COPY = {
     en: "The municipality sets the rate between {min}% and {max}%; in Sofia it is {sofia}%. The buyer pays it unless you agreed otherwise.",
   },
   dealWhyTransferRelief: {
-    bg: "От {from}: {pct}% по-малко данък, когато семейни под 30 години с поне едно дете купуват единственото си жилище с оценка до €{cap}. Нотариусът проверява условията.",
-    en: "From {from}: {pct}% less tax when a married couple under 30 with at least one child buy their only home, valued at up to €{cap}. The notary checks the conditions.",
+    bg: "От {from}: {pct}% по-малко данък, ако купувачите са съпрузи, и двамата под 30 години, с поне едно дете, жилището е единственото им към деня на покупката, цената и данъчната оценка са до €{cap} и никой от двамата няма непогасени публични задължения, подлежащи на принудително изпълнение. Нотариусът проверява условията.",
+    en: "From {from}: {pct}% less tax if the buyers are a married couple, both under 30, with at least one child, the home is their only one on the day of the purchase, the price and the tax valuation are up to €{cap}, and neither owes unpaid taxes or other public obligations open to enforcement. The notary checks the conditions.",
   },
   dealWhyCommission: {
     bg: "Процентът е този от договора ти с агенцията. Никой закон не го определя.",
@@ -4153,8 +4153,8 @@ export const COPY = {
     en: "The rate data did not load, so the sum uses a fallback value.",
   },
   dealBuyShare: {
-    bg: "Това е {s}% от нетната ти заплата. Границата на този сайт е {cap}%, по-строга от {dsti}%, които БНБ допуска.",
-    en: "That is {s}% of your take-home pay. This site's line is {cap}%, stricter than the {dsti}% BNB allows.",
+    bg: "Това е {s}% от нетния ти доход. Границата на този сайт е {cap}%, по-строга от {dsti}%, които БНБ допуска.",
+    en: "That is {s}% of your net income. This site's line is {cap}%, stricter than the {dsti}% BNB allows.",
   },
   dealBuyOver: {
     bg: "Вноската е с €{gap} над границата.",
@@ -4166,8 +4166,8 @@ export const COPY = {
   },
   dealBuyAt: { bg: "Вноската е на границата.", en: "The payment is at the line." },
   dealBuyNoNet: {
-    bg: "С нетната си заплата ще видиш каква част от нея е вноската.",
-    en: "With your take-home pay typed in, you will see what share of it the payment is.",
+    bg: "Напиши нетната си заплата и ще видиш каква част от нея е вноската.",
+    en: "Type your net pay and you will see what share of it the payment is.",
   },
   dealSellKeptK: { bg: "остават ти след сделката", en: "you keep after the deal" },
   dealSaleExemptA: {
