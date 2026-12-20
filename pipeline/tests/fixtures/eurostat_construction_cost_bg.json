@@ -1,0 +1,331 @@
+{
+ "version": "2.0",
+ "class": "dataset",
+ "label": "Construction producer prices or costs, new residential buildings - quarterly data",
+ "source": "ESTAT",
+ "updated": "2026-12-18T11:00:00+0100",
+ "value": {
+  "0": 88.9,
+  "1": 89.5,
+  "2": 88.6,
+  "3": 92.3,
+  "4": 92.7,
+  "5": 96.1,
+  "6": 102.4,
+  "7": 108.8,
+  "8": 115.6,
+  "9": 152.5,
+  "10": 173.2,
+  "11": 178.4,
+  "12": 176.9,
+  "13": 179.3,
+  "14": 177.2,
+  "15": 182.4,
+  "16": 182.8,
+  "17": 187.9,
+  "18": 185.6,
+  "19": 192.8,
+  "20": 196.0,
+  "21": 210.5,
+  "22": 209.8,
+  "23": 221.2,
+  "24": 223.3,
+  "25": 230.8,
+  "26": 231.1,
+  "27": 3.1,
+  "28": 1.7,
+  "29": 1.3,
+  "30": 2.4,
+  "31": 4.3,
+  "32": 7.4,
+  "33": 15.6,
+  "34": 17.9,
+  "35": 24.7,
+  "36": 58.7,
+  "37": 69.1,
+  "38": 64.0,
+  "39": 53.0,
+  "40": 17.6,
+  "41": 2.3,
+  "42": 2.2,
+  "43": 3.3,
+  "44": 4.8,
+  "45": 4.7,
+  "46": 5.7,
+  "47": 7.2,
+  "48": 12.0,
+  "49": 13.0,
+  "50": 14.7,
+  "51": 13.9,
+  "52": 9.6,
+  "53": 10.2
+ },
+ "status": {
+  "16": "p",
+  "17": "p",
+  "18": "p",
+  "19": "p",
+  "20": "p",
+  "21": "p",
+  "22": "p",
+  "23": "p",
+  "24": "p",
+  "25": "p",
+  "26": "p",
+  "43": "p",
+  "44": "p",
+  "45": "p",
+  "46": "p",
+  "47": "p",
+  "48": "p",
+  "49": "p",
+  "50": "p",
+  "51": "p",
+  "52": "p",
+  "53": "p"
+ },
+ "id": [
+  "freq",
+  "indic_bt",
+  "cpa2_1",
+  "s_adj",
+  "unit",
+  "geo",
+  "time"
+ ],
+ "size": [
+  1,
+  1,
+  1,
+  1,
+  2,
+  1,
+  27
+ ],
+ "dimension": {
+  "freq": {
+   "label": "Time frequency",
+   "category": {
+    "index": {
+     "Q": 0
+    },
+    "label": {
+     "Q": "Quarterly"
+    }
+   }
+  },
+  "indic_bt": {
+   "label": "Business trend indicator",
+   "category": {
+    "index": {
+     "COST": 0
+    },
+    "label": {
+     "COST": "Costs"
+    }
+   }
+  },
+  "cpa2_1": {
+   "label": "Statistical Classification of Products by Activity (CPA 2.1)",
+   "category": {
+    "index": {
+     "CPA_F41001_X_410014": 0
+    },
+    "label": {
+     "CPA_F41001_X_410014": "Residential buildings, except residences for communities"
+    }
+   }
+  },
+  "s_adj": {
+   "label": "Seasonal adjustment",
+   "category": {
+    "index": {
+     "NSA": 0
+    },
+    "label": {
+     "NSA": "Unadjusted data (i.e. neither seasonally adjusted nor calendar adjusted data)"
+    }
+   }
+  },
+  "unit": {
+   "label": "Unit of measure",
+   "category": {
+    "index": {
+     "I21": 0,
+     "PCH_SM": 1
+    },
+    "label": {
+     "I21": "Index, 2021=100",
+     "PCH_SM": "Percentage change compared to same period in previous year"
+    }
+   }
+  },
+  "geo": {
+   "label": "Geopolitical entity (reporting)",
+   "category": {
+    "index": {
+     "BG": 0
+    },
+    "label": {
+     "BG": "Bulgaria"
+    }
+   }
+  },
+  "time": {
+   "label": "Time",
+   "category": {
+    "index": {
+     "2020-Q1": 0,
+     "2020-Q2": 1,
+     "2020-Q3": 2,
+     "2020-Q4": 3,
+     "2021-Q1": 4,
+     "2021-Q2": 5,
+     "2021-Q3": 6,
+     "2021-Q4": 7,
+     "2022-Q1": 8,
+     "2022-Q2": 9,
+     "2022-Q3": 10,
+     "2022-Q4": 11,
+     "2023-Q1": 12,
+     "2023-Q2": 13,
+     "2023-Q3": 14,
+     "2023-Q4": 15,
+     "2024-Q1": 16,
+     "2024-Q2": 17,
+     "2024-Q3": 18,
+     "2024-Q4": 19,
+     "2025-Q1": 20,
+     "2025-Q2": 21,
+     "2025-Q3": 22,
+     "2025-Q4": 23,
+     "2026-Q1": 24,
+     "2026-Q2": 25,
+     "2026-Q3": 26
+    },
+    "label": {
+     "2020-Q1": "2020-Q1",
+     "2020-Q2": "2020-Q2",
+     "2020-Q3": "2020-Q3",
+     "2020-Q4": "2020-Q4",
+     "2021-Q1": "2021-Q1",
+     "2021-Q2": "2021-Q2",
+     "2021-Q3": "2021-Q3",
+     "2021-Q4": "2021-Q4",
+     "2022-Q1": "2022-Q1",
+     "2022-Q2": "2022-Q2",
+     "2022-Q3": "2022-Q3",
+     "2022-Q4": "2022-Q4",
+     "2023-Q1": "2023-Q1",
+     "2023-Q2": "2023-Q2",
+     "2023-Q3": "2023-Q3",
+     "2023-Q4": "2023-Q4",
+     "2024-Q1": "2024-Q1",
+     "2024-Q2": "2024-Q2",
+     "2024-Q3": "2024-Q3",
+     "2024-Q4": "2024-Q4",
+     "2025-Q1": "2025-Q1",
+     "2025-Q2": "2025-Q2",
+     "2025-Q3": "2025-Q3",
+     "2025-Q4": "2025-Q4",
+     "2026-Q1": "2026-Q1",
+     "2026-Q2": "2026-Q2",
+     "2026-Q3": "2026-Q3"
+    }
+   }
+  }
+ },
+ "extension": {
+  "lang": "EN",
+  "description": "Construction producer price indices measure the quarterly development of producer prices for construction activities related to new residential buildings, except residences for communities. Data are expressed as indices and percentage changes.",
+  "id": "STS_COPI_Q",
+  "agencyId": "ESTAT",
+  "version": "1.0",
+  "datastructure": {
+   "id": "STS_COPI_Q",
+   "agencyId": "ESTAT",
+   "version": "142.1"
+  },
+  "annotation": [
+   {
+    "type": "CREATED",
+    "date": "2022-10-10T12:40:09+0200"
+   },
+   {
+    "type": "DISSEMINATION_DOI_XML",
+    "title": "<adms:identifier xmlns:adms=\"http://www.w3.org/ns/adms#\" xmlns:skos=\"http://www.w3.org/2004/02/skos/core.html\" xmlns:dct=\"http://purl.org/dc/terms/\" xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><adms:Identifier rdf:about=\"https://doi.org/10.2908/STS_COPI_Q\"><skos:notation rdf:datatype=\"http://purl.org/spar/datacite/doi\">10.2908/STS_COPI_Q</skos:notation><dct:creator rdf:resource=\"http://publications.europa.eu/resource/authority/corporate-body/ESTAT\"/><dct:issued rdf:datatype=\"http://www.w3.org/2001/XMLSchema#date\">2022-10-31</dct:issued></adms:Identifier></adms:identifier>"
+   },
+   {
+    "type": "DISSEMINATION_EXPLANATORY_LINK",
+    "title": "text-category",
+    "href": "https://ec.europa.eu/eurostat/databrowser-backend/api/public/explanatory-notes/get/Info_note_STS_main_20240223.pdf"
+   },
+   {
+    "type": "DISSEMINATION_EXPLANATORY_LINK",
+    "title": "text-category",
+    "href": "https://ec.europa.eu/eurostat/databrowser-backend/api/public/explanatory-notes/get/Info_note_STS_main_20240223.pdf"
+   },
+   {
+    "type": "DISSEMINATION_EXPLANATORY_LINK",
+    "title": "text-category",
+    "href": "https://ec.europa.eu/eurostat/databrowser-backend/api/public/explanatory-notes/get/Info_note_STS_main_20240223.pdf",
+    "text": "Information note: base year"
+   },
+   {
+    "type": "DISSEMINATION_OBJECT_TYPE",
+    "title": "DATASET"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_DATA",
+    "date": "2026-12-18T11:00:00+0100"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_GLOBAL",
+    "date": "2026-12-18T11:00:00+0100"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_PLANNED",
+    "date": "2026-12-18T11:00:00+0100"
+   },
+   {
+    "type": "ESMS_HTML",
+    "title": "Explanatory texts (metadata)",
+    "href": "https://ec.europa.eu/eurostat/cache/metadata/en/sts_esms.htm"
+   },
+   {
+    "type": "ESMS_SDMX",
+    "title": "Explanatory texts (metadata)",
+    "href": "https://ec.europa.eu/eurostat/api/dissemination/files?file=metadata/sts_esms.sdmx.zip"
+   },
+   {
+    "type": "OBS_COUNT",
+    "title": "32170"
+   },
+   {
+    "type": "OBS_PERIOD_OVERALL_LATEST",
+    "title": "2026-Q3"
+   },
+   {
+    "type": "OBS_PERIOD_OVERALL_OLDEST",
+    "title": "1953-Q4"
+   },
+   {
+    "type": "SOURCE_INSTITUTIONS",
+    "text": "Eurostat"
+   },
+   {
+    "type": "UPDATE_DATA",
+    "date": "2026-12-18T11:00:00+0100"
+   },
+   {
+    "type": "UPDATE_STRUCTURE",
+    "date": "2026-10-10T11:00:00+0200"
+   }
+  ],
+  "status": {
+   "label": {
+    "p": "provisional"
+   }
+  }
+ }
+}

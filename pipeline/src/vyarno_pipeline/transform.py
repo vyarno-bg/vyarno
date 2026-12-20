@@ -51,6 +51,9 @@ from vyarno_pipeline.models import (
 from vyarno_pipeline.regions import REGIONS
 from vyarno_pipeline.sources.eurostat import (
     CENSUS_DWELLINGS_DATASET,
+    CONSTRUCTION_BASE_YEAR,
+    CONSTRUCTION_INDEX_UNIT,
+    CONSTRUCTION_RATE_UNIT,
     CP_DIVISIONS,
     HOUSE_EU_NOT_PUBLISHED,
     HOUSE_PRICE_INDEX_BASE_YEAR,
@@ -64,6 +67,7 @@ from vyarno_pipeline.sources.eurostat import (
     IW_DATASET,
     MINR_DATASET,
     TENURE_DATASET,
+    ConstructionCubes,
     CubeFetch,
     EuHousePrices,
     HicpCube,
@@ -956,6 +960,91 @@ def build_house_price_eu_blocks(eu: EuHousePrices) -> dict[str, dict]:
     }
 
 
+def _unit_series(rows: list[dict], unit: str) -> tuple[dict[str, float], dict[str, str]]:
+    """One unit's {period: value} out of a single-series cube, and its flags."""
+    series: dict[str, float] = {}
+    flags: dict[str, str] = {}
+    for r in rows:
+        if r.get("unit") != unit or r.get("value") is None or r.get("time") is None:
+            continue
+        series[str(r["time"])] = float(r["value"])
+        if r.get("status"):
+            flags[str(r["time"])] = str(r["status"])
+    return dict(sorted(series.items())), dict(sorted(flags.items()))
+
+
+def build_construction_blocks(construction: ConstructionCubes) -> dict[str, dict]:
+    """Permits for new dwellings and the cost of building them, as published.
+
+    Both are indices on Eurostat's 2021 base, with Eurostat's own change on the
+    same quarter a year earlier beside them, because the raw series is
+    seasonal and a quarter against the one before it would measure the
+    calendar. The annual count in thousands of dwellings rides along with the
+    index it is the level of, so the two can be held together.
+    """
+    permits, permit_flags = _unit_series(construction.permits.rows, CONSTRUCTION_INDEX_UNIT)
+    permit_rates, permit_rate_flags = _unit_series(
+        construction.permits.rows, CONSTRUCTION_RATE_UNIT
+    )
+    yearly, yearly_flags = _unit_series(construction.permits_annual.rows, "THS")
+    yearly_index, _ = _unit_series(construction.permits_annual.rows, CONSTRUCTION_INDEX_UNIT)
+    cost, cost_flags = _unit_series(construction.cost.rows, CONSTRUCTION_INDEX_UNIT)
+    cost_rates, cost_rate_flags = _unit_series(construction.cost.rows, CONSTRUCTION_RATE_UNIT)
+    if not permits or not yearly or not cost:
+        raise ValueError("house market: a construction cube came back without its series")
+    index_unit = f"index_{CONSTRUCTION_BASE_YEAR}=100"
+    return {
+        "building_permits": {
+            "_role": "SUPPLY: dwellings in new residential buildings given a building permit, as published",
+            "dataset": construction.permits.dataset,
+            "source_url": construction.permits.page_url,
+            "api_url": construction.permits.api_url,
+            "unit": index_unit,
+            "base_year": CONSTRUCTION_BASE_YEAR,
+            "ref_period": max(permits),
+            "series_by_period": permits,
+            "annual_rate_pct": permit_rates,
+            "status_by_period": permit_flags,
+            "rate_status_by_period": permit_rate_flags,
+            "annual": {
+                "dataset": construction.permits_annual.dataset,
+                "source_url": construction.permits_annual.page_url,
+                "api_url": construction.permits_annual.api_url,
+                "unit": "thousand_dwellings",
+                "ref_period": max(yearly),
+                "dwellings_thousands_by_year": yearly,
+                "status_by_year": yearly_flags,
+                "index_by_year": yearly_index,
+            },
+            "note": (
+                "A permit is a plan, not a home: Eurostat count the dwellings in "
+                "residential buildings, other than residences for communities, "
+                "that were given a building permit. Not seasonally adjusted; "
+                "annual_rate_pct is Eurostat's change on the same quarter a year "
+                "earlier."
+            ),
+        },
+        "construction_cost": {
+            "_role": "COST: the construction cost of new residential buildings, as published",
+            "dataset": construction.cost.dataset,
+            "source_url": construction.cost.page_url,
+            "api_url": construction.cost.api_url,
+            "unit": index_unit,
+            "base_year": CONSTRUCTION_BASE_YEAR,
+            "ref_period": max(cost),
+            "series_by_period": cost,
+            "annual_rate_pct": cost_rates,
+            "status_by_period": cost_flags,
+            "rate_status_by_period": cost_rate_flags,
+            "note": (
+                "What it costs a builder to put up a new residential building, "
+                "materials and labour, as Bulgaria reports it to Eurostat. Not "
+                "the price a buyer pays, which is the house price index above."
+            ),
+        },
+    }
+
+
 def build_house_market_payload(
     count: CubeFetch,
     value: CubeFetch,
@@ -964,6 +1053,7 @@ def build_house_market_payload(
     as_of: date,
     *,
     eu: EuHousePrices,
+    construction: ConstructionCubes,
 ) -> dict:
     """Shape the three Eurostat property cubes into `house_market.json`.
 
@@ -1049,7 +1139,7 @@ def build_house_market_payload(
     latest_rate_period = max(rates)
 
     return {
-        "schema_version": "1.1",
+        "schema_version": "1.2",
         "as_of": as_of.isoformat(),
         "source": "eurostat",
         "source_url": count.page_url,
@@ -1070,10 +1160,11 @@ def build_house_market_payload(
             "is not settled here. "
             "MODIFICATION NOTICE, per Eurostat's reuse conditions: every figure "
             "under deals, value, price_index, annual_rate_pct, "
-            "price_index_real, price_index_eu and price_index_real_eu is "
-            "Eurostat's own, unmodified, at the unit each block names; the two "
-            "EU blocks are selected from the first quarter of the base year "
-            "on. `avg_deal_eur` is "
+            "price_index_real, price_index_eu, price_index_real_eu, "
+            "building_permits and construction_cost is Eurostat's own, "
+            "unmodified, at the unit each block names; the two EU blocks are "
+            "selected from the first quarter of the base year on. "
+            "`avg_deal_eur` is "
             "OURS — the value cube divided by the count cube, quarter by "
             "quarter and purchase type by purchase type, published only for the "
             "quarters both cubes carry. Eurostat is not responsible for that "
@@ -1136,6 +1227,7 @@ def build_house_market_payload(
             ),
         },
         **build_house_price_eu_blocks(eu),
+        **build_construction_blocks(construction),
         "avg_deal_eur": {
             "_role": "DERIVED BY US: value ÷ count, per quarter and purchase type",
             "derived_from": [value.dataset, count.dataset],

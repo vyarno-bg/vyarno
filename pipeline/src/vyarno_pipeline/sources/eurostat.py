@@ -780,6 +780,72 @@ def fetch_house_price_rate_eu(period: str) -> CubeFetch:
     return fetched
 
 
+# Supply: how many new dwellings were given a building permit, and what building
+# one costs. Both cubes are short-term statistics on a 2021 base, quarterly, and
+# the permits are also published as an annual count in thousands of dwellings,
+# which is the one figure here with a unit a reader can picture.
+PERMITS_DATASET = "sts_cobp_q"
+PERMITS_ANNUAL_DATASET = "sts_cobp_a"
+CONSTRUCTION_COST_DATASET = "sts_copi_q"
+# Residential buildings except residences for communities: the buildings a
+# household could buy a dwelling in. The cube's other residential codes split it
+# by building size or add dormitories and care homes back in, and the cost cube
+# publishes this one code and no other.
+RESIDENTIAL_CPA = "CPA_F41001_X_410014"
+CONSTRUCTION_INDEX_UNIT = "I21"
+CONSTRUCTION_BASE_YEAR = 2021
+# Not seasonally adjusted, compared with the same quarter a year earlier, which
+# is how the deals count on the page is read. `PCH_SM` exists only on the raw
+# series, so a query that drifted to `SCA` comes back without it and fails
+# `_require_periods`. The adjusted series is a model Eurostat re-estimate each
+# release, and its four quarters do not sum to the annual count.
+CONSTRUCTION_SEASONAL = "NSA"
+CONSTRUCTION_RATE_UNIT = "PCH_SM"
+
+
+class ConstructionCubes(NamedTuple):
+    """The three supply queries `house_market.json` publishes."""
+
+    permits: CubeFetch
+    permits_annual: CubeFetch
+    cost: CubeFetch
+
+
+def fetch_construction_bg(geo: str = "BG") -> ConstructionCubes:
+    """Permits for new dwellings, quarterly and annual, and the cost of building them.
+
+    `BPRM_DW` counts dwellings, never buildings or square metres, and `COST` is
+    the construction cost index Bulgaria reports: the cube's `PRC_PRR` cells are
+    flagged `i` and equal `COST` to the decimal, Eurostat's imputation rather
+    than a second measurement.
+    """
+    shared = {"format": "JSON", "lang": "EN", "geo": geo, "cpa2_1": RESIDENTIAL_CPA}
+    calls = {
+        "permits": (PERMITS_DATASET, "BPRM_DW", [CONSTRUCTION_INDEX_UNIT, CONSTRUCTION_RATE_UNIT]),
+        "permits_annual": (PERMITS_ANNUAL_DATASET, "BPRM_DW", ["THS", CONSTRUCTION_INDEX_UNIT]),
+        "cost": (
+            CONSTRUCTION_COST_DATASET,
+            "COST",
+            [CONSTRUCTION_INDEX_UNIT, CONSTRUCTION_RATE_UNIT],
+        ),
+    }
+    out: dict[str, CubeFetch] = {}
+    for name, (dataset, indicator, units) in calls.items():
+        params = {
+            **shared,
+            "indic_bt": indicator,
+            "s_adj": CONSTRUCTION_SEASONAL,
+            "unit": units,
+        }
+        rows = _cube_to_rows(_get(f"{BASE}/{dataset}", params, timeout=60.0))
+        for unit in units:
+            _require_periods([r for r in rows if r.get("unit") == unit], dataset, unit, minimum=15)
+        out[name] = CubeFetch(
+            rows, dataset, house_api_url(dataset, params), house_dataset_url(dataset)
+        )
+    return ConstructionCubes(**out)
+
+
 # The three structure cubes. None is quarterly and none is about a transaction —
 # together they answer "who owns, who owes, how many homes stand empty, and how
 # many people are paying more for housing than they can carry", which is the

@@ -280,6 +280,11 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             # revision and nowhere else.
             observed="2025-05-21 23:00 Brussels",
         ),
+        # sts_cobp_q, sts_cobp_a and sts_copi_q are read and not watched. Each
+        # is one cube for every country, re-loaded as any of them reports: its
+        # `updated` moved on 15, 16, 17 and 18 December 2026, and every sweep
+        # would start this arm for another country's figures. Bulgaria's quarter
+        # rides on the next run the cubes above start, at most a quarter late.
     ),
     "salary-dist": (
         Release(

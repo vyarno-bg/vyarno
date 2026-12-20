@@ -29,9 +29,11 @@ import pytest
 import respx
 
 from vyarno_pipeline.sources.eurostat import (
+    ConstructionCubes,
     CubeFetch,
     EuHousePrices,
     _cube_to_rows,
+    fetch_construction_bg,
     fetch_house_price_index_eu,
     fetch_house_price_index_real_bg,
     fetch_house_sales_count_bg,
@@ -65,6 +67,9 @@ REAL_INDEX_DATASET = "tipsho30"
 TENURE_DATASET = "ilc_lvho02"
 CENSUS_DWELLINGS_DATASET = "cens_21dwob_r3"
 HOUSING_OVERBURDEN_DATASET = "ilc_lvho07a"
+PERMITS_DATASET = "sts_cobp_q"
+PERMITS_ANNUAL_DATASET = "sts_cobp_a"
+CONSTRUCTION_COST_DATASET = "sts_copi_q"
 
 STRUCTURE_FIXTURES = {
     TENURE_DATASET: "eurostat_tenure_bg.json",
@@ -104,6 +109,17 @@ def _eu() -> EuHousePrices:
     )
 
 
+CONSTRUCTION_FIXTURES = {
+    PERMITS_DATASET: "eurostat_building_permits_bg.json",
+    PERMITS_ANNUAL_DATASET: "eurostat_building_permits_annual_bg.json",
+    CONSTRUCTION_COST_DATASET: "eurostat_construction_cost_bg.json",
+}
+
+
+def _construction() -> ConstructionCubes:
+    return ConstructionCubes(*(_fetch(name, ds) for ds, name in CONSTRUCTION_FIXTURES.items()))
+
+
 @pytest.fixture
 def market() -> dict:
     return build_house_market_payload(
@@ -113,6 +129,7 @@ def market() -> dict:
         _fetch("eurostat_house_price_real_bg.json", REAL_INDEX_DATASET),
         date(2026, 8, 12),
         eu=_eu(),
+        construction=_construction(),
     )
 
 
@@ -632,4 +649,156 @@ def test_a_country_indexed_at_the_rate_quarter_without_a_rate_is_refused(market)
 def test_bulgarias_rate_in_the_cross_section_is_its_own(market):
     market["price_index_eu"]["annual_rate_pct"]["BG"] += 0.1
     with pytest.raises(ValidationError, match="its own block says"):
+        validate_house_market(market)
+
+
+# --- supply: permits and the cost of building -------------------------------
+
+
+def _drop_unit(cube: dict, unit: str) -> dict:
+    """The cube as Eurostat answer a query that matched no cell of `unit`."""
+    at = cube["id"].index("unit")
+    stride = 1
+    for size in cube["size"][at + 1 :]:
+        stride *= size
+    position = cube["dimension"]["unit"]["category"]["index"][unit]
+    kept = {
+        k: v for k, v in cube["value"].items() if int(k) // stride % cube["size"][at] != position
+    }
+    return cube | {"value": kept}
+
+
+@respx.mock
+def test_the_supply_queries_ask_for_the_raw_residential_series():
+    """Each code here has a neighbour that answers 200 with a plausible series.
+
+    `SCA` is a model re-estimated every release, `CPA_F41001` adds
+    residences for communities back in, and `PRC_PRR` holds cells Eurostat
+    imputed from `COST`. And the seasonally adjusted series has no rate on a
+    year earlier, so a query that drifted to it loses a unit and fails.
+    """
+    routes = {
+        ds: respx.get(f"{EUROSTAT_BASE}/{ds}").mock(
+            return_value=httpx.Response(200, json=_cube(name))
+        )
+        for ds, name in CONSTRUCTION_FIXTURES.items()
+    }
+    fetched = fetch_construction_bg(geo="BG")
+    expected = (
+        (fetched.permits, PERMITS_DATASET, "BPRM_DW", ("I21", "PCH_SM")),
+        (fetched.permits_annual, PERMITS_ANNUAL_DATASET, "BPRM_DW", ("THS", "I21")),
+        (fetched.cost, CONSTRUCTION_COST_DATASET, "COST", ("I21", "PCH_SM")),
+    )
+    for cube, dataset, indicator, units in expected:
+        assert cube.dataset == dataset
+        requested = str(routes[dataset].calls.last.request.url)
+        assert cube.api_url == requested
+        pinned = ("geo=BG", "s_adj=NSA", "cpa2_1=CPA_F41001_X_410014", f"indic_bt={indicator}")
+        for param in (*pinned, *(f"unit={u}" for u in units)):
+            assert f"{param}&" in f"{requested}&", f"{dataset} does not pin {param}"
+
+    routes[CONSTRUCTION_COST_DATASET].mock(
+        return_value=httpx.Response(
+            200, json=_drop_unit(_cube(CONSTRUCTION_FIXTURES[CONSTRUCTION_COST_DATASET]), "PCH_SM")
+        )
+    )
+    with pytest.raises(ValueError, match="unit=PCH_SM"):
+        fetch_construction_bg(geo="BG")
+
+
+def test_eurostats_provisional_flags_travel_with_the_construction_cost(market):
+    """No gate can see a flag the transform dropped: every figure is still right."""
+    cost = market["construction_cost"]
+    assert cost["status_by_period"]["2026-Q3"] == "p"
+    assert cost["rate_status_by_period"]["2026-Q3"] == "p"
+    assert "2023-Q4" not in cost["status_by_period"]
+
+
+@pytest.mark.parametrize("key", ["building_permits", "construction_cost"])
+def test_a_supply_rate_of_another_series_is_refused(market, key):
+    """Eurostat's rate has to reproduce from the index a year apart, within rounding."""
+    market[key]["annual_rate_pct"]["2025-Q2"] += 0.2
+    with pytest.raises(ValidationError, match="rate is of another series"):
+        validate_house_market(market)
+
+
+@pytest.mark.parametrize("key", ["building_permits", "construction_cost"])
+def test_a_supply_index_on_another_base_is_refused(market, key):
+    """Rescaled whole, the rates still reproduce; only the base year shows it."""
+    series = market[key]["series_by_period"]
+    for period in series:
+        series[period] = round(series[period] * 1.25, 1)
+    with pytest.raises(ValidationError, match="does not average 100"):
+        validate_house_market(market)
+
+
+@pytest.mark.parametrize("key", ["building_permits", "construction_cost"])
+def test_a_quarter_with_an_index_a_year_back_and_no_rate_is_refused(market, key):
+    del market[key]["annual_rate_pct"]["2026-Q3"]
+    with pytest.raises(ValidationError, match="no annual rate there"):
+        validate_house_market(market)
+
+
+@pytest.mark.parametrize("key", ["building_permits", "construction_cost"])
+def test_a_supply_block_dated_by_another_quarter_is_refused(market, key):
+    market[key]["ref_period"] = "2026-Q2"
+    with pytest.raises(ValidationError, match="its series ends at 2026-Q3"):
+        validate_house_market(market)
+
+
+@pytest.mark.parametrize(("as_of", "refused"), [("2027-09-30", False), ("2027-10-01", True)])
+def test_a_supply_series_four_quarters_behind_is_the_last_one_published(market, as_of, refused):
+    """2026-Q3 is four quarters before 2027-Q3 and five before 2027-Q4."""
+    market["as_of"] = as_of
+    if refused:
+        with pytest.raises(ValidationError, match="quarters before the payload's own date"):
+            validate_house_market(market)
+    else:
+        validate_house_market(market)
+
+
+def test_an_annual_permit_count_two_years_short_is_refused(market):
+    annual = market["building_permits"]["annual"]
+    for year in ("2024", "2025"):
+        del annual["dwellings_thousands_by_year"][year], annual["index_by_year"][year]
+    annual["ref_period"] = "2023"
+    with pytest.raises(ValidationError, match="more than 2 years before"):
+        validate_house_market(market)
+
+
+def test_a_permit_count_of_another_building_type_is_refused(market):
+    """The count a reader sees is the level of the index it is published beside."""
+    market["building_permits"]["annual"]["dwellings_thousands_by_year"]["2023"] += 3
+    with pytest.raises(ValidationError, match="another building type"):
+        validate_house_market(market)
+
+
+def test_the_annual_permits_are_the_quarters_they_add_up_to(market):
+    """A count and an index that agree with each other and not with the quarters.
+
+    The annual cube cut on another slice is internally consistent; only its
+    mean against the quarterly series beside it shows it is not the same one.
+    """
+    annual = market["building_permits"]["annual"]
+    counts, index = annual["dwellings_thousands_by_year"], annual["index_by_year"]
+    counts["2024"] = round(counts["2024"] * 1.1, 1)
+    index["2024"] = round(100 * counts["2024"] / counts["2021"], 1)
+    with pytest.raises(ValidationError, match="two slices of the cube"):
+        validate_house_market(market)
+
+
+@pytest.mark.parametrize(
+    ("path", "period"),
+    [
+        (("building_permits", "status_by_period"), "2026-Q3"),
+        (("construction_cost", "rate_status_by_period"), "2026-Q3"),
+        (("building_permits", "annual", "status_by_year"), "2025"),
+    ],
+)
+def test_a_supply_flag_outside_eurostats_vocabulary_is_refused(market, path, period):
+    node = market
+    for key in path:
+        node = node[key]
+    node[period] = "i"
+    with pytest.raises(ValidationError, match="not one of Eurostat's"):
         validate_house_market(market)

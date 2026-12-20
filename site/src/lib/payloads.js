@@ -285,6 +285,26 @@ export const PAYLOADS = Object.freeze(
         en: "how many dwellings are bought, what is paid, and the average deal",
       },
       refPeriod: (p) => p?.ref_period ?? null,
+      // Permits and construction cost are short-term statistics on their own
+      // clock: the refresh of 2026-12-20 dated the deals 2026-Q2 and both of
+      // these 2026-Q3. Two blocks at one quarter get one label naming both.
+      refPeriodsBeside: (p) => {
+        const beside = new Map();
+        const blocks = [
+          [p?.building_permits, { bg: "разрешения за строеж", en: "building permits" }],
+          [p?.construction_cost, { bg: "цена на строителството", en: "construction cost" }],
+        ];
+        for (const [block, label] of blocks) {
+          const period = block?.ref_period ? String(block.ref_period) : null;
+          if (!period || period === String(p?.ref_period ?? "")) continue;
+          const named = beside.get(period);
+          beside.set(
+            period,
+            named ? { bg: `${named.bg} и ${label.bg}`, en: `${named.en} and ${label.en}` } : label
+          );
+        }
+        return [...beside].map(([period, label]) => ({ period, label }));
+      },
     },
     {
       key: "houseMarketStructure",
