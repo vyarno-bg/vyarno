@@ -652,7 +652,9 @@
      a card count that does not divide by the column count leaves a hole — five
      up and a lone sixth stranded on its own row. Here every card grows, so the
      tail of a row widens to fill it and there is never an empty cell, at any
-     width and whether the strip carries five cards or six. */
+     width and whether the strip carries five cards or six. And never more than
+     three to a row, which `.stat`'s basis holds: at five a row the sixth grew
+     to the strip's full width, and in the default state the sixth is «—». */
   .stats {
     display: flex;
     flex-wrap: wrap;
@@ -670,7 +672,7 @@
      is hung from a rule, not drawn in a box" argues for all three pages that
      carry these. */
   .stat {
-    flex: 1 1 11.25rem;
+    flex: 1 1 max(11.25rem, (100% - 2 * 22px) / 3 - 1px);
     min-width: 0;
     border-top: 2px solid var(--ink);
     padding-top: 11px;
