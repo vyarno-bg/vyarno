@@ -790,6 +790,14 @@ def test_the_committed_payload_still_passes_its_own_gate(name: str) -> None:
     _PAYLOAD_GATES[name](_published)
 
 
+@pytest.mark.parametrize("name", sorted(p.stem for p in DATA_DIR.glob("*.json")))
+def test_no_committed_curve_skips_a_period(name: str) -> None:
+    """Every payload on disk, including the quarterly ones whose arms run no
+    contiguity gate of their own: the file a refresh pull request carries is
+    the one a reader's chart is drawn from."""
+    validate.validate_curves_contiguous(_published(name), name)
+
+
 def test_the_two_house_price_publishers_still_agree_on_the_committed_files() -> None:
     """НСИ and Eurostat, off disk — the reconciliation the arm can only skip.
 

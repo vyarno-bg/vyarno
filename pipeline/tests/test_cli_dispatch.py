@@ -99,7 +99,7 @@ ARM_GATES = {
         "validate_link_status": 1,  # gate 6
         "validate_headline_flash": 1,  # gate 7
     },
-    "unemployment": {"validate_unemployment": 1},  # gate 9
+    "unemployment": {"validate_unemployment": 1, "validate_curves_contiguous": 1},  # gate 9
     "mortgage": {
         "validate_rate_series": 4,
         "validate_aprc_above_aar": 1,
@@ -109,6 +109,7 @@ ARM_GATES = {
         "cross_check_new_business_volume": 1,
         "cross_check_outstanding": 1,
         "validate_published_freshness": 1,
+        "validate_curves_contiguous": 1,
     },
     "credit": {
         "validate_product_series": 1,
@@ -124,6 +125,7 @@ ARM_GATES = {
         "validate_npl_scopes": 1,
         "validate_npl_freshness": 1,
         "validate_published_freshness": 1,
+        "validate_curves_contiguous": 1,
     },
     "city-price": {"validate_city_price": 1},
     "region-salary": {"validate_region_salary": 1},

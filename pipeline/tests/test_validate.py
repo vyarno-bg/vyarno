@@ -9,6 +9,7 @@ rather than from a stub that merely resembles it.
 """
 
 import json
+import re
 from datetime import date
 from pathlib import Path
 
@@ -28,6 +29,7 @@ from vyarno_pipeline.validate import (
     validate_city_price,
     validate_classification_agreement,
     validate_coverage,
+    validate_curves_contiguous,
     validate_group_consistency,
     validate_headline_flash,
     validate_link_status,
@@ -1191,3 +1193,50 @@ def test_the_shipped_unemployment_payload_passes_its_own_gate() -> None:
         ).read_text(encoding="utf-8")
     )
     validate_unemployment(published)
+
+
+# ---------------------------------------------------------------------------
+# Contiguity — every curve a payload publishes, wherever it sits
+# ---------------------------------------------------------------------------
+
+
+def _months(first: int, last: int) -> dict[str, float]:
+    return {f"2026-{m:02d}": float(m) for m in range(first, last + 1)}
+
+
+@pytest.mark.parametrize(
+    ("payload", "named"),
+    [
+        # A month, a quarter and a year, nested in a block, a list and a dict.
+        (
+            {"block": {"series_by_period": {**_months(1, 3), **_months(5, 6)}}},
+            "x.block.series_by_period 2026-03→2026-05",
+        ),
+        (
+            {"rows": [{"curve": {"2025-Q3": 1.0, "2025-Q4": 1.0, "2026-Q2": 1.0}}]},
+            "x.rows[0].curve 2025-Q4→2026-Q2",
+        ),
+        ({"by_block": {"total": {"2023": 1.0, "2025": 2.0}}}, "x.by_block.total 2023→2025"),
+    ],
+)
+def test_a_curve_that_skips_a_period_is_refused_by_its_path(payload, named):
+    with pytest.raises(ValidationError, match=re.escape(named)):
+        validate_curves_contiguous(payload, "x")
+
+
+def test_a_curve_runs_across_the_year_end_and_a_null_cell_is_still_a_curve():
+    validate_curves_contiguous({"c": {"2025-12": 1.0, "2026-01": None, "2026-02": 2.0}}, "x")
+    validate_curves_contiguous({"c": {"2025-Q4": 1.0, "2026-Q1": 2.0}}, "x")
+    with pytest.raises(ValidationError, match="2025-11→2026-01"):
+        validate_curves_contiguous({"c": {"2025-11": 1.0, "2026-01": None}}, "x")
+
+
+def test_a_map_of_status_letters_is_sparse_by_design_and_not_a_curve():
+    validate_curves_contiguous({"status_by_period": {"2009-01": "b", "2015-01": "b"}}, "x")
+
+
+def test_only_a_gap_named_with_the_publishers_reason_passes():
+    payload = {"c": {"2026-01": 1.0, "2026-03": 1.0}}
+    validate_curves_contiguous(payload, "x", {"x.c 2026-01→2026-03": "a reason, theirs"})
+    with pytest.raises(ValidationError, match="DOCUMENTED_GAPS"):
+        validate_curves_contiguous(payload, "x", {"x.c 2026-02→2026-03": "a different gap"})

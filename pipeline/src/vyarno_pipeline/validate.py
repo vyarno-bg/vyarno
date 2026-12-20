@@ -36,6 +36,7 @@ different file rather than an eighth property of the same one:
 
 from __future__ import annotations
 
+import itertools
 import re
 from collections.abc import Callable
 from datetime import date
@@ -980,6 +981,64 @@ def validate_status_flags(series: dict, status: dict | None, what: str) -> None:
                     f"own letters ({''.join(sorted(STATUS_FLAGS))}). A marker a reader "
                     f"cannot look up is worse than none."
                 )
+
+
+# Holes a publisher documents in a series we publish as a curve, keyed
+# "<payload>.<path> <last before>→<first after>", each valued with that
+# publisher's own reason and where they give it. None exists: every curve in
+# data/published/ ran unbroken when this gate was written.
+DOCUMENTED_GAPS: dict[str, str] = {}
+
+_PERIOD = re.compile(r"^(\d{4})(?:-(\d{2})|-Q([1-4]))?$")
+
+
+def _next_period(period: str) -> str:
+    """The period after a "YYYY", "YYYY-MM" or "YYYY-Qn"."""
+    year, month, quarter = _PERIOD.match(period).groups()  # type: ignore[union-attr]
+    if month:
+        return f"{int(year) + int(month) // 12}-{int(month) % 12 + 1:02d}"
+    if quarter:
+        return f"{int(year) + int(quarter) // 4}-Q{int(quarter) % 4 + 1}"
+    return str(int(year) + 1)
+
+
+def validate_curves_contiguous(
+    payload: dict, what: str, documented: dict[str, str] = DOCUMENTED_GAPS
+) -> None:
+    """Every period-keyed map of figures a payload publishes runs without a hole.
+
+    A chart joins the two readings either side of a missing month with one
+    straight segment, so the hole draws as a trend nobody measured. Found by
+    shape rather than by key name, so a curve added later is held to it; a map
+    of letters, the status flags, is sparse by design and is not a curve.
+    """
+
+    def walk(node: object, path: str) -> None:
+        if isinstance(node, list):
+            for i, item in enumerate(node):
+                walk(item, f"{path}[{i}]")
+            return
+        if not isinstance(node, dict):
+            return
+        figures = all(
+            v is None or (isinstance(v, int | float) and not isinstance(v, bool))
+            for v in node.values()
+        )
+        if len(node) > 1 and figures and all(_PERIOD.match(str(k)) for k in node):
+            periods = sorted(str(k) for k in node)
+            for earlier, later in itertools.pairwise(periods):
+                gap = f"{what}.{path} {earlier}→{later}"
+                if _next_period(earlier) != later and gap not in documented:
+                    raise ValidationError(
+                        f"{gap}: the curve skips from {earlier} to {later}. Drawn, the "
+                        f"hole is a straight line nobody measured; a gap the publisher "
+                        f"documents goes in DOCUMENTED_GAPS with their reason."
+                    )
+            return
+        for key, value in node.items():
+            walk(value, f"{path}.{key}" if path else str(key))
+
+    walk(payload, "")
 
 
 def _validate_status_flags(payload: dict) -> None:

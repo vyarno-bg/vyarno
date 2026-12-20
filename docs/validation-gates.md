@@ -479,6 +479,22 @@ cross-check that ran at it. The freshness panel names every clock in a file
 rather than two (`payloads.js#refPeriodsBeside`), which is what makes that
 expressible instead of forcing the block back a month.
 
+## No curve skips a period
+
+`validate.py#validate_curves_contiguous` walks a payload for every map from
+periods to figures, wherever it sits, and refuses one that skips a month, a
+quarter or a year. A chart joins the readings either side of a hole with one
+straight segment, so the hole draws as a trend nobody measured, and every band
+and cross-check above reads single months, so none of them sees it. It is found
+by shape rather than by key name, so a curve added later is held to it; the
+status-flag maps hold letters, are sparse by design, and are not curves.
+
+A gap the publisher documents passes only once it is named in
+`validate.py#DOCUMENTED_GAPS` with their reason; none is. The `mortgage`,
+`credit` and `unemployment` arms run it before they write, and
+`test_published_contracts.py` runs it over every committed payload, which is
+what holds the quarterly arms' files.
+
 ## Mortgage gates (`--source mortgage`)
 
 All nine are hard-required; none degrades. The arm writes a complete
@@ -527,6 +543,7 @@ A good mortgage run:
 → gate: BNB vs ECB MIR agree on the outstanding book...
   BNB 2.6609% vs ECB 2.66% → Δ 0.0009 pp (tolerance 0.3 pp)
 → gate: freshness (every month a published block is dated by)...
+→ gate: no curve skips a month...
 OK: wrote mortgage.json — new_business AAR=2.41% / APRC=2.75% (2026-06), outstanding_stock=2.6609% (2026-06), floating=99.59%, renegotiated=19.94%
 ```
 
@@ -569,14 +586,14 @@ admits every cell in the workbook.
 |---|---|---|
 | `hicp` (full release) | 1-7 (gate 6 unless `--skip-link-check`) | The full set; writes both payloads |
 | `hicp` (flash) | 1, 5, 6 and 7 — 2, 3 and 4 have no inputs at the flash month | Writes `hicp_headline.json` only, exit 0 |
-| `mortgage` | the five mortgage gates + freshness on every month a block is dated by | No best-effort tier |
-| `credit` | the four rate gates plus the six on the euro amounts and the arrears ratio (above). Three upstreams, all hard-required: ЕЦБ MIR, ЕЦБ CBD2 and two БНБ workbooks | The euro amounts have no second publisher — every MIR outstanding-amount volume key for BG is a 404 — so the blend against `A20` is what stands in for one |
+| `mortgage` | the five mortgage gates + freshness on every month a block is dated by + no curve skips a month | No best-effort tier |
+| `credit` | the four rate gates plus the six on the euro amounts and the arrears ratio (above), then no curve skipping a month or a quarter. Three upstreams, all hard-required: ЕЦБ MIR, ЕЦБ CBD2 and two БНБ workbooks | The euro amounts have no second publisher — every MIR outstanding-amount volume key for BG is a 404 — so the blend against `A20` is what stands in for one |
 | `city-price` | bounds [100, 10000] €/m², per city; a count below 60% of that city's own, or a city-year dropping over 20% of its rows, raises inside `imot.py` — and the arm **catches it and skips that city**, because one unreadable city is not a reason to publish nothing for the other twenty-six. The skip is reported, never silent. Then `validate_city_price` on the payload: every code one `regions.py` covers, no duplicate, a name in both languages, the median inside its own min-max, the published years unbroken and in order, and the headline since-baseline percentage equal to the newest year's | Publishes `n_dropped` per city-year, so the drop is never silent; `snapshot_date` off имот.bg's own list, so the payload is dated by them rather than by us; and `city_pages` beside `cities`, so a city nobody read is never reported as one имот.bg do not publish |
 | `region-salary` | all 28 области present, no district row we do not name, София-city the maximum. The connector guards exit 2; the payload gate exits 3 | Three-part regression guard on the row selector — an off-by-one that shifts every reading by one област passes any two of them |
 | `sector-salary` | gate 8 (below) + three connector guards, else exit 2 / exit 3 | Both language editions must agree cell for cell |
 | `salary-dist` | No published-JSON gate. The arm fetches, transforms and writes | **The P1 floor is not here.** It applies after the ladder is re-levelled to today's София average, which happens in the reader's browser (`mirror.js#composeLadder`, minimum wage out of `payroll.json`) — flooring an unlevelled rung would floor a number that is not a wage |
 | `payroll` | the six payroll gates (above) over the assembled payload, plus `sources/dv.py`'s five refusals on the fetched appendix and its refusal of a decree that does not print the words a scheduled row quotes. `payroll.py` still raises on an entry setting both or neither currency side, and on half a ДВ citation or one dated after the entry is in force | One network call per act: ЗБДОО's ТЗПБ appendix for the set in force, the same for `next` when there is one, and each decree a scheduled row cites. None is best-effort: no `work_accident` block, no publish. `test_payroll.py` reads `mirror.js` and rebuilds the shipped payload from a committed ДВ fixture |
-| `unemployment` | gate 9 (above) over the assembled payload, plus the transform's own refusal on a shape mismatch | The three pinned dimensions have no fallback: each neighbour is a different statistic |
+| `unemployment` | gate 9 (above) and no curve skipping a month, over the assembled payload, plus the transform's own refusal on a shape mismatch | The three pinned dimensions have no fallback: each neighbour is a different statistic |
 | `nsi-housing` | every published figure is a cell НСИ published, and the national price index change reconciles with Eurostat's at the newest shared quarter | The reconciliation reads `house_market.json` off disk and says so when it is absent rather than passing quietly |
 | `house-market` | the two blocks above: the derivation reproduces, the purchase codes are not swapped, the average is inside €10k–€500k, both indices average 100 across the base year they name, every published flag is one of Eurostat's own letters at a quarter the series carries, and the tenure and census identities hold. Gate 6 over every published `api_url` unless `--skip-link-check` | One arm, two payloads — the stems both start `house_market` because a refresh matches them against the `--source` name, and a payload no arm owns publishes nothing while the run reports success |
 
