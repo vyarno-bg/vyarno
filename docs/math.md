@@ -535,6 +535,13 @@ payslip. Everything that compares the user against a published wage needs the
 **gross**, so the SPA inverts. Parameters come from `payroll.json`; the maths is
 `mirror.js`.
 
+The payload can hold more than one year's parameters: the set in force when it
+was built, single figures dated ahead and the whole set that follows.
+`view/payroll.js#payrollInForce` picks by the reader's date in Sofia before any
+formula runs, so *R*, *T* and *C* below are one year's, and the inversion
+chooses its branch from the same *C* it is priced at. When the calendar is a
+year past the newest set, the page says which year the sums use.
+
 Forward (`bgNetSalary`), for gross *G*, employee contribution rate *R*
 (`employee_contrib_rates.total`), flat tax *T* (`income_tax_rate`) and insurance
 ceiling *C* (`max_insurable_income_eur`) — all three read from the payload every

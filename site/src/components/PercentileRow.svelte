@@ -3,6 +3,7 @@
   import { lang } from "../lib/stores.js";
   import { integer, period, httpUrl } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
+  import PayrollNote from "../lib/PayrollNote.svelte";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
@@ -56,6 +57,9 @@
     <span class="rr-v mono">{cornerText}</span>
   </div>
   {#if answered}
+    <!-- The rungs are gross figures turned into net ones, so a rank is a
+         payroll figure and owes the same line the payslip does. -->
+    <PayrollNote note={calc.payrollNote} />
     {#if calc.hasHousehold}
       <!-- The corner states the range and this states what makes it one: the
            rungs are individual earnings, so the household has no single

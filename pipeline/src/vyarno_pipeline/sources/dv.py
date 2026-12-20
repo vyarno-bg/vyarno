@@ -1,8 +1,10 @@
 """Държавен вестник connector — the ТЗПБ contribution table, as promulgated.
 
-One thing: **the accident-and-occupational-disease contribution rate for every
-economic activity**, which the employer pays alone and which nothing else in
-this pipeline can supply. КСО чл. 6, ал. 1, т. 7 sets only the span — «от 0,4
+Mostly one thing: **the accident-and-occupational-disease contribution rate for
+every economic activity**, which the employer pays alone and which nothing else
+in this pipeline can supply. The other is `fetch_provision`, at the foot: the
+check that a figure transcribed into `payroll.py` is printed in the act cited
+beside it. КСО чл. 6, ал. 1, т. 7 sets only the span — «от 0,4
 до 1,1 на сто» — and delegates the per-activity figures to the year's ЗБДОО;
 чл. 6, ал. 6 puts the whole line on the осигурител. So the employer's side of
 the labour tax wedge is a range until this table is read, and it is the one
@@ -267,4 +269,50 @@ def fetch_tzpb_appendix(
         "gazette_issue": issue,
         "gazette_date": issued_on,
         "activities": parse_tzpb_table(page, appendix),
+    }
+
+
+def fetch_provision(
+    material_id: int,
+    *,
+    expect_issue: int,
+    expect_date: str,
+    quote: str,
+) -> dict[str, Any]:
+    """Open one ДВ material and prove a transcribed figure is printed in it.
+
+    A decree's amount is typed into `payroll.py` by a person, and the typo that
+    matters is a plausible one. So the entry records the act's own words beside
+    the number, and this refuses the citation unless the material is the issue
+    cited AND carries those words. Whitespace is collapsed on both sides and
+    nothing else is: ДВ set «660 евро» and a quote reading «660 лв.» is exactly
+    the difference this exists to catch.
+
+    Raises:
+        httpx.HTTPError on network/TLS failure (caller exits 4).
+        ValueError when the material is another issue, or does not say it.
+    """
+    url = MATERIAL_URL_TEMPLATE.format(material_id=material_id)
+    page = _get_page(url)
+
+    issue, issued_on = parse_issue(page)
+    if (issue, issued_on) != (expect_issue, expect_date):
+        raise ValueError(
+            f"ДВ material {material_id} is issue {issue} of {issued_on}; the "
+            f"payroll table cites бр. {expect_issue} от {expect_date}. The id "
+            f"addresses a different act."
+        )
+    wanted = re.sub(r"\s+", " ", quote).strip()
+    if not wanted or wanted not in _text(page):
+        raise ValueError(
+            f"ДВ material {material_id} (бр. {issue} от {issued_on}) does not "
+            f"contain «{wanted}». The figure in the payroll table is not the "
+            f"one this act prints — re-read the act, never adjust the quote to "
+            f"fit the number."
+        )
+    return {
+        "material_id": material_id,
+        "source_url": url,
+        "gazette_issue": issue,
+        "gazette_date": issued_on,
     }

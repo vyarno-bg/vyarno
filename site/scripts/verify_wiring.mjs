@@ -489,6 +489,24 @@ test("the percentile marker is bound to the bottom-referenced rank, per earner",
   );
 });
 
+test("no formula is handed the payroll payload before a date has picked its set", () => {
+  // `payroll.json` is stamped the day the pipeline ran, and the set dated ahead
+  // inside it comes into force at a midnight no refresh attends. So the payload
+  // reaches the page through `payrollInForce` with the reader's date and
+  // through nothing else: one `payroll: data.payroll` left behind is one panel
+  // on last year's law beside thirteen on this year's, each looking ordinary.
+  const raw = [...FLAT.matchAll(/\bdata\.payroll\b/g)].map((m) =>
+    FLAT.slice(Math.max(0, m.index - 40), m.index + 28)
+  );
+  assert.equal(raw.length, 2, `data.payroll is read ${raw.length} times:\n${raw.join("\n")}`);
+  assert.ok(FLAT.includes("payrollNow = $derived(payrollInForce(data.payroll, today))"));
+  assert.ok(FLAT.includes("payrollNote = $derived(payrollNotice(data.payroll, today))"));
+  // And the date is the reader's, taken once the bundle runs. Read at build it
+  // would freeze whichever side of 1 January the deploy fell on into the HTML.
+  assert.ok(FLAT.includes('today = $state("")'), "the calculator's date is seeded at build");
+  assert.ok(FLAT.includes("today = sofiaDay(Date.now())"));
+});
+
 test("a gross becomes a net in exactly one place", () => {
   // The pay field takes either basis, and everything below it is a statement
   // about TAKE-HOME: rent as a share of pay, the basket, the 30% mortgage line,
@@ -496,7 +514,7 @@ test("a gross becomes a net in exactly one place", () => {
   // gross, and the mortgage one is wrong in the direction that calls a home
   // affordable — which AGENTS.md forbids in as many words.
   assert.ok(
-    LIVE.includes("nets = $derived(netsOf(pay, data.payroll))"),
+    LIVE.includes("nets = $derived(netsOf(pay, payrollNow))"),
     "the calculator no longer converts through view/payroll.js#netsOf"
   );
   // Every per-person panel takes a `pay` OBJECT, which carries the basis with
@@ -513,7 +531,7 @@ test("a gross becomes a net in exactly one place", () => {
     ["payslipPanel", "pay"],
     ["taxWedgePanel", "wedgePay"],
   ]) {
-    const call = `${panel}({ payroll: data.payroll, pay: ${feed} })`;
+    const call = `${panel}({ payroll: payrollNow, pay: ${feed} })`;
     assert.ok(LIVE.includes(call), `${call} is no longer how the panel is fed`);
   }
   // `wedgePay` is the alternative feed, so what it IS gets pinned here too —

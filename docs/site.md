@@ -179,6 +179,8 @@ site/
         ├── LabourCostChart.svelte  # the same wedge over TOTAL LABOUR COST,
         │                      # stacked. A second component and never a mode
         │                      # on the one above: different denominator
+        ├── PayrollNote.svelte  # which year's payroll law the sums use, when it
+        │                      # is not this year's, and what is dated to change
         └── tokens.css · print.css · card.css · result-row.css ·
             disclosure.css · fig-table.css · chart.css
 ```
@@ -384,6 +386,7 @@ Each row carries what the payload cannot say about itself:
 | `file`                        | the published stem, `data/published/<file>.json`                                                          |
 | `pages`                       | the routes that render a figure from it, and the filter `loadAll` applies                                 |
 | `cadenceDays`                 | the upstream's release rhythm. Past it a payload is _due_; past 1.5× it is _overdue_ and the banner fires |
+| `lapsesAfter(payload)`        | optional: the last day the payload's own figures apply on. Past it the row is overdue whatever its age    |
 | `name` / `feeds`              | the panel's row label, and what this payload produces **on the page**                                     |
 | `refPeriod(payload)`          | where this payload keeps the period its figures describe                                                  |
 | `refPeriodSecondary(payload)` | a second vintage, where a payload blends two                                                              |
@@ -458,6 +461,19 @@ wrong number, the parameter list is the guard.
 `payroll.json` is the source of truth for BG payroll and the `BG_2026_*`
 constants are an offline sentinel for first paint only — **a law change is a
 pipeline table edit and a re-run, with no SPA code change.**
+
+**Which of the payload's sets applies is decided by the reader's date, once.**
+`view/payroll.js#payrollInForce(payload, today)` returns the set in force on
+`today`, promoting `next` and applying a `scheduled_changes` row from its day,
+and `Calculator#payrollNow` is the only payroll object a formula is handed;
+`verify_wiring.mjs` holds that no `$derived` reads `data.payroll` past it.
+`today` is `view/freshness.js#sofiaDay(Date.now())`, set in `load()` and empty
+at build, so the prerendered page carries the payload's own set and no note.
+`payrollNotice` is the other half: the lag when the newest set is for an
+earlier year than the calendar's, and the dated changes still ahead, drawn by
+`lib/PayrollNote.svelte` under the payslip, the wedge and the percentile.
+`/market/` converts НСИ's published quarter with the payload's own set and
+does not move on the reader's date, because that wage is a past quarter's.
 
 [`math.md`](./math.md) is the provenance contract for every formula here,
 including why `officialInflation` lands ~0.16 pp off the headline rate and why
@@ -829,6 +845,13 @@ Staleness is judged per payload, never against one threshold:
 row declares. One flat threshold cannot serve four release rhythms — 45 days is
 late for the monthly HICP release and perfectly normal for a quarterly НСИ
 series.
+
+A cadence cannot see a statute expire, because every refresh restamps `as_of`
+and the act it carries is the same one. The payroll row's `lapsesAfter` is 31
+December of the newest year the payload holds a set for, `next` included, and
+`payloadStatus` reports the row overdue from the following day in Sofia with
+`lapsedOn` set, which the panel and the late list print as «важеше до» in
+place of an age.
 
 ## `src/App.svelte` — the composition root
 

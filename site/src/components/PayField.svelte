@@ -61,6 +61,7 @@
   import PayslipTable from "./PayslipTable.svelte";
   import PayAnswer from "./PayAnswer.svelte";
   import PrivacyLine from "./PrivacyLine.svelte";
+  import PayrollNote from "$lib/PayrollNote.svelte";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
@@ -384,6 +385,7 @@
         {/if}
         <PayslipTable payslip={earner} />
       {/each}
+      <PayrollNote note={calc.payrollNote} announce />
     {/if}
 
     <!-- The personal Sofia comparison sits under the reader's typed

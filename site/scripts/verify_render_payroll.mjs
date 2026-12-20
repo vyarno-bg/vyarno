@@ -455,4 +455,102 @@ test(
   }
 );
 
+// One page per side of a 1 January, with the clock and the payload both set
+// before the bundle runs: the note is decided from the reader's date, which
+// the build does not have, so no prerendered check and no arithmetic suite
+// ever sees it drawn. The row is staged on the shipped payload so this holds
+// whichever year that carries.
+const stagedYearEnd = (sofiaWallClockUtc) => {
+  const shipped = published("payroll");
+  const year = shipped.effective_year;
+  const body = {
+    ...shipped,
+    next: undefined,
+    scheduled_changes: [
+      {
+        field: "min_wage_gross",
+        value_eur: 777,
+        effective_from: `${year + 1}-01-01`,
+        gazette_issue: 100,
+        gazette_date: `${year}-11-03`,
+        source_url: "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=1",
+      },
+    ],
+  };
+  return {
+    year,
+    now: shipped.min_wage_gross_eur,
+    before: async (page) => {
+      await page.clock.setFixedTime(new Date(sofiaWallClockUtc(year)));
+      await page.route("**/data/published/payroll.json", (route) =>
+        route.fulfill({ contentType: "application/json", body: JSON.stringify(body) })
+      );
+    },
+  };
+};
+
+test("a dated change is announced under the payslip before its day", { skip }, async () => {
+  const staged = stagedYearEnd((y) => `${y}-12-15T10:00:00Z`);
+  await withApp(
+    async (page, errors) => {
+      await page.locator("#inSalary").fill("2400");
+      await page.waitForTimeout(400);
+      const note = page.locator(".m-pay .payroll-note");
+      const said = (await note.innerText()).replace(/\s+/g, " ");
+      assert.match(
+        said,
+        new RegExp(`От 1\\.01\\.${staged.year + 1}.* минималната заплата става 777`)
+      );
+      assert.match(said, /Сега е/);
+      assert.match(said, /бр\. 100/);
+      assert.doesNotMatch(said, /още не са въведени/, "a lag was reported before the year turned");
+      assert.match(await note.locator(".l-bg a").getAttribute("href"), /idMat=1$/);
+      // Announced, not applied: nothing on the page moves before the day.
+      assert.equal(await page.locator(".payroll-note.lag").count(), 0);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/",
+    {},
+    staged.before
+  );
+});
+
+test(
+  "from midnight in Sofia on 1 January the sums say which year they are on",
+  { skip },
+  async () => {
+    // 22:30 UTC on 31 December is half past midnight in Sofia: a page that took
+    // its day from UTC, or from the build, still shows December here.
+    const staged = stagedYearEnd((y) => `${y}-12-31T22:30:00Z`);
+    await withApp(
+      async (page, errors) => {
+        await page.locator("#inSalary").fill("2400");
+        await page.waitForTimeout(400);
+        const said = (await page.locator(".m-pay .payroll-note").innerText()).replace(/\s+/g, " ");
+        assert.match(said, new RegExp(`ставките и границите за ${staged.year} г\\.`));
+        assert.match(said, new RegExp(`за ${staged.year + 1} г\\. още не са въведени`));
+        // The one figure that WAS promulgated is in force, and said to be.
+        assert.match(said, new RegExp(`Минималната заплата вече е тази за ${staged.year + 1}`));
+        assert.doesNotMatch(said, /става 777/, "a change already in force is still announced");
+        // Under the result rows too, at the length a row can carry.
+        const short = page.locator(".payroll-note.lag:not(.full)");
+        assert.ok((await short.count()) >= 1, "no result row says which year it is on");
+        assert.match(
+          await short.first().innerText(),
+          new RegExp(`ставките за ${staged.year} г\\.`)
+        );
+        // The stale strip is up over it, and the row says which day it lapsed
+        // on. `textContent`, because the table sits in a closed disclosure.
+        assert.ok(await page.locator(".stale-banner").first().isVisible());
+        const table = (await page.locator(".datapanel").textContent()).replace(/\s+/g, " ");
+        assert.match(table, new RegExp(`важеше до 31\\.12\\.${staged.year}`));
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/",
+      {},
+      staged.before
+    );
+  }
+);
+
 test.after(shutdown);

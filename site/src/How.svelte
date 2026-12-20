@@ -37,6 +37,7 @@
   import WedgeChart from "./lib/WedgeChart.svelte";
   import LabourCostChart from "./lib/LabourCostChart.svelte";
   import DataLate from "./components/DataLate.svelte";
+  import PayrollNote from "./lib/PayrollNote.svelte";
   import { Calculator } from "./lib/calculator.svelte.js";
   import { COPY, HOME, t } from "./lib/content.js";
   import { QUARTERS, unemploymentHistory } from "./lib/view/country.js";
@@ -185,6 +186,16 @@
     return {
       bg: t(COPY.howSrcDvIssue, "bg", { issue: gazetteIssue, date: dateShort(gazetteDate, "bg") }),
       en: t(COPY.howSrcDvIssue, "en", { issue: gazetteIssue, date: dateShort(gazetteDate, "en") }),
+    };
+  });
+  // The minimum wage is the one tile a decree can move ahead of the set, and
+  // then it is dated by that decree's issue and not by the set's.
+  const minWageWhen = $derived.by(() => {
+    const own = calc.systemWedge.minWageGazette;
+    if (!own) return dvWhen;
+    return {
+      bg: t(COPY.howSrcDvIssue, "bg", { issue: own.issue, date: dateShort(own.date, "bg") }),
+      en: t(COPY.howSrcDvIssue, "en", { issue: own.issue, date: dateShort(own.date, "en") }),
     };
   });
   // The same citation for the ТЗПБ appendix, which dates itself off a different
@@ -645,10 +656,11 @@
           COPY.howKMinWage,
           COPY.howSrcDv,
           DV_URL,
-          dvWhen
+          minWageWhen
         )}
       {/if}
     </div>
+    <PayrollNote note={calc.payrollNote} announce />
 
     <p>
       <span class="l-bg">

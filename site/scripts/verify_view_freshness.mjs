@@ -19,7 +19,13 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { dataAge, dataNotice, payloadStatus, STALE_AFTER_DAYS } from "../src/lib/view/freshness.js";
+import {
+  dataAge,
+  dataNotice,
+  payloadStatus,
+  sofiaDay,
+  STALE_AFTER_DAYS,
+} from "../src/lib/view/freshness.js";
 import { PAYLOADS } from "../src/lib/payloads.js";
 import { alertAfterDays } from "./payload-cadence.mjs";
 import { published } from "./published-payload.mjs";
@@ -389,6 +395,67 @@ test("city_price is refreshed by hand, and the banner is what says it is due", (
   // names the file — to the reader and to whoever opens the site next, which
   // is the whole of the reminder this payload has.
   assert.equal(named(139), true, "139 days on, the banner does not name city_price");
+});
+
+test("the day is Bulgaria's, on both sides of midnight and of the clock change", () => {
+  // A statute starts at midnight in Sofia. UTC is two hours behind it in
+  // winter and three in summer, so a date taken from `toISOString` applies
+  // 1 January's law two hours late — and a reader's own zone, anything.
+  assert.equal(sofiaDay(Date.parse("2026-12-31T21:59:59Z")), "2026-12-31");
+  assert.equal(sofiaDay(Date.parse("2026-12-31T22:00:00Z")), "2027-01-01");
+  assert.equal(sofiaDay(Date.parse("2027-07-31T20:59:59Z")), "2027-07-31");
+  assert.equal(sofiaDay(Date.parse("2027-07-31T21:00:00Z")), "2027-08-01");
+  assert.equal(sofiaDay(NaN), "");
+});
+
+test("a statute past its own last day is overdue however recently it was fetched", () => {
+  // The blind spot a cadence has: payroll is judged on 366 days from `as_of`,
+  // and every refresh stamps today. A payload fetched on 20 December reads
+  // fresh until the following December, across the 1 January on which the act
+  // it carries stops applying.
+  const fetched = { as_of: "2026-12-20" };
+  const eve = Date.parse("2026-12-31T21:59:59Z");
+  const newYear = Date.parse("2026-12-31T22:00:00Z");
+  assert.equal(payloadStatus(fetched, 366, eve, "2026-12-31").status, "fresh");
+  const lapsed = payloadStatus(fetched, 366, newYear, "2026-12-31");
+  assert.equal(lapsed.status, "overdue");
+  assert.equal(lapsed.lapsedOn, "2026-12-31");
+  // No such day, no such rule: every other payload is judged as before, and a
+  // value that is not a day cannot condemn a row.
+  for (const none of [null, undefined, "", "2026", 20261231]) {
+    assert.equal(payloadStatus(fetched, 366, newYear, none).status, "fresh");
+    assert.equal(payloadStatus(fetched, 366, newYear, none).lapsedOn, null);
+  }
+  // Absent stays absent: there is nothing to have lapsed.
+  assert.equal(payloadStatus(null, 366, newYear, "2026-12-31").status, "absent");
+});
+
+test("the payroll row lapses with its year unless the next year's set is already in it", () => {
+  const payroll = read("payroll");
+  if (!payroll) return;
+  const rows = PAYLOADS.filter((p) => p.key === "payroll");
+  const year = payroll.effective_year;
+  const at = (parts, iso) => dataAge(parts, rows, Date.parse(iso));
+  // 23:59 in Sofia on 31 December, then midnight.
+  const eve = at({ payroll }, `${year}-12-31T21:59:00Z`);
+  assert.equal(eve.stale, false);
+  const newYear = at({ payroll }, `${year}-12-31T22:00:00Z`);
+  assert.equal(newYear.stale, true, "the banner stays down over last year's payroll law");
+  assert.equal(newYear.overdue[0].lapsedOn, `${year}-12-31`);
+  assert.equal(dataNotice({ age: newYear, ready: true }).late[0].key, "payroll");
+  // `next` for the coming year is that year's law already published; the page
+  // moves onto it by date (view/payroll.js#payrollInForce), so nothing lapsed.
+  const staged = {
+    ...payroll,
+    next: { effective_year: year + 1, effective_from: `${year + 1}-01-01` },
+  };
+  assert.equal(at({ payroll: staged }, `${year}-12-31T22:00:00Z`).stale, false);
+  assert.equal(at({ payroll: staged }, `${year + 1}-12-31T22:00:00Z`).stale, true);
+  // Only the statute carries the rule.
+  assert.deepEqual(
+    PAYLOADS.filter((p) => p.lapsesAfter).map((p) => p.key),
+    ["payroll"]
+  );
 });
 
 test("the shipped payloads are all fresh against their own cadences as committed", () => {

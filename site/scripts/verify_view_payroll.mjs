@@ -33,6 +33,8 @@ import {
   householdRaise,
   scheduledMaxInsurable,
   scheduledMaxInsurableFrom,
+  payrollInForce,
+  payrollNotice,
 } from "../src/lib/view/payroll.js";
 import { regionQuarter, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
 import { SECTOR_HINTS } from "../src/lib/content.js";
@@ -266,11 +268,14 @@ test("scheduledMaxInsurableFrom returns a real date or nothing at all", () => {
   // so the panel could only say "when it does". It is an ISO date now, but a
   // regression to prose must degrade to the dateless wording rather than
   // render the condition string as if it were a date.
+  // The published rows are whatever acts are dated ahead today, and not always
+  // the ceiling's: where there is a ceiling row its date reads back, and every
+  // row of any field carries one.
   const live = read("payroll");
-  if (live) {
-    const from = scheduledMaxInsurableFrom(live);
-    if (live.scheduled_changes?.length) {
-      assert.match(from ?? "", /^\d{4}-\d{2}-\d{2}$/, `published effective_from is ${from}`);
+  for (const row of live?.scheduled_changes ?? []) {
+    assert.match(row.effective_from ?? "", /^\d{4}-\d{2}-\d{2}$/, `${row.field} is undated`);
+    if (row.field === "max_insurable_income") {
+      assert.equal(scheduledMaxInsurableFrom(live), row.effective_from);
     }
   }
   const mk = (effective_from) => ({
@@ -985,5 +990,210 @@ test("the all-activities row is not offered as somebody's sector", () => {
     }),
     null,
     "the all-activities row still resolves to a sector comparison"
+  );
+});
+
+// ---------------------------------------------------------------------------
+// The statutory boundary — which parameter set a reader's date picks
+// ---------------------------------------------------------------------------
+
+/** A set dated ahead, with figures no year has: only their difference matters. */
+const NEXT = Object.freeze({
+  gazette_issue: 7,
+  gazette_date: "2030-12-20",
+  effective_year: 2031,
+  effective_from: "2031-01-01",
+  employee_contrib_rates: {
+    pension: 0.08,
+    pension2: 0.022,
+    sickness_maternity: 0.014,
+    unemployment: 0.004,
+    health: 0.032,
+    total: 0.152,
+  },
+  employer_contrib_rates: {
+    pension: 0.09,
+    pension2: 0.028,
+    sickness_maternity: 0.021,
+    unemployment: 0.006,
+    health: 0.048,
+    total: 0.193,
+  },
+  income_tax_rate: 0.1,
+  max_insurable_income_eur: 3000,
+  max_insurable_income_bgn: 5867.49,
+  min_wage_gross_eur: 900,
+  min_wage_gross_bgn: 1760.25,
+});
+const WITH_NEXT = PAYROLL && { ...PAYROLL, as_of: "2030-12-28", scheduled_changes: [], next: NEXT };
+
+test("the published payload is used as it is until a dated change arrives", () => {
+  if (!PAYROLL) return;
+  // The same object, not a copy: before the day there is nothing to decide,
+  // and the build has no reader, so no date and no decision either.
+  assert.equal(payrollInForce(PAYROLL, PAYROLL.as_of), PAYROLL);
+  assert.equal(payrollInForce(PAYROLL, ""), PAYROLL);
+  assert.equal(payrollInForce(PAYROLL, "not a day"), PAYROLL);
+  assert.equal(payrollInForce(null, "2027-01-01"), null);
+  assert.equal(payrollInForce(WITH_NEXT, "2030-12-31"), WITH_NEXT);
+});
+
+test("the set dated ahead replaces every parameter on its own day and not before", () => {
+  if (!PAYROLL) return;
+  const before = payrollParams(payrollInForce(WITH_NEXT, "2030-12-31"));
+  const after = payrollParams(payrollInForce(WITH_NEXT, "2031-01-01"));
+  assert.equal(before.maxInsurable, PAYROLL.max_insurable_income_eur);
+  assert.equal(after.maxInsurable, 3000);
+  assert.equal(after.minWageGross, 900);
+  assert.ok(near(after.totalEmployeeRate, 0.152, 1e-12), after.totalEmployeeRate);
+  assert.ok(near(after.totalEmployerRate, 0.193, 1e-12), after.totalEmployerRate);
+
+  // Nothing of the old set survives beside the new one. NEXT carries no ТЗПБ
+  // block and no ceiling citation, so each must be absent rather than
+  // inherited: last year's accident range under this year's rates is two acts
+  // in one figure, and a permalink to the act that set 2300 beside 3000 is a
+  // citation for a different number.
+  const resolved = payrollInForce(WITH_NEXT, "2031-06-01");
+  assert.equal(resolved.effective_year, 2031);
+  assert.equal(resolved.gazette_issue, 7);
+  assert.equal("work_accident" in resolved, false);
+  assert.equal("max_insurable_income_source" in resolved, false);
+  assert.equal("next" in resolved, false);
+  // The envelope is the payload's own and stays.
+  assert.equal(resolved.bgn_per_eur, PAYROLL.bgn_per_eur);
+  assert.equal(resolved.as_of, "2030-12-28");
+});
+
+test("a scheduled figure is applied from its day, with its own citation", () => {
+  if (!PAYROLL) return;
+  // The row that ships: ПМС № 235, the minimum wage from 1 January 2027.
+  const row = PAYROLL.scheduled_changes.find((r) => r.field === "min_wage_gross");
+  if (!row) return;
+  const eve = payrollInForce(PAYROLL, "2026-12-31");
+  const day = payrollInForce(PAYROLL, row.effective_from);
+  assert.equal(payrollParams(eve).minWageGross, PAYROLL.min_wage_gross_eur);
+  assert.equal(payrollParams(day).minWageGross, row.value_eur);
+  // Only that figure moved, and the published object was not written to.
+  assert.equal(payrollParams(day).maxInsurable, PAYROLL.max_insurable_income_eur);
+  assert.equal(PAYROLL.min_wage_gross_eur, payrollParams(eve).minWageGross);
+  // The lev twin would now describe the old figure, and the citation is the
+  // decree's, not the issue the rest of the set is captioned with.
+  assert.equal("min_wage_gross_bgn" in day, false);
+  assert.equal(day.min_wage_gross_source.gazette_issue, row.gazette_issue);
+  assert.notEqual(day.min_wage_gross_source.gazette_issue, day.gazette_issue);
+  // Applied once: it is no longer a change ahead.
+  assert.deepEqual(day.scheduled_changes, []);
+});
+
+test("a row the page could not apply safely is left alone", () => {
+  const base = {
+    effective_from: "2026-08-01",
+    min_wage_gross_eur: 620.2,
+    max_insurable_income_eur: 2300,
+  };
+  const mk = (row) => ({ ...base, scheduled_changes: [row] });
+  const good = { field: "min_wage_gross", value_eur: 660, effective_from: "2027-01-01" };
+  assert.equal(payrollInForce(mk(good), "2027-01-01").min_wage_gross_eur, 660);
+  for (const bad of [
+    { ...good, field: "income_tax_rate" },
+    { ...good, value_eur: "660" },
+    { ...good, value_eur: null },
+    { ...good, effective_from: "2027" },
+    { ...good, effective_from: "1 януари 2027" },
+    null,
+  ]) {
+    const p = mk(bad);
+    assert.equal(payrollInForce(p, "2027-06-01"), p, JSON.stringify(bad));
+  }
+  // A set in force from the change's own day already carries the figure, and
+  // one from a later day supersedes it: the row must not outlive either.
+  const later = {
+    ...base,
+    effective_from: "2027-01-01",
+    min_wage_gross_eur: 700,
+    scheduled_changes: [good],
+  };
+  assert.equal(payrollInForce(later, "2027-06-01").min_wage_gross_eur, 700);
+  const promoted = { ...mk(good), next: { ...NEXT, effective_from: "2027-01-01" } };
+  assert.equal(payrollInForce(promoted, "2027-01-01").min_wage_gross_eur, 900);
+});
+
+test("the reader is told the sums are a year behind, and the note clears itself", () => {
+  if (!PAYROLL) return;
+  const year = PAYROLL.effective_year;
+  // Nothing to say inside the year, and nothing at build.
+  assert.equal(payrollNotice(PAYROLL, `${year}-12-31`).lag, null);
+  assert.deepEqual(payrollNotice(PAYROLL, ""), { lag: null, nextSet: null, upcoming: [] });
+  assert.deepEqual(payrollNotice(null, `${year + 1}-01-01`), {
+    lag: null,
+    nextSet: null,
+    upcoming: [],
+  });
+
+  // From the first day of the next year, on a payload nobody refreshed.
+  const lag = payrollNotice(PAYROLL, `${year + 1}-01-01`).lag;
+  assert.equal(lag.year, year);
+  assert.equal(lag.currentYear, year + 1);
+  // It says whether the minimum wage is the exception, and only when it is.
+  const moved = PAYROLL.scheduled_changes.some(
+    (r) => r.field === "min_wage_gross" && r.effective_from <= `${year + 1}-01-01`
+  );
+  assert.equal(lag.minWageCurrent, moved);
+
+  // A refreshed payload that carries the year ends it, whichever way it
+  // arrives: as the set in force, or as `next` reaching its day.
+  const refreshed = { ...PAYROLL, effective_year: year + 1, effective_from: `${year + 1}-01-01` };
+  assert.equal(payrollNotice(refreshed, `${year + 1}-01-01`).lag, null);
+  const staged = {
+    ...PAYROLL,
+    next: { ...NEXT, effective_year: year + 1, effective_from: `${year + 1}-01-01` },
+  };
+  assert.equal(payrollNotice(staged, `${year + 1}-01-01`).lag, null);
+});
+
+test("a dated change is announced with both figures and the act that prints it", () => {
+  if (!PAYROLL) return;
+  const row = PAYROLL.scheduled_changes.find((r) => r.field === "min_wage_gross");
+  if (row && row.effective_from > PAYROLL.as_of) {
+    const { upcoming, nextSet } = payrollNotice(PAYROLL, PAYROLL.as_of);
+    assert.equal(nextSet, null);
+    assert.deepEqual(upcoming, [
+      {
+        field: "min_wage_gross",
+        valueEur: row.value_eur,
+        nowEur: PAYROLL.min_wage_gross_eur,
+        effectiveFrom: row.effective_from,
+        gazetteIssue: row.gazette_issue,
+        gazetteDate: row.gazette_date,
+        sourceUrl: row.source_url,
+      },
+    ]);
+    // Once it has happened it is not announced.
+    assert.deepEqual(payrollNotice(PAYROLL, row.effective_from).upcoming, []);
+  }
+
+  // The whole set dated ahead names its day and both figures it moves, and a
+  // row about the same figure does not get a second sentence.
+  const both = {
+    ...WITH_NEXT,
+    scheduled_changes: [{ field: "min_wage_gross", value_eur: 900, effective_from: "2031-01-01" }],
+  };
+  const staged = payrollNotice(both, "2030-12-30");
+  assert.deepEqual(staged.nextSet, { effectiveFrom: "2031-01-01", year: 2031 });
+  assert.deepEqual(
+    staged.upcoming.map((r) => [r.field, r.valueEur, r.nowEur, r.gazetteIssue]),
+    [
+      ["min_wage_gross", 900, PAYROLL.min_wage_gross_eur, 7],
+      ["max_insurable_income", 3000, PAYROLL.max_insurable_income_eur, 7],
+    ]
+  );
+  // A figure the next set leaves where it is has nothing to announce.
+  const same = {
+    ...WITH_NEXT,
+    next: { ...NEXT, max_insurable_income_eur: PAYROLL.max_insurable_income_eur },
+  };
+  assert.deepEqual(
+    payrollNotice(same, "2030-12-30").upcoming.map((r) => r.field),
+    ["min_wage_gross"]
   );
 });

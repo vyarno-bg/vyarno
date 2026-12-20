@@ -144,7 +144,7 @@ export const WEDGE_LADDER_LEVELS = Object.freeze([1000, 2000, 3000, 5000]);
  * @returns {{effectiveYear:number|null, maxInsurable:number,
  *            contributionRatePct:number, incomeTaxRatePct:number,
  *            minWageGross:number, gazetteIssue:number|null,
- *            gazetteDate:string,
+ *            gazetteDate:string, minWageGazette:{issue:number, date:string}|null,
  *            rungs:Array<{gross:number, net:number, deductions:number,
  *                         effectivePct:number, marginalPct:number,
  *                         atCeiling:boolean, overCeiling:boolean}>}}
@@ -166,6 +166,16 @@ export function systemWedgeLadder({ payroll, grossLevels = WEDGE_LADDER_LEVELS }
     contributionRatePct: 100 * params.totalEmployeeRate,
     incomeTaxRatePct: 100 * params.incomeTaxRate,
     minWageGross: params.minWageGross,
+    // Set only where a decree moved the minimum wage ahead of its year's set
+    // (`payrollInForce`): then the set's issue above is not where it is printed.
+    minWageGazette:
+      Number.isInteger(payroll?.min_wage_gross_source?.gazette_issue) &&
+      payroll.min_wage_gross_source.gazette_date
+        ? {
+            issue: payroll.min_wage_gross_source.gazette_issue,
+            date: payroll.min_wage_gross_source.gazette_date,
+          }
+        : null,
     rungs: levels.map((gross) => {
       const { net, effectiveRatePct } = bgNetSalary(gross, params);
       return {

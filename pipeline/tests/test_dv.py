@@ -135,3 +135,44 @@ def test_a_verified_fetch_carries_its_own_citation(monkeypatch: pytest.MonkeyPat
     assert got["gazette_date"] == "2026-07-28"
     assert got["source_url"].endswith("idMat=244982")
     assert len(got["activities"]) == 87
+
+
+# ---------------------------------------------------------------------------
+# fetch_provision — a transcribed figure against the act that sets it
+# ---------------------------------------------------------------------------
+
+DECREE = (FIXTURES / "dv_pms_235_2026_min_wage.html").read_text(encoding="utf-8")
+MIN_WAGE = "минималната месечна работна заплата за страната 660 евро"
+
+
+def test_a_figure_the_act_prints_is_verified_with_its_link(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(dv, "_get_page", lambda url: DECREE)
+    got = dv.fetch_provision(247238, expect_issue=100, expect_date="2026-11-03", quote=MIN_WAGE)
+    assert got == {
+        "material_id": 247238,
+        "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=247238",
+        "gazette_issue": 100,
+        "gazette_date": "2026-11-03",
+    }
+
+
+def test_a_figure_the_act_does_not_print_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The typo that matters is the plausible one: 690 for 660, лв. for евро.
+
+    Nothing else can catch it. A minimum wage has no band it must sit in and no
+    second series to reconcile against, so the act's own sentence is the only
+    thing the transcription can be held to — and an empty quote may not pass
+    as "found", or the check is switched off by leaving it blank.
+    """
+    monkeypatch.setattr(dv, "_get_page", lambda url: DECREE)
+    for wrong in (MIN_WAGE.replace("660", "690"), MIN_WAGE.replace("евро", "лв."), "", "   "):
+        with pytest.raises(ValueError, match="does not contain"):
+            dv.fetch_provision(247238, expect_issue=100, expect_date="2026-11-03", quote=wrong)
+
+
+def test_a_provision_cited_to_the_wrong_issue_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(dv, "_get_page", lambda url: DECREE)
+    with pytest.raises(ValueError, match="addresses a different act"):
+        dv.fetch_provision(247238, expect_issue=68, expect_date="2026-07-28", quote=MIN_WAGE)

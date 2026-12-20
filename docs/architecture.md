@@ -121,7 +121,7 @@ and `null` everywhere else.
 | `hicp_categories.json` (90 KB) | 13 ECOICOP ver.2 divisions + ~46 groups; per code `weight_pct`, `annual_rate_pct`, `index_by_year` (year-end, back to `INDEX_SINCE_YEAR`), `latest_index`, BG/EN labels, two verify URLs |
 | `hicp_headline.json` | Eurostat's all-items 12-month rate, verbatim, with its reference month |
 | `salary_dist.json` | An 11-point gross ladder P1…P99 inside a `shape` block carrying Eurostat SES's own provenance. The НСИ level the ladder is re-set to is **not** copied in here — the SPA reads it from `sector_salary.json`'s all-activities row, so no payload carries a second publisher's figures |
-| `payroll.json` | The dated BG payroll-law table + `scheduled_changes` |
+| `payroll.json` | The BG payroll-law set in force on `as_of`, `scheduled_changes` (single cited figures dated ahead) and, when the table holds one, `next`: the whole set that follows, in the same shape. The site picks between them by the reader's date |
 | `region_salary.json` (25 KB) | НСИ's published quarterly gross wage for each of the 28 области, with their own name for it in both languages; each row's headline is their latest quarter. Keyed by `code`, which is the join to `city_price.json` |
 | `sector_salary.json` (19 KB) | НСИ's published quarterly gross wage by economic activity — 19 NACE Rev 2 sections plus the all-activities total, each with `en_name`, `bg_name` (both НСИ's own, from their two language editions), `value_eur` and the full quarterly series. **An average, and the country's**, where `region_salary` is per област: nobody publishes a distribution by activity for BG, so there is no median and no rank in here to read |
 | `city_price.json` | Per-city €/m² for the 27 cities имот.bg cover: each city's district count, summary and its OWN year window, chosen from how far back имот.bg's coverage of it supports a comparison. Keyed by the same `code`. No per-district dict — nothing read it |
@@ -279,7 +279,9 @@ The cron each arm still carries is the backstop for the watcher being broken.
 It fires once that arm's window has closed, which is the last hour at which
 running unconditionally is right, and `payroll` is the one arm where the cron
 is the whole schedule — its trigger is a statutory boundary in Sofia rather
-than an upstream anybody can poll.
+than an upstream anybody can poll. It therefore fires on both sides of the
+boundary, and the payload it publishes before one already carries what applies
+after it, so a run ДВ refuses costs a link check and not a wrong payslip.
 
 ### What happens to a data pull request
 

@@ -55,6 +55,7 @@
     <TaxWedgeRow
       wedge={calc.wedge}
       cost={calc.employerCost}
+      payrollNote={calc.payrollNote}
       sectorNames={{ bg: calc.sector?.bgName ?? "", en: calc.sector?.enName ?? "" }}
     />
     <RentRow {calc} />

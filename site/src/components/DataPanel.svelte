@@ -33,7 +33,10 @@
     ({
       fresh: t(COPY.dataRowFresh, $lang),
       due: t(COPY.dataRowDue, $lang),
-      overdue: t(COPY.dataRowOverdue, $lang, { n: row.daysOld ?? 0 }),
+      // A lapsed statute is overdue by its own last day, not by our fetch.
+      overdue: row.lapsedOn
+        ? t(COPY.dataRowLapsed, $lang, { date: dateShort(row.lapsedOn, $lang) })
+        : t(COPY.dataRowOverdue, $lang, { n: row.daysOld ?? 0 }),
       absent: t(COPY.dataRowAbsent, $lang),
     })[row.status];
 

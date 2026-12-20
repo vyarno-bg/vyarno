@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "as_of": "2026-08-15",
+  "as_of": "2026-12-20",
   "source": "legislation",
   "source_url": "https://dv.parliament.bg/",
   "gazette_issue": 68,
@@ -124,6 +124,17 @@
   },
   "min_wage_gross_eur": 620.2,
   "min_wage_gross_bgn": 1213.0,
-  "scheduled_changes": [],
+  "scheduled_changes": [
+    {
+      "field": "min_wage_gross",
+      "value_eur": 660.0,
+      "effective_from": "2027-01-01",
+      "note": "The statutory minimum monthly wage rises from €620.20 to €660 on 2027-01-01 (hourly €3.98), under Council of Ministers Decree No 235 of 2026-10-29 on the basis of Labour Code art. 244, promulgated in ДВ бр. 100 of 2026-11-03.",
+      "provision": "ПМС № 235 от 29.10.2026 г., член единствен, ал. 1",
+      "gazette_issue": 100,
+      "gazette_date": "2026-11-03",
+      "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=247238"
+    }
+  ],
   "notes": "Bulgarian payroll parameters for employee net-pay math (effective 2026). Employee social contributions total 13.78% (III категория труд, born after 1959) plus a 10% flat income tax; social contributions are capped at the maximum insurable income (the income-tax base is NOT capped). The employer pays a further 18.52% on the same capped base, and that total EXCLUDES ТЗПБ, which is set per economic activity and published under `work_accident` as a range. Legislative constants — there is no machine-readable feed; maintained as a dated table in pipeline/src/vyarno_pipeline/payroll.py, except the ТЗПБ table, which is read from Държавен вестник. State Social Insurance Budget Act 2026 (ЗБДОО 2026), adopted by the National Assembly on 2026-07-22, promulgated in ДВ бр. 68 of 2026-07-28 and in force 2026-08-01: the maximum insurable income rises to €2300 for all insured persons. The five employee contribution rates, the 10% flat tax and the €620.20 minimum wage are unchanged from 2026-01-01."
 }

@@ -883,6 +883,29 @@ def test_the_live_site_is_asked_on_a_schedule_and_no_job_hides_another() -> None
     )
 
 
+def test_the_weekly_check_asks_the_payroll_table_about_the_calendar() -> None:
+    """The December notice exists only if this workflow prints it.
+
+    `payroll.calendar_gap` is tested where it lives, and a function nothing
+    schedules warns nobody: the tripwire in `test_payroll.py` is silent until
+    1 January and then red on every pull request at once. Deleting the step, or
+    printing the answer without failing on it, leaves this the only thing that
+    notices.
+    """
+    text = (
+        Path(__file__).resolve().parents[2] / ".github" / "workflows" / "freshness-check.yml"
+    ).read_text("utf-8")
+    assert "calendar_gap(clock.today())" in text, (
+        "freshness-check.yml no longer calls payroll.calendar_gap, so nothing "
+        "says in December that the payroll table has no entry for January."
+    )
+    report = text[text.index("- name: Report") :]
+    assert "PAYROLL_GAP: ${{ steps.payroll.outputs.gap }}" in report
+    assert re.search(
+        r'-n "\$\{PAYROLL_GAP\}" \]\]; then\n\s+echo "::error::.*\n\s+FAIL=1', report
+    ), "freshness-check.yml prints the payroll gap without failing the run on it."
+
+
 def test_every_payload_an_arm_writes_is_owned_by_that_arm() -> None:
     """A payload whose stem does not match its arm never publishes, and CI goes green.
 
