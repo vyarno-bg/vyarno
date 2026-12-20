@@ -1155,57 +1155,10 @@ shape and comparing rows is the only reason to put a chart in a column.
 
 Every chart is also published as a table inside a `<details>`. That is the WCAG
 text alternative, the only way to read one quarter off a line running back two
-decades, and what makes the page quotable — a `<title>` on each mark answers a
-pointer and leaves out touch, the keyboard and every screen reader. A `<details>`
-is a disclosure and not an input, so the rule that this page takes nothing from
-the reader is untouched.
-
-### Where today sits inside a series' own record
-
-```
-position = (latest − trough) / (peak − trough)      0 = its lowest, 1 = its highest
-```
-
-`mirror.js#rangePosition`, one row per published series in the strip under the
-answer cards. **It positions and it does not score.** There is no weighting, no
-total across the rows and no second series in the signature to weigh one against
-— combining prices, volume, rates and cost burden into a single "market health"
-figure would decide on the reader's behalf which of them is the bad news, using
-credibility that belongs to Eurostat, and would produce the one number on this
-site nobody could check against anything. Whose fall counts as good news depends
-on whether a reader owns or is buying, and P6 is that the page does not answer
-that.
-
-**The extremes are the SERIES' own, never the drawn scale's.** `plotSeries`
-floors a chart's minimum at or below zero, which is right for an axis and wrong
-here: placed against zero, these rows bunch at the top of their tracks and the
-strip says the same thing once per row. `peak` and `trough` are the highest and
-lowest readings the publisher has actually printed.
-
-Out of range returns null rather than clamping, because the only legitimate call
-places a series' own latest against that same series' own extremes — a value
-outside them means two series were crossed, and a clamp would draw that at one
-end of the track looking exactly like a record. A series shorter than
-`view/market.js#RANGE_MIN_POINTS`, or one that never moved, produces no row at all: an
-empty cell on a strip of positions reads as a position.
-
-**A series whose value does not read on its own does not get a row.** Every
-value the strip prints stands alone — a count, a multiple, a change, a share —
-so the position beside it adds a second fact rather than needing one. An index
-defined against a reference the row cannot print would read as a verdict
-instead: a dot at one end of a labelled line, with the level it is measured from
-nowhere on it.
-`verify_view_market.mjs` holds every row to one of the four units the column can
-write without a reference beside it.
-
-A row whose series only ever rises sits at its right end by construction, which
-the page says out loud under the strip — it is a property of that series and not
-a reading of this quarter, and the two price rows are drawn separately so the
-nominal one at its record and the deflated one below its own are visibly two
-different facts.
-
-`verify_render_market.mjs` measures the drawn dot against the published series
-rather than reading the attribute, so a CSS rule that offsets the box fails it.
+decades, and what makes the page quotable. A pointer, a finger or the arrow keys
+read one point off the plot itself (`readout.js`), but a screen reader is served
+by the table. A `<details>` is a disclosure and not an input, so the rule that
+this page takes nothing from the reader is untouched.
 
 ### The unoccupied share of the dwelling stock
 
@@ -1591,7 +1544,6 @@ basket.
 | a price-to-income rank is distance from each member's own average, at whole numbers, with the aggregates beside it | `view/market.js#marketPriceToIncome` ranks through `mirror.js#rankDescending` at `PRICE_TO_INCOME_DECIMALS` |
 | a change in a share is the difference a reader gets from the two printed shares | `view/market.js#marketHousingConditions` subtracts through `mirror.js#changePoints` at `CONDITIONS_DECIMALS`, which has no default |
 | an област's population is named as the picker names it | `view/market.js#marketRegionPopulation` reads the names through `view/region.js#regionDisplayName`, and carries none without `region_salary.json` |
-| the market strip positions and never scores | `mirror.js#rangePosition` takes one reading and one range, so there is no second series to weigh it against and no total to draw |
 | the sector card can never become a sector rank | `mirror.js#meanRungPosition` takes no anchor, so there is no parameter to hand it a sector average through |
 | a deal's fees and tax are charged on the higher of the price and the tax valuation, and the broker's share on the price | `view/deal.js#buyerPanel` takes both and passes `mirror.js#buyerCosts` the base and the price separately (`verify_view_deal.mjs`) |
 | a deal is priced by the law and the БНБ limits of the day it is signed | `buyerPanel` and `dealMortgage` take the deal's date; `dealLawInForce` switches чл. 47а on by it, and the limits go through `view/home.js#mortgageInForce` |

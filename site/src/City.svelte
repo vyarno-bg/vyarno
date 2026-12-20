@@ -18,6 +18,7 @@
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
   import LimitsNote from "./lib/LimitsNote.svelte";
+  import CityMove from "./lib/CityMove.svelte";
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
@@ -210,37 +211,24 @@
 
     <!-- The way to move, before any figure: another city in one tap from a
          list that works without scripts, and every section in one more. -->
-    <nav
-      class="move"
-      aria-label={t({ bg: "Градовете и разделите", en: "The cities and the sections" }, $lang)}
-    >
-      <details class="switch">
-        <summary>{t({ bg: "Друг град", en: "Another city" }, $lang)}</summary>
-        <ul class="all">
-          {#each roster.rows as row (row.code)}
-            <li>
-              <a
-                href={href(row.href)}
-                aria-current={row.code === code ? "page" : undefined}
-                class:here={row.code === code}
-              >
-                <span>{nameOf(row)}</span>
-                <span class="mono">{eur(row.eurPerM2)}</span>
-              </a>
-            </li>
-          {/each}
-        </ul>
-      </details>
-      <a href="#history">{t({ bg: "История", en: "History" }, $lang)}</a>
-      <a href="#compare">{t({ bg: "Сравни", en: "Compare" }, $lang)}</a>
-      <a href="#pay">{t({ bg: "Заплата", en: "Pay" }, $lang)}</a>
-      {#if page.loan}<a href="#loan">{t({ bg: "Кредит", en: "Loan" }, $lang)}</a>{/if}
-      {#if page.nsi}<a href="#nsi">{t({ bg: "Сделки", en: "Sales" }, $lang)}</a>{/if}
-      <!-- The method is folded, so the link opens it as well as going there. -->
-      <a href="#method" onclick={() => document.getElementById("method")?.setAttribute("open", "")}>
-        {t({ bg: "Как е сметнато", en: "How it is worked out" }, $lang)}
-      </a>
-    </nav>
+    <CityMove
+      label={t({ bg: "Градовете и разделите", en: "The cities and the sections" }, $lang)}
+      pick={t({ bg: "Друг град", en: "Another city" }, $lang)}
+      rows={roster.rows}
+      current={code}
+      links={[
+        { href: "#history", label: t({ bg: "История", en: "History" }, $lang) },
+        { href: "#compare", label: t({ bg: "Сравни", en: "Compare" }, $lang) },
+        { href: "#pay", label: t({ bg: "Заплата", en: "Pay" }, $lang) },
+        ...(page.loan ? [{ href: "#loan", label: t({ bg: "Кредит", en: "Loan" }, $lang) }] : []),
+        ...(page.nsi ? [{ href: "#nsi", label: t({ bg: "Сделки", en: "Sales" }, $lang) }] : []),
+        {
+          href: "#method",
+          label: t({ bg: "Как е сметнато", en: "How it is worked out" }, $lang),
+          opens: "method",
+        },
+      ]}
+    />
 
     <DataLate {notice} inset />
 
@@ -1087,87 +1075,6 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  /* The way to move: the city list folds open under its own button, and the
-     section links wrap as a row of chips at any width. */
-  .move {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 8px;
-    margin-top: 14px;
-  }
-  /* Closed, the city list is the first chip of the row; open, it takes the
-     row, so the 27 names are laid out at the page's width. */
-  .switch {
-    flex: 0 0 auto;
-  }
-  .switch[open] {
-    flex-basis: 100%;
-  }
-  .switch > summary,
-  .move > a {
-    display: inline-block;
-    font-size: var(--fs-meta);
-    padding: 6px 12px;
-    border: 1px solid var(--line-2);
-    border-radius: 999px;
-    color: var(--ink);
-    text-decoration: none;
-    cursor: pointer;
-    min-height: 24px;
-  }
-  .switch > summary {
-    border-color: var(--real);
-    color: var(--real-ink);
-    font-weight: 600;
-  }
-  .switch[open] > summary {
-    background: var(--real-soft);
-  }
-  /* Under a thumb each chip and each city row grows its own 44px box: they sit
-     8px and 2px apart, so a hit area drawn past them would land on the next. */
-  @media (pointer: coarse) {
-    .switch > summary,
-    .move > a,
-    .all a {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      box-sizing: border-box;
-    }
-    .all a {
-      display: flex;
-    }
-  }
-  .all {
-    list-style: none;
-    margin: 10px 0 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
-    gap: 2px 16px;
-  }
-  .all a {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 6px 4px;
-    border-bottom: 1px solid var(--rule);
-    color: var(--ink);
-    text-decoration: none;
-    font-size: var(--fs-meta);
-  }
-  .all a:hover {
-    color: var(--real-ink);
-  }
-  .all a.here {
-    font-weight: 600;
-    color: var(--real-ink);
-  }
-  .all .mono {
-    color: var(--muted);
   }
 
   /* The answer row: one figure per tile, hung from a rule, two up on a phone. */

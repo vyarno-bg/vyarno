@@ -276,9 +276,8 @@ export function percentSigned(x, digits = 1, lang = "bg") {
  * A percentage that is a SHARE of something rather than a change.
  *
  * Neither of the two above fits one. `percentSigned` writes «+55,7%» over a
- * share of the money paid for homes and invents a movement nobody measured —
- * the objection `view/market.js`'s range strip already makes to signing the
- * housing-cost share. `number` writes the negative half with `toLocaleString`'s
+ * share of the money paid for homes and invents a movement nobody measured.
+ * `number` writes the negative half with `toLocaleString`'s
  * U+002D, the narrow hyphen that reads as a dash beside a figure and is the
  * character `signed` exists to keep off the page.
  *
