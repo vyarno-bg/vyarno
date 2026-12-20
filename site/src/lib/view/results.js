@@ -194,6 +194,32 @@ export function pocketVerdictState(raisePct, pocketPct) {
   return pocketPct > 0 ? "nearUp" : "nearDn";
 }
 
+/**
+ * Which side of a line a share of take-home falls, judged on the whole percent
+ * the row prints, so "30%" never stands beside "over the line" or "under" it.
+ *
+ * A share that prints as the line itself is `at`, and a row treats `at` as not
+ * within: every share above the line prints at or over it, so none of them is
+ * read as under, and the only shares that move are those within half a point
+ * below the line, which move to the stricter side.
+ *
+ * @param {number} sharePct  e.g. rent or a mortgage payment over net, percent
+ * @param {number} linePct
+ * @returns {{shown:number, side:'under'|'at'|'over'}}
+ */
+export function lineVerdict(sharePct, linePct) {
+  const shown = Number.isFinite(sharePct) ? Math.round(sharePct) : 0;
+  return { shown, side: shown > linePct ? "over" : shown < linePct ? "under" : "at" };
+}
+
+/** The conventional rent line `RentRow` draws and `COPY.rentBurdenTxt` names. */
+export const RENT_LINE_PCT = 30;
+
+/** `lineVerdict` against the rent line. */
+export function rentVerdict(sharePct) {
+  return lineVerdict(sharePct, RENT_LINE_PCT);
+}
+
 /** @returns {'one'|'oneBottom'|'many'|'manyBottom'|'manyFromBottom'} */
 function standState(count, { low, high, bottom }) {
   if (count < 2) return bottom ? "oneBottom" : "one";

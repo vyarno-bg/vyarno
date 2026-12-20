@@ -470,6 +470,16 @@ enumerate for Bulgaria from anything either publisher has written.
 ratio as well and the comparison against their ceiling is like for like. The gap
 is between the ratio and the reader's month, not inside the ratio.
 
+**The side of the line is read off the share as printed.** The home row and the
+rent row print a whole percent, so a verdict taken from the unrounded share puts
+«30%» beside «над границата» at 30.04% and beside «под» at 29.6%.
+`view/results.js#lineVerdict` decides on the rounded share instead, and a share
+that prints as the line is _at_ it, which no row reads as within: no green, no
+«се побира в бюджета». That is the strict direction. Every share above 30%
+prints 30% or more and is never read as under; what moved is the half point
+below the line, from within to at. The euro gap beside the home verdict prints
+in cents where whole euros would print €0 next to "over" or "under".
+
 ## What households owe — three pieces of arithmetic over БНБ's cells
 
 Every euro amount on `/credit/` is a cell БНБ published, with three exceptions.
@@ -1341,6 +1351,7 @@ basket.
 | savings erosion is since-2020, not the user's rate | `view/results.js#savingsSince2020` takes the payloads, not a rate |
 | the savings card deflates by Eurostat's own all-items index | `view/results.js#savingsSince2020` prefers `hicp_headline.json`'s TOTAL index and returns `basis` |
 | the loan is bounded by regulation | `mortgagePanel` reads `lending_limits`; it does not accept a down payment |
+| the side of the line is read off the share as printed | `view/results.js#lineVerdict` returns the shown percent with its side; `mortgagePanel`'s `capVerdict` and `rentVerdict` are the only verdicts either row reads |
 | a verify link resolves to the number beside it | `view/basket.js#verifyUrl(row, anchor)` |
 | a since-the-euro figure is labelled with the months it covers | `view/basket.js#euroWindow` returns both, the end off `latest_index.time`, or null where a row cannot answer |
 | a shared number must not reconstruct a private one | `view/share.js#sharePayload` takes no salary; `SHARE_FIELDS` is the closed list of what travels, and no € reaches `shareSentence` in either language |

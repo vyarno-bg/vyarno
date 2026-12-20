@@ -36,6 +36,9 @@
     /** The 30%-of-net line in euro, and the signed distance to it. */
     mortCapEur = 0,
     mortCapGap = 0,
+    /** The share as printed and its side of the line, one decision
+        (`view/home.js#mortgagePanel`); `at` reads as not within. */
+    capVerdict = { shown: 0, side: "under", gapDigits: 0, onLine: false },
     /** Years of whole take-home the price amounts to. */
     homeYearsVal = 0,
     /** The reverse reading: the most this income could carry. */
@@ -71,6 +74,7 @@
   const fmt = (x, d = 1) => number(x, d, $lang);
   const fmt0 = (x) => integer(x, $lang);
   const money = (x, d = 0) => euro(x, $lang, d);
+  const gapText = $derived(fmt(Math.abs(mortCapGap), capVerdict.gapDigits));
 
   // The €/m² in the bracket is the one the total beside it is built from, and
   // the basis word says whose it is. In manual mode both are the reader's own;
@@ -202,7 +206,7 @@
             t: fmt0(term),
             d: fmt0(downPayPct),
             pm: fmt0(monthlyMort),
-            s: fmt(mortShare, 0),
+            s: fmt(capVerdict.shown, 0),
           })}
         </span>
         <span class="l-en">
@@ -211,7 +215,7 @@
             t: fmt0(term),
             d: fmt0(downPayPct),
             pm: fmt0(monthlyMort),
-            s: fmt(mortShare, 0),
+            s: fmt(capVerdict.shown, 0),
           })}
         </span>
       </div>
@@ -233,15 +237,15 @@
            visible dot at the right edge with text calling out
            the overflow above the bar.
 
-           {#key mortCapGap} forces the marker to remount whenever
-           the user crosses the cap (gap sign flips). The
+           {#key capVerdict.side} forces the marker to remount whenever
+           the payment changes side of the line. The
            remount triggers the .pulse CSS animation for a
            brief visual ping. -->
-        {#key Math.sign(mortCapGap)}
+        {#key capVerdict.side}
           <div class="mort-bar" aria-hidden="true">
             <div
               class="mort-bar-fill"
-              style="background:{mortCapGap > 0 ? 'var(--erode)' : 'var(--real)'};
+              style="background:{capVerdict.side === 'under' ? 'var(--real)' : 'var(--erode)'};
                  width:{Math.min(100, mortShare)}%"
             ></div>
             <div class="mort-bar-cap" style="left:{prudentDstiPct}%"></div>
@@ -265,20 +269,29 @@
         <span class="l-bg">
           граница {prudentDstiPct}% от нетния доход =
           <b>{fmt0(mortCapEur)} €/мес</b>.
-          {#if mortCapGap > 0}
-            Вноската е с <b style="color:var(--erode)">{fmt0(mortCapGap)} €/мес над</b> границата.
+          {#if capVerdict.side === "over"}
+            Вноската е с <b style="color:var(--erode)">{gapText} €/мес над</b> границата.
+          {:else if capVerdict.side === "under"}
+            Вноската е с <b style="color:var(--real)">{gapText} €/мес под</b> границата и се побира в
+            бюджета.
+          {:else if capVerdict.onLine}
+            Вноската е <b style="color:var(--erode)">точно на границата</b>.
           {:else}
-            Вноската е с <b style="color:var(--real)">{fmt0(-mortCapGap)} €/мес под</b> границата и се
-            побира в бюджета.
+            Вноската е <b style="color:var(--erode)">на границата</b>, с {gapText} €/мес
+            {mortCapGap > 0 ? "над" : "под"} нея.
           {/if}
         </span>
         <span class="l-en">
           the {prudentDstiPct}%-of-net cap = <b>{fmt0(mortCapEur)}/mo</b>.
-          {#if mortCapGap > 0}
-            The payment is <b style="color:var(--erode)">{fmt0(mortCapGap)}/mo over</b> the line.
+          {#if capVerdict.side === "over"}
+            The payment is <b style="color:var(--erode)">{gapText}/mo over</b> the line.
+          {:else if capVerdict.side === "under"}
+            The payment is <b style="color:var(--real)">{gapText}/mo under</b> the line and within budget.
+          {:else if capVerdict.onLine}
+            The payment is <b style="color:var(--erode)">right on the line</b>.
           {:else}
-            The payment is <b style="color:var(--real)">{fmt0(-mortCapGap)}/mo under</b> the line and
-            within budget.
+            The payment is <b style="color:var(--erode)">at the line</b>, {gapText}/mo
+            {mortCapGap > 0 ? "over" : "under"} it.
           {/if}
         </span>
         <!-- Reverse: "what can I afford?" — given salary, rate, term,
@@ -297,7 +310,7 @@
             <span class="l-bg">{COPY.discloseAfford.bg}</span>
             <span class="l-en">{COPY.discloseAfford.en}</span>
           </summary>
-          {#if mortCapGap > 0}
+          {#if capVerdict.side !== "under"}
             <div class="mort-reverse over">
               <span class="l-bg">
                 при този доход, лихва и срок можеш да си позволиш дом до <b>
@@ -439,9 +452,9 @@
   /* The marker dot. We don't transition `left` (it would lag behind
      input — the eye wants the marker to snap to the new position and
      the FILL bar to slide to meet it). The fill slides via its width
-     transition. The marker dot pulses briefly when the gap sign
-     flips (user just crossed the cap), via the .pulse class added
-     by the {#key} block on mortCapGap sign changes. */
+     transition. The marker dot pulses briefly when the payment
+     changes side of the line, via the .pulse class added by the
+     {#key} block on `capVerdict.side`. */
   .mort-bar-mark {
     position: absolute;
     top: -3px;

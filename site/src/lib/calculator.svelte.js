@@ -125,7 +125,7 @@ import {
   cityRow,
   SOFIA_CITY_CODE,
 } from "./view/region.js";
-import { headlineIsFlash, headlineRate, savingsSince2020 } from "./view/results.js";
+import { headlineIsFlash, headlineRate, rentVerdict, savingsSince2020 } from "./view/results.js";
 import { sharePayload } from "./view/share.js";
 import {
   housingCarveOut,
@@ -1302,6 +1302,8 @@ export class Calculator {
   // report a couple splitting €600 rent on €1,800 together as carrying a 67%
   // burden each.
   rentBurdenPct = $derived(rentBurden(this.rent, this.householdNet));
+  /** The printed share and its side of the 30% line, one decision (`lineVerdict`). */
+  rentLine = $derived(rentVerdict(this.rentBurdenPct));
   rentDay = $derived(rentDays(this.rent, this.householdNet));
 
   // Fresh individual-earnings ladder. `salary_dist.json` carries the Eurostat
@@ -1432,6 +1434,7 @@ export class Calculator {
   // 30%-of-net mortgage cap and the gap (positive = over the line).
   mortCapEur = $derived(this.home.capEur);
   mortCapGap = $derived(this.home.capGap);
+  mortVerdict = $derived(this.home.capVerdict);
   // Reverse "what can I afford?" — given current salary + our 30% line + rate
   // + term, the largest home price / m² the user could carry.
   maxAffordPrice = $derived(this.home.maxPrice);

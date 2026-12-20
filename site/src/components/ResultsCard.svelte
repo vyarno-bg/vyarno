@@ -72,6 +72,7 @@
       mortShare={calc.mortShare}
       mortCapEur={calc.mortCapEur}
       mortCapGap={calc.mortCapGap}
+      capVerdict={calc.mortVerdict}
       homeYearsVal={calc.homeYearsVal}
       cityNameBg={calc.cityNameBg}
       cityNameEn={calc.cityNameEn}

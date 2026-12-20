@@ -16,6 +16,7 @@
  */
 
 import { annuityPayment, annuityReverse } from "../mirror.js";
+import { lineVerdict } from "./results.js";
 
 /**
  * The total asking price the mortgage math runs on.
@@ -202,10 +203,16 @@ export function termIsUsable(termYears) {
  * @param {number} args.netSalary    monthly NET take-home
  * @param {number} args.eurPerM2     for the "what could I afford" size
  * @param {{minDownPaymentPct:number, prudentDstiPct:number, maturityMaxYears:number}} args.limits
+ * `capVerdict` is the side of the line the row states, decided on the share it
+ * prints (`view/results.js#lineVerdict`), with the decimals the euro gap needs:
+ * whole euros unless that prints a €0 beside "over" or "under". `onLine` is a
+ * share printed as the line with a gap printed as €0, which needs no direction.
+ *
  * @returns {{termMissing:boolean, downPaymentPct:number, downPayment:number, loan:number,
  *            payment:number, sharePct:number, capPct:number, capEur:number,
  *            capGap:number, overCap:boolean, maxLoan:number, maxPrice:number,
- *            maxM2:number}}
+ *            maxM2:number,
+ *            capVerdict:{shown:number, side:string, gapDigits:number, onLine:boolean}}}
  */
 export function mortgagePanel({ price, ratePct, termYears, netSalary, eurPerM2, limits }) {
   const downPaymentPct = limits?.minDownPaymentPct ?? 15;
@@ -223,6 +230,9 @@ export function mortgagePanel({ price, ratePct, termYears, netSalary, eurPerM2, 
   const capEur = Math.max(0, netSalary) * (capPct / 100);
   const maxLoan = termMissing ? 0 : annuityReverse(capEur, ratePct, term);
   const maxPrice = loanFraction > 0 ? maxLoan / loanFraction : 0;
+  const capGap = termMissing ? 0 : payment - capEur;
+  const verdict = lineVerdict(sharePct, capPct);
+  const gapIsZero = Math.round(Math.abs(capGap)) === 0;
 
   return {
     termMissing,
@@ -233,10 +243,15 @@ export function mortgagePanel({ price, ratePct, termYears, netSalary, eurPerM2, 
     sharePct,
     capPct,
     capEur,
-    capGap: termMissing ? 0 : payment - capEur,
+    capGap,
     overCap: !termMissing && payment > capEur,
     maxLoan,
     maxPrice,
     maxM2: eurPerM2 > 0 ? maxPrice / eurPerM2 : 0,
+    capVerdict: {
+      ...verdict,
+      gapDigits: verdict.side !== "at" && gapIsZero ? 2 : 0,
+      onLine: verdict.side === "at" && gapIsZero,
+    },
   };
 }
