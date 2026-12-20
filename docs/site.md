@@ -169,7 +169,7 @@ site/
 │   ├── verify_render_basket.mjs   # the thirteen rows, presets, chips
 │   ├── verify_render_results.mjs  # headline · verdict · ladder · working
 │   ├── verify_render_layout.mjs   # phone · tablet · wide, the routes, the keyboard journey
-│   ├── verify_render_nav.mjs      # the tab bar, the housing row, the «Жилище» menu, the tiles
+│   ├── verify_render_nav.mjs      # the tab bar, the housing row, the two menus, the tiles
 │   ├── verify_render_print.mjs    # what a printer receives: light ground, every address on it
 │   ├── verify_render_payroll.mjs  # payroll and more than one income
 │   ├── verify_render_share.mjs    # the share card and the share text
@@ -291,10 +291,11 @@ new page is one entry there, and `verify_render_prerender.mjs` fails a page the
 build writes that neither `nav.js` nor `/vsichko/` reaches.
 
 **Every destination is a word, and nothing is folded behind a `☰`.** On a wide
-screen the bar is one sticky row of words with «Жилище» as a labelled
-disclosure of its four pages; below 960px the same links are a tab bar fixed to
-the bottom, five icons each above its word, and the top bar scrolls away. The
-four housing pages carry a row that moves between them, sticky on both. The
+screen the bar is one sticky row of words, with «Жилище» and «Числата» as
+labelled disclosures of their groups' pages, so a page joins the bar by its
+group in `nav.js` and `verify_render_nav.mjs` fails one that is in no group on
+it. Below 960px the same links are a tab bar fixed to the bottom, five icons
+each above its word, and the top bar scrolls away. The four housing pages carry a row that moves between them, sticky on both. The
 current entry is a filled shape and carries `aria-current`, and every target is
 at least 44×44 CSS px. `--masthead-h` is what stays stuck at the top and
 `--tabbar-h` what the tab bar takes at the bottom; `SiteHeader.svelte` sets the

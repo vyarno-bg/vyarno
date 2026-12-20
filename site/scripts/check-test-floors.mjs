@@ -214,10 +214,10 @@ export const FLOORS = {
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),
   },
-  // Raised with the routes into `/evropa/` from `/how/` and `/market/#eu`, in
-  // `verify_render_europe.mjs`.
+  // Raised with «Числата» as a menu on the wide bar, and the test that every
+  // page is on that bar or in one of its menus, in `verify_render_nav.mjs`.
   render: {
-    floor: 461,
+    floor: 464,
     report: join(SITE, ".report-render.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("test:render")),

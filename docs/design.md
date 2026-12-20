@@ -398,13 +398,13 @@ reading a word:
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `--radius-pill` | the bar's words, the tab bar's current mark, the housing row, the two switches, city chips, `/ceni/`'s divisions under 900px |
 | `--radius-tile` | an icon's badge, a link row on `/vsichko/`, `/ceni/`'s divisions past 900px                                                  |
-| `--radius-card` | a tool's tile, the open housing panel                                                                                        |
+| `--radius-card` | a tool's tile, an open masthead menu                                                                                         |
 
 **The current page is a filled shape and hover is a tint** (`--wash`), so a
 pointer resting on a link never looks like the page a reader is on. On the tab
 bar the fill is `--real-soft` behind the icon, with the word in `--real-ink` and
 heavier: three marks, because the tab bar is the one place the current state is
-read at arm's length. `--lift` is the site's one shadow, under the housing panel.
+read at arm's length. `--lift` is the site's one shadow, under the masthead's menus.
 `--wash` and `--lift` paint no text, so `verify_contrast.mjs` does not read them
 and `verify_render_contrast.mjs` measures the text drawn over them.
 
