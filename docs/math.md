@@ -1422,6 +1422,12 @@ or feed the staleness banner, and are not listed per block below.
 | `price_index_real_eu.series_by_geo` | the same ranking and lines deflated, behind the section's switch |
 | `price_index_eu.not_published` | the sentence naming the member the ranking lacks |
 | `price_index_eu.base_year` | the «от {year} г.» switch, the chart's 100 and its text alternative |
+| `building_permits.annual_rate_pct`, `ref_period` | the permits tile, and the quarter's change in §supply's sentence |
+| `building_permits.series_by_period` | the permits tile's sparkline |
+| `building_permits.annual.dwellings_thousands_by_year` | §supply's permits chart, its numbers table and the sentence above it |
+| `construction_cost.series_by_period`, `base_year` | §supply's cost line from the base year's first quarter, its numbers table, and the change in the sentence |
+| `construction_cost.status_by_period` | the cost numbers table's note column and its key |
+| `price_index.series_by_period.new` | rebased to `construction_cost.base_year`, §supply's new-dwelling line, which is ours and says so |
 
 Not drawn, and why. **`price_index.annual_rate_pct` as a series**: its
 columns are the index chart's own movement told a second time, a year apart,
@@ -1440,10 +1446,11 @@ same cell as `series_by_period[ref_period]`, which is the one the payload dates.
 **`price_index_eu.status_by_geo`, `.rate_status` and their deflated twin**:
 the ranking has no flag column, because the newest quarter is provisional for
 most members at once and thirty rows would carry one letter that says so; the
-query under the table returns them. **`building_permits` and
-`construction_cost`**: no section of the page draws `view/market.js#marketSupply`
-yet; when one does, the quarterly permit index and the annual index stay
-undrawn, as the levels the rate and the count are checked against.
+query under the table returns them. **`building_permits.annual.index_by_year`**:
+the level the annual count is checked against. **`construction_cost.annual_rate_pct`**:
+the newest quarter on a year earlier, which the view reads; the section compares
+the two lines since the base year, and a third change beside them would be a
+second window on one of them.
 
 **`house_market_structure.json`**
 
