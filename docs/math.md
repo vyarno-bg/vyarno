@@ -557,7 +557,8 @@ income «придобити през данъчната година» from one 
 reaches its anniversary on 28 February. A home that fits both letters is counted
 under б. „а“, which leaves both б. „б“ places for property with no other way out.
 A trader or sole trader selling in the course of business is outside all of it
-(чл. 13, ал. 5).
+(чл. 13, ал. 4 in the text as promulgated in ДВ, бр. 95 от 2006 г.; the current
+numbering was not read in a primary text, so the page names the article alone).
 
 **What the page leaves out, and says so:** VAT on a purchase from a company, a
 property bought before it was built, a gift or an inheritance, a share of a
