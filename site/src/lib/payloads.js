@@ -45,6 +45,29 @@ function isoDay(value) {
 }
 
 /**
+ * `refPeriodsBeside` for a payload whose blocks each carry a `ref_period`:
+ * every one that differs from the envelope's, once, labelled with every block
+ * on it. Two blocks on one period get one entry, because the panel would
+ * otherwise print the same vintage twice.
+ *
+ * @param {object | null | undefined} p
+ * @param {Array<[object | null | undefined, {bg: string, en: string}]>} blocks
+ */
+function blocksBeside(p, blocks) {
+  const beside = new Map();
+  for (const [block, label] of blocks) {
+    const period = block?.ref_period ? String(block.ref_period) : null;
+    if (!period || period === String(p?.ref_period ?? "")) continue;
+    const named = beside.get(period);
+    beside.set(
+      period,
+      named ? { bg: `${named.bg} и ${label.bg}`, en: `${named.en} and ${label.en}` } : label
+    );
+  }
+  return [...beside].map(([period, label]) => ({ period, label }));
+}
+
+/**
  * One row per payload the page depends on, in the order the panel lists them:
  * prices first, then pay, then housing, then borrowing.
  *
@@ -288,23 +311,11 @@ export const PAYLOADS = Object.freeze(
       // Permits and construction cost are short-term statistics on their own
       // clock: the refresh of 2026-12-20 dated the deals 2026-Q2 and both of
       // these 2026-Q3. Two blocks at one quarter get one label naming both.
-      refPeriodsBeside: (p) => {
-        const beside = new Map();
-        const blocks = [
+      refPeriodsBeside: (p) =>
+        blocksBeside(p, [
           [p?.building_permits, { bg: "разрешения за строеж", en: "building permits" }],
           [p?.construction_cost, { bg: "цена на строителството", en: "construction cost" }],
-        ];
-        for (const [block, label] of blocks) {
-          const period = block?.ref_period ? String(block.ref_period) : null;
-          if (!period || period === String(p?.ref_period ?? "")) continue;
-          const named = beside.get(period);
-          beside.set(
-            period,
-            named ? { bg: `${named.bg} и ${label.bg}`, en: `${named.en} and ${label.en}` } : label
-          );
-        }
-        return [...beside].map(([period, label]) => ({ period, label }));
-      },
+        ]),
     },
     {
       key: "houseMarketStructure",
@@ -329,16 +340,15 @@ export const PAYLOADS = Object.freeze(
       // whole file by the envelope reported the empty-dwellings share at a year
       // nobody counted dwellings in. Same slot, same guard and the same reason
       // as `credit`'s quarterly block.
-      refPeriodsBeside: (p) => {
-        const census = p?.census_dwellings?.ref_period;
-        if (!census || String(census) === String(p?.ref_period ?? "")) return [];
-        return [
-          {
-            period: String(census),
-            label: { bg: "преброяване", en: "census" },
-          },
-        ];
-      },
+      //
+      // The price-to-income ratio is a third clock, national accounts over
+      // the house price index: level with EU-SILC when its edition is out,
+      // and a year behind it from the survey's release until then.
+      refPeriodsBeside: (p) =>
+        blocksBeside(p, [
+          [p?.census_dwellings, { bg: "преброяване", en: "census" }],
+          [p?.price_to_income, { bg: "цени спрямо доходите", en: "price to income" }],
+        ]),
     },
     {
       key: "nsiHousing",

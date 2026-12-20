@@ -66,6 +66,9 @@ from vyarno_pipeline.sources.eurostat import (
     INDEX_UNIT,
     IW_DATASET,
     MINR_DATASET,
+    PRICE_TO_INCOME_BASE_YEAR,
+    PRICE_TO_INCOME_INDEX_UNIT,
+    PRICE_TO_INCOME_UNIT,
     TENURE_DATASET,
     ConstructionCubes,
     CubeFetch,
@@ -1264,7 +1267,61 @@ def build_house_market_payload(
     }
 
 
-def build_house_market_structure_payload(structure: dict[str, CubeFetch], as_of: date) -> dict:
+# The cube's own definition, from the `extension.description` of the response
+# read 2026-12-20. It is the one place the denominator and the moving 100 are
+# stated, and the page needs both before the number means anything.
+PRICE_TO_INCOME_DEFINITION = (
+    "The standardised house price-to-income ratio is defined as the ratio of "
+    "the current price to income ratio relative to the long-term average "
+    "price-to-income ratio, calculated over the period 2000 to the most recent "
+    "data available. If the ratio equals 100, it means the current "
+    "price-to-income ratio is equal to its long term average. House prices are "
+    "provided by Eurostat, and income is calculated as adjusted household gross "
+    "disposable income (B7G) per head of population based on Eurostat data."
+)
+
+
+def build_price_to_income_block(cube: CubeFetch) -> dict:
+    """`tipsho60` for every member, and Bulgaria's own series on the fixed base.
+
+    Each country is measured against its own history, so the cross-section
+    says how far each is from its own average and never which is cheaper. The
+    2025-based index rides along for Bulgaria only: it is the same series
+    without the 100 that moves each edition.
+    """
+    ratio, ratio_flags = _series_by_geo(
+        [r for r in cube.rows if r.get("unit") == PRICE_TO_INCOME_UNIT]
+    )
+    index, index_flags = _series_by_geo(
+        [r for r in cube.rows if r.get("unit") == PRICE_TO_INCOME_INDEX_UNIT]
+    )
+    if "BG" not in ratio or "BG" not in index:
+        raise ValueError("price to income: tipsho60 came back without Bulgaria")
+    return {
+        "_role": (
+            "AFFORDABILITY: house prices over income per head, each country "
+            "against its own average since 2000"
+        ),
+        "dataset": cube.dataset,
+        "source_url": cube.page_url,
+        "api_url": cube.api_url,
+        "unit": "ratio_to_long_term_average=100",
+        "ref_period": max(ratio["BG"]),
+        "series_by_geo": ratio,
+        "status_by_geo": ratio_flags,
+        "index_bg": {
+            "unit": f"index_{PRICE_TO_INCOME_BASE_YEAR}=100",
+            "base_year": PRICE_TO_INCOME_BASE_YEAR,
+            "series_by_period": index["BG"],
+            "status_by_period": index_flags.get("BG", {}),
+        },
+        "note": PRICE_TO_INCOME_DEFINITION,
+    }
+
+
+def build_house_market_structure_payload(
+    structure: dict[str, CubeFetch], as_of: date, *, price_to_income: CubeFetch
+) -> dict:
     """Shape the four Eurostat structure cubes into `house_market_structure.json`.
 
     Who owns, who owes, how many homes stood empty at the census, and whether
@@ -1319,17 +1376,19 @@ def build_house_market_structure_payload(structure: dict[str, CubeFetch], as_of:
     burden_period = max(burden)
 
     return {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "as_of": as_of.isoformat(),
         "source": "eurostat",
         "source_url": tenure_cube.page_url,
         "notes": (
-            "The structure of Bulgarian housing, from three Eurostat cubes on "
-            "two different clocks: tenure and housing-cost overburden are "
-            "annual EU-SILC, and the dwelling counts are a census snapshot. "
-            "Every figure is Eurostat's own, unmodified. Nothing here is "
-            "derived — the unoccupied share and any comparison between these "
-            "figures is computed in the reader's browser from the counts below."
+            "The structure of Bulgarian housing, from four Eurostat cubes on "
+            "three different clocks: tenure and housing-cost overburden are "
+            "annual EU-SILC, the dwelling counts are a census snapshot, and "
+            "the price-to-income ratio is annual national accounts against "
+            "the house price index, for every EU member. Every figure is "
+            "Eurostat's own, unmodified. Nothing here is derived — the "
+            "unoccupied share and any comparison between these figures is "
+            "computed in the reader's browser from the counts below."
         ),
         "payload_name": "house_market_structure",
         "ref_period": tenure_period,
@@ -1382,6 +1441,7 @@ def build_house_market_structure_payload(structure: dict[str, CubeFetch], as_of:
             "value_pct": burden[burden_period],
             "series_by_period": burden,
         },
+        "price_to_income": build_price_to_income_block(price_to_income),
         # **'Unoccupied' is a usual-residence test, not a presence test**, and
         # writing it as census night states the one reading Eurostat's census
         # metadata names to rule out: «conventional dwellings with persons

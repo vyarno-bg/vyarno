@@ -1588,3 +1588,83 @@ export function marketSupply(houseMarket) {
     },
   };
 }
+
+// ---------------------------------------------------------------------------
+// House prices against income
+// ---------------------------------------------------------------------------
+
+/**
+ * The precision the price-to-income ratio is printed and ranked at: a whole
+ * number against 100. Exported so the page prints what the rank was taken on.
+ */
+export const PRICE_TO_INCOME_DECIMALS = 0;
+
+/**
+ * House prices against income per head, for Bulgaria, the EU and every member.
+ *
+ * **Every country is against its own average since 2000, so the cross-section
+ * ranks distance from a country's own norm and never which is cheaper**:
+ * Bulgaria at 64 and Portugal at 137 say Bulgaria is far below its own
+ * history and Portugal far above its own, not that a Portuguese home costs
+ * twice as many incomes. Ranked among members only, highest first, at the
+ * printed precision; the EU and the euro area sit beside the rank.
+ *
+ * **The fall from the peak is read off the 2025-based index**, because the
+ * ratio's 100 is recomputed every edition and the index's base stays put. The
+ * percentage is the same either way, a ratio of two years of one series.
+ *
+ * @param {object|null} structure  house_market_structure.json
+ */
+export function marketPriceToIncome(structure) {
+  const block = structure?.price_to_income ?? null;
+  const series = block?.series_by_geo ?? {};
+  const year = block?.ref_period ?? null;
+  const line = (geo) =>
+    series[geo]
+      ? {
+          geo,
+          ...sourcedSeries(series[geo], block, { reference: 100 }),
+          flags: flagsFor(block?.status_by_geo?.[geo], null),
+        }
+      : null;
+  const lines = [line(EU_AVERAGE), line("BG")].filter(Boolean);
+
+  const members = Object.keys(series).filter((geo) => geo !== EU_AVERAGE && geo !== EURO_AREA);
+  const at = (geo) => series[geo]?.[year ?? ""] ?? null;
+  const rows = rankDescending(
+    Object.fromEntries(members.map((geo) => [geo, at(geo)])),
+    PRICE_TO_INCOME_DECIMALS
+  ).map(({ key, value, rank }) => ({
+    geo: key,
+    value,
+    rank,
+    flag: block?.status_by_geo?.[key]?.[year ?? ""] ?? null,
+  }));
+  const aggregate = (geo) => (Number.isFinite(at(geo)) ? { geo, value: at(geo) } : null);
+
+  const fixed = block?.index_bg ?? null;
+  const index = plotSeries(fixed?.series_by_period, { reference: 100 });
+  return {
+    year,
+    lines,
+    scale: sharedScale(lines),
+    rows,
+    of: rows.length,
+    bg: rows.find((r) => r.geo === "BG") ?? null,
+    eu: aggregate(EU_AVERAGE),
+    euroArea: aggregate(EURO_AREA),
+    missing: members.filter((geo) => !rows.some((r) => r.geo === geo)).sort(),
+    bgIndex: {
+      ...index,
+      unit: fixed?.unit ?? null,
+      baseYear: fixed?.base_year ?? null,
+      flags: flagsFor(fixed?.status_by_period, null),
+      sourceUrl: block?.source_url ?? null,
+      apiUrl: block?.api_url ?? null,
+      belowPeakPct: shortfallPct(index.latest?.value, index.peak?.value),
+      aboveTroughPct: changePct(index.latest?.value, index.trough?.value),
+    },
+    sourceUrl: block?.source_url ?? null,
+    apiUrl: block?.api_url ?? null,
+  };
+}

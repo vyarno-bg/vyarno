@@ -47,6 +47,8 @@ import {
   EU_HORIZONS,
   EU_NEIGHBOUR,
   marketSupply,
+  marketPriceToIncome,
+  PRICE_TO_INCOME_DECIMALS,
 } from "../src/lib/view/market.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
@@ -1088,6 +1090,8 @@ test("every market series a chart is drawn from contains zero in its scale", () 
     permitsAnnual: marketSupply(market).permits.annual,
     costLine: marketSupply(market).costAgainstPrice.lines[0],
     newBuildLine: marketSupply(market).costAgainstPrice.lines[1],
+    priceToIncomeEu: marketPriceToIncome(structure).lines[0],
+    priceToIncomeBg: marketPriceToIncome(structure).lines[1],
   };
   for (const [name, series] of Object.entries(all)) {
     assert.ok(series.points.length > 4, `${name} carries ${series.points.length} points`);
@@ -1968,4 +1972,93 @@ test("the published supply lines start at the base year and the price line avera
   const { permits } = marketSupply(market);
   assert.equal(permits.annual.refPeriod, market.building_permits.annual.ref_period);
   assert.ok(permits.annual.latest.value > 0);
+});
+
+// ---------------------------------------------------------------------------
+// House prices against income
+// ---------------------------------------------------------------------------
+
+/** `price_to_income` as `house_market_structure.json` carries it, four members. */
+function priceToIncome() {
+  return {
+    price_to_income: {
+      dataset: "tipsho60",
+      source_url: "https://example.invalid/tipsho60",
+      api_url: "https://example.invalid/api/tipsho60",
+      ref_period: "2025",
+      series_by_geo: {
+        // Both aggregates above every member, so a ranking that let one in
+        // would push every country down a place.
+        EU27_2020: { 2024: 150, 2025: 200 },
+        EA21: { 2024: 150, 2025: 190 },
+        BG: { 2008: 184.64, 2024: 60.1, 2025: 64.04 },
+        PT: { 2024: 130, 2025: 136.97 },
+        // Prints «64» beside Bulgaria's «64».
+        LV: { 2024: 70, 2025: 63.6 },
+        RO: { 2024: 50, 2025: 47.01 },
+      },
+      status_by_geo: { BG: { 2025: "dp" }, EU27_2020: { 2024: "e" } },
+      // NOT the ratio rescaled: a peak read off the ratio instead gives
+      // another percentage, which is the only way to tell which was read.
+      index_bg: {
+        unit: "index_2025=100",
+        base_year: 2025,
+        series_by_period: { 2008: 300, 2023: 80, 2024: 90, 2025: 100 },
+        status_by_period: { 2025: "dp" },
+      },
+    },
+  };
+}
+
+test("the price-to-income rank is distance from each member's own average, aggregates beside", () => {
+  const p = marketPriceToIncome(priceToIncome());
+  assert.equal(p.year, "2025");
+  assert.deepEqual(
+    p.rows.map((r) => [r.geo, r.rank]),
+    [
+      ["PT", 1],
+      ["BG", 2],
+      ["LV", 2],
+      ["RO", 4],
+    ]
+  );
+  assert.equal(PRICE_TO_INCOME_DECIMALS, 0);
+  assert.equal(p.of, 4);
+  assert.deepEqual(p.bg, { geo: "BG", value: 64.04, rank: 2, flag: "dp" });
+  assert.deepEqual(p.eu, { geo: "EU27_2020", value: 200 });
+  assert.deepEqual(p.euroArea, { geo: "EA21", value: 190 });
+});
+
+test("the fall from the peak is Bulgaria's fixed-base index, and the chart starts at zero", () => {
+  const p = marketPriceToIncome(priceToIncome());
+  assert.ok(near(p.bgIndex.belowPeakPct, (1 - 100 / 300) * 100, 1e-9));
+  assert.ok(near(p.bgIndex.aboveTroughPct, 25, 1e-9));
+  assert.equal(p.bgIndex.peak.period, "2008");
+  assert.equal(p.bgIndex.baseYear, 2025);
+  assert.deepEqual(p.bgIndex.flags, { 2025: "dp" });
+  assert.deepEqual(
+    p.lines.map((l) => l.geo),
+    ["EU27_2020", "BG"]
+  );
+  assert.deepEqual(p.lines[0].flags, { 2024: "e" });
+  assert.equal(p.scale.min, 0);
+  assert.equal(p.scale.max, 200);
+  assert.equal(marketPriceToIncome(null).bgIndex.belowPeakPct, null);
+});
+
+test("the published price-to-income rank agrees with an independent sort of the payload", () => {
+  const structure = read("house_market_structure");
+  if (!structure?.price_to_income) return; // no refresh in this checkout
+  const block = structure.price_to_income;
+  const year = block.ref_period;
+  const members = Object.entries(block.series_by_geo)
+    .filter(([geo]) => !geo.startsWith("EU") && !geo.startsWith("EA"))
+    .map(([geo, s]) => [geo, Math.round(s[year])]);
+  const bg = members.find(([geo]) => geo === "BG")[1];
+  const p = marketPriceToIncome(structure);
+  assert.equal(p.bg.rank, 1 + members.filter(([, v]) => v > bg).length);
+  assert.equal(p.of, members.length);
+  const index = block.index_bg.series_by_period;
+  const peak = Math.max(...Object.values(index));
+  assert.ok(near(p.bgIndex.belowPeakPct, (1 - index[year] / peak) * 100, 1e-9));
 });

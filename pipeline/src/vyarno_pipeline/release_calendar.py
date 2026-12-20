@@ -244,6 +244,19 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             observed="2026-11-03 11:00 Brussels — 2026-Q2, a month behind prc_hpi_q",
         ),
         Release(
+            label="tipsho60 — price-to-income ratio, every member",
+            url=_estat("tipsho60"),
+            marker=EUROSTAT_UPDATED,
+            tz=CET,
+            # Annual, and one edition observed: it landed with tipsho30's
+            # 2026-Q2, so it is watched in that window until a second edition
+            # says whether November is its month.
+            months=(11,),
+            days=tuple(range(1, 15)),
+            bands=ESTAT_BANDS,
+            observed="2026-11-03 11:00 Brussels — 2025",
+        ),
+        Release(
             label="ilc_lvho02 — tenure",
             url=_estat("ilc_lvho02"),
             marker=EUROSTAT_UPDATED,

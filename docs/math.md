@@ -1322,6 +1322,26 @@ cost stood at 230.8 and the rebased new-dwelling price at 178.3. It cannot say
 what a builder earns, because the price also carries land, VAT and the
 developer's margin, and the cost index carries none of them.
 
+### House prices against income
+
+```
+ratio[geo][y]  = (P[y] / Y[y]) / mean over the cube's years of (P / Y) × 100   Eurostat's own
+rank           = 1 + members printed strictly above, at whole numbers
+belowPeak      = (1 − I25[latest] / max(I25)) × 100                           Bulgaria, ours
+```
+
+`P` is the house price index and `Y` adjusted gross disposable income per head
+(`docs/sources/eurostat.md` §"`tipsho60`"). **Each country is against its own
+average**, so the cross-section ranks how far each is from its own norm: first
+is furthest above it, and the rank says nothing about which country's homes
+take more incomes to buy. The EU and the euro area sit beside the rank.
+
+**The fall from the peak is read off `index_bg`, the 2025-based index**, because
+the ratio's 100 moves with every edition and the index's base does not. The
+percentage is the same from either unit within rounding, as a ratio of two
+years of one series; reading it off the fixed base is what keeps a figure
+quoted from one edition true in the next.
+
 ### Every field the page loads, and what happens to it
 
 Every payload the page loads is below, field by field: **drawn, or not drawn
@@ -1380,7 +1400,8 @@ undrawn, as the levels the rate and the count are checked against.
 
 Not drawn: **`tenure.total_pct`**, which is 100 by construction. The two marked
 rows add to it in front of the reader, which is the check; a row reading 100.0
-is the arithmetic printed rather than shown.
+is the arithmetic printed rather than shown. **`price_to_income`**: no section
+of the page draws `view/market.js#marketPriceToIncome` yet.
 
 **`nsi_housing.json`**
 
@@ -1469,6 +1490,7 @@ basket.
 | the borrowed share never divides leva by a euro figure | `mortgage.json` publishes the volume in euro and marks it, and `view/market.js#marketBorrowedShare` draws no gross line from a volume not marked `EUR` |
 | an EU rank is a member's place on the value as printed, with the aggregates beside it | `view/market.js#marketEuComparison` reads `RCH_A` for the nominal year and ranks through `mirror.js#rankDescending`, which takes the printed precision and has no default |
 | construction cost is set against the new-dwelling price index on one base, over the quarters both carry | `view/market.js#marketSupply` rebases the `new` field through `mirror.js#rebaseToYear` at `construction_cost.base_year` |
+| a price-to-income rank is distance from each member's own average, at whole numbers, with the aggregates beside it | `view/market.js#marketPriceToIncome` ranks through `mirror.js#rankDescending` at `PRICE_TO_INCOME_DECIMALS` |
 | the market strip positions and never scores | `mirror.js#rangePosition` takes one reading and one range, so there is no second series to weigh it against and no total to draw |
 | the sector card can never become a sector rank | `mirror.js#meanRungPosition` takes no anchor, so there is no parameter to hand it a sector average through |
 

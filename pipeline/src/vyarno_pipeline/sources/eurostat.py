@@ -50,6 +50,7 @@ reshaped response fails loudly instead of publishing a partial basket.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from typing import Any, NamedTuple
 
 import httpx
@@ -710,15 +711,21 @@ class EuHousePrices(NamedTuple):
     rate: CubeFetch
 
 
-def _require_geos(rows: list[dict[str, Any]], dataset: str, geos: tuple[str, ...]) -> None:
+def _require_geos(
+    rows: list[dict[str, Any]],
+    dataset: str,
+    geos: tuple[str, ...],
+    excused: Mapping[str, str] = HOUSE_EU_NOT_PUBLISHED,
+) -> None:
     """Every requested country is in the response, or the fetch fails.
 
     A repeated `geo` parameter naming a country the cube does not carry is
     dropped without an error, so a member that stopped publishing would leave
-    the ranking one row shorter and nothing else would notice.
+    the ranking one row shorter and nothing else would notice. `excused` is
+    the house price cubes' own gap, and a cube that has Greece passes none.
     """
     present = {str(r.get("geo")) for r in rows}
-    missing = [g for g in geos if g not in present and g not in HOUSE_EU_NOT_PUBLISHED]
+    missing = [g for g in geos if g not in present and g not in excused]
     if missing:
         raise ValueError(
             f"{dataset}: no rows for {', '.join(missing)}. A geo the cube does not "
@@ -727,7 +734,11 @@ def _require_geos(rows: list[dict[str, Any]], dataset: str, geos: tuple[str, ...
         )
 
 
-def _fetch_eu(dataset: str, filters: dict[str, Any]) -> CubeFetch:
+def _fetch_eu(
+    dataset: str,
+    filters: dict[str, Any],
+    excused: Mapping[str, str] = HOUSE_EU_NOT_PUBLISHED,
+) -> CubeFetch:
     """One cube over the EU aggregates and every member state, in one request.
 
     The repeated-parameter form, `geo=AT&geo=BE`, is the one multi-value
@@ -736,7 +747,7 @@ def _fetch_eu(dataset: str, filters: dict[str, Any]) -> CubeFetch:
     geos = (*HOUSE_EU_AGGREGATES, *EU_MEMBER_STATES)
     params = {"format": "JSON", "lang": "EN", **filters, "geo": list(geos)}
     rows = _cube_to_rows(_get(f"{BASE}/{dataset}", params, timeout=60.0))
-    _require_geos(rows, dataset, geos)
+    _require_geos(rows, dataset, geos, excused)
     return CubeFetch(rows, dataset, house_api_url(dataset, params), house_dataset_url(dataset))
 
 
@@ -777,6 +788,32 @@ def fetch_house_price_rate_eu(period: str) -> CubeFetch:
         {"purchase": "TOTAL", "unit": HOUSE_PRICE_RATE_UNIT, "time": period},
     )
     _require_periods(fetched.rows, HOUSE_PRICE_INDEX_DATASET, HOUSE_PRICE_RATE_UNIT, minimum=1)
+    return fetched
+
+
+# House prices against income, for every member: the house price index over
+# adjusted gross disposable income per head, published as each country's
+# ratio to its own average since 2000 and, beside it, on a fixed 2025 base.
+# The cube carries Greece, so nothing is excused.
+PRICE_TO_INCOME_DATASET = "tipsho60"
+PRICE_TO_INCOME_UNIT = "PTIR_LT_AVG"
+PRICE_TO_INCOME_INDEX_UNIT = "PTIR_I25"
+PRICE_TO_INCOME_BASE_YEAR = 2025
+
+
+def fetch_price_to_income_eu() -> CubeFetch:
+    """Both units of `tipsho60` for every member and both aggregates.
+
+    The ratio to the long-term average is the unit Eurostat define the
+    indicator by, and its 100 is recomputed every edition; the 2025-based
+    index is the same series on a base that stays put, which is what lets a
+    reader hold one edition against the next.
+    """
+    units = [PRICE_TO_INCOME_UNIT, PRICE_TO_INCOME_INDEX_UNIT]
+    fetched = _fetch_eu(PRICE_TO_INCOME_DATASET, {"unit": units}, excused={})
+    for unit in units:
+        rows = [r for r in fetched.rows if r.get("unit") == unit]
+        _require_periods(rows, PRICE_TO_INCOME_DATASET, unit, minimum=20)
     return fetched
 
 
