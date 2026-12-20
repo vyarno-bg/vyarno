@@ -218,6 +218,15 @@ test("a figure measured since the euro names both of its months", { skip }, asyn
         sent.includes(periodLong(months.from, lang)) && sent.includes(periodLong(months.to, lang)),
         `${path}: the share block does not carry the window's months: "${sent.slice(0, 160)}"`
       );
+      // The one-column layout repeats the window under the pay field and over
+      // the basket, and there "since 2025" calls these months a year.
+      for (const repeat of [".pay-answer", ".readout .when"]) {
+        const said = (await page.locator(repeat).textContent()).replace(/\s+/g, " ");
+        assert.ok(
+          said.includes(COPY.sinceEuro[lang]) && !said.includes(String(EURO_BASE_YEAR)),
+          `${path}: ${repeat} words the since-the-euro window as a year: "${said.trim()}"`
+        );
+      }
       // And it is that window's figure: the default basket is the official
       // one, so the headline is Σ(w·r) at the December before the changeover.
       assert.equal(

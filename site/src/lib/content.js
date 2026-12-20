@@ -336,6 +336,10 @@ export const COPY = {
     bg: "При {s} € чисто на месец <b>≈ {e} €</b> от тях отиват само за поскъпването от {y} насам.",
     en: "On {s} € net a month, <b>≈ {e} €</b> of it goes purely to price changes since {y}.",
   },
+  payAnswerEuro: {
+    bg: "При {s} € чисто на месец <b>≈ {e} €</b> от тях отиват само за поскъпването от еврото насам.",
+    en: "On {s} € net a month, <b>≈ {e} €</b> of it goes purely to price changes since the euro.",
+  },
   householdTotal: {
     bg: "общо в домакинството: <b>{s} €</b> нето на месец",
     en: "the household brings home <b>{s} €</b> net a month",
@@ -973,6 +977,7 @@ export const COPY = {
   // inflation, and the nouns are the comparison bars' own.
   readoutY1: { bg: "поскъпване за последната година", en: "price change over the past year" },
   readoutSince: { bg: "поскъпване от {y} насам", en: "price change since {y}" },
+  readoutEuro: { bg: "поскъпване от еврото насам", en: "price change since the euro" },
   readoutAverage: { bg: "средностатистическата", en: "the average one" },
   readoutNudge: {
     bg: "Промени някой ред и става твоя.",
