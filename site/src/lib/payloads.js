@@ -346,8 +346,8 @@ export const PAYLOADS = Object.freeze(
       cadenceDays: 366,
       name: { bg: "Жилищен фонд и собственост", en: "Housing stock and tenure" },
       feeds: {
-        bg: "кой живее в собствено жилище, кой дължи по него и колко жилища стоят празни",
-        en: "who owns their home, who owes on it, and how many dwellings stand empty",
+        bg: "кой живее в собствено жилище и кой под наем, колко живеят пренаселено или при родителите си, цените спрямо дохода в ЕС и колко жилища не са ничий дом",
+        en: "who owns their home and who rents, how many live overcrowded or with their parents, prices against income across the EU, and how many dwellings are nobody's home",
       },
       // The envelope's own period, which is EU-SILC's — tenure and overburden.
       refPeriod: (p) => p?.ref_period ?? null,

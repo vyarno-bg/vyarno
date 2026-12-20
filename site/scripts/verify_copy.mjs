@@ -2743,8 +2743,8 @@ test("the market page describes the market and does not judge it", () => {
     // Three exemptions, each for a sentence using the word in order NOT to make
     // the claim:
     //
-    //   a question the page then declines to answer — «Скъпо ли е спрямо
-    //   доходите» heads the section that gives the ratio and stops;
+    //   a question the page then declines to answer, the form a heading takes
+    //   when the section under it gives a measurement and stops;
     //
     //   an explicit refusal — "cheaper than it has over its own history, not
     //   that it is cheap" is the one place the page says out loud what it is
@@ -2753,13 +2753,10 @@ test("the market page describes the market and does not judge it", () => {
     //   a comparative against a named baseline — «по-евтино, отколкото средно
     //   за собствената им история» is a measurement with its yardstick stated,
     //   which is the opposite of a verdict.
-    // `\b` is ASCII-only whatever the flags, which is the trap the comment
-    // above documents for the patterns and which this line then repeated: no
-    // Cyrillic letter is a word character, so `/\bли\b/u` finds no boundary
-    // between a space and a «л» and matched nothing. The exemption survived
-    // only because «Скъпо ли е спрямо доходите» shares a flattened sentence
-    // with the English heading's question mark — an accident of where Prettier
-    // wraps, which a copy edit undoes.
+    // `\b` is ASCII-only whatever the flags, the trap the comment above
+    // documents for the patterns: no Cyrillic letter is a word character, so
+    // `/\bли\b/u` finds no boundary between a space and a «л». The
+    // lookarounds are what make «ли» a word here.
     if (/[?？]|(?<!\p{L})ли(?!\p{L})/u.test(sentence)) continue;
     if (/(?:not that|nor that|не че|нито че)/iu.test(sentence)) continue;
     for (const re of VERDICT) {

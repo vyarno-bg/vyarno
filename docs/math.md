@@ -1368,9 +1368,10 @@ the rank does compare countries: Bulgaria third for overcrowding in 2025, eighth
 for 25-34-year-olds in their parents' household. Each change is two published
 cells of one series subtracted and rounded to the one decimal both are printed
 at (`mirror.js#changePoints`), so the difference on the screen is the one a
-reader gets from the two figures beside it. The halves are drawn on a scale
-shared with the headline; the definitions, and why 25-34, are in
-`docs/sources/eurostat.md` §"`ilc_lvho05a` and `ilc_lvps08`".
+reader gets from the two figures beside it. `marketConditionsTable` joins the two
+cubes on the geo code into one row per member, and hands the page Bulgaria's
+halves only where they are of the headline's own year; the definitions, and why
+25-34, are in `docs/sources/eurostat.md` §"`ilc_lvho05a` and `ilc_lvps08`".
 
 ### Population by област
 
@@ -1457,19 +1458,23 @@ second window on one of them.
 | Field | Where it goes |
 |---|---|
 | `tenure.{owner,owner_with_mortgage,owner_no_mortgage,rent,rent_market_price,rent_reduced_or_free}_pct` | all six, the tenure table |
-| `census_dwellings.{total,occupied,unoccupied}` | the census table; the unoccupied share is derived from two of them |
+| `census_dwellings.{total,occupied,unoccupied}` | the census sentence and bar; the unoccupied share is derived from two of them |
 | `housing_cost_overburden.series_by_period`, `value_pct`, `ref_period` | the overburden chart, its numbers table, and the sentence above it |
 | `price_to_income.series_by_geo`, `ref_period` | §afford's ranking of the 27 with both averages, the Bulgaria and EU lines and their numbers table, and the sentence above them |
 | `price_to_income.status_by_geo` | the ranking's note column and Bulgaria's in the numbers table, each with Eurostat's key |
+| `overcrowding.series_by_geo`, `with_parents.series_by_geo`, each `ref_period` | §living's sortable table, a row per member with both averages, and Bulgaria's two shares, ranks and the EU's in the sentence above it |
+| `overcrowding.status_by_geo`, `with_parents.status_by_geo` at `ref_period` | the table's note column, both cubes' letters once each, with Eurostat's key |
+| `overcrowding.bg_halves`, `with_parents.bg_halves` | the sentence, below and above the poverty line and men and women, at the headline's year only |
 
 Not drawn: **`tenure.total_pct`**, which is 100 by construction. The two marked
 rows add to it in front of the reader, which is the check; a row reading 100.0
 is the arithmetic printed rather than shown. **`price_to_income.index_bg`**:
 the fixed-base twin of Bulgaria's line, from which the view reads a fall from
 the peak; the line above already shows that fall, and a percentage of ours
-beside it would be a second reading of one picture. **`overcrowding`
-and `with_parents`**: no section of the page draws
-`view/market.js#marketHousingConditions` yet. **`population`**: no section of
+beside it would be a second reading of one picture. **`overcrowding` and
+`with_parents` before `ref_period`, and `bg_halves_status`**: the section compares
+members at one year, and the query under the table returns the history and its
+letters. **`population`**: no section of
 the page draws `view/market.js#marketRegionPopulation` or
 `#marketRegionPopulationLines` yet.
 

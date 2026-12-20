@@ -1343,10 +1343,10 @@ test(
 
     await withApp(
       async (page, errors) => {
-        // Located by its section rather than by position: the numbers tables
+        // Located by its own class rather than by position: the numbers tables
         // under the charts are `table.fig-table` too, so an index counts past
         // several of them and lands somewhere else the day a chart is added.
-        const rows = await page.locator("main.market #credit table.fig-table").innerText();
+        const rows = await page.locator("main.market table.fig-table.tenure").innerText();
         const digits = rows.replace(/[\s .,]/g, "");
         const missing = shares
           .filter(([, value]) => !digits.includes(String(value).replace(".", "")))

@@ -61,6 +61,7 @@
     marketEuComparison,
     marketPriceToIncome,
     marketSupply,
+    marketConditionsTable,
     rankedWithAverages,
     EU_HORIZONS,
     PRICE_TO_INCOME_DECIMALS,
@@ -324,6 +325,29 @@
    */
   const supply = $derived(marketSupply(data.houseMarket));
   const ptiTable = $derived(rankedWithAverages(pti));
+  /**
+   * Crowding and young adults at home, a row per member with the two averages
+   * among them, most crowded first until a reader asks. By name the averages
+   * go last: they are not countries.
+   */
+  const living = $derived(marketConditionsTable(data.houseMarketStructure));
+  let livingSort = $state({ key: "overcrowding", dir: "desc" });
+  const setLivingSort = (next) => (livingSort = next);
+  const livingRows = $derived(
+    sortedBy(
+      living.rows,
+      {
+        name: (row) => (row.average ? null : geo(row.geo)[$lang]),
+        overcrowding: (row) => row.overcrowding,
+        withParents: (row) => row.withParents,
+      }[livingSort.key],
+      livingSort.dir,
+      $lang
+    )
+  );
+  const livingFlagKey = $derived(
+    statusLettersUsed([Object.fromEntries(living.rows.map((r) => [r.geo, r.flag ?? ""]))])
+  );
   const ratio = (x) => fmt(x, PRICE_TO_INCOME_DECIMALS);
   /** Eurostat's letters on the ranking's rows, for the key under it. */
   const ptiFlagKey = $derived(
@@ -586,8 +610,8 @@
 
   /**
    * The sections, as the row of links under the city list. The order is the
-   * page's: what a home costs, how many change hands, where, and what is
-   * borrowed, counted and earned around it.
+   * page's: what a home costs, how many change hands and where, what it takes
+   * of a wage, what is built and borrowed, and how people live in them.
    */
   const SECTIONS = [
     { href: "#prices", label: { bg: "Цени", en: "Prices" } },
@@ -596,9 +620,9 @@
     { href: "#volume", label: { bg: "Сделки", en: "Sales" } },
     { href: "#m2", label: { bg: "Цена на кв. м", en: "Price per m²" } },
     { href: "#afford", label: { bg: "Години заплата", en: "Years of pay" } },
-    { href: "#credit", label: { bg: "Собственост", en: "Ownership" } },
-    { href: "#borrowed", label: { bg: "Кредит", en: "Borrowing" } },
-    { href: "#ratio", label: { bg: "Спрямо доходите", en: "Against incomes" } },
+    { href: "#supply", label: { bg: "Строителство", en: "Building" } },
+    { href: "#credit", label: { bg: "Кредит", en: "Borrowing" } },
+    { href: "#living", label: { bg: "Как живеем", en: "How we live" } },
   ];
 
   /** Eurostat's own key, for the letters this page's series actually carry. */
@@ -3229,247 +3253,63 @@
   <!-- 6 ------------------------------------------------------------------ -->
   <section id="credit">
     <h2>
-      <span class="l-bg">Кой купува с кредит</span>
-      <span class="l-en">Who borrows</span>
+      <span class="l-bg">Кредитът</span>
+      <span class="l-en">Borrowing</span>
     </h2>
-    <!-- That the rows nest and the two top ones close, which the four indented
-         «от тях» labels imply and no column head states. WHOSE share it is the
-         column head does state, twice over — «Дял от хората», and the
-         disclosure under it. -->
-    <p>
-      <span class="l-bg">
-        Числата са на една и съща основа: собствениците и наемателите правят сто.
-      </span>
-      <span class="l-en">
-        The figures are on one and the same base: owners and renters make a hundred.
-      </span>
-    </p>
-    <!-- The three tenure states stay ONE sentence: split, they stop reading as
-         one set, which is the worked example docs/writing-style.md gives for a
-         sentence that has earned its length. -->
-    {@render howMade({
-      bg:
-        `Всяка година част от домакинствата в страната отговарят на едно и също изследване. Наред ` +
-        `с останалото ги питат и какво е жилището, в което са: тяхно и изплатено, тяхно, но с ` +
-        `кредит по него, или под наем. Евростат публикува резултата. Дяловете са от хората, ` +
-        `живеещи в частни домакинства: изследването не стига до домовете за стари хора, ` +
-        `общежитията и другите колективни домакинства.`,
-      en:
-        `Every year a part of the country's households answer the same survey. Among the rest ` +
-        `they are asked what the home they are in is: theirs and paid off, theirs but with a loan ` +
-        `on it, or rented. Eurostat publish the result. The shares are of the people living in ` +
-        `private households: the survey does not reach care homes, halls of residence and other ` +
-        `collective households.`,
-    })}
-
-    {#if structure.owner.value != null}
-      <div
-        class="scroll"
-        use:scrollCue
-        role="region"
-        tabindex="0"
-        aria-label={t(COPY.mktTblTenure, $lang)}
-      >
-        <table class="fig-table">
-          <thead>
-            <tr>
-              <th scope="col">{@render colHead(COPY.mktColHowLive, null)}</th>
-              <th scope="col" class="num">
-                {@render colHead(COPY.mktColShareOfPeople, structure.owner.refPeriod)}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="mark">
-              <th scope="row">{@render colHead(COPY.mktRowOwn, null)}</th>
-              <td class="num mono">{fmt(structure.owner.value)}%</td>
-            </tr>
-            <tr>
-              <th scope="row" class="sub">{@render colHead(COPY.mktRowOwnLoan, null)}</th>
-              <td class="num mono">{fmt(structure.ownerWithMortgage.value)}%</td>
-            </tr>
-            <tr>
-              <th scope="row" class="sub">{@render colHead(COPY.mktRowOwnNoLoan, null)}</th>
-              <td class="num mono">{fmt(structure.ownerNoMortgage.value)}%</td>
-            </tr>
-            <tr class="mark">
-              <th scope="row">{@render colHead(COPY.mktRowRent, null)}</th>
-              <td class="num mono">{fmt(structure.renter.value)}%</td>
-            </tr>
-            <tr>
-              <th scope="row" class="sub">{@render colHead(COPY.mktRowRentMarket, null)}</th>
-              <td class="num mono">{fmt(structure.renterAtMarketPrice.value)}%</td>
-            </tr>
-            <tr>
-              <th scope="row" class="sub">{@render colHead(COPY.mktRowRentReduced, null)}</th>
-              <td class="num mono">{fmt(structure.renterReducedOrFree.value)}%</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="ss tsrc">
-        {@render srcLine(
-          COPY.srcEurostat,
-          structure.owner.sourceUrl,
-          when(structure.owner.refPeriod),
-          structure.owner.apiUrl
-        )}
-      </p>
-
-      <!--
-        The figure on this page a reader is likeliest to take for a mistake, and
-        it is the same repair §volume makes for the land register — «Двете мерят
-        различни неща и нито едното не е сгрешено», held in place by
-        verify_copy.mjs. A figure that READS as wrong and is right costs the
-        page as much as two figures that disagree, and it costs it silently:
-        somebody who follows the mortgage market knows how many loans are
-        signed, reads a share of the population in the low single digits, and
-        concludes the page cannot be trusted about anything else on it.
-
-        BODY COPY rather than a `.cap`, which is the whole point of where it
-        sits. The reader who has to be caught here is not the sceptic reading
-        11px mono for the method — it is the one who read the row, believed
-        their own knowledge over it, and is about to leave. What the sentences
-        say is what the figure MEANS, which is what body copy is for.
-
-        WHAT THE ROW MEASURES, and never why the level is what it is. How the
-        housing stock came to be owned is a claim no series on this page
-        carries and a reader cannot check against anything on it.
-      -->
+    <!-- The tile's rate in words, and the way to the page that has the rest:
+         this one carries no figure about loans that /credit/ also prints. -->
+    {#if first.rate.value != null}
       <p>
         <span class="l-bg">
-          Този ред изглежда невъзможно малък, а не е сгрешен. Той брои хора, а не сделки: колко от
-          живеещите в страната имат кредит по жилището си, децата и пенсионерите включително. Новите
-          кредити са друго нещо, поток от това колко договора се подписват през годината, и двете
-          могат да вървят в различни посоки с години.
+          За {periodLong(first.rate.refPeriod, "bg")} лихвата по новите жилищни кредити е средно {fmt(
+            first.rate.value,
+            2
+          )}%. Колко от тях са с плаваща лихва пише на
+          <a href="/credit/#fixation">страницата за кредитите</a>.
         </span>
         <span class="l-en">
-          That row looks impossibly small and it is not wrong. It counts people rather than
-          purchases: how many of those living in the country have a loan on their home, children and
-          pensioners included. New lending is a different thing, a flow of how many contracts are
-          signed in a year, and the two can move in opposite directions for years.
+          For {periodLong(first.rate.refPeriod, "en")} the rate on new home loans averages {fmt(
+            first.rate.value,
+            2
+          )}%. How many of them float is on
+          <a href="{langHref('/credit/', 'en')}#fixation">the borrowing page</a>.
         </span>
       </p>
-
-      <!--
-        The renters' own figure, beside the rows that say how many of them there
-        are.
-
-        It was the third paragraph from the bottom of §ratio, under two
-        indicators that section itself describes as mostly about owners — so the
-        one number on the page addressed to the people who pay rent arrived after
-        everything addressed to the people who do not, and a reader who stopped
-        earlier never met it. Here the share and the price sit together: the
-        table says how many rent, and the sentence says what renting did.
-
-        BODY COPY, and the tenure table is why. Every figure around it is a share
-        of the population measured once a year by a survey; this one is a price
-        measured every month, from a different cube on a different clock. A
-        reader who takes it for another row of the table has a monthly index
-        filed as an annual share.
-      -->
-      {#if rent}
-        <p>
-          <span class="l-bg">
-            За хората от последните три реда цената на жилището е наемът. Той се мери всеки месец, а
-            не всяко тримесечие: за {periodLong(rent.refPeriod, "bg")} наемите са {pct(rent.value)} спрямо
-            същия месец година по-рано. Това е цената на наема, а не цената на жилището, и е за всички
-            плащани наеми в страната.
-          </span>
-          <span class="l-en">
-            For the people in the last three rows the price of housing is the rent. It is measured
-            every month rather than every quarter: for {periodLong(rent.refPeriod, "en")} rents are
-            {pct(rent.value)} against the same month a year earlier. That is the price of renting rather
-            than the price of a home, and it covers every rent actually paid in the country.
-          </span>
-        </p>
-        <p class="ss tsrc">
-          {@render srcLine(COPY.srcEurostat, rent.sourceUrl, when(rent.refPeriod), rent.apiUrl)}
-        </p>
-      {/if}
+      <p class="ss tsrc">
+        {@render srcLine(COPY.srcEcbMir, first.rate.sourceUrl, when(first.rate.refPeriod))}
+      </p>
     {/if}
-  </section>
 
-  <!-- 7 -----------------------------------------------------------------
-       ITS OWN SECTION: a different subject and different publishers.
-       Everything in §credit is one survey's shares of the
-       population; this is a flow of money, from БНБ's loan book and ЕЦБ's
-       monthly lending against Eurostat's transaction value.
-
-       AFTER §credit rather than inside it. That section counts PEOPLE living
-       with a loan and says so out loud, ending on «новите кредити са друго
-       нещо, поток» — and that sentence has somewhere to lead now. Under one
-       heading the two would read as one measurement, which is the failure the
-       paragraph there exists to prevent.
-
-       NOTHING HERE SAYS ONE MOVED THE OTHER. The share is drawn and the
-       fixation split is linked at the foot; what the pair of them means is the
-       reader's (docs/principles.md P6).
-  -->
-  <section id="borrowed">
-    <h2>
-      <span class="l-bg">Колко от парите са кредит</span>
-      <span class="l-en">How much of the money is borrowed</span>
-    </h2>
-    <!-- The two lines, explained ABOVE the plot. A reader who meets two lines
-         with no idea why there are two reads the gap between them as a finding;
-         it is the width of the answer, which is a different thing and the one
-         the section is honest about.
-
-         IT OPENS ON THE MEASUREMENT, and the heading is what «това» points at.
-         A sentence characterising the market before the chart is a claim of
-         ours standing where a reader expects one of the publishers'. -->
-    <p>
-      <span class="l-bg">
-        Това се мери по два начина и те не дават едно число. Едната линия е ръстът на жилищните
-        кредити в банките: отпуснатото минус погасеното. Другата е само отпуснатото по нови жилищни
-        кредити, без предоговорените стари. Истинското число е между двете.
-      </span>
-      <span class="l-en">
-        It is measured two ways and the two do not give one figure. One line is the growth in the
-        banks' housing loans: what was lent less what was repaid. The other is only what was lent on
-        new home loans, with the repriced old ones taken out. The true figure is between the two.
-      </span>
-    </p>
-    {@render howMade({
-      bg:
-        `Всяко число е за цяла година и за цялата страна. И двете линии се делят на едно и също: ` +
-        `платеното от домакинствата за жилища през четирите тримесечия на годината. Линията за ` +
-        `ръста дели разликата между жилищните кредити в банките в края на годината и в края на ` +
-        `предишната; линията за отпуснатото дели сумата по нови жилищни кредити през годината. ` +
-        `Незапълнена година не се показва: плащания за три тримесечия срещу кредити за дванадесет ` +
-        `месеца дават число, сгрешено точно с липсващото тримесечие. Текущата година влиза, ` +
-        `когато и трите институции я публикуват докрай.`,
-      en:
-        `Every figure is for a whole year and the whole country. Both lines are divided by the ` +
-        `same thing: what households paid for dwellings over the four quarters of that year. The ` +
-        `growth line divides the difference between the banks' housing loans at the end of the ` +
-        `year and at the end of the one before; the lending line divides what was lent on new ` +
-        `home loans during the year. A year that is not full yet is not shown: payments for three ` +
-        `quarters against lending for twelve months give a figure wrong by exactly the missing ` +
-        `quarter. The current year goes in once all three institutions have published it in full.`,
-    })}
-
+    <h3 id="borrowed">
+      <span class="l-bg">Колко от парите за жилища са кредит</span>
+      <span class="l-en">How much of the money for homes is borrowed</span>
+    </h3>
     {#if borrowed.net.points.length > 4}
-      <!-- ABOVE the plot, the way §volume's tint key is: a mark a reader takes
-           wrongly is not repaired by a paragraph they meet after they have taken
-           it. Drawn from the data rather than written down, so a record with no
-           year below zero carries no sentence about a mark nobody can see. -->
-      {#if borrowed.net.min < 0}
-        <p>
-          <span class="l-bg">
-            Под нулата жилищните кредити в банките са намалели за годината: погасено е повече,
-            отколкото е отпуснато.
-          </span>
-          <span class="l-en">
-            Below zero the banks' housing loans shrank over the year: more was repaid than was lent.
-          </span>
-        </p>
-      {/if}
+      {@const net = borrowed.net.latest}
+      {@const gross = borrowed.gross.latest}
+      <!-- Both readings in the sentence, because the gap between the two lines
+           is the width of the answer and a reader who meets one figure takes
+           it for the answer. Below zero is said before the plot is met. -->
+      <p>
+        <span class="l-bg">
+          Делът се мери по два начина и истинското число е между тях: за {net.period} г. ръстът на жилищните
+          кредити в банките е {share(net.value)} от платеното за жилища{#if gross}, а отпуснатото по
+            нови жилищни кредити е {share(gross.value)}{gross.period !== net.period
+              ? ` за ${gross.period} г.`
+              : ""}{/if}. {#if borrowed.net.min < 0}Под нулата кредитите в банките са намалели за
+            годината: погасено е повече, отколкото е отпуснато.{/if}
+        </span>
+        <span class="l-en">
+          The share is measured two ways and the true figure lies between them: for {net.period},
+          the growth in the banks' housing loans is {share(net.value)} of what was paid for dwellings{#if gross},
+            and what was lent on new home loans is {share(gross.value)}{gross.period !== net.period
+              ? ` for ${gross.period}`
+              : ""}{/if}. {#if borrowed.net.min < 0}Below zero the banks' housing loans shrank over
+            the year: more was repaid than was lent.{/if}
+        </span>
+      </p>
       <!-- ONE scale for the two lines, because they are one quantity counted
-           two ways and the gap between them is the reading. Drawn against their
-           own maxima the strict count and the broad one would occupy the same
-           box and the picture would say they agree. -->
+           two ways and the gap between them is the reading. -->
       {@const borrowedScale = {
         min: Math.min(borrowed.net.min, borrowed.gross.min),
         max: Math.max(borrowed.net.max, borrowed.gross.max),
@@ -3477,10 +3317,6 @@
       {@const borrowedAxis = niceTicks(borrowedScale.min, borrowedScale.max)}
       {@const grid = { n: borrowed.net.span, offset: borrowed.gross.offset }}
       {@const grossFrom = borrowed.gross.points[0]}
-      <p class="panel">
-        <span class="l-bg">{COPY.mktPanelBorrowed.bg}</span>
-        <span class="l-en">{COPY.mktPanelBorrowed.en}</span>
-      </p>
       <figure class="chart">
         <div
           class="plot labelled"
@@ -3520,10 +3356,8 @@
             />
             <path class="plot-line" d={path({ ...borrowed.net, ...borrowedAxis })} />
             <!-- Where the second line's record BEGINS, in the mark `lastPoint`
-                 uses for where one ends. A stroke that simply appears in the
-                 middle of the box reads as a line the picture cut off; a point
-                 says the publisher's own split starts there, which the source
-                 line under the plot then dates. -->
+                 uses for where one ends: a stroke that simply appears mid-box
+                 reads as a line the picture cut off. -->
             {#if grossFrom}
               <circle
                 class="plot-last second"
@@ -3569,9 +3403,9 @@
           </span>
         </figcaption>
       </figure>
-      <!-- Three publishers, three source lines, each with its own link. One
-           line reading «Евростат, БНБ и ЕЦБ» would offer a reader one URL for a
-           figure none of them published. -->
+      <!-- Three publishers, three source lines, each with its own link: one
+           line reading «Евростат, БНБ и ЕЦБ» would offer one URL for a figure
+           none of them published. -->
       <p class="ss tsrc">
         {@render srcLine(
           COPY.srcEurostat,
@@ -3612,13 +3446,9 @@
         },
         borrowed.derivedFrom
       )}
-      <!-- The caveat, beside the figure it changes the reading of: the two sides
-           of the division are not two cuts of one population. A reader who takes
-           this for a part of a whole has a share that cannot pass 100 and a
-           residual that is all savings, and neither is what the digits say. Said
-           in what a loan pays for rather than in «двете страни на делението»,
-           because the reader who draws that conclusion is the one who has not
-           been thinking about the division at all. -->
+      <!-- Beside the figure it changes the reading of: a reader who takes the
+           two sides of the division for one population has a share that cannot
+           pass 100, and neither is what the digits say. -->
       <p class="cap">
         <span class="l-bg">
           Жилищен кредит се тегли и за ремонт, за парцел или за строеж на собствена къща, а Евростат
@@ -3630,115 +3460,232 @@
         </span>
       </p>
     {/if}
-
-    <p class="cap">
-      <span class="l-bg">
-        Каква част от тези кредити са с плаваща лихва пише на
-        <a href="/credit/#fixation">страницата за кредитите</a>.
-      </span>
-      <span class="l-en">
-        What part of those loans carry a floating rate is on
-        <a href="{langHref('/credit/', 'en')}#fixation">the borrowing page</a>.
-      </span>
-    </p>
-  </section>
-
-  <!-- 8 ------------------------------------------------------------------ -->
-  <section id="stock">
-    <h2>
-      <span class="l-bg">Колко жилища отчете преброяването</span>
-      <span class="l-en">What the census counted</span>
-    </h2>
-    <!-- The examples are НСИ's own, from the enumerator's instruction: «Сграда
-         за колективно домакинство — интернати, пансиони, манастири, домове за
-         отглеждане на деца, домове за стари хора, затвори и други подобни». The
-         cube behind the table counts CONVENTIONAL dwellings, so the category
-         that sits outside it has to be named the way the publisher names it —
-         an example list assembled from the international definition instead
-         puts institutions on the page that this census does not enumerate, and
-         nothing in the payload can contradict a wrong example. -->
-    <!-- TWO KINDS OF TIME ON ONE PAGE, and this is the section where they meet.
-         Everything above is a series: a quarter, then the next quarter, each
-         one replacing the last. This is a single count, taken once, and it does
-         not update — so a reader who has been reading quarters arrives at a
-         figure that looks like the newest one and is not. The date is under
-         every number here already; what was missing is what KIND of number it
-         is, which no date beside a digit can say. The period is rendered from
-         the payload rather than written, like every other one on the page. -->
-    <p>
-      <span class="l-bg">
-        Числата тук са от преброяване, което се прави веднъж: не се обновяват до следващото{#if structure.dwellings.refPeriod};
-          последното е от {periodLong(structure.dwellings.refPeriod, "bg")} г{/if}.
-      </span>
-      <span class="l-en">
-        These figures come from a census, which is taken once: they are not updated until the next
-        one{#if structure.dwellings.refPeriod}, and the last was {periodLong(
-            structure.dwellings.refPeriod,
-            "en"
-          )}{/if}.
-      </span>
-    </p>
-    <p>
-      <span class="l-bg">
-        „Необитавано“ значи, че към момента на преброяването жилището не е било постоянен дом на
-        никого. Не се пита кой е нощувал там, така че вътре влизат и вилите, и вторите жилища, и
-        жилищата на хора в чужбина, а не само наистина празните.
-      </span>
-      <span class="l-en">
-        “Unoccupied” means the dwelling was nobody's permanent home at the time of the census. Who
-        slept there is not the test, so holiday homes, second homes and the homes of people abroad
-        are all inside it, not only the genuinely empty ones.
-      </span>
-    </p>
     {@render howMade({
       bg:
-        `Преброяването е единственият път, когато някой брои всички жилища. „Жилище“ тук е ` +
-        `апартамент или къща със собствен вход; домовете за стари хора, интернатите, манастирите ` +
-        `и затворите се описват отделно като „колективни жилища“ и в тази таблица ги няма.`,
+        `Ръстът е отпуснатото минус погасеното по жилищни кредити в банките; отпуснатото е само ` +
+        `сумата по нови жилищни кредити, без предоговорените стари. Всяко число е за цяла година ` +
+        `и за цялата страна, и двете се делят на едно и също: платеното от домакинствата за ` +
+        `жилища през четирите тримесечия на годината. Незапълнена година не се показва: плащания ` +
+        `за три тримесечия срещу кредити за дванадесет месеца дават число, сгрешено точно с ` +
+        `липсващото тримесечие. Текущата година влиза, когато и трите институции я публикуват ` +
+        `докрай.`,
       en:
-        `The census is the only time anybody counts every dwelling there is. “Dwelling” here is a ` +
-        `flat or a house with its own entrance; care homes for the elderly, boarding schools, ` +
-        `monasteries and prisons are described separately as “collective dwellings” and are not ` +
-        `in this table.`,
+        `The growth is what was lent less what was repaid on the banks' housing loans; what was ` +
+        `lent is only the amount of new home loans, with the repriced old ones taken out. Every ` +
+        `figure is for a whole year and the whole country, and both are divided by the same ` +
+        `thing: what households paid for dwellings over the four quarters of that year. A year ` +
+        `that is not full yet is not shown: payments for three quarters against lending for ` +
+        `twelve months give a figure wrong by exactly the missing quarter. The current year goes ` +
+        `in once all three institutions have published it in full.`,
     })}
-    <!-- The heading names the CENSUS rather than the housing stock, because the
-         page has no current stock figure and «Колко жилища има» invites a reader
-         to take a count from one night years ago as one. The date is under every
-         figure; the heading is what a reader skimming the contents reads. -->
+  </section>
 
-    {#if structure.dwellings.value}
+  <!-- 7 ------------------------------------------------------------------ -->
+  <!-- How homes are lived in, against every member: one table a reader sorts,
+       then the census and the survey figures that are Bulgaria's alone. Both
+       EU shares are levels every country shares, so unlike §afford's ratio
+       the rank here does compare countries. -->
+  <section id="living">
+    <h2>
+      <span class="l-bg">Как живеят хората</span>
+      <span class="l-en">How people live</span>
+    </h2>
+    {#if living.overcrowding.bg && living.withParents.bg}
+      {@const oc = living.overcrowding}
+      {@const wp = living.withParents}
+      {@const half = living.halves}
+      <p>
+        <span class="l-bg">
+          За {oc.year} г. {share(oc.bg.value)} от хората в България живеят в пренаселено жилище{#if oc.eu},
+            при {share(oc.eu.value)} средно за ЕС{/if}, а {share(wp.bg.value)} от 25–34-годишните живеят
+          при родителите си{wp.year !== oc.year ? ` през ${wp.year} г.` : ""}{#if wp.eu}, при
+            {share(wp.eu.value)}{/if}. Подредени от най-високия дял, България е на {ordinalDay(
+            oc.bg.rank,
+            "bg"
+          )} място от {oc.of} държави в ЕС по първото и на {ordinalDay(wp.bg.rank, "bg")} от {wp.of} по
+          второто. {#if half.belowPoverty != null && half.abovePoverty != null}Под линията на
+            бедност пренаселени са {share(half.belowPoverty)} от хората, а над нея {share(
+              half.abovePoverty
+            )}.{/if}
+          {#if half.men != null && half.women != null}От 25–34-годишните при родителите си живеят {share(
+              half.men
+            )} от мъжете и {share(half.women)} от жените.{/if}
+        </span>
+        <span class="l-en">
+          In {oc.year}, {share(oc.bg.value)} of people in Bulgaria live in an overcrowded home{#if oc.eu},
+            against {share(oc.eu.value)} across the EU{/if}, and {share(wp.bg.value)} of people aged 25
+          to 34 live with their parents{wp.year !== oc.year ? ` in ${wp.year}` : ""}{#if wp.eu},
+            against
+            {share(wp.eu.value)}{/if}. Ranked from the highest share, Bulgaria comes {ordinalDay(
+            oc.bg.rank,
+            "en"
+          )} of {oc.of} EU members on the first and {ordinalDay(wp.bg.rank, "en")} of {wp.of} on the second.
+          {#if half.belowPoverty != null && half.abovePoverty != null}Below the poverty line {share(
+              half.belowPoverty
+            )} of people live overcrowded, above it {share(half.abovePoverty)}.{/if}
+          {#if half.men != null && half.women != null}Among people aged 25 to 34, {share(half.men)} of
+            men live with their parents and {share(half.women)} of women.{/if}
+        </span>
+      </p>
+
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <div
+        class="scroll tall"
+        use:scrollCue
+        role="region"
+        tabindex="0"
+        aria-label={t(COPY.mktTblLiving, $lang)}
+      >
+        <table class="fig-table living">
+          <thead>
+            <tr>
+              {@render sortHead(livingSort, setLivingSort, "name", COPY.mktColCountry, null, "asc")}
+              {@render sortHead(
+                livingSort,
+                setLivingSort,
+                "overcrowding",
+                COPY.mktColCrowded,
+                yearCol(oc.year)
+              )}
+              {@render sortHead(
+                livingSort,
+                setLivingSort,
+                "withParents",
+                COPY.mktColWithParents,
+                yearCol(wp.year)
+              )}
+              <th scope="col">{@render colHead(COPY.mktColFlag, null)}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each livingRows as row (row.geo)}
+              <tr class:mark={row.geo === "BG" || row.geo === eu.neighbour} class:avg={row.average}>
+                <th scope="row">
+                  <span class="l-bg">{geo(row.geo).bg}</span>
+                  <span class="l-en">{geo(row.geo).en}</span>
+                </th>
+                <td class="num mono">{share(row.overcrowding)}</td>
+                <td class="num mono">{share(row.withParents)}</td>
+                <td class="mono flag">{row.flag ?? ""}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="ss tsrc">
+        {@render srcLine(COPY.srcEurostat, oc.sourceUrl, when(oc.year), oc.apiUrl)}
+        <span class="sep">·</span>
+        {@render srcLine(COPY.srcEurostat, wp.sourceUrl, when(wp.year), wp.apiUrl)}
+      </p>
+      {#if livingFlagKey.length}
+        <p class="cap">
+          <span class="l-bg">
+            {COPY.mktFlagsLead.bg}
+            {livingFlagKey.map((l) => FLAG_COPY[l].bg).join(" · ")}
+          </span>
+          <span class="l-en">
+            {COPY.mktFlagsLead.en}
+            {livingFlagKey.map((l) => FLAG_COPY[l].en).join(" · ")}
+          </span>
+        </p>
+      {/if}
+      {@const missing = [...new Set([...oc.missing, ...wp.missing])].sort()}
+      {@render howMade({
+        bg:
+          `Пренаселено е жилище с по-малко стаи от минимума на Евростат: една стая за ` +
+          `домакинството, по една за всяка двойка и за всеки друг човек на 18 и повече години, по ` +
+          `една за всеки двама от един пол между 12 и 17 години, иначе за всеки от тях, и по една ` +
+          `за всеки двама под 12 години. Линията на бедност е 60% от медианния разполагаем доход в ` +
+          `страната, приравнен според броя и възрастта на членовете на домакинството. При ` +
+          `родителите се брои и който работи другаде през седмицата, но се прибира в събота и ` +
+          `неделя, и студентът, който учи в друг град, но живее от дохода на домакинството. И двата ` +
+          `дяла са от едно и също годишно изследване на хората в частни домакинства във всяка ` +
+          `държава. Средните за ЕС и за еврозоната стоят в таблицата без място.` +
+          (missing.length
+            ? ` Без число от Евростат: ${missing.map((g) => geo(g).bg).join(", ")}.`
+            : ""),
+        en:
+          `A home is overcrowded when it has fewer rooms than Eurostat's minimum: one room for the ` +
+          `household, one for each couple and for every other person aged 18 or over, one for each ` +
+          `pair of the same sex aged 12 to 17, otherwise one each, and one for each pair of ` +
+          `children under 12. The poverty line is 60% of the country's median disposable income, ` +
+          `adjusted for the number and age of a household's members. Living with parents includes ` +
+          `someone who works away during the week and comes home at weekends, and a student in ` +
+          `another town who lives on the household's income. Both shares come from the same yearly ` +
+          `survey of people in private households in every member. The EU and euro area averages ` +
+          `sit in the table without a place.` +
+          (missing.length
+            ? ` No figure from Eurostat: ${missing.map((g) => geo(g).en).join(", ")}.`
+            : ""),
+      })}
+    {/if}
+
+    {#if structure.owner.value != null}
+      <h3 id="tenure">
+        <span class="l-bg">Свое жилище или под наем</span>
+        <span class="l-en">Owned or rented</span>
+      </h3>
+      <!-- The mortgaged share is the figure a reader likeliest takes for a
+           mistake, so what it is a share of is said beside it, in body copy:
+           the reader to catch is the one about to trust their own knowledge
+           of how many loans are signed over the page. -->
+      <p>
+        <span class="l-bg">
+          За {structure.owner.refPeriod} г. {share(structure.owner.value)} от хората живеят в свое жилище,
+          а {share(structure.renter.value)} под наем. Кредит по жилището си имат {share(
+            structure.ownerWithMortgage.value
+          )} от всички хора, децата и пенсионерите включително. Това е дял от живеещите в страната, а
+          не от сделките през годината.
+        </span>
+        <span class="l-en">
+          In {structure.owner.refPeriod}, {share(structure.owner.value)} of people live in a home they
+          own and {share(structure.renter.value)} rent. Those with a loan on their home are {share(
+            structure.ownerWithMortgage.value
+          )} of everybody, children and pensioners included. That is a share of the people living in the
+          country, not of the year's purchases.
+        </span>
+      </p>
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <div
         class="scroll"
         use:scrollCue
         role="region"
         tabindex="0"
-        aria-label={t(COPY.mktTblStock, $lang)}
+        aria-label={t(COPY.mktTblTenure, $lang)}
       >
-        <table class="fig-table">
+        <table class="fig-table tenure">
           <thead>
             <tr>
-              <th scope="col">{@render colHead(COPY.mktColDwelling, null)}</th>
+              <th scope="col">{@render colHead(COPY.mktColHowLive, null)}</th>
               <th scope="col" class="num">
-                {@render colHead(COPY.mktColHowMany, structure.dwellings.refPeriod)}
+                {@render colHead(COPY.mktColShareOfPeople, structure.owner.refPeriod)}
               </th>
             </tr>
           </thead>
           <tbody>
             <tr class="mark">
-              <th scope="row">{@render colHead(COPY.mktRowAllDwellings, null)}</th>
-              <td class="num mono">{fmt0(structure.dwellings.value)}</td>
+              <th scope="row">{@render colHead(COPY.mktRowOwn, null)}</th>
+              <td class="num mono">{fmt(structure.owner.value)}%</td>
             </tr>
             <tr>
-              <th scope="row">{@render colHead(COPY.mktRowOccupied, null)}</th>
-              <td class="num mono">{fmt0(structure.occupied.value)}</td>
+              <th scope="row" class="sub">{@render colHead(COPY.mktRowOwnLoan, null)}</th>
+              <td class="num mono">{fmt(structure.ownerWithMortgage.value)}%</td>
             </tr>
             <tr>
-              <th scope="row">{@render colHead(COPY.mktRowUnoccupied, null)}</th>
-              <td class="num mono">{fmt0(structure.unoccupied.value)}</td>
+              <th scope="row" class="sub">{@render colHead(COPY.mktRowOwnNoLoan, null)}</th>
+              <td class="num mono">{fmt(structure.ownerNoMortgage.value)}%</td>
+            </tr>
+            <tr class="mark">
+              <th scope="row">{@render colHead(COPY.mktRowRent, null)}</th>
+              <td class="num mono">{fmt(structure.renter.value)}%</td>
             </tr>
             <tr>
-              <th scope="row">{@render colHead(COPY.mktRowUnoccupiedShare, null)}</th>
-              <td class="num mono">{fmt(structure.unoccupiedPct.value)}%</td>
+              <th scope="row" class="sub">{@render colHead(COPY.mktRowRentMarket, null)}</th>
+              <td class="num mono">{fmt(structure.renterAtMarketPrice.value)}%</td>
+            </tr>
+            <tr>
+              <th scope="row" class="sub">{@render colHead(COPY.mktRowRentReduced, null)}</th>
+              <td class="num mono">{fmt(structure.renterReducedOrFree.value)}%</td>
             </tr>
           </tbody>
         </table>
@@ -3746,29 +3693,188 @@
       <p class="ss tsrc">
         {@render srcLine(
           COPY.srcEurostat,
-          structure.dwellings.sourceUrl,
-          when(structure.dwellings.refPeriod),
-          structure.dwellings.apiUrl
+          structure.owner.sourceUrl,
+          when(structure.owner.refPeriod),
+          structure.owner.apiUrl
         )}
       </p>
+      <!-- The renters' own price beside the rows that count them, as body copy:
+           it is a monthly index from another cube, and set as a row it would be
+           filed as one more annual share. -->
+      {#if rent}
+        <p>
+          <span class="l-bg">
+            За година до {periodLong(rent.refPeriod, "bg")} наемите, които хората плащат, са се променили
+            с {pct(rent.value)}.
+          </span>
+          <span class="l-en">
+            In the year to {periodLong(rent.refPeriod, "en")} rents actually paid changed by {pct(
+              rent.value
+            )}.
+          </span>
+        </p>
+        <p class="ss tsrc">
+          {@render srcLine(COPY.srcEurostat, rent.sourceUrl, when(rent.refPeriod), rent.apiUrl)}
+        </p>
+      {/if}
+      {@render howMade({
+        bg:
+          `Всяка година част от домакинствата в страната отговарят на едно и също изследване. Наред ` +
+          `с останалото ги питат и какво е жилището, в което са: тяхно и изплатено, тяхно, но с ` +
+          `кредит по него, или под наем. Евростат публикува резултата. Собствениците и ` +
+          `наемателите правят сто. Дяловете са от хората, живеещи в частни домакинства: ` +
+          `изследването не стига до домовете за стари хора, общежитията и другите колективни ` +
+          `домакинства. Наемът се мери всеки месец в индекса на потребителските цени и е за ` +
+          `всички плащани наеми в страната; това е цената на наема, а не цената на жилището.`,
+        en:
+          `Every year a part of the country's households answer the same survey. Among the rest ` +
+          `they are asked what the home they are in is: theirs and paid off, theirs but with a loan ` +
+          `on it, or rented. Eurostat publish the result. Owners and renters make a hundred. The ` +
+          `shares are of the people living in private households: the survey does not reach care ` +
+          `homes, halls of residence and other collective households. Rent is measured every ` +
+          `month in the consumer price index and covers every rent actually paid in the country; ` +
+          `it is the price of renting rather than the price of a home.`,
+      })}
+    {/if}
 
-      <!--
-        The share as one bar, under the table it is the fourth row of.
+    {#if overburdenSeries.points.length > 4}
+      <!-- «разполагаемия» and never a bare «дохода»: 40% of a gross figure is
+           a different line (`verify_payload_prose.mjs`). -->
+      <h3 id="ratio">
+        <span class="l-bg">Колко хора дават за жилище над 40% от разполагаемия си доход</span>
+        <span class="l-en">How many spend over 40% of their disposable income on housing</span>
+      </h3>
+      <p>
+        <span class="l-bg">
+          За {overburdenSeries.refPeriod} г. {share(overburdenSeries.value)} от хората живеят в домакинство,
+          което дава за жилище над 40% от разполагаемия си доход.
+        </span>
+        <span class="l-en">
+          In {overburdenSeries.refPeriod}, {share(overburdenSeries.value)} of people live in a household
+          that spends over 40% of its disposable income on housing.
+        </span>
+      </p>
+      {@const overburdenAxis = niceTicks(overburdenSeries.min, overburdenSeries.max, 4)}
+      <figure class="chart">
+        <div
+          class="plot"
+          use:readout={reads(
+            overburdenSeries,
+            readAt(overburdenSeries, [], (v) => `${fmt(v)}%`),
+            "column"
+          )}
+        >
+          {@render yAxis(
+            overburdenAxis.values.map((v) => ({
+              at: tickAt(v, overburdenAxis),
+              label: v === 0 ? "0" : `${fmt0(v)}%`,
+            }))
+          )}
+          <svg
+            class="pane"
+            viewBox="0 0 {CH_W} {CH_H}"
+            role="img"
+            aria-label={t(COPY.mktChartOverburden, $lang, {
+              from: at(overburdenSeries.from),
+              to: at(overburdenSeries.to),
+              peak: fmt(overburdenSeries.peak?.value),
+              peakAt: at(overburdenSeries.peak?.period),
+              low: fmt(overburdenSeries.trough?.value),
+              lowAt: at(overburdenSeries.trough?.period),
+              last: fmt(overburdenSeries.latest?.value),
+            })}
+          >
+            {@render gridlines(overburdenAxis)}
+            {@render yearRules(xTicks(overburdenSeries))}
+            {@render columns(overburdenSeries, (v) => `${fmt(v)}%`, overburdenAxis)}
+            <line
+              class="plot-axis"
+              x1="0"
+              y1={yOf(0, overburdenAxis)}
+              x2={CH_W}
+              y2={yOf(0, overburdenAxis)}
+            />
+          </svg>
+          {@render xYears(xTicks(overburdenSeries))}
+        </div>
+        <!-- The direction, under the one chart here whose obvious reading is
+             wrong: a falling bar is a ratio falling, not a bill. -->
+        <figcaption>
+          <span class="l-bg">{COPY.mktRefOverburdenDown.bg}</span>
+          <span class="l-en">{COPY.mktRefOverburdenDown.en}</span>
+        </figcaption>
+      </figure>
+      <p class="ss tsrc">
+        {@render srcLine(
+          COPY.srcEurostat,
+          overburdenSeries.sourceUrl,
+          spanned(overburdenSeries),
+          overburdenSeries.apiUrl
+        )}
+      </p>
+      {@render numbersTable(
+        countLabel(COPY.mktOpenYears, overburdenSeries.points.length),
+        COPY.mktTblOverburdenNumbers,
+        [COPY.mktColShare],
+        rowsOf(overburdenSeries),
+        (v) => `${fmt(v)}%`
+      )}
+      <!-- Both denominators in one breath: the figure counts PEOPLE, the 40%
+           is of the HOUSEHOLD's income, and a reader who takes it for a share
+           of households is a household's worth out. That it can fall while
+           bills rise is division; that income outran them is a claim this
+           page does not make (P6). -->
+      {@render howMade({
+        bg:
+          `„Разходи за жилище“ тук е всичко около него: ток, парно, вода, поддръжка, застраховка ` +
+          `и данък; наем за наемателите, а за собствениците с кредит само лихвата, не и ` +
+          `главницата. Процентът е дял от хората, а не от домакинствата: брои всички, които ` +
+          `живеят в домакинство над чертата, от хората в частни домакинства. Числото дели ` +
+          `разходите за жилище на разполагаемия доход на домакинството, така че пада, когато ` +
+          `разходите заемат по-малка част от дохода, и това става и докато самите сметки растат, ` +
+          `стига доходът да расте по-бързо от тях. Огромната част от хората живеят в собствено ` +
+          `жилище без кредит, така че този ред се движи от тези сметки, а не от цените на сделките.`,
+        en:
+          `“Housing costs” here is everything around the home: electricity, heating, water, ` +
+          `maintenance, insurance and tax; rent for tenants, and for owners with a loan the ` +
+          `interest alone, never the capital. The percentage is a share of people rather than of ` +
+          `households: it counts everyone living in a household over the line, out of the people ` +
+          `in private households. The figure divides housing costs by the household's disposable ` +
+          `income, so it falls when housing takes a smaller share of that income, and that happens ` +
+          `while the bills themselves are going up, so long as income goes up faster than they ` +
+          `do. Most people here live in a home they own outright, so this series moves with those ` +
+          `bills rather than with transaction prices.`,
+      })}
+    {/if}
 
-        Two counts and a percentage are three numbers a reader adds up in their
-        head to get one picture, and this is the picture: how much of the
-        country's dwelling stock was nobody's home. It is drawn from the SHARE
-        the wiring computed, not from the two counts again — a bar that did its
-        own division could disagree with the row above it.
-
-        AFTER the source line and never between it and the table. The render
-        suite finds a table's citation by walking to the element beside it, so a
-        drawing dropped in between leaves the table reading as uncited.
-
-        It is deliberately not a `figure.chart`: it draws one reading rather than
-        a series, so there is no window to caption, no axis to contain zero and
-        no numbers table to publish under it. The table above IS its numbers.
-      -->
+    {#if structure.dwellings.value}
+      <!-- A single count taken once, among series that replace themselves every
+           quarter: «последното» in the sentence is what says so before the
+           date does. The heading names the census rather than the stock, as the
+           page has no current stock figure. -->
+      <h3 id="stock">
+        <span class="l-bg">Колко жилища отчете преброяването</span>
+        <span class="l-en">What the census counted</span>
+      </h3>
+      <p>
+        <span class="l-bg">
+          Последното преброяване, от {periodLong(structure.dwellings.refPeriod, "bg")} г., отчете {fmt0(
+            structure.dwellings.value
+          )} жилища. От тях {fmt0(structure.unoccupied.value)}, или {fmt(
+            structure.unoccupiedPct.value
+          )}%, не са били постоянен дом на никого.
+        </span>
+        <span class="l-en">
+          The last census, of {periodLong(structure.dwellings.refPeriod, "en")}, counted {fmt0(
+            structure.dwellings.value
+          )} dwellings. Of those, {fmt0(structure.unoccupied.value)}, or {fmt(
+            structure.unoccupiedPct.value
+          )}%, were nobody's permanent home.
+        </span>
+      </p>
+      <!-- Drawn from the SHARE the wiring computed, never from the two counts
+           again, so the bar cannot disagree with the sentence. Not a
+           `figure.chart`: one reading, no window and no axis. -->
       {#if structure.unoccupiedPct.value != null}
         <div class="stock">
           <svg
@@ -3815,165 +3921,47 @@
           </p>
         </div>
       {/if}
-
+      <p class="ss tsrc">
+        {@render srcLine(
+          COPY.srcEurostat,
+          structure.dwellings.sourceUrl,
+          when(structure.dwellings.refPeriod),
+          structure.dwellings.apiUrl
+        )}
+      </p>
       {@render ourSum(
         {
           bg:
             `Делът е наша сметка: необитаваните жилища върху всички жилища от същото ` +
             `преброяване: ${fmt0(structure.unoccupied.value)} върху ` +
-            `${fmt0(structure.dwellings.value)}. И двете числа са в таблицата отгоре.`,
+            `${fmt0(structure.dwellings.value)}. И двете числа са в изречението отгоре.`,
           en:
             `The share is our arithmetic: unoccupied dwellings over all the dwellings from ` +
             `the same census: ${fmt0(structure.unoccupied.value)} over ` +
-            `${fmt0(structure.dwellings.value)}. Both counts are in the table above.`,
+            `${fmt0(structure.dwellings.value)}. Both counts are in the sentence above.`,
         },
         structure.unoccupiedPct.derivedFrom
       )}
-    {/if}
-  </section>
-
-  <!-- 9 ------------------------------------------------------------------ -->
-  <section id="ratio">
-    <h2>
-      <span class="l-bg">Скъпо ли е спрямо доходите</span>
-      <span class="l-en">Expensive against incomes?</span>
-    </h2>
-    <!-- What housing costs a household against its income. What a home costs
-         against income is §afford's, beside years of pay, because that one is a
-         price and this one is a bill. -->
-    <p>
-      <span class="l-bg">
-        Числото отдолу не мери какво струва едно жилище: то брои хората, които дават за жилище над
-        40% от разполагаемия доход на домакинството си.
-      </span>
-      <span class="l-en">
-        The figure below does not measure what one home costs: it counts the people who spend more
-        than 40% of their household's disposable income on housing.
-      </span>
-    </p>
-
-    <!-- Twenty years of the overburden share, which was one number ------- -->
-    {#if overburdenSeries.points.length > 4}
-      <!-- The arithmetic before the definition: this is the one plot here
-           drawing a ratio, and it fell while the bills in its own numerator
-           rose. That the ratio CAN fall while they rise is a property of
-           division; that income has outrun them here is a claim about Bulgaria,
-           which §ratio does not make (P6). -->
-      <p>
-        <span class="l-bg">
-          В това число се делят две неща едно на друго: разходите за жилище и разполагаемият доход
-          на домакинството. Стълбчето пада, когато разходите заемат по-малка част от дохода, а това
-          става и докато самите сметки растат, стига доходът да расте по-бързо от тях.
-        </span>
-        <span class="l-en">
-          The figure divides one thing by another: what housing costs, and the household's
-          disposable income. A bar falls when housing takes a smaller share of that income, and that
-          happens while the bills themselves are going up, so long as income goes up faster than
-          they do.
-        </span>
-      </p>
-      <!-- **Two denominators, and both have to be named in the same breath.**
-           The figure counts PEOPLE — everyone in a household over the line, not
-           the households — while the 40% is a share of that HOUSEHOLD's
-           disposable income. A label short enough for a card («плащат над 40% от
-           дохода си за жилище») can carry at most one of them, and a reader who
-           takes the percentage for a share of households has the wrong number by
-           a household's worth. So this is a sentence, and the chart beside it is
-           the same series a card would have repeated. -->
-      <p>
-        <span class="l-bg">
-          „Разходи за жилище“ тук е всичко около него: ток, парно, вода, поддръжка, застраховка и
-          данък; наем за наемателите, а за собствениците с кредит само лихвата, не и главницата.
-          Процентът е дял от хората, а не от домакинствата: брои всички, които живеят в домакинство
-          над чертата, от хората в частни домакинства{#if overburdenSeries.value != null}, а за
-            {periodLong(overburdenSeries.refPeriod, "bg")} те са {fmt(
-              overburdenSeries.value
-            )}%{/if}. Огромната част от хората живеят в собствено жилище без кредит, така че този
-          ред се движи от тези сметки, а не от цените на сделките.
-        </span>
-        <span class="l-en">
-          “Housing costs” here is everything around the home: electricity, heating, water,
-          maintenance, insurance and tax; rent for tenants, and for owners with a loan the interest
-          alone, never the capital. The percentage is a share of people rather than of households:
-          it counts everyone living in a household over the line, out of the people in private
-          households{#if overburdenSeries.value != null}, and for {periodLong(
-              overburdenSeries.refPeriod,
-              "en"
-            )} that is {fmt(overburdenSeries.value)}%{/if}. Most people here live in a home they own
-          outright, so this series moves with those bills rather than with transaction prices.
-        </span>
-      </p>
-      {@const overburdenAxis = niceTicks(overburdenSeries.min, overburdenSeries.max, 4)}
-      <!-- Subject above the box and direction under it, because a reader who
-           scrolled to this chart sees a percentage falling under a heading
-           about incomes and reads a cost. Neither may be reachable only
-           through the paragraphs. -->
-      <p class="panel">
-        <span class="l-bg">{COPY.mktPanelOverburden.bg}</span>
-        <span class="l-en">{COPY.mktPanelOverburden.en}</span>
-      </p>
-      <figure class="chart">
-        <div
-          class="plot"
-          use:readout={reads(
-            overburdenSeries,
-            readAt(overburdenSeries, [], (v) => `${fmt(v)}%`),
-            "column"
-          )}
-        >
-          {@render yAxis(
-            overburdenAxis.values.map((v) => ({
-              at: tickAt(v, overburdenAxis),
-              label: v === 0 ? "0" : `${fmt0(v)}%`,
-            }))
-          )}
-          <svg
-            class="pane"
-            viewBox="0 0 {CH_W} {CH_H}"
-            role="img"
-            aria-label={t(COPY.mktChartOverburden, $lang, {
-              from: at(overburdenSeries.from),
-              to: at(overburdenSeries.to),
-              peak: fmt(overburdenSeries.peak?.value),
-              peakAt: at(overburdenSeries.peak?.period),
-              low: fmt(overburdenSeries.trough?.value),
-              lowAt: at(overburdenSeries.trough?.period),
-              last: fmt(overburdenSeries.latest?.value),
-            })}
-          >
-            {@render gridlines(overburdenAxis)}
-            {@render yearRules(xTicks(overburdenSeries))}
-            {@render columns(overburdenSeries, (v) => `${fmt(v)}%`, overburdenAxis)}
-            <line
-              class="plot-axis"
-              x1="0"
-              y1={yOf(0, overburdenAxis)}
-              x2={CH_W}
-              y2={yOf(0, overburdenAxis)}
-            />
-          </svg>
-          {@render xYears(xTicks(overburdenSeries))}
-        </div>
-        <figcaption>
-          <span class="l-bg">{COPY.mktRefOverburdenDown.bg}</span>
-          <span class="l-en">{COPY.mktRefOverburdenDown.en}</span>
-        </figcaption>
-      </figure>
-      <p class="ss tsrc">
-        {@render srcLine(
-          COPY.srcEurostat,
-          overburdenSeries.sourceUrl,
-          spanned(overburdenSeries),
-          overburdenSeries.apiUrl
-        )}
-      </p>
-      {@render numbersTable(
-        countLabel(COPY.mktOpenYears, overburdenSeries.points.length),
-        COPY.mktTblOverburdenNumbers,
-        [COPY.mktColShare],
-        rowsOf(overburdenSeries),
-        (v) => `${fmt(v)}%`
-      )}
+      <!-- The examples are НСИ's own, from the enumerator's instruction, so the
+           category outside the cube is named the way the publisher names it. -->
+      {@render howMade({
+        bg:
+          `Преброяването се прави веднъж и числата не се обновяват до следващото; то е и ` +
+          `единственият път, когато някой брои всички жилища. „Жилище“ тук е апартамент или къща ` +
+          `със собствен вход; домовете за стари хора, интернатите, манастирите и затворите се ` +
+          `описват отделно като „колективни жилища“ и тук ги няма. „Необитавано“ значи, че към ` +
+          `момента на преброяването жилището не е било постоянен дом на никого. Не се пита кой е ` +
+          `нощувал там, така че вътре влизат и вилите, и вторите жилища, и жилищата на хора в ` +
+          `чужбина, а не само наистина празните.`,
+        en:
+          `A census is taken once and its figures are not updated until the next; it is also the ` +
+          `only time anybody counts every dwelling there is. “Dwelling” here is a flat or a house ` +
+          `with its own entrance; care homes for the elderly, boarding schools, monasteries and ` +
+          `prisons are described separately as “collective dwellings” and are not counted here. ` +
+          `“Unoccupied” means the dwelling was nobody's permanent home at the time of the census. ` +
+          `Who slept there is not the test, so holiday homes, second homes and the homes of people ` +
+          `abroad are all inside it, not only the genuinely empty ones.`,
+      })}
     {/if}
   </section>
 
@@ -4415,21 +4403,6 @@
     height: 9px;
   }
 
-  /* The panel label is separated from its own plot the same way the table's
-     head is separated from its cells: a rule, so the words read as a caption
-     ABOUT the box rather than as the top line of it. It runs the full measure
-     rather than stopping at the plot's left edge, because the label belongs to
-     the whole panel, the axis in the gutter included. */
-  .panel {
-    margin-top: 14px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid var(--line);
-    font-family: var(--mono);
-    font-size: var(--fs-micro);
-    color: var(--muted);
-    line-height: 1.4;
-  }
-
   /* The census stock as one bar. `preserveAspectRatio="none"` is safe here and
      nowhere else on the page: this draws two widths and no line, no stroke and
      no diagonal, so stretching the box distorts nothing that carries meaning —
@@ -4582,8 +4555,9 @@
     }
   }
   /* Every head sits on the bottom of the head block, so each label is the line
-     directly above the first city rather than three rows of air above it. */
-  .fig-table.m2 thead th {
+     directly above the first row rather than three rows of air above it. */
+  .fig-table.m2 thead th,
+  .fig-table.living thead th {
     vertical-align: bottom;
   }
   /* НСИ's two heads name the comparison as well as the measure and run to
