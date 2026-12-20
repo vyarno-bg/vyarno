@@ -4444,7 +4444,7 @@ export const COPY = {
   },
   prcHowNames: {
     bg: "Имената са от Делегиран регламент (ЕС) 2024/3159, който определя класификацията. Където регламентът няма име за реда, името е наш превод на етикета на Евростат и е отбелязано с †.",
-    en: "The English names are Eurostat's, without the (ND), (SD), (D) or (S) that marks the kind of good. The Bulgarian ones are from Commission Delegated Regulation (EU) 2024/3159, which defines the classification.",
+    en: "The English names are Eurostat's, without the tag that says whether an item is a good that lasts, one that is used up, or a service. The Bulgarian ones are from Commission Delegated Regulation (EU) 2024/3159, which defines the classification.",
   },
   prcHowLaw: { bg: "Регламентът в EUR-Lex", en: "The regulation on EUR-Lex" },
   // НСИ collect and compile, Eurostat publish (`verify_copy.mjs` holds who
