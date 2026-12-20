@@ -59,7 +59,7 @@
 
   <nav class="toc mono" aria-label={t(COPY.tocNavK, $lang)}>
     {#each DOCS as doc (doc.id)}
-      <a href="#{doc.id}">
+      <a class="tap" href="#{doc.id}">
         <span class="l-bg">{doc.nav.bg}</span>
         <span class="l-en">{doc.nav.en}</span>
       </a>
@@ -213,6 +213,12 @@
     letter-spacing: 0.05em;
     padding-bottom: 14px;
     border-bottom: 1px solid var(--line-2);
+  }
+  /* Rows a thumb apart, so each link's 44px area has its own. */
+  @media (pointer: coarse) {
+    .toc {
+      row-gap: 23px;
+    }
   }
   .toc a {
     color: var(--ink-2);

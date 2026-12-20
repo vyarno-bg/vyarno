@@ -1395,33 +1395,35 @@
        is drawn there and not sooner: it needs a reader who has already met both
        of its halves. -->
   <nav class="toc" aria-label={t(COPY.tocNavK, $lang)}>
-    <a href="#prices">
+    <a class="tap" href="#prices">
       <span class="l-bg">колко струва</span><span class="l-en">what it costs</span>
     </a>
-    <a href="#deal">
+    <a class="tap" href="#deal">
       <span class="l-bg">средната сделка</span><span class="l-en">the average deal</span>
     </a>
-    <a href="#volume">
+    <a class="tap" href="#volume">
       <span class="l-bg">колко се търгува</span><span class="l-en">how much changes hands</span>
     </a>
-    <a href="#cities"><span class="l-bg">по градове</span><span class="l-en">by city</span></a>
-    <a href="#m2">
+    <a class="tap" href="#cities">
+      <span class="l-bg">по градове</span><span class="l-en">by city</span>
+    </a>
+    <a class="tap" href="#m2">
       <span class="l-bg">цена на кв. м</span><span class="l-en">price per m²</span>
     </a>
-    <a href="#credit">
+    <a class="tap" href="#credit">
       <span class="l-bg">кой купува с кредит</span><span class="l-en">who borrows</span>
     </a>
-    <a href="#borrowed">
+    <a class="tap" href="#borrowed">
       <span class="l-bg">колко от парите са кредит</span><span class="l-en">
         how much is borrowed
       </span>
     </a>
-    <a href="#stock">
+    <a class="tap" href="#stock">
       <span class="l-bg">колко жилища преброиха</span><span class="l-en">
         what the census counted
       </span>
     </a>
-    <a href="#ratio">
+    <a class="tap" href="#ratio">
       <span class="l-bg">скъпо ли е спрямо доходите</span><span class="l-en">
         expensive against incomes?
       </span>
@@ -3936,6 +3938,12 @@
     font-family: var(--mono);
     font-size: var(--fs-small);
   }
+  /* Rows a thumb apart, so each link's 44px area has its own. */
+  @media (pointer: coarse) {
+    .toc {
+      row-gap: 23px;
+    }
+  }
   /* Every in-text link on the page, in one rule. `section p a` covers body copy
      as well as the quiet registers, because a cross-reference between two
      sections belongs in the sentence that makes it — and an unstyled anchor in
@@ -4288,6 +4296,14 @@
   .numbers > summary:hover,
   .method > summary:hover {
     color: var(--ink);
+  }
+  /* Alone on their line, so under a thumb they grow their own box. */
+  @media (pointer: coarse) {
+    .numbers > summary,
+    .method > summary {
+      min-height: 44px;
+      padding: 13px 0;
+    }
   }
   .numbers .scroll {
     max-height: 22rem;

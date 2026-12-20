@@ -161,7 +161,7 @@ every page that has one.
 
 ### A thumb gets 44px
 
-Every control on the calculator takes a tap over at least 44×44 CSS px, which is
+Every control on every page takes a tap over at least 44×44 CSS px, which is
 WCAG 2.5.5, and there are two ways it gets there.
 
 **A control with neighbours keeps its size and grows a hit area.** `.tap` in
@@ -173,17 +173,20 @@ pseudo-element sits behind the control's own content (`isolation` on the control
 taps. `.tap-up` grows upward only, for a control with a link directly under it.
 
 **A control with nothing beside it grows its box**, under `(pointer: coarse)` so
-a desk keeps its density: fields, selects, the two segments, the share buttons.
+a desk keeps its density: fields, selects, the two segments, the share buttons,
+the remember row. A slider's rail grows the same way with the track left where
+it was: the box starts at the foot of the line above and its padding draws the
+groove where the 24px box drew it.
 
 A hit area is only as large as the room it has. Where two of them would sit less
 than 44px apart the later one answers for part of the earlier, so those rows are
 pitched apart under the same media query: the preset chips, the footer's link
-rows, the ranked rows.
+rows, the ranked rows, the contents lists at the top of the other pages.
 
-Out of the rule: a link inside running text, which is text, and a slider's rail,
-which is seized along its length. `verify_render_layout.mjs` §"every control on
-the calculator takes a thumb" measures the rest where a finger lands, and names
-the two controls it does not yet hold.
+Out of the rule: a link inside running text, which is text, and a rail's width,
+since it is seized along its length. `verify_render_layout.mjs` §"every control
+on every page takes a thumb" measures the rest where a finger lands, on every
+route in both languages.
 
 ### `--line` rules a page; `--control-line` bounds something you operate
 

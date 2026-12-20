@@ -878,30 +878,30 @@ test("one group left out of the ranked table is counted as one", { skip }, async
   );
 });
 
-test("every control on the calculator takes a thumb", { skip }, async () => {
-  // WCAG 2.5.5, over every control the page draws and not a list of them, and
+test("every control on every page takes a thumb", { skip }, async () => {
+  // WCAG 2.5.5, over every control a page draws and not a list of them, and
   // measured where a finger lands: a hit area clipped by its parent or lying
   // under the next row is as small as the box it was meant to grow. Links in
-  // running text are text; a rail is seized along its length, not at a point.
-  // The two controls of the remember row are the known gap, at 20px and 29px.
-  // `/sdelka/` is the second calculator, filled so its receipt draws a citation
-  // to tap on every line.
-  const home = (page) => page.locator(".homeTog input").check();
-  const deal = async (page) => {
-    await page.fill("#dealPrice", "150000");
-    await page.locator(".ask .homeTog input").check();
-  };
-  for (const [path, fill] of [
-    ["/", home],
-    ["/en/", home],
-    ["/sdelka/", deal],
-    ["/en/sdelka/", deal],
-  ]) {
+  // running text are text. A rail is seized along its length, so only its
+  // height is held, and every disclosure is opened so that what it draws is
+  // measured too. `/sdelka/` is the second calculator, filled so its receipt
+  // draws a citation to tap on every line.
+  for (const path of BAR_ROUTES) {
     await withApp(
       async (page, errors) => {
-        await fill(page);
+        // Remember first: ticked last it leaves the page inside the basket, and
+        // Chromium can miss the jump to the top that follows the disclosures
+        // opening, which leaves the readout's pin and the masthead off screen.
+        if (path.endsWith("/sdelka/")) {
+          await page.fill("#dealPrice", "150000");
+          await page.locator(".ask .homeTog input").check();
+        } else if (await page.locator(".homeTog input").count()) {
+          await page.locator(".remember input").check();
+          await page.locator(".homeTog input").check();
+        }
         const { found, measured } = await page.evaluate(async () => {
           for (const d of document.querySelectorAll("details")) d.open = true;
+          for (const b of document.querySelectorAll('[aria-expanded="false"]')) b.click();
           const frame = () => new Promise((done) => requestAnimationFrame(done));
           await frame();
           await frame();
@@ -923,17 +923,17 @@ test("every control on the calculator takes a thumb", { skip }, async () => {
           const found = [];
           const seen = new Set();
           const controls = document.querySelectorAll(
-            'button, summary, select, input:not([type="hidden"], [type="range"]), nav a'
+            'button, summary, select, input:not([type="hidden"]), nav a'
           );
           for (const control of controls) {
             const el = /checkbox|radio/.test(control.type) ? control.closest("label") : control;
             if (seen.has(el) || !el.getClientRects().length || el.closest("a.skip")) continue;
-            if (el.matches(".forget, label.tog")) continue;
             seen.add(el);
             if (!masthead.contains(el)) el.scrollIntoView({ block: "center" });
             const b = box(el);
             const name = `${el.tagName.toLowerCase()}.${el.className} «${el.textContent.trim().slice(0, 24)}»`;
-            if (b.width < 43.5 || b.height < 43.5) {
+            const rail = el.type === "range";
+            if ((!rail && b.width < 43.5) || b.height < 43.5) {
               found.push(`${name} is ${Math.round(b.width)}x${Math.round(b.height)}`);
               continue;
             }
@@ -956,7 +956,7 @@ test("every control on the calculator takes a thumb", { skip }, async () => {
           }
           return { found, measured: seen.size };
         });
-        assert.ok(measured > 20, `${path} drew ${measured} controls, so nothing was measured`);
+        assert.ok(measured > 10, `${path} drew ${measured} controls, so nothing was measured`);
         assert.deepEqual(found, [], `${path}: ${found.length} control(s) under a thumb's width`);
         assert.deepEqual(errors, [], errors.join(" | "));
       },
