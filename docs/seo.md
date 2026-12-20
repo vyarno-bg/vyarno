@@ -290,6 +290,14 @@ draws the same way, which is cheaper than a hydration that can be wrong.
 else.** This is the failure most likely to be reintroduced by somebody
 improving the head tags.
 
+**A `<title>` lives in two places, and both hold the same string.** `/`, `/how/`
+and `/market/` set `document.title` from `COPY` once mounted, so a crawler that
+runs the bundle reads `COPY` and one that does not reads the entry;
+`verify_static_assets.mjs` holds the pair, and `og:title`, equal. Each title puts
+the query first and «Вярно» last, 55 to 60 characters where the subject allows.
+A year or a figure in one has to come from a payload through a build slot, never
+typed.
+
 ## `/how/` — the second content page
 
 One page ranks for one query cluster, and the calculator's is «сметни моята

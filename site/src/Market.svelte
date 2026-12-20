@@ -1097,16 +1097,20 @@
 
 <main id="main" class="wrap market">
   <h1>
-    <span class="l-bg">Пазарът на жилища, с числата на институциите</span>
-    <span class="l-en">The property market, in the institutions' own figures</span>
+    <span class="l-bg">Цените на имотите и пазарът на жилища</span>
+    <span class="l-en">Property prices and the housing market</span>
   </h1>
 
   <!-- Two sentences, because the four answers under them are what a reader came
        for. At 360px anything longer here pushes the last two cards past the
        fold, on a page whose first job is to answer four questions. -->
   <p class="lead">
-    <span class="l-bg">Официалните числа за жилищата в България.</span>
-    <span class="l-en">The official figures for housing in Bulgaria.</span>
+    <span class="l-bg">
+      Официалните числа за жилищата в България и обявените цени на квадратен метър по градове.
+    </span>
+    <span class="l-en">
+      The official figures for housing in Bulgaria, and the asking price per square metre by city.
+    </span>
   </p>
   <!--
     The four answers, before anything else on the page.

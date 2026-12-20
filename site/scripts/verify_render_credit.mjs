@@ -125,7 +125,7 @@ test(
 test("the English page is in English and carries the same figures", { skip }, async () => {
   await withApp(async (page, errors) => {
     const heading = await page.locator("main.credit h1").innerText();
-    assert.match(heading, /Borrowing in Bulgaria/);
+    assert.match(heading, /Loan interest rates in Bulgaria/);
     assert.ok(
       (await page.locator("main.credit .stat").count()) >= 13,
       "the English page drew fewer figures than the Bulgarian one"

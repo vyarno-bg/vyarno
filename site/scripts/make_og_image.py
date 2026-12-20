@@ -280,7 +280,7 @@ CARDS = (
     ),
     # «Своята» is reflexive and carries «your own» in one word; English has no
     # such word, so the card drops "own" rather than overflowing the margin.
-    # The og:title above it keeps the full «work out your own inflation».
+    # The card is the picture; the og:title beside it carries the full subject.
     (
         "og-image.en.png",
         STRAPLINE_EN,

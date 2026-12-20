@@ -23,6 +23,7 @@ import { DEPLOY_GRACE_MINUTES, deployVerdict, edgeSwitch, foreignMarkup } from "
 import { SLOT, figuresBlock, fillFigures } from "./gen-llms.mjs";
 import { published } from "./published-payload.mjs";
 import { PAYLOADS } from "../src/lib/payloads.js";
+import { COPY } from "../src/lib/content.js";
 import {
   LANGS,
   MOUNT_POINT,
@@ -1368,5 +1369,35 @@ test("the home page names the site, once, for the line above a search result", (
     ["en", p, "index.html"],
   ])) {
     assert.equal(nodes(file).length, 0, `${file.join("/")} carries a second WebSite node`);
+  }
+});
+
+test("a page's title is one string, in the entry and in the bundle that replaces it", () => {
+  // Three components set document.title from COPY once they mount, so a
+  // crawler that runs the bundle reads COPY and one that does not reads the
+  // entry. Edited in one place only, the page has two titles and the search
+  // result shows whichever crawler came last. og:title is what a shared link
+  // shows, and it is held to the same string.
+  const tag = (html, re) => re.exec(html)?.[1]?.replaceAll("&amp;", "&");
+  for (const [key, page] of [
+    ["title", []],
+    ["howTitle", ["how"]],
+    ["marketTitle", ["market"]],
+  ]) {
+    for (const lang of ["bg", "en"]) {
+      const file = [...(lang === "en" ? ["en"] : []), ...page, "index.html"];
+      const html = read(...file);
+      const label = file.join("/");
+      assert.equal(
+        tag(html, /<title>([^<]*)<\/title>/),
+        COPY[key][lang],
+        `${label} vs COPY.${key}`
+      );
+      assert.equal(
+        tag(html, /property="og:title"\s+content="([^"]*)"/),
+        COPY[key][lang],
+        `${label}'s og:title is not its title`
+      );
+    }
   }
 });

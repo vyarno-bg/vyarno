@@ -140,7 +140,15 @@ export const HOME = {
 
 export const COPY = {
   // Page-level
-  title: { bg: "Вярно: сметни своята инфлация", en: "Vyarno: work out your inflation" },
+  // Subject first and the brand last, in the words people search with; the
+  // entry's static <title> is the same string, since a crawler that runs the
+  // bundle reads this one.
+  title: {
+    bg: "Калкулатор за лична инфлация и нетна заплата | Вярно",
+    en: "Personal inflation and net salary calculator | Vyarno",
+  },
+  // The heading stays the slogan: the privacy notice (legal.js) names the
+  // switch's place by it, so new words here are a new notice version.
   h1: { bg: "Твоите числа. Твоята реалност.", en: "Your numbers. Your reality." },
   // What the page computes and the one thing it asks for. The slogan above
   // names neither, and on a phone it is all a stranger reads before deciding
@@ -2524,7 +2532,10 @@ export const COPY = {
   // accidentally freeze today's headline into a sentence; every figure below
   // arrives as a substitution or is rendered beside the string, never inside
   // it (`verify_copy.mjs` §"no page writes a live figure into its prose").
-  howTitle: { bg: "Вярно: числата за България", en: "Vyarno: Bulgaria's numbers" },
+  howTitle: {
+    bg: "Инфлация, заплати, безработица и данъци в България | Вярно",
+    en: "Inflation, wages, unemployment and tax in Bulgaria | Vyarno",
+  },
   // The route to the page, from the one paragraph on the calculator that is
   // already about where the numbers come from.
   howMoreK: {
@@ -2722,8 +2733,8 @@ export const COPY = {
   // interprets is the cheapest place for a view of the market to get onto a page
   // that must not carry one.
   marketTitle: {
-    bg: "Вярно: пазарът на жилища",
-    en: "Vyarno: the property market",
+    bg: "Цени на имоти и цена на кв. м по градове в България | Вярно",
+    en: "Property prices and price per m² by city in Bulgaria | Vyarno",
   },
   // The four answers at the top of the page, and every one of them is a
   // SENTENCE that names what is counted, of whom, and against what. The row
