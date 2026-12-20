@@ -45,6 +45,7 @@ import httpx
 
 from vyarno_pipeline.payroll import EMPLOYER_RATE_DERIVATION
 from vyarno_pipeline.sources.eurostat import (
+    CONSTRUCTION_BASE_YEAR,
     EU_MEMBER_STATES,
     HOUSE_EU_AGGREGATES,
     HOUSE_EU_NOT_PUBLISHED,
@@ -904,6 +905,7 @@ def validate_house_market(payload: dict) -> None:
     _validate_index_base(payload)
     _validate_status_flags(payload)
     _validate_eu_comparison(payload)
+    _validate_construction(payload)
 
 
 # A member whose newest quarter is further behind the newest in the block than
@@ -1000,6 +1002,132 @@ def _validate_eu_comparison(payload: dict) -> None:
             f"its own block says {bg_rate} at {rate_period}."
         )
     validate_status_flags(rates, block.get("rate_status"), "house market: EU annual rates")
+
+
+# Bulgaria's permits and costs reach Eurostat about eleven weeks after the
+# quarter closes, so a payload normally carries the quarter two before the one
+# it is dated in. Four is two missed releases: a series that stopped.
+CONSTRUCTION_LAG_QUARTERS_MAX = 4
+# The annual count lands with the fourth quarter, a year or two behind.
+CONSTRUCTION_LAG_YEARS_MAX = 2
+# Every construction figure is printed to one decimal, so each is this far at
+# most from the unrounded figure Eurostat computed the others from.
+HALF_STEP = 0.05
+
+
+def _ratio_bound(a: float, b: float) -> float:
+    """The furthest 100·a/b can sit from the unrounded ratio, a and b each printed to one decimal."""
+    return 100 * max(
+        (a + HALF_STEP) / (b - HALF_STEP) - a / b, a / b - (a - HALF_STEP) / (b + HALF_STEP)
+    )
+
+
+def _validate_construction(payload: dict) -> None:
+    """Permits and costs are each one series, published four ways that must agree.
+
+    Eurostat print the quarterly index, its rate on a year earlier, the annual
+    index and the annual count, each to one decimal and each from the same
+    unrounded series. Held to each other within those roundings, a slice taken
+    on another building type, another adjustment or another base breaks at
+    least one identity while every number in it still looks like a permit count.
+    """
+    as_of = date.fromisoformat(payload["as_of"])
+    for key in ("building_permits", "construction_cost"):
+        block = payload.get(key) or {}
+        series = block.get("series_by_period") or {}
+        rates = block.get("annual_rate_pct") or {}
+        if not series or block.get("base_year") != CONSTRUCTION_BASE_YEAR:
+            raise ValidationError(f"house market: {key} carries no series on the 2021 base")
+        if block.get("ref_period") != max(series):
+            raise ValidationError(
+                f"house market: {key} is dated {block.get('ref_period')} but its series "
+                f"ends at {max(series)}."
+            )
+        lag = as_of.year * 4 + (as_of.month - 1) // 3 - _quarter_number(max(series))
+        if lag > CONSTRUCTION_LAG_QUARTERS_MAX:
+            raise ValidationError(
+                f"house market: {key} ends at {max(series)}, {lag} quarters before the "
+                f"payload's own date. Bulgaria stopped reporting, or the query cut it short."
+            )
+        base = [series.get(f"{CONSTRUCTION_BASE_YEAR}-Q{q}") for q in range(1, 5)]
+        if None in base or abs(sum(base) / 4 - 100) > HALF_STEP:  # type: ignore[arg-type]
+            raise ValidationError(
+                f"house market: {key} does not average 100 across "
+                f"{CONSTRUCTION_BASE_YEAR}. It is on another base than the one it names."
+            )
+        # The rate is Eurostat's own, so it reproduces from the index a year
+        # apart or the two are different series: SCA instead of NSA, or
+        # another building type, both of which answer 200 to the same query.
+        for period, level in sorted(series.items()):
+            year, quarter = period.split("-Q")
+            earlier = series.get(f"{int(year) - 1}-Q{quarter}")
+            if earlier is None:
+                continue
+            if period not in rates:
+                raise ValidationError(
+                    f"house market: {key} has the index at {period} and a year before "
+                    f"it, and no annual rate there."
+                )
+            computed = 100 * (level / earlier - 1)
+            if abs(computed - rates[period]) > _ratio_bound(level, earlier) + HALF_STEP + 1e-9:
+                raise ValidationError(
+                    f"house market: {key} publishes {rates[period]}% at {period}, but its "
+                    f"own index gives {computed:.2f}%. The rate is of another series."
+                )
+        orphans = sorted(set(rates) - set(series))
+        if orphans:
+            raise ValidationError(
+                f"house market: {key} has annual rates at {orphans[:3]} with no index there."
+            )
+        validate_status_flags(series, block.get("status_by_period"), f"house market: {key}")
+        validate_status_flags(
+            rates, block.get("rate_status_by_period"), f"house market: {key} rates"
+        )
+
+    permits = payload["building_permits"]["series_by_period"]
+    annual = payload["building_permits"].get("annual") or {}
+    counts = annual.get("dwellings_thousands_by_year") or {}
+    index = annual.get("index_by_year") or {}
+    base = str(CONSTRUCTION_BASE_YEAR)
+    if not counts or base not in counts or base not in index:
+        raise ValidationError(
+            f"house market: the annual permit count does not reach {base}, the year "
+            f"both indices are a share of."
+        )
+    if annual.get("ref_period") != max(counts):
+        raise ValidationError(
+            f"house market: the annual permits are dated {annual.get('ref_period')} but "
+            f"the count ends at {max(counts)}."
+        )
+    if as_of.year - int(max(counts)) > CONSTRUCTION_LAG_YEARS_MAX:
+        raise ValidationError(
+            f"house market: the newest annual permit count is {max(counts)}, more than "
+            f"{CONSTRUCTION_LAG_YEARS_MAX} years before the payload's own date."
+        )
+    # The count is the level the annual index is a ratio of, and the annual
+    # index is the mean of the quarters. Together they tie the number a reader
+    # sees, thousands of dwellings, to the quarterly series dated beside it.
+    for year, count in sorted(counts.items()):
+        if year not in index:
+            raise ValidationError(f"house market: {year}'s permit count has no index beside it")
+        computed = 100 * count / counts[base]
+        if abs(computed - index[year]) > _ratio_bound(count, counts[base]) + HALF_STEP + 1e-9:
+            raise ValidationError(
+                f"house market: {count} thousand permits in {year} is {computed:.2f} on "
+                f"the {base} base, but the annual index says {index[year]}. The count is "
+                f"of another building type than the index."
+            )
+    for year, level in sorted(index.items()):
+        quarters = [permits.get(f"{year}-Q{q}") for q in range(1, 5)]
+        if None in quarters:
+            continue
+        mean = sum(quarters) / 4  # type: ignore[arg-type]
+        if abs(mean - level) > 2 * HALF_STEP + 1e-9:
+            raise ValidationError(
+                f"house market: the quarterly permit index averages {mean:.2f} across "
+                f"{year} and the annual one says {level}. They are two slices of the cube."
+            )
+    validate_status_flags(counts, annual.get("status_by_year"), "house market: annual permits")
 
 
 # Eurostat's own flag letters, and the combinations they publish them in. A

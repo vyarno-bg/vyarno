@@ -1,0 +1,302 @@
+{
+ "version": "2.0",
+ "class": "dataset",
+ "label": "Building permits by type of building - quarterly data",
+ "source": "ESTAT",
+ "updated": "2026-12-18T11:00:00+0100",
+ "value": {
+  "0": 63.2,
+  "1": 59.3,
+  "2": 74.1,
+  "3": 97.8,
+  "4": 87.8,
+  "5": 99.5,
+  "6": 88.8,
+  "7": 123.9,
+  "8": 94.9,
+  "9": 138.1,
+  "10": 147.1,
+  "11": 102.0,
+  "12": 86.2,
+  "13": 120.8,
+  "14": 98.1,
+  "15": 167.9,
+  "16": 104.9,
+  "17": 102.7,
+  "18": 92.2,
+  "19": 98.6,
+  "20": 105.8,
+  "21": 100.9,
+  "22": 135.4,
+  "23": 156.4,
+  "24": 135.7,
+  "25": 115.0,
+  "26": 86.2,
+  "27": -19.3,
+  "28": -29.9,
+  "29": -17.8,
+  "30": 30.7,
+  "31": 38.9,
+  "32": 67.8,
+  "33": 19.8,
+  "34": 26.7,
+  "35": 8.1,
+  "36": 38.8,
+  "37": 65.7,
+  "38": -17.7,
+  "39": -9.2,
+  "40": -12.5,
+  "41": -33.3,
+  "42": 64.6,
+  "43": 21.7,
+  "44": -15.0,
+  "45": -6.0,
+  "46": -41.3,
+  "47": 0.9,
+  "48": -1.8,
+  "49": 46.9,
+  "50": 58.6,
+  "51": 28.3,
+  "52": 14.0,
+  "53": -36.3
+ },
+ "id": [
+  "freq",
+  "indic_bt",
+  "cpa2_1",
+  "s_adj",
+  "unit",
+  "geo",
+  "time"
+ ],
+ "size": [
+  1,
+  1,
+  1,
+  1,
+  2,
+  1,
+  27
+ ],
+ "dimension": {
+  "freq": {
+   "label": "Time frequency",
+   "category": {
+    "index": {
+     "Q": 0
+    },
+    "label": {
+     "Q": "Quarterly"
+    }
+   }
+  },
+  "indic_bt": {
+   "label": "Business trend indicator",
+   "category": {
+    "index": {
+     "BPRM_DW": 0
+    },
+    "label": {
+     "BPRM_DW": "Building permits - number of dwellings"
+    }
+   }
+  },
+  "cpa2_1": {
+   "label": "Statistical Classification of Products by Activity (CPA 2.1)",
+   "category": {
+    "index": {
+     "CPA_F41001_X_410014": 0
+    },
+    "label": {
+     "CPA_F41001_X_410014": "Residential buildings, except residences for communities"
+    }
+   }
+  },
+  "s_adj": {
+   "label": "Seasonal adjustment",
+   "category": {
+    "index": {
+     "NSA": 0
+    },
+    "label": {
+     "NSA": "Unadjusted data (i.e. neither seasonally adjusted nor calendar adjusted data)"
+    }
+   }
+  },
+  "unit": {
+   "label": "Unit of measure",
+   "category": {
+    "index": {
+     "I21": 0,
+     "PCH_SM": 1
+    },
+    "label": {
+     "I21": "Index, 2021=100",
+     "PCH_SM": "Percentage change compared to same period in previous year"
+    }
+   }
+  },
+  "geo": {
+   "label": "Geopolitical entity (reporting)",
+   "category": {
+    "index": {
+     "BG": 0
+    },
+    "label": {
+     "BG": "Bulgaria"
+    }
+   }
+  },
+  "time": {
+   "label": "Time",
+   "category": {
+    "index": {
+     "2020-Q1": 0,
+     "2020-Q2": 1,
+     "2020-Q3": 2,
+     "2020-Q4": 3,
+     "2021-Q1": 4,
+     "2021-Q2": 5,
+     "2021-Q3": 6,
+     "2021-Q4": 7,
+     "2022-Q1": 8,
+     "2022-Q2": 9,
+     "2022-Q3": 10,
+     "2022-Q4": 11,
+     "2023-Q1": 12,
+     "2023-Q2": 13,
+     "2023-Q3": 14,
+     "2023-Q4": 15,
+     "2024-Q1": 16,
+     "2024-Q2": 17,
+     "2024-Q3": 18,
+     "2024-Q4": 19,
+     "2025-Q1": 20,
+     "2025-Q2": 21,
+     "2025-Q3": 22,
+     "2025-Q4": 23,
+     "2026-Q1": 24,
+     "2026-Q2": 25,
+     "2026-Q3": 26
+    },
+    "label": {
+     "2020-Q1": "2020-Q1",
+     "2020-Q2": "2020-Q2",
+     "2020-Q3": "2020-Q3",
+     "2020-Q4": "2020-Q4",
+     "2021-Q1": "2021-Q1",
+     "2021-Q2": "2021-Q2",
+     "2021-Q3": "2021-Q3",
+     "2021-Q4": "2021-Q4",
+     "2022-Q1": "2022-Q1",
+     "2022-Q2": "2022-Q2",
+     "2022-Q3": "2022-Q3",
+     "2022-Q4": "2022-Q4",
+     "2023-Q1": "2023-Q1",
+     "2023-Q2": "2023-Q2",
+     "2023-Q3": "2023-Q3",
+     "2023-Q4": "2023-Q4",
+     "2024-Q1": "2024-Q1",
+     "2024-Q2": "2024-Q2",
+     "2024-Q3": "2024-Q3",
+     "2024-Q4": "2024-Q4",
+     "2025-Q1": "2025-Q1",
+     "2025-Q2": "2025-Q2",
+     "2025-Q3": "2025-Q3",
+     "2025-Q4": "2025-Q4",
+     "2026-Q1": "2026-Q1",
+     "2026-Q2": "2026-Q2",
+     "2026-Q3": "2026-Q3"
+    }
+   }
+  }
+ },
+ "extension": {
+  "lang": "EN",
+  "description": "Building permits indicators are providing information on the quarterly development of granted building permits. Data are broken down by type of building using the Statistical classification of products by activity (CPA 2.1) and expressed as indices and percentage changes. The two types of building permits indices reflect the evolution in terms of number of dwellings and useful floor area in square metres.",
+  "id": "STS_COBP_Q",
+  "agencyId": "ESTAT",
+  "version": "1.0",
+  "datastructure": {
+   "id": "STS_COBP_Q",
+   "agencyId": "ESTAT",
+   "version": "147.1"
+  },
+  "annotation": [
+   {
+    "type": "CREATED",
+    "date": "2022-10-10T10:46:23+0200"
+   },
+   {
+    "type": "DISSEMINATION_DOI_XML",
+    "title": "<adms:identifier xmlns:adms=\"http://www.w3.org/ns/adms#\" xmlns:skos=\"http://www.w3.org/2004/02/skos/core.html\" xmlns:dct=\"http://purl.org/dc/terms/\" xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><adms:Identifier rdf:about=\"https://doi.org/10.2908/STS_COBP_Q\"><skos:notation rdf:datatype=\"http://purl.org/spar/datacite/doi\">10.2908/STS_COBP_Q</skos:notation><dct:creator rdf:resource=\"http://publications.europa.eu/resource/authority/corporate-body/ESTAT\"/><dct:issued rdf:datatype=\"http://www.w3.org/2001/XMLSchema#date\">2023-01-19</dct:issued></adms:Identifier></adms:identifier>"
+   },
+   {
+    "type": "DISSEMINATION_EXPLANATORY_LINK",
+    "title": "text-category",
+    "href": "https://ec.europa.eu/eurostat/databrowser-backend/api/public/explanatory-notes/get/Info_note_STS_main_20240223.pdf"
+   },
+   {
+    "type": "DISSEMINATION_EXPLANATORY_LINK",
+    "title": "text-category",
+    "href": "https://ec.europa.eu/eurostat/databrowser-backend/api/public/explanatory-notes/get/Info_note_STS_main_20240223.pdf"
+   },
+   {
+    "type": "DISSEMINATION_EXPLANATORY_LINK",
+    "title": "text-category",
+    "href": "https://ec.europa.eu/eurostat/databrowser-backend/api/public/explanatory-notes/get/Info_note_STS_main_20240223.pdf",
+    "text": "Information note: base year"
+   },
+   {
+    "type": "DISSEMINATION_OBJECT_TYPE",
+    "title": "DATASET"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_DATA",
+    "date": "2026-12-18T11:00:00+0100"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_GLOBAL",
+    "date": "2026-12-18T11:00:00+0100"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_PLANNED",
+    "date": "2026-12-18T11:00:00+0100"
+   },
+   {
+    "type": "ESMS_HTML",
+    "title": "Explanatory texts (metadata)",
+    "href": "https://ec.europa.eu/eurostat/cache/metadata/en/sts_esms.htm"
+   },
+   {
+    "type": "ESMS_SDMX",
+    "title": "Explanatory texts (metadata)",
+    "href": "https://ec.europa.eu/eurostat/api/dissemination/files?file=metadata/sts_esms.sdmx.zip"
+   },
+   {
+    "type": "OBS_COUNT",
+    "title": "274757"
+   },
+   {
+    "type": "OBS_PERIOD_OVERALL_LATEST",
+    "title": "2026-Q3"
+   },
+   {
+    "type": "OBS_PERIOD_OVERALL_OLDEST",
+    "title": "1992-Q1"
+   },
+   {
+    "type": "SOURCE_INSTITUTIONS",
+    "text": "Eurostat"
+   },
+   {
+    "type": "UPDATE_DATA",
+    "date": "2026-12-18T11:00:00+0100"
+   },
+   {
+    "type": "UPDATE_STRUCTURE",
+    "date": "2026-10-13T11:00:00+0200"
+   }
+  ]
+ }
+}

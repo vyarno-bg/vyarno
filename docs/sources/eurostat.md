@@ -5,8 +5,9 @@ named here, and the scope reads are quoted verbatim and dated because none of
 them is in the machine-readable response.
 
 [`data-sources.md`](../data-sources.md) is the index, the cross-cutting rules and
-the checklist for adding a connector. **Never batch a multi-value filter** — the
-rule and what it costs are §"Multi-value filters return nothing" there.
+the checklist for adding a connector. **Never join a multi-value filter with
+`+`** — the rule, what it costs and the two forms that work are §"Multi-value
+filters return nothing" there.
 Every request carries `sources.USER_AGENT`
 ([`data-sources.md`](../data-sources.md) §"Who is asking, and how often").
 
@@ -361,6 +362,48 @@ year, five years and since the base year. Probed **2026-12-20**:
   quarters and a page reads each at its own newest.
 - **Flags are per country**, in `status_by_geo`: at 2026-Q2 fifteen members
   carry `p`, and Bulgaria carries its own `b` at 2015-Q1 and 2022-Q1.
+
+### Supply — `sts_cobp_q`, `sts_cobp_a`, `sts_copi_q`
+
+`house_market.json → building_permits, construction_cost`: how many new
+dwellings were given a building permit, and what building them costs. Both are
+short-term business statistics on a 2021 base. `fetch_construction_bg` makes
+three requests, each repeating `unit=`. Probed **2026-12-20**:
+
+| Cube | Slice | Bulgaria carries |
+|---|---|---|
+| `sts_cobp_q` | `indic_bt=BPRM_DW`, units `I21` + `PCH_SM` | 2000-Q1 to 2026-Q3; the rate from 2001-Q1 |
+| `sts_cobp_a` | `indic_bt=BPRM_DW`, units `THS` + `I21` | the count 2005–2025, the index 2000–2025 |
+| `sts_copi_q` | `indic_bt=COST`, units `I21` + `PCH_SM` | 2003-Q1 to 2026-Q3; the rate from 2004-Q1; `p` on every quarter from 2024-Q1 |
+
+All three at `cpa2_1=CPA_F41001_X_410014` and `s_adj=NSA`.
+
+- **Dwellings, not buildings or floor area.** `BPRM_DW` counts dwellings;
+  `BPRM_SQM` is useful floor area. A permit is a plan: the dwelling may be
+  built years later or never, so the page may call it a pipeline and not a
+  completion.
+- **`CPA_F41001_X_410014`, residential buildings except residences for
+  communities.** Bulgaria publishes three residential codes: this one, and its
+  split into one-dwelling and two-and-more-dwelling buildings. `CPA_F41001`
+  would add dormitories and care homes back in; Bulgaria does not publish it.
+  The cost cube carries this one code and no other.
+- **Not seasonally adjusted.** For Bulgaria the `SCA` series carries `I15`,
+  `I21` and `PCH_PRE`, and no `PCH_SM`, so a query that drifted to it fails
+  `_require_periods` on the missing unit. The raw quarters also add up to the
+  annual count, which is what lets the gate hold the two cubes together.
+- **`COST`, not `PRC_PRR`.** The cube's output-price cells for Bulgaria equal
+  `COST` to the decimal at every one of the 95 quarters, flagged `i` up to
+  2023-Q4: Eurostat's imputation, not a second measurement.
+- **The thousands are what a reader can picture.** The annual cube is the only
+  one with a count: 49.8 thousand dwellings permitted in 2025, the most since
+  2007's 64.2 thousand and nearly five times 2012's 10.6. The quarterly index
+  is what dates the turn: 2026-Q3 is 36.3% below 2025-Q3.
+- **Not watched.** Each cube is one table for every country and is re-loaded as
+  any of them reports; its `updated` moved on 15, 16, 17 and 18 December 2026.
+  `release_calendar.py` says why the arm picks them up on the runs the price
+  cubes start instead.
+- **No monthly series for Bulgaria.** The monthly STS cubes carry none, so
+  quarterly is the finest grain there is.
 
 ## The structure cubes — `ilc_lvho02`, `cens_21dwob_r3`, `ilc_lvho07a`
 

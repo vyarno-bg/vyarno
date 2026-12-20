@@ -1335,7 +1335,8 @@ LINE**: a mean over whatever sold that quarter moves with the mix, and a line
 invites the reading the mix will not support. **`avg_deal_eur.latest`**: the
 same cell as `series_by_period[ref_period]`, which is the one the payload dates.
 **`price_index_eu` and `price_index_real_eu`**: no section of the page draws
-`view/market.js#marketEuComparison` yet.
+`view/market.js#marketEuComparison` yet. **`building_permits` and
+`construction_cost`**: no section of the page draws them yet.
 
 **`house_market_structure.json`**
 

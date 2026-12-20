@@ -66,6 +66,8 @@ what comes back.
 | **House price index** — `prc_hpi_q` (units I15_Q + RCH_A) | VERIFIED | `house_market.json → price_index`. The level and **Eurostat's own annual rate**, never a rate we computed from the level. Carries Eurostat's own flags per quarter in `status_by_period` — `b` break, `e` estimate, `p` provisional — because a line drawn unbroken across a break they declared is a claim they did not make. |
 | **House price index, deflated** — `tipsho30` (unit I15_Q) | VERIFIED | `house_market.json → price_index_real`. The same index divided by the national accounts deflator for private final consumption, on the **same base year and the same quarters**, so the two are drawn on one axis with nothing rescaled. Neither is the HICP: the page says which deflator this is, because on this site "inflation" already names a different published series. No `purchase` dimension: Eurostat deflate the total only, so no new-build/existing split exists and the page may not imply one. Nominally the index sits far above its 2008 peak; deflated it does not, and a site whose subject is the gap between a number and what it buys cannot publish only the first. |
 | **Both indices for every EU member** — `prc_hpi_q` (I15_Q, RCH_A) and `tipsho30` (I15_Q) | VERIFIED | `house_market.json → price_index_eu`, `price_index_real_eu`. The 26 members Eurostat publish (no Greece in either cube), `EU27_2020` and `EA21`, from the base year's first quarter; the rate at one named quarter, the one the index ends at. One request per cube, by repeating `geo=`. Bulgaria's row is the page's own series, cell for cell. |
+| **Building permits** — `sts_cobp_q` (I21, PCH_SM) and `sts_cobp_a` (THS, I21) | VERIFIED | `house_market.json → building_permits`. Dwellings in new residential buildings given a permit, not seasonally adjusted, with Eurostat's own rate on a year earlier and the annual count in thousands. A permit is a plan, not a completion. |
+| **Construction cost** — `sts_copi_q` (I21, PCH_SM) | VERIFIED | `house_market.json → construction_cost`. What building a new residential building costs, materials and labour; not the price a buyer pays. Provisional (`p`) from 2024-Q1. |
 | **Tenure** — `ilc_lvho02` | VERIFIED | `house_market_structure.json → tenure`. Own / own-with-loan / rent, at `hhcomp=TOTAL` × `rskpovth=TOTAL`. A share of the population **in private households** — EU-SILC reaches no institution. |
 | **Census dwelling stock** — `cens_21dwob_r3` | VERIFIED | `house_market_structure.json → census_dwellings`. Total, occupied and unoccupied at `building=TOTAL`. «Occupied» means somebody's usual residence, never who slept there. |
 | **Housing-cost overburden** — `ilc_lvho07a` | VERIFIED | `house_market_structure.json → housing_cost_overburden`. Share of people in households spending over 40% of **disposable** income on housing, at `age`/`sex`/`rskpovth` = TOTAL. An owner's mortgage **interest** counts, never the capital. |
@@ -167,8 +169,9 @@ Three valid responses:
    list value. Probed 2026-12-20 on `prc_hpi_q` and `tipsho30`: every named
    country comes back, and a code the cube does not carry is **dropped without
    an error**, so this too is only safe with a presence assertion
-   (`_require_geos`). The EU house-price comparison is the one connector that
-   uses it.
+   (`_require_geos`). Two connectors use it: the EU house-price comparison
+   over `geo`, and the construction cubes over `unit`, where `_require_periods`
+   runs once per unit asked for.
 
 Diagnosing an empty cube: try a single-value filter. If single works and multi
 does not, this is the quirk — drop the filter, fan out or repeat the parameter.

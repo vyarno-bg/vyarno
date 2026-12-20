@@ -284,6 +284,28 @@ test("a payload on several clocks names every one of them, not whichever block w
       ["2026-07", "2026-Q1"]
     );
   }
+
+  // The house market's two construction blocks usually share a quarter, so
+  // the sweep sees one period and cannot tell whose label it carries.
+  const market = PAYLOADS.find((p) => p.key === "houseMarket");
+  const beside = (permits, cost) =>
+    market.refPeriodsBeside({
+      ref_period: "2026-Q2",
+      building_permits: { ref_period: permits },
+      construction_cost: { ref_period: cost },
+    });
+  assert.deepEqual(
+    beside("2026-Q3", "2026-Q3").map((r) => r.label.en),
+    ["building permits and construction cost"]
+  );
+  assert.deepEqual(
+    beside("2026-Q3", "2026-Q2").map((r) => [r.period, r.label.en]),
+    [["2026-Q3", "building permits"]]
+  );
+  assert.deepEqual(
+    beside("2026-Q2", "2026-Q3").map((r) => [r.period, r.label.en]),
+    [["2026-Q3", "construction cost"]]
+  );
 });
 
 test("a second reference period is shown only where there is a second vintage", () => {
