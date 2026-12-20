@@ -143,6 +143,13 @@ selftest() {
   expect allow "a person as co-author" msg 'fix\n\nCo-authored-by: Claudia Petrova <cp@example.org>\n'
   expect allow "prose naming the tool" msg 'docs: point CLAUDE.md at AGENTS.md\n\nClaude Code reads CLAUDE.md.\n'
   expect allow "a link below the scissors" msg 'fix\n# ------------------------ >8 ------------------------\n+https://claude.ai/code/x\n'
+  # pre-push itself, on one line of what git hands it: local ref and sha, then
+  # the remote's. The shas name no commit, so no range is walked.
+  local zero=0000000000000000000000000000000000000000 one=1111111111111111111111111111111111111111
+  push() { printf '%s\n' "$1" | bash "$(dirname "${BASH_SOURCE[0]}")/pre-push" origin; }
+  expect refuse "pushing a claude/ branch" push "refs/heads/x $one refs/heads/claude/x $one"
+  expect allow "deleting a claude/ branch" push "(delete) $zero refs/heads/claude/x $one"
+  expect allow "pushing a described branch" push "refs/heads/x $one refs/heads/ci/x $one"
   [ "$bad" -eq 0 ] && echo "authorship selftest: every case holds"
   return "$bad"
 }
