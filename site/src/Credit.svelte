@@ -2384,6 +2384,9 @@
   .credit {
     padding-bottom: 64px;
     max-width: var(--col-box);
+    /* The skip link's target: a bare `#main` jump parks the h1 under what
+       `--masthead-h` says is stuck. */
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   /* The same lockup `/how/` and `/market/` give their titles — three content
      pages that a reader arrives at from each other should not each announce

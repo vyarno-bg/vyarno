@@ -1595,7 +1595,7 @@ test("near the top the language control carries no fragment", { skip }, async ()
 });
 
 // Every page carries the skip link, because every page carries the same
-// masthead — four tab stops before a word of prose, on all six entries. The
+// masthead — four tab stops before a word of prose, on every entry. The
 // list is written out rather than derived so that adding an entry is a visible
 // decision here too; Варна stands for the city pages, which share one template.
 const SKIP_LINK_PAGES = [
@@ -1603,6 +1603,8 @@ const SKIP_LINK_PAGES = [
   "/how/",
   "/market/",
   "/market/varna/",
+  "/credit/",
+  "/salary/",
   "/sdelka/",
   "/ceni/",
   "/legal/",

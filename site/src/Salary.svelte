@@ -747,6 +747,9 @@
   .salary {
     padding-bottom: 64px;
     max-width: var(--col-box);
+    /* The skip link's target: a bare `#main` jump parks the h1 under what
+       `--masthead-h` says is stuck. */
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   /* The lockup `/how/`, `/market/` and `/credit/` give their titles, closer
      to the masthead: on a phone the box under it is the first screen. */
