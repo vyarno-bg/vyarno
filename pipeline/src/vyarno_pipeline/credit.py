@@ -216,6 +216,28 @@ def validate_card_nesting(row: dict[str, Any]) -> None:
         )
 
 
+def overdraft_excluding_cards(row: dict[str, Any]) -> tuple[float, float]:
+    """БНБ's overdraft block less its card sub-block: the amount, then its rate.
+
+    ЕЦБ A2Z1 «revolving loans and overdrafts» EXCLUDES card credit and БНБ's
+    block includes it, so the amount that belongs beside the ЕЦБ's overdraft
+    rate is the block less its own sub-block. The rate is what the remaining
+    balance is charged: the block's interest less the cards', over what is
+    left. €205 m at 6.46% looks no more right than €695 m at 13.2%, which is
+    why `cross_check_stock_rate` holds the result to A2Z1.
+    """
+    amount = round(row["overdraft_eur_m"] - row["card_eur_m"], 3)
+    rate = round(
+        (
+            row["overdraft_eur_m"] * row["overdraft_rate_pct"]
+            - row["card_eur_m"] * row["card_rate_pct"]
+        )
+        / amount,
+        4,
+    )
+    return amount, rate
+
+
 def cross_check_stock_rate(
     bnb_pct: float,
     ecb: dict[str, float],
