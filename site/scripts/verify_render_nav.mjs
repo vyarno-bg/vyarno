@@ -1,19 +1,19 @@
 #!/usr/bin/env node
 /**
  * The way between pages, in a browser: the phone's tab bar, the housing row,
- * the wide screen's «Жилище» menu and the calculator's tiles.
+ * the wide screen's two menus and the calculator's tiles.
  *
  * `verify_render_prerender.mjs` holds that `nav.js` reaches every page the
  * build writes. This holds that what a reader is handed to get there works:
  * the right entry is current on every kind of page in both languages, the tab
- * bar never sits over what it leads to, and the one disclosure opens and
- * closes the way a disclosure has to.
+ * bar never sits over what it leads to, every page is on the wide bar or in
+ * one of its menus, and each menu opens and closes the way a disclosure has to.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { shipped } from "./render-dist.mjs";
-import { BAR, DIRECTORY, HOUSING, TOOLS } from "../src/lib/nav.js";
+import { BAR, DIRECTORY, HOUSING, TOOLS, toolsIn } from "../src/lib/nav.js";
 import { payloadsFor } from "../src/lib/payloads.js";
 import { langHref } from "../src/lib/stores.js";
 import { sofiaDay } from "../src/lib/view/freshness.js";
@@ -25,24 +25,32 @@ test.after(shutdown);
 const PHONE = { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true };
 const WIDE = { viewport: { width: 1280, height: 800 } };
 
-/** Every kind of page: the tab it sits under, and its entry in the housing row. */
+/**
+ * Every kind of page: the tab it sits under, its entry in the housing row, and
+ * the wide bar's word for it, which differs from the tab where a group has a
+ * word on the wide bar and no tab on a phone.
+ */
 const PAGES = [
-  ["/", "calc", null],
-  ["/ceni/", "prices", null],
-  ["/salary/", "salary", null],
-  ["/market/", "housing", "market"],
-  ["/market/varna/", "housing", "cities"],
-  ["/sdelka/", "housing", "deal"],
-  ["/credit/", "housing", "credit"],
-  ["/how/", "all", null],
-  ["/evropa/", "all", null],
-  ["/legal/", "all", null],
-  ["/support/", "all", null],
-  ["/vsichko/", "all", null],
+  ["/", "calc", null, "calc"],
+  ["/ceni/", "prices", null, "prices"],
+  ["/salary/", "salary", null, "salary"],
+  ["/market/", "housing", "market", "housing"],
+  ["/market/varna/", "housing", "cities", "housing"],
+  ["/sdelka/", "housing", "deal", "housing"],
+  ["/credit/", "housing", "credit", "housing"],
+  ["/how/", "all", null, "numbers"],
+  ["/evropa/", "all", null, "numbers"],
+  ["/legal/", "all", null, null],
+  ["/support/", "all", null, null],
+  ["/vsichko/", "all", null, null],
 ];
 
 const TABS = BAR.filter((item) => item.on !== "wide");
 const WORDS = BAR.filter((item) => item.on !== "phone");
+const MENUS = BAR.filter((item) => item.menu);
+// The group's last page, so the entry its panel marks is not the one the
+// served link goes to.
+const insideOf = (menu) => toolsIn(menu.id).findLast((tool) => !tool.href.includes("#")).href;
 const hrefOf = (list, id, lang) => langHref(list.find((item) => item.id === id).href, lang);
 
 /** What the reader is shown of a nav: its drawn links, in order. */
@@ -141,16 +149,13 @@ test("the 404 is under no tab, and still has all five", { skip }, async () => {
 });
 
 test("on a wide screen the bar marks each page, as a filled shape", { skip }, async () => {
-  // One row of words and «Жилище» as the button over its four, so the current
-  // entry on a housing page is the button. The filled shape is the mark a
-  // reader finds from across a desk, and it is checked as a background that
-  // is not the bar's own.
-  for (const [path, tab, part] of PAGES) {
+  // One row of words, and a group as the button over its pages, so the current
+  // entry on a housing or a numbers page is the button. The filled shape is the
+  // mark a reader finds from across a desk, and it is checked as a background
+  // that is not the bar's own.
+  for (const [path, , part, want] of PAGES) {
     for (const lang of ["bg", "en"]) {
       const url = langHref(path, lang);
-      // A page under «Всичко» on a phone is current on the wide bar only if it
-      // has a word of its own there.
-      const want = tab === "all" ? (WORDS.find((item) => item.href === path)?.id ?? null) : tab;
       await withApp(
         async (page, errors) => {
           const bar = await page.evaluate(drawn, "header.site nav.routes");
@@ -199,7 +204,11 @@ test("at 960px, the narrowest wide bar, the masthead is one row", { skip }, asyn
     await withApp(
       async (page, errors) => {
         const rows = await page.evaluate(() =>
-          [...document.querySelectorAll("header.site :is(.brand, nav.routes a, .controls > *)")]
+          [
+            ...document.querySelectorAll(
+              "header.site :is(.brand, nav.routes :is(a, button), .controls > *)"
+            ),
+          ]
             .filter((el) => el.getClientRects().length)
             .map((el) => [el.innerText.trim(), Math.round(el.getBoundingClientRect().bottom)])
         );
@@ -449,114 +458,181 @@ test(
   }
 );
 
-test("«Жилище» on a wide screen opens and closes like a disclosure", { skip }, async () => {
-  const today = sofiaDay(Date.now());
-  const payloads = {};
-  for (const { key, file } of payloadsFor("menu")) payloads[key] = await shipped(file);
-  const figures = toolFigures(payloads, today);
-
-  await withApp(
-    async (page, errors) => {
-      const button = page.locator("header.site .disclosure button");
-      const panel = page.locator("#housing-panel");
-      const expanded = () => button.getAttribute("aria-expanded");
-      const focusOnButton = () =>
-        page.evaluate(() => document.activeElement?.matches("header.site .disclosure button"));
-
-      assert.equal(await expanded(), "false");
-      assert.equal(await button.getAttribute("aria-controls"), "housing-panel");
-      assert.equal(await panel.isVisible(), false, "the panel is open before anyone asked");
-      assert.equal(await button.getAttribute("aria-current"), "true", "/credit/ is in Жилище");
-
-      await button.hover();
-      await page.waitForTimeout(250);
-      assert.equal(await expanded(), "false", "a passing pointer opened the menu");
-
-      await button.focus();
-      await page.keyboard.press("Enter");
-      assert.equal(await expanded(), "true", "Enter did not open it");
-      assert.ok(await panel.isVisible());
-      assert.deepEqual(
-        await panel.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href"))),
-        HOUSING.map((tool) => langHref(tool.href, "bg"))
-      );
-      assert.equal(
-        await panel.locator('a[aria-current="page"]').getAttribute("href"),
-        "/credit/",
-        "the page a reader is on is not marked in the menu"
-      );
-      for (const tool of HOUSING) {
-        const fig = figures[tool.id];
-        if (!fig) continue;
-        const entry = panel.locator(`a[href="${tool.href}"]`);
-        await entry.locator(".fig b").waitFor();
-        assert.equal(await entry.locator(".fig b").innerText(), fig.value.bg, tool.id);
-      }
-
-      await page.keyboard.press("Escape");
-      assert.equal(await expanded(), "false", "Escape did not close it");
-      assert.ok(await focusOnButton(), "Escape left focus somewhere other than the button");
-
-      await page.keyboard.press(" ");
-      assert.equal(await expanded(), "true", "Space did not open it");
-      for (let i = 0; i <= HOUSING.length; i++) await page.keyboard.press("Tab");
-      assert.equal(await expanded(), "false", "focus left the menu and it stayed open");
-
-      await button.click();
-      assert.equal(await expanded(), "true");
-      await page.mouse.click(640, 600);
-      assert.equal(await expanded(), "false", "a click elsewhere left it open");
-
-      await button.click();
-      await button.click();
-      assert.equal(await expanded(), "false", "a second click on the button left it open");
-      assert.deepEqual(errors, [], errors.join(" | "));
-    },
-    "/credit/",
-    WIDE
-  );
-});
-
 test(
-  "without JavaScript «Жилище» is the link to the hub, drawn where the button is",
+  "every page in the manifest is a word on the wide bar or an entry in one of its menus",
   { skip },
   async () => {
+    // A page reaches the bar through its group's entry in TOOLS, with nothing in
+    // the header to edit, so this is what fails when a group stops being drawn
+    // or a page joins none. At 960px, where a panel has the least room to stay
+    // on screen. The directory is the phone's tab and the footer's last link.
     for (const lang of ["bg", "en"]) {
-      const url = langHref("/credit/", lang);
-      let served;
-      await withApp(
-        async (page) => {
-          assert.equal(await page.locator("header.site button[aria-expanded]").count(), 0);
-          const link = page.locator(
-            `header.site nav.routes a[href="${langHref("/market/", lang)}"]`
-          );
-          assert.ok(
-            await link.isVisible(),
-            `${url}: with no JavaScript there is no way to housing`
-          );
-          assert.equal(await link.getAttribute("aria-current"), "true");
-          served = await link.boundingBox();
-        },
-        url,
-        { ...WIDE, javaScriptEnabled: false }
-      );
+      const url = langHref("/legal/", lang);
       await withApp(
         async (page, errors) => {
-          const live = await page.locator("header.site .disclosure button").boundingBox();
-          for (const side of ["x", "y", "width", "height"]) {
+          const shown = () =>
+            page.evaluate(() => {
+              const vw = document.documentElement.clientWidth;
+              return [...document.querySelectorAll("header.site nav.routes a")]
+                .filter((a) => a.getClientRects().length && !a.closest("[hidden]"))
+                .map((a) => {
+                  const r = a.getBoundingClientRect();
+                  return { href: a.getAttribute("href"), on: r.left >= 0 && r.right <= vw };
+                });
+            });
+          const reached = new Set((await shown()).map((a) => a.href));
+          let before = null;
+          for (const menu of MENUS) {
+            const button = page.locator(`header.site button[aria-controls="${menu.id}-panel"]`);
+            await button.click();
+            assert.equal(await button.getAttribute("aria-expanded"), "true", `${url}: ${menu.id}`);
+            if (before) {
+              assert.equal(
+                await before.getAttribute("aria-expanded"),
+                "false",
+                `${url}: opening «${menu.label[lang]}» left the other menu open`
+              );
+            }
+            for (const a of await shown()) {
+              assert.ok(a.on, `${url}: ${a.href} is off the screen`);
+              reached.add(a.href);
+            }
+            before = button;
+          }
+          for (const tool of TOOLS) {
             assert.ok(
-              Math.abs(live[side] - served[side]) <= 1,
-              `${url}: the button's ${side} is ${live[side]}, the served link's ${served[side]}`
+              reached.has(langHref(tool.href, lang)),
+              `${url}: «${tool.label[lang]}» is neither on the wide bar nor in a menu on it`
             );
           }
           assert.deepEqual(errors, [], errors.join(" | "));
         },
         url,
-        WIDE
+        { viewport: { width: 960, height: 800 } }
       );
     }
   }
 );
+
+for (const menu of MENUS) {
+  const at = insideOf(menu);
+  test(
+    `«${menu.label.bg}» on a wide screen opens and closes like a disclosure`,
+    { skip },
+    async () => {
+      const today = sofiaDay(Date.now());
+      const payloads = {};
+      for (const { key, file } of payloadsFor("menu")) payloads[key] = await shipped(file);
+      const figures = toolFigures(payloads, today);
+      const tools = toolsIn(menu.id);
+      const id = `${menu.id}-panel`;
+
+      await withApp(
+        async (page, errors) => {
+          const button = page.locator(`header.site .disclosure button[aria-controls="${id}"]`);
+          const panel = page.locator(`#${id}`);
+          const expanded = () => button.getAttribute("aria-expanded");
+          const focusOnButton = () =>
+            page.evaluate((id) => document.activeElement?.getAttribute("aria-controls") === id, id);
+
+          assert.equal(await expanded(), "false");
+          assert.equal(await panel.isVisible(), false, "the panel is open before anyone asked");
+          assert.equal(await button.getAttribute("aria-current"), "true", `${at} is in ${menu.id}`);
+
+          await button.hover();
+          await page.waitForTimeout(250);
+          assert.equal(await expanded(), "false", "a passing pointer opened the menu");
+
+          await button.focus();
+          await page.keyboard.press("Enter");
+          assert.equal(await expanded(), "true", "Enter did not open it");
+          assert.ok(await panel.isVisible());
+          assert.deepEqual(
+            await panel.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href"))),
+            tools.map((tool) => langHref(tool.href, "bg"))
+          );
+          assert.equal(
+            await panel.locator('a[aria-current="page"]').getAttribute("href"),
+            at,
+            "the page a reader is on is not marked in the menu"
+          );
+          for (const tool of tools) {
+            const fig = figures[tool.id];
+            if (!fig) continue;
+            const entry = panel.locator(`a[href="${tool.href}"]`);
+            await entry.locator(".fig b").waitFor();
+            assert.equal(await entry.locator(".fig b").innerText(), fig.value.bg, tool.id);
+          }
+
+          await page.keyboard.press("Escape");
+          assert.equal(await expanded(), "false", "Escape did not close it");
+          assert.ok(await focusOnButton(), "Escape left focus somewhere other than the button");
+
+          await page.keyboard.press(" ");
+          assert.equal(await expanded(), "true", "Space did not open it");
+          for (let i = 0; i <= tools.length; i++) await page.keyboard.press("Tab");
+          assert.equal(await expanded(), "false", "focus left the menu and it stayed open");
+
+          await button.click();
+          assert.equal(await expanded(), "true");
+          await page.mouse.click(640, 600);
+          assert.equal(await expanded(), "false", "a click elsewhere left it open");
+          assert.equal(new URL(page.url()).pathname, at, "the click elsewhere landed on a link");
+
+          await button.click();
+          await button.click();
+          assert.equal(await expanded(), "false", "a second click on the button left it open");
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        at,
+        WIDE
+      );
+    }
+  );
+
+  test(
+    `without JavaScript «${menu.label.bg}» is the link to ${menu.href}, drawn where the button is`,
+    { skip },
+    async () => {
+      for (const lang of ["bg", "en"]) {
+        const url = langHref(at, lang);
+        let served;
+        await withApp(
+          async (page) => {
+            assert.equal(await page.locator("header.site button[aria-expanded]").count(), 0);
+            const link = page.locator(
+              `header.site nav.routes a[href="${langHref(menu.href, lang)}"]`
+            );
+            assert.ok(
+              await link.isVisible(),
+              `${url}: with no JavaScript there is no way to ${menu.href}`
+            );
+            assert.equal(await link.getAttribute("aria-current"), "true");
+            served = await link.boundingBox();
+          },
+          url,
+          { ...WIDE, javaScriptEnabled: false }
+        );
+        await withApp(
+          async (page, errors) => {
+            const live = await page
+              .locator(`header.site .disclosure button[aria-controls="${menu.id}-panel"]`)
+              .boundingBox();
+            for (const side of ["x", "y", "width", "height"]) {
+              assert.ok(
+                Math.abs(live[side] - served[side]) <= 1,
+                `${url}: the button's ${side} is ${live[side]}, the served link's ${served[side]}`
+              );
+            }
+            assert.deepEqual(errors, [], errors.join(" | "));
+          },
+          url,
+          WIDE
+        );
+      }
+    }
+  );
+}
 
 test(
   "the calculator's tiles quote each tool's figure, and drop one that failed",

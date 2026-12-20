@@ -1580,7 +1580,7 @@ test("the market page is reachable from the calculator, and links back", { skip 
         (await page.locator('main a[href="/market/"]').count()) >= 1,
         "the calculator's own page offers no route to /market/, only the chrome around it"
       );
-      await page.locator("header.site .disclosure button").click();
+      await page.locator('header.site button[aria-controls="housing-panel"]').click();
       await page.locator('#housing-panel a[href="/market/"]').click();
       await page.waitForURL(/\/market\/?$/);
       assert.ok(await page.locator("main.market").count(), "the masthead's entry did not land");

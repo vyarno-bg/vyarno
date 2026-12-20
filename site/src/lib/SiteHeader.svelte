@@ -21,8 +21,9 @@
   a disclosure costs is not the objection; `☰` has to be recognised before it
   can be used and a word does not, and this site is read by people who came for
   one number. The tab bar's icons sit above their words, never instead of them.
-  The one disclosure is «Жилище» on a wide screen, a labelled button whose four
-  entries are also the row under the bar on every housing page.
+  The disclosures are the two groups on a wide screen, «Жилище» and «Числата»:
+  each a labelled button over its group's pages, and housing's four are also
+  the row under the bar on every housing page.
 
   EVERY TARGET IS AT LEAST 44x44 CSS PX, on both layouts.
 -->
@@ -37,7 +38,7 @@
     toggleTheme,
   } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
-  import { BAR, HOUSING, currentness, isHousing } from "$lib/nav.js";
+  import { BAR, HOUSING, currentness, isHousing, toolsIn } from "$lib/nav.js";
   import { loadAll } from "$lib/data.js";
   import { sofiaDay } from "$lib/view/freshness.js";
   import { toolFigures } from "$lib/view/nav.js";
@@ -189,36 +190,37 @@
   });
 
   /**
-   * «Жилище» on a wide screen: a button that opens its four pages.
+   * A group on a wide screen («Жилище», «Числата»): a button that opens its
+   * pages, `nav.js#BAR`'s `menu` entries with `toolsIn` for the panel.
    *
-   * A REAL DISCLOSURE, because it hides four destinations: it opens on a click
-   * and on Enter or Space, says so in `aria-expanded`, and closes on Escape, on
-   * a press anywhere else and when focus leaves it. Hover does not open it: a
-   * panel that opens under a passing pointer and closes on the click meant for
-   * it is a control that fights the reader.
+   * A REAL DISCLOSURE, because it hides destinations: it opens on a click and
+   * on Enter or Space, says so in `aria-expanded`, and closes on Escape, on a
+   * press anywhere else and when focus leaves it, so one is open at a time.
+   * Hover does not open it: a panel that opens under a passing pointer and
+   * closes on the click meant for it is a control that fights the reader.
    *
-   * Built only once the bundle runs. Served, the entry is the link to the hub
-   * it is on a phone, and the hub carries the same four in its row, so a
-   * reader without JavaScript loses one click and nothing else. Both are drawn
-   * the same size, so the swap moves nothing.
+   * Built only once the bundle runs. Served, the entry is the group's own link
+   * (`nav.js#GROUPS` says where each goes), so a reader without JavaScript
+   * loses one click and nothing else. Both are drawn the same size, so the
+   * swap moves nothing.
    *
-   * The panel's figures are fetched on the first open and not before: three
+   * The panels' figures are fetched on the first open and not before: four
    * payloads nobody needs until they ask, and a fetch that fails costs a line
    * of figures rather than the menu. The deal's reads none, so it is drawn
    * with the panel rather than growing the entry when the others arrive.
    */
   let mounted = $state(false);
-  let open = $state(false);
+  let open = $state(null);
   let figures = $state(null);
-  let menu = $state();
-  let menuButton = $state();
+  const menus = $state({});
+  const menuButtons = $state({});
   onMount(() => (mounted = true));
 
   // The tools that can carry a figure, so their line is held while it loads.
   const FIGURED = new Set(Object.keys(toolFigures(null)));
 
-  function toggle() {
-    open = !open;
+  function toggle(id) {
+    open = open === id ? null : id;
     if (open && !figures) {
       const today = sofiaDay(Date.now());
       figures = toolFigures(null, today);
@@ -226,20 +228,43 @@
     }
   }
 
+  /**
+   * An open panel is centred under its button and moved in as far as it takes
+   * to keep inside the bar's margins: centred, the last word's panel runs past
+   * the right edge of a 960px window.
+   */
+  function place(panel) {
+    const row = bar?.querySelector(".wrap");
+    if (!panel || !row) return;
+    panel.style.setProperty("--nudge", "0px");
+    const pad = parseFloat(getComputedStyle(row).paddingLeft);
+    const edge = row.getBoundingClientRect();
+    const box = panel.getBoundingClientRect();
+    const nudge =
+      Math.min(0, edge.right - pad - box.right) || Math.max(0, edge.left + pad - box.left);
+    panel.style.setProperty("--nudge", `${nudge}px`);
+  }
+
   $effect(() => {
-    if (!open) return;
+    const id = open;
+    if (!id) return;
+    const panel = menus[id]?.querySelector(".panel");
+    const fit = () => place(panel);
     const away = (event) => {
-      if (!menu?.contains(event.target)) open = false;
+      if (!menus[id]?.contains(event.target)) open = null;
     };
     const key = (event) => {
       if (event.key !== "Escape") return;
-      open = false;
-      menuButton?.focus();
+      open = null;
+      menuButtons[id]?.focus();
     };
+    fit();
+    addEventListener("resize", fit);
     document.addEventListener("pointerdown", away);
     document.addEventListener("focusin", away);
     document.addEventListener("keydown", key);
     return () => {
+      removeEventListener("resize", fit);
       document.removeEventListener("pointerdown", away);
       document.removeEventListener("focusin", away);
       document.removeEventListener("keydown", key);
@@ -292,21 +317,21 @@
               </a>
             {/each}
             {#if item.menu && mounted}
-              <div class="disclosure" bind:this={menu}>
+              <div class="disclosure" bind:this={menus[item.id]}>
                 <button
                   class="route"
-                  aria-expanded={open}
-                  aria-controls="housing-panel"
+                  aria-expanded={open === item.id}
+                  aria-controls="{item.id}-panel"
                   aria-current={now ?? undefined}
-                  bind:this={menuButton}
-                  onclick={toggle}
+                  bind:this={menuButtons[item.id]}
+                  onclick={() => toggle(item.id)}
                 >
                   <span class="word">{t(item.label, $lang)}</span>
                   <span class="chev"><Icon name="chevron" size={16} /></span>
                 </button>
-                <div class="panel" id="housing-panel" hidden={!open}>
+                <div class="panel" id="{item.id}-panel" hidden={open !== item.id}>
                   <ul>
-                    {#each HOUSING as tool (tool.id)}
+                    {#each toolsIn(item.id) as tool (tool.id)}
                       {@const fig = figures?.[tool.id]}
                       <li>
                         <a
@@ -673,7 +698,7 @@
       position: absolute;
       top: calc(100% + 10px);
       left: 50%;
-      translate: -50% 0;
+      translate: calc(-50% + var(--nudge, 0px)) 0;
       width: min(38rem, calc(100vw - 2 * var(--gutter)));
       padding: 8px;
       background: var(--surface);
@@ -695,6 +720,10 @@
     }
     .panel li {
       display: flex;
+    }
+    /* An odd count ends on one entry across both columns, not beside a hole. */
+    .panel li:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
     }
     .entry {
       display: flex;

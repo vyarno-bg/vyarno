@@ -14,7 +14,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 
-test("the country page is reachable without opening anything", { skip }, async () => {
+test("the country page is reachable from the masthead and from the footer", { skip }, async () => {
   // `/how/` carries every figure the site runs on, with its publisher and its
   // period — the answer to "where does this come from", which is the question a
   // first-time reader has before they trust a number. A route that answers it
@@ -24,10 +24,19 @@ test("the country page is reachable without opening anything", { skip }, async (
   //
   // Two routes, and the pair is the assertion: a reader who never scrolls has
   // only the header, and one who read to the end of a long page has only the
-  // footer.
+  // footer. The header's is the first entry under «Числата», one press on the
+  // bar the reader starts at rather than a scroll, and with JavaScript off the
+  // word is the link itself.
   await withApp(async (page, errors) => {
-    const inHeader = page.locator('header.site .routes a[href="/how/"]');
-    assert.equal(await inHeader.count(), 1, "the calculator's header carries no route to /how/");
+    const menu = page.locator('header.site button[aria-controls="numbers-panel"]');
+    assert.ok(await menu.isVisible(), "the calculator's header carries no «Числата»");
+    await menu.click();
+    const inHeader = page.locator("#numbers-panel a").first();
+    assert.equal(
+      await inHeader.getAttribute("href"),
+      "/how/",
+      "«Числата» does not open on the route to /how/"
+    );
     assert.ok((await inHeader.innerText()).trim(), "the header's route to /how/ has no label");
 
     const inFooter = page.locator('footer.site a[href="/how/"]');

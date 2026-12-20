@@ -19,10 +19,12 @@ import { cityCodeFromPath } from "./view/city.js";
 /** The three groups, in the order every surface draws them. */
 export const GROUPS = Object.freeze([
   { id: "money", label: COPY.navGroupMoney },
-  // A group with an address of its own: the masthead draws it as one entry
-  // that opens on the four, and with JavaScript off that entry is the hub.
+  // A group the masthead draws as one entry has an address: the entry opens on
+  // the group's pages, and with JavaScript off it is this link. Housing's is
+  // the hub, whose row carries the four; the numbers' is their first page,
+  // whose sections link on to the rest.
   { id: "housing", label: COPY.navHousing, href: "/market/", icon: "house" },
-  { id: "numbers", label: COPY.navGroupNumbers },
+  { id: "numbers", label: COPY.navNumbers, href: "/how/", icon: "bars" },
 ]);
 
 /**
@@ -95,7 +97,7 @@ export const TOOLS = Object.freeze(
       group: "numbers",
       href: "/how/",
       icon: "bars",
-      label: COPY.navNumbers,
+      label: COPY.navHow,
       says: COPY.navNumbersSays,
     },
     {
@@ -134,15 +136,17 @@ export const HOUSING = toolsIn("housing");
  * width on each entry rather than two lists, so the order cannot fork.
  *
  * `on`: "both", "wide" (the desktop bar only) or "phone" (the tab bar only).
+ * `menu`: a group, drawn on a wide screen as a button over `toolsIn(id)`, so a
+ * page joins its group's menu by its entry in TOOLS and nothing else.
  */
 export const BAR = Object.freeze(
   [
     ...toolsIn("money").map((tool) => ({ ...tool, on: "both" })),
     { ...GROUPS[1], on: "both", menu: true },
-    // One word past housing is what a 960px bar holds beside the controls, so
-    // it is the group's first page, `/how/`, whose sections link on to the
-    // rest of it. The directory and the footer list the whole group.
-    { ...toolsIn("numbers")[0], on: "wide" },
+    // The group rather than its first page: five words is what a 960px bar
+    // holds beside the controls, and a menu takes the group's next page
+    // without a sixth.
+    { ...GROUPS[2], on: "wide", menu: true },
     { ...DIRECTORY, on: "phone" },
   ].map(Object.freeze)
 );
@@ -171,9 +175,9 @@ export const isHousing = (page) => toolAt(page)?.group === "housing";
  * reader says: «Жилище» on `/credit/` is the section, not the page.
  *
  * «Всичко» is the section of every page that no other tab names, which is
- * `/how/`, `/legal/`, `/support/` and itself. The 404 is nobody's.
+ * the numbers pages, `/legal/`, `/support/` and itself. The 404 is nobody's.
  *
- * @param {{id: string, href: string, menu?: boolean}} item  a BAR or HOUSING entry
+ * @param {{id: string, href: string, menu?: boolean}} item  a BAR entry or a tool
  * @param {string|null} page
  * @returns {"page"|"true"|null}
  */

@@ -80,8 +80,8 @@ function blocksBeside(p, blocks) {
  *                 nobody sees. `/legal/` and `/support/` name no payload at all
  *                 and fetch nothing, which is why they are absent from every
  *                 row rather than present with an empty list. `directory` is
- *                 `/vsichko/`, and `menu` is the masthead's housing panel,
- *                 which fetches its three on the first open: each carries a
+ *                 `/vsichko/`, and `menu` is the masthead's two panels,
+ *                 which fetch their four on the first open: each carries a
  *                 tool's figure (`view/nav.js`), and so do the calculator's
  *                 tiles, which is why `home` reads `nsiHousing`.
  * - `cadenceDays` how long after a refresh a newer upstream figure is expected.
@@ -488,9 +488,9 @@ export const PAYLOADS = Object.freeze(
     {
       key: "euCompare",
       file: "eu_compare",
-      // The calculator's tile and `/vsichko/`'s row quote its price level
-      // (`view/nav.js#EU_TILE_BLOCK`).
-      pages: ["europe", "home", "directory"],
+      // The calculator's tile, `/vsichko/`'s row and the masthead's «Числата»
+      // quote its price level (`view/nav.js#EU_TILE_BLOCK`).
+      pages: ["europe", "home", "directory", "menu"],
       // Six cubes on four clocks, and the inflation rate is monthly: a month
       // without a new figure in any of them is a refresh that did not run.
       cadenceDays: 31,

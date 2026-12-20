@@ -263,14 +263,17 @@ export const COPY = {
   navCities: { bg: "Градове", en: "Cities" },
   navDeal: { bg: "Сделка", en: "Deal" },
   navCredit: { bg: "Кредит", en: "Loan" },
-  // `/how/` is the country's figures, which is what the calculator computes
-  // with. «Как смятаме» would promise the method, and the method is in the
-  // calculator's own drawer.
+  // Both the masthead's entry and the group's heading, as «Жилище» is: the
+  // pages under it are the official figures, which is what the calculator
+  // computes with. «Как смятаме» would promise the method, and the method is
+  // in the calculator's own drawer.
   navNumbers: { bg: "Числата", en: "Numbers" },
+  // `/how/` by what it holds, since «Числата» is the group: a reader opening
+  // the menu for the inflation rate reads the word they came for.
+  navHow: { bg: "Инфлация, заплати и данъци", en: "Inflation, pay and tax" },
   navEurope: { bg: "България в ЕС", en: "Bulgaria in the EU" },
   navAll: { bg: "Всичко", en: "Everything" },
   navGroupMoney: { bg: "Твоите пари", en: "Your money" },
-  navGroupNumbers: { bg: "За числата", en: "About the numbers" },
   // What each tool answers, in one line under its name. A promise the page
   // keeps on its first screen, never a feature list: the tile is read in the
   // second it takes to decide whether to tap.
