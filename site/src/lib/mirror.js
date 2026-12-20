@@ -848,6 +848,17 @@ export function sameDayYearsLater(isoDay, years) {
 }
 
 /**
+ * The first day a sale is «more than» `years` after `isoDay`: the day after
+ * the anniversary.
+ * @param {string} isoDay
+ * @param {number} years
+ */
+export function firstDayPastYears(isoDay, years) {
+  const [y, m, d] = sameDayYearsLater(isoDay, years).split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+}
+
+/**
  * Which ЗДДФЛ чл. 13, ал. 1, т. 1 letter frees this sale, if any.
  *
  * «Повече от три години»: the anniversary itself is exactly three, so the

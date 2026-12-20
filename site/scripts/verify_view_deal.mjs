@@ -1,0 +1,249 @@
+#!/usr/bin/env node
+/**
+ * What a property deal costs each side, on the day it is signed.
+ *
+ * The arithmetic is `verify_deal_costs.mjs`'s. What is held here is which
+ * number goes into it: the base is the higher of the price and the tax
+ * valuation and the agent's share is of the price alone; the rows and the БНБ
+ * limits are the deal date's; the loan is the calculator's own, at the AAR; a
+ * figure the reader has not given is asked for rather than assumed.
+ *
+ * One of the `verify_view_*.mjs` suites; `docs/testing-strategy.md` §"Where a
+ * test belongs" says which of them a new case goes in.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  DEAL_ACTS,
+  DEAL_LINE_SOURCES,
+  buyerPanel,
+  dealLawInForce,
+  dealMortgage,
+  pctInRange,
+  sellerPanel,
+} from "../src/lib/view/deal.js";
+import { HOME } from "../src/lib/content.js";
+import { published } from "./published-payload.mjs";
+
+const BUYER = {
+  price: 150000,
+  taxValuation: null,
+  transferPct: 3,
+  reliefClaimed: false,
+  notaryVat: true,
+  notaryDrafts: false,
+  commissionPct: null,
+  withLoan: false,
+  netSalary: null,
+  termYears: 25,
+  mortgage: null,
+  day: "2026-12-20",
+};
+const line = (panel, key) => panel.lines.find((l) => l.key === key)?.cents;
+
+test("no price, no panel", () => {
+  assert.equal(buyerPanel({ ...BUYER, price: null }), null);
+  assert.equal(buyerPanel({ ...BUYER, price: 0 }), null);
+  assert.equal(sellerPanel({ price: null, how: "bought" }), null);
+});
+
+test("a tax valuation above the price is what the fees are charged on, and not the agent", () => {
+  // ЗННД чл. 96, ал. 3 and ЗМДТ чл. 46, ал. 2, т. 1 take the higher of the
+  // two. The commission is a share of what the buyer agreed to pay.
+  const p = buyerPanel({ ...BUYER, price: 100000, taxValuation: 120000, commissionPct: 3 });
+  assert.equal(p.baseCents, 12000000);
+  assert.equal(p.baseIsValuation, true);
+  assert.equal(line(p, "transferTax"), 360000);
+  assert.equal(line(p, "registry"), 12000);
+  assert.equal(line(p, "commission"), 300000);
+});
+
+test("a tax valuation below the price changes nothing", () => {
+  const plain = buyerPanel(BUYER);
+  const low = buyerPanel({ ...BUYER, taxValuation: 40000 });
+  assert.equal(low.baseIsValuation, false);
+  assert.deepEqual(low.lines, plain.lines);
+});
+
+test("чл. 47а starts on 1 January 2027 and stops at a base of €300 000", () => {
+  assert.equal(dealLawInForce("2026-12-31").relief, null);
+  assert.ok(dealLawInForce("2027-01-01").relief);
+  // A build has no deal date, so no relief can be switched on by it.
+  assert.equal(dealLawInForce("").relief, null);
+
+  const at = (day, price, reliefClaimed = true) =>
+    buyerPanel({ ...BUYER, day, price, reliefClaimed });
+  assert.equal(at("2026-12-31", 150000).reliefOffered, false);
+  assert.equal(at("2027-01-01", 150000).reliefOffered, true);
+  // «не е по-висока от 300 000 евро включително».
+  assert.equal(at("2027-01-01", 300000).reliefOffered, true);
+  assert.equal(at("2027-01-01", 300000.01).reliefOffered, false);
+  // Offered is not claimed: the six conditions are the reader's to say.
+  assert.equal(at("2027-01-01", 150000, false).reliefApplied, false);
+  assert.equal(line(at("2027-01-01", 150000, false), "transferRelief"), undefined);
+  assert.equal(line(at("2027-01-01", 150000), "transferRelief"), -103500);
+});
+
+test("the valuation, not the price, is what the €300 000 is measured on", () => {
+  // чл. 47а, ал. 1, т. 5 names «основата … по реда на чл. 46, ал. 2, т. 1».
+  const p = buyerPanel({
+    ...BUYER,
+    day: "2027-03-01",
+    price: 290000,
+    taxValuation: 310000,
+    reliefClaimed: true,
+  });
+  assert.equal(p.reliefOffered, false);
+});
+
+test("a municipal rate outside the law is pulled to the nearer end, and says so", () => {
+  assert.deepEqual(pctInRange(2.6, 0.1, 3), { bp: 260, pct: 2.6, clamped: false });
+  assert.deepEqual(pctInRange(4, 0.1, 3), { bp: 300, pct: 3, clamped: true });
+  assert.deepEqual(pctInRange(0, 0.1, 3), { bp: 10, pct: 0.1, clamped: true });
+  // An emptied box prices at the ceiling, which is never an understatement.
+  assert.deepEqual(pctInRange(NaN, 0.1, 3), { bp: 300, pct: 3, clamped: false });
+  const p = buyerPanel({ ...BUYER, transferPct: 5 });
+  assert.equal(p.transfer.clamped, true);
+  assert.equal(line(p, "transferTax"), 450000);
+});
+
+test("the loan is the calculator's: the AAR, at the down payment the deal day's limits demand", () => {
+  const mortgage = published("mortgage");
+  const credit = dealMortgage(mortgage, "2026-12-20");
+  // The AAR, never the APRC (docs/math.md §"Which rate goes into the annuity").
+  assert.equal(credit.ratePct, mortgage.new_business.value_pct);
+  assert.notEqual(credit.ratePct, mortgage.new_business.aprc?.value_pct);
+  const p = buyerPanel({ ...BUYER, withLoan: true, mortgage });
+  assert.equal(
+    p.mortgage.downPaymentPct,
+    100 - mortgage.lending_limits.ltv_max_pct,
+    "the down payment is the published LTV-O's"
+  );
+  assert.equal(p.loanCents, Math.round(150000 * (1 - p.mortgage.downPaymentPct / 100) * 100));
+});
+
+test("a БНБ decision dated before the deal binds the deal, even if it is not in force today", () => {
+  // The payload carries the announced set under `next`; a deal signed on or
+  // after its day must be priced on it.
+  const base = published("mortgage");
+  const mortgage = {
+    ...base,
+    lending_limits: {
+      ...base.lending_limits,
+      next: {
+        ...base.lending_limits,
+        effective_from: "2027-02-01",
+        ltv_max_pct: 80,
+        min_down_payment_pct: 20,
+        dsti_max_pct: 45,
+      },
+    },
+  };
+  const before = buyerPanel({ ...BUYER, withLoan: true, mortgage, day: "2027-01-31" });
+  const after = buyerPanel({ ...BUYER, withLoan: true, mortgage, day: "2027-02-01" });
+  assert.equal(before.mortgage.downPaymentPct, 15);
+  assert.equal(after.mortgage.downPaymentPct, 20);
+  assert.ok(before.credit.limitsAhead, "the coming decision is announced before its day");
+  assert.equal(after.credit.limitsAhead, null);
+});
+
+test("with no payload, the offline БНБ rows are picked by the deal's date too", () => {
+  const rows = HOME.lendingLimits;
+  const later = rows.at(-1);
+  const p = buyerPanel({ ...BUYER, withLoan: true, mortgage: null, day: later.from });
+  assert.equal(p.mortgage.downPaymentPct, later.minDownPaymentPct);
+});
+
+test("the cash a buyer needs is the price the bank does not lend, plus every charge", () => {
+  const p = buyerPanel({ ...BUYER, withLoan: true, mortgage: published("mortgage") });
+  const charges = p.lines.reduce((s, l) => s + l.cents, 0);
+  assert.equal(p.cashCents, p.priceCents - p.loanCents + charges);
+  // The mortgage deed is charged on the loan, which is what it secures.
+  assert.ok(line(p, "mortgageNotary") > 0);
+  assert.equal(line(p, "mortgageRegistry"), Math.round(p.loanCents / 1000));
+  const cash = buyerPanel(BUYER);
+  assert.equal(cash.cashCents, cash.totalCents);
+  assert.equal(line(cash, "mortgageNotary"), undefined);
+});
+
+test("every receipt line names the texts it was computed from, and every name is a link", () => {
+  const p = buyerPanel({
+    ...BUYER,
+    withLoan: true,
+    notaryDrafts: true,
+    commissionPct: 2,
+    day: "2027-01-05",
+    reliefClaimed: true,
+  });
+  const s = sellerPanel({ ...SELLER, acquired: "2025-01-01" });
+  for (const l of [...p.lines, ...s.lines]) {
+    assert.ok(Array.isArray(l.sources), `${l.key} carries no sources`);
+    for (const id of l.sources) assert.match(DEAL_ACTS[id] ?? "", /^https:\/\//, `${l.key}: ${id}`);
+    if (l.key !== "commission") assert.ok(l.sources.length > 0, `${l.key} cites nothing`);
+  }
+  for (const key of Object.keys(DEAL_LINE_SOURCES))
+    assert.ok(Array.isArray(DEAL_LINE_SOURCES[key]), key);
+});
+
+const SELLER = {
+  price: 200000,
+  how: "bought",
+  acquisitionPrice: 120000,
+  home: true,
+  acquired: "2015-06-01",
+  sold: "2026-12-20",
+  homesUsed: 0,
+  anyUsed: 0,
+  commissionPct: null,
+};
+
+test("a sale the page does not price says so instead of pricing it", () => {
+  assert.deepEqual(sellerPanel({ ...SELLER, how: "other" }), { covered: false });
+});
+
+test("without both dates there is no verdict and no tax", () => {
+  const p = sellerPanel({ ...SELLER, acquired: "" });
+  assert.equal(p.needsDates, true);
+  assert.equal(p.ready, false);
+  assert.equal(p.keptCents, null);
+  assert.equal(
+    p.lines.find((l) => l.key === "incomeTax"),
+    undefined
+  );
+});
+
+test("a taxable sale with no purchase price typed asks for it, rather than taxing the whole price", () => {
+  // Zero is what чл. 33, ал. 6, т. 3 reads for a deed with no price. An empty
+  // box is not that statement, and treating it as one would print the
+  // largest possible tax over a field the reader has not reached.
+  const p = sellerPanel({ ...SELLER, acquired: "2025-01-01", acquisitionPrice: null });
+  assert.equal(p.exemption, "");
+  assert.equal(p.needsAcquisition, true);
+  assert.equal(p.ready, false);
+  const zero = sellerPanel({ ...SELLER, acquired: "2025-01-01", acquisitionPrice: 0 });
+  assert.equal(zero.tax.taxCents, 1800000);
+});
+
+test("an exempt sale needs no purchase price and owes nothing", () => {
+  const p = sellerPanel({ ...SELLER, acquisitionPrice: null });
+  assert.equal(p.exemption, "a");
+  assert.equal(p.ready, true);
+  assert.equal(p.tax, null);
+  assert.equal(p.keptCents, p.priceCents);
+});
+
+test("a taxed sale says the first day each rule would free it", () => {
+  const p = sellerPanel({ ...SELLER, acquired: "2025-01-15" });
+  assert.equal(p.exemption, "");
+  assert.deepEqual(p.freeFrom, { home: "2028-01-16", any: "2030-01-16" });
+  const other = sellerPanel({ ...SELLER, home: false, acquired: "2025-01-15" });
+  assert.deepEqual(other.freeFrom, { home: null, any: "2030-01-16" });
+});
+
+test("what the seller keeps is the price less the tax and the agent", () => {
+  const p = sellerPanel({ ...SELLER, acquired: "2025-01-01", commissionPct: 3 });
+  // 200 000 − 120 000 = 80 000 gain; 72 000 taxable; 7 200 tax; 6 000 to the agent.
+  assert.equal(p.tax.taxCents, 720000);
+  assert.equal(p.keptCents, 20000000 - 720000 - 600000);
+});
