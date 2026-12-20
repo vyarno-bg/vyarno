@@ -20,6 +20,8 @@ import { dirname, join } from "node:path";
 import { ORIGIN, dataLastmod, newestAsOf, sitemapXml } from "./gen-sitemap.mjs";
 import { fillDate } from "./gen-jsonld.mjs";
 import { DEPLOY_GRACE_MINUTES, deployVerdict, edgeSwitch, foreignMarkup } from "./live-site.mjs";
+import { SLOT, figuresBlock, fillFigures } from "./gen-llms.mjs";
+import { published } from "./published-payload.mjs";
 import { PAYLOADS } from "../src/lib/payloads.js";
 import {
   LANGS,
@@ -192,6 +194,35 @@ test("llms.txt names every page the sitemap does, and the route to the data", ()
       "disallowed from. A map that sends an agent somewhere robots.txt refuses " +
       "it is a contradiction it reports back."
   );
+});
+
+test("llms.txt types no figure: the build writes every one, dated and sourced", () => {
+  // The file said 99.6% while the page beside it said 99.8%, and "about 21%"
+  // with no month: a typed figure is stale from the next refresh. The template
+  // carries a slot, and `gen-llms.mjs` fills it from the payloads at build.
+  assert.ok(LLMS.includes(SLOT), `public/llms.txt has no ${SLOT} for the build to fill`);
+  const typed = LLMS.match(/[0-9][0-9.,]*\s?%|€\s?[0-9]|[0-9]\s?€/g) ?? [];
+  assert.deepEqual(typed, [], "public/llms.txt types a figure; leave it to gen-llms.mjs");
+
+  const payloads = Object.fromEntries(PAYLOADS.map(({ key, file }) => [key, published(file)]));
+  const lines = figuresBlock(payloads)
+    .split("\n")
+    .filter((l) => l.startsWith("- "));
+  assert.ok(
+    lines.length >= 10,
+    `gen-llms.mjs wrote ${lines.length} figures from the shipped payloads`
+  );
+  for (const line of lines) {
+    assert.match(line, /Source: https:\/\/\S+/, `no source link: ${line}`);
+    assert.match(line, /\b20\d\d\b/, `no period: ${line}`);
+  }
+  // A figure whose payload names no source is left out, not printed bare (P3).
+  const bare = { ...payloads, hicpHeadline: { ...payloads.hicpHeadline, source_url: null } };
+  assert.ok(
+    !figuresBlock(bare).includes("Inflation"),
+    "an inflation figure with no source link reached llms.txt"
+  );
+  assert.throws(() => fillFigures("no slot here", "- x"), /no __LATEST_FIGURES__/);
 });
 
 test("llms.txt lists every published payload, and counts them right", () => {
