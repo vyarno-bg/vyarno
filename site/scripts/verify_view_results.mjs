@@ -25,6 +25,7 @@ import {
   savingsSince2020,
   rankedSplit,
   pocketVerdictState,
+  costLine,
   answerLine,
   lineVerdict,
   rentVerdict,
@@ -393,6 +394,31 @@ test("pocketVerdictState reads a pay cut and a frozen wage as their own states",
   ]) {
     assert.equal(pocketVerdictState(raise, pocket), "unsaid");
   }
+});
+
+test("costLine gives falling prices their own sentence, and the words the sign", () => {
+  // A basket weighted onto falling groups makes `extra` negative, and a rise
+  // sentence over it printed «≈ −12 € повече всеки месец». The amount leaves
+  // unsigned, so no sentence can print a minus beside a direction word.
+  assert.deepEqual(costLine({ anchor: "y1", ratePct: 4.2, extraEur: 71.4 }), {
+    key: "y1Up",
+    eur: 71.4,
+  });
+  assert.deepEqual(costLine({ anchor: "y1", ratePct: -0.8, extraEur: -12.3 }), {
+    key: "y1Down",
+    eur: 12.3,
+  });
+  // Each window keeps its own name: «от 2025 насам» calls the months since the
+  // changeover a year (`anchorKind`).
+  assert.equal(costLine({ anchor: 2020, ratePct: 38, extraEur: 520 }).key, "yearUp");
+  assert.equal(costLine({ anchor: 2025, ratePct: -0.3, extraEur: -4 }).key, "euroDown");
+  // Flat where the rate prints as 0,0% and where the euro rounds to nothing:
+  // «≈ 0 € повече» names a direction the page shows no figure for.
+  assert.equal(costLine({ anchor: "y1", ratePct: 0.04, extraEur: 0.7 }).key, "y1Flat");
+  assert.equal(costLine({ anchor: 2020, ratePct: 0.2, extraEur: 0.4 }).key, "yearFlat");
+  assert.equal(costLine({ anchor: 2025, ratePct: -0.2, extraEur: -0.49 }).key, "euroFlat");
+  assert.equal(costLine({ anchor: "y1", ratePct: NaN, extraEur: 10 }), null);
+  assert.equal(costLine({ anchor: "y1", ratePct: 3, extraEur: NaN }), null);
 });
 
 test("the plain answer ranks nobody who has not typed a salary", () => {

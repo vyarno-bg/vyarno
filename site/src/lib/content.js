@@ -366,20 +366,46 @@ export const COPY = {
     bg: "(ако в домакинството влизат две или повече заплати, въведи всяка поотделно)",
     en: "(if two or more wages come into the household, enter each one separately)",
   },
-  // The first answer, under the field it is priced off. It names the pay it
-  // used, so it is as true of the starting value as of a typed one (P7), and
-  // says «чисто» because a reader in gross mode typed a different number.
+  // What the same life costs against the start of the window, one sentence per
+  // window and direction (`view/results.js#costLine`); {e} arrives unsigned and
+  // the verb carries the sign. The amounts name the pay they were priced on, so
+  // they are as true of the starting value as of a typed one (P7), and say
+  // «нето» because a reader in gross mode typed a different number.
   payAnswerY1: {
-    bg: "При {s} € чисто на месец същият живот струва <b>≈ {e} €</b> повече всеки месец, отколкото преди година.",
-    en: "On {s} € net a month, the same life costs <b>≈ {e} €</b> more every month than a year ago.",
+    bg: "За последните 12 месеца същият живот ти поскъпна с <b>≈ {e} €</b> на месец при {s} € нето.",
+    en: "Over the past 12 months the same life has got <b>≈ {e} €</b> a month dearer for you, on {s} € net.",
+  },
+  payAnswerY1Down: {
+    bg: "За последните 12 месеца същият живот ти поевтиня с <b>≈ {e} €</b> на месец при {s} € нето.",
+    en: "Over the past 12 months the same life has got <b>≈ {e} €</b> a month cheaper for you, on {s} € net.",
+  },
+  payAnswerY1Flat: {
+    bg: "За последните 12 месеца същият живот ти струва почти колкото преди.",
+    en: "Over the past 12 months the cost of the same life has barely moved.",
   },
   payAnswerSince: {
-    bg: "При {s} € чисто на месец <b>≈ {e} €</b> от тях отиват само за поскъпването от {y} насам.",
-    en: "On {s} € net a month, <b>≈ {e} €</b> of it goes purely to price changes since {y}.",
+    bg: "От {y} г. насам същият живот ти поскъпна с <b>≈ {e} €</b> на месец при {s} € нето.",
+    en: "Since {y} the same life has got <b>≈ {e} €</b> a month dearer for you, on {s} € net.",
+  },
+  payAnswerSinceDown: {
+    bg: "От {y} г. насам същият живот ти поевтиня с <b>≈ {e} €</b> на месец при {s} € нето.",
+    en: "Since {y} the same life has got <b>≈ {e} €</b> a month cheaper for you, on {s} € net.",
+  },
+  payAnswerSinceFlat: {
+    bg: "От {y} г. насам същият живот ти струва почти колкото преди.",
+    en: "Since {y} the cost of the same life has barely moved.",
   },
   payAnswerEuro: {
-    bg: "При {s} € чисто на месец <b>≈ {e} €</b> от тях отиват само за поскъпването от еврото насам.",
-    en: "On {s} € net a month, <b>≈ {e} €</b> of it goes purely to price changes since the euro.",
+    bg: "От еврото насам същият живот ти поскъпна с <b>≈ {e} €</b> на месец при {s} € нето.",
+    en: "Since the euro the same life has got <b>≈ {e} €</b> a month dearer for you, on {s} € net.",
+  },
+  payAnswerEuroDown: {
+    bg: "От еврото насам същият живот ти поевтиня с <b>≈ {e} €</b> на месец при {s} € нето.",
+    en: "Since the euro the same life has got <b>≈ {e} €</b> a month cheaper for you, on {s} € net.",
+  },
+  payAnswerEuroFlat: {
+    bg: "От еврото насам същият живот ти струва почти колкото преди.",
+    en: "Since the euro the cost of the same life has barely moved.",
   },
   householdTotal: {
     bg: "общо в домакинството: <b>{s} €</b> нето на месец",

@@ -1,44 +1,17 @@
 <!--
   The results card's euro line, drawn under the field on the one-column layout:
   there the card is a screen down, behind the keyboard, and a reader typing a
-  salary watched nothing change. It reads `calc.extra` and `calc.householdNet`,
-  computes nothing, and names the pay it used (docs/site.md, the components).
+  salary watched nothing change. The sentence is `CostLine`'s, the card's own.
 -->
 <script>
-  import { lang } from "$lib/stores.js";
-  import { integer, yearText } from "$lib/format.js";
-  import { COPY, t } from "$lib/content.js";
+  import CostLine from "./CostLine.svelte";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
-
-  const fmt0 = (x) => integer(x, $lang);
-  // "Since 2025" would call the months since the changeover a year
-  // (`view/basket.js#anchorKind`).
-  const PAY_ANSWER = {
-    y1: COPY.payAnswerY1,
-    euro: COPY.payAnswerEuro,
-    year: COPY.payAnswerSince,
-  };
 </script>
 
 {#if calc.householdNet > 0}
-  <p class="pay-answer">
-    <span class="l-bg">
-      {@html t(PAY_ANSWER[calc.anchorKind], "bg", {
-        s: fmt0(calc.householdNet),
-        e: fmt0(calc.extra),
-        y: yearText(calc.anchor),
-      })}
-    </span>
-    <span class="l-en">
-      {@html t(PAY_ANSWER[calc.anchorKind], "en", {
-        s: fmt0(calc.householdNet),
-        e: fmt0(calc.extra),
-        y: yearText(calc.anchor),
-      })}
-    </span>
-  </p>
+  <p class="pay-answer"><CostLine {calc} /></p>
 {/if}
 
 <style>

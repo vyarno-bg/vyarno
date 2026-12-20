@@ -371,6 +371,13 @@ const DIRECTION_ALLOWED = {
   answerPayBehind: "state: the behind branch of the same",
   answerMoverUp: "state: answerLine returns `up` only where the rate is above zero",
   answerMoverDown: "state: answerLine returns `down` only where the rate is below zero",
+  // state — view/results.js#costLine, which also carries a flat third state
+  payAnswerY1: "state: costLine's up branch over the 12-month window",
+  payAnswerY1Down: "state: the down branch of the same",
+  payAnswerSince: "state: costLine's up branch since a year's end",
+  payAnswerSinceDown: "state: the down branch of the same",
+  payAnswerEuro: "state: costLine's up branch since the euro",
+  payAnswerEuroDown: "state: the down branch of the same",
   // state — view/share.js#sharePayload verdict, which carries a `close` third state
   shareLineDearer: "state: sharePayload's verdict, dearer/cheaper/close",
   shareLineCheaper: "state: the cheaper branch of the same",
