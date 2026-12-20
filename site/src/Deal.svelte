@@ -45,7 +45,7 @@
     integer,
     number,
     parseAmount,
-    parseDecimal,
+    parsePercent,
     periodLong,
     unreadable,
   } from "./lib/format.js";
@@ -104,10 +104,10 @@
       ? buyerPanel({
           price,
           taxValuation: parseAmount(valuationText),
-          transferPct: parseDecimal(transferText),
+          transferPct: parsePercent(transferText),
           reliefClaimed,
           notaryDrafts,
-          commissionPct: parseDecimal(buyCommissionText),
+          commissionPct: parsePercent(buyCommissionText),
           withLoan,
           netSalary: parseAmount(netText),
           termYears: term,
@@ -127,7 +127,7 @@
           sold: day,
           homesUsed: Number(homesUsed),
           anyUsed: Number(anyUsed),
-          commissionPct: parseDecimal(sellCommissionText),
+          commissionPct: parsePercent(sellCommissionText),
         })
       : null
   );
@@ -214,7 +214,7 @@
   // ---- the notes under the boxes --------------------------------------------
   const amountNote = (text) => (unreadable(text, parseAmount) ? COPY.fieldNotNumber : null);
   const transferNote = $derived(
-    unreadable(transferText, parseDecimal)
+    unreadable(transferText, parsePercent)
       ? COPY.dealPctUnread
       : buyer?.transfer.clamped
         ? COPY.dealPctClamped
@@ -226,7 +226,7 @@
     max: pct(law.transfer.maxPct, $lang),
   });
   const commissionNote = (text) =>
-    unreadable(text, parseDecimal) ? COPY.dealCommissionUnread : null;
+    unreadable(text, parsePercent) ? COPY.dealCommissionUnread : null;
   const dealDayNote = $derived(deal.y && deal.m && deal.d && !picked ? COPY.dealNoSuchDay : null);
   const acqDayNote = $derived(acq.y && acq.m && acq.d && !dayOf(acq) ? COPY.dealNoSuchDay : null);
 

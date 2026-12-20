@@ -208,6 +208,13 @@ test(
         (await page.locator("#dealBuyCommission-note").innerText()).trim(),
         COPY.dealCommissionUnread.bg
       );
+      // A rate as the page prints it, sign and all, is a rate.
+      await page.fill("#dealBuyCommission", "2,5%");
+      assert.equal(
+        await page.locator("#dealBuyCommission").getAttribute("aria-invalid"),
+        null,
+        "«2,5%» copied off the page is refused as a percentage"
+      );
       assert.deepEqual(errors, [], errors.join(" | "));
     }, "/sdelka/");
   }
