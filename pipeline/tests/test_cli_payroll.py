@@ -1,0 +1,79 @@
+"""`refresh --source payroll` end to end, on the committed ДВ page.
+
+The arm's one fetch is the ТЗПБ appendix, and `dv_zbdoo_2026_tzpb.html` is that
+page, so the whole arm runs offline. What is held here is the exit code of each
+way it can refuse (2 = the appendix no longer fits the table, 3 = the gate),
+and that a refusal leaves nothing on disk.
+"""
+
+from datetime import date
+from pathlib import Path
+
+import pytest
+from click.testing import CliRunner
+
+from vyarno_pipeline import cli, clock
+from vyarno_pipeline.payroll import NSI_SECTION_DIVISIONS
+from vyarno_pipeline.sources import dv
+
+PAGE = (Path(__file__).parent / "fixtures" / "dv_zbdoo_2026_tzpb.html").read_text("utf-8")
+
+#: Inside the term of the entry the committed page belongs to, so the citation
+#: the arm verifies the fetch against is that page's own.
+PINNED_TODAY = date(2026, 9, 1)
+
+
+@pytest.fixture(autouse=True)
+def _offline_on_the_day_the_page_is_in_force(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(clock, "today", lambda: PINNED_TODAY)
+    monkeypatch.setattr(dv, "_get_page", lambda url: PAGE)
+
+
+def _run(tmp_path: Path):
+    return CliRunner().invoke(cli.main, ["refresh", "--source", "payroll", "--out", str(tmp_path)])
+
+
+def _fetch_then(monkeypatch: pytest.MonkeyPatch, spoil) -> None:
+    """Let the real connector parse the page, then spoil what it returned."""
+    real = cli.fetch_tzpb_appendix
+
+    def fetched(*args, **kwargs):
+        table = real(*args, **kwargs)
+        spoil(table["activities"])
+        return table
+
+    monkeypatch.setattr(cli, "fetch_tzpb_appendix", fetched)
+
+
+def test_the_committed_appendix_publishes(tmp_path: Path) -> None:
+    result = _run(tmp_path)
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "payroll.json").exists()
+
+
+def test_a_rate_outside_the_statutory_span_stops_at_the_gate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The connector refuses such a row itself; the gate is what holds if it stops."""
+
+    def spoil(activities: dict) -> None:
+        next(iter(activities.values()))["rate_pct"] = 1.5
+
+    _fetch_then(monkeypatch, spoil)
+    result = _run(tmp_path)
+
+    assert result.exit_code == 3, result.output
+    assert "GATE FAILED" in result.output and "ТЗПБ spans" in result.output
+    assert not (tmp_path / "payroll.json").exists()
+
+
+def test_an_appendix_missing_a_mapped_division_exits_2(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mapped = next(iter(NSI_SECTION_DIVISIONS.values()))[0]
+    _fetch_then(monkeypatch, lambda activities: activities.pop(mapped))
+    result = _run(tmp_path)
+
+    assert result.exit_code == 2, result.output
+    assert "payroll build failed" in result.output
+    assert not (tmp_path / "payroll.json").exists()

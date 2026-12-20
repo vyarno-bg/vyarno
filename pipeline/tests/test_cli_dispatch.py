@@ -146,6 +146,58 @@ def test_each_arm_is_reachable_when_the_module_is_run_as_a_script(
     assert not list(tmp_path.iterdir())
 
 
+def _arm_bodies() -> dict[str, ast.FunctionDef]:
+    """Each `--source` name against the body of the arm it reaches, parsed."""
+    tree = ast.parse(Path(cli.__file__).read_text("utf-8"))
+    arm_of = {handler: source for source, handler in ARMS.items()}
+    return {
+        arm_of[node.name]: node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name in arm_of
+    }
+
+
+def _calls(body: ast.AST, prefixes: tuple[str, ...]) -> list[ast.Call]:
+    """The calls to a bare name with one of these prefixes, in source order."""
+    found = [
+        node
+        for node in ast.walk(body)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id.startswith(prefixes)
+    ]
+    return sorted(found, key=lambda call: (call.lineno, call.col_offset))
+
+
+# `city-price` reads 27 independent pages and skips the one that will not
+# parse, so a refusal on every page ends as "no city could be read", exit 4.
+SKIPS_A_REFUSED_PAGE = {"city-price"}
+
+
+@pytest.mark.parametrize("source", sorted(set(ARMS) - SKIPS_A_REFUSED_PAGE))
+def test_a_connector_refusing_its_response_exits_2_in_every_arm(
+    tmp_path: Path, monkeypatch, source: str
+) -> None:
+    """A connector raises ValueError on a response that fails its shape check.
+
+    An arm that wraps its fetch for the network alone lets that through as a
+    traceback and exit 1, which the runbook reads as "the code is broken"
+    where exit 2 says "the upstream changed". The fetch is read off the arm's
+    own body, so an arm added tomorrow is held to this without a line here.
+    """
+    first_fetch = _calls(_arm_bodies()[source], ("fetch_",))[0].func.id
+
+    def refuses(*_args, **_kwargs):
+        raise ValueError("no rows in response")
+
+    monkeypatch.setattr(cli, first_fetch, refuses)
+    result = _run(tmp_path, source)
+
+    assert result.exit_code == 2, f"{first_fetch} refusing exited {result.exit_code}"
+    assert "no rows in response" in result.output
+    assert not list(tmp_path.iterdir())
+
+
 def test_a_failed_arm_names_what_all_already_wrote_and_keeps_its_exit_code(
     tmp_path: Path, called, monkeypatch
 ) -> None:
