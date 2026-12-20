@@ -28,12 +28,15 @@ import {
   indexTimesBase,
   lessSharePct,
   payrollParams,
+  quarterYearAgo,
   rangePosition,
+  rankDescending,
   sharePctByKey,
   shortfallPct,
   unoccupiedSharePct,
   yearEndGrowth,
   yearOnYearChanges,
+  changePct,
 } from "../mirror.js";
 // The size the calculator itself defaults to, so the two pages quote one home.
 // A second constant here would be a second answer to "how big", differing from
@@ -1363,4 +1366,129 @@ export function median(values) {
   if (!sorted.length) return null;
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+// ---------------------------------------------------------------------------
+// Bulgaria against the EU
+// ---------------------------------------------------------------------------
+
+/**
+ * The neighbour named beside the EU average: Romania, the one bordering member
+ * Eurostat publish a house price index for (the payload's `not_published` says
+ * why Greece is absent). Exported so a page names it from here, never from a
+ * literal of its own.
+ */
+export const EU_NEIGHBOUR = "RO";
+const EU_AVERAGE = "EU27_2020";
+const EURO_AREA = "EA21";
+
+/**
+ * The three spans a country is ranked over: a year, five years, and since the
+ * base year, which is the average of its four quarters and so 100 by definition.
+ */
+export const EU_HORIZONS = Object.freeze(["year", "five", "base"]);
+
+/**
+ * Where Bulgaria stands among the EU members on one span, nominal or deflated.
+ *
+ * **The 1-year nominal change is Eurostat's own `RCH_A`, read rather than
+ * computed**: from the index it misses theirs by up to 0,05 pp, enough to swap
+ * two neighbours. Every other change is ours, two cells of one country's
+ * series divided, and comes back with `method` and the query that reproduces
+ * it. Ranked among member states only; the EU and the euro area are reported
+ * beside the ranking, never inside it. A country without both cells has no row
+ * rather than a blank one, and `of` counts the rows that are there.
+ *
+ * @param {object|null} block  price_index_eu or price_index_real_eu
+ * @param {"year"|"five"|"base"} horizon
+ * @param {string} neighbour
+ */
+function euRanking(block, horizon, neighbour) {
+  const series = block?.series_by_geo ?? {};
+  const quarters = Object.keys(series.BG ?? {}).sort();
+  const to = quarters[quarters.length - 1] ?? null;
+  const years = { year: 1, five: 5 }[horizon];
+  const base = Number.isFinite(block?.base_year) ? String(block.base_year) : null;
+  const from = years ? quarterYearAgo(to, years) : base;
+  const verbatim =
+    horizon === "year" && block?.rate_ref_period === to && Boolean(block?.annual_rate_pct);
+  const change = (geo) => {
+    if (verbatim) return block.annual_rate_pct[geo] ?? null;
+    const now = series[geo]?.[to ?? ""];
+    // The base year averages 100 by the index's definition, which the
+    // pipeline gates on every country; dividing by 100 is reading that base.
+    return horizon === "base" ? changePct(now, 100) : changePct(now, series[geo]?.[from ?? ""]);
+  };
+  const flag = (geo) =>
+    (verbatim ? block?.rate_status?.[geo] : block?.status_by_geo?.[geo]?.[to ?? ""]) ?? null;
+  const members = Object.keys(series).filter((geo) => geo !== EU_AVERAGE && geo !== EURO_AREA);
+  const rows = rankDescending(Object.fromEntries(members.map((geo) => [geo, change(geo)])), 1).map(
+    ({ key, value, rank }) => ({ geo: key, value, rank, flag: flag(key) })
+  );
+  const row = (geo) => rows.find((r) => r.geo === geo) ?? null;
+  const aggregate = (geo) => {
+    const value = change(geo);
+    return Number.isFinite(value) ? { geo, value, flag: flag(geo) } : null;
+  };
+  return {
+    horizon,
+    from,
+    to,
+    rows,
+    of: rows.length,
+    bg: row("BG"),
+    neighbour: row(neighbour),
+    eu: aggregate(EU_AVERAGE),
+    euroArea: aggregate(EURO_AREA),
+    missing: members.filter((geo) => !row(geo)).sort(),
+    sourceUrl: block?.source_url ?? null,
+    apiUrl: verbatim ? (block?.api_url_rate ?? null) : (block?.api_url ?? null),
+    method: verbatim
+      ? null
+      : horizon === "base"
+        ? "Each country's index at the quarter Bulgaria's series ends, against its own " +
+          "base-year average of 100, as a percentage change."
+        : "Each country's index at the quarter Bulgaria's series ends, against the same " +
+          "quarter " +
+          (horizon === "five" ? "five years" : "one year") +
+          " earlier in that country's own series, as a percentage change.",
+    derivedFrom: verbatim ? null : block?.api_url ? [block.api_url] : null,
+  };
+}
+
+/**
+ * Bulgaria's house prices against every EU member, the EU and the euro area.
+ *
+ * Six rankings, a year, five years and since the base year, each nominal and
+ * deflated, and one chart per side: Bulgaria, the EU average and the neighbour
+ * on one shared scale from zero, each line with Eurostat's flags on it. The
+ * deflated side is the one that answers "did homes get dearer than everything
+ * else", and it can lag the nominal one by a quarter, so each side carries its
+ * own `to`.
+ *
+ * @param {object|null} houseMarket
+ * @param {string} [neighbour]
+ */
+export function marketEuComparison(houseMarket, neighbour = EU_NEIGHBOUR) {
+  const side = (block) => {
+    const lines = [EU_AVERAGE, "BG", neighbour]
+      .filter((geo) => block?.series_by_geo?.[geo])
+      .map((geo) => ({
+        geo,
+        ...sourcedSeries(block.series_by_geo[geo], block, { reference: 100 }),
+        flags: flagsFor(block?.status_by_geo?.[geo], null),
+      }));
+    return {
+      rankings: Object.fromEntries(EU_HORIZONS.map((h) => [h, euRanking(block, h, neighbour)])),
+      lines,
+      scale: sharedScale(lines),
+      baseYear: block?.base_year ?? null,
+    };
+  };
+  return {
+    neighbour,
+    nominal: side(houseMarket?.price_index_eu ?? null),
+    real: side(houseMarket?.price_index_real_eu ?? null),
+    notPublished: Object.keys(houseMarket?.price_index_eu?.not_published ?? {}).sort(),
+  };
 }
