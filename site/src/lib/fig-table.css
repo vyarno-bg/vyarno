@@ -95,3 +95,12 @@
 .fig-table tr.mark {
   background: var(--real-soft);
 }
+/* A table's own name, above it and in the page's quiet register. It is what a
+   screen reader announces on entering the table and what a crawler quotes it
+   by, so where the cells need a fetch date to be checkable, the date is here. */
+.fig-table caption {
+  caption-side: top;
+  text-align: left;
+  padding-bottom: 8px;
+  color: var(--muted);
+}

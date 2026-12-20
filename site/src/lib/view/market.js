@@ -1307,6 +1307,41 @@ export function marketCityAffordability(cityPrice, regionSalary, payroll) {
 }
 
 /**
+ * The asking price per m² in every city имот.bg publish one for, dearest first.
+ *
+ * Each row keeps its own page and its own snapshot day: 27 pages are read over
+ * a couple of minutes and recomputed on имот.bg's schedule, so one date for
+ * the table would misdate whichever city was not on it (`payloads.js` takes
+ * the oldest for the same reason). The median is ours over their district
+ * averages, which is why `ours` travels with the rows rather than the copy.
+ *
+ * @param {object|null} cityPrice  data.cityPrice (city_price.json)
+ * @returns {{rows: Array<{code: string, bgName: string, enName: string,
+ *            eurPerM2: number, districts: number|null, pageDate: string|null,
+ *            sourceUrl: string|null}>, asOf: string|null, sourceUrl: string|null}}
+ */
+export function marketCityPrices(cityPrice) {
+  const cities = Array.isArray(cityPrice?.cities) ? cityPrice.cities : [];
+  const rows = cities
+    .filter((city) => Number.isFinite(city?.eur_per_m2_median) && city.eur_per_m2_median > 0)
+    .map((city) => ({
+      code: String(city.code ?? ""),
+      bgName: String(city.bg_name ?? ""),
+      enName: String(city.en_name ?? ""),
+      eurPerM2: city.eur_per_m2_median,
+      districts: Number.isFinite(city.n_districts) ? city.n_districts : null,
+      pageDate: city.snapshot_date ?? null,
+      sourceUrl: city.source_url ?? null,
+    }))
+    .sort((a, b) => b.eurPerM2 - a.eurPerM2 || a.code.localeCompare(b.code));
+  return {
+    rows,
+    asOf: cityPrice?.as_of ?? null,
+    sourceUrl: cityPrice?.source_url ?? null,
+  };
+}
+
+/**
  * The middle of a list, or null where there is nothing to take a middle of.
  *
  * @param {number[]} values

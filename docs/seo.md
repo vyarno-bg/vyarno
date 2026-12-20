@@ -20,8 +20,8 @@ point somebody would edit it. Everything else is here.
 | `X-Robots-Tag` on the payloads | `site/public/_headers` | the `robots.txt` rule again, in a header, for anything that reaches a JSON directly |
 | The prerendered pages | `site/scripts/prerender.mjs` | every indexable entry in the served HTML — the prose on all twelve, the published figures on the eight that read payloads, in the one language the entry declares — below |
 | A second content page | `site/how/index.html` → `src/How.svelte` | the informational queries the calculator cannot rank for — below |
-| A third content page | `site/market/index.html` → `src/Market.svelte` | the property-market queries, which are asked far more often than the calculator's own and which almost nothing answers with a source attached |
-| A fourth content page | `site/credit/index.html` → `src/Credit.svelte` | the borrowing cluster. `/how/` §`#loan` was where it lived, and one page ranks for one cluster — see below |
+| A third content page | `site/market/index.html` → `src/Market.svelte` | the property-market queries, which are asked far more often than the calculator's own and which almost nothing answers with a source attached. §`#m2` is «цена на квадратен метър» for every city имот.bg publish, as a captioned `<table>` whose rows each link their own page |
+| A fourth content page | `site/credit/index.html` → `src/Credit.svelte` | the borrowing cluster. `/how/` §`#loan` was where it lived, and one page ranks for one cluster — see below. §`#glance` puts every rate on the page in one captioned `<table>` under the lede, the caption carrying the day it was fetched |
 | The English tree | `site/en/*/index.html` | each of the six routes at a second address, declaring `en`, so a document exists for an English query to rank — below |
 | `hreflang`, reciprocal | each `.html` entry | `bg`, `en` and `x-default` on all twelve, each set naming itself; `x-default` is the Bulgarian page. `verify_static_assets.mjs` checks the whole collection, because a one-sided set is discarded silently |
 
