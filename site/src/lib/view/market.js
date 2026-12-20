@@ -24,7 +24,6 @@ import {
   completeYearTotals,
   dealInYearsOfPay,
   dealsAtQuarter,
-  eurosFromMixedCurrency,
   homeYears,
   indexTimesBase,
   lessSharePct,
@@ -824,17 +823,6 @@ export function marketAverageDealSeries(houseMarket, purchase = "existing") {
 }
 
 /**
- * The month ЕЦБ's lending volumes stop being leva.
- *
- * `new_business.monthly_volume` is published «in the currency of the period»
- * and Bulgaria adopted the euro on 2026-01-01, so one national market reads
- * 1 389 in December and 447 in January. The payload states that in prose
- * (`currency_history`) and nowhere a program can read, so the month is named in
- * the layer whose suite can hold it rather than inside the arithmetic.
- */
-const LENDING_EURO_FROM = "2026-01";
-
-/**
  * How much of what households paid for homes came from a bank loan — counted
  * two ways, neither of them captioned as the true one.
  *
@@ -866,9 +854,8 @@ const LENDING_EURO_FROM = "2026-01";
  * @param {object|null} houseMarket
  * @param {object|null} credit
  * @param {object|null} mortgage
- * @param {object|null} payroll  read for `bgn_per_eur` and nothing else
  */
-export function marketBorrowedShare(houseMarket, credit, mortgage, payroll) {
+export function marketBorrowedShare(houseMarket, credit, mortgage) {
   const value = houseMarket?.value ?? null;
   const paid = inMillions(completeYearTotals(field(value?.series_by_period, "total"), 4));
 
@@ -877,19 +864,11 @@ export function marketBorrowedShare(houseMarket, credit, mortgage, payroll) {
 
   const volume = mortgage?.new_business?.monthly_volume ?? null;
   const split = mortgage?.new_business_split ?? null;
-  // The conversion returns null without a rate, so a payload that failed to
-  // fetch takes the second line off the chart rather than drawing its pre-euro
-  // half 1.96 times too high.
-  const lent = completeYearTotals(
-    lessSharePct(
-      eurosFromMixedCurrency(volume?.series_by_period, {
-        bgnPerEur: payroll?.bgn_per_eur,
-        euroFrom: LENDING_EURO_FROM,
-      }),
-      split?.renegotiated_share_by_period
-    ),
-    12
-  );
+  // Read only when the payload says it is euro throughout: ЕЦБ publish the
+  // months before the changeover in leva, and a series that still carried them
+  // would draw that half 1.96 times too high against a euro denominator.
+  const inEuro = volume?.currency === "EUR" ? volume.series_by_period : null;
+  const lent = completeYearTotals(lessSharePct(inEuro, split?.renegotiated_share_by_period), 12);
   const gross = sharePctByKey(lent, paid);
 
   const axis = [...new Set([...Object.keys(net), ...Object.keys(gross)])].sort();
@@ -918,9 +897,8 @@ export function marketBorrowedShare(houseMarket, credit, mortgage, payroll) {
       Boolean
     ),
     lenderUrls: { net: book?.source_url ?? null, gross: volume?.source_url ?? null },
-    // The changeover the copy names, so the sentence disclosing the conversion
-    // takes the month from the same constant the arithmetic did.
-    convertedBefore: LENDING_EURO_FROM,
+    // The changeover the copy names, from the payload that did the converting.
+    convertedBefore: inEuro ? (volume.converted_before ?? null) : null,
   };
 }
 

@@ -899,7 +899,7 @@ test("each drawn series carries the level its own units are defined against", ()
   const structure = read("house_market_structure");
   if (!market || !structure) return; // no refresh in this checkout
 
-  const borrowed = marketBorrowedShare(market, read("credit"), read("mortgage"), read("payroll"));
+  const borrowed = marketBorrowedShare(market, read("credit"), read("mortgage"));
   const expected = [
     // An index: 100 is the base year, which is what the multiples are read from.
     [100, "index", marketPriceIndexSeries(market)],
@@ -1066,7 +1066,7 @@ test("every market series a chart is drawn from contains zero in its scale", () 
   const structure = read("house_market_structure");
   if (!market || !structure) return; // no refresh in this checkout
 
-  const borrowed = marketBorrowedShare(market, read("credit"), read("mortgage"), read("payroll"));
+  const borrowed = marketBorrowedShare(market, read("credit"), read("mortgage"));
   const all = {
     borrowedNet: borrowed.net,
     borrowedGross: borrowed.gross,
@@ -1498,21 +1498,21 @@ test("the range strip places every row against its own published extremes", () =
 });
 
 test("the borrowed share joins two publishers in one currency, over whole years", () => {
-  // The one figure on the page built from four payloads, and every seam in it
+  // The one figure on the page built from three payloads, and every seam in it
   // is a wrong NUMBER rather than a wrong picture: Eurostat's value cube is in
-  // euro and both lenders are in millions of them, ЕЦБ's lending is «in the
-  // currency of the period» so its leg before the euro is leva, and a year
-  // either publisher has not finished is a share short by the months it lacks.
+  // euro and both lenders are in millions of them, ЕЦБ publish the lending
+  // before the changeover in leva so the payload converts it and says so, and a
+  // year either publisher has not finished is a share short by the months it
+  // lacks.
   //
   // Recomputed here from the raw cubes rather than through the same helpers, so
   // a wrong argument in the wiring cannot agree with itself.
   const market = read("house_market");
   const credit = read("credit");
   const mortgage = read("mortgage");
-  const payroll = read("payroll");
-  if (!market || !credit || !mortgage || !payroll) return; // no refresh in this checkout
+  if (!market || !credit || !mortgage) return; // no refresh in this checkout
 
-  const borrowed = marketBorrowedShare(market, credit, mortgage, payroll);
+  const borrowed = marketBorrowedShare(market, credit, mortgage);
   const paidEurM = (year) =>
     ["Q1", "Q2", "Q3", "Q4"].reduce(
       (sum, q) => sum + market.value.series_by_period[`${year}-${q}`].total,
@@ -1528,36 +1528,34 @@ test("the borrowed share joins two publishers in one currency, over whole years"
     );
   }
 
-  const volume = mortgage.new_business.monthly_volume.series_by_period;
+  const block = mortgage.new_business.monthly_volume;
+  const volume = block.series_by_period;
   const split = mortgage.new_business_split.renegotiated_share_by_period;
   const months = (year) =>
     Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
-  // The changeover, spelled out here rather than imported: a test that took the
-  // month from the module under test would pass whatever month that module had.
-  const lent = (year, convert) =>
-    months(year).reduce((sum, period) => {
-      const eur =
-        convert && period < "2026-01" ? volume[period] / payroll.bgn_per_eur : volume[period];
-      return sum + eur * (1 - split[period] / 100);
-    }, 0);
+  const lent = (year) =>
+    months(year).reduce((sum, period) => sum + volume[period] * (1 - split[period] / 100), 0);
 
+  assert.ok(borrowed.gross.points.length > 0, "no gross line from a euro payload");
   for (const point of borrowed.gross.points) {
     const year = point.period;
     assert.ok(
-      near(point.value, (lent(year, true) / paidEurM(year)) * 100, 1e-9),
+      near(point.value, (lent(year) / paidEurM(year)) * 100, 1e-9),
       `${year}: ${point.value} is not what ЕЦБ lent, in euro, against Eurostat's turnover`
     );
-    // …and not the figure the same sum reaches with the leva leg left alone,
-    // which is what a conversion quietly dropped would put on the page. Asserted
-    // only over the years that HAVE a leva leg: once the whole record is euro
-    // the two sums are the same and there is nothing left to get wrong.
-    if (months(year).some((period) => period < "2026-01")) {
-      assert.ok(
-        Math.abs(point.value - (lent(year, false) / paidEurM(year)) * 100) > 1,
-        `${year} is drawn at the figure the pre-euro leg reaches unconverted`
-      );
-    }
   }
+  assert.equal(borrowed.convertedBefore, block.converted_before);
+
+  // A payload that does not say it is euro throughout draws no lending line and
+  // names no conversion: its months before the changeover may be leva, which
+  // against a euro denominator is a share 1.96 times too high.
+  const unmarked = {
+    ...mortgage,
+    new_business: { ...mortgage.new_business, monthly_volume: { ...block, currency: undefined } },
+  };
+  const refused = marketBorrowedShare(market, credit, unmarked);
+  assert.equal(refused.gross.points.length, 0, "a volume not marked EUR was drawn");
+  assert.equal(refused.convertedBefore, null);
 
   // **The two lines share one x-axis, so where the shorter one starts inside it
   // has to be a fact rather than a guess.** Placed at its own indices it is

@@ -1867,35 +1867,6 @@ export function dealInYearsOfPay(dealEur, monthlyGrossEur) {
 }
 
 /**
- * A series quoted in the currency of its own period, in one currency.
- *
- * **A euro denominator does not convert the numerator for you.** ЕЦБ publish
- * lending volumes «in the currency of the period», and Bulgaria adopted the euro
- * on 2026-01-01: the same national market reads 1 389 in December and 447 in
- * January. Divided unconverted into what was paid for the homes, the years
- * before the changeover come out 1.96 times too large — a mortgage-funded share
- * of 153% of the money, on a chart that draws perfectly well.
- *
- * **Null rather than the entries back where either half is missing**, so a
- * caller that lost the rate renders nothing instead of the unconverted series.
- *
- * @param {Record<string, number>|null|undefined} entries  keyed `YYYY-MM`
- * @param {{bgnPerEur?: number|null, euroFrom?: string|null}} opts
- * @returns {Record<string, number>|null} the same periods, all in euro
- */
-export function eurosFromMixedCurrency(entries, { bgnPerEur, euroFrom } = {}) {
-  if (!Number.isFinite(bgnPerEur) || bgnPerEur <= 0 || !euroFrom) return null;
-  const out = {};
-  for (const [period, value] of Object.entries(entries ?? {})) {
-    if (!Number.isFinite(value)) continue;
-    // Lexicographic, which is what an ISO period label is for: `2025-12` sorts
-    // before `2026-01` without parsing either of them into a date.
-    out[period] = period < euroFrom ? value / bgnPerEur : value;
-  }
-  return out;
-}
-
-/**
  * A monthly or quarterly series added into calendar years — whole years only.
  *
  * **A part year under a full one is a share wrong by the months it is missing,

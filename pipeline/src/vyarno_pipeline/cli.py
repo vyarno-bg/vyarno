@@ -64,6 +64,7 @@ from vyarno_pipeline.mortgage import (
     cross_check_fixation_rates,
     cross_check_new_business_volume,
     cross_check_outstanding,
+    in_euro,
     latest_period,
     lending_limits_at,
     newest_shared_period,
@@ -74,7 +75,12 @@ from vyarno_pipeline.mortgage import (
     validate_published_freshness,
     validate_rate_series,
 )
-from vyarno_pipeline.payroll import build_payroll_payload, in_force_entry, next_entry
+from vyarno_pipeline.payroll import (
+    BGN_PER_EUR,
+    build_payroll_payload,
+    in_force_entry,
+    next_entry,
+)
 from vyarno_pipeline.publish import (
     CITY_PRICE_FILE,
     CREDIT_FILE,
@@ -1413,6 +1419,9 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
     aar = splice_at_euro_changeover(aar_bgn, aar_eur)
     aprc = splice_at_euro_changeover(aprc_bgn, aprc_eur)
     volume = splice_at_euro_changeover(vol_bgn, vol_eur)
+    # Published in one currency. The splice stays in the currency of the period
+    # for the split gate and the renegotiated share, which divide within a month.
+    volume_eur = in_euro(volume, EURO_SWITCH_PERIOD, BGN_PER_EUR)
     click.echo(
         f"  AAR {len(aar)} months (BGN→EUR spliced at {EURO_SWITCH_PERIOD}), "
         f"APRC {len(aprc)}, volume {len(volume)}"
@@ -1484,12 +1493,13 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
 
         click.echo("→ gate: БНБ vs ЕЦБ MIR agree on how much was lent...")
         vol_cross = cross_check_new_business_volume(
-            volume,
+            volume_eur,
+            vol_eur,
             {r["period"]: r["total_eur_m"] for r in fixation_rows},
             EURO_SWITCH_PERIOD,
         )
         click.echo(
-            f"  {vol_cross['months']} euro month(s) from {vol_cross['since']}, "
+            f"  {vol_cross['months']} month(s) from {vol_cross['since']}, "
             f"worst {vol_cross['worst_pct']}% at {vol_cross['worst_period']} "
             f"(tolerance {vol_cross['tolerance_pct']}%)"
         )
@@ -1588,17 +1598,27 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
             ),
         },
         "monthly_volume": {
-            "_role": (
-                "how much was lent in the reference month; the evidence for "
-                "the BGN→EUR splice (pre-2026 EUR lending was a ~36 m/month "
-                "niche, post-2026 it is the whole ~600 m/month market)"
+            "_role": "how much was lent in the reference month, in millions of euro",
+            "dataset": (
+                f"MIR {SERIES_KEYS['new_business_volume_bgn']} (to "
+                f"{_month_before(EURO_SWITCH_PERIOD)}, converted to euro) spliced with "
+                f"{SERIES_KEYS['new_business_volume_eur']} (from {EURO_SWITCH_PERIOD})"
             ),
-            "dataset": f"MIR {SERIES_KEYS['new_business_volume_eur']}",
             "source_url": series_url(SERIES_KEYS["new_business_volume_eur"]),
-            "unit": "millions, currency of the period",
-            "ref_period": latest_period(volume),
-            "value": volume[latest_period(volume)],
-            "series_by_period": volume,
+            "unit": "millions of euro",
+            "currency": "EUR",
+            "bgn_per_eur": BGN_PER_EUR,
+            "converted_before": EURO_SWITCH_PERIOD,
+            "conversion": (
+                f"through {_month_before(EURO_SWITCH_PERIOD)} the ЕЦБ publish this "
+                f"series in whole millions of lev; each of those months is divided "
+                f"by the fixed conversion rate of {BGN_PER_EUR} lev per euro and "
+                f"rounded to 0.01 m. From {EURO_SWITCH_PERIOD} the figures are the "
+                f"ЕЦБ's euro ones as published"
+            ),
+            "ref_period": latest_period(volume_eur),
+            "value": volume_eur[latest_period(volume_eur)],
+            "series_by_period": volume_eur,
         },
         "currency": "EUR",
         "currency_history": (

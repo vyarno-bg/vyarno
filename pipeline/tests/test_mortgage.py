@@ -32,6 +32,7 @@ from vyarno_pipeline.mortgage import (
     cross_check_fixation_rates,
     cross_check_new_business_volume,
     cross_check_outstanding,
+    in_euro,
     latest_period,
     lending_limits_at,
     newest_shared_period,
@@ -439,7 +440,7 @@ def test_published_json_has_no_scraped_offer_tier():
 def test_published_json_names_its_headline_tier_explicitly():
     """The SPA reads `headline` rather than inferring from key order."""
     payload = json.loads(PUBLISHED.read_text(encoding="utf-8"))
-    assert payload["schema_version"] == "3.0"
+    assert payload["schema_version"] == "4.0"
     assert payload["headline"] == "new_business"
     assert payload["headline"] in payload
 
@@ -603,7 +604,7 @@ _EURO_VOLUME_BNB = {
 def test_the_two_publishers_must_agree_on_how_much_was_lent():
     # Real months, and the point of using them: the two disagree every single
     # one, always in the same direction, and the gate has to pass anyway.
-    measured = cross_check_new_business_volume(_EURO_VOLUME_ECB, _EURO_VOLUME_BNB, "2026-01")
+    measured = cross_check_new_business_volume(_EURO_VOLUME_ECB, {}, _EURO_VOLUME_BNB, "2026-01")
     assert measured["months"] == 6
     assert measured["worst_pct"] < NEW_BUSINESS_VOLUME_TOLERANCE_PCT
     # A month read out of step is the narrowest real failure — the workbook's
@@ -611,25 +612,42 @@ def test_the_two_publishers_must_agree_on_how_much_was_lent():
     # tightest of the five at 1.74%, so that is the one worth pinning.
     shifted = {**_EURO_VOLUME_BNB, "2026-04": _EURO_VOLUME_BNB["2026-03"]}
     with pytest.raises(MortgageValidationError, match="New-business volume cross-check failed"):
-        cross_check_new_business_volume(_EURO_VOLUME_ECB, shifted, "2026-01")
+        cross_check_new_business_volume(_EURO_VOLUME_ECB, {}, shifted, "2026-01")
 
 
-def test_the_volume_cross_check_stops_at_the_euro_seam():
-    # Before 2026-01 MIR's EUR leg is the euro-denominated niche and the
-    # workbook is the whole market, so a comparison there fails on the splice
-    # rather than on the data: 2025-12 reads 1389 against 830.
-    ecb = {"2025-12": 1389.0, **_EURO_VOLUME_ECB}
-    bnb = {"2025-12": 830.194, **_EURO_VOLUME_BNB}
-    assert cross_check_new_business_volume(ecb, bnb, "2026-01")["months"] == 6
-    with pytest.raises(MortgageValidationError, match="New-business volume cross-check failed"):
-        cross_check_new_business_volume(ecb, bnb, "2025-12")
+# 2025-12 as the three series print it: MIR's lev leg 1389 m lev, its
+# euro-denominated loans 119.64 m, and БНБ's total of every loan, in euro.
+_DEC_LEV, _DEC_EUR_NICHE, _DEC_BNB = 1389.0, 119.64, 830.194
+
+
+def test_the_lev_months_are_divided_by_the_fixed_rate_and_the_euro_ones_kept():
+    converted = in_euro({"2025-12": _DEC_LEV, "2026-01": 447.35}, "2026-01", 1.95583)
+    assert converted == {"2025-12": 710.18, "2026-01": 447.35}
+
+
+def test_the_volume_cross_check_reaches_back_across_the_changeover():
+    """БНБ count every loan in euro, so a lev month agrees with them once it is
+    converted and the euro-denominated loans the lev leg leaves out are added
+    back: 710.18 + 119.64 against 830.194. Either step missing is refused."""
+    bnb = {"2025-12": _DEC_BNB, **_EURO_VOLUME_BNB}
+    niche = {"2025-12": _DEC_EUR_NICHE}
+    converted = {"2025-12": round(_DEC_LEV / 1.95583, 2), **_EURO_VOLUME_ECB}
+    assert cross_check_new_business_volume(converted, niche, bnb, "2026-01")["months"] == 7
+
+    unconverted = {**converted, "2025-12": _DEC_LEV}
+    for ecb, euro_denominated in ((unconverted, niche), (converted, {"2025-12": 0.0})):
+        with pytest.raises(MortgageValidationError, match="failed at 2025-12"):
+            cross_check_new_business_volume(ecb, euro_denominated, bnb, "2026-01")
+    # A lev month with no euro-denominated reading is refused, not skipped.
+    with pytest.raises(MortgageValidationError, match="carries no 2025-12"):
+        cross_check_new_business_volume(converted, {}, bnb, "2026-01")
 
 
 def test_a_volume_cross_check_with_no_month_to_run_on_is_not_a_pass():
     # The failure this refuses: one publisher stops where the other does not,
     # the overlap empties, and a gate that compared nothing returns green.
-    with pytest.raises(MortgageValidationError, match="no month at or after"):
-        cross_check_new_business_volume(_EURO_VOLUME_ECB, {"2025-12": 830.194}, "2026-01")
+    with pytest.raises(MortgageValidationError, match="no month to compare"):
+        cross_check_new_business_volume(_EURO_VOLUME_ECB, {}, {"2025-12": 830.194}, "2026-01")
 
 
 def test_the_two_publishers_must_agree_on_each_fixation_bucket():

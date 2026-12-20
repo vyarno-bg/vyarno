@@ -310,7 +310,7 @@ Dated or conditional changes we already know are coming.
 | A BG-specific 404 | The connector returns 0 valid values on a clean probe | Tag `WRONG` here, switch to the verified alternative, surface it in `provenance.disclaimer` |
 | A БНБ methodology change | A new column or sheet in the workbook | Bump `provenance.methodology_change` in the payload |
 
-## `mortgage.json` schema (v2.0)
+## `mortgage.json` schema (v4.0)
 
 Two tiers answering two plainly different questions, plus the regulatory limits.
 `headline` names the default tier **in the data**, so the SPA never infers it
@@ -321,7 +321,7 @@ from key order.
 | `schema_version`, `as_of`, `source`, `headline` | Envelope. `headline: "new_business"`. |
 | `new_business` | ЕЦБ. `_role`, `dataset` (the BGN key spliced with the EUR key), `source_url`, `ref_period`, `value_pct`, `rate_basis` (the charge-free rate), `series_by_period` (monthly since the ЕЦБ series starts), `currency`, `currency_history`, `methodology_change`. |
 | `new_business.aprc` | The same loans' all-in cost with fees (ГПР): `value_pct` + `series_by_period`. |
-| `new_business.monthly_volume` | How much was lent — the evidence for the splice. |
+| `new_business.monthly_volume` | How much was lent, in millions of euro throughout: `unit`, `currency`, and the months through 2025-12 converted from ЕЦБ's lev figures at `bgn_per_eur` before `converted_before`, as `conversion` says. |
 | `outstanding_stock` | БНБ. `_role`, the XLSX + sheet + cell in `dataset`, `value_pct`, `book_volume_eur_m`, `series_by_period` monthly back to 2007-01, `methodology_change`. |
 | `cross_check` | `bnb_outstanding_pct`, `ecb_mir_outstanding_pct`, `delta_pp`, `tolerance_pp`, `status`. |
 | `lending_limits` | For the entry in force on `as_of`: `effective_from`, `ltv_max_pct`, `dsti_max_pct`, `maturity_max_years`, `deviation_allowance_pct_of_prior_quarter`, `min_down_payment_pct` (100 − LTV), `prudent_dsti_pct` 30, `observed_weighted_avg_dsti_pct`, `dsti_income_basis`; and `next`, the same block for the entry that replaces it, while the table holds one dated ahead. The figures are in [`legislative.md`](./sources/legislative.md). The deviation allowance is БНБ's fourth cap and no site surface reads it: a reader auditing the other three against the decision meets a fourth there, so the enumeration carries it rather than the payload dropping a correct field for tidiness. |

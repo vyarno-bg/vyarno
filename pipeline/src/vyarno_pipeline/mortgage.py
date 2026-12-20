@@ -372,27 +372,11 @@ BUCKET_RATE_MAX_PCT = 16.0
 # having stopped describing one population.
 SPLIT_SUM_TOLERANCE_EUR_M = 0.05
 
-# The month's new housing lending is the one VOLUME in this payload two
-# publishers answer for: ЕЦБ MIR's `A2C.A.B.A` aggregate, and the printed total
-# of the БНБ workbook's four fixation buckets. The rates have had a
-# cross-publisher gate since the beginning and the volumes have had none.
-#
-# **1% is measured, not chosen.** Across every euro month that exists —
-# 2026-01 to 2026-06, the whole comparable history — the workbook reads BELOW
-# MIR every single month, by 0.16% to 0.28% (mean 0.22%, σ 0.05 pp). That
-# offset is systematic, so the bound is on its SIZE and never on its sign: the
-# two count a slightly different population and always have.
-#
-# The headroom is what makes it a gate rather than a decoration. The worst
-# observed month is 0.28% and the narrowest failure this has to catch — one
-# series read a month out of step — is 1.74% (ЕЦБ 2026-04 against БНБ
-# 2026-03); the other four shifts run 6.6% to 22%. So 1% sits 3.5× above the
-# publishers' own disagreement and 1.7× below the tightest way they stop
-# describing one population, and a unit or column error is two orders out.
-#
-# Six months is a thin sample and the number reflects that: a tolerance drawn
-# tight around six observations of a series six months old would trip on the
-# first December. Re-measure when a year exists.
+# The one VOLUME two publishers answer for: MIR `A2C.A.B.A` against the БНБ
+# workbook's total over its four buckets. Measured over 2020-01..2026-05 they
+# sit at most 0.557% apart (0.282% after the changeover); the lev leg without
+# its euro-denominated loans is 1.86-16.90% off and unconverted lev about 90%,
+# so 1% is a bound on the publishers' disagreement and nothing wider.
 NEW_BUSINESS_VOLUME_TOLERANCE_PCT = 1.0
 
 
@@ -472,33 +456,54 @@ def cross_check_fixation_rates(
             )
 
 
-def cross_check_new_business_volume(
-    ecb_volume: dict[str, float],
-    bnb_totals: dict[str, float],
-    since: str,
-) -> dict[str, Any]:
-    """ЕЦБ MIR and the БНБ workbook on how much was lent, month by month.
+def in_euro(series: dict[str, float], euro_from: str, bgn_per_eur: float) -> dict[str, float]:
+    """A series spliced at the changeover, every month in euro.
 
-    Only from `since` — the euro changeover. Before it MIR's EUR leg is the
-    euro-denominated niche beside a lev market (0.6× the workbook and falling),
-    so comparing across the seam would fail on the splice rather than on the
-    data, which is the same bound `citations.py` draws for the same reason.
+    MIR's lev leg is in millions of lev, so before `euro_from` each reading is
+    divided by the fixed rate and rounded to the euro leg's 0.01 m. Left in the
+    currency of the period, one market reads 1 389 in December and 447 in
+    January, and any sum across the changeover adds leva to euro.
+    """
+    return {p: round(v / bgn_per_eur, 2) if p < euro_from else v for p, v in series.items()}
+
+
+def cross_check_new_business_volume(
+    ecb_volume_eur: dict[str, float],
+    ecb_euro_denominated: dict[str, float],
+    bnb_totals: dict[str, float],
+    euro_from: str,
+) -> dict[str, Any]:
+    """ЕЦБ MIR and the БНБ workbook on how much was lent, every month both carry.
+
+    `ecb_volume_eur` is the series as published, lev months already converted.
+    Before `euro_from` it is lev-denominated lending only, while БНБ's total
+    counts every loan, so the euro-denominated ones (MIR's EUR leg in those
+    months) are added back for the comparison. That makes this the gate on the
+    conversion as well: lev left unconverted, or the niche missing, fails here.
 
     Raises when a month is over tolerance, and returns what it compared so the
     run's log can say how far apart the two publishers actually were rather
     than only that they passed.
     """
-    months = sorted(p for p in ecb_volume.keys() & bnb_totals.keys() if p >= since)
+    months = sorted(ecb_volume_eur.keys() & bnb_totals.keys())
     if not months:
         raise MortgageValidationError(
-            f"New-business volume cross-check has no month at or after {since} to "
-            f"compare: ЕЦБ covers {sorted(ecb_volume)[-1:]}, the БНБ workbook "
-            f"{sorted(bnb_totals)[-1:]}. One of the two stopped where the other "
-            f"did not, and an unrun cross-check must not read as a passing one."
+            f"New-business volume cross-check has no month to compare: ЕЦБ covers "
+            f"{sorted(ecb_volume_eur)[-1:]}, the БНБ workbook {sorted(bnb_totals)[-1:]}. "
+            f"One of the two stopped where the other did not, and an unrun "
+            f"cross-check must not read as a passing one."
         )
     worst_period, worst_pct = "", 0.0
     for period in months:
-        ecb, bnb = ecb_volume[period], bnb_totals[period]
+        niche = 0.0
+        if period < euro_from:
+            niche = rate_at(
+                ecb_euro_denominated,
+                period,
+                "ЕЦБ MIR's euro-denominated leg",
+                "New-business volume cross-check",
+            )
+        ecb, bnb = ecb_volume_eur[period] + niche, bnb_totals[period]
         if not ecb:
             continue
         deviation = abs(bnb - ecb) / ecb * 100
@@ -507,14 +512,15 @@ def cross_check_new_business_volume(
         if deviation > NEW_BUSINESS_VOLUME_TOLERANCE_PCT:
             raise MortgageValidationError(
                 f"New-business volume cross-check failed at {period}: ЕЦБ MIR "
-                f"{ecb} m vs the БНБ workbook {bnb} m, {deviation:.3f}% apart "
-                f"(tolerance {NEW_BUSINESS_VOLUME_TOLERANCE_PCT}%). Measured, these "
-                f"two sit 0.16–0.28% apart every euro month; a gap this size is one "
-                f"of them reading a different month or a different column."
+                f"{ecb:.2f} m in euro vs the БНБ workbook {bnb} m, {deviation:.3f}% "
+                f"apart (tolerance {NEW_BUSINESS_VOLUME_TOLERANCE_PCT}%). Measured, "
+                f"these two sit within 0.56% every month from 2020-01; a gap this "
+                f"size is lev left unconverted, a month read out of step or a "
+                f"different column."
             )
     return {
         "months": len(months),
-        "since": since,
+        "since": months[0],
         "worst_period": worst_period,
         "worst_pct": round(worst_pct, 4),
         "tolerance_pct": NEW_BUSINESS_VOLUME_TOLERANCE_PCT,

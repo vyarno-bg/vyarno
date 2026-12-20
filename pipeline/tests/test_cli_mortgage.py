@@ -139,7 +139,7 @@ def test_publishes_both_tiers_and_exits_zero(tmp_path):
     assert result.exit_code == 0, result.output
 
     payload = json.loads((tmp_path / "mortgage.json").read_text(encoding="utf-8"))
-    assert payload["schema_version"] == "3.0"
+    assert payload["schema_version"] == "4.0"
     assert payload["headline"] == "new_business"
     assert payload["new_business"]["value_pct"] == 2.43
     assert payload["new_business"]["aprc"]["value_pct"] == 2.77
@@ -188,6 +188,34 @@ def test_the_bnb_legs_publish_the_month_the_ecb_also_carry(tmp_path):
     assert fixation["floating_share_by_period"][fixation["ref_period"]] == pytest.approx(
         fixation["buckets"][0]["share_pct"]
     )
+
+
+@respx.mock
+def test_the_committed_volume_is_what_the_arm_writes_from_the_recorded_months(tmp_path):
+    """`mortgage.json` was migrated to euro rather than refetched, since bnb.bg
+    refuses this environment, so it is held to the arm's own output: every
+    field saying what the series is, and every month the fixtures also carry.
+    The lev months are the ЕЦБ's whole millions divided by the fixed rate."""
+    _mock_all()
+    assert _run(tmp_path).exit_code == 0
+    fresh = json.loads((tmp_path / "mortgage.json").read_text("utf-8"))
+    committed = json.loads(
+        (FIXTURES.parents[2] / "data" / "published" / "mortgage.json").read_text("utf-8")
+    )
+    assert committed["schema_version"] == fresh["schema_version"]
+    ours, theirs = (
+        fresh["new_business"]["monthly_volume"],
+        committed["new_business"]["monthly_volume"],
+    )
+    described = {k for k in ours if k not in ("ref_period", "value", "series_by_period")}
+    assert {k: ours[k] for k in described} == {k: theirs[k] for k in described}
+    assert list(ours) == list(theirs)
+    shared = ours["series_by_period"].keys() & theirs["series_by_period"].keys()
+    assert len(shared) > 70 and {p for p in shared if p < "2026-01"}
+    assert {p: ours["series_by_period"][p] for p in shared} == {
+        p: theirs["series_by_period"][p] for p in shared
+    }
+    assert ours["series_by_period"]["2025-12"] == 710.18  # 1389 m lev / 1.95583
 
 
 @respx.mock

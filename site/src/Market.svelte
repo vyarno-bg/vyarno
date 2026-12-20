@@ -446,14 +446,11 @@
   /**
    * How much of what households paid for homes was borrowed, counted two ways.
    *
-   * Four payloads meet in this one call and the joining is `view/market.js`'s,
-   * not a `$derived`'s: three of them are in millions of euro and the fourth in
-   * euro, one leg of the lending is in leva, and each of those is a wrong number
-   * rather than a wrong picture. `payroll` is here for `bgn_per_eur` alone.
+   * Three payloads meet in this one call and the joining is `view/market.js`'s,
+   * not a `$derived`'s: two are in millions of euro and the third in euro, and
+   * each of those is a wrong number rather than a wrong picture.
    */
-  const borrowed = $derived(
-    marketBorrowedShare(data.houseMarket, data.credit, data.mortgage, data.payroll)
-  );
+  const borrowed = $derived(marketBorrowedShare(data.houseMarket, data.credit, data.mortgage));
   /**
    * The scale the six city rows are drawn against, rounded out to round numbers.
    *
@@ -3324,16 +3321,20 @@
         {
           bg:
             `Двете линии са наша сметка: кредитите са на БНБ и на ЕЦБ, а платеното за жилища, на ` +
-            `което ги делим, е на Евростат. Сумите на ЕЦБ преди ` +
-            `${periodLong(borrowed.convertedBefore, "bg")} са в лева и се превалутират по ` +
-            `официалния курс, преди делението. Евростат не отговаря за делението, нито за ` +
-            `изводите от него.`,
+            `което ги делим, е на Евростат. ` +
+            (borrowed.convertedBefore
+              ? `Сумите на ЕЦБ преди ${periodLong(borrowed.convertedBefore, "bg")} са в лева и ` +
+                `се превалутират по официалния курс, преди делението. `
+              : "") +
+            `Евростат не отговаря за делението, нито за изводите от него.`,
           en:
             `Both lines are our arithmetic: the lending is the BNB's and the ECB's, and what was ` +
-            `paid for dwellings, which we divide it by, is Eurostat's. The ECB amounts before ` +
-            `${periodLong(borrowed.convertedBefore, "en")} are in leva and are converted at the ` +
-            `official rate before the division. Eurostat are not responsible for the division or ` +
-            `for conclusions drawn from it.`,
+            `paid for dwellings, which we divide it by, is Eurostat's. ` +
+            (borrowed.convertedBefore
+              ? `The ECB amounts before ${periodLong(borrowed.convertedBefore, "en")} are in ` +
+                `leva and are converted at the official rate before the division. `
+              : "") +
+            `Eurostat are not responsible for the division or for conclusions drawn from it.`,
         },
         borrowed.derivedFrom
       )}
