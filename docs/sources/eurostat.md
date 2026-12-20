@@ -405,9 +405,9 @@ All three at `cpa2_1=CPA_F41001_X_410014` and `s_adj=NSA`.
 - **No monthly series for Bulgaria.** The monthly STS cubes carry none, so
   quarterly is the finest grain there is.
 
-## The structure cubes — `ilc_lvho02`, `cens_21dwob_r3`, `ilc_lvho07a`, `tipsho60`
+## The structure cubes — `ilc_lvho02`, `cens_21dwob_r3`, `ilc_lvho07a`, `tipsho60`, `ilc_lvho05a`, `ilc_lvps08`
 
-Four cubes on three clocks, which is why they are a second payload rather than
+Six cubes on three clocks, which is why they are a second payload rather than
 more keys on the first: a freshness row cannot honestly date an annual EU-SILC
 survey and a census snapshot at once, and the 2026 edition of the price-to-income
 ratio landed five months after the survey's.
@@ -418,6 +418,41 @@ poverty status, so `hhcomp=TOTAL` and `rskpovth=TOTAL` are the whole population;
 the census splits by occupancy **and** building type, so `building=TOTAL` is what
 "all dwellings" means; overburden is crossed with age, sex and poverty status,
 and the below-poverty slice runs several times higher than the headline.
+
+**What the first three measure**, quoted, because three of the four sentences on
+`/market/` describing them were written from a cube title and two were wrong. All
+read **2026-08-13**.
+
+- **Every EU-SILC cube here is a share of the population in PRIVATE households**,
+  not of everybody in the country.
+  [`ilc_sieusilc`](https://ec.europa.eu/eurostat/cache/metadata/en/ilc_sieusilc.htm)
+  §3.6: «The reference population of EU-SILC is private households … **Persons
+  living in collective households and in institutions are generally excluded from
+  the target population.**» That is the same boundary the census draws in the
+  other direction — its «колективни жилища» are what EU-SILC leaves out — so the
+  two sections have to say it in the same words or the page contradicts itself.
+- **Tenure exhausts its base.** `ilc_lvho02`'s label is «Distribution of
+  **population** by tenure status, type of household and income group» and its
+  `tenure` dimension carries `OWN` (with `OWN_L` / `OWN_NL`) and `RENT` (with
+  `RENT_MKT` / `RENT_FR`) and no third status. So «собствениците и наемателите
+  правят сто» is the cube's structure, not an arithmetic coincidence of one
+  vintage.
+- **Overburden's numerator is not a mortgage payment.** Eurostat's glossary: «the
+  percentage of the population living in households where the total housing costs
+  … represent more than 40 % of **disposable** income … For homeowners, the
+  housing cost calculation includes **mortgage interest payments net of any tax
+  relief**». The Bulgarian «вноска» means the whole instalment, so copy using it
+  overstates the numerator for exactly the households the indicator is about. It
+  is «лихвата, не главницата», in as many words.
+- **The census's «unoccupied» is a usual-residence test.**
+  [`cens_21_esms`](https://ec.europa.eu/eurostat/cache/metadata/en/cens_21_esms.htm):
+  «'Unoccupied conventional dwellings' are conventional dwellings which are not
+  the usual residence of any person at the time of the census. Dwellings reserved
+  for seasonal or secondary use, vacant dwellings, as well as conventional
+  dwellings **with persons present but not included in the census** are
+  classified under the category.» A dwelling with somebody asleep in it can be
+  unoccupied, so census-night presence is the case the regulation names to rule
+  out.
 
 ### `tipsho60` — house prices against income, every member
 
@@ -460,40 +495,48 @@ rose in 2024 and 2025. Flags are per country: Bulgaria carries `e` on
   `unit=`. Greece is in this cube, so `_require_geos` excuses nobody here.
 - **Watched in November** with `tipsho30`, the month the 2026 edition landed.
 
-**What each measures**, quoted, because three of the four sentences on `/market/`
-describing them were written from a cube title and two were wrong. All read
-**2026-08-13**.
+### `ilc_lvho05a` and `ilc_lvps08` — crowding and leaving home, every member
 
-- **Both EU-SILC cubes are a share of the population in PRIVATE households**, not
-  of everybody in the country.
-  [`ilc_sieusilc`](https://ec.europa.eu/eurostat/cache/metadata/en/ilc_sieusilc.htm)
-  §3.6: «The reference population of EU-SILC is private households … **Persons
-  living in collective households and in institutions are generally excluded from
-  the target population.**» That is the same boundary the census draws in the
-  other direction — its «колективни жилища» are what EU-SILC leaves out — so the
-  two sections have to say it in the same words or the page contradicts itself.
-- **Tenure exhausts its base.** `ilc_lvho02`'s label is «Distribution of
-  **population** by tenure status, type of household and income group» and its
-  `tenure` dimension carries `OWN` (with `OWN_L` / `OWN_NL`) and `RENT` (with
-  `RENT_MKT` / `RENT_FR`) and no third status. So «собствениците и наемателите
-  правят сто» is the cube's structure, not an arithmetic coincidence of one
-  vintage.
-- **Overburden's numerator is not a mortgage payment.** Eurostat's glossary: «the
-  percentage of the population living in households where the total housing costs
-  … represent more than 40 % of **disposable** income … For homeowners, the
-  housing cost calculation includes **mortgage interest payments net of any tax
-  relief**». The Bulgarian «вноска» means the whole instalment, so copy using it
-  overstates the numerator for exactly the households the indicator is about. It
-  is «лихвата, не главницата», in as many words.
-- **The census's «unoccupied» is a usual-residence test.**
-  [`cens_21_esms`](https://ec.europa.eu/eurostat/cache/metadata/en/cens_21_esms.htm):
-  «'Unoccupied conventional dwellings' are conventional dwellings which are not
-  the usual residence of any person at the time of the census. Dwellings reserved
-  for seasonal or secondary use, vacant dwellings, as well as conventional
-  dwellings **with persons present but not included in the census** are
-  classified under the category.» A dwelling with somebody asleep in it can be
-  unoccupied, so census-night presence is the case the regulation names to rule
-  out.
+`house_market_structure.json → overcrowding` and `→ with_parents`: the two
+housing shortages a price index cannot show, as shares of the population for
+every member and both aggregates from 2015. Eurostat's own definitions, read
+**2026-12-20**, travel in each block's `note`: the overcrowding rate from the
+glossary (oldid 523317), a room standard by household composition; and who
+counts as living in the parental household from Statistics Explained's «Young
+people - housing conditions» (oldid 720188), which includes students away at
+university and people working away during the week. **So the second is not
+"lives under the same roof"**, and copy reading it has to say so.
+
+- **25-34, not the cube's 18-34.** Under 25 living at home is the norm: the same
+  article puts over 60% of 20-24-year-olds in their parents' household in six
+  members in 2025, so the wider band mostly measures that.
+- **Each headline comes with its two halves for Bulgaria**, and the gate holds
+  it between them: above and below the poverty line (`rskpovth=A_60`, `B_60`)
+  for overcrowding, men and women (`sex=M`, `F`) for the parental household.
+  Either half in the headline's place answers 200 with a plausible share, and
+  sits outside the other two. All 29 geos sit strictly between their halves in
+  every year of the edition read.
+- **Greece is in both**, so nothing is excused.
+- **Flags are per country, and Bulgaria's halves carry their own**: `b` on 2016
+  in all three slices of both cubes.
+- **Watched in May and June** with the other two EU-SILC cubes. Both are re-loaded
+  as members report: `ilc_lvho05a`'s `updated` read 2026-12-08 and
+  `ilc_lvps08`'s 2026-12-16, each carrying Bulgaria's 2025 already.
+
+What they say, read live: 32.5% of Bulgarians live in an overcrowded home in
+2025, third of the 27 after Romania's 40.4% and Latvia's 38.9%, against 16.8%
+for the EU; it was 42.5% in 2016, and below the poverty line it is still 40.3%.
+42.7% of Bulgarians aged 25-34 are counted in their parents' household, eighth
+of the 27 (Croatia is first at 62.3%) against 30.1% for the EU, down from 49.4%
+in 2021: 56.5% of the men and 27.8% of the women.
+
+**Severe housing deprivation (`ilc_mdho06a`) is not read.** It is «the
+percentage of population living in the dwelling which is considered as
+overcrowded, while also exhibiting at least one of the housing deprivation
+measures» (glossary, oldid 523319), so it is a subset of the overcrowding share
+above, and Bulgaria's series in the edition of 2026-12-08 is 2015-2020 and 2023
+with nothing since: a cross-section would set a 2023 reading beside everyone
+else's 2025, and the line has holes.
 
 ## Salary distribution — `salary_dist.json`
 

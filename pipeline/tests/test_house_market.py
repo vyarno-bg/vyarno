@@ -32,12 +32,14 @@ from vyarno_pipeline.sources.eurostat import (
     ConstructionCubes,
     CubeFetch,
     EuHousePrices,
+    HousingConditionsEu,
     _cube_to_rows,
     fetch_construction_bg,
     fetch_house_price_index_eu,
     fetch_house_price_index_real_bg,
     fetch_house_sales_count_bg,
     fetch_house_sales_value_bg,
+    fetch_housing_conditions_eu,
     fetch_housing_structure_bg,
     fetch_price_to_income_eu,
 )
@@ -72,6 +74,8 @@ PERMITS_DATASET = "sts_cobp_q"
 PERMITS_ANNUAL_DATASET = "sts_cobp_a"
 CONSTRUCTION_COST_DATASET = "sts_copi_q"
 PRICE_TO_INCOME_DATASET = "tipsho60"
+OVERCROWDING_DATASET = "ilc_lvho05a"
+WITH_PARENTS_DATASET = "ilc_lvps08"
 
 STRUCTURE_FIXTURES = {
     TENURE_DATASET: "eurostat_tenure_bg.json",
@@ -141,6 +145,10 @@ def structure() -> dict:
         {ds: _fetch(name, ds) for ds, name in STRUCTURE_FIXTURES.items()},
         date(2026, 8, 12),
         price_to_income=_fetch("eurostat_price_to_income_eu.json", PRICE_TO_INCOME_DATASET),
+        conditions=HousingConditionsEu(
+            _fetch("eurostat_overcrowding_eu.json", OVERCROWDING_DATASET),
+            _fetch("eurostat_with_parents_eu.json", WITH_PARENTS_DATASET),
+        ),
     )
 
 
@@ -658,13 +666,13 @@ def test_bulgarias_rate_in_the_cross_section_is_its_own(market):
 # --- supply: permits and the cost of building -------------------------------
 
 
-def _drop_unit(cube: dict, unit: str) -> dict:
-    """The cube as Eurostat answer a query that matched no cell of `unit`."""
-    at = cube["id"].index("unit")
+def _drop(cube: dict, dim: str, code: str) -> dict:
+    """The cube as Eurostat answer a query that matched no cell of `dim=code`."""
+    at = cube["id"].index(dim)
     stride = 1
     for size in cube["size"][at + 1 :]:
         stride *= size
-    position = cube["dimension"]["unit"]["category"]["index"][unit]
+    position = cube["dimension"][dim]["category"]["index"][code]
     kept = {
         k: v for k, v in cube["value"].items() if int(k) // stride % cube["size"][at] != position
     }
@@ -702,7 +710,8 @@ def test_the_supply_queries_ask_for_the_raw_residential_series():
 
     routes[CONSTRUCTION_COST_DATASET].mock(
         return_value=httpx.Response(
-            200, json=_drop_unit(_cube(CONSTRUCTION_FIXTURES[CONSTRUCTION_COST_DATASET]), "PCH_SM")
+            200,
+            json=_drop(_cube(CONSTRUCTION_FIXTURES[CONSTRUCTION_COST_DATASET]), "unit", "PCH_SM"),
         )
     )
     with pytest.raises(ValueError, match="unit=PCH_SM"):
@@ -827,15 +836,7 @@ def test_price_to_income_asks_for_both_units_and_excuses_no_member():
     for param in ("unit=PTIR_LT_AVG", "unit=PTIR_I25", "geo=EL", "geo=BG", "geo=EU27_2020"):
         assert f"{param}&" in f"{requested}&", f"tipsho60 is not asked for {param}"
 
-    at = cube["id"].index("geo")
-    stride = 1
-    for size in cube["size"][at + 1 :]:
-        stride *= size
-    greece = cube["dimension"]["geo"]["category"]["index"]["EL"]
-    without = {
-        k: v for k, v in cube["value"].items() if int(k) // stride % cube["size"][at] != greece
-    }
-    route.mock(return_value=httpx.Response(200, json=cube | {"value": without}))
+    route.mock(return_value=httpx.Response(200, json=_drop(cube, "geo", "EL")))
     with pytest.raises(ValueError, match="no rows for EL"):
         fetch_price_to_income_eu()
 
@@ -913,4 +914,110 @@ def test_price_to_income_flags_travel_and_are_eurostats_own(structure):
     assert block["status_by_geo"]["BG"]["2025"] == "dp"
     block["status_by_geo"]["BG"]["2025"] = "i"
     with pytest.raises(ValidationError, match="not one of Eurostat's"):
+        validate_house_market_structure(structure)
+
+
+# --- overcrowding and young adults in the parental household ----------------
+
+
+@respx.mock
+def test_both_conditions_cubes_ask_for_the_headline_and_its_two_halves():
+    """`rskpovth=A_60` and `sex=M` are each a plausible share on their own."""
+    routes = {
+        ds: respx.get(f"{EUROSTAT_BASE}/{ds}").mock(
+            return_value=httpx.Response(200, json=_cube(name))
+        )
+        for ds, name in (
+            (OVERCROWDING_DATASET, "eurostat_overcrowding_eu.json"),
+            (WITH_PARENTS_DATASET, "eurostat_with_parents_eu.json"),
+        )
+    }
+    fetched = fetch_housing_conditions_eu()
+    expected = (
+        (
+            fetched.overcrowding,
+            OVERCROWDING_DATASET,
+            ("rskpovth=TOTAL", "rskpovth=A_60", "rskpovth=B_60", "age=TOTAL", "sex=T"),
+        ),
+        (fetched.with_parents, WITH_PARENTS_DATASET, ("sex=T", "sex=M", "sex=F", "age=Y25-34")),
+    )
+    for cube, dataset, pinned in expected:
+        assert cube.dataset == dataset
+        requested = str(routes[dataset].calls.last.request.url)
+        assert cube.api_url == requested
+        for param in (*pinned, "unit=PC", "geo=EL", "sinceTimePeriod=2015"):
+            assert f"{param}&" in f"{requested}&", f"{dataset} does not pin {param}"
+
+    # Greece is in both cubes, so neither may excuse it.
+    for dataset, name in (
+        (OVERCROWDING_DATASET, "eurostat_overcrowding_eu.json"),
+        (WITH_PARENTS_DATASET, "eurostat_with_parents_eu.json"),
+    ):
+        routes[dataset].mock(return_value=httpx.Response(200, json=_drop(_cube(name), "geo", "EL")))
+        with pytest.raises(ValueError, match="no rows for EL"):
+            fetch_housing_conditions_eu()
+        routes[dataset].mock(return_value=httpx.Response(200, json=_cube(name)))
+
+
+@pytest.mark.parametrize(("key", "half"), [("overcrowding", "A_60"), ("with_parents", "M")])
+def test_a_half_read_as_the_headline_is_another_slice(structure, key, half):
+    """The headline is the average of its halves, so a half in its place sits outside.
+
+    Bulgaria's people above the poverty line, or its men, swapped in for the
+    whole population: a plausible share every year, and on the far side of
+    the real headline from the other half.
+    """
+    block = structure[key]
+    headline = block["series_by_geo"]["BG"]
+    block["series_by_geo"]["BG"], block["bg_halves"][half] = block["bg_halves"][half], headline
+    with pytest.raises(ValidationError, match="outside its two halves"):
+        validate_house_market_structure(structure)
+
+
+@pytest.mark.parametrize("key", ["overcrowding", "with_parents"])
+def test_a_headline_may_sit_past_a_half_by_the_rounding_and_no_more(structure, key):
+    block = structure[key]
+    halves = sorted(h["2025"] for h in block["bg_halves"].values())
+    block["series_by_geo"]["BG"]["2025"] = round(halves[1] + 0.1, 1)
+    validate_house_market_structure(structure)
+    block["series_by_geo"]["BG"]["2025"] = round(halves[1] + 0.2, 1)
+    with pytest.raises(ValidationError, match="outside its two halves"):
+        validate_house_market_structure(structure)
+
+
+@pytest.mark.parametrize("key", ["overcrowding", "with_parents"])
+def test_every_member_is_in_each_conditions_cross_section(structure, key):
+    del structure[key]["series_by_geo"]["EL"]
+    with pytest.raises(ValidationError, match="no series for EL"):
+        validate_house_market_structure(structure)
+
+
+@pytest.mark.parametrize("key", ["overcrowding", "with_parents"])
+def test_a_conditions_member_two_years_behind_is_refused(structure, key):
+    series = structure[key]["series_by_geo"]["HU"]
+    del series["2024"], series["2025"]
+    with pytest.raises(ValidationError, match=r"HU\] ends at 2023"):
+        validate_house_market_structure(structure)
+
+
+@pytest.mark.parametrize("key", ["overcrowding", "with_parents"])
+def test_a_conditions_block_dated_by_another_year_is_refused(structure, key):
+    structure[key]["ref_period"] = "2024"
+    with pytest.raises(ValidationError, match="series ends at 2025"):
+        validate_house_market_structure(structure)
+
+
+def test_conditions_flags_are_eurostats_own(structure):
+    assert structure["overcrowding"]["status_by_geo"]["LT"]["2025"] == "p"
+    structure["with_parents"]["status_by_geo"]["LU"]["2025"] = "i"
+    with pytest.raises(ValidationError, match="not one of Eurostat's"):
+        validate_house_market_structure(structure)
+
+
+@pytest.mark.parametrize(("key", "half"), [("overcrowding", "B_60"), ("with_parents", "F")])
+def test_the_break_in_2016_travels_with_bulgarias_halves(structure, key, half):
+    """A half drawn beside its headline needs the same break the headline has."""
+    assert structure[key]["bg_halves_status"][half] == {"2016": "b"}
+    structure[key]["bg_halves_status"][half]["2016"] = "i"
+    with pytest.raises(ValidationError, match=rf"BG {half}\] flags 2016"):
         validate_house_market_structure(structure)

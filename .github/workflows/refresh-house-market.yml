@@ -1,8 +1,9 @@
 # Quarterly property-market refresh (Eurostat prc_hpi_* — dwellings sold, what
 # was paid for them, and the official house price index, for Bulgaria and for
 # every EU member beside it; building permits and construction cost; plus the
-# structure cubes behind tenure, the census stock, housing-cost overburden and
-# the price-to-income ratio for every member).
+# structure cubes behind tenure, the census stock, housing-cost overburden, and
+# the price-to-income ratio, overcrowding and young adults living with their
+# parents for every member).
 #
 # **One arm writes two payloads**, `house_market.json` and
 # `house_market_structure.json`, and that is a constraint rather than a

@@ -1867,6 +1867,25 @@ export function shortfallPct(value, reference) {
 }
 
 /**
+ * How many percentage points one share moved, at the precision both are printed.
+ *
+ * Rounded to `decimals` because the two shares beside it are: 42.7 − 49.4 is
+ * −6.699999999999996 in binary, and a renderer that truncates prints «6,6»
+ * under two figures a reader can subtract to 6,7. No default, for the reason
+ * `rankDescending` has none.
+ *
+ * @param {number|null|undefined} now  percent
+ * @param {number|null|undefined} before  percent
+ * @param {number} decimals
+ * @returns {number|null} percentage points, negative for a fall
+ */
+export function changePoints(now, before, decimals) {
+  if (!Number.isFinite(now) || !Number.isFinite(before) || !Number.isInteger(decimals)) return null;
+  const scale = 10 ** decimals;
+  return Math.round((now - before) * scale) / scale;
+}
+
+/**
  * Ranks, highest first, on the values as the page prints them.
  *
  * Two countries printed at the same figure share a rank and the next one skips,

@@ -1356,14 +1356,75 @@ def validate_house_market_structure(payload: dict) -> None:
         )
 
     _validate_price_to_income(payload)
+    for key in ("overcrowding", "with_parents"):
+        _validate_eu_share(payload, key)
 
 
-# A member whose newest year is further behind the newest in the block than this
-# has stopped reporting: every member reached the same year in the 2026 edition.
-PRICE_TO_INCOME_LAG_YEARS_MAX = 1
-# The 2026 edition, carrying 2025, landed on 2026-11-03: a payload carries the
-# year before its own, or two before it until the edition lands.
-PRICE_TO_INCOME_AGE_YEARS_MAX = 2
+# EU-SILC prints every share to one decimal, so a headline and either half of
+# its population are each this far at most from the figures they round.
+TENTH = 0.05
+
+
+def _validate_eu_share(payload: dict, key: str) -> None:
+    """Every member present, current, a share, and Bulgaria's between its halves.
+
+    A headline is the average of the two halves of its population, so it lies
+    between them; `rskpovth=A_60` or `sex=M` in its place is a plausible share
+    on its own, and the halves are the only thing that sees the swap.
+    """
+    block = payload.get(key) or {}
+    series = block.get("series_by_geo") or {}
+    missing = [g for g in (*HOUSE_EU_AGGREGATES, *EU_MEMBER_STATES) if not series.get(g)]
+    if missing:
+        raise ValidationError(f"housing structure: {key} has no series for {', '.join(missing)}")
+    newest = max(max(points) for points in series.values())
+    for geo, points in series.items():
+        if not all(0 <= v <= 100 for v in points.values()):
+            raise ValidationError(f"housing structure: {key}[{geo}] has a share outside 0-100")
+        if int(newest) - int(max(points)) > EU_ANNUAL_LAG_YEARS_MAX:
+            raise ValidationError(
+                f"housing structure: {key}[{geo}] ends at {max(points)}, behind {newest}. "
+                f"A cross-section would set its old year against everyone's new one."
+            )
+        validate_status_flags(points, (block.get("status_by_geo") or {}).get(geo), f"{key}[{geo}]")
+
+    bg = series["BG"]
+    if block.get("ref_period") != max(bg):
+        raise ValidationError(
+            f"housing structure: {key} is dated {block.get('ref_period')} but Bulgaria's "
+            f"series ends at {max(bg)}."
+        )
+    as_of = date.fromisoformat(payload["as_of"])
+    if as_of.year - int(max(bg)) > ANNUAL_AGE_YEARS_MAX:
+        raise ValidationError(
+            f"housing structure: {key}'s newest year is {max(bg)}, more than "
+            f"{ANNUAL_AGE_YEARS_MAX} years before the payload's own date."
+        )
+    halves = list((block.get("bg_halves") or {}).values())
+    if len(halves) != 2:
+        raise ValidationError(f"housing structure: {key} carries {len(halves)} halves, not two")
+    for code, points in block["bg_halves"].items():
+        validate_status_flags(
+            points, (block.get("bg_halves_status") or {}).get(code), f"{key}[BG {code}]"
+        )
+    for year, value in sorted(bg.items()):
+        low, high = sorted(h.get(year, float("nan")) for h in halves)
+        if not low - 2 * TENTH - 1e-9 <= value <= high + 2 * TENTH + 1e-9:
+            raise ValidationError(
+                f"housing structure: Bulgaria's {key} is {value} in {year}, outside its two "
+                f"halves ({low}, {high}). The headline is their average, so this is "
+                f"another slice of the cube in its place."
+            )
+
+
+# A member whose newest year is further behind the newest in its block than
+# this has stopped reporting: every member reached 2025 in the 2026 editions of
+# tipsho60, ilc_lvho05a and ilc_lvps08.
+EU_ANNUAL_LAG_YEARS_MAX = 1
+# Each annual edition carries the year before it lands (tipsho60's on
+# 2026-11-03, EU-SILC's in June), so a payload holds the year before its own,
+# or two before it until the edition is out.
+ANNUAL_AGE_YEARS_MAX = 2
 # Both units are printed to two decimals.
 HUNDREDTH = 0.005
 
@@ -1395,7 +1456,7 @@ def _validate_price_to_income(payload: dict) -> None:
                 f"{len(points)} years it carries, not 100. The ratio is defined against "
                 f"that average, so a year is missing or the unit is not the ratio."
             )
-        if int(newest) - int(max(points)) > PRICE_TO_INCOME_LAG_YEARS_MAX:
+        if int(newest) - int(max(points)) > EU_ANNUAL_LAG_YEARS_MAX:
             raise ValidationError(
                 f"housing structure: price_to_income[{geo}] ends at {max(points)}, behind "
                 f"{newest}. A cross-section would set its old year against everyone's new one."
@@ -1411,10 +1472,10 @@ def _validate_price_to_income(payload: dict) -> None:
             f"Bulgaria's ratio ends at {max(ratio)}."
         )
     as_of = date.fromisoformat(payload["as_of"])
-    if as_of.year - int(max(ratio)) > PRICE_TO_INCOME_AGE_YEARS_MAX:
+    if as_of.year - int(max(ratio)) > ANNUAL_AGE_YEARS_MAX:
         raise ValidationError(
             f"housing structure: the newest price-to-income year is {max(ratio)}, more "
-            f"than {PRICE_TO_INCOME_AGE_YEARS_MAX} years before the payload's own date."
+            f"than {ANNUAL_AGE_YEARS_MAX} years before the payload's own date."
         )
 
     fixed = block.get("index_bg") or {}

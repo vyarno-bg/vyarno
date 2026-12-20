@@ -280,6 +280,29 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             bands=ESTAT_BANDS,
             observed="2026-06-08 23:00 Brussels",
         ),
+        # Watched in the survey's round with the two cubes above. Both are one
+        # table for every member and are re-loaded as members report, which is
+        # all the December timestamps below say; the sweep picks those up.
+        Release(
+            label="ilc_lvho05a — overcrowding, every member",
+            url=_estat("ilc_lvho05a"),
+            marker=EUROSTAT_UPDATED,
+            tz=CET,
+            months=(5, 6),
+            days=tuple(range(1, 32)),
+            bands=ESTAT_BANDS,
+            observed="2026-12-08 23:00 Brussels — a re-load, carrying Bulgaria's 2025",
+        ),
+        Release(
+            label="ilc_lvps08 — young adults in the parental household, every member",
+            url=_estat("ilc_lvps08"),
+            marker=EUROSTAT_UPDATED,
+            tz=CET,
+            months=(5, 6),
+            days=tuple(range(1, 32)),
+            bands=ESTAT_BANDS,
+            observed="2026-12-16 23:00 Brussels — a re-load, carrying Bulgaria's 2025",
+        ),
         Release(
             label="cens_21dwob_r3 — 2021 census dwelling stock",
             url=_estat("cens_21dwob_r3"),

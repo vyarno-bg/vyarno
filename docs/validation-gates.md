@@ -441,9 +441,16 @@ like a percentage:
   than a year behind the newest; the block is dated by Bulgaria's last year, at
   most two before the payload's; Bulgaria's 2025-based index reads 100 in 2025,
   covers the same years, and over its own mean reproduces the ratio each year
-  within the rounding of the three figures involved.
+  within the rounding of the three figures involved;
+- overcrowding and the parental household carry every member and both
+  aggregates, each a share within 0-100, none more than a year behind the
+  newest, dated by Bulgaria's last year and at most two before the payload's;
+  and Bulgaria's headline lies between its two halves every year, within the
+  0.1 pp two one-decimal halves can round to. The headline is their average,
+  so a half read in its place, above the poverty line or men only, falls
+  outside; every geo in the edition read sits strictly inside.
 
-**Gate 6 runs over the fourteen published `api_url`s**, body-checked. Those are the
+**Gate 6 runs over the sixteen published `api_url`s**, body-checked. Those are the
 queries the page links for "check it yourself", so a dead one costs the page its
 argument rather than a footnote. It is the `api_url`s rather than the databrowser
 pages because Eurostat answer a rate-limited or malformed query with 200 OK and
@@ -645,7 +652,7 @@ admits every cell in the workbook.
 | `payroll` | the six payroll gates (above) over the assembled payload, plus `sources/dv.py`'s five refusals on the fetched appendix and its refusal of a decree that does not print the words a scheduled row quotes. `payroll.py` still raises on an entry setting both or neither currency side, and on half a ДВ citation or one dated after the entry is in force | One network call per act: ЗБДОО's ТЗПБ appendix for the set in force, the same for `next` when there is one, and each decree a scheduled row cites. None is best-effort: no `work_accident` block, no publish. `test_payroll.py` reads `mirror.js` and rebuilds the shipped payload from a committed ДВ fixture |
 | `unemployment` | gate 9 (above) and no curve skipping a month, over the assembled payload, plus the transform's own refusal on a shape mismatch | The three pinned dimensions have no fallback: each neighbour is a different statistic |
 | `nsi-housing` | every published figure is a cell НСИ published, and the national price index change reconciles with Eurostat's at the newest shared quarter | The reconciliation reads `house_market.json` off disk and says so when it is absent rather than passing quietly |
-| `house-market` | the two blocks above: the derivation reproduces, the purchase codes are not swapped, the average is inside €10k–€500k, both indices average 100 across the base year they name, the EU comparison carries every member on that base with Bulgaria's row its own, permits and construction cost agree with their own rates, annual count and base and are no more than a year old, every member's price-to-income ratio averages 100 over its own years with Bulgaria's fixed-base index the same series, every published flag is one of Eurostat's own letters at a quarter the series carries, and the tenure and census identities hold. Gate 6 over every published `api_url` unless `--skip-link-check` | One arm, two payloads — the stems both start `house_market` because a refresh matches them against the `--source` name, and a payload no arm owns publishes nothing while the run reports success |
+| `house-market` | the two blocks above: the derivation reproduces, the purchase codes are not swapped, the average is inside €10k–€500k, both indices average 100 across the base year they name, the EU comparison carries every member on that base with Bulgaria's row its own, permits and construction cost agree with their own rates, annual count and base and are no more than a year old, every member's price-to-income ratio averages 100 over its own years with Bulgaria's fixed-base index the same series, Bulgaria's overcrowding and parental-household shares lie between their two halves with every member present, every published flag is one of Eurostat's own letters at a quarter the series carries, and the tenure and census identities hold. Gate 6 over every published `api_url` unless `--skip-link-check` | One arm, two payloads — the stems both start `house_market` because a refresh matches them against the `--source` name, and a payload no arm owns publishes nothing while the run reports success |
 
 ## A good HICP run
 
