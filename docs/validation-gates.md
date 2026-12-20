@@ -634,7 +634,8 @@ These are stable; scripts and CI rely on them.
 | Where | Question it answers | Runs |
 |---|---|---|
 | `pipeline/tests/test_validate.py` (gates 1-8), `test_house_market.py`, `test_nsi_housing.py`, `test_mortgage.py` (the three sets above that this page numbers nowhere) | Does the gate raise on the wrong value it exists to catch? | `pytest -q` |
-| `pipeline/tests/test_cli.py`, `test_cli_mortgage.py` | Is the gate wired into the refresh, does it abort **before** publishing, does it exit with the documented code? | `pytest -q` |
+| `pipeline/tests/test_cli_dispatch.py` (`ARM_GATES`) | Does every arm still call each of its gates, inside the handler that exits 3, **before** it writes? Read off `cli.py`'s source, because most arms have no fixture that could make their gate raise | `pytest -q` |
+| `pipeline/tests/test_cli.py`, `test_cli_mortgage.py`, `test_cli_payroll.py` | On recorded upstream responses: does the wrong value reach the gate, abort the run before publishing and exit with the documented code? | `pytest -q` |
 | `test_published_contracts.py`, `test_mortgage.py` (published section), `site/scripts/verify_data_contracts.mjs` | Does the JSON **committed in this repo** still satisfy what the gate promised? | `pytest -q`, `npm run verify:math` |
 | `site/scripts/verify_view_*.mjs` | Does the SPA feed the right published number into the right formula? | `npm run verify:math` |
 
@@ -642,8 +643,13 @@ All of them run in CI on every push.
 
 Three rules keep this honest:
 
-- **Every gate test must fail when the gate is removed.** Break the production
-  code on purpose once and watch the test go red.
+- **Every gate test must fail when the gate is removed, and removing a gate's
+  call from an arm must fail one too.** They are two tests. A gate's own test
+  calls the gate, so it stays green with the call in `cli.py` replaced by
+  `pass`; `ARM_GATES` is what counts the call sites per arm. It proves the call
+  is there and guarded, and not that the right series is handed to it. That is
+  proved only where an arm is run against a recorded response with one wrong
+  value in it, which today is the HICP, mortgage and payroll arms.
 - **Do not widen a tolerance to make a test pass.** The tolerances (0.02 pp
   chain, 0.5 pp basket sum, 0.02 pp group sums, 0.30 pp БНБ↔ЕЦБ, [0.25%, 12%]
   rate bounds) are pinned by their own tests so that widening one is a visible,

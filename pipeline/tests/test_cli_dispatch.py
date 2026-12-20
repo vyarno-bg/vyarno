@@ -27,6 +27,7 @@ import re
 import runpy
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 import httpx
@@ -78,6 +79,69 @@ ARM_PAYLOADS = {
     "house-market": ["house_market.json", "house_market_structure.json"],
     "nsi-housing": ["nsi_housing.json"],
 }
+
+# The gates each arm runs, as call sites in its own body, in the terms
+# `docs/validation-gates.md` uses. A count rather than a set because the same
+# gate guards several legs: the mortgage arm holds the ЕЦБ month and the БНБ
+# month to one freshness window with two calls, and losing either is a gate
+# gone. A call inside a loop is one site however many series it is run over.
+ARM_GATES = {
+    "hicp": {
+        "validate_classification_agreement": 1,  # gate 1
+        "validate_meta_labels_cover": 1,  # gate 1, the names half
+        "validate_chain_reconciliation": 1,  # gate 2
+        "validate_reconciliation": 1,  # gate 3
+        "validate_group_consistency": 1,  # gate 4
+        "validate_coverage": 1,  # gate 5
+        "validate_link_status": 1,  # gate 6
+        "validate_headline_flash": 1,  # gate 7
+    },
+    "unemployment": {"validate_unemployment": 1},  # gate 9
+    "mortgage": {
+        "validate_rate_series": 4,
+        "validate_aprc_above_aar": 1,
+        "validate_freshness": 2,
+        "validate_fixation_rows": 1,
+        "cross_check_fixation_rates": 1,
+        "validate_new_business_split": 1,
+        "cross_check_new_business_volume": 1,
+        "cross_check_outstanding": 1,
+    },
+    "credit": {
+        "validate_product_series": 1,
+        "validate_business_splice": 1,
+        "validate_aprc_above_aar": 1,
+        "validate_card_above_mortgage": 1,
+        "validate_stock_series": 3,
+        "validate_card_nesting": 1,
+        "cross_check_stock_rate": 3,
+        "validate_savings_series": 2,
+        "validate_savings_window": 1,
+        "cross_check_household_stock": 1,
+        "validate_npl_scopes": 1,
+        "validate_npl_freshness": 1,
+        "validate_credit_freshness": 1,
+        "validate_freshness": 2,
+    },
+    "city-price": {"validate_city_price": 1},
+    "region-salary": {"validate_region_salary": 1},
+    "sector-salary": {"validate_sector_salary": 1},  # gate 8
+    # No gate of its own: the ladder is one cube reshaped, and the transform
+    # refuses a shape it cannot build from.
+    "salary-dist": {},
+    "payroll": {"validate_payroll": 1},
+    "house-market": {
+        "validate_house_market": 1,
+        "validate_house_market_structure": 1,
+        "validate_link_status": 1,
+    },
+    "nsi-housing": {"validate_nsi_housing": 1, "validate_hpi_across_publishers": 1},
+}
+
+# A gate is a call to one of these. The names are the pipeline's own
+# convention, which is what lets the table above be checked without listing the
+# functions a second time.
+GATE_PREFIXES = ("validate_", "cross_check_")
 
 
 @pytest.fixture
@@ -196,6 +260,85 @@ def test_a_connector_refusing_its_response_exits_2_in_every_arm(
     assert result.exit_code == 2, f"{first_fetch} refusing exited {result.exit_code}"
     assert "no rows in response" in result.output
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("source", sorted(ARMS))
+def test_every_arm_calls_the_gates_the_table_gives_it(source: str) -> None:
+    """A gate that is not called protects no published number.
+
+    Nine of the eleven arms are driven by no end-to-end test, so nothing else
+    notices a `validate_*` line replaced by `pass`: the gate's own tests still
+    pass, because the gate still works. This reads the arm's body instead. It
+    proves the call is there and no more; whether the right series reaches it
+    is what the driven arms' failing-fixture tests are for.
+    """
+    counted = Counter(call.func.id for call in _calls(_arm_bodies()[source], GATE_PREFIXES))
+    expected = Counter(ARM_GATES[source])
+
+    assert counted == expected, (
+        f"`--source {source}`: no longer called {dict(expected - counted) or 'nothing'}; "
+        f"called but not in ARM_GATES {dict(counted - expected) or 'nothing'}. A gate "
+        f"dropped from an arm stops nothing; a gate added to one belongs in the table."
+    )
+
+
+def _gate_errors() -> dict[str, str]:
+    """Each gate cli.py imports, against the exception its module raises."""
+    raised_by = {
+        "vyarno_pipeline.validate": "ValidationError",
+        "vyarno_pipeline.mortgage": "MortgageValidationError",
+        "vyarno_pipeline.credit": "MortgageValidationError",
+    }
+    tree = ast.parse(Path(cli.__file__).read_text("utf-8"))
+    return {
+        alias.name: raised_by[node.module]
+        for node in tree.body
+        if isinstance(node, ast.ImportFrom) and node.module in raised_by
+        for alias in node.names
+        if alias.name.startswith(GATE_PREFIXES)
+    }
+
+
+def _exits_3_on(handler: ast.ExceptHandler, error: str) -> bool:
+    caught = {n.id for n in ast.walk(handler.type) if isinstance(n, ast.Name)}
+    return error in caught and any(
+        isinstance(n, ast.Call)
+        and ast.unparse(n.func) == "sys.exit"
+        and [ast.literal_eval(a) for a in n.args] == [3]
+        for n in ast.walk(handler)
+    )
+
+
+@pytest.mark.parametrize("source", sorted(ARMS))
+def test_a_refusing_gate_exits_3_before_the_arm_writes_anything(source: str) -> None:
+    """A gate that raises outside its handler is a traceback and exit 1.
+
+    And one that runs after the write has refused a payload already on disk.
+    Both leave the call in place, so the count above stays green. Held on the
+    source because most arms have no fixture that could make their gate raise.
+    """
+    arm = _arm_bodies()[source]
+    errors = _gate_errors()
+    guarded = {
+        id(call): handler
+        for block in ast.walk(arm)
+        if isinstance(block, ast.Try)
+        for statement in block.body
+        for call in _calls(statement, GATE_PREFIXES)
+        for handler in block.handlers
+        if _exits_3_on(handler, errors[call.func.id])
+    }
+    first_write = min(call.lineno for call in _calls(arm, ("write_",)))
+
+    for call in _calls(arm, GATE_PREFIXES):
+        name = call.func.id
+        assert id(call) in guarded, (
+            f"`--source {source}` calls {name} where no handler turns its "
+            f"{errors[name]} into exit 3."
+        )
+        assert call.lineno < first_write, (
+            f"`--source {source}` calls {name} after it has started writing."
+        )
 
 
 def test_a_failed_arm_names_what_all_already_wrote_and_keeps_its_exit_code(
