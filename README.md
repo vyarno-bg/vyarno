@@ -73,7 +73,7 @@ Eight questions, from one net salary and one basket:
 | **How does my pay compare in my line of work?** | The distance from НСИ's published average for the NACE Rev 2 section you pick, net against net. **An average, not a rank** — nobody publishes how pay is spread inside a Bulgarian sector, so the card says so and shows how far above the middle an average sits |
 | **What does the "flat" tax really take?** | The tax wedge, effective and marginal, from the dated payroll table. The tax is flat; the deductions are not, because contributions stop at a ceiling and tax does not. Both figures come from the published rates and the published ceiling |
 | **What does rent cost me?** | Rent as a share of net pay, and the day of the month up to which you are working for the landlord |
-| **What is cash losing?** | Savings erosion at *your* inflation rate, not the headline one |
+| **What is cash losing?** | What cash set aside at the end of 2020 buys today, on Eurostat's all-items index rather than your own basket |
 | **How far is a home?** | An annuity at the ЕЦБ new-business rate, inside the БНБ lending limits (LTV, DSTI, maximum term), against the €/m² in your city — with affordability held at a deliberately strict 30% of net |
 
 ## Why you can check it
@@ -305,9 +305,10 @@ Read [`NOTICE`](./NOTICE) for the exact boundary, and
 [`docs/legal.md`](./docs/legal.md) for each publisher's terms quoted verbatim,
 in the original language, with the date we last checked them.
 
-"Вярно", "Vyarno" and the domain vyarno.bg are marks of the copyright holder;
-Apache-2.0 §6 does not grant permission to use them. Say your work is based on
-Вярно — that is welcome. Just do not name your fork "Вярно".
+"Вярно", "Vyarno" and the domain vyarno.bg are the project's names. They are
+not registered trade marks, and Apache-2.0 §6 does not grant permission to use
+them. You are welcome to say your work is based on Vyarno; just do not name
+your fork "Вярно".
 
 The site's terms of use, privacy notice and the provider identification required
 by ЗЕТ чл. 4 are published at [vyarno.bg/legal/](https://vyarno.bg/legal/),
