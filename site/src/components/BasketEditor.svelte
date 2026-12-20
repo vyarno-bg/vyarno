@@ -341,6 +341,8 @@
       {#if open && c.groups?.length}
         {@const sp = calc.splitFor(i)}
         {@const spTotal = sp.reduce((s, x) => s + (x > 0 ? x : 0), 0)}
+        <!-- Hundredths of the division's amount, so one weighing 1 still has a rail. -->
+        {@const railMax = Math.max(1, calc.weights[i])}
         <div class="subs">
           {#each c.groups as g, gi (g.cp_code)}
             <!-- The two figures this row states, worked out once. The column
@@ -352,6 +354,7 @@
               calc.householdNet > 0 && spTotal > 0
                 ? (calc.divisionEur(i) * Math.max(0, sp[gi])) / spTotal
                 : null}
+            {@const railAt = Math.min(Math.max(0, sp[gi]), railMax)}
             <div class="sub">
               <div class="top">
                 <span class="nm">
@@ -378,12 +381,11 @@
               <input
                 type="range"
                 min="0"
-                max={Math.max(1, calc.weights[i])}
-                step="0.5"
-                value={Math.min(sp[gi], Math.max(1, calc.weights[i]))}
+                max={railMax}
+                step={railMax / 100}
+                value={railAt}
                 oninput={(e) => calc.onGroupInput(i, gi, e.currentTarget.value)}
-                style="--f:{(100 * Math.min(sp[gi], Math.max(1, calc.weights[i]))) /
-                  Math.max(1, calc.weights[i])}%"
+                style="--f:{(100 * railAt) / railMax}%"
                 aria-label={$lang === "bg" ? g.bg_name : g.en_name}
                 aria-valuetext={groupAnnounced(c, share, eur)}
               />
