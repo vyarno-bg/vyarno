@@ -1,0 +1,33 @@
+# The spellings of a city a person types, sent once to the page the build makes.
+# A city's path is имот.bg's own slug (`view/city.js#CITY_CODE`), and where the
+# Latin spelling people use differs from it the address 404'd. Each alias is
+# listed at both addresses and in both trees, so no form of it is a 404 or a
+# two-hop chain. `verify_static_assets.mjs` holds every target to a built page.
+/market/sofia /market/sofiya/ 301
+/market/sofia/ /market/sofiya/ 301
+/en/market/sofia /en/market/sofiya/ 301
+/en/market/sofia/ /en/market/sofiya/ 301
+/market/bourgas /market/burgas/ 301
+/market/bourgas/ /market/burgas/ 301
+/en/market/bourgas /en/market/burgas/ 301
+/en/market/bourgas/ /en/market/burgas/ 301
+/market/rousse /market/ruse/ 301
+/market/rousse/ /market/ruse/ 301
+/en/market/rousse /en/market/ruse/ 301
+/en/market/rousse/ /en/market/ruse/ 301
+/market/veliko-turnovo /market/veliko-tarnovo/ 301
+/market/veliko-turnovo/ /market/veliko-tarnovo/ 301
+/en/market/veliko-turnovo /en/market/veliko-tarnovo/ 301
+/en/market/veliko-turnovo/ /en/market/veliko-tarnovo/ 301
+/market/kardjali /market/kardzhali/ 301
+/market/kardjali/ /market/kardzhali/ 301
+/en/market/kardjali /en/market/kardzhali/ 301
+/en/market/kardjali/ /en/market/kardzhali/ 301
+/market/pazardjik /market/pazardzhik/ 301
+/market/pazardjik/ /market/pazardzhik/ 301
+/en/market/pazardjik /en/market/pazardzhik/ 301
+/en/market/pazardjik/ /en/market/pazardzhik/ 301
+/market/vratza /market/vratsa/ 301
+/market/vratza/ /market/vratsa/ 301
+/en/market/vratza /en/market/vratsa/ 301
+/en/market/vratza/ /en/market/vratsa/ 301

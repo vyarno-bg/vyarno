@@ -172,7 +172,7 @@ site/
 │   └── make_og_image.py           # regenerates every page's OG card, the icons
 │                                  # and the two README banners (stdlib only)
 ├── public/             # copied verbatim into dist/ — no build step
-│   ├── _headers · robots.txt · llms.txt · .well-known/security.txt
+│   ├── _headers · _redirects · robots.txt · llms.txt · .well-known/security.txt
 │   ├── favicon.svg · og-*.png · fonts/ (self-hosted, vendored unmodified)
 └── src/
     ├── App.svelte · How.svelte · Market.svelte · City.svelte · Credit.svelte
@@ -1078,6 +1078,13 @@ disk correct all along.
 Every `.txt` the site serves declares `charset=utf-8` for that reason, and
 `verify_static_assets.mjs` holds it as a rule over `public/` rather than a list
 of the files, so the next one added is covered without an edit.
+
+`_redirects` is read by the same host and holds one thing: the Latin spellings
+of a city a reader types, each sent in one 301 to the page the build makes,
+because a city's path is имот.bg's slug and `/market/sofia/` was a 404 beside
+`/market/sofiya/`. `verify_static_assets.mjs` holds every target to a built page
+and every alias to all four of its addresses; `make headers` asks the live
+origin for each.
 
 Every directive is what the app already does rather than a wish, and
 `verify_static_assets.mjs` compares each one **exactly** — a substring check

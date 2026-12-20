@@ -364,6 +364,27 @@ async function checkCanonicalHost(origin) {
     }
     console.log(`ok ${slashless} → ${route} (${res.status}), and ${route} answers ${final.status}`);
   }
+  // The city spellings `_redirects` moves, each one hop to its page. A 404 is
+  // either a deploy older than the rule or a host that does not read the file,
+  // and only the second is drift: reported apart, for the reason above.
+  for (const line of readFileSync(join(SITE, "public", "_redirects"), "utf8").split("\n")) {
+    const [from, to] = line.trim().split(/\s+/);
+    if (!from || from.startsWith("#")) continue;
+    const url = new URL(from, origin);
+    const res = await fetch(url, { method: "HEAD", redirect: "manual" }).catch((err) => err);
+    if (res instanceof Error) {
+      bad.push(`   ${from} — ${res.message}`);
+      continue;
+    }
+    const location = res.headers.get("location");
+    if (res.status === 404) {
+      undeployed.push(`   ${from} — 404: not deployed yet, or the host ignores _redirects`);
+    } else if (res.status !== 301 || new URL(location ?? from, url).pathname !== to) {
+      bad.push(`   ${from} — ${res.status} to ${location ?? "(no location)"}, wanted 301 to ${to}`);
+    } else {
+      console.log(`ok ${from} → ${to} (301)`);
+    }
+  }
   if (undeployed.length) {
     console.log(`\n-- ${undeployed.length} route(s) not deployed at this origin`);
     for (const line of undeployed) console.log(line);
