@@ -765,6 +765,8 @@
   }
   section {
     margin-top: 40px;
+    /* A link to a section lands it under the stuck masthead, not behind it. */
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   #calc {
     margin-top: 0;

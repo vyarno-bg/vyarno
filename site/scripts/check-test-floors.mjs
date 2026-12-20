@@ -216,9 +216,9 @@ export const FLOORS = {
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),
   },
-  // Raised with `/how/`'s first screen in `verify_render_country.mjs`.
+  // Raised with the method notes opening on a link in `verify_render_country.mjs`.
   render: {
-    floor: 425,
+    floor: 426,
     report: join(SITE, ".report-render.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("test:render")),

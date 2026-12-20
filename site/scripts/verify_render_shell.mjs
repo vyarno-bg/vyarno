@@ -1477,12 +1477,22 @@ for (const [route, id] of [
           // has no entry for; the live page is what this is about.
           await page.waitForFunction(() => "live" in document.getElementById("app").dataset);
           await page.waitForTimeout(150);
+          // Measured from the foot of whatever stays stuck over the page, not
+          // the window's edge: a section parked at the edge is under the bars.
           const at = await page.evaluate((target) => {
             const el = document.getElementById(target);
-            return { y: Math.round(scrollY), top: Math.round(el.getBoundingClientRect().top) };
+            const root = getComputedStyle(document.documentElement);
+            const bars = ["--masthead-h", "--move-h"]
+              .map((name) => parseFloat(root.getPropertyValue(name)) || 0)
+              .reduce((a, b) => a + b);
+            const top = el.getBoundingClientRect().top;
+            return { y: Math.round(scrollY), top: Math.round(top - bars), bars: Math.round(bars) };
           }, id);
           assert.ok(at.y > 900, `${route}#${id} left the reader at ${at.y}px`);
-          assert.ok(Math.abs(at.top) < 200, `#${id} is ${at.top}px from the top of the screen`);
+          assert.ok(
+            at.top >= -1 && at.top < 200,
+            `#${id} is ${at.top}px below the ${at.bars}px that stay stuck over the page`
+          );
           assert.deepEqual(errors, [], errors.join(" | "));
         },
         `${route}#${id}`,

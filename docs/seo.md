@@ -54,7 +54,9 @@ competed with `/credit/`, which is the actual cost: two pages of ours ranking fo
 `id` and the one rate a tour needs — the new-business AAR — and links on. The
 anchor is deep-linkable and has inbound links; they keep landing on a section
 about loans, which is the obligation. What they stop landing on is eight hundred
-words of it.
+words of it. §`#home` is the same stop for the price of a home: Sofia's €/m²
+median with its asking-price caveat, and the link on to `/market/#m2`, which is
+the cross-city table and ranks for it.
 
 ## A page per city
 
@@ -345,11 +347,15 @@ calculator in them, asked by people who will never type a salary into anything.
 contributor; `/how/` is it written for a reader, in both languages, with every
 figure rendered from a payload and dated.
 
-Seven sections: what inflation is and why a personal rate differs, the 13
-divisions as a table with their weights and rates, gross-to-net and the system
-wedge at four gross levels, the SES pay ladder with each rung marked surveyed or
-modelled, the three mortgage rates and the БНБ caps, the €/m² and the
-years-of-salary arithmetic, and unemployment beside НСИ's quarterly wage cells.
+Seven sections, in the order the row under the opening sentence lists them:
+inflation year by year and why a personal rate differs, the 13 divisions as a
+table with their weights and rates, gross-to-net and the system wedge at four
+gross levels, НСИ's quarterly wage cells and the SES pay ladder with each rung
+marked surveyed or modelled, and unemployment as a monthly series; then two
+stops, `#loan` and `#home`, below. Each section opens on one sentence over its
+figure, and how the figure was made sits in a `<details>` under it. The note is
+in the served HTML, so a crawler reads it closed, and a fragment naming one
+opens it (`lib/fragment.js`), so a deep link to a method still lands on it.
 
 Three properties hold it in place, and each has a test:
 
@@ -362,11 +368,12 @@ Three properties hold it in place, and each has a test:
   untested (`calculator.svelte.js` §"Derived: the country, with nobody in it").
   The system wedge curve is open by name in `principles.md`'s closed list; the
   _personal_ rate on it is not, because it inverts to the salary (P2).
-- **Every figure names its publisher, its period and a link.** Three of them are
-  ours rather than a publisher's — the modelled ladder, the €/m² median across
-  имот.bg's districts, and the change since 2015 built on it — and the Eurostat
-  disclosure travels with each, routing to `/legal/#sources` for the
-  non-responsibility wording.
+- **Every figure names its publisher, its period and a link.** Several are ours
+  rather than a publisher's — the sum over the divisions, the yearly rates and
+  the change since the euro off Eurostat's index, the modelled ladder and the
+  middle net pay read off it, the €/m² median across имот.bg's districts — and
+  the Eurostat disclosure travels with each, routing to `/legal/#sources` for
+  the non-responsibility wording.
 - **No figure in prose.** The page is mostly sentences around numbers, which
   makes it the likeliest surface in the repository to freeze today's headline
   into a string. `verify_copy.mjs` §"no page writes a live figure into its
