@@ -218,7 +218,10 @@ export const COPY = {
   // English-only label leaves a Bulgarian screen-reader user with the one
   // control they cannot guess at from its content.
   themeToggle: { bg: "смени темата", en: "toggle theme" },
-  langToggle: { bg: "смени езика", en: "toggle language" },
+  // The language control shows «EN» or «BG», so its name starts with exactly
+  // that (WCAG 2.5.3): a reader who says "click EN" to voice control is
+  // matched against the name, and «смени езика» does not contain it.
+  langToggle: { bg: "EN, английска версия", en: "BG, Bulgarian version" },
   // The calculator's name in the masthead's route row, where it is a
   // destination among peers rather than a way back — so no arrow, which is a
   // direction and would claim the calculator sits behind this page.
@@ -2118,6 +2121,9 @@ export const COPY = {
   // sentence around it. A single interpolated string cannot be split that way:
   // the figure would have to be inside the sentence or outside it.
   dataAsOfLead: { bg: "Числата са към", en: "Figures for" },
+  // The strip's name as a landmark, for a reader moving through the page by
+  // region rather than by eye.
+  dataStripLabel: { bg: "Към кога са числата", en: "How current the figures are" },
   dataPanelToggle: { bg: "всички данни и източници", en: "all data and sources" },
   dataPanelTitle: { bg: "Данните на тази страница", en: "The data on this page" },
   // Why the panel has two date columns, said once, in the reader's words.

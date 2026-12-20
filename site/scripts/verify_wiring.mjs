@@ -932,7 +932,7 @@ test("the method stays published, once, at the end of the explainer", () => {
   // that promise only for as long as it lands somewhere a reader can reach —
   // one closed `<details class="fx">` under COPY.explainMath, after the
   // plain-language answers.
-  const at = LIVE.indexOf('<section class="explain-band">');
+  const at = LIVE.indexOf('<aside class="explain-band">');
   assert.ok(at > 0, "the explainer band is gone");
   const band = LIVE.slice(at);
 
