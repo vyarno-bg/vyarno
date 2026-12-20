@@ -2812,8 +2812,8 @@ export const COPY = {
   // The two sections that are stops rather than subjects: each says what the
   // page it sends to answers, as `howToSalaryK` does.
   howToCreditK: {
-    bg: "Трите лихви по жилищен кредит и лимитите на БНБ",
-    en: "The three home-loan rates and BNB's limits",
+    bg: "Сметни вноската си по жилищен кредит, с трите лихви и лимитите на БНБ",
+    en: "Work out your home-loan payment, with the three rates and BNB's limits",
   },
   howToMarketM2K: {
     bg: "Цената на кв. м във всеки град и цените по сделки",
