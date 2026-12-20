@@ -1,0 +1,122 @@
+// The files a reader can take away from /market/, and the line they cite a
+// figure by (`src/lib/reuse.js`).
+//
+// What is held here is the licence half: which publishers a file may carry,
+// what travels at its head, and that the terms it links are the ones the
+// sources page links. Whether the page offers a file under each figure it
+// may, and none under имот.bg's, is `verify_render_market.mjs`'s.
+
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { REUSE, csvField, mayOffer, csvText, citation } from "../src/lib/reuse.js";
+import { UPSTREAMS } from "../src/lib/legal.js";
+
+const doc = (over = {}) => ({
+  publisher: "eurostat",
+  dataset: "prc_hpi_q",
+  read: "2026-12-20",
+  source: "https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_q/default/table?lang=en",
+  cite: "Индекс на цените на жилищата, 2026. Евростат (prc_hpi_q), през Вярно: https://vyarno.bg/market/#prices",
+  changed: null,
+  columns: ["period", "index"],
+  rows: [
+    ["2026-Q1", 270.1],
+    ["2026-Q2", 272.6],
+  ],
+  ...over,
+});
+
+test("a field is quoted only when it has to be, and its quotes are doubled", () => {
+  assert.equal(csvField("Евростат"), "Евростат");
+  assert.equal(csvField("a, b"), '"a, b"');
+  assert.equal(csvField('the "real" one'), '"the ""real"" one"');
+  assert.equal(csvField("two\nlines"), '"two\nlines"');
+  assert.equal(csvField(272.63), "272.63");
+  assert.equal(csvField(Number.NaN), "");
+  assert.equal(csvField(null), "");
+});
+
+test("a file is refused for a publisher whose terms do not reach it", () => {
+  // имот.bg has no term granting reuse, so no file carries their figures; НСИ
+  // forbid a composite work, so theirs travel alone; БНБ forbid an altered
+  // one, so a column of ours over their cells is refused.
+  assert.equal(mayOffer(["imot"], false), false);
+  assert.equal(mayOffer(["nsi", "eurostat"], false), false);
+  assert.equal(mayOffer(["nsi"], true), false);
+  assert.equal(mayOffer(["bnb"], true), false);
+  assert.equal(mayOffer([], false), false);
+  assert.equal(mayOffer(["nsi"], false), true);
+  assert.equal(mayOffer(["bnb"], false), true);
+  assert.equal(mayOffer(["eurostat", "ecb"], true), true);
+  assert.equal(csvText(doc({ publisher: "imot" }), "bg"), null);
+  assert.equal(csvText(doc({ publisher: "nsi", changed: { bg: "x", en: "x" } }), "bg"), null);
+});
+
+test("the head of a file says whose figures, which dataset, when read and how to credit", () => {
+  const lines = csvText(doc(), "bg").split("\r\n");
+  assert.deepEqual(lines.slice(0, 6), [
+    "Публикува,Евростат",
+    "Набор,prc_hpi_q",
+    "Прочетено на,2026-12-20",
+    "Източник,https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_q/default/table?lang=en",
+    "Условия,https://ec.europa.eu/eurostat/help/copyright-notice",
+    `Цитиране,"${doc().cite}"`,
+  ]);
+  // No modification, so neither the statement nor the clause.
+  assert.equal(lines[6], "");
+  assert.deepEqual(lines.slice(7), ["period,index", "2026-Q1,270.1", "2026-Q2,272.6", ""]);
+});
+
+test("a file with a column of ours states it, and Eurostat's clause travels with it", () => {
+  // Eurostat's terms ask for both when the data are modified: the change
+  // stated to the end user and their non-responsibility. The ЕЦБ ask only
+  // for the first.
+  const changed = { bg: "Колоната „средно“ е наша сметка.", en: "The “average” column is ours." };
+  const en = csvText(doc({ changed }), "en").split("\r\n");
+  assert.equal(en[6], `Modified,The “average” column is ours.`);
+  assert.equal(en[7], `Disclaimer,${REUSE.eurostat.disclaimer.en}`);
+  const ecb = csvText(doc({ publisher: "ecb", changed }), "bg").split("\r\n");
+  assert.equal(ecb[6], "Променено,Колоната „средно“ е наша сметка.");
+  assert.equal(ecb[7], "");
+});
+
+test("a citation names the figure, its period, the publisher and the section", () => {
+  const c = {
+    what: "House price index",
+    period: "Q2 2026",
+    publisher: "Eurostat",
+    dataset: "prc_hpi_q",
+    path: "/market/",
+    anchor: "prices",
+  };
+  assert.equal(
+    citation(c, "en"),
+    "House price index, Q2 2026. Eurostat (prc_hpi_q), via Vyarno: https://vyarno.bg/en/market/#prices"
+  );
+  assert.equal(
+    citation({ ...c, dataset: null }, "bg"),
+    "House price index, Q2 2026. Eurostat, през Вярно: https://vyarno.bg/market/#prices"
+  );
+  // A Bulgarian period ends in «г.», and the full stop after it is that one.
+  assert.equal(
+    citation({ ...c, what: "Индекс", period: "II трим. 2026 г.", publisher: "Евростат" }, "bg"),
+    "Индекс, II трим. 2026 г. Евростат (prc_hpi_q), през Вярно: https://vyarno.bg/market/#prices"
+  );
+});
+
+test("every publisher a file may carry links the terms the sources page links", () => {
+  // The two lists are kept apart so the market bundle does not carry four
+  // licence summaries; what may not happen is a file pointing a reader at
+  // terms the sources page has stopped quoting.
+  for (const [key, terms] of Object.entries(REUSE)) {
+    const upstream = UPSTREAMS.find((u) => u.id === key);
+    assert.ok(upstream, `${key} offers files and is not an upstream on the sources page`);
+    assert.equal(
+      terms.terms,
+      upstream.termsUrl,
+      `${key}'s terms link differs from the sources page`
+    );
+  }
+  assert.equal(REUSE.imot, undefined, "имот.bg must never be a publisher a file may carry");
+});

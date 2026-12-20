@@ -608,6 +608,37 @@ fork. Neither changes what the analysis above turns on — what is taken, from
 where, and how — but both raise the visibility of it, and §V.1/§V.2 means the
 terms this section quotes can be replaced at any time.
 
+### A figure taken away as a file
+
+`/market/` offers a CSV and a citation under eleven of its figures, and every
+one of them is Eurostat's. The file is built in the reader's tab from the
+payload already loaded; `site/src/lib/reuse.js#REUSE` is the table of which
+publishers a file may carry, and `mayOffer` is where the terms above are
+applied:
+
+- **Eurostat**, under "reuse … is authorised provided the source is
+  acknowledged". The head of every file names Eurostat, the dataset codes, the
+  day the payload read them, the databrowser page and the copyright notice. A
+  column of ours, such as the average deal or a change worked out from the
+  index, is named in a «Променено» row, and the «Уговорка» row under it is the
+  non-responsibility disclaimer the modification clause requires.
+- **ЕЦБ** may carry a column of ours with the change stated, under "this must be
+  stated explicitly". No ЕЦБ figure on the page has a file.
+- **БНБ** only as their own cells, alone: «не променяте или изопачавате». The
+  one БНБ figure on the page, the borrowed share, is a composite with
+  Eurostat's and has no file.
+- **НСИ** only as their own cells, alone: a file mixing them with anybody is the
+  «сборно произведение» §2.1.1 forbids. The price per square metre is read
+  beside имот.bg's median and has no file.
+- **имот.bg** never. No term of theirs grants reuse, and a file of their
+  figures would be a redistribution this section cannot defend.
+
+The census count and the borrowed share are left without a file on purpose: the
+first is two figures already in a sentence, the second is the composite above.
+The CSV is a copy of published figures with their attribution and is not
+licensed by us; the data still belongs to the publisher, as §"Our own licence"
+says of everything in `data/published/`.
+
 ### The payroll and lending-limit tables
 
 `pipeline/.../payroll.py` and `mortgage.py` transcribe Bulgarian legislation and

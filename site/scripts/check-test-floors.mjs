@@ -208,14 +208,11 @@ export const FLOORS = {
     count: junitAsserted,
     hollow: (text) => junitHollow(text, pytestModules()),
   },
-  // Raised with `verify_view_city.mjs` and the EU comparison, supply,
-  // price-to-income, housing-conditions and population cases in
-  // `verify_view_market.mjs`; lowered by four with the year-on-year series
-  // `/market/` stopped drawing, whose view functions and formula went too;
-  // raised with `verify_sort.mjs` and the cross-city table's case in
-  // `verify_view_city.mjs`.
+  // Raised with `verify_view_city.mjs`, `verify_sort.mjs`, `verify_reuse.mjs`
+  // and the EU comparison, supply, price-to-income, housing-conditions and
+  // population cases in `verify_view_market.mjs`.
   node: {
-    floor: 833,
+    floor: 919,
     report: join(SITE, ".report-node.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),
