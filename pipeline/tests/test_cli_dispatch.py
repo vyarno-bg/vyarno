@@ -381,6 +381,82 @@ def test_a_failed_arm_names_what_all_already_wrote_and_keeps_its_exit_code(
     assert "_refresh_payroll" not in called, "an arm after the failure still ran"
 
 
+def _dying(monkeypatch, codes: list[int]) -> tuple[list[int], list[float]]:
+    """Make the credit arm exit with each of `codes` in turn, then succeed."""
+    attempts: list[int] = []
+    slept: list[float] = []
+
+    def arm(*_args, **_kwargs):
+        attempts.append(len(attempts) + 1)
+        if len(attempts) <= len(codes):
+            raise SystemExit(codes[len(attempts) - 1])
+
+    monkeypatch.setattr(cli, "_refresh_credit", arm)
+    monkeypatch.setattr(cli.time, "sleep", slept.append)
+    return attempts, slept
+
+
+def _retrying(tmp_path: Path, *flags: str):
+    args = ["refresh", "--source", "credit", "--out", str(tmp_path), *flags]
+    return CliRunner().invoke(cli.main, args)
+
+
+def test_an_unattended_run_tries_again_when_the_upstream_does_not_answer(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """refresh-credit's only November backstop died on an ЕЦБ 504 and waited a month.
+
+    Exit 4 is the one failure a later attempt cures, so the run that nobody is
+    watching makes two more, and the waits are the ones the constant names.
+    """
+    attempts, slept = _dying(monkeypatch, [4, 4])
+    result = _retrying(tmp_path, "--retry-network")
+    assert result.exit_code == 0, result.output
+    assert len(attempts) == 3
+    assert slept == list(cli.NETWORK_RETRY_WAITS)
+
+
+def test_the_retry_is_bounded_and_keeps_the_exit_code(tmp_path: Path, monkeypatch) -> None:
+    """An upstream that stays down ends the run as exit 4, after three attempts and no more."""
+    attempts, _ = _dying(monkeypatch, [4, 4, 4, 4, 4])
+    result = _retrying(tmp_path, "--retry-network")
+    assert result.exit_code == 4
+    assert len(attempts) == 1 + len(cli.NETWORK_RETRY_WAITS)
+
+
+@pytest.mark.parametrize("code", [2, 3])
+def test_a_gate_or_a_changed_upstream_is_never_tried_again(
+    tmp_path: Path, monkeypatch, code: int
+) -> None:
+    """The same payload fails the same gate a minute later; trying again only delays the red."""
+    attempts, slept = _dying(monkeypatch, [code, 0])
+    result = _retrying(tmp_path, "--retry-network")
+    assert result.exit_code == code
+    assert (len(attempts), slept) == (1, [])
+
+
+def test_a_run_by_hand_meets_a_network_failure_once(tmp_path: Path, monkeypatch) -> None:
+    """имот.bg answers a cloud address with a 403 that four minutes will not change."""
+    attempts, slept = _dying(monkeypatch, [4, 0])
+    result = _retrying(tmp_path)
+    assert result.exit_code == 4
+    assert (len(attempts), slept) == (1, [])
+
+
+def test_the_refresh_workflow_asks_for_the_retry() -> None:
+    """The flag is opt-in, so a workflow that drops it is back to one attempt, silently."""
+    workflow = (
+        Path(__file__).resolve().parents[2] / ".github" / "workflows" / "refresh.yml"
+    ).read_text("utf-8")
+    step = next(
+        block
+        for block in re.split(r"^      - name: ", workflow, flags=re.M)
+        if block.startswith("Run pipeline")
+    )
+    command = [line.strip() for line in step.splitlines() if not line.lstrip().startswith("#")]
+    assert "--retry-network \\" in command, "the flag is named in a comment and passed nowhere"
+
+
 def test_an_unknown_source_exits_2_and_says_what_the_real_ones_are(tmp_path: Path, called) -> None:
     """Silence on a typo would read as success and publish nothing, which is worse.
 
