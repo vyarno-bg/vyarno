@@ -33,10 +33,14 @@
   // picking the first would make an arbitrary one speak for the household.
   // «пред 34-62%» is a true statement about where the people in this household
   // sit; any single number in that corner is not.
+  // A pay on the lowest rung is a bound, «в долните 10%», never a lead over
+  // the people paid the same (`view/payroll.js#rankRange`).
   const cornerText = $derived.by(() => {
     if (!answered) return "—";
     const lead = $lang === "bg" ? "пред " : "ahead of ";
-    const { low, high } = calc.rankRange;
+    const { low, high, bottom } = calc.rankRange;
+    if (bottom && low === high) return t(COPY.pctCornerBottom, $lang, { r: low });
+    if (bottom) return t(COPY.pctCornerFromBottom, $lang, { low, high });
     return low === high ? `${lead}${low}%` : `${lead}${low}-${high}%`;
   });
 </script>
@@ -89,14 +93,14 @@
           {#each calc.ranks as r (r.index)}
             <div class="rr-t">
               <span class="l-bg">
-                {@html t(COPY.pctEarnerLine, "bg", {
+                {@html t(r.bottom ? COPY.pctEarnerLineBottom : COPY.pctEarnerLine, "bg", {
                   n: fmt0(r.ordinal),
                   s: fmt0(r.net),
                   r: fmt0(r.ahead),
                 })}
               </span>
               <span class="l-en">
-                {@html t(COPY.pctEarnerLine, "en", {
+                {@html t(r.bottom ? COPY.pctEarnerLineBottom : COPY.pctEarnerLine, "en", {
                   n: fmt0(r.ordinal),
                   s: fmt0(r.net),
                   r: fmt0(r.ahead),
@@ -117,13 +121,13 @@
     {:else}
       <div class="rr-t">
         <span class="l-bg">
-          {@html t(COPY.pctTopTxt, "bg", {
+          {@html t(calc.ranks[0].bottom ? COPY.pctTopTxtBottom : COPY.pctTopTxt, "bg", {
             r: fmt0(calc.ranks[0].ahead),
             m: fmt0(calc.ladder[5] ?? 0),
           })}
         </span>
         <span class="l-en">
-          {@html t(COPY.pctTopTxt, "en", {
+          {@html t(calc.ranks[0].bottom ? COPY.pctTopTxtBottom : COPY.pctTopTxt, "en", {
             r: fmt0(calc.ranks[0].ahead),
             m: fmt0(calc.ladder[5] ?? 0),
           })}

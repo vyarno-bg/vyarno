@@ -377,39 +377,41 @@ export function personalInflationDetailed(amounts, divisions, splits, anchor, fa
 export const SALARY_LADDER_CUTS = [1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 99];
 
 /**
- * Where does `monthlySalary` land on the NET monthly salary ladder?
+ * Where a monthly NET pay sits on the net ladder, as a position FROM THE
+ * BOTTOM: "ahead of {rank}%", never "top {rank}%", which reads €300 as a feat.
  *
- * Returns position FROM THE BOTTOM — position on the percentile ladder, not
- * a rank from the top.
- *   - monthlySalary ≤ ladder[0] (the bottom 1% cut)  → returns 1
- *   - monthlySalary ≥ ladder.at(-1) (the top 99% cut) → returns 99
- *
- * Callers MUST phrase the result as "you earn more than {n}%" (BG-equivalent
- * "изпреварваш {n}%"), NOT "top {n}%" — the latter inverts the direction and
- * produces contradictory copy (a €300/mo single mom would read as "top 1%").
- *
- * Both sides are MONTHLY NET EUR now (no ÷12): the ladder comes from
- * `buildLadder`, which converts each published gross rung to net via
- * `bgNetSalary`, and the salary input is net take-home. This replaces the
- * old ANNUAL household-disposable-income ladder, whose unit mismatch pushed
- * almost every Sofia salary to the 99th percentile.
+ * At or below the lowest distinct rung there is no position, only a bound. The
+ * minimum-wage floor makes P1 and P10 one rung, a pay on it ties with everyone
+ * there and out-earns none of them, so the answer is `bottom` at that rung's
+ * highest cut. "On it" reaches a cent above, because a payslip rounds each
+ * deduction and the minimum wage's own payslip reads above the unrounded rung.
  *
  * @param {number} monthlySalary  monthly NET, in EUR
- * @param {number[]} ladder  monthly NET salary at percentile cuts 1,10,...,90,99
- * @returns {number}  position from the bottom, 1..99
+ * @param {number[]} ladder  monthly NET at SALARY_LADDER_CUTS, from `buildLadder`
+ * @returns {{rank:number, bottom:boolean}} rank 1..99; 0 without a ladder
  */
-export function percentile(monthlySalary, ladder) {
-  if (!ladder || ladder.length < 2) return 0;
-  if (monthlySalary <= ladder[0]) return 1;
-  if (monthlySalary >= ladder.at(-1)) return 99;
-  for (let i = 1; i < SALARY_LADDER_CUTS.length; i++) {
+export function ladderPosition(monthlySalary, ladder) {
+  if (!ladder || ladder.length < 2) return { rank: 0, bottom: false };
+  let k = 0;
+  while (k + 1 < ladder.length && ladder[k + 1] <= ladder[0]) k++;
+  if (monthlySalary < ladder[k] + 0.01) return { rank: SALARY_LADDER_CUTS[k], bottom: true };
+  if (monthlySalary >= ladder.at(-1)) return { rank: 99, bottom: false };
+  for (let i = k + 1; i < SALARY_LADDER_CUTS.length; i++) {
     if (monthlySalary <= ladder[i]) {
       const [p0, v0] = [SALARY_LADDER_CUTS[i - 1], ladder[i - 1]];
       const [p1, v1] = [SALARY_LADDER_CUTS[i], ladder[i]];
-      return Math.round(p0 + ((p1 - p0) * (monthlySalary - v0)) / (v1 - v0));
+      return {
+        rank: Math.round(p0 + ((p1 - p0) * (monthlySalary - v0)) / (v1 - v0)),
+        bottom: false,
+      };
     }
   }
-  return 99;
+  return { rank: 99, bottom: false };
+}
+
+/** `ladderPosition`'s rank alone, for a caller that never meets the bottom rung. */
+export function percentile(monthlySalary, ladder) {
+  return ladderPosition(monthlySalary, ladder).rank;
 }
 
 /**
@@ -445,9 +447,9 @@ export function percentile(monthlySalary, ladder) {
  *
  * The floor is applied after scaling, which is the only place it means
  * anything: an unlevelled rung is not a wage anyone earns. It leaves the ladder
- * weakly rising rather than strictly, and `percentile` is safe on that — a flat
- * pair at the bottom is behind the `salary <= ladder[0]` branch, so the
- * interpolation never divides by a zero span.
+ * weakly rising rather than strictly, and `ladderPosition` answers the flat run
+ * at the bottom with a bound before it interpolates, so it never divides by a
+ * zero span.
  *
  * @param {{shape?: {ladder_ses?: Record<string, number>, ses_mean?: number}}} dist
  * @param {number} anchorGrossMean  today's national mean gross, EUR/month

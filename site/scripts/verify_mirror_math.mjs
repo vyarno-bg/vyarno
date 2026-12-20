@@ -32,6 +32,7 @@ import {
   standStillNet,
   extraPerMonth,
   percentile,
+  ladderPosition,
   divisionRate,
   officialSplit,
   contributions,
@@ -54,6 +55,7 @@ import {
   bgTaxWedge,
   bgGrossFromNet,
   bgPayslipFromNet,
+  bgPayrollBreakdown,
   householdNet,
   bgHouseholdPayroll,
   householdNetRaisePct,
@@ -440,6 +442,33 @@ test("no composed rung is below the statutory minimum wage", () => {
     assert.ok(Number.isFinite(p), `percentile(${salary}) is not a number on a floored ladder`);
     assert.ok(p >= 1 && p <= 99, `percentile(${salary}) left the 1..99 range`);
   }
+});
+
+test("the floored rung is a bound, and a cent never moves the rank by more than a point", () => {
+  // The minimum wage floors P1 and P10 to one rung, and a pay on it ties with
+  // everyone paid the same. Read as a position it ranked the minimum wage
+  // "ahead of 1%" typed as a gross and "ahead of 10%" typed as its own payslip's
+  // net, a cent apart. The honest answer at the rung is "in the bottom 10%".
+  const dist = distOf({ P1: 300, P10: 500, P20: 700, P30: 800, P40: 900, P50: 1000 });
+  Object.assign(dist.shape.ladder_ses, { P60: 1150, P70: 1300, P80: 1500, P90: 1900, P99: 3500 });
+  const ladder = buildLadder(dist, 1000);
+  const floor = bgNetSalary(BG_PAYROLL_DEFAULT.minWageGross).net;
+  assert.equal(ladder[1], floor, "the fixture no longer floors P10");
+  assert.deepEqual(ladderPosition(floor, ladder), { rank: 10, bottom: true });
+  assert.deepEqual(ladderPosition(floor - 150, ladder), { rank: 10, bottom: true });
+  const slip = bgPayrollBreakdown(BG_PAYROLL_DEFAULT.minWageGross).net;
+  assert.ok(slip > floor, "the payslip no longer rounds above the rung; pick a wage that does");
+  assert.deepEqual(ladderPosition(slip, ladder), { rank: 10, bottom: true });
+  assert.deepEqual(ladderPosition(slip + 0.01, ladder), { rank: 10, bottom: false });
+  let prev = percentile(300, ladder);
+  for (let cents = 30001; cents <= 400000; cents++) {
+    const rank = percentile(cents / 100, ladder);
+    assert.ok(rank >= prev && rank - prev <= 1, `€${cents / 100} jumped from ${prev} to ${rank}`);
+    prev = rank;
+  }
+  // Unfloored, the lowest rung is P1's own and the bound is the bottom 1%.
+  assert.deepEqual(ladderPosition(300, NET_LADDER), { rank: 1, bottom: true });
+  assert.deepEqual(ladderPosition(525, NET_LADDER), { rank: 1, bottom: false });
 });
 
 test("buildLadder uses the payroll params it is given, not a frozen copy", () => {

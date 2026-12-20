@@ -20,6 +20,7 @@ import {
   cashErosion,
   officialCumulativeSince2020,
 } from "../mirror.js";
+import { rankRange } from "./payroll.js";
 
 /**
  * Eurostat's official all-items 12-month rate, exactly as published.
@@ -193,6 +194,13 @@ export function pocketVerdictState(raisePct, pocketPct) {
   return pocketPct > 0 ? "nearUp" : "nearDn";
 }
 
+/** @returns {'one'|'oneBottom'|'many'|'manyBottom'|'manyFromBottom'} */
+function standState(count, { low, high, bottom }) {
+  if (count < 2) return bottom ? "oneBottom" : "one";
+  if (!bottom) return "many";
+  return low === high ? "manyBottom" : "manyFromBottom";
+}
+
 /**
  * The three things a reader arrives asking, as states rather than sentences.
  *
@@ -220,11 +228,16 @@ export function pocketVerdictState(raisePct, pocketPct) {
  * costing me most" — a small, fast-rising row answers the first and not the
  * second.
  *
+ * `stand.state` names the sentence. A pay on the ladder's lowest rung has a
+ * bound rather than a position (`view/payroll.js#rankRange`), so `oneBottom`
+ * and `manyBottom` say "in the bottom", and `manyFromBottom` runs from that
+ * bound to the highest earner's position.
+ *
  * @param {object} args
  * @param {number} args.raise          nominal change in take-home, percent
  * @param {number} args.pocket         the same change in real terms, percent
  * @param {boolean} args.salaryAnswered  whether the reader replaced the placeholder
- * @param {Array<{ahead:number}>} args.ranks    one ladder position per earner
+ * @param {Array<{ahead:number, bottom?:boolean}>} args.ranks  one ladder position per earner
  * @param {boolean} [args.ladderLoaded]  whether there is a ladder to rank against
  * @param {Array<{division:object, rate:number, share:number}>} args.ranked  contributions()
  * @returns {{pay:object, stand:object, mover:object}}
@@ -238,7 +251,7 @@ export function answerLine({
   ranked = [],
 }) {
   const positions = salaryAnswered ? (ranks ?? []) : [];
-  const ahead = positions.map((r) => r.ahead);
+  const span = rankRange(positions);
   // Only rows the reader actually spends on. A division at share 0 contributes
   // nothing to their number, so naming it as what is rising fastest describes
   // somebody else's basket.
@@ -250,14 +263,10 @@ export function answerLine({
     // "absent" before anything else: with no ladder there are no ranks either,
     // and "unsaid" would ask for a salary that no answer could be read off.
     stand: !ladderLoaded
-      ? { state: "absent", low: 0, high: 0 }
-      : ahead.length
-        ? {
-            state: ahead.length > 1 ? "many" : "one",
-            low: Math.min(...ahead),
-            high: Math.max(...ahead),
-          }
-        : { state: "unsaid", low: 0, high: 0 },
+      ? { state: "absent", low: 0, high: 0, bottom: false }
+      : span
+        ? { state: standState(positions.length, span), ...span }
+        : { state: "unsaid", low: 0, high: 0, bottom: false },
     mover: {
       // Sign-gated in both directions: a basket where nothing has risen must
       // not be told what rose fastest, and one where nothing has fallen must

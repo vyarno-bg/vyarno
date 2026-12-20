@@ -109,12 +109,36 @@
          load, and a prompt for a salary here is one no answer satisfies. -->
     {#if answer.stand.state !== "absent"}
       <li>
-        {#if answer.stand.state === "one"}
+        {#if answer.stand.state === "one" || answer.stand.state === "oneBottom"}
           <span class="l-bg">
-            {@html t(COPY.answerStandOne, "bg", { r: fmt0(answer.stand.low) })}
+            {@html t(answer.stand.bottom ? COPY.answerStandOneBottom : COPY.answerStandOne, "bg", {
+              r: fmt0(answer.stand.low),
+            })}
           </span>
           <span class="l-en">
-            {@html t(COPY.answerStandOne, "en", { r: fmt0(answer.stand.low) })}
+            {@html t(answer.stand.bottom ? COPY.answerStandOneBottom : COPY.answerStandOne, "en", {
+              r: fmt0(answer.stand.low),
+            })}
+          </span>
+        {:else if answer.stand.state === "manyBottom"}
+          <span class="l-bg">
+            {@html t(COPY.answerStandManyBottom, "bg", { low: fmt0(answer.stand.low) })}
+          </span>
+          <span class="l-en">
+            {@html t(COPY.answerStandManyBottom, "en", { low: fmt0(answer.stand.low) })}
+          </span>
+        {:else if answer.stand.state === "manyFromBottom"}
+          <span class="l-bg">
+            {@html t(COPY.answerStandManyFromBottom, "bg", {
+              low: fmt0(answer.stand.low),
+              high: fmt0(answer.stand.high),
+            })}
+          </span>
+          <span class="l-en">
+            {@html t(COPY.answerStandManyFromBottom, "en", {
+              low: fmt0(answer.stand.low),
+              high: fmt0(answer.stand.high),
+            })}
           </span>
         {:else if answer.stand.state === "many"}
           <span class="l-bg">

@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { published } from "./published-payload.mjs";
 import { parseDecimal } from "../src/lib/format.js";
-import { buildLadder, payrollParams } from "../src/lib/mirror.js";
+import { bgPayrollBreakdown, buildLadder, payrollParams } from "../src/lib/mirror.js";
 import { nationalQuarter } from "../src/lib/view/country.js";
 import { earnerRanks } from "../src/lib/view/payroll.js";
 
@@ -332,6 +332,43 @@ test("the ladder ranks each earner, and marks each of them", { skip }, async () 
     );
     assert.deepEqual(errors, [], errors.join(" | "));
   });
+});
+
+test("the minimum wage reads as a bound, whichever box it is typed into", { skip }, async () => {
+  // A pay on the floored rung ties with everyone paid the same. Read as a
+  // position, the minimum wage typed as a gross ranks 1 and its own payslip's
+  // net, a cent above the unrounded rung, ranks 10: one pay, two answers. Both
+  // boxes have to give one, and it is a bound.
+  const params = payrollParams(published("payroll"));
+  const ladder = buildLadder(
+    published("salary_dist"),
+    nationalQuarter(published("sector_salary")).value,
+    params
+  );
+  const slip = bgPayrollBreakdown(params.minWageGross, params).net;
+  const [r] = earnerRanks({ nets: [slip], ladder });
+  assert.ok(r?.bottom, "the shipped ladder no longer puts the minimum wage on its lowest rung");
+
+  for (const [basis, amount] of [
+    ["нето", slip],
+    ["бруто", params.minWageGross],
+  ]) {
+    await withApp(async (page, errors) => {
+      await page.getByRole("button", { name: new RegExp(`^${basis}$`, "i") }).click();
+      await page.locator("#inSalary").fill(String(amount).replace(".", ","));
+      await page.waitForTimeout(400);
+      const row = await page
+        .locator(".r-row")
+        .filter({ hasText: "къде си по заплата" })
+        .innerText();
+      const answer = await page.locator(".ans").innerText();
+      for (const text of [row, answer]) {
+        assert.match(text, new RegExp(`в долните ${r.ahead}%`), `${basis}: ${text}`);
+        assert.doesNotMatch(text, /(изпреварваш|си пред) \d/, `${basis} claims a lead: ${text}`);
+      }
+      assert.deepEqual(errors, [], errors.join(" | "));
+    });
+  }
 });
 
 test("switching to gross moves the field and nothing else", { skip }, async () => {
