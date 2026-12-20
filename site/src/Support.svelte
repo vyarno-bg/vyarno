@@ -106,11 +106,11 @@
 <SiteFooter page="support" />
 
 <style>
-  /* The skip link's target, offset by the height of the sticky header plus a
-     little: a bare `#main` jump parks the first heading underneath it, and a
+  /* The skip link's target, offset by what is stuck at the top (`--masthead-h`)
+     plus a little: a bare `#main` jump parks the first heading under it, and a
      reader who is told they arrived somewhere has to arrive there. */
   main.support {
-    scroll-margin-top: 64px;
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
     /* Block axis only: `How.svelte`'s `main.how` carries why. */
     padding-block: 30px 10px;
     /* This page carries two cards and no figure, so the column IS the measure —

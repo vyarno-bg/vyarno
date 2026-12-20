@@ -160,14 +160,16 @@ for (const [id, order, why] of [
 }
 
 test("on a phone the row a link names lands below the masthead", { skip: noData }, async () => {
-  // The masthead is two rows under 760px, and a row under it is one the reader
-  // was sent to and cannot see.
+  // A row under whatever stays stuck at the top is one the reader was sent to
+  // and cannot see, and `--masthead-h` is that height (`SiteHeader.svelte`).
   await withApp(
     async (page, errors) => {
       await live(page);
       const { row, header } = await page.evaluate(() => ({
         row: document.getElementById("cp04510").getBoundingClientRect().top,
-        header: document.querySelector("header.site").getBoundingClientRect().bottom,
+        header: parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue("--masthead-h")
+        ),
       }));
       assert.ok(
         row >= header && row < header + 120,
@@ -183,36 +185,29 @@ test("on a phone the row a link names lands below the masthead", { skip: noData 
 
 test("the language switch keeps the row a link named", { skip: noData }, async () => {
   // A row lands under the masthead, below the line the switch reads the
-  // reader's place from, so the place it found was the row above.
-  for (const viewport of [
-    { width: 360, height: 740 },
-    { width: 1280, height: 800 },
-  ]) {
-    await withApp(
-      async (page, errors) => {
-        await live(page);
-        // A phone's bar went up with the jump down; a reader brings it back.
-        await page.mouse.move(180, 400);
-        await page.mouse.wheel(0, -60);
-        await page.waitForTimeout(300);
-        await page
-          .locator('header.site .controls a.pill[hreflang="en"]')
-          .locator("visible=true")
-          .click();
-        await page.waitForURL((url) => url.pathname === "/en/ceni/");
-        await live(page);
-        assert.equal(await page.evaluate(() => location.hash), "#cp04510");
-        assert.deepEqual(await tinted(page), ["cp04510"], "the row is not the one tinted");
-        const top = await page.evaluate(
-          () => document.getElementById("cp04510").getBoundingClientRect().top
-        );
-        assert.ok(top >= 0 && top < 300, `#cp04510 is ${top}px down at ${viewport.width}px`);
-        assert.deepEqual(errors, [], errors.join(" | "));
-      },
-      "/ceni/#cp04510",
-      { viewport }
-    );
-  }
+  // reader's place from, so the place it found was the row above. A wide
+  // screen's: a phone's switch is at the top of the page, so no row a link
+  // named is on screen when it is pressed.
+  await withApp(
+    async (page, errors) => {
+      await live(page);
+      await page
+        .locator('header.site .controls a.pill[hreflang="en"]')
+        .locator("visible=true")
+        .click();
+      await page.waitForURL((url) => url.pathname === "/en/ceni/");
+      await live(page);
+      assert.equal(await page.evaluate(() => location.hash), "#cp04510");
+      assert.deepEqual(await tinted(page), ["cp04510"], "the row is not the one tinted");
+      const top = await page.evaluate(
+        () => document.getElementById("cp04510").getBoundingClientRect().top
+      );
+      assert.ok(top >= 0 && top < 300, `#cp04510 is ${top}px down`);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/ceni/#cp04510",
+    { viewport: { width: 1280, height: 800 } }
+  );
 });
 
 test("the search clears with a named button and gives the box back", { skip: noData }, async () => {

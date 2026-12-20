@@ -1036,7 +1036,7 @@
   main.city {
     padding-block: 24px 10px;
     max-width: var(--col-box);
-    scroll-margin-top: 64px;
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   .crumbs {
     font-size: var(--fs-meta);
@@ -1066,7 +1066,7 @@
     margin-top: 34px;
     padding-top: 18px;
     border-top: 1px solid var(--line);
-    scroll-margin-top: 64px;
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   section.now {
     margin-top: 16px;

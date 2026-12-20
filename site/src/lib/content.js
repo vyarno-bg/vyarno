@@ -231,18 +231,15 @@ export const COPY = {
   // The route row's accessible name. It is the second `<nav>` a page carries,
   // after the footer's legal landmark, and two unlabelled ones read alike.
   routesNavK: { bg: "страниците на сайта", en: "site pages" },
+  // The housing pages' own row, which sits under the masthead on four pages and
+  // is a third `<nav>` there.
+  housingNavK: { bg: "страниците за жилища", en: "housing pages" },
   // The other landmarks a page names, and the build stamp's tooltip: each is
   // read out in the page's language, or a Bulgarian screen reader spells an
   // English word letter by letter where a landmark name should be.
   legalNavK: { bg: "правна информация", en: "legal" },
   tocNavK: { bg: "съдържание", en: "contents" },
   buildK: { bg: "версия на сайта", en: "build" },
-  // Announced after the current route's name and never drawn: sighted readers
-  // have the marked chip, and a screen reader has nothing to read a colour off.
-  // A word rather than `aria-current`, because the element carrying it is a
-  // `span` — the current page is not a link — and `aria-current` on something
-  // with no link role states a position in a set the element is not in.
-  hereK: { bg: ", тази страница", en: ", this page" },
 
   // ---- The site's tools, as `nav.js` lists them -----------------------------
   // ONE NAME PER THING, and it is the same word in the masthead, the phone's
@@ -342,9 +339,9 @@ export const COPY = {
   // lies.
   //
   // EVERY OTHER ENTRY NAMES ITS OWN SUBJECT, and on a phone the tagline is the
-  // only thing on screen that does: below 760px the route chips sit on a line
-  // of their own under the fold of the bar, so a reader who lands on `/market/`
-  // from a search result has the wordmark and this word and nothing else. A key
+  // only thing at the top of the screen that does: the tab bar names the
+  // section, so a reader who lands on `/credit/` from a search result sees
+  // «Жилище» marked and needs this word to know which page of it. A key
   // shared with `/how/` left two pages of different figures — the country's
   // statistics and what housing costs — subtitled the same, which is a header
   // that does not answer the question it is there for.
@@ -2681,39 +2678,6 @@ export const COPY = {
     bg: "Какво прави пазарът на жилища",
     en: "What the property market is doing",
   },
-  // The page's two standing routes, and they exist because `howMoreK` was the
-  // only one: a link inside a disclosure at the foot of the calculator, which
-  // is open for nobody who has not already decided to read about method. A page
-  // carrying every figure the site runs on, with its publisher and its period,
-  // is the answer to "where does this come from" — the question a first-time
-  // reader has before they trust a single number on the screen, and they ask it
-  // at the top of the page rather than 4,000px down inside a closed drawer.
-  //
-  // Two labels rather than one because the slots differ: the header pill sits
-  // beside two glyph buttons on a 360px bar, and the footer line has room to
-  // say which numbers.
-  // ONE WORD IN BOTH LANGUAGES, and the English half is the half that has to be
-  // watched: «числата» is 75px and "the numbers" was 106px, which is what put
-  // every English page's header past the right edge of a 360px phone while the
-  // Bulgarian one fitted. A rule kept in one language is not a rule.
-  howNavK: { bg: "числата", en: "numbers" },
-  // One word, because it shares the bar with `howNavK`, a theme button and a
-  // language link, and the bar has to stay on one line at 360px.
-  //
-  // The word has to name the SUBJECT rather than the page. «пазарът» is what
-  // the page calls itself and it is not what a reader scanning a header reads:
-  // beside «числата» it says "the market" of nothing in particular, and a
-  // Bulgarian reader has to open it to find out which one. «имоти» is the word
-  // they would use for the topic out loud. The precise «жилищен пазар» is two
-  // words and puts this bar on a second row on every phone.
-  //
-  // The English half is held to the same rule and has 18px less room to do it
-  // in, because "Vyarno" is wider than «Вярно» before a control is drawn.
-  // "property" is 79px against «имоти»'s 55px, and measured at 360px that is
-  // the 12px that wrapped the calculator's English bar to two rows. "homes" is
-  // the everyday word for the same topic, which is exactly what «имоти» is to a
-  // Bulgarian reader — the register is the match, not the dictionary.
-  marketNavK: { bg: "имоти", en: "homes" },
   // The footer's route labels, one per page of published figures. Longer than
   // the masthead's chips — «кредити» works in a row of four words and not in a
   // row of links — and NO ARROW on any of them: one of the three carried a «→»
@@ -3759,12 +3723,6 @@ export const COPY = {
   // place for a view to get onto a page that must not carry one. The page
   // TITLE is not here: it lives in the two `index.html` entries, which is where
   // a crawler and an unfurler read it from.
-  // One word in both languages, on a row that already carries three. «заеми»
-  // is the other candidate and is what a person says about borrowing from a
-  // friend; «кредити» is what the contract, the bank and БНБ all call it, and
-  // it is the word a reader arrives with. English takes "loans" over "credit"
-  // for the same reason: a mortgage is a loan, and "credit" is what a card has.
-  creditNavK: { bg: "кредити", en: "loans" },
   creditTagline: { bg: "кредитите", en: "borrowing" },
   // The headline. «плаваща» is the word a Bulgarian uses out loud; the bucket
   // it names also holds one-year fixations, and the sentence under the figure
@@ -3991,13 +3949,6 @@ export const COPY = {
     bg: "Нетна заплата {year}: калкулатор от бруто към нето и обратно | Вярно",
     en: "Bulgaria net salary calculator {year}: gross to net and back | Vyarno",
   },
-  // The masthead's words for the page and for the calculator: a destination
-  // among peers, so no arrow, named for what is there («начало» / "home" says
-  // nothing to a reader new to the convention). Five words share one row at
-  // 360px (`SiteHeader.svelte`) and «калкулаторът» wraps it in two, measured,
-  // so the article goes; «нето» names the figure the page answers.
-  calcNavShortK: { bg: "калкулатор", en: "calculator" },
-  salNavK: { bg: "нето", en: "pay" },
   salLede: {
     bg: "От бруто към нето и обратно, по закона в сила днес.",
     en: "Gross to net and back, under the law in force today.",

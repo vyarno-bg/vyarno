@@ -69,10 +69,12 @@
    *
    * Sticky positioning prints the bar over whatever the first page break put
    * under it, a reader who scrolled down a phone before printing has it slid
-   * off the sheet altogether, and the five routes and two switches are
-   * affordances for a cursor: on paper they are seven words that do nothing, at
-   * the top of the one page a reader is most likely to look at. The wordmark
-   * stays because it is what says whose figures these are.
+   * off the sheet altogether, and the routes, the housing row and the two
+   * switches are affordances for a cursor: on paper they are words that do
+   * nothing, at the top of the one page a reader is most likely to look at. The
+   * wordmark stays because it is what says whose figures these are. The tab
+   * bar is `nav.routes` on a phone, and its reserved height is screen-only in
+   * `SiteHeader.svelte`, so the sheet has no gap at its foot either.
    */
   header.site {
     position: static !important;
@@ -81,6 +83,7 @@
   }
   header.site nav.routes,
   header.site .controls,
+  nav.sub,
   a.skip {
     display: none !important;
   }

@@ -3910,8 +3910,8 @@
     padding-block: 30px 10px;
     max-width: var(--col-box);
     /* The skip link's target, offset by the same amount the sections are: a
-       bare `#main` jump parks the h1 under the 54px sticky header. */
-    scroll-margin-top: 64px;
+       bare `#main` jump parks the h1 under whatever `--masthead-h` says is stuck. */
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   h1 {
     font-family: var(--serif);
@@ -3932,7 +3932,7 @@
     margin-top: 38px;
     padding-top: 20px;
     border-top: 1px solid var(--line);
-    scroll-margin-top: 64px;
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   p {
     margin: 12px 0 0;

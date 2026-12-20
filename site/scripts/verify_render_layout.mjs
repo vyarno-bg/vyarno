@@ -22,10 +22,9 @@ test("the country page is reachable without opening anything", { skip }, async (
   // at the foot of the calculator is where one would naturally go — arrives
   // after the reader has already decided whether to believe the page.
   //
-  // Two routes, and the pair is the assertion. The header's route out is the
-  // one the reader is not on — `/legal/` and `/support/` carry «← към
-  // калкулатора» in the same slot — so a reader who walked into one of those
-  // has only the footer, and a reader who never scrolls has only the header.
+  // Two routes, and the pair is the assertion: a reader who never scrolls has
+  // only the header, and one who read to the end of a long page has only the
+  // footer.
   await withApp(async (page, errors) => {
     const inHeader = page.locator('header.site .routes a[href="/how/"]');
     assert.equal(await inHeader.count(), 1, "the calculator's header carries no route to /how/");
@@ -53,20 +52,12 @@ test("the country page is reachable without opening anything", { skip }, async (
 /**
  * Every entry, in both languages, at the two widths that decide the bar.
  *
- * `/` in Bulgarian was the whole of this test, and that is exactly how the bar
- * came to run off the right edge of every English page unnoticed. The bar is
- * decided by WORDS: «числата» is 71px and "the numbers" was 106px, «← към
- * калкулатора» is 149px and "← to the calculator" was 169px, and "Vyarno" is
- * 18px wider than «Вярно» before a single control is drawn. Measured at 360px
- * before the fix, /en/ ran to 383px and the other four English entries to
- * 386px, so the document scrolled sideways and took the sticky header and every
- * paragraph with it — on half the site, at the width most readers arrive at.
- *
- * So the route list is every route, and the language is half of what makes a
- * case. 320px is here because it is the narrowest phone still in use and the
- * one that has no margin at all; the bar wraps rather than overflowing if it
- * ever runs out of room there, and the assertion below is about the document,
- * not about the row count.
+ * The bar is decided by WORDS, and the languages differ: "Vyarno" is 18px
+ * wider than «Вярно» before a control is drawn, and "Everything" is the
+ * widest tab. A bar that fits `/` in Bulgarian is no evidence for any other
+ * page, which is how it once ran off the right edge of every English page
+ * unnoticed, so the list is every route and the language is half of a case.
+ * 320px is the narrowest phone still in use.
  */
 const BAR_ROUTES = [
   "/",
@@ -101,27 +92,27 @@ for (const path of BAR_ROUTES) {
         async (page, errors) => {
           const bar = await page.evaluate(() => {
             const vw = document.documentElement.clientWidth;
-            // What a reader can see. Three of the bar's controls are written as
-            // a `.l-bg` / `.l-en` pair — the routes and the language link,
-            // whose hrefs differ by language — so the DOM holds more elements
-            // than it draws. A count over the DOM would measure how the markup
-            // is assembled; what has to fit is what is drawn.
-            const controls = [...document.querySelectorAll("header.site .controls > *")].filter(
-              (el) => el.offsetParent !== null
-            );
-            const boxes = [document.querySelector("header.site .brand"), ...controls].map((el) =>
+            // What a reader can see. Every link here is a `.l-bg` / `.l-en`
+            // pair whose hrefs differ by language, so the DOM holds more than
+            // is drawn, and what has to fit is what is drawn.
+            const shown = (sel) =>
+              [...document.querySelectorAll(sel)].filter((el) => el.getClientRects().length);
+            const boxes = shown("header.site .brand, header.site .controls > *").map((el) =>
               el.getBoundingClientRect()
             );
-            // WCAG 2.5.5, over every target the bar draws. The skip link is out
-            // by name: it sits off-screen until focused, so it has no box to
-            // hold. Counted rather than listed because one undersized control
-            // is the whole finding — the theme button measured 23.8x27 here,
-            // under even 2.5.8's 24x24, and nothing in the repo could see it.
-            const targets = [
-              ...document.querySelectorAll("header.site a:not(.skip), header.site button"),
-            ]
-              .filter((el) => el.offsetParent !== null)
-              .map((el) => el.getBoundingClientRect());
+            // WCAG 2.5.5, over every target the masthead draws, the tab bar
+            // included. The skip link is out by name: it sits off-screen until
+            // focused, so it has no box to hold.
+            const targets = shown("header.site a:not(.skip), header.site button").map((el) =>
+              el.getBoundingClientRect()
+            );
+            // One row, measured as one row: every box overlaps every other
+            // vertically. Not by a shared top edge, since the wordmark and a
+            // round switch are not the same height.
+            const gap = (rects) =>
+              Math.round(
+                Math.max(...rects.map((b) => b.top)) - Math.min(...rects.map((b) => b.bottom))
+              );
             return {
               vw,
               docWidth: Math.round(document.documentElement.scrollWidth),
@@ -130,23 +121,10 @@ for (const path of BAR_ROUTES) {
                 document.querySelector("header.site .brand small")?.offsetHeight
               ),
               rightmost: Math.round(Math.max(...targets.map((b) => b.right))),
-              // One row, measured as one row. Not by a shared top edge — the
-              // wordmark and a button and four anchors are not the same height,
-              // and `align-items: center` gives each its own top. What makes a
-              // row is that every box overlaps every other vertically.
-              rowGap: Math.round(
-                Math.max(...boxes.map((b) => b.top)) - Math.min(...boxes.map((b) => b.bottom))
+              rowGap: gap(boxes),
+              tabGap: gap(
+                shown("header.site nav.routes li").map((el) => el.getBoundingClientRect())
               ),
-              // The same measure over the route words, which have a line of
-              // their own below 760px and must keep it to one.
-              routeGap: (() => {
-                const words = [...document.querySelectorAll("header.site .routes > *")]
-                  .filter((el) => el.offsetParent !== null)
-                  .map((el) => el.getBoundingClientRect());
-                return Math.round(
-                  Math.max(...words.map((b) => b.top)) - Math.min(...words.map((b) => b.bottom))
-                );
-              })(),
             };
           });
           // The document, not the bar. An overflowing control is only a problem
@@ -166,35 +144,22 @@ for (const path of BAR_ROUTES) {
             0,
             `on ${path} at ${width}px ${bar.undersized} header target(s) are under 44x44`
           );
-          // THE CONTROL ROW stays one row, in both languages. The routes take a
-          // line of their own below 760px and that is the design; the wordmark
-          // and the two toggles sharing theirs is what a longer word in either
-          // language would break, and wrapping hides it — the document stops
-          // scrolling sideways and every width check passes while the sticky
-          // header quietly grows another 52px.
-          //
-          // 320px is left out on purpose: it is below the width this bar is
-          // designed to hold, and the wrap is the answer there rather than a
-          // failure.
+          // The five tabs are one row at both widths: a sixth word, or a longer
+          // one, wraps the last tab onto a line the bar has no height for.
+          assert.ok(bar.tabGap < 0, `on ${path} at ${width}px the tabs have wrapped`);
+          // THE TOP ROW stays one row at 360px, in both languages. It wraps
+          // rather than overflowing, which keeps the document from scrolling
+          // sideways and hides a longer word costing the page a second row.
+          // At 320px, below the width the row is designed to hold, the wrap is
+          // the answer rather than a failure.
           if (width === 360) {
             assert.ok(
               bar.rowGap < 0,
-              `on ${path} at 360px the control row has wrapped — ${bar.rowGap}px of ` +
-                "clear air between two controls"
+              `on ${path} at 360px the top row has wrapped: ${bar.rowGap}px of ` +
+                "clear air between two of its controls"
             );
-            // Five route words in 328px, and a longer one in either language
-            // puts the last of them on a third line of header.
-            assert.ok(
-              bar.routeGap < 0,
-              `on ${path} at 360px the route words have wrapped onto two lines`
-            );
-            // **Drawn, and the assertion is the other way round on purpose.**
-            // The tagline is the page's own name on six of the seven entries, so
-            // hiding it on a phone left a reader with nothing saying which page
-            // they were on; it fits inside the 44px floor `.brand` already
-            // carries, so the header is 97px here either way. What would be a
-            // regression is it costing a row, and the `rowGap` check above is
-            // what holds that.
+            // Drawn: the tagline is the page's own name on most entries, and
+            // on a phone the only thing at the top that says which page this is.
             assert.equal(bar.taglineShown, true, `${path} hides the tagline at 360px`);
           }
           assert.deepEqual(errors, [], errors.join(" | "));
@@ -584,40 +549,33 @@ async function mastheadBox(page) {
   });
 }
 
-test("the masthead leaves a phone screen going down and returns going up", { skip }, async () => {
-  // Two rows of bar are an eighth of a 740px screen, and pinned they were an
-  // eighth of every screen of the reader's own numbers. The return matters as
-  // much as the leaving: a bar that only went away would put the routes a
-  // whole page of scrolling back.
+test("a phone's top bar scrolls away and the tab bar stays", { skip }, async () => {
+  // The top bar holds the wordmark and the two switches, nothing a reader
+  // needs halfway down a page: every way to another page is the tab bar, at
+  // the bottom where a thumb is. So the top bar goes with the page and does
+  // not come back on the way up, and the top of the screen is the reader's,
+  // where the strip of their own numbers pins.
   await withApp(
     async (page, errors) => {
       await page.mouse.move(180, 400);
       await page.mouse.wheel(0, 900);
       const gone = await mastheadBox(page);
-      assert.ok(gone.bottom <= 0, `scrolled down, the bar still covers ${gone.bottom}px`);
-
-      // A thumb resting on the glass drifts; a deliberate flick does not.
-      await page.mouse.wheel(0, -12);
-      const drift = await mastheadBox(page);
-      assert.ok(drift.bottom <= 0, "12px of upward drift brought the bar back over the text");
+      assert.ok(gone.bottom <= 0, `scrolled down, the top bar still covers ${gone.bottom}px`);
       await page.mouse.wheel(0, -80);
-      const back = await mastheadBox(page);
-      assert.equal(back.top, 0, "scrolling up did not bring the bar back");
-      assert.ok(back.y > 600, "the bar came back only because the page returned to the top");
-
-      // Tabbed into while it is away, it has to be where the focus ring is.
-      // The slider is focused by key so the next focus counts as a keyboard's.
-      await page.locator("#sliders input[type=range]").first().focus();
-      await page.keyboard.press("Tab");
-      await page.mouse.wheel(0, 200);
-      const away = await mastheadBox(page);
-      assert.ok(away.bottom <= 0, "the bar did not leave again");
+      const still = await mastheadBox(page);
+      assert.ok(still.bottom <= 0, "scrolling up brought the top bar back over the text");
+      const tabs = await page.evaluate(() => {
+        const r = document.querySelector("header.site nav.routes").getBoundingClientRect();
+        return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight };
+      });
+      assert.ok(
+        tabs.bottom === tabs.vh && tabs.top < tabs.vh,
+        `scrolled, the tab bar is at ${tabs.top}–${tabs.bottom}px of a ${tabs.vh}px screen`
+      );
+      // Tabbed into, the top bar is where the focus ring is.
       await page.evaluate(() => document.querySelector("header.site a.brand").focus());
       const focused = await mastheadBox(page);
-      assert.equal(focused.top, 0, "keyboard focus is inside a bar that is off the screen");
-      // The bar comes to the reader. A browser that has to scroll to "reach" a
-      // sticky bar moves the page instead, and loses their place in it.
-      assert.equal(focused.y, away.y, "focusing the bar moved the page under the reader");
+      assert.ok(focused.top >= 0, "keyboard focus is inside a top bar that is off the screen");
       assert.deepEqual(errors, [], errors.join(" | "));
     },
     "/",
@@ -629,9 +587,9 @@ test(
   "the masthead stays on a wide screen, and never takes a fifth of a short one",
   { skip },
   async () => {
-    // One row on a desktop is 57px and worth its place. The other end is a phone
-    // on its side or a page at 200% text, where the same bar is a quarter of the
-    // window: there it scrolls away with the page and nothing brings it back.
+    // One row on a desktop is 65px and worth its place. The other end is a
+    // short window, a phone on its side or a page at 200% text, where the same
+    // bar is a quarter of it: there it scrolls away with the page.
     await withApp(async (page, errors) => {
       await page.mouse.move(400, 400);
       await page.mouse.wheel(0, 900);
@@ -988,9 +946,13 @@ test("every control on every page takes a thumb", { skip }, async () => {
           const frame = () => new Promise((done) => requestAnimationFrame(done));
           await frame();
           await frame();
-          // The masthead leaves a one-column screen on the way down, so its
-          // controls are measured where a finger reaches them: at the top of
-          // the page, once it has come back to rest there.
+          // A field typed into sends the tab bar out of the keyboard's way
+          // (`SiteHeader.svelte`), so it is measured once it is back at rest.
+          document.activeElement?.blur();
+          const moving = document.getAnimations().filter((a) => a instanceof CSSTransition);
+          await Promise.all(moving.map((a) => a.finished.catch(() => {})));
+          // The top bar scrolls away on a one-column screen, so its controls
+          // are measured where a finger reaches them: at the top of the page.
           const masthead = document.querySelector("header.site");
           scrollTo(0, 0);
           for (let i = 0; i < 120 && masthead.getBoundingClientRect().top !== 0; i++) await frame();

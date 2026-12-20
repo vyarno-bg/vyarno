@@ -382,11 +382,19 @@ a field, a card, a picker, a table's box. **The way between pages is round, and
 nothing else is**, so a reader sorts "go there" from "read this" by shape before
 reading a word:
 
-| Token           | Where                                      |
-| --------------- | ------------------------------------------ |
-| `--radius-pill` | the city chips on `/vsichko/`              |
-| `--radius-tile` | an icon's badge, a link row on `/vsichko/` |
-| `--radius-card` | a tool's tile                              |
+| Token           | Where                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `--radius-pill` | the bar's words, the tab bar's current mark, the housing row, the two switches, city chips |
+| `--radius-tile` | an icon's badge, a link row on `/vsichko/`                                                 |
+| `--radius-card` | a tool's tile, the open housing panel                                                      |
+
+**The current page is a filled shape and hover is a tint** (`--wash`), so a
+pointer resting on a link never looks like the page a reader is on. On the tab
+bar the fill is `--real-soft` behind the icon, with the word in `--real-ink` and
+heavier: three marks, because the tab bar is the one place the current state is
+read at arm's length. `--lift` is the site's one shadow, under the housing panel.
+`--wash` and `--lift` paint no text, so `verify_contrast.mjs` does not read them
+and `verify_render_contrast.mjs` measures the text drawn over them.
 
 **One set of icons, drawn by hand in `Icon.svelte`**: a 24 grid, a 1.75 stroke
 in `currentColor`, round caps and joins, no fill. One module so every glyph has
@@ -418,7 +426,7 @@ selector weight.
 | On paper                                                         | Why                                                                                                                                                                                                                  |
 | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The dark theme comes out light                                   | Gated in `tokens.css` with `@media screen`; the three grounds go white here, because browsers drop backgrounds by default and half of readers would otherwise get a green-grey wash and half would not               |
-| The masthead keeps its wordmark, loses its nav and switches      | Sticky prints over the first page break; six words that do nothing are the top of the sheet a reader looks at most                                                                                                   |
+| The masthead keeps its wordmark, loses its nav and switches      | Sticky prints over the first page break; links that do nothing are the top of the sheet a reader looks at most, and the tab bar and the housing row go with them                                                     |
 | Buttons go, and a choice nobody made goes with its label         | Nothing acts on paper, and «избери дейност» printed under «Твоят сектор» reads as the answer. A button whose words are content carries `data-prints`: the ranked list's group names                                  |
 | Disclosures print open, except `.numbers`                        | The `.method` ones hold the derivations, which is the method this project publishes. A `.numbers` one holds the upstream's own series — 372 rows across `/market/` — which is what the printed URL beside it fetches |
 | `white-space`, `overflow` and `max-height` are released together | An element past the page box is LOST, not scrolled. Releasing the overflow of `/market/`'s 22rem scroll box without its height prints 60 rows **on top of** the prose under it                                       |

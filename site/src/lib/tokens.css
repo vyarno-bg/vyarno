@@ -367,6 +367,12 @@
      ground reading as the page's rather than as a slab and stops the text. */
   --hdr: rgba(236, 238, 232, 0.96);
   --track: #17211b0a;
+  /* What a navigation link is tinted with under the pointer: a tint, so it is
+     never confused with the filled shape that marks the page a reader is on. */
+  --wash: rgba(23, 33, 27, 0.06);
+  /* The one shadow, under the masthead's housing panel, which floats over the
+     page it was opened from and must not read as part of the text under it. */
+  --lift: 0 14px 36px rgba(23, 33, 27, 0.16), 0 2px 6px rgba(23, 33, 27, 0.08);
 
   /* Typography */
   --serif: "Source Serif 4", Georgia, serif;
@@ -513,6 +519,10 @@
        stopped showing through a light one. */
     --hdr: rgba(16, 20, 15, 0.97);
     --track: #e7ece111;
+    --wash: rgba(231, 236, 225, 0.08);
+    /* A dark ground shows a dark shadow barely at all, so the panel's edge
+       does the work there and the shadow only deepens it. */
+    --lift: 0 14px 36px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
   }
 }
 

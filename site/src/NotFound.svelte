@@ -70,7 +70,7 @@
      on a page with one column. The measure stays; the block sits where every
      other page's first line does. */
   .nf {
-    scroll-margin-top: 64px;
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
     /* `padding-block`, not the shorthand: `.wrap` sets `padding-inline` to the
        gutter every page's first line is set against, and `padding: 8vh 0`
        silently zeroes it — which put this page's content at the window edge
