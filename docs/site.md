@@ -67,6 +67,7 @@ site/
 ├── scripts/
 │   ├── check-all.mjs          # lint → test → render, and the counts at the end
 │   ├── check-test-floors.mjs  # no suite got smaller — the only counts there are
+│   ├── tap-by-suite.mjs       # the TAP reporter, plus what each suite file passed
 │   ├── find-chromium.mjs      # which browser test:render will use, proved by launching it
 │   ├── check-live-headers.mjs # the deployed origin against _headers, over HTTP
 │   ├── release-build.mjs      # build + the release-only guards, one command

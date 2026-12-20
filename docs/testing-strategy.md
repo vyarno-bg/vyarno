@@ -79,6 +79,12 @@ reach a contributor rather than the script:
   the run says the floor has fallen a fifth behind. A floor far enough below the
   suite will pass a deletion of half of it.
 
+A floor is one total and it is loose by a fifth, so a whole file can be emptied
+inside it. The same script therefore reads each report per file, and **a suite
+file or a pytest module that passed no test fails the run**, with no number
+kept for it. `test_live_upstreams.py` is the one exception, since a default run
+deselects all of it.
+
 Read the totals from the run you just did. A count that moved without you moving
 it is still a finding.
 
