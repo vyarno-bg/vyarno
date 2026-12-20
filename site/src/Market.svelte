@@ -670,17 +670,19 @@
   /**
    * The sections, as the row of links under the city list. The order is the
    * page's: what a home costs, how many change hands and where, what it takes
-   * of a wage, what is built and borrowed, and how people live in them.
+   * of a wage, what is built and borrowed, and how people live in them. No
+   * label repeats a word of the masthead's housing row, where «Сделка» and
+   * «Кредит» are other pages, not these sections.
    */
   const SECTIONS = [
     { href: "#prices", label: { bg: "Цени", en: "Prices" } },
     { href: "#eu", label: { bg: "ЕС", en: "EU" } },
     { href: "#deal", label: { bg: "Средна сделка", en: "Average deal" } },
-    { href: "#volume", label: { bg: "Сделки", en: "Sales" } },
+    { href: "#volume", label: { bg: "Продажби", en: "Sales" } },
     { href: "#m2", label: { bg: "Цена на кв. м", en: "Price per m²" } },
     { href: "#afford", label: { bg: "Години заплата", en: "Years of pay" } },
     { href: "#supply", label: { bg: "Строителство", en: "Building" } },
-    { href: "#credit", label: { bg: "Кредит", en: "Borrowing" } },
+    { href: "#credit", label: { bg: "Лихва и кредит", en: "Borrowing" } },
     { href: "#living", label: { bg: "Как живеем", en: "How we live" } },
     { href: "#people", label: { bg: "Население", en: "Population" } },
   ];
@@ -4606,7 +4608,7 @@
     max-width: var(--col-box);
     /* The skip link's target, offset by the same amount the sections are: a
        bare `#main` jump parks the h1 under whatever `--masthead-h` says is stuck. */
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
+    scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
   }
   h1 {
     font-family: var(--serif);
@@ -4630,13 +4632,13 @@
     line-height: 1.25;
     margin: 34px 0 0;
     color: var(--ink);
-    scroll-margin-top: 64px;
+    scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
   }
   section {
     margin-top: 38px;
     padding-top: 20px;
     border-top: 1px solid var(--line);
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
+    scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
   }
   p {
     margin: 12px 0 0;

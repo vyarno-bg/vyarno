@@ -22,9 +22,62 @@
   // A folded section opens as well as being scrolled to, or the link lands on
   // a closed disclosure and says nothing.
   const opener = (id) => (id ? () => document.getElementById(id)?.setAttribute("open", "") : null);
+
+  /**
+   * The row stays under the masthead while the page scrolls, by the masthead's
+   * own rule (`SiteHeader.svelte`): only if the two together take no more than
+   * a fifth of the window. Only on the masthead's wide screen, too: on a phone
+   * an open city list would be stuck over the page it was opened on. Measured
+   * closed, so an open list scrolls in its own box rather than letting the row
+   * go. `--move-h` is what it covers, for the landing margins it serves.
+   */
+  let nav = $state();
+  let stuck = $state(false);
+  /** The masthead's breakpoint for its own wide bar. */
+  const WIDE = "(min-width: 960px)";
+  /** The strip `.stuck::after` draws under the row: 8px of paper and a rule. */
+  const STRIP = 9;
+  $effect(() => {
+    const el = nav;
+    if (!el) return;
+    const root = document.documentElement;
+    const list = el.querySelector("details");
+    const wide = matchMedia(WIDE);
+    const measure = () => {
+      // The row plus the strip drawn under it, which takes no room of its own.
+      const covers = el.offsetHeight + STRIP;
+      if (!list.open) {
+        const above = parseFloat(getComputedStyle(root).getPropertyValue("--masthead-h")) || 0;
+        stuck = wide.matches && above + covers <= innerHeight / 5;
+      }
+      const value = `${stuck && !list.open ? covers : 0}px`;
+      // Written only when it changes: the write is itself a change to the
+      // root's style, which is what the observer below listens for.
+      if (root.style.getPropertyValue("--move-h") !== value) {
+        root.style.setProperty("--move-h", value);
+      }
+    };
+    measure();
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(el);
+    // The masthead writes its height onto the root's style when it changes.
+    const masthead = new MutationObserver(measure);
+    masthead.observe(root, { attributes: true, attributeFilter: ["style"] });
+    list.addEventListener("toggle", measure);
+    addEventListener("resize", measure);
+    wide.addEventListener("change", measure);
+    return () => {
+      sizes.disconnect();
+      masthead.disconnect();
+      list.removeEventListener("toggle", measure);
+      removeEventListener("resize", measure);
+      wide.removeEventListener("change", measure);
+      root.style.removeProperty("--move-h");
+    };
+  });
 </script>
 
-<nav class="move" aria-label={label}>
+<nav class="move" class:stuck aria-label={label} bind:this={nav}>
   <details class="switch">
     <summary class="tap">{pick}</summary>
     <ul class="all">
@@ -55,6 +108,38 @@
     gap: 8px;
     margin-top: 14px;
   }
+  /* Under the masthead's stuck height, on the paper's own ground so the page
+     scrolls under it rather than through it. The strip under the chips is
+     drawn outside the box: a box that grew as it stuck would be measured
+     taller, and could let go and catch again on every resize. */
+  .move.stuck {
+    position: sticky;
+    top: var(--masthead-h, 0px);
+    z-index: 40;
+    background: var(--paper);
+  }
+  .move.stuck::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 8px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+    /* Paint only: a tap there belongs to the chip whose hit area it covers. */
+    pointer-events: none;
+  }
+  .move.stuck .all {
+    max-height: calc(60vh - var(--masthead-h, 0px));
+    overflow-y: auto;
+  }
+  @media print {
+    .move.stuck {
+      position: static;
+    }
+    .move.stuck::after {
+      display: none;
+    }
+  }
   /* Closed, the city list is the first chip of the row; open, it takes the
      row, so the names are laid out at the page's width. */
   .switch {
@@ -72,7 +157,7 @@
     line-height: 1.4;
     padding: 4px 11px;
     border: 1px solid var(--line-2);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     color: var(--ink);
     text-decoration: none;
     cursor: pointer;
