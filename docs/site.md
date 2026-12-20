@@ -177,6 +177,8 @@ site/
         ├── support.js    # the donation rules — what may be offered
         ├── analytics.js  # the visit counter — the only third-party request,
         │                 # and the only place a consumer figure could leave
+        ├── share-links.js  # the chat addresses a share opens, which the
+        │                   # counter drops a click on before sending it
         ├── stores.js     # lang · theme · област · the opt-in memory
         ├── build.js      # the build stamp (__BUILD_ID__, or "dev")
         ├── SiteHeader.svelte  # wordmark + routes + theme + language

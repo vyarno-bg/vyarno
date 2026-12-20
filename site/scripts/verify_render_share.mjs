@@ -14,6 +14,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { READY, shutdown, skip, withApp } from "./render-harness.mjs";
+import { withoutShares } from "../src/lib/analytics.js";
 
 test("the share card draws the reader's own comparison, and no euro figure", { skip }, async () => {
   await withApp(async (page, errors) => {
@@ -148,6 +149,14 @@ test(
       const collapse = (text) => text.replace(/\s+/g, " ").trim();
       for (const { href, name } of links) {
         assert.ok(name.trim(), `a chat link renders no label: ${href}`);
+        // The counter sends an outbound click with its address, and this
+        // address is the sentence: it has to be one the counter drops.
+        assert.equal(
+          withoutShares({ n: "Outbound Link: Click", p: { url: href } }),
+          null,
+          `the counter would send a click on ${href}, the reader's rate in it. ` +
+            "Build the link from share-links.js#CHAT_ADDRESS."
+        );
         const params = new URLSearchParams(href.slice(href.indexOf("?") + 1));
         assert.equal(
           collapse(params.get("text") ?? ""),

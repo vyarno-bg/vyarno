@@ -68,6 +68,7 @@
   import { COPY, t } from "../lib/content.js";
   import { number } from "../lib/format.js";
   import { SHARE_ORIGIN, shareSentence } from "../lib/view/share.js";
+  import { CHAT_ADDRESS } from "../lib/share-links.js";
   import { SHARE_CARD, drawShareCard, readPalette } from "../lib/share-card.js";
 
   /** @type {{ share: object|null }} */
@@ -95,7 +96,9 @@
    * URL every other reader sends and there is nothing on the other end to tell
    * them apart. `verify_render_share.mjs` reads the rendered hrefs and holds
    * every parameter of every one of them to that, so a fourth destination
-   * added later is covered by the rule rather than by a fourth test.
+   * added later is covered by the rule rather than by a fourth test. Every
+   * address starts from `share-links.js#CHAT_ADDRESS`, the list the counter
+   * reads to drop a click on one before it is sent.
    *
    * Telegram is the one that takes a second parameter, and it takes it because
    * `t.me/share/url` shares nothing without a `url` — the sentence's own copy
@@ -107,19 +110,19 @@
     {
       id: "viber",
       label: COPY.shareChatViber,
-      href: (text) => `viber://forward?text=${encodeURIComponent(text)}`,
+      href: (text) => `${CHAT_ADDRESS.viber}text=${encodeURIComponent(text)}`,
     },
     {
       id: "telegram",
       label: COPY.shareChatTelegram,
       href: (text) =>
-        `https://t.me/share/url?url=${encodeURIComponent(SHARE_ORIGIN)}` +
+        `${CHAT_ADDRESS.telegram}url=${encodeURIComponent(SHARE_ORIGIN)}` +
         `&text=${encodeURIComponent(text)}`,
     },
     {
       id: "whatsapp",
       label: COPY.shareChatWhatsApp,
-      href: (text) => `https://wa.me/?text=${encodeURIComponent(text)}`,
+      href: (text) => `${CHAT_ADDRESS.whatsapp}text=${encodeURIComponent(text)}`,
     },
   ];
 
