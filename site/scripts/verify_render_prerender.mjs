@@ -630,7 +630,10 @@ test(
       for (const [, body] of html.matchAll(
         /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g
       )) {
-        found.push(JSON.parse(body).dateModified ?? null);
+        // The home page's WebSite node names the site, not this page, and so
+        // carries no date of its own.
+        const node = JSON.parse(body);
+        if (node["@type"] !== "WebSite") found.push(node.dateModified ?? null);
       }
       assert.equal(found.length, 1, `${page.join("/")} carries ${found.length} JSON-LD blocks`);
       return found[0];

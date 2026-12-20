@@ -1349,3 +1349,24 @@ test("what the edge adds to a page is found, and names the switch behind it", ()
   assert.equal(unknown.length, 1);
   assert.equal(edgeSwitch(unknown[0]), null);
 });
+
+test("the home page names the site, once, for the line above a search result", () => {
+  // Google takes a result's site name from a WebSite node on the domain's home
+  // page and from nowhere else. Missing, the result is labelled «vyarno.bg»;
+  // on another entry, or naming another address, it is ignored. No `license`
+  // on it either: `verify_legal.mjs` walks every node for that.
+  const nodes = (file) =>
+    [...read(...file).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+      .map(([, body]) => JSON.parse(body))
+      .filter((node) => node["@type"] === "WebSite");
+  const [site] = nodes(["index.html"]);
+  assert.ok(site, "index.html carries no WebSite node");
+  assert.equal(site.url, `${ORIGIN}/`);
+  assert.equal(site.name, "Вярно");
+  for (const file of ["how", "market", "credit", "legal", "support"].flatMap((p) => [
+    [p, "index.html"],
+    ["en", p, "index.html"],
+  ])) {
+    assert.equal(nodes(file).length, 0, `${file.join("/")} carries a second WebSite node`);
+  }
+});
