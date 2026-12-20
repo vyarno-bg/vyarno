@@ -645,14 +645,24 @@ export function rentDays(rent, salary) {
 // ---------------------------------------------------------------------------
 
 /**
+ * The monthly rate that compounds to an annual one. The MIR rate is already
+ * annualised, AAR x = (1 + r/12)^12 − 1 for monthly payments (Reg (EU)
+ * 1072/2013, Annex I §2), so dividing it by 12 counts the compounding twice
+ * (docs/math.md §"Which rate goes into the annuity").
+ */
+function monthlyRate(ratePct) {
+  return Math.pow(1 + ratePct / 100, 1 / 12) - 1;
+}
+
+/**
  * Annuity payment on a loan, monthly.
  * @param {number} loan
- * @param {number} ratePct
+ * @param {number} ratePct  annualised rate, percent (the MIR AAR)
  * @param {number} termYears
  * @returns {number} EUR/month
  */
 export function annuityPayment(loan, ratePct, termYears) {
-  const m = ratePct / 100 / 12;
+  const m = monthlyRate(ratePct);
   const n = termYears * 12;
   if (m === 0) return loan / n;
   return (loan * m) / (1 - Math.pow(1 + m, -n));
@@ -664,12 +674,12 @@ export function annuityPayment(loan, ratePct, termYears) {
  * calc — given salary × capPct, the largest loan the user can service.
  *
  * @param {number} payment - target monthly payment in EUR
- * @param {number} ratePct - annual rate in percent
+ * @param {number} ratePct - annualised rate in percent, as `annuityPayment` takes it
  * @param {number} termYears
  * @returns {number} EUR loan principal
  */
 export function annuityReverse(payment, ratePct, termYears) {
-  const m = ratePct / 100 / 12;
+  const m = monthlyRate(ratePct);
   const n = termYears * 12;
   if (m === 0) return payment * n;
   if (payment <= 0 || n <= 0) return 0;

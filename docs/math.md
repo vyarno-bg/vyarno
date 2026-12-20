@@ -343,7 +343,7 @@ Three ordinary formulas in `mirror.js`. What matters is which rate goes in and
 which limits bound them — both are data, not constants.
 
 ```
-m = ratePct / 100 / 12 ;  n = years × 12
+m = (1 + ratePct / 100)^(1/12) − 1 ;  n = years × 12
 annuityPayment(loan, ratePct, years) = loan × m / (1 − (1 + m)^−n)
 annuityReverse(payment, ratePct, years) = payment × (1 − (1 + m)^−n) / m
 homeYears(price, salary) = price / (salary × 12)      # net monthly pay
@@ -378,6 +378,22 @@ defined effective rate (NDER) for all or some deposit or loan instruments»
 the same manual calls ambiguous by name. Both concepts annualise and both
 exclude charges, so the annuity is fed the right KIND of rate either way — which
 of the two Bulgaria reports is unsettled, and no publisher has written it down.
+
+**Either way the rate is already compounded, so the monthly rate is its twelfth
+root, not a twelfth of it.** Reg (EU) 1072/2013 Annex I §2 converts a rate paid
+in instalments to the annual basis by x = (1 + r_ag/n)^n − 1, with n = 12 «for
+monthly payments», and §3 defines the NDER as «the interest rate, on an annual
+basis, that equalises the present value of all commitments other than charges»
+([ELI](https://eur-lex.europa.eu/eli/reg/2013/1072/oj), read 2026-12-20 through
+the Publications Office's copy). The manual's worked example (§4.2.1) is a loan
+at 10% a year paid monthly, reported as 10.4713%, and §4.2.4 says that with
+monthly interest payments «the AAR and the NDER coincide, with n = 12»
+([manual](https://www.ecb.europa.eu/pub/pdf/other/manualonmfiinterestratestatistics_201701.en.pdf)).
+So `mirror.js#annuityPayment` takes m = (1 + x)^(1/12) − 1, the monthly rate
+that compounds back to the published x, and `annuityReverse` uses the same m.
+Dividing x by 12 instead charges the compounding twice, and at 2.43% on the
+default София home (85% of 70 m² × €2505 over 25 years) quotes €663.41 a month
+against €661.42.
 
 **Not the APRC.** The APRC (`new_business.aprc.value_pct`) sits above the
 charge-free rate because it folds charges into an annualised figure; feeding it

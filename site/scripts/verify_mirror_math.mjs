@@ -535,14 +535,20 @@ test("rentDays maps the burden onto a 30-day month, clamped to [1,30]", () => {
 // Mortgage math
 // ---------------------------------------------------------------------------
 
-test("annuityPayment matches the closed-form annuity for a real BG loan", () => {
-  // €150k over 25y at 2.43% (the published ECB MIR new-business AAR).
-  const m = 0.0243 / 12;
-  const n = 300;
-  const expected = (150000 * m) / (1 - Math.pow(1 + m, -n));
-  assert.ok(near(annuityPayment(150000, 2.43, 25), expected, 1e-9));
-  // Sanity band so a units slip (rate as a fraction, term in months) shows.
-  assert.ok(expected > 600 && expected < 750, expected);
+test("annuityPayment reads the rate as annualised, the way the MIR series is", () => {
+  // Reg (EU) 1072/2013 Annex I §2 annualises a monthly-paid rate as
+  // x = (1 + r/12)^12 − 1, and the ECB manual's worked example (§4.2.1) is a
+  // loan at 10% a year, paid monthly, reported as 10.4713%. Handed that
+  // 10.4713%, the payment has to be the one the bank collects at 10%/12 a month.
+  const x = Math.pow(1 + 0.1 / 12, 12) - 1;
+  assert.ok(near(x * 100, 10.4713, 5e-5));
+  const m = 0.1 / 12;
+  const bank = (150000 * m) / (1 - Math.pow(1 + m, -300));
+  assert.ok(near(annuityPayment(150000, x * 100, 25), bank, 1e-9));
+  // The published BG rate on the default София home: 85% of 70 m² × €2505
+  // over 25 years at 2.43%. A units slip (rate as a fraction, term in months)
+  // lands nowhere near it.
+  assert.ok(near(annuityPayment(149047.5, 2.43, 25), 661.42, 0.005));
 });
 
 test("annuityPayment at 0% is simple division", () => {

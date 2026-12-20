@@ -360,8 +360,9 @@
               края на срока, обичайният банков анюитет.
               <code>P = L × m ÷ (1 − (1 + m)<sup>−n</sup>)</code>, където L = {fmt0(
                 100 - downPayPct
-              )}% от цената ({fmt0(downPayPct)}% самоучастие), m = годишната лихва ÷ 12, n = срокът
-              × 12.
+              )}% от цената ({fmt0(downPayPct)}% самоучастие), n = срокът × 12 и
+              <code>m = (1 + i)<sup>1/12</sup> − 1</code>, където i е публикуваната годишна лихва,
+              така че m е месечната лихва, която за 12 месеца се натрупва до i.
             </span>
             <span class="l-en">
               <b>Your inflation.</b> Each of the 13 groups has its own official price rise. We
@@ -400,7 +401,9 @@
               end of the term, the ordinary bank annuity.
               <code>P = L × m ÷ (1 − (1 + m)<sup>−n</sup>)</code>, where L = {fmt0(
                 100 - downPayPct
-              )}% of the price ({fmt0(downPayPct)}% down), m = annual rate ÷ 12, n = term × 12.
+              )}% of the price ({fmt0(downPayPct)}% down), n = term × 12 and
+              <code>m = (1 + i)<sup>1/12</sup> − 1</code>, where i is the published annual rate, so
+              m is the monthly rate that compounds over 12 months to i.
             </span>
           </details>
         {/if}

@@ -69,9 +69,11 @@ All read **2026-08-13**.
   (NDER)». **Which of the two Bulgaria reports is unsettled.** БНБ say only
   «Лихвените проценти са ефективни годишни проценти», and §4.1 warns that
   "effective interest rate" has «a range of different meanings depending on the
-  Member State». Both exclude charges, so nothing about which formula the rate
-  feeds turns on it; what turns on it is whether a payload may print «AAR», and
-  it may not. What would settle it: БНБ naming the concept in Наредба № 17 or the
+  Member State». Both exclude charges and both are annual rates that already
+  compound the instalments, coinciding for a monthly-paid loan (Manual §4.2.4),
+  so nothing about which formula the rate feeds turns on it (`math.md` §"Which
+  rate goes into the annuity"); what turns on it is whether a payload may print
+  «AAR», and it may not. What would settle it: БНБ naming the concept in Наредба № 17 or the
   ЕЦБ publishing the per-country choice. Swapping `R` and `C` is a live risk
   either way, so a gate asserts APRC ≥ R − 0.05 pp, the tolerance being the two
   series' independent rounding (`mortgage.py#APRC_BELOW_AAR_TOLERANCE_PP`).
