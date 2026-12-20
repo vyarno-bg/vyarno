@@ -58,7 +58,7 @@ to do to count is §"The standard a test has to meet".
 | `site/scripts/verify_docs_map.mjs` | `node:test` | That `docs/site.md`'s directory tree names the files that are there, both directions |
 | `site/scripts/verify_render_*.mjs` | `node:test` + Playwright | The built page, in a browser, over one harness. `verify_render_prerender.mjs` is the exception the glob catches: it opens no browser, reading `dist/` off disk, because what a crawler is served is decided before any script runs |
 | `site/scripts/verify_render_contrast.mjs` | `node:test` + Playwright | What ratio each piece of text is painted at once every ancestor `opacity` and every translucent layer is composited, and every control boundary against 1.4.11's 3:1 — the half of WCAG `verify_contrast.mjs` cannot reach from `tokens.css` |
-| `verify_stores` · `verify_format` · `verify_template_safety` · `verify_contrast` · `verify_support` | `node:test` | Persistence, formatters, the `{@html}` invariants, WCAG ratios, the donation rules |
+| `verify_stores` · `verify_format` · `verify_sort` · `verify_template_safety` · `verify_contrast` · `verify_support` | `node:test` | Persistence, formatters, a sortable table's row order, the `{@html}` invariants, WCAG ratios, the donation rules |
 
 ## No suite may get smaller
 

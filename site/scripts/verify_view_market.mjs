@@ -1171,9 +1171,7 @@ test("Eurostat's flags reach the page at the periods they are on, and nowhere el
   assert.deepEqual(statusLettersUsed([{}, null]), []);
 });
 
-test("the six city sparklines are drawn against one shared scale", () => {
-  // Six charts each drawn to its own range are six pictures of the same shape,
-  // and comparing rows is the only reason to put a chart in a column.
+test("each city's history ends on the figure in that city's own column", () => {
   const nsi = read("nsi_housing");
   if (!nsi) return;
 
@@ -1181,14 +1179,11 @@ test("the six city sparklines are drawn against one shared scale", () => {
   assert.ok(cities.cities.length >= 6);
   for (const city of cities.cities) {
     assert.ok(city.priceSeries.points.length > 8, `${city.code} carries no history`);
-    // **The sparkline ends on the figure in the column beside it.** Two
-    // histories per row, both quarterly percentage changes, both in the same
-    // shape — crossed, every price cell draws that city's sales record and the
-    // row reads as a fall while its number says a rise. The scale is derived
-    // from the series, so it stays self-consistent under the swap and cannot
-    // see it; only the tie back to the row's own headline can. HPI_2.6 runs
-    // from 2015 and HSI_2.4.5 from 2022, so the two are not interchangeable
-    // records either.
+    // Two histories per row, both quarterly percentage changes, both in the
+    // same shape: crossed, the price history under the table is that city's
+    // sales record, and only the tie back to the row's own cell can see it.
+    // HPI_2.6 runs from 2015 and HSI_2.4.5 from 2022, so the two are not
+    // interchangeable records either.
     for (const [column, series, value, period] of [
       ["price", city.priceSeries, city.pricePct, city.pricePeriod],
       ["sales", city.dealsSeries, city.dealsPct, city.dealsPeriod],
@@ -1196,70 +1191,11 @@ test("the six city sparklines are drawn against one shared scale", () => {
       assert.equal(
         series.latest?.value ?? null,
         value,
-        `${city.code}'s ${column} chart ends off it`
+        `${city.code}'s ${column} history ends off it`
       );
-      assert.equal(series.to, period, `${city.code}'s ${column} chart ends in another quarter`);
+      assert.equal(series.to, period, `${city.code}'s ${column} history ends in another quarter`);
     }
-    // Every city fits inside the shared scale, which is what makes two rows
-    // comparable: a city drawn to its own range would fill the same box
-    // whatever its numbers.
-    assert.ok(
-      city.priceSeries.min >= cities.priceScale.min - 1e-9,
-      `${city.code} falls below the shared floor`
-    );
-    assert.ok(
-      city.priceSeries.max <= cities.priceScale.max + 1e-9,
-      `${city.code} rises above the shared ceiling`
-    );
   }
-  // The shared scale covers every city and still contains zero.
-  assert.ok(cities.priceScale.min <= 0 && cities.priceScale.max >= 0);
-  assert.equal(cities.priceScale.min, Math.min(0, ...cities.cities.map((c) => c.priceSeries.min)));
-  assert.equal(cities.priceScale.max, Math.max(0, ...cities.cities.map((c) => c.priceSeries.max)));
-});
-
-test("a city's two changes are drawable only when they describe one quarter", () => {
-  // The table prints the two figures in two columns whatever their quarters
-  // are, because each column carries its own and a cell behind its column says
-  // so. A picture cannot: two marks on one track assert one quarter, and the
-  // two НСИ workbooks are released separately — so the wiring decides, and a
-  // template cannot make the claim on its own.
-  const nsi = read("nsi_housing");
-  if (!nsi) return; // no refresh in this checkout
-
-  const cities = marketCities(nsi);
-  for (const city of cities.cities) {
-    assert.equal(
-      city.comparable,
-      Boolean(city.pricePeriod) && city.pricePeriod === city.dealsPeriod,
-      `${city.code} is marked comparable against ${city.pricePeriod} and ${city.dealsPeriod}`
-    );
-  }
-
-  // The shared scale covers every mark the column can draw and contains zero,
-  // which is the whole reading: which side of it each figure sits on.
-  const drawn = cities.cities.flatMap((c) => [c.pricePct, c.dealsPct]).filter(Number.isFinite);
-  assert.ok(drawn.length >= 6, `${drawn.length} city figures to place`);
-  assert.ok(cities.changeScale.min <= Math.min(...drawn));
-  assert.ok(cities.changeScale.max >= Math.max(...drawn));
-  assert.ok(cities.changeScale.min <= 0 && cities.changeScale.max >= 0);
-
-  // A city whose two files are a quarter apart is not comparable, whichever
-  // side is behind. Built from the payload's own rows so the case is real
-  // rather than invented, and asserted in both directions.
-  const one = nsi.city_price_index_yoy.cities[0];
-  const behind = {
-    ...nsi,
-    city_deals_yoy: {
-      ...nsi.city_deals_yoy,
-      cities: nsi.city_deals_yoy.cities.map((c) =>
-        c.code === one.code ? { ...c, ref_period: "1999-Q1" } : c
-      ),
-    },
-  };
-  const parted = marketCities(behind).cities.find((c) => c.code === one.code);
-  assert.equal(parted.comparable, false, "a city whose two workbooks disagree is still drawn");
-  assert.equal(parted.pricePct, one.value_pct, "the figures themselves stop being published");
 });
 
 test("the borrowed share joins two publishers in one currency, over whole years", () => {

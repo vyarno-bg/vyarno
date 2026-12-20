@@ -3091,17 +3091,6 @@ export const COPY = {
   // sees repeating is the calendar, and the marked columns are the ones the
   // year-on-year figure actually compares.
   mktKeySeason: { bg: "същото тримесечие всяка година", en: "the same quarter each year" },
-  // The per-city column that draws the two changes the row already prints. Its
-  // head names the quarter rather than the measure, because the measure is the
-  // two columns either side of it and the one thing the picture adds is that
-  // they belong to the same quarter.
-  mktColCityNow: { bg: "Двете, едно до друго", en: "The two, side by side" },
-  mktKeyCityPrice: { bg: "цени", en: "prices" },
-  mktKeyCityDeals: { bg: "брой сделки", en: "sales" },
-  mktChartCityNow: {
-    bg: "{city}: цените са {price}, а броят сделки {deals}, за {at} спрямо същото тримесечие година по-рано.",
-    en: "{city}: prices are {price} and the number of sales {deals}, for {at} against the same quarter a year earlier.",
-  },
   // The census bar. Two counts and the share between them, said once for a
   // reader who cannot see the drawing.
   mktChartStock: {
@@ -3110,10 +3099,6 @@ export const COPY = {
   },
   mktStockOccupied: { bg: "обитавани", en: "occupied" },
   mktStockUnoccupied: { bg: "необитавани", en: "unoccupied" },
-  mktChartCity: {
-    bg: "{city}: годишна промяна на цените по тримесечия, от {from} до {to}. За {to} е {last}%.",
-    en: "{city}: annual price change by quarter, {from} to {to}. For {to} it is {last}%.",
-  },
   // The deflated line, and the letters Eurostat put on their own points.
   //
   // «изчистено от инфлация» is the phrase a statistical release uses and a
@@ -3263,20 +3248,6 @@ export const COPY = {
   },
   mktKeyNew: { bg: "ново строителство", en: "new builds" },
   mktKeyExisting: { bg: "съществуващи", en: "existing" },
-  // A slot, never a written year: НСИ's city series starts where their workbook
-  // starts, and a column head saying «От 2015 г.» is a claim about the data
-  // that the next republication can falsify while every figure under it stays
-  // right.
-  // **The sparkline column's head describes the COLUMN, never a span the figure
-  // beside it covers.** «От Q1 2015» sat between two percentage columns and was
-  // read as the period those percentages were measured over — so a reader took
-  // «Цени на сделките · Q1 2026 · От Q1 2015» as one claim, that prices had
-  // moved by that much since 2015. Every cell in this table is a change on the
-  // same quarter a year earlier, and the little chart is that same reading
-  // plotted once per quarter, so naming the quarters is what the head has to
-  // do. A bare «От {from}» names a starting point, and a starting point is
-  // exactly what a cumulative reading needs to look plausible.
-  mktColCityTrend: { bg: "Всяко тримесечие от {from}", en: "Every quarter since {from}" },
 
   // The second link under every figure, and it exists because the first one
   // does not land where a reader expects. Eurostat's table view opens with all
@@ -3294,9 +3265,7 @@ export const COPY = {
     en: "Dwellings sold per quarter, {from} to {to}. The highest is {peak} in {peakAt}; in {to} it is {last}.",
   },
 
-  // The six-city table's column heads and its accessible name. Short, because
-  // the columns are narrow and the sentence above the table already says these
-  // are changes rather than levels.
+  // The cross-city table's first column, and a city page's comparison table's.
   mktColCity: { bg: "Град", en: "City" },
   // **Both figure columns name the comparison, not just the subject.** Every
   // cell under them is НСИ's «изменение спрямо съответното тримесечие на
@@ -3306,9 +3275,8 @@ export const COPY = {
   // and a table is read without its paragraph. The column head is where a
   // reader who scrolled straight to their own city meets the figure.
   //
-  // Long enough to wrap, which the `.fig-table thead th.num` rule below already
-  // permits and the cells still refuse — the same trade «Спрямо година по-рано»
-  // bought on the volume table.
+  // Long enough to wrap, which the `.fig-table thead th.num` rule already
+  // permits and the cells still refuse.
   mktColPrice: {
     bg: "Цени на сделките, спрямо година по-рано",
     en: "Transaction prices, against a year earlier",
@@ -3317,10 +3285,6 @@ export const COPY = {
     bg: "Брой сделки, спрямо година по-рано",
     en: "Number of sales, against a year earlier",
   },
-  mktTblCities: {
-    bg: "Цени и брой сделки по градове",
-    en: "Prices and number of sales by city",
-  },
 
   // The cross-city affordability table. Every figure in it is a slot: the
   // window's two ends, the counts, the movers and the spread all come out of
@@ -3328,33 +3292,25 @@ export const COPY = {
   // a claim the next имот.bg archive read or the next НСИ quarter can falsify
   // and nothing recomputes prose.
   mktAffordCol: { bg: "Град", en: "City" },
-  // Both figure heads name the unit, because a reader meeting «7,8» in a column
-  // headed «2026 г.» has to be told what 7,8 is, and a table is read without the
-  // paragraph above it. Which quarter of each year the wage comes from is in the
-  // source line under the table rather than here: it is the same quarter in both
-  // columns, so hung on one of them it would read as that column's alone.
-  mktAffordColYears: { bg: "Години заплата, {year} г.", en: "Years of pay, {year}" },
-  mktAffordColChange: { bg: "Промяна", en: "Change" },
-  // A year as a column head, in the numbers tables and above each of the two
-  // figure columns. One key rather than one per year: two keys carrying the
-  // same string are two places for a year format to drift.
+  // A year as a column head, in the numbers tables and under the cross-city
+  // table's change column. One key rather than one per year: two keys carrying
+  // the same string are two places for a year format to drift.
   mktAffordKeyYear: { bg: "{year} г.", en: "{year}" },
-  // The per-city €/m² table. «Наша сметка» is in the caption because the
-  // median is ours over имот.bg's district averages; the fetch date is there
-  // because each row's own date is the page's, not the day we read it. No
-  // full stop after {d}: «3.12.2026 г.» already ends on one.
+  // The cross-city table. «Наша сметка» is in the caption because the median
+  // and the years of pay are ours; the fetch date is there because each row's
+  // own date is the page's, not the day we read it. No full stop after {d}:
+  // «3.12.2026 г.» already ends on one.
   mktM2Tbl: { bg: "Цена на кв. м по градове", en: "Price per m² by city" },
   mktM2Caption: {
-    bg: "Обявени цени на кв. м по градове, в евро: медианата на средните цени по квартали от имот.bg, наша сметка. Свалени от нас на {d}",
-    en: "Asking prices per m² by city, in euros: the median of imot.bg's district averages, our arithmetic. We fetched them on {d}",
+    bg: "Обявени цени на кв. м по градове, в евро, и колко години заплата струва едно жилище: наша сметка от цените по квартали в имот.bg, свалени от нас на {d}",
+    en: "Asking prices per m² by city, in euros, and how many years of pay a home costs: our arithmetic on imot.bg's district prices, which we fetched on {d}",
   },
   mktM2ColPrice: { bg: "€ на кв. м", en: "€ per m²" },
-  mktM2ColDistricts: { bg: "Квартали", en: "Districts" },
+  // The change is our median on our median a year earlier, which is why it is
+  // not beside НСИ's two: theirs are sales, this is asking prices.
+  mktM2ColChange: { bg: "Промяна за година", en: "Change over a year" },
+  mktM2ColYears: { bg: "Години заплата", en: "Years of pay" },
   mktM2ColPage: { bg: "Страница и дата", en: "Page and date" },
-  mktAffordTbl: {
-    bg: "Колко години заплата струва жилище, по градове",
-    en: "How many years of pay a home costs, by city",
-  },
   mktAffordOpenYears: {
     bg: "виж всичките {n} години за всеки град",
     en: "read all {n} years for every city",

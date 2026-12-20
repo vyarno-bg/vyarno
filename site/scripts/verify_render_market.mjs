@@ -169,15 +169,10 @@ test("every figure on the market page carries a source under it", { skip }, asyn
       const blanks = await tables.locator("tbody td").evaluateAll(
         (tds) =>
           tds.filter(
-            // A cell holding a drawing is not a cell holding a figure: the
-            // six-city table's history column is a sparkline, and its
-            // accessible name carries the numbers instead. Nor is a note cell:
-            // Eurostat flag a few quarters out of eighty-five, and a marker on
-            // every row would mark nothing.
-            (td) =>
-              !td.querySelector("svg") &&
-              !td.classList.contains("flag") &&
-              !/[\d\u2014]/.test(td.textContent)
+            // A note cell is not a cell holding a figure: Eurostat flag a few
+            // quarters out of eighty-five, and a marker on every row would mark
+            // nothing.
+            (td) => !td.classList.contains("flag") && !/[\d\u2014]/.test(td.textContent)
           ).length
       );
       assert.equal(blanks, 0, `${blanks} table cells render neither a digit nor an em dash`);
@@ -459,65 +454,72 @@ test(
   }
 );
 
-test("the city list, the section links and every switch take a thumb", { skip }, async () => {
-  // The same walk as the calculator's (`verify_render_layout.mjs`), over the one
-  // nav the hub and every city page share, with the list of cities open so its
-  // rows are measured too, and over the switches above a table: a chip's hit
-  // area lying under the next row of chips is as small as the chip.
-  for (const path of ["/market/", "/en/market/", "/market/varna/"]) {
-    await withApp(
-      async (page, errors) => {
-        const { found, measured } = await page.evaluate(async () => {
-          const nav = document.querySelector("nav.move");
-          nav.querySelector("details").open = true;
-          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-          const box = (el) => {
-            const r = el.getBoundingClientRect();
-            const after = getComputedStyle(el, "::after");
-            if (after.content === "none" || after.position !== "absolute") return r;
-            const own = getComputedStyle(el);
-            const left = r.left + parseFloat(own.borderLeftWidth) + parseFloat(after.left);
-            const top = r.top + parseFloat(own.borderTopWidth) + parseFloat(after.top);
-            return new DOMRect(left, top, parseFloat(after.width), parseFloat(after.height));
-          };
-          const found = [];
-          const controls = [
-            ...nav.querySelectorAll("summary, a"),
-            ...document.querySelectorAll("main .switches button"),
-          ];
-          for (const el of controls) {
-            el.scrollIntoView({ block: "center" });
-            const b = box(el);
-            const name = `${el.tagName.toLowerCase()} «${el.textContent.trim().slice(0, 24)}»`;
-            if (b.width < 43.5 || b.height < 43.5) {
-              found.push(`${name} is ${Math.round(b.width)}x${Math.round(b.height)}`);
-              continue;
+test(
+  "the city list, the section links and every switch or sort take a thumb",
+  { skip },
+  async () => {
+    // The same walk as the calculator's (`verify_render_layout.mjs`), over the one
+    // nav the hub and every city page share, with the list of cities open so its
+    // rows are measured too, and over the switches above a table and the heads
+    // that sort one: a chip's hit area lying under the next row of chips is as
+    // small as the chip.
+    for (const path of ["/market/", "/en/market/", "/market/varna/"]) {
+      await withApp(
+        async (page, errors) => {
+          const { found, measured } = await page.evaluate(async () => {
+            const nav = document.querySelector("nav.move");
+            nav.querySelector("details").open = true;
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            const box = (el) => {
+              const r = el.getBoundingClientRect();
+              const after = getComputedStyle(el, "::after");
+              if (after.content === "none" || after.position !== "absolute") return r;
+              const own = getComputedStyle(el);
+              const left = r.left + parseFloat(own.borderLeftWidth) + parseFloat(after.left);
+              const top = r.top + parseFloat(own.borderTopWidth) + parseFloat(after.top);
+              return new DOMRect(left, top, parseFloat(after.width), parseFloat(after.height));
+            };
+            const found = [];
+            const controls = [
+              ...nav.querySelectorAll("summary, a"),
+              ...document.querySelectorAll("main .switches button, main th button.sort"),
+            ];
+            for (const el of controls) {
+              el.scrollIntoView({ block: "center" });
+              const b = box(el);
+              const name = `${el.tagName.toLowerCase()} «${el.textContent.trim().slice(0, 24)}»`;
+              if (b.width < 43.5 || b.height < 43.5) {
+                found.push(`${name} is ${Math.round(b.width)}x${Math.round(b.height)}`);
+                continue;
+              }
+              const cx = b.left + b.width / 2;
+              const cy = b.top + b.height / 2;
+              for (const [dx, dy] of [
+                [0, -21],
+                [0, 21],
+                [-21, 0],
+                [21, 0],
+              ]) {
+                const hit = document.elementFromPoint(cx + dx, cy + dy);
+                if (hit === el || el.contains(hit)) continue;
+                found.push(
+                  `${name} loses the tap ${dx || dy}px off its centre to <${hit?.tagName}>`
+                );
+                break;
+              }
             }
-            const cx = b.left + b.width / 2;
-            const cy = b.top + b.height / 2;
-            for (const [dx, dy] of [
-              [0, -21],
-              [0, 21],
-              [-21, 0],
-              [21, 0],
-            ]) {
-              const hit = document.elementFromPoint(cx + dx, cy + dy);
-              if (hit === el || el.contains(hit)) continue;
-              found.push(`${name} loses the tap ${dx || dy}px off its centre to <${hit?.tagName}>`);
-              break;
-            }
-          }
-          return { found, measured: controls.length };
-        });
-        assert.ok(measured > 30, `${path}: the nav drew ${measured} controls`);
-        assert.deepEqual(found, [], `${path}: ${found.length} control(s) under a thumb's width`);
-        assert.deepEqual(errors, [], errors.join(" | "));
-      },
-      path,
-      { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
-    );
+            return { found, measured: controls.length };
+          });
+          assert.ok(measured > 30, `${path}: the nav drew ${measured} controls`);
+          assert.deepEqual(found, [], `${path}: ${found.length} control(s) under a thumb's width`);
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        path,
+        { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
+      );
+    }
   }
-});
+);
 
 test(
   "the EU switches show each published span, and the sentence reads its row",
@@ -809,152 +811,6 @@ test("the charts are legible on the phone, not only on the desk", { skip }, asyn
   );
 });
 
-test("the city column draws both changes on one scale, from one zero", { skip }, async () => {
-  // The six rows carry the only place on the page where the national divergence
-  // — prices one way, sales the other — exists city by city, and they carried it
-  // as two columns of digits. The bars draw the two figures already in the row,
-  // so the claim is the table's; what the picture adds is that six cities can be
-  // compared at a glance, and that is only true if every bar runs from one zero
-  // against one scale.
-  //
-  // **Asserted as linearity rather than against a recomputed axis.** What makes
-  // the rows comparable is that a bar's length is proportional to its own figure
-  // with the SAME constant on every row, and that holds whatever bounds the
-  // column rounds itself out to. A test that rebuilt the axis here would be
-  // reimplementing the component and would agree with it however wrong both were.
-  const nsi = payload("nsi_housing");
-  if (!nsi) return; // no refresh in this checkout
-
-  const rows = nsi.city_price_index_yoy.cities.map((c) => ({
-    code: c.code,
-    price: c.value_pct,
-    deals: nsi.city_deals_yoy.cities.find((d) => d.code === c.code)?.value_pct ?? null,
-  }));
-
-  await withApp(
-    async (page, errors) => {
-      const drawn = await page.evaluate(() =>
-        [...document.querySelectorAll("main.market table.cities tbody tr")]
-          .map((tr) => {
-            const svg = tr.querySelector("svg.now");
-            if (!svg) return null;
-            const zero = svg.querySelector("line.now-zero").getBoundingClientRect();
-            const bar = (sel) => {
-              const box = svg.querySelector(sel).getBoundingClientRect();
-              return { width: box.width, left: box.left - zero.left, right: box.right - zero.left };
-            };
-            return {
-              city: tr.querySelector("th").innerText.trim(),
-              price: bar("rect.now-price"),
-              deals: bar("rect.now-deals"),
-              named: svg.getAttribute("aria-label") ?? "",
-            };
-          })
-          .filter(Boolean)
-      );
-      assert.equal(drawn.length, rows.length, `${drawn.length} of ${rows.length} rows drawn`);
-
-      const scales = [];
-      for (const [i, row] of rows.entries()) {
-        for (const key of ["price", "deals"]) {
-          const value = row[key];
-          const box = drawn[i][key];
-          assert.ok(Number.isFinite(value), `${row.code} publishes no ${key} figure`);
-          // A bar starts at zero and runs the way its own figure points. Drawn
-          // the other way it says a city whose sales fell had them rise, with
-          // the right number printed in the cell beside it.
-          if (value < 0) {
-            assert.ok(
-              box.right <= 1,
-              `${row.code}'s ${key} figure is ${value} and its bar runs right of zero`
-            );
-          } else {
-            assert.ok(
-              box.left >= -1,
-              `${row.code}'s ${key} figure is ${value} and its bar runs left of zero`
-            );
-          }
-          // The 0.8-unit floor keeps a rounds-to-nothing change visible, so a
-          // bar that short says nothing about the scale it was drawn on.
-          if (Math.abs(value) > 2) scales.push(box.width / Math.abs(value));
-        }
-      }
-      assert.ok(scales.length >= 8, `${scales.length} bars long enough to measure`);
-      const spread = Math.max(...scales) / Math.min(...scales);
-      assert.ok(
-        spread < 1.05,
-        `the bars are drawn at ${scales.map((s) => s.toFixed(2)).join(", ")} px per point. One ` +
-          "scale across the six cities is what makes the rows comparable; per row, every city " +
-          "fills its own cell and the column says nothing."
-      );
-      for (const row of drawn) {
-        assert.ok(
-          row.named.length > 30 && /\d/.test(row.named),
-          `${row.city}'s bars have no text alternative naming them: "${row.named}"`
-        );
-      }
-
-      // …and the column states the scale it drew them on, once, in its head.
-      const axis = await page
-        .locator("main.market table.cities thead .nowaxis span")
-        .allInnerTexts();
-      assert.deepEqual(
-        [axis.length, axis.includes("0")],
-        [3, true],
-        `the column head labels its scale as ${axis.join(" | ")} — both ends and the zero ` +
-          "between them, or the bars are lengths against nothing"
-      );
-      assert.deepEqual(errors, [], errors.join(" | "));
-    },
-    "/market/",
-    {}
-  );
-
-  // A city whose two workbooks are a quarter apart draws NOTHING. The columns
-  // either side keep printing their figures and each says which quarter it is
-  // from; the picture has nowhere to put that, and two bars in one cell assert
-  // they describe the same quarter. Served rather than committed, because the
-  // shipped payload has all six cities in step — the state under test is one no
-  // committed file can produce.
-  const parted = {
-    ...nsi,
-    city_deals_yoy: {
-      ...nsi.city_deals_yoy,
-      cities: nsi.city_deals_yoy.cities.map((c, i) =>
-        i === 0 ? { ...c, ref_period: "1999-Q1" } : c
-      ),
-    },
-  };
-  await withApp(
-    async (page, errors) => {
-      const cells = await page.evaluate(() =>
-        [...document.querySelectorAll("main.market table.cities tbody tr")].map((tr) => {
-          const cell = tr.querySelector("td:last-child");
-          return { drawn: Boolean(cell.querySelector("svg")), text: cell.innerText.trim() };
-        })
-      );
-      assert.equal(cells[0].drawn, false, "a city whose two figures are a quarter apart is drawn");
-      assert.equal(
-        cells[0].text,
-        "—",
-        `the undrawable cell reads "${cells[0].text}" rather than as visibly missing`
-      );
-      assert.ok(
-        cells.slice(1).every((c) => c.drawn),
-        "one city out of step stopped the whole column being drawn"
-      );
-      assert.deepEqual(errors, [], errors.join(" | "));
-    },
-    "/market/",
-    {},
-    async (page) => {
-      await page.route("**/data/published/nsi_housing.json", (route) =>
-        route.fulfill({ contentType: "application/json", body: JSON.stringify(parted) })
-      );
-    }
-  );
-});
-
 test("the marked columns are the quarters the year-on-year figure compares", { skip }, async () => {
   // The sawtooth on the count chart is the loudest thing on the page and it is
   // the calendar. The tint is what says so — and a tint on the wrong columns is
@@ -1212,47 +1068,6 @@ test(
   }
 );
 
-test("the six-city table draws each city's own history on one shared scale", { skip }, async () => {
-  // Six sparklines each drawn to its own range are six pictures of the same
-  // shape, and comparing rows is the only reason to put a chart in a column.
-  // They share `cities.priceScale`, so Русе falling and Бургас rising are drawn
-  // against the same yardstick — measured by checking that the zero rule sits
-  // at the same height in every one of them.
-  //
-  // **The payload decides whether this test has a subject; the page never
-  // does.** Skipping on a selector that matches nothing conflates the two — a
-  // checkout with no НСИ refresh and a page that stopped drawing the column
-  // look identical from the DOM, so deleting the six sparklines outright, which
-  // is the regression this test is named for, leaves the suite green. An early
-  // return on a missing element is a green test for a deleted feature
-  // (docs/testing-strategy.md §"The standard a test has to meet").
-  if (!payload("nsi_housing")) return; // no НСИ figures published in this checkout
-  await withApp(
-    async (page, errors) => {
-      const sparks = page.locator("main.market table.fig-table.cities svg.spark");
-      const n = await sparks.count();
-      assert.ok(n >= 6, `the six-city table draws ${n} histories`);
-
-      const zeros = await sparks.evaluateAll((els) =>
-        els.map((el) => Number(el.querySelector("line.plot-base").getAttribute("y1")).toFixed(3))
-      );
-      assert.equal(
-        new Set(zeros).size,
-        1,
-        `the six sparklines put their zero line at ${[...new Set(zeros)].join(", ")} — they are ` +
-          "drawn on different scales, so comparing one row with another compares nothing"
-      );
-      for (let i = 0; i < n; i += 1) {
-        const label = (await sparks.nth(i).getAttribute("aria-label")) ?? "";
-        assert.ok(label.length > 20 && /\d/.test(label), `sparkline ${i} is unnamed: "${label}"`);
-      }
-      assert.deepEqual(errors, [], errors.join(" | "));
-    },
-    "/market/",
-    {}
-  );
-});
-
 test("the page shows the published figures, not a fallback", { skip }, async () => {
   // Read out of the payloads rather than written down here: a literal passes
   // for one quarter and then reports a refreshed market as a regression.
@@ -1318,52 +1133,53 @@ test("every figure of ours says so, and links what reproduces it", { skip }, asy
 });
 
 test(
-  "the six-city table dates each column, and draws a fall as a real minus",
+  "the city table dates each НСИ column, and draws a fall as a real minus",
   { skip },
   async () => {
     // Two things a reader takes off this table without being told, and both are
     // claims the markup has to actually make.
     //
     // The period: HPI_2.6 and HSI_2.4.5 are separate files on НСИ's portal and
-    // either can be republished first, so one caption over both columns says
-    // something about the data rather than describing it. Every column head
-    // carries its own quarter.
+    // either can be republished first, and the wage quarter is a third release,
+    // so one caption over the three columns says something about the data
+    // rather than describing it. Every one of their heads carries its quarter.
     //
-    // The sign: five of the six sales figures are falls right now, and a
-    // hand-rolled `x > 0 ? "+" : ""` renders them with `toLocaleString`'s hyphen
+    // The sign: a fall is what these columns exist to show, and a
+    // hand-rolled `x > 0 ? "+" : ""` renders it with `toLocaleString`'s hyphen
     // — narrower than the U+2212 the rest of the site draws, and read as a dash
     // rather than as a minus at 12px in a column of percentages.
     //
-    // Gated on the payload rather than on the table being there, for the reason
-    // the sparkline test above carries: a selector that matches nothing is a
-    // deleted table and an unpublished one at once, and a `return` on it passes
-    // both.
+    // Gated on the payload rather than on the table being there: a selector
+    // that matches nothing is a deleted table and an unpublished one at once,
+    // and a `return` on it passes both.
     const nsi = payload("nsi_housing");
     if (!nsi) return; // no НСИ figures published in this checkout
     await withApp(
       async (page, errors) => {
-        const table = page.locator("main.market table.fig-table.cities");
+        const table = page.locator("main.market #m2 table.fig-table.m2");
         assert.ok(
           await table.count(),
-          "the six-city table is not on the page, though nsi_housing.json publishes " +
+          "the city table is not on the page, though nsi_housing.json publishes " +
             "the figures it draws"
         );
 
-        // Found by class rather than by position: the history column sits
-        // between the two figure columns and carries a range, not a quarter.
-        const heads = await table.locator("thead th.num").allInnerTexts();
-        assert.equal(heads.length, 2, `the city table has ${heads.length} figure columns`);
+        // Found by name rather than by position, so a column moved is not a
+        // column checked for the wrong thing.
+        const heads = (await table.locator("thead th").allInnerTexts()).filter((head) =>
+          /сделки|години заплата/iu.test(head)
+        );
+        assert.equal(heads.length, 3, `the city table has ${heads.length} quarterly columns`);
         for (const head of heads) {
           assert.match(
             head.trim(),
             /(?:Q[1-4]|[IV]+ трим\.)\s*\d{4}/i,
             `a figure column of the city table is headed "${head.trim()}" with no period in ` +
-              "it — the two workbooks are released separately and either can be a quarter behind"
+              "it — three releases meet in the row and any of them can be a quarter behind"
           );
         }
 
         const cells = await table.locator("tbody td").allInnerTexts();
-        assert.ok(cells.length >= 12, `the city table draws ${cells.length} cells`);
+        assert.ok(cells.length >= 27 * 6, `the city table draws ${cells.length} cells`);
         const ascii = cells.filter((c) => /(^|\s)-\d/.test(c));
         assert.deepEqual(
           ascii,
@@ -1376,16 +1192,15 @@ test(
         assert.ok(
           cells.some((c) => c.includes("\u2212")),
           "no cell in the city table carries a minus at all — every НСИ city " +
-            "figure is a change, and falls are what the table exists to show"
+            "figure is a change, and falls are what those columns exist to show"
         );
 
-        // Both histories reach the page, not only the priced one. НСИ publish a
+        // Both histories reach the page, not only the priced one: НСИ publish a
         // sales series per city as well as a price series, over a shorter
-        // window, and the page carried it in the payload while drawing only its
-        // newest cell. The two disclosures are told apart by the counts in their
-        // own summaries, which come from the two series' own lengths — so this
-        // goes red if either stops being published as well as if either stops
-        // being drawn.
+        // window. The two disclosures are told apart by the counts in their own
+        // summaries, which come from the two series' own lengths — so this goes
+        // red if either stops being published as well as if either stops being
+        // drawn.
         const lengths = ["city_price_index_yoy", "city_deals_yoy"].map(
           (block) => Object.keys(nsi[block]?.cities?.[0]?.series_by_period ?? {}).length
         );
@@ -1409,6 +1224,82 @@ test(
     );
   }
 );
+
+test("the city table sorts by the head a reader presses, and says which", { skip }, async () => {
+  // Read off the cells a reader sees, not off the view: a head whose button
+  // re-sorts nothing, a sort that floats the cities НСИ do not publish to the
+  // top, and a `th` that never says which way the rows run are three tables
+  // that look sorted to whoever wrote them.
+  const figure = (text) => {
+    const t = text.split("\n")[0].trim();
+    if (t === "\u2014") return null;
+    return Number(
+      t
+        .replace(/[^\d,.\u2212-]/g, "")
+        .replace(/\s/g, "")
+        .replace(",", ".")
+        .replace("\u2212", "-")
+    );
+  };
+  await withApp(
+    async (page, errors) => {
+      const table = page.locator("main.market #m2 table.fig-table.m2");
+      const heads = table.locator("thead th");
+      const column = async (i) =>
+        (await table.locator(`tbody tr > :nth-child(${i + 1})`).allInnerTexts()).map(figure);
+      const sortedOn = async () =>
+        heads.evaluateAll((ths) => ths.map((th) => th.getAttribute("aria-sort") ?? ""));
+      const press = async (i) => {
+        await heads.nth(i).locator("button.sort").click();
+        await page.waitForTimeout(50);
+      };
+      const ordered = (values, dir) => {
+        const shown = values.filter((v) => v !== null);
+        const lastShown = values.findLastIndex((v) => v !== null);
+        const firstGap = values.indexOf(null);
+        assert.ok(firstGap === -1 || firstGap > lastShown, `a dash sorts among figures: ${values}`);
+        for (let i = 1; i < shown.length; i += 1) {
+          const step = shown[i] - shown[i - 1];
+          assert.ok(dir === "desc" ? step <= 1e-9 : step >= -1e-9, `${dir}, not: ${shown}`);
+        }
+        return shown.length;
+      };
+
+      // Served dearest first, which is the rank every city page names.
+      let state = await sortedOn();
+      assert.equal(state.filter(Boolean).length, 1, `${state} columns claim the sort`);
+      assert.equal(state[1], "descending", "the price column does not say the table is its");
+      ordered(await column(1), "desc");
+
+      // Years of pay, both ways; the cities without a figure stay at the foot.
+      await press(3);
+      state = await sortedOn();
+      assert.deepEqual([state[1], state[3]], ["", "descending"], `after one press: ${state}`);
+      const years = ordered(await column(3), "desc");
+      assert.ok(years > 20, `${years} cities sorted by years of pay`);
+      await press(3);
+      assert.equal((await sortedOn())[3], "ascending", "a second press does not turn it round");
+      ordered(await column(3), "asc");
+
+      // НСИ's price change: the six it publishes on top either way.
+      await press(4);
+      const nsi = ordered(await column(4), "desc");
+      assert.ok(nsi >= 6 && nsi < 27, `${nsi} cities carry НСИ's figure`);
+
+      // A name sorts A to Я on its first press, in the reader's alphabet.
+      await press(0);
+      assert.equal((await sortedOn())[0], "ascending");
+      const names = (await table.locator("tbody th").allInnerTexts()).map((n) => n.trim());
+      assert.deepEqual(
+        names,
+        [...names].sort((a, b) => a.localeCompare(b, "bg"))
+      );
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/market/",
+    {}
+  );
+});
 
 test(
   "the tenure table shows every share the survey publishes, and they add up",

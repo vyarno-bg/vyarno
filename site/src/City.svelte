@@ -1001,7 +1001,7 @@
               },
               $lang
             )}
-            <a href="{href('/market/')}#cities">
+            <a href="{href('/market/')}#m2">
               {t({ bg: "Към тях →", en: "See them →" }, $lang)}
             </a>
           </li>
