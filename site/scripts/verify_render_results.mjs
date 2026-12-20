@@ -220,7 +220,7 @@ test("a figure measured since the euro names both of its months", { skip }, asyn
       );
       // The one-column layout repeats the window under the pay field and over
       // the basket, and there "since 2025" calls these months a year.
-      for (const repeat of [".pay-answer", ".readout .when"]) {
+      for (const repeat of [".pay-answer", ".readout .when", ".readout .line"]) {
         const said = (await page.locator(repeat).textContent()).replace(/\s+/g, " ");
         assert.ok(
           said.toLowerCase().includes(COPY.sinceEuro[lang]) &&

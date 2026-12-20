@@ -76,9 +76,13 @@
 <!-- BASKET PRESETS + SLIDERS -->
 <!-- The target of the results card's «Опиши разходите си →», on the HEADING
      rather than on `#sliders`: what says what the thirteen rows are is this
-     line and the legend under it. `scroll-margin-top` for `#main`'s reason —
-     the masthead is sticky. -->
-<h3 id="basket" tabindex="-1" style="margin-top:14px;margin-bottom:8px;scroll-margin-top:64px">
+     line and the legend under it. `scroll-margin-top` lands it under whatever
+     is stuck over the basket on arrival: the masthead, the readout or both. -->
+<h3
+  id="basket"
+  tabindex="-1"
+  style="margin-top:14px;margin-bottom:8px;scroll-margin-top:calc(var(--readout-clear, 50px) + 14px)"
+>
   <span class="l-bg">{COPY.basketHead.bg}</span>
   <span class="l-en">{COPY.basketHead.en}</span>
 </h3>

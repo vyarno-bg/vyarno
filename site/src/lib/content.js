@@ -1069,6 +1069,11 @@ export const COPY = {
     bg: "Промени някой ред и става твоя.",
     en: "Change any row and it becomes yours.",
   },
+  // The strip on one line, at a text size the three rows above are over a
+  // fifth of the window at. The window's name is the window select's own.
+  readoutLineSince: { bg: "от {y} г.", en: "since {y}" },
+  readoutLineMine: { bg: "твоята", en: "yours" },
+  readoutLineAverage: { bg: "средната", en: "average" },
   // **The route from the two rates to where they are reconciled, and it states
   // no figure of its own.** The banner's official rate and the average-basket
   // bar are visible together on a 1100×1000 screen, they differ for two

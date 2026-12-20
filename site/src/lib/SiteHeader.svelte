@@ -147,10 +147,13 @@
     let last = scrollY;
     let turn = last;
     let down = false;
+    // `--masthead-h` is where a strip stuck under a wide bar goes
+    // (`BasketReadout.svelte`); a bar that tucks is never above one.
     const measure = () => {
       height = el.offsetHeight;
       loose = height > innerHeight / 5;
       if (oneRow.matches) tucked = false;
+      document.documentElement.style.setProperty("--masthead-h", `${loose ? 0 : height}px`);
     };
     const onScroll = () => {
       // Clamped, because a rubber-band bounce at either end reports positions

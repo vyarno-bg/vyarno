@@ -889,15 +889,12 @@ test("every control on every page takes a thumb", { skip }, async () => {
   for (const path of BAR_ROUTES) {
     await withApp(
       async (page, errors) => {
-        // Remember first: ticked last it leaves the page inside the basket, and
-        // Chromium can miss the jump to the top that follows the disclosures
-        // opening, which leaves the readout's pin and the masthead off screen.
         if (path.endsWith("/sdelka/")) {
           await page.fill("#dealPrice", "150000");
           await page.locator(".ask .homeTog input").check();
         } else if (await page.locator(".homeTog input").count()) {
-          await page.locator(".remember input").check();
           await page.locator(".homeTog input").check();
+          await page.locator(".remember input").check();
         }
         const { found, measured } = await page.evaluate(async () => {
           for (const d of document.querySelectorAll("details")) d.open = true;
