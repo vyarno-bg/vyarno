@@ -1427,7 +1427,7 @@ or feed the staleness banner, and are not listed per block below.
 | `value.series_by_period.total` | the average-deal table's «Платено общо» at `ref_period`, and the denominator of both borrowed shares, summed over each whole year |
 | `value.series_by_period.{new,existing}` | the average-deal table's other two «Платено общо» cells, at `ref_period` |
 | `price_index.series_by_period.total` | the index chart as a multiple, and the numbers table as the published level |
-| `price_index.annual_rate_pct.{total,new,existing}` | the rate table, all three at `rate_ref_period`; the total also as the first tile and the opening sentence |
+| `price_index.annual_rate_pct.{total,new,existing}` | the rate table, all three at `rate_ref_period`, as the check on НСИ's copy |
 | `price_index.status_by_period` | the break rules on the INDEX chart, its flag column, and the key. Never the rate: this is `I15_Q`'s map and the rate is `RCH_A`, flagged separately |
 | `price_index.base_year` | «×1 = колкото през {year} г.», the disclosure and the chart's text alternative |
 | `price_index_real.series_by_period` | the second index line and its column |
@@ -1450,8 +1450,8 @@ or feed the staleness banner, and are not listed per block below.
 
 Not drawn, and why. **`price_index.annual_rate_pct` as a series**: its
 columns are the index chart's own movement told a second time, a year apart,
-and the page draws each quarter once; the newest rate is the first tile and the
-table's three cells. **`value`'s forty-five quarters of total turnover, as a
+and the page draws each quarter once; the newest rate is the table's three
+cells. **`value`'s forty-five quarters of total turnover, as a
 line of its own**: it is the count times the average and both of those are
 already plotted, so a third chart would restate two the page has. Its annual
 sums are the denominator §borrowed divides into. **The index and the rate split
@@ -1503,7 +1503,7 @@ Eurostat's code for each област, which the query under the table carries.
 
 | Field | Where it goes |
 |---|---|
-| `national_price_index_yoy.value_pct.{total,new,existing}` | the НСИ column of the rate table |
+| `national_price_index_yoy.value_pct.{total,new,existing}` | the НСИ column of the rate table; the total also as the first tile, the opening sentence and the market tool's tile, all through `view/market.js#marketHeadlinePrice` |
 | `city_price_index_yoy.cities[].{value_pct, ref_period}` | the cross-city table's НСИ price column, each cell dated by its own city |
 | `city_price_index_yoy.cities[].series_by_period` | the city price numbers table under it |
 | `city_deals_yoy.cities[].{value_pct, ref_period}` | the cross-city table's НСИ sales column |

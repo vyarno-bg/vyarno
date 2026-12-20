@@ -51,6 +51,7 @@ import {
   marketRegionPopulationLines,
   POPULATION_CHANGE_DECIMALS,
   marketFirstScreen,
+  marketHeadlinePrice,
 } from "../src/lib/view/market.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
@@ -2081,9 +2082,10 @@ test("the published population ranks agree with an independent reading of the pa
 // The first screen
 // ---------------------------------------------------------------------------
 
-/** The four payloads the tiles read, as the deploy serves them. */
+/** The five payloads the tiles read, as the deploy serves them. */
 const firstScreenPayloads = () => ({
   houseMarket: read("house_market"),
+  nsiHousing: read("nsi_housing"),
   mortgage: read("mortgage"),
   sectorSalary: read("sector_salary"),
 });
@@ -2094,9 +2096,9 @@ test("each tile quotes the figure its own section reads, at that section's perio
   // for one thing on one page.
   const p = firstScreenPayloads();
   const first = marketFirstScreen(p);
-  const rate = marketPriceRate(p.houseMarket);
-  assert.equal(first.prices.value, rate.total.value);
-  assert.equal(first.prices.period, rate.period);
+  const headline = marketHeadlinePrice(p.nsiHousing);
+  assert.equal(first.prices.value, headline.value);
+  assert.equal(first.prices.period, headline.period);
   const eu = marketEuComparison(p.houseMarket);
   assert.equal(first.prices.real.value, eu.real.rankings.year.bg.value);
   assert.equal(first.rank.rank, eu.nominal.rankings.year.bg.rank);
@@ -2114,6 +2116,31 @@ test("each tile quotes the figure its own section reads, at that section's perio
     "a sparkline off the tile's quarter"
   );
   assert.equal(first.rate.value, p.mortgage.new_business.value_pct);
+});
+
+test("the quarter НСИ are ahead, nothing of Eurostat's stands beside their figure", () => {
+  // НСИ publish a week before Eurostat. That week the headline is the newer
+  // quarter, and a real change, a sparkline or a sales clause at the older one
+  // would read as the same quarter's.
+  const p = firstScreenPayloads();
+  const nsi = p.nsiHousing.national_price_index_yoy;
+  const at = marketFirstScreen(p);
+  assert.ok(at.prices.real && at.prices.spark, "the published payloads are a quarter apart");
+  assert.equal(at.sales.atPriceQuarter, true);
+  const ahead = marketFirstScreen({
+    ...p,
+    nsiHousing: { ...p.nsiHousing, national_price_index_yoy: { ...nsi, ref_period: "2099-Q1" } },
+  });
+  assert.equal(ahead.prices.period, "2099-Q1");
+  assert.equal(ahead.prices.real, null);
+  assert.equal(ahead.prices.spark, null);
+  assert.equal(ahead.sales.atPriceQuarter, false);
+  // The disclosure links the queries of what the tiles still print, and no more.
+  const others = [
+    ...marketVolume(p.houseMarket).changePct.derivedFrom,
+    ...marketDealInYearsOfPay(p.houseMarket, p.sectorSalary).derivedFrom,
+  ];
+  assert.deepEqual(new Set(ahead.derivedFrom), new Set(others));
 });
 
 test("the loan rate a year earlier is the same month of the year before, never across the splice", () => {

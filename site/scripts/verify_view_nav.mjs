@@ -22,7 +22,8 @@ import {
 import { dealLawInForce } from "../src/lib/view/deal.js";
 import { TRANSFER_TAX } from "../src/lib/deal-law.js";
 import { buyerCosts } from "../src/lib/mirror.js";
-import { decimalText, euro } from "../src/lib/format.js";
+import { decimalText, euro, percentSigned, periodLong } from "../src/lib/format.js";
+import { marketFirstScreen } from "../src/lib/view/market.js";
 import { PAYLOADS } from "../src/lib/payloads.js";
 
 const NBSP = "\u00a0";
@@ -164,6 +165,23 @@ test("every figure names its publisher and the period it describes", () => {
     toolFigures({ hicpHeadline: { ...HEADLINE, is_flash: true } }, TODAY).calc.source.bg,
     "Евростат, ноември 2026 г. (експресна оценка)"
   );
+});
+
+test("the market tile is the figure /market/ opens on, not Eurostat's copy of it", () => {
+  // Eurostat disseminate НСИ's index, so `house_market.json` carries the same
+  // statistic. Here it reads otherwise, and the tile a reader taps has to
+  // quote the sentence it opens on.
+  const houseMarket = {
+    as_of: "2026-12-20",
+    price_index: { rate_ref_period: "2026-Q1", annual_rate_pct: { "2026-Q1": { total: 18.1 } } },
+  };
+  const payloads = { ...ALL, houseMarket };
+  const tile = toolFigures(payloads, TODAY).market;
+  const first = marketFirstScreen(payloads).prices;
+  for (const lang of ["bg", "en"]) {
+    assert.equal(tile.value[lang], percentSigned(first.value, 1, lang), lang);
+    assert.ok(tile.source[lang].endsWith(periodLong(first.period, lang)), tile.source[lang]);
+  }
 });
 
 test("the salary tile converts a round gross under the table in force that day", () => {
