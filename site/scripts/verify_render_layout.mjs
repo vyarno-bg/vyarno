@@ -491,6 +491,52 @@ test("a phone is asked before it is told", { skip }, async () => {
   });
 });
 
+for (const path of ["/", "/en/"]) {
+  test(`the first phone screen on ${path} asks, and starts to answer`, { skip }, async () => {
+    // The order above passes with the salary field 695px down a 740px screen,
+    // under a banner, a slogan, a switch and a paragraph about the switch, and
+    // the first figure priced off it a screen and a half further. 360x740 is
+    // the phone this page is most often opened on.
+    await withApp(
+      async (page, errors) => {
+        const box = async (sel) => {
+          const found = page.locator(sel).locator("visible=true").first();
+          assert.ok(await found.count(), `${sel} is not drawn on a phone`);
+          return found.boundingBox();
+        };
+        const field = await box("#inSalary");
+        assert.ok(
+          field.y + field.height <= 740,
+          `the salary field ends at y=${Math.round(field.y + field.height)}, off a 740px screen`
+        );
+        // One line of it, which is where the figure is.
+        const answer = await box(".pay-answer");
+        assert.ok(
+          answer.y + 24 <= 740,
+          `the first answer starts at y=${Math.round(answer.y)}, off a 740px screen`
+        );
+
+        // …and it is the results card's own euro figure, before and after the
+        // reader types: a second figure under the field that agreed with the
+        // card only for the starting salary would be worse than none.
+        const digits = async (sel) =>
+          (await page.locator(sel).first().innerText()).replace(/[^0-9]/g, "");
+        const first = await digits(".pay-answer b");
+        assert.ok(first.length > 0, "the first answer states no figure");
+        assert.equal(first, await digits(".m-results .r-money .b"));
+        await page.locator("#inSalary").fill("2468");
+        await page.waitForTimeout(250);
+        const typed = await digits(".pay-answer b");
+        assert.notEqual(typed, first, "typing a salary did not move the answer under it");
+        assert.equal(typed, await digits(".m-results .r-money .b"));
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      path,
+      { viewport: { width: 360, height: 740 } }
+    );
+  });
+}
+
 test("a portrait tablet gets two columns, not the phone stack", { skip }, async () => {
   // 820px is an iPad in portrait, and at 880 it was taking the phone layout —
   // salary field 2,465px down a screen with room for both columns side by

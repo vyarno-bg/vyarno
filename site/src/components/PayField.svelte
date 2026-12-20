@@ -57,6 +57,8 @@
   } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
   import PayslipTable from "./PayslipTable.svelte";
+  import PayAnswer from "./PayAnswer.svelte";
+  import PrivacyLine from "./PrivacyLine.svelte";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
@@ -180,6 +182,8 @@
     </button>
   </div>
 
+  <PrivacyLine />
+
   <div class="field">
     <!-- The first field keeps the id `inSalary`: ResultsSummary's «въведи
          своята заплата» button focuses it by id across the component boundary,
@@ -222,6 +226,7 @@
         <span class="l-en">{COPY.medianDefault.en}</span>
       </div>
     {/if}
+    <PayAnswer {calc} />
     <div class="hint" style="margin-top:2px">
       <span class="l-bg">{COPY.basisHint.bg}</span>
       <span class="l-en">{COPY.basisHint.en}</span>
@@ -525,6 +530,23 @@
 </div>
 
 <style>
+  /* The heading and the net/gross switch share a row. Stacked, the switch cost
+     42px above the page's one question on a phone, which is what pushed the
+     first answer under the field off a 740px screen. It reads as chrome there:
+     the control the reader touches least, beside the card's name. */
+  .m-pay {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 12px;
+  }
+  .m-pay > h2 {
+    margin: 0;
+  }
+  .m-pay > .field {
+    flex: 1 0 100%;
+  }
   /* A further income is the same field as the first, minus the hint stack:
      the label above it already says which income it is, and repeating
      «(чиста заплата на месец)» under every row turns one instruction into a
@@ -674,12 +696,6 @@
   }
   .earner-add:hover {
     color: var(--ink);
-  }
-  /* The toggle sits above the field it governs and reads as chrome, not as a
-     result: it is the smallest control on the card because it is the one the
-     reader touches least. */
-  .basis {
-    margin-bottom: 8px;
   }
   /* **The ledger rule between what the reader typed and what this card worked
      out.** Four hints in `--muted` 13px stand between the field and this

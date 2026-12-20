@@ -781,17 +781,16 @@ test(
   { skip },
   async () => {
     await withApp(async (page, errors) => {
+      // Absent rather than disabled: a bordered button that answers a tap with
+      // nothing, on a device the switch beside it says is empty, is a control
+      // a reader presses twice.
       const forget = page.locator(".remember button.forget");
-      assert.equal(
-        await forget.isDisabled(),
-        true,
-        "it offers to clear a device with nothing on it"
-      );
+      assert.equal(await forget.count(), 0, "it offers to clear a device with nothing on it");
 
       await page.locator("#inSalary").fill("1234");
       await rememberBox(page).check();
       await page.waitForTimeout(300);
-      assert.equal(await forget.isDisabled(), false);
+      assert.equal(await forget.count(), 1, "nothing offers to clear a device that is keeping");
 
       await forget.click();
       await page.waitForTimeout(200);

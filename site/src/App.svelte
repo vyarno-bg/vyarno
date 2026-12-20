@@ -35,8 +35,8 @@
   import ExplainerBand from "./components/ExplainerBand.svelte";
   import PayField from "./components/PayField.svelte";
   import InputsCard from "./components/InputsCard.svelte";
-  import RememberInputs from "./components/RememberInputs.svelte";
   import ResultsCard from "./components/ResultsCard.svelte";
+  import PrivacyLine from "./components/PrivacyLine.svelte";
   import { COPY, t } from "./lib/content.js";
   import { CONTACT } from "./lib/legal-nav.js";
   import { dateShort } from "./lib/format.js";
@@ -206,23 +206,16 @@
       <span class="l-bg">{COPY.h1.bg}</span>
       <span class="l-en">{COPY.h1.en}</span>
     </h1>
-    <div class="privacy mono">
-      <span class="l-bg">{COPY.privacy.bg}</span>
-      <span class="l-en">{COPY.privacy.en}</span>
-    </div>
-
-    <!-- Under the privacy line because it qualifies it, and out of the build's
-         output because it is a control whose state is this device's. A
-         prerendered switch is drawn unticked for everybody, including the
-         reader who turned it on — and it would be frozen at build time on the
-         one page a crawler reads. -->
-    {#if !prerender}
-      <RememberInputs />
-    {/if}
+    <p class="lede">
+      <span class="l-bg">{COPY.lede.bg}</span>
+      <span class="l-en">{COPY.lede.en}</span>
+    </p>
 
     {#if prerender}
-      <!-- Nothing. Every branch below is a statement about the reader, and the
-           build has no reader — see the `prerender` prop above. -->
+      <!-- Every branch below is a statement about the reader, and the build has
+           no reader — see the `prerender` prop above. The promise about their
+           figures is not one: it is served, where the pay card will draw it. -->
+      <PrivacyLine />
     {:else if !calc.dataReady}
       <div class="loading mono">
         <span class="l-bg">{COPY.loadingK.bg}</span>
@@ -414,23 +407,24 @@
     line-height: 1.1;
     margin: 0 0 8px;
   }
-  .privacy {
-    display: inline-flex;
-    gap: 9px;
-    align-items: center;
-    font-size: var(--fs-small);
+  /* The measure, because the window is 1120px wide above the two cards and one
+     sentence across it is a line a reader loses their place in. */
+  .lede {
+    max-width: var(--measure);
+    margin: 0 0 16px;
+    font-size: var(--fs-lead);
+    line-height: 1.45;
     color: var(--ink-2);
-    border: 1px dashed var(--muted);
-    padding: 7px 11px;
-    border-radius: var(--radius);
-    margin: 2px 0 18px;
   }
-  .privacy::before {
-    content: "";
-    width: 7px;
-    height: 7px;
-    background: var(--real);
-    border-radius: 2px;
-    flex: none;
+  /* A 360x740 phone has to reach the salary field AND the first answer under
+     it without a scroll, so the gap above the title is the one to give up. */
+  @media (max-width: 820px) {
+    .calc {
+      padding-top: 16px;
+    }
+    .lede {
+      font-size: var(--fs-body);
+      margin-bottom: 12px;
+    }
   }
 </style>

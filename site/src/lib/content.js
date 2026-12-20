@@ -141,6 +141,13 @@ export const COPY = {
   // Page-level
   title: { bg: "Вярно: сметни своята инфлация", en: "Vyarno: work out your inflation" },
   h1: { bg: "Твоите числа. Твоята реалност.", en: "Your numbers. Your reality." },
+  // What the page computes and the one thing it asks for. The slogan above
+  // names neither, and on a phone it is all a stranger reads before deciding
+  // whether to scroll.
+  lede: {
+    bg: "Сметни по официалните данни колко поскъпна твоят живот, а не средният. Трябва само заплатата ти.",
+    en: "Work out from the official data how much pricier your own life got, not the average one. All it needs is your pay.",
+  },
   // P1 IN THE APP'S OWN VOICE, AND UNCONDITIONALLY. The promise this product
   // stands on is that a reader's figures never leave their device — `mirror.js`
   // is what makes it so — and «не събираме лични данни» is a narrower claim
@@ -317,6 +324,17 @@ export const COPY = {
   earnerAddHint: {
     bg: "(ако в домакинството влизат две или повече заплати, въведи всяка поотделно)",
     en: "(if two or more wages come into the household, enter each one separately)",
+  },
+  // The first answer, under the field it is priced off. It names the pay it
+  // used, so it is as true of the starting value as of a typed one (P7), and
+  // says «чисто» because a reader in gross mode typed a different number.
+  payAnswerY1: {
+    bg: "При {s} € чисто на месец същият живот струва <b>≈ {e} €</b> повече всеки месец, отколкото преди година.",
+    en: "On {s} € net a month, the same life costs <b>≈ {e} €</b> more every month than a year ago.",
+  },
+  payAnswerSince: {
+    bg: "При {s} € чисто на месец <b>≈ {e} €</b> от тях отиват само за поскъпването от {y} насам.",
+    en: "On {s} € net a month, <b>≈ {e} €</b> of it goes purely to price changes since {y}.",
   },
   householdTotal: {
     bg: "общо в домакинството: <b>{s} €</b> нето на месец",
