@@ -3882,6 +3882,53 @@ export const COPY = {
   // so the article goes; «нето» names the figure the page answers.
   calcNavShortK: { bg: "калкулатор", en: "calculator" },
   salNavK: { bg: "нето", en: "pay" },
+  salLede: {
+    bg: "От бруто към нето и обратно, по закона в сила днес.",
+    en: "Gross to net and back, under the law in force today.",
+  },
+  salFieldGross: { bg: "Брутна заплата на месец", en: "Gross pay a month" },
+  salFieldNet: { bg: "Нетна заплата на месец", en: "Net pay a month" },
+  // Three published figures that fill the box on a tap, each with its source
+  // under it (`view/salary.js#salaryPresets`). Named for what they are.
+  salPresetsK: { bg: "Попълни с публикувана сума", en: "Fill in a published figure" },
+  salPresetMinWage: { bg: "Минимална заплата", en: "Minimum wage" },
+  salPresetAverage: { bg: "Средна заплата", en: "Average wage" },
+  salPresetCeiling: { bg: "Осигурителен таван", en: "Insurance ceiling" },
+  salPresetNsi: { bg: "НСИ, {period}", en: "NSI, {period}" },
+  salPrompt: {
+    bg: "Напиши сума или избери една от трите отгоре.",
+    en: "Type an amount, or pick one of the three above.",
+  },
+  salPeriodK: { bg: "Сумите са за", en: "Amounts for" },
+  salPerMonth: { bg: "на месец", en: "a month" },
+  salPerYear: { bg: "на година", en: "a year" },
+  // The bar under the three figures (`Salary.svelte#costBar`).
+  salCostHead: { bg: "Цената на труда: {cost} {per}", en: "What the job costs: {cost} {per}" },
+  salPartNet: { bg: "нетна заплата", en: "net pay" },
+  salPartTax: { bg: "данък върху дохода", en: "income tax" },
+  salPartEmployee: { bg: "твоите осигуровки", en: "your contributions" },
+  salPartEmployer: { bg: "осигуровки от работодателя", en: "employer's contributions" },
+  salCostAlt: {
+    bg: "Цената на труда {cost} {per}: {net} ({netPct}) стигат до теб, {tax} ({taxPct}) са данък, {emp} ({empPct}) са твоите осигуровки и {er} ({erPct}) са осигуровките на работодателя.",
+    en: "The job costs {cost} {per}: {net} ({netPct}) reaches you, {tax} ({taxPct}) is tax, {emp} ({empPct}) is your contributions and {er} ({erPct}) is the employer's.",
+  },
+  salCostTzpb: {
+    bg: "Сметнато с вноска за трудова злополука {min}; според дейността на фирмата тя стига до {max}, а цената на труда до {high}.",
+    en: "Counted with the work-accident contribution at {min}; depending on what the firm does it goes up to {max}, and the cost of the job up to {high}.",
+  },
+  // One sentence over each table; the rest is under «Как е сметнато».
+  salPayslipIntro: {
+    bg: "Осигуровките се смятат до тавана от {cap} на месец, а данъкът е {tax}% от остатъка.",
+    en: "Contributions are charged up to the {cap} monthly ceiling, and the tax is {tax}% of what is left.",
+  },
+  salEmployerIntro: {
+    bg: "Отгоре работодателят плаща още {rate} до същия таван и {range} за трудова злополука.",
+    en: "On top, the employer pays another {rate} up to the same ceiling and {range} for work accidents.",
+  },
+  salAveragesIntro: {
+    bg: "Брутото е на НСИ, а нетото до него е наша сметка по ставките за {year} г.",
+    en: "The gross is NSI's, and the net beside it is our conversion at the {year} rates.",
+  },
   salFooterK: { bg: "Заплатата: нето и бруто", en: "Pay: net and gross" },
   salTagline: { bg: "заплатата", en: "pay" },
   // Under the calculator's pay field, and the way back from the page to it.

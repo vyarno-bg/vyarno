@@ -61,7 +61,12 @@ it. Its `<title>` and `<h1>` carry the payroll year from the
 payload, filled at build by `gen-jsonld.mjs` (`seo.md`). It shares the
 calculator's formulas and none of its state: `view/salary.js` decides which
 day's law each figure is under, and `verify_net_salary.mjs` round-trips the
-page's inverse beside the calculator's.
+page's inverse beside the calculator's. Its first screen is the tool: the box,
+three buttons that fill it with a published gross (`salaryPresets`: the minimum
+wage and the ceiling in force, НСИ's all-activities average), and the answer
+with the cost of the job split four ways under it (`salarySplit`), for a month
+or a year. `verify_render_salary.mjs` holds all of it above the fold of a
+360×740 phone, and nothing in the box until the reader puts it there.
 
 `/support/` is a page rather than a section of `/legal/` because it is not a
 legal document: it carries no obligation, it is not versioned with the four,

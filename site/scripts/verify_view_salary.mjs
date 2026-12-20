@@ -20,7 +20,9 @@ import {
   salaryCitations,
   salaryFlip,
   salaryPayslip,
+  salaryPresets,
   salaryRates,
+  salarySplit,
 } from "../src/lib/view/salary.js";
 import { payrollInForce } from "../src/lib/view/payroll.js";
 import { regionOptions, regionQuarter } from "../src/lib/view/region.js";
@@ -198,6 +200,68 @@ test("the rates served before a pay is typed are the payload's at build", () => 
     salaryRates({ payroll: payload, today: "2027-01-01" }).employeeTotalPct,
     100 * payload.next.employee_contrib_rates.total
   );
+});
+
+// ---------------------------------------------------------------------------
+// The first screen: the buttons that fill the box, and the bar under it
+// ---------------------------------------------------------------------------
+
+test("each preset is a published figure: the law's on the reader's day, НСИ's as printed", () => {
+  if (!PAYROLL || !SECTORS) return;
+  const total = SECTORS.sectors.find((x) => x.en_name === "Total");
+  const at = (payroll, today, sectorSalary = SECTORS) =>
+    Object.fromEntries(salaryPresets({ payroll, sectorSalary, today }).map((p) => [p.key, p]));
+
+  const build = at(PAYROLL, "");
+  assert.equal(build.minWage.gross, PAYROLL.min_wage_gross_eur);
+  assert.equal(build.ceiling.gross, PAYROLL.max_insurable_income_eur);
+  assert.equal(build.average.gross, total.value_eur);
+  assert.equal(build.average.refPeriod, SECTORS.ref_period);
+
+  // A decree dated ahead moves the button on its day, with its own act.
+  const row = (PAYROLL.scheduled_changes ?? []).find((r) => r.field === "min_wage_gross");
+  if (row) {
+    const after = at(PAYROLL, row.effective_from);
+    assert.equal(after.minWage.gross, row.value_eur);
+    assert.equal(after.minWage.cite.issue, row.gazette_issue);
+  }
+
+  // A figure the payload lacks is no button, never the offline fallback.
+  const bare = { ...PAYROLL, min_wage_gross_eur: undefined, scheduled_changes: [] };
+  assert.equal(at(bare, "").minWage, undefined, "a minimum wage no payload carried was offered");
+  assert.equal(at(PAYROLL, "", null).average, undefined);
+});
+
+test("the bar's four parts are the payslip's cents and add up to the cost of the job", () => {
+  if (!PAYROLL) return;
+  for (const pay of [gross(620), gross(1500), gross(2300), gross(4321.09), net(805)]) {
+    const slip = salaryPayslip({ payroll: PAYROLL, pay });
+    const month = salarySplit(slip);
+    const part = Object.fromEntries(month.parts.map((p) => [p.key, p.amount]));
+    const label = `${pay.basis} ${pay.amounts[0]}`;
+    assert.equal(
+      r2(part.net + part.tax + part.employee),
+      slip.gross,
+      `${label}: the worker's side`
+    );
+    assert.equal(part.employer, r2(slip.employer.social + slip.employer.accidentLow), label);
+    assert.equal(r2(part.net + part.tax + part.employee + part.employer), month.labourCost, label);
+    assert.equal(month.labourCost, slip.employer.labourCostLow, `${label}: not ТЗПБ's cheap end`);
+    // Whole tenths that make a whole bar.
+    const tenths = month.parts.reduce((a, p) => a + Math.round(p.sharePct * 10), 0);
+    assert.equal(tenths, 1000, `${label}: the shares add up to ${tenths / 10}%`);
+
+    const year = salarySplit(slip, 12);
+    for (const [i, p] of year.parts.entries()) {
+      assert.equal(p.amount, r2(month.parts[i].amount * 12), `${label}: a year of ${p.key}`);
+      assert.equal(p.sharePct, month.parts[i].sharePct);
+    }
+    assert.equal(year.net, r2(slip.net * 12));
+    assert.equal(year.gross, r2(slip.gross * 12));
+    assert.equal(year.deductions, r2(slip.totalDeductions * 12));
+    assert.equal(r2(year.parts.reduce((a, p) => a + p.amount, 0)), year.labourCost, label);
+  }
+  assert.equal(salarySplit(null), null);
 });
 
 // ---------------------------------------------------------------------------

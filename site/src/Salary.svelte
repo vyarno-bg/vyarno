@@ -29,7 +29,14 @@
   import { payloadsFor } from "./lib/payloads.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { payrollNotice } from "./lib/view/payroll.js";
-  import { salaryAverages, salaryFlip, salaryPayslip, salaryRates } from "./lib/view/salary.js";
+  import {
+    salaryAverages,
+    salaryFlip,
+    salaryPayslip,
+    salaryPresets,
+    salaryRates,
+    salarySplit,
+  } from "./lib/view/salary.js";
   import {
     amountText,
     dateShort,
@@ -83,6 +90,13 @@
     })
   );
   const note = $derived(payrollNotice(payroll, today));
+  const presets = $derived(
+    salaryPresets({ payroll, sectorSalary: data.sectorSalary ?? null, today })
+  );
+  // A month or a year of the same payslip, for the three figures and the bar;
+  // the table under them stays a month's, as a payslip is.
+  let months = $state(1);
+  const split = $derived(salarySplit(slip, months));
 
   /** The toggle converts in place, so the figures under it do not move. */
   function setBasis(to) {
@@ -90,6 +104,12 @@
     const flipped = salaryFlip({ payroll, today, pay });
     basis = to;
     typed = flipped.amounts[0] === null ? typed : amountText(flipped.amounts[0], $lang);
+  }
+
+  /** A published figure into the box: always a gross, which is what each one is. */
+  function usePreset(p) {
+    basis = "gross";
+    typed = amountText(p.gross, $lang);
   }
 
   const cents = (x, l = $lang) => euro(x, l, 2);
@@ -105,6 +125,17 @@
     health: COPY.payslipHealth,
   };
   const GAP_LABEL = { above: COPY.salGapAbove, below: COPY.salGapBelow, equal: COPY.salGapEqual };
+  const PRESET_LABEL = {
+    minWage: COPY.salPresetMinWage,
+    average: COPY.salPresetAverage,
+    ceiling: COPY.salPresetCeiling,
+  };
+  const PART_LABEL = {
+    net: COPY.salPartNet,
+    tax: COPY.salPartTax,
+    employee: COPY.salPartEmployee,
+    employer: COPY.salPartEmployer,
+  };
 </script>
 
 <svelte:head>
@@ -118,36 +149,22 @@
 <SiteHeader page="/salary/" tagline={COPY.salTagline} />
 
 <main id="main" class="salary wrap">
-  <h1>
-    <span class="l-bg">Нетна заплата {yearText(rates.year)}: от бруто към нето и обратно</span>
-    <span class="l-en">
-      Net pay in Bulgaria, {yearText(rates.year)}: from gross to net and back
-    </span>
+  <h1 id="salary-h">
+    <span class="l-bg">Нетна заплата {yearText(rates.year)}</span>
+    <span class="l-en">Net pay in Bulgaria, {yearText(rates.year)}</span>
   </h1>
   <p class="lede">
-    <span class="l-bg">
-      Напиши брутната заплата от договора си и виж колко ти остава на ръка, или нетото, което искаш,
-      и виж какво бруто му отговаря. Отдолу е целият фиш, какво плаща работодателят отгоре и
-      средните заплати по области и дейности. Всяка ставка е с броя на Държавен вестник, в който е
-      обнародвана.
-    </span>
-    <span class="l-en">
-      Type the gross pay on your contract and see what reaches you, or the net you want and see the
-      gross it takes. Below it are the whole payslip, what the employer pays on top, and the average
-      wages by oblast and by activity. Every rate carries the issue of the State Gazette it was
-      published in.
-    </span>
+    <span class="l-bg">{COPY.salLede.bg}</span>
+    <span class="l-en">{COPY.salLede.en}</span>
   </p>
 
   <DataLate {notice} inset />
 
   <!-- 1 ------------------------------------------------------------------ -->
-  <section id="calc" aria-labelledby="calc-h">
-    <h2 id="calc-h">
-      <span class="l-bg">Сметни</span>
-      <span class="l-en">Work it out</span>
-    </h2>
-    <PrivacyLine />
+  <!-- The tool is the first screen: the box, the published figures that fill
+       it, then the answer. `verify_render_salary.mjs` holds the answer above
+       the fold of a 360x740 phone. -->
+  <section id="calc" aria-labelledby="salary-h">
     {#if prerender}
       <noscript>
         <p class="nojs">
@@ -156,25 +173,33 @@
         </p>
       </noscript>
     {:else}
-      <div class="seg basis" role="group" aria-label={t(COPY.basisGroup, $lang)}>
-        <button class="segbtn" aria-pressed={basis === "gross"} onclick={() => setBasis("gross")}>
-          <span class="l-bg">{COPY.basisGross.bg}</span><span class="l-en">
-            {COPY.basisGross.en}
-          </span>
-        </button>
-        <button class="segbtn" aria-pressed={basis === "net"} onclick={() => setBasis("net")}>
-          <span class="l-bg">{COPY.basisNet.bg}</span><span class="l-en">{COPY.basisNet.en}</span>
-        </button>
-      </div>
       <div class="field">
-        <label for="salPay">
-          <span class="l-bg">{(basis === "gross" ? COPY.grossPay : COPY.netPay).bg}</span>
-          <span class="l-en">{(basis === "gross" ? COPY.grossPay : COPY.netPay).en}</span>
-          <span class="hint">
-            <span class="l-bg">{(basis === "gross" ? COPY.grossPayHint : COPY.netPayHint).bg}</span>
-            <span class="l-en">{(basis === "gross" ? COPY.grossPayHint : COPY.netPayHint).en}</span>
-          </span>
-        </label>
+        <div class="ask">
+          <label for="salPay">
+            <span class="l-bg">
+              {(basis === "gross" ? COPY.salFieldGross : COPY.salFieldNet).bg}
+            </span>
+            <span class="l-en">
+              {(basis === "gross" ? COPY.salFieldGross : COPY.salFieldNet).en}
+            </span>
+          </label>
+          <div class="seg basis" role="group" aria-label={t(COPY.basisGroup, $lang)}>
+            <button
+              class="segbtn"
+              aria-pressed={basis === "gross"}
+              onclick={() => setBasis("gross")}
+            >
+              <span class="l-bg">{COPY.basisGross.bg}</span><span class="l-en">
+                {COPY.basisGross.en}
+              </span>
+            </button>
+            <button class="segbtn" aria-pressed={basis === "net"} onclick={() => setBasis("net")}>
+              <span class="l-bg">{COPY.basisNet.bg}</span><span class="l-en">
+                {COPY.basisNet.en}
+              </span>
+            </button>
+          </div>
+        </div>
         <span class="unit" data-u="€">
           <input
             id="salPay"
@@ -188,31 +213,84 @@
         </span>
         <FieldNote id="salPay-note" copy={fieldNote} />
       </div>
-      {#if slip}
-        <div class="stats answer" aria-live="polite">
-          <div class="stat" class:typed={basis === "net"}>
-            <strong>{cents(slip.net)}</strong>
-            <span class="lbl">{t(COPY.payslipNet, $lang)}</span>
-          </div>
-          <div class="stat" class:typed={basis === "gross"}>
-            <strong>{cents(slip.gross)}</strong>
-            <span class="lbl">{t(COPY.payslipGross, $lang)}</span>
-          </div>
-          <div class="stat">
-            <strong>{cents(slip.totalDeductions)}</strong>
-            <span class="lbl">
-              {t(COPY.payslipDeduct, $lang)} · {pct1(slip.effectiveRatePct)}
+
+      {#if presets.length}
+        <ul class="presets" aria-label={t(COPY.salPresetsK, $lang)}>
+          {#each presets as p (p.key)}
+            <li>
+              <button
+                type="button"
+                class="preset"
+                class:on={basis === "gross" && amount === p.gross}
+                onclick={() => usePreset(p)}
+              >
+                <span class="pl">{t(PRESET_LABEL[p.key], $lang)}</span>
+                <span class="pv">{euro(p.gross, $lang, Number.isInteger(p.gross) ? 0 : 2)}</span>
+              </button>
+              <span class="psrc">
+                {#if p.cite}
+                  {@render cite(p.cite)}
+                {:else if p.refPeriod}
+                  {@const href = httpUrl($lang === "bg" ? p.sourceUrlBg : p.sourceUrl)}
+                  {@const said = t(COPY.salPresetNsi, $lang, {
+                    period: periodLong(p.refPeriod, $lang),
+                  })}
+                  {#if href}
+                    <a class="cite" {href} rel="noopener">{said} ↗</a>
+                  {:else}
+                    <span class="cite">{said}</span>
+                  {/if}
+                {/if}
+              </span>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+
+      {#if split}
+        <div class="seg period" role="group" aria-label={t(COPY.salPeriodK, $lang)}>
+          <button class="segbtn" aria-pressed={months === 1} onclick={() => (months = 1)}>
+            <span class="l-bg">{COPY.salPerMonth.bg}</span><span class="l-en">
+              {COPY.salPerMonth.en}
             </span>
-          </div>
+          </button>
+          <button class="segbtn" aria-pressed={months === 12} onclick={() => (months = 12)}>
+            <span class="l-bg">{COPY.salPerYear.bg}</span><span class="l-en">
+              {COPY.salPerYear.en}
+            </span>
+          </button>
         </div>
-        <PayrollNote {note} />
       {:else}
-        <p class="note">
-          <span class="l-bg">Напиши сума и отдолу ще се попълни целият фиш.</span>
-          <span class="l-en">Type an amount and the whole payslip below fills in.</span>
+        <p class="prompt">
+          <span class="l-bg">{COPY.salPrompt.bg}</span>
+          <span class="l-en">{COPY.salPrompt.en}</span>
         </p>
       {/if}
+      <!-- Drawn empty before a figure arrives, so the answer lands where the
+           reader is already looking and nothing under it moves. -->
+      <div class="stats" class:answer={Boolean(split)} aria-live="polite">
+        <div class="stat" class:typed={basis === "net"}>
+          <strong class:blank={!split}>{split ? cents(split.net) : ""}</strong>
+          <span class="lbl">{t(COPY.payslipNet, $lang)}</span>
+        </div>
+        <div class="stat" class:typed={basis === "gross"}>
+          <strong class:blank={!split}>{split ? cents(split.gross) : ""}</strong>
+          <span class="lbl">{t(COPY.payslipGross, $lang)}</span>
+        </div>
+        <div class="stat">
+          <strong class:blank={!split}>{split ? cents(split.deductions) : ""}</strong>
+          <span class="lbl">
+            {t(COPY.payslipDeduct, $lang)}{split ? ` · ${pct1(split.effectiveRatePct)}` : ""}
+          </span>
+        </div>
+      </div>
+
+      {#if split}
+        {@render costBar(split)}
+        <PayrollNote {note} />
+      {/if}
     {/if}
+    <PrivacyLine />
   </section>
 
   <!-- 2 ------------------------------------------------------------------ -->
@@ -221,27 +299,18 @@
       <span class="l-bg">{COPY.salPayslipK.bg}</span>
       <span class="l-en">{COPY.salPayslipK.en}</span>
     </h2>
-    <p>
+    <p class="intro">
       <span class="l-bg">
-        Осигуровките се удържат от брутната заплата, но върху най-много {euro(
-          rates.maxInsurable,
-          "bg"
-        )} на месец: това е осигурителният таван. Данъкът е {number(
-          rates.incomeTaxRatePct,
-          0,
-          "bg"
-        )}% върху остатъка, без таван.
+        {t(COPY.salPayslipIntro, "bg", {
+          cap: euro(rates.maxInsurable, "bg"),
+          tax: number(rates.incomeTaxRatePct, 0, "bg"),
+        })}
       </span>
       <span class="l-en">
-        Contributions come out of the gross pay, but on no more than {euro(
-          rates.maxInsurable,
-          "en"
-        )}
-        a month: that is the insurance ceiling. The tax is {number(
-          rates.incomeTaxRatePct,
-          0,
-          "en"
-        )}% of what is left, with no ceiling.
+        {t(COPY.salPayslipIntro, "en", {
+          cap: euro(rates.maxInsurable, "en"),
+          tax: number(rates.incomeTaxRatePct, 0, "en"),
+        })}
       </span>
     </p>
     <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.salPayslipK, $lang)}>
@@ -319,17 +388,23 @@
         </tbody>
       </table>
     </div>
-    <p class="note">
-      <span class="l-bg">
-        {t(COPY.payslipSource, "bg", { year: yearText(rates.year) })}
-        {#if rates.cites.ceiling?.provision}Таванът е в {rates.cites.ceiling.provision}.{/if}
-      </span>
-      <span class="l-en">
-        {t(COPY.payslipSource, "en", { year: yearText(rates.year) })}
-        {#if rates.cites.ceiling?.provision}The ceiling is set in {rates.cites.ceiling
-            .provision}.{/if}
-      </span>
-    </p>
+    <details class="method">
+      <summary>
+        <span class="l-bg">{COPY.mktHowMade.bg}</span>
+        <span class="l-en">{COPY.mktHowMade.en}</span>
+      </summary>
+      <p class="note">
+        <span class="l-bg">
+          {t(COPY.payslipSource, "bg", { year: yearText(rates.year) })}
+          {#if rates.cites.ceiling?.provision}Таванът е в {rates.cites.ceiling.provision}.{/if}
+        </span>
+        <span class="l-en">
+          {t(COPY.payslipSource, "en", { year: yearText(rates.year) })}
+          {#if rates.cites.ceiling?.provision}The ceiling is set in {rates.cites.ceiling
+              .provision}.{/if}
+        </span>
+      </p>
+    </details>
   </section>
 
   <!-- 3 ------------------------------------------------------------------ -->
@@ -338,24 +413,18 @@
       <span class="l-bg">{COPY.salEmployerK.bg}</span>
       <span class="l-en">{COPY.salEmployerK.en}</span>
     </h2>
-    <p>
+    <p class="intro">
       <span class="l-bg">
-        Работодателят внася още {pct2(rates.employerTotalPct, "bg")} върху същия осигурителен доход, до
-        същия таван, плюс вноска за трудова злополука от {range(
-          rates.workAccident.minPct,
-          rates.workAccident.maxPct,
-          (x) => pct2(x, "bg")
-        )} според дейността на фирмата. Нищо от това не минава през фиша ти, но е част от цената на труда
-        ти.
+        {t(COPY.salEmployerIntro, "bg", {
+          rate: pct2(rates.employerTotalPct, "bg"),
+          range: range(rates.workAccident.minPct, rates.workAccident.maxPct, (x) => pct2(x, "bg")),
+        })}
       </span>
       <span class="l-en">
-        The employer pays a further {pct2(rates.employerTotalPct, "en")} on the same insurable income,
-        up to the same ceiling, plus a work-accident contribution of {range(
-          rates.workAccident.minPct,
-          rates.workAccident.maxPct,
-          (x) => pct2(x, "en")
-        )} depending on what the firm does. None of it is on your payslip, and all of it is part of what
-        your job costs.
+        {t(COPY.salEmployerIntro, "en", {
+          rate: pct2(rates.employerTotalPct, "en"),
+          range: range(rates.workAccident.minPct, rates.workAccident.maxPct, (x) => pct2(x, "en")),
+        })}
       </span>
     </p>
     <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.salEmployerK, $lang)}>
@@ -416,20 +485,30 @@
         </tbody>
       </table>
     </div>
-    {#if rates.cites.workAccident}
+    <details class="method">
+      <summary>
+        <span class="l-bg">{COPY.mktHowMade.bg}</span>
+        <span class="l-en">{COPY.mktHowMade.en}</span>
+      </summary>
       <p class="note">
         <span class="l-bg">
-          Вноската за трудова злополука е по {rates.cites.workAccident.provision}: от
-          {pct2(rates.workAccident.minPct, "bg")} до {pct2(rates.workAccident.maxPct, "bg")} според икономическата
-          дейност на фирмата. Затова сумите с нея са от-до.
+          Нищо от това не минава през фиша ти, но е част от цената на труда ти.
+          {#if rates.cites.workAccident}
+            Вноската за трудова злополука е по {rates.cites.workAccident.provision}: от
+            {pct2(rates.workAccident.minPct, "bg")} до {pct2(rates.workAccident.maxPct, "bg")} според
+            икономическата дейност на фирмата. Затова сумите с нея са от-до.
+          {/if}
         </span>
         <span class="l-en">
-          The work-accident contribution is set in {rates.cites.workAccident.provision}: from
-          {pct2(rates.workAccident.minPct, "en")} to {pct2(rates.workAccident.maxPct, "en")} depending
-          on the firm's economic activity. That is why the sums with it are a range.
+          None of it is on your payslip, and all of it is part of what your job costs.
+          {#if rates.cites.workAccident}
+            The work-accident contribution is set in {rates.cites.workAccident.provision}: from
+            {pct2(rates.workAccident.minPct, "en")} to {pct2(rates.workAccident.maxPct, "en")} depending
+            on the firm's economic activity. That is why the sums with it are a range.
+          {/if}
         </span>
       </p>
-    {/if}
+    </details>
   </section>
 
   <!-- 4 ------------------------------------------------------------------ -->
@@ -438,17 +517,9 @@
       <span class="l-bg">Средните заплати, с които да сравниш</span>
       <span class="l-en">The averages to set your pay against</span>
     </h2>
-    <p>
-      <span class="l-bg">
-        НСИ публикува средната брутна заплата по области и по икономически дейности всяко
-        тримесечие. Нетото до нея е наша сметка по ставките за {yearText(averages.year)} г.
-        {#if slip}Последната колона е твоето нето спрямо него и се смята само на това устройство.{/if}
-      </span>
-      <span class="l-en">
-        NSI publish the average gross wage by oblast and by economic activity every quarter. The net
-        beside it is our conversion at the {yearText(averages.year)} rates.
-        {#if slip}The last column is your net against it, worked out on this device only.{/if}
-      </span>
+    <p class="intro">
+      <span class="l-bg">{t(COPY.salAveragesIntro, "bg", { year: yearText(averages.year) })}</span>
+      <span class="l-en">{t(COPY.salAveragesIntro, "en", { year: yearText(averages.year) })}</span>
     </p>
 
     <h3 id="regions">{t(COPY.salRegionK, $lang)}</h3>
@@ -458,26 +529,33 @@
     <h3 id="sectors">{t(COPY.salSectorK, $lang)}</h3>
     {@render averageTable(averages.sectors, COPY.salSectorK, COPY.salColSector, "sector")}
     {@render nsiLine(averages.sectors)}
-    <p class="note">
-      <span class="l-bg">{COPY.sectorCoverage.bg}</span>
-      <span class="l-en">{COPY.sectorCoverage.en}</span>
-    </p>
-
-    <p class="ours">
-      <span class="l-bg">
-        Нетото е наша сметка: брутната заплата на НСИ без осигуровките и данъка по ставките отгоре.
-        Не е средното нето на хората в областта, защото осигуровките спират при тавана и нетото на
-        една средна не е средна на нетата. Средната също не казва колко души изкарват под нея.
-        <a href="/legal/#sources">{COPY.oursMoreK.bg} →</a>
-      </span>
-      <span class="l-en">
-        The net is our conversion: NSI's gross less the contributions and tax at the rates above. It
-        is not the average net of the people in the oblast, because contributions stop at the
-        ceiling and the net of an average is not the average of the nets. Nor does an average say
-        how many people earn less than it.
-        <a href="/legal/#sources">{COPY.oursMoreK.en} →</a>
-      </span>
-    </p>
+    <details class="method">
+      <summary>
+        <span class="l-bg">{COPY.mktHowMade.bg}</span>
+        <span class="l-en">{COPY.mktHowMade.en}</span>
+      </summary>
+      <p class="note">
+        <span class="l-bg">{COPY.sectorCoverage.bg}</span>
+        <span class="l-en">{COPY.sectorCoverage.en}</span>
+      </p>
+      <p class="ours">
+        <span class="l-bg">
+          Нетото е наша сметка: брутната заплата на НСИ без осигуровките и данъка по ставките
+          отгоре. Не е средното нето на хората в областта, защото осигуровките спират при тавана и
+          нетото на една средна не е средна на нетата. Средната също не казва колко души изкарват
+          под нея. Колоната с твоето нето се смята само на това устройство.
+          <a href="/legal/#sources">{COPY.oursMoreK.bg} →</a>
+        </span>
+        <span class="l-en">
+          The net is our conversion: NSI's gross less the contributions and tax at the rates above.
+          It is not the average net of the people in the oblast, because contributions stop at the
+          ceiling and the net of an average is not the average of the nets. Nor does an average say
+          how many people earn less than it. The column with your net is worked out on this device
+          only.
+          <a href="/legal/#sources">{COPY.oursMoreK.en} →</a>
+        </span>
+      </p>
+    </details>
   </section>
 
   <div class="onward">
@@ -515,6 +593,60 @@
       <span class="cite" {title}>{label}</span>
     {/if}
   {/if}
+{/snippet}
+
+<!--
+  The cost of the job as one bar: what reaches the worker, then the three
+  things that do not. Drawn at ТЗПБ's cheap end with the range in words under
+  it (`view/salary.js#salarySplit`); the key carries every amount and share,
+  and the bar's label says the same for a reader who cannot see it.
+-->
+{#snippet costBar(sp)}
+  {@const l = $lang}
+  {@const period = t(sp.months === 12 ? COPY.salPerYear : COPY.salPerMonth, l)}
+  {@const part = Object.fromEntries(sp.parts.map((x) => [x.key, x]))}
+  <figure class="cost">
+    <figcaption>
+      {t(COPY.salCostHead, l, { cost: cents(sp.labourCost, l), per: period })}
+    </figcaption>
+    <div
+      class="bar"
+      role="img"
+      aria-label={t(COPY.salCostAlt, l, {
+        cost: cents(sp.labourCost, l),
+        per: period,
+        net: cents(part.net.amount, l),
+        netPct: pct1(part.net.sharePct, l),
+        tax: cents(part.tax.amount, l),
+        taxPct: pct1(part.tax.sharePct, l),
+        emp: cents(part.employee.amount, l),
+        empPct: pct1(part.employee.sharePct, l),
+        er: cents(part.employer.amount, l),
+        erPct: pct1(part.employer.sharePct, l),
+      })}
+    >
+      {#each sp.parts as x (x.key)}
+        <span class="part p-{x.key}" style="flex-grow: {x.sharePct}"></span>
+      {/each}
+    </div>
+    <ul class="key">
+      {#each sp.parts as x (x.key)}
+        <li class="p-{x.key}">
+          <span class="kl">{t(PART_LABEL[x.key], l)}</span>
+          <span class="kv">{cents(x.amount, l)} · {pct1(x.sharePct, l)}</span>
+        </li>
+      {/each}
+    </ul>
+    {#if sp.accidentMaxPct > sp.accidentMinPct}
+      <p class="tzpb">
+        {t(COPY.salCostTzpb, l, {
+          min: pct2(sp.accidentMinPct, l),
+          max: pct2(sp.accidentMaxPct, l),
+          high: cents(sp.labourCostHigh, l),
+        })}
+      </p>
+    {/if}
+  </figure>
 {/snippet}
 
 <!--
@@ -585,22 +717,26 @@
     padding-bottom: 64px;
     max-width: var(--col-box);
   }
-  /* The lockup `/how/`, `/market/` and `/credit/` give their titles. */
+  /* The lockup `/how/`, `/market/` and `/credit/` give their titles, closer
+     to the masthead: on a phone the box under it is the first screen. */
   h1 {
     font-family: var(--serif);
     font-size: var(--fs-title);
     line-height: 1.12;
     letter-spacing: -0.018em;
-    margin: 28px 0 10px;
+    margin: 20px 0 4px;
   }
   .lede {
-    font-size: var(--fs-lead);
+    font-size: var(--fs-meta);
     color: var(--ink-2);
     max-width: var(--measure);
-    margin: 0 0 8px;
+    margin: 0 0 14px;
   }
   section {
     margin-top: 40px;
+  }
+  #calc {
+    margin-top: 0;
   }
   h2 {
     font-family: var(--serif);
@@ -627,30 +763,108 @@
     font-size: var(--fs-small);
     color: var(--ink-2);
   }
-  /* The field, at the calculator's own width rather than the page's: a salary
-     box 760px wide puts the digits a desk away from the label that names them. */
-  .field {
-    max-width: 22rem;
-    margin: 14px 0 4px;
+  /* The box and what fills it, at the calculator's own width rather than the
+     page's: a box 760px wide puts the digits a desk away from their label. */
+  .field,
+  .presets {
+    max-width: 30rem;
   }
-  .basis {
-    margin-top: 4px;
+  .field {
+    margin: 0 0 10px;
+  }
+  /* The label and the switch that decides what it names, on one row. */
+  .ask {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .ask label {
+    margin: 0;
+  }
+  /* One row of buttons and one of sources, so a name that wraps in one button
+     still leaves the three sources starting on one line. */
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    gap: 3px 6px;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 14px;
+  }
+  .presets li {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    min-width: 0;
+  }
+  /* A published figure, not a suggestion: the amount in figures, its name over
+     it, and a target a thumb can hit (`docs/design.md` §"A thumb gets 44px"). */
+  .preset {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-height: 44px;
+    padding: 6px 8px;
+    text-align: left;
+    font: inherit;
+    color: var(--ink);
+    background: var(--paper-2);
+    border: 1px solid var(--control-line);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .preset.on {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  /* 12px: «Осигурителен» is one word and has to fit a third of a phone. */
+  .preset .pl {
+    font-size: var(--fs-fine);
+    line-height: 1.25;
+    color: var(--ink-2);
+  }
+  .preset .pv {
+    font-family: var(--mono);
+    font-size: var(--fs-body);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .psrc {
+    min-width: 0;
+  }
+  .psrc .cite {
+    white-space: normal;
+  }
+  .period {
+    margin: 0 0 2px;
+  }
+  .prompt {
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+    margin: 0 0 2px;
+    font-size: var(--fs-small);
+    color: var(--ink-2);
   }
   .stats {
     display: flex;
     flex-wrap: wrap;
-    gap: 22px;
-    margin: 18px 0 10px;
+    gap: 10px 18px;
+    margin: 10px 0 10px;
   }
   /* Hung from a rule, as on `/credit/` (`docs/site.md` §"A figure is hung from
      a rule, not drawn in a box"). */
   .stat {
-    flex: 1 1 10rem;
+    flex: 1 1 9rem;
     display: flex;
     flex-direction: column;
     gap: 4px;
     border-top: 2px solid var(--line);
-    padding-top: 11px;
+    padding-top: 9px;
   }
   /* The figure the reader did not type is the answer, so it carries the heavy
      rule; the one they typed is the question, drawn quieter. */
@@ -663,10 +877,125 @@
     letter-spacing: -0.025em;
     font-variant-numeric: tabular-nums;
   }
+  /* Before a figure: the slot it will fill, at its height, so nothing moves. */
+  .stat strong.blank::before {
+    content: "";
+    display: block;
+    width: 4.5em;
+    max-width: 100%;
+    height: 1.02em;
+    border-radius: var(--radius);
+    background: var(--line-2);
+  }
   .stat .lbl {
     font-size: var(--fs-meta);
     color: var(--ink-2);
     line-height: 1.35;
+  }
+  /* The cost of the job as one bar. Green is what stays with the worker and
+     red what leaves, as on every figure on the site; the employer's share is
+     told from the worker's by its hatch, as `LabourCostChart` tells it. */
+  .cost {
+    margin: 14px 0 8px;
+  }
+  .cost figcaption {
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    color: var(--ink-2);
+    margin-bottom: 6px;
+  }
+  .bar {
+    display: flex;
+    gap: 2px;
+    height: 18px;
+  }
+  .part {
+    flex-basis: 0;
+    min-width: 2px;
+    border-radius: 1px;
+  }
+  .p-net.part,
+  .key .p-net::before {
+    background: var(--real);
+  }
+  .p-tax.part,
+  .key .p-tax::before {
+    background: var(--erode);
+  }
+  .p-employee.part,
+  .key .p-employee::before {
+    background: var(--erode-soft);
+    box-shadow: inset 0 0 0 1px var(--erode);
+  }
+  .p-employer.part,
+  .key .p-employer::before {
+    background:
+      repeating-linear-gradient(45deg, var(--erode) 0 1px, transparent 1px 5px), var(--erode-soft);
+    box-shadow: inset 0 0 0 1px var(--erode);
+  }
+  /* The key is the bar's figures: each part's name, then its amount and share. */
+  .key {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: 8px 16px;
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0;
+    font-size: var(--fs-small);
+  }
+  /* Packed to the bottom of the row, so the amounts line up when a name wraps. */
+  .key li {
+    display: grid;
+    grid-template-columns: 12px 1fr;
+    column-gap: 6px;
+    align-items: center;
+    align-content: end;
+  }
+  .key li::before {
+    content: "";
+    width: 12px;
+    height: 10px;
+    border-radius: 1px;
+  }
+  .key .kl {
+    color: var(--ink-2);
+    line-height: 1.3;
+  }
+  .key .kv {
+    grid-column: 2;
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .tzpb {
+    margin: 6px 0 0;
+    font-size: var(--fs-small);
+    color: var(--muted);
+  }
+  .intro {
+    color: var(--ink-2);
+  }
+  /* What a table needs explained, folded under it and never between it and
+     its source line, as `/market/` folds its own. */
+  .method {
+    margin: 4px 0 10px;
+    max-width: var(--measure);
+  }
+  .method > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-family: var(--mono);
+    font-size: var(--fs-small);
+    color: var(--real-ink);
+    cursor: pointer;
+  }
+  .method > summary:hover {
+    color: var(--ink);
+  }
+  .method .note,
+  .method .ours {
+    margin-top: 4px;
   }
   .scroll {
     overflow-x: auto;
