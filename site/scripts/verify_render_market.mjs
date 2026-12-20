@@ -28,6 +28,7 @@ import { dirname, join } from "node:path";
 
 import { withApp, shutdown, skip } from "./render-harness.mjs";
 import { marketBorrowedShare } from "../src/lib/view/market.js";
+import { percentSigned } from "../src/lib/format.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = join(HERE, "..", "..", "data", "published");
@@ -300,6 +301,9 @@ test(
         ),
       ],
       ["annual price change", ratioOf(col(market.price_index.annual_rate_pct, "total"), 0)],
+      // Bulgaria's line, in money, as the section opens: the neighbour and
+      // the EU are drawn on the same scale as `.second` lines.
+      ["Bulgaria against the EU", ratioOf(Object.values(market.price_index_eu.series_by_geo.BG))],
       // The two deal lines share one scale, and the chart's marks are the hit
       // boxes over the NEW line — that is the series whose extremes are drawn.
       ["average deal", ratioOf(col(market.avg_deal_eur.series_by_period, "new"))],
@@ -484,11 +488,11 @@ test(
   }
 );
 
-test("the city list and the section links each take a thumb", { skip }, async () => {
+test("the city list, the section links and every switch take a thumb", { skip }, async () => {
   // The same walk as the calculator's (`verify_render_layout.mjs`), over the one
   // nav the hub and every city page share, with the list of cities open so its
-  // rows are measured too: a chip's hit area lying under the next row of chips
-  // is as small as the chip.
+  // rows are measured too, and over the switches above a table: a chip's hit
+  // area lying under the next row of chips is as small as the chip.
   for (const path of ["/market/", "/en/market/", "/market/varna/"]) {
     await withApp(
       async (page, errors) => {
@@ -506,7 +510,10 @@ test("the city list and the section links each take a thumb", { skip }, async ()
             return new DOMRect(left, top, parseFloat(after.width), parseFloat(after.height));
           };
           const found = [];
-          const controls = [...nav.querySelectorAll("summary, a")];
+          const controls = [
+            ...nav.querySelectorAll("summary, a"),
+            ...document.querySelectorAll("main .switches button"),
+          ];
           for (const el of controls) {
             el.scrollIntoView({ block: "center" });
             const b = box(el);
@@ -540,6 +547,71 @@ test("the city list and the section links each take a thumb", { skip }, async ()
     );
   }
 });
+
+test(
+  "the EU switches show each published span, and the sentence reads its row",
+  { skip },
+  async () => {
+    // The table and the sentence over it are one reading of six rankings. Each
+    // click is checked against the payload's own cells, worked out here rather
+    // than asked of the view: a switch that moved the pressed state and left the
+    // figures where they were would pass a test that agreed with the wiring.
+    const market = payload("house_market");
+    if (!market) return; // no refresh in this checkout
+    const change = (block, years) => {
+      const s = block.series_by_geo.BG;
+      const to = Object.keys(s).sort().pop();
+      if (years === null) return (s[to] / 100 - 1) * 100;
+      const [y, q] = to.split("-Q");
+      return (s[to] / s[`${y - years}-Q${q}`] - 1) * 100;
+    };
+    const cases = [
+      [[], market.price_index_eu.annual_rate_pct.BG],
+      [["real", "five"], change(market.price_index_real_eu, 5)],
+      [["nominal", "base"], change(market.price_index_eu, null)],
+    ];
+    const at = { nominal: 0, real: 1, year: 2, five: 3, base: 4 };
+
+    await withApp(
+      async (page, errors) => {
+        const section = page.locator("#eu");
+        const buttons = section.locator(".switches button");
+        for (const [clicks, value] of cases) {
+          for (const which of clicks) await buttons.nth(at[which]).click();
+          const expected = percentSigned(value, 1, "bg");
+          const where = clicks.join(" + ") || "as it opens";
+          assert.equal(
+            await section.locator('.switches button[aria-pressed="true"]').count(),
+            2,
+            `${where}: one side and one span are pressed, never more or fewer`
+          );
+          const bg = section.locator("tbody tr.mark", { hasText: "България" });
+          const figure = (await bg.locator("td").last().innerText()).trim();
+          assert.equal(figure, expected, `${where}: Bulgaria's row reads ${figure}`);
+          const sentence = await section.locator("p").first().innerText();
+          assert.ok(
+            sentence.includes(expected),
+            `${where}: the sentence does not quote the row it names (${expected}): «${sentence}»`
+          );
+          const marked = (await section.locator("tbody tr.mark th").allInnerTexts()).map((x) =>
+            x.trim()
+          );
+          assert.deepEqual(marked.sort(), ["България", "Румъния"], `${where}: marked ${marked}`);
+        }
+        // The averages sit in the table and never take a place.
+        const places = await section.locator("tbody tr.avg td:first-child").allInnerTexts();
+        assert.ok(places.length >= 1, "the EU average is not in the table");
+        assert.ok(
+          places.every((x) => x.trim() === "—"),
+          `an average was ranked: ${places}`
+        );
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/market/",
+      {}
+    );
+  }
+);
 
 test(
   "a payload that stopped refreshing says so on the page, and names itself",
