@@ -66,14 +66,17 @@ from vyarno_pipeline.sources.eurostat import (
     INDEX_UNIT,
     IW_DATASET,
     MINR_DATASET,
+    OVERCROWDING_SLICES,
     PRICE_TO_INCOME_BASE_YEAR,
     PRICE_TO_INCOME_INDEX_UNIT,
     PRICE_TO_INCOME_UNIT,
     TENURE_DATASET,
+    WITH_PARENTS_SLICES,
     ConstructionCubes,
     CubeFetch,
     EuHousePrices,
     HicpCube,
+    HousingConditionsEu,
 )
 from vyarno_pipeline.sources.nsi import HOUSING_CITIES
 
@@ -1319,15 +1322,91 @@ def build_price_to_income_block(cube: CubeFetch) -> dict:
     }
 
 
-def build_house_market_structure_payload(
-    structure: dict[str, CubeFetch], as_of: date, *, price_to_income: CubeFetch
-) -> dict:
-    """Shape the four Eurostat structure cubes into `house_market_structure.json`.
+# Eurostat's own words for both, read 2026-12-20: the overcrowding rate from
+# the Statistics Explained glossary (oldid 523317), and who counts as living in
+# the parental household from «Young people - housing conditions» (oldid
+# 720188). The second is why the share is not "lives under the same roof".
+OVERCROWDING_DEFINITION = (
+    "The overcrowding rate is defined as the percentage of the population "
+    "living in an overcrowded household. A person is considered as living in "
+    "an overcrowded household if the household does not have at its disposal "
+    "a minimum number of rooms equal to: one room for the household; one room "
+    "per couple in the household; one room for each single person aged 18 or "
+    "more; one room per pair of single people of the same gender between 12 "
+    "and 17 years of age; one room for each single person between 12 and 17 "
+    "years of age and not included in the previous category; one room per "
+    "pair of children under 12 years of age."
+)
+WITH_PARENTS_DEFINITION = (
+    "In the survey, a person is counted as part of the parental household if "
+    "they are living with their parents; working away from the family home "
+    "during the week but usually returning at weekends; a primary or secondary "
+    "school pupil living away from the family home during the school term; "
+    "living away from the family home for an extended period for work reasons, "
+    "but significantly contributing to the household income and not usually "
+    "residents in another private household; a higher education student "
+    "living away from the family home while at college or university, but "
+    "benefiting from the household income and not usually resident in another "
+    "private household."
+)
 
-    Who owns, who owes, how many homes stood empty at the census, and whether
-    any of it is expensive against what people earn. None of these is quarterly
-    and none is a transaction, which is why they are a second file rather than
-    more keys on the first: they move on four different clocks, and a payload
+
+def _eu_share_block(cube: CubeFetch, dim: str, slices: tuple[str, ...]) -> dict:
+    """A share for every member at the headline slice, and Bulgaria's two halves.
+
+    The halves ride along for Bulgaria only, so the gate can hold the headline
+    between them; the other countries came out of the same request.
+    """
+    headline, *halves = slices
+    series, flags = _series_by_geo([r for r in cube.rows if r.get(dim) == headline])
+    if "BG" not in series:
+        raise ValueError(f"{cube.dataset}: no Bulgarian series at {dim}={headline}")
+    bg_rows = [r for r in cube.rows if r.get("geo") == "BG"]
+    read = {code: _series_by_geo([r for r in bg_rows if r.get(dim) == code]) for code in halves}
+    return {
+        "dataset": cube.dataset,
+        "source_url": cube.page_url,
+        "api_url": cube.api_url,
+        "unit": "percent_of_population",
+        "ref_period": max(series["BG"]),
+        "series_by_geo": series,
+        "status_by_geo": flags,
+        "halves_dimension": dim,
+        "bg_halves": {code: points.get("BG", {}) for code, (points, _) in read.items()},
+        "bg_halves_status": {code: marks.get("BG", {}) for code, (_, marks) in read.items()},
+    }
+
+
+def build_housing_conditions_blocks(conditions: HousingConditionsEu) -> dict[str, dict]:
+    """Overcrowding and young adults in the parental household, every member."""
+    return {
+        "overcrowding": {
+            "_role": "CROWDING: share of people in a dwelling with fewer rooms than Eurostat's minimum",
+            **_eu_share_block(conditions.overcrowding, "rskpovth", OVERCROWDING_SLICES),
+            "note": OVERCROWDING_DEFINITION,
+        },
+        "with_parents": {
+            "_role": "LEAVING HOME: share of 25-34-year-olds counted in their parents' household",
+            **_eu_share_block(conditions.with_parents, "sex", WITH_PARENTS_SLICES),
+            "note": WITH_PARENTS_DEFINITION,
+        },
+    }
+
+
+def build_house_market_structure_payload(
+    structure: dict[str, CubeFetch],
+    as_of: date,
+    *,
+    price_to_income: CubeFetch,
+    conditions: HousingConditionsEu,
+) -> dict:
+    """Shape the six Eurostat structure cubes into `house_market_structure.json`.
+
+    Who owns, who owes, how many homes stood empty at the census, how crowded
+    they are, who has not left home, and whether any of it is expensive against
+    what people earn. None of these is quarterly and none is a transaction,
+    which is why they are a second file rather than more keys on the first:
+    they move on three different clocks, and a payload
     whose freshness row has to describe an annual survey and a 2021 census at
     once can date neither honestly.
 
@@ -1376,16 +1455,19 @@ def build_house_market_structure_payload(
     burden_period = max(burden)
 
     return {
-        "schema_version": "1.1",
+        "schema_version": "1.2",
         "as_of": as_of.isoformat(),
         "source": "eurostat",
         "source_url": tenure_cube.page_url,
         "notes": (
-            "The structure of Bulgarian housing, from four Eurostat cubes on "
-            "three different clocks: tenure and housing-cost overburden are "
+            "The structure of Bulgarian housing, from six Eurostat cubes on "
+            "three different clocks: tenure, housing-cost overburden, "
+            "overcrowding and young adults in the parental household are "
             "annual EU-SILC, the dwelling counts are a census snapshot, and "
             "the price-to-income ratio is annual national accounts against "
-            "the house price index, for every EU member. Every figure is "
+            "the house price index. Overcrowding, the parental household and "
+            "the price-to-income ratio are for every EU member, the first two "
+            "from 2015. Every figure is "
             "Eurostat's own, unmodified. Nothing here is derived — the "
             "unoccupied share and any comparison between these figures is "
             "computed in the reader's browser from the counts below."
@@ -1442,6 +1524,7 @@ def build_house_market_structure_payload(
             "series_by_period": burden,
         },
         "price_to_income": build_price_to_income_block(price_to_income),
+        **build_housing_conditions_blocks(conditions),
         # **'Unoccupied' is a usual-residence test, not a presence test**, and
         # writing it as census night states the one reading Eurostat's census
         # metadata names to rule out: «conventional dwellings with persons

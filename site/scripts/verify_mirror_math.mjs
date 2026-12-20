@@ -71,6 +71,7 @@ import {
   indexTimesBase,
   rangePosition,
   shortfallPct,
+  changePoints,
   completeYearTotals,
   yearEndGrowth,
   sharePctByKey,
@@ -1589,6 +1590,26 @@ test("shortfallPct says nothing at all about a reading that is not below", () =>
     [NaN, 170],
   ]) {
     assert.equal(shortfallPct(value, reference), null, `shortfallPct(${value}, ${reference})`);
+  }
+});
+
+test("changePoints subtracts two shares at the precision both are printed", () => {
+  // Bulgaria's 25-34-year-olds at home: 49.4% in 2021, 42.7% in 2025. Unrounded
+  // the difference is −6.699999999999996, which a renderer that truncates prints
+  // «6,6» beside two figures a reader can subtract to 6,7.
+  assert.equal(changePoints(42.7, 49.4, 1), -6.7);
+  assert.equal(changePoints(30.1, 30.7, 1), -0.6);
+  assert.equal(changePoints(32.5, 42.5, 1), -10);
+  assert.equal(changePoints(42.5, 32.5, 1), 10, "a rise is positive");
+  assert.equal(changePoints(64.04, 60.1, 2), 3.94);
+  for (const args of [
+    [null, 49.4, 1],
+    [42.7, undefined, 1],
+    [42.7, NaN, 1],
+    [42.7, 49.4, undefined],
+    [42.7, 49.4, 0.5],
+  ]) {
+    assert.equal(changePoints(...args), null, `changePoints(${args.join(", ")})`);
   }
 });
 

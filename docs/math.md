@@ -1342,6 +1342,24 @@ percentage is the same from either unit within rounding, as a ratio of two
 years of one series; reading it off the fixed base is what keeps a figure
 quoted from one edition true in the next.
 
+### Overcrowding and leaving home
+
+```
+share[geo][y]  = Eurostat's own, one decimal                  ilc_lvho05a, ilc_lvps08
+rank           = 1 + members printed strictly above, at one decimal
+change         = share[BG][to] − share[BG][from]              points, from = first year both lines carry
+sincePeak      = share[BG][to] − max(share[BG])               points, only when the peak is an earlier year
+```
+
+Unlike the price-to-income ratio, **these are levels every country shares**, so
+the rank does compare countries: Bulgaria third for overcrowding in 2025, eighth
+for 25-34-year-olds in their parents' household. Each change is two published
+cells of one series subtracted and rounded to the one decimal both are printed
+at (`mirror.js#changePoints`), so the difference on the screen is the one a
+reader gets from the two figures beside it. The halves are drawn on a scale
+shared with the headline; the definitions, and why 25-34, are in
+`docs/sources/eurostat.md` §"`ilc_lvho05a` and `ilc_lvps08`".
+
 ### Every field the page loads, and what happens to it
 
 Every payload the page loads is below, field by field: **drawn, or not drawn
@@ -1401,7 +1419,9 @@ undrawn, as the levels the rate and the count are checked against.
 Not drawn: **`tenure.total_pct`**, which is 100 by construction. The two marked
 rows add to it in front of the reader, which is the check; a row reading 100.0
 is the arithmetic printed rather than shown. **`price_to_income`**: no section
-of the page draws `view/market.js#marketPriceToIncome` yet.
+of the page draws `view/market.js#marketPriceToIncome` yet. **`overcrowding`
+and `with_parents`**: no section of the page draws
+`view/market.js#marketHousingConditions` yet.
 
 **`nsi_housing.json`**
 
@@ -1491,6 +1511,7 @@ basket.
 | an EU rank is a member's place on the value as printed, with the aggregates beside it | `view/market.js#marketEuComparison` reads `RCH_A` for the nominal year and ranks through `mirror.js#rankDescending`, which takes the printed precision and has no default |
 | construction cost is set against the new-dwelling price index on one base, over the quarters both carry | `view/market.js#marketSupply` rebases the `new` field through `mirror.js#rebaseToYear` at `construction_cost.base_year` |
 | a price-to-income rank is distance from each member's own average, at whole numbers, with the aggregates beside it | `view/market.js#marketPriceToIncome` ranks through `mirror.js#rankDescending` at `PRICE_TO_INCOME_DECIMALS` |
+| a change in a share is the difference a reader gets from the two printed shares | `view/market.js#marketHousingConditions` subtracts through `mirror.js#changePoints` at `CONDITIONS_DECIMALS`, which has no default |
 | the market strip positions and never scores | `mirror.js#rangePosition` takes one reading and one range, so there is no second series to weigh it against and no total to draw |
 | the sector card can never become a sector rank | `mirror.js#meanRungPosition` takes no anchor, so there is no parameter to hand it a sector average through |
 

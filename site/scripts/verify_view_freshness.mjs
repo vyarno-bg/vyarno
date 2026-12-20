@@ -308,7 +308,8 @@ test("a payload on several clocks names every one of them, not whichever block w
   );
 
   // The structure file's third clock, which sits on EU-SILC's year when the
-  // file is written in December and a year behind it from June to November.
+  // file is written in December and a year behind it from June to November,
+  // and an EU-SILC cube that has not yet taken the year tenure has.
   const structure = PAYLOADS.find((p) => p.key === "houseMarketStructure");
   assert.deepEqual(
     structure
@@ -316,12 +317,20 @@ test("a payload on several clocks names every one of them, not whichever block w
         ref_period: "2026",
         census_dwellings: { ref_period: "2021" },
         price_to_income: { ref_period: "2025" },
+        overcrowding: { ref_period: "2026" },
+        with_parents: { ref_period: "2025" },
       })
       .map((r) => [r.period, r.label.en]),
     [
       ["2021", "census"],
-      ["2025", "price to income"],
+      ["2025", "price to income and young adults with parents"],
     ]
+  );
+  assert.deepEqual(
+    structure
+      .refPeriodsBeside({ ref_period: "2026", overcrowding: { ref_period: "2025" } })
+      .map((r) => [r.period, r.label.bg]),
+    [["2025", "пренаселеност"]]
   );
 });
 

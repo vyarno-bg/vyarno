@@ -49,6 +49,8 @@ import {
   marketSupply,
   marketPriceToIncome,
   PRICE_TO_INCOME_DECIMALS,
+  marketHousingConditions,
+  CONDITIONS_DECIMALS,
 } from "../src/lib/view/market.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
@@ -1092,6 +1094,12 @@ test("every market series a chart is drawn from contains zero in its scale", () 
     newBuildLine: marketSupply(market).costAgainstPrice.lines[1],
     priceToIncomeEu: marketPriceToIncome(structure).lines[0],
     priceToIncomeBg: marketPriceToIncome(structure).lines[1],
+    overcrowdingEu: marketHousingConditions(structure).overcrowding.lines[0],
+    overcrowdingBg: marketHousingConditions(structure).overcrowding.lines[1],
+    overcrowdingPoor: marketHousingConditions(structure).overcrowding.split.halves[1],
+    withParentsEu: marketHousingConditions(structure).withParents.lines[0],
+    withParentsBg: marketHousingConditions(structure).withParents.lines[1],
+    withParentsMen: marketHousingConditions(structure).withParents.split.halves[1],
   };
   for (const [name, series] of Object.entries(all)) {
     assert.ok(series.points.length > 4, `${name} carries ${series.points.length} points`);
@@ -2061,4 +2069,169 @@ test("the published price-to-income rank agrees with an independent sort of the 
   const index = block.index_bg.series_by_period;
   const peak = Math.max(...Object.values(index));
   assert.ok(near(p.bgIndex.belowPeakPct, (1 - index[year] / peak) * 100, 1e-9));
+});
+
+// ---------------------------------------------------------------------------
+// Overcrowding and leaving home
+// ---------------------------------------------------------------------------
+
+/** Both EU-SILC blocks as `house_market_structure.json` carries them. */
+function conditions() {
+  const block = (dataset, dim, series, halves, extra = {}) => ({
+    dataset,
+    source_url: `https://example.invalid/${dataset}`,
+    api_url: `https://example.invalid/api/${dataset}`,
+    unit: "percent_of_population",
+    ref_period: "2025",
+    series_by_geo: series,
+    halves_dimension: dim,
+    bg_halves: halves,
+    bg_halves_status: Object.fromEntries(Object.keys(halves).map((k) => [k, { 2016: "b" }])),
+    note: `${dataset} definition`,
+    ...extra,
+  });
+  return {
+    overcrowding: block(
+      "ilc_lvho05a",
+      "rskpovth",
+      {
+        // The EU starts a year before Bulgaria, so "since" has to be read from
+        // the first year BOTH carry, 2016, or Bulgaria's side is blank.
+        EU27_2020: { 2015: 18.1, 2016: 17.9, 2025: 16.8 },
+        // Above every member, so a ranking that let it in would show.
+        EA21: { 2016: 60, 2025: 60 },
+        BG: { 2016: 42.5, 2024: 33.8, 2025: 32.5 },
+        RO: { 2016: 49.7, 2025: 40.4 },
+        LV: { 2025: 38.9 },
+        // Prints «32,5» beside Bulgaria's «32,5».
+        HU: { 2025: 32.5 },
+        PL: { 2025: 30.1 },
+        // Stopped at 2024: no row rather than a blank one.
+        SK: { 2024: 30.6 },
+      },
+      { A_60: { 2016: 39.9, 2025: 30.4 }, B_60: { 2016: 51.1, 2025: 40.3 } },
+      { status_by_geo: { BG: { 2016: "b" }, RO: { 2025: "p" } } }
+    ),
+    with_parents: block(
+      "ilc_lvps08",
+      "sex",
+      {
+        EU27_2020: { 2015: 30.7, 2025: 30.1 },
+        EA21: { 2015: 31, 2025: 31.2 },
+        BG: { 2015: 44.2, 2021: 49.4, 2025: 42.7 },
+        HR: { 2025: 62.3 },
+      },
+      { M: { 2015: 57.6, 2025: 56.5 }, F: { 2015: 29.5, 2025: 27.8 } },
+      { status_by_geo: {} }
+    ),
+  };
+}
+
+test("overcrowding ranks the members at one decimal, the aggregates beside", () => {
+  const { overcrowding: o } = marketHousingConditions(conditions());
+  assert.equal(CONDITIONS_DECIMALS, 1);
+  assert.equal(o.year, "2025");
+  assert.deepEqual(
+    o.rows.map((r) => [r.geo, r.rank]),
+    [
+      ["RO", 1],
+      ["LV", 2],
+      ["BG", 3],
+      ["HU", 3],
+      ["PL", 5],
+    ]
+  );
+  assert.equal(o.of, 5);
+  assert.deepEqual(o.missing, ["SK"]);
+  assert.deepEqual(o.bg, { geo: "BG", value: 32.5, rank: 3, flag: null });
+  assert.equal(o.rows[0].flag, "p");
+  assert.deepEqual(o.eu, { geo: "EU27_2020", value: 16.8 });
+  assert.deepEqual(o.euroArea, { geo: "EA21", value: 60 });
+  assert.equal(o.definition, "ilc_lvho05a definition");
+  assert.equal(o.apiUrl, "https://example.invalid/api/ilc_lvho05a");
+});
+
+test("the change is read from the first year both lines carry, in points", () => {
+  const { overcrowding: o, withParents: w } = marketHousingConditions(conditions());
+  assert.deepEqual(o.change, { from: "2016", to: "2025", bgPoints: -10, euPoints: -1.1 });
+  // 30.1 − 30.7 is −0.6000000000000014 before the rounding.
+  assert.deepEqual(w.change, { from: "2015", to: "2025", bgPoints: -1.5, euPoints: -0.6 });
+});
+
+test("the fall from Bulgaria's peak is named only when the peak is behind it", () => {
+  const { overcrowding: o, withParents: w } = marketHousingConditions(conditions());
+  assert.equal(o.bgPeak.period, "2016");
+  assert.equal(o.bgPeak.pointsSince, -10);
+  assert.equal(w.bgPeak.period, "2021");
+  assert.equal(w.bgPeak.value, 49.4);
+  assert.equal(w.bgPeak.pointsSince, -6.7);
+
+  const rising = conditions();
+  rising.with_parents.series_by_geo.BG[2025] = 51;
+  assert.equal(marketHousingConditions(rising).withParents.bgPeak, null);
+});
+
+test("Bulgaria's halves come with their breaks, on a scale shared with the headline", () => {
+  const { overcrowding: o, withParents: w } = marketHousingConditions(conditions());
+  assert.equal(o.split.dimension, "rskpovth");
+  assert.deepEqual(
+    o.split.halves.map((h) => [h.code, h.latest.value]),
+    [
+      ["A_60", 30.4],
+      ["B_60", 40.3],
+    ]
+  );
+  assert.deepEqual(o.split.halves[1].flags, { 2016: "b" });
+  assert.equal(o.split.halves[1].apiUrl, "https://example.invalid/api/ilc_lvho05a");
+  assert.deepEqual(o.split.scale, { min: 0, max: 51.1 });
+  // The headline is inside the split's scale even where it tops both halves.
+  const above = conditions();
+  above.with_parents.series_by_geo.BG[2021] = 70;
+  assert.equal(marketHousingConditions(above).withParents.split.scale.max, 70);
+  assert.equal(w.split.dimension, "sex");
+  assert.deepEqual(
+    w.lines.map((l) => [l.geo, l.flags]),
+    [
+      ["EU27_2020", {}],
+      ["BG", {}],
+    ]
+  );
+  assert.deepEqual(o.lines[1].flags, { 2016: "b" });
+  assert.deepEqual(o.scale, { min: 0, max: 42.5 });
+});
+
+test("an absent structure payload gives empty housing conditions, never a throw", () => {
+  const { overcrowding: o } = marketHousingConditions(null);
+  assert.deepEqual(o.rows, []);
+  assert.equal(o.bg, null);
+  assert.equal(o.bgPeak, null);
+  assert.deepEqual(o.change, { from: null, to: null, bgPoints: null, euPoints: null });
+});
+
+test("the published conditions ranks agree with an independent sort of the payload", () => {
+  const structure = read("house_market_structure");
+  if (!structure?.overcrowding || !structure?.with_parents) return; // no refresh in this checkout
+  const conditions = marketHousingConditions(structure);
+  for (const [key, view] of [
+    ["overcrowding", conditions.overcrowding],
+    ["with_parents", conditions.withParents],
+  ]) {
+    const block = structure[key];
+    const year = block.ref_period;
+    const members = Object.entries(block.series_by_geo)
+      .filter(([geo]) => !geo.startsWith("EU") && !geo.startsWith("EA"))
+      .map(([geo, s]) => [geo, Math.round(s[year] * 10) / 10]);
+    const bg = members.find(([geo]) => geo === "BG")[1];
+    assert.equal(view.bg.rank, 1 + members.filter(([, v]) => v > bg).length, key);
+    assert.equal(view.of, members.length, key);
+    const first = Object.keys(block.series_by_geo.BG).sort()[0];
+    assert.ok(
+      near(
+        view.change.bgPoints,
+        block.series_by_geo.BG[year] - block.series_by_geo.BG[first],
+        0.05
+      ),
+      key
+    );
+  }
 });

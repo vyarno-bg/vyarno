@@ -946,6 +946,59 @@ def fetch_housing_structure_bg(geo: str = "BG") -> dict[str, CubeFetch]:
     return out
 
 
+# How people live in their homes, Bulgaria against every member: the share
+# in an overcrowded dwelling, and the share of 25-34-year-olds still counted
+# in their parents' household. EU-SILC, annual, both from 2015.
+OVERCROWDING_DATASET = "ilc_lvho05a"
+WITH_PARENTS_DATASET = "ilc_lvps08"
+HOUSING_CONDITIONS_SINCE_YEAR = "2015"
+# Twenty-five to thirty-four, not the cube's 18-34: under 25 it is the norm
+# (over 60% of 20-24-year-olds in six members in 2025, per Eurostat's «Young
+# people - housing conditions»), so the wider band mostly measures that.
+WITH_PARENTS_AGE = "Y25-34"
+# Each headline is published beside the two halves of the population it is
+# the average of, which is what the gate holds it between: above and below
+# the poverty line for overcrowding, men and women for living with parents.
+OVERCROWDING_SLICES = ("TOTAL", "A_60", "B_60")
+WITH_PARENTS_SLICES = ("T", "M", "F")
+
+
+class HousingConditionsEu(NamedTuple):
+    """The two EU-SILC cubes, each for every member and both aggregates."""
+
+    overcrowding: CubeFetch
+    with_parents: CubeFetch
+
+
+def fetch_housing_conditions_eu() -> HousingConditionsEu:
+    """Overcrowding and living with parents, every member, each with its two halves.
+
+    Both cubes carry Greece, so nothing is excused. The halves come in the
+    same request as the headline because `rskpovth=A_60` and `sex=M` answer
+    200 with a plausible share each, and a headline outside its two halves
+    is the one sign the slice moved.
+    """
+    since = {"unit": "PC", "sinceTimePeriod": HOUSING_CONDITIONS_SINCE_YEAR}
+    overcrowding = _fetch_eu(
+        OVERCROWDING_DATASET,
+        {**since, "age": "TOTAL", "sex": "T", "rskpovth": list(OVERCROWDING_SLICES)},
+        excused={},
+    )
+    with_parents = _fetch_eu(
+        WITH_PARENTS_DATASET,
+        {**since, "age": WITH_PARENTS_AGE, "sex": list(WITH_PARENTS_SLICES)},
+        excused={},
+    )
+    for cube, dim, codes in (
+        (overcrowding, "rskpovth", OVERCROWDING_SLICES),
+        (with_parents, "sex", WITH_PARENTS_SLICES),
+    ):
+        for code in codes:
+            rows = [r for r in cube.rows if r.get(dim) == code]
+            _require_periods(rows, cube.dataset, f"{dim}={code}", minimum=8)
+    return HousingConditionsEu(overcrowding, with_parents)
+
+
 UNEMPLOYMENT_DATASET = "une_rt_m"
 
 # The first month `une_rt_m` carries for BG, so this asks for the whole series

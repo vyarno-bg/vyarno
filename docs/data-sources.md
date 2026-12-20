@@ -72,6 +72,8 @@ what comes back.
 | **Census dwelling stock** — `cens_21dwob_r3` | VERIFIED | `house_market_structure.json → census_dwellings`. Total, occupied and unoccupied at `building=TOTAL`. «Occupied» means somebody's usual residence, never who slept there. |
 | **Housing-cost overburden** — `ilc_lvho07a` | VERIFIED | `house_market_structure.json → housing_cost_overburden`. Share of people in households spending over 40% of **disposable** income on housing, at `age`/`sex`/`rskpovth` = TOTAL. An owner's mortgage **interest** counts, never the capital. |
 | **Price-to-income ratio** — `tipsho60` (PTIR_LT_AVG, PTIR_I25) | VERIFIED | `house_market_structure.json → price_to_income`. The house price index over adjusted gross disposable income per head, for every member and both aggregates, each against **its own** average since 2000, which the cube recomputes every edition; Bulgaria's series also on the fixed 2025 base. A cross-section ranks distance from each country's own norm, never which is cheaper. |
+| **Overcrowding** — `ilc_lvho05a` (PC) | VERIFIED | `house_market_structure.json → overcrowding`. Share of people in a dwelling with fewer rooms than Eurostat's standard for its household, at `age`/`sex` = TOTAL, every member and both aggregates from 2015. Bulgaria's series also above and below the poverty line, which the gate holds the headline between. |
+| **Young adults in the parental household** — `ilc_lvps08` (PC) | VERIFIED | `house_market_structure.json → with_parents`. Share of 25-34-year-olds counted in their parents' household, every member and both aggregates from 2015; Bulgaria's also for men and women. "Counted in" includes students away at university and people working away during the week. |
 
 ## Not available (do not cite as a working source)
 

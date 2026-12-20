@@ -343,11 +343,15 @@ export const PAYLOADS = Object.freeze(
       //
       // The price-to-income ratio is a third clock, national accounts over
       // the house price index: level with EU-SILC when its edition is out,
-      // and a year behind it from the survey's release until then.
+      // and a year behind it from the survey's release until then. Overcrowding
+      // and the parental household are EU-SILC too, but separate cubes that
+      // take Bulgaria's new year days apart from tenure's each June.
       refPeriodsBeside: (p) =>
         blocksBeside(p, [
           [p?.census_dwellings, { bg: "преброяване", en: "census" }],
           [p?.price_to_income, { bg: "цени спрямо доходите", en: "price to income" }],
+          [p?.overcrowding, { bg: "пренаселеност", en: "overcrowding" }],
+          [p?.with_parents, { bg: "млади при родителите", en: "young adults with parents" }],
         ]),
     },
     {

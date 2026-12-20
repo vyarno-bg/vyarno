@@ -21,6 +21,7 @@
 
 import {
   bgNetSalary,
+  changePoints,
   completeYearTotals,
   dealInYearsOfPay,
   dealsAtQuarter,
@@ -1666,5 +1667,113 @@ export function marketPriceToIncome(structure) {
     },
     sourceUrl: block?.source_url ?? null,
     apiUrl: block?.api_url ?? null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Overcrowding and leaving home
+// ---------------------------------------------------------------------------
+
+/**
+ * The precision both EU-SILC shares are published at, and so printed, ranked
+ * and differenced at. Exported so the page prints what the rank was taken on.
+ */
+export const CONDITIONS_DECIMALS = 1;
+
+/**
+ * One EU-SILC share for every member, read the way `marketPriceToIncome` reads
+ * its cube: Bulgaria and the EU on one scale from zero, the members ranked
+ * highest first, the aggregates beside the rank. Unlike the price-to-income
+ * ratio this IS a level every country shares, so the rank compares countries.
+ *
+ * `split` is Bulgaria's two halves, the ones the pipeline holds the headline
+ * between, on a scale shared with the headline so the three lines compare.
+ *
+ * @param {object|null} block  overcrowding or with_parents
+ */
+function conditionsShare(block) {
+  const series = block?.series_by_geo ?? {};
+  const year = block?.ref_period ?? null;
+  const line = (geo) =>
+    series[geo]
+      ? {
+          geo,
+          ...sourcedSeries(series[geo], block),
+          flags: flagsFor(block?.status_by_geo?.[geo], null),
+        }
+      : null;
+  const eu = line(EU_AVERAGE);
+  const bg = line("BG");
+  const lines = [eu, bg].filter(Boolean);
+
+  const members = Object.keys(series).filter((geo) => geo !== EU_AVERAGE && geo !== EURO_AREA);
+  const at = (geo) => series[geo]?.[year ?? ""] ?? null;
+  const rows = rankDescending(
+    Object.fromEntries(members.map((geo) => [geo, at(geo)])),
+    CONDITIONS_DECIMALS
+  ).map(({ key, value, rank }) => ({
+    geo: key,
+    value,
+    rank,
+    flag: block?.status_by_geo?.[key]?.[year ?? ""] ?? null,
+  }));
+  const aggregate = (geo) => (Number.isFinite(at(geo)) ? { geo, value: at(geo) } : null);
+
+  const halves = Object.entries(block?.bg_halves ?? {}).map(([code, entries]) => ({
+    code,
+    ...sourcedSeries(entries, block),
+    flags: flagsFor(block?.bg_halves_status?.[code], null),
+  }));
+  // Since the first year both lines carry, which is the pipeline's 2015 window
+  // and not either line's own first point read separately.
+  const from = [eu?.from, bg?.from].filter(Boolean).sort().pop() ?? null;
+  const since = (l) =>
+    changePoints(l?.latest?.value, series[l?.geo]?.[from ?? ""], CONDITIONS_DECIMALS);
+  const peak = bg?.peak && bg.peak.period !== bg.latest?.period ? bg.peak : null;
+
+  return {
+    year,
+    lines,
+    scale: sharedScale(lines),
+    rows,
+    of: rows.length,
+    bg: rows.find((r) => r.geo === "BG") ?? null,
+    eu: aggregate(EU_AVERAGE),
+    euroArea: aggregate(EURO_AREA),
+    missing: members.filter((geo) => !rows.some((r) => r.geo === geo)).sort(),
+    change: { from, to: year, bgPoints: since(bg), euPoints: since(eu) },
+    bgPeak: peak
+      ? {
+          ...peak,
+          pointsSince: changePoints(bg.latest.value, peak.value, CONDITIONS_DECIMALS),
+        }
+      : null,
+    split: {
+      dimension: block?.halves_dimension ?? null,
+      halves,
+      scale: sharedScale([...(bg ? [bg] : []), ...halves]),
+    },
+    definition: block?.note ?? null,
+    sourceUrl: block?.source_url ?? null,
+    apiUrl: block?.api_url ?? null,
+  };
+}
+
+/**
+ * How crowded Bulgarian homes are and how late Bulgarians leave their parents',
+ * against every EU member: the two housing shortages a price index cannot show.
+ *
+ * Overcrowding is Eurostat's room standard, split by whether the household is
+ * below the poverty line (`B_60`) or above it (`A_60`). Living with parents is
+ * the 25-34 age band, split by sex (`M`, `F`); `docs/sources/eurostat.md` says
+ * why not 18-34. Both are the published share, nothing derived, except the change
+ * in points, which is two published cells of one series subtracted.
+ *
+ * @param {object|null} structure  house_market_structure.json
+ */
+export function marketHousingConditions(structure) {
+  return {
+    overcrowding: conditionsShare(structure?.overcrowding ?? null),
+    withParents: conditionsShare(structure?.with_parents ?? null),
   };
 }
