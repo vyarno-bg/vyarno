@@ -707,7 +707,7 @@ test("the home block prices nothing before a €/m² has a source", { skip }, as
   // chosen, `cityEurPerM2` falls back to
   // `HOME.eurPerM2_offlineFallback` — a round constant имот.bg never published
   // — and the row printed «70 м² в  ≈ €175 000», a €661/month payment and a
-  // "44% of your pay" verdict off it, with an empty <b> where the city goes.
+  // "44% of net income" verdict off it, with an empty <b> where the city goes.
   // Every figure was internally consistent, which is why nothing else here
   // caught it.
   //

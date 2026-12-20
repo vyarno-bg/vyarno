@@ -77,7 +77,7 @@ test("homePriceFor prices nothing off a €/m² nobody published", () => {
   // picked no област, and one whose област имот.bg publish no city for.
   //
   // Multiplied by 70 m² that constant is a €175,000 home, and the row built a
-  // €661/month payment and a "44% of your pay" verdict on it. It reached
+  // €661/month payment and a "44% of net income" verdict on it. It reached
   // further than the row, too: `monthlyMort` is carved out of the money the
   // basket's € column is computed from.
   const fake = { eurPerM2: 2500, m2: 70, eurPerM2IsReal: false };
