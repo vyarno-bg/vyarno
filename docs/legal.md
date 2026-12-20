@@ -847,15 +847,15 @@ Verified against the code on 2026-07-30 and corrected where it did not hold.
   section, per the notice's own rule that anything leaving something in the
   reader's browser changes the version in the same release.
 - **`vyarno_carry` is the same figures for the length of a language switch**,
-  and only while the switch above is off, plus `/salary/`'s amount, which is
-  stored nowhere else and so always goes across. The other language is another
-  document, so the page being left writes the snapshot to the tab's
-  `sessionStorage` on the click and the page that opens deletes it as it reads
-  it; one that never opens goes with the tab. It does not travel in the URL
-  because the query string and the referrer reach the visit counter. Its
-  footing under чл. 4а is `vyarno_lang`'s: written on the reader's own click,
-  to do what the click asked. Notice version 1.10 adds it as the last paragraph
-  of «Какво се пази на твоето устройство».
+  and only while the switch above is off, plus what `/salary/` and `/sdelka/`
+  hold, which is stored nowhere else and so always goes across. The other
+  language is another document, so the page being left writes the snapshot to
+  the tab's `sessionStorage` on the click and the page that opens deletes it as
+  it reads it; one that never opens goes with the tab. It does not travel in
+  the URL because the query string and the referrer reach the visit counter.
+  Its footing under чл. 4а is `vyarno_lang`'s: written on the reader's own
+  click, to do what the click asked. Notice version 1.10 adds it as the last
+  paragraph of «Какво се пази на твоето устройство».
 - **There is a processor and there is a contract.** The site is delivered by
   Cloudflare, Inc., so the host processes the request data on the controller's
   behalf and **GDPR art. 28(3) needs a written contract**. Cloudflare's standard

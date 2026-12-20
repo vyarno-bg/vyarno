@@ -1061,6 +1061,7 @@ test("the language control navigates, and the path survives it", { skip }, async
     ["/", "/en/"],
     ["/how/", "/en/how/"],
     ["/salary/", "/en/salary/"],
+    ["/sdelka/", "/en/sdelka/"],
     ["/market/varna/", "/en/market/varna/"],
   ]) {
     await withApp(async (page, errors) => {
@@ -1109,25 +1110,36 @@ test("the language control navigates, and the path survives it", { skip }, async
 test("the figures go with the reader to the other language, and no further", { skip }, async () => {
   // The language control is a navigation, so with remember off the figures a
   // reader typed would stay on the page they left and the other language would
-  // open on the €900 placeholder, or on `/salary/`'s empty box. They ride
-  // across in this tab's sessionStorage (`stores.js#carryAcrossLanguage`),
-  // which the arriving page empties as it reads, and nothing reaches
-  // localStorage. Both ways, because the two documents are two builds of the
-  // entry. The amount on `/salary/` goes across as a net, by the year, as typed.
+  // open on the €900 placeholder, or on `/salary/`'s or `/sdelka/`'s empty
+  // box. They ride across in this tab's sessionStorage
+  // (`stores.js#carryAcrossLanguage`), which the arriving page empties as it
+  // reads, and nothing reaches localStorage. Both ways, because the two
+  // documents are two builds of the entry. The amount on `/salary/` goes across
+  // as a net, by the year, as typed; the deal's price with its loan ticked.
   const CALC = [
     ["#inSalary", "1234"],
     ["#sliders .cat input[type=range] >> nth=0", "40"],
   ];
   const PAY = [["#salPay", "1234,5"]];
+  const DEAL = [
+    ["#dealPrice", "150000"],
+    ["#dealNet", "2100"],
+  ];
+  const loan = (page) =>
+    page.locator("main.deal label.homeTog", { hasText: /ипотечен|mortgage/ }).locator("input");
   for (const [from, to, fields] of [
     ["/", "/en/", CALC],
     ["/en/", "/", CALC],
     ["/salary/", "/en/salary/", PAY],
     ["/en/salary/", "/salary/", PAY],
+    ["/sdelka/", "/en/sdelka/", DEAL],
+    ["/en/sdelka/", "/sdelka/", DEAL],
   ]) {
     await withApp(async (page, errors) => {
       const pay = fields === PAY;
+      const deal = fields === DEAL;
       if (pay) await page.locator(".seg.basis .segbtn").nth(1).click();
+      if (deal) await loan(page).check();
       for (const [field, value] of fields) await page.locator(field).fill(value);
       if (pay) await page.locator(".seg.period .segbtn").nth(1).click();
       await page.waitForTimeout(300);
@@ -1156,6 +1168,8 @@ test("the figures go with the reader to the other language, and no further", { s
           "true",
           `${from} to ${to} put the year back to a month`
         );
+      } else if (deal) {
+        assert.equal(await loan(page).isChecked(), true, `${from} to ${to} dropped the loan`);
       } else {
         assert.equal(await rememberBox(page).isChecked(), false, "carrying switched remember on");
       }

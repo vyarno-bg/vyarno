@@ -446,7 +446,8 @@ export function setRememberInputs(on) {
 // the browser deletes what is left when the tab closes.
 //
 // With remember on the calculator has nothing to carry: its figures are on
-// disk already. `/salary/` keeps its amount nowhere, so it always carries.
+// disk already. `/salary/` and `/sdelka/` keep theirs nowhere, so they always
+// carry.
 // ---------------------------------------------------------------------------
 
 export const CARRY_KEY = "vyarno_carry";
@@ -456,11 +457,11 @@ let carrier = null;
 
 /**
  * Offer what a page holds to a language switch. `page` says which reader on
- * the other side it is for: `"calc"` for `takeCarriedInputs`, `"salary"` for
- * `takeCarriedPay`.
+ * the other side it is for: `"calc"` for `takeCarriedInputs`, any other for
+ * `takeCarriedFor` with the same name.
  *
  * @param {() => Record<string, unknown> | null} snapshot  `null`: nothing typed
- * @param {"calc" | "salary"} [page]
+ * @param {string} [page]
  * @returns {() => void}  withdraws the offer
  */
 export function offerToLanguageSwitch(snapshot, page = "calc") {
@@ -504,23 +505,36 @@ export function takeCarriedInputs() {
   return raw === null ? null : parseInputs(raw);
 }
 
-/** `/salary/`'s amount, which side of the payslip it is, and month or year. */
-export function takeCarriedPay() {
+/**
+ * Another page's figures, held to the shape `fields` gives, one check a field,
+ * and refused whole if one fails, as `readInputs` refuses a saved blob.
+ *
+ * @param {string} page
+ * @param {Record<string, (value: unknown) => boolean>} fields
+ */
+export function takeCarriedFor(page, fields) {
   let blob;
   try {
     blob = JSON.parse(takeCarried());
   } catch {
     return null;
   }
-  if (!blob || blob.page !== "salary" || blob.v !== INPUTS_VERSION) return null;
-  const { basis, amount, months } = blob;
-  const valid =
-    (basis === "gross" || basis === "net") &&
-    Number.isFinite(amount) &&
-    amount > 0 &&
-    (months === 1 || months === 12);
-  return valid ? { basis, amount, months } : null;
+  if (!blob || blob.page !== page || blob.v !== INPUTS_VERSION) return null;
+  const carried = {};
+  for (const [field, isValid] of Object.entries(fields)) {
+    if (!isValid(blob[field])) return null;
+    carried[field] = blob[field];
+  }
+  return carried;
 }
+
+/** `/salary/`'s amount, which side of the payslip it is, and month or year. */
+export const takeCarriedPay = () =>
+  takeCarriedFor("salary", {
+    basis: (x) => x === "gross" || x === "net",
+    amount: (x) => Number.isFinite(x) && x > 0,
+    months: (x) => x === 1 || x === 12,
+  });
 
 // ---------------------------------------------------------------------------
 // Toggle helpers
