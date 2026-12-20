@@ -108,37 +108,64 @@ test("the national strip leaves no orphaned cell on its last row", { skip }, asy
   // empty cell — a 5-up row and a lone sixth card. The cards must fill their
   // row instead, and the wide chart card takes a row of its own, because a card
   // twice its neighbours' height stretches every tile beside it to match.
-  await withApp(async (page, errors) => {
-    // The strip's city-scoped cards need an област picked: there is no default
-    // (P7), so before a reader chooses they render what they are waiting for
-    // rather than somebody else's figures.
-    await page.selectOption("#region-select", "sofiya");
-    const boxes = await page.locator(".strip .stat").evaluateAll((els) =>
-      els.map((el) => {
-        const r = el.getBoundingClientRect();
-        return { top: Math.round(r.top), left: Math.round(r.left), right: Math.round(r.right) };
-      })
-    );
-    assert.ok(boxes.length >= 5, `the strip rendered ${boxes.length} cards`);
+  //
+  // Nor may a tile sit alone under a row of several. Before an област is picked
+  // the strip is six plain tiles, and at five a row the sixth, a «—» waiting on
+  // that choice, grew across the strip's whole width. Both states, at the two
+  // widths that put four and five a row.
+  for (const width of [1024, 1280]) {
+    for (const region of [null, "sofiya"]) {
+      await withApp(
+        async (page, errors) => {
+          // The strip's city-scoped cards need an област picked: there is no
+          // default (P7), so before a reader chooses they render what they are
+          // waiting for rather than somebody else's figures.
+          if (region) await page.selectOption("#region-select", region);
+          const boxes = await page.locator(".strip .stat").evaluateAll((els) =>
+            els.map((el) => {
+              const r = el.getBoundingClientRect();
+              return {
+                top: Math.round(r.top),
+                right: Math.round(r.right),
+                wide: el.classList.contains("wide"),
+              };
+            })
+          );
+          assert.ok(boxes.length >= 5, `the strip rendered ${boxes.length} cards`);
 
-    // Group into rows by their top edge, then assert each row is flush to the
-    // rightmost edge any row reaches. A row that stops short is the hole.
-    const rows = new Map();
-    for (const b of boxes) {
-      const key = [...rows.keys()].find((t) => Math.abs(t - b.top) < 4) ?? b.top;
-      rows.set(key, [...(rows.get(key) ?? []), b]);
-    }
-    const fullWidth = Math.max(...boxes.map((b) => b.right));
-    for (const [top, row] of rows) {
-      const reached = Math.max(...row.map((b) => b.right));
-      assert.ok(
-        fullWidth - reached < 8,
-        `the strip row at y=${top} stops ${fullWidth - reached}px short of the ` +
-          "others, so its last card is followed by an empty cell"
+          // Group into rows by their top edge, then assert each row is flush to
+          // the rightmost edge any row reaches. A row that stops short is the
+          // hole.
+          const rows = new Map();
+          for (const b of boxes) {
+            const key = [...rows.keys()].find((t) => Math.abs(t - b.top) < 4) ?? b.top;
+            rows.set(key, [...(rows.get(key) ?? []), b]);
+          }
+          const fullWidth = Math.max(...boxes.map((b) => b.right));
+          for (const [top, row] of rows) {
+            const reached = Math.max(...row.map((b) => b.right));
+            assert.ok(
+              fullWidth - reached < 8,
+              `the strip row at y=${top} stops ${fullWidth - reached}px short of the ` +
+                "others, so its last card is followed by an empty cell"
+            );
+          }
+          const plain = [...rows.values()]
+            .map((row) => row.filter((b) => !b.wide).length)
+            .filter((n) => n > 0);
+          const most = Math.max(...plain);
+          assert.ok(
+            most === 1 || plain.every((n) => n > 1),
+            `at ${width}px${region ? ` in ${region}` : ""} the tiles run ${plain.join("+")}, ` +
+              "so one stands alone under a row of several"
+          );
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        "/",
+        { viewport: { width, height: 1200 } }
       );
     }
-    assert.deepEqual(errors, [], errors.join(" | "));
-  });
+  }
 });
 
 test(
