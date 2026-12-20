@@ -333,6 +333,39 @@ test(
   }
 );
 
+test("a top tile breaks its name between words, even at 200% text", { skip: noData }, async () => {
+  // The name is held to two lines; a tile narrower than one of its words
+  // cut that word in two («Пътничес / ки…») rather than move it down.
+  for (const route of ["/ceni/", "/en/ceni/"]) {
+    for (const text of [100, 200]) {
+      await withApp(
+        async (page, errors) => {
+          await page.addStyleTag({ content: `html { font-size: ${text}% }` });
+          await page.waitForTimeout(200);
+          const cut = await page.evaluate(() => {
+            const out = [];
+            for (const name of document.querySelectorAll("main.prices .top .nm")) {
+              const probe = document.createElement("span");
+              probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap";
+              name.append(probe);
+              for (const word of name.firstChild.textContent.split(/\s+/).filter(Boolean)) {
+                probe.textContent = word;
+                if (probe.getBoundingClientRect().width > name.clientWidth + 0.5) out.push(word);
+              }
+              probe.remove();
+            }
+            return out;
+          });
+          assert.deepEqual(cut, [], `${route} at ${text}% text: a tile is narrower than a word`);
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        route,
+        { viewport: { width: 360, height: 740 } }
+      );
+    }
+  }
+});
+
 test("a top tile leads to its row, even past a search that hid it", { skip: noData }, async () => {
   await withApp(
     async (page, errors) => {

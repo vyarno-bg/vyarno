@@ -401,10 +401,14 @@
     margin: 0 0 12px;
     padding: 0;
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
+  /* Side by side while each is nine of its own letters wide, one under the
+     other past that: at 200% text a phone's half is narrower than
+     «Пътнически», and a clamped name cut that word in two. */
   .top li {
-    flex: 1 1 0;
+    flex: 1 1 9em;
     min-width: 0;
   }
   .mover {
