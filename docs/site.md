@@ -261,9 +261,10 @@ control that lies, and the one width `verify_render_layout.mjs` exempts by name.
 rows are 97px of a 740px screen, so pinned it was an eighth of every screen of
 the reader's own numbers. Keyboard focus inside it always draws it, and a bar
 taller than a fifth of the window (200% text, a phone on its side) does not
-stick at all. It also stays away while `BasketReadout` is stuck to the top, so
-the two are never on screen together. The thresholds and the alternative that
-lost are in the file.
+stick at all. It also stays away while `BasketReadout` is stuck to the top of a
+one-column screen, so the two are never on screen together; beside the results
+the strip sticks under the bar instead, at the `--masthead-h` the bar publishes.
+The thresholds and the alternative that lost are in the file.
 
 ### The footer is a table of labelled groups, then an imprint
 
@@ -966,7 +967,7 @@ code it constrains.
 | `RankedContributions` | The fold is driven by the list's **own measured width**, not a `matchMedia` on the layout breakpoint. `rankedSplit` keeps Σshown + restPp === π at any limit                   |
 | `PercentileRow`       | Ranks nobody who has not typed a salary. See the rule below                                                                                                                    |
 | `PayField`            | Withholds the payslip and the област comparator until a salary is typed, for the same reason                                                                                   |
-| `BasketReadout`       | The headline's two rates, stuck to the top of a one-column screen while the basket is under it. Prints `calc.pi` and `calc.off`; not a live region                             |
+| `BasketReadout`       | The headline's `calc.pi` and `calc.off`, not a live region. In the flow on one column, unseen beside the results until stuck under the masthead, one line past a fifth         |
 | `CalcWait`            | What the build serves where the cards will mount: no figure, a window tall, and a first card that opens where `PayField`'s does. `DataBanner` keeps the panel's row to match   |
 | `PayAnswer`           | The results card's euro line, repeated under the pay field on the one-column layout only, where the card is a screen down. Reads `calc.extra` and names the pay it used        |
 | `CostLine`            | That euro line itself, one sentence per window and direction from `view/results.js#costLine`. The amount arrives unsigned, so no sentence can print a minus beside «повече»    |
