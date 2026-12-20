@@ -141,7 +141,7 @@ test("nothing printed is wider than the sheet", { skip }, async () => {
   //
   // Measured against the body's own box at a page-width viewport, which is what
   // the printer's page box corresponds to.
-  for (const route of ["/", "/market/", "/how/", "/salary/", "/sdelka/", "/ceni/"]) {
+  for (const route of ["/", "/market/", "/how/", "/salary/", "/sdelka/", "/ceni/", "/vsichko/"]) {
     await withApp(
       async (page) => {
         if (route === "/salary/") await page.locator("#salPay").fill("1850");
@@ -221,7 +221,7 @@ test("nothing on paper only acts, and an unmade choice prints no prompt", { skip
   // words are content opts back in, and a choice made prints as itself:
   // the ranked list's group names, and `/salary/`'s published amounts.
   // `/ceni/` as it opens, so its empty search box would print its hint.
-  for (const path of ["/", "/salary/", "/market/varna/", "/sdelka/", "/ceni/"]) {
+  for (const path of ["/", "/salary/", "/market/varna/", "/sdelka/", "/ceni/", "/vsichko/"]) {
     await withApp(
       async (page, errors) => {
         if (path === "/") await page.locator("#inSalary").fill("1850");

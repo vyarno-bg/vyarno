@@ -79,6 +79,7 @@ const BAR_ROUTES = [
   "/ceni/",
   "/legal/",
   "/support/",
+  "/vsichko/",
   "/404.html",
   "/en/",
   "/en/how/",
@@ -90,6 +91,7 @@ const BAR_ROUTES = [
   "/en/ceni/",
   "/en/legal/",
   "/en/support/",
+  "/en/vsichko/",
 ];
 
 for (const path of BAR_ROUTES) {

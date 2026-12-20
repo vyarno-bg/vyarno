@@ -238,6 +238,7 @@ const ROUTES = [
   "/ceni/",
   "/legal/",
   "/support/",
+  "/vsichko/",
   "/en/how/",
   "/en/market/",
   "/en/credit/",
@@ -246,6 +247,7 @@ const ROUTES = [
   "/en/ceni/",
   "/en/legal/",
   "/en/support/",
+  "/en/vsichko/",
 ];
 
 /**

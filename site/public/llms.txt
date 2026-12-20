@@ -75,6 +75,9 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   under ЗЕТ чл. 4, and each upstream's own licence wording.
 - https://vyarno.bg/support/ — who pays for the project. It is free for
   everyone, has no paid tier, and donations buy nothing.
+- https://vyarno.bg/vsichko/ — every page above on one page, by group, each
+  tool with its latest figure and that figure's source, and every city's page
+  by name.
 - https://vyarno.bg/en/ — the calculator, in English
 - https://vyarno.bg/en/how/ — the country's figures, in English
 - https://vyarno.bg/en/market/ — the residential property market, in English
@@ -85,6 +88,7 @@ hreflang alternate, so quote whichever you read and cite its own URL.
 - https://vyarno.bg/en/ceni/ — every item's price change, in English
 - https://vyarno.bg/en/legal/ — terms, privacy and the sources, in English
 - https://vyarno.bg/en/support/ — who pays for the project, in English
+- https://vyarno.bg/en/vsichko/ — every page on one page, in English
 
 ## The published figures
 

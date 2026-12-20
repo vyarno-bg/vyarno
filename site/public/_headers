@@ -125,7 +125,7 @@
 # The entry points must never be cached hard, or a user keeps loading a bundle
 # that points at assets which no longer exist.
 #
-# `/`, `/how/`, `/market/`, `/credit/`, `/salary/` and `/ceni/` carry the published figures in their markup
+# `/`, `/how/`, `/market/`, `/credit/`, `/salary/`, `/ceni/` and `/vsichko/` carry the published figures in their markup
 # (scripts/prerender.mjs), so those documents age the way the data does and this
 # line has a second job: a hard cache on any of them serves last month's
 # inflation, or last quarter's house prices, to a reader whose browser never
@@ -196,9 +196,15 @@
 /support/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
-# The English tree. Nine more documents rather than nine renderings of the nine
-# above: each is a separate entry with its own canonical, and `/en/`, `/en/how/`,
-# `/en/market/`, `/en/credit/`, `/en/salary/` and `/en/ceni/` carry the published figures in their markup
+/vsichko/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/vsichko/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+# The English tree. A document per page above rather than a rendering of it:
+# each is a separate entry with its own canonical, and `/en/`, `/en/how/`,
+# `/en/market/`, `/en/credit/`, `/en/salary/`, `/en/ceni/` and `/en/vsichko/` carry the published figures in their markup
 # exactly as their Bulgarian counterparts do, so the same pairing with the 300 s
 # on `/data/published/*` applies to them.
 /en/
@@ -259,6 +265,12 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /en/support/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/en/vsichko/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/en/vsichko/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
 /404.html

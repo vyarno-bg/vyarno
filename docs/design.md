@@ -375,6 +375,25 @@ moves behind an interaction — `verify_render_strip.mjs` holds the caption to
 within 16px of the content it dates and holds each row flush to the widest, and
 both still pass because neither is a claim about the border.
 
+### Two corners
+
+`--radius` (3px) is the corner of everything that holds a figure or takes one:
+a field, a card, a picker, a table's box. **The way between pages is round, and
+nothing else is**, so a reader sorts "go there" from "read this" by shape before
+reading a word:
+
+| Token           | Where                                      |
+| --------------- | ------------------------------------------ |
+| `--radius-pill` | the city chips on `/vsichko/`              |
+| `--radius-tile` | an icon's badge, a link row on `/vsichko/` |
+| `--radius-card` | a tool's tile                              |
+
+**One set of icons, drawn by hand in `Icon.svelte`**: a 24 grid, a 1.75 stroke
+in `currentColor`, round caps and joins, no fill. One module so every glyph has
+the same weight, and an icon from a second set beside them is the inconsistency
+a reader sees first. An icon is never a control's only name: every one sits
+beside its word, or inside a control named in words.
+
 ## `src/lib/print.css` — the format P9 already anticipated
 
 A page of sourced official statistics is what somebody prints or saves to PDF
