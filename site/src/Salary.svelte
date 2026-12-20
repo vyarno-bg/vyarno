@@ -803,16 +803,24 @@
   .field {
     margin: 0 0 10px;
   }
-  /* The label and the switch that decides what it names, on one row. */
+  /* The label and the switch that decides what it names, on one row while the
+     label's longest word and both halves of the switch fit it. The switch
+     clips what overflows it, so squeezed it would hide «нето» rather than
+     wrap: at 320px, or at 200% text, it goes under the label instead. */
   .ask {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     margin-bottom: 6px;
   }
   .ask label {
+    flex: 1 1 0;
     margin: 0;
+  }
+  .ask .seg {
+    flex: none;
   }
   /* One row of buttons and one of sources, so a name that wraps in one button
      still leaves the sources starting on one line. As many to a row as hold
