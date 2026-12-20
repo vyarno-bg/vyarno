@@ -21,7 +21,7 @@
 
   Everything else — the route words, the two boxed toggles, the glyphs, the
   accessible names and the rule that folds the routes onto the control row — is
-  the same on all six entries and lives here once. It owns no state: the two
+  the same on all seven entries and lives here once. It owns no state: the two
   toggles write to the `theme`/`lang` stores in $lib/stores.js, which every other
   component reads from directly.
 
@@ -29,7 +29,7 @@
   difference.** Four navigating lozenges beside two switching ones meant the
   first thing a reader met was six identical outlined boxes to sort out. It also
   cost the width that made the bar a compromise: without the pills' borders and
-  side padding, all four routes plus the current-page mark fit ONE row at 360px
+  side padding, all five routes plus the current-page mark fit ONE row at 360px
   in both languages — measured, with the document not widening and no target
   under 44x44 — where three bordered pills had needed 400px against a 328px
   budget.
@@ -47,10 +47,11 @@
   // The calculator is an entry here rather than a way back, which is why its
   // label carries no arrow: from `/market/` it is beside you, not behind you.
   const ROUTES = [
-    { href: "/", label: COPY.calcNavK },
+    { href: "/", label: COPY.calcNavShortK },
     { href: "/how/", label: COPY.howNavK },
     { href: "/market/", label: COPY.marketNavK },
     { href: "/credit/", label: COPY.creditNavK },
+    { href: "/salary/", label: COPY.salNavK },
   ];
 
   /**
@@ -245,7 +246,7 @@
                different shape on every page — «имоти» is third from the left on
                `/` and second on `/credit/` — so a reader could not learn where a
                route lives, and on a phone, where the tagline that names the page
-               was hidden, nothing on screen said which of the four they were
+               was hidden, nothing on screen said which of the five they were
                reading. The `--real-soft` band with `--real-ink` on it is the
                chip the strip already uses for «this is the one», so it is a mark
                a reader has met.
@@ -365,7 +366,7 @@
   }
   /* The floor reaches the wordmark too: below 560px the tagline is hidden,
      which left this box 22px tall — the smallest target in the header, and the
-     one that goes home from five of the six entries. */
+     one that goes home from six of the seven entries. */
   .brand {
     display: flex;
     align-items: center;
@@ -402,6 +403,8 @@
     order: 3;
     flex-basis: 100%;
     padding-bottom: 8px;
+    /* Five words in 328px: 4px here and 4px either side of each word. */
+    gap: 4px;
   }
   .controls {
     margin-left: auto;
@@ -436,7 +439,10 @@
     font-family: var(--mono);
     font-size: var(--fs-small);
     line-height: 20px;
-    padding: 12px 6px;
+    padding: 12px 4px;
+    /* «нето» and "pay" are narrower than the 44px a target needs. */
+    min-width: 44px;
+    text-align: center;
     color: var(--ink-2);
     text-decoration: none;
     white-space: nowrap;
@@ -508,14 +514,14 @@
      both languages.
 
      It had been hidden below 560px, which is the width where it matters most:
-     the tagline is the page's own subject on five of the six entries («ЧИСЛАТА»,
-     «ИМОТЕН ПАЗАР», «КРЕДИТИТЕ», «ПРАВНА ИНФОРМАЦИЯ», «ПОДКРЕПА»), so a phone
+     the tagline is the page's own subject on six of the seven entries («ЧИСЛАТА»,
+     «ИМОТЕН ПАЗАР», «КРЕДИТИТЕ», «ЗАПЛАТАТА», «ПРАВНА ИНФОРМАЦИЯ», «ПОДКРЕПА»), so a phone
      reader had nothing on screen
      saying which of them they were reading, and on `/` they never saw the one
      sentence the project leads with. Both languages fit on one line at 320px:
      «икономиката, честно» is the longest and it is 137px of an available 216. */
   /* Where the routes stop needing a line of their own. 760px is measured rather
-     than picked off a device list: it is the width at which the wordmark, four
+     than picked off a device list: it is the width at which the wordmark, five
      route pills and the two toggles fit one line at the 44px floor in BOTH
      languages, English being the binding half. */
   @media (min-width: 760px) {
@@ -526,7 +532,7 @@
       padding-bottom: 0;
     }
     /* Ruled off from the routes, because on one line the two groups are 22px
-       apart and the routes are 20px apart from each other — so the break between
+       apart and the routes are 12px apart from each other — so the break between
        "places to go" and "switches" was smaller than the gaps inside either. On
        the phone the controls sit beside the wordmark instead and the routes have
        a line of their own, which is separation enough without a rule. */

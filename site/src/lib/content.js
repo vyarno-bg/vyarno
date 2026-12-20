@@ -228,12 +228,6 @@ export const COPY = {
   // that (WCAG 2.5.3): a reader who says "click EN" to voice control is
   // matched against the name, and «смени езика» does not contain it.
   langToggle: { bg: "EN, английска версия", en: "BG, Bulgarian version" },
-  // The calculator's name in the masthead's route row, where it is a
-  // destination among peers rather than a way back — so no arrow, which is a
-  // direction and would claim the calculator sits behind this page.
-  // It names what is there rather than where it is: «начало» / "home" is 40px
-  // shorter and tells a reader who has not met that convention nothing at all.
-  calcNavK: { bg: "калкулаторът", en: "calculator" },
   // The route row's accessible name. It is the second `<nav>` a page carries,
   // after the footer's legal landmark, and two unlabelled ones read alike.
   routesNavK: { bg: "страниците на сайта", en: "site pages" },
@@ -3893,8 +3887,20 @@ export const COPY = {
     bg: "Нетна заплата {year}: калкулатор от бруто към нето и обратно | Вярно",
     en: "Bulgaria net salary calculator {year}: gross to net and back | Vyarno",
   },
+  // The masthead's words for the page and for the calculator: a destination
+  // among peers, so no arrow, named for what is there («начало» / "home" says
+  // nothing to a reader new to the convention). Five words share one row at
+  // 360px (`SiteHeader.svelte`) and «калкулаторът» wraps it in two, measured,
+  // so the article goes; «нето» names the figure the page answers.
+  calcNavShortK: { bg: "калкулатор", en: "calculator" },
+  salNavK: { bg: "нето", en: "pay" },
   salFooterK: { bg: "Заплатата: нето и бруто", en: "Pay: net and gross" },
   salTagline: { bg: "заплатата", en: "pay" },
+  // Under the calculator's pay field, and the way back from the page to it.
+  salFromCalcK: {
+    bg: "Целият фиш, цената на труда и средните заплати",
+    en: "The whole payslip, the cost of the job and the average wages",
+  },
   salToCalcK: {
     bg: "Какво остава от заплатата ти след цените: калкулаторът",
     en: "What your pay is worth once prices have moved: the calculator",
@@ -3904,8 +3910,9 @@ export const COPY = {
   salColItem: { bg: "Перо", en: "Item" },
   salColRate: { bg: "Ставка", en: "Rate" },
   salColAmount: { bg: "Сума", en: "Amount" },
-  // The issue and its year, short enough for a table cell; the full day is in
-  // the link's title. "SG" is how English renderings of Bulgarian law cite it.
+  // The issue and its year, short enough to sit under a row's label; the full
+  // day is in the link's title. "SG" is how English renderings of Bulgarian
+  // law cite it.
   salCiteDv: { bg: "ДВ, бр. {issue} от {year} г.", en: "SG No. {issue}/{year}" },
   salEmployerSocial: {
     bg: "Осигуровки за сметка на работодателя",
