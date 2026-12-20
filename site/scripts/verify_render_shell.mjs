@@ -39,6 +39,124 @@ test("the built page mounts over the shell rather than beside it", { skip }, asy
   });
 });
 
+/**
+ * Record what the served page looked like, in the page, before the bundle
+ * replaced it. `DOMContentLoaded` is after the stylesheet and before the
+ * payloads the mount waits for, so this is the reader's first paint.
+ */
+const FIRST_PAINT = (page) =>
+  page.addInitScript(() => {
+    addEventListener("DOMContentLoaded", () => {
+      const top = (sel) => {
+        const el = document.querySelector(sel);
+        return el ? Math.round(el.getBoundingClientRect().top + scrollY) : null;
+      };
+      const wait = document.querySelector(".wait");
+      window.__first = {
+        live: document.querySelector("#app").hasAttribute("data-live"),
+        promise: top(".keeps"),
+        card: top(".wait .m-card"),
+        strip: top("section.strip"),
+        said: wait ? wait.innerText.replace(/\s+/g, " ").trim() : null,
+        bare: wait
+          ? [...wait.querySelectorAll(".shape")].filter((e) => !e.closest("[aria-hidden=true]"))
+              .length
+          : null,
+      };
+      if (window.__goToStrip) {
+        document.querySelector("section.strip").scrollIntoView();
+        window.__first.stripInWindow = Math.round(
+          document.querySelector("section.strip").getBoundingClientRect().top
+        );
+      }
+    });
+  });
+
+for (const [width, height] of [
+  [360, 740],
+  [1280, 900],
+]) {
+  test(
+    `at ${width}px the calculator mounts into a place already kept for it`,
+    { skip },
+    async () => {
+      // The build cannot serve the cards, and with nothing in their place the
+      // country strip opened directly under the heading: the mount then put
+      // several screens of cards above it, and the reader watched one page become
+      // another. So the first paint is asserted against the mounted page — what
+      // was on the first screen stays, and what was under it is still under it.
+      await withApp(
+        async (page, errors) => {
+          const first = await page.evaluate(() => window.__first);
+          assert.ok(first && !first.live, "the first paint was not read before the mount");
+          assert.ok(first.card !== null, "the served page keeps no place for the calculator");
+          assert.ok(
+            first.strip >= height,
+            `the strip opens at y=${first.strip} on a ${height}px first screen, and the mount moves it`
+          );
+          // The one sentence the placeholder states, in the language served. A
+          // «зареждане» here is what a crawler indexes as the page.
+          const promise = await page.locator(".m-pay .keeps").innerText();
+          assert.equal(first.said, promise.replace(/\s+/g, " ").trim());
+          assert.equal(first.bare, 0, "an empty shape is exposed to a screen reader");
+
+          const now = await page.evaluate(() => {
+            const top = (sel) =>
+              Math.round(document.querySelector(sel).getBoundingClientRect().top + scrollY);
+            return {
+              promise: top(".m-pay .keeps"),
+              card: top(".m-pay"),
+              strip: top("section.strip"),
+            };
+          });
+          assert.equal(now.card, first.card, "the pay card does not open where its place was kept");
+          assert.ok(
+            Math.abs(now.promise - first.promise) <= 2,
+            `the privacy promise moved from y=${first.promise} to y=${now.promise} at the mount`
+          );
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        "/",
+        { viewport: { width, height } },
+        FIRST_PAINT
+      );
+    }
+  );
+}
+
+test(
+  "a reader already past the calculator keeps their place when it mounts",
+  { skip },
+  async () => {
+    // On a slow connection the strip and the explainer are readable long before
+    // the bundle lands, and the cards then arrive ABOVE whoever is reading them.
+    // Nothing under the calculator changes at the mount, so the same distance
+    // from the end of the page is the same sentence.
+    await withApp(
+      async (page, errors) => {
+        const first = await page.evaluate(() => window.__first);
+        assert.ok(first && !first.live, "the first paint was not read before the mount");
+        const now = await page.evaluate(() =>
+          Math.round(document.querySelector("section.strip").getBoundingClientRect().top)
+        );
+        assert.ok(
+          Math.abs(now - first.stripInWindow) <= 2,
+          `the strip was at y=${first.stripInWindow} in the window and the mount left it at y=${now}`
+        );
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/",
+      { viewport: { width: 360, height: 740 } },
+      async (page) => {
+        await page.addInitScript(() => {
+          window.__goToStrip = true;
+        });
+        await FIRST_PAINT(page);
+      }
+    );
+  }
+);
+
 test("the calculator renders with no console errors", { skip }, async () => {
   await withApp(async (page, errors) => {
     // Every region, so a component that silently rendered nothing is caught.

@@ -36,7 +36,7 @@
   import PayField from "./components/PayField.svelte";
   import InputsCard from "./components/InputsCard.svelte";
   import ResultsCard from "./components/ResultsCard.svelte";
-  import PrivacyLine from "./components/PrivacyLine.svelte";
+  import CalcWait from "./components/CalcWait.svelte";
   import { COPY, t } from "./lib/content.js";
   import { CONTACT } from "./lib/legal-nav.js";
   import { dateShort } from "./lib/format.js";
@@ -189,6 +189,7 @@
 
 <DataBanner
   dataReady={calc.dataReady}
+  holdPanel={prerender}
   asOfDisplay={calc.asOfDisplay}
   headline={calc.headline}
   headlineRefPeriod={calc.headlineRefPeriod}
@@ -211,16 +212,13 @@
       <span class="l-en">{COPY.lede.en}</span>
     </p>
 
-    {#if prerender}
+    {#if prerender || !calc.dataReady}
       <!-- Every branch below is a statement about the reader, and the build has
-           no reader — see the `prerender` prop above. The promise about their
-           figures is not one: it is served, where the pay card will draw it. -->
-      <PrivacyLine />
-    {:else if !calc.dataReady}
-      <div class="loading mono">
-        <span class="l-bg">{COPY.loadingK.bg}</span>
-        <span class="l-en">{COPY.loadingK.en}</span>
-      </div>
+           none (the `prerender` prop above), so it serves the calculator's
+           place instead: `CalcWait.svelte`. Only a mounted page still fetching
+           says so. Served, «зареждане» is what a crawler indexes and what a
+           reader without scripts is told for ever. -->
+      <CalcWait waiting={!prerender} />
     {:else if calc.categories.length === 0}
       <!-- Failure state. Not a debug line: it says what happened, that
            nothing the user typed was lost or transmitted, and offers the
@@ -323,26 +321,6 @@
      actually land the reader on visible content. */
   #main {
     scroll-margin-top: 64px;
-  }
-  /**
-   * The wait, and it RESERVES the room the calculator is going to take.
-   *
-   * A single centred line left the page looking finished and empty: chrome at
-   * the top, footer pulled up under it, one sentence in the middle. Then the
-   * payloads land and roughly 1200px of cards appear at once, shifting the
-   * explainer and the footer a whole screen down — on precisely the connection
-   * slow enough for a reader to have started reading. `min-height` is the
-   * calculator's own measured height at this width, so what arrives arrives in
-   * place; `40vh` keeps it from reserving more than a screen on a phone, where
-   * the two cards stack and the estimate would be far too tall.
-   */
-  .loading {
-    display: flex;
-    align-items: flex-start;
-    min-height: min(40vh, 420px);
-    padding: 48px 0;
-    color: var(--muted);
-    font-size: var(--fs-body);
   }
   /* The data-failed state. Sized and styled like a card rather than a one-line
      error, because it is the whole page for as long as it is up — and set on

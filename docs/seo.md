@@ -209,16 +209,19 @@ Two things stay out, and both are things the build cannot know.
 and the defaults are not survey figures: the €900 in the pay field is a
 placeholder the copy under it asks people to replace (P7). Freezing a result
 computed from it into served HTML publishes an answer to a question nobody
-asked, and a search result would quote it. `App.svelte` renders that region
-empty under `prerender`; the bundle fills it.
+asked, and a search result would quote it. Under `prerender`, `App.svelte`
+renders `CalcWait` there instead: the region's place, a window tall, holding no
+figure. It states the privacy promise, which is true of every reader, and inside
+a `<noscript>` why there is no calculator. The bundle mounts the cards into it.
 
 **The freshness verdict.** `view/freshness.js#dataAge` judges each payload against its
 cadence and the current time, and the build's clock is not the reader's — a page
 stamped "fresh" the day it was built goes on saying so for as long as it is
 served. `Calculator`'s seeded constructor therefore leaves `dataRows` empty and
 the staleness banner down, and `DataBanner` drops the per-payload panel rather
-than serving four column headings above an empty table. The bundle computes both
-in the reader's own tab.
+than serving four column headings above an empty table, keeping the panel's row
+empty so the mount moves nothing under it. The bundle computes both in the
+reader's own tab.
 
 ### Why not the wider rule
 

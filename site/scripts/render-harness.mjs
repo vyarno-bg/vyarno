@@ -232,9 +232,10 @@ async function newPage(options) {
  * Each predicate has to prove two things — the client mounted, and the payloads
  * arrived — and the entries differ in which elements can prove them:
  *
- * - **`/`** — `.m-grid` is never prerendered (`App.svelte` renders the whole
- *   calculator region empty under `prerender`, because its output belongs to the
- *   reader), so its presence is both facts at once. `.load-fail` is the other
+ * - **`/`** — the build serves the grid's frame with no cards in it
+ *   (`CalcWait.svelte`), so `.m-grid` alone is true of the frozen copy and a
+ *   test read it before the mount. The mark `main.js` sets in the task that
+ *   swaps the copy out is what proves the client ran. `.load-fail` is the other
  *   terminal state and belongs in the predicate too: without it a genuine load
  *   failure hangs the wait instead of failing the assertion that was going to
  *   catch it.
@@ -260,7 +261,7 @@ async function newPage(options) {
  *   predicate.
  */
 const READY_BY_ROUTE = {
-  "/": () => document.querySelector(".m-grid, .load-fail") !== null,
+  "/": () => document.querySelector("#app[data-live] :is(.m-pay, .load-fail)") !== null,
   "/how/": () => document.querySelector("#app[data-live] #basket table") !== null,
   "/market/": () => document.querySelector("#app[data-live] #prices table.fig-table") !== null,
   "/credit/": () => document.querySelector("#app[data-live] main.credit .stat .src") !== null,

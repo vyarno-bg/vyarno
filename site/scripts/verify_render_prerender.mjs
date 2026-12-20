@@ -180,6 +180,34 @@ test(
   }
 );
 
+test(
+  "a reader without scripts is told why, where the calculator would be",
+  { skip: needsBuild },
+  async () => {
+    // The entry's own `<noscript>` comes after the footer, under two screens of
+    // the country's figures, so the page read as a calculator with its form
+    // removed and no word about it. The sentence has to be inside the mount
+    // point, before the strip, and in the language the entry serves.
+    for (const [file, lang] of [
+      ["index.html", "bg"],
+      [join("en", "index.html"), "en"],
+    ]) {
+      const html = await readFile(join(DIST, file), "utf8");
+      const mounted = html.slice(html.indexOf('<div id="app">'));
+      const notice = mounted.indexOf(COPY.noScript[lang]);
+      assert.ok(notice > 0, `${file} does not say in place why there is no calculator`);
+      assert.ok(
+        mounted.lastIndexOf("<noscript>", notice) > mounted.lastIndexOf("</noscript>", notice),
+        `${file} shows the no-scripts sentence to readers whose scripts are running`
+      );
+      assert.ok(
+        notice < mounted.indexOf('class="strip'),
+        `${file} puts the sentence after the country strip`
+      );
+    }
+  }
+);
+
 test("the built page bakes in nothing the reader decides", { skip: needsBuild }, async () => {
   const html = await readFile(join(DIST, "index.html"), "utf8");
   assert.ok(
