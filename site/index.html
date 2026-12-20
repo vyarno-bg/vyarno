@@ -173,6 +173,21 @@
         "description": "Личната ти инфлация, реалната ти заплата, данъкът, наемът и пътят до жилище, сметнати в браузъра ти от официални данни."
       }
     </script>
+    <!-- The site's own name, for the line a search result prints above the
+       title. Google reads it off a WebSite node on the domain's home page and
+       nowhere else, so this is the only entry that carries one; without it a
+       result is labelled with the bare domain. A name and an address: what a
+       WebSite node could add beyond that (a search box) this site does not have. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Вярно",
+        "alternateName": ["Vyarno", "vyarno.bg"],
+        "url": "https://vyarno.bg/",
+        "inLanguage": "bg"
+      }
+    </script>
 
     <!-- The SVG serves the tab. The raster set serves everything that cannot
        read one: Chrome paints the default globe in its history, its
