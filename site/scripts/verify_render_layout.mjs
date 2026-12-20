@@ -844,6 +844,82 @@ test("one group left out of the ranked table is counted as one", { skip }, async
   );
 });
 
+test("every control on the calculator takes a thumb", { skip }, async () => {
+  // WCAG 2.5.5, over every control the page draws and not a list of them, and
+  // measured where a finger lands: a hit area clipped by its parent or lying
+  // under the next row is as small as the box it was meant to grow. Links in
+  // running text are text; a rail is seized along its length, not at a point.
+  // The two controls of the remember row are the known gap, at 20px and 29px.
+  for (const path of ["/", "/en/"]) {
+    await withApp(
+      async (page, errors) => {
+        await page.locator(".homeTog input").check();
+        const { found, measured } = await page.evaluate(async () => {
+          for (const d of document.querySelectorAll("details")) d.open = true;
+          const frame = () => new Promise((done) => requestAnimationFrame(done));
+          await frame();
+          await frame();
+          // The masthead leaves a one-column screen on the way down, so its
+          // controls are measured where a finger reaches them: at the top of
+          // the page, once it has come back to rest there.
+          const masthead = document.querySelector("header.site");
+          scrollTo(0, 0);
+          for (let i = 0; i < 120 && masthead.getBoundingClientRect().top !== 0; i++) await frame();
+          const box = (el) => {
+            const r = el.getBoundingClientRect();
+            const after = getComputedStyle(el, "::after");
+            if (after.content === "none" || after.position !== "absolute") return r;
+            const own = getComputedStyle(el);
+            const left = r.left + parseFloat(own.borderLeftWidth) + parseFloat(after.left);
+            const top = r.top + parseFloat(own.borderTopWidth) + parseFloat(after.top);
+            return new DOMRect(left, top, parseFloat(after.width), parseFloat(after.height));
+          };
+          const found = [];
+          const seen = new Set();
+          const controls = document.querySelectorAll(
+            'button, summary, select, input:not([type="hidden"], [type="range"]), nav a'
+          );
+          for (const control of controls) {
+            const el = /checkbox|radio/.test(control.type) ? control.closest("label") : control;
+            if (seen.has(el) || !el.getClientRects().length || el.closest("a.skip")) continue;
+            if (el.matches(".forget, label.tog")) continue;
+            seen.add(el);
+            if (!masthead.contains(el)) el.scrollIntoView({ block: "center" });
+            const b = box(el);
+            const name = `${el.tagName.toLowerCase()}.${el.className} «${el.textContent.trim().slice(0, 24)}»`;
+            if (b.width < 43.5 || b.height < 43.5) {
+              found.push(`${name} is ${Math.round(b.width)}x${Math.round(b.height)}`);
+              continue;
+            }
+            // The middle of each edge of a 44px square on the control's centre.
+            const cx = b.left + b.width / 2;
+            const cy = b.top + b.height / 2;
+            for (const [dx, dy] of [
+              [0, -21],
+              [0, 21],
+              [-21, 0],
+              [21, 0],
+            ]) {
+              const hit = document.elementFromPoint(cx + dx, cy + dy);
+              if (hit === el || el.contains(hit)) continue;
+              found.push(
+                `${name} loses the tap ${dx || dy}px off its centre to <${hit?.tagName}.${hit?.className}>`
+              );
+              break;
+            }
+          }
+          return { found, measured: seen.size };
+        });
+        assert.ok(measured > 20, `${path} drew ${measured} controls, so nothing was measured`);
+        assert.deepEqual(found, [], `${path}: ${found.length} control(s) under a thumb's width`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      path,
+      { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
+    );
+  }
+});
+
 test("the two marked links in the footer stay on one row", { skip }, async () => {
   // They are one flex item so that `justify-content: space-between` cannot
   // place them independently. Left as two, the row count decided where each

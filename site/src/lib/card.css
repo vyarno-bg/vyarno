@@ -197,6 +197,15 @@
   padding: 9px 11px;
   font-variant-numeric: tabular-nums;
 }
+/* Under a thumb the box itself grows, since a field has nothing beside it to
+   lose: `docs/design.md` §"A thumb gets 44px". */
+@media (pointer: coarse) {
+  .field input:not([type="checkbox"], [type="radio"], [type="range"]),
+  .field select,
+  .m-window select {
+    min-height: 44px;
+  }
+}
 .field input:focus,
 .field select:focus,
 .m-window select:focus {
@@ -309,10 +318,9 @@
   border-radius: var(--radius);
   overflow: hidden;
 }
-/* 34px rather than the 24px the type and padding came to. WCAG 2.5.8 asks 24x24
-   of a pointer target and the old box sat on that line; these two decide what
-   every number below them means, and a control that important is not one to
-   hold at the minimum. */
+/* 34px where the type and padding come to 24: WCAG 2.5.8 asks 24x24 of a
+   pointer target, and these two decide what every number below them means, so
+   they are not held at the minimum. Under a thumb they take the full 44. */
 .segbtn {
   font-family: var(--mono);
   font-size: var(--fs-small);
@@ -322,6 +330,11 @@
   padding: 7px 12px;
   min-height: 34px;
   cursor: pointer;
+}
+@media (pointer: coarse) {
+  .segbtn {
+    min-height: 44px;
+  }
 }
 .segbtn + .segbtn {
   border-left: 1px solid var(--control-line);

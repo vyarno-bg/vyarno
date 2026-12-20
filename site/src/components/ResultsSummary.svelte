@@ -309,7 +309,7 @@
   <p class="m-preset-note">
     <span class="l-bg">{COPY.officialBasketActive.bg}</span>
     <span class="l-en">{COPY.officialBasketActive.en}</span>
-    <button type="button" onclick={showBasket}>
+    <button type="button" class="tap" onclick={showBasket}>
       <span class="l-bg">{COPY.officialBasketCta.bg} →</span>
       <span class="l-en">{COPY.officialBasketCta.en} →</span>
     </button>
@@ -324,7 +324,7 @@
   <div class="placeholder">
     <span class="l-bg">{t(COPY.startingSalary, "bg", { s: fmt0(calc.householdNet) })}</span>
     <span class="l-en">{t(COPY.startingSalary, "en", { s: fmt0(calc.householdNet) })}</span>
-    <button type="button" onclick={focusSalary}>
+    <button type="button" class="tap" onclick={focusSalary}>
       <span class="l-bg">{COPY.startingSalaryCta.bg}</span>
       <span class="l-en">{COPY.startingSalaryCta.en}</span>
     </button>
@@ -427,7 +427,7 @@
      figure-free on the same grounds. So this carries the question and nothing
      else. -->
 <p class="m-gap-route">
-  <button type="button" onclick={openReconciliation}>
+  <button type="button" class="tap" onclick={openReconciliation}>
     <span class="l-bg">{COPY.explainGapRoute.bg} →</span>
     <span class="l-en">{COPY.explainGapRoute.en} →</span>
   </button>

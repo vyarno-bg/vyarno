@@ -315,7 +315,7 @@
         <div class="ss">
           <span class="l-bg">{COPY.statRegionUnsetHint.bg}</span>
           <span class="l-en">{COPY.statRegionUnsetHint.en}</span>
-          <button type="button" class="pick" onclick={focusRegion}>
+          <button type="button" class="pick tap" onclick={focusRegion}>
             <span class="l-bg">{COPY.statPickRegion.bg}</span>
             <span class="l-en">{COPY.statPickRegion.en}</span>
           </button>
@@ -428,7 +428,7 @@
           <span class="l-en">{COPY.statHomeUnset.en}</span>
         </div>
         <div class="ss">
-          <button type="button" class="pick" onclick={focusRegion}>
+          <button type="button" class="pick tap" onclick={focusRegion}>
             <span class="l-bg">{COPY.statPickRegion.bg}</span>
             <span class="l-en">{COPY.statPickRegion.en}</span>
           </button>

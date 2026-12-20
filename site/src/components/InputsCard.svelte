@@ -274,7 +274,7 @@
       <span class="l-bg">{COPY.homeHeading.bg}</span>
       <span class="l-en">{COPY.homeHeading.en}</span>
     </h3>
-    <label class="homeTog">
+    <label class="homeTog tap">
       <input type="checkbox" bind:checked={calc.homeOn} />
       <span class="l-bg">{COPY.homeToggle.bg}</span>
       <span class="l-en">{COPY.homeToggle.en}</span>
@@ -541,6 +541,13 @@
     cursor: pointer;
     user-select: none;
     margin-right: 14px;
+  }
+  /* Two rows on a phone, 35px apart, so a hit area would overlap its
+     neighbour's; the row takes the height instead. */
+  @media (pointer: coarse) {
+    .priceModeTog {
+      min-height: 44px;
+    }
   }
   .priceModeTog input {
     accent-color: var(--real);

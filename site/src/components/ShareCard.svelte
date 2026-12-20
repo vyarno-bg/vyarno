@@ -447,6 +447,14 @@
     border-radius: var(--radius);
     text-decoration: none;
   }
+  /* Both rows wrap with 8px between them, less than a hit area needs to stay
+     clear of the next row, so the boxes grow. */
+  @media (pointer: coarse) {
+    .sh-acts button,
+    .sh-chat-link {
+      min-height: 44px;
+    }
+  }
   .sh-chat-link:hover {
     color: var(--ink);
     border-color: var(--muted);

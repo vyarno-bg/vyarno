@@ -72,7 +72,7 @@
 </script>
 
 <details class="datapanel" bind:open>
-  <summary>
+  <summary class="tap">
     <span>
       <span class="l-bg">{COPY.dataPanelToggle.bg}</span>
       <span class="l-en">{COPY.dataPanelToggle.en}</span>

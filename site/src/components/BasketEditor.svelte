@@ -247,7 +247,7 @@
         <span class="nm">
           {#if c.groups?.length}
             <button
-              class="disc"
+              class="disc tap tap-up"
               aria-expanded={open}
               onclick={() => calc.toggleDivision(i)}
               title={$lang === "bg"
@@ -278,7 +278,7 @@
           </span>
           {#if edited}
             <button
-              class="miniundo"
+              class="miniundo tap"
               onclick={() => calc.resetSplit(i)}
               title={$lang === "bg" ? COPY.detailReset.bg : COPY.detailReset.en}
             >
@@ -420,7 +420,7 @@
 </p>
 <div class="presets" role="group" aria-label={t(COPY.presetsAria, $lang)}>
   <button
-    class="chip"
+    class="chip tap"
     data-preset="driver"
     aria-pressed={calc.activePreset === "driver"}
     onclick={() => calc.applyPreset("driver")}
@@ -429,7 +429,7 @@
     <span class="l-en">{COPY.presetDriver.en}</span>
   </button>
   <button
-    class="chip"
+    class="chip tap"
     data-preset="noCar"
     aria-pressed={calc.activePreset === "noCar"}
     onclick={() => calc.applyPreset("noCar")}
@@ -438,7 +438,7 @@
     <span class="l-en">{COPY.presetNoCar.en}</span>
   </button>
   <button
-    class="chip"
+    class="chip tap"
     data-preset="family"
     aria-pressed={calc.activePreset === "family"}
     onclick={() => calc.applyPreset("family")}
@@ -447,7 +447,7 @@
     <span class="l-en">{COPY.presetFamily.en}</span>
   </button>
   <button
-    class="chip"
+    class="chip tap"
     data-preset="pensioner"
     aria-pressed={calc.activePreset === "pensioner"}
     onclick={() => calc.applyPreset("pensioner")}
@@ -463,7 +463,7 @@
     <span class="l-en">{COPY.presetsOr.en}</span>
   </span>
   <button
-    class="chip"
+    class="chip tap"
     data-preset="official"
     aria-pressed={calc.activePreset === "official"}
     onclick={() => calc.applyPreset("official")}
@@ -480,6 +480,13 @@
     gap: 7px;
     flex-wrap: wrap;
     margin: 2px 0 12px;
+  }
+  /* Each chip takes taps over 44px (`.tap`), so two rows of them need that
+     much pitch or the lower chip answers for the upper one's bottom edge. */
+  @media (pointer: coarse) {
+    .presets {
+      row-gap: 15px;
+    }
   }
   .presetlead {
     margin-top: 14px;

@@ -142,7 +142,7 @@
       </p>
       <nav class="routes" aria-label={t(COPY.footerRoutesK, $lang)}>
         {#each CONTENT_ROUTES.filter((r) => r.page !== page) as route (route.href)}
-          <a class="route-link" href={route.href}>
+          <a class="route-link tap" href={route.href}>
             <span class="l-bg">{route.label.bg}</span>
             <span class="l-en">{route.label.en}</span>
           </a>
@@ -156,16 +156,16 @@
     </p>
     <nav class="legal-links" aria-label={t(COPY.legalNavK, $lang)}>
       {#each LEGAL_NAV as doc (doc.id)}
-        <a href={page === "legal" ? `#${doc.id}` : `/legal/#${doc.id}`}>
+        <a class="tap" href={page === "legal" ? `#${doc.id}` : `/legal/#${doc.id}`}>
           <span class="l-bg">{doc.nav.bg}</span>
           <span class="l-en">{doc.nav.en}</span>
         </a>
       {/each}
-      <a href="/support/">
+      <a class="tap" href="/support/">
         <span class="l-bg">{SUPPORT_COPY.navK.bg}</span>
         <span class="l-en">{SUPPORT_COPY.navK.en}</span>
       </a>
-      <a href="mailto:{CONTACT.general}">
+      <a class="tap" href="mailto:{CONTACT.general}">
         <span class="l-bg">{COPY.contactK.bg}</span>
         <span class="l-en">{COPY.contactK.en}</span>
       </a>
@@ -205,7 +205,7 @@
       footer stay on one row" holds it at the width where the row is tight.
     -->
     <span class="marks">
-      <a class="marked" href={REPO_URL} target="_blank" rel="noopener">
+      <a class="marked tap" href={REPO_URL} target="_blank" rel="noopener">
         <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
           <path
             fill="currentColor"
@@ -235,7 +235,7 @@
         words — that the far end is this same identity. It is not a contact
         route, and `FACEBOOK_URL` records why it is not published as one.
       -->
-      <a class="marked" href={FACEBOOK_URL} target="_blank" rel="me noopener">
+      <a class="marked tap" href={FACEBOOK_URL} target="_blank" rel="me noopener">
         <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path
             fill="currentColor"
@@ -374,6 +374,20 @@
     display: flex;
     gap: 8px 16px;
     flex-wrap: wrap;
+  }
+  /* Every link here takes taps over 44px (`.tap`), so wrapped rows need that
+     much pitch or each answers for part of the row above it. The label then
+     stands further off, so a group still ends before the next one starts. */
+  @media (pointer: coarse) {
+    .routes,
+    .legal-links {
+      row-gap: 24px;
+    }
+  }
+  @media (pointer: coarse) and (max-width: 560px) {
+    .glabel:not(:first-child) {
+      margin-top: 22px;
+    }
   }
   .legal-links a {
     color: var(--ink-2);

@@ -159,6 +159,32 @@ box and the keyboard's ring is drawn outside it, so a masked box has no ring.
 `verify_render_market.mjs` §"a table wider than its box says so" measures it on
 every page that has one.
 
+### A thumb gets 44px
+
+Every control on the calculator takes a tap over at least 44×44 CSS px, which is
+WCAG 2.5.5, and there are two ways it gets there.
+
+**A control with neighbours keeps its size and grows a hit area.** `.tap` in
+`tokens.css` centres a transparent `::after` of 44px on a control drawn smaller:
+the «+» that opens a division is 16px because thirteen of them share a column
+with thirteen names, and a 44px box there is a different table. The
+pseudo-element sits behind the control's own content (`isolation` on the control,
+`z-index: -1` on the area), so a checkbox inside a label still receives its own
+taps. `.tap-up` grows upward only, for a control with a link directly under it.
+
+**A control with nothing beside it grows its box**, under `(pointer: coarse)` so
+a desk keeps its density: fields, selects, the two segments, the share buttons.
+
+A hit area is only as large as the room it has. Where two of them would sit less
+than 44px apart the later one answers for part of the earlier, so those rows are
+pitched apart under the same media query: the preset chips, the footer's link
+rows, the ranked rows.
+
+Out of the rule: a link inside running text, which is text, and a slider's rail,
+which is seized along its length. `verify_render_layout.mjs` §"every control on
+the calculator takes a thumb" measures the rest where a finger lands, and names
+the two controls it does not yet hold.
+
 ### `--line` rules a page; `--control-line` bounds something you operate
 
 Two tokens because WCAG 1.4.11 asks 3:1 of one of them and nothing of the
