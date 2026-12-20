@@ -34,6 +34,7 @@
   import { lang, langHref } from "./lib/stores.js";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
+  import CityMove from "./lib/CityMove.svelte";
   import WedgeChart from "./lib/WedgeChart.svelte";
   import LabourCostChart from "./lib/LabourCostChart.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -41,18 +42,29 @@
   import { Calculator } from "./lib/calculator.svelte.js";
   import { COPY, HOME, t } from "./lib/content.js";
   import { scrollCue } from "./lib/scrollCue.js";
-  import { QUARTERS, unemploymentHistory } from "./lib/view/country.js";
+  import { QUARTERS, countryFirstScreen, unemploymentHistory } from "./lib/view/country.js";
   import { monthsSplit as monthsAreSplit } from "./lib/view/results.js";
   import {
     euro,
     number,
     integer,
+    percentSigned,
     periodLong,
     quarterName,
     dateShort,
     httpUrl,
   } from "./lib/format.js";
-  import { hitW, hitX, niceTicks, pathOf, plotX, plotY, tickAt, yearTicks } from "./lib/plot.js";
+  import {
+    hitW,
+    hitX,
+    niceTicks,
+    pathOf,
+    plotX,
+    plotY,
+    sparkY,
+    tickAt,
+    yearTicks,
+  } from "./lib/plot.js";
 
   /**
    * The published payloads: read off disk by `scripts/prerender.mjs`, so the
@@ -218,6 +230,66 @@
     };
   });
   const unemployment = $derived(unemploymentHistory(calc.data.unemployment));
+
+  /**
+   * The sentence and the six tiles at the top, each read in
+   * `view/country.js#countryFirstScreen`, under the payroll law in force on the
+   * reader's day like every other payroll figure here.
+   */
+  const first = $derived(
+    countryFirstScreen({
+      hicpHeadline: calc.data.hicpHeadline,
+      sectorSalary: calc.data.sectorSalary,
+      salaryDist: calc.data.salaryDist,
+      payroll: calc.payrollNow,
+      unemployment: calc.data.unemployment,
+    })
+  );
+  /**
+   * Which way a change went, at the decimal it is printed at, so the sentence
+   * never calls a figure that prints as 0,0 a rise or a fall.
+   */
+  const way = (x) => (!Number.isFinite(x) || Math.abs(x) < 0.05 ? "flat" : x > 0 ? "up" : "down");
+  const abs1 = (x) => fmt(Math.abs(x));
+  /** A figure in both languages at once, for a tile's `{bg, en}` slots. */
+  const both = (write) => ({ bg: write("bg"), en: write("en") });
+  /** «година по-рано: …» under a tile, or nothing where no cell was printed. */
+  const yearAgo = (cell, write) =>
+    cell ? both((l) => t(COPY.mktTileYearAgo, l, { v: write(cell.value, l) })) : null;
+  /** The gazette issue that prints a payroll figure, or the year it is in force for. */
+  const dvIssue = (gazette, year) =>
+    gazette
+      ? both((l) =>
+          t(COPY.howSrcDvIssue, l, { issue: gazette.issue, date: dateShort(gazette.date, l) })
+        )
+      : asIs(year);
+
+  /** The sparkline box, drawn 1:1 like `/market/`'s. */
+  const SP_W = 108,
+    SP_H = 26;
+  const sparkOf = (series) =>
+    series.points
+      .map(
+        (p, i) =>
+          `${i ? "L" : "M"}${plotX(i, series.points.length, SP_W).toFixed(2)} ` +
+          `${sparkY(p.value, series, SP_H).toFixed(2)}`
+      )
+      .join(" ");
+
+  /**
+   * The sections, as the row of links under the sentence: what prices did,
+   * where the money goes, what the state takes, what people earn, who has no
+   * work, and the two subjects whose own pages go deeper.
+   */
+  const SECTIONS = [
+    { href: "#inflation", label: { bg: "Инфлация", en: "Inflation" } },
+    { href: "#basket", label: { bg: "Кошницата", en: "The basket" } },
+    { href: "#pay", label: { bg: "Данъци", en: "Tax" } },
+    { href: "#ladder", label: { bg: "Заплати", en: "Pay" } },
+    { href: "#work", label: { bg: "Безработица", en: "Unemployment" } },
+    { href: "#loan", label: { bg: "Кредит", en: "Loans" } },
+    { href: "#home", label: { bg: "Жилища", en: "Homes" } },
+  ];
   // The box the one chart on this page is drawn in, in its own units, and the
   // same numbers `/credit/` uses so the two pages' plots read at one scale.
   // `chart.css` holds the furniture around it.
@@ -305,6 +377,62 @@
   </div>
 {/snippet}
 
+<!--
+  A tile on the first screen: `stat` with how the figure moved under it and,
+  where the payload carries a series, its history drawn small. The history's
+  figures are in the section below, so the picture is not announced on its own.
+-->
+{#snippet tile(value, change, spark, label, source, href, period)}
+  <div class="stat">
+    <div class="sv mono">{value}</div>
+    {#if change}
+      <div class="sd mono">
+        <span class="l-bg">{change.bg}</span>
+        <span class="l-en">{change.en}</span>
+      </div>
+    {/if}
+    {#if spark?.points?.length > 2}
+      <svg class="spark" viewBox="0 0 {SP_W} {SP_H}" aria-hidden="true">
+        <path class="plot-line" d={sparkOf(spark)} />
+      </svg>
+    {/if}
+    <div class="sl">
+      <span class="l-bg">{label.bg}</span>
+      <span class="l-en">{label.en}</span>
+    </div>
+    <div class="ss">
+      <!-- The publisher and the period are two elements rather than one
+           `COPY.howSrc` string, because they answer different questions and the
+           page needs one of them answerable without reading. Eighteen figures
+           come from six publishers and one of them is us; set at one weight in
+           one colour, WHOSE a figure is can only be found by reading every
+           caption in turn, and the reader most likely to want it — somebody
+           deciding what to attribute a number to — is the one least likely to
+           read eighteen captions. The publisher takes the page's ink and the
+           period keeps the muted tone it had, so the six names carry down the
+           column and the dates stay furniture.
+
+           `COPY.howSrc` still assembles the same line under the tables, where
+           there is one caption rather than a column of them and nothing to
+           scan. The separator is spelled here because it sits BETWEEN the two
+           elements: `::before` content is not in the accessible name, and a
+           caption announced as «Държавен вестникбр. 68» is the cost of keeping
+           the punctuation in the stylesheet. -->
+      <a href={httpUrl(href)} target="_blank" rel="noopener">
+        <b class="pub">
+          <span class="l-bg">{source.bg}</span>
+          <span class="l-en">{source.en}</span>
+        </b>
+        ·
+        <span class="per">
+          <span class="l-bg">{period.bg}</span>
+          <span class="l-en">{period.en}</span>
+        </span>
+      </a>
+    </div>
+  </div>
+{/snippet}
+
 <!-- The Eurostat disclosure obligation, attached to each of the figures it
      applies to rather than stated once at the foot: the sum over the thirteen
      divisions, the modelled ladder, and the €/m² median across имот.bg's
@@ -323,20 +451,27 @@
      directly above it; the €/m² median's is the card's own link, which is the
      district page the median was taken across. -->
 
-{#snippet ours(check = "")}
+{#snippet ours(check = "", note = null)}
+  <!-- A list of one gets no number, `/market/`'s rule: «провери 1» announces a
+       second link that is not there. -->
+  {@const checks = [check].flat().filter(Boolean)}
   <p class="ours">
     <span class="l-bg">
-      {COPY.oursNote.bg}
-      {#if check}
-        <a href={httpUrl(check)} target="_blank" rel="noopener">провери</a>&nbsp;
-      {/if}
+      {#if note}{note.bg}{:else}{COPY.oursNote.bg}{/if}
+      {#each checks as url, i (url)}
+        <a href={httpUrl(url)} target="_blank" rel="noopener">
+          провери{checks.length > 1 ? ` ${i + 1}` : ""}
+        </a>&nbsp;
+      {/each}
       <a href="/legal/#sources">{COPY.oursMoreK.bg} →</a>
     </span>
     <span class="l-en">
-      {COPY.oursNote.en}
-      {#if check}
-        <a href={httpUrl(check)} target="_blank" rel="noopener">check</a>&nbsp;
-      {/if}
+      {#if note}{note.en}{:else}{COPY.oursNote.en}{/if}
+      {#each checks as url, i (url)}
+        <a href={httpUrl(url)} target="_blank" rel="noopener">
+          check{checks.length > 1 ? ` ${i + 1}` : ""}
+        </a>&nbsp;
+      {/each}
       <a href="{langHref('/legal/', 'en')}#sources">{COPY.oursMoreK.en} →</a>
     </span>
   </p>
@@ -351,48 +486,123 @@
 
 <main id="main" class="wrap how">
   <h1>
-    <span class="l-bg">Инфлация, заплати и данъци в България, обяснени</span>
-    <span class="l-en">Inflation, wages and tax in Bulgaria, explained</span>
+    <span class="l-bg">Инфлация, заплати и данъци в България</span>
+    <span class="l-en">Inflation, wages and tax in Bulgaria</span>
   </h1>
 
-  <!-- **The lead names what every figure carries and stops.** The seven
-       subjects were listed here in prose above a nav that lists the same seven
-       and links them, so a reader read the contents twice and could click
-       neither the first time. -->
-  <p class="lead">
-    <span class="l-bg">
-      Тук са официалните числа, с които калкулаторът смята. До всяко стои институцията, която го
-      публикува, периодът, за който се отнася, и връзка към таблицата, от която е взето.
-    </span>
-    <span class="l-en">
-      These are the official figures the calculator works from. Each one carries the body that
-      publishes it, the period it describes, and a link to the table it was taken from.
-    </span>
-  </p>
+  <!-- One sentence with the two figures a reader most asks for, both from
+       the tiles under it, so the sentence and a tile cannot quote two
+       periods; the wage's quarter is on its tile, one line down. Its
+       comparison is НСИ's own cell for a year earlier, never a change worked
+       out from theirs (docs/legal.md §НСИ). -->
+  {#if first.inflation}
+    {@const prices = way(first.inflation.value)}
+    <p class="lead">
+      <span class="l-bg">
+        За 12-те месеца до {periodLong(first.inflation.refPeriod, "bg")} цените в България
+        {#if prices === "up"}са се вдигнали с {abs1(
+            first.inflation.value
+          )}%{:else if prices === "down"}са паднали с {abs1(first.inflation.value)}%{:else}са
+          останали на нивото си{/if}{#if first.wage}, а средната брутна заплата е {euro(
+            first.wage.value,
+            "bg"
+          )}{#if first.wage.yearAgo}, при {euro(first.wage.yearAgo.value, "bg")} година по-рано{/if}{/if}.
+      </span>
+      <span class="l-en">
+        In the 12 months to {periodLong(first.inflation.refPeriod, "en")} prices in Bulgaria
+        {#if prices === "up"}rose {abs1(first.inflation.value)}%{:else if prices === "down"}fell
+          {abs1(first.inflation.value)}%{:else}held level{/if}{#if first.wage}, and the average
+          gross wage is {euro(first.wage.value, "en")}{#if first.wage.yearAgo}, against {euro(
+              first.wage.yearAgo.value,
+              "en"
+            )} a year earlier{/if}{/if}.
+      </span>
+    </p>
+  {/if}
 
-  <nav class="toc" aria-label={t(COPY.tocNavK, $lang)}>
-    <a class="tap" href="#inflation">
-      <span class="l-bg">инфлацията</span><span class="l-en">inflation</span>
-    </a>
-    <a class="tap" href="#basket">
-      <span class="l-bg">кошницата</span><span class="l-en">the basket</span>
-    </a>
-    <a class="tap" href="#pay">
-      <span class="l-bg">бруто и нето</span><span class="l-en">gross and net</span>
-    </a>
-    <a class="tap" href="#ladder">
-      <span class="l-bg">подредбата на заплатите</span><span class="l-en">the pay ladder</span>
-    </a>
-    <a class="tap" href="#loan">
-      <span class="l-bg">жилищният кредит</span><span class="l-en">the home loan</span>
-    </a>
-    <a class="tap" href="#home">
-      <span class="l-bg">цената в обявите</span><span class="l-en">the listed price</span>
-    </a>
-    <a class="tap" href="#work">
-      <span class="l-bg">работа и заплати</span><span class="l-en">work and pay</span>
-    </a>
-  </nav>
+  <!-- The sections before the tiles, `/market/`'s order: at 360px six tiles
+       run past the first screen, and the way to a section may not. -->
+  <CityMove
+    label={t(COPY.tocNavK, $lang)}
+    links={SECTIONS.map((s) => ({ href: s.href, label: t(s.label, $lang) }))}
+  />
+
+  <div class="stats tiles">
+    {#if first.inflation}
+      {@render tile(
+        `${fmt(first.inflation.value)}%`,
+        null,
+        null,
+        COPY.howKHeadline,
+        COPY.srcEurostat,
+        first.inflation.apiUrl || ESTAT_HEADLINE_URL,
+        first.inflation.isFlash
+          ? both((l) => periodLong(first.inflation.refPeriod, l) + t(COPY.srcFlash, l))
+          : when(first.inflation.refPeriod)
+      )}
+    {/if}
+    {#if first.sinceEuro}
+      {@render tile(
+        percentSigned(first.sinceEuro.value, 1, $lang),
+        null,
+        null,
+        COPY.howKSinceEuro,
+        COPY.howSrcOurEstat,
+        first.sinceEuro.apiUrl,
+        both((l) => `${periodLong(first.sinceEuro.from, l)} – ${periodLong(first.sinceEuro.to, l)}`)
+      )}
+    {/if}
+    {#if first.wage}
+      {@render tile(
+        money(first.wage.value),
+        yearAgo(first.wage.yearAgo, (v, l) => euro(v, l)),
+        first.wage.spark,
+        COPY.howKNationalWage,
+        COPY.srcNsiWages,
+        first.wage.sourceUrl,
+        when(first.wage.refPeriod, first.wage.isPreliminary)
+      )}
+    {/if}
+    {#if first.medianNet}
+      {@render tile(
+        money(first.medianNet.value),
+        null,
+        null,
+        COPY.howKMiddleNet,
+        COPY.howSrcOurLadder,
+        first.medianNet.shapeUrl || ESTAT_SES_URL,
+        when(first.medianNet.refPeriod, first.medianNet.isPreliminary)
+      )}
+    {/if}
+    {#if first.minWage}
+      {@render tile(
+        money(first.minWage.value, 2),
+        null,
+        null,
+        COPY.howKMinWage,
+        COPY.howSrcDv,
+        first.minWage.sourceUrl || DV_URL,
+        dvIssue(first.minWage.gazette, first.minWage.year)
+      )}
+    {/if}
+    {#if first.unemployment}
+      {@render tile(
+        `${fmt(first.unemployment.value)}%`,
+        yearAgo(first.unemployment.yearAgo, (v, l) => `${number(v, 1, l)}%`),
+        first.unemployment.spark,
+        COPY.howKUnemp,
+        COPY.srcEurostat,
+        ESTAT_UNEMPLOYMENT_URL,
+        when(first.unemployment.refPeriod)
+      )}
+    {/if}
+  </div>
+  {#if first.sinceEuro || first.medianNet}
+    {@render ours(
+      [first.sinceEuro?.apiUrl, first.medianNet?.shapeUrl, first.medianNet?.sourceUrl],
+      COPY.howOursTiles
+    )}
+  {/if}
 
   <!-- 1 ------------------------------------------------------------------ -->
   <section id="inflation">
@@ -1045,128 +1255,6 @@
     </p>
   </section>
 
-  <!-- 5 ------------------------------------------------------------------ -->
-  <!-- The section keeps its heading and its `id`, and its depth moved to
-       `/credit/`. `docs/seo.md`'s rule is one page per query cluster, and a
-       full three-rate explainer here plus a deeper one there splits the
-       borrowing cluster between two pages of ours. This page is a TOUR of the
-       country's figures, and a tour may point at a room without walking you
-       through it — so what stays is the one rate a tour needs and the way on.
-       `#loan` is a deep-linkable anchor with inbound links; they keep landing
-       on a section about loans, which is the obligation. -->
-  <section id="loan">
-    <h2>
-      <span class="l-bg">Жилищният кредит</span>
-      <span class="l-en">The home loan</span>
-    </h2>
-    <div class="stats">
-      {#if calc.data.mortgage}
-        {@render stat(
-          `${fmt(calc.mortgageRateData.pct, 2)}%`,
-          COPY.howKAar,
-          COPY.srcEcbMir,
-          calc.data.mortgage.new_business?.source_url,
-          when(calc.mortgageRateData.refPeriod)
-        )}
-      {/if}
-    </div>
-    <p>
-      <span class="l-bg">
-        Това е средното по споразуменията, подписани през месеца под числото, и от него се смята
-        вноската. Три различни числа обаче се наричат „лихвата по жилищен кредит“, ГПР е второто от
-        тях, а БНБ поставя и три граници на всеки нов кредит. Всичко това е на
-        <a href={langHref("/credit/", $lang)}>страницата за кредитите</a>.
-      </span>
-      <span class="l-en">
-        This is the average across the agreements signed in the month shown under the figure, and it
-        is what the monthly payment is computed from. Three different numbers go by “the mortgage
-        rate” though, the APRC is the second of them, and BNB places three limits on every new loan
-        besides. All of that is on <a href={langHref("/credit/", $lang)}>the borrowing page</a>.
-      </span>
-    </p>
-  </section>
-
-  <!-- 6 ------------------------------------------------------------------ -->
-  <section id="home">
-    <h2>
-      <span class="l-bg">Цената на квадратен метър в обявите</span>
-      <span class="l-en">The €/m² in the listings</span>
-    </h2>
-    <p>
-      <span class="l-bg">
-        Никоя институция не публикува цената на квадратен метър в България. Евростат казва само с
-        колко се е променила, не и колко струва. Затова самата цена идва от обявите: имот.bg
-        публикува средна цена на квадратен метър по квартали, за всеки от градовете, които покрива.
-        Тук е София, защото тази страница е за цялата страна и не пита къде живееш; калкулаторът
-        показва града, който избереш. Това са <b>искани</b> цени, не цени по сключени сделки, и между
-        най-евтиния и най-скъпия квартал разликата е няколко пъти.
-      </span>
-      <span class="l-en">
-        No institution publishes the price of a square metre in Bulgaria. Eurostat says only how
-        much it has changed, not what it costs. So the price itself comes from listings: imot.bg
-        publishes an average €/m² per district, for each city it covers. Sofia is the one shown
-        here, because this page is the whole country's and does not ask where you live; the
-        calculator shows the city you pick. These are <b>asking</b> prices rather than prices from closed
-        sales, and the cheapest district and the dearest are several times apart.
-      </span>
-    </p>
-
-    <div class="stats">
-      {#if calc.refCityPriceIsLive}
-        {@render stat(
-          money(calc.cityHome.eurPerM2),
-          COPY.howKEurM2,
-          COPY.howSrcImot,
-          calc.cityHome.sourceUrl || IMOT_URL,
-          imotDated
-        )}
-        {@render stat(
-          $lang === "bg"
-            ? `${fmt0(calc.cityHome.eurPerM2Min)}–${money(calc.cityHome.eurPerM2Max)}`
-            : `${money(calc.cityHome.eurPerM2Min)}–${money(calc.cityHome.eurPerM2Max)}`,
-          {
-            bg: t(COPY.howKEurM2Range, "bg", { n: fmt0(calc.cityHome.nDistricts) }),
-            en: t(COPY.howKEurM2Range, "en", { n: fmt0(calc.cityHome.nDistricts) }),
-          },
-          COPY.howSrcImot,
-          calc.cityHome.sourceUrl || IMOT_URL,
-          imotDated
-        )}
-        {@render stat(
-          money(calc.cityHome.price),
-          {
-            bg: t(COPY.howKHomePrice, "bg", { m2: fmt0(HOME.m2Default) }),
-            en: t(COPY.howKHomePrice, "en", { m2: fmt0(HOME.m2Default) }),
-          },
-          COPY.howSrcImot,
-          calc.cityHome.sourceUrl || IMOT_URL,
-          imotDated
-        )}
-      {/if}
-    </div>
-
-    {#if calc.refCityPriceIsLive}
-      {@render ours()}
-      <p>
-        <span class="l-bg">
-          имот.bg публикува по едно число на квартал и нито едно за София като цяло. Медианата на
-          {fmt0(calc.cityHome.nDistricts)} квартала и сравнението с {calc.cityHome.baselineYear} г. са
-          наши сметки върху числата на сайта, затова стоят тук, а не се приписват на него. Числата по
-          сключени сделки са на
-          <a href="/market/">страницата за пазара</a>, защото идват от Евростат и НСИ и мерят друго.
-        </span>
-        <span class="l-en">
-          imot.bg publishes one figure per district and none for Sofia as a whole. The median across
-          {fmt0(calc.cityHome.nDistricts)} districts, and the comparison with {calc.cityHome
-            .baselineYear}, are our arithmetic over its figures, which is why they are named here
-          rather than attributed to it. The figures from closed sales are on
-          <a href={langHref("/market/", "en")}>the market page</a>, because they come from Eurostat
-          and NSI and measure something else.
-        </span>
-      </p>
-    {/if}
-  </section>
-
   <!-- 7 ------------------------------------------------------------------ -->
   <section id="work">
     <h2>
@@ -1400,6 +1488,128 @@
     {/if}
   </section>
 
+  <!-- 5 ------------------------------------------------------------------ -->
+  <!-- The section keeps its heading and its `id`, and its depth moved to
+       `/credit/`. `docs/seo.md`'s rule is one page per query cluster, and a
+       full three-rate explainer here plus a deeper one there splits the
+       borrowing cluster between two pages of ours. This page is a TOUR of the
+       country's figures, and a tour may point at a room without walking you
+       through it — so what stays is the one rate a tour needs and the way on.
+       `#loan` is a deep-linkable anchor with inbound links; they keep landing
+       on a section about loans, which is the obligation. -->
+  <section id="loan">
+    <h2>
+      <span class="l-bg">Жилищният кредит</span>
+      <span class="l-en">The home loan</span>
+    </h2>
+    <div class="stats">
+      {#if calc.data.mortgage}
+        {@render stat(
+          `${fmt(calc.mortgageRateData.pct, 2)}%`,
+          COPY.howKAar,
+          COPY.srcEcbMir,
+          calc.data.mortgage.new_business?.source_url,
+          when(calc.mortgageRateData.refPeriod)
+        )}
+      {/if}
+    </div>
+    <p>
+      <span class="l-bg">
+        Това е средното по споразуменията, подписани през месеца под числото, и от него се смята
+        вноската. Три различни числа обаче се наричат „лихвата по жилищен кредит“, ГПР е второто от
+        тях, а БНБ поставя и три граници на всеки нов кредит. Всичко това е на
+        <a href={langHref("/credit/", $lang)}>страницата за кредитите</a>.
+      </span>
+      <span class="l-en">
+        This is the average across the agreements signed in the month shown under the figure, and it
+        is what the monthly payment is computed from. Three different numbers go by “the mortgage
+        rate” though, the APRC is the second of them, and BNB places three limits on every new loan
+        besides. All of that is on <a href={langHref("/credit/", $lang)}>the borrowing page</a>.
+      </span>
+    </p>
+  </section>
+
+  <!-- 6 ------------------------------------------------------------------ -->
+  <section id="home">
+    <h2>
+      <span class="l-bg">Цената на квадратен метър в обявите</span>
+      <span class="l-en">The €/m² in the listings</span>
+    </h2>
+    <p>
+      <span class="l-bg">
+        Никоя институция не публикува цената на квадратен метър в България. Евростат казва само с
+        колко се е променила, не и колко струва. Затова самата цена идва от обявите: имот.bg
+        публикува средна цена на квадратен метър по квартали, за всеки от градовете, които покрива.
+        Тук е София, защото тази страница е за цялата страна и не пита къде живееш; калкулаторът
+        показва града, който избереш. Това са <b>искани</b> цени, не цени по сключени сделки, и между
+        най-евтиния и най-скъпия квартал разликата е няколко пъти.
+      </span>
+      <span class="l-en">
+        No institution publishes the price of a square metre in Bulgaria. Eurostat says only how
+        much it has changed, not what it costs. So the price itself comes from listings: imot.bg
+        publishes an average €/m² per district, for each city it covers. Sofia is the one shown
+        here, because this page is the whole country's and does not ask where you live; the
+        calculator shows the city you pick. These are <b>asking</b> prices rather than prices from closed
+        sales, and the cheapest district and the dearest are several times apart.
+      </span>
+    </p>
+
+    <div class="stats">
+      {#if calc.refCityPriceIsLive}
+        {@render stat(
+          money(calc.cityHome.eurPerM2),
+          COPY.howKEurM2,
+          COPY.howSrcImot,
+          calc.cityHome.sourceUrl || IMOT_URL,
+          imotDated
+        )}
+        {@render stat(
+          $lang === "bg"
+            ? `${fmt0(calc.cityHome.eurPerM2Min)}–${money(calc.cityHome.eurPerM2Max)}`
+            : `${money(calc.cityHome.eurPerM2Min)}–${money(calc.cityHome.eurPerM2Max)}`,
+          {
+            bg: t(COPY.howKEurM2Range, "bg", { n: fmt0(calc.cityHome.nDistricts) }),
+            en: t(COPY.howKEurM2Range, "en", { n: fmt0(calc.cityHome.nDistricts) }),
+          },
+          COPY.howSrcImot,
+          calc.cityHome.sourceUrl || IMOT_URL,
+          imotDated
+        )}
+        {@render stat(
+          money(calc.cityHome.price),
+          {
+            bg: t(COPY.howKHomePrice, "bg", { m2: fmt0(HOME.m2Default) }),
+            en: t(COPY.howKHomePrice, "en", { m2: fmt0(HOME.m2Default) }),
+          },
+          COPY.howSrcImot,
+          calc.cityHome.sourceUrl || IMOT_URL,
+          imotDated
+        )}
+      {/if}
+    </div>
+
+    {#if calc.refCityPriceIsLive}
+      {@render ours()}
+      <p>
+        <span class="l-bg">
+          имот.bg публикува по едно число на квартал и нито едно за София като цяло. Медианата на
+          {fmt0(calc.cityHome.nDistricts)} квартала и сравнението с {calc.cityHome.baselineYear} г. са
+          наши сметки върху числата на сайта, затова стоят тук, а не се приписват на него. Числата по
+          сключени сделки са на
+          <a href="/market/">страницата за пазара</a>, защото идват от Евростат и НСИ и мерят друго.
+        </span>
+        <span class="l-en">
+          imot.bg publishes one figure per district and none for Sofia as a whole. The median across
+          {fmt0(calc.cityHome.nDistricts)} districts, and the comparison with {calc.cityHome
+            .baselineYear}, are our arithmetic over its figures, which is why they are named here
+          rather than attributed to it. The figures from closed sales are on
+          <a href={langHref("/market/", "en")}>the market page</a>, because they come from Eurostat
+          and NSI and measure something else.
+        </span>
+      </p>
+    {/if}
+  </section>
+
   <!-- Where a reader who has read the country's figures goes next, and both
        answers named rather than one. `/market/` was reachable from this page
        only through a clause inside §цената в обявите, which is a route for
@@ -1407,7 +1617,7 @@
        came for the wedge. Each link says what it gives, because «Пазарът на
        жилища →» answers where it goes and not why anyone would follow it.
 
-       Not in the contents list: `verify_render_country.mjs` holds that list to
+       Not in the section row: `verify_render_country.mjs` holds that row to
        one entry per section on THIS page, which is what catches it drifting
        from the page, and an eighth entry pointing somewhere else would be
        bought by taking that check off. -->
@@ -1500,7 +1710,8 @@
     margin-top: 38px;
     padding-top: 20px;
     border-top: 1px solid var(--line);
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
+    /* Below the section row as well, where it stays stuck (`CityMove.svelte`). */
+    scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
   }
   p {
     margin: 12px 0 0;
@@ -1547,21 +1758,6 @@
     font-size: var(--fs-meta);
   }
 
-  .toc {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    margin-top: 18px;
-    font-family: var(--mono);
-    font-size: var(--fs-small);
-  }
-  /* Rows a thumb apart, so each link's 44px area has its own. */
-  @media (pointer: coarse) {
-    .toc {
-      row-gap: 23px;
-    }
-  }
-  .toc a,
   .cap a,
   .ours a,
   .tool a,
@@ -1570,7 +1766,6 @@
     text-decoration: none;
     border-bottom: 1px solid var(--real-soft);
   }
-  .toc a:hover,
   .cap a:hover,
   .ours a:hover,
   .tool a:hover,
@@ -1624,6 +1819,34 @@
   }
   .stats:empty {
     display: none;
+  }
+  /* The six tiles: three across at the page's measure and two at 360px, the
+     grid `/market/`'s first screen uses. */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(max(9.375rem, 28%), 1fr));
+    gap: 18px 22px;
+    margin-top: 18px;
+  }
+  .tiles .sl {
+    font-size: var(--fs-small);
+  }
+  /* How the figure moved, in the figure's own face and a step quieter. */
+  .stat .sd {
+    margin-top: 6px;
+    font-size: var(--fs-small);
+    color: var(--ink-2);
+  }
+  /* `height: auto` keeps the box 1:1 rather than stretched to the tile: a
+     sparkline scaled on one axis and not the other is a distortion. */
+  .spark {
+    width: 108px;
+    height: auto;
+    display: block;
+    margin-top: 8px;
+  }
+  .spark .plot-line {
+    stroke-width: 1.5;
   }
   /* Hung from a rule rather than drawn as a box — `docs/design.md` §"A figure
      is hung from a rule, not drawn in a box" is the argument, and `/market/`,

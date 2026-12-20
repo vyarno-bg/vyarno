@@ -26,7 +26,9 @@ import {
   flooredCuts,
   homeYears,
   payrollParams,
+  rateFor,
 } from "../mirror.js";
+import { EURO_BASE_YEAR, euroWindow } from "./basket.js";
 import { SECTOR_TOTAL_KEY } from "./payroll.js";
 import { cityRow, regionQuarter } from "./region.js";
 
@@ -541,5 +543,191 @@ export function unemploymentHistory(payload) {
       .map((p, i) => ({ period: p.period, i }))
       .filter(({ period, i }) => i > 0 && String(flags[period] ?? "").includes("b")),
     sourceUrl: payload?.source_url ?? null,
+  };
+}
+
+/**
+ * Inflation for each calendar year, December on December, for the columns in
+ * §инфлацията.
+ *
+ * **Ours, and said so under the chart.** `index_by_year` is Eurostat's own
+ * December reading of each year, unmodified; a year's rate is one of those
+ * divided by the one before, which is derivation, and their terms permit it
+ * where it is disclosed (docs/legal.md §Eurostat). A year whose previous
+ * December is missing gets no column rather than a rate over two years.
+ *
+ * The current year is not a column: its December has not come, and the months
+ * so far are `pricesSinceEuro`, a different window under a different name.
+ *
+ * @param {{index_by_year?: Record<string, number>, api_url_index?: string,
+ *          source_url?: string}|null} payload  data.hicpHeadline
+ * @returns {{points: Array<{period: string, value: number}>, min: number,
+ *            max: number, peak: object, trough: object, latest: object,
+ *            from: string, to: string, index: Array<{period: string, value: number}>,
+ *            apiUrl: string|null, sourceUrl: string|null}|null} null below two years
+ */
+export function inflationByYear(payload) {
+  const byYear = payload?.index_by_year ?? {};
+  const years = Object.keys(byYear)
+    .filter((y) => /^\d{4}$/.test(y) && byYear[y] > 0)
+    .sort();
+  const points = years.flatMap((y) => {
+    const before = byYear[String(Number(y) - 1)];
+    return before > 0 ? [{ period: y, value: 100 * (byYear[y] / before - 1) }] : [];
+  });
+  if (points.length < 2) return null;
+  const values = points.map((p) => p.value);
+  return {
+    points,
+    min: Math.min(0, ...values),
+    max: Math.max(0, ...values),
+    peak: points.reduce((best, p) => (best.value >= p.value ? best : p)),
+    trough: points.reduce((worst, p) => (worst.value <= p.value ? worst : p)),
+    latest: points[points.length - 1],
+    from: points[0].period,
+    to: points[points.length - 1].period,
+    index: years.map((period) => ({ period, value: byYear[period] })),
+    apiUrl: payload?.api_url_index ?? null,
+    sourceUrl: payload?.source_url ?? null,
+  };
+}
+
+/**
+ * How far prices have moved since the last December before the euro: the
+ * all-items index, read the way the calculator reads its since-the-euro window
+ * (`view/basket.js#euroWindow`), so the two cannot name different months.
+ *
+ * @param {object|null} payload  data.hicpHeadline
+ * @returns {{value: number, from: string, to: string, apiUrl: string|null,
+ *            sourceUrl: string|null}|null} null where either reading is missing
+ */
+export function pricesSinceEuro(payload) {
+  const window = euroWindow(payload ? [payload] : []);
+  if (!window) return null;
+  return {
+    value: rateFor(payload, EURO_BASE_YEAR),
+    ...window,
+    apiUrl: payload.api_url_index ?? null,
+    sourceUrl: payload.source_url ?? null,
+  };
+}
+
+/**
+ * The same month or quarter a year before `period`, as the payload keys it.
+ *
+ * @param {string} period  "YYYY-MM" or "YYYY-Qn"
+ * @returns {string|null}
+ */
+const yearBefore = (period) => {
+  const match = /^(\d{4})(-(?:\d{2}|Q[1-4]))$/.exec(period ?? "");
+  return match ? `${Number(match[1]) - 1}${match[2]}` : null;
+};
+
+/**
+ * The first screen of `/how/`: which published field feeds each of its tiles
+ * and the sentence above them.
+ *
+ * **Every comparison is a second selected cell, never a computed change.** The
+ * wage is НСИ's and their §2.1.1 forbids distributing a figure derived from
+ * theirs (docs/legal.md §НСИ), so «a year earlier» is the cell they printed for
+ * that quarter; unemployment follows the same shape so the two tiles read
+ * alike. A year-ago month on the far side of a break Eurostat declared in
+ * their own series is no comparison, and is left out.
+ *
+ * `payroll` is the set in force on the reader's day (`payrollInForce`), the
+ * one every other payroll figure on the page is computed under.
+ *
+ * @param {{hicpHeadline?: object|null, sectorSalary?: object|null,
+ *          salaryDist?: object|null, payroll?: object|null,
+ *          unemployment?: object|null}} payloads
+ */
+export function countryFirstScreen({
+  hicpHeadline = null,
+  sectorSalary = null,
+  salaryDist = null,
+  payroll = null,
+  unemployment = null,
+} = {}) {
+  const rate = hicpHeadline?.headline_rate_pct;
+
+  const wage = nationalQuarter(sectorSalary);
+  const wageRow = seriesCells(nationalRow(sectorSalary));
+  const wageBefore = nationalRow(sectorSalary)?.series_by_period?.[yearBefore(wage.refPeriod)];
+
+  const ladder = payLadder({ salaryDist, sectorSalary, payroll });
+  const middle = ladder.rungs.find((r) => r.cut === 50);
+
+  const wedge = systemWedgeLadder({ payroll });
+
+  const jobless = unemploymentHistory(unemployment);
+  const joblessAgo = yearBefore(unemployment?.ref_period);
+  const joblessBefore = unemployment?.series_by_period?.[joblessAgo ?? ""];
+  const broken = (jobless?.breaks ?? []).some(
+    (b) => b.period > joblessAgo && b.period <= unemployment.ref_period
+  );
+
+  return {
+    inflation: Number.isFinite(rate)
+      ? {
+          value: rate,
+          refPeriod: String(hicpHeadline.ref_period ?? ""),
+          isFlash: Boolean(hicpHeadline.is_flash),
+          sourceUrl: hicpHeadline.source_url ?? null,
+          apiUrl: hicpHeadline.api_url ?? null,
+        }
+      : null,
+    sinceEuro: pricesSinceEuro(hicpHeadline),
+    wage:
+      wage.value > 0
+        ? {
+            ...wage,
+            yearAgo: Number.isFinite(wageBefore)
+              ? { value: wageBefore, refPeriod: yearBefore(wage.refPeriod) }
+              : null,
+            spark:
+              wageRow.length > 2
+                ? {
+                    points: wageRow,
+                    min: 0,
+                    max: Math.max(...wageRow.map((p) => p.value)),
+                  }
+                : null,
+            sourceUrl: sectorSalary?.source_url ?? null,
+          }
+        : null,
+    medianNet:
+      middle && middle.net > 0 && salaryDist
+        ? {
+            value: middle.net,
+            refPeriod: ladder.anchorPeriod,
+            isPreliminary: wage.isPreliminary,
+            sourceUrl: ladder.anchorUrl,
+            shapeUrl: ladder.shapeUrl,
+          }
+        : null,
+    minWage:
+      payroll && wedge.minWageGross > 0
+        ? {
+            value: wedge.minWageGross,
+            gazette:
+              wedge.minWageGazette ??
+              (wedge.gazetteIssue ? { issue: wedge.gazetteIssue, date: wedge.gazetteDate } : null),
+            year: wedge.effectiveYear,
+            sourceUrl: payroll.min_wage_gross_source?.source_url || payroll.source_url || null,
+          }
+        : null,
+    unemployment:
+      jobless && Number.isFinite(unemployment?.value)
+        ? {
+            value: unemployment.value,
+            refPeriod: String(unemployment.ref_period ?? ""),
+            yearAgo:
+              Number.isFinite(joblessBefore) && !broken
+                ? { value: joblessBefore, refPeriod: joblessAgo }
+                : null,
+            spark: jobless,
+            sourceUrl: unemployment.source_url ?? null,
+          }
+        : null,
   };
 }

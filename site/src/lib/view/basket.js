@@ -184,6 +184,20 @@ export function fastestRisingDivision(categories) {
   return categories.reduce((best, c) => (c.annual_rate_pct > best.annual_rate_pct ? c : best));
 }
 
+/**
+ * The division the most money goes to, by Eurostat's published share: the
+ * first half of `/how/`'s sentence over the basket, beside the fastest riser.
+ * A selected row, never a sum, so the name and the share are both theirs.
+ *
+ * @param {Array<{weight_pct:number}>} categories
+ * @returns {object|null}
+ */
+export function heaviestDivision(categories) {
+  const rows = (categories ?? []).filter((c) => Number.isFinite(c?.weight_pct));
+  if (!rows.length) return null;
+  return rows.reduce((best, c) => (c.weight_pct > best.weight_pct ? c : best));
+}
+
 // Bulgaria changed over on 1 January 2026, so this year's December reading is
 // the last price level before the euro (docs/math.md §"Since the euro").
 export const EURO_BASE_YEAR = 2025;
