@@ -160,7 +160,7 @@
                  does not read as five links. -->
             <button
               type="button"
-              class="rk-to"
+              class="rk-to tap tap-up"
               onclick={() => toRow(r.division.cp_code)}
               aria-label={t(COPY.rankToRow, $lang, {
                 c: $lang === "bg" ? r.division.bg_name : r.division.en_name,
@@ -262,7 +262,7 @@
            donate ask is: this is a way to read more of a table, not the thing
            to do next. -->
       {#if restN > 0 || expanded}
-        <button type="button" class="rank-more rank-all" onclick={() => (expanded = !expanded)}>
+        <button type="button" class="rank-more rank-all tap" onclick={() => (expanded = !expanded)}>
           {#if expanded}
             <span class="l-bg">{COPY.rankShowFewer.bg}</span>
             <span class="l-en">{COPY.rankShowFewer.en}</span>
@@ -277,7 +277,7 @@
            make the same table checkable on one screen and not on another. -->
       <button
         type="button"
-        class="rank-more rank-why"
+        class="rank-more rank-why tap"
         aria-expanded={whyOpen}
         onclick={() => (whyOpen = !whyOpen)}
       >
@@ -306,6 +306,13 @@
   }
   .rankrow {
     margin: 0 0 9px;
+  }
+  /* A name takes taps over 44px (`.tap`), and where its link fits beside it
+     the rows come 38px apart; this holds them a thumb apart. */
+  @media (pointer: coarse) {
+    .rankrow {
+      min-height: 36px;
+    }
   }
   .rankhead {
     display: flex;

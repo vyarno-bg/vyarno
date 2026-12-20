@@ -297,7 +297,7 @@
     <!-- The control disappears at the limit rather than the next income being
          accepted and dropped. See Calculator#MAX_EARNERS. -->
     {#if calc.canAddEarner}
-      <button type="button" class="earner-add" onclick={calc.addEarner}>
+      <button type="button" class="earner-add tap" onclick={calc.addEarner}>
         <span class="l-bg">{COPY.earnerAdd.bg}</span>
         <span class="l-en">{COPY.earnerAdd.en}</span>
       </button>

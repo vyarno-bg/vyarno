@@ -622,6 +622,28 @@ a {
   }
 }
 
+/* A control drawn smaller than a thumb keeps its size and takes its taps over
+   44px: the pseudo-element is part of the control, so a tap on it is a tap on
+   the control. `.tap-up` grows upward only, for a control with a link under
+   it. Why a hit area rather than a bigger box: `docs/design.md` §"A thumb
+   gets 44px". */
+.tap,
+summary.disclose {
+  position: relative;
+  isolation: isolate;
+}
+.tap::after,
+summary.disclose::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: min(0px, (100% - 44px) / 2);
+}
+.tap.tap-up::after {
+  top: min(0px, 100% - 42px);
+  bottom: -2px;
+}
+
 /* A scroll box fades at the edge it hides columns behind, and nowhere else: a
    box that fits has no scroll range, so the timeline is inactive and both
    lengths stay zero. Why a mask, why here and why it comes off under the
