@@ -626,6 +626,12 @@
           </span>
         </a>
       </p>
+      <p class="tool">
+        <a href={langHref("/ceni/", $lang)}>
+          <span class="l-bg">{COPY.prcFromHow.bg} →</span>
+          <span class="l-en">{COPY.prcFromHow.en} →</span>
+        </a>
+      </p>
     {/if}
   </section>
 

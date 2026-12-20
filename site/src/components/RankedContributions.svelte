@@ -8,10 +8,11 @@
   silently, so nothing is.
 -->
 <script>
-  import { lang } from "$lib/stores.js";
+  import { lang, langHref } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
   import { number, integer, signed } from "$lib/format.js";
   import { divisionRateState } from "$lib/view/basket.js";
+  import { rowId } from "$lib/view/prices.js";
 
   // The working under a row, one sentence per direction. The STATE is decided
   // in `view/basket.js`; the words are picked here, because that layer does not
@@ -291,6 +292,16 @@
         {/if}
       </button>
     </div>
+    <!-- The row that weighs most, opened item by item on /ceni/: the answer
+         to "which prices, exactly" sits one level below this list. -->
+    <p class="toitems">
+      <a class="l-bg" href={langHref(`/ceni/#${rowId(ranked[0].division.cp_code)}`, "bg")}>
+        {t(COPY.prcFromRank, "bg", { c: ranked[0].division.bg_name })} →
+      </a>
+      <a class="l-en" href={langHref(`/ceni/#${rowId(ranked[0].division.cp_code)}`, "en")}>
+        {t(COPY.prcFromRank, "en", { c: ranked[0].division.en_name })} →
+      </a>
+    </p>
     {#if householdNet <= 0}
       <p class="leg">
         <span class="l-bg">{COPY.rankNoSalary.bg}</span>
@@ -427,6 +438,12 @@
     border: 0;
     border-bottom: 1px solid var(--real);
     cursor: pointer;
+  }
+  /* No `display` on the links: they are .l-bg/.l-en (`BasketEditor.svelte`). */
+  .toitems {
+    margin: 4px 0 0;
+    padding: 10px 0;
+    font-size: var(--fs-small);
   }
   .rank-more:hover {
     color: var(--ink);
