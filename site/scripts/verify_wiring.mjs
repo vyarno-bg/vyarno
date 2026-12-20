@@ -507,6 +507,25 @@ test("no formula is handed the payroll payload before a date has picked its set"
   assert.ok(FLAT.includes("today = sofiaDay(Date.now())"));
 });
 
+test("the lending limits a formula is handed are the ones a date picked", () => {
+  // The down payment sets the loan and the loan sets the payment, so the БНБ
+  // set that feeds `mortgagePanel` has to be the one binding on the reader's
+  // day. `limits` is the only place the calculator turns the payload's block
+  // into numbers, and it does so through `mortgageInForce`, offline row too.
+  assert.ok(
+    FLAT.includes(
+      "limits = $derived( mortgageLendingLimits( mortgageInForce(data.mortgage, today), offlineLendingLimits(HOME.lendingLimits, today) ) )"
+    ),
+    "the calculator reads the limits without asking which day it is"
+  );
+  assert.equal(
+    [...FLAT.matchAll(/mortgageLendingLimits\(/g)].length,
+    1,
+    "a second reading of the limits has appeared beside the dated one"
+  );
+  assert.ok(!/lending_limits/.test(FLAT), "the calculator reads the limits block itself");
+});
+
 test("a gross becomes a net in exactly one place", () => {
   // The pay field takes either basis, and everything below it is a statement
   // about TAKE-HOME: rent as a share of pay, the basket, the 30% mortgage line,

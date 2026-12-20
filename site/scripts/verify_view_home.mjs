@@ -19,12 +19,17 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  homePriceFor,
-  homePriceBasis,
   clampTerm,
-  termIsUsable,
+  homePriceBasis,
+  homePriceFor,
+  lendingLimitsAhead,
+  mortgageInForce,
   mortgagePanel,
+  offlineLendingLimits,
+  termIsUsable,
 } from "../src/lib/view/home.js";
+import { HOME } from "../src/lib/content.js";
+import { mortgageLendingLimits } from "../src/lib/data.js";
 import { annuityPayment } from "../src/lib/mirror.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
@@ -345,10 +350,145 @@ test("mortgagePanel degrades without a salary instead of dividing by zero", () =
   assert.equal(p.maxLoan, 0);
 });
 
+// ---------------------------------------------------------------------------
+// Which БНБ decision binds on the reader's date
+// ---------------------------------------------------------------------------
+
+/** A payload built between a decision's announcement and its first day. */
+const ANNOUNCED = {
+  as_of: "2030-05-10",
+  new_business: { value_pct: 2.5 },
+  lending_limits: {
+    effective_from: "2024-10-01",
+    ltv_max_pct: 85,
+    min_down_payment_pct: 15,
+    dsti_max_pct: 50,
+    maturity_max_years: 30,
+    prudent_dsti_pct: 30,
+    observed_weighted_avg_dsti_pct: 38.5,
+    source_url: "https://www.bnb.bg/old",
+    next: {
+      effective_from: "2030-06-01",
+      ltv_max_pct: 80,
+      min_down_payment_pct: 20,
+      dsti_max_pct: 45,
+      maturity_max_years: 30,
+      prudent_dsti_pct: 30,
+      observed_weighted_avg_dsti_pct: 38.5,
+      source_url: "https://www.bnb.bg/new",
+    },
+  },
+};
+
+test("the announced limits bind from their own day and not before", () => {
+  // The day is БНБ's. A payload rebuilt a week late must not leave the page
+  // quoting a down payment no bank may accept, and one rebuilt early must not
+  // apply a limit that does not bind yet.
+  assert.equal(mortgageInForce(ANNOUNCED, "2030-05-31"), ANNOUNCED);
+  const day = mortgageInForce(ANNOUNCED, "2030-06-01");
+  assert.equal(day.lending_limits.min_down_payment_pct, 20);
+  assert.equal(day.lending_limits.dsti_max_pct, 45);
+  assert.equal(day.lending_limits.effective_from, "2030-06-01");
+  assert.equal(day.lending_limits.source_url, "https://www.bnb.bg/new");
+  // Only the limits move; the rates beside them are the payload's own.
+  assert.equal(day.new_business, ANNOUNCED.new_business);
+  assert.equal(ANNOUNCED.lending_limits.min_down_payment_pct, 15, "the payload was mutated");
+
+  // What the formulas are handed, end to end: the loan is the price less the
+  // down payment, so the same home is a smaller loan from the day.
+  const panel = (today) =>
+    mortgagePanel({
+      price: 200000,
+      ratePct: 2.5,
+      termYears: 25,
+      netSalary: 2500,
+      eurPerM2: 2000,
+      limits: mortgageLendingLimits(mortgageInForce(ANNOUNCED, today)),
+    });
+  assert.equal(panel("2030-05-31").loan, 170000);
+  assert.equal(panel("2030-06-01").loan, 160000);
+  assert.equal(panel("2030-06-01").downPayment, 40000);
+
+  // No reader's date (the build), no `next`, or a `next` with no usable day:
+  // the payload as it came.
+  const { next: _next, ...alone } = ANNOUNCED.lending_limits;
+  const plain = { ...ANNOUNCED, lending_limits: alone };
+  const undated = { ...ANNOUNCED, lending_limits: { ...alone, next: { dsti_max_pct: 45 } } };
+  assert.equal(mortgageInForce(ANNOUNCED, ""), ANNOUNCED);
+  assert.equal(mortgageInForce(plain, "2031-01-01"), plain);
+  assert.equal(mortgageInForce(undated, "2031-01-01"), undated);
+  assert.equal(mortgageInForce(null, "2031-01-01"), null);
+});
+
+test("a decision ahead is announced with today's figure beside each one it moves", () => {
+  const ahead = lendingLimitsAhead(ANNOUNCED, "2030-05-31");
+  assert.equal(ahead.effectiveFrom, "2030-06-01");
+  assert.equal(ahead.sourceUrl, "https://www.bnb.bg/new");
+  // The term does not move, so it is not in the sentence: «30 г. (сега 30 г.)»
+  // is a change announced where there is none.
+  assert.deepEqual(ahead.changes, [
+    { limit: "down", now: 15, next: 20 },
+    { limit: "dsti", now: 50, next: 45 },
+  ]);
+  // From its day it is the law in force and no longer news.
+  assert.equal(lendingLimitsAhead(ANNOUNCED, "2030-06-01"), null);
+  assert.equal(lendingLimitsAhead(ANNOUNCED, ""), null);
+  assert.equal(lendingLimitsAhead(null, "2030-05-31"), null);
+  // A set ahead that moves none of the three says nothing.
+  const same = {
+    lending_limits: {
+      ...ANNOUNCED.lending_limits,
+      next: { ...ANNOUNCED.lending_limits, next: undefined, effective_from: "2030-06-01" },
+    },
+  };
+  assert.equal(lendingLimitsAhead(same, "2030-05-31"), null);
+});
+
+test("with no payload the page falls back to the limits of the reader's day", () => {
+  const rows = [
+    { from: "2024-10-01", minDownPaymentPct: 15, dstiMaxPct: 50, maturityMaxYears: 30 },
+    { from: "2030-06-01", minDownPaymentPct: 20, dstiMaxPct: 45, maturityMaxYears: 30 },
+  ];
+  assert.equal(offlineLendingLimits(rows, "2030-05-31"), rows[0]);
+  assert.equal(offlineLendingLimits(rows, "2030-06-01"), rows[1]);
+  assert.equal(offlineLendingLimits(rows, ""), rows[0]);
+  assert.equal(offlineLendingLimits(rows, "2020-01-01"), rows[0]);
+  // And that row is what an absent payload is read as.
+  const l = mortgageLendingLimits(null, offlineLendingLimits(rows, "2030-06-01"));
+  assert.equal(l.minDownPaymentPct, 20);
+  assert.equal(l.dstiMaxPct, 45);
+  assert.equal(l.prudentDstiPct, 30, "our own line is not БНБ's to move");
+});
+
+test("the offline limits are the published ones, on each day the payload speaks for", () => {
+  // `HOME.lendingLimits` is a second copy of a legal figure. The pipeline's
+  // suite holds it to the table; this holds it to what actually shipped, on
+  // the payload's own day and on the day its `next` starts.
+  const m = read("mortgage");
+  if (!m) return;
+  const days = [m.as_of, m.lending_limits.next?.effective_from].filter(Boolean);
+  for (const day of days) {
+    const live = mortgageLendingLimits(mortgageInForce(m, day));
+    const offline = offlineLendingLimits(HOME.lendingLimits, day);
+    assert.equal(offline.minDownPaymentPct, live.minDownPaymentPct, day);
+    assert.equal(offline.dstiMaxPct, live.dstiMaxPct, day);
+    assert.equal(offline.maturityMaxYears, live.maturityMaxYears, day);
+  }
+  const from = HOME.lendingLimits.map((r) => r.from);
+  assert.deepEqual(from, [...from].sort(), "offlineLendingLimits reads the rows oldest first");
+});
+
 test("the published limits keep our line stricter than the law and the market", () => {
   const m = read("mortgage");
   if (!m) return;
   const l = m.lending_limits;
   assert.ok(l.prudent_dsti_pct < l.observed_weighted_avg_dsti_pct);
   assert.ok(l.observed_weighted_avg_dsti_pct < l.dsti_max_pct);
+  // The same ordering under a decision already announced: a tighter ceiling
+  // may not come down to our line, or under what borrowers carry, unremarked.
+  if (l.next) {
+    assert.equal(l.next.prudent_dsti_pct, l.prudent_dsti_pct);
+    assert.ok(l.next.prudent_dsti_pct < l.next.observed_weighted_avg_dsti_pct);
+    assert.ok(l.next.observed_weighted_avg_dsti_pct < l.next.dsti_max_pct);
+  }
 });

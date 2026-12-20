@@ -66,22 +66,18 @@ class MortgageValidationError(ValueError):
 # --------------------------------------------------------------------------
 # BNB borrower-based measures (lending limits) — legislative, not scraped
 # --------------------------------------------------------------------------
-# These are hard regulatory limits on every BG mortgage, in force since
-# 2024-10-01, adopted by the BNB Governing Council on 2024-09-11 under the
-# Law on Credit Institutions. Quoted verbatim from the press release:
-#
-#   1. loan-to-value at origination (LTV-O) "shall not exceed 85%"
-#   2. the ratio between current debt service and the borrower's monthly
-#      DISPOSABLE income at origination (DSTI-O) "shall not exceed 50%"
-#   3. "the maximum term of the loan agreement (maturity) shall not
-#      exceed 30 years"
-#
-# Banks get a 5%-of-prior-quarter-volume bucket to deviate.
+# Hard regulatory limits on every BG mortgage, set by the BNB Governing Council
+# under the Law on Credit Institutions and announced in a press release each
+# time. Every entry is one decision, quoted from its release in
+# docs/sources/legislative.md, and each carries the 5%-of-prior-quarter volume
+# a bank may originate outside the limits.
 #
 # They live here as a dated table for the same reason `payroll.py` does:
 # there is no machine-readable feed for them, and publishing them keeps the
 # SPA's down-payment and term limits data-driven instead of magic numbers.
-# To apply a change, add a NEW dated entry — never mutate an existing one.
+# To apply a change, add a NEW dated entry — never mutate an existing one. An
+# entry dated ahead is published beside the one in force (`lending_limits_at`),
+# and the site moves onto it on its day.
 BNB_LENDING_LIMITS = [
     {
         "effective_from": "2024-10-01",
@@ -105,29 +101,68 @@ BNB_LENDING_LIMITS = [
             "https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/bs_mpp_overview_en.pdf"
         ),
     },
+    {
+        # Governing Council decision announced 2026-12-07: LTV-O «shall not
+        # exceed 80%», DSTI-O «shall not exceed 45%», maturity of 30 years
+        # «remains unchanged», the 5% allowance kept, «enters into force on
+        # 1 February 2027». Read 2026-12-20 in both language editions.
+        "effective_from": "2027-02-01",
+        "ltv_max_pct": 80.0,
+        "dsti_max_pct": 45.0,
+        "maturity_max_years": 30,
+        "deviation_allowance_pct_of_prior_quarter": 5.0,
+        "dsti_income_basis": "monthly disposable (net) income of the borrower",
+        "source": "bnb",
+        "source_url": (
+            "https://www.bnb.bg/AboutUs/PressOffice/POPressReleases/POPRDate/PR_20261207_EN"
+        ),
+        # The same observation as the entry above, under its own period: the
+        # decision changes what a bank may sign, not what borrowers carried.
+        "observed_weighted_avg_dsti_pct": 38.5,
+        "observed_dsti_ref_period": "2024-Q1",
+        "observed_dsti_source_url": (
+            "https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/bs_mpp_overview_en.pdf"
+        ),
+    },
 ]
 
 # The line the calculator draws. Deliberately stricter than the regulator's
-# 50% ceiling and than the ~38.5% BG borrowers average: a payment a bank will
-# approve is not the same as a payment that leaves room to live. The UI shows
-# all three so "this is a stretch" stays visible rather than being flattered
-# away.
+# ceiling and than what BG borrowers average: a payment a bank will approve is
+# not the same as a payment that leaves room to live. The UI shows all three
+# so "this is a stretch" stays visible rather than being flattered away.
 PRUDENT_DSTI_PCT = 30.0
 
 
+def _limits_block(entry: dict[str, Any]) -> dict[str, Any]:
+    """One entry as published, with the two figures the SPA would otherwise
+    have to do regulatory arithmetic for."""
+    out = dict(entry)
+    out["min_down_payment_pct"] = round(100.0 - entry["ltv_max_pct"], 2)
+    out["prudent_dsti_pct"] = PRUDENT_DSTI_PCT
+    return out
+
+
 def lending_limits_at(as_of: date) -> dict[str, Any]:
-    """The lending limits in force on `as_of` (latest effective entry)."""
-    applicable = [e for e in BNB_LENDING_LIMITS if date.fromisoformat(e["effective_from"]) <= as_of]
+    """The lending limits in force on `as_of`, and under `next` the entry that
+    replaces them, when the table already holds one.
+
+    `next` is there because the day a limit changes is БНБ's and the day this
+    payload is rebuilt is ours: БНБ refuse datacenter addresses often enough
+    that a refresh cannot be promised for any given morning. With the next
+    entry already in the payload the site switches by the reader's own date
+    and can say what is coming before it does.
+    """
+    by_date = sorted(BNB_LENDING_LIMITS, key=lambda e: e["effective_from"])
+    applicable = [e for e in by_date if date.fromisoformat(e["effective_from"]) <= as_of]
     if not applicable:
         raise MortgageValidationError(
             f"No BNB lending-limit entry effective on {as_of.isoformat()}; "
-            f"earliest is {BNB_LENDING_LIMITS[0]['effective_from']}."
+            f"earliest is {by_date[0]['effective_from']}."
         )
-    entry = max(applicable, key=lambda e: e["effective_from"])
-    out = dict(entry)
-    # Derived so the SPA never has to do regulatory arithmetic itself.
-    out["min_down_payment_pct"] = round(100.0 - entry["ltv_max_pct"], 2)
-    out["prudent_dsti_pct"] = PRUDENT_DSTI_PCT
+    out = _limits_block(applicable[-1])
+    later = by_date[len(applicable) :]
+    if later:
+        out["next"] = _limits_block(later[0])
     return out
 
 

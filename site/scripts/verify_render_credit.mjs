@@ -15,6 +15,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
+import { published } from "./published-payload.mjs";
 
 /**
  * A rendered figure back to a number, in either language. `format.js#number`
@@ -268,5 +269,90 @@ test(
     }, "/credit/");
   }
 );
+
+// A БНБ decision announced and not yet in force, staged on the shipped payload
+// with the clock set on each side of its day. The limits are decided from the
+// reader's date, which the build does not have, so no prerendered check and no
+// arithmetic suite sees either state drawn.
+const stagedDecision = (utc) => {
+  const shipped = published("mortgage");
+  const { next: _next, ...now } = shipped.lending_limits;
+  const body = {
+    ...shipped,
+    lending_limits: {
+      ...now,
+      next: {
+        ...now,
+        effective_from: "2031-03-01",
+        ltv_max_pct: now.ltv_max_pct - 7,
+        min_down_payment_pct: now.min_down_payment_pct + 7,
+        dsti_max_pct: now.dsti_max_pct - 6,
+        source_url: "https://www.bnb.bg/staged",
+      },
+    },
+  };
+  return {
+    now,
+    next: body.lending_limits.next,
+    before: async (page) => {
+      await page.clock.setFixedTime(new Date(utc));
+      await page.route("**/data/published/mortgage.json", (route) =>
+        route.fulfill({ contentType: "application/json", body: JSON.stringify(body) })
+      );
+    },
+  };
+};
+const limitStats = (page) =>
+  page.locator("#limits .stat strong").evaluateAll((els) => els.map((el) => el.textContent.trim()));
+
+test("an announced lending decision is said beside the limits it replaces", { skip }, async () => {
+  const staged = stagedDecision("2031-02-27T10:00:00Z");
+  await withApp(
+    async (page, errors) => {
+      const stats = await limitStats(page);
+      assert.equal(figure(stats[0]), staged.now.min_down_payment_pct, "the limit moved early");
+      assert.equal(figure(stats[1]), staged.now.dsti_max_pct);
+      const note = page.locator("#limits .limits-note");
+      const said = (await note.innerText()).replace(/\s+/g, " ");
+      assert.match(said, /От 1\.03\.2031/);
+      assert.match(
+        said,
+        new RegExp(
+          `поне ${staged.next.min_down_payment_pct}% \\(сега ${staged.now.min_down_payment_pct}%\\)`
+        )
+      );
+      assert.match(
+        said,
+        new RegExp(`до ${staged.next.dsti_max_pct}% .*\\(сега ${staged.now.dsti_max_pct}%\\)`)
+      );
+      // The term does not move in this decision, so the sentence leaves it out.
+      assert.doesNotMatch(said, /Срокът/);
+      assert.match(await note.locator(".l-bg a").getAttribute("href"), /bnb\.bg\/staged$/);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/credit/",
+    {},
+    staged.before
+  );
+});
+
+test("from its own day in Sofia the announced decision is the limit", { skip }, async () => {
+  // 22:30 UTC on the last of February is half past midnight on 1 March there.
+  const staged = stagedDecision("2031-02-28T22:30:00Z");
+  await withApp(
+    async (page, errors) => {
+      const stats = await limitStats(page);
+      assert.equal(figure(stats[0]), staged.next.min_down_payment_pct);
+      assert.equal(figure(stats[1]), staged.next.dsti_max_pct);
+      assert.equal(await page.locator("#limits .limits-note").count(), 0);
+      const para = (await page.locator("#limits").innerText()).replace(/\s+/g, " ");
+      assert.match(para, /в сила от 1\.03\.2031/);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/credit/",
+    {},
+    staged.before
+  );
+});
 
 test.after(shutdown);

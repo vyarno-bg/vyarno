@@ -93,7 +93,15 @@ import {
   wedgeCurve,
 } from "./view/country.js";
 import { dataAge, dataNotice, sofiaDay } from "./view/freshness.js";
-import { homePriceFor, homePriceBasis, clampTerm, mortgagePanel } from "./view/home.js";
+import {
+  homePriceFor,
+  homePriceBasis,
+  clampTerm,
+  lendingLimitsAhead,
+  mortgageInForce,
+  mortgagePanel,
+  offlineLendingLimits,
+} from "./view/home.js";
 import {
   convertPay,
   earnerRanks,
@@ -694,10 +702,17 @@ export class Calculator {
   // rate, so computing the payment off APRC would overstate it.
   mortgageAprcData = $derived(mortgageAprc(this.data.mortgage));
 
-  // BNB borrower-based limits (LTV-O 85% ⇒ 15% down, DSTI-O 50% of net,
-  // maturity 30y). Data-driven so a regulatory change is a pipeline re-run,
-  // not a code edit. Falls back to the same literals offline.
-  limits = $derived(mortgageLendingLimits(this.data.mortgage));
+  // BNB borrower-based limits, the set that binds on the reader's date
+  // (view/home.js#mortgageInForce): a decision is published before its day,
+  // and the down payment a formula is fed has to be that day's on that day.
+  limits = $derived(
+    mortgageLendingLimits(
+      mortgageInForce(this.data.mortgage, this.today),
+      offlineLendingLimits(HOME.lendingLimits, this.today)
+    )
+  );
+  /** The announced set that has not started, for `lib/LimitsNote`. */
+  limitsAhead = $derived(lendingLimitsAhead(this.data.mortgage, this.today));
 
   // €/m² reading for the home block: prefers the chosen city's own
   // `eur_per_m2_median` row, and falls back to HOME.eurPerM2_offlineFallback

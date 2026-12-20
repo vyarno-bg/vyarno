@@ -513,9 +513,6 @@ test("the offline sentinels in content.js still match what the pipeline publishe
       Math.abs(HOME.rateDefaultPct - live) <= 0.75,
       `HOME.rateDefaultPct ${HOME.rateDefaultPct}% vs published ${live}% — bump the sentinel`
     );
-    const limits = mortgageLendingLimits(mortgage);
-    assert.equal(HOME.downPaymentPct, limits.minDownPaymentPct);
-    assert.equal(HOME.termMaxYears, limits.maturityMaxYears);
   }
   if (regions) {
     // Compare like with like: both sides go through the same function, and

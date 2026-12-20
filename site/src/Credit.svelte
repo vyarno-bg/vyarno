@@ -34,7 +34,9 @@
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
-  import { dataAge, dataNotice } from "./lib/view/freshness.js";
+  import LimitsNote from "./lib/LimitsNote.svelte";
+  import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
+  import { lendingLimitsAhead, mortgageInForce } from "./lib/view/home.js";
   import {
     creditArrears,
     creditBusinessSpread,
@@ -68,12 +70,16 @@
   // runs once the fetch resolved — the gate is for surfaces that render while
   // the fetch is still outstanding (view/freshness.js#dataNotice).
   let notice = $state(null);
+  // The reader's day in Sofia, empty at build for the same reason: which БНБ
+  // limits bind is a function of it (view/home.js#mortgageInForce).
+  let today = $state("");
 
   // `credit-main.js` hands the payloads in, fetched before it mounts
   // (`Market.svelte` says why); the fetch here is for a mount without them.
   onMount(async () => {
     if (!payloads) data = await loadAll("credit");
     notice = dataNotice({ age: dataAge(data, payloadsFor("credit")), ready: true });
+    today = sofiaDay(Date.now());
   });
 
   const mortgage = $derived(data.mortgage ?? null);
@@ -82,7 +88,8 @@
   const fixation = $derived(creditFixation(mortgage));
   const fixationHistory = $derived(creditFixationHistory(mortgage));
   const renegotiation = $derived(creditRenegotiation(mortgage));
-  const limits = $derived(creditLimits(mortgage));
+  const limits = $derived(creditLimits(mortgageInForce(mortgage, today)));
+  const limitsAhead = $derived(lendingLimitsAhead(mortgage, today));
   const products = $derived(creditProducts(data.credit ?? null));
   const productHistory = $derived(creditProductHistory(data.credit ?? null, mortgage));
   const owed = $derived(creditOutstanding(data.credit ?? null));
@@ -576,6 +583,7 @@
           move.
         </span>
       </p>
+      <LimitsNote ahead={limitsAhead} />
       <p class="note">
         <a href={limits.sourceUrl} rel="noopener">{t(COPY.crdWhoseBnb, $lang)}</a>
         ·
