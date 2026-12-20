@@ -2204,6 +2204,13 @@ export const COPY = {
   // theirs was lost or sent anywhere, and a way to try again. A bare "reload
   // the page" is the voice of a debug string and says none of them.
   loadingK: { bg: "Зареждане на официалните данни…", en: "Loading the official data…" },
+  // Drawn where the calculator is missing from, for a reader without scripts.
+  // It says what still works, because the country's figures under it are
+  // served as text and that reader can read every one of them.
+  noScript: {
+    bg: "Калкулаторът смята в браузъра ти и затова има нужда от JavaScript. Включи го и презареди страницата. Числата за страната по-долу се четат и без него.",
+    en: "The calculator does its sums in your browser, so it needs JavaScript. Turn it on and reload the page. The country's figures below read without it.",
+  },
   errHead: { bg: "Данните не се заредиха.", en: "The data didn't load." },
   errBody: {
     bg: "Няма връзка или файловете с данни не отговарят в момента. Нищо от твоите числа не е изгубено и нищо не е изпращано никъде: сметката се прави в браузъра ти. Опитай пак след малко.",

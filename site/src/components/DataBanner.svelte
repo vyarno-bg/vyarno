@@ -24,6 +24,11 @@
     /** False until the payloads have loaded; the strip is absent before that. */
     dataReady = false,
     /**
+     * True in the build's render, which has no panel to draw (see the gate on
+     * `dataRows` below) and keeps its row empty so the mount moves nothing.
+     */
+    holdPanel = false,
+    /**
      * The month the headline prices are FROM ("YYYY-MM") — the strip dates
      * itself by the figures, never by the day they were downloaded.
      */
@@ -220,6 +225,8 @@
       <div class="wrap">
         <DataPanel rows={dataRows} bind:open={panelOpen} />
       </div>
+    {:else if holdPanel}
+      <div class="wrap" aria-hidden="true"><div class="panel-room">&nbsp;</div></div>
     {/if}
   </div>
 {/if}
@@ -245,11 +252,26 @@
      the page's one question, so what it costs there is the salary field's
      place on the first screen; a late or missing payload still gets its whole
      band below, at any width (P4). */
+  /* The closed panel's box, restated: its rule, its padding and one line of
+     its summary. Served without it, everything under the strip moved down a
+     row when the panel mounted. A change to that row's height is a change
+     here, and `verify_render_shell.mjs` compares the two pages to say so. */
+  .panel-room {
+    border-top: 1px solid var(--line-2);
+    padding: 8px 0 14px;
+  }
+  /* Nothing mounts for a reader without scripts, so nothing is kept. */
+  @media (scripting: none) {
+    .panel-room {
+      display: none;
+    }
+  }
   @media (max-width: 820px) {
     .one-month .as-of {
       display: none;
     }
-    .data-strip :global(.datapanel:not([open])) {
+    .data-strip :global(.datapanel:not([open])),
+    .panel-room {
       padding-bottom: 2px;
     }
   }

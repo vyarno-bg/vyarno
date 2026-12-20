@@ -15,13 +15,18 @@ const target = document.getElementById("app");
 
 startAnalytics();
 
-// `prerender.mjs` writes the page into #app, figures included. Swapped for a
-// client frame with no payloads yet, every section moves down when the fetch
-// lands (CLS 0.89 on a phone); swapped once they are in hand, in one task,
-// nothing on screen survives the swap to move. #app is emptied first because
-// `mount()` appends, and marked live because the frozen copy looks the same.
+// `prerender.mjs` writes the page into #app, and the swap waits for the
+// payloads so nothing moves twice (CLS 0.89 on a phone otherwise). #app is
+// emptied because `mount()` appends, and marked live because the frozen copy
+// looks the same. The cards mount taller than the room `CalcWait.svelte` held,
+// so a reader already past it keeps their distance from the END of the page.
 fetchPayloads().then((payloads) => {
+  const page = document.documentElement;
+  const held = target.querySelector(".wait");
+  const past = held && held.getBoundingClientRect().bottom < 0;
+  const fromEnd = page.scrollHeight - scrollY;
   target.replaceChildren();
   mount(App, { target, props: { payloads } });
   target.dataset.live = "";
+  if (past) scrollTo(0, page.scrollHeight - fromEnd);
 });
