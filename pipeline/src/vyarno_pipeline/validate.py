@@ -13,7 +13,8 @@ Seven gates guard the HICP publish:
    by design (see `BASKET_SUM_TOLERANCE_PP`); the tight check is gate 2.
 4. **Group consistency** — each division's groups must sum to the division's
    own weight.
-5. **Coverage** — every category has an index value for every required year.
+5. **Coverage** — every category has an index value for every required year,
+   and on a full release its rate and its index at the payload's month.
 6. **Link status** — every published URL returns 200 AND its body looks like
    an actual Eurostat response (NOT just the status code — Eurostat returns
    200 with an error payload on rate-limit / invalid params, and a naive
@@ -392,6 +393,28 @@ def validate_coverage(
                     f"coverage: {g.cp_code} (group of {c.cp_code}) missing years "
                     f"{missing} (required: {years})"
                 )
+
+
+def validate_reference_month(categories: list, ref_period: str) -> None:
+    """Every division AND group carries its rate and its index at `ref_period`.
+
+    The transform takes each code's newest reading, so a code Eurostat has not
+    yet filled for the release month arrives at the month before, and the
+    payload would print last month's rate under this month's date. Neither a
+    band nor the chain identity sees it: the stale rate is a believable rate,
+    and no gate before this one reads a group's months at all.
+    """
+    rows = [(c.cp_code, c) for c in categories]
+    rows += [(f"{g.cp_code} (group of {c.cp_code})", g) for c in categories for g in c.groups]
+    for code, row in rows:
+        months = {"rate": row.ref_period, "index": str(row.latest_index.get("time", ""))}
+        stale = {k: v for k, v in months.items() if v != ref_period}
+        if stale:
+            raise ValidationError(
+                f"coverage: {code} is at {stale} but the payload's reference "
+                f"month is {ref_period}. Eurostat has not filled that code for the "
+                f"release month; publishing would date its older reading as current."
+            )
 
 
 # ---------------------------------------------------------------------------

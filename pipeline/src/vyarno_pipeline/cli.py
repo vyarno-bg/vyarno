@@ -206,6 +206,7 @@ from vyarno_pipeline.validate import (
     validate_nsi_housing,
     validate_payroll,
     validate_reconciliation,
+    validate_reference_month,
     validate_region_salary,
     validate_sector_salary,
     validate_unemployment,
@@ -876,11 +877,16 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
         # (`_completed_years`). Requiring [as_of.year] would be a permanent
         # gate fail for ~11 months of every year.
         completed_years = _completed_years(since_year, as_of, total_by_year)
+        # The reference month is checked on a full release only: a flash writes
+        # no categories, so there is no payload month for their rows to match.
+        at_month = "" if is_flash else f" at {headline_period}"
         click.echo(
-            f"→ gate: coverage (every division AND group, every completed year "
+            f"→ gate: coverage (every division AND group{at_month}, every completed year "
             f"{since_year}→{completed_years[-1]}; partial {completed_years[-1] + 1} excluded)..."
         )
         validate_coverage(list(cats.values()), years=completed_years)
+        if not is_flash:
+            validate_reference_month(list(cats.values()), headline_period)
 
         if not skip_link_check:
             # Both extracts per division, and both for one representative

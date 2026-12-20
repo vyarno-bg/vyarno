@@ -17,7 +17,7 @@ refresh, not an untouched one.
 | 2 | Chain reconciliation | Weights, rates and index not describing the same basket |
 | 3 | Basket sum | A gross arithmetic or scale failure |
 | 4 | Group consistency | A division's sub-groups not adding up to it |
-| 5 | Coverage | A missing year, at either level |
+| 5 | Coverage | A missing year, at either level, or a code still at last month on a full release |
 | 6 | Link status | A published verify link that does not resolve to real data |
 | 7 | Flash marker | A headline that does not say which Eurostat release it came from |
 | 8 | Sector wages | An НСИ by-activity headline that was computed rather than selected |
@@ -133,11 +133,20 @@ group-discovery filter drops something it should not.
 
 ## Gate 5 — coverage
 
-`validate.py::validate_coverage`
+`validate.py::validate_coverage` (+ `validate_reference_month`)
 
 For every division **and every group**, `index_by_year` must contain a value for
 every year from `since_year` (default `INDEX_SINCE_YEAR`) through the most
 recent completed year, matching the partial-year exclusion in the transform.
+
+**On a full release every row must also be at the payload's own month**, its
+rate and its index both. The transform takes each code's newest reading, so a
+code Eurostat has not filled for the release month arrives a month behind, and
+`hicp_categories.json` would print last month's rate under this month's
+`ref_period` with exit 0. No other gate notices: the stale rate is a believable
+one inside the basket-sum band, and the chain identity reads division indices
+alone, never a group's. A flash writes no categories, so this half is skipped
+there and the printed line drops the month.
 
 **A year is completed once its December is published, which Eurostat does in
 mid-January.** `cli.py::_completed_years` therefore asks the all-items series in
@@ -157,10 +166,12 @@ which is the assertion it exists to make. `sources/eurostat.py#INDEX_SINCE_YEAR`
 carries that and the editorial floor underneath it.
 
 **When it trips:** Eurostat publishes a partial series; `since_year` is earlier
-than the available data; a code new to BG's basket has a short history.
+than the available data; a code new to BG's basket has a short history; the
+release landed with one code still unfilled for its month.
 
-**What to do:** the message names the code and the missing years. If upstream
-published partially, wait — do not widen the gate.
+**What to do:** the message names the code and the missing years, or the month
+each of its two readings is at. If upstream published partially, wait — do not
+widen the gate.
 
 ## Gate 6 — link status
 
@@ -578,7 +589,7 @@ admits every cell in the workbook.
 → gate: basket sum (Σ(w·r) near headline, ±0.5 pp)...
 → gate: group consistency (each division's groups sum to it)...
 → gate: flash marker (is_flash agrees with the two published months)...
-→ gate: coverage (every division AND group, every completed year 2003→2025; partial 2026 excluded)...
+→ gate: coverage (every division AND group at 2026-06, every completed year 2003→2025; partial 2026 excluded)...
 → gate: link status (52 URLs — both extracts per division plus a sampled group, body inspection)...
 → publishing to ../data/published/
 OK: wrote hicp_categories.json (13 divisions + 46 groups, 2026 weights) + hicp_headline.json (headline 5.2% / 2026-06)
