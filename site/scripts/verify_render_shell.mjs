@@ -1616,6 +1616,28 @@ test("nothing a page draws sits outside a landmark", { skip }, async () => {
   }
 });
 
+test("a link the mounted page shows stays in the page's language", { skip }, async () => {
+  // `verify_render_prerender.mjs` holds this over the served HTML. The
+  // calculator's cards are mounted by the bundle and are in no served file, so
+  // their links are read here, where the pair's other half is hidden.
+  for (const path of ["/", "/how/", "/market/", "/credit/", "/salary/", "/legal/", "/support/"]) {
+    for (const prefix of ["", "/en"]) {
+      await withApp(async (page) => {
+        const crossing = await page.evaluate(
+          (english) =>
+            [...document.querySelectorAll("a[href]:not([hreflang])")]
+              .filter((a) => a.getClientRects().length)
+              .map((a) => a.getAttribute("href"))
+              .filter((href) => /^\/(?!\/)/.test(href) && !/\.[a-z0-9]+(?:[?#]|$)/i.test(href))
+              .filter((href) => /^\/en(?:\/|$)/.test(href) !== english),
+          Boolean(prefix)
+        );
+        assert.deepEqual(crossing, [], `${prefix}${path} shows links into the other tree`);
+      }, `${prefix}${path}`);
+    }
+  }
+});
+
 test("the figures are drawn in the face the page chose, in both languages", { skip }, async () => {
   // A digit is Latin, so shipping only IBM's Cyrillic splits put `0-9`, `€` and
   // `%` on the system stack in BOTH languages — the ledger's own numerals in

@@ -20,6 +20,7 @@
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import { COPY } from "./lib/content.js";
+  import { lang, langHref } from "./lib/stores.js";
   import { REPO_ISSUES_URL } from "./lib/legal-nav.js";
   import { SUPPORT_COPY, livePlatforms } from "./lib/support.js";
 
@@ -27,6 +28,12 @@
   // false` in `support.js` until someone opens the account, so this renders
   // the honest "not open yet" line rather than links to 404s.
   const SUPPORT_LIVE = livePlatforms();
+
+  const { servedLang = null } = $props();
+  // What is no `.l-bg` / `.l-en` pair, a link's tree or an `aria-label`, is
+  // written off the store, and the build has no document to read it from
+  // (`How.svelte`).
+  if (servedLang) lang.set(servedLang);
 </script>
 
 <SiteHeader page="/support/" tagline={COPY.taglineSupport} />
@@ -74,7 +81,7 @@
     <span class="l-en">{SUPPORT_COPY.offsite.en}</span>
   </p>
   <p class="onward">
-    <a href="/legal/#privacy">
+    <a href="{langHref('/legal/', $lang)}#privacy">
       <span class="l-bg">{SUPPORT_COPY.privacyK.bg} →</span>
       <span class="l-en">{SUPPORT_COPY.privacyK.en} →</span>
     </a>

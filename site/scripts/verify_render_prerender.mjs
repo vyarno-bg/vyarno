@@ -540,6 +540,37 @@ test("the served pages carry one language, not two", { skip: needsBuild }, async
 });
 
 test(
+  "a link on a served page stays in the language the page is in",
+  { skip: needsBuild },
+  async () => {
+    // The URL decides the language (`stores.js`), so a link written as the
+    // Bulgarian path on an English page is a reader served Bulgarian for
+    // following it, on every click but the masthead's. One rule over every
+    // served page, because a link is added in a component and nobody opens
+    // `/en/` to follow it. The language control is the one link that must
+    // cross, and it says so with `hreflang`.
+    for (const page of SERVED_PAGES) {
+      const english = page[0] === "en";
+      const html = await readFile(join(DIST, ...page), "utf8");
+      const mounted = html.slice(html.indexOf('<div id="app">'));
+      const crossing = [...mounted.matchAll(/<a\b[^>]*>/g)]
+        .map(([tag]) => tag)
+        .filter((tag) => !/\shreflang=/.test(tag))
+        .map((tag) => /\shref="(\/[^"/][^"]*|\/)"/.exec(tag)?.[1])
+        // A page of this site, not a file it serves: `/llms.txt` has no tree.
+        .filter((href) => href && !/\.[a-z0-9]+(?:[?#]|$)/i.test(href))
+        .filter((href) => /^\/en(?:\/|$)/.test(href) !== english);
+      assert.deepEqual(
+        crossing,
+        [],
+        `${page.join("/")} is served in ${english ? "English" : "Bulgarian"} and links ` +
+          "into the other tree. Write the link through `langHref`."
+      );
+    }
+  }
+);
+
+test(
   "the English tree is written, and it is written in English",
   { skip: needsBuild },
   async () => {

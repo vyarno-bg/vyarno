@@ -558,7 +558,7 @@
           ceiling and the net of an average is not the average of the nets. Nor does an average say
           how many people earn less than it. The column with your net is worked out on this device
           only.
-          <a href="/legal/#sources">{COPY.oursMoreK.en} →</a>
+          <a href="{langHref('/legal/', 'en')}#sources">{COPY.oursMoreK.en} →</a>
         </span>
       </p>
     </details>

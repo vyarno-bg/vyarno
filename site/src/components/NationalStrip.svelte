@@ -7,7 +7,7 @@
   card, which the sparkline is drawn against.
 -->
 <script>
-  import { lang } from "$lib/stores.js";
+  import { lang, langHref } from "$lib/stores.js";
   import { COPY, HOME, t } from "$lib/content.js";
   import {
     bgIn,
@@ -612,7 +612,7 @@
             </span>
             <span class="l-en">
               {COPY.oursNote.en}
-              <a href="/legal/#sources">{COPY.oursMoreK.en} →</a>
+              <a href="{langHref('/legal/', 'en')}#sources">{COPY.oursMoreK.en} →</a>
             </span>
           </div>
         </div>

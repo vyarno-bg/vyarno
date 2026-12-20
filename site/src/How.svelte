@@ -336,7 +336,7 @@
       {#if check}
         <a href={httpUrl(check)} target="_blank" rel="noopener">check</a>&nbsp;
       {/if}
-      <a href="/legal/#sources">{COPY.oursMoreK.en} →</a>
+      <a href="{langHref('/legal/', 'en')}#sources">{COPY.oursMoreK.en} →</a>
     </span>
   </p>
 {/snippet}
@@ -1120,8 +1120,8 @@
           {fmt0(calc.cityHome.nDistricts)} districts, and the comparison with {calc.cityHome
             .baselineYear}, are our arithmetic over its figures, which is why they are named here
           rather than attributed to it. The figures from closed sales are on
-          <a href="/market/">the market page</a>, because they come from Eurostat and NSI and
-          measure something else.
+          <a href={langHref("/market/", "en")}>the market page</a>, because they come from Eurostat
+          and NSI and measure something else.
         </span>
       </p>
     {/if}
@@ -1367,7 +1367,7 @@
        bought by taking that check off. -->
   <nav class="onward" aria-label={t(COPY.howTitle, $lang)}>
     <p>
-      <a href="/">
+      <a href={langHref("/", $lang)}>
         <span class="l-bg">{COPY.howToCalculatorK.bg} →</span>
         <span class="l-en">{COPY.howToCalculatorK.en} →</span>
       </a>
@@ -1377,7 +1377,7 @@
       </span>
     </p>
     <p>
-      <a href="/market/">
+      <a href={langHref("/market/", $lang)}>
         <span class="l-bg">{COPY.howToMarketK.bg} →</span>
         <span class="l-en">{COPY.howToMarketK.en} →</span>
       </a>

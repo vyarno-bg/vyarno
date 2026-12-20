@@ -670,7 +670,7 @@
           check{queries.length > 1 ? ` ${i + 1}` : ""}
         </a>&nbsp;
       {/each}
-      <a href="/legal/#sources">{COPY.oursMoreK.en} →</a>
+      <a href="{langHref('/legal/', 'en')}#sources">{COPY.oursMoreK.en} →</a>
     </span>
   </p>
 {/snippet}
@@ -3476,7 +3476,7 @@
       </span>
       <span class="l-en">
         What part of those loans carry a floating rate is on
-        <a href="/credit/#fixation">the borrowing page</a>.
+        <a href="{langHref('/credit/', 'en')}#fixation">the borrowing page</a>.
       </span>
     </p>
   </section>
@@ -3816,8 +3816,9 @@
       твоята собствена сметка е в <a href="/">калкулатора</a>.
     </span>
     <span class="l-en">
-      How everything else on the site is worked out is on <a href="/how/">the numbers page</a>, and
-      your own arithmetic is in <a href="/">the calculator</a>.
+      How everything else on the site is worked out is on <a href={langHref("/how/", "en")}>
+        the numbers page
+      </a>, and your own arithmetic is in <a href={langHref("/", "en")}>the calculator</a>.
     </span>
   </p>
 </main>

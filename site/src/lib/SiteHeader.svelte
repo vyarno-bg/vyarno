@@ -73,7 +73,7 @@
    * jump; a single `href="#main"` would leave five pages with a wordmark that
    * does nothing recognisable.
    */
-  const brandHref = $derived(page === "/" ? "#main" : "/");
+  const brandHref = $derived(page === "/" ? "#main" : langHref("/", $lang));
 
   /**
    * The section the reader is looking at, or "" near the top of the page.

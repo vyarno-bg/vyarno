@@ -34,6 +34,12 @@
   // indistinguishable from an oversight. `legal.js#identityRows` decides;
   // this page renders.
   const IDENTITY_ROWS = identityRows(LEGAL_FORM);
+
+  const { servedLang = null } = $props();
+  // What is no `.l-bg` / `.l-en` pair, a link's tree or an `aria-label`, is
+  // written off the store, and the build has no document to read it from
+  // (`How.svelte`).
+  if (servedLang) lang.set(servedLang);
 </script>
 
 <SiteHeader page="/legal/" tagline={COPY.taglineLegal} />
