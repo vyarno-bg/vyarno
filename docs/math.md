@@ -1292,6 +1292,36 @@ five years is the fastest rise, which is news to a seller and to a buyer in
 opposite directions, and the page says which figure it is and nothing about
 whose news.
 
+### Supply: permits and the cost of building
+
+```
+permits.changePct  = PCH_SM[q]                         Eurostat's own, q = the block's ref_period
+permits.annual     = THS[year]                         thousands of dwellings, as published
+new'[q]            = new[q] / mean(new[2021-Q1..Q4]) × 100   the new-dwelling price index on 2021
+costSince          = cost[t] − 100                     t = the last quarter both carry
+newBuildPriceSince = new'[t] − 100
+```
+
+Both construction blocks are dated by their own `ref_period`, which ran a
+quarter ahead of the deals at the 2026-12-20 refresh. **The quarter is read
+through Eurostat's rate on the same quarter a year earlier, never against the
+quarter before**: the series is not seasonally adjusted, and a quarter on
+quarter would partly measure the calendar.
+
+**The one figure that is ours is the rebasing.** Eurostat put construction cost
+on 2021 and house prices on 2015, so two lines each on its own base would
+compare two base years. The new-dwelling index is divided by its own 2021
+average, which moves every quarter by one factor and so keeps every ratio in
+the series; a base year missing a quarter returns nothing rather than a mean of
+three (`mirror.js#rebaseToYear`). **New dwellings, not the total**: an existing
+flat's price has no construction cost in it. Both lines run from 2021-Q1 to the
+last quarter both carry, on one scale from zero.
+
+What the pair can say is which grew faster since 2021: at 2026-Q2 construction
+cost stood at 230.8 and the rebased new-dwelling price at 178.3. It cannot say
+what a builder earns, because the price also carries land, VAT and the
+developer's margin, and the cost index carries none of them.
+
 ### Every field the page loads, and what happens to it
 
 Every payload the page loads is below, field by field: **drawn, or not drawn
@@ -1336,7 +1366,9 @@ invites the reading the mix will not support. **`avg_deal_eur.latest`**: the
 same cell as `series_by_period[ref_period]`, which is the one the payload dates.
 **`price_index_eu` and `price_index_real_eu`**: no section of the page draws
 `view/market.js#marketEuComparison` yet. **`building_permits` and
-`construction_cost`**: no section of the page draws them yet.
+`construction_cost`**: no section of the page draws `view/market.js#marketSupply`
+yet; when one does, the quarterly permit index and the annual index stay
+undrawn, as the levels the rate and the count are checked against.
 
 **`house_market_structure.json`**
 
@@ -1436,6 +1468,7 @@ basket.
 | both wage comparators round and dead-band alike | `mirror.js#wageGap` is the only place either computes a distance; `verify_wiring.mjs` asserts no `view/` module computes one |
 | the borrowed share never divides leva by a euro figure | `mortgage.json` publishes the volume in euro and marks it, and `view/market.js#marketBorrowedShare` draws no gross line from a volume not marked `EUR` |
 | an EU rank is a member's place on the value as printed, with the aggregates beside it | `view/market.js#marketEuComparison` reads `RCH_A` for the nominal year and ranks through `mirror.js#rankDescending`, which takes the printed precision and has no default |
+| construction cost is set against the new-dwelling price index on one base, over the quarters both carry | `view/market.js#marketSupply` rebases the `new` field through `mirror.js#rebaseToYear` at `construction_cost.base_year` |
 | the market strip positions and never scores | `mirror.js#rangePosition` takes one reading and one range, so there is no second series to weigh it against and no total to draw |
 | the sector card can never become a sector rank | `mirror.js#meanRungPosition` takes no anchor, so there is no parameter to hand it a sector average through |
 

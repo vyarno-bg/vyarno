@@ -46,6 +46,7 @@ import {
   marketEuComparison,
   EU_HORIZONS,
   EU_NEIGHBOUR,
+  marketSupply,
 } from "../src/lib/view/market.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
@@ -1084,6 +1085,9 @@ test("every market series a chart is drawn from contains zero in its scale", () 
     dealNew: marketAverageDealSeries(market, "new"),
     dealExisting: marketAverageDealSeries(market, "existing"),
     overburden: marketOverburdenSeries(structure),
+    permitsAnnual: marketSupply(market).permits.annual,
+    costLine: marketSupply(market).costAgainstPrice.lines[0],
+    newBuildLine: marketSupply(market).costAgainstPrice.lines[1],
   };
   for (const [name, series] of Object.entries(all)) {
     assert.ok(series.points.length > 4, `${name} carries ${series.points.length} points`);
@@ -1821,4 +1825,147 @@ test("the published EU ranking agrees with an independent sort of the payload", 
       assert.equal(r.of, values.length, `${side} ${horizon}: count`);
     }
   }
+});
+
+// ---------------------------------------------------------------------------
+// Supply: permits and the cost of building
+// ---------------------------------------------------------------------------
+
+/** Permits, cost and the price index, shaped as `house_market.json` carries them. */
+function supplyMarket() {
+  return {
+    ref_period: "2026-Q2",
+    price_index: {
+      dataset: "prc_hpi_q",
+      source_url: "https://example.invalid/prc_hpi_q",
+      api_url: "https://example.invalid/api/prc_hpi_q",
+      base_year: 2015,
+      // New dwellings average 145 over 2021. The total is kept apart from
+      // them so a line read off the wrong field cannot land on the same values.
+      series_by_period: {
+        "2020-Q4": { total: 150, new: 100 },
+        "2021-Q1": { total: 150, new: 130 },
+        "2021-Q2": { total: 155, new: 140 },
+        "2021-Q3": { total: 160, new: 150 },
+        "2021-Q4": { total: 165, new: 160 },
+        "2026-Q2": { total: 300, new: 290 },
+      },
+      status_by_period: {
+        "2020-Q4": { new: "b" },
+        "2021-Q2": { total: "e" },
+        "2026-Q2": { new: "p" },
+      },
+    },
+    building_permits: {
+      dataset: "sts_cobp_q",
+      source_url: "https://example.invalid/sts_cobp_q",
+      api_url: "https://example.invalid/api/sts_cobp_q",
+      unit: "index_2021=100",
+      base_year: 2021,
+      // A quarter past the block's own `ref_period`, for the reason the deals
+      // fixture carries one: with the two equal, reading the newest key
+      // instead of the dated one would pass.
+      ref_period: "2026-Q3",
+      series_by_period: { "2025-Q3": 135.4, "2026-Q3": 86.2, "2026-Q4": 99.0 },
+      // Eurostat's rate, deliberately NOT the index ratio (-36.34%).
+      annual_rate_pct: { "2026-Q3": -36.0, "2026-Q4": -1.0 },
+      rate_status_by_period: { "2026-Q3": "p" },
+      annual: {
+        dataset: "sts_cobp_a",
+        source_url: "https://example.invalid/sts_cobp_a",
+        api_url: "https://example.invalid/api/sts_cobp_a",
+        unit: "thousand_dwellings",
+        ref_period: "2025",
+        dwellings_thousands_by_year: { 2023: 47.3, 2024: 39.8, 2025: 49.8 },
+        status_by_year: { 2025: "p" },
+      },
+    },
+    construction_cost: {
+      dataset: "sts_copi_q",
+      source_url: "https://example.invalid/sts_copi_q",
+      api_url: "https://example.invalid/api/sts_copi_q",
+      unit: "index_2021=100",
+      base_year: 2021,
+      ref_period: "2026-Q3",
+      series_by_period: { "2020-Q4": 92.3, "2021-Q1": 92.7, "2026-Q2": 230.8, "2026-Q3": 231.1 },
+      annual_rate_pct: { "2026-Q3": 10.2 },
+      status_by_period: { "2026-Q2": "p", "2026-Q3": "p" },
+      rate_status_by_period: { "2026-Q3": "p" },
+    },
+  };
+}
+
+test("the permit headline is Eurostat's own rate at the permits' own quarter", () => {
+  const { permits, cost } = marketSupply(supplyMarket());
+  assert.equal(permits.period, "2026-Q3", "dated by the deals' clock or by the newest key");
+  assert.equal(permits.changePct.value, -36.0, "the rate was computed, not read");
+  assert.equal(permits.changePct.refPeriod, "2026-Q3");
+  assert.equal(permits.changePct.method, null, "a published figure was captioned as ours");
+  assert.equal(permits.changePct.apiUrl, "https://example.invalid/api/sts_cobp_q");
+  assert.equal(permits.index.value, 86.2);
+  assert.equal(permits.flag, "p");
+  assert.equal(cost.changePct.value, 10.2);
+  assert.equal(cost.changePct.apiUrl, "https://example.invalid/api/sts_copi_q");
+});
+
+test("the permit count is the annual cube's, dated by its own year", () => {
+  const { annual } = marketSupply(supplyMarket()).permits;
+  assert.deepEqual(
+    annual.points.map((p) => [p.period, p.value]),
+    [
+      ["2023", 47.3],
+      ["2024", 39.8],
+      ["2025", 49.8],
+    ]
+  );
+  assert.equal(annual.refPeriod, "2025");
+  assert.equal(annual.apiUrl, "https://example.invalid/api/sts_cobp_a", "cited the quarterly cube");
+  assert.equal(annual.unit, "thousand_dwellings");
+  assert.deepEqual(annual.flags, { 2025: "p" });
+});
+
+test("cost and new-build prices share the cost index's base, over the quarters both carry", () => {
+  const c = marketSupply(supplyMarket()).costAgainstPrice;
+  assert.equal(c.baseYear, 2021);
+  assert.equal(c.from, "2021-Q1", "a quarter before the base year reached the chart");
+  assert.equal(c.to, "2026-Q2", "a quarter only the cost index carries reached the chart");
+  const [cost, price] = c.lines;
+  assert.deepEqual(
+    cost.points.map((p) => p.period),
+    price.points.map((p) => p.period)
+  );
+  // New dwellings over their own 2021 average of 145, never the total.
+  assert.ok(near(price.points[0].value, (130 / 145) * 100, 1e-9));
+  assert.ok(near(price.latest.value, 200, 1e-9));
+  assert.ok(near(c.newBuildPriceSincePct, 100, 1e-9));
+  assert.ok(near(c.costSincePct, 130.8, 1e-9));
+  // The rebasing is ours and says so; the cost line is Eurostat's as published.
+  assert.ok(price.method && price.derivedFrom?.[0] === "https://example.invalid/api/prc_hpi_q");
+  assert.equal(cost.method, null);
+  // Flags on the quarters drawn, the price line's own purchase type's.
+  assert.deepEqual(cost.flags, { "2026-Q2": "p" });
+  assert.deepEqual(price.flags, { "2026-Q2": "p" });
+  assert.equal(c.scale.min, 0);
+  assert.equal(c.scale.max, 230.8);
+
+  const empty = marketSupply(null);
+  assert.equal(empty.costAgainstPrice.to, null);
+  assert.equal(empty.permits.changePct.value, null);
+});
+
+test("the published supply lines start at the base year and the price line averages 100 there", () => {
+  const market = read("house_market");
+  if (!market?.construction_cost) return; // no refresh in this checkout
+  const c = marketSupply(market).costAgainstPrice;
+  assert.equal(c.from, `${market.construction_cost.base_year}-Q1`);
+  assert.ok(c.to <= market.construction_cost.ref_period && c.to <= market.ref_period);
+  // Recomputed from the payload without the view's code.
+  const prices = market.price_index.series_by_period;
+  const year = [1, 2, 3, 4].map((q) => prices[`${c.baseYear}-Q${q}`].new);
+  const mean = year.reduce((a, b) => a + b) / 4;
+  assert.ok(near(c.lines[1].latest.value, (prices[c.to].new / mean) * 100, 1e-9));
+  assert.equal(c.lines[0].latest.value, market.construction_cost.series_by_period[c.to]);
+  const { permits } = marketSupply(market);
+  assert.equal(permits.annual.refPeriod, market.building_permits.annual.ref_period);
+  assert.ok(permits.annual.latest.value > 0);
 });
