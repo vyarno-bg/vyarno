@@ -1304,10 +1304,25 @@
     color: var(--ink-2);
     margin-bottom: 5px;
   }
+  /* Day, month, year on one row while the day and the year fit at their
+     widths, which are in rem and grow with the text: at 200% the two alone
+     are wider than a phone, so the year goes to a row of its own. */
   .dmy {
-    display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr) 6rem;
+    display: flex;
+    flex-wrap: wrap;
     gap: 8px;
+  }
+  .dmy > * {
+    min-width: 0;
+  }
+  .dmy > :nth-child(1) {
+    flex: 0 1 4.5rem;
+  }
+  .dmy > :nth-child(2) {
+    flex: 1 1 0;
+  }
+  .dmy > :nth-child(3) {
+    flex: 0 1 6rem;
   }
   .how-got {
     display: flex;
@@ -1418,6 +1433,40 @@
   .receipt .grand td {
     border-top: 2px solid var(--ink);
     border-bottom: 0;
+  }
+  /* On screen each row is a line that wraps, as the payslip's are
+     (`PayslipTable.svelte`): at 200% text on a phone a line's longest word
+     and its amount do not fit side by side, and as two table columns they
+     push the page sideways. The rules go on the row so a wrapped amount sits
+     inside them. Paper keeps the table and its own layout below. */
+  @media screen {
+    .receipt thead,
+    .receipt tbody {
+      display: block;
+    }
+    .receipt tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      border-bottom: 1px solid var(--line);
+    }
+    .receipt th,
+    .receipt td,
+    .receipt thead th,
+    .receipt .grand th,
+    .receipt .grand td {
+      border: 0;
+    }
+    .receipt th:first-child {
+      flex: 1 1 0;
+    }
+    .receipt .num {
+      margin-left: auto;
+    }
+    .receipt tr.grand {
+      border-top: 2px solid var(--ink);
+      border-bottom: 0;
+    }
   }
 
   /* The legal basis, one tap under the line: the citation is the summary, so
