@@ -1,0 +1,173 @@
+"""`refresh --source credit` end to end, on a book made up for the purpose.
+
+The arm reads some forty series from three publishers and no recorded set of
+them is committed, so its connectors are replaced here by one invented book
+whose figures agree with each other the way the real ones do. That says nothing
+about ЕЦБ or БНБ, which `test_ecb.py` and `test_bnb.py` hold on recorded
+responses. What it holds is the arm between them: that a cell БНБ did not
+compute is refused by a gate in words, at exit 3, with nothing written.
+"""
+
+import json
+from datetime import date
+from pathlib import Path
+
+import pytest
+from click.testing import CliRunner
+
+from vyarno_pipeline import cli, clock
+from vyarno_pipeline.sources.bnb import LOAN_PURPOSES
+from vyarno_pipeline.sources.ecb import (
+    BSI_KEYS,
+    BUSINESS_KEYS,
+    CBD2_NPL_SCOPES,
+    CONSUMER_KEYS,
+    SERIES_KEYS,
+    cbd2_npl_key,
+)
+
+#: Seven weeks after the book's newest month, which is the lag MIR runs at.
+PINNED_TODAY = date(2026, 8, 17)
+NEWEST = "2026-06"
+
+
+def _months(first: str, last: str = NEWEST) -> list[str]:
+    year, month = int(first[:4]), int(first[5:])
+    out = []
+    while f"{year}-{month:02d}" <= last:
+        out.append(f"{year}-{month:02d}")
+        year, month = year + month // 12, month % 12 + 1
+    return out
+
+
+# What households owe, block by block, and what each block is charged. The
+# overdraft block holds €500 m of card balances at 16%, so the €200 m left is
+# charged 6%: the rate the ЕЦБ's overdraft series below has to agree with.
+BLOCKS = {"consumer": (11_000.0, 7.0), "housing": (18_000.0, 3.0), "other": (500.0, 5.0)}
+OVERDRAFT_EUR_M, CARD_EUR_M, CARD_RATE = 700.0, 500.0, 16.0
+OVERDRAFT_RATE = (200.0 * 6.0 + CARD_EUR_M * CARD_RATE) / OVERDRAFT_EUR_M
+TOTAL_EUR_M = sum(volume for volume, _ in BLOCKS.values()) + OVERDRAFT_EUR_M
+BLENDED_RATE = (
+    sum(volume * rate for volume, rate in BLOCKS.values()) + OVERDRAFT_EUR_M * OVERDRAFT_RATE
+) / TOTAL_EUR_M
+
+# One flat rate per ЕЦБ MIR series, by the name cli.py knows its key under.
+MIR_RATES = {
+    "consumer_aar": 9.0,
+    "consumer_aprc": 10.0,
+    "consumer_volume": 700.0,
+    "overdraft_aar": 6.0,
+    "card_aar": 21.0,
+    "deposit_overnight": 0.01,
+    "deposit_term": 1.5,
+    "deposit_term_volume": 300.0,
+    "deposit_term_stock": 0.5,
+    "household_stock": round(BLENDED_RATE, 2),
+    "new_business_aar": 2.5,
+    "business_aar": 3.5,
+    "business_small_volume": 100.0,
+}
+
+
+def _mir(key: str, start_period: str = "2020-01", **_ignored) -> dict[str, float]:
+    """A lev leg stops at the changeover; a euro leg runs to the newest month."""
+    names = {v: k for k, v in {**SERIES_KEYS, **CONSUMER_KEYS, **BUSINESS_KEYS}.items()}
+    stem, _, currency = names[key].rpartition("_")
+    last = "2025-12" if currency == "bgn" else NEWEST
+    return dict.fromkeys(_months(start_period, last), MIR_RATES[stem])
+
+
+def _cbd2(key: str, **_ignored) -> dict[str, float]:
+    ratio = {"households": 2.4, "corporations": 4.7, "all": 3.0}
+    scope = next(s for s in CBD2_NPL_SCOPES if cbd2_npl_key(s) == key)
+    quarters = [f"{y}-Q{q}" for y in range(2020, 2027) for q in range(1, 5)]
+    return {q: ratio[scope] for q in quarters if q <= "2026-Q1"}
+
+
+def _bsi(key: str, **_ignored) -> dict[str, float]:
+    # Loans sit 3% above БНБ's total: BSI counts the NPISH lending БНБ leaves out.
+    level = {BSI_KEYS["household_deposits"]: 56_000.0, BSI_KEYS["household_loans"]: 31_106.0}
+    return dict.fromkeys(_months("2022-01"), level[key])
+
+
+@pytest.fixture
+def book(monkeypatch: pytest.MonkeyPatch) -> dict:
+    """БНБ's two workbooks as the connectors return them, wired into the arm."""
+    months = _months("2007-01")
+    book = {
+        "loans": {
+            purpose: [
+                {"period": m, "volume_eur_m": BLOCKS[purpose][0], "rate_pct": BLOCKS[purpose][1]}
+                for m in months
+            ]
+            for purpose in LOAN_PURPOSES
+        },
+        "revolving": [
+            {
+                "period": m,
+                "overdraft_eur_m": OVERDRAFT_EUR_M,
+                "overdraft_rate_pct": OVERDRAFT_RATE,
+                "card_eur_m": CARD_EUR_M,
+                "card_rate_pct": CARD_RATE,
+                "card_outside_grace_eur_m": 370.0,
+                "card_outside_grace_rate_pct": 21.0,
+            }
+            for m in months
+        ],
+    }
+    monkeypatch.setattr(clock, "today", lambda: PINNED_TODAY)
+    monkeypatch.setattr(cli, "fetch_mir_series", _mir)
+    monkeypatch.setattr(cli, "fetch_cbd2_series", _cbd2)
+    monkeypatch.setattr(cli, "fetch_bsi_series", _bsi)
+    monkeypatch.setattr(cli, "fetch_loan_stock_bg", lambda: book["loans"])
+    monkeypatch.setattr(cli, "fetch_overdraft_card_stock_bg", lambda: book["revolving"])
+    return book
+
+
+def _run(tmp_path: Path):
+    return CliRunner().invoke(cli.main, ["refresh", "--source", "credit", "--out", str(tmp_path)])
+
+
+def test_a_book_that_agrees_with_itself_publishes(tmp_path: Path, book) -> None:
+    """The control: every refusal below is one cell away from this run."""
+    result = _run(tmp_path)
+
+    assert result.exit_code == 0, result.output
+    payload = json.loads((tmp_path / "credit.json").read_text("utf-8"))
+    overdraft = payload["overdraft"]
+    assert (overdraft["stock_eur_m"], overdraft["stock_rate_pct"]) == (200.0, 6.0)
+    assert payload["outstanding"]["total_eur_m"] == TOTAL_EUR_M
+    assert payload["outstanding"]["ref_period"] == NEWEST
+
+
+def _blank(book: dict, workbook: str, month: str, cell: str) -> None:
+    rows = book["revolving"] if workbook == "revolving" else book["loans"][workbook]
+    next(row for row in rows if row["period"] == month)[cell] = None
+
+
+@pytest.mark.parametrize(
+    ("workbook", "month", "cell", "refusal"),
+    [
+        # An amount years back, which only the totals ever add up.
+        ("housing", "2010-03", "volume_eur_m", "housing stock: 2010-03 = None"),
+        ("revolving", "2010-03", "overdraft_eur_m", "overdraft stock: 2010-03 = None"),
+        # The published month: the subtraction's own inputs, then a rate alone.
+        ("revolving", NEWEST, "card_eur_m", "an unreadable cell"),
+        ("revolving", NEWEST, "card_rate_pct", "an unreadable cell"),
+        ("revolving", NEWEST, "card_outside_grace_rate_pct", "БНБ print no rate here"),
+    ],
+)
+def test_a_cell_bnb_did_not_compute_is_refused_by_a_gate_in_words(
+    tmp_path: Path, book, workbook: str, month: str, cell: str, refusal: str
+) -> None:
+    """БНБ write «nc» in a cell they did not compute and the connector hands
+    it on as None "so the absence survives to the gate". Arithmetic that
+    reaches the cell first dies on a TypeError and exit 1, and the operator is
+    told the code is broken where the workbook is."""
+    _blank(book, workbook, month, cell)
+
+    result = _run(tmp_path)
+
+    assert result.exit_code == 3, f"exit {result.exit_code}: {result.exception!r}"
+    assert "GATE FAILED" in result.output and refusal in result.output, result.output
+    assert not (tmp_path / "credit.json").exists()

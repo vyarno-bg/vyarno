@@ -1827,7 +1827,6 @@ def _refresh_credit(out: Path, as_of: date) -> None:
     volume_by_period["overdraft"] = {
         p: revolving_by_period[p]["overdraft_eur_m"] for p in stock_periods
     }
-    volume_by_period["total"] = {p: round(sum(stock_volumes(p).values()), 3) for p in stock_periods}
 
     try:
         # БНБ re-upload the workbooks four days before the ЕЦБ's MIR release
@@ -1842,20 +1841,7 @@ def _refresh_credit(out: Path, as_of: date) -> None:
             ecb_mir_overdraft=spliced["overdraft_aar"],
             ecb_mir_household_stock=raw["household_stock_eur"],
         )
-        # БНБ's totals as fetched, kept whole for the savings cross-check below:
-        # that pair runs on BSI's own month, which is ahead of the rates for a
-        # few days each month and so ahead of what `outstanding` publishes.
-        bnb_household_totals = volume_by_period["total"]
-        # The balances the block publishes stop where the block does. It pairs
-        # each amount with a MIR rate at one month, so a volume running past
-        # `stock_ref` would draw a curve the card above it does not describe.
-        volume_by_period = {
-            block: series_through(series, stock_ref) for block, series in volume_by_period.items()
-        }
         ref_row = revolving_by_period[stock_ref]
-        # The rate this leaves behind is gated against A2Z1 below, which is
-        # what proves the subtraction happened.
-        overdraft_ex_cards_eur_m, overdraft_ex_cards_rate_pct = overdraft_excluding_cards(ref_row)
         stock_blocks = {
             purpose: {
                 "volume_eur_m": stock_by_purpose[purpose][stock_ref]["volume_eur_m"],
@@ -1905,6 +1891,25 @@ def _refresh_credit(out: Path, as_of: date) -> None:
         click.echo("→ gate: the card balance is inside the card is inside the overdraft...")
         for period in stock_periods:
             validate_card_nesting(revolving_by_period[period])
+
+        # Arithmetic on БНБ's amounts starts here, below the two gates that
+        # refuse an «nc» cell. Above them a sum dies on one as a TypeError and
+        # the gate's own sentence is never printed.
+        #
+        # The totals are kept whole for the savings cross-check below: that
+        # pair runs on BSI's own month, which is ahead of the rates for a few
+        # days each month and so ahead of what `outstanding` publishes.
+        bnb_household_totals = {p: round(sum(stock_volumes(p).values()), 3) for p in stock_periods}
+        # The balances the block publishes stop where the block does. It pairs
+        # each amount with a MIR rate at one month, so a volume running past
+        # `stock_ref` would draw a curve the card above it does not describe.
+        volume_by_period = {
+            block: series_through(series, stock_ref)
+            for block, series in {**volume_by_period, "total": bnb_household_totals}.items()
+        }
+        # The rate this leaves behind is gated against A2Z1 below, which is
+        # what proves the subtraction happened.
+        overdraft_ex_cards_eur_m, overdraft_ex_cards_rate_pct = overdraft_excluding_cards(ref_row)
 
         click.echo("→ gate: БНБ's revolving cells reproduce the ЕЦБ rates beside them...")
         card_cross = cross_check_stock_rate(
