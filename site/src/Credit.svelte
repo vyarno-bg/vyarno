@@ -32,6 +32,7 @@
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
   import { COPY, t } from "./lib/content.js";
+  import { scrollCue } from "./lib/scrollCue.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import LimitsNote from "./lib/LimitsNote.svelte";
@@ -528,7 +529,13 @@
       </p>
     {/if}
 
-    <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.crdTblFixation, $lang)}>
+    <div
+      class="scroll"
+      use:scrollCue
+      role="region"
+      tabindex="0"
+      aria-label={t(COPY.crdTblFixation, $lang)}
+    >
       <table class="fig-table">
         <thead>
           <tr>
@@ -801,7 +808,13 @@
         </p>
       {/if}
 
-      <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.crdTblOwed, $lang)}>
+      <div
+        class="scroll"
+        use:scrollCue
+        role="region"
+        tabindex="0"
+        aria-label={t(COPY.crdTblOwed, $lang)}
+      >
         <table class="fig-table">
           <thead>
             <tr>

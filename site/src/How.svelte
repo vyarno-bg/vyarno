@@ -40,6 +40,7 @@
   import PayrollNote from "./lib/PayrollNote.svelte";
   import { Calculator } from "./lib/calculator.svelte.js";
   import { COPY, HOME, t } from "./lib/content.js";
+  import { scrollCue } from "./lib/scrollCue.js";
   import { QUARTERS, unemploymentHistory } from "./lib/view/country.js";
   import { monthsSplit as monthsAreSplit } from "./lib/view/results.js";
   import {
@@ -542,7 +543,13 @@
            is what WAI asks for on a scrollable region. The `role` and the name
            are the other half — a tab stop that announces nothing is worse than
            none. See the .scroll rule below. -->
-      <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.howTblBasket, $lang)}>
+      <div
+        class="scroll"
+        use:scrollCue
+        role="region"
+        tabindex="0"
+        aria-label={t(COPY.howTblBasket, $lang)}
+      >
         <table class="fig-table">
           <thead>
             <tr>
@@ -720,7 +727,13 @@
            is what WAI asks for on a scrollable region. The `role` and the name
            are the other half — a tab stop that announces nothing is worse than
            none. See the .scroll rule below. -->
-      <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.howTblWedge, $lang)}>
+      <div
+        class="scroll"
+        use:scrollCue
+        role="region"
+        tabindex="0"
+        aria-label={t(COPY.howTblWedge, $lang)}
+      >
         <table class="fig-table">
           <thead>
             <tr>
@@ -875,7 +888,13 @@
            is what WAI asks for on a scrollable region. The `role` and the name
            are the other half — a tab stop that announces nothing is worse than
            none. See the .scroll rule below. -->
-      <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.howTblLadder, $lang)}>
+      <div
+        class="scroll"
+        use:scrollCue
+        role="region"
+        tabindex="0"
+        aria-label={t(COPY.howTblLadder, $lang)}
+      >
         <table class="fig-table">
           <thead>
             <tr>
@@ -1303,7 +1322,13 @@
            is what WAI asks for on a scrollable region. The `role` and the name
            are the other half — a tab stop that announces nothing is worse than
            none. See the .scroll rule below. -->
-      <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.howColWage, $lang)}>
+      <div
+        class="scroll"
+        use:scrollCue
+        role="region"
+        tabindex="0"
+        aria-label={t(COPY.howColWage, $lang)}
+      >
         <table class="fig-table">
           <!-- A caption rather than a column heading: with the quarters across
                the top and the years down the side there is no column left to

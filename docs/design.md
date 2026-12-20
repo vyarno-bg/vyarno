@@ -150,14 +150,18 @@ layer is drawn in the colour of the ground, and these boxes sit on `--paper`, on
 `--surface` and over `.mark` rows tinted `--real-soft`. A mask thins whatever is
 under it and names no colour.
 
-It is driven by the box's own scroll position through a scroll timeline, so a
-browser without one draws the clipped column and nothing else. Two things in the
-rule are load-bearing: the `!important` on both animation declarations, which
-outranks the reduced-motion reset for a fade that only moves under the reader's
-own finger, and `:not(:focus-visible)`, because a mask is clipped to the border
-box and the keyboard's ring is drawn outside it, so a masked box has no ring.
+It is driven by the box's own scroll position through a scroll timeline. A
+browser without one (Firefox, Safari before 26) gets the same two lengths from
+`scrollCue.js`, an action on every `.scroll` box that sets them from the same
+position and does nothing where the timeline exists; without it those readers
+got the clipped column and nothing to say so. Two things in the rule are
+load-bearing: the `!important` on both animation declarations, which outranks
+the reduced-motion reset for a fade that only moves under the reader's own
+finger, and `:not(:focus-visible)`, because a mask is clipped to the border box
+and the keyboard's ring is drawn outside it, so a masked box has no ring. On
+paper the mask comes off, since nothing is past the edge.
 `verify_render_market.mjs` §"a table wider than its box says so" measures it on
-every page that has one.
+every page that has one, with the timeline and without.
 
 ### A thumb gets 44px
 

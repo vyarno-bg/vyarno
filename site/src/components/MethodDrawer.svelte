@@ -10,6 +10,7 @@
 <script>
   import { lang } from "$lib/stores.js";
   import { COPY } from "$lib/content.js";
+  import { scrollCue } from "$lib/scrollCue.js";
   import { integer, percentSigned } from "$lib/format.js";
   import { rateFor } from "$lib/mirror.js";
   import { anchorKind } from "$lib/view/basket.js";
@@ -194,6 +195,7 @@
        that announces nothing is worse than none. -->
   <div
     class="scroll"
+    use:scrollCue
     role="region"
     tabindex="0"
     aria-label={COPY.howTblBasket[$lang] ?? COPY.howTblBasket.en}

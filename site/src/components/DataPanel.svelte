@@ -19,6 +19,7 @@
 <script>
   import { lang } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
+  import { scrollCue } from "$lib/scrollCue.js";
   import { dateShort, period, periodLong, httpUrl } from "$lib/format.js";
 
   let {
@@ -94,7 +95,13 @@
        the wrapper is a named tab stop: between the phone stack and about 700px
        no key reaches the last two columns otherwise. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.dataPanelTitle, $lang)}>
+  <div
+    class="scroll"
+    use:scrollCue
+    role="region"
+    tabindex="0"
+    aria-label={t(COPY.dataPanelTitle, $lang)}
+  >
     <table class="mono">
       <thead>
         <tr>
