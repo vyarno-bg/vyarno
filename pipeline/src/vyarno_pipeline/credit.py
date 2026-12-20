@@ -226,6 +226,15 @@ def overdraft_excluding_cards(row: dict[str, Any]) -> tuple[float, float]:
     left. €205 m at 6.46% looks no more right than €695 m at 13.2%, which is
     why `cross_check_stock_rate` holds the result to A2Z1.
     """
+    cells = {
+        name: row[name]
+        for name in ("overdraft_eur_m", "overdraft_rate_pct", "card_eur_m", "card_rate_pct")
+    }
+    if any(not isinstance(cell, (int, float)) for cell in cells.values()):
+        raise MortgageValidationError(
+            f"Overdraft less cards at {row.get('period')}: an unreadable cell — "
+            f"{cells!r}. БНБ write «nc» where they did not compute one."
+        )
     amount = round(row["overdraft_eur_m"] - row["card_eur_m"], 3)
     rate = round(
         (
@@ -263,6 +272,11 @@ def cross_check_stock_rate(
     €205 m at 6.46% looks wrong; what proves the subtraction happened is that
     the rate it leaves behind is the one the ЕЦБ publish.
     """
+    if not isinstance(bnb_pct, (int, float)):
+        raise MortgageValidationError(
+            f"{what} at {period}: БНБ print no rate here ({bnb_pct!r}). «nc» is a "
+            f"cell they did not compute, and there is nothing to hold to the ЕЦБ's."
+        )
     ecb_pct = rate_at(ecb, period, "ЕЦБ MIR", what)
     delta = round(abs(bnb_pct - ecb_pct), 4)
     if delta > CROSS_CHECK_TOLERANCE_PP:

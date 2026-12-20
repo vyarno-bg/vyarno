@@ -192,6 +192,9 @@ def test_the_overdraft_block_less_its_cards_keeps_what_the_rest_is_charged():
         "card_rate_pct": 20.0,
     }
     assert overdraft_excluding_cards(row) == (200.0, 5.0)
+    # «nc» in any of the four is a refusal with a sentence, not a TypeError.
+    with pytest.raises(MortgageValidationError, match="unreadable cell"):
+        overdraft_excluding_cards({**row, "card_rate_pct": None})
 
 
 def test_a_bnb_cell_that_stops_reproducing_its_ecb_series_stops_the_run():

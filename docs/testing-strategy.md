@@ -484,8 +484,8 @@ it meant.
   day it was read, in `data-sources.md` — the pattern
   [`legal.md`](./legal.md) uses for licence terms, and for the same reason.
 - **A line the coverage report shows uncovered**, where the answer to "why not"
-  is written down. `data.js`'s two `fetchJson` arms and the eight `_refresh_*`
-  arms in `cli.py` that no end-to-end test drives are the two, and both entries
+  is written down. `data.js`'s two `fetchJson` arms and the `_refresh_*` arms
+  in `cli.py` that no end-to-end test drives are the two, and both entries
   below say what covering them would cost and what it would buy.
 
 ## Is the core logic well covered?
@@ -644,6 +644,21 @@ the pipeline is designed to make loud: the gates abort the run, nothing is
 published, and the site keeps serving the previous figures with their real date.
 A stale fixture, by contrast, is a test that passes while the connector is
 broken, which is worse than the gap.
+
+Two arms are driven without paying that cost, and neither is an exception to
+it. The payroll arm has one fetch and its page was already committed for the
+connector's own tests (`test_cli_payroll.py`). The credit arm is run on a book
+invented for the purpose, with its connectors replaced (`test_cli_credit.py`):
+there is no upstream for that to go stale against, and it proves nothing about
+one. It is there because the arm does arithmetic on cells БНБ may leave
+uncomputed, and only running the arm shows a gate reaching such a cell before a
+sum does.
+
+What a gap in the driven arms must not hide is a gate that is no longer called.
+That needs no fixture: `test_cli_dispatch.py` reads every arm's body and holds
+its gate calls to `ARM_GATES`, inside the handler that exits 3 and ahead of the
+write. The same file makes each arm's first fetch refuse its response, and runs
+each with its upstream unreachable, for the two other exit codes.
 
 What *was* worth testing there is the dispatcher above those arms
 (`test_cli_dispatch.py`): forty lines of pure branching, no network, guarding
