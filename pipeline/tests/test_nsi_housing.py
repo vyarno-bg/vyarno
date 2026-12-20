@@ -159,6 +159,8 @@ def test_every_published_value_is_rounded_to_the_precision_nsi_print():
                         f"{stem} {geography or 'national'} {field} {period} is "
                         f"{value!r}, which is not a figure НСИ print"
                     )
+    # The docstring's own cell. Rounding to whole numbers passes the loop above.
+    assert _parsed("HSI_2.4.5")["София"]["total"]["2026-Q1"] == -19.2
 
 
 # --- the parse as a whole --------------------------------------------------

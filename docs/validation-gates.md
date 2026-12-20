@@ -652,8 +652,12 @@ Three rules keep this honest:
   value in it, which today is the HICP, mortgage and payroll arms.
 - **Do not widen a tolerance to make a test pass.** The tolerances (0.02 pp
   chain, 0.5 pp basket sum, 0.02 pp group sums, 0.30 pp БНБ↔ЕЦБ, [0.25%, 12%]
-  rate bounds) are pinned by their own tests so that widening one is a visible,
-  deliberate act. If a gate trips on real data, the cause is upstream.
+  rate bounds, half a point on the weights summing to 100, a cent on the
+  average deal, 0.2 pp on the tenure split, 150 days from the close of the
+  reference month) are pinned by their own tests so that widening one is a
+  visible, deliberate act. A tolerance is pinned by a value just inside it and
+  one just outside: a test that is whole points out passes under a band ten
+  times wider. If a gate trips on real data, the cause is upstream.
 - **A tolerance that fails on correct data is a wrong formula, not a tight
   number.** Before retuning, check whether you are measuring the identity the
   data actually satisfies.

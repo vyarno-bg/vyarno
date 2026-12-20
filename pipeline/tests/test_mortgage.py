@@ -12,7 +12,7 @@ consumer-credit column (14.83%, out of range — caught here).
 """
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -179,6 +179,18 @@ def test_staleness_limit_accommodates_the_lag_without_admitting_a_stopped_source
         validate_freshness("2026-01", date(2026, 7, 24), "ECB MIR")  # 173 days
 
 
+def test_the_window_is_counted_from_the_day_the_reference_month_closes():
+    """A month's rate describes the whole month, so its age starts when it ends.
+
+    Counted from the first instead, every series is a month older than it is
+    and a release with a month of its window left is refused.
+    """
+    closes = date(2026, 4, 1)
+    validate_freshness("2026-03", closes + timedelta(days=MAX_STALENESS_DAYS), "ECB MIR")
+    with pytest.raises(MortgageValidationError, match="do not ship a stale"):
+        validate_freshness("2026-03", closes + timedelta(days=MAX_STALENESS_DAYS + 1), "ECB MIR")
+
+
 def test_freshness_handles_a_december_reference_month():
     """Month arithmetic must roll the year over correctly."""
     validate_freshness("2025-12", date(2026, 1, 15), "ECB MIR")
@@ -266,6 +278,13 @@ def test_our_guidance_line_is_stricter_than_the_regulator_and_the_market():
 def test_raises_before_the_measures_took_effect():
     with pytest.raises(MortgageValidationError, match="No BNB lending-limit entry"):
         lending_limits_at(date(2024, 1, 1))
+
+
+def test_a_limit_is_in_force_on_the_day_it_takes_effect():
+    """«In force since 2024-10-01» includes the first of October."""
+    entry = BNB_LENDING_LIMITS[-1]
+    first_day = date.fromisoformat(entry["effective_from"])
+    assert lending_limits_at(first_day)["effective_from"] == entry["effective_from"]
 
 
 def test_limit_entries_are_dated_and_ordered():
