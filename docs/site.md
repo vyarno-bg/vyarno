@@ -106,6 +106,7 @@ site/
 │   ├── verify_view_market.mjs     # which published field feeds which market figure
 │   ├── verify_view_credit.mjs     # …and which feeds which borrowing figure
 │   ├── verify_view_city.mjs       # …and which feeds each city's own page
+│   ├── verify_view_salary.mjs     # which day's law each figure on /salary/ is under
 │   ├── verify_render_credit.mjs   # /credit/ in a browser: the figures arrive, the shares sum
 │   ├── verify_render_city.mjs     # a city's page in a browser: it draws, fits a phone, compares
 │   ├── verify_wiring.mjs          # which value the template feeds which function
@@ -166,7 +167,8 @@ site/
         │   ├── share.js      # what leaves the page when a reader shares it
         │   ├── market.js     # which published field feeds which figure on /market/
         │   ├── city.js       # …on each /market/<city>/
-        │   └── credit.js     # …and on /credit/
+        │   ├── credit.js     # …and on /credit/
+        │   └── salary.js     # …and on /salary/, under which day's law
         ├── calculator.svelte.js  # the STATE the components read
         ├── content.js    # BG/EN copy + presets + HOME constants
         ├── share-card.js # the PNG a reader sends, drawn on a canvas
@@ -563,6 +565,7 @@ holds the pairing in both directions, so neither half can be added alone.
 | `market.js`    | Which published field feeds which figure on `/market/`?                           | `verify_view_market.mjs`    |
 | `city.js`      | Which published field feeds which figure on a city's page, `/market/<city>/`?     | `verify_view_city.mjs`      |
 | `credit.js`    | Which published field feeds which figure on `/credit/`?                           | `verify_view_credit.mjs`    |
+| `salary.js`    | Which day's law is each figure on `/salary/` under, and which act says so?        | `verify_view_salary.mjs`    |
 
 What the pairing buys is not tidiness. It makes _where is the test for this
 function_ answerable from the filename, and it makes moving a function between
