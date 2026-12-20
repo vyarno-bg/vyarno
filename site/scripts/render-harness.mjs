@@ -239,7 +239,7 @@ async function newPage(options) {
  *   terminal state and belongs in the predicate too: without it a genuine load
  *   failure hangs the wait instead of failing the assertion that was going to
  *   catch it.
- * - **`/how/`, `/market/` and `/credit/`** — everything on them IS
+ * - **`/how/`, `/market/`, `/credit/` and `/ceni/`** — everything on them IS
  *   prerendered, tables, charts and sources included, so no element proves the
  *   client ran: the frozen copy carries all 23 of `/credit/`'s `.stat` blocks
  *   and their 26 `.src` links, and every assertion would pass reading it. Their
@@ -270,6 +270,7 @@ const READY_BY_ROUTE = {
   "/credit/": () => document.querySelector("#app[data-live] main.credit .stat .src") !== null,
   "/salary/": () => document.querySelector("#app[data-live] main.salary #salPay") !== null,
   "/sdelka/": () => document.querySelector("#app[data-live] main.deal #dealPrice") !== null,
+  "/ceni/": () => document.querySelector("#app[data-live] main.prices table.plist") !== null,
   "/legal/": () =>
     document.readyState === "complete" && document.querySelector("main.legal article") !== null,
   "/support/": () =>

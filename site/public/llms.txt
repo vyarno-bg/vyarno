@@ -65,6 +65,12 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   article it is computed under, and links the text. The sums are the reader's
   own and are computed in their browser; the method and the notary table are
   in the page itself, under «Как е сметнато».
+- https://vyarno.bg/ceni/ — every good and service Bulgaria's inflation is
+  measured on, one row each: its share of the basket and how much its price has
+  changed since the euro (December 2025), over twelve months and since December
+  2020, each with a link to its Eurostat series. Searchable by name. Also the
+  basket split in two three ways: goods and services, energy and the rest,
+  prices the state sets or steers and all others.
 - https://vyarno.bg/legal/ — terms of use, privacy, the provider's identity
   under ЗЕТ чл. 4, and each upstream's own licence wording.
 - https://vyarno.bg/support/ — who pays for the project. It is free for
@@ -76,6 +82,7 @@ hreflang alternate, so quote whichever you read and cite its own URL.
 - https://vyarno.bg/en/credit/ — what borrowing costs, in English
 - https://vyarno.bg/en/salary/ — net and gross pay, in English
 - https://vyarno.bg/en/sdelka/ — what a property deal costs, in English
+- https://vyarno.bg/en/ceni/ — every item's price change, in English
 - https://vyarno.bg/en/legal/ — terms, privacy and the sources, in English
 - https://vyarno.bg/en/support/ — who pays for the project, in English
 

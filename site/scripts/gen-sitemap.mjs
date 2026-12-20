@@ -10,7 +10,7 @@
  * HICP refresh moves `/` and leaves `/credit/` where its rates are. The legal
  * page's is its effective date.
  *
- * Eight routes, each at a Bulgarian and an English address, and a page per city
+ * Nine routes, each at a Bulgarian and an English address, and a page per city
  * in both (`citySitemapPages`): that is the whole site. `/404.html` is
  * deliberately absent (it is `noindex`, and listing an error page is a
  * crawl-budget bug), and `/data/published/*` is absent because `robots.txt`
@@ -167,6 +167,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const credit = dataLastmod("credit", byKey);
   const salary = dataLastmod("salary", byKey);
   const deal = dataLastmod("deal", byKey);
+  const prices = dataLastmod("prices", byKey);
   const pages = [
     { loc: "/", lastmod: home, changefreq: "monthly" },
     { loc: "/how/", lastmod: home, changefreq: "monthly" },
@@ -174,6 +175,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { loc: "/credit/", lastmod: credit, changefreq: "monthly" },
     { loc: "/salary/", lastmod: salary, changefreq: "monthly" },
     { loc: "/sdelka/", lastmod: deal, changefreq: "monthly" },
+    { loc: "/ceni/", lastmod: prices, changefreq: "monthly" },
     { loc: "/legal/", lastmod: LEGAL_LASTMOD, changefreq: "yearly" },
     { loc: "/support/", changefreq: "yearly" },
     { loc: "/en/", lastmod: home, changefreq: "monthly" },
@@ -182,6 +184,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { loc: "/en/credit/", lastmod: credit, changefreq: "monthly" },
     { loc: "/en/salary/", lastmod: salary, changefreq: "monthly" },
     { loc: "/en/sdelka/", lastmod: deal, changefreq: "monthly" },
+    { loc: "/en/ceni/", lastmod: prices, changefreq: "monthly" },
     { loc: "/en/legal/", lastmod: LEGAL_LASTMOD, changefreq: "yearly" },
     { loc: "/en/support/", changefreq: "yearly" },
   ];
@@ -191,6 +194,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   console.log(
     `[gen-sitemap] wrote dist/sitemap.xml — ${pages.length} pages, lastmod ` +
       `home ${home ?? "omitted"}, market ${market ?? "omitted"}, credit ${credit ?? "omitted"}, ` +
-      `salary ${salary ?? "omitted"}`
+      `salary ${salary ?? "omitted"}, prices ${prices ?? "omitted"}`
   );
 }

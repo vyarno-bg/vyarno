@@ -217,10 +217,10 @@ export const FLOORS = {
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),
   },
-  // Raised with `verify_render_city.mjs` and the city page joining the
-  // header, edge and skip-link rules in `verify_render_layout.mjs`.
+  // Raised with `verify_render_prices.mjs` and the served `/ceni/` rows in
+  // `verify_render_prerender.mjs`.
   render: {
-    floor: 296,
+    floor: 370,
     report: join(SITE, ".report-render.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("test:render")),

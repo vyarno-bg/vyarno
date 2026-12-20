@@ -450,12 +450,18 @@ test("the app has no free-text input surface", () => {
   // interpolation renders them. The allowlisted-value scan above would catch
   // them too, since none is in SAFE_VALUE_SOURCES; this says it in the test
   // whose name a reader will look for.
+  //
+  // The one field that holds words is the price list's search box, and it is
+  // allowed by its binding rather than its type: `priceQuery` goes to
+  // `view/prices.js#queryTerms` and the input's own value, which the last
+  // block below holds it to.
   const ALLOWED_TYPES = new Set(["number", "range", "checkbox", "radio"]);
   const offenders = [];
   for (const { name, text } of COMPONENTS) {
     for (const tag of text.match(/<input\b[^>]*>/g) ?? []) {
       const type = tag.match(/type="([a-z]+)"/)?.[1];
       if (type === "text" && /inputmode="decimal"/.test(tag)) continue;
+      if (type === "search" && /bind:value=\{priceQuery\}/.test(tag)) continue;
       if (!type || !ALLOWED_TYPES.has(type)) offenders.push(`${name}: ${tag.slice(0, 80)}`);
     }
     for (const forbidden of ["<textarea", "contenteditable"]) {
@@ -483,6 +489,7 @@ test("the app has no free-text input surface", () => {
     "cashText",
     "m2Text",
     "manualPriceText",
+    "priceQuery",
   ];
   const rendered = [];
   for (const { name, text } of COMPONENTS) {
@@ -500,6 +507,21 @@ test("the app has no free-text input surface", () => {
       "a number, so they may go to an input's value and nowhere else:\n  " +
       rendered.join("\n  ")
   );
+
+  // The search words reach the view's matcher and nothing else: not a COPY
+  // slot, not an attribute, not a heading saying what was searched for.
+  const QUERY_USES = [
+    /let priceQuery = \$state\(""\)/g,
+    /bind:value=\{priceQuery\}/g,
+    /queryTerms\(priceQuery\)/g,
+    /\(priceQuery = ""\)/g,
+  ];
+  const strays = [];
+  for (const { name, text } of COMPONENTS) {
+    const rest = QUERY_USES.reduce((left, use) => left.replace(use, ""), withoutComments(text));
+    if (rest.includes("priceQuery")) strays.push(name);
+  }
+  assert.deepEqual(strays, [], `the search words reach something besides the matcher: ${strays}`);
 });
 
 test("the {@html} scanner balances nested braces and skips comments", () => {

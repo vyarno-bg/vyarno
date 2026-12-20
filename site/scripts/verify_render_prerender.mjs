@@ -68,6 +68,7 @@ import { PAYLOADS } from "../src/lib/payloads.js";
 import { cityRow, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
 import { marketCityPrices } from "../src/lib/view/market.js";
 import { creditGlance } from "../src/lib/view/credit.js";
+import { priceList } from "../src/lib/view/prices.js";
 // The date a crawler reads off the JSON-LD is the same value the sitemap's
 // <lastmod> carries, so the assertion computes it the same way rather than
 // restating the rule.
@@ -709,6 +710,13 @@ test(
           ["en", "sdelka", "index.html"],
         ],
       ],
+      [
+        "prices",
+        [
+          ["ceni", "index.html"],
+          ["en", "ceni", "index.html"],
+        ],
+      ],
     ]) {
       const newest = dataLastmod(route, byKey);
       assert.match(String(newest), /^\d{4}-\d{2}-\d{2}$/, `no ${route} payload carries an as_of`);
@@ -939,3 +947,45 @@ test("every point a served chart marks sits inside the chart", { skip: needsBuil
   }
   assert.ok(seen > 0, "no served chart marks a point, so this read nothing");
 });
+
+test(
+  "every item is a row of the served /ceni/, at its own anchor, with its source",
+  { skip: needsBuild },
+  async () => {
+    // The list is what a search for one price lands on, and a link from
+    // anywhere else names a row by its code. So the served markup carries every
+    // row, unhidden, with every code it answers to and a link to Eurostat's
+    // own series; the bundle only adds the search and the other orders.
+    const { rows } = priceList({ hicpItems: await shipped("hicp_items") });
+    assert.ok(rows.length > 200, `the price list has ${rows.length} rows`);
+    for (const path of [
+      ["ceni", "index.html"],
+      ["en", "ceni", "index.html"],
+    ]) {
+      const html = await servedText(...path);
+      const at = html.search(/<table class="[^"]*\bplist\b/);
+      assert.ok(at > 0, `${path.join("/")} serves no price list`);
+      const table = html.slice(at, html.indexOf("</table>", at));
+      const caption = /<caption[^>]*>([\s\S]*?)<\/caption>/.exec(table)?.[1] ?? "";
+      assert.match(caption, /20\d\d/, `${path.join("/")}: the list's caption carries no year`);
+      const served = [...table.matchAll(/<tr id="([^"]+)"([^>]*)>([\s\S]*?)<\/tr>/g)];
+      assert.equal(
+        served.length,
+        rows.length + 1,
+        `${path.join("/")} serves ${served.length} rows`
+      );
+      const byId = new Map(served.map(([, id, attrs, body]) => [id, { attrs, body }]));
+      for (const r of rows) {
+        const own = r.code.toLowerCase();
+        assert.ok(byId.has(own), `${path.join("/")} has no row #${own}`);
+        const { attrs, body } = byId.get(own);
+        assert.ok(!/\shidden/.test(attrs), `#${own} is served hidden`);
+        // A folded parent's code answers on the row that carries it.
+        for (const id of r.ids.filter((x) => x !== own)) {
+          assert.ok(body.includes(`id="${id}"`), `#${id} lands nowhere in ${path.join("/")}`);
+        }
+        assert.match(body, /href="https:\/\/ec\.europa\.eu\/eurostat\//, `#${own}: no source link`);
+      }
+    }
+  }
+);

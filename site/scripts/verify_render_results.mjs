@@ -531,12 +531,14 @@ test("every sentence that asks for a figure lands on the box it names", { skip }
   // no област, which is its own ask, and every route is walked in each state.
   // `/salary/` asks once, under its presets, until there is an amount, and
   // `/sdelka/` once, where its receipt will be, until there is a price.
+  // `/ceni/` asks only once a search has found nothing, for another word.
   const FIELD = { "/": "#inSalary", "/salary/": "#salPay", "/sdelka/": "#dealPrice" };
   for (const [path, viewport] of [
     ["/", { width: 360, height: 740 }],
     ["/", { width: 1440, height: 900 }],
     ["/salary/", { width: 360, height: 740 }],
     ["/sdelka/", { width: 360, height: 740 }],
+    ["/ceni/", { width: 360, height: 740 }],
   ]) {
     await withApp(
       async (page, errors) => {
@@ -565,17 +567,20 @@ test("every sentence that asks for a figure lands on the box it names", { skip }
           return { count, missed };
         };
         const calc = path === "/";
+        const prices = path === "/ceni/";
         const before = await walk();
         assert.ok(
-          before.count >= (calc ? 5 : 1),
+          before.count >= (calc ? 5 : prices ? 0 : 1),
           `only ${before.count} routes drawn on ${path} before any input`
         );
         if (calc) await page.locator(".homeTog input").check();
-        await page.locator(FIELD[path]).fill("1500");
+        if (prices) await page.locator("#prc-q").fill("zzzz");
+        else await page.locator(FIELD[path]).fill("1500");
         await page.waitForTimeout(300);
         const after = await walk();
         if (calc)
           assert.ok(after.count >= 3, `only ${after.count} routes drawn with a salary typed`);
+        if (prices) assert.equal(after.count, 1, "a search that found nothing asks for no word");
         const missed = [...before.missed, ...after.missed];
         assert.deepEqual(missed, [], `${path} at ${viewport.width}px: ${missed.join(" | ")}`);
         assert.deepEqual(errors, [], errors.join(" | "));

@@ -76,6 +76,7 @@ const BAR_ROUTES = [
   "/credit/",
   "/salary/",
   "/sdelka/",
+  "/ceni/",
   "/legal/",
   "/support/",
   "/404.html",
@@ -86,6 +87,7 @@ const BAR_ROUTES = [
   "/en/credit/",
   "/en/salary/",
   "/en/sdelka/",
+  "/en/ceni/",
   "/en/legal/",
   "/en/support/",
 ];
@@ -266,7 +268,7 @@ for (const path of BAR_ROUTES) {
  * the fold decides it; no element painted in view may also move by half a line
  * of body text, which is where a reader loses their place.
  */
-for (const path of ["/", "/how/", "/market/", "/credit/", "/salary/", "/sdelka/"]) {
+for (const path of ["/", "/how/", "/market/", "/credit/", "/salary/", "/sdelka/", "/ceni/"]) {
   for (const route of [path, `/en${path}`]) {
     for (const width of [360, 1280]) {
       test(`nothing on ${route} moves under the reader at ${width}px`, { skip }, async () => {
@@ -329,7 +331,7 @@ for (const path of ["/", "/how/", "/market/", "/credit/", "/salary/", "/sdelka/"
 // list named the three pages ABOUT figures and not the page that computes them,
 // so five of the six footers offered no way back to `/` and this loop reported
 // green over all of them.
-const CONTENT_ROUTES = ["/", "/how/", "/market/", "/credit/", "/salary/", "/sdelka/"];
+const CONTENT_ROUTES = ["/", "/how/", "/market/", "/credit/", "/salary/", "/sdelka/", "/ceni/"];
 
 test("every page carries a route to every other page of figures", { skip }, async () => {
   for (const path of [...CONTENT_ROUTES, "/legal/", "/support/", "/"]) {
@@ -734,8 +736,9 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
   // a box that hides its overflow is not one, so what it cuts off counts.
   // And at 200% text, where a payslip's longest word and widest figure no
   // longer fit a card side by side and the page scrolled sideways. `/salary/`
-  // draws the same payslip and its presets in sections rather than cards, and
-  // `/sdelka/` is measured with a buyer's receipt and then a seller's.
+  // draws the same payslip and its presets in sections rather than cards,
+  // `/sdelka/` is measured with a buyer's receipt and then a seller's, and
+  // `/ceni/`'s list and split table as they open and then with a search typed.
   for (const [route, text] of [
     ["/", 100],
     ["/en/", 100],
@@ -745,9 +748,12 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
     ["/en/salary/", 200],
     ["/sdelka/", 200],
     ["/en/sdelka/", 200],
+    ["/ceni/", 200],
+    ["/en/ceni/", 200],
   ]) {
     const calc = route === "/" || route === "/en/";
     const deal = route.includes("sdelka");
+    const prices = route.includes("ceni");
     await withApp(
       async (page, errors) => {
         if (text !== 100) await page.addStyleTag({ content: `html { font-size: ${text}% }` });
@@ -761,7 +767,9 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
         const measure = async (where) => {
           const out = await page.evaluate(() => {
             const escaped = [];
-            for (const card of document.querySelectorAll(".m-card, main.salary > section")) {
+            for (const card of document.querySelectorAll(
+              ".m-card, main.salary > section, main.prices > *"
+            )) {
               const edge = card.getBoundingClientRect();
               for (const el of card.querySelectorAll("*")) {
                 if (el.closest("svg")) continue;
@@ -801,9 +809,14 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
           await page.locator(".ask .homeTog input").check();
           await page.locator("#dealNet").fill("2500");
           await page.locator("#dealBuyCommission").fill("2");
-        } else await page.locator("#salPay").fill("5850");
+        } else if (!prices) await page.locator("#salPay").fill("5850");
         await openAll();
         await measure(deal ? `${where}, buying` : where);
+        if (prices) {
+          await page.locator("#prc-q").fill(route.startsWith("/en/") ? "bread" : "хляб");
+          await openAll();
+          await measure(`${where}, searched`);
+        }
         if (deal) {
           await page.locator(".side .segbtn").nth(1).click();
           await page.selectOption("#dealAcq-d", "1");
@@ -953,13 +966,16 @@ test("every control on every page takes a thumb", { skip }, async () => {
   // running text are text. A rail is seized along its length, so only its
   // height is held, and every disclosure is opened so that what it draws is
   // measured too. `/sdelka/` is the second calculator, filled so its receipt
-  // draws a citation to tap on every line.
+  // draws a citation to tap on every line; `/ceni/` is searched, so its box
+  // draws the button that clears it.
   for (const path of BAR_ROUTES) {
     await withApp(
       async (page, errors) => {
         if (path.endsWith("/sdelka/")) {
           await page.fill("#dealPrice", "150000");
           await page.locator(".ask .homeTog input").check();
+        } else if (path.endsWith("/ceni/")) {
+          await page.fill("#prc-q", "хляб");
         } else if (await page.locator(".homeTog input").count()) {
           await page.locator(".homeTog input").check();
           await page.locator(".remember input").check();
@@ -1176,7 +1192,7 @@ test("every keyboard stop draws the site's own focus ring, in both themes", { sk
   // asserted on the computed outline rather than on a stylesheet: what a reader
   // receives is the effect.
   const REAL = /rgb\(28, 107, 84\)|rgb\(79, 176, 143\)/;
-  for (const route of ["/", "/market/", "/credit/", "/how/", "/salary/", "/sdelka/"]) {
+  for (const route of ["/", "/market/", "/credit/", "/how/", "/salary/", "/sdelka/", "/ceni/"]) {
     for (const theme of ["light", "dark"]) {
       await withApp(
         async (page) => {

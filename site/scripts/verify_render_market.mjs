@@ -1690,6 +1690,9 @@ test(
       [bigText, " at 200% text"],
       [bigTextNoTimeline, " at 200% text with no scroll timeline"],
     ]);
+    // Not `/ceni/`: its two tables have no scroll box and fit a phone even at
+    // 200% text, because a long word in a row breaks before the figure moves
+    // out of sight. The 200% card test in `verify_render_layout.mjs` holds it.
     for (const [route, width, before] of [
       ["/", 360],
       ["/", 600],

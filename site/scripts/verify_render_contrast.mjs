@@ -300,6 +300,7 @@ async function sweep(collect) {
   await sweepMarket((where, probe) => collect(where, probe, { audited: 100, controls: 4 }));
   await sweepSalary((where, probe) => collect(where, probe, { audited: 100, controls: 4 }));
   await sweepDeal((where, probe) => collect(where, probe, { audited: 100, controls: 10 }));
+  await sweepPrices((where, probe) => collect(where, probe, { audited: 100, controls: 6 }));
 }
 
 /**
@@ -414,6 +415,42 @@ async function sweepDeal(collect) {
           for (const inDark of [false, true]) {
             collect(
               `deal ${side} ${inDark ? "dark" : "light"}/${where}`,
+              await page.evaluate(AUDIT)
+            );
+            await theme.click();
+            await settled();
+          }
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      route,
+      { reducedMotion: "reduce" }
+    );
+  }
+}
+
+/**
+ * `/ceni/`, landed on a row a link named and then searched: the landing tints
+ * its row under `--muted` sub-lines, and the search draws its clear button and
+ * leaves the part headings over the rows it kept.
+ */
+async function sweepPrices(collect) {
+  for (const [route, where] of [
+    ["/ceni/#cp04510", "bg"],
+    ["/en/ceni/#cp04510", "en"],
+  ]) {
+    await withApp(
+      async (page, errors) => {
+        const theme = page.locator("header.site .controls button").first();
+        const settled = () => page.waitForFunction(ON_THE_CLOCK_SETTLED);
+        await page.waitForFunction(() => "live" in document.getElementById("app").dataset);
+        await page.evaluate(OPEN_DETAILS);
+        await settled();
+        for (const searched of [false, true]) {
+          if (searched) await page.locator("#prc-q").fill(where === "en" ? "bread" : "хляб");
+          for (const inDark of [false, true]) {
+            collect(
+              `prices ${searched ? "searched" : "landed"} ${inDark ? "dark" : "light"}/${where}`,
               await page.evaluate(AUDIT)
             );
             await theme.click();

@@ -18,10 +18,9 @@ import { EURO_BASE_YEAR, euroWindow, verifyUrl } from "./basket.js";
 import { statusLettersUsed } from "./market.js";
 
 /**
- * Below a tenth of a percent of the basket an item is ranked apart. A class
- * that small is priced from few observations, so one shop's relabelling can
- * move it by tens of percent; leading the list with it would make noise the
- * headline (docs/sources/eurostat.md §"Every item").
+ * Below a tenth of a percent of the basket an item is ranked apart: it moves
+ * the all-items index by under a thousandth of its own change, so leading the
+ * list with it would make the headline a price that barely touches a budget.
  */
 export const MOVER_MIN_WEIGHT_PCT = 0.1;
 
@@ -80,7 +79,7 @@ export const EVERYDAY_WORDS = Object.freeze({
   CP01176: ["боб", "леща", "beans", "lentils"],
 });
 
-/** `CP07221` → `07.2.2.1`, the way the regulation prints the code. */
+/** `CP07221` → `07.2.2.1`, the way the regulation prints the code; search only. */
 export function dottedCode(code) {
   const digits = String(code ?? "").replace(/^CP/, "");
   if (!/^\d{2,}$/.test(digits)) return "";
@@ -103,9 +102,17 @@ export function priceList(data = {}) {
     windows: priceWindows(payload),
     rows: priceRows(payload),
     splits: basketSplits(payload),
-    names: payload?.names ?? null,
+    law: lawUrl(payload?.names?.eli),
     refPeriod: payload?.ref_period ?? null,
+    weightYear: payload?.classification?.weights_ref_year ?? null,
   };
+}
+
+/** The regulation's ELI, over https: the identifier is http, the page is not. */
+function lawUrl(eli) {
+  return /^https?:\/\/data\.europa\.eu\/eli\//.test(String(eli ?? ""))
+    ? String(eli).replace(/^http:/, "https:")
+    : null;
 }
 
 /**
@@ -241,7 +248,7 @@ export function priceRows(payload) {
     return depth;
   };
 
-  return kept.map((it) => {
+  const rows = kept.map((it) => {
     const below = keptKids.get(it.cp_code) ?? [];
     const covered = below.reduce((sum, k) => sum + k.weight_pct, 0);
     const finest = below.length === 0 || covered < it.weight_pct - PARTIAL_GAP_PCT;
@@ -252,7 +259,6 @@ export function priceRows(payload) {
       code: it.cp_code,
       codes,
       ids: codes.map(rowId),
-      dotted: dottedCode(it.cp_code),
       parent: keptParent(it),
       division: it.cp_code.slice(0, 4),
       depth: depthOf(it),
@@ -266,8 +272,22 @@ export function priceRows(payload) {
       url: linksOf(it),
       section: !finest ? "groups" : it.weight_pct >= MOVER_MIN_WEIGHT_PCT ? "movers" : "small",
       search: searchKeys(it, folded),
+      within: { bg: null, en: null },
     };
   });
+
+  // A name the list holds twice («Обувки» is a group and the one class in
+  // it) says which group each sits in: the code told them apart, and the
+  // page shows no codes.
+  const nameOf = new Map(rows.map((r) => [r.code, r.name]));
+  for (const l of ["bg", "en"]) {
+    const seen = new Map();
+    for (const r of rows) seen.set(r.name[l], (seen.get(r.name[l]) ?? 0) + 1);
+    for (const r of rows) {
+      if (seen.get(r.name[l]) > 1) r.within[l] = nameOf.get(r.parent)?.[l] ?? null;
+    }
+  }
+  return rows;
 }
 
 /**
@@ -324,9 +344,45 @@ export function headlineMovers(rows, kind) {
   };
 }
 
-/** How many rows a ranked list puts above the weight line. */
-export function moverCount(rows) {
-  return rows.filter((r) => r.section === "movers").length;
+/**
+ * The change a bar spans its whole cell at: the largest among the movers in
+ * this window. A small item past it fills the cell and no more, so the scale
+ * is set by the rows a reader reads first.
+ */
+export function barScale(rows, kind) {
+  const sizes = rows
+    .filter((r) => r.section === "movers" && Number.isFinite(r.change[kind]))
+    .map((r) => Math.abs(r.change[kind]));
+  return sizes.length ? Math.max(...sizes) : 0;
+}
+
+/** A change as a share of `barScale`, 0 to 1, or null where there is no bar. */
+export function barLength(value, scale) {
+  if (!Number.isFinite(value) || !(scale > 0)) return null;
+  return Math.min(1, Math.abs(value) / scale);
+}
+
+/**
+ * The bodies a sorted list is printed in: one per section for a ranking, so a
+ * heading can say what the section is, and one for Eurostat's order.
+ */
+export function rowParts(ordered, sort) {
+  if (sort === "tree") return [{ key: "tree", rows: ordered }];
+  return SECTIONS.map((key) => ({ key, rows: ordered.filter((r) => r.section === key) }));
+}
+
+/**
+ * The order a page opens in. A link to a group (`#cp07` from the calculator's
+ * transport row) means "show me what is in it", which Eurostat's order does
+ * and a ranking does not: there the group sits among the other groups.
+ *
+ * @param {Array<object>} rows
+ * @param {string} fragment  the URL's, without the `#`
+ */
+export function startSort(rows, fragment) {
+  const id = String(fragment ?? "").toLowerCase();
+  const row = id ? rows.find((r) => r.ids.includes(id)) : null;
+  return row?.section === "groups" ? "tree" : "rise";
 }
 
 /**
@@ -354,6 +410,7 @@ function figure(row, windows) {
   return {
     code: row.cp_code,
     name: { bg: row.bg_name, en: row.en_name },
+    ours: Boolean(row.names_ours),
     weight: row.weight_pct,
     change: changes(row, windows),
     url: linksOf(row),
@@ -427,10 +484,11 @@ function searchKeys(item, folded) {
 /**
  * The words of a query, each to be found somewhere in a row. A query of digits
  * and dots is a code and is matched against codes only, so «4» does not find
- * every name with a «ч» in it.
+ * every name with a «ч» in it. A word under four letters has to start a word
+ * of the row: «ток» is electricity, and is also the middle of «портокали».
  *
  * @param {string} query
- * @returns {Array<{plain:string, latin:string|null}>}
+ * @returns {Array<{plain:string, latin:string|null, start:boolean}>}
  */
 export function queryTerms(query) {
   return String(query ?? "")
@@ -440,18 +498,29 @@ export function queryTerms(query) {
     .map((word) => ({
       plain: word.replace(/^cp(?=\d)/, ""),
       latin: /^[\d.]+$/.test(word) || /^cp\d/.test(word) ? null : skeleton(word),
+      start: [...word].length < 4,
     }));
+}
+
+/** Whether `needle` occurs in `hay`, at the start of a word if `start`. */
+function holds(hay, needle, start) {
+  if (!start) return hay.includes(needle);
+  for (let at = hay.indexOf(needle); at !== -1; at = hay.indexOf(needle, at + 1)) {
+    if (at === 0 || !/[\p{L}\p{N}]/u.test(hay[at - 1])) return true;
+  }
+  return false;
 }
 
 /**
  * Whether a row answers every word of the query. An empty query matches all.
  *
  * @param {{search:{plain:string, latin:string}}} row
- * @param {Array<{plain:string, latin:string|null}>} terms  from `queryTerms`
+ * @param {Array<{plain:string, latin:string|null, start:boolean}>} terms  from `queryTerms`
  */
 export function rowMatches(row, terms) {
   return terms.every(
     (t) =>
-      row.search.plain.includes(t.plain) || (t.latin !== null && row.search.latin.includes(t.latin))
+      holds(row.search.plain, t.plain, t.start) ||
+      (t.latin !== null && holds(row.search.latin, t.latin, t.start))
   );
 }
