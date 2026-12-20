@@ -208,11 +208,12 @@ export const FLOORS = {
     count: junitAsserted,
     hollow: (text) => junitHollow(text, pytestModules()),
   },
-  // Raised with `verify_view_city.mjs`, `verify_sort.mjs`, `verify_reuse.mjs`
-  // and the EU comparison, supply, price-to-income, housing-conditions and
-  // population cases in `verify_view_market.mjs`.
+  // Raised with `verify_view_city.mjs`, `verify_sort.mjs`, `verify_reuse.mjs`,
+  // the EU comparison, supply, price-to-income, housing-conditions and
+  // population cases in `verify_view_market.mjs`, and the city spellings'
+  // redirects in `verify_static_assets.mjs`.
   node: {
-    floor: 919,
+    floor: 920,
     report: join(SITE, ".report-node.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),

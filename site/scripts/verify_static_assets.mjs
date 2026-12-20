@@ -1609,3 +1609,38 @@ test("a city page is revalidated like every page that carries figures", () => {
     );
   }
 });
+
+test("every other spelling of a city is one hop to a page the build makes, in both trees", () => {
+  // A path is имот.bg's slug, and a reader types the Latin spelling they know:
+  // `/market/sofia/` was a 404 while `/market/sofiya/` served. A rule whose
+  // target is no page trades that 404 for a redirect to one, and an alias that
+  // is itself a code shadows the city it names.
+  const rules = read("public", "_redirects")
+    .split("\n")
+    .filter((line) => line.trim() && !line.startsWith("#"))
+    .map((line) => line.trim().split(/\s+/));
+  const built = new Map(cityPagePaths(CITY_PAYLOADS.cityPrice).map((p) => [p.code, true]));
+  const forms = new Map();
+  for (const [from, to, status, ...rest] of rules) {
+    assert.deepEqual(rest, [], `${from}: more on the line than a source, a target and a status`);
+    assert.equal(status, "301", `${from} answers ${status}, so the spelling is not moved for good`);
+    const source = /^(\/en)?\/market\/([a-z][a-z-]*)\/?$/.exec(from);
+    const target = /^(\/en)?\/market\/([a-z][a-z-]*)\/$/.exec(to ?? "");
+    assert.ok(source && target, `${from} → ${to} is not one city address to another`);
+    assert.equal(source[1], target[1], `${from} → ${to} crosses from one language to the other`);
+    assert.ok(built.has(target[2]), `${from} → ${to}, and the build makes no page there`);
+    assert.ok(!built.has(source[2]), `${from} is itself a city's page, and the rule hides it`);
+    const seen = forms.get(source[2]) ?? new Set();
+    forms.set(source[2], seen.add(`${from} ${to}`));
+  }
+  assert.ok(forms.has("sofia"), "/market/sofia/, the spelling found 404ing, is not redirected");
+  for (const [alias, seen] of forms) {
+    // With and without the slash, in both trees, to one city.
+    assert.equal(seen.size, 4, `${alias} is redirected from ${seen.size} of its four addresses`);
+    assert.equal(
+      new Set([...seen].map((rule) => rule.split(" ")[1].replace(/^\/en/, ""))).size,
+      1,
+      `${alias} goes to more than one city`
+    );
+  }
+});
