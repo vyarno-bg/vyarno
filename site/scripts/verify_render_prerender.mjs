@@ -859,7 +859,9 @@ test(
         const section = html.slice(at, html.indexOf("</section>", at));
         const caption = /<caption[^>]*>([\s\S]*?)<\/caption>/.exec(section)?.[1] ?? "";
         assert.match(caption, /20\d\d/, `#${id} (${lang}) has no dated caption`);
-        const body = section.slice(section.indexOf("<tbody"));
+        // The first table's body only: a section can publish the history
+        // behind a column in a disclosure under it.
+        const body = section.slice(section.indexOf("<tbody"), section.indexOf("</tbody>"));
         const trs = body.split("<tr").slice(1);
         assert.equal(trs.length, rows, `#${id} (${lang}) serves ${trs.length} rows`);
         for (const tr of trs) {

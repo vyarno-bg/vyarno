@@ -1147,10 +1147,9 @@ largest reading have to be in the same ratio as the published figures, which no
 floor can survive.
 
 Every chart on the page carries it, and so does every row of small marks in a
-table: the bars beside a ranking and the sparkline per city are each drawn on
-**one shared scale**, because a column of charts each drawn to its own range is
-a column of pictures of the same shape and comparing rows is the only reason to
-put a chart in a column.
+table: the bars beside a ranking are drawn on **one shared scale**, because a
+column of charts each drawn to its own range is a column of pictures of the
+same shape and comparing rows is the only reason to put a chart in a column.
 
 Every chart is also published as a table inside a `<details>`. That is the WCAG
 text alternative, the only way to read one quarter off a line running back two
@@ -1468,10 +1467,10 @@ the page draws `view/market.js#marketRegionPopulation` or
 | Field | Where it goes |
 |---|---|
 | `national_price_index_yoy.value_pct.{total,new,existing}` | the НСИ column of the rate table |
-| `city_price_index_yoy.cities[].{value_pct, ref_period}` | the city table's price column, each cell dated by its own city |
-| `city_price_index_yoy.cities[].series_by_period` | the six sparklines and the city price numbers table |
-| `city_deals_yoy.cities[].{value_pct, ref_period}` | the city table's sales column |
-| `city_deals_yoy.cities[].series_by_period` | the city sales numbers table |
+| `city_price_index_yoy.cities[].{value_pct, ref_period}` | the cross-city table's НСИ price column, each cell dated by its own city |
+| `city_price_index_yoy.cities[].series_by_period` | the city price numbers table under it |
+| `city_deals_yoy.cities[].{value_pct, ref_period}` | the cross-city table's НСИ sales column |
+| `city_deals_yoy.cities[].series_by_period` | the city sales numbers table under it |
 
 Not drawn: **`national_price_index_yoy.series_by_period`**. It is the same
 statistic as Eurostat's `annual_rate_pct`, from the body that compiles it rather
@@ -1479,11 +1478,9 @@ than the body that disseminates it, and the pipeline gates the two against each
 other; neither is drawn as a series, for the reason under `house_market.json`. The cross-publisher claim is made
 where it is checkable — one table, two columns, same quarter.
 
-The sales series has **no sparkline column of its own**, and that is a layout
-decision rather than an omission: a fifth column puts the six-city table past a
-phone's width, and `HSI_2.4.5` starts years after the price workbook, so two
-sparklines per row would invite a comparison across two different windows. The
-numbers table has room to state where each one begins.
+The two histories are **two numbers tables rather than one**: `HSI_2.4.5` starts
+years after the price workbook, so one table would invite a comparison across
+two windows, and each has room to state where it begins.
 
 **`credit.json`** — `outstanding.volume_by_period.housing`, at its December
 readings, for the net borrowed share, and `outstanding.source_url` to cite it.
@@ -1494,8 +1491,8 @@ Everything else in that file belongs to `/credit/`.
 for the gross cross-check. Everything else belongs to `/credit/` and to the
 calculator's mortgage panel.
 
-**`payroll.json`** — the table `payrollParams` reads, for the take-home figure in
-the affordability rows.
+**`payroll.json`** — the table `payrollParams` reads, for the take-home figure
+behind every city's years of pay.
 
 **`sector_salary.json`** — the `Total` row's `series_by_period` cell for the
 average deal's own quarter (its `value_eur` and the payload's `ref_period` only

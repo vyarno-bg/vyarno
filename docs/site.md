@@ -112,6 +112,7 @@ site/
 │   ├── verify_deal_costs.mjs      # a property deal's fees and taxes, to the cent
 │   ├── verify_mirror_math.mjs     # every formula in mirror.js
 │   ├── verify_plot.mjs            # the geometry every chart is drawn with
+│   ├── verify_sort.mjs            # the order a sortable table shows its rows in
 │   │                              # one suite per module under src/lib/view/,
 │   │                              # same stem — a sentence needing an "and"
 │   │                              # is two files on both sides of the pair
@@ -187,6 +188,8 @@ site/
         │                 # and the two axes. Knows no box; takes one
         ├── readout.js    # a chart's point under the pointer, a finger or
         │                 # the arrow keys, in one line over the plot
+        ├── sort.js       # the order a table's rows are shown in, under a
+        │                 # column-head button
         ├── view/         # pure DERIVED VALUES (the wiring)  ← read this
         │   ├── freshness.js  # whether the figures are still current
         │   ├── basket.js     # the published divisions the sliders start from

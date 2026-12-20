@@ -334,6 +334,8 @@ off that rather than from here:
   direction, annuity and its inverse, savings erosion, the tax wedge.
 - `verify_plot.mjs` — the geometry every chart is drawn with: the axis, the
   ticks and the coordinate mapping.
+- `verify_sort.mjs` — the order a sortable table shows its rows in: a row with
+  no figure last either way, ties kept where they arrived.
 - `verify_payload_prose.mjs` — claims retired for being false, scanned across
   the payloads' prose, `src/` and the entry shells alike.
 - `verify_view_*.mjs` — **the wiring**: every derived value under

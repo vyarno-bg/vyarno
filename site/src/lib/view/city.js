@@ -269,8 +269,8 @@ export function cityNsi(nsiHousing, code) {
  * Pay in the city's област, and the years of it a home costs.
  *
  * The years are `yearsOfPayPoints`, inside the window and at the quarter
- * `marketCityAffordability` decides, so the figure is the one `/market/#afford`
- * prints for this city. A city that table leaves out for want of a base year
+ * `marketCityAffordability` decides, so the figure is the one `/market/#m2`
+ * prints for this city. A city that function leaves out for want of a base year
  * (its archive starts later) still gets its newest years here; only the change
  * since the base year needs both ends.
  *
@@ -278,11 +278,17 @@ export function cityNsi(nsiHousing, code) {
  * @param {object|null} regionSalary
  * @param {object|null} payroll
  * @param {string} code
+ * @param {object} [afford]  the cross-city table, when the caller has it already
  */
-export function cityPay(cityPrice, regionSalary, payroll, code) {
+export function cityPay(
+  cityPrice,
+  regionSalary,
+  payroll,
+  code,
+  afford = marketCityAffordability(cityPrice, regionSalary, payroll)
+) {
   const city = cityRow(cityPrice, code);
   const region = regionRow(regionSalary, code);
-  const afford = marketCityAffordability(cityPrice, regionSalary, payroll);
   if (!city || !region || !afford.quarter) return null;
   const points = yearsOfPayPoints(city, region, {
     quarter: afford.quarter,
@@ -456,4 +462,62 @@ export function compareDefault(roster, code) {
     return SOFIA_CITY_CODE;
   }
   return roster.rows.find((r) => r.code !== code)?.code ?? "";
+}
+
+/**
+ * Every city in one row each, the table `/market/#m2` draws and the index of
+ * the city pages.
+ *
+ * Each row carries the figures its own page leads with, read by the same
+ * functions (`cityRoster`, `cityHistory`, `cityPay`, `marketCities`), so the
+ * table and the page cannot disagree about a city. НСИ's two changes are null
+ * for the cities they do not publish, which is a statement about НСИ.
+ *
+ * @param {Record<string, any>} payloads  keyed like `loadAll("market")`
+ */
+export function cityTable(payloads) {
+  const {
+    cityPrice = null,
+    regionSalary = null,
+    payroll = null,
+    nsiHousing = null,
+  } = payloads ?? {};
+  const roster = cityRoster(cityPrice);
+  const nsi = marketCities(nsiHousing);
+  const afford = marketCityAffordability(cityPrice, regionSalary, payroll);
+  const byCode = new Map(nsi.cities.map((c) => [c.code, c]));
+  const rows = roster.rows.map((row) => {
+    const n = byCode.get(row.code) ?? null;
+    const pay = cityPay(cityPrice, regionSalary, payroll, row.code, afford);
+    return {
+      ...row,
+      lastChange: cityHistory(cityPrice, row.code).lastChange,
+      years: pay?.years ?? null,
+      payPeriod: pay?.refPeriod ?? null,
+      payPreliminary: pay?.preliminary === true,
+      nsiPricePct: Number.isFinite(n?.pricePct) ? n.pricePct : null,
+      nsiPricePeriod: n?.pricePeriod ?? null,
+      nsiDealsPct: Number.isFinite(n?.dealsPct) ? n.dealsPct : null,
+      nsiDealsPeriod: n?.dealsPeriod ?? null,
+    };
+  });
+  const changeYears = [...new Set(rows.map((r) => r.lastChange?.year).filter(Number.isInteger))];
+  return {
+    rows,
+    asOf: cityPrice?.as_of ?? null,
+    m2: afford.m2,
+    // The newest year both publishers carry, which can trail НСИ's own
+    // quarter: `marketCityAffordability` says why the window is the overlap.
+    payPeriod: afford.latestYear ? `${afford.latestYear}-${afford.quarter}` : null,
+    payPreliminary: rows.some((row) => row.payPreliminary),
+    changeYear: changeYears.length === 1 ? changeYears[0] : null,
+    nsiPricePeriod: nsi.pricePeriod,
+    nsiDealsPeriod: nsi.dealsPeriod,
+    nsiCount: nsi.cities.length,
+    priceUrl: afford.priceUrl,
+    wageUrl: afford.wageUrl,
+    wageUrlBg: afford.wageUrlBg,
+    nsiPriceUrl: nsi.priceUrl,
+    nsiDealsUrl: nsi.dealsUrl,
+  };
 }

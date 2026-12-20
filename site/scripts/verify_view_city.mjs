@@ -27,6 +27,7 @@ import {
   cityPay,
   cityRoster,
   cityStanding,
+  cityTable,
   compareDefault,
 } from "../src/lib/view/city.js";
 import { marketCities, marketCityAffordability, marketCityPrices } from "../src/lib/view/market.js";
@@ -186,7 +187,7 @@ test("НСИ's figures are on the six pages НСИ publish, and on no other", ()
   }
 });
 
-test("years of pay are /market/#afford's figure for every city that table carries", () => {
+test("years of pay are the cross-city figure for every city it carries", () => {
   const afford = marketCityAffordability(
     PAYLOADS.cityPrice,
     PAYLOADS.regionSalary,
@@ -208,6 +209,38 @@ test("years of pay are /market/#afford's figure for every city that table carrie
     assert.equal(pay.rank, null);
   }
   assert.equal(cityPay(PAYLOADS.cityPrice, null, PAYLOADS.payroll, "varna"), null);
+});
+
+test("each row of /market/#m2 is its city page's own figures, НСИ's only where НСИ publish", () => {
+  // The table is the index of the 27 pages and repeats what each one leads
+  // with. Read through the same functions, a row and its page cannot disagree;
+  // computed again here for the table, they could, under one city's name.
+  const table = cityTable(PAYLOADS);
+  assert.deepEqual(
+    table.rows.map((r) => r.code),
+    cityRoster(PAYLOADS.cityPrice).rows.map((r) => r.code),
+    "the table's first order is not the rank every city page names"
+  );
+  let nsiRows = 0;
+  for (const row of table.rows) {
+    const page = cityPage(PAYLOADS, row.code);
+    assert.equal(row.eurPerM2, page.price.eurPerM2, `${row.code}: €/m²`);
+    assert.deepEqual(row.lastChange, page.history.lastChange, `${row.code}: change`);
+    assert.equal(row.years, page.pay?.years ?? null, `${row.code}: years of pay`);
+    assert.equal(row.payPeriod, page.pay?.refPeriod ?? null, `${row.code}: pay quarter`);
+    assert.equal(row.nsiPricePct, page.nsi?.pricePct ?? null, `${row.code}: НСИ prices`);
+    assert.equal(row.nsiDealsPct, page.nsi?.dealsPct ?? null, `${row.code}: НСИ sales`);
+    if (row.nsiPricePct !== null) nsiRows += 1;
+  }
+  assert.equal(nsiRows, table.nsiCount, "a city НСИ publish lost its figure, or one gained one");
+  assert.ok(nsiRows > 0 && nsiRows < table.rows.length, `${nsiRows} rows carry НСИ's figures`);
+  // A table with nothing to join prints its cities and no other column.
+  const bare = cityTable({ cityPrice: PAYLOADS.cityPrice });
+  assert.equal(bare.rows.length, table.rows.length);
+  for (const row of bare.rows) {
+    assert.deepEqual([row.years, row.nsiPricePct, row.nsiDealsPct], [null, null, null]);
+  }
+  assert.deepEqual(cityTable(null).rows, []);
 });
 
 test("the loan is the AAR under the БНБ limits on the day, against our 30% line", () => {

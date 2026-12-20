@@ -30,7 +30,7 @@
    */
   import { onMount } from "svelte";
   import { lang, langHref } from "./lib/stores.js";
-  import { CITY_CODE, cityHref, cityRoster } from "./lib/view/city.js";
+  import { cityRoster, cityTable } from "./lib/view/city.js";
   import CityMove from "./lib/CityMove.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
@@ -57,7 +57,6 @@
     marketBorrowedShare,
     statusLettersUsed,
     marketCityAffordability,
-    marketCityPrices,
     marketFirstScreen,
     marketEuComparison,
     rankedWithAverages,
@@ -90,6 +89,7 @@
   } from "./lib/plot.js";
   import { indexTimesBase } from "./lib/mirror.js";
   import { readout } from "./lib/readout.js";
+  import { nextSort, sortedBy } from "./lib/sort.js";
 
   const { payloads = null, servedLang = null } = $props();
 
@@ -197,17 +197,6 @@
    */
   const pct = (x) => percentSigned(x, 1, $lang);
   /**
-   * The same, with no decimal, for an axis tick.
-   *
-   * A tick sits on a step this file chose to be round — 20, 5, 2.5 — and «+80,0%»
-   * spends four characters saying the axis is exact about a number it invented
-   * for its own convenience. It is also the widest label in the gutter, on a
-   * page whose plots have 280px to divide at 360px. A FIGURE keeps its decimal:
-   * a published rate rounded to the whole percent on screen is a different
-   * number from the one the query returns.
-   */
-  const pctAxis = (x) => percentSigned(x, 0, $lang);
-  /**
    * A SHARE, which takes no plus and still needs a real minus.
    *
    * `pct` would write «+55,7%» over the part of the money that was borrowed and
@@ -295,20 +284,33 @@
    * (docs/legal.md §НСИ) — it exists here, on screen, and nowhere else.
    */
   const afford = $derived(marketCityAffordability(data.cityPrice, data.regionSalary, data.payroll));
-  const m2 = $derived(marketCityPrices(data.cityPrice));
+  /** Every city, a row each: the figures each city's own page leads with. */
+  const m2 = $derived(cityTable(data));
+  /**
+   * The order a reader asked for, dearest first until they ask. That is the
+   * order the HTML is served in, so a crawler and a reader without script read
+   * the rank every city page names.
+   */
+  let m2Sort = $state({ key: "price", dir: "desc" });
+  const setM2Sort = (next) => (m2Sort = next);
+  const m2Rows = $derived(
+    sortedBy(
+      m2.rows,
+      {
+        name: (row) => ($lang === "bg" ? row.bgName : row.enName),
+        price: (row) => row.eurPerM2,
+        change: (row) => row.lastChange?.pct,
+        years: (row) => row.years,
+        nsiPrice: (row) => row.nsiPricePct,
+        nsiDeals: (row) => row.nsiDealsPct,
+      }[m2Sort.key],
+      m2Sort.dir,
+      $lang
+    )
+  );
   /** The three cities that moved most, which is where the finding is. */
   const affordMoved = $derived(
     [...afford.rows].sort((a, b) => b.changePct - a.changePct).slice(0, 3)
-  );
-  /**
-   * The cities the paragraphs above the table name, so the table can mark them.
-   *
-   * Built from the same values the sentences are built from rather than listed
-   * again: a second list is a second place for a row to stop being the row the
-   * prose quotes, and it would stop silently on the refresh that reorders them.
-   */
-  const affordQuoted = $derived(
-    new Set([afford.rows[0], afford.capital, ...affordMoved].filter(Boolean).map((row) => row.code))
   );
   /** A year as a column head, from the one key the track's key already fills. */
   const yearCol = (year) => ({
@@ -493,23 +495,6 @@
    * each of those is a wrong number rather than a wrong picture.
    */
   const borrowed = $derived(marketBorrowedShare(data.houseMarket, data.credit, data.mortgage));
-  /**
-   * The scale the six city rows are drawn against, rounded out to round numbers.
-   *
-   * One scale across the six is what makes the rows comparable at all, and the
-   * rounding is what lets the column head label the ends: an axis running to
-   * «−30,5%» is the deepest fall a city happens to have this quarter, and it
-   * reads as a figure about that city rather than as the edge of the picture.
-   */
-  const cityNowAxis = $derived(niceTicks(cities.changeScale.min, cities.changeScale.max, 3));
-
-  /**
-   * The city column's own box. It draws TWO bars from a shared zero and needs
-   * no inset: a bar at the extreme of the scale is meant to reach the edge,
-   * which is what a length read from a baseline means.
-   */
-  const NOW_W = 100,
-    NOW_H = 18;
   /** A row's bar in a ranking table, drawn 1:1 in its own small box. */
   const BAR_W = 64;
 
@@ -962,49 +947,6 @@
   </div>
 {/snippet}
 
-<!--
-  A city's own history, drawn small enough to sit in a table cell.
-
-  Six of them share one scale (`cities.priceScale`) because six sparklines each
-  drawn to its own range are six pictures of the same shape — and comparing rows
-  is the only reason to put a chart in a column. The zero rule is drawn, because
-  on a series of year-on-year changes the sign is the whole reading.
--->
-{#snippet spark(series, scale, label)}
-  {#if series.points.length > 2}
-    <svg class="spark" viewBox="0 0 {SP_W} {SP_H}" role="img" aria-label={label}>
-      <line class="plot-base" x1="0" y1={spY(0, scale)} x2={SP_W} y2={spY(0, scale)} />
-      <path
-        class="plot-line"
-        d={series.points
-          .map(
-            (p, i) =>
-              `${i ? "L" : "M"}${((SP_W * i) / (series.points.length - 1)).toFixed(2)} ${spY(p.value, scale).toFixed(2)}`
-          )
-          .join(" ")}
-      />
-    </svg>
-  {/if}
-{/snippet}
-
-<!--
-  One city's quarter, as two bars from a common zero.
-
-  **Length from a shared baseline is the comparison a reader makes without being
-  taught it**, which is why this is two bars rather than two dots on a line: a
-  dot pair says where two figures are and leaves the reader to measure the gap
-  between them by eye, and the gap is a quantity nobody published. Each bar here
-  is one published cell drawn from zero, and the six rows are drawn on ONE scale
-  (`cities.changeScale`, rounded out to `niceTicks`), so the only comparison the
-  picture invites — this city against the next one — is the one it supports.
-
-  The two tones are the page's two series tones, the pair every chart key already
-  uses, and the column head names them. Zero is a rule through the full height
-  rather than a mark on a line, because on a column of signed changes the side of
-  it a bar falls on is the whole reading; the ticks either side of it are drawn
-  at the same values the head labels, so the bars sit against a scale rather than
-  against nothing.
--->
 <!-- The three biggest movers, named with their own figures. A snippet because
      the same list appears in both languages, and a second copy of the loop is a
      second place for the order to stop matching the sort. -->
@@ -1012,47 +954,6 @@
       ? row.bgName
       : row.enName}
     {pct(row.changePct)}{/each}{/snippet}
-
-{#snippet cityNow(city, axis)}
-  {@const span = axis.max - axis.min || 1}
-  {@const xOf = (v) => ((v - axis.min) / span) * NOW_W}
-  {@const bar = (v) => ({
-    x: Math.min(xOf(0), xOf(v)),
-    // A change that rounds to nothing still gets a mark, for the reason the
-    // column charts floor their own height: a bar of zero width is a row that
-    // looks like missing data rather than like a city that did not move.
-    width: Math.max(0.8, Math.abs(xOf(v) - xOf(0))),
-  })}
-  {@const price = bar(city.pricePct)}
-  {@const deals = bar(city.dealsPct)}
-  <svg
-    class="now"
-    viewBox="0 0 {NOW_W} {NOW_H}"
-    preserveAspectRatio="none"
-    role="img"
-    aria-label={t(COPY.mktChartCityNow, $lang, {
-      city: $lang === "bg" ? city.nameBg : city.nameEn,
-      price: pct(city.pricePct),
-      deals: pct(city.dealsPct),
-      at: at(city.pricePeriod),
-    })}
-  >
-    {#each axis.values as value (value)}
-      {#if value !== 0}
-        <line class="now-grid" x1={xOf(value)} y1="0" x2={xOf(value)} y2={NOW_H} />
-      {/if}
-    {/each}
-    <rect class="now-price" x={price.x} y="1" width={price.width} height={NOW_H / 2 - 2} />
-    <rect
-      class="now-deals"
-      x={deals.x}
-      y={NOW_H / 2 + 1}
-      width={deals.width}
-      height={NOW_H / 2 - 2}
-    />
-    <line class="now-zero" x1={xOf(0)} y1="0" x2={xOf(0)} y2={NOW_H} />
-  </svg>
-{/snippet}
 
 <!--
   The same series as a table a reader can read a figure off.
@@ -1164,12 +1065,46 @@
 {#snippet colHead(label, period)}
   <span class="l-bg">{label.bg}</span>
   <span class="l-en">{label.en}</span>
-  {#if period}
-    <small class="q">
-      <span class="l-bg">{periodLong(period, "bg")}</span>
-      <span class="l-en">{periodLong(period, "en")}</span>
-    </small>
-  {/if}
+  {#if period}{@render cellPeriod(period)}{/if}
+{/snippet}
+
+<!-- A cell's own period, where it is not its column's, and a column head's.
+     A key like "2026-Q2", or a `{bg, en}` pair for a year, which `periodLong`
+     would write bare where Bulgarian writes «2026 г.». -->
+{#snippet cellPeriod(period)}
+  <small class="q">
+    <span class="l-bg">{typeof period === "string" ? periodLong(period, "bg") : period.bg}</span>
+    <span class="l-en">{typeof period === "string" ? periodLong(period, "en") : period.en}</span>
+  </small>
+{/snippet}
+
+<!--
+  A column head that sorts its table: WAI's sortable-table pattern, a button in
+  the `th` and `aria-sort` on the `th`, so a screen reader hears the column, that
+  it is a control and which way the rows run now. The arrow is for the eye only.
+  A whole-cell button rather than `.tap`, because the cell is already the
+  target a thumb aims at and a scroll box would clip a hit area grown past it.
+-->
+{#snippet sortHead(sort, onsort, key, label, period = null, first = "desc")}
+  <th
+    scope="col"
+    class={first === "asc" ? "" : "num"}
+    aria-sort={sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+  >
+    <!-- `data-prints`, because its words are the column's head: on paper the
+         button goes on being the label and only its arrow stops. -->
+    <button
+      type="button"
+      class="sort"
+      data-prints
+      onclick={() => onsort(nextSort(sort, key, first))}
+    >
+      <span class="head">{@render colHead(label, period)}</span>
+      <span class="dir" aria-hidden="true">
+        {sort.key !== key ? "↕" : sort.dir === "asc" ? "↑" : "↓"}
+      </span>
+    </button>
+  </th>
 {/snippet}
 
 <main id="main" class="wrap market">
@@ -2468,259 +2403,13 @@
     </p>
   </section>
 
-  <!-- 4 -----------------------------------------------------------------
-       ITS OWN SECTION, AND ITS OWN ENTRY IN THE CONTENTS, because a reader
-       looking for their own city needs somewhere to jump to. Folded into the
-       section above it, the city table arrives behind that section's charts and
-       its disclosures, and the only way to it is to scroll past all of them.
-
-       It is a different subject and a different publisher besides: everything
-       above is a national series Eurostat disseminate, and every cell below is
-       a cell НСИ published for one city. -->
-  <section id="cities">
-    <h2>
-      <span class="l-bg">Цените и сделките по градове</span>
-      <span class="l-en">Prices and sales by city</span>
-    </h2>
-
-    {#if cities.cities.length}
-      <p>
-        <!-- The scope, which is the one thing no column head carries. That
-             every cell is a change rather than a level is in both figure heads
-             — «Цени на сделките, спрямо година по-рано» and the same for the
-             count — and a sentence repeating them is the caveat said twice on
-             one screen. -->
-        <span class="l-bg">
-          НСИ публикува същото движение и за шестте града с над 120 000 жители, а до него и с колко
-          се е променил броят на сделките там.
-        </span>
-        <span class="l-en">
-          NSI publish the same movement for the six cities over 120,000 people, and beside it how
-          much the number of sales there changed.
-        </span>
-      </p>
-
-      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-      <!-- A scroll container IS interactive to a keyboard and the rule cannot
-           see that: without the attribute the arrow keys reach nothing, which
-           is what WAI asks for on a scrollable region. The role and the name
-           are the other half — a tab stop that announces nothing is worse than
-           no tab stop. -->
-      <div
-        class="scroll"
-        use:scrollCue
-        role="region"
-        tabindex="0"
-        aria-label={t(COPY.mktTblCities, $lang)}
-      >
-        <table class="fig-table cities">
-          <thead>
-            <tr>
-              <th scope="col">{@render colHead(COPY.mktColCity, null)}</th>
-              <!-- The period belongs to the COLUMN, not to the table. HPI_2.6
-                   and HSI_2.4.5 are two files on НСИ's portal and either can be
-                   republished first, so a caption naming one quarter for both
-                   is a claim about the data rather than a description of it —
-                   and it is wrong in the direction nothing catches, because
-                   every digit under it stays a digit НСИ published. -->
-              <th scope="col" class="num">
-                {@render colHead(COPY.mktColPrice, cities.pricePeriod)}
-              </th>
-              <th scope="col" class="spark-col">
-                <span class="l-bg">
-                  {t(COPY.mktColCityTrend, "bg", {
-                    from: periodLong(cities.cities[0]?.priceSeries.from, "bg"),
-                  })}
-                </span>
-                <span class="l-en">
-                  {t(COPY.mktColCityTrend, "en", {
-                    from: periodLong(cities.cities[0]?.priceSeries.from, "en"),
-                  })}
-                </span>
-              </th>
-              <th scope="col" class="num">
-                {@render colHead(COPY.mktColDeals, cities.dealsPeriod)}
-              </th>
-              <!-- NOT `.num`: this column holds a drawing rather than a figure,
-                   and the two figure columns are found by that class — they are
-                   the ones that have to carry a quarter in their head, because
-                   they come from two workbooks that are released separately. -->
-              <!-- The key lives IN the head, which is the only place it can:
-                   below the table it would sit between the table and its source
-                   line, and a citation that is not the next element leaves the
-                   table reading as uncited. It is also where the reader who
-                   needs it is already looking — two dots on a track name
-                   nothing on their own. -->
-              <th scope="col" class="now-col">
-                {@render colHead(COPY.mktColCityNow, null)}
-                <!-- The scale, once, in the head — the six rows share it, so it
-                     is a property of the column rather than of a row. Both ends
-                     and the zero between them: three labels is what 108px holds,
-                     and the exact figure for every row is in the two columns
-                     either side. -->
-                <span class="nowaxis" aria-hidden="true">
-                  <span>{pctAxis(cityNowAxis.min)}</span>
-                  <span>0</span>
-                  <span>{pctAxis(cityNowAxis.max)}</span>
-                </span>
-                <span class="keys">
-                  <span class="key one">
-                    <span class="l-bg">{COPY.mktKeyCityPrice.bg}</span><span class="l-en">
-                      {COPY.mktKeyCityPrice.en}
-                    </span>
-                  </span>
-                  <span class="key two">
-                    <span class="l-bg">{COPY.mktKeyCityDeals.bg}</span><span class="l-en">
-                      {COPY.mktKeyCityDeals.en}
-                    </span>
-                  </span>
-                </span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each cities.cities as c (c.code)}
-              <tr>
-                <th scope="row">
-                  <span class="l-bg">{c.nameBg}</span>
-                  <span class="l-en">{c.nameEn}</span>
-                </th>
-                <!-- And a cell whose own quarter is not its column's carries
-                     it. `build_nsi_housing_payload` dates each city row by the
-                     newest quarter THAT city has, so a city missing from the
-                     latest release keeps the one it was last published in —
-                     which is the right thing for the payload to do and a
-                     silently mixed column here without this. -->
-                <td class="num mono">
-                  {pct(c.pricePct)}
-                  {#if c.pricePeriod && c.pricePeriod !== cities.pricePeriod}
-                    <small class="q">
-                      <span class="l-bg">{periodLong(c.pricePeriod, "bg")}</span>
-                      <span class="l-en">{periodLong(c.pricePeriod, "en")}</span>
-                    </small>
-                  {/if}
-                </td>
-                <td class="spark-col">
-                  {@render spark(
-                    c.priceSeries,
-                    cities.priceScale,
-                    t(COPY.mktChartCity, $lang, {
-                      city: $lang === "bg" ? c.nameBg : c.nameEn,
-                      from: at(c.priceSeries.from),
-                      to: at(c.priceSeries.to),
-                      last: fmt(c.priceSeries.latest?.value),
-                    })
-                  )}
-                </td>
-                <td class="num mono">
-                  {pct(c.dealsPct)}
-                  {#if c.dealsPeriod && c.dealsPeriod !== cities.dealsPeriod}
-                    <small class="q">
-                      <span class="l-bg">{periodLong(c.dealsPeriod, "bg")}</span>
-                      <span class="l-en">{periodLong(c.dealsPeriod, "en")}</span>
-                    </small>
-                  {/if}
-                </td>
-                <!-- The two figures already in the row, drawn on one track.
-                     What the numbers cannot do is let a reader compare six
-                     cities at a glance — and the thing worth comparing here is
-                     the GAP between the two marks, which is the same divergence
-                     §volume draws for the country and the only place on the page
-                     it exists city by city.
-
-                     **A row whose two cells are not from the same quarter draws
-                     nothing.** Two marks on one track assert they describe one
-                     quarter; the columns either side may disagree and say so in
-                     their own cells, and a picture has nowhere to put that. An
-                     em dash is the honest cell — `view/market.js` decides,
-                     because a template comparing the periods itself is a claim
-                     no test would reach. -->
-                <td class="now-col">
-                  {#if c.comparable}
-                    {@render cityNow(c, cityNowAxis)}
-                  {:else}
-                    <span class="mono">—</span>
-                  {/if}
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-      <p class="cap">
-        <span class="l-bg">
-          Промените в цените са от {COPY.srcNsi.bg}, от
-          <a href={httpUrl(cities.priceUrl)} target="_blank" rel="noopener">
-            индекса на цените на жилищата по градове
-          </a>; броят сделки е от
-          <a href={httpUrl(cities.dealsUrl)} target="_blank" rel="noopener">
-            продажбите на жилища по градове
-          </a>. Всяка стойност е клетка, която НСИ е публикувал; нищо в тази таблица не е сметнато
-          от нас.
-        </span>
-        <span class="l-en">
-          The price changes are {COPY.srcNsi.en}'s, from
-          <a href={httpUrl(cities.priceUrl)} target="_blank" rel="noopener">
-            the house price index by city
-          </a>; the sales counts come from
-          <a href={httpUrl(cities.dealsUrl)} target="_blank" rel="noopener">
-            dwelling sales by city
-          </a>. Every value is a cell NSI published; nothing in this table is computed by us.
-        </span>
-      </p>
-      {@render numbersTable(
-        countLabel(COPY.mktOpenCityPrices, cities.cities[0]?.priceSeries.points.length ?? 0),
-        COPY.mktTblCityNumbers,
-        cities.cities.map((c) => ({ bg: c.nameBg, en: c.nameEn })),
-        rowsOf(
-          cities.cities[0].priceSeries,
-          cities.cities.slice(1).map((c) => c.priceSeries)
-        ),
-        (v) => pct(v)
-      )}
-      <!-- The sales history, which НСИ publish per city and the page carried
-           without drawing. It has no sparkline column of its own on purpose:
-           a fifth column puts the six-city table past a phone's width for a
-           second picture of a shorter series, and HSI_2.4.5 starts years after
-           the price workbook — so a row of two sparklines would invite a
-           comparison across two different windows. The table has room to say
-           where each one starts. -->
-      {#if cities.cities[0]?.dealsSeries.points.length > 2}
-        {@render numbersTable(
-          countLabel(COPY.mktOpenCityDeals, cities.cities[0].dealsSeries.points.length),
-          COPY.mktTblCityDealNumbers,
-          cities.cities.map((c) => ({ bg: c.nameBg, en: c.nameEn })),
-          rowsOf(
-            cities.cities[0].dealsSeries,
-            cities.cities.slice(1).map((c) => c.dealsSeries)
-          ),
-          (v) => pct(v)
-        )}
-      {/if}
-    {/if}
-
-    <p class="cap">
-      <span class="l-bg">
-        Обявената цена и платената цена са различни неща. Обявените цени на кв. м по градове идват
-        от имот.bg и са в калкулатора и в следващия раздел; числата тук са за сделки и идват от
-        Евростат. Цена на квадратен метър по сделки за отделен български град не публикува никой,
-        затова тук няма такава таблица.
-      </span>
-      <span class="l-en">
-        An asking price and a paid price are different things. Asking prices per m² by city come
-        from imot.bg and are in the calculator and in the section below; the figures here are
-        transaction figures and come from Eurostat. Nobody publishes a transaction price per square
-        metre for an individual Bulgarian city, which is why there is no such table here.
-      </span>
-    </p>
-  </section>
-
-  <!-- 4½ ----------------------------------------------------------------- -->
-  <!-- Every city имот.bg price, in one table. The calculator shows a reader
-       their own city's and the section after this divides them by pay; this
-       is the figure itself, which is what somebody searching «цена на
-       квадратен метър» came for. Each row carries its own page and date,
-       because имот.bg recompute the 27 pages on their own schedule. -->
+  <!-- 4 ------------------------------------------------------------------ -->
+  <!-- Every city in one table, and the index of the city pages a crawler
+       follows (docs/seo.md). A row is the figures that city's own page leads
+       with, read by `view/city.js#cityTable` through the same functions, so the
+       two cannot disagree. Each column is one publisher's; the one sentence
+       above it is the figure somebody searching «цена на квадратен метър»
+       came for. -->
   {#if m2.rows.length > 1}
     {@const dearest = m2.rows[0]}
     {@const cheapest = m2.rows[m2.rows.length - 1]}
@@ -2744,47 +2433,82 @@
       </p>
 
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <!-- A scroll container IS interactive to a keyboard and the rule cannot
+           see that: without the attribute the arrow keys reach nothing, which
+           is what WAI asks for on a scrollable region. The role and the name
+           are the other half. -->
       <div
-        class="scroll"
+        class="scroll m2"
+        use:scrollCue
         role="region"
         tabindex="0"
         aria-label={t(COPY.mktM2Tbl, $lang)}
-        use:scrollCue
       >
         <table class="fig-table m2">
           <caption>
             <span class="l-bg">{t(COPY.mktM2Caption, "bg", { d: dateShort(m2.asOf, "bg") })}</span>
             <span class="l-en">{t(COPY.mktM2Caption, "en", { d: dateShort(m2.asOf, "en") })}</span>
           </caption>
+          <!-- Each figure column names its own period, because four release
+               calendars meet in one row: имот.bg's pages, НСИ's wage quarter
+               and НСИ's two city workbooks, either of which can be republished
+               first. A cell whose period is not its column's carries its own. -->
           <thead>
             <tr>
-              <th scope="col">{@render colHead(COPY.mktAffordCol, null)}</th>
-              <th scope="col" class="num">{@render colHead(COPY.mktM2ColPrice, null)}</th>
-              <th scope="col" class="num">{@render colHead(COPY.mktM2ColDistricts, null)}</th>
+              {@render sortHead(m2Sort, setM2Sort, "name", COPY.mktColCity, null, "asc")}
+              {@render sortHead(m2Sort, setM2Sort, "price", COPY.mktM2ColPrice)}
+              {@render sortHead(
+                m2Sort,
+                setM2Sort,
+                "change",
+                COPY.mktM2ColChange,
+                m2.changeYear ? yearCol(m2.changeYear) : null
+              )}
+              {@render sortHead(m2Sort, setM2Sort, "years", COPY.mktM2ColYears, m2.payPeriod)}
+              {@render sortHead(m2Sort, setM2Sort, "nsiPrice", COPY.mktColPrice, m2.nsiPricePeriod)}
+              {@render sortHead(m2Sort, setM2Sort, "nsiDeals", COPY.mktColDeals, m2.nsiDealsPeriod)}
               <th scope="col">{@render colHead(COPY.mktM2ColPage, null)}</th>
             </tr>
           </thead>
           <tbody>
-            {#each m2.rows as row (row.code)}
+            {#each m2Rows as row (row.code)}
               <tr id="m2-{row.code}">
                 <!-- Each city's own page: this table is the index of them,
                      for a reader and for a crawler (scripts/city-pages.mjs). -->
                 <th scope="row">
-                  {#if CITY_CODE.test(row.code)}
-                    <a href={langHref(cityHref(row.code), $lang)}>
-                      <span class="l-bg">{row.bgName}</span>
-                      <span class="l-en">{row.enName}</span>
-                    </a>
-                  {:else}
+                  <a href={langHref(row.href, $lang)}>
                     <span class="l-bg">{row.bgName}</span>
                     <span class="l-en">{row.enName}</span>
-                  {/if}
+                  </a>
                 </th>
                 <td class="num mono">
                   <span class="l-bg">{euro(row.eurPerM2, "bg")}</span>
                   <span class="l-en">{euro(row.eurPerM2, "en")}</span>
                 </td>
-                <td class="num mono">{row.districts ?? "—"}</td>
+                <td class="num mono">
+                  {pct(row.lastChange?.pct ?? null)}
+                  {#if row.lastChange && row.lastChange.year !== m2.changeYear}
+                    {@render cellPeriod(yearCol(row.lastChange.year))}
+                  {/if}
+                </td>
+                <td class="num mono">
+                  {fmt(row.years)}
+                  {#if row.payPeriod && row.payPeriod !== m2.payPeriod}
+                    {@render cellPeriod(row.payPeriod)}
+                  {/if}
+                </td>
+                <td class="num mono">
+                  {pct(row.nsiPricePct)}
+                  {#if row.nsiPricePeriod && row.nsiPricePeriod !== m2.nsiPricePeriod}
+                    {@render cellPeriod(row.nsiPricePeriod)}
+                  {/if}
+                </td>
+                <td class="num mono">
+                  {pct(row.nsiDealsPct)}
+                  {#if row.nsiDealsPeriod && row.nsiDealsPeriod !== m2.nsiDealsPeriod}
+                    {@render cellPeriod(row.nsiDealsPeriod)}
+                  {/if}
+                </td>
                 <td class="ss">
                   <a href={httpUrl(row.sourceUrl)} target="_blank" rel="noopener">
                     <span class="l-bg">имот.bg · {dateShort(row.pageDate, "bg")}</span>
@@ -2797,21 +2521,82 @@
         </table>
       </div>
 
-      <!-- What a median of district averages is, in the one sentence that
-           changes how the column reads: a district counts once however many
-           listings it has. -->
+      <!-- The citation, and it names every publisher a column comes from: one
+           publisher under a row built from three is the caption error that
+           needs no wrong number to mislead. -->
       <p class="cap">
         <span class="l-bg">
-          За всеки град вземаме средните обявени цени по квартали, както ги публикува имот.bg, и
-          показваме средния квартал: половината квартали са по-скъпи, половината по-евтини. Всеки
-          квартал тежи еднакво, независимо колко обяви има в него.
+          Цените са от страницата на всеки град в имот.bg. Заплатите са средните по области на
+          <a href={httpUrl(m2.wageUrlBg)} target="_blank" rel="noopener">{COPY.srcNsi.bg}</a>
+          за {periodLong(m2.payPeriod, "bg")}{m2.payPreliminary ? COPY.srcPrelim.bg : ""}. Сделките
+          са на {COPY.srcNsi.bg}:
+          <a href={httpUrl(m2.nsiPriceUrl)} target="_blank" rel="noopener">цените</a> и
+          <a href={httpUrl(m2.nsiDealsUrl)} target="_blank" rel="noopener">броят им</a>, само за
+          шестте града с над 120 000 жители.
         </span>
         <span class="l-en">
-          For each city we take the average asking price per district, as imot.bg publish it, and
-          show the middle district: half the districts are dearer and half cheaper. Every district
-          counts once, however many listings it has.
+          The prices come from each city's own page on imot.bg. The wages are the averages by oblast
+          from
+          <a href={httpUrl(m2.wageUrl)} target="_blank" rel="noopener">{COPY.srcNsi.en}</a>
+          for {periodLong(m2.payPeriod, "en")}{m2.payPreliminary ? COPY.srcPrelim.en : ""}. The
+          sales are {COPY.srcNsi.en}'s:
+          <a href={httpUrl(m2.nsiPriceUrl)} target="_blank" rel="noopener">their prices</a> and
+          <a href={httpUrl(m2.nsiDealsUrl)} target="_blank" rel="noopener">their number</a>, for the
+          six cities over 120,000 people only.
         </span>
       </p>
+
+      <!-- НСИ's history of the two changes, quarter by quarter, which the table
+           prints the newest of. Two disclosures rather than one, because the
+           sales record starts years after the price record and a shared table
+           would invite a comparison across two windows. -->
+      {#if cities.cities[0]?.priceSeries.points.length > 2}
+        {@render numbersTable(
+          countLabel(COPY.mktOpenCityPrices, cities.cities[0].priceSeries.points.length),
+          COPY.mktTblCityNumbers,
+          cities.cities.map((c) => ({ bg: c.nameBg, en: c.nameEn })),
+          rowsOf(
+            cities.cities[0].priceSeries,
+            cities.cities.slice(1).map((c) => c.priceSeries)
+          ),
+          (v) => pct(v)
+        )}
+      {/if}
+      {#if cities.cities[0]?.dealsSeries.points.length > 2}
+        {@render numbersTable(
+          countLabel(COPY.mktOpenCityDeals, cities.cities[0].dealsSeries.points.length),
+          COPY.mktTblCityDealNumbers,
+          cities.cities.map((c) => ({ bg: c.nameBg, en: c.nameEn })),
+          rowsOf(
+            cities.cities[0].dealsSeries,
+            cities.cities.slice(1).map((c) => c.dealsSeries)
+          ),
+          (v) => pct(v)
+        )}
+      {/if}
+
+      {@render howMade({
+        bg:
+          `Цена на кв. м: имот.bg публикува средна обявена цена за всеки квартал, а ние ` +
+          `показваме средния квартал. Половината квартали са по-скъпи, половината по-евтини, ` +
+          `и всеки тежи еднакво, колкото и обяви да има. Промяната за година е наша сметка от ` +
+          `същото число година по-рано, и я показваме само където имот.bg имат поне пет години ` +
+          `подред сравними данни за града. Години заплата: жилище от ${fmt0(m2.m2)} кв. м по ` +
+          `цената на средния квартал за годината, делено на средната заплата в областта след осигуровки и ` +
+          `данък, цялата, до последното евро. Числото не е бюджет, а мярка за сравнение между ` +
+          `градовете. ` +
+          `Обявената цена и платената цена са различни неща: цена на кв. м по сделки за отделен град не публикува никой, а колоните на НСИ са промени в сделките, всяка клетка публикувана от НСИ без промяна.`,
+        en:
+          `Price per m²: imot.bg publish an average asking price for each district, and we ` +
+          `show the middle district. Half the districts are dearer and half cheaper, and each ` +
+          `counts once however many listings it has. The change over a year is our arithmetic ` +
+          `on the same figure a year earlier, shown only where imot.bg have at least five ` +
+          `years in a row of comparable data for the city. Years of pay: a ${fmt0(m2.m2)} m² ` +
+          `home at the middle district's price for the year, divided by the average wage in the oblast after ` +
+          `contributions and tax, all of it, down to the last euro. The figure is not a ` +
+          `budget, it is a yardstick for comparing cities. ` +
+          `An asking price and a paid price are different things: nobody publishes a transaction price per m² for an individual Bulgarian city, and NSI's columns are changes in sales, every cell one NSI published, unaltered.`,
+      })}
     </section>
   {/if}
 
@@ -2824,10 +2609,8 @@
 
     {#if afford.rows.length > 4 && afford.capital}
       <!-- The answer first, then what the figure means, then what qualifies it:
-           the page's own order. This is the only place on the site with every
-           city on screen at once. The calculator shows a reader theirs, and the
-           six-city table above is a different publisher measuring a different
-           thing.
+           the page's own order. Every city's figure is a column of the table in
+           §m2; this is what the column says read down, and how it moved.
 
            **Every claim here is computed or conditional.** A sentence saying
            the capital is not at the top, or that the gap narrowed, is a claim
@@ -2894,89 +2677,12 @@
         </span>
       </p>
 
-      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-      <!-- The same scroll box the six-city table sits in, and for the same
-           reason: a table wider than a phone has to move without taking the
-           page with it, and a scrolling region is a tab stop that has to
-           announce itself. -->
-      <div
-        class="scroll"
-        use:scrollCue
-        role="region"
-        tabindex="0"
-        aria-label={t(COPY.mktAffordTbl, $lang)}
-      >
-        <table class="fig-table afford">
-          <!--
-            **One head row, and the reason is a measurement rather than taste.**
-            A two-row head with `rowspan` grouped the two year columns under one
-            «Години заплата» and read well, and it is invisible to
-            `verify_render_market.mjs` §"no figure in a table touches the text of
-            the row or column beside it": that walk models a table as a grid of
-            `tr`s, so a cell spanning both header rows sits level with the row
-            below it and reports a negative gap. The guard is right about every
-            other table on the page and this head is not worth blinding it.
-
-            The unit is therefore in both year heads. Said twice it costs a few
-            characters; said once in a group head it costs the check.
-          -->
-          <thead>
-            <tr>
-              <th scope="col">{@render colHead(COPY.mktAffordCol, null)}</th>
-              <th scope="col" class="num">
-                <span class="l-bg">
-                  {t(COPY.mktAffordColYears, "bg", { year: afford.baseYear })}
-                </span>
-                <span class="l-en">
-                  {t(COPY.mktAffordColYears, "en", { year: afford.baseYear })}
-                </span>
-              </th>
-              <th scope="col" class="num">
-                <span class="l-bg">
-                  {t(COPY.mktAffordColYears, "bg", { year: afford.latestYear })}
-                </span>
-                <span class="l-en">
-                  {t(COPY.mktAffordColYears, "en", { year: afford.latestYear })}
-                </span>
-              </th>
-              <th scope="col" class="num">{@render colHead(COPY.mktAffordColChange, null)}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each afford.rows as row (row.code)}
-              <!-- `tr.mark` says WHICH published row a figure quoted above was
-                   read off, which is what it says on the four tables before
-                   this one. Here that is every city the paragraphs name: the
-                   longest, the capital and the three that moved most. Marked on
-                   any other ground it would be a highlight, and a reader who
-                   learned the class upstairs would read it as provenance. -->
-              <tr class={affordQuoted.has(row.code) ? "mark" : ""}>
-                <th scope="row">
-                  {#if CITY_CODE.test(row.code)}
-                    <a href={langHref(cityHref(row.code), $lang)}>
-                      <span class="l-bg">{row.bgName}</span>
-                      <span class="l-en">{row.enName}</span>
-                    </a>
-                  {:else}
-                    <span class="l-bg">{row.bgName}</span>
-                    <span class="l-en">{row.enName}</span>
-                  {/if}
-                </th>
-                <td class="num mono">{fmt(row.base.value)}</td>
-                <td class="num mono">{fmt(row.latest.value)}</td>
-                <td class="num mono">{pct(row.changePct)}</td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-
       <!-- The citation, and it names both halves of the division. One publisher
            under a figure built from two is the caption error that needs no
            wrong number to mislead — and it is the half a reader is least likely
            to check that goes unnamed. «Наша сметка» is here rather than in a
-           disclosure, because the division is the figure: there is no published
-           number in this column that is anybody's but ours. -->
+           disclosure, because the division is the figure: no number in this
+           section is a published one. -->
       <p class="cap">
         <span class="l-bg">
           Наша сметка от две публикувани числа. Цените са средните обявени цени на кв. м по квартали
@@ -3234,8 +2940,8 @@
   </section>
 
   <!-- 7 -----------------------------------------------------------------
-       ITS OWN SECTION, for the reason §cities has one: a different subject and
-       different publishers. Everything in §credit is one survey's shares of the
+       ITS OWN SECTION: a different subject and different publishers.
+       Everything in §credit is one survey's shares of the
        population; this is a flow of money, from БНБ's loan book and ЕЦБ's
        monthly lending against Eurostat's transaction value.
 
@@ -3247,8 +2953,7 @@
 
        NOTHING HERE SAYS ONE MOVED THE OTHER. The share is drawn and the
        fixation split is linked at the foot; what the pair of them means is the
-       reader's (docs/principles.md P6), which is the same refusal the paired
-       panels at the end of §volume make.
+       reader's (docs/principles.md P6).
   -->
   <section id="borrowed">
     <h2>
@@ -4070,13 +3775,11 @@
 
   /* **The head is separated from the data by a real rule, not by the same
      hairline every row carries.** `--rule` is a ledger line at 5% ink and it
-     divides row from row; used for the head as well it made a column label and
-     the first cell under it one continuous list, and the place that showed
-     worst is where the cell below is a PICTURE — «всяко тримесечие от Q1 2015»
-     sat directly on the first sparkline with nothing between them, so the
-     caption read as part of the drawing. `--line` is the border the site's own
-     cards and header are drawn with, and two pixels of it at the foot of the
-     head says where the table's data starts. */
+     divides row from row; used for the head as well it makes a column label
+     and the first cell under it one continuous list, worst where that cell is
+     a picture and the label reads as part of the drawing. `--line` is the
+     border the site's own cards and header are drawn with, and two pixels of
+     it at the foot of the head says where the table's data starts. */
   .fig-table thead th {
     font-weight: 600;
     color: var(--muted);
@@ -4085,20 +3788,6 @@
     letter-spacing: 0.04em;
     padding-bottom: 10px;
     border-bottom: 2px solid var(--line);
-  }
-  /* …and a column of pictures is a panel rather than a column of cells. The
-     rule down its left edge is what makes a sparkline or a bar chart read as
-     something drawn INSIDE a cell — without it the marks float between two
-     columns of figures and belong to neither. Padded either side so nothing is
-     drawn against the border. */
-  .fig-table .spark-col,
-  .fig-table .now-col {
-    border-left: 1px solid var(--rule);
-    padding-left: 12px;
-  }
-  .fig-table thead .spark-col,
-  .fig-table thead .now-col {
-    border-left: 1px solid var(--line);
   }
   /* The indent is the ONLY thing saying these four rows are parts of the row
      above them, and «от тях» in the label is not enough on its own: a reader
@@ -4392,9 +4081,9 @@
     color: var(--muted);
     font-size: var(--fs-micro);
   }
-  /* A city's history, in a table cell. `height: auto` keeps the box 1:1 rather
-     than stretching to the row — a sparkline drawn with one axis scaled and the
-     other not is the distortion `verify_render_strip.mjs` fails a chart for. */
+  /* A tile's history. `height: auto` keeps the box 1:1 rather than stretching
+     to the tile — a sparkline drawn with one axis scaled and the other not is
+     the distortion `verify_render_strip.mjs` fails a chart for. */
   .spark {
     width: 108px;
     height: auto;
@@ -4403,90 +4092,70 @@
   .spark .plot-line {
     stroke-width: 1.5;
   }
-  .spark .plot-base {
-    stroke-width: 1;
+  /* A head that sorts its table is still its column's name, in the head's own
+     type, with an arrow after it, and it is the whole cell to a thumb: 44px
+     tall whatever the label wraps to (`docs/design.md` §"A thumb gets 44px"). */
+  .fig-table th button.sort {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    text-align: inherit;
+    cursor: pointer;
   }
-  .fig-table .spark-col,
-  .fig-table .now-col {
-    width: 108px;
-    padding-right: 12px;
+  .fig-table th.num button.sort {
+    justify-content: flex-end;
   }
-  /* The two marks of one city's quarter. Round, the size the range strip's are,
-     and in the page's two series tones — the same pair the chart keys name, so
-     a reader meeting a solid accent dot has already been told what it is. */
-  .now-price {
-    fill: var(--real);
+  .fig-table th[aria-sort] button.sort {
+    color: var(--ink);
   }
-  .now-deals {
-    fill: var(--series-2);
+  .sort .dir {
+    font-family: var(--mono);
+    color: var(--muted);
   }
-  /* Zero, on a column whose whole reading is which side of it a bar falls. Drawn
-     LAST, so it sits on top of a bar that crosses it rather than under one, and
-     stronger than the ticks either side: it is what the bars are read from, not
-     one more gridline. */
-  .now-zero {
-    stroke: var(--muted);
-    stroke-width: 1;
+  .fig-table th[aria-sort] .sort .dir {
+    color: var(--ink);
   }
-  .now-grid {
-    stroke: var(--rule);
-    stroke-width: 1;
+  @media print {
+    .sort .dir {
+      display: none;
+    }
   }
-  /* `preserveAspectRatio="none"` is safe here for the reason it is on the census
-     bar and nowhere else: this box draws horizontal lengths and vertical rules
-     only, so stretching it distorts nothing that carries a value. It buys a row
-     18px tall at every table width instead of one that shrinks with the column.
-     */
-  .now {
-    width: 108px;
-    height: 20px;
-    display: block;
-  }
-  /* The per-city price table is four short columns, capped for the reason
-     `.fig-table.afford` gives below. */
-  .fig-table.m2 {
-    max-width: 34rem;
-  }
-  /* The year over a figure column, in the head's own weight rather than the
-     bolder one a column name takes: the name of this pair is the group head
-     above it, and these two say which year each half is. */
-  .fig-table.afford thead .afd-year {
-    font-weight: 400;
-  }
-  /* **Four columns do not want the whole measure.** `.fig-table` is 100% wide,
-     which is right for the six-column tables on this page and leaves this one
-     with 430px of nothing between «Габрово» and «4,9» — 25 rows a reader has to
-     track across by eye. Capped, the name and its three figures sit close
-     enough to read as a row. Still `width: 100%` below the cap, so the narrow
-     screens the cap never reaches are unaffected. */
-  .fig-table.afford {
-    max-width: 34rem;
-  }
-  /* **Every head sits on the bottom of the head block, not on the first line of
-     it.** `fig-table.css` aligns cells to the baseline, which is right for a
-     data row and wrong for a head one column of which carries an axis and a
-     key: the one-line heads then sit against the TALL cell's first line, three
-     rows of air above the figures they name, and the reader reads a caption
-     that is nowhere near its column. Bottom-aligned, every label is the line
-     directly above the first city.
-
-     Scoped to this table. The six-city one has its own head shape and its own
-     spacing, and a rule reaching both is a change to a table this section did
-     not touch. */
-  .fig-table.afford thead th {
+  /* Every head sits on the bottom of the head block, so each label is the line
+     directly above the first city rather than three rows of air above it. */
+  .fig-table.m2 thead th {
     vertical-align: bottom;
   }
-  /* The key to that column, laid out as a chart's figcaption is, inside the
-     head it belongs to. Lower case and unemphasised against the head above it:
-     it names two marks, it is not a second column heading. */
-  .fig-table .keys {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 10px;
-    margin-top: 4px;
-    font-weight: 400;
-    text-transform: none;
-    letter-spacing: 0;
+  /* НСИ's two heads name the comparison as well as the measure and run to
+     forty characters; at a figure's own width they stack six lines deep over
+     a column of one-line cells. 6rem still fits all seven in the desk's
+     measure, and the box scrolls on a phone either way. */
+  .fig-table.m2 thead th.num {
+    min-width: 6rem;
+  }
+  /* Seven columns are wider than a phone, and the caption over them is not a
+     column: held to the box and to its left edge, it reads whole while the
+     figures under it scroll, and it stops short of the 32px the box fades at
+     its edge (`tokens.css`). A row stays one line tall for the same reason. */
+  .scroll.m2 {
+    container-type: inline-size;
+  }
+  .fig-table.m2 caption {
+    position: sticky;
+    left: 0;
+    box-sizing: border-box;
+    max-width: 100cqi;
+    padding-right: 32px;
+  }
+  .fig-table.m2 td.ss {
     white-space: nowrap;
   }
 </style>
