@@ -264,7 +264,7 @@ test(
 
     // **In the order the page draws them**, which is the order a reader meets
     // them in: what a home costs, against the EU, what one changed hands for,
-    // how many did, what was borrowed, and the burden.
+    // how many did, against income, what was borrowed, and the burden.
     const expected = [
       // Both index lines share one scale, so the nominal line's extremes are
       // drawn against whichever of the two maxima is larger.
@@ -282,6 +282,8 @@ test(
       // boxes over the NEW line — that is the series whose extremes are drawn.
       ["average deal", ratioOf(col(market.avg_deal_eur.series_by_period, "new"))],
       ["dwellings sold", ratioOf(col(market.deals.series_by_period, "total"))],
+      // Bulgaria's line; the EU's is a `.second` on the same scale.
+      ["price to income", ratioOf(Object.values(structure.price_to_income.series_by_geo.BG))],
       // The one chart here whose drawn values are in no payload: each line is
       // one publisher's lending over another's turnover, and recomputing the
       // join a third time would duplicate what `verify_view_market.mjs` pins

@@ -533,8 +533,9 @@ Each now has an answer:
 - **"Per head, over a falling population."** It is: Bulgaria's population fell
   from 8.19 million in 2000 to 6.44 million in 2025 (`demo_r_pjanaggr3`), so
   income per head rose by more than any household's did. That is the cube's
-  definition and no per-household version is published; the page has to say it
-  in the sentence that reads the figure.
+  definition and no per-household version is published; the page says it in
+  the disclosure under the ranking, and the sentence that reads the figure says
+  that each country is against its own average.
 
 What it says, read live: Bulgaria's ratio is 64.04 in 2025, the second furthest
 below its own average of the 27 after Romania's 47.01; Portugal is furthest
