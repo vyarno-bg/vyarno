@@ -300,6 +300,7 @@ async function sweep(collect) {
   await sweepMarket((where, probe) => collect(where, probe, { audited: 100, controls: 4 }));
   await sweepSalary((where, probe) => collect(where, probe, { audited: 100, controls: 4 }));
   await sweepDeal((where, probe) => collect(where, probe, { audited: 100, controls: 10 }));
+  await sweepCredit((where, probe) => collect(where, probe, { audited: 100, controls: 10 }));
   await sweepPrices((where, probe) => collect(where, probe, { audited: 100, controls: 6 }));
 }
 
@@ -415,6 +416,49 @@ async function sweepDeal(collect) {
           for (const inDark of [false, true]) {
             collect(
               `deal ${side} ${inDark ? "dark" : "light"}/${where}`,
+              await page.evaluate(AUDIT)
+            );
+            await theme.click();
+            await settled();
+          }
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      route,
+      { reducedMotion: "reduce" }
+    );
+  }
+}
+
+/**
+ * `/credit/`, with a loan, a pay and a price typed: the answer, its split, the
+ * share drawn over the line and the down payment short of БНБ's are there only
+ * then, and so is the sentence naming the published rate. Then the reader's
+ * own rate, which draws the button back to the published one. Every
+ * disclosure open, for `/market/`'s reason.
+ */
+async function sweepCredit(collect) {
+  for (const [route, where] of [
+    ["/credit/", "bg"],
+    ["/en/credit/", "en"],
+  ]) {
+    await withApp(
+      async (page, errors) => {
+        const theme = page.locator("header.site .controls button").first();
+        const settled = () => page.waitForFunction(ON_THE_CLOCK_SETTLED);
+        await page.locator("#crAmount").fill("100000");
+        await page.locator("#crNet").fill("1200");
+        await page.locator("#crPrice").fill("110000");
+        await page.evaluate(OPEN_DETAILS);
+        await settled();
+        for (const rate of ["published", "own"]) {
+          if (rate === "own") {
+            await page.locator("#crRate").fill("3,1");
+            await settled();
+          }
+          for (const inDark of [false, true]) {
+            collect(
+              `credit ${rate} ${inDark ? "dark" : "light"}/${where}`,
               await page.evaluate(AUDIT)
             );
             await theme.click();

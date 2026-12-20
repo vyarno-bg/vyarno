@@ -446,8 +446,8 @@ export function setRememberInputs(on) {
 // the browser deletes what is left when the tab closes.
 //
 // With remember on the calculator has nothing to carry: its figures are on
-// disk already. `/salary/` and `/sdelka/` keep theirs nowhere, so they always
-// carry.
+// disk already. `/salary/`, `/sdelka/` and `/credit/` keep theirs nowhere, so
+// they always carry.
 // ---------------------------------------------------------------------------
 
 export const CARRY_KEY = "vyarno_carry";

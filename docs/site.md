@@ -129,12 +129,13 @@ site/
 │   ├── verify_view_country.mjs    # the figures /how/ renders with nobody in them
 │   ├── verify_view_market.mjs     # which published field feeds which market figure
 │   ├── verify_view_credit.mjs     # …and which feeds which borrowing figure
+│   ├── verify_view_loan.mjs       # the reader's own loan, against figures worked by hand
 │   ├── verify_view_city.mjs       # …and which feeds each city's own page
 │   ├── verify_view_salary.mjs     # which day's law each figure on /salary/ is under
 │   ├── verify_view_deal.mjs       # what a property deal costs each side, on its day
 │   ├── verify_view_prices.mjs     # the price list: windows, one row per bucket, search
 │   ├── verify_view_nav.mjs        # which live figure a tool's tile may quote
-│   ├── verify_render_credit.mjs   # /credit/ in a browser: the figures arrive, the shares sum
+│   ├── verify_render_credit.mjs   # /credit/ in a browser: the loan answers, the figures arrive
 │   ├── verify_render_city.mjs     # a city's page in a browser: it draws, fits a phone, compares
 │   ├── verify_render_salary.mjs   # /salary/: every printed figure against mirror.js
 │   ├── verify_render_deal.mjs     # /sdelka/ typed into: the receipt sums, prints on a sheet
@@ -207,6 +208,7 @@ site/
         │   ├── market.js     # which published field feeds which figure on /market/
         │   ├── city.js       # …on each /market/<city>/
         │   ├── credit.js     # …and on /credit/
+        │   ├── loan.js       # what a loan on the reader's own terms costs
         │   ├── salary.js     # …and on /salary/, under which day's law
         │   ├── deal.js       # what a property deal costs each side, on its day
         │   ├── prices.js     # …and on /ceni/, the price list
@@ -625,6 +627,7 @@ holds the pairing in both directions, so neither half can be added alone.
 | `market.js`    | Which published field feeds which figure on `/market/`?                           | `verify_view_market.mjs`    |
 | `city.js`      | Which published field feeds which figure on a city's page, `/market/<city>/`?     | `verify_view_city.mjs`      |
 | `credit.js`    | Which published field feeds which figure on `/credit/`?                           | `verify_view_credit.mjs`    |
+| `loan.js`      | What does a loan on the reader's own terms cost them?                             | `verify_view_loan.mjs`      |
 | `salary.js`    | Which day's law is each figure on `/salary/` under, and which act says so?        | `verify_view_salary.mjs`    |
 | `deal.js`      | What does a property deal cost each side, under the law of the day it is signed?  | `verify_view_deal.mjs`      |
 | `prices.js`    | Which published field feeds which figure on `/ceni/`?                             | `verify_view_prices.mjs`    |
@@ -646,8 +649,9 @@ and `verify_view_spend.mjs`'s cross-check. The rule is that each export has one
 module and one suite that OWNS it, never that no other suite may call it.
 
 Imports between the modules run one way — `country.js` reads `region.js` and
-`payroll.js`, `spend.js` reads `results.js`, `nav.js` reads the subjects whose
-figure it quotes and nothing reads `nav.js`, and nothing else crosses. **A
+`payroll.js`, `spend.js` reads `results.js`, `deal.js`, `credit.js` and `loan.js`
+read `home.js` for the БНБ limits a loan is bound by, `nav.js` reads the
+subjects whose figure it quotes and nothing reads `nav.js`. **A
 cycle appearing here is the split telling you two subjects are one**, and the
 fix is to move the shared thing into whichever subject the tests already treat
 as its owner, never to break the cycle with a third module.

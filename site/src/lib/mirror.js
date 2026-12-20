@@ -686,6 +686,41 @@ export function annuityReverse(payment, ratePct, termYears) {
   return (payment * (1 - Math.pow(1 + m, -n))) / m;
 }
 
+/**
+ * What each year of an annuity pays, split into interest and principal.
+ *
+ * Month by month on the same m as `annuityPayment`: each month's interest is
+ * the balance owed times m and the rest of the payment repays principal, so
+ * the principal column adds back up to the loan and the interest column to
+ * everything paid over it.
+ *
+ * @param {number} loan
+ * @param {number} ratePct  annualised rate, percent, as `annuityPayment` takes it
+ * @param {number} termYears  whole years
+ * @returns {Array<{year:number, interest:number, principal:number, owed:number}>}
+ *   `owed` is the balance left at the end of that year
+ */
+export function amortisationByYear(loan, ratePct, termYears) {
+  const years = Math.floor(termYears);
+  if (!(loan > 0) || !(years >= 1)) return [];
+  const m = monthlyRate(ratePct);
+  const payment = annuityPayment(loan, ratePct, years);
+  const rows = [];
+  let owed = loan;
+  for (let year = 1; year <= years; year++) {
+    let interest = 0;
+    let principal = 0;
+    for (let month = 0; month < 12; month++) {
+      const due = owed * m;
+      interest += due;
+      principal += payment - due;
+      owed -= payment - due;
+    }
+    rows.push({ year, interest, principal, owed: Math.max(0, owed) });
+  }
+  return rows;
+}
+
 export function homeYears(price, salary) {
   if (salary <= 0) return Infinity;
   return price / (salary * 12);

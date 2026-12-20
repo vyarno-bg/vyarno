@@ -46,6 +46,7 @@ import {
   rentDays,
   annuityPayment,
   annuityReverse,
+  amortisationByYear,
   homeYears,
   cashErosion,
   monthlySavingsErosion,
@@ -573,6 +574,44 @@ test("annuityReverse degrades safely on empty input", () => {
   assert.equal(annuityReverse(0, 2.43, 25), 0);
   assert.equal(annuityReverse(-5, 2.43, 25), 0);
   assert.ok(near(annuityReverse(1000, 0, 10), 120000));
+});
+
+test("a €100,000 loan over 25 years at 2.43% costs €443.76 a month", () => {
+  // By hand, not from the code: m = 1.0243^(1/12) − 1 = 0.00200279062, and
+  // 100000 × m / (1 − (1 + m)^−300) = 443.7648. Three hundred of those come
+  // to 133,129.44, so the interest is 33,129.44. A twelfth of the rate
+  // (0.0243 / 12) would quote 445.10 instead, the compounding charged twice.
+  assert.ok(near(annuityPayment(100000, 2.43, 25), 443.7648, 5e-5));
+  assert.ok(near(annuityPayment(100000, 2.43, 25) * 300 - 100000, 33129.44, 0.005));
+});
+
+test("a year's payments split into the interest charged and the principal repaid", () => {
+  // The same loan. The first month charges 100000 × m = €200.28 of interest
+  // and the first year €2,370.95, by the month-by-month sum done by hand; the
+  // last year only €68.68. Every row pays twelve payments, the principal adds
+  // back to the loan and nothing is owed at the end.
+  const rows = amortisationByYear(100000, 2.43, 25);
+  const pay = annuityPayment(100000, 2.43, 25);
+  assert.equal(rows.length, 25);
+  assert.ok(near(rows[0].interest, 2370.95, 0.005));
+  assert.ok(near(rows[0].principal, 2954.23, 0.005));
+  assert.ok(near(rows[24].interest, 68.68, 0.005));
+  for (const row of rows) assert.ok(near(row.interest + row.principal, 12 * pay, 1e-6));
+  const repaid = rows.reduce((sum, row) => sum + row.principal, 0);
+  const charged = rows.reduce((sum, row) => sum + row.interest, 0);
+  assert.ok(near(repaid, 100000, 1e-6), `the principal adds to ${repaid}`);
+  assert.ok(near(charged, 300 * pay - 100000, 1e-6));
+  assert.ok(near(rows[24].owed, 0, 1e-6));
+  assert.ok(rows.every((row, i) => i === 0 || row.interest < rows[i - 1].interest));
+});
+
+test("the split has no rows for a loan or a term it cannot price", () => {
+  assert.deepEqual(amortisationByYear(0, 2.43, 25), []);
+  assert.deepEqual(amortisationByYear(100000, 2.43, 0), []);
+  assert.deepEqual(amortisationByYear(100000, 2.43, null), []);
+  // At 0% every euro repaid is principal.
+  const free = amortisationByYear(120000, 0, 10);
+  assert.ok(free.every((row) => near(row.interest, 0) && near(row.principal, 12000)));
 });
 
 test("homeYears counts years of FULL pay, and is Infinity without a salary", () => {

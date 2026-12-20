@@ -1117,7 +1117,8 @@ test("the figures go with the reader to the other language, and no further", { s
   // (`stores.js#carryAcrossLanguage`), which the arriving page empties as it
   // reads, and nothing reaches localStorage. Both ways, because the two
   // documents are two builds of the entry. The amount on `/salary/` goes across
-  // as a net, by the year, as typed; the deal's price with its loan ticked.
+  // as a net, by the year, as typed; the deal's price with its loan ticked; the
+  // loan page's question, with the reader's own rate still theirs.
   // Not `/ceni/`: its search and its window are a tap to set again, and the
   // row a reader was sent to goes across in the address (`verify_render_prices`).
   const CALC = [
@@ -1129,6 +1130,13 @@ test("the figures go with the reader to the other language, and no further", { s
     ["#dealPrice", "150000"],
     ["#dealNet", "2100"],
   ];
+  const LOAN = [
+    ["#crPayment", "600"],
+    ["#crRate", "3,1"],
+    ["#crNet", "2100"],
+    ["#crPrice", "150000"],
+  ];
+  const borrow = (page) => page.locator("main.credit .ask .segbtn").nth(1);
   const loan = (page) =>
     page.locator("main.deal label.homeTog", { hasText: /ипотечен|mortgage/ }).locator("input");
   for (const [from, to, fields] of [
@@ -1138,12 +1146,16 @@ test("the figures go with the reader to the other language, and no further", { s
     ["/en/salary/", "/salary/", PAY],
     ["/sdelka/", "/en/sdelka/", DEAL],
     ["/en/sdelka/", "/sdelka/", DEAL],
+    ["/credit/", "/en/credit/", LOAN],
+    ["/en/credit/", "/credit/", LOAN],
   ]) {
     await withApp(async (page, errors) => {
       const pay = fields === PAY;
       const deal = fields === DEAL;
+      const credit = fields === LOAN;
       if (pay) await page.locator(".seg.basis .segbtn").nth(1).click();
       if (deal) await loan(page).check();
+      if (credit) await borrow(page).click();
       for (const [field, value] of fields) await page.locator(field).fill(value);
       if (pay) await page.locator(".seg.period .segbtn").nth(1).click();
       await page.waitForTimeout(300);
@@ -1174,6 +1186,17 @@ test("the figures go with the reader to the other language, and no further", { s
         );
       } else if (deal) {
         assert.equal(await loan(page).isChecked(), true, `${from} to ${to} dropped the loan`);
+      } else if (credit) {
+        assert.equal(
+          await borrow(page).getAttribute("aria-pressed"),
+          "true",
+          `${from} to ${to} turned «how much can I borrow» back into «what will I pay»`
+        );
+        assert.equal(
+          await page.locator("main.credit .ask button.back").count(),
+          1,
+          `${from} to ${to} took the reader's own rate for the published one`
+        );
       } else {
         assert.equal(await rememberBox(page).isChecked(), false, "carrying switched remember on");
       }
@@ -1681,6 +1704,14 @@ test(
               .check();
             await page.waitForTimeout(300);
           }
+          // A loan, a pay and a price, so the answer, its chart and the
+          // published rate's «↗» are all drawn.
+          if (path === "/credit/") {
+            await page.locator("#crAmount").fill("100000");
+            await page.locator("#crNet").fill("1200");
+            await page.locator("#crPrice").fill("110000");
+            await page.waitForTimeout(300);
+          }
           const { wrong, unsaid, nameless } = await page.evaluate(() => {
             const en = document.documentElement.dataset.lang === "en";
             const drawn = [...document.querySelectorAll("[aria-label]")].filter(
@@ -1769,6 +1800,12 @@ test("a chart says in words every figure it draws", { skip }, async () => {
         if (path === "/ceni/") {
           await page.waitForFunction(() => "live" in document.getElementById("app").dataset);
           await page.locator("table.plist tbody.ref button.opens").click();
+        }
+        // The reader's own loan draws two pictures of its own: the split of
+        // each year and the share of pay against its two lines.
+        if (path === "/credit/") {
+          await page.locator("#crAmount").fill("100000");
+          await page.locator("#crNet").fill("1200");
         }
         await page.evaluate(() => {
           for (const fold of document.querySelectorAll("details")) fold.open = true;
@@ -1978,6 +2015,12 @@ test("no page prints a double stop or fuses two sentences", { skip }, async () =
   ]) {
     for (const prefix of ["", "/en"]) {
       await withApp(async (page, errors) => {
+        // The loan page's answer is sentences built round the reader's figures.
+        if (path === "/credit/") {
+          await page.locator("#crAmount").fill("100000");
+          await page.locator("#crNet").fill("1200");
+          await page.locator("#crPrice").fill("110000");
+        }
         // Every disclosure open first: `innerText` skips a closed one, and the
         // explainer and the method drawer are where most of the prose is.
         const text = await page.evaluate(() => {

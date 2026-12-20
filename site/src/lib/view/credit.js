@@ -9,13 +9,17 @@
  * none of its cells describes, or the ГПР presented where the AAR belongs —
  * each of them a number that is correct under a claim that is not.
  *
- * Every function takes payloads. None takes a scalar, and that is what keeps
- * the page inputless: there is no signature here a reader's own salary could be
- * threaded into, so `/credit/` cannot quietly become a calculator.
+ * Every function takes payloads, and the reader's day where a БНБ decision
+ * turns on it. None takes a figure the reader typed: the loan at the top of
+ * the page is `view/loan.js`'s, which takes those and no payload, so a typed
+ * rate cannot reach a published figure's caption and a published series cannot
+ * be swapped in for the one the loan is computed at.
  *
- * One of the twelve modules under `src/lib/view/`, paired with
+ * One of the modules under `src/lib/view/`, paired with
  * `scripts/verify_view_credit.mjs`.
  */
+
+import { lendingLimitsAhead, lendingLimitsOn } from "./home.js";
 
 /**
  * A figure with everything the page has to print beside it.
@@ -63,6 +67,32 @@ export function creditRates(mortgage) {
     aprc: sourced(aprc?.value_pct, aprc, { refPeriod: aprc?.ref_period }),
     outstanding: sourced(stock?.value_pct, stock),
     bookVolumeEurM: Number.isFinite(stock?.book_volume_eur_m) ? stock.book_volume_eur_m : null,
+  };
+}
+
+/**
+ * What the loan calculator at the top of the page starts from: the published
+ * rate it offers before the reader types their own, and the БНБ limits of the
+ * reader's day it measures their loan against.
+ *
+ * The rate is the charge-free rate on new home loans and nothing else. With
+ * none published it is null and the calculator asks for one, rather than
+ * falling back to the outstanding book the way `data.js#mortgageDefaultRate`
+ * does for the home row: that figure answers what existing borrowers pay, and
+ * offered in a box for a new loan it would pass for a quote. The APRC comes
+ * along to be shown beside the box, never to be computed with
+ * (`docs/math.md` §"Which rate goes into the annuity").
+ *
+ * @param {object|null} mortgage
+ * @param {string} day  `view/freshness.js#sofiaDay`, "" at build
+ */
+export function creditLoanBasis(mortgage, day) {
+  const { aar, aprc } = creditRates(mortgage);
+  return {
+    rate: aar.value === null ? null : aar,
+    aprc: aprc.value === null ? null : aprc,
+    limits: lendingLimitsOn(mortgage, day),
+    limitsAhead: lendingLimitsAhead(mortgage, day),
   };
 }
 
