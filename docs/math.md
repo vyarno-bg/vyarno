@@ -412,6 +412,12 @@ So the down payment is the smallest a BG bank may legally lend against, and the
 term input is clamped because a longer mortgage cannot be originated in
 Bulgaria.
 
+БНБ announce a change to these weeks before it binds, and the payload then
+carries both sets. `view/home.js#mortgageInForce` hands the formulas the one in
+force on the reader's date in Sofia, so the loan above is computed on the down
+payment a bank may accept that day; `prudentDstiPct` is ours and is the same in
+every set.
+
 ### The affordability line is deliberately unflattering
 
 DSTI-O is debt service over monthly net income. We draw the line at **30% of

@@ -30,6 +30,7 @@
   import BasketEditor from "./BasketEditor.svelte";
   import BasketReadout from "./BasketReadout.svelte";
   import FieldNote from "./FieldNote.svelte";
+  import LimitsNote from "$lib/LimitsNote.svelte";
   import RegionPicker from "./RegionPicker.svelte";
   import RememberInputs from "./RememberInputs.svelte";
 
@@ -505,6 +506,7 @@
               })}
             </span>
           </div>
+          <LimitsNote ahead={calc.limitsAhead} />
         </div>
       </div>
     </div>

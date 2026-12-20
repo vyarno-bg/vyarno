@@ -127,14 +127,15 @@ export const HOME = {
   rateDefaultPct: 2.43,
   rateDefaultSource: "ECB MIR · new BG home loans",
   termDefaultYears: 25,
-  // 15% down is not a convention — it is the BNB's LTV-O cap of 85%, binding
-  // on every BG mortgage since 2024-10-01. Live value comes from
-  // mortgage.json → lending_limits.min_down_payment_pct; this is the offline
-  // fallback. Mirrors mortgage.py#BNB_LENDING_LIMITS — update both together.
-  downPaymentPct: 15,
-  // BNB maturity cap for residential-real-estate loans. The term input is
-  // clamped to this: no BG bank can originate a longer mortgage.
-  termMaxYears: 30,
+  // The БНБ limits by the day each set starts, for a page whose mortgage.json
+  // never arrived: the down payment is 100 minus the LTV-O cap, and the term
+  // input is clamped to the maturity. A second copy of
+  // mortgage.py#BNB_LENDING_LIMITS, which `test_mortgage.py` holds this to
+  // row for row; `view/home.js#offlineLendingLimits` picks one by date.
+  lendingLimits: [
+    { from: "2024-10-01", minDownPaymentPct: 15, dstiMaxPct: 50, maturityMaxYears: 30 },
+    { from: "2027-02-01", minDownPaymentPct: 20, dstiMaxPct: 45, maturityMaxYears: 30 },
+  ],
 };
 
 export const COPY = {
@@ -2401,6 +2402,25 @@ export const COPY = {
   limitsNote: {
     bg: "БНБ ограничава ипотеките: до {ltv}% от цената на имота (значи поне {d}% самоучастие) и до {ty} г. срок.",
     en: "BNB caps mortgages: up to {ltv}% of the price (so at least {d}% down) and a {ty}-year term.",
+  },
+
+  // A БНБ decision that is announced and not yet in force (lib/LimitsNote):
+  // the lead, then one sentence per limit that moves, each with today's figure.
+  limitsAheadLead: {
+    bg: "От {date} границите на БНБ за нов жилищен кредит се променят.",
+    en: "From {date} the BNB limits on a new home loan change.",
+  },
+  limitsAheadDown: {
+    bg: "Самоучастието става поне {v}% (сега {now}%).",
+    en: "The down payment becomes at least {v}% (today {now}%).",
+  },
+  limitsAheadDsti: {
+    bg: "Вноските може да стигат до {v}% от чистия доход (сега {now}%).",
+    en: "Payments may reach {v}% of net income (today {now}%).",
+  },
+  limitsAheadTerm: {
+    bg: "Срокът може да е до {v} г. (сега {now} г.).",
+    en: "The term may run to {v} years (today {now}).",
   },
 
   // The two different dates a scraped figure can carry, and the reason they

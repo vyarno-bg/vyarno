@@ -258,33 +258,67 @@ nobody checks.
 
 ## БНБ lending limits — `mortgage.py#BNB_LENDING_LIMITS`
 
-Borrower-based measures adopted by the БНБ Governing Council 2024-09-11, in
-force 2024-10-01 ([press release](https://bnb.bg/AboutUs/PressOffice/POPressReleases/POPRDate/PR_20240911_1_EN)),
-quoted verbatim in the table:
+Borrower-based measures for household loans secured by residential property,
+set by the БНБ Governing Council under the Law on Credit Institutions. Each
+decision is an entry
+and each is announced in a press release, which is the source: there is no
+gazette text and no feed.
 
-| Limit | Value | Wording |
+| Limit | In force 2024-10-01 | In force 2027-02-01 |
 |---|---|---|
-| LTV-O | **≤ 85%** | "the ratio between the loan amount and the value of the immovable property at origination (LTV-O) shall not exceed 85%" |
-| DSTI-O | **≤ 50%** | "the ratio between the current debt service amount and the **monthly disposable income** of the debtor at origination (DSTI-O) shall not exceed 50%" |
-| Maturity | **≤ 30 years** | "the maximum term of the loan agreement (maturity) shall not exceed 30 years" |
-| Deviation allowance | **≤ 5%** | "banks could originate or renegotiate RRE loans with parameters that deviate from the introduced requirements with a total approved or renegotiated volume during the current quarter of up to 5% of the total gross amount of the new or renegotiated RRE loans during the preceding quarter" |
+| LTV-O | **≤ 85%** | **≤ 80%** |
+| DSTI-O | **≤ 50%** | **≤ 45%** |
+| Maturity | **≤ 30 years** | **≤ 30 years**, unchanged |
+| Deviation allowance | **≤ 5%** | **≤ 5%** |
+
+**Adopted 2024-09-11** ([press release](https://bnb.bg/AboutUs/PressOffice/POPressReleases/POPRDate/PR_20240911_1_EN),
+re-read 2026-08-23): "the ratio between the loan amount and the value of the
+immovable property at origination (LTV-O) shall not exceed 85%"; "the ratio
+between the current debt service amount and the **monthly disposable income**
+of the debtor at origination (DSTI-O) shall not exceed 50%"; "the maximum term
+of the loan agreement (maturity) shall not exceed 30 years"; "banks could
+originate or renegotiate RRE loans with parameters that deviate from the
+introduced requirements with a total approved or renegotiated volume during the
+current quarter of up to 5% of the total gross amount of the new or
+renegotiated RRE loans during the preceding quarter".
+
+**Announced 2026-12-07** ([press release](https://www.bnb.bg/AboutUs/PressOffice/POPressReleases/POPRDate/PR_20261207_EN),
+[in Bulgarian](https://www.bnb.bg/AboutUs/PressOffice/POPressReleases/POPRDate/PR_20261207_BG),
+read 2026-12-20): LTV-O "shall not exceed 80%"; DSTI-O, on the same monthly
+disposable income, "shall not exceed 45%"; "the requirement for the maximum
+term of the loan agreement (maturity) of not more than 30 years remains
+unchanged"; the 5% allowance is restated in the 2024 wording; "the measure
+enters into force on 1 February 2027". It applies to loans granted and
+renegotiated, and the release names no exemption for applications already
+filed. bnb.bg answered the machine this entry was written on with a refusal
+page, so the two editions were read through a fetching service rather than as
+saved bytes; they agree with each other on every figure and date. Anyone
+adding the next entry from an ordinary connection should re-read this one
+while they are there.
 
 Four caps and the payload carries four, though only three have a surface: the
 allowance is `deviation_allowance_pct_of_prior_quarter` and nothing on the site
 reads it. It stays because a reader auditing the other three against the
-decision meets a fourth there. All four re-read off that press release
-**2026-08-23**, which also serves the 2024-10-01 in-force date and the
-«monthly disposable income» basis the payload quotes.
+decision meets a fourth there.
 
-**15% down is the regulatory floor**, not a convention — it is `100 − LTV-O`.
-DSTI-O is measured against **net** income, which matches the app's "% of net
-pay" cap. **Our affordability line is 30%**, deliberately stricter than the
-legal 50% and than the ~38.5% weighted-average DSTI-O BG borrowers carry
-([macroprudential overview](https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/bs_mpp_overview_en.pdf));
-`test_mortgage.py` asserts `30 < 38.5 < 50` so the ordering cannot silently
-invert.
+**The down payment is the regulatory floor**, not a convention — it is
+`100 − LTV-O`, so 15% until 2027-01-31 and 20% from 2027-02-01. DSTI-O is
+measured against **net** income, which matches the app's "% of net pay" cap.
+**Our affordability line is 30%**, deliberately stricter than either legal
+ceiling and than the ~38.5% weighted-average DSTI-O BG borrowers carry
+([macroprudential overview](https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/bs_mpp_overview_en.pdf),
+banking-system column, 2024 Q1); `test_mortgage.py` asserts `30 < 38.5 <` the
+ceiling for every entry, so the ordering cannot silently invert when a ceiling
+comes down.
 
 Same rule as payroll: **append a new dated entry, never mutate**, and cite the
-БНБ press release in `source_url`.
-
----
+БНБ press release in `source_url`. **Enter a decision when it is announced, not
+when it binds.** `lending_limits_at(as_of)` publishes the entry in force and,
+under `next`, the one that replaces it; the site reads the pair by the reader's
+date in Sofia (`view/home.js#mortgageInForce`), announces the change beside the
+limits it replaces and moves onto it on its day. The mortgage arm needs БНБ's
+workbooks and БНБ refuse datacenter addresses on some days, so the day a limit
+changes is not a day a refresh can be promised for. `content.js#HOME.lendingLimits`
+is the site's copy for a page whose `mortgage.json` never arrived, one row per
+entry, and `test_mortgage.py` reads it out of the file and fails on a row the
+table does not have.

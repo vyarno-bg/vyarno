@@ -133,24 +133,27 @@ export function mortgageAprc(mortgage) {
 }
 
 /**
- * BNB borrower-based limits, in force on every BG mortgage since 2024-10-01
- * (LTV-O ≤ 85% ⇒ 15% minimum down payment, DSTI-O ≤ 50% of net income,
- * maturity ≤ 30 years).
+ * BNB borrower-based limits, binding on every BG mortgage: the LTV-O cap as
+ * the minimum down payment it implies, DSTI-O as a share of net income, and
+ * the longest term.
  *
- * Published in mortgage.json so the calculator's caps are data-driven; the
- * literals here are the offline fallback only, mirroring
- * `mortgage.py#BNB_LENDING_LIMITS`. Update both together.
+ * Published in mortgage.json so the calculator's caps are data-driven. Which
+ * set applies on the reader's date is the caller's to decide, on both sides:
+ * `view/home.js#mortgageInForce` for the payload and `offlineLendingLimits`
+ * for `offline`, the row used when no payload arrived.
  *
+ * @param {object|null} mortgage  mortgage.json, its `lending_limits` in force
+ * @param {{minDownPaymentPct:number, dstiMaxPct:number, maturityMaxYears:number}} [offline]
  * @returns {{minDownPaymentPct: number, dstiMaxPct: number,
  *            maturityMaxYears: number, prudentDstiPct: number,
  *            observedDstiPct: number|null, sourceUrl: string|null}}
  */
-export function mortgageLendingLimits(mortgage) {
+export function mortgageLendingLimits(mortgage, offline = HOME.lendingLimits[0]) {
   const l = mortgage?.lending_limits;
   return {
-    minDownPaymentPct: l?.min_down_payment_pct ?? 15,
-    dstiMaxPct: l?.dsti_max_pct ?? 50,
-    maturityMaxYears: l?.maturity_max_years ?? 30,
+    minDownPaymentPct: l?.min_down_payment_pct ?? offline.minDownPaymentPct,
+    dstiMaxPct: l?.dsti_max_pct ?? offline.dstiMaxPct,
+    maturityMaxYears: l?.maturity_max_years ?? offline.maturityMaxYears,
     prudentDstiPct: l?.prudent_dsti_pct ?? 30,
     observedDstiPct: l?.observed_weighted_avg_dsti_pct ?? null,
     sourceUrl: l?.source_url ?? null,

@@ -12,6 +12,7 @@ consumer-credit column (14.83%, out of range — caught here).
 """
 
 import json
+import re
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -60,7 +61,8 @@ def series(start_year: int, months: int, value: float) -> dict[str, float]:
     return dict(sorted(out.items()))
 
 
-PUBLISHED = Path(__file__).resolve().parents[2] / "data" / "published" / "mortgage.json"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PUBLISHED = PROJECT_ROOT / "data" / "published" / "mortgage.json"
 
 
 # ---------------------------------------------------------------------------
@@ -287,6 +289,76 @@ def test_a_limit_is_in_force_on_the_day_it_takes_effect():
     assert lending_limits_at(first_day)["effective_from"] == entry["effective_from"]
 
 
+def test_limits_tighten_on_the_day_the_2026_decision_sets():
+    """PR_20261207: LTV-O 80%, DSTI-O 45%, 30 years unchanged, from 2027-02-01.
+
+    Both sides of the day, because the entry is in the table before it is in
+    force and `lending_limits_at` is what keeps the two apart.
+    """
+    eve = lending_limits_at(date(2027, 1, 31))
+    assert (eve["ltv_max_pct"], eve["dsti_max_pct"]) == (85.0, 50.0)
+    assert eve["min_down_payment_pct"] == 15.0
+
+    day = lending_limits_at(date(2027, 2, 1))
+    assert day["effective_from"] == "2027-02-01"
+    assert (day["ltv_max_pct"], day["dsti_max_pct"]) == (80.0, 45.0)
+    assert day["maturity_max_years"] == 30
+    assert day["min_down_payment_pct"] == 20.0
+    assert "PR_20261207" in day["source_url"]
+
+
+def test_the_entry_that_follows_is_published_beside_the_one_in_force():
+    """`next` is what lets the site change over on БНБ's day rather than on
+    the day of our next refresh, so it has to be the whole block the site
+    reads — derived figures included — and it has to stop once it is in force.
+    """
+    eve = lending_limits_at(date(2027, 1, 31))
+    assert eve["next"] == lending_limits_at(date(2027, 2, 1))
+    assert eve["next"]["min_down_payment_pct"] == 20.0
+    assert eve["next"]["prudent_dsti_pct"] == PRUDENT_DSTI_PCT
+    assert "next" not in eve["next"]
+    assert "next" not in lending_limits_at(
+        date.fromisoformat(BNB_LENDING_LIMITS[-1]["effective_from"])
+    )
+
+
+def test_every_entry_keeps_our_line_under_the_market_and_the_market_under_the_law():
+    """The ordering the page prints, for each decision and not only today's:
+    a tighter legal ceiling must not slide under what borrowers carry without
+    this saying so, and no entry may bring the law down to our own line.
+    """
+    for entry in BNB_LENDING_LIMITS:
+        assert PRUDENT_DSTI_PCT < entry["observed_weighted_avg_dsti_pct"] < entry["dsti_max_pct"]
+        assert 0 < entry["ltv_max_pct"] < 100
+        assert entry["source_url"].startswith(("https://bnb.bg/", "https://www.bnb.bg/"))
+
+
+def test_the_sites_offline_limits_are_this_table():
+    """`content.js#HOME.lendingLimits` is what the page falls back to when
+    `mortgage.json` never arrives, by the reader's date. It is a second copy of
+    a legal figure, so it is read out of the file and held to this table row
+    for row — an entry added here with no row there is a page that goes on
+    quoting the old down payment offline.
+    """
+    src = (PROJECT_ROOT / "site" / "src" / "lib" / "content.js").read_text(encoding="utf-8")
+    block = re.search(r"lendingLimits:\s*\[(.*?)\]", src, re.DOTALL)
+    assert block is not None, "content.js no longer defines HOME.lendingLimits"
+    rows = re.findall(
+        r'from:\s*"([0-9-]+)",\s*minDownPaymentPct:\s*([0-9.]+),\s*'
+        r"dstiMaxPct:\s*([0-9.]+),\s*maturityMaxYears:\s*([0-9]+)",
+        block.group(1),
+    )
+    assert [(f, float(d), float(s), int(y)) for f, d, s, y in rows] == [
+        (
+            e["effective_from"],
+            100.0 - e["ltv_max_pct"],
+            e["dsti_max_pct"],
+            e["maturity_max_years"],
+        )
+        for e in BNB_LENDING_LIMITS
+    ]
+
+
 def test_limit_entries_are_dated_and_ordered():
     """Same audit-trail discipline as BG_PAYROLL_TABLE: append, never mutate."""
     dates = [e["effective_from"] for e in BNB_LENDING_LIMITS]
@@ -355,10 +427,21 @@ def test_published_json_flags_the_eurozone_methodology_break():
 
 
 def test_published_lending_limits_are_present_for_the_spa():
-    limits = json.loads(PUBLISHED.read_text(encoding="utf-8"))["lending_limits"]
-    assert limits["min_down_payment_pct"] == 15.0
-    assert limits["maturity_max_years"] == 30
+    """Held to the table at the payload's own date, not to a literal: a figure
+    written here is right until the day БНБ's next decision takes effect, and
+    then fails the refresh that publishes the correct one.
+    """
+    payload = json.loads(PUBLISHED.read_text(encoding="utf-8"))
+    limits = payload["lending_limits"]
+    table = lending_limits_at(date.fromisoformat(payload["as_of"]))
+    for key in ("effective_from", "ltv_max_pct", "dsti_max_pct", "maturity_max_years"):
+        assert limits[key] == table[key], key
+    assert limits["min_down_payment_pct"] == 100 - limits["ltv_max_pct"]
     assert limits["prudent_dsti_pct"] < limits["dsti_max_pct"]
+    # A payload built before an entry was added carries no `next`; one that
+    # does carry it has to be carrying the table's.
+    if "next" in limits:
+        assert limits["next"] == table["next"]
 
 
 def test_latest_period_picks_the_newest_month():

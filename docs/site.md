@@ -181,6 +181,8 @@ site/
         │                      # on the one above: different denominator
         ├── PayrollNote.svelte  # which year's payroll law the sums use, when it
         │                      # is not this year's, and what is dated to change
+        ├── LimitsNote.svelte  # a БНБ lending decision announced and not yet in
+        │                      # force, beside the limits it replaces
         └── tokens.css · print.css · card.css · result-row.css ·
             disclosure.css · fig-table.css · chart.css
 ```
@@ -343,13 +345,17 @@ Three helpers on the same module:
 - **`mortgageAprc(mortgage)`** — the all-in cost of the same new loans (APRC /
   ГПР), or `null`. Rendered as a sub-caption so the cheaper headline is never
   the only number on screen.
-- **`mortgageLendingLimits(mortgage)`** — БНБ borrower-based limits from
-  `mortgage.json → lending_limits`: `minDownPaymentPct` (15), `dstiMaxPct` (50),
-  `maturityMaxYears` (30), `prudentDstiPct` (30, our stricter line),
-  `observedDstiPct` (~38.5). Drives the down payment, the term input's `max` and
-  the affordability marker, so a regulatory change is a pipeline re-run rather
-  than a code edit. The literals in this function are the offline fallback only
-  and mirror `mortgage.py#BNB_LENDING_LIMITS`.
+- **`mortgageLendingLimits(mortgage, offline)`** — БНБ borrower-based limits
+  from `mortgage.json → lending_limits`: `minDownPaymentPct`, `dstiMaxPct`,
+  `maturityMaxYears`, `prudentDstiPct` (30, our stricter line),
+  `observedDstiPct`. Drives the down payment, the term input's `max` and the
+  affordability marker, so a regulatory change is a pipeline table entry rather
+  than a code edit. It reads the block it is given: which set binds on the
+  reader's date is `view/home.js#mortgageInForce`'s decision, and `offline` is
+  the `content.js#HOME.lendingLimits` row `offlineLendingLimits` picked for the
+  same date, used when no payload arrived. `lendingLimitsAhead` is the set
+  announced and not yet in force, drawn by `lib/LimitsNote.svelte` on `/` and
+  `/credit/`.
 
 The wage comparator reads the chosen област's row out of
 `data.regionSalary` through `view/region.js#regionQuarter`, in

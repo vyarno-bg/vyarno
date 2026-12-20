@@ -74,6 +74,74 @@ export function homePriceBasis({ priceMode, manualPrice, eurPerM2, m2, eurPerM2I
   return { eurPerM2: eurPerM2IsReal ? eurPerM2 || 0 : 0, isOwn: false };
 }
 
+const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+/**
+ * `mortgage.json` with the БНБ limits that bind on `today`, in its own shape.
+ *
+ * A Governing Council decision is announced weeks before it applies, and the
+ * payload carries the limits in force when it was built with the announced
+ * set under `lending_limits.next`. Waiting for a refresh to swap them would
+ * quote a down payment no bank may accept from the decision's day until БНБ
+ * next let a runner in, so the reader's date in Sofia picks, and every caller
+ * passes the result where it passed the payload.
+ *
+ * @param {object|null} mortgage  data.mortgage, unmodified
+ * @param {string} today  `view/freshness.js#sofiaDay`, "" when there is no reader
+ * @returns {object|null}
+ */
+export function mortgageInForce(mortgage, today) {
+  const next = mortgage?.lending_limits?.next;
+  if (!next || !isDay(today) || !isDay(next.effective_from)) return mortgage ?? null;
+  if (next.effective_from > today) return mortgage;
+  return { ...mortgage, lending_limits: next };
+}
+
+/**
+ * The offline row for `today`: the newest whose day has come, else the first.
+ *
+ * @param {Array<{from:string}>} rows  `content.js#HOME.lendingLimits`, oldest first
+ * @param {string} today  `view/freshness.js#sofiaDay`
+ */
+export function offlineLendingLimits(rows, today) {
+  const come = isDay(today) ? rows.filter((r) => r.from <= today) : [];
+  return come.at(-1) ?? rows[0];
+}
+
+/**
+ * The БНБ decision that is announced and not yet in force, as the limits it
+ * moves: each with today's figure beside the coming one.
+ *
+ * Null when nothing is dated ahead, and when the set ahead moves none of the
+ * three limits a reader meets here. A household saving for a down payment is
+ * planning a purchase months out, and the figure it is saving towards is the
+ * one in force on that day, which is why this is said before the day comes.
+ *
+ * @param {object|null} mortgage  data.mortgage, unmodified
+ * @param {string} today  `view/freshness.js#sofiaDay`
+ * @returns {null|{effectiveFrom:string, sourceUrl:string,
+ *                 changes:Array<{limit:"down"|"dsti"|"term", now:number, next:number}>}}
+ */
+export function lendingLimitsAhead(mortgage, today) {
+  const now = mortgage?.lending_limits;
+  const next = now?.next;
+  if (!next || !isDay(today) || !isDay(next.effective_from)) return null;
+  if (next.effective_from <= today) return null;
+  const changes = [
+    ["down", "min_down_payment_pct"],
+    ["dsti", "dsti_max_pct"],
+    ["term", "maturity_max_years"],
+  ]
+    .map(([limit, key]) => ({ limit, now: now[key], next: next[key] }))
+    .filter((c) => Number.isFinite(c.now) && Number.isFinite(c.next) && c.now !== c.next);
+  if (!changes.length) return null;
+  return {
+    effectiveFrom: next.effective_from,
+    sourceUrl: typeof next.source_url === "string" ? next.source_url : "",
+    changes,
+  };
+}
+
 /**
  * Clamp the term to the BNB maturity ceiling.
  *
