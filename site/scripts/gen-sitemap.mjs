@@ -197,6 +197,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   console.log(
     `[gen-sitemap] wrote dist/sitemap.xml — ${pages.length} pages, lastmod ` +
       `home ${home ?? "omitted"}, market ${market ?? "omitted"}, credit ${credit ?? "omitted"}, ` +
-      `salary ${salary ?? "omitted"}, prices ${prices ?? "omitted"}`
+      `salary ${salary ?? "omitted"}, deal ${deal ?? "omitted"}, prices ${prices ?? "omitted"}, ` +
+      `directory ${directory ?? "omitted"}`
   );
 }
