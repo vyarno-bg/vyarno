@@ -191,6 +191,52 @@ test("the working prints and the raw series does not", { skip }, async () => {
   );
 });
 
+test("nothing on paper only acts, and an unmade choice prints no prompt", { skip }, async () => {
+  // The printed calculator carried twenty-odd buttons that do nothing on a
+  // sheet, «+ добави още един доход», the basket's «+» and the presets among
+  // them, and its two unanswered selects printed «избери дейност» and «избери»
+  // under their labels, as though the prompt were the answer. A button whose
+  // words are content opts back in, and a choice made prints as itself.
+  await withApp(
+    async (page, errors) => {
+      await page.locator("#inSalary").fill("1850");
+      const onPaper = () =>
+        page.evaluate(() => {
+          const shown = (el) => el.checkVisibility();
+          const text = (el) => el.textContent.replace(/\s+/g, " ").trim().slice(0, 40);
+          return {
+            acts: [...document.querySelectorAll("button:not([data-prints])")]
+              .filter(shown)
+              .map(text),
+            content: [...document.querySelectorAll("button[data-prints]")].filter(shown).length,
+            prompts: [...document.querySelectorAll("select, label")]
+              .filter(shown)
+              .filter((el) => {
+                const pick = el.tagName === "LABEL" ? el.control : el;
+                return pick?.tagName === "SELECT" && pick.value === "";
+              })
+              .map((el) => `${el.tagName.toLowerCase()} «${text(el)}»`),
+            sector: shown(document.querySelector("#sector-pick")),
+          };
+        });
+      await printing(page);
+      const blank = await onPaper();
+      assert.deepEqual(blank.acts, [], `buttons on paper: ${blank.acts.join(" | ")}`);
+      assert.ok(blank.content > 0, "the ranked list printed without its group names");
+      assert.deepEqual(blank.prompts, [], `prompts on paper: ${blank.prompts.join(" | ")}`);
+
+      await page.emulateMedia({ media: "screen" });
+      const first = await page.locator("#sector-pick option").nth(1).getAttribute("value");
+      await page.locator("#sector-pick").selectOption(first);
+      await printing(page);
+      assert.equal((await onPaper()).sector, true, "a sector chosen is not on the sheet");
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/",
+    { viewport: { width: 794, height: 1123 } }
+  );
+});
+
 test("the masthead prints its name and not its controls", { skip }, async () => {
   // Sticky positioning prints the bar over whatever the first page break put
   // under it, and the five routes and two switches are affordances for a
