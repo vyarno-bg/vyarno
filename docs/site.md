@@ -138,7 +138,7 @@ site/
 │   ├── verify_render_city.mjs     # a city's page in a browser: it draws, fits a phone, compares
 │   ├── verify_render_salary.mjs   # /salary/: every printed figure against mirror.js
 │   ├── verify_render_deal.mjs     # /sdelka/ typed into: the receipt sums, prints on a sheet
-│   ├── verify_render_prices.mjs   # /ceni/ in a browser: search, order, a link lands on its row
+│   ├── verify_render_prices.mjs   # /ceni/ in a browser: the group menu, search, order, a row's story, the CSV
 │   ├── verify_wiring.mjs          # which value the template feeds which function
 │   ├── verify_copy.mjs            # copy invariants, against the imported COPY
 │   ├── verify_payload_prose.mjs   # retired claims, across payload prose and page alike
