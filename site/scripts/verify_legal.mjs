@@ -275,6 +275,24 @@ test("the guard's commercial tripwire fires on a price and not on prose", () => 
   }
 });
 
+test("the English legal text names Bulgarian bodies and acts in English", () => {
+  // «БНБ place three limits», «ЗАПСП чл. 4, т. 1», «НСИ's figures»: an English
+  // reader cannot sound these out, let alone look them up. The Bulgarian name
+  // stays where it helps, in brackets after the English or inside quotes («the
+  // name “Вярно”»), so only Cyrillic outside both is an offence.
+  const offenders = [];
+  const walk = (node, at) => {
+    if (node === null || typeof node !== "object") return;
+    if (typeof node.en === "string") {
+      const bare = node.en.replace(/\([^)]*\)|“[^”]*”|"[^"]*"/g, " ");
+      if (/[\u0400-\u04FF]/.test(bare)) offenders.push(`${at}: ${node.en.slice(0, 120)}`);
+    }
+    for (const [k, v] of Object.entries(node)) if (k !== "en" && k !== "bg") walk(v, `${at}.${k}`);
+  };
+  walk({ DOCS, IDENTITY, SUPERVISORS, UPSTREAMS }, "legal");
+  assert.deepEqual(offenders, [], "Cyrillic outside brackets or quotes in English legal text");
+});
+
 test("both supervisory authorities are published with an address and a URL", () => {
   const ids = SUPERVISORS.map((s) => s.id);
   assert.ok(ids.includes("kzp"), "КЗП is gone — ЗЕТ чл. 4 т. 6 names the supervisory body");
@@ -1171,7 +1189,7 @@ test("the recomputed-figures disclaimer accounts for имот.bg", () => {
       /числа са наши/,
     ],
     en: [
-      /имот\.bg/,
+      /imot\.bg/,
       /median across[^.]*district/,
       /change since its baseline year/,
       /figures are ours/,

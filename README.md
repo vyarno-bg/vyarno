@@ -78,9 +78,7 @@ Eight questions, from one net salary and one basket:
 
 ## Why you can check it
 
-Not because we say so — because you can verify it:
-
-- **Every number links to its source.** Beside each category is an «↗» that
+- **Every number links to its source.** Beside each category is an "↗" that
   opens exactly that series at Eurostat: not the general table, the extract
   carrying the number on your screen.
 - **Every number carries a date.** Not "current", but the date the publisher

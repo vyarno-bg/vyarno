@@ -21,11 +21,13 @@ the app.
 
 ## 2. What Eurostat is
 
-Eurostat is the European Union's official statistics office. Every month it
-measures real consumer prices across Bulgaria — food, electricity, rent, fuel,
-medicine — and publishes the results free, public and machine-readable. It is
-the same data that produces the inflation figure you hear in the news; we go to
-the source instead of quoting a headline.
+Eurostat is the European Union's official statistics office. Every month НСИ,
+Bulgaria's statistics office, collects consumer prices across the country —
+food, electricity, rent, fuel, medicine — and builds the index from them;
+Eurostat sets the common method, checks it was followed, and publishes the
+results free, public and machine-readable. It is the same data that produces
+the inflation figure you hear in the news; we go to the source instead of
+quoting a headline.
 
 Bulgaria's price data at Eurostat is **HICP**, the Harmonised Index of Consumer
 Prices. "Harmonised" means every EU country measures it the same way. Prices are
@@ -65,8 +67,8 @@ does:
 
 ```
 food index at the end of 2020 ≈ 115
-food index today              ≈ 185
-→ 185 ÷ 115 = 1.6 → food costs 60% more than at the end of 2020
+food index today              ≈ 184
+→ 184 ÷ 115 = 1.6 → food costs 60% more than at the end of 2020
 ```
 
 That single division — today's index ÷ the index in the year you pick — is how
@@ -125,8 +127,7 @@ Bulgaria has **two** official inflation numbers. We show Eurostat's
 euro under. НСИ, the national statistics office, also publishes its own
 **national** index (CPI / ИПЦ), computed a slightly different way: a different
 basket and a different treatment of housing. For the same month the two are
-close but not identical — June 2026 was HICP **5.2%** against national CPI
-**5.4%**.
+close but not identical.
 
 Both are correct; they measure with a slightly different ruler. We deliberately
 show **one** number for clarity rather than two that compete, but we say so out
@@ -135,9 +136,10 @@ wrong. We do not fetch or publish the national CPI.
 
 ## 6. Why you can trust the totals: the parts add up
 
-Add up the 13 categories by their basket weights and you get **5.4%**, next to
-Eurostat's official headline of **5.2%**. Those are not the same number, and the
-honest explanation is worth a paragraph, because most tools quietly hide it.
+Add up the 13 categories by their basket weights and the result sits beside
+Eurostat's official headline without matching it. They are not the same number,
+and the honest explanation is worth a paragraph, because most tools quietly
+hide it.
 Eurostat re-does the basket recipe every January and links the new year to the
 old one at December, so a "last 12 months" figure spans two recipes while a
 simple weighted average uses only this year's. The two land about 0.15 points
@@ -189,9 +191,10 @@ linked:
   arithmetic we are warning against.
   This table covers the whole country while the област line above it covers one
   district, and both figures are shown rather than one divided by the other.
-- **Mortgage rate** — the ЕЦБ's sector average for home loans actually signed
-  last month. The all-in cost including fees (the APRC/ГПР) is shown as a
-  sub-caption, so the cheaper headline is never the only number on screen.
+- **Mortgage rate** — the ЕЦБ's sector average for home loans signed in the
+  month the figure names. The all-in cost including fees (the APRC/ГПР) is
+  shown as a sub-caption, so the cheaper headline is never the only number on
+  screen.
 - **Your city's €/m²** — per-district figures from имот.bg for the 27 cities
   they cover, because no
   official machine-readable €/m² *level* series exists for Bulgaria: Eurostat

@@ -1218,17 +1218,17 @@
         `месечни заплати на НСИ за всички дейности. Двата файла се срещат едва тук, в браузъра ` +
         `ти, така че във всеки от тях стоят числата само на един публикуващ орган. Таблицата на ` +
         `НСИ мери наетите по трудово правоотношение, така че работещите на свободна практика и ` +
-        `собствениците на фирми не влизат в тази средна заплата. Парите на ръка зависят от ` +
-        `данъчната таблица на годината, в която са сметнати, а това би вкарало трети закон в ` +
-        `сметка между две институции.`,
+        `собствениците на фирми не влизат в тази средна заплата. Смятаме с брутната заплата, ` +
+        `защото нетната зависи от данъчните правила за съответната година, а те биха добавили ` +
+        `трети източник към сметка между две институции.`,
       en:
         `The multiple is Eurostat's index divided by its ${reading.baseYear} level. The years ` +
         `figure is Eurostat's average transaction divided by twelve of NSI's published average ` +
         `monthly wages across all activities. The two files meet only here, in your browser, ` +
         `which is what keeps each of them one publisher's data. NSI's table measures employees ` +
         `under a labour contract, so the self-employed and company owners are not in that ` +
-        `average. Take-home pay depends on the payroll table of the year that computed it, ` +
-        `which would put a third body's law inside a two-publisher ratio.`,
+        `average. We use the gross wage because the net one depends on each year's tax rules, ` +
+        `and those would add a third source to arithmetic between two publishers.`,
     })}
   {/if}
 
@@ -1504,7 +1504,7 @@
         en:
           `One figure reaches this page by two routes: NSI compile it and Eurostat disseminate ` +
           `it, so the table has two columns and a reader can see they agree. Neither is worked ` +
-          `out here from the index. NSI have changed its base (the year set to 100), and a rate ` +
+          `out here from the index. NSI has changed its base (the year set to 100), and a rate ` +
           `recomputed across the old base and the new one can differ from the published one in ` +
           `the last decimal.`,
       })}
@@ -3484,7 +3484,7 @@
   <!-- 8 ------------------------------------------------------------------ -->
   <section id="stock">
     <h2>
-      <span class="l-bg">Колко жилища преброи преброяването</span>
+      <span class="l-bg">Колко жилища отчете преброяването</span>
       <span class="l-en">What the census counted</span>
     </h2>
     <!-- The examples are НСИ's own, from the enumerator's instruction: «Сграда

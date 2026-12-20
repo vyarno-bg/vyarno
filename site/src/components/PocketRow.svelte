@@ -133,16 +133,18 @@
         <span class="l-en">{missingSentence("en")}</span>
       {:else}
         <span class="l-bg">
-          Въведи колко ти вдигнаха заплатата. Без число тук не знаем дали изпреварваш цените си.
+          Въведи колко ти вдигнаха заплатата. Без това число не може да се сметне дали изпреварваш
+          цените си.
         </span>
         <span class="l-en">
-          Enter your pay raise. Without it we can't tell if you're outrunning your prices.
+          Enter your pay raise. Without it there is no way to tell whether you are outrunning your
+          prices.
         </span>
       {/if}
     {:else}
       <span class="l-bg">
         {COPY.pocketTakeHome.bg}{calc.hasHousehold ? ` (${COPY.pocketCombined.bg})` : ""}:
-        <span class="b">{signedPct(calc.raise)}</span>{contractNote("bg")} · твоите цени:
+        <span class="b">{signedPct(calc.raise)}</span>{contractNote("bg")} · цените ти:
         <span class="b">{signedPct(calc.pi)}</span>.<br
         />{pocketVerdict.bg}{#if calc.pocketEur !== 0}&nbsp;{@html t(
             calc.pocketEur > 0 ? COPY.pocketMoneyUp : COPY.pocketMoneyDn,

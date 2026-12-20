@@ -95,8 +95,8 @@
       ></div>
       <div class="limit" style="left:30%">
         <i>
-          <span class="l-bg">общоприета граница 30%</span>
-          <span class="l-en">accepted line 30%</span>
+          <span class="l-bg">граница 30%</span>
+          <span class="l-en">30% line</span>
         </i>
       </div>
     </div>

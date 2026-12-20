@@ -861,7 +861,11 @@ test("a money field reads «1,500» as the thousands the English page writes", {
     const text = await page.locator("main").innerText();
     assert.match(text, /€1,500 net/, "the salary was not read as €1,500");
     assert.match(text, /€1,500\/mo rent/, "the rent was not read as €1,500");
-    assert.match(text, /The same €1,500 since 2020/, "the savings were not read as €1,500");
+    assert.match(
+      text,
+      /The same €1,500 from the end of 2020/,
+      "the savings were not read as €1,500"
+    );
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/en/");
 });
