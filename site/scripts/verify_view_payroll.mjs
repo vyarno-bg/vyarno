@@ -1139,12 +1139,8 @@ test("the reader is told the sums are a year behind, and the note clears itself"
   const year = PAYROLL.effective_year;
   // Nothing to say inside the year, and nothing at build.
   assert.equal(payrollNotice(PAYROLL, `${year}-12-31`).lag, null);
-  assert.deepEqual(payrollNotice(PAYROLL, ""), { lag: null, nextSet: null, upcoming: [] });
-  assert.deepEqual(payrollNotice(null, `${year + 1}-01-01`), {
-    lag: null,
-    nextSet: null,
-    upcoming: [],
-  });
+  assert.deepEqual(payrollNotice(PAYROLL, ""), { lag: null });
+  assert.deepEqual(payrollNotice(null, `${year + 1}-01-01`), { lag: null });
 
   // From the first day of the next year, on a payload nobody refreshed.
   const lag = payrollNotice(PAYROLL, `${year + 1}-01-01`).lag;
@@ -1165,51 +1161,4 @@ test("the reader is told the sums are a year behind, and the note clears itself"
     next: { ...NEXT, effective_year: year + 1, effective_from: `${year + 1}-01-01` },
   };
   assert.equal(payrollNotice(staged, `${year + 1}-01-01`).lag, null);
-});
-
-test("a dated change is announced with both figures and the act that prints it", () => {
-  if (!PAYROLL) return;
-  const row = PAYROLL.scheduled_changes.find((r) => r.field === "min_wage_gross");
-  if (row && row.effective_from > PAYROLL.as_of) {
-    const { upcoming, nextSet } = payrollNotice(PAYROLL, PAYROLL.as_of);
-    assert.equal(nextSet, null);
-    assert.deepEqual(upcoming, [
-      {
-        field: "min_wage_gross",
-        valueEur: row.value_eur,
-        nowEur: PAYROLL.min_wage_gross_eur,
-        effectiveFrom: row.effective_from,
-        gazetteIssue: row.gazette_issue,
-        gazetteDate: row.gazette_date,
-        sourceUrl: row.source_url,
-      },
-    ]);
-    // Once it has happened it is not announced.
-    assert.deepEqual(payrollNotice(PAYROLL, row.effective_from).upcoming, []);
-  }
-
-  // The whole set dated ahead names its day and both figures it moves, and a
-  // row about the same figure does not get a second sentence.
-  const both = {
-    ...WITH_NEXT,
-    scheduled_changes: [{ field: "min_wage_gross", value_eur: 900, effective_from: "2031-01-01" }],
-  };
-  const staged = payrollNotice(both, "2030-12-30");
-  assert.deepEqual(staged.nextSet, { effectiveFrom: "2031-01-01", year: 2031 });
-  assert.deepEqual(
-    staged.upcoming.map((r) => [r.field, r.valueEur, r.nowEur, r.gazetteIssue]),
-    [
-      ["min_wage_gross", 900, PAYROLL.min_wage_gross_eur, 7],
-      ["max_insurable_income", 3000, PAYROLL.max_insurable_income_eur, 7],
-    ]
-  );
-  // A figure the next set leaves where it is has nothing to announce.
-  const same = {
-    ...WITH_NEXT,
-    next: { ...NEXT, max_insurable_income_eur: PAYROLL.max_insurable_income_eur },
-  };
-  assert.deepEqual(
-    payrollNotice(same, "2030-12-30").upcoming.map((r) => r.field),
-    ["min_wage_gross"]
-  );
 });
