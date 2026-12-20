@@ -1358,7 +1358,7 @@ export function marketCityPrices(cityPrice) {
  * @param {number[]} values
  * @returns {number|null}
  */
-function median(values) {
+export function median(values) {
   const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
   if (!sorted.length) return null;
   const mid = Math.floor(sorted.length / 2);

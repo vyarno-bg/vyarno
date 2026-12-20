@@ -103,6 +103,7 @@ site/
 │   ├── verify_view_country.mjs    # the figures /how/ renders with nobody in them
 │   ├── verify_view_market.mjs     # which published field feeds which market figure
 │   ├── verify_view_credit.mjs     # …and which feeds which borrowing figure
+│   ├── verify_view_city.mjs       # …and which feeds each city's own page
 │   ├── verify_render_credit.mjs   # /credit/ in a browser: the figures arrive, the shares sum
 │   ├── verify_wiring.mjs          # which value the template feeds which function
 │   ├── verify_copy.mjs            # copy invariants, against the imported COPY
@@ -161,6 +162,7 @@ site/
         │   ├── country.js    # the figures /how/ renders with nobody in them
         │   ├── share.js      # what leaves the page when a reader shares it
         │   ├── market.js     # which published field feeds which figure on /market/
+        │   ├── city.js       # …on each /market/<city>/
         │   └── credit.js     # …and on /credit/
         ├── calculator.svelte.js  # the STATE the components read
         ├── content.js    # BG/EN copy + presets + HOME constants
@@ -550,6 +552,7 @@ holds the pairing in both directions, so neither half can be added alone.
 | `country.js`   | What does `/how/` render with nobody in it?                                       | `verify_view_country.mjs`   |
 | `share.js`     | What leaves the page when a reader shares it?                                     | `verify_view_share.mjs`     |
 | `market.js`    | Which published field feeds which figure on `/market/`?                           | `verify_view_market.mjs`    |
+| `city.js`      | Which published field feeds which figure on a city's page, `/market/<city>/`?     | `verify_view_city.mjs`      |
 | `credit.js`    | Which published field feeds which figure on `/credit/`?                           | `verify_view_credit.mjs`    |
 
 What the pairing buys is not tidiness. It makes _where is the test for this

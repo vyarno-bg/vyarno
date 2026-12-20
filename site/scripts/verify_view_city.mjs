@@ -1,0 +1,353 @@
+#!/usr/bin/env node
+/**
+ * Which published field feeds which figure on a city's page, `/market/<code>/`.
+ *
+ * A page is generated for every city `city_price.json` carries, so a wrong
+ * wiring here is wrong 27 times, under 27 headlines, and no reader of one page
+ * can see that another disagrees with it. Two properties carry the weight: a
+ * figure the page shares with `/market/` is THE SAME figure (the rank, the years
+ * of pay), and a field the payload lacks costs its row and never prints a zero.
+ *
+ * One of the `verify_view_*.mjs` suites; `docs/testing-strategy.md` §"Where a
+ * test belongs" says which of them a new case goes in.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  CITY_CODE,
+  cityCodeFromPath,
+  cityCompare,
+  cityHistory,
+  cityHref,
+  cityIn,
+  cityLoan,
+  cityNsi,
+  cityPage,
+  cityPay,
+  cityRoster,
+  cityStanding,
+  compareDefault,
+} from "../src/lib/view/city.js";
+import { marketCities, marketCityAffordability, marketCityPrices } from "../src/lib/view/market.js";
+import { bgIn } from "../src/lib/format.js";
+import { published } from "./published-payload.mjs";
+import { near } from "./near.mjs";
+
+const PAYLOADS = {
+  cityPrice: published("city_price"),
+  regionSalary: published("region_salary"),
+  payroll: published("payroll"),
+  nsiHousing: published("nsi_housing"),
+  mortgage: published("mortgage"),
+};
+const CODES = (PAYLOADS.cityPrice?.cities ?? []).map((c) => c.code);
+
+/** Every number reachable from `value`, with the path it sits at. */
+function numbersIn(value, path = "page", out = []) {
+  if (typeof value === "number") out.push([path, value]);
+  else if (Array.isArray(value)) value.forEach((v, i) => numbersIn(v, `${path}[${i}]`, out));
+  else if (value && typeof value === "object") {
+    for (const [k, v] of Object.entries(value)) numbersIn(v, `${path}.${k}`, out);
+  }
+  return out;
+}
+
+test("a page's address names its city, and nothing else becomes one", () => {
+  assert.equal(cityCodeFromPath("/market/varna/"), "varna");
+  assert.equal(cityCodeFromPath("/en/market/veliko-tarnovo/"), "veliko-tarnovo");
+  assert.equal(cityCodeFromPath("/market/varna/index.html"), "varna");
+  // The hub, a traversal, a capital, a missing slash, a second segment.
+  for (const path of [
+    "/market/",
+    "/market/../",
+    "/market/Varna/",
+    "/market/varna",
+    "/market/a/b/",
+  ]) {
+    assert.equal(cityCodeFromPath(path), "", path);
+  }
+  assert.equal(cityHref("varna"), "/market/varna/");
+  for (const code of CODES) assert.ok(CITY_CODE.test(code), `${code} cannot be a path`);
+});
+
+test("every payload city is said «в» or «във» by the rule, in both languages", () => {
+  // Concatenating a bare «в» is the failure: «в Варна» is ungrammatical on the
+  // headline of the second-largest city's page.
+  const cities = PAYLOADS.cityPrice?.cities ?? [];
+  assert.ok(cities.length > 0, "city_price.json carries no cities");
+  for (const c of cities) {
+    const phrase = cityIn({ bgName: c.bg_name, enName: c.en_name });
+    assert.equal(phrase.bg, `${bgIn(c.bg_name)} ${c.bg_name}`, c.code);
+    assert.equal(phrase.en, `in ${c.en_name}`, c.code);
+    assert.ok(c.bg_name.trim() && c.en_name.trim(), `${c.code} has no name to put in a sentence`);
+  }
+  const say = (bgName) => cityIn({ bgName, enName: "" }).bg;
+  assert.equal(say("Варна"), "във Варна");
+  assert.equal(say("Велико Търново"), "във Велико Търново");
+  assert.equal(say("Видин"), "във Видин");
+  assert.equal(say("Враца"), "във Враца");
+  assert.equal(say("София"), "в София");
+  assert.equal(say("Пловдив"), "в Пловдив");
+});
+
+test("the rank is /market/#m2's row order, and the median is of every city", () => {
+  const roster = cityRoster(PAYLOADS.cityPrice);
+  const table = marketCityPrices(PAYLOADS.cityPrice).rows;
+  assert.deepEqual(
+    roster.rows.map((r) => r.code),
+    table.map((r) => r.code),
+    "a city page would name a different rank from the table that links to it"
+  );
+  roster.rows.forEach((r, i) => assert.equal(r.rank, i + 1));
+  const sorted = table.map((r) => r.eurPerM2).sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const expected = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  assert.equal(roster.medianEurPerM2, expected);
+});
+
+test("each city stands against the dearest, the cheapest, the median and its neighbours", () => {
+  for (const code of CODES) {
+    const s = cityStanding(PAYLOADS.cityPrice, code);
+    assert.ok(s, code);
+    assert.equal(s.count, CODES.length);
+    assert.equal(s.dearest.rank, 1);
+    assert.equal(s.cheapest.rank, s.count);
+    assert.equal(s.rows[s.rank - 1].code, code);
+    assert.equal(s.neighbours.length, Math.min(5, s.count));
+    const self = s.neighbours.find((n) => n.code === code);
+    assert.ok(self, `${code} is missing from its own neighbours`);
+    assert.equal(self.vsPct, null, "a city compared with itself");
+    for (const n of s.neighbours.filter((x) => x.code !== code)) {
+      assert.ok(near(n.vsPct, (s.eurPerM2 / n.eurPerM2 - 1) * 100), `${code} vs ${n.code}`);
+    }
+    assert.ok(near(s.vsMedianPct, (s.eurPerM2 / s.medianEurPerM2 - 1) * 100));
+    if (code === "sofiya") {
+      assert.equal(s.capital, null, "the capital compared with itself");
+      assert.equal(s.vsCapitalPct, null);
+    } else {
+      assert.equal(s.capital.code, "sofiya");
+    }
+  }
+  assert.equal(cityStanding(PAYLOADS.cityPrice, "atlantis"), null);
+});
+
+test("a change is printed only where the payload says a trend may be", () => {
+  const smolyan = (PAYLOADS.cityPrice?.cities ?? []).find((c) => c.trend_publishable === false);
+  assert.ok(smolyan, "no city is below the trend window, so nothing here is exercised");
+  const h = cityHistory(PAYLOADS.cityPrice, smolyan.code);
+  assert.ok(h.years.length > 0, "the levels go with the trend");
+  assert.ok(h.years.every((y) => y.changePct === null));
+  assert.equal(h.lastChange, null);
+  assert.equal(h.sinceBaselinePct, null);
+  assert.equal(h.baselineYear, null);
+
+  // A gap year is two years' change, and is not printed as one.
+  const gap = {
+    cities: [
+      {
+        code: "x",
+        trend_publishable: true,
+        baseline_year: 2010,
+        since_baseline_median_pct: 50,
+        historical: [
+          { year: 2012, eur_per_m2_median: 1500 },
+          { year: 2010, eur_per_m2_median: 1000 },
+          { year: 2013, eur_per_m2_median: 1650 },
+        ],
+      },
+    ],
+  };
+  const g = cityHistory(gap, "x");
+  assert.deepEqual(
+    g.years.map((y) => y.year),
+    [2010, 2012, 2013]
+  );
+  assert.equal(g.years[1].changePct, null);
+  assert.ok(near(g.years[2].changePct, 10));
+  assert.deepEqual(g.lastChange, { year: 2013, pct: g.years[2].changePct });
+  assert.equal(g.sinceBaselinePct, 50);
+});
+
+test("НСИ's figures are on the six pages НСИ publish, and on no other", () => {
+  const six = marketCities(PAYLOADS.nsiHousing).cities;
+  for (const code of CODES) {
+    const n = cityNsi(PAYLOADS.nsiHousing, code);
+    const row = six.find((c) => c.code === code);
+    if (!row) {
+      assert.equal(n, null, `${code} would print another city's НСИ figure`);
+      continue;
+    }
+    assert.equal(n.pricePct, row.pricePct);
+    assert.equal(n.dealsPct, row.dealsPct);
+    assert.ok(n.priceUrl && n.dealsUrl, `${code}'s НСИ figures have no source`);
+  }
+});
+
+test("years of pay are /market/#afford's figure for every city that table carries", () => {
+  const afford = marketCityAffordability(
+    PAYLOADS.cityPrice,
+    PAYLOADS.regionSalary,
+    PAYLOADS.payroll
+  );
+  for (const row of afford.rows) {
+    const pay = cityPay(PAYLOADS.cityPrice, PAYLOADS.regionSalary, PAYLOADS.payroll, row.code);
+    assert.equal(pay.years, row.latest.value, `${row.code}'s page and the table disagree`);
+    assert.equal(pay.changePct, row.changePct);
+  }
+  // A city whose archive starts after the table's base year is out of the table
+  // and still on its own page: the newest years need no base.
+  const late = afford.omitted.map((o) => o.code).filter((code) => CODES.includes(code));
+  assert.ok(late.length > 0, "every city is in the table, so nothing here is exercised");
+  for (const code of late) {
+    const pay = cityPay(PAYLOADS.cityPrice, PAYLOADS.regionSalary, PAYLOADS.payroll, code);
+    assert.ok(pay && Number.isFinite(pay.years), `${code} lost its years of pay`);
+    assert.equal(pay.changePct, null);
+    assert.equal(pay.rank, null);
+  }
+  assert.equal(cityPay(PAYLOADS.cityPrice, null, PAYLOADS.payroll, "varna"), null);
+});
+
+test("the loan is the AAR under the БНБ limits on the day, against our 30% line", () => {
+  const mortgage = PAYLOADS.mortgage;
+  const loan = cityLoan({
+    cityPrice: PAYLOADS.cityPrice,
+    mortgage,
+    code: "varna",
+    net: 1000,
+    today: "",
+  });
+  assert.equal(
+    loan.rate.value,
+    mortgage.new_business.value_pct,
+    "the annuity was fed another rate"
+  );
+  assert.notEqual(loan.rate.value, mortgage.new_business.aprc?.value_pct);
+  assert.equal(loan.downPaymentPct, mortgage.lending_limits.min_down_payment_pct);
+  assert.equal(loan.afford.capPct, 30, "the line moved off 30% of net");
+
+  // A decision dated ahead binds from its day and not before.
+  const ahead = {
+    ...mortgage,
+    lending_limits: {
+      ...mortgage.lending_limits,
+      dsti_max_pct: 50,
+      next: {
+        effective_from: "2027-02-01",
+        min_down_payment_pct: 20,
+        dsti_max_pct: 45,
+        maturity_max_years: 30,
+        prudent_dsti_pct: 30,
+      },
+    },
+  };
+  const before = cityLoan({
+    cityPrice: PAYLOADS.cityPrice,
+    mortgage: ahead,
+    code: "varna",
+    net: 1000,
+    today: "2027-01-31",
+  });
+  const after = cityLoan({
+    cityPrice: PAYLOADS.cityPrice,
+    mortgage: ahead,
+    code: "varna",
+    net: 1000,
+    today: "2027-02-01",
+  });
+  assert.equal(before.downPaymentPct, mortgage.lending_limits.min_down_payment_pct);
+  assert.ok(before.ahead, "a coming change is not said before its day");
+  assert.equal(after.downPaymentPct, 20);
+  assert.equal(after.ahead, null);
+  assert.ok(after.loan < before.loan);
+  // The regulator's ceiling is 45% and the line stays at 30%.
+  assert.equal(after.afford.capPct, 30);
+
+  // No pay, no share: the payment stands and nothing is measured against zero.
+  const unpaid = cityLoan({
+    cityPrice: PAYLOADS.cityPrice,
+    mortgage,
+    code: "varna",
+    net: null,
+    today: "",
+  });
+  assert.ok(Number.isFinite(unpaid.payment) && unpaid.payment > 0);
+  assert.equal(unpaid.afford, null);
+  assert.equal(
+    cityLoan({
+      cityPrice: PAYLOADS.cityPrice,
+      mortgage: null,
+      code: "varna",
+      net: 1000,
+      today: "",
+    }),
+    null
+  );
+});
+
+test("every payload city's page is whole, and holds no NaN", () => {
+  for (const code of CODES) {
+    const page = cityPage(PAYLOADS, code, "");
+    assert.ok(page, code);
+    for (const [path, n] of numbersIn(page))
+      assert.ok(Number.isFinite(n), `${code}: ${path} is ${n}`);
+    assert.ok(
+      page.standing && page.pay && page.loan,
+      `${code} lost a section on the real payloads`
+    );
+  }
+  assert.equal(cityPage(PAYLOADS, "atlantis", ""), null);
+  assert.equal(cityPage({}, "varna", ""), null);
+});
+
+test("a field the payload lacks costs its row, never a blank or a zero", () => {
+  const varna = PAYLOADS.cityPrice.cities.find((c) => c.code === "varna");
+  const bare = {
+    ...PAYLOADS.cityPrice,
+    cities: [
+      {
+        code: varna.code,
+        bg_name: varna.bg_name,
+        en_name: varna.en_name,
+        eur_per_m2_median: varna.eur_per_m2_median,
+      },
+    ],
+  };
+  const page = cityPage({ cityPrice: bare }, "varna", "");
+  assert.equal(page.price.min, null);
+  assert.equal(page.price.max, null);
+  assert.equal(page.price.districts, null);
+  assert.deepEqual(page.history.years, []);
+  assert.equal(page.history.lastChange, null);
+  assert.equal(page.pay, null);
+  assert.equal(page.loan, null);
+  assert.equal(page.nsi, null);
+  for (const [path, n] of numbersIn(page)) assert.ok(Number.isFinite(n), `${path} is ${n}`);
+
+  // A comparison against a page missing a figure drops that row from both sides.
+  const full = cityPage(PAYLOADS, "sofiya", "");
+  const rows = cityCompare(full, page);
+  assert.deepEqual(
+    rows.map((r) => r.key),
+    ["eurPerM2", "homePrice", "rank"]
+  );
+  assert.deepEqual(cityCompare(full, null), []);
+});
+
+test("two cities compare figure for figure, and across windows nowhere", () => {
+  const varna = cityPage(PAYLOADS, "varna", "");
+  const sofia = cityPage(PAYLOADS, "sofiya", "");
+  const rows = cityCompare(varna, sofia);
+  const byKey = Object.fromEntries(rows.map((r) => [r.key, r]));
+  assert.equal(byKey.eurPerM2.a, varna.price.eurPerM2);
+  assert.equal(byKey.eurPerM2.b, sofia.price.eurPerM2);
+  assert.equal(byKey.years.a, varna.pay.years);
+  assert.equal(byKey.payment.b, sofia.loan.payment);
+  assert.ok(!("sinceBaseline" in byKey), "two baselines decades apart, side by side");
+  for (const r of rows) assert.ok(Number.isFinite(r.a) && Number.isFinite(r.b), r.key);
+
+  const roster = cityRoster(PAYLOADS.cityPrice);
+  assert.equal(compareDefault(roster, "varna"), "sofiya");
+  assert.equal(compareDefault(roster, "sofiya"), roster.rows[1].code);
+  assert.equal(compareDefault({ rows: [{ code: "x" }] }, "x"), "");
+});

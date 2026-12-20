@@ -1,0 +1,421 @@
+/**
+ * Everything one city's page prints, from the payloads and a city code.
+ *
+ * A page is generated for every row `city_price.json` carries (`/market/<code>/`),
+ * so nothing here names a city: a row added to the payload is a page with no
+ * edit, and a row missing a field is a page missing that figure rather than one
+ * printing a zero. Every function returns null, or omits the row, where its
+ * inputs are absent.
+ *
+ * No function here takes a figure the reader typed. The one input besides the
+ * payloads is the code, which is the page's own address, and `today`, which
+ * picks the БНБ limits in force (empty at build, as on `/credit/`).
+ *
+ * Paired with `scripts/verify_view_city.mjs`.
+ */
+
+import { HOME } from "../content.js";
+import { mortgageLendingLimits } from "../data.js";
+import { bgIn } from "../format.js";
+import { payrollParams } from "../mirror.js";
+import { creditRates } from "./credit.js";
+import {
+  clampTerm,
+  lendingLimitsAhead,
+  mortgageInForce,
+  mortgagePanel,
+  offlineLendingLimits,
+} from "./home.js";
+import {
+  marketCities,
+  marketCityAffordability,
+  marketCityPrices,
+  marketNsiNationalRate,
+  median,
+  plotSeries,
+  yearsOfPayPoints,
+} from "./market.js";
+import { cityRow, regionDisplayName, regionRow, SOFIA_CITY_CODE } from "./region.js";
+
+/**
+ * The shape a code must have to become a path segment. The payload's codes are
+ * имот.bg's own slugs; one that is not a plain slug gets no page rather than a
+ * URL built from whatever it carries.
+ */
+export const CITY_CODE = /^[a-z][a-z-]{1,30}$/;
+
+/** A city page's Bulgarian path. The English one is `stores.js#langHref`'s. */
+export const cityHref = (code) => `/market/${code}/`;
+
+/**
+ * The code a served path names, or "". Both trees: `/market/varna/` and
+ * `/en/market/varna/`.
+ *
+ * @param {string} pathname
+ */
+export function cityCodeFromPath(pathname) {
+  const found = /^(?:\/en)?\/market\/([^/]+)\/(?:index\.html)?$/.exec(String(pathname ?? ""));
+  return found && CITY_CODE.test(found[1]) ? found[1] : "";
+}
+
+/**
+ * «във Варна», «в Пловдив»: the phrase a sentence puts a city in.
+ *
+ * Built by `format.js#bgIn`, the one place the в/във rule lives, and not from a
+ * table of the 27 names: a table is an edit every new имот.bg city would need
+ * before its page read right, and the page is generated so that it needs none.
+ * `verify_view_city.mjs` holds every payload city's phrase to the rule.
+ *
+ * @param {{bgName: string, enName: string}} city
+ * @returns {{bg: string, en: string}}
+ */
+export function cityIn({ bgName, enName }) {
+  return { bg: `${bgIn(bgName)} ${bgName}`, en: `in ${enName}` };
+}
+
+/**
+ * Every city with a price, dearest first, each with its rank and its page.
+ *
+ * The order and the ties are `marketCityPrices`', so rank 1 here is the top row
+ * of `/market/#m2` and the two can never disagree about who is third.
+ *
+ * @param {object|null} cityPrice
+ */
+export function cityRoster(cityPrice) {
+  const rows = marketCityPrices(cityPrice)
+    .rows.filter((row) => CITY_CODE.test(row.code))
+    .map((row, i) => ({ ...row, rank: i + 1, href: cityHref(row.code) }));
+  return {
+    rows,
+    medianEurPerM2: median(rows.map((row) => row.eurPerM2)),
+  };
+}
+
+/**
+ * The asking price now: имот.bg's districts, our median, their date.
+ *
+ * `min` and `max` are the cheapest and the dearest district average, which the
+ * payload carries for every city; no district is named, because the payload
+ * names none (docs/legal.md §имот.bg).
+ *
+ * @param {object|null} cityPrice
+ * @param {string} code
+ */
+export function cityPriceNow(cityPrice, code) {
+  const city = cityRow(cityPrice, code);
+  const eurPerM2 = city?.eur_per_m2_median;
+  if (!Number.isFinite(eurPerM2) || eurPerM2 <= 0) return null;
+  const finite = (v) => (Number.isFinite(v) && v > 0 ? v : null);
+  return {
+    code,
+    bgName: String(city.bg_name ?? ""),
+    enName: String(city.en_name ?? ""),
+    eurPerM2,
+    min: finite(city.eur_per_m2_min),
+    max: finite(city.eur_per_m2_max),
+    districts: Number.isInteger(city.n_districts) ? city.n_districts : null,
+    pageDate: city.snapshot_date ?? null,
+    asOf: cityPrice?.as_of ?? null,
+    sourceUrl: city.source_url ?? null,
+    m2: HOME.m2Default,
+    homePrice: eurPerM2 * HOME.m2Default,
+  };
+}
+
+/**
+ * The yearly medians as a series, each year with the districts behind it.
+ *
+ * **A change is printed only where the payload says a trend may be.** Below
+ * five consecutive years of comparable coverage `trend_publishable` is false
+ * (docs/sources/imot.md), and a city whose newest two years are its only two
+ * would otherwise lead its page with a «+X% за година» drawn from them. The
+ * levels are still shown: the data is not in doubt, the trend is.
+ *
+ * @param {object|null} cityPrice
+ * @param {string} code
+ */
+export function cityHistory(cityPrice, code) {
+  const city = cityRow(cityPrice, code);
+  const rows = (Array.isArray(city?.historical) ? city.historical : [])
+    .filter((h) => Number.isInteger(h?.year) && Number.isFinite(h?.eur_per_m2_median))
+    .sort((a, b) => a.year - b.year);
+  const series = plotSeries(
+    Object.fromEntries(rows.map((h) => [String(h.year), h.eur_per_m2_median]))
+  );
+  const trend = city?.trend_publishable === true;
+  const years = rows.map((h, i) => {
+    const before = rows[i - 1];
+    const follows = before && before.year === h.year - 1;
+    return {
+      year: h.year,
+      eurPerM2: h.eur_per_m2_median,
+      districts: Number.isInteger(h.n_districts) ? h.n_districts : null,
+      changePct:
+        trend && follows ? (h.eur_per_m2_median / before.eur_per_m2_median - 1) * 100 : null,
+    };
+  });
+  const last = years.at(-1) ?? null;
+  return {
+    series,
+    years,
+    trendPublishable: trend,
+    baselineYear: trend && Number.isInteger(city?.baseline_year) ? city.baseline_year : null,
+    sinceBaselinePct:
+      trend && Number.isFinite(city?.since_baseline_median_pct)
+        ? city.since_baseline_median_pct
+        : null,
+    lastChange: last && last.changePct !== null ? { year: last.year, pct: last.changePct } : null,
+  };
+}
+
+/**
+ * Where the city stands among every city with a price.
+ *
+ * `neighbours` is up to two cities either side in the ranking, the ones a
+ * reader weighing this city would weigh it against, with this one among them.
+ *
+ * @param {object|null} cityPrice
+ * @param {string} code
+ */
+export function cityStanding(cityPrice, code) {
+  const { rows, medianEurPerM2 } = cityRoster(cityPrice);
+  const at = rows.findIndex((row) => row.code === code);
+  if (at < 0) return null;
+  const me = rows[at];
+  const vs = (other) =>
+    Number.isFinite(other) && other > 0 ? (me.eurPerM2 / other - 1) * 100 : null;
+  const capital = rows.find((row) => row.code === SOFIA_CITY_CODE) ?? null;
+  const from = Math.max(0, Math.min(at - 2, rows.length - 5));
+  return {
+    rank: me.rank,
+    count: rows.length,
+    eurPerM2: me.eurPerM2,
+    dearest: rows[0],
+    cheapest: rows.at(-1),
+    medianEurPerM2,
+    vsMedianPct: vs(medianEurPerM2),
+    capital: capital && capital.code !== code ? capital : null,
+    vsCapitalPct: capital && capital.code !== code ? vs(capital.eurPerM2) : null,
+    neighbours: rows
+      .slice(from, from + 5)
+      .map((row) => ({ ...row, vsPct: row.code === code ? null : vs(row.eurPerM2) })),
+    rows,
+  };
+}
+
+/**
+ * НСИ's transaction-price and deals changes, for the six cities they publish.
+ *
+ * Null for the other twenty-one, which is a statement about what НСИ publish
+ * (HPI_2.6 and HSI_2.4.5 cover the cities over 120 000 people) and not a gap.
+ *
+ * @param {object|null} nsiHousing
+ * @param {string} code
+ */
+export function cityNsi(nsiHousing, code) {
+  const all = marketCities(nsiHousing);
+  const city = all.cities.find((c) => c.code === code);
+  if (!city || (!Number.isFinite(city.pricePct) && !Number.isFinite(city.dealsPct))) return null;
+  const national = marketNsiNationalRate(nsiHousing);
+  return {
+    ...city,
+    priceUrl: all.priceUrl,
+    dealsUrl: all.dealsUrl,
+    nationalPct: national.value,
+    nationalPeriod: national.refPeriod,
+    nationalUrl: national.sourceUrl,
+  };
+}
+
+/**
+ * Pay in the city's област, and the years of it a home costs.
+ *
+ * The years are `yearsOfPayPoints`, inside the window and at the quarter
+ * `marketCityAffordability` decides, so the figure is the one `/market/#afford`
+ * prints for this city. A city that table leaves out for want of a base year
+ * (its archive starts later) still gets its newest years here; only the change
+ * since the base year needs both ends.
+ *
+ * @param {object|null} cityPrice
+ * @param {object|null} regionSalary
+ * @param {object|null} payroll
+ * @param {string} code
+ */
+export function cityPay(cityPrice, regionSalary, payroll, code) {
+  const city = cityRow(cityPrice, code);
+  const region = regionRow(regionSalary, code);
+  const afford = marketCityAffordability(cityPrice, regionSalary, payroll);
+  if (!city || !region || !afford.quarter) return null;
+  const points = yearsOfPayPoints(city, region, {
+    quarter: afford.quarter,
+    years: afford.years,
+    params: payrollParams(payroll),
+    m2: afford.m2,
+  });
+  const latest = points.at(-1);
+  if (!latest) return null;
+  const at = afford.rows.findIndex((row) => row.code === code);
+  const row = at < 0 ? null : afford.rows[at];
+  const refPeriod = `${latest.year}-${afford.quarter}`;
+  return {
+    regionBg: regionDisplayName(region.bg_name, "bg"),
+    regionEn: regionDisplayName(region.en_name, "en"),
+    refPeriod,
+    preliminary: regionSalary?.is_preliminary === true && refPeriod === regionSalary?.ref_period,
+    gross: latest.gross,
+    net: latest.net,
+    years: latest.value,
+    m2: afford.m2,
+    points,
+    // Rank and change only where the cross-city table has this city's row,
+    // so both are the table's own figures.
+    rank: row ? at + 1 : null,
+    ranked: afford.rows.length,
+    baseYear: row ? afford.baseYear : null,
+    baseYears: row ? row.base.value : null,
+    changePct: row ? row.changePct : null,
+    wageUrl: regionSalary?.source_url ?? null,
+    wageUrlBg: regionSalary?.source_url_bg ?? null,
+  };
+}
+
+/**
+ * What a loan on the city's standard home costs today, and against which line.
+ *
+ * The home is the calculator's (`HOME.m2Default` at the city's median), the
+ * term the calculator's default, the rate the AAR and nothing else, and the
+ * limits the БНБ set in force on `today` — the composition `calculator.svelte.js`
+ * makes for the reader's own home, here for nobody's. `net` is the област's
+ * average take-home from `cityPay`; without it the payment is still stated and
+ * the share of pay is not.
+ *
+ * @param {{cityPrice: object|null, mortgage: object|null, code: string,
+ *          net: number|null, today: string}} args
+ */
+export function cityLoan({ cityPrice, mortgage, code, net, today }) {
+  const price = cityPriceNow(cityPrice, code);
+  const { aar, aprc } = creditRates(mortgage);
+  if (!price || !Number.isFinite(aar.value) || aar.value <= 0) return null;
+  const limits = mortgageLendingLimits(
+    mortgageInForce(mortgage, today),
+    offlineLendingLimits(HOME.lendingLimits, today)
+  );
+  const termYears = clampTerm(HOME.termDefaultYears, limits);
+  const hasNet = Number.isFinite(net) && net > 0;
+  const panel = mortgagePanel({
+    price: price.homePrice,
+    ratePct: aar.value,
+    termYears,
+    netSalary: hasNet ? net : 0,
+    eurPerM2: price.eurPerM2,
+    limits,
+  });
+  return {
+    price: price.homePrice,
+    m2: price.m2,
+    eurPerM2: price.eurPerM2,
+    termYears,
+    rate: aar,
+    aprc: aprc.value === null ? null : aprc,
+    limits,
+    ahead: lendingLimitsAhead(mortgage, today),
+    downPaymentPct: panel.downPaymentPct,
+    downPayment: panel.downPayment,
+    loan: panel.loan,
+    payment: panel.payment,
+    // Everything measured against pay, or nothing: a share of zero pay is not
+    // a share, and the verdict on it would be about nobody.
+    afford: hasNet
+      ? {
+          net,
+          sharePct: panel.sharePct,
+          capPct: panel.capPct,
+          capEur: panel.capEur,
+          verdict: panel.capVerdict,
+          maxPrice: panel.maxPrice,
+          maxM2: panel.maxM2,
+        }
+      : null,
+  };
+}
+
+/**
+ * The whole page for one city, or null for a code the payload does not carry.
+ *
+ * @param {Record<string, any>} payloads  keyed like `loadAll("city")`
+ * @param {string} code
+ * @param {string} [today]  `view/freshness.js#sofiaDay`, "" at build
+ */
+export function cityPage(payloads, code, today = "") {
+  const {
+    cityPrice = null,
+    regionSalary = null,
+    payroll = null,
+    nsiHousing = null,
+  } = payloads ?? {};
+  const price = cityPriceNow(cityPrice, code);
+  if (!price) return null;
+  const pay = cityPay(cityPrice, regionSalary, payroll, code);
+  return {
+    code,
+    bgName: price.bgName,
+    enName: price.enName,
+    in: cityIn(price),
+    price,
+    history: cityHistory(cityPrice, code),
+    standing: cityStanding(cityPrice, code),
+    nsi: cityNsi(nsiHousing, code),
+    pay,
+    loan: cityLoan({
+      cityPrice,
+      mortgage: payloads?.mortgage ?? null,
+      code,
+      net: pay?.net ?? null,
+      today,
+    }),
+  };
+}
+
+/**
+ * Two cities' headline figures side by side, a row per figure both can carry.
+ *
+ * A row where either side is missing is left out rather than drawn half empty:
+ * a comparison with one side blank reads as a zero.
+ *
+ * @param {ReturnType<typeof cityPage>} a
+ * @param {ReturnType<typeof cityPage>} b
+ * @returns {Array<{key: string, a: number, b: number}>}
+ */
+export function cityCompare(a, b) {
+  if (!a || !b) return [];
+  const pick = {
+    eurPerM2: (c) => c.price.eurPerM2,
+    homePrice: (c) => c.price.homePrice,
+    rank: (c) => c.standing?.rank,
+    // Not the change since each city's baseline year: the baselines differ by
+    // up to two decades between cities, so the two figures measure two windows.
+    lastChange: (c) => c.history.lastChange?.pct,
+    years: (c) => c.pay?.years,
+    net: (c) => c.pay?.net,
+    payment: (c) => c.loan?.payment,
+    share: (c) => c.loan?.afford?.sharePct,
+    nsiPrice: (c) => c.nsi?.pricePct,
+  };
+  return Object.entries(pick)
+    .map(([key, of]) => ({ key, a: of(a), b: of(b) }))
+    .filter((row) => Number.isFinite(row.a) && Number.isFinite(row.b));
+}
+
+/**
+ * The city a comparison opens on: the capital, or for the capital the city
+ * ranked after it. A place to start rather than a claim about either.
+ *
+ * @param {ReturnType<typeof cityRoster>} roster
+ * @param {string} code
+ */
+export function compareDefault(roster, code) {
+  if (code !== SOFIA_CITY_CODE && roster.rows.some((r) => r.code === SOFIA_CITY_CODE)) {
+    return SOFIA_CITY_CODE;
+  }
+  return roster.rows.find((r) => r.code !== code)?.code ?? "";
+}
