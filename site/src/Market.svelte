@@ -2335,6 +2335,18 @@
             `no house price index for it.`
           : ""),
     })}
+    <!-- House prices are one measure; prices, pay and jobs against the other
+         26 are a page of their own. -->
+    <p class="onward eu">
+      <span class="l-bg">
+        <a href="/evropa/">Цени, заплати и безработица в ЕС и мястото на България →</a>
+      </span>
+      <span class="l-en">
+        <a href={langHref("/evropa/", "en")}>
+          Prices, pay and jobs across the EU, and where Bulgaria stands →
+        </a>
+      </span>
+    </p>
   </section>
 
   <!-- 2 ------------------------------------------------------------------ -->
@@ -4680,7 +4692,8 @@
   .tile-spark {
     margin-top: 8px;
   }
-  .onward.deal {
+  .onward.deal,
+  .onward.eu {
     margin-top: 18px;
     font-size: var(--fs-meta);
   }

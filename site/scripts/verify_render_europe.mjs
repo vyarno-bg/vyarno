@@ -103,6 +103,41 @@ test(
 );
 
 test(
+  "/how/ links each of its sections with a ranking here to it, and /market/#eu to the page",
+  { skip: needsBuild },
+  async () => {
+    // The footer and the directory link every page; these are the routes in
+    // from a figure, so they are read inside the section that carries one.
+    const anchors = new Set(EU_FIGURES.map((spec) => spec.anchor));
+    for (const lang of ["bg", "en"]) {
+      const to = lang === "en" ? "/en/evropa/" : "/evropa/";
+      const linked = (html) =>
+        [...html.matchAll(/href="([^"]*)"/g)]
+          .map((m) => m[1])
+          .filter((href) => href.startsWith(to))
+          .map((href) => href.slice(to.length));
+      const how = await servedText(...(lang === "en" ? ["en"] : []), "how", "index.html");
+      const sections = [...how.matchAll(/<section id="([a-z-]+)"[\s\S]*?<\/section>/g)];
+      const from = sections.flatMap(([html, id]) => linked(html).map((hash) => [id, hash]));
+      assert.deepEqual(
+        from,
+        [
+          ["inflation", "#inflation"],
+          ["pay", "#pay"],
+          ["work", "#unemployment"],
+        ],
+        `${lang}: /how/ links the wrong rankings`
+      );
+      for (const [, hash] of from) assert.ok(anchors.has(hash.slice(1)), `${hash} is no ranking`);
+
+      const market = await servedText(...(lang === "en" ? ["en"] : []), "market", "index.html");
+      const eu = /<section id="eu"[\s\S]*?<\/section>/.exec(market)?.[0] ?? "";
+      assert.deepEqual(linked(eu), [""], `${lang}: /market/#eu does not link the page`);
+    }
+  }
+);
+
+test(
   "on a phone the heading, the sentence and the first two tiles are above the tab bar",
   { skip: noData },
   async () => {

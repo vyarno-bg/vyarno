@@ -885,6 +885,12 @@
       )}
       {@render ours(years.apiUrl, COPY.howOursYears)}
     {/if}
+    <p class="tool">
+      <a href={langHref("/evropa/", $lang) + "#inflation"}>
+        <span class="l-bg">{COPY.howToEuInflation.bg} →</span>
+        <span class="l-en">{COPY.howToEuInflation.en} →</span>
+      </a>
+    </p>
 
     <!-- The official figure beside our sum of the groups, and why the two and
          a reader's own differ, opened by whoever asks rather than read by
@@ -1270,6 +1276,12 @@
       <a href={langHref("/salary/", $lang)}>
         <span class="l-bg">{COPY.howToSalaryK.bg} →</span>
         <span class="l-en">{COPY.howToSalaryK.en} →</span>
+      </a>
+    </p>
+    <p class="tool">
+      <a href={langHref("/evropa/", $lang) + "#pay"}>
+        <span class="l-bg">{COPY.howToEuPay.bg} →</span>
+        <span class="l-en">{COPY.howToEuPay.en} →</span>
       </a>
     </p>
     <details class="method" id="pay-how">
@@ -1780,6 +1792,12 @@
         })),
         unemployment.breaks.length > 0 ? COPY.mktFlagB : null
       )}
+      <p class="tool">
+        <a href={langHref("/evropa/", $lang) + "#unemployment"}>
+          <span class="l-bg">{COPY.howToEuWork.bg} →</span>
+          <span class="l-en">{COPY.howToEuWork.en} →</span>
+        </a>
+      </p>
       <details class="method" id="work-how">
         {@render summary(COPY.howHowToRead)}
         <p>
