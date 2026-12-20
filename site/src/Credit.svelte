@@ -27,7 +27,7 @@
    * is not.
    */
   import { onMount } from "svelte";
-  import { lang } from "./lib/stores.js";
+  import { lang, langHref } from "./lib/stores.js";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -648,6 +648,16 @@
         </span>
       </p>
       <LimitsNote ahead={limitsAhead} />
+      <p class="cap">
+        <span class="l-bg">
+          Колко пари ти трябват в деня на сделката, със самоучастието и таксите по кредита, смята
+          <a href="/sdelka/">страницата за сделката</a>.
+        </span>
+        <span class="l-en">
+          How much cash the day of the deal takes, with the down payment and the loan's fees, is
+          worked out on <a href={langHref("/sdelka/", "en")}>the deal page</a>.
+        </span>
+      </p>
       <p class="note">
         <a href={limits.sourceUrl} rel="noopener">{t(COPY.crdWhoseBnb, $lang)}</a>
         ·

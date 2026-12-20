@@ -1928,6 +1928,16 @@
         so the average deal is what a home costs rather than what buying one costs.
       </span>
     </p>
+    <p class="cap">
+      <span class="l-bg">
+        Колко струва самото купуване, ред по ред и с члена от закона, пише на
+        <a href="/sdelka/">страницата за сделката</a>.
+      </span>
+      <span class="l-en">
+        What the buying itself costs, line by line and with the article of law, is on
+        <a href={langHref("/sdelka/", "en")}>the deal page</a>.
+      </span>
+    </p>
 
     {#if deal.avg.value}
       <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.mktTblDeal, $lang)}>
