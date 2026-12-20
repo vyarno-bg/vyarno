@@ -4161,6 +4161,20 @@ export const COPY = {
     bg: "Сметни своята заплата от бруто към нето и обратно, ред по ред",
     en: "Work out your own pay, gross to net and back, line by line",
   },
+  // `/how/`'s three sections with a counterpart on `/evropa/`, each to its
+  // own ranking.
+  howToEuInflation: {
+    bg: "Инфлацията в държавите от ЕС и мястото на България сред тях",
+    en: "Inflation across the EU's members, and where Bulgaria stands",
+  },
+  howToEuPay: {
+    bg: "Заплатата на ръка в държавите от ЕС и мястото на България сред тях",
+    en: "Take-home pay across the EU's members, and where Bulgaria stands",
+  },
+  howToEuWork: {
+    bg: "Безработицата в държавите от ЕС и мястото на България сред тях",
+    en: "Unemployment across the EU's members, and where Bulgaria stands",
+  },
   salPayslipK: { bg: "Фишът ред по ред", en: "The payslip, line by line" },
   salEmployerK: { bg: "Какво плаща работодателят", en: "What the employer pays" },
   salColItem: { bg: "Перо", en: "Item" },
