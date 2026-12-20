@@ -285,6 +285,12 @@
     content: "\2713\00a0";
     color: var(--stamp);
     font-weight: 700;
+    /* The bold face is its own file: with the regular one in and this one
+       still loading, the line holds Plex and the fallback, and a fallback that
+       balances ascent and descent unlike Plex (Courier New does) would grow it
+       a pixel and move everything under the strip twice. At 0 the strut alone
+       sets the line, and the tick paints the same. */
+    line-height: 0;
   }
   /* **A figure nobody has refreshed does not get the stamp.** The tick answers
      "is this the official number", and the rate here can be Eurostat's own AND
