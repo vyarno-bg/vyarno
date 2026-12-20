@@ -529,11 +529,14 @@ test("every sentence that asks for a figure lands on the box it names", { skip }
   // Assert the focus, never the distance: a check gated on a minimum gap turns
   // itself off the moment the page gets shorter. The home row is ticked with
   // no област, which is its own ask, and every route is walked in each state.
-  // `/salary/` asks once, under its presets, until there is an amount.
+  // `/salary/` asks once, under its presets, until there is an amount, and
+  // `/sdelka/` once, where its receipt will be, until there is a price.
+  const FIELD = { "/": "#inSalary", "/salary/": "#salPay", "/sdelka/": "#dealPrice" };
   for (const [path, viewport] of [
     ["/", { width: 360, height: 740 }],
     ["/", { width: 1440, height: 900 }],
     ["/salary/", { width: 360, height: 740 }],
+    ["/sdelka/", { width: 360, height: 740 }],
   ]) {
     await withApp(
       async (page, errors) => {
@@ -568,7 +571,7 @@ test("every sentence that asks for a figure lands on the box it names", { skip }
           `only ${before.count} routes drawn on ${path} before any input`
         );
         if (calc) await page.locator(".homeTog input").check();
-        await page.locator(calc ? "#inSalary" : "#salPay").fill("1500");
+        await page.locator(FIELD[path]).fill("1500");
         await page.waitForTimeout(300);
         const after = await walk();
         if (calc)

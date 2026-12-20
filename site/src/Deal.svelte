@@ -23,6 +23,7 @@
   import LimitsNote from "./lib/LimitsNote.svelte";
   import DataLate from "./components/DataLate.svelte";
   import FieldNote from "./components/FieldNote.svelte";
+  import JumpTo from "./components/JumpTo.svelte";
   import { scrollCue } from "./lib/scrollCue.js";
   import { COPY, HOME, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
@@ -672,8 +673,12 @@
         </h2>
         {#if price === null}
           <p class="empty">
-            <span class="l-bg">Напиши цената и тук излизат сумата и всеки ред от нея.</span>
-            <span class="l-en">Type the price and the sum appears here with every line of it.</span>
+            <JumpTo to="dealPrice">
+              <span class="l-bg">Напиши цената и тук излизат сумата и всеки ред от нея.</span>
+              <span class="l-en">
+                Type the price and the sum appears here with every line of it.
+              </span>
+            </JumpTo>
           </p>
         {:else if buyer}
           <div class="figure" aria-live="polite" aria-atomic="true">
