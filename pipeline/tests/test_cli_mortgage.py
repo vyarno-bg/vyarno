@@ -341,6 +341,24 @@ def test_exit_3_when_any_published_block_has_gone_stale(tmp_path, stopped: list[
 
 
 @respx.mock
+def test_exit_3_when_a_published_curve_skips_a_month(tmp_path):
+    """MIR omitting one month passes every band and every cross-check, which
+    read single months; the chart would join 2026-02 to 2026-04 with a line."""
+    key = SERIES_KEYS["new_business_aprc_eur"]
+    payload = _load(FIXTURE_FOR_KEY[key])
+    months = [v["id"] for v in payload["structure"]["dimensions"]["observation"][0]["values"]]
+    for series in payload["dataSets"][0]["series"].values():
+        del series["observations"][str(months.index("2026-03"))]
+    _mock_all(ecb_overrides={key: payload})
+
+    result = _run(tmp_path)
+
+    assert result.exit_code == 3, result.output
+    assert "mortgage.new_business.aprc.series_by_period 2026-02→2026-04" in result.output
+    assert not (tmp_path / "mortgage.json").exists()
+
+
+@respx.mock
 def test_nothing_is_written_when_any_stage_fails(tmp_path):
     """A partial panel must never land on disk."""
     _mock_all()

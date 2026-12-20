@@ -215,3 +215,23 @@ def test_a_series_that_stopped_alone_is_refused_by_the_month_it_is_published_und
     assert result.exit_code == 3, result.output
     assert "GATE FAILED" in result.output and refusal in result.output, result.output
     assert not (tmp_path / "credit.json").exists()
+
+
+def test_a_published_curve_that_skips_a_month_is_refused(
+    tmp_path: Path, book, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A month missing mid-series passes every band and every cross-check,
+    which read single months, and the card chart would bridge it."""
+    key = CONSUMER_KEYS["card_aar_eur"]
+
+    def holed(asked: str, **kwargs) -> dict[str, float]:
+        series = _mir(asked, **kwargs)
+        return {p: v for p, v in series.items() if p != "2026-03"} if asked == key else series
+
+    monkeypatch.setattr(cli, "fetch_mir_series", holed)
+
+    result = _run(tmp_path)
+
+    assert result.exit_code == 3, result.output
+    assert "credit.card.series_by_period 2026-02→2026-04" in result.output, result.output
+    assert not (tmp_path / "credit.json").exists()

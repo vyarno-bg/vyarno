@@ -196,6 +196,7 @@ from vyarno_pipeline.validate import (
     validate_city_price,
     validate_classification_agreement,
     validate_coverage,
+    validate_curves_contiguous,
     validate_group_consistency,
     validate_headline_flash,
     validate_house_market,
@@ -995,6 +996,8 @@ def _refresh_unemployment(out: Path, geo: str, as_of: date) -> None:
             "→ gate: unemployment (headline is the series' own cell; flags are Eurostat's)..."
         )
         validate_unemployment(obs.model_dump(mode="json"))
+        click.echo("→ gate: no curve skips a month...")
+        validate_curves_contiguous(obs.model_dump(mode="json"), "unemployment")
     except ValidationError as e:
         click.echo(f"GATE FAILED: {e}", err=True)
         sys.exit(3)
@@ -1728,18 +1731,18 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
         ),
     }
 
+    blocks = {
+        "new_business": new_business,
+        "outstanding_stock": outstanding_stock,
+        "fixation": fixation,
+        "new_business_split": new_business_split,
+    }
     try:
         click.echo("→ gate: freshness (every month a published block is dated by)...")
-        validate_published_freshness(
-            {
-                "new_business": new_business,
-                "outstanding_stock": outstanding_stock,
-                "fixation": fixation,
-                "new_business_split": new_business_split,
-            },
-            as_of,
-        )
-    except MortgageValidationError as e:
+        validate_published_freshness(blocks, as_of)
+        click.echo("→ gate: no curve skips a month...")
+        validate_curves_contiguous(blocks, "mortgage")
+    except (MortgageValidationError, ValidationError) as e:
         click.echo(f"GATE FAILED: {e}", err=True)
         sys.exit(3)
 
@@ -2479,21 +2482,21 @@ def _refresh_credit(out: Path, as_of: date) -> None:
         ),
     }
 
+    monthly = {
+        **products,
+        "business_lending": business_lending,
+        "outstanding": outstanding,
+        "savings": savings,
+    }
     try:
         # Every monthly block, BSI's savings pair among them: it is its own ЕЦБ
         # release and can fall behind the rates with nothing else here noticing.
         # The arrears block is quarterly and held to its own window above.
         click.echo("→ gate: freshness (every month a published block is dated by)...")
-        validate_published_freshness(
-            {
-                **products,
-                "business_lending": business_lending,
-                "outstanding": outstanding,
-                "savings": savings,
-            },
-            as_of,
-        )
-    except MortgageValidationError as e:
+        validate_published_freshness(monthly, as_of)
+        click.echo("→ gate: no curve skips a month or a quarter...")
+        validate_curves_contiguous({**monthly, "non_performing": non_performing}, "credit")
+    except (MortgageValidationError, ValidationError) as e:
         click.echo(f"GATE FAILED: {e}", err=True)
         sys.exit(3)
 
