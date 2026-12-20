@@ -734,7 +734,8 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
   // a box that hides its overflow is not one, so what it cuts off counts.
   // And at 200% text, where a payslip's longest word and widest figure no
   // longer fit a card side by side and the page scrolled sideways. `/salary/`
-  // draws the same payslip and its presets in sections rather than cards.
+  // draws the same payslip and its presets in sections rather than cards, and
+  // `/sdelka/` is measured with a buyer's receipt and then a seller's.
   for (const [route, text] of [
     ["/", 100],
     ["/en/", 100],
@@ -742,50 +743,77 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
     ["/en/", 200],
     ["/salary/", 200],
     ["/en/salary/", 200],
+    ["/sdelka/", 200],
+    ["/en/sdelka/", 200],
   ]) {
-    const calc = !route.includes("salary");
+    const calc = route === "/" || route === "/en/";
+    const deal = route.includes("sdelka");
     await withApp(
       async (page, errors) => {
         if (text !== 100) await page.addStyleTag({ content: `html { font-size: ${text}% }` });
+        const openAll = async () => {
+          await page.waitForTimeout(300);
+          await page.evaluate(() => {
+            for (const fold of document.querySelectorAll("main details")) fold.open = true;
+          });
+          await page.waitForTimeout(400);
+        };
+        const measure = async (where) => {
+          const out = await page.evaluate(() => {
+            const escaped = [];
+            for (const card of document.querySelectorAll(".m-card, main.salary > section")) {
+              const edge = card.getBoundingClientRect();
+              for (const el of card.querySelectorAll("*")) {
+                if (el.closest("svg")) continue;
+                const box = el.getBoundingClientRect();
+                if (box.width === 0 || box.height === 0) continue;
+                let clipped = false;
+                for (let up = el.parentElement; up && up !== card; up = up.parentElement) {
+                  if (/auto|scroll/.test(getComputedStyle(up).overflowX)) clipped = true;
+                }
+                if (clipped) continue;
+                if (box.right > edge.right + 1 || box.left < edge.left - 1) {
+                  escaped.push(
+                    `${el.tagName.toLowerCase()} «${el.textContent.trim().slice(0, 40)}» ` +
+                      `ends at ${Math.round(box.right)}px, its card at ${Math.round(edge.right)}px`
+                  );
+                }
+              }
+            }
+            return escaped;
+          });
+          assert.deepEqual(
+            out,
+            [],
+            `${where}: ${out.length} element(s) leave their card: ${out[0]}`
+          );
+          const page_ = await page.evaluate(() => document.documentElement.scrollWidth);
+          assert.ok(page_ <= 360, `${where}: the page is ${page_}px wide in a 360px window`);
+        };
+        const where = `${route} at ${text}% text`;
         if (calc) {
           await page.locator("#inSalary").fill("5850");
           await page.locator("#inRent").fill("650");
           await page.locator("#inCash").fill("12000");
           await page.locator(".homeTog input[type=checkbox]").check();
+        } else if (deal) {
+          await page.locator("#dealPrice").fill("150000");
+          await page.locator(".ask .homeTog input").check();
+          await page.locator("#dealNet").fill("2500");
+          await page.locator("#dealBuyCommission").fill("2");
         } else await page.locator("#salPay").fill("5850");
-        await page.waitForTimeout(300);
-        await page.evaluate(() => {
-          for (const fold of document.querySelectorAll("main details")) fold.open = true;
-        });
-        await page.waitForTimeout(400);
-
-        const out = await page.evaluate(() => {
-          const escaped = [];
-          for (const card of document.querySelectorAll(".m-card, main.salary > section")) {
-            const edge = card.getBoundingClientRect();
-            for (const el of card.querySelectorAll("*")) {
-              if (el.closest("svg")) continue;
-              const box = el.getBoundingClientRect();
-              if (box.width === 0 || box.height === 0) continue;
-              let clipped = false;
-              for (let up = el.parentElement; up && up !== card; up = up.parentElement) {
-                if (/auto|scroll/.test(getComputedStyle(up).overflowX)) clipped = true;
-              }
-              if (clipped) continue;
-              if (box.right > edge.right + 1 || box.left < edge.left - 1) {
-                escaped.push(
-                  `${el.tagName.toLowerCase()} «${el.textContent.trim().slice(0, 40)}» ` +
-                    `ends at ${Math.round(box.right)}px, its card at ${Math.round(edge.right)}px`
-                );
-              }
-            }
-          }
-          return escaped;
-        });
-        const where = `${route} at ${text}% text`;
-        assert.deepEqual(out, [], `${where}: ${out.length} element(s) leave their card: ${out[0]}`);
-        const page_ = await page.evaluate(() => document.documentElement.scrollWidth);
-        assert.ok(page_ <= 360, `${where}: the page is ${page_}px wide in a 360px window`);
+        await openAll();
+        await measure(deal ? `${where}, buying` : where);
+        if (deal) {
+          await page.locator(".side .segbtn").nth(1).click();
+          await page.selectOption("#dealAcq-d", "1");
+          await page.selectOption("#dealAcq-m", "6");
+          await page.selectOption("#dealAcq-y", "2024");
+          await page.locator("#dealAcqPrice").fill("120000");
+          await page.locator("#dealSellCommission").fill("2");
+          await openAll();
+          await measure(`${where}, selling`);
+        }
         if (!calc) return assert.deepEqual(errors, [], errors.join(" | "));
         // The rent bar's «30%» label goes under the bar at any text size: hung
         // from it by a fixed offset, a label at 200% is drawn over the bar.
