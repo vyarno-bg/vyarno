@@ -714,6 +714,58 @@ test("every basket rail announces its value with its unit", { skip }, async () =
 });
 
 test(
+  "every basket rail fills up to its own thumb, and moves in small steps",
+  { skip },
+  async () => {
+    // The fill is a custom property and the thumb is the browser's, so the two
+    // agree only while they are handed the same figure. A group's rail stepped in
+    // halves of its division's own units: «Заведения 61%» and «Хотели 39%» drew
+    // their thumbs on one spot under fills of two lengths, and a division
+    // weighing 1 gave each of its groups the positions 0, a half and all of it.
+    //
+    // Every rail on the page with every division opened, in both modes, because
+    // the euro mode puts the same rails on a scale a hundred times larger. Two
+    // points of the rail is what the thumb's own width hides: a division is
+    // seeded with the exact published weight and steps in whole percents, so
+    // its fill may end up to 1.1 points from the thumb, under it.
+    await withApp(async (page, errors) => {
+      for (const mode of ["%", "€"]) {
+        if (mode === "€") await page.locator(".seg:not(.basis) .segbtn").nth(1).click();
+        const shut = page.locator("#sliders .cat .disc:not([aria-expanded=true])");
+        while (await shut.count()) await shut.first().click();
+        await page.waitForTimeout(300);
+
+        const rails = await page.evaluate(() =>
+          [...document.querySelectorAll(".m-inputs input[type=range]")].map((el) => ({
+            name: el.getAttribute("aria-label") ?? "",
+            thumb: (100 * (el.valueAsNumber - el.min)) / (el.max - el.min),
+            fill: parseFloat(el.style.getPropertyValue("--f")),
+            steps: (el.max - el.min) / Number(el.step),
+          }))
+        );
+        assert.ok(
+          rails.length >= 30,
+          `${mode}: ${rails.length} rails — the drill-down did not open, so the group rails ` +
+            "were not measured"
+        );
+        for (const rail of rails) {
+          assert.ok(
+            Math.abs(rail.thumb - rail.fill) <= 2,
+            `${mode}: «${rail.name}» draws its thumb at ${rail.thumb.toFixed(1)}% of the rail ` +
+              `and its fill to ${rail.fill.toFixed(1)}%`
+          );
+          assert.ok(
+            rail.steps >= 20,
+            `${mode}: «${rail.name}» has ${Math.round(rail.steps) + 1} positions end to end`
+          );
+        }
+      }
+      assert.deepEqual(errors, [], errors.join(" | "));
+    });
+  }
+);
+
+test(
   "a rail's announcement follows its value, and its unit follows the mode",
   { skip },
   async () => {
