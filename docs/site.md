@@ -855,8 +855,8 @@ Eurostat reclassifies, the pipeline republishes and the UI follows.
 Four `writable` stores over `localStorage`: `lang`, `theme`, `region` and
 `rememberInputs`. Keys are `vyarno_lang` / `vyarno_theme` / `vyarno_region` /
 `vyarno_inputs`, plus `vyarno_carry` in the tab's `sessionStorage`: the
-snapshot a language switch hands to the other document while remember is off,
-deleted by the page that reads it. `verify_legal.mjs` reads those names, and
+calculator's snapshot a language switch hands to the other document while
+remember is off, or `/salary/`'s amount, deleted by the page that reads it. `verify_legal.mjs` reads those names, and
 which storage each is in, out of this file and fails when the privacy notice
 does not name one of them in both languages.
 

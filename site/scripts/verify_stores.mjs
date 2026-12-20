@@ -507,6 +507,21 @@ test("a language switch carries the figures once, and only when nothing keeps th
     session.setItem(mod.CARRY_KEY, "{not json");
     assert.equal(mod.takeCarriedInputs(), null);
     assert.equal(read(session, mod.CARRY_KEY), null, "an unreadable carry was left in the tab");
+
+    // `/salary/` keeps its amount nowhere else, so remember does not gate it,
+    // and each page reads only what was offered for it.
+    mod.setRememberInputs(true);
+    const pay = { basis: "net", amount: 1234.5, months: 12 };
+    const leave = mod.offerToLanguageSwitch(() => pay, "salary");
+    mod.carryAcrossLanguage();
+    assert.equal(mod.takeCarriedInputs(), null, "the calculator read the salary page's amount");
+    mod.carryAcrossLanguage();
+    assert.deepEqual(mod.takeCarriedPay(), pay, "the salary page's amount did not cross");
+    leave();
+    mod.setRememberInputs(false);
+    mod.offerToLanguageSwitch(() => SAVED);
+    mod.carryAcrossLanguage();
+    assert.equal(mod.takeCarriedPay(), null, "the salary page read the calculator's figures");
   } finally {
     delete globalThis.sessionStorage;
   }

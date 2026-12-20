@@ -436,41 +436,49 @@ export function setRememberInputs(on) {
 // ---------------------------------------------------------------------------
 // The figures across a change of language
 //
-// The language control navigates to another document, so with remember off a
-// reader who switched arrived at the €900 placeholder: everything they had
-// typed stayed behind with the page they left. The address cannot carry it,
-// because the query string and the referrer reach the visit counter
+// The language control navigates to another document, so with remember off
+// everything a reader typed would stay behind with the page they left, and
+// the other language would open on the €900 placeholder. The address cannot
+// carry it, because the query string and the referrer reach the visit counter
 // (`docs/principles.md` P1). So the page being left hands the snapshot to the
 // one being opened through this tab's sessionStorage, and the page that opens
 // deletes it in the same breath as reading it. A new tab starts with none, and
 // the browser deletes what is left when the tab closes.
 //
-// With remember on there is nothing to carry: the figures are already on disk.
+// With remember on the calculator has nothing to carry: its figures are on
+// disk already. `/salary/` keeps its amount nowhere, so it always carries.
 // ---------------------------------------------------------------------------
 
 export const CARRY_KEY = "vyarno_carry";
 
-/** The calculator's snapshot, registered while the calculator is mounted. */
+/** The page's offer, registered while the page that makes it is mounted. */
 let carrier = null;
 
 /**
- * Offer the calculator's current state to a language switch.
+ * Offer what a page holds to a language switch. `page` says which reader on
+ * the other side it is for: `"calc"` for `takeCarriedInputs`, `"salary"` for
+ * `takeCarriedPay`.
  *
- * @param {() => Record<string, unknown>} snapshot
+ * @param {() => Record<string, unknown> | null} snapshot  `null`: nothing typed
+ * @param {"calc" | "salary"} [page]
  * @returns {() => void}  withdraws the offer
  */
-export function offerToLanguageSwitch(snapshot) {
-  carrier = snapshot;
+export function offerToLanguageSwitch(snapshot, page = "calc") {
+  const offer = { snapshot, page };
+  carrier = offer;
   return () => {
-    if (carrier === snapshot) carrier = null;
+    if (carrier === offer) carrier = null;
   };
 }
 
 /** Called on the click that leaves for the other language, never on arrival. */
 export function carryAcrossLanguage() {
-  if (!carrier || get(rememberInputs)) return;
+  if (!carrier || (carrier.page === "calc" && get(rememberInputs))) return;
+  const figures = carrier.snapshot();
+  if (!figures) return;
   try {
-    sessionStorage.setItem(CARRY_KEY, JSON.stringify({ ...carrier(), v: INPUTS_VERSION }));
+    const blob = { ...figures, page: carrier.page, v: INPUTS_VERSION };
+    sessionStorage.setItem(CARRY_KEY, JSON.stringify(blob));
   } catch {
     /* private mode, exhausted quota, storage disabled by policy */
   }
@@ -480,15 +488,38 @@ export function carryAcrossLanguage() {
  * What the other language's page handed over, or `null`, and gone either way:
  * read once, by the first page that opens, and never left to be read twice.
  */
-export function takeCarriedInputs() {
-  let raw;
+function takeCarried() {
   try {
-    raw = sessionStorage.getItem(CARRY_KEY);
+    const raw = sessionStorage.getItem(CARRY_KEY);
     sessionStorage.removeItem(CARRY_KEY);
+    return raw;
   } catch {
     return null;
   }
+}
+
+/** The calculator's snapshot, held to the shape `readInputs` holds a saved one to. */
+export function takeCarriedInputs() {
+  const raw = takeCarried();
   return raw === null ? null : parseInputs(raw);
+}
+
+/** `/salary/`'s amount, which side of the payslip it is, and month or year. */
+export function takeCarriedPay() {
+  let blob;
+  try {
+    blob = JSON.parse(takeCarried());
+  } catch {
+    return null;
+  }
+  if (!blob || blob.page !== "salary" || blob.v !== INPUTS_VERSION) return null;
+  const { basis, amount, months } = blob;
+  const valid =
+    (basis === "gross" || basis === "net") &&
+    Number.isFinite(amount) &&
+    amount > 0 &&
+    (months === 1 || months === 12);
+  return valid ? { basis, amount, months } : null;
 }
 
 // ---------------------------------------------------------------------------

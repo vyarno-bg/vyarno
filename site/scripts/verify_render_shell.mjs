@@ -1055,10 +1055,13 @@ test("the language control navigates, and the path survives it", { skip }, async
   // Asserted as a round trip because a one-way check passes on a control that
   // sends every page to `/en/`. The path is what has to survive: a reader who
   // came for the country's figures and pressed EN wants the country's figures
-  // in English, not the calculator.
+  // in English, not the calculator, and one reading Varna wants Varna.
+  const live = () => document.querySelector("#app[data-live]") !== null;
   for (const [from, to] of [
     ["/", "/en/"],
     ["/how/", "/en/how/"],
+    ["/salary/", "/en/salary/"],
+    ["/market/varna/", "/en/market/varna/"],
   ]) {
     await withApp(async (page, errors) => {
       assert.equal(
@@ -1079,7 +1082,7 @@ test("the language control navigates, and the path survives it", { skip }, async
 
       await langLink(page).click();
       await page.waitForURL((url) => url.pathname === to);
-      await page.waitForFunction(READY[to]);
+      await page.waitForFunction(READY[to] ?? live);
       assert.equal(
         await page.locator("html").getAttribute("data-lang"),
         "en",
@@ -1092,7 +1095,7 @@ test("the language control navigates, and the path survives it", { skip }, async
 
       await langLink(page).click();
       await page.waitForURL((url) => url.pathname === from);
-      await page.waitForFunction(READY[from]);
+      await page.waitForFunction(READY[from] ?? live);
       assert.equal(
         await page.locator("html").getAttribute("data-lang"),
         "bg",
@@ -1105,20 +1108,28 @@ test("the language control navigates, and the path survives it", { skip }, async
 
 test("the figures go with the reader to the other language, and no further", { skip }, async () => {
   // The language control is a navigation, so with remember off the figures a
-  // reader typed stayed on the page they left and the other language opened on
-  // the €900 placeholder. They ride across in this tab's sessionStorage
-  // (`stores.js#carryAcrossLanguage`), which the arriving page empties as it
-  // reads, and nothing reaches localStorage. Both ways, because the two
-  // documents are two builds of the entry.
-  for (const [from, to] of [
-    ["/", "/en/"],
-    ["/en/", "/"],
+  // reader typed would stay on the page they left and the other language would
+  // open on the €900 placeholder, or on `/salary/`'s empty box. They ride
+  // across in this tab's sessionStorage (`stores.js#carryAcrossLanguage`),
+  // which the arriving page empties as it reads, and nothing reaches
+  // localStorage. Both ways, because the two documents are two builds of the
+  // entry. The amount on `/salary/` goes across as a net, by the year, as typed.
+  const CALC = [
+    ["#inSalary", "1234"],
+    ["#sliders .cat input[type=range] >> nth=0", "40"],
+  ];
+  const PAY = [["#salPay", "1234,5"]];
+  for (const [from, to, fields] of [
+    ["/", "/en/", CALC],
+    ["/en/", "/", CALC],
+    ["/salary/", "/en/salary/", PAY],
+    ["/en/salary/", "/salary/", PAY],
   ]) {
     await withApp(async (page, errors) => {
-      const salary = page.locator("#inSalary");
-      const firstWeight = page.locator("#sliders .cat input[type=range]").first();
-      await salary.fill("1234");
-      await firstWeight.fill("40");
+      const pay = fields === PAY;
+      if (pay) await page.locator(".seg.basis .segbtn").nth(1).click();
+      for (const [field, value] of fields) await page.locator(field).fill(value);
+      if (pay) await page.locator(".seg.period .segbtn").nth(1).click();
       await page.waitForTimeout(300);
 
       await langLink(page).click();
@@ -1126,9 +1137,28 @@ test("the figures go with the reader to the other language, and no further", { s
       await page.waitForFunction(READY[to]);
       await page.waitForTimeout(300);
 
-      assert.equal(await salary.inputValue(), "1234", `${from} to ${to} lost the salary`);
-      assert.equal(await firstWeight.inputValue(), "40", `${from} to ${to} lost the basket`);
-      assert.equal(await rememberBox(page).isChecked(), false, "carrying switched remember on");
+      const comma = to.startsWith("/en/") ? "." : ",";
+      for (const [field, value] of fields) {
+        assert.equal(
+          await page.locator(field).inputValue(),
+          pay ? `1234${comma}50` : value,
+          `${from} to ${to} lost ${field}`
+        );
+      }
+      if (pay) {
+        assert.equal(
+          await page.locator(".seg.basis .segbtn").nth(1).getAttribute("aria-pressed"),
+          "true",
+          `${from} to ${to} turned the net it was given into a gross`
+        );
+        assert.equal(
+          await page.locator(".seg.period .segbtn").nth(1).getAttribute("aria-pressed"),
+          "true",
+          `${from} to ${to} put the year back to a month`
+        );
+      } else {
+        assert.equal(await rememberBox(page).isChecked(), false, "carrying switched remember on");
+      }
       assert.deepEqual(
         await page.evaluate(() => [
           sessionStorage.getItem("vyarno_carry"),
