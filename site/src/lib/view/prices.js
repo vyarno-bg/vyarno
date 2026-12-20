@@ -106,7 +106,6 @@ export function priceList(data = {}) {
     law: lawUrl(payload?.names?.eli),
     refPeriod: payload?.ref_period ?? null,
     weightYear: payload?.classification?.weights_ref_year ?? null,
-    indexBase: payload?.index_base_year ?? null,
     // What the head of the list as a file names (`lib/reuse.js#csvText`).
     datasets: String(payload?.dataset ?? "").replaceAll("+", " ") || null,
     read: payload?.as_of ?? null,
@@ -276,7 +275,7 @@ export function priceRows(payload) {
       firstDecember: years[0] ? `${years[0]}-12` : null,
       flags: flagsOf(it, windows),
       url: linksOf(it),
-      readings: readingsOf(it),
+      readings: readingsOf(it, payload.index_base_year),
       section: !finest ? "groups" : it.weight_pct >= MOVER_MIN_WEIGHT_PCT ? "movers" : "small",
       search: searchKeys(it, folded),
       within: { bg: null, en: null },
@@ -406,18 +405,19 @@ export function startSort(rows, fragment, group = null) {
  */
 export function basketSplits(payload) {
   const windows = priceWindows(payload);
-  const total = payload?.total ? figure(payload.total, windows) : null;
+  const base = payload?.index_base_year;
+  const total = payload?.total ? figure(payload.total, windows, base) : null;
   const byCode = new Map((payload?.aggregates ?? []).map((a) => [a.cp_code, a]));
   const pairs = [];
   for (const left of payload?.aggregates ?? []) {
     const right = byCode.get(left.pair);
     if (!right || pairs.some((p) => p.right.code === left.cp_code)) continue;
-    pairs.push({ left: figure(left, windows), right: figure(right, windows) });
+    pairs.push({ left: figure(left, windows, base), right: figure(right, windows, base) });
   }
   return { total, pairs };
 }
 
-function figure(row, windows) {
+function figure(row, windows, base) {
   return {
     code: row.cp_code,
     name: { bg: row.bg_name, en: row.en_name },
@@ -425,13 +425,21 @@ function figure(row, windows) {
     weight: row.weight_pct,
     change: changes(row, windows),
     url: linksOf(row),
-    readings: readingsOf(row),
+    readings: readingsOf(row, base),
   };
 }
 
-/** The index readings a row's story is told from (`priceStory`). */
-function readingsOf(row) {
-  return { years: { ...(row?.index_by_year ?? {}) }, latest: row?.latest_index ?? null };
+/**
+ * The index readings a row's story is told from (`priceStory`), and the period
+ * they read 100 in: the envelope's base year, or the month Eurostat opened a
+ * younger series at 100 under the same label (`docs/math.md` §"Which base").
+ */
+function readingsOf(row, baseYear) {
+  return {
+    years: { ...(row?.index_by_year ?? {}) },
+    latest: row?.latest_index ?? null,
+    base: row?.index_reference_period ?? (baseYear ? String(baseYear) : null),
+  };
 }
 
 /** A rate link only beside a rate: the extract of a younger series is empty. */
@@ -560,6 +568,8 @@ export function priceStory(row, windows) {
  * row, so a spreadsheet can redo it. A change of ours carries the digits the
  * page prints, so file and screen never differ in the last one. The weight is
  * `prc_hicp_iw`'s per mille: the payload holds it over ten to three places.
+ * Each row names the period its index reads 100 in, because five rows are not
+ * on the base the rest are and a column header can name only one.
  *
  * @param {Array<object>} rows  `priceRows` rows, the all-items `figure` among them
  * @param {object} windows  from `priceWindows`
@@ -578,6 +588,7 @@ export function priceSheet(rows, windows, lang) {
       r.code,
       r.name[lang],
       Number.isFinite(r.weight) ? Math.round(r.weight * 1000) / 100 : null,
+      r.readings?.base ?? null,
       ...at.map((m) => readingAt(r, m)),
       ...kinds.map((w) => (w === "y1" ? (r.change.y1 ?? null) : tenths(r.change[w]))),
     ]),

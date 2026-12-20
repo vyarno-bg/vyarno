@@ -136,7 +136,8 @@ and `null` everywhere else.
 Field-level detail sits beside the connector that produces it, in
 [`data-sources.md`](./data-sources.md). The load-bearing schema rule is in
 [`math.md`](./math.md): **every index field carries Eurostat's own value, on
-the base `index_base_year` names**, because the SPA divides
+the base `index_base_year` names** (or the row's own `index_reference_period`
+in `hicp_items.json`), because the SPA divides
 `latest_index / index_by_year[anchor]` and the two have to share a base.
 
 ## The five layers in the SPA

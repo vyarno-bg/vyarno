@@ -123,6 +123,18 @@ split the basket: `GD`/`SERV`, `NRG`/`TOT_X_NRG`, `AP`/`TOT_X_AP`.
   the series reaches, and nothing is filled.** 370 of the 374 reach 2020;
   `CP01169` starts 2024-12, `CP13303` 2022-12, `CP0947`/`CP09470` (games of
   chance, new in ver.2) 2025-12.
+- **`index_reference_period` is the month a row's index reads 100, where
+  the envelope's `index_base_year` is not true of it.** Eurostat label every
+  `I15` reading "2015=100", and a series they open after 2015 reads 100.00 in
+  its first month under that label (fetched 2026-12-20: `CP0947` 2025-12,
+  `CP13303` 2022-12, both 100.0 on `I15`, and `CP13303` 91.57 on `I25`). So
+  `build_items` writes the field where a series opens after the cube's first
+  month and after the base year's December at exactly 100, and only there:
+  `CP07412` couriers 2016-12, `CP01142` skimmed milk 2017-12, `CP13303`
+  2022-12, `CP0947`/`CP09470` 2025-12. `CP01169` opens at 134.39, linked to the
+  base, and carries none. The recorded fixture starts at 2020-12, so it shows
+  the last three. Ratios inside one row are the same either way; the field is
+  for the page and the file that print a level beside its base.
 - **`annual_rate_pct` is null where the series is younger than a year**, and
   the row then carries no `api_url`: Eurostat publish no `RCH_A` for games of
   chance yet, and a link to an empty extract is not a citation.

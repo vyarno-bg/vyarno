@@ -4673,7 +4673,8 @@ export const COPY = {
   },
   prcCsvCode: { bg: "Код", en: "Code" },
   prcCsvWeight: { bg: "Тегло в кошницата {y}, ‰", en: "Basket weight {y}, ‰" },
-  prcCsvIndex: { bg: "Индекс {b} = 100, {m}", en: "Index {b} = 100, {m}" },
+  prcCsvBase: { bg: "Индексът е 100 през", en: "Index is 100 in" },
+  prcCsvIndex: { bg: "Индекс, {m}", en: "Index, {m}" },
   prcCsvChange: { bg: "Промяна, {w}, %", en: "Change, {w}, %" },
   prcCsvOurs: {
     bg: "Наша сметка от индекса на Евростат, по колони: {cols}. Всяка е промяната между две от колоните с индекса в същия ред, закръглена както на страницата. Другите числа са на Евростат, без промяна.",
