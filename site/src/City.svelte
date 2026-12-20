@@ -361,6 +361,46 @@
             }
           )}
         {/if}
+        {#if page.people}
+          {@const p = page.people}
+          <!-- The област's people, never the city's: the scope in the label and
+               the place in its own slot, as `COPY.statRegionSrc` argues, since
+               "Sofia oblast" is what this site calls Софийска област. -->
+          <div class="tile">
+            <dt>
+              {t(
+                { bg: "Хора в цялата област · {r}", en: "People in the whole oblast · {r}" },
+                $lang,
+                { r: $lang === "en" ? p.regionEn : p.regionBg }
+              )}
+            </dt>
+            <dd class="tv"><span class="mono">{integer(p.population, $lang)}</span></dd>
+            <dd class="ts">
+              {t({ bg: "на 1 януари {y} г.", en: "on 1 January {y}" }, $lang, {
+                y: p.year,
+              })}{#if p.changePct !== null}{t(
+                  { bg: ", {c} спрямо {f} г.", en: ", {c} on {f}" },
+                  $lang,
+                  { c: pct(p.changePct), f: p.from }
+                )}{/if}
+            </dd>
+            <dd class="ss">
+              <a href={httpUrl(p.sourceUrl)} target="_blank" rel="noopener">
+                {t(COPY.howSrc, $lang, { s: t(COPY.srcEurostat, $lang), p: at(p.year) })}
+              </a>
+              {#if p.apiUrl}
+                <a href={httpUrl(p.apiUrl)} target="_blank" rel="noopener">
+                  {t(COPY.mktSrcQuery, $lang)} ↗
+                </a>
+              {/if}
+            </dd>
+            <dd class="to">
+              <a href="{href('/market/')}#people">
+                {t({ bg: "Всички области →", en: "Every oblast →" }, $lang)}
+              </a>
+            </dd>
+          </div>
+        {/if}
       </dl>
       {#if page.nsi && Number.isFinite(page.nsi.pricePct)}
         <!-- The six cities НСИ publish get the paid price's move beside the
@@ -975,6 +1015,18 @@
             { m: page.price.m2 }
           )}
         </li>
+        {#if page.people}
+          <li>
+            {t(
+              {
+                bg: "Хора: обичайно пребиваващите в цялата област на 1 януари {y} г., както ги публикува Евростат. Областта е тази с център в града, а за София това е столичната област, не Софийска област. Промяната спрямо {f} г. е наша сметка от двата броя на Евростат и Евростат не отговаря за нея.",
+                en: "People: the usual residents of the whole oblast on 1 January {y}, as Eurostat publish them. The oblast is the one the city is the centre of, and for Sofia that is the capital's oblast, not Sofia oblast. The change since {f} is our arithmetic on Eurostat's two counts, and Eurostat are not responsible for it.",
+              },
+              $lang,
+              { y: page.people.year, f: page.people.from }
+            )}
+          </li>
+        {/if}
         {#if page.loan}
           <li>
             {t(
@@ -1137,6 +1189,13 @@
   .tile .ss {
     margin-top: auto;
     padding-top: 10px;
+  }
+  .tile .to {
+    margin-top: 6px;
+    font-size: var(--fs-meta);
+  }
+  .tile .to a {
+    color: var(--ink);
   }
   .spark {
     width: 100%;

@@ -337,7 +337,10 @@ export const PAYLOADS = Object.freeze(
     {
       key: "houseMarketStructure",
       file: "house_market_structure",
-      pages: ["market"],
+      // A city's page reads one row, its област's people (`view/city.js#
+      // cityPeople`), and pays 26 KB gzipped for it: the population has no file
+      // of its own, and a second copy of one block would be a second refresh.
+      pages: ["market", "city"],
       // The slowest clock on the site after `salary_dist`. Tenure and
       // overburden are annual EU-SILC and the dwelling counts are a census, so
       // a quarterly cadence here would mark the row due three months after
