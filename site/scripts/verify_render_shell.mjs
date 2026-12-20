@@ -2113,10 +2113,14 @@ test("no page prints a double stop or fuses two sentences", { skip }, async () =
           await page.locator("#crPrice").fill("110000");
         }
         // Every disclosure open first: `innerText` skips a closed one, and the
-        // explainer and the method drawer are where most of the prose is.
+        // explainer and the method drawer are where most of the prose is. A
+        // chart's sentence is its `aria-label`, read aloud and never drawn.
         const text = await page.evaluate(() => {
           for (const d of document.querySelectorAll("details")) d.open = true;
-          return document.body.innerText;
+          const said = [...document.querySelectorAll("[aria-label]")].map((el) =>
+            el.getAttribute("aria-label")
+          );
+          return [document.body.innerText, ...said].join("\n");
         });
         const doubled = text.match(/г\.\./g);
         assert.equal(

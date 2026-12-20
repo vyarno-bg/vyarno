@@ -311,19 +311,19 @@ CARDS = (
         "THE PROPERTY MARKET",
         "EUROSTAT, NSI AND IMOT.BG LISTINGS",
     ),
-    # «Кредитите» rather than «жилищните кредити»: the card is a title, the
-    # glyph grid gives it one line, and the page covers what a home loan costs
-    # AND who is actually taking one out.
+    # The calculator, because it is what the page opens on and the first half
+    # of its title in each language; the rates under it are the second half,
+    # which the glyph grid has no second line for.
     (
         "og-credit.png",
         STRAPLINE,
-        "КРЕДИТИТЕ В БЪЛГАРИЯ",
+        "КРЕДИТЕН КАЛКУЛАТОР",
         "БНБ И ЕЦБ",
     ),
     (
         "og-credit.en.png",
         STRAPLINE_EN,
-        "BORROWING IN BULGARIA",
+        "MORTGAGE CALCULATOR",
         "BNB AND THE ECB",
     ),
     # The State Gazette is a source here in its own right: every rate on the

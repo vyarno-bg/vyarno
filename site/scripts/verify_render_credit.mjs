@@ -274,6 +274,38 @@ test(
   }
 );
 
+test("every dashed line's key is drawn in its colour, and dashed", { skip }, async () => {
+  // The key is the only way to tell the dashed line from the solid ones, so a
+  // key in another colour names a line the plot does not draw. Five charts on
+  // the page draw one, each under a legend whose `.consumer` key names it.
+  await withApp(async (page, errors) => {
+    const charts = await page
+      .locator("main.credit .chart:has(.plot-line.second)")
+      .evaluateAll((els) =>
+        els.map((chart) => {
+          const line = getComputedStyle(chart.querySelector(".plot-line.second"));
+          return {
+            where: chart.closest("section[id]")?.id,
+            stroke: line.stroke,
+            dashed: line.strokeDasharray !== "none",
+            keys: [...chart.querySelectorAll("figcaption .key.consumer")].map(
+              (key) => getComputedStyle(key, "::before").backgroundImage
+            ),
+          };
+        })
+      );
+    assert.ok(charts.length >= 5, `${charts.length} charts draw a dashed line`);
+    for (const chart of charts) {
+      assert.ok(chart.dashed, `${chart.where}: the second line is not dashed`);
+      assert.equal(chart.keys.length, 1, `${chart.where}: ${chart.keys.length} keys name it`);
+      const [key] = chart.keys;
+      assert.ok(key.includes(chart.stroke), `${chart.where}: the key is not ${chart.stroke}`);
+      assert.match(key, /rgba\(0, 0, 0, 0\)/, `${chart.where}: the key is a solid rule`);
+    }
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/credit/");
+});
+
 // A БНБ decision announced and not yet in force, staged on the shipped payload
 // with the clock set on each side of its day. The limits are decided from the
 // reader's date, which the build does not have, so no prerendered check and no
