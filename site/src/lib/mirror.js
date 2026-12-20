@@ -2109,14 +2109,12 @@ export function changePoints(now, before, decimals) {
 export function rankDescending(entries, decimals) {
   if (!Number.isInteger(decimals) || decimals < 0) return [];
   // Intl's rounding, which is the one `format.js#number` prints with.
-  const printed = (value) =>
-    Number(
-      value.toLocaleString("en-US", {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals,
-        useGrouping: false,
-      })
-    );
+  const rounding = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+    useGrouping: false,
+  });
+  const printed = (value) => Number(rounding.format(value));
   const rows = Object.entries(entries ?? {})
     .filter(([, value]) => Number.isFinite(value))
     .map(([key, value]) => ({ key, value, shown: printed(value) }))

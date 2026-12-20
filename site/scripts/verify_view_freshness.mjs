@@ -50,6 +50,22 @@ const entry = (key, cadenceDays = 31, extra = {}) => ({
   ...extra,
 });
 
+test("sofiaDay builds its formatter once, however many rows ask", () => {
+  // Every payload row asks it on every page, at the mount (`format.js#formatter`).
+  const own = Intl.DateTimeFormat;
+  let built = 0;
+  Intl.DateTimeFormat = function (...args) {
+    built++;
+    return new own(...args);
+  };
+  try {
+    for (let day = 0; day < 500; day++) sofiaDay(Date.UTC(2026, 0, 1) + day * 86400000);
+  } finally {
+    Intl.DateTimeFormat = own;
+  }
+  assert.ok(built <= 1, `${built} formatters built for 500 days`);
+});
+
 test("payloadStatus judges a payload against its OWN cadence, not one threshold", () => {
   // 60 days is late for a monthly release and exactly normal for a quarterly
   // one. A single site-wide threshold has to call both the same, and whichever
