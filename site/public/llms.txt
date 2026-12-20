@@ -9,6 +9,14 @@
 Written in English, which is the convention for this format and what an agent
 parses; the service name and the attribution line below stay in Bulgarian.
 
+## Latest figures
+
+Written by the build from the payloads the pages were rendered from, so they
+are as fresh as the deployed pages. Each line gives the value, the period it
+describes, the publisher's own table and the day the pipeline fetched it.
+
+__LATEST_FIGURES__
+
 ## Pages
 
 Every page is served at two addresses: the Bulgarian one below and the same
@@ -34,8 +42,8 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   figures on it point in different directions and all of them are shown.
 - https://vyarno.bg/credit/ — what borrowing costs in Bulgaria: the rate on a
   new home loan, the same loans' APRC, what the book already being repaid
-  averages, and how long the rate on new lending is fixed for — 99.6% of it
-  carries a rate the bank may change within a year. Also how much of what is
+  averages, and how long the rate on new lending is fixed for, including the
+  share of it that carries a rate the bank may change within a year. Also how much of what is
   reported as new lending is an existing loan repriced, and the БНБ limits
   every mortgage is bound by. No input on the page, and no lender named on it:
   БНБ's registers are linked so a reader can check their own.
@@ -75,7 +83,7 @@ own table.
 - credit — what a Bulgarian household pays for money that is not a home loan:
   the rate and APRC on consumer credit, the rate on overdrafts and revolving
   lines, and the rate on a credit-card balance carried past the interest-free
-  period (about 21%). Plus what a deposit pays, because a borrowing rate is
+  period. Plus what a deposit pays, because a borrowing rate is
   only high or low against something. ECB MIR, monthly. Card and overdraft
   carry no volume and no APRC — BG reports neither, so how much such debt is
   carried is not published by anyone.

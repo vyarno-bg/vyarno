@@ -729,6 +729,7 @@ test("every post-build step left the file it exists to write", { skip: needsBuil
     ["the sitemap", "sitemap.xml", "<loc>https://vyarno.bg/</loc>"],
     ["the build stamp", "version.json", '"commit"'],
     ["the published payloads", join("data", "published", "hicp_headline.json"), '"as_of"'],
+    ["llms.txt's figures", "llms.txt", "Source: https://"],
   ]) {
     const body = await readFile(join(DIST, file), "utf8").catch(() => null);
     assert.ok(body !== null, `${what} is not in dist/ — the step that writes it did not run`);
@@ -738,3 +739,26 @@ test("every post-build step left the file it exists to write", { skip: needsBuil
     );
   }
 });
+
+test(
+  "every page llms.txt sends an agent to has the section it names",
+  { skip: needsBuild },
+  async () => {
+    // A figure line ends on the page and anchor that show it. An anchor the page
+    // does not carry sends the agent to the top of a long page, and nothing else
+    // compares the generator's addresses with the markup.
+    const llms = await readFile(join(DIST, "llms.txt"), "utf8");
+    const targets = [...llms.matchAll(/On the site: https:\/\/vyarno\.bg(\/[^\s#]*)#([\w-]+)/g)];
+    assert.ok(targets.length >= 5, `llms.txt names ${targets.length} anchors`);
+    for (const [, path, id] of targets) {
+      const html = await readFile(
+        join(DIST, ...path.split("/").filter(Boolean), "index.html"),
+        "utf8"
+      );
+      assert.ok(
+        html.includes(`id="${id}"`),
+        `llms.txt points at ${path}#${id}, which that page lacks`
+      );
+    }
+  }
+);
