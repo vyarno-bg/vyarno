@@ -405,6 +405,12 @@
         </span>
       </p>
     </details>
+    <p class="see">
+      <a href={langHref("/how/", $lang) + "#pay"}>
+        <span class="l-bg">{COPY.salToHowK.bg} →</span>
+        <span class="l-en">{COPY.salToHowK.en} →</span>
+      </a>
+    </p>
   </section>
 
   <!-- 3 ------------------------------------------------------------------ -->
@@ -562,10 +568,6 @@
     <a href={langHref("/", $lang)}>
       <span class="l-bg">{COPY.salToCalcK.bg} →</span>
       <span class="l-en">{COPY.salToCalcK.en} →</span>
-    </a>
-    <a href={langHref("/how/", $lang) + "#pay"}>
-      <span class="l-bg">Как тежестта се мени със заплатата: числата за България →</span>
-      <span class="l-en">How the burden changes with pay: Bulgaria's numbers →</span>
     </a>
   </div>
 </main>
@@ -1039,6 +1041,9 @@
   .onward a {
     color: var(--real-ink);
   }
+  .see {
+    margin: 10px 0 0;
+  }
   /* The disclosure that a figure is ours, marked the way `/market/` marks it. */
   .ours {
     margin-top: 14px;
@@ -1055,6 +1060,7 @@
     margin-top: 40px;
   }
   /* A target a thumb can hit: `docs/design.md` §"A thumb gets 44px". */
+  .see a,
   .onward a {
     display: inline-flex;
     align-items: center;
