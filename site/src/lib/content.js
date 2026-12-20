@@ -431,6 +431,13 @@ export const COPY = {
     en: "Raise over 1 year · income {n}",
   },
   raiseSinceEarner: { bg: "Увеличение от {y} · доход {n}", en: "Raise since {y} · income {n}" },
+  // «насам» is what makes these temporal: «увеличение от еврото» alone reads as
+  // a raise the euro caused, which is the one claim this window may not make.
+  raiseSinceEuro: { bg: "Увеличение от еврото насам", en: "Raise since the euro" },
+  raiseSinceEuroEarner: {
+    bg: "Увеличение от еврото насам · доход {n}",
+    en: "Raise since the euro · income {n}",
+  },
   pocketMissingOne: {
     bg: "Въведи увеличението и за доход {n}, иначе не знаем какво стана с дохода на домакинството.",
     en: "Enter the raise for income {n} too. Without it we cannot tell what happened to the household's pay.",
@@ -484,6 +491,19 @@ export const COPY = {
   anchorSinceHint: {
     bg: "(сравнява днешните цени с цените в края на избраната година)",
     en: "(compares today's prices with prices at the end of the chosen year)",
+  },
+  // The window that starts at the last index before the changeover. SINCE,
+  // never because of: the index is one figure and carries no cause in it, so
+  // both strings name a time and the hint says what the figure cannot tell.
+  // Neither fixes a direction either, because prices are free to fall.
+  sinceEuro: { bg: "от еврото насам", en: "since the euro" },
+  sinceEuroWindow: {
+    bg: "от еврото насам ({from} – {to})",
+    en: "since the euro ({from} to {to})",
+  },
+  anchorEuroHint: {
+    bg: "(сравнява цените през {to} с цените през {from}, последния месец преди еврото; каква част от промяната се дължи на еврото, индексът не казва)",
+    en: "(compares prices in {to} with prices in {from}, the last month before the euro; how much of the change is due to the euro, the index does not say)",
   },
   // A heading inside the year list, one per decade. «2010-те» is how somebody
   // says it out loud; "2010s" is the same thing in English. The decade is

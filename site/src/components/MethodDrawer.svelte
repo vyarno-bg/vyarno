@@ -12,6 +12,7 @@
   import { COPY } from "$lib/content.js";
   import { integer, percentSigned } from "$lib/format.js";
   import { rateFor } from "$lib/mirror.js";
+  import { anchorKind } from "$lib/view/basket.js";
 
   let {
     /** Bound: the drawer's own open state, which App persists. */
@@ -214,9 +215,11 @@
               ? $lang === "bg"
                 ? "за 1 г."
                 : "over 1 yr"
-              : $lang === "bg"
-                ? `от ${anchor}`
-                : `since ${anchor}`})
+              : anchorKind(anchor) === "euro"
+                ? COPY.sinceEuro[$lang]
+                : $lang === "bg"
+                  ? `от ${anchor}`
+                  : `since ${anchor}`})
           </th>
           <th><span class="l-bg">провери</span><span class="l-en">verify</span></th>
         </tr>

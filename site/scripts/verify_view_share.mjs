@@ -29,8 +29,10 @@ import {
   SHARE_ORIGIN,
   SHARE_DOMAIN,
 } from "../src/lib/view/share.js";
-import { ellipsize } from "../src/lib/share-card.js";
+import { ellipsize, shareCardText } from "../src/lib/share-card.js";
 import { COPY } from "../src/lib/content.js";
+import { EURO_BASE_YEAR } from "../src/lib/view/basket.js";
+import { monthShort, periodLong } from "../src/lib/format.js";
 import { ORIGIN as SITEMAP_ORIGIN } from "./gen-sitemap.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -45,11 +47,17 @@ const SHARE_RANKED = [
   { division: { bg_name: "Храна", en_name: "Food" }, contributionPp: 1.1 },
 ];
 
+/** The since-the-euro window as `view/basket.js#euroWindow` hands it over. */
+const EURO_WINDOW = { from: `${EURO_BASE_YEAR}-12`, to: "2026-06" };
+
+// `euroWindow` is in every case because the calculator passes it at every
+// anchor: which anchor it may travel with is `sharePayload`'s to decide.
 const shareArgs = (over = {}) => ({
   pi: 7.24,
   official: 5.2,
   near: false,
   anchor: "y1",
+  euroWindow: EURO_WINDOW,
   ranked: SHARE_RANKED,
   refPeriod: "2026-06",
   ...over,
@@ -98,13 +106,16 @@ test("sharePayload cannot be handed a salary", () => {
   // `activePreset` is a basket's NAME — "official", one of the four chips, or
   // null once hand-edited — and carries no figure of any kind. It is in the
   // list because the list is exhaustive: a parameter added here is one somebody
-  // has to justify, which is the whole mechanism.
+  // has to justify, which is the whole mechanism. `euroWindow` is two months,
+  // the ends of a window Eurostat's own index is read at: a date inverts to
+  // nothing, and P2 lists the anchor's period among what may travel.
   assert.deepEqual(params, [
     "pi",
     "official",
     "near",
     "activePreset",
     "anchor",
+    "euroWindow",
     "ranked",
     "refPeriod",
   ]);
@@ -140,7 +151,7 @@ test("no share sentence carries a currency, in either language", () => {
   // The closed list names this case outright: «any € absolute on a shareable
   // image beside the percentage it inverts». Checked at every anchor and every
   // verdict, because one variant is all it takes.
-  const anchors = ["y1", 2020, 2023];
+  const anchors = ["y1", 2020, 2023, EURO_BASE_YEAR];
   const verdicts = [
     { near: true },
     { near: false },
@@ -172,6 +183,34 @@ test("no share sentence carries a currency, in either language", () => {
         assert.ok(sentence.includes(SHARE_ORIGIN), `no way back to the site: ${sentence}`);
       }
     }
+  }
+});
+
+test("a since-the-euro figure travels with the two months it covers", () => {
+  // «от еврото насам» names an event and no length. A stranger reading 7,2% in
+  // a chat cannot tell eleven months from a year, and a year is what they will
+  // assume, so both ends go with it on the sentence and on the picture.
+  const share = sharePayload(shareArgs({ anchor: EURO_BASE_YEAR }));
+  assert.deepEqual([share.windowFrom, share.windowTo], [EURO_WINDOW.from, EURO_WINDOW.to]);
+  for (const lang of ["bg", "en"]) {
+    const sentence = shareSentence({ share, copy: COPY, lang });
+    const { kicker } = shareCardText({ share, copy: COPY, lang });
+    for (const end of [EURO_WINDOW.from, EURO_WINDOW.to]) {
+      assert.ok(sentence.includes(periodLong(end, lang)), `${end} is not in: ${sentence}`);
+      assert.ok(kicker.includes(monthShort(end, lang)), `${end} is not in: ${kicker}`);
+    }
+    assert.ok(
+      !sentence.includes(`${EURO_BASE_YEAR} насам`) &&
+        !sentence.includes(`since ${EURO_BASE_YEAR}`),
+      `the months since December are called a year: ${sentence}`
+    );
+  }
+
+  // And with no other anchor: under a year anchor the same two months would
+  // date a figure that starts somewhere else.
+  for (const anchor of ["y1", 2020]) {
+    const other = sharePayload(shareArgs({ anchor }));
+    assert.deepEqual([other.windowFrom, other.windowTo], ["", ""], `the window rode on ${anchor}`);
   }
 });
 

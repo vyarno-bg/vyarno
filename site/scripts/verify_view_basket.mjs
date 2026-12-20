@@ -25,6 +25,9 @@ import {
   divisionRateState,
   anchorYears,
   anchorYearDecades,
+  anchorKind,
+  euroWindow,
+  EURO_BASE_YEAR,
 } from "../src/lib/view/basket.js";
 import { officialInflation, rateFor } from "../src/lib/mirror.js";
 import { published } from "./published-payload.mjs";
@@ -318,6 +321,87 @@ test("the oldest anchor on offer answers for every division AND every group", ()
     // band loose enough to hold tobacco would not catch a rescaled series.
     // What catches that is the base pair in `verify_data_contracts.mjs`.
     assert.ok(pct > -100, `${row.cp_code} since ${oldest} is ${pct}%, at or below a zero price`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Since the euro
+// ---------------------------------------------------------------------------
+
+// A row at the December before the changeover and one month after it. The
+// year is a literal: 1 January 2026 is the fact these tests hold the constant to.
+const sinceEuro = (cp, to = "2026-11", extra = {}) => ({
+  cp_code: cp,
+  index_by_year: { 2024: 100, 2025: 125, ...extra },
+  latest_index: { time: to, value: 150 },
+});
+
+test("the since-the-euro figure divides by the December before the changeover", () => {
+  // The whole feature is one choice of denominator. Read off the neighbouring
+  // year it answers +50% for a window the label says began with the euro, and
+  // nothing downstream can tell: both are finite, both are a since-year figure.
+  assert.equal(anchorKind(EURO_BASE_YEAR), "euro");
+  assert.equal(anchorKind(String(EURO_BASE_YEAR)), "euro", "a restored anchor can be a string");
+  assert.equal(anchorKind("y1"), "y1");
+  assert.equal(anchorKind(2024), "year");
+  assert.ok(near(rateFor(sinceEuro("CP01"), EURO_BASE_YEAR), 20, 1e-9));
+  assert.equal(euroWindow([{ ...sinceEuro("CP01"), groups: [] }]).from, "2025-12");
+});
+
+test("the since-the-euro window ends at the month the payload carries", () => {
+  // The end is not written anywhere on this side: eleven months today, twelve
+  // after the December release, thirteen the month after. A literal month here
+  // keeps its label and goes false in silence on the next refresh.
+  for (const to of ["2026-01", "2026-11", "2026-12", "2027-01"]) {
+    const cats = [{ ...sinceEuro("CP01", to), groups: [sinceEuro("CP011", to)] }];
+    assert.deepEqual(euroWindow(cats), { from: "2025-12", to });
+  }
+});
+
+test("the since-the-euro window is offered only where every code can answer it", () => {
+  // Each row divides its OWN newest index by its OWN December, so one group
+  // short of either renders `undefined` as a percentage under a label that
+  // names both months. Withheld rather than offered with a hole in it.
+  const whole = { ...sinceEuro("CP01"), groups: [sinceEuro("CP011")] };
+  assert.ok(euroWindow([whole]), "the fixture every case below breaks is not itself offered");
+
+  const noDecember = { cp_code: "CP122", index_by_year: {}, latest_index: whole.latest_index };
+  const cases = {
+    "a group with no December reading": [{ ...whole, groups: [noDecember] }],
+    "nothing published after that December": [{ ...sinceEuro("CP01", "2025-12"), groups: [] }],
+    "a group one month behind its division": [
+      { ...whole, groups: [sinceEuro("CP011", "2026-10")] },
+    ],
+    "a month that is not a month": [{ ...sinceEuro("CP01", "2026"), groups: [] }],
+    "no payload": [],
+  };
+  for (const [what, cats] of Object.entries(cases)) {
+    assert.equal(euroWindow(cats), null, `${what} still produced a window`);
+  }
+  assert.equal(euroWindow(null), null);
+});
+
+test("the euro's December is one option, never a year in the list as well", () => {
+  // After the December release `2025` stops being the newest year-end, and the
+  // year list would start offering it: the same division a second time, under
+  // a label calling it a year, two rows below the option that names it.
+  const cats = [{ ...sinceEuro("CP01", "2026-12", { 2023: 90, 2026: 150 }), groups: [] }];
+  assert.deepEqual(anchorYears(cats), [2024, 2023]);
+  assert.ok(euroWindow(cats), "and the window it was left to is not on offer either");
+});
+
+test("the shipped payload answers since the euro for every division and group", () => {
+  // The same read `the oldest anchor on offer` makes, at the anchor a reader is
+  // likeliest to pick this year: through `rateFor`, over the artefact the
+  // browser fetches, so a row without its December is a red test, not a NaN.
+  const cats = read("hicp_categories")?.categories;
+  if (!cats) return;
+  const window = euroWindow(cats);
+  assert.ok(window, "the shipped payload cannot answer the since-the-euro window");
+  assert.equal(window.to, cats[0].latest_index.time, "the window ends at another month");
+  for (const row of cats.flatMap((c) => [c, ...(c.groups ?? [])])) {
+    const pct = rateFor(row, EURO_BASE_YEAR);
+    assert.ok(Number.isFinite(pct) && pct > -100, `${row.cp_code} since the euro is ${pct}`);
   }
 });
 

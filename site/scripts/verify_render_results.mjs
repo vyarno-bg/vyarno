@@ -10,7 +10,13 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { DIST } from "./render-dist.mjs";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
+import { number, periodLong } from "../src/lib/format.js";
+import { officialInflation } from "../src/lib/mirror.js";
+import { EURO_BASE_YEAR, euroWindow } from "../src/lib/view/basket.js";
 
 test("the results card announces the headline, not fifty numbers", { skip }, async () => {
   // The whole `.m-card` was a polite live region, so a screen-reader user
@@ -163,6 +169,52 @@ test("the window the figure is measured over is a control beside it", { skip }, 
     );
     assert.deepEqual(errors, [], errors.join(" | "));
   });
+});
+
+test("a figure measured since the euro names both of its months", { skip }, async () => {
+  // «от еврото насам» is an event, and the figure under it covers however many
+  // months Eurostat has published since: eleven is not a year, and a reader
+  // who takes it for one compares it with the 12-month rate in the strip. So
+  // the headline's own label carries both ends, in the language of the page,
+  // read against the payload the page fetched rather than a month typed here.
+  const { categories } = JSON.parse(
+    await readFile(join(DIST, "data", "published", "hicp_categories.json"), "utf8")
+  );
+  const months = euroWindow(categories);
+  assert.ok(months, "the built payload does not offer the since-the-euro window");
+
+  for (const [path, lang] of [
+    ["/", "bg"],
+    ["/en/", "en"],
+  ]) {
+    await withApp(async (page, errors) => {
+      await page.locator("#inAnchor").selectOption(String(EURO_BASE_YEAR));
+      await page.waitForTimeout(400);
+
+      const label = (await page.locator(".r-lbl").innerText()).replace(/\s+/g, " ");
+      for (const end of [months.from, months.to]) {
+        assert.ok(
+          label.includes(periodLong(end, lang)),
+          `${path}: the headline reads "${label}" and never says ${periodLong(end, lang)}`
+        );
+      }
+      // The sentence a reader sends on is the one place the window leaves the
+      // page, with no select beside it to say how long it is.
+      const sent = (await page.locator("section.share").innerText()).replace(/\s+/g, " ");
+      assert.ok(
+        sent.includes(periodLong(months.from, lang)) && sent.includes(periodLong(months.to, lang)),
+        `${path}: the share block does not carry the window's months: "${sent.slice(0, 160)}"`
+      );
+      // And it is that window's figure: the default basket is the official
+      // one, so the headline is Σ(w·r) at the December before the changeover.
+      assert.equal(
+        (await page.locator(".r-big").innerText()).replace(/\s+/g, ""),
+        `${number(officialInflation(categories, EURO_BASE_YEAR), 1, lang)}%`,
+        `${path}: the figure under the since-the-euro label is another window's`
+      );
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, path);
+  }
 });
 
 test(

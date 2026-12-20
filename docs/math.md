@@ -234,6 +234,40 @@ cannot reveal a base bug. Their published 5-year, 3-year, since-December and
 month-on-month accumulated changes each reproduce from `prc_hicp_minr` I15 to
 the decimal.
 
+## Since the euro
+
+Bulgaria adopted the euro on 1 January 2026, so the last price level before it
+is the December 2025 reading, which `index_by_year["2025"]` already carries. The
+since-the-euro anchor is the year anchor at that year and has no formula of its
+own:
+
+```
+r_i = latest_index_i / index_by_year_i["2025"] − 1        ← mirror.js#rateFor(row, 2025)
+```
+
+`anchorYears` keeps the newest December out of the year list because "since
+2025" would call the months since it a year. This anchor is offered because its
+label does not: it is named for the event and printed with both months, the
+second read off `latest_index.time`. Eleven months at the November 2026 release,
+twelve at the December one, thirteen after that, and the label is derived, so it
+stays true. `view/basket.js#euroWindow` is where the two months come from and
+`EURO_BASE_YEAR` is the only date written down.
+
+Three limits, and each is a sentence the page must not grow:
+
+- **Since, never because of.** The index is one price level a month and holds no
+  cause. The copy names a time, and says once, beside the selector, that the
+  index does not say how much of the change is due to the euro.
+- **No "same months a year earlier" beside it.** That needs the November 2025
+  and December 2024 readings; the payload keeps Decembers and the newest month.
+  Backing November out of the 12-month rate is invariant 2 run backwards: the
+  rate is rounded to one decimal, so the figure can land 0.1 pp from the one the
+  verify link reproduces. Publishing the monthly index is a schema change.
+- **At the December 2026 release the window is the 12-month window.** The two
+  options then show Eurostat's published rate and a ratio of its rounded index
+  over the same twelve months, which invariant 2 says can differ in the last
+  digit. Each still matches its own verify link.
+
 ## The user's own basket
 
 The personal number is the same weighted average with two refinements
@@ -1295,6 +1329,7 @@ basket.
 | the savings card deflates by Eurostat's own all-items index | `view/results.js#savingsSince2020` prefers `hicp_headline.json`'s TOTAL index and returns `basis` |
 | the loan is bounded by regulation | `mortgagePanel` reads `lending_limits`; it does not accept a down payment |
 | a verify link resolves to the number beside it | `view/basket.js#verifyUrl(row, anchor)` |
+| a since-the-euro figure is labelled with the months it covers | `view/basket.js#euroWindow` returns both, the end off `latest_index.time`, or null where a row cannot answer |
 | a shared number must not reconstruct a private one | `view/share.js#sharePayload` takes no salary; `SHARE_FIELDS` is the closed list of what travels, and no € reaches `shareSentence` in either language |
 | a shared ranking must not reconstruct a private one either | the ladder position is kept off every share surface: `mirror.js#percentile` inverts through the published rungs, so "ahead of 34%" IS the salary |
 | the payslip itemises a gross, never the typed net as if it were one | `view/payroll.js#payslipPanel` takes `pay.basis` and hands it to `bgHouseholdPayroll`, so a typed gross is itemised as a gross and a typed net is inverted first — the basis travels with the amounts and cannot be assumed |
