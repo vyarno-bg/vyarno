@@ -559,12 +559,12 @@ export const COPY = {
     en: "Raise since the euro · income {n}",
   },
   pocketMissingOne: {
-    bg: "Въведи увеличението и за доход {n}, иначе не знаем какво стана с дохода на домакинството.",
-    en: "Enter the raise for income {n} too. Without it we cannot tell what happened to the household's pay.",
+    bg: "Въведи увеличението и за доход {n}. Без него не може да се сметне какво стана с дохода на домакинството.",
+    en: "Enter the raise for income {n} too. Without it there is no way to work out what happened to the household's pay.",
   },
   pocketMissingMany: {
-    bg: "Въведи увеличението и за останалите доходи ({n}), иначе не знаем какво стана с дохода на домакинството.",
-    en: "Enter the raise for the other incomes ({n}) too. Without them we cannot tell what happened to the household's pay.",
+    bg: "Въведи увеличението и за останалите доходи ({n}). Без тях не може да се сметне какво стана с дохода на домакинството.",
+    en: "Enter the raise for the other incomes ({n}) too. Without them there is no way to work out what happened to the household's pay.",
   },
   // The combined figure is not one of the numbers the reader typed, so the row
   // shows the parts it was built from. Without them «на ръка: +9,1%» is a figure
@@ -582,7 +582,7 @@ export const COPY = {
   // raise is what makes the "in your pocket" verdict meaningful.
   raiseHelp: {
     bg: "помага да разбереш дали изпреварваш инфлацията",
-    en: "helps us see if you're outrunning inflation",
+    en: "helps you see whether you are outrunning inflation",
   },
   anchor: { bg: "Спрямо кога мериш?", en: "Measured since when?" },
   // Abbreviated because the option renders as `{label} · {yoyWindow}`, and the
@@ -702,8 +702,8 @@ export const COPY = {
   // site, so the three carve-out lines can share one set of already-formatted
   // arguments and each still bolds the figure ITS sentence is about.
   basketCarved: {
-    bg: "Имаш активна вноска <b>{mort}</b> €/мес. Сумите вдясно вече са от остатъка след нея. Процентите не се променят.",
-    en: "You have a €<b>{mort}</b>/mo mortgage active. The € per group is now carved out of what's left after it. Percentages stay the same.",
+    bg: "Плащаш вноска по кредит <b>{mort}</b> €/мес. Сумите вдясно вече са от остатъка след нея. Процентите не се променят.",
+    en: "You pay a €<b>{mort}</b>/mo mortgage. The € per group is now carved out of what's left after it. Percentages stay the same.",
   },
   // The rent case mirrors basketCarved, so the €/group tracks the leftover
   // after rent exactly as it does after a mortgage payment.
@@ -972,19 +972,19 @@ export const COPY = {
   // reader who expects the number to move on opening a group, and sees it hold,
   // reads the sliders as broken rather than as untouched.
   detailHint: {
-    bg: "Разпъването на група не променя числото; променя се само ако преместиш нещо вътре.",
+    bg: "Разгъването на група не променя числото; то се променя само ако преместиш нещо вътре.",
     en: "Opening a group changes nothing; only moving something inside does.",
   },
-  detailOpen: { bg: "разпъни", en: "expand" },
-  detailClose: { bg: "затвори", en: "collapse" },
+  detailOpen: { bg: "разгъни", en: "expand" },
+  detailClose: { bg: "сгъни", en: "collapse" },
   detailEdited: { bg: "по твоето разпределение", en: "your own split" },
   detailReset: { bg: "върни официалното", en: "reset to official" },
 
   // Ranked contribution view
   rankHead: { bg: "Кое качва точно твоето число?", en: "What's pushing your number up?" },
   rankLead: {
-    bg: "Всяка група добавя своя дял към твоите {pi}%. Сборът им е точно твоето число.",
-    en: "Each group adds its share to your {pi}%. They add up to exactly your number.",
+    bg: "Всяка група добавя своя дял към твоите {pi}%, в процентни пунктове: парче от самите {pi}%. Сборът им е точно твоето число.",
+    en: "Each group adds its share to your {pi}%, in percentage points: a slice of the {pi}% itself. They add up to exactly your number.",
   },
   rankPp: { bg: "пункта", en: "points" },
   // The per-row plain-language line. {s} spend, {r} rise, {e} what it costs.
@@ -1050,7 +1050,7 @@ export const COPY = {
     en: "enter your pay above to see this in euros too",
   },
   // Results card
-  yourReal: { bg: "Твоето реално", en: "Your real picture" },
+  yourReal: { bg: "Как е реално при теб", en: "Your real picture" },
   // What the card says while the salary is still the €900 placeholder.
   //
   // Two jobs, and it exists because of the distance between the field and the
@@ -1161,11 +1161,11 @@ export const COPY = {
   // to explain it is a line a reader reads before the first one that tells
   // them anything.
   answerPayAhead: {
-    bg: "Увеличението ти изпреварва твоите цени с <b>{p}%</b>.",
+    bg: "Увеличението ти изпреварва цените в кошницата ти с <b>{p}%</b>.",
     en: "Your raise is ahead of your prices by <b>{p}%</b>.",
   },
   answerPayBehind: {
-    bg: "Увеличението ти изостава от твоите цени с <b>{p}%</b>.",
+    bg: "Увеличението ти изостава от цените в кошницата ти с <b>{p}%</b>.",
     en: "Your raise falls short of your prices by <b>{p}%</b>.",
   },
   // One line for all three insides of the ±1 pp dead zone. The row below
@@ -1173,7 +1173,7 @@ export const COPY = {
   // «точно» would be false for two of the three; up here there is no figure
   // beside it to contradict.
   answerPayLevel: {
-    bg: "Увеличението ти и твоите цени вървят наравно.",
+    bg: "Увеличението ти и цените в кошницата ти вървят наравно.",
     en: "Your raise and your prices are running level.",
   },
   answerPayNone: {
@@ -1255,11 +1255,11 @@ export const COPY = {
   // near-zero band says which side of the line it is on.
   pocketOk: { bg: "Изпреварваш собствените си цени.", en: "You are outrunning your own prices." },
   pocketBad: {
-    bg: "Увеличението е изядено. Твоите цени тичат по-бързо.",
-    en: "The raise has been eaten. Your prices run faster.",
+    bg: "Увеличението е изядено. Цените ти растат по-бързо от него.",
+    en: "The raise has been eaten. Your prices are rising faster than your pay.",
   },
   pocketZero: {
-    bg: "Точно на нула: увеличението ти покрива твоите цени.",
+    bg: "Точно на нула: увеличението ти покрива цените в кошницата ти.",
     en: "Exactly level: your raise covers your prices.",
   },
   pocketNearUp: {
@@ -1532,7 +1532,7 @@ export const COPY = {
   // before they can read anything else. What each band IS survives the stack
   // being reordered; where it sits does not.
   lcKeyNet: { bg: "нетна заплата", en: "net pay" },
-  lcKeyEmployee: { bg: "удържа се от заплатата му", en: "deducted from their pay" },
+  lcKeyEmployee: { bg: "удържа се от заплатата", en: "deducted from the pay" },
   lcKeyEmployer: { bg: "вноски на работодателя", en: "the employer's contributions" },
   // Under the picture, not in it. A percentage on this chart is a share of the
   // labour cost; the same quantity as a share of the salary is the other
@@ -1586,7 +1586,7 @@ export const COPY = {
   // rows and no section, and P3 says whose grouping that is has to be said.
   employerCostAssumes: {
     bg: "Тези вноски са на работодателя и не се удържат от заплатата ти. Трета категория труд, за родени след 1959 г., както във фиша по-горе. Диапазонът по сектор е наш: законът определя вноската по дейности, а секторът е разделът, по който НСИ публикува заплатите.",
-    en: "These contributions are the employer's and are not deducted from your pay. Third labour category, born after 1959, as in the payslip above. The per-sector range is ours: the act sets the contribution by activity, and the sector is the section NSI publish wages by.",
+    en: "These contributions are the employer's and are not deducted from your pay. Third labour category, born after 1959, as in the payslip above. The per-sector range is ours: the law sets the contribution by activity, and the sector is the section NSI publishes wages by.",
   },
 
   standStillK: { bg: "за да не изоставаш", en: "to stand still" },
@@ -1606,28 +1606,28 @@ export const COPY = {
   // a falling basket too — several published groups have negative annual rates,
   // so π ≤ 0 with a smaller raise beside it is a state a reader reaches.
   standStillTxt: {
-    bg: "За да си купуваш същото като преди, на ръка ти трябват <b>€{n}</b> повече на месец. По договор това са <b>€{g}</b> бруто вместо <b>€{now}</b>, или <b>€{d}</b> повече. Разликата е, че и върху увеличението се плащат осигуровки и данък.",
-    en: "To buy what you bought before, you need <b>€{n}</b> more in hand each month. On the contract that is <b>€{g}</b> gross instead of <b>€{now}</b>, or <b>€{d}</b> more. Contributions and tax are paid on a raise as well.",
+    bg: "За да си купуваш същото като преди, ти трябват <b>€{n}</b> повече нето на месец. По договор това са <b>€{g}</b> бруто вместо <b>€{now}</b>, или <b>€{d}</b> повече. Разликата идва оттам, че и върху увеличението се плащат осигуровки и данък.",
+    en: "To buy what you bought before, you need <b>€{n}</b> more net each month. On the contract that is <b>€{g}</b> gross instead of <b>€{now}</b>, or <b>€{d}</b> more. The gap is there because contributions and tax are paid on a raise as well.",
   },
   // The household variant, and it says «договорите» because the gross is two
   // contracts inverted against their own ceilings and summed. Singular there
   // invites a reader to check one document against a figure no document
   // carries.
   standStillTxtHousehold: {
-    bg: "За да си купувате същото като преди, на ръка ви трябват <b>€{n}</b> повече на месец. По договорите това са <b>€{g}</b> бруто вместо <b>€{now}</b>, или <b>€{d}</b> повече. Разликата е, че и върху увеличението се плащат осигуровки и данък.",
-    en: "To buy what you bought before, the household needs <b>€{n}</b> more in hand each month. On the contracts that is <b>€{g}</b> gross instead of <b>€{now}</b>, or <b>€{d}</b> more. Contributions and tax are paid on a raise as well.",
+    bg: "За да си купувате същото като преди, ви трябват <b>€{n}</b> повече нето на месец. По договорите това са <b>€{g}</b> бруто вместо <b>€{now}</b>, или <b>€{d}</b> повече. Разликата идва оттам, че и върху увеличението се плащат осигуровки и данък.",
+    en: "To buy what you bought before, the household needs <b>€{n}</b> more net each month. On the contracts that is <b>€{g}</b> gross instead of <b>€{now}</b>, or <b>€{d}</b> more. The gap is there because contributions and tax are paid on a raise as well.",
   },
   rentK: { bg: "наемът", en: "the rent" },
   // The rent row's "what you entered" reminder, mirroring the mortgage row.
   rentEntered: {
-    bg: "Ти въведе <b>€{r}/мес</b> наем, което е <b>{p}%</b> от <b>€{s}</b> нетно.",
+    bg: "Ти въведе <b>€{r}/мес</b> наем, което е <b>{p}%</b> от <b>€{s}</b> нето.",
     en: "You entered <b>€{r}/mo</b> rent, which is <b>{p}%</b> of <b>€{s}</b> net.",
   },
   // The household variant names whose €{s} it is. Rent is one payment out of
   // the money that arrives, whoever earned it — charging it to one earner would
   // report a couple splitting €600 on €1,800 together as carrying 67% each.
   rentEnteredHousehold: {
-    bg: "Ти въведе <b>€{r}/мес</b> наем, което е <b>{p}%</b> от <b>€{s}</b> нетно за домакинството.",
+    bg: "Ти въведе <b>€{r}/мес</b> наем, което е <b>{p}%</b> от <b>€{s}</b> нето за домакинството.",
     en: "You entered <b>€{r}/mo</b> rent, which is <b>{p}%</b> of the household's <b>€{s}</b> net.",
   },
   // The markup is owned by the copy, not the template: a tag spliced into a
@@ -1659,8 +1659,8 @@ export const COPY = {
   homeK: { bg: "жилището", en: "a home" },
   cashK: { bg: "спестеното", en: "your savings" },
   cashTxt: {
-    bg: "Същите <b>€{c}</b> от 2020 г. купуват днес стока за <b>€{t}</b>. Инфлацията изяде €{e}.",
-    en: "The same <b>€{c}</b> since 2020 buy <b>€{t}</b> worth today. Inflation ate €{e}.",
+    bg: "Същите <b>€{c}</b> от края на 2020 г. днес купуват стока за <b>€{t}</b>. Инфлацията изяде €{e}.",
+    en: "The same <b>€{c}</b> from the end of 2020 buys <b>€{t}</b> worth of goods today. Inflation ate €{e}.",
   },
 
   // "How does this work / what is Eurostat" explainer (plain-language,
@@ -1933,7 +1933,7 @@ export const COPY = {
   // coverage, each beside its own figure.
   regionHint: {
     bg: "Заплатата е средната за цялата област, а цените на жилищата са само за самия град.",
-    en: "The wage is the average for the whole oblast; the home prices are the town's alone.",
+    en: "The wage is the average for the whole oblast (province); the home prices are the town's alone.",
   },
   sectorLabel: { bg: "Сектор", en: "Sector" },
   sectorNone: { bg: "избери сектор", en: "choose a sector" },
@@ -2262,7 +2262,7 @@ export const COPY = {
     bg: "„Период“ е това, което числото описва. „Изтеглено“ е денят, в който сме го взели от източника. Различни са, и когато цитираш число, важният е периодът.",
     en: "“Period” is what the figure describes. “Fetched” is the day we took it from the source. They are not the same, and when you quote a figure the period is the one that matters.",
   },
-  dataPanelHeadWhat: { bg: "какво захранва", en: "what it feeds" },
+  dataPanelHeadWhat: { bg: "за какво се ползва", en: "what it is used for" },
   dataPanelHeadPeriod: { bg: "период", en: "period" },
   dataPanelHeadFetched: { bg: "изтеглено", en: "fetched" },
   dataPanelHeadSource: { bg: "източник", en: "source" },
@@ -2270,7 +2270,10 @@ export const COPY = {
   // is monthly, the НСИ wage series quarterly, the payroll table annual.
   dataRowFresh: { bg: "обновено", en: "up to date" },
   dataRowDue: { bg: "предстои обновяване", en: "refresh due" },
-  dataRowOverdue: { bg: "закъсняло с {n} дни", en: "{n} days overdue" },
+  dataRowOverdue: {
+    bg: "закъсняло · изтеглено преди {n} дни",
+    en: "overdue · fetched {n} days ago",
+  },
   dataRowAbsent: { bg: "не се зареди", en: "did not load" },
   // A statute past the last day its own text applies on (payloads.js
   // `lapsesAfter`). The day and not an age: it can have been fetched yesterday.
@@ -2468,7 +2471,7 @@ export const COPY = {
   // that it is deliberately unflattering (docs/principles.md P7). A caveat that
   // lives one page away from the verdict it qualifies protects nobody.
   homeMortExcludes: {
-    bg: "Това е само вноската по кредита. В банката ще ти кажат по-голяма месечна сума: отгоре вървят застраховката на имота, обикновено и застраховка живот, и таксата по сметката. Никой не публикува колко са, затова тук ги няма, а делът отгоре е най-малкото, което ще плащаш.",
+    bg: "Това е само вноската по кредита. В банката ще ти кажат по-голяма месечна сума: отгоре вървят застраховката на имота, обикновено и застраховка живот, и таксата по сметката. Никой не публикува колко са, затова тук ги няма, а делът по-горе е най-малкото, което ще плащаш.",
     en: "That is the loan instalment alone. The bank will quote you a bigger monthly figure: property insurance on top of it, usually life cover as well, and the account fee. Nobody publishes what those add, so they are not in this figure and the share above is the least you will pay.",
   },
   // The total cost of the same credit (APRC / ГПР): interest plus the charges
@@ -2666,7 +2669,7 @@ export const COPY = {
     bg: "осигуровки за сметка на работника",
     en: "employee social contributions",
   },
-  howKTax: { bg: "данък върху дохода", en: "income tax" },
+  howKTax: { bg: "данък общ доход", en: "income tax" },
   howKCeiling: { bg: "максимален осигурителен доход", en: "maximum insurable income" },
   howKMinWage: { bg: "минимална брутна заплата", en: "minimum gross wage" },
   howKNationalWage: {
@@ -3373,8 +3376,8 @@ export const COPY = {
   // publish this year's, and «архивът им не стига дотам» is a claim about their
   // archive rather than about what we read out of it.
   mktAffordNoRow: {
-    bg: "{places} ги няма в таблицата: имот.bg нямат публикувана цена за {year} г., с която да се сравни днешната.",
-    en: "{places} are not in the table: imot.bg publish no price for {year} to compare today's with.",
+    bg: "{places} ги няма в таблицата: имот.bg няма публикувана цена за {year} г., с която да се сравни днешната.",
+    en: "{places} are not in the table: imot.bg publishes no price for {year} to compare today's with.",
   },
   // НСИ's name, for a caption that is otherwise Bulgarian. A Latin "NSI" inside
   // Bulgarian caption text is the defect `srcEurostat` exists to prevent.

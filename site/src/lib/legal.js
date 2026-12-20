@@ -263,7 +263,7 @@ export const IDENTITY = [
     dueWhen: "always",
     note: {
       bg: "физическо лице, което е и носител на авторските права. Вярно е личен проект: няма дружество, няма съдружници и никой не е плащал за нищо. Ако това се промени, се променя и този раздел.",
-      en: "a natural person, who is also the copyright holder. Vyarno is one person's side project and not a company: there is no company, no partners, and nobody has paid for anything. If that changes, this section changes with it.",
+      en: "a natural person, who is also the copyright holder. Vyarno is a personal project: there is no company, no partners, and nobody has paid for anything. If that changes, this section changes with it.",
     },
   },
   {
@@ -332,7 +332,7 @@ export const IDENTITY = [
     dueWhen: "always",
     note: {
       bg: "ЗЕТ чл. 4, ал. 1, т. 2. Доставчикът е физическо лице и постоянният адрес е домашен, затова тук стои пътят до него, а не самият адрес. Ако ти трябва адрес за писмо или за подаване на документ, пиши и ще го получиш.",
-      en: "ЗЕТ art. 4(1)(2). The provider is a natural person and the permanent address is a home address, so what stands here is the route to it rather than the address itself. If you need an address to write to or to serve a document at, ask and you will be given it.",
+      en: "Art. 4(1)(2) of the E-Commerce Act (ЗЕТ). The provider is a natural person and the permanent address is a home address, so what stands here is the route to it rather than the address itself. If you need an address to write to or to serve a document at, ask and you will be given it.",
     },
   },
   // ---- Not published today, because none of it exists. Declared so that the
@@ -344,7 +344,7 @@ export const IDENTITY = [
     dueWhen: "paid",
     note: {
       bg: "ЗЕТ чл. 4, т. 5: ЕИК по БУЛСТАТ или в Търговския регистър, ако бъде извършено вписване.",
-      en: "ЗЕТ art. 4(5): the БУЛСТАТ or Commercial Register number, once there is an entry to publish.",
+      en: "Art. 4(5) of the E-Commerce Act: the BULSTAT or Commercial Register number, once there is an entry to publish.",
     },
   },
   {
@@ -354,7 +354,7 @@ export const IDENTITY = [
     dueWhen: "vat",
     note: {
       bg: "ЗЕТ чл. 4, т. 8: дължи се само при регистрация по ЗДДС.",
-      en: "ЗЕТ art. 4(8): owed only while registered for VAT.",
+      en: "Art. 4(8) of the E-Commerce Act: owed only while registered for VAT.",
     },
   },
 ];
@@ -475,7 +475,7 @@ export const UPSTREAMS = [
     },
     requires: {
       bg: "Позволява възпроизвеждане, разпространяване и използване, включително с търговска цел, при условие че НСИ е посочен при всяко използване, и забранява разпространяването на производни и сборни произведения. Затова показваме числата на НСИ така, както са публикувани: средната заплата за тримесечие е тяхното число, а не наша сметка.",
-      en: "Permits reproduction, distribution and use, commercial included, provided НСИ is named at every use, and forbids distributing derived and composite works. So we show НСИ's figures exactly as published: the quarterly average wage is theirs, not one we computed.",
+      en: "Permits reproduction, distribution and use, commercial included, provided NSI is named at every use, and forbids distributing derived and composite works. So we show NSI's figures exactly as published: the quarterly average wage is theirs, not one we computed.",
     },
     url: "https://www.nsi.bg/en/statistical-data/179/569",
     termsUrl:
@@ -495,7 +495,7 @@ export const UPSTREAMS = [
     },
     requires: {
       bg: "Нищо. ЗАПСП чл. 4, т. 1 изключва нормативните актове от авторско право, така че текстът на закон не е ничий, за да се лицензира. Затова и редът „Данни от…“ в подножието не го изброява: той стои там, защото няколко от издателите го изискват като условие. Остава задължението към читателя, а не към издателя: числата сочат към самото приложение, с броя и датата на „Държавен вестник“, в който е обнародвано.",
-      en: "Nothing. ЗАПСП чл. 4, т. 1 puts legislative acts outside copyright, so the text of a statute is nobody's to license. That is why the footer's “Данни от…” line does not name it: that line is there because several of those publishers require the credit as a condition. What remains is owed to the reader rather than to the publisher, and the figures link to the appendix itself, with the issue and date of the gazette it was promulgated in.",
+      en: "Nothing. Art. 4, item 1 of the Copyright Act (ЗАПСП) puts legislative acts outside copyright, so the text of a statute is nobody's to license. That is why the footer's “Data from…” line does not name it: that line is there because several of those publishers require the credit as a condition. What remains is owed to the reader rather than to the publisher, and the figures link to the appendix itself, with the issue and date of the gazette it was promulgated in.",
     },
     url: "https://dv.parliament.bg/",
     // The gazette twice, and that is the honest answer rather than a gap:
@@ -569,7 +569,7 @@ const DOC_BODIES = [
         p: [
           {
             bg: "Вярно е калкулатор върху официална статистика. Въвеждаш числата си, той ги сравнява с публикувани данни на Евростат, ЕЦБ, БНБ, НСИ и обявените цени на имот.bg и показва какво излиза. До всяко число има връзка към първоизточника, за да можеш да го провериш и ти.",
-            en: "Vyarno is a calculator over official statistics. You enter your own figures, it compares them with published data from Eurostat, the ECB, БНБ, НСИ and asking prices from imot.bg, and shows you the result. Every figure carries a link to its upstream source so you can check it yourself.",
+            en: "Vyarno is a calculator over official statistics. You enter your own figures, it compares them with published data from Eurostat, the ECB, BNB, NSI and asking prices from imot.bg, and shows you the result. Every figure carries a link to its upstream source so you can check it yourself.",
           },
           {
             bg: "Вярно описва, а не съветва. Показва число и от какво е сметнато; изводът е твой.",
@@ -586,12 +586,12 @@ const DOC_BODIES = [
           },
           {
             bg: "Ипотечният панел прилага надзорните ограничения на БНБ и стандартна анюитетна формула върху публикувана лихва. Границата от 30% от нетния доход е наша и е по-строга от това, което законът допуска. Тя не е решение на кредитор и никоя банка не е обвързана с нея. Решение за кредит взимат кредиторът и ти.",
-            en: "The mortgage panel applies БНБ's borrower-based limits and a standard annuity formula to a published interest rate. The 30%-of-net-income line is ours and is deliberately stricter than the law allows. It is not a lender's decision and no bank is bound by it. A credit decision is made by the lender and by you.",
+            en: "The mortgage panel applies BNB's borrower-based limits and a standard annuity formula to a published interest rate. The 30%-of-net-income line is ours and is deliberately stricter than the law allows. It is not a lender's decision and no bank is bound by it. A credit decision is made by the lender and by you.",
           },
         ],
       },
       {
-        h: { bg: "Какво може да правиш", en: "What you may do" },
+        h: { bg: "Какво можеш да правиш", en: "What you may do" },
         p: [
           {
             bg: "Можеш да заредиш и да ползваш сайта в браузър, колкото пъти искаш, без регистрация и безплатно, за каквото ти е нужно, лично или работно, включително с търговска цел. Няма платена версия, няма заключени функции и нищо не се отключва срещу пари: това, което виждаш, е всичко, което има. Можеш да цитираш отделно число в статия, презентация или разговор, ако посочиш и източника, от който то идва, и датата, за която се отнася. Не просто го допускаме. Точно за това е направен сайтът: цитат с посочен източник е ползването, което искаме.",
@@ -600,18 +600,18 @@ const DOC_BODIES = [
         ],
       },
       {
-        h: { bg: "Какво не може", en: "What you may not do" },
+        h: { bg: "Какво не можеш", en: "What you may not do" },
         p: [
           {
             bg: "Да натоварваш сайта по начин, различен от нормално ползване от човек с браузър: обхождане с бот, скриптово изтегляне в цикъл, повтарящо се теглене на файловете с данни. Вярно се доставя от мрежа за съдържание, а не от собствена машина, и това е молба за възпитание, а не защита на нещо тайно. Виж следващия абзац за по-добрия начин.",
             en: "Loading the site in any way other than ordinary use by a person with a browser: crawling with a bot, scripted downloading in a loop, repeatedly pulling the data files. Vyarno is delivered by a content network rather than a machine of its own, and this is a request for courtesy rather than protection of anything secret. The next paragraph has the better route.",
           },
           {
-            bg: "Представяне на наши числа като чужди или на чужди като наши, вграждане на съдържание оттук, което премахва посочването на източника, както и ползване на името „Вярно“, домейна или знака по начин, който създава впечатление за връзка или одобрение. Може да кажеш, че работата ти стъпва на Вярно: това е вярно и е добре дошло. Не може да наречеш своя версия „Вярно“.",
-            en: "Presenting our figures as someone else's or someone else's as ours, embedding that removes the source attribution, and using the name “Вярно”, the domain or the mark in a way that suggests a connection or an endorsement. You may say your work is based on Вярно: that is accurate and welcome. You may not call your own version “Вярно”.",
+            bg: "Представяне на наши числа като чужди или на чужди като наши, вграждане на съдържание оттук, което премахва посочването на източника, както и ползване на името „Вярно“, домейна или знака по начин, който създава впечатление за връзка или одобрение. Можеш да кажеш, че работата ти стъпва на Вярно: това е вярно и е добре дошло. Не можеш да наречеш своя версия „Вярно“.",
+            en: "Presenting our figures as someone else's or someone else's as ours, embedding that removes the source attribution, and using the name “Вярно”, the domain or the mark in a way that suggests a connection or an endorsement. You may say your work is based on Vyarno: that is accurate and welcome. You may not call your own version “Вярно”.",
           },
           {
-            bg: `Ако ти трябва достъп до данните по машинен път, вземи ги от хранилището, вместо да ги извличаш от сайта. Кодът е отворен (Apache-2.0), а публикуваните файлове с данни са в git с история, схема и дата на обновяване: ${REPO_SLUG}. Така получаваш повече, отколкото би извлякъл, и никой не плаща за това с трафик.`,
+            bg: `Ако ти трябва достъп до данните по машинен път, вземи ги от хранилището, вместо да ги извличаш от сайта. Кодът е отворен (Apache-2.0), а публикуваните файлове с данни са в git с история, схема и дата на обновяване: ${REPO_SLUG}. Така получаваш повече, отколкото дава извличането от сайта, и никой не плаща за това с трафик.`,
             en: `If you need machine access to the data, take it from the repository rather than scraping it from the site. The code is open (Apache-2.0) and the published data files are in git with their history, schema and refresh date: ${REPO_SLUG}. You get more than scraping would give you, and nobody pays for it in traffic.`,
             html: false,
           },
@@ -626,7 +626,7 @@ const DOC_BODIES = [
         p: [
           {
             bg: "Статистиката, която Вярно показва, е произведена от Евростат, ЕЦБ, БНБ, НСИ и имот.bg и остава подчинена на условията на всеки от тях. Не можем да ти дадем права върху нея и не твърдим, че ти даваме такива. Разделът „Източници“ по-долу описва какво предоставя всеки източник и какво изисква.",
-            en: "The statistics Vyarno shows are produced by Eurostat, the ECB, БНБ, НСИ and imot.bg and remain subject to each publisher's own terms. We are not in a position to grant you rights in them and do not purport to. What each source provides and what it requires is set out in the “Sources” section below.",
+            en: "The statistics Vyarno shows are produced by Eurostat, the ECB, BNB, NSI and imot.bg and remain subject to each publisher's own terms. We are not in a position to grant you rights in them and do not purport to. What each source provides and what it requires is set out in the “Sources” section below.",
           },
           {
             bg: "Наши са схемата, полетата, подредбата, подборът на източници и проверките, през които минават данните преди публикуване.",
@@ -688,11 +688,11 @@ const DOC_BODIES = [
         },
         p: [
           {
-            bg: "Заплатата, наемът, спестяванията и кошницата, които въвеждаш, се смятат изцяло в твоя браузър и никога не се изпращат никъде. Не съществува сървър, който да ги получи. Не искаме име, не искаме електронна поща, няма регистрация и няма профил. Единственото, което те извежда извън сайта, е връзката за дарение. По-долу пише какво става, ако я натиснеш.",
+            bg: "Заплатата, наемът, спестяванията и кошницата, които въвеждаш, се смятат изцяло в браузъра ти и никога не се изпращат никъде. Не съществува сървър, който да ги получи. Не искаме име, не искаме електронна поща, няма регистрация и няма профил. Единственото, което те извежда извън сайта, е връзката за дарение. По-долу пише какво става, ако я натиснеш.",
             en: "The salary, rent, savings and basket you enter are computed entirely in your browser and are never sent anywhere. There is no server to receive them. We ask for no name, no e-mail address, there is no registration and there is no account. The only thing that takes you off the site is the donation link. What happens if you use it is set out below.",
           },
           {
-            bg: "Останалото описва сайта такъв, какъвто е в тази версия на документа. Днес на страницата се изпълнява точно едно нещо, което не е наш код: брояч на посещенията, който няма как да разбере кой си. Няма следящи скриптове, няма пиксели и няма бисквитки, нито наши, нито чужди. Разделът „Как броим посещенията“ по-долу описва брояча дотам, докъдето стига. Ако някога добавим още нещо, което се изпълнява в твоя браузър или оставя следа в него, то получава свой раздел тук и версията на този документ се сменя, в същото издание, преди промяната да стигне до теб, а не след нея.",
+            bg: "Останалото описва сайта такъв, какъвто е в тази версия на документа. Днес на страницата се изпълнява точно едно нещо, което не е наш код: брояч на посещенията, който няма как да разбере кой си. Няма следящи скриптове, няма пиксели и няма бисквитки, нито наши, нито чужди. Разделът „Как броим посещенията“ по-долу описва брояча дотам, докъдето стига. Ако някога добавим още нещо, което се изпълнява в браузъра ти или оставя следа в него, то получава свой раздел тук и версията на този документ се сменя, в същото издание, преди промяната да стигне до теб, а не след нея.",
             en: "The rest describes the site as it stands in this version of the document. Today exactly one thing runs on the page that is not our own code: a visit counter that has no way of telling who you are. There is no tracking script, no pixel and no cookie, neither ours nor anyone else's. The section “How visits are counted” below describes the counter as far as it goes. If we ever add anything else that runs in your browser or leaves anything in it, it gets its own section here and this document's version changes, in the same release, before the change reaches you, not after it.",
           },
           {
@@ -717,7 +717,7 @@ const DOC_BODIES = [
         },
         p: [
           {
-            bg: "Този превключвател стои под въпроса „Твоите числа. Твоята реалност.“ на началната страница и е изключен, докато ти не го включиш. Включиш ли го, под ключа vyarno_inputs се записва това, което въвеждаш в калкулатора: заплатите, повишението, наемът, спестяванията, кошницата и настройките за жилището. Записът се прави в твоя браузър и остава там: не се изпраща заедно със заявките, не стига до нас и няма сървър, който да го получи. Сметките продължават да се правят изцяло в твоето устройство.",
+            bg: "Този превключвател стои под заглавието „Твоите числа. Твоята реалност.“ на началната страница и е изключен, докато ти не го включиш. Включиш ли го, под ключа vyarno_inputs се записва това, което въвеждаш в калкулатора: заплатите, повишението, наемът, спестяванията, кошницата и настройките за жилището. Записът се прави в твоя браузър и остава там: не се изпраща заедно със заявките, не стига до нас и няма сървър, който да го получи. Сметките продължават да се правят изцяло в твоето устройство.",
             en: "The switch sits under “Your numbers. Your reality.” on the front page, and it is off until you turn it on. Turn it on and what you entered in the calculator is written under the key vyarno_inputs: the pay, the raise, the rent, the savings, the basket and the home settings. That record is written in your browser and stays there: it is not sent with a request, it does not reach us, and there is no server to receive it. The arithmetic still happens entirely on your device.",
           },
           {
@@ -765,14 +765,14 @@ const DOC_BODIES = [
             // dashboard, so nothing in the repository shows them and a reader
             // comparing the code against this page cannot find them.
             bg: "Освен самото отваряне се броят и три неща, които правиш на страницата. Натиснеш ли връзка, която води извън vyarno.bg (към Евростат, ЕЦБ, НСИ, БНБ, имот.bg или към страница за дарение), се записва, че е натисната връзка, и адресът, към който води. Записва се и свалянето на файл. Записва се докъде стигаш надолу по страницата и колко време е стояла отворена пред теб. Никое от трите не носи число, въведено от теб, и никое не казва кой си: остава на същото ниво като посещението, тоест какво е отворено и какво е натиснато, без човек отзад.",
-            en: "Besides the opening itself, three things you do on the page are counted. Follow a link that leads off vyarno.bg (to Eurostat, the ECB, НСИ, БНБ, imot.bg or a donation page) and it is recorded that a link was followed, together with the address it leads to. Downloading a file is recorded. So is how far down the page you got and how long it stayed open in front of you. None of the three carries a figure you typed and none of them says who you are: they stay at the level the visit itself is at, which is what was opened and what was clicked, with no person behind it.",
+            en: "Besides the opening itself, three things you do on the page are counted. Follow a link that leads off vyarno.bg (to Eurostat, the ECB, NSI, BNB, imot.bg or a donation page) and it is recorded that a link was followed, together with the address it leads to. Downloading a file is recorded. So is how far down the page you got and how long it stayed open in front of you. None of the three carries a figure you typed and none of them says who you are: they stay at the level the visit itself is at, which is what was opened and what was clicked, with no person behind it.",
           },
           {
             bg: "Не поставя бисквитка, не записва нищо в браузъра ти и не ти дава номер. Дали днес вече те е броил, познава по отпечатък, сметнат от твоя IP адрес, браузъра ти и нашия домейн заедно с една случайна стойност, която се сменя и изтрива на всеки 24 часа. След смяната старите отпечатъци не могат да се свържат с новите, включително твоите с твоите, така че няма как да те проследи от ден за ден, нито от сайт към сайт. Самият IP адрес не се съхранява: през него се получават отпечатъкът и държавата, и се изхвърля.",
             en: "It sets no cookie, writes nothing in your browser and gives you no number. Whether it has counted you already today it works out from a fingerprint computed from your IP address, your browser and our domain together with a random value that is replaced and deleted every 24 hours. Once it is replaced the old fingerprints cannot be matched to the new ones, including yours to yours, so it cannot follow you from one day to the next, or from one site to another. The IP address itself is not stored: the fingerprint and the country are derived from it, and it is discarded.",
           },
           {
-            bg: "Това, което броячът не вижда, е по-важно от това, което вижда: числата, които въвеждаш. Заплатата, наемът, спестяванията и кошницата се смятат в твоя браузър и не се изпращат нито на нас, нито на него: няма събитие, което да ги носи, и няма ред код, който да изпрати такова. Не броим и споделянията: измерване, направено в мига, в който споделяш кошницата си, е измерване, което може да види какво въвеждаш, и затова го няма.",
+            bg: "Това, което броячът не вижда, е по-важно от това, което вижда: числата, които въвеждаш. Заплатата, наемът, спестяванията и кошницата се смятат в браузъра ти и не се изпращат нито на нас, нито на него: няма събитие, което да ги носи, и няма ред код, който да изпрати такова. Не броим и споделянията: измерване, направено в мига, в който споделяш кошницата си, е измерване, което може да види какво въвеждаш, и затова го няма.",
             en: "What the counter does not see matters more than what it does: the figures you type. The salary, the rent, the savings and the basket are computed in your browser and go neither to us nor to it: there is no event that carries them and no line of code that sends one. We do not count shares either: a measurement taken at the moment you share your basket is a measurement that can see what you typed, which is why there is none.",
           },
           {
@@ -824,7 +824,7 @@ const DOC_BODIES = [
       {
         h: {
           bg: "Защо това не е само обещание",
-          en: "Why this is enforced, not promised",
+          en: "Why this is more than a promise",
         },
         p: [
           {
@@ -899,7 +899,7 @@ const DOC_BODIES = [
         p: [
           {
             bg: "Вярно е личен проект на едно физическо лице, предоставя се безплатно и не продава нищо. Няколко от точките на чл. 4 от Закона за електронната търговия се дължат само при вписване в регистър, при лицензионен режим или при регистрация по ЗДДС. Нито едно от тези условия не е налице тук и нито едно от тях не зависи от това дали услугата е платена. Останалите се дължат от всеки доставчик и стоят по-долу: име, дейност, два работещи канала за връзка и адрес за кореспонденция при поискване.",
-            en: "Vyarno is one natural person's side project, provided free of charge, and it sells nothing. Several points of art. 4 of the Bulgarian E-Commerce Act are owed only on entry in a register, under a licensing regime, or on VAT registration. None of which applies here, and none of which turns on whether the service is paid for. The rest are owed by every provider and stand below: a name, an activity, two working contact routes and a correspondence address on request.",
+            en: "Vyarno is one natural person's personal project, provided free of charge, and it sells nothing. Several points of art. 4 of the Bulgarian E-Commerce Act are owed only on entry in a register, under a licensing regime, or on VAT registration. None of which applies here, and none of which turns on whether the service is paid for. The rest are owed by every provider and stand below: a name, an activity, two working contact routes and a correspondence address on request.",
           },
           {
             bg: "Адресът се дава при поискване, а не се отпечатва тук, защото доставчикът е физическо лице и постоянният му адрес е домашен. Пътят до него е публикуван и се отговаря по него; ако това някога спре да е вярно, правилният отговор е да се отпечата адресът, а не да се смекчи изречението.",
@@ -916,8 +916,8 @@ const DOC_BODIES = [
         h: { bg: "Надзорни органи", en: "Supervisory authorities" },
         p: [
           {
-            bg: "Дейността не подлежи на лицензиране. Тези органи не ни разрешават да работим. Посочваме ги, защото трябва да знаеш къде да се обърнеш, ако имаш възражение.",
-            en: "The activity is not subject to licensing. These authorities do not authorise us. We name them because you should know where to turn if you have a complaint.",
+            bg: "Дейността не подлежи на лицензиране. Не работим с разрешение от тези органи и не ни е нужно такова. Посочваме ги, защото трябва да знаеш къде да се обърнеш, ако имаш възражение.",
+            en: "The activity is not subject to licensing. We hold no authorisation from these authorities and need none. We name them because you should know where to turn if you have a complaint.",
           },
         ],
         render: "supervisors",
@@ -987,7 +987,7 @@ const DOC_BODIES = [
         p: [
           {
             bg: "Ценовият индекс на Евростат стои тук такъв, какъвто е публикуван: не го пребазираме и не го преизчисляваме. Наш е само изборът кои четения показваме: за всяка година вземаме декемврийското, а годините без декември изпадат. Едно число обаче е наистина преизчислено: подредбата на заплатите е моделирана от трите публикувани децила на изследването на структурата на заплатите, защото Евростат публикува само тях и нищо между тях. Обозначено е до самото число. Тежестите на групите в кошницата са на Евростат, но в проценти, а не в промилите, в които ги публикуват. Евростат не носи отговорност за тези наши преработки, нито за изводите, които някой прави от тях. Отговорността е наша. Числата на НСИ, БНБ и ЕЦБ се показват така, както са публикувани. Кварталните цени на имот.bg също, но имот.bg не публикува обща стойност за нито един град. Числото за града на тази страница е медианата на техните квартални цени, а промяната спрямо базовата година сравнява същата медиана с медианата за онази година. Двете числа са наши.",
-            en: "Eurostat's price index stands here as published: we do not rebase it and we do not recompute it. What is ours is only the choice of which readings to show: for each year we take the December one, and a year without a December drops out. One figure is genuinely recomputed: the pay ladder is modelled from the three published deciles of the Structure of Earnings Survey, because those three are all Eurostat publishes and there is nothing in between them. It is marked as such next to the figure. The basket weights are Eurostat's, shown in percent rather than the per-thousand they publish. Eurostat bears no responsibility for that work of ours, nor for any conclusion drawn from it. The responsibility is ours. The figures from НСИ, БНБ and the ECB are shown as published. So are имот.bg's per-district prices, but имот.bg publishes no city-wide figure for any city. The €/m² for a city on this page is the median across their districts, and the change since its baseline year compares that same median against the one for that year. Both of those figures are ours.",
+            en: "Eurostat's price index stands here as published: we do not rebase it and we do not recompute it. What is ours is only the choice of which readings to show: for each year we take the December one, and a year without a December drops out. One figure is genuinely recomputed: the pay ladder is modelled from the three published deciles of the Structure of Earnings Survey, because those three are all Eurostat publishes and there is nothing in between them. It is marked as such next to the figure. The basket weights are Eurostat's, shown in percent rather than the per-thousand they publish. Eurostat bears no responsibility for that work of ours, nor for any conclusion drawn from it. The responsibility is ours. The figures from NSI, BNB and the ECB are shown as published. So are imot.bg's per-district prices, but imot.bg publishes no city-wide figure for any city. The €/m² for a city on this page is the median across their districts, and the change since its baseline year compares that same median against the one for that year. Both of those figures are ours.",
           },
         ],
       },

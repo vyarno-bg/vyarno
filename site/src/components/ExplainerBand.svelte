@@ -122,16 +122,16 @@
           <span class="l-bg">
             Индексът е число, което следи цените на една група. Само по себе си то не значи нищо:
             значение има отношението между две негови стойности. Ако индексът на храната в края на
-            2020 г. е <b>115</b>, а днес е <b>185</b>, храната е с <b>60% по-скъпа</b> (185 ÷ 115 = 1,6).
+            2020 г. е <b>115</b>, а днес е <b>184</b>, храната е с <b>60% по-скъпа</b> (184 ÷ 115 = 1,6).
             Ако днес беше 150, поскъпването щеше да е 30%. Приложението прави точно това сравнение за
             избрания от теб период: днешното число срещу числото за твоята година. Откъде тръгва всеки
-            индекс няма значение: при делението изходната точка се съкращава, затова оставяме числата
+            индекс, няма значение: при делението изходната точка се съкращава, затова оставяме числата
             такива, каквито ги публикува Евростат, и връзката ↗ до реда връща същите цифри.
           </span>
           <span class="l-en">
             An index is a number that tracks one group's prices. On its own it means nothing: what
             means something is the ratio between two of its readings. If food's index at the end of
-            2020 was <b>115</b> and today it is <b>185</b>, food is <b>60% more expensive</b> (185 ÷ 115
+            2020 was <b>115</b> and today it is <b>184</b>, food is <b>60% more expensive</b> (184 ÷ 115
             = 1.6). Had today's been 150, the rise would be 30%. The app makes exactly that comparison
             for the period you pick: today's number against the number for your year. Where each index
             starts does not matter: the starting point cancels in the division, so we leave the numbers
@@ -162,7 +162,7 @@
             The number in the strip up top is Eurostat's official inflation for the <b>whole</b>
             basket, every Bulgarian pooled together. Your number uses <b>your</b> group shares, so
             it differs: if you spend more on faster-rising groups, your inflation is higher, and
-            vice-versa.
+            vice versa.
             {monthsSplit
               ? t(COPY.explainSplitMonth, "en", {
                   headline: periodLong(headlineMonth, "en"),
@@ -187,9 +187,7 @@
              breaks that route silently: the button would open the band onto
              whatever the browser scrolled to. -->
         <h3 id="two-official">
-          <span class="l-bg">Защо и двете официални числа не съвпадат точно?</span><span
-            class="l-en"
-          >
+          <span class="l-bg">Защо двете официални числа не съвпадат точно?</span><span class="l-en">
             Why don't the two official numbers match exactly?
           </span>
         </h3>
@@ -212,7 +210,7 @@
               every January Eurostat changes the weights
             </b>, because people spend a little differently than last year, and links the new basket
             to the old one at the end of December. The last 12 months run <b>through</b> that changeover,
-            and that is where the gap comes from. It is the method, not a mistake; which is why we show
+            and that is where the gap comes from. It is the method, not a mistake, which is why we show
             both numbers rather than pretending they are one.
           </span>
         </p>
@@ -347,7 +345,7 @@
               <br /><b>В джоба.</b> Увеличението не се вади от инфлацията, а се дели на нея, защото
               новите пари също се харчат по новите цени.
               <code>реално = (1 + увеличение) ÷ (1 + π) − 1</code>
-              <br /><b>Спестеното.</b> Сумата, която стои настрана от 2020 г., се дели на
+              <br /><b>Спестеното.</b> Сумата, оставена настрана в края на 2020 г., се дели на
               поскъпването оттогава, така че остава стойността ѝ по днешни цени.
               <code>стойност днес = сума ÷ (1 + поскъпване от 2020)</code>, където поскъпването е {#if cashEroded.basis === "all_items"}<code>
                   I(сега) ÷ I(2020) − 1
@@ -388,8 +386,8 @@
               <br /><b>In your pocket.</b> The raise is not subtracted from inflation, it is divided
               by it, because the new money is spent at the new prices too.
               <code>real = (1 + raise) ÷ (1 + π) − 1</code>
-              <br /><b>Your savings.</b> Money set aside since 2020 is divided by the rise since
-              then, which leaves its value in today's prices.
+              <br /><b>Your savings.</b> Money set aside at the end of 2020 is divided by the rise
+              since then, which leaves its value in today's prices.
               <code>value today = amount ÷ (1 + the rise since 2020)</code>, where the rise is {#if cashEroded.basis === "all_items"}<code>
                   I(now) ÷ I(2020) − 1
                 </code> on Eurostat's all-items index (prc_hicp_minr, TOTAL) as published{:else}the

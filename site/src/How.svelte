@@ -491,7 +491,7 @@
           : COPY.explainSameMonth.en} One difference is still left, and it comes from the arithmetic.
         <b>Every January Eurostat refreshes the basket</b>, because people spend a little
         differently than the year before. The figure for the last twelve months runs through that
-        changeover and catches both baskets - the old one and the new; our sum uses only today's.
+        changeover and catches both baskets, the old one and the new; our sum uses only today's.
         That is why the two come out slightly apart.
       </span>
     </p>
@@ -519,15 +519,15 @@
         групи. Делът на всяка група е каква част от всички пари, които домакинствата в страната
         харчат, отива за нея, и Евростат го публикува веднъж годишно. По-старите български таблици
         имат дванадесет групи, защото последната беше сборна: сега CP12 е застраховки и банкови
-        услуги, а новата CP13 покрива лична хигиена и социални услуги. Затова двете подредби не се
-        припокриват.
+        услуги, а новата CP13 покрива лична грижа, социални грижи и други услуги. Затова двете
+        подредби не съвпадат.
       </span>
       <span class="l-en">
         Prices are grouped by a European classification (ECOICOP), which for Bulgaria gives thirteen
         groups. A group's share is how much of everything the country's households spend goes to it;
         Eurostat publishes it once a year. Older Bulgarian tables show twelve groups because the
         last one was a catch-all: CP12 is now insurance and financial services and a new CP13 covers
-        personal care and social protection. That is why the two do not line up.
+        personal care, social care and other services. That is why the two do not line up.
       </span>
     </p>
 
@@ -815,7 +815,8 @@
           </span>
           <span class="l-en">
             source: <a href={calc.systemLabourCost.sourceUrl} target="_blank" rel="noopener">
-              State Gazette · ЗБДОО 2026, {calc.systemLabourCost.appendix}
+              State Gazette · State Social Insurance Budget Act 2026 (ЗБДОО), {calc.systemLabourCost
+                .appendix}
             </a>
             · {tzpbWhen.en}
           </span>
@@ -913,7 +914,9 @@
       </div>
       <p class="cap">
         <span class="l-bg">
-          Разпъването: <a href={httpUrl(calc.payLadderRows.shapeUrl) || ESTAT_SES_URL}>
+          Разликите между заплатите: <a
+            href={httpUrl(calc.payLadderRows.shapeUrl) || ESTAT_SES_URL}
+          >
             {t(COPY.howSrc, "bg", {
               s: COPY.srcEurostat.bg,
               p: calc.payLadderRows.shapeYear,
@@ -967,14 +970,14 @@
             по-бързо от средната. Затова долните стъпала, преизчислени към днешната средна, излизат под
             минималната, а под нея не е законно да се плаща на човек на пълен работен ден. Тези стъпала
             показват самата минимална заплата и таблицата ги отбелязва така: тя не е нито измерена от
-            Евростат, нито пресметната между техните числа.
+            Евростат, нито пресметната между две негови числа.
           </span>
           <span class="l-en">
             The survey is from {calc.payLadderRows.shapeYear}, and the minimum wage has risen faster
             than the average since. So the bottom rungs, set against today's average, come out below
             the minimum, and below it is not a lawful wage for a full-time employee. Those rungs
             show the minimum wage itself, and the table marks them as that: it is neither measured
-            by Eurostat nor worked out between two of their figures.
+            by Eurostat nor worked out between two of its figures.
           </span>
         </p>
       {/if}
@@ -983,13 +986,13 @@
     <p>
       <span class="l-bg">
         За това трябват две официални числа, защото нито едното не стига само. Първото казва
-        <b>колко са разпънати заплатите</b>, тоест с колко човек в горния край изкарва повече от
-        човек в долния. То е от изследването на Евростат за заплатите, мери един човек с една
-        заплата, но излиза веднъж на четири години, тоест сумите в него са остарели. Второто е
+        <b>колко далеч една от друга са заплатите</b>, тоест с колко човек в горния край изкарва
+        повече от човек в долния. То е от изследването на Евростат за заплатите, мери един човек с
+        една заплата, но излиза веднъж на четири години, тоест сумите в него са остарели. Второто е
         <b>днешната средна заплата за страната</b>, която НСИ публикува всяко тримесечие. Взимаме
-        разпъването от първото и го прилагаме върху днешната средна от второто, за да носят
-        стъпалата днешни суми. И двете числа са за цялата страна: никой не публикува как са
-        разпределени заплатите вътре в една област, затова тази подредба не зависи от нея.
+        разликите от първото и ги прилагаме върху днешната средна от второто, за да носят стъпалата
+        днешни суми. И двете числа са за цялата страна: никой не публикува как са разпределени
+        заплатите вътре в една област, затова тази подредба не зависи от нея.
       </span>
       <span class="l-en">
         This needs two official numbers, because neither is enough on its own. The first says
@@ -1031,16 +1034,16 @@
     </div>
     <p>
       <span class="l-bg">
-        Това е средното по споразуменията, подписани миналия месец, и от него се смята вноската. Три
-        различни числа обаче се наричат „лихвата по жилищен кредит“, ГПР-то е второто от тях, а БНБ
-        поставя и три граници на всеки нов кредит. Всичко това е на
+        Това е средното по споразуменията, подписани през месеца под числото, и от него се смята
+        вноската. Три различни числа обаче се наричат „лихвата по жилищен кредит“, ГПР е второто от
+        тях, а БНБ поставя и три граници на всеки нов кредит. Всичко това е на
         <a href={langHref("/credit/", $lang)}>страницата за кредитите</a>.
       </span>
       <span class="l-en">
-        This is the average across the agreements signed last month, and it is what the monthly
-        payment is computed from. Three different numbers go by “the mortgage rate” though, the APRC
-        is the second of them, and БНБ place three limits on every new loan besides. All of that is
-        on <a href={langHref("/credit/", $lang)}>the borrowing page</a>.
+        This is the average across the agreements signed in the month shown under the figure, and it
+        is what the monthly payment is computed from. Three different numbers go by “the mortgage
+        rate” though, the APRC is the second of them, and BNB places three limits on every new loan
+        besides. All of that is on <a href={langHref("/credit/", $lang)}>the borrowing page</a>.
       </span>
     </p>
   </section>
@@ -1110,16 +1113,16 @@
         <span class="l-bg">
           имот.bg публикува по едно число на квартал и нито едно за София като цяло. Медианата на
           {fmt0(calc.cityHome.nDistricts)} квартала и сравнението с {calc.cityHome.baselineYear} г. са
-          наши сметки върху техните числа, затова стоят тук, а не се приписват на тях. Числата по сключени
-          сделки са на
+          наши сметки върху числата на сайта, затова стоят тук, а не се приписват на него. Числата по
+          сключени сделки са на
           <a href="/market/">страницата за пазара</a>, защото идват от Евростат и НСИ и мерят друго.
         </span>
         <span class="l-en">
           imot.bg publishes one figure per district and none for Sofia as a whole. The median across
           {fmt0(calc.cityHome.nDistricts)} districts, and the comparison with {calc.cityHome
-            .baselineYear}, are our arithmetic over their figures, which is why they are named here
-          rather than attributed to them. The figures from closed sales are on
-          <a href="/market/">the market page</a>, because they come from Eurostat and НСИ and
+            .baselineYear}, are our arithmetic over its figures, which is why they are named here
+          rather than attributed to it. The figures from closed sales are on
+          <a href="/market/">the market page</a>, because they come from Eurostat and NSI and
           measure something else.
         </span>
       </p>
@@ -1137,7 +1140,7 @@
         Безработицата е сезонно изгладена: месечните ѝ колебания от селското стопанство, туризма и
         строителството са извадени, за да се вижда посоката, а не сезонът. Заплатите под нея са
         тримесечните числа на НСИ за страната, така както са публикувани: избираме клетка, не
-        смятаме средни от техните числа.
+        смятаме средни от числата му.
       </span>
       <span class="l-en">
         Unemployment is seasonally adjusted: the month-to-month swings from farming, tourism and

@@ -131,7 +131,7 @@
           13 групи с официалните тегла), а не с твоята.{/if}
       </span>
       <span class="l-en">
-        <b>Your savings.</b> Money you have kept aside since 2020 buys less today.
+        <b>Your savings.</b> Money set aside at the end of 2020 buys less today.
         <i>Example:</i>
         if prices are up 30% overall, <b>€1,000</b> today buys what <b>€769</b> bought back then. {#if cashEroded.basis === "all_items"}Here
           we deliberately use Eurostat's all-items price index for the whole country, not your

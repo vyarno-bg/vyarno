@@ -132,7 +132,7 @@ test("the two surfaces that explain the gap agree about which months they have",
 // ---------------------------------------------------------------------------
 
 test("savingsSince2020 deflates by EUROSTAT'S OWN all-items index", () => {
-  // The card's copy says "от 2020 г." / "since 2020" in fixed words. Passing
+  // The card's copy names the end of 2020 in fixed words. Passing
   // the user's own basket rate would answer a different question in the same
   // sentence — so there is no argument to pass it through.
   //
