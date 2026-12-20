@@ -1,7 +1,7 @@
 # Quarterly property-market refresh (Eurostat prc_hpi_* — dwellings sold, what
-# was paid for them, and the official house price index; plus the four
-# structure cubes behind tenure, the census stock, price-to-income and
-# housing-cost overburden).
+# was paid for them, and the official house price index, for Bulgaria and for
+# every EU member beside it; plus the structure cubes behind tenure, the census
+# stock and housing-cost overburden).
 #
 # **One arm writes two payloads**, `house_market.json` and
 # `house_market_structure.json`, and that is a constraint rather than a
@@ -20,7 +20,7 @@
 # cube lands publishes the new one. `watch.yml` probes each cube separately, so
 # that costs one no-op run instead of a week of waiting.
 #
-# The six structure cubes move with the annual EU-SILC round in May–July
+# The structure cubes move with the annual EU-SILC round in May–July
 # instead, which is a window of its own in `release_calendar.py` and the reason
 # the watch is per cube rather than per arm.
 #

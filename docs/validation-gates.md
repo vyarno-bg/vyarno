@@ -382,7 +382,7 @@ and too low.
 
 Two blocks, run before either payload is written.
 
-**`validate_house_market`** — three properties over `house_market.json`:
+**`validate_house_market`** — four properties over `house_market.json`:
 
 1. **The disclosed derivation reproduces.** Every quarter of `avg_deal_eur`
    must equal the published value over the published count for that same
@@ -400,6 +400,15 @@ Two blocks, run before either payload is written.
    three times wider at each end. It is watching for a unit error, not a market
    move, and tightening it around the current level would make it fail on the
    market doing something.
+4. **The EU comparison is complete, on the named base, and Bulgaria's row is
+   the page's own.** Every member except the ones `HOUSE_EU_NOT_PUBLISHED`
+   names, and both aggregates, carry a series in each EU block; each starts at
+   the base year's first quarter and its four quarters average 100 within 0.05;
+   none ends more than four quarters behind the newest; Bulgaria's cells equal
+   `price_index` and `price_index_real` exactly; the rates sit at the quarter
+   Bulgaria's index ends, cover every country indexed there, and Bulgaria's
+   equals its own block's. A ranking can be wrong by one row while every figure
+   in it is a real one, and each of these is a way to get that row.
 
 **`validate_house_market_structure`** — the identities each cube asserts about
 itself, which a wrong slice breaks while every individual number still looks
@@ -412,7 +421,7 @@ like a percentage:
 - owners-with-a-loan is a subset of owners;
 - occupied plus unoccupied does not exceed the dwelling stock;
 
-**Gate 6 runs over the seven published `api_url`s**, body-checked. Those are the
+**Gate 6 runs over the ten published `api_url`s**, body-checked. Those are the
 queries the page links for "check it yourself", so a dead one costs the page its
 argument rather than a footnote. It is the `api_url`s rather than the databrowser
 pages because Eurostat answer a rate-limited or malformed query with 200 OK and
@@ -614,7 +623,7 @@ admits every cell in the workbook.
 | `payroll` | the six payroll gates (above) over the assembled payload, plus `sources/dv.py`'s five refusals on the fetched appendix and its refusal of a decree that does not print the words a scheduled row quotes. `payroll.py` still raises on an entry setting both or neither currency side, and on half a ДВ citation or one dated after the entry is in force | One network call per act: ЗБДОО's ТЗПБ appendix for the set in force, the same for `next` when there is one, and each decree a scheduled row cites. None is best-effort: no `work_accident` block, no publish. `test_payroll.py` reads `mirror.js` and rebuilds the shipped payload from a committed ДВ fixture |
 | `unemployment` | gate 9 (above) and no curve skipping a month, over the assembled payload, plus the transform's own refusal on a shape mismatch | The three pinned dimensions have no fallback: each neighbour is a different statistic |
 | `nsi-housing` | every published figure is a cell НСИ published, and the national price index change reconciles with Eurostat's at the newest shared quarter | The reconciliation reads `house_market.json` off disk and says so when it is absent rather than passing quietly |
-| `house-market` | the two blocks above: the derivation reproduces, the purchase codes are not swapped, the average is inside €10k–€500k, both indices average 100 across the base year they name, every published flag is one of Eurostat's own letters at a quarter the series carries, and the tenure and census identities hold. Gate 6 over every published `api_url` unless `--skip-link-check` | One arm, two payloads — the stems both start `house_market` because a refresh matches them against the `--source` name, and a payload no arm owns publishes nothing while the run reports success |
+| `house-market` | the two blocks above: the derivation reproduces, the purchase codes are not swapped, the average is inside €10k–€500k, both indices average 100 across the base year they name, the EU comparison carries every member on that base with Bulgaria's row its own, every published flag is one of Eurostat's own letters at a quarter the series carries, and the tenure and census identities hold. Gate 6 over every published `api_url` unless `--skip-link-check` | One arm, two payloads — the stems both start `house_market` because a refresh matches them against the `--source` name, and a payload no arm owns publishes nothing while the run reports success |
 
 ## A good HICP run
 

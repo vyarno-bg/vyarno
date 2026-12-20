@@ -150,11 +150,15 @@ from vyarno_pipeline.sources.eurostat import (
     INDEX_SINCE_YEAR,
     IW_DATASET,
     MINR_DATASET,
+    EuHousePrices,
     fetch_hicp_index_bg,
     fetch_hicp_rates_bg,
     fetch_hicp_weights_bg,
     fetch_house_price_index_bg,
+    fetch_house_price_index_eu,
     fetch_house_price_index_real_bg,
+    fetch_house_price_index_real_eu,
+    fetch_house_price_rate_eu,
     fetch_house_sales_count_bg,
     fetch_house_sales_value_bg,
     fetch_housing_structure_bg,
@@ -2588,6 +2592,15 @@ def _refresh_house_market(out: Path, geo: str, skip_link_check: bool, as_of: dat
             f"  got {len(count.rows)} count rows, {len(value.rows)} value rows, "
             f"{len(index.rows)} index rows, {len(real_index.rows)} deflated rows"
         )
+        click.echo("→ fetching both indices for every EU member and aggregate...")
+        eu_nominal = fetch_house_price_index_eu()
+        # The rates at the quarter the comparison's own Bulgarian series ends,
+        # named in the query so the published link keeps returning them.
+        eu_quarter = max(str(r["time"]) for r in eu_nominal.rows if r.get("geo") == geo)
+        eu = EuHousePrices(
+            eu_nominal, fetch_house_price_index_real_eu(), fetch_house_price_rate_eu(eu_quarter)
+        )
+        click.echo(f"  got {len({r['geo'] for r in eu.nominal.rows})} countries to {eu_quarter}")
         click.echo("→ fetching tenure, census stock, overburden...")
         structure = fetch_housing_structure_bg(geo=geo)
         click.echo(f"  got {sum(len(c.rows) for c in structure.values())} structure rows")
@@ -2599,7 +2612,7 @@ def _refresh_house_market(out: Path, geo: str, skip_link_check: bool, as_of: dat
         sys.exit(2)
 
     try:
-        payload = build_house_market_payload(count, value, index, real_index, as_of)
+        payload = build_house_market_payload(count, value, index, real_index, as_of, eu=eu)
         structure_payload = build_house_market_structure_payload(structure, as_of)
     except ValueError as e:
         click.echo(f"ERROR: transform failed: {e}", err=True)
@@ -2609,6 +2622,7 @@ def _refresh_house_market(out: Path, geo: str, skip_link_check: bool, as_of: dat
         validate_house_market(payload)
         click.echo("  gate: avg_deal_eur reproduces from the published count and value")
         click.echo("  gate: both indices average 100 across their own base year")
+        click.echo("  gate: every EU member is on that base, and Bulgaria's row is its own")
         validate_house_market_structure(structure_payload)
         click.echo("  gate: the tenure split and the census stock are internally consistent")
         if not skip_link_check:
@@ -2622,13 +2636,16 @@ def _refresh_house_market(out: Path, geo: str, skip_link_check: bool, as_of: dat
                     payload["value"]["api_url"],
                     payload["price_index"]["api_url"],
                     payload["price_index_real"]["api_url"],
+                    payload["price_index_eu"]["api_url"],
+                    payload["price_index_eu"]["api_url_rate"],
+                    payload["price_index_real_eu"]["api_url"],
                     structure_payload["tenure"]["api_url"],
                     structure_payload["census_dwellings"]["api_url"],
                     structure_payload["housing_cost_overburden"]["api_url"],
                 ],
                 _is_real_estat_cube,
             )
-            click.echo("  gate: all seven published api_urls return a real cube")
+            click.echo("  gate: all ten published api_urls return a real cube")
     except ValidationError as e:
         click.echo(f"ERROR: validation failed: {e}", err=True)
         sys.exit(3)

@@ -332,6 +332,36 @@ which is how the wrong ones got written. The cost is that nothing fails when an
 upstream re-scopes a series between reads; that is stated here rather than
 papered over, and no cheaper guard removes it.
 
+### Bulgaria against the EU — the same two indices for every member
+
+`house_market.json` reads `prc_hpi_q` and `tipsho30` a second time, for every
+member state and for `EU27_2020` and `EA21`, so a page can rank Bulgaria on a
+year, five years and since the base year. Probed **2026-12-20**:
+
+- **26 of the 27 members.** Neither cube carries Greece, so `EL` is requested
+  and comes back absent; `HOUSE_EU_NOT_PUBLISHED` names it with that reason and
+  is the only exemption the presence check allows. Every other member and both
+  aggregates carry every quarter from 2015-Q1 to 2026-Q2.
+- **The fixed aggregates, not `EU` and `EA`.** Those two codes follow the
+  membership of the day, so a comparison drawn under them changes country set
+  at an enlargement without changing label. `EA21` is the euro area with
+  Bulgaria in it.
+- **One request per cube, by repeating `geo=`**
+  ([`data-sources.md`](../data-sources.md) §"Multi-value filters"), from the
+  base year's first quarter. The window is a selection the modification notice
+  names; every change a page ranks on starts inside it.
+- **The rate is `RCH_A` at one named quarter**, the one Bulgaria's series in
+  the same response ends at, so the published query keeps returning the
+  figures after the next release. Computed from the index instead, the 1-year
+  change missed Eurostat's rate by up to 0.048 pp across the 28 at 2026-Q2,
+  which is enough to swap two neighbours in a ranking.
+- **The deflated index can trail the nominal one by a month.** The 2026-Q1
+  pair landed together on 2026-07-02; for 2026-Q2 `prc_hpi_q` moved on
+  2026-10-01 and `tipsho30` on 2026-11-03. The two blocks carry their own
+  quarters and a page reads each at its own newest.
+- **Flags are per country**, in `status_by_geo`: at 2026-Q2 fifteen members
+  carry `p`, and Bulgaria carries its own `b` at 2015-Q1 and 2022-Q1.
+
 ## The structure cubes — `ilc_lvho02`, `cens_21dwob_r3`, `ilc_lvho07a`
 
 Three cubes on two clocks, which is why they are a second payload rather than

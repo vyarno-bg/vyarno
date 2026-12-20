@@ -3,17 +3,22 @@
  "class": "dataset",
  "label": "House sales - value and index, quarterly data",
  "source": "ESTAT",
- "updated": "2026-07-09T23:00:00+0200",
+ "updated": "2026-10-01T11:00:00+0200",
  "value": {
-  "2": 1174804149,
-  "5": 873410984,
-  "8": 777922448,
-  "1": 700978057,
-  "4": 649338435,
-  "7": 565446130,
-  "0": 1875782205,
-  "3": 1522749419,
-  "6": 1343368578
+  "0": 1522749419,
+  "1": 649338435,
+  "2": 873410984,
+  "3": 1343368578,
+  "4": 565446130,
+  "5": 777922448,
+  "6": 1732668652,
+  "7": 704853953,
+  "8": 1027814699
+ },
+ "status": {
+  "6": "p",
+  "7": "p",
+  "8": "p"
  },
  "id": [
   "freq",
@@ -67,14 +72,14 @@
    "label": "Time",
    "category": {
     "index": {
-     "2025-Q3": 0,
-     "2025-Q4": 1,
-     "2026-Q1": 2
+     "2025-Q4": 0,
+     "2026-Q1": 1,
+     "2026-Q2": 2
     },
     "label": {
-     "2025-Q3": "2025-Q3",
      "2025-Q4": "2025-Q4",
-     "2026-Q1": "2026-Q1"
+     "2026-Q1": "2026-Q1",
+     "2026-Q2": "2026-Q2"
     }
    }
   },
@@ -103,7 +108,7 @@
   "datastructure": {
    "id": "PRC_HPI_HSVQ",
    "agencyId": "ESTAT",
-   "version": "44.0"
+   "version": "45.0"
   },
   "annotation": [
    {
@@ -120,33 +125,33 @@
    },
    {
     "type": "DISSEMINATION_TIMESTAMP_DATA",
-    "date": "2026-07-09T23:00:00+0200"
+    "date": "2026-10-01T11:00:00+0200"
    },
    {
     "type": "DISSEMINATION_TIMESTAMP_GLOBAL",
-    "date": "2026-07-09T23:00:00+0200"
+    "date": "2026-12-02T23:00:00+0100"
    },
    {
     "type": "DISSEMINATION_TIMESTAMP_PLANNED",
-    "date": "2026-07-09T23:00:00+0200"
+    "date": "2026-12-02T23:00:00+0100"
    },
    {
     "type": "ESMS_HTML",
     "title": "Explanatory texts (metadata)",
-    "href": "https://ec.europa.eu/eurostat/cache/metadata/en/prc_hpi_inx_esms.htm"
+    "href": "https://ec.europa.eu/eurostat/cache/metadata/en/prc_hpi_esms.htm"
    },
    {
     "type": "ESMS_SDMX",
     "title": "Explanatory texts (metadata)",
-    "href": "https://ec.europa.eu/eurostat/api/dissemination/files?file=metadata/prc_hpi_inx_esms.sdmx.zip"
+    "href": "https://ec.europa.eu/eurostat/api/dissemination/files?file=metadata/prc_hpi_esms.sdmx.zip"
    },
    {
     "type": "OBS_COUNT",
-    "title": "15162"
+    "title": "15386"
    },
    {
     "type": "OBS_PERIOD_OVERALL_LATEST",
-    "title": "2026-Q1"
+    "title": "2026-Q2"
    },
    {
     "type": "OBS_PERIOD_OVERALL_OLDEST",
@@ -158,11 +163,11 @@
    },
    {
     "type": "UPDATE_DATA",
-    "date": "2026-07-09T23:00:00+0200"
+    "date": "2026-10-01T11:00:00+0200"
    },
    {
     "type": "UPDATE_STRUCTURE",
-    "date": "2026-07-02T11:00:00+0200"
+    "date": "2026-10-01T11:00:00+0200"
    }
   ],
   "status": {
@@ -171,13 +176,6 @@
     "e": "estimated",
     "be": "break in time series, estimated"
    }
-  },
-  "positions-with-no-data": {
-   "freq": [],
-   "unit": [],
-   "geo": [],
-   "time": [],
-   "purchase": []
   }
  }
 }

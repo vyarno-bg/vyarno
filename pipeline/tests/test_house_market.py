@@ -1,7 +1,7 @@
 """The property-market connectors, transform and gates.
 
-Offline, against trimmed real cubes. The fixtures are the live 2026-Q1
-responses cut down to three quarters with every dimension left intact, so a
+Offline, against trimmed real cubes. The fixtures are the live 2026-Q2
+responses cut down to a few quarters with every dimension left intact, so a
 reshape upstream shows up here as a parse failure rather than as a fixture
 nobody recognises.
 
@@ -30,7 +30,9 @@ import respx
 
 from vyarno_pipeline.sources.eurostat import (
     CubeFetch,
+    EuHousePrices,
     _cube_to_rows,
+    fetch_house_price_index_eu,
     fetch_house_price_index_real_bg,
     fetch_house_sales_count_bg,
     fetch_house_sales_value_bg,
@@ -85,6 +87,23 @@ def _fetch(name: str, dataset: str) -> CubeFetch:
     )
 
 
+# The EU as Eurostat define it today, written out for the reason the dataset
+# codes are: a member dropped from the connector's own list would leave the
+# connector and the gate agreeing on a ranking one country short.
+EU_MEMBERS = (
+    "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "EL", "ES", "FI", "FR", "HR", "HU",
+    "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK",
+)  # fmt: skip
+
+
+def _eu() -> EuHousePrices:
+    return EuHousePrices(
+        _fetch("eurostat_house_price_index_eu.json", INDEX_DATASET),
+        _fetch("eurostat_house_price_real_eu.json", REAL_INDEX_DATASET),
+        _fetch("eurostat_house_price_rate_eu.json", INDEX_DATASET),
+    )
+
+
 @pytest.fixture
 def market() -> dict:
     return build_house_market_payload(
@@ -93,6 +112,7 @@ def market() -> dict:
         _fetch("eurostat_house_price_index_bg.json", INDEX_DATASET),
         _fetch("eurostat_house_price_real_bg.json", REAL_INDEX_DATASET),
         date(2026, 8, 12),
+        eu=_eu(),
     )
 
 
@@ -493,3 +513,123 @@ def test_the_deflated_cube_refuses_a_filter_that_matches_nothing():
     )
     with pytest.raises(ValueError, match="expected at least"):
         fetch_house_price_index_real_bg(geo="BG")
+
+
+# --- Bulgaria against the EU -----------------------------------------------
+
+
+def _eu_cube(geos: list[str], n: int = 46) -> dict:
+    """An index cube over `geos` and `n` quarters from 2015-Q1, for the connector.
+
+    The committed EU fixtures are trimmed to seven quarters, under the window
+    the connector insists on for the reason `_cube_of_quarters` gives.
+    """
+    periods = [f"{2015 + i // 4}-Q{i % 4 + 1}" for i in range(n)]
+    return {
+        "id": ["freq", "purchase", "unit", "geo", "time"],
+        "size": [1, 1, 1, len(geos), n],
+        "dimension": {
+            "freq": {"category": {"index": {"Q": 0}}},
+            "purchase": {"category": {"index": {"TOTAL": 0}}},
+            "unit": {"category": {"index": {"I15_Q": 0}}},
+            "geo": {"category": {"index": {g: i for i, g in enumerate(geos)}}},
+            "time": {"category": {"index": {p: i for i, p in enumerate(periods)}}},
+        },
+        "value": {str(i): 100.0 for i in range(len(geos) * n)},
+    }
+
+
+@respx.mock
+def test_the_eu_comparison_asks_for_every_member_and_refuses_a_short_answer():
+    """One request names every country, and a country it does not get back fails it.
+
+    The repeated `geo=` form is the one multi-value filter Eurostat honour, and
+    it drops a code the cube does not carry without an error. Greece is the one
+    member neither cube publishes; any other absence is a ranking one row short.
+    """
+    published = ["EU27_2020", "EA21", *(g for g in EU_MEMBERS if g != "EL")]
+    route = respx.get(f"{EUROSTAT_BASE}/{INDEX_DATASET}").mock(
+        return_value=httpx.Response(200, json=_eu_cube(published))
+    )
+    fetched = fetch_house_price_index_eu()
+    requested = str(route.calls.last.request.url)
+    assert fetched.api_url == requested
+    for geo in (*EU_MEMBERS, "EU27_2020", "EA21"):
+        assert f"geo={geo}&" in f"{requested}&", f"{geo} is not asked for"
+    assert "purchase=TOTAL" in requested and "unit=I15_Q" in requested
+
+    route.mock(return_value=httpx.Response(200, json=_eu_cube([g for g in published if g != "PT"])))
+    with pytest.raises(ValueError, match="no rows for PT"):
+        fetch_house_price_index_eu()
+
+
+def test_only_greece_is_excused_from_the_comparison(market):
+    """The gate skips a member declared unpublished, so the declaration is the hole.
+
+    Adding a lagging country to `HOUSE_EU_NOT_PUBLISHED` would get a refresh
+    past the missing-member gate and publish a ranking without it, with every
+    check green.
+    """
+    for key in ("price_index_eu", "price_index_real_eu"):
+        block = market[key]
+        assert set(block["not_published"]) == {"EL"}
+        assert set(block["series_by_geo"]) == {*EU_MEMBERS, "EU27_2020", "EA21"} - {"EL"}
+
+
+@pytest.mark.parametrize("key", ["price_index_eu", "price_index_real_eu"])
+def test_a_member_missing_from_the_comparison_is_refused(market, key):
+    del market[key]["series_by_geo"]["RO"]
+    with pytest.raises(ValidationError, match="no series for RO"):
+        validate_house_market(market)
+
+
+@pytest.mark.parametrize("key", ["price_index_eu", "price_index_real_eu"])
+def test_a_member_on_another_base_is_refused(market, key):
+    """`I25_Q` for one country ranks it against the rest by the rebasing factor."""
+    for period in list(market[key]["series_by_geo"]["PT"]):
+        market[key]["series_by_geo"]["PT"][period] *= 0.6
+    with pytest.raises(ValidationError, match=r"PT\] averages"):
+        validate_house_market(market)
+
+
+@pytest.mark.parametrize(
+    ("key", "own"), [("price_index_eu", "price_index"), ("price_index_real_eu", "price_index_real")]
+)
+def test_bulgarias_row_in_the_comparison_is_the_series_the_page_draws(market, key, own):
+    """A different purchase type for every country passes every per-country check.
+
+    New dwellings for all 27 are on the right base, complete and flagged; only
+    Bulgaria's own row, held against the index the rest of the page draws,
+    shows the slice moved.
+    """
+    newest = max(market[key]["series_by_geo"]["BG"])
+    market[key]["series_by_geo"]["BG"][newest] += 0.01
+    with pytest.raises(ValidationError, match=f"{own} carries"):
+        validate_house_market(market)
+
+
+def test_a_member_that_stopped_publishing_is_refused(market):
+    series = market["price_index_eu"]["series_by_geo"]["SE"]
+    for period in [p for p in series if not p.startswith("2015")]:
+        del series[period]
+    with pytest.raises(ValidationError, match="stopped publishing"):
+        validate_house_market(market)
+
+
+def test_the_rates_are_read_at_the_quarter_the_index_ends(market):
+    block = market["price_index_eu"]
+    block["rate_ref_period"] = "2026-Q1"
+    with pytest.raises(ValidationError, match="compares two releases"):
+        validate_house_market(market)
+
+
+def test_a_country_indexed_at_the_rate_quarter_without_a_rate_is_refused(market):
+    del market["price_index_eu"]["annual_rate_pct"]["HU"]
+    with pytest.raises(ValidationError, match="HU carry an index"):
+        validate_house_market(market)
+
+
+def test_bulgarias_rate_in_the_cross_section_is_its_own(market):
+    market["price_index_eu"]["annual_rate_pct"]["BG"] += 0.1
+    with pytest.raises(ValidationError, match="its own block says"):
+        validate_house_market(market)

@@ -3,17 +3,22 @@
  "class": "dataset",
  "label": "House sales - number and index, quarterly data",
  "source": "ESTAT",
- "updated": "2026-07-02T11:00:00+0200",
+ "updated": "2026-10-01T11:00:00+0200",
  "value": {
-  "2": 19577,
-  "5": 13637,
-  "8": 11046,
-  "1": 7628,
-  "4": 6608,
-  "7": 5181,
-  "0": 27205,
-  "3": 20245,
-  "6": 16227
+  "0": 20245,
+  "1": 6608,
+  "2": 13637,
+  "3": 16227,
+  "4": 5181,
+  "5": 11046,
+  "6": 20593,
+  "7": 6390,
+  "8": 14203
+ },
+ "status": {
+  "6": "p",
+  "7": "p",
+  "8": "p"
  },
  "id": [
   "freq",
@@ -67,14 +72,14 @@
    "label": "Time",
    "category": {
     "index": {
-     "2025-Q3": 0,
-     "2025-Q4": 1,
-     "2026-Q1": 2
+     "2025-Q4": 0,
+     "2026-Q1": 1,
+     "2026-Q2": 2
     },
     "label": {
-     "2025-Q3": "2025-Q3",
      "2025-Q4": "2025-Q4",
-     "2026-Q1": "2026-Q1"
+     "2026-Q1": "2026-Q1",
+     "2026-Q2": "2026-Q2"
     }
    }
   },
@@ -103,7 +108,7 @@
   "datastructure": {
    "id": "PRC_HPI_HSNQ",
    "agencyId": "ESTAT",
-   "version": "43.0"
+   "version": "44.0"
   },
   "annotation": [
    {
@@ -120,33 +125,33 @@
    },
    {
     "type": "DISSEMINATION_TIMESTAMP_DATA",
-    "date": "2026-07-02T11:00:00+0200"
+    "date": "2026-10-01T11:00:00+0200"
    },
    {
     "type": "DISSEMINATION_TIMESTAMP_GLOBAL",
-    "date": "2026-07-02T11:00:00+0200"
+    "date": "2026-12-02T23:00:00+0100"
    },
    {
     "type": "DISSEMINATION_TIMESTAMP_PLANNED",
-    "date": "2026-07-02T11:00:00+0200"
+    "date": "2026-12-02T23:00:00+0100"
    },
    {
     "type": "ESMS_HTML",
     "title": "Explanatory texts (metadata)",
-    "href": "https://ec.europa.eu/eurostat/cache/metadata/en/prc_hpi_inx_esms.htm"
+    "href": "https://ec.europa.eu/eurostat/cache/metadata/en/prc_hpi_esms.htm"
    },
    {
     "type": "ESMS_SDMX",
     "title": "Explanatory texts (metadata)",
-    "href": "https://ec.europa.eu/eurostat/api/dissemination/files?file=metadata/prc_hpi_inx_esms.sdmx.zip"
+    "href": "https://ec.europa.eu/eurostat/api/dissemination/files?file=metadata/prc_hpi_esms.sdmx.zip"
    },
    {
     "type": "OBS_COUNT",
-    "title": "12922"
+    "title": "13106"
    },
    {
     "type": "OBS_PERIOD_OVERALL_LATEST",
-    "title": "2026-Q1"
+    "title": "2026-Q2"
    },
    {
     "type": "OBS_PERIOD_OVERALL_OLDEST",
@@ -158,24 +163,17 @@
    },
    {
     "type": "UPDATE_DATA",
-    "date": "2026-07-02T11:00:00+0200"
+    "date": "2026-10-01T11:00:00+0200"
    },
    {
     "type": "UPDATE_STRUCTURE",
-    "date": "2026-07-02T11:00:00+0200"
+    "date": "2026-10-01T11:00:00+0200"
    }
   ],
   "status": {
    "label": {
     "p": "provisional"
    }
-  },
-  "positions-with-no-data": {
-   "freq": [],
-   "unit": [],
-   "geo": [],
-   "time": [],
-   "purchase": []
   }
  }
 }
