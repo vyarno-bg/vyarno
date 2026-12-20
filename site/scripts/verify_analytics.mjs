@@ -35,6 +35,7 @@ import {
   PLAUSIBLE_SCRIPT,
   startAnalytics,
 } from "../src/lib/analytics.js";
+import { CHAT_ADDRESS } from "../src/lib/share-links.js";
 import { DOCS } from "../src/lib/legal.js";
 import { blankComments } from "./live-copy.mjs";
 
@@ -111,7 +112,43 @@ test("the loaded script finds the state it refuses to initialise without", () =>
   const doc = fakeDocument();
   startAnalytics(doc, MEASURED_HOST);
   assert.equal(typeof doc.win.plausible, "function");
-  assert.deepEqual(doc.win.plausible.o, {}, "init() left no options object for the script to find");
+  assert.equal(
+    typeof doc.win.plausible.o,
+    "object",
+    "init() left no options for the script to find"
+  );
+});
+
+test("a click on a share link is never sent, and every other event is", () => {
+  // The script's outbound-link click carries the address followed, and a chat
+  // share's address is the share sentence with the reader's rate in it. The
+  // filter is handed to the script through `init`, so it is read off the stub
+  // the script reads, not off the exported function a page might not pass.
+  const doc = fakeDocument();
+  startAnalytics(doc, MEASURED_HOST);
+  const filter = doc.win.plausible.o.transformRequest;
+  assert.equal(typeof filter, "function", "the counter is started without the share filter");
+
+  const click = (url) => ({ n: "Outbound Link: Click", u: "https://vyarno.bg/", p: { url } });
+  for (const [app, address] of Object.entries(CHAT_ADDRESS)) {
+    const payload = click(
+      `${address}text=${encodeURIComponent("Инфлацията на моята кошница: 7,1%")}`
+    );
+    assert.equal(
+      filter(payload),
+      null,
+      `a ${app} share click would be sent with the sentence in its address, ` +
+        "the reader's rate included. docs/principles.md closes any event at " +
+        "the moment of sharing, and the notice says shares are not counted."
+    );
+  }
+  for (const payload of [
+    { n: "pageview", u: "https://vyarno.bg/" },
+    click("https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_minr/default/table"),
+    click("https://github.com/vyarno-bg/vyarno"),
+  ]) {
+    assert.deepEqual(filter(payload), payload, `the filter dropped ${JSON.stringify(payload)}`);
+  }
 });
 
 test("the CSP names the origin the counter fetches and posts to", () => {

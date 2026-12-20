@@ -26,7 +26,9 @@
  * event or a prop added here is the edit that would break that**, because it is
  * the only place in the tree from which a consumer figure could be made to
  * leave: this module sends the pageview the loaded script sends by itself and
- * calls `window.plausible(...)` nowhere.
+ * calls `window.plausible(...)` nowhere. The script's own outbound-link click
+ * is the other: on a chat share its address is the share sentence, which is
+ * why `withoutShares` drops it.
  *
  * ## Why this measurer
  *
@@ -39,6 +41,8 @@
  * than only the practice.
  */
 
+import { isChatShare } from "./share-links.js";
+
 /** The single origin `public/_headers` lets the page reach besides its own. */
 export const PLAUSIBLE_ORIGIN = "https://plausible.io";
 
@@ -49,13 +53,14 @@ export const PLAUSIBLE_ORIGIN = "https://plausible.io";
  *
  * **What it measures is compiled in too, and that is the trap.** Outbound-link
  * clicks, file downloads and form submissions are switched on in the counter's
- * dashboard and arrive already `true`; `init()` below passes no options and so
- * overrides none of them. Nothing in this repository shows that, which is how
- * the notice shipped at v1.6 describing pageviews alone while three more event
- * kinds were being sent. **Changing a switch in that dashboard is a change to
- * the privacy notice** — it is the one part of this module's behaviour that a
- * reader comparing the code against the page cannot check, so it is disclosed
- * in prose rather than evidenced by a test.
+ * dashboard and arrive already `true`; `init()` below overrides none of them
+ * and only filters what they send (`withoutShares`). Nothing in this
+ * repository shows that, which is how the notice shipped at v1.6 describing
+ * pageviews alone while three more event kinds were being sent. **Changing a
+ * switch in that dashboard is a change to the privacy notice** — it is the one
+ * part of this module's behaviour that a reader comparing the code against the
+ * page cannot check, so it is disclosed in prose rather than evidenced by a
+ * test.
  */
 export const PLAUSIBLE_SCRIPT = `${PLAUSIBLE_ORIGIN}/js/pa-tnlh8vRTKSTvMuk-iNmsc.js`;
 
@@ -69,6 +74,20 @@ export const PLAUSIBLE_SCRIPT = `${PLAUSIBLE_ORIGIN}/js/pa-tnlh8vRTKSTvMuk-iNmsc
  * a real browser must not depend on a third party being reachable.
  */
 export const MEASURED_HOST = "vyarno.bg";
+
+/**
+ * The counter's last look at an event, which drops a click on a share link.
+ *
+ * An outbound click is sent with the address it leads to, and a chat share's
+ * address carries the share sentence, the reader's rate in it. Dropped whole
+ * rather than trimmed: a share count is closed too, not only its contents.
+ *
+ * @param {{n?:string, p?:{url?:string}}} payload  the event the script built
+ * @returns {object|null} the payload, or null for the script not to send it
+ */
+export function withoutShares(payload) {
+  return isChatShare(payload?.p?.url) ? null : payload;
+}
 
 /**
  * Queue, initialise and load the counter, unless this is not the live site.
@@ -95,7 +114,7 @@ export function startAnalytics(doc = document, host = location.hostname) {
     function (options) {
       win.plausible.o = options || {};
     };
-  win.plausible.init();
+  win.plausible.init({ transformRequest: withoutShares });
 
   const tag = doc.createElement("script");
   tag.async = true;
