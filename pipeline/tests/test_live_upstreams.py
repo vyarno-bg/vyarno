@@ -33,6 +33,7 @@ import httpx
 import pytest
 
 from vyarno_pipeline import clock
+from vyarno_pipeline.ecoicop_bg import ECOICOP2_BG, REGULATION_BG_XHTML, parse_annex
 from vyarno_pipeline.mortgage import RATE_MAX_PCT, RATE_MIN_PCT
 from vyarno_pipeline.payroll import BG_PAYROLL_TABLE, NSI_SECTION_DIVISIONS
 from vyarno_pipeline.regions import PRICED_REGIONS, REGIONS, REGIONS_BY_CODE, SOFIA_CITY_CODE
@@ -293,6 +294,18 @@ def test_eurostat_still_publishes_group_level_detail_for_bg():
         f"the newest month with full group detail is {month} — too old to be a "
         f"flash window, so the detail has stopped being published"
     )
+
+
+def test_the_regulation_still_names_every_code_the_way_the_table_does():
+    """The Bulgarian names come out of the Official Journal, not out of memory.
+
+    An act in force is not edited in place, so a difference here means the
+    Publications Office now serves a corrigendum or a different manifestation at
+    that address, and either is a human's call before the names change.
+    """
+    response = httpx.get(REGULATION_BG_XHTML, timeout=60.0, follow_redirects=True)
+    response.raise_for_status()
+    assert parse_annex(response.text) == ECOICOP2_BG
 
 
 # ---------------------------------------------------------------------------

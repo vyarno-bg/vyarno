@@ -736,6 +736,28 @@ These figures pass no pipeline gate, because nothing fetches them:
 rows in force on a day. A change in any of these acts is a code change that
 moves `DEAL_LAW_READ`.
 
+### The ECOICOP names
+
+`ecoicop_bg.py` carries a Bulgarian name for every ECOICOP ver.2 code, and two
+kinds of name stand behind them.
+
+**The regulation's, for every code it reaches.** ECOICOP ver.2 is Annex I to
+Commission Delegated Regulation (EU) 2024/3159, and the table is its Bulgarian
+Official Journal text. EUR-Lex's copyright notice, read 2026-12-20 at
+<https://eur-lex.europa.eu/content/legal-notice/legal-notice.html>:
+
+> "Unless otherwise specified, you can re-use the legal documents published in
+> EUR-Lex for commercial or non-commercial purposes."
+
+The act specifies nothing otherwise. What is left is provenance: whatever
+publishes these names names the act.
+
+**Ours, for the rest, and that half is Eurostat's condition above** («When
+reuse involves translations … this must be stated clearly to the end user»).
+The HICP splits below the regulation's subclasses and the aggregates carry names
+we translated from Eurostat's English labels, so anything that publishes one
+has to say it is ours.
+
 ## The published identity (ЗЕТ чл. 4)
 
 `site/src/lib/legal.js` declares `LEGAL_FORM` — today `natural_person`,
