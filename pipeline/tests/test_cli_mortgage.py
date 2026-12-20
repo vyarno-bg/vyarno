@@ -109,19 +109,21 @@ def _run(tmp_path: Path):
     return CliRunner().invoke(main, ["refresh", "--source", "mortgage", "--out", str(tmp_path)])
 
 
-def _ecb_without_its_newest_month(key: str) -> dict:
+def _ecb_without_its_newest_month(key: str, months_missing: int = 1) -> dict:
     """One ЕЦБ fixture as it reads before that month's release lands.
 
     БНБ upload their workbooks from the 24th and MIR's month arrives between
     the last day of M+1 and the 5th of M+2, so this is the state of the pair
-    for a few days every month, not a hypothetical.
+    for a few days every month, not a hypothetical. More than one month
+    missing is a series that has stopped being published.
     """
     payload = _load(FIXTURE_FOR_KEY[key])
     months = payload["structure"]["dimensions"]["observation"][0]["values"]
-    newest = str(len(months) - 1)
-    months.pop()
-    for series in payload["dataSets"][0]["series"].values():
-        series["observations"].pop(newest, None)
+    for _ in range(months_missing):
+        newest = str(len(months) - 1)
+        months.pop()
+        for series in payload["dataSets"][0]["series"].values():
+            series["observations"].pop(newest, None)
     return payload
 
 
@@ -283,6 +285,49 @@ def test_exit_3_when_a_gate_fails(tmp_path):
     # The identity check fires first (each response names its real series),
     # which is itself the stronger guarantee; either way we must not publish.
     assert result.exit_code in (2, 3)
+    assert not (tmp_path / "mortgage.json").exists()
+
+
+@respx.mock
+def test_exit_3_when_the_aprc_falls_below_the_aar(tmp_path):
+    """The swap above never reaches this gate; one reading under its AAR does."""
+    key = SERIES_KEYS["new_business_aprc_eur"]
+    payload = _load(FIXTURE_FOR_KEY[key])
+    months = payload["structure"]["dimensions"]["observation"][0]["values"]
+    (series,) = payload["dataSets"][0]["series"].values()
+    series["observations"][str(len(months) - 1)][0] = 2.0
+    _mock_all(ecb_overrides={key: payload})
+
+    result = _run(tmp_path)
+
+    assert result.exit_code == 3, result.output
+    assert "Fees cannot be negative" in result.output
+    assert not (tmp_path / "mortgage.json").exists()
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    ("stopped", "named"),
+    [
+        ("new_business_aar_eur", "ECB MIR new business: latest period 2026-02"),
+        ("outstanding_aar_eur", "BNB outstanding stock: latest period 2026-02"),
+    ],
+)
+def test_exit_3_when_either_tier_has_gone_stale(tmp_path, stopped: str, named: str):
+    """Each tier is held to the window by its own call, and one can stop alone.
+
+    Three months short puts that tier's month past the limit on the pinned day
+    while the other stays current. The БНБ tier is dated by the newest month
+    the ЕЦБ's outstanding series also carries, which is why that series
+    stopping is what ages it.
+    """
+    key = SERIES_KEYS[stopped]
+    _mock_all(ecb_overrides={key: _ecb_without_its_newest_month(key, months_missing=3)})
+
+    result = _run(tmp_path)
+
+    assert result.exit_code == 3, result.output
+    assert named in result.output
     assert not (tmp_path / "mortgage.json").exists()
 
 

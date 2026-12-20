@@ -382,6 +382,23 @@ def test_refresh_aborts_when_the_headline_diverges_from_the_basket(tmp_path: Pat
 
 
 @respx.mock
+def test_refresh_aborts_when_a_divisions_groups_stop_adding_up_to_it(tmp_path: Path, cubes):
+    """One group's weight goes missing and every division still sums to 100.
+
+    Gates 2 and 3 read the divisions alone and pass, so this is the only thing
+    between the reader and a food division that shrinks when it is opened.
+    """
+    _set_value(cubes["iw"], "CP011", 1.0)
+    _mock(cubes)
+
+    result = _run(tmp_path, "--skip-link-check")
+
+    assert result.exit_code == 3, result.output
+    assert "GATE FAILED: groups: CP01" in result.output
+    assert not (tmp_path / "hicp_categories.json").exists()
+
+
+@respx.mock
 def test_refresh_aborts_on_coverage_failure(tmp_path: Path, cubes):
     """Punch a hole in the middle of the index and the coverage gate must
     fail: 2022 would render as a broken anchor in the year dropdown.

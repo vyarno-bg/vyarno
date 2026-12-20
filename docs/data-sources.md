@@ -452,7 +452,7 @@ rows a connector-shaped change actually forgets.
 | 3 | A gate in `validate.py`. **A payload with no gate is a number nobody checks** | nobody |
 | 4 | `<NAME>_FILE` and its writer in `publish.py`, with `source_url`, `as_of` and `notes` | `test_published_contracts.py` on the envelope |
 | 5 | `_refresh_<name>` in `cli.py`, the `click.Choice` entry, **and the `--source all` branch** | `test_cli_dispatch.py#test_source_all_runs_every_one_of_them` |
-| 6 | A line in `ARMS` and one in `ARM_PAYLOADS` (`pipeline/tests/test_cli_dispatch.py`) | nobody, and an unlisted arm is worse than untested: the fixture patches what it names, so the arm RUNS against its live upstream inside an offline suite |
+| 6 | A line in `ARMS`, one in `ARM_PAYLOADS` and the arm's gates in `ARM_GATES` (`pipeline/tests/test_cli_dispatch.py`) | nobody for `ARMS`, and an unlisted arm is worse than untested: the fixture patches what it names, so the arm RUNS against its live upstream inside an offline suite. Once it is in `ARMS`, `test_every_arm_calls_the_gates_the_table_gives_it` fails until `ARM_GATES` matches the gates its body calls |
 | 7 | `release_calendar.py` — a `Release` per upstream cube or file in `WATCHED`, or an entry in `NOT_WATCHED` saying why polling it says nothing | `test_release_calendar.py#test_every_arm_is_watched_or_says_why_it_cannot_be` |
 | 8 | A `BACKSTOP` cron, firing **after** that arm's window has closed | `test_every_arm_has_a_backstop`, `test_a_backstop_fires_after_its_arm_s_window_has_closed` |
 | 9 | `.github/workflows/refresh-<source>.yml`, its `schedule` equal to `BACKSTOP[source]` | `test_each_arm_carries_the_backstop_the_calendar_gives_it`, and the workflow↔`click.Choice` reconciliation in `test_cli_dispatch.py` |
