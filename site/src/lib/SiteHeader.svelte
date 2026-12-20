@@ -43,7 +43,13 @@
   import { toolFigures } from "$lib/view/nav.js";
   import Icon from "$lib/Icon.svelte";
 
-  const { page = null, tagline = COPY.brandSmall } = $props();
+  /**
+   * `query` is the part of this page's address that says what it shows, where
+   * the page keeps one (`/ceni/?g=cp07`). Given, it is on the language link's
+   * own href, so a new tab or a middle click lands on the same view; left out,
+   * a plain click carries whatever the address holds.
+   */
+  const { page = null, tagline = COPY.brandSmall, query = null } = $props();
 
   /**
    * Where the layout changes, measured rather than picked off a device list: the
@@ -115,8 +121,8 @@
 
   /**
    * Record the choice, and keep the reader's place if there is one to keep:
-   * where they are on the page, and the query that says what the page shows
-   * (`/ceni/?g=cp07` is the list narrowed to transport).
+   * where they are on the page, and on a page that passes no `query`, whatever
+   * query its address carries.
    *
    * The default action is only taken over for a plain left click: a modified
    * one is the reader asking for a new tab. With JavaScript off none of this
@@ -130,10 +136,10 @@
     }
     carryAcrossLanguage();
     const spot = nearestSectionId();
-    const query = location.search;
-    if (!spot && !query) return;
+    const carried = query === null ? location.search : "";
+    if (!spot && !carried) return;
     event.preventDefault();
-    location.assign(`${href}${query}${spot ? `#${spot}` : ""}`);
+    location.assign(`${href}${carried}${spot ? `#${spot}` : ""}`);
   }
 
   /**
@@ -345,19 +351,19 @@
            unreachable with JavaScript off. -->
       <a
         class="pill l-bg"
-        href={langHref(here, "en")}
+        href={langHref(here, "en") + (query ?? "")}
         hreflang="en"
         aria-label={COPY.langToggle.bg}
-        onclick={(e) => switchLang(e, "en", langHref(here, "en"))}
+        onclick={(e) => switchLang(e, "en", langHref(here, "en") + (query ?? ""))}
       >
         EN
       </a>
       <a
         class="pill l-en"
-        href={langHref(here, "bg")}
+        href={langHref(here, "bg") + (query ?? "")}
         hreflang="bg"
         aria-label={COPY.langToggle.en}
-        onclick={(e) => switchLang(e, "bg", langHref(here, "bg"))}
+        onclick={(e) => switchLang(e, "bg", langHref(here, "bg") + (query ?? ""))}
       >
         BG
       </a>

@@ -611,10 +611,16 @@ test(
         // Far along the row, so the page brings it on screen.
         const box = await chosen.boundingBox();
         assert.ok(box.x >= 0 && box.x + box.width <= 360, `the chosen chip is at ${box.x}px`);
-        await page
-          .locator('header.site .controls a.pill[hreflang="en"]')
-          .locator("visible=true")
-          .click();
+        // On the link itself, so a new tab or a middle click lands there too,
+        // and it follows the division the reader picks in place.
+        const toEn = page.locator('header.site .controls a.pill[hreflang="en"]');
+        assert.equal(await toEn.getAttribute("href"), "/en/ceni/?g=cp12");
+        await page.locator("main.prices .groups a", { hasText: "Транспорт и гориво" }).click();
+        assert.equal(await toEn.getAttribute("href"), "/en/ceni/?g=cp07");
+        await page.locator("main.prices .groups a").first().click();
+        assert.equal(await toEn.getAttribute("href"), "/en/ceni/");
+        await page.locator("main.prices .groups a", { hasText: "Застраховки и банки" }).click();
+        await toEn.locator("visible=true").click();
         await page.waitForURL((url) => url.pathname === "/en/ceni/");
         await live(page);
         assert.equal(new URL(page.url()).search, "?g=cp12");
