@@ -28,6 +28,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
+from itertools import pairwise
 from zoneinfo import ZoneInfo
 
 # Eurostat quote their release hour in Luxembourg local time and the ЕЦБ theirs
@@ -522,15 +523,43 @@ SWEEP_MINUTE = 40
 SWEEP_CRON = f"{SWEEP_MINUTE} {','.join(str(hour) for hour in SWEEP_HOURS)} * * *"
 
 
-def sweep_due(since: datetime, now: datetime) -> bool:
-    """Did a sweep instant pass after `since`, up to `now`?"""
+def sweep_due(since: datetime, now: datetime, hours: tuple[int, ...] = SWEEP_HOURS) -> bool:
+    """Did one of `hours`:40 UTC pass after `since`, up to `now`?"""
     day = max(since, now - timedelta(days=1)).astimezone(UTC).date()
     while day <= now.astimezone(UTC).date():
-        for hour in SWEEP_HOURS:
+        for hour in hours:
             if since < datetime.combine(day, time(hour, SWEEP_MINUTE), tzinfo=UTC) <= now:
                 return True
         day += timedelta(days=1)
     return False
+
+
+def _cron_values(field: str, low: int, high: int) -> set[int]:
+    """One cron field as the integers it names, `*` being `low`..`high`."""
+    values: set[int] = set()
+    for part in field.split(","):
+        part, _, step = part.partition("/")
+        first, _, last = (f"{low}-{high}" if part == "*" else part).partition("-")
+        values.update(range(int(first), int(last or first) + 1, int(step or 1)))
+    return values
+
+
+def backstop_gap(source: str, year: int) -> timedelta:
+    """The longest this arm's backstop leaves between two fires, around `year`.
+
+    An arm with no green run in that long has missed a run nothing depends on
+    an upstream for, which is the one fact a schedule can be held to.
+    """
+    fires = []
+    day = datetime(year - 1, 1, 1, tzinfo=UTC)
+    while day.year <= year + 1:
+        for cron in BACKSTOP[source]:
+            _, _, days, months, _ = cron.split()
+            if day.month in _cron_values(months, 1, 12) and day.day in _cron_values(days, 1, 31):
+                fires.append(day)
+                break
+        day += timedelta(days=1)
+    return max(later - earlier for earlier, later in pairwise(fires))
 
 
 def releases_due(now: datetime, since: datetime | None = None) -> dict[str, tuple[Release, ...]]:

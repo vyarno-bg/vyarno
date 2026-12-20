@@ -265,6 +265,15 @@ release it died on off the watcher's list for good. `watch.py#clock_of` holds
 the clock at the last green run for three ticks instead, which re-dispatches an
 arm that was unlucky without re-dispatching one that is broken.
 
+**An arm that stays red fails the watch tick, because nothing else would tell
+anybody.** A dispatched arm runs as `github-actions[bot]` and GitHub mail a
+failed run to whoever started it, so its failure has no recipient; a scheduled
+tick's does. `watch.py#arm_alarms` fails the tick, naming the arm and the last
+error in its log, when the arm's newest three runs are red, when one red run
+has stood for a day, or when the arm has no green run inside the longest gap
+its backstop leaves. A standing alarm fails one tick a day and the tick after
+each new failure, and is a warning on the others.
+
 The cron each arm still carries is the backstop for the watcher being broken.
 It fires once that arm's window has closed, which is the last hour at which
 running unconditionally is right, and `payroll` is the one arm where the cron

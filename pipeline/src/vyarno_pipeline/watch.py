@@ -40,15 +40,17 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 from vyarno_pipeline.release_calendar import (
+    BACKSTOP,
     EUROSTAT_UPDATED,
     HTTP_LAST_MODIFIED,
     WATCHED,
     Release,
+    backstop_gap,
     payload_stems,
     releases_due,
     sweep_due,
@@ -150,9 +152,10 @@ def _git(repo: Path, *args: str) -> str:
 EPOCH = datetime.fromtimestamp(0, tz=UTC)
 
 # A run that never reached its first request read nothing: `startup_failure`
-# never entered the job, and a cancelled one can have been stopped before the
-# fetch. Counting either advances the clock past a release nobody looked at.
-UNREAD_CONCLUSIONS = frozenset({"startup_failure", "cancelled"})
+# and `skipped` never entered the job, and a cancelled one can have been
+# stopped before the fetch. Counting any of them advances the clock past a
+# release nobody looked at.
+UNREAD_CONCLUSIONS = frozenset({"startup_failure", "cancelled", "skipped"})
 
 # How many red runs in a row still count as "come back to this".
 #
@@ -171,6 +174,10 @@ UNREAD_CONCLUSIONS = frozenset({"startup_failure", "cancelled"})
 FAILED_RUN_RETRIES = 3
 
 
+def _instant(stamp: str) -> datetime:
+    return datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(UTC)
+
+
 def clock_of(runs: list[dict[str, str]]) -> str | None:
     """Which of an arm's runs counts as the last time it read its upstream.
 
@@ -180,9 +187,88 @@ def clock_of(runs: list[dict[str, str]]) -> str | None:
     read = [run for run in runs if run.get("conclusion") not in UNREAD_CONCLUSIONS]
     if not read:
         return None
+    # No conclusion yet: queued or running, so it is reading the upstream now.
+    # Holding the clock behind it dispatches the arm again on top of itself.
+    if read[0].get("conclusion") is None:
+        return read[0].get("created_at")
     reds = next((i for i, run in enumerate(read) if run.get("conclusion") == "success"), -1)
     holding = 0 < reds <= FAILED_RUN_RETRIES
     return (read[reds] if holding else read[0]).get("created_at")
+
+
+# An arm the watcher starts runs as github-actions[bot], and GitHub mail a
+# failed run to whoever triggered it: nobody. A scheduled tick does reach the
+# owner, so the tick carries the arm's alarm. refresh-credit failed four times
+# on 27-28 October 2026 and nothing ran, or told anyone, for 40 hours.
+RED_GRACE = timedelta(hours=24)
+
+# GitHub start a backstop up to a day after its cron (27 hours at worst in
+# December 2026), so an arm is overdue only this long past its longest gap.
+BACKSTOP_GRACE = timedelta(days=3)
+
+# A standing alarm fails one tick a day, the first after 05:40 UTC, and the
+# tick after anything new. The hicp arm is red for weeks every winter while
+# Eurostat's weights lag its rates, and an alert on every tick is one muted.
+REMIND_HOURS = (5,)
+
+
+def _said(run: dict[str, str]) -> str:
+    """What `watch.yml` read off the run's log, as one line no runner parses."""
+    said = " ".join(str(run.get("error") or "").split()).replace("::", ": :")
+    where = run.get("html_url") or ""
+    return "".join((f" Last error: {said}." if said else "", f" {where}" if where else ""))
+
+
+def arm_alarms(
+    last_runs: dict[str, list[dict[str, str]]], now: datetime, since: datetime | None
+) -> dict[str, list[str]]:
+    """Which arms need a person, split by whether this tick is the one that says so.
+
+    Three conditions, each naming the arm: its newest runs are red as many
+    times as `clock_of` retries; its newest run has been red for `RED_GRACE`
+    with nothing turning it green; or it has no green run inside the longest
+    gap its backstop leaves. `raise` fails the tick, `standing` is a warning.
+    """
+    remind = since is None or sweep_due(since, now, REMIND_HOURS)
+    alarms: dict[str, list[str]] = {"raise": [], "standing": []}
+    for source, runs in sorted(last_runs.items()):
+        done = [
+            run
+            for run in runs or []
+            if run.get("conclusion") is not None and run.get("conclusion") not in UNREAD_CONCLUSIONS
+        ]
+        greens = [run for run in runs or [] if run.get("conclusion") == "success"]
+        reds = next(
+            (i for i, run in enumerate(done) if run.get("conclusion") == "success"), len(done)
+        )
+        found: tuple[datetime, str] | None = None
+        if reds:
+            first, newest = _instant(done[reds - 1]["created_at"]), _instant(done[0]["created_at"])
+            if reds >= FAILED_RUN_RETRIES:
+                found = (
+                    newest,
+                    f"refresh-{source}: its last {reds} runs failed, the newest at "
+                    f"{newest.isoformat()}.{_said(done[0])}",
+                )
+            elif now - first >= RED_GRACE:
+                found = (
+                    first + RED_GRACE,
+                    f"refresh-{source}: red since {first.isoformat()} and nothing has "
+                    f"turned it green.{_said(done[0])}",
+                )
+        if found is None and greens and source in BACKSTOP:
+            limit = backstop_gap(source, now.year) + BACKSTOP_GRACE
+            green = _instant(greens[0]["created_at"])
+            if now - green > limit:
+                found = (
+                    green + limit,
+                    f"refresh-{source}: no green run since {green.isoformat()}, and its "
+                    f"backstop is never more than {limit.days - BACKSTOP_GRACE.days} days apart.",
+                )
+        if found:
+            fresh = since is not None and since < found[0] <= now
+            alarms["raise" if remind or fresh else "standing"].append(found[1])
+    return alarms
 
 
 def last_read(
@@ -217,9 +303,7 @@ def last_read(
     """
     if last_runs is not None:
         recorded = clock_of(last_runs.get(source) or [])
-        if not recorded:
-            return EPOCH
-        return datetime.fromisoformat(recorded.replace("Z", "+00:00")).astimezone(UTC)
+        return _instant(recorded) if recorded else EPOCH
 
     published = repo / "data" / "published"
     stems = sorted(path.stem for path in published.glob("*.json"))
@@ -247,7 +331,7 @@ def previous_tick(ticks: list[dict[str, str]]) -> datetime:
     """
     for tick in ticks:
         if tick.get("conclusion") in LOOKED_CONCLUSIONS and tick.get("created_at"):
-            return datetime.fromisoformat(tick["created_at"].replace("Z", "+00:00")).astimezone(UTC)
+            return _instant(tick["created_at"])
     return EPOCH
 
 
@@ -316,7 +400,7 @@ def sweep(
     }
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, now: datetime | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default=".", help="repository root (default: cwd)")
     parser.add_argument(
@@ -351,9 +435,16 @@ def main(argv: list[str] | None = None) -> int:
     cadence = json.loads(Path(args.cadence).read_text("utf-8")) if args.cadence else None
     ticks = json.loads(Path(args.ticks).read_text("utf-8")) if args.ticks else None
     since = previous_tick(ticks) if ticks is not None else None
-    now = datetime.now(UTC)
+    now = now or datetime.now(UTC)
     result = sweep(Path(args.repo).resolve(), now, args.all, last_runs, cadence, since)
+    alarms = arm_alarms(last_runs or {}, now, None if args.all else since)
+    result["alarms"] = alarms["raise"]
     print(json.dumps(result))
+
+    for standing in alarms["standing"]:
+        print(f"::warning::{standing}", file=sys.stderr)
+    for alarm in alarms["raise"]:
+        print(f"::error::{alarm}", file=sys.stderr)
 
     refused = result["refused"]
     if refused:
@@ -365,7 +456,7 @@ def main(argv: list[str] | None = None) -> int:
     failed = result["failed"]
     if failed:
         print(f"::error::{len(failed)} probe(s) failed: {', '.join(failed)}", file=sys.stderr)
-    return 1 if failed else 0
+    return 1 if failed or alarms["raise"] else 0
 
 
 if __name__ == "__main__":  # pragma: no cover — the workflow's entry point
