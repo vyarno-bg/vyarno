@@ -21,7 +21,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { get } from "svelte/store";
-import { EURO_BASE_YEAR } from "../src/lib/view/basket.js";
+import { EURO_BASE_YEAR, officialBasketWeights, restoredBasket } from "../src/lib/view/basket.js";
+import { published } from "./published-payload.mjs";
 
 // --------------------------------------------------------------------------
 // Harness
@@ -505,6 +506,24 @@ test("every kind of window the selector offers survives a save", async () => {
     });
     assert.equal(mod.readInputs()?.anchor, anchor, `a saved ${anchor} window did not restore`);
   }
+});
+
+test("a saved official basket reads back as the preset, and restores as today's", async () => {
+  // The device holds the weights the official basket had on the day it was
+  // saved. What makes them follow Eurostat's next reweighting is the preset
+  // name surviving the validator beside them, so `Calculator#restore` can hand
+  // both to `view/basket.js#restoredBasket`. Narrow `activePreset` to null and
+  // the whole snapshot is refused; drop the name and a stale basket is the
+  // official one forever.
+  const cats = published("hicp_categories").categories;
+  const live = officialBasketWeights(cats);
+  const stale = live.map((w, i) => (i === 0 ? w + 5 : w - 5 / (live.length - 1)));
+  const nulls = live.map(() => null);
+  const over = { weights: stale, splits: nulls, activePreset: "official", spendMode: "pct" };
+  const { mod } = await loadStores({ storage: fakeStorage(storedInputs(over)), language: "bg-BG" });
+  const saved = mod.readInputs();
+  assert.equal(saved?.activePreset, "official", "the official preset did not survive a save");
+  assert.deepEqual(restoredBasket(saved, cats).weights, live);
 });
 
 test("one junk field is enough to refuse the whole snapshot", async () => {

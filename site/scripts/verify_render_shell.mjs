@@ -921,6 +921,37 @@ test("switched on, the figures survive a reload", { skip }, async () => {
   });
 });
 
+test("a remembered official basket comes back as the one published today", { skip }, async () => {
+  // A device saved the official basket's weights on the day it was ticked.
+  // Restored verbatim after Eurostat's annual reweighting, the page goes on
+  // calling last year's basket «официалната кошница». A basket the reader
+  // moved a slider on is theirs and comes back as they left it.
+  await withApp(async (page, errors) => {
+    const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem("vyarno_inputs")));
+    const store = (blob) =>
+      page.evaluate((b) => localStorage.setItem("vyarno_inputs", JSON.stringify(b)), blob);
+    const firstWeight = page.locator("#sliders .cat input[type=range]").first();
+    await page.locator("#inSalary").fill("1234");
+    await rememberBox(page).check();
+    await page.waitForTimeout(300);
+    const today = await stored();
+    assert.equal(today.activePreset, "official", "the untouched basket was not saved as official");
+    const n = today.weights.length;
+    const lastYear = today.weights.map((w, i) => (i === 0 ? w + 5 : w - 5 / (n - 1)));
+
+    await store({ ...today, weights: lastYear });
+    await reopen(page);
+    assert.deepEqual((await stored()).weights, today.weights, "last year's weights came back");
+    assert.equal(await firstWeight.inputValue(), String(Math.round(today.weights[0])));
+
+    await store({ ...today, weights: lastYear, activePreset: null });
+    await reopen(page);
+    assert.deepEqual((await stored()).weights, lastYear, "the reader's own basket was replaced");
+    assert.equal(await firstWeight.inputValue(), String(Math.round(lastYear[0])));
+    assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
+
 test("switched off, the figures are gone from the device at once", { skip }, async () => {
   // Not «stops writing»: the key goes in the same action. A switch that reads
   // off over yesterday's salary is the one state this feature must not have.

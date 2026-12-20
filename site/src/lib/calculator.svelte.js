@@ -80,6 +80,7 @@ import {
   euroWindow as publishedEuroWindow,
   basketSumQuery,
   officialBasketWeights,
+  restoredBasket,
   verifyUrl,
 } from "./view/basket.js";
 import {
@@ -618,8 +619,10 @@ export class Calculator {
     this.term = clampTerm(saved.term, this.limits);
     this.priceMode = saved.priceMode;
     this.manualPrice = saved.manualPrice;
-    this.weights = [...saved.weights];
-    this.splits = saved.splits.map((s) => (s ? [...s] : null));
+    // An official basket follows today's published weights (`restoredBasket`).
+    const basket = restoredBasket(saved, divisions);
+    this.weights = basket.weights;
+    this.splits = basket.splits;
     this.activePreset = saved.activePreset;
     this.spendMode = saved.spendMode;
     this.spendSharePct = saved.spendSharePct;

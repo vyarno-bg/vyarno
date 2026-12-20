@@ -19,6 +19,7 @@ import assert from "node:assert/strict";
 
 import {
   officialBasketWeights,
+  restoredBasket,
   verifyUrl,
   basketSumQuery,
   fastestRisingDivision,
@@ -68,6 +69,31 @@ test("officialBasketWeights seeds the sliders with the EXACT published weights",
 test("officialBasketWeights degrades to an empty basket, not a crash", () => {
   assert.deepEqual(officialBasketWeights(null), []);
   assert.deepEqual(officialBasketWeights([]), []);
+});
+
+test("a remembered official basket comes back as today's published one", () => {
+  // Saved verbatim, an «официалната кошница» chip over last year's weights
+  // goes on after Eurostat's annual reweighting, and the headline calls a
+  // basket nobody publishes any more the official one. A basket the reader
+  // shaped stays theirs, to the cent.
+  const cats = read("hicp_categories").categories;
+  const live = officialBasketWeights(cats);
+  const stale = live.map((_, i) => (i === 0 ? 40 : 60 / (live.length - 1)));
+  const nulls = live.map(() => null);
+  const saved = { weights: stale, splits: nulls, activePreset: "official", spendMode: "pct" };
+
+  assert.deepEqual(restoredBasket(saved, cats), { weights: live, splits: nulls });
+
+  // In € the reader's total is theirs and only the split follows the weights.
+  const euros = live.map(() => 100);
+  const back = restoredBasket({ ...saved, weights: euros, spendMode: "eur" }, cats).weights;
+  const total = euros.length * 100;
+  live.forEach((w, i) => assert.ok(Math.abs(back[i] - (total * w) / 100) <= 0.51, `${i}: ${back}`));
+  assert.ok(Math.abs(back.reduce((s, x) => s + x, 0) - total) <= live.length / 2);
+
+  const split = cats[0].groups?.map(() => 1) ?? null;
+  const own = { ...saved, activePreset: null, splits: [split, ...nulls.slice(1)] };
+  assert.deepEqual(restoredBasket(own, cats), { weights: stale, splits: own.splits });
 });
 
 // ---------------------------------------------------------------------------
