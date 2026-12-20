@@ -261,8 +261,9 @@
     display: block;
   }
   /* A control tabbed to under the strip is in the window as far as the
-     browser can tell, and it would stay there, unseen. */
+     browser can tell, and it would stay there, unseen. Every height here is
+     `--masthead-h` plus the strip as measured: the bar's is set in one place. */
   .pinzone :global(:is(input, button, select, summary, a)) {
-    scroll-margin-top: calc(var(--readout-clear, 4.5rem) + 0.75rem);
+    scroll-margin-top: calc(var(--readout-clear, var(--masthead-h, 0px)) + 0.75rem);
   }
 </style>
