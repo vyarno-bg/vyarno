@@ -1650,12 +1650,38 @@ test(
     // stop, no name and nothing drawn to say so. At 360px, where these tables
     // overflow at all, and the calculator again at 600px: its panel stacks on
     // a phone and is a scroll box only from there to about 700px.
-    for (const [route, width] of [
+    //
+    // And again as a browser with no scroll timeline, which is Firefox: the
+    // script that stands in for it has to reach every box the stylesheet does.
+    const noTimeline = (page) =>
+      page.addInitScript(() => {
+        const supports = CSS.supports.bind(CSS);
+        CSS.supports = (...test) => !/animation-timeline/.test(test.join(" ")) && supports(...test);
+        // And the stylesheet's own question: every block that needs one goes.
+        addEventListener("DOMContentLoaded", () => {
+          for (const sheet of document.styleSheets) {
+            for (let i = sheet.cssRules.length - 1; i >= 0; i -= 1) {
+              const rule = sheet.cssRules[i];
+              if (
+                rule instanceof CSSSupportsRule &&
+                /animation-timeline/.test(rule.conditionText)
+              ) {
+                sheet.deleteRule(i);
+              }
+            }
+          }
+        });
+      });
+    for (const [route, width, before] of [
       ["/", 360],
       ["/", 600],
       ["/how/", 360],
       ["/market/", 360],
       ["/credit/", 360],
+      ["/", 600, noTimeline],
+      ["/how/", 360, noTimeline],
+      ["/market/", 360, noTimeline],
+      ["/credit/", 360, noTimeline],
     ]) {
       await withApp(
         async (page, errors) => {
@@ -1698,6 +1724,7 @@ test(
                 name: el.getAttribute("aria-label") ?? "",
                 role: el.getAttribute("role") ?? "",
                 tabindex: el.getAttribute("tabindex"),
+                masked: /gradient/.test(getComputedStyle(el).maskImage),
               };
             });
           });
@@ -1718,10 +1745,10 @@ test(
           }
           for (const box of wide) {
             const where =
-              `${route} at ${width}px: the box around "${box.name || "(unnamed)"}" ` +
-              `hides ${box.over}px`;
+              `${route} at ${width}px${before ? " with no scroll timeline" : ""}: ` +
+              `the box around "${box.name || "(unnamed)"}" hides ${box.over}px`;
             assert.ok(
-              box.atStart.after > 0 && box.atStart.before === 0,
+              box.masked && box.atStart.after > 0 && box.atStart.before === 0,
               `${where} to the right and draws nothing at that edge to say so`
             );
             assert.ok(
@@ -1744,10 +1771,24 @@ test(
                 "unreachable by keyboard"
             );
           }
+          // On paper the table is whole, and the lengths the script set from
+          // the screen would fade its last column.
+          await page.emulateMedia({ media: "print" });
+          const inked = await page.evaluate(() =>
+            [...document.querySelectorAll("[data-scroll-box]")].filter((el) => {
+              const style = getComputedStyle(el);
+              const fade = ["--more-before", "--more-after"].map((length) =>
+                parseFloat(style.getPropertyValue(length))
+              );
+              return /gradient/.test(style.maskImage) && fade.some((length) => length > 0);
+            })
+          );
+          assert.equal(inked.length, 0, `${route}: a table prints faded at its edge`);
           assert.deepEqual(errors, [], errors.join(" | "));
         },
         route,
-        { viewport: { width, height: 780 } }
+        { viewport: { width, height: 780 } },
+        before
       );
     }
   }

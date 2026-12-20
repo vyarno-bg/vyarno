@@ -200,6 +200,12 @@
     overflow: visible !important;
     max-height: none !important;
   }
+  /* The fade says there are columns past the edge, and on paper there are
+     none, whatever lengths the screen left set: a timeline holds its last
+     reading and `scrollCue.js` is not asked again. */
+  .scroll {
+    mask-image: none !important;
+  }
 
   /* A column sized for the word «eurostat» cannot hold the address behind it.
      The name column claims the slack on screen so the three date and source

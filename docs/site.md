@@ -200,6 +200,7 @@ site/
         ├── share-card.js # the PNG a reader sends, drawn on a canvas
         ├── format.js     # how a number or a date is written
         ├── fragment.js   # the section a URL names, kept across the swap
+        ├── scrollCue.js  # a table's edge fade where there is no scroll timeline
         ├── legal.js      # the four legal documents + the ЗЕТ чл. 4 identity
         ├── legal-nav.js  # contact addresses + document names (every page)
         ├── support.js    # the donation rules — what may be offered

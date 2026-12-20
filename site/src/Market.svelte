@@ -35,6 +35,7 @@
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
   import { COPY, t } from "./lib/content.js";
+  import { scrollCue } from "./lib/scrollCue.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { dataAge, dataNotice } from "./lib/view/freshness.js";
@@ -1024,7 +1025,7 @@
       <span class="l-bg">{open.bg}</span>
       <span class="l-en">{open.en}</span>
     </summary>
-    <div class="scroll" role="region" tabindex="0" aria-label={t(caption, $lang)}>
+    <div class="scroll" use:scrollCue role="region" tabindex="0" aria-label={t(caption, $lang)}>
       <table class="fig-table">
         <thead>
           <tr>
@@ -1280,7 +1281,13 @@
       </span>
     </p>
 
-    <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.mktTblRange, $lang)}>
+    <div
+      class="scroll"
+      use:scrollCue
+      role="region"
+      tabindex="0"
+      aria-label={t(COPY.mktTblRange, $lang)}
+    >
       <table class="fig-table range">
         <thead>
           <tr>
@@ -1447,7 +1454,13 @@
     </p>
 
     {#if priceRate.total.value != null}
-      <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.mktTblPrices, $lang)}>
+      <div
+        class="scroll"
+        use:scrollCue
+        role="region"
+        tabindex="0"
+        aria-label={t(COPY.mktTblPrices, $lang)}
+      >
         <table class="fig-table">
           <thead>
             <tr>
@@ -1942,7 +1955,13 @@
     </p>
 
     {#if deal.avg.value}
-      <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.mktTblDeal, $lang)}>
+      <div
+        class="scroll"
+        use:scrollCue
+        role="region"
+        tabindex="0"
+        aria-label={t(COPY.mktTblDeal, $lang)}
+      >
         <table class="fig-table">
           <thead>
             <tr>
@@ -2143,7 +2162,13 @@
     </p>
 
     {#if volume.deals.value}
-      <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.mktTblVolume, $lang)}>
+      <div
+        class="scroll"
+        use:scrollCue
+        role="region"
+        tabindex="0"
+        aria-label={t(COPY.mktTblVolume, $lang)}
+      >
         <table class="fig-table">
           <thead>
             <tr>
@@ -2545,7 +2570,13 @@
            is what WAI asks for on a scrollable region. The role and the name
            are the other half — a tab stop that announces nothing is worse than
            no tab stop. -->
-      <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.mktTblCities, $lang)}>
+      <div
+        class="scroll"
+        use:scrollCue
+        role="region"
+        tabindex="0"
+        aria-label={t(COPY.mktTblCities, $lang)}
+      >
         <table class="fig-table cities">
           <thead>
             <tr>
@@ -2926,7 +2957,13 @@
            reason: a table wider than a phone has to move without taking the
            page with it, and a scrolling region is a tab stop that has to
            announce itself. -->
-      <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.mktAffordTbl, $lang)}>
+      <div
+        class="scroll"
+        use:scrollCue
+        role="region"
+        tabindex="0"
+        aria-label={t(COPY.mktAffordTbl, $lang)}
+      >
         <table class="fig-table afford">
           <!--
             **One head row, and the reason is a measurement rather than taste.**
@@ -3127,7 +3164,13 @@
     })}
 
     {#if structure.owner.value != null}
-      <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.mktTblTenure, $lang)}>
+      <div
+        class="scroll"
+        use:scrollCue
+        role="region"
+        tabindex="0"
+        aria-label={t(COPY.mktTblTenure, $lang)}
+      >
         <table class="fig-table">
           <thead>
             <tr>
@@ -3557,7 +3600,13 @@
          figure; the heading is what a reader skimming the contents reads. -->
 
     {#if structure.dwellings.value}
-      <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.mktTblStock, $lang)}>
+      <div
+        class="scroll"
+        use:scrollCue
+        role="region"
+        tabindex="0"
+        aria-label={t(COPY.mktTblStock, $lang)}
+      >
         <table class="fig-table">
           <thead>
             <tr>
