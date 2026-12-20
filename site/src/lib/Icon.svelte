@@ -61,6 +61,13 @@
     percent: ["M18.5 5.5l-13 13", ring(7.5, 7.5, 2.25), ring(16.5, 16.5, 2.25)],
     // Bars on a baseline: the country's figures.
     bars: ["M4 20h16", "M7 16.5v-4", "M11 16.5V6.5", "M15 16.5v-7", "M19 16.5V10"],
+    // Twelve points on a ring, as on the Union's flag: Bulgaria among the 27.
+    eu: Array.from({ length: 12 }, (_, i) =>
+      dot(
+        Math.round((12 + 7.5 * Math.sin((i * Math.PI) / 6)) * 100) / 100,
+        Math.round((12 - 7.5 * Math.cos((i * Math.PI) / 6)) * 100) / 100
+      )
+    ),
     // Four tiles: everything on one page.
     grid: [
       "M5.5 4h3a1.5 1.5 0 0 1 1.5 1.5v3A1.5 1.5 0 0 1 8.5 10h-3A1.5 1.5 0 0 1 4 8.5v-3A1.5 1.5 0 0 1 5.5 4z",

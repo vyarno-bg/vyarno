@@ -369,6 +369,20 @@ CARDS = (
         "WHAT WENT UP IN PRICE",
         "NSI AND EUROSTAT",
     ),
+    # No figure on the card: a shared link's preview is cached for longer than
+    # any of the six measures stays current.
+    (
+        "og-evropa.png",
+        STRAPLINE,
+        "БЪЛГАРИЯ СРЕД 27-ТЕ",
+        "ЕВРОСТАТ",
+    ),
+    (
+        "og-evropa.en.png",
+        STRAPLINE_EN,
+        "BULGARIA AMONG THE 27",
+        "EUROSTAT",
+    ),
 )
 
 MARGIN = 96

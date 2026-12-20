@@ -342,6 +342,14 @@
       une_rt_m
     </a>
     ·
+    <a
+      href="https://ec.europa.eu/eurostat/databrowser/view/tec00120/default/table?lang=en"
+      target="_blank"
+      rel="noopener"
+    >
+      tec00120
+    </a>
+    ·
     <a href="https://www.nsi.bg/en/statistical-data/179/569" target="_blank" rel="noopener">
       {COPY.srcNsiWages[$lang] ?? COPY.srcNsiWages.en}
     </a>

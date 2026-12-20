@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" data-lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The words a reader searches with, subject first and the brand last. -->
+    <title>Bulgaria in the EU: prices, pay and jobs against the 27 | Vyarno</title>
+    <meta
+      name="description"
+      content="Prices, take-home pay, the minimum wage, inflation, unemployment and GDP per head in Bulgaria against every EU member. Every figure from Eurostat."
+    />
+    <link rel="canonical" href="https://vyarno.bg/en/evropa/" />
+    <!-- Reciprocal, and naming itself: credit/index.html says why. -->
+    <link rel="alternate" hreflang="bg" href="https://vyarno.bg/evropa/" />
+    <link rel="alternate" hreflang="en" href="https://vyarno.bg/en/evropa/" />
+    <link rel="alternate" hreflang="x-default" href="https://vyarno.bg/evropa/" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+
+    <!-- `website` and not `article`, for the reason credit/index.html gives. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Вярно · vyarno.bg" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="bg_BG" />
+    <meta property="og:url" content="https://vyarno.bg/en/evropa/" />
+    <meta
+      property="og:title"
+      content="Bulgaria in the EU: prices, pay and jobs against the 27 | Vyarno"
+    />
+    <meta
+      property="og:description"
+      content="Prices, take-home pay, the minimum wage, inflation, unemployment and GDP per head in Bulgaria against every EU member. Every figure from Eurostat."
+    />
+    <!-- No figure on the card: a preview is cached hard (docs/principles.md P4). -->
+    <meta property="og:image" content="https://vyarno.bg/og-evropa.en.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Vyarno · vyarno.bg: Bulgaria among the 27, from Eurostat"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!--
+      A WebPage and its application, under the rules credit/index.html sets out:
+      no Dataset, no FAQPage, the licence on the code and never on the page, and
+      `dateModified` a slot gen-jsonld.mjs fills from the payloads.
+    -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Bulgaria in the EU: prices, pay and jobs against the 27",
+        "url": "https://vyarno.bg/en/evropa/",
+        "inLanguage": "en",
+        "dateModified": "__DATA_LASTMOD__",
+        "isPartOf": {
+          "@type": "WebApplication",
+          "name": "Вярно",
+          "url": "https://vyarno.bg/",
+          "license": "https://www.apache.org/licenses/LICENSE-2.0"
+        },
+        "description": "Where Bulgaria stands among the 27 EU members on six of Eurostat's measures: the price level, take-home pay, the minimum wage, inflation, unemployment and GDP per head. Every figure links to its query at Eurostat."
+      }
+    </script>
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#E8ECEF" />
+    <link
+      rel="preload"
+      href="/fonts/ibm-plex/IBMPlexSans-Regular-Latin1.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/source-serif/SourceSerif4-Bold.ttf.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>
+      <!--
+        The prerender writes every ranking and table into #app, so what a reader
+        without scripts loses is the unit switch and the charts' readout, which
+        is what this says. The upstream attribution is a licence condition on
+        every page.
+      -->
+      <div
+        style="
+          max-width: 40rem;
+          margin: 3rem auto;
+          padding: 0 1.25rem;
+          font-family: system-ui, sans-serif;
+          line-height: 1.55;
+        "
+      >
+        <p lang="bg">
+          Числата и подредбите на тази страница се четат и без JavaScript. Превключването на
+          минималната заплата между евро и СПС и четенето на картинките с пръст или стрелки искат
+          JavaScript.
+        </p>
+        <p lang="en">
+          The figures and rankings on this page read without JavaScript. Switching the minimum wage
+          between euro and PPS, and reading the charts by finger or arrow key, need JavaScript.
+        </p>
+        <p>
+          <small
+            >Данни от Евростат / ЕЦБ / НСИ / БНБ / имот.bg · Data from Eurostat / ECB / NSI / BNB /
+            imot.bg</small
+          >
+        </p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/europe-main.js"></script>
+  </body>
+</html>

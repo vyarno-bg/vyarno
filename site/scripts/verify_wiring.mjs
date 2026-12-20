@@ -43,6 +43,7 @@ import { dirname, join } from "node:path";
 import { PRESETS } from "../src/lib/content.js";
 import { BG_CONTRIB_LINES } from "../src/lib/mirror.js";
 import { payloadsFor } from "../src/lib/payloads.js";
+import { EU_TILE_BLOCK } from "../src/lib/view/nav.js";
 import { published } from "./published-payload.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -775,9 +776,15 @@ test("the home block prices m² off the live имот.bg median, and cites imot.
 /** A Eurostat dataset id wherever one appears inside a URL on a page. */
 const ID_IN_URL = /(?:databrowser\/view\/|1\.0\/data\/)([a-z0-9_]+)/g;
 
-function datasetsInUse(page) {
+/**
+ * @param {string} page
+ * @param {Record<string, string[]>} [blocks] for a payload the page quotes only
+ *   part of, the top-level blocks it does quote. `eu_compare` carries six cubes
+ *   and the calculator's tile reads one of them.
+ */
+function datasetsInUse(page, blocks = {}) {
   const PROVENANCE_KEYS = new Set(["dataset", "source_url", "api_url", "api_url_index"]);
-  const ID = /\b((?:prc|une|ilc|earn|namq|nama|hbs)_[a-z0-9_]+)\b/g;
+  const ID = /\b((?:(?:prc|une|ilc|earn|namq|nama|hbs)_|tec\d)[a-z0-9_]+)\b/g;
   const found = new Set();
 
   // Only provenance-bearing keys are scanned, never prose:
@@ -804,7 +811,10 @@ function datasetsInUse(page) {
   // which is the same defect as omitting one, from the other side.
   for (const entry of payloadsFor(page)) {
     const payload = published(entry.file);
-    if (payload) walk(payload);
+    if (!payload) continue;
+    const only = blocks[entry.key];
+    if (only) only.forEach((key) => walk(payload[key]));
+    else walk(payload);
   }
   return found;
 }
@@ -827,7 +837,7 @@ test("the source line names every Eurostat dataset the page uses, and no others"
   );
   assert.ok(cited.size, "the source line cites no Eurostat dataset at all");
 
-  const inUse = datasetsInUse("home");
+  const inUse = datasetsInUse("home", { euCompare: [EU_TILE_BLOCK] });
   if (!inUse.size) return; // no refresh in this checkout
 
   const orphaned = [...cited].filter((d) => !inUse.has(d)).sort();
@@ -1099,7 +1109,9 @@ test("the country page cites every Eurostat dataset it renders, and no others", 
   const cited = new Set([...HOW.matchAll(ID_IN_URL)].map((m) => m[1]));
   assert.ok(cited.size, "the country page links no Eurostat dataset at all");
 
-  const inUse = datasetsInUse("home");
+  // `/how/` fetches the calculator's payloads (`how-main.js`) and quotes none of
+  // `eu_compare`: its sections link to `/evropa/` for the ranking instead.
+  const inUse = datasetsInUse("home", { euCompare: [] });
   if (!inUse.size) return; // no refresh in this checkout
 
   assert.deepEqual(

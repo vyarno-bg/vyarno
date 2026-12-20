@@ -24,29 +24,32 @@
  * A line has its first and last point ON the two edges (`plot.js#plotX`), so
  * the nearest point is a rounding over n−1 gaps. Columns divide the box into n
  * equal slots (`plot.js#columnX`), so a position falls in one slot or the next.
+ * Rows are columns turned on their side: n slots down the box, `frac` measured
+ * from its top.
  *
- * @param {number} frac  position across the plot box, 0 at the left edge
+ * @param {number} frac  position across the plot box, 0 at the left edge (top for rows)
  * @param {number} n     how many points
- * @param {"line"|"column"} kind
+ * @param {"line"|"column"|"row"} kind
  * @returns {number}
  */
 export function pick(frac, n, kind = "line") {
   if (!(n > 0)) return -1;
   const f = Math.min(1, Math.max(0, Number.isFinite(frac) ? frac : 0));
-  const i = kind === "column" ? Math.floor(f * n) : Math.round(f * (n - 1));
+  const i = kind === "line" ? Math.round(f * (n - 1)) : Math.floor(f * n);
   return Math.min(n - 1, Math.max(0, i));
 }
 
 /**
- * Where point `i` sits across the box, as a fraction, by the same two rules.
+ * Where point `i` sits across the box (down it, for rows), as a fraction, by
+ * the same rules.
  *
  * @param {number} i
  * @param {number} n
- * @param {"line"|"column"} kind
+ * @param {"line"|"column"|"row"} kind
  */
 export function placeOf(i, n, kind = "line") {
   if (!(n > 0)) return 0;
-  if (kind === "column") return (i + 0.5) / n;
+  if (kind !== "line") return (i + 0.5) / n;
   return n > 1 ? i / (n - 1) : 0.5;
 }
 
@@ -55,12 +58,16 @@ let made = 0;
 /**
  * The action.
  *
+ * A ranking's rows are read down the box, the box sits under the row, and
+ * focus opens on `start`, the row the page is about, where a series opens on
+ * its newest point.
+ *
  * @param {HTMLElement} node  the `.plot`; its `svg.pane` is what is touched
- * @param {{n: number, text: (i: number) => string, kind?: "line"|"column",
- *          hint?: string}} params
+ * @param {{n: number, text: (i: number) => string, kind?: "line"|"column"|"row",
+ *          hint?: string, start?: number}} params
  */
 export function readout(node, params) {
-  let { n, text, kind = "line", hint = "" } = params ?? {};
+  let { n, text, kind = "line", hint = "", start = -1 } = params ?? {};
   const pane = node.querySelector("svg.pane");
   if (!pane) return {};
 
@@ -90,7 +97,8 @@ export function readout(node, params) {
   let at = -1;
   let pinned = false;
 
-  const marks = () => pane.querySelectorAll(kind === "column" ? ".plot-bar" : ".plot-hit");
+  const marks = () => pane.querySelectorAll(kind === "line" ? ".plot-hit" : ".plot-bar");
+  const opening = () => (start >= 0 && start < n ? start : n - 1);
 
   function show(i) {
     if (!(n > 0)) return hide();
@@ -102,14 +110,23 @@ export function readout(node, params) {
     // pane's left edge moves with the widest tick.
     const p = pane.getBoundingClientRect();
     const o = node.getBoundingClientRect();
-    const x = p.left - o.left + placeOf(at, n, kind) * p.width;
-    rule.style.left = `${x}px`;
-    rule.style.top = `${p.top - o.top}px`;
-    rule.style.height = `${p.height}px`;
-    // Clamped inside the plot, so a point at either edge does not push the
-    // box off a phone's screen.
     const w = box.offsetWidth;
-    box.style.left = `${Math.min(Math.max(0, x - w / 2), Math.max(0, o.width - w))}px`;
+    if (kind === "row") {
+      // Under the row, from the box's left edge; the bar itself is the mark,
+      // so no rule is drawn through it.
+      const slot = p.height / n;
+      rule.hidden = true;
+      box.style.top = `${p.top - o.top + (at + 1) * slot + 2}px`;
+      box.style.left = `${Math.min(Math.max(0, p.left - o.left), Math.max(0, o.width - w))}px`;
+    } else {
+      const x = p.left - o.left + placeOf(at, n, kind) * p.width;
+      rule.style.left = `${x}px`;
+      rule.style.top = `${p.top - o.top}px`;
+      rule.style.height = `${p.height}px`;
+      // Clamped inside the plot, so a point at either edge does not push the
+      // box off a phone's screen.
+      box.style.left = `${Math.min(Math.max(0, x - w / 2), Math.max(0, o.width - w))}px`;
+    }
     marks().forEach((m, j) => m.classList.toggle("is-read", j === at));
   }
 
@@ -122,6 +139,7 @@ export function readout(node, params) {
 
   const fracOf = (e) => {
     const p = pane.getBoundingClientRect();
+    if (kind === "row") return p.height > 0 ? (e.clientY - p.top) / p.height : 0;
     return p.width > 0 ? (e.clientX - p.left) / p.width : 0;
   };
 
@@ -136,9 +154,14 @@ export function readout(node, params) {
   const onLeave = (e) => {
     if (e.pointerType === "mouse" && document.activeElement !== pane) hide();
   };
+  // Up is later on a series and earlier on a ranking, which reads top down.
+  const STEPS = {
+    row: { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 },
+    series: { ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1 },
+  };
   const onKey = (e) => {
-    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1 }[e.key];
-    if (step) show((at < 0 ? n - 1 : at) + step);
+    const step = STEPS[kind === "row" ? "row" : "series"][e.key];
+    if (step) show((at < 0 ? opening() : at) + step);
     else if (e.key === "Home") show(0);
     else if (e.key === "End") show(n - 1);
     else if (e.key === "Escape") return hide();
@@ -147,7 +170,7 @@ export function readout(node, params) {
   };
   // Focus opens on the newest point, which is the one every page quotes.
   const onFocus = () => {
-    if (at < 0) show(n - 1);
+    if (at < 0) show(opening());
   };
   const onBlur = () => {
     pinned = false;
@@ -171,7 +194,7 @@ export function readout(node, params) {
 
   return {
     update(next) {
-      ({ n, text, kind = "line", hint = "" } = next ?? {});
+      ({ n, text, kind = "line", hint = "", start = -1 } = next ?? {});
       said.textContent = hint;
       if (at >= 0) show(Math.min(at, n - 1));
     },

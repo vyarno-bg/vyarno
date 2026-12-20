@@ -544,7 +544,7 @@ test("the readout names the point the mark under the pointer is drawn for", () =
           `column ${i} of ${n}`
         );
       }
-      for (const kind of ["line", "column"]) {
+      for (const kind of ["line", "column", "row"]) {
         assert.equal(pick(placeOf(i, n, kind), n, kind), i, `${kind} ${i} of ${n} reads back`);
       }
     }
@@ -562,7 +562,11 @@ test("between two points the readout takes the nearer, and never leaves the seri
   assert.equal(pick(0.39, 5, "column"), 1);
   assert.equal(pick(0.41, 5, "column"), 2);
   assert.equal(pick(1, 5, "column"), 4);
-  for (const kind of ["line", "column"]) {
+  // A ranking's rows own their slots the way columns do, counted from the top.
+  assert.equal(pick(0.19, 5, "row"), 0);
+  assert.equal(pick(0.21, 5, "row"), 1);
+  assert.equal(placeOf(0, 27, "row"), 0.5 / 27);
+  for (const kind of ["line", "column", "row"]) {
     assert.equal(pick(-0.2, 5, kind), 0);
     assert.equal(pick(1.4, 5, kind), 4);
     assert.equal(pick(Number.NaN, 5, kind), 0);

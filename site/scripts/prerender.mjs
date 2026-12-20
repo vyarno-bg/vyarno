@@ -207,6 +207,14 @@ export const PRERENDERED = Object.freeze(
       ],
     },
     {
+      name: "europe",
+      source: "src/Europe.svelte",
+      pages: [
+        ["evropa", "index.html"],
+        ["en", "evropa", "index.html"],
+      ],
+    },
+    {
       name: "legal",
       source: "src/Legal.svelte",
       pages: [

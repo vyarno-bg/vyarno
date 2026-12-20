@@ -1,10 +1,10 @@
 /**
  * The checks a page of charts and files owes, on whichever page draws them.
  *
- * `/market/` and `/how/` both read a chart by pointer, finger and arrow key
- * (`lib/readout.js`) and both offer Eurostat's tables as files
- * (`lib/reuse.js#eurostatFile`). One body each, called by both suites with the
- * page's own `main`, so a rule tightened for one page is tightened for both.
+ * `/market/`, `/how/` and `/evropa/` read a chart by pointer, finger and arrow
+ * key (`lib/readout.js`) and offer Eurostat's tables as files
+ * (`lib/reuse.js#eurostatFile`). One body each, called by every suite with the
+ * page's own `main`, so a rule tightened for one page is tightened for all.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -38,8 +38,9 @@ export async function chartsRead(page, { main, width, charts }) {
     const j = Math.floor(count / 3);
     await pane.scrollIntoViewIfNeeded();
     const mark = await marks.nth(j).boundingBox();
-    const frame = await pane.boundingBox();
-    await page.mouse.move(mark.x + mark.width / 2, frame.y + frame.height / 2);
+    // The centre on both axes: a series is read across the box and a ranking
+    // down it, and the centre of a mark is on it either way.
+    await page.mouse.move(mark.x + mark.width / 2, mark.y + mark.height / 2);
     await assert.doesNotReject(box.waitFor({ state: "visible", timeout: 2000 }), `chart ${k}`);
     const read = await box.innerText();
     assert.ok(

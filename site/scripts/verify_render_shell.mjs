@@ -1142,6 +1142,7 @@ test("the language control navigates, and the path survives it", { skip }, async
     ["/salary/", "/en/salary/"],
     ["/sdelka/", "/en/sdelka/"],
     ["/ceni/", "/en/ceni/"],
+    ["/evropa/", "/en/evropa/"],
     ["/market/varna/", "/en/market/varna/"],
     ["/vsichko/", "/en/vsichko/"],
   ]) {
@@ -1516,7 +1517,14 @@ test(
     // «#%» is not a valid escape, and `decodeURIComponent` throws on it after
     // the live page has mounted: an uncaught error on every entry that lands a
     // fragment, for a link somebody else wrote.
-    for (const route of ["/en/how/", "/en/market/", "/en/credit/", "/en/sdelka/", "/en/ceni/"]) {
+    for (const route of [
+      "/en/how/",
+      "/en/market/",
+      "/en/credit/",
+      "/en/sdelka/",
+      "/en/ceni/",
+      "/en/evropa/",
+    ]) {
       await withApp(async (page, errors) => {
         await page.waitForFunction(() => "live" in document.getElementById("app").dataset);
         await page.waitForTimeout(150);
@@ -1532,6 +1540,7 @@ for (const [route, id] of [
   ["/en/credit/", "owed"],
   ["/en/salary/", "averages"],
   ["/en/ceni/", "cp07"],
+  ["/en/evropa/", "unemployment"],
 ]) {
   test(
     `an arrival at ${route}#${id} is on that section once the live page is in`,
@@ -1607,6 +1616,7 @@ const SKIP_LINK_PAGES = [
   "/salary/",
   "/sdelka/",
   "/ceni/",
+  "/evropa/",
   "/legal/",
   "/support/",
   "/vsichko/",
@@ -1776,6 +1786,7 @@ test(
       "/salary/",
       "/sdelka/",
       "/ceni/",
+      "/evropa/",
       "/legal/",
       "/support/",
       "/vsichko/",
@@ -1880,6 +1891,7 @@ test("a chart says in words every figure it draws", { skip }, async () => {
     "/market/varna/",
     "/salary/",
     "/ceni/",
+    "/evropa/",
   ]) {
     for (const prefix of ["", "/en"]) {
       await withApp(async (page, errors) => {
@@ -1966,6 +1978,7 @@ test("nothing a page draws sits outside a landmark", { skip }, async () => {
     "/salary/",
     "/sdelka/",
     "/ceni/",
+    "/evropa/",
     "/legal/",
     "/support/",
     "/vsichko/",
@@ -2008,6 +2021,7 @@ test("a link the mounted page shows stays in the page's language", { skip }, asy
     "/salary/",
     "/sdelka/",
     "/ceni/",
+    "/evropa/",
     "/legal/",
     "/support/",
     "/vsichko/",
@@ -2100,6 +2114,7 @@ test("no page prints a double stop or fuses two sentences", { skip }, async () =
     "/salary/",
     "/sdelka/",
     "/ceni/",
+    "/evropa/",
     "/legal/",
     "/support/",
     "/vsichko/",

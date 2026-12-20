@@ -17,7 +17,7 @@
  * `scripts/verify_view_europe.mjs`.
  */
 import { rankDescending } from "../mirror.js";
-import { euro, number } from "../format.js";
+import { euro, integer, percentShare, periodLong } from "../format.js";
 import { rankedWithAverages } from "./market.js";
 import { payrollInForce } from "./payroll.js";
 
@@ -47,16 +47,43 @@ const figure = (key) => EU_FIGURES.find((f) => f.key === key) ?? null;
  *
  * The two indices are EU = 100, so a value IS a percentage of the EU's and is
  * written as one: «63,2%» reads where «63,2 (ЕС = 100)» has to be explained.
+ * The minimum wage's second column is in purchasing power standards, which
+ * Eurostat abbreviate СПС in Bulgarian and PPS in English.
  *
  * @param {string} key
  * @param {number|null|undefined} value
  * @param {"bg"|"en"} lang
+ * @param {"eur"|"pps"} [unit]
  */
-export function euFigureText(key, value, lang) {
+export function euFigureText(key, value, lang, unit = "eur") {
   const f = figure(key);
   if (!f || !Number.isFinite(value)) return "—";
+  if (unit === "pps") return `${integer(value, lang)}\u00a0${lang === "bg" ? "СПС" : "PPS"}`;
   if (key === "net_earnings" || key === "minimum_wage") return euro(value, lang, f.decimals);
-  return `${number(value, f.decimals, lang)}%`;
+  return percentShare(value, f.decimals, lang);
+}
+
+/**
+ * The period a block is for, the way a sentence says it: «2025 г.», «ноември
+ * 2026 г.», and for the minimum wage the day its half-year's rate is in force,
+ * «1 юли 2026 г.», because that is what Eurostat's S2 means.
+ *
+ * @param {string|null|undefined} period
+ * @param {"bg"|"en"} lang
+ */
+export function euPeriodText(period, lang) {
+  const text = String(period ?? "");
+  if (/^\d{4}$/.test(text)) return lang === "bg" ? `${text} г.` : text;
+  const day = halfYearDay(text);
+  if (day) {
+    return new Date(`${day}T00:00:00Z`).toLocaleDateString(lang === "bg" ? "bg-BG" : "en-GB", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  }
+  return periodLong(text, lang);
 }
 
 /**

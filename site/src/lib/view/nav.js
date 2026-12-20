@@ -34,6 +34,7 @@ import { payrollInForce } from "./payroll.js";
 import { EURO_BASE_YEAR, euroWindow } from "./basket.js";
 import { SOFIA_CITY_CODE } from "./region.js";
 import { buyerPanel, dealLawInForce } from "./deal.js";
+import { euFigureText, euPeriodText } from "./europe.js";
 
 /**
  * The gross the salary tile converts. A round figure, said to be one, so the
@@ -51,6 +52,12 @@ export const DEAL_EXAMPLE_PRICE = 150000;
 
 /** The group of the basket the prices tile reads: food, «Храна». */
 export const FOOD_GROUP = "CP011";
+
+/**
+ * The one block of `eu_compare.json` the tile of `/evropa/` quotes: the price
+ * level, the half of the page's opening sentence that needs no arithmetic.
+ */
+export const EU_TILE_BLOCK = "price_level";
 
 const both = (fill) => ({ bg: fill("bg"), en: fill("en") });
 
@@ -204,6 +211,18 @@ function dealFigure(today) {
   };
 }
 
+/** Bulgaria's price level, as a share of the EU's, from the year it is for. */
+function europeFigure(euCompare) {
+  const block = euCompare?.[EU_TILE_BLOCK];
+  const value = block?.values?.BG;
+  if (!Number.isFinite(value) || !block.ref_period) return null;
+  return {
+    value: both((lang) => euFigureText(EU_TILE_BLOCK, value, lang)),
+    what: COPY.navFigEurope,
+    source: source(COPY.navWhoEurostat, (lang) => euPeriodText(block.ref_period, lang)),
+  };
+}
+
 /**
  * Every tool's figure, by tool id; a tool with none is absent or null.
  *
@@ -222,5 +241,6 @@ export function toolFigures(payloads, today = "") {
     cities: citiesFigure(read("cityPrice")),
     deal: dealFigure(today),
     credit: creditFigure(read("mortgage")),
+    europe: europeFigure(read("euCompare")),
   };
 }

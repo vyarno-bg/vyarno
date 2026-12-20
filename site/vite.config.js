@@ -119,6 +119,7 @@ export default defineConfig({
     //   market/index.html  → /market/     the property market
     //   credit/index.html  → /credit/     what borrowing costs
     //   salary/index.html  → /salary/     gross to net and back, the payslip
+    //   evropa/index.html  → /evropa/     Bulgaria among the 27
     //   legal/index.html   → /legal/      terms, privacy, ЗЕТ чл. 4 identity, sources
     //   support/index.html → /support/    how the project is paid for
     //   en/…               → /en/…        each of those again, in English
@@ -154,6 +155,7 @@ export default defineConfig({
         salary: resolve(__dirname, "salary/index.html"),
         deal: resolve(__dirname, "sdelka/index.html"),
         prices: resolve(__dirname, "ceni/index.html"),
+        europe: resolve(__dirname, "evropa/index.html"),
         legal: resolve(__dirname, "legal/index.html"),
         support: resolve(__dirname, "support/index.html"),
         directory: resolve(__dirname, "vsichko/index.html"),
@@ -165,6 +167,7 @@ export default defineConfig({
         enSalary: resolve(__dirname, "en/salary/index.html"),
         enDeal: resolve(__dirname, "en/sdelka/index.html"),
         enPrices: resolve(__dirname, "en/ceni/index.html"),
+        enEurope: resolve(__dirname, "en/evropa/index.html"),
         enLegal: resolve(__dirname, "en/legal/index.html"),
         enSupport: resolve(__dirname, "en/support/index.html"),
         enDirectory: resolve(__dirname, "en/vsichko/index.html"),

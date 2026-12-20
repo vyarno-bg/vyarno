@@ -17,6 +17,7 @@ import {
   EU_AGGREGATE,
   EU_FIGURES,
   euFigureText,
+  euPeriodText,
   euRanking,
   europeFirstScreen,
   europeView,
@@ -169,6 +170,10 @@ test("each figure is written in its own unit", () => {
   assert.equal(euFigureText("inflation", 6, "bg"), "6,0%");
   assert.equal(euFigureText("net_earnings", 14449.94, "bg"), `14${NBSP}450${NBSP}€`);
   assert.equal(euFigureText("minimum_wage", 620, "en"), "€620");
+  assert.equal(euFigureText("minimum_wage", 993, "bg", "pps"), `993${NBSP}СПС`);
+  assert.equal(euFigureText("minimum_wage", 1993, "en", "pps"), `1,993${NBSP}PPS`);
+  // A falling price level is a figure with a minus a reader can see.
+  assert.equal(euFigureText("inflation", -0.4, "en"), "−0.4%");
   assert.equal(euFigureText("unknown", 1, "bg"), "—");
   assert.equal(euFigureText("inflation", null, "bg"), "—");
 });
@@ -177,6 +182,12 @@ test("a half-year is the day its minimum wage is in force", () => {
   assert.equal(halfYearDay("2026-S1"), "2026-01-01");
   assert.equal(halfYearDay("2026-S2"), "2026-07-01");
   assert.equal(halfYearDay("2026-07"), null);
+  assert.equal(euPeriodText("2026-S2", "bg"), "1 юли 2026 г.");
+  assert.equal(euPeriodText("2026-S1", "en"), "1 January 2026");
+  // A year is said with its «г.», which `periodLong` leaves to the caller.
+  assert.equal(euPeriodText("2025", "bg"), "2025 г.");
+  assert.equal(euPeriodText("2025", "en"), "2025");
+  assert.equal(euPeriodText("2026-11", "bg"), "ноември 2026 г.");
 });
 
 test("Eurostat's minimum wage and the law's are one figure only within a euro", () => {

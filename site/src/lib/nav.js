@@ -98,6 +98,14 @@ export const TOOLS = Object.freeze(
       label: COPY.navNumbers,
       says: COPY.navNumbersSays,
     },
+    {
+      id: "europe",
+      group: "numbers",
+      href: "/evropa/",
+      icon: "eu",
+      label: COPY.navEurope,
+      says: COPY.navEuropeSays,
+    },
   ].map(Object.freeze)
 );
 
@@ -131,7 +139,10 @@ export const BAR = Object.freeze(
   [
     ...toolsIn("money").map((tool) => ({ ...tool, on: "both" })),
     { ...GROUPS[1], on: "both", menu: true },
-    ...toolsIn("numbers").map((tool) => ({ ...tool, on: "wide" })),
+    // One word past housing is what a 960px bar holds beside the controls, so
+    // it is the group's first page, `/how/`, whose sections link on to the
+    // rest of it. The directory and the footer list the whole group.
+    { ...toolsIn("numbers")[0], on: "wide" },
     { ...DIRECTORY, on: "phone" },
   ].map(Object.freeze)
 );
