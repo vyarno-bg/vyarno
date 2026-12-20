@@ -515,6 +515,57 @@ prints 30% or more and is never read as under; what moved is the half point
 below the line, from within to at. The euro gap beside the home verdict prints
 in cents where whole euros would print €0 next to "over" or "under".
 
+## A property deal, both sides
+
+`/sdelka/` prices a purchase and a sale by the acts that set each charge. The
+formulas are `mirror.js`'s DEAL block, the figures are `deal-law.js`'s dated
+table, and `view/deal.js` decides which base and which rows go in. Everything is
+whole euro cents, because each line is a legal amount and the receipt has to add
+up to the cent it prints.
+
+```
+base            = max(price, tax valuation)            # ЗННД чл. 96, ал. 3; ЗМДТ чл. 46, ал. 2, т. 1
+notary(b)       = fixed_k + rate_k × (b − floor_k), ≤ cap   # Тарифа т. 8, k = last floor < b
+registry(b)     = max(0,1% × b, floor)                 # Тарифа на АВ чл. 2, ал. 1
+municipal tax   = rate × base, rate ∈ [0,1%; 3%]       # ЗМДТ чл. 47, ал. 2
+  − 23% of it   when чл. 47а holds (from 1.01.2027, base ≤ €300 000)
+VAT on notary   = 20% × notary                         # ЗДДС чл. 66, ал. 1, т. 1
+mortgage deed   = notary(loan) + VAT + registry(loan)  # ЗННД чл. 97, ал. 1, т. 7
+seller tax      = 10% × (gain − 10% of gain)           # ЗДДФЛ чл. 33, ал. 1; чл. 48, ал. 1
+```
+
+**The two tariffs are in leva and nobody restated them.** Both decrees were last
+amended before the euro (the notary's in ДВ, бр. 39 от 2009 г.; the registry's
+in ДВ, бр. 115 от 2025 г., still in leva), and a search of the gazette's 2025
+and 2026 issues found no euro text for either. ЗВЕРБ чл. 11, ал. 2 deems every lev
+figure in an existing act a euro figure at the official rate, and чл. 12–13 say
+how: divide by 1,95583 unrounded, round to the cent on the third decimal. So
+`deal-law.js` keeps the figures as printed, `mirror.js#bgnToEurCents` applies the
+statute, and the page says the conversion is the law's. Converting each printed
+figure is what чл. 11 describes; converting the finished fee instead differs by
+under a cent, which `verify_deal_costs.mjs` pins at every floor.
+
+**"Над" is strict.** «До 100 лв. включително» puts a base exactly on a floor in
+the bracket below. Rounded separately, the euro floors leave adjacent brackets
+up to two thirds of a cent apart, and the fee is still monotone across every one
+of them.
+
+**The seller's exemptions are per tax year.** ЗДДФЛ чл. 13, ал. 1, т. 1 frees the
+income «придобити през данъчната година» from one home held more than three years
+(б. „а“) and from up to two properties of any kind held more than five (б. „б“).
+«Повече от» excludes the anniversary itself, and a 29 February acquisition
+reaches its anniversary on 28 February. A home that fits both letters is counted
+under б. „а“, which leaves both б. „б“ places for property with no other way out.
+A trader or sole trader selling in the course of business is outside all of it
+(чл. 13, ал. 5).
+
+**What the page leaves out, and says so:** VAT on a purchase from a company, a
+property bought before it was built, a gift or an inheritance, a share of a
+property, a non-resident seller, the notary's surcharges for work outside the
+office (Тарифа т. 23), the bank's own fees, and certificates a municipality
+charges for. Each is either a different tax or a figure no act sets for
+everybody.
+
 ## What households owe — three pieces of arithmetic over БНБ's cells
 
 Every euro amount on `/credit/` is a cell БНБ published, with three exceptions.

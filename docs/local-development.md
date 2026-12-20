@@ -326,6 +326,9 @@ off that rather than from here:
   rejection branches that keep a bad value out of `{@html}`.
 - `verify_net_salary.mjs` — gross↔net payroll: the cap, the flat tax, the
   inverse round-trip.
+- `verify_deal_costs.mjs` — a property deal: every notary bracket at its floor,
+  the cap, the registration minimum, the seller's exemptions at their
+  anniversaries, and receipts that add up to their own totals.
 - `verify_mirror_math.mjs` — the rest of `mirror.js`: the anchor contract,
   personal vs official inflation, the real-wage division, the percentile
   direction, annuity and its inverse, savings erosion, the tax wedge.

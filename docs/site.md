@@ -106,6 +106,7 @@ site/
 │   ├── payload-cadence.mjs    # the manifest's cadenceDays as JSON, and the weekly alert's line
 │   ├── near.mjs               # the float comparator, and the tolerance it carries
 │   ├── verify_net_salary.mjs      # gross ↔ net payroll pair
+│   ├── verify_deal_costs.mjs      # a property deal's fees and taxes, to the cent
 │   ├── verify_mirror_math.mjs     # every formula in mirror.js
 │   ├── verify_plot.mjs            # the geometry every chart is drawn with
 │   │                              # one suite per module under src/lib/view/,
@@ -171,6 +172,8 @@ site/
         ├── payloads.js   # WHICH payloads exist at all (the manifest)
         ├── data.js       # fetch wrappers + the fallback chains
         ├── mirror.js     # pure FORMULAS (the only domain math)
+        ├── deal-law.js   # the tariffs and tax rules a deal is priced by,
+        │                 # each with its act, article and in-force day
         ├── plot.js       # pure PLOT GEOMETRY — a figure to a coordinate,
         │                 # and the two axes. Knows no box; takes one
         ├── view/         # pure DERIVED VALUES (the wiring)  ← read this
