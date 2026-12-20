@@ -280,9 +280,10 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             bands=ESTAT_BANDS,
             observed="2026-06-08 23:00 Brussels",
         ),
-        # Watched in the survey's round with the two cubes above. Both are one
-        # table for every member and are re-loaded as members report, which is
-        # all the December timestamps below say; the sweep picks those up.
+        # Watched in the survey's round with the two cubes above. All four are
+        # re-loaded as members report, and on the same nights: tenure and this
+        # pair's second on 16 December 2026, overburden and the first on the
+        # 8th. So the sweep starts the arm on no day the two above did not.
         Release(
             label="ilc_lvho05a — overcrowding, every member",
             url=_estat("ilc_lvho05a"),
@@ -302,6 +303,20 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             days=tuple(range(1, 32)),
             bands=ESTAT_BANDS,
             observed="2026-12-16 23:00 Brussels — a re-load, carrying Bulgaria's 2025",
+        ),
+        Release(
+            label="demo_r_pjanaggr3 — population of every област",
+            url=_estat("demo_r_pjanaggr3"),
+            marker=EUROSTAT_UPDATED,
+            tz=CET,
+            # «Data are released via Eurobase during March-April of each
+            # year» (`demo_r_gind3_esms` §8.1), each 1 January a year and a
+            # quarter after it. The December stamp is a revision. Every day
+            # but the 15th, when the backstop runs the arm and reads it anyway.
+            months=(3, 4),
+            days=tuple(d for d in range(1, 32) if d != 15),
+            bands=ESTAT_BANDS,
+            observed="2026-12-10 23:00 Brussels — a re-load, carrying 1 January 2025",
         ),
         Release(
             label="cens_21dwob_r3 — 2021 census dwelling stock",

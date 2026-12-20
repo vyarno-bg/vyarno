@@ -51,6 +51,9 @@ import {
   PRICE_TO_INCOME_DECIMALS,
   marketHousingConditions,
   CONDITIONS_DECIMALS,
+  marketRegionPopulation,
+  marketRegionPopulationLines,
+  POPULATION_CHANGE_DECIMALS,
 } from "../src/lib/view/market.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
@@ -1100,6 +1103,8 @@ test("every market series a chart is drawn from contains zero in its scale", () 
     withParentsEu: marketHousingConditions(structure).withParents.lines[0],
     withParentsBg: marketHousingConditions(structure).withParents.lines[1],
     withParentsMen: marketHousingConditions(structure).withParents.split.halves[1],
+    populationBg: marketRegionPopulationLines(structure, "BG").lines[0],
+    populationVidinOld: marketRegionPopulationLines(structure, "vidin").lines[2],
   };
   for (const [name, series] of Object.entries(all)) {
     assert.ok(series.points.length > 4, `${name} carries ${series.points.length} points`);
@@ -2234,4 +2239,154 @@ test("the published conditions ranks agree with an independent sort of the paylo
       key
     );
   }
+});
+
+// ---------------------------------------------------------------------------
+// Population by област
+// ---------------------------------------------------------------------------
+
+/** Three области and the country, each group adding to its total. */
+function population() {
+  const place = (total, young, working, old) => ({
+    TOTAL: total,
+    Y_LT15: young,
+    "Y15-64": working,
+    Y_GE65: old,
+  });
+  return {
+    population: {
+      dataset: "demo_r_pjanaggr3",
+      source_url: "https://example.invalid/demo_r_pjanaggr3",
+      api_url: "https://example.invalid/api/demo_r_pjanaggr3",
+      unit: "persons",
+      ref_period: "2025",
+      national: place(
+        { 2000: 1600, 2024: 1480, 2025: 1320 },
+        { 2000: 300, 2024: 210, 2025: 185 },
+        { 2000: 1000, 2024: 900, 2025: 825 },
+        { 2000: 300, 2024: 370, 2025: 310 }
+      ),
+      national_status: { TOTAL: { 2024: "b" } },
+      series_by_region: {
+        // Halved since 2000, and old.
+        vidin: place(
+          { 2000: 200, 2024: 110, 2025: 100 },
+          { 2000: 40, 2024: 12, 2025: 10 },
+          { 2000: 120, 2024: 60, 2025: 55 },
+          { 2000: 40, 2024: 38, 2025: 35 }
+        ),
+        // Grown, printed at «+7,0%».
+        sofiya: place(
+          { 2000: 1000, 2024: 1060, 2025: 1070 },
+          { 2000: 200, 2024: 160, 2025: 160 },
+          { 2000: 650, 2024: 700, 2025: 700 },
+          { 2000: 150, 2024: 200, 2025: 210 }
+        ),
+        // Larger than Видин and fallen further, so a rank by size and a
+        // rank by change disagree about it.
+        "sofia-oblast": place(
+          { 2000: 400, 2024: 310, 2025: 150 },
+          { 2000: 60, 2024: 38, 2025: 15 },
+          { 2000: 230, 2024: 140, 2025: 70 },
+          { 2000: 110, 2024: 132, 2025: 65 }
+        ),
+      },
+      status_by_region: { vidin: { Y_GE65: { 2025: "p" } } },
+      nuts3_by_region: { vidin: "BG311", sofiya: "BG411", "sofia-oblast": "BG412" },
+      note: "demo_r_pjanaggr3 definition",
+    },
+  };
+}
+
+const POPULATION_NAMES = {
+  regions: [
+    { code: "vidin", bg_name: "Видин", en_name: "Vidin" },
+    { code: "sofiya", bg_name: "София(столица)", en_name: "Sofia cap." },
+    { code: "sofia-oblast", bg_name: "София", en_name: "Sofia" },
+  ],
+};
+
+test("the области rank by their change since the first year, highest first", () => {
+  const p = marketRegionPopulation(population(), POPULATION_NAMES);
+  assert.equal(POPULATION_CHANGE_DECIMALS, 1);
+  assert.equal(p.year, "2025");
+  assert.equal(p.from, "2000");
+  assert.deepEqual(
+    p.rows.map((r) => [r.code, r.rank]),
+    [
+      ["sofiya", 1],
+      ["vidin", 2],
+      ["sofia-oblast", 3],
+    ]
+  );
+  assert.equal(p.of, 3);
+  assert.deepEqual(p.grew, ["sofiya"]);
+  assert.ok(near(p.rows[0].changePct, 7, 1e-9));
+  assert.ok(near(p.rows[1].changePct, -50, 1e-9));
+  assert.ok(near(p.rows[1].workingAgeChangePct, ((55 - 120) / 120) * 100, 1e-9));
+  assert.equal(p.rows[1].nuts3, "BG311");
+  assert.equal(p.rows[1].population, 100);
+  assert.ok(near(p.national.changePct, ((1320 - 1600) / 1600) * 100, 1e-9));
+  assert.deepEqual(p.derivedFrom, ["https://example.invalid/api/demo_r_pjanaggr3"]);
+  assert.match(p.method, /1 January 2025 against the same count on 1 January 2000/);
+});
+
+test("each age group is a share of its own total in the newest year", () => {
+  const p = marketRegionPopulation(population(), POPULATION_NAMES);
+  const vidin = p.rows.find((r) => r.code === "vidin");
+  assert.ok(near(vidin.over65Pct, 35, 1e-9));
+  assert.ok(near(vidin.workingAgePct, 55, 1e-9));
+  assert.ok(near(vidin.under15Pct, 10, 1e-9));
+  assert.ok(near(vidin.under15Pct + vidin.workingAgePct + vidin.over65Pct, 100, 1e-9));
+  assert.ok(near(p.national.over65Pct, (310 / 1320) * 100, 1e-9));
+});
+
+test("the two Софии are named as the picker names them, and not at all without names", () => {
+  const p = marketRegionPopulation(population(), POPULATION_NAMES);
+  const by = Object.fromEntries(p.rows.map((r) => [r.code, [r.bgName, r.enName]]));
+  assert.deepEqual(by.sofiya, ["София", "Sofia"]);
+  assert.deepEqual(by["sofia-oblast"], ["Софийска област", "Sofia oblast"]);
+  assert.deepEqual(
+    marketRegionPopulation(population()).rows.map((r) => [r.bgName, r.enName]),
+    [
+      [null, null],
+      [null, null],
+      [null, null],
+    ]
+  );
+});
+
+test("one област's lines share a scale from zero and carry their own flags", () => {
+  const vidin = marketRegionPopulationLines(population(), "vidin");
+  assert.deepEqual(
+    vidin.lines.map((l) => l.age),
+    ["TOTAL", "Y15-64", "Y_GE65"]
+  );
+  assert.deepEqual(vidin.scale, { min: 0, max: 200 });
+  assert.deepEqual(vidin.lines[2].flags, { 2025: "p" });
+  assert.deepEqual(vidin.lines[0].flags, {});
+  const country = marketRegionPopulationLines(population(), "BG");
+  assert.deepEqual(country.lines[0].flags, { 2024: "b" });
+  assert.equal(country.scale.max, 1600);
+  assert.deepEqual(marketRegionPopulationLines(population(), "nowhere").lines, []);
+  assert.deepEqual(marketRegionPopulation(null).rows, []);
+});
+
+test("the published population ranks agree with an independent reading of the payload", () => {
+  const structure = read("house_market_structure");
+  if (!structure?.population) return; // no refresh in this checkout
+  const block = structure.population;
+  const p = marketRegionPopulation(structure, read("region_salary"));
+  assert.equal(p.of, 28);
+  const first = Object.keys(block.national.TOTAL).sort()[0];
+  const change = (s) => Math.round((s.TOTAL[block.ref_period] / s.TOTAL[first] - 1) * 1000) / 10;
+  const vidin = p.rows.find((r) => r.code === "vidin");
+  const above = Object.values(block.series_by_region).filter(
+    (s) => change(s) > change(block.series_by_region.vidin)
+  ).length;
+  assert.equal(vidin.rank, 1 + above);
+  assert.ok(
+    p.rows.every((r) => r.bgName && r.enName),
+    "a published област has no name"
+  );
 });

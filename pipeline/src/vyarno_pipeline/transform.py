@@ -48,7 +48,7 @@ from vyarno_pipeline.models import (
     GroupObservation,
     TimeSeriesObservation,
 )
-from vyarno_pipeline.regions import REGIONS
+from vyarno_pipeline.regions import NUTS3_BY_REGION, REGIONS
 from vyarno_pipeline.sources.eurostat import (
     CENSUS_DWELLINGS_DATASET,
     CONSTRUCTION_BASE_YEAR,
@@ -67,6 +67,7 @@ from vyarno_pipeline.sources.eurostat import (
     IW_DATASET,
     MINR_DATASET,
     OVERCROWDING_SLICES,
+    POPULATION_AGES,
     PRICE_TO_INCOME_BASE_YEAR,
     PRICE_TO_INCOME_INDEX_UNIT,
     PRICE_TO_INCOME_UNIT,
@@ -1393,20 +1394,79 @@ def build_housing_conditions_blocks(conditions: HousingConditionsEu) -> dict[str
     }
 
 
+# The age groups published; `UNK` is the fourth piece of `TOTAL` and is
+# refused unless empty, so these three always add up to it.
+POPULATION_PUBLISHED_AGES = tuple(a for a in POPULATION_AGES if a != "UNK")
+
+
+def build_population_block(cube: CubeFetch) -> dict:
+    """Residents on 1 January for Bulgaria and each област, by broad age group.
+
+    Keyed by `regions.py`'s own code, the one `region_salary.json` and
+    `city_price.json` use, so a page joins the three without a table of its
+    own. People of unknown age would be a fourth group nobody draws; Bulgaria
+    has reported none in any year, and a year that has some stops the run.
+    """
+    unknown = [r for r in cube.rows if r.get("age") == "UNK" and r.get("value")]
+    if unknown:
+        where = ", ".join(sorted({f"{r['geo']} {r['time']}" for r in unknown}))
+        raise ValueError(f"{cube.dataset}: people of unknown age in {where}")
+    region_of = {nuts: code for code, (nuts, _) in NUTS3_BY_REGION.items()}
+    series: dict[str, dict[str, dict[str, int]]] = {}
+    status: dict[str, dict[str, dict[str, str]]] = {}
+    for r in cube.rows:
+        if r.get("age") not in POPULATION_PUBLISHED_AGES or r.get("value") is None:
+            continue
+        key = "BG" if r["geo"] == "BG" else region_of[r["geo"]]
+        series.setdefault(key, {}).setdefault(r["age"], {})[str(r["time"])] = int(r["value"])
+        if r.get("status"):
+            status.setdefault(key, {}).setdefault(r["age"], {})[str(r["time"])] = r["status"]
+
+    def ordered(by_age: dict[str, dict]) -> dict[str, dict]:
+        return {
+            a: dict(sorted(by_age[a].items())) for a in POPULATION_PUBLISHED_AGES if a in by_age
+        }
+
+    national = series.pop("BG", {})
+    return {
+        "_role": "PEOPLE: residents of Bulgaria and of each област on 1 January, by broad age",
+        "dataset": cube.dataset,
+        "source_url": cube.page_url,
+        "api_url": cube.api_url,
+        "unit": "persons",
+        "ref_period": max(national.get("TOTAL", {}), default=None),
+        "ages": list(POPULATION_PUBLISHED_AGES),
+        "national": ordered(national),
+        "national_status": status.pop("BG", {}),
+        "series_by_region": {
+            code: ordered(series[code]) for code in NUTS3_BY_REGION if code in series
+        },
+        "status_by_region": status,
+        "nuts3_by_region": {code: nuts for code, (nuts, _) in NUTS3_BY_REGION.items()},
+        "note": (
+            "Usually resident population on 1 January of the year each figure is "
+            "keyed by, as Eurostat publish it for Bulgaria and its 28 NUTS 3 "
+            "regions, which are the области. The three age groups add up to the "
+            "total, and the regions to the country."
+        ),
+    }
+
+
 def build_house_market_structure_payload(
     structure: dict[str, CubeFetch],
     as_of: date,
     *,
     price_to_income: CubeFetch,
     conditions: HousingConditionsEu,
+    population: CubeFetch,
 ) -> dict:
-    """Shape the six Eurostat structure cubes into `house_market_structure.json`.
+    """Shape the seven Eurostat structure cubes into `house_market_structure.json`.
 
     Who owns, who owes, how many homes stood empty at the census, how crowded
-    they are, who has not left home, and whether any of it is expensive against
-    what people earn. None of these is quarterly and none is a transaction,
-    which is why they are a second file rather than more keys on the first:
-    they move on three different clocks, and a payload
+    they are, who has not left home, how many people each област has, and
+    whether any of it is expensive against what people earn. None of these is
+    quarterly and none is a transaction, which is why they are a second file
+    rather than more keys on the first: they move on four different clocks, and a payload
     whose freshness row has to describe an annual survey and a 2021 census at
     once can date neither honestly.
 
@@ -1460,17 +1520,17 @@ def build_house_market_structure_payload(
         "source": "eurostat",
         "source_url": tenure_cube.page_url,
         "notes": (
-            "The structure of Bulgarian housing, from six Eurostat cubes on "
-            "three different clocks: tenure, housing-cost overburden, "
+            "The structure of Bulgarian housing, from seven Eurostat cubes on "
+            "four different clocks: tenure, housing-cost overburden, "
             "overcrowding and young adults in the parental household are "
-            "annual EU-SILC, the dwelling counts are a census snapshot, and "
-            "the price-to-income ratio is annual national accounts against "
-            "the house price index. Overcrowding, the parental household and "
-            "the price-to-income ratio are for every EU member, the first two "
-            "from 2015. Every figure is "
-            "Eurostat's own, unmodified. Nothing here is derived — the "
-            "unoccupied share and any comparison between these figures is "
-            "computed in the reader's browser from the counts below."
+            "annual EU-SILC, the dwelling counts are a census snapshot, the "
+            "price-to-income ratio is annual national accounts against the "
+            "house price index, and the population of each област is counted "
+            "on 1 January. Overcrowding, the parental household and the "
+            "price-to-income ratio are for every EU member, the first two from "
+            "2015. Every figure is Eurostat's own, unmodified. Nothing here is "
+            "derived — the unoccupied share and any comparison between these "
+            "figures is computed in the reader's browser from the counts below."
         ),
         "payload_name": "house_market_structure",
         "ref_period": tenure_period,
@@ -1525,6 +1585,7 @@ def build_house_market_structure_payload(
         },
         "price_to_income": build_price_to_income_block(price_to_income),
         **build_housing_conditions_blocks(conditions),
+        "population": build_population_block(population),
         # **'Unoccupied' is a usual-residence test, not a presence test**, and
         # writing it as census night states the one reading Eurostat's census
         # metadata names to rule out: «conventional dwellings with persons

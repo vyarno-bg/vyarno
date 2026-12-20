@@ -1360,6 +1360,21 @@ reader gets from the two figures beside it. The halves are drawn on a scale
 shared with the headline; the definitions, and why 25-34, are in
 `docs/sources/eurostat.md` §"`ilc_lvho05a` and `ilc_lvps08`".
 
+### Population by област
+
+```
+change[r]      = (TOTAL[r][to] / TOTAL[r][from] − 1) × 100     from = the first year, 2000
+groupShare[r]  = group[r][to] / TOTAL[r][to] × 100              Y_LT15, Y15-64, Y_GE65
+rank           = 1 + области printed strictly above, at one decimal
+```
+
+Counts on 1 January, so `to` is the start of a year and never an average over
+it. **The change is ranked, not the count**: Sofia-city's size is not news, and
+that it is the one област with more people than in 2000 is. The three shares
+add to 100 because the three groups add to the total, which the pipeline holds
+exactly. Names come from `region_salary.json` through `view/region.js`'s
+renamer, so the two Софии print as the picker prints them.
+
 ### Every field the page loads, and what happens to it
 
 Every payload the page loads is below, field by field: **drawn, or not drawn
@@ -1421,7 +1436,9 @@ rows add to it in front of the reader, which is the check; a row reading 100.0
 is the arithmetic printed rather than shown. **`price_to_income`**: no section
 of the page draws `view/market.js#marketPriceToIncome` yet. **`overcrowding`
 and `with_parents`**: no section of the page draws
-`view/market.js#marketHousingConditions` yet.
+`view/market.js#marketHousingConditions` yet. **`population`**: no section of
+the page draws `view/market.js#marketRegionPopulation` or
+`#marketRegionPopulationLines` yet.
 
 **`nsi_housing.json`**
 
@@ -1512,6 +1529,7 @@ basket.
 | construction cost is set against the new-dwelling price index on one base, over the quarters both carry | `view/market.js#marketSupply` rebases the `new` field through `mirror.js#rebaseToYear` at `construction_cost.base_year` |
 | a price-to-income rank is distance from each member's own average, at whole numbers, with the aggregates beside it | `view/market.js#marketPriceToIncome` ranks through `mirror.js#rankDescending` at `PRICE_TO_INCOME_DECIMALS` |
 | a change in a share is the difference a reader gets from the two printed shares | `view/market.js#marketHousingConditions` subtracts through `mirror.js#changePoints` at `CONDITIONS_DECIMALS`, which has no default |
+| an област's population is named as the picker names it | `view/market.js#marketRegionPopulation` reads the names through `view/region.js#regionDisplayName`, and carries none without `region_salary.json` |
 | the market strip positions and never scores | `mirror.js#rangePosition` takes one reading and one range, so there is no second series to weigh it against and no total to draw |
 | the sector card can never become a sector rank | `mirror.js#meanRungPosition` takes no anchor, so there is no parameter to hand it a sector average through |
 

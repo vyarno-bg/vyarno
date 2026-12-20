@@ -1777,3 +1777,106 @@ export function marketHousingConditions(structure) {
     withParents: conditionsShare(structure?.with_parents ?? null),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Population by област
+// ---------------------------------------------------------------------------
+
+/** The precision a population change is printed and ranked at. */
+export const POPULATION_CHANGE_DECIMALS = 1;
+
+/** `demo_r_pjanaggr3`'s three broad age groups, which add up to the total. */
+const POPULATION_GROUPS = Object.freeze(["Y_LT15", "Y15-64", "Y_GE65"]);
+
+/**
+ * How many people each област has on 1 January, how that moved since the
+ * first year published, and how old they are: the demand under every price on
+ * this page, which a buyer and a seller read in opposite directions.
+ *
+ * **Ranked by the change, highest first**, at the printed precision. Every
+ * figure is two published counts divided, a change on the first year or a
+ * group's share of its own total, and `method` says which. Names are НСИ's
+ * from `region_salary.json`, through the picker's renamer, so the two Софии
+ * read as they do in the picker; without that payload a row carries its code.
+ *
+ * @param {object|null} structure  house_market_structure.json
+ * @param {object|null} [regionSalary]  region_salary.json, for the names only
+ */
+export function marketRegionPopulation(structure, regionSalary = null) {
+  const block = structure?.population ?? null;
+  const year = block?.ref_period ?? null;
+  const from = Object.keys(block?.national?.TOTAL ?? {}).sort()[0] ?? null;
+  const at = (series, y) => series?.[y ?? ""] ?? null;
+  const describe = (byAge) => {
+    const total = at(byAge?.TOTAL, year);
+    const shares = sharePctByKey(
+      Object.fromEntries(POPULATION_GROUPS.map((age) => [age, at(byAge?.[age], year)])),
+      Object.fromEntries(POPULATION_GROUPS.map((age) => [age, total]))
+    );
+    return {
+      population: total,
+      changePct: changePct(total, at(byAge?.TOTAL, from)),
+      workingAgeChangePct: changePct(at(byAge?.["Y15-64"], year), at(byAge?.["Y15-64"], from)),
+      under15Pct: shares.Y_LT15 ?? null,
+      workingAgePct: shares["Y15-64"] ?? null,
+      over65Pct: shares.Y_GE65 ?? null,
+    };
+  };
+
+  const described = Object.fromEntries(
+    Object.entries(block?.series_by_region ?? {}).map(([code, byAge]) => [code, describe(byAge)])
+  );
+  const names = new Map(
+    (Array.isArray(regionSalary?.regions) ? regionSalary.regions : []).map((r) => [r?.code, r])
+  );
+  const rows = rankDescending(
+    Object.fromEntries(Object.entries(described).map(([code, d]) => [code, d.changePct])),
+    POPULATION_CHANGE_DECIMALS
+  ).map(({ key, rank }) => ({
+    code: key,
+    nuts3: block?.nuts3_by_region?.[key] ?? null,
+    bgName: names.has(key) ? regionDisplayName(names.get(key)?.bg_name, "bg") : null,
+    enName: names.has(key) ? regionDisplayName(names.get(key)?.en_name, "en") : null,
+    rank,
+    ...described[key],
+  }));
+
+  return {
+    year,
+    from,
+    rows,
+    of: rows.length,
+    grew: rows.filter((r) => r.changePct > 0).map((r) => r.code),
+    national: describe(block?.national ?? null),
+    definition: block?.note ?? null,
+    sourceUrl: block?.source_url ?? null,
+    apiUrl: block?.api_url ?? null,
+    method:
+      `Each count on 1 January ${year} against the same count on 1 January ${from}, ` +
+      `as a percentage change; each age group as a share of its own total in ${year}.`,
+    derivedFrom: block?.api_url ? [block.api_url] : null,
+  };
+}
+
+/**
+ * One област's people over every year published, or the country's under
+ * `"BG"`: the total, the working-age group and the over-65s, on one scale from
+ * zero, each with Eurostat's flags.
+ *
+ * @param {object|null} structure  house_market_structure.json
+ * @param {string} code  a `region_salary.json` code, or "BG"
+ */
+export function marketRegionPopulationLines(structure, code) {
+  const block = structure?.population ?? null;
+  const national = code === "BG";
+  const byAge = (national ? block?.national : block?.series_by_region?.[code]) ?? null;
+  const status = (national ? block?.national_status : block?.status_by_region?.[code]) ?? null;
+  const lines = byAge
+    ? ["TOTAL", "Y15-64", "Y_GE65"].map((age) => ({
+        age,
+        ...sourcedSeries(byAge[age], block),
+        flags: flagsFor(status?.[age], null),
+      }))
+    : [];
+  return { code, lines, scale: sharedScale(lines) };
+}

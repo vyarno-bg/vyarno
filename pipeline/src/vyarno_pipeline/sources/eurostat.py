@@ -55,6 +55,7 @@ from typing import Any, NamedTuple
 
 import httpx
 
+from vyarno_pipeline.regions import NUTS3_BY_REGION
 from vyarno_pipeline.sources import HEADERS
 
 BASE = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data"
@@ -997,6 +998,59 @@ def fetch_housing_conditions_eu() -> HousingConditionsEu:
             rows = [r for r in cube.rows if r.get(dim) == code]
             _require_periods(rows, cube.dataset, f"{dim}={code}", minimum=8)
     return HousingConditionsEu(overcrowding, with_parents)
+
+
+# Where Bulgarians live: residents of each област on 1 January, by broad age
+# group, as NUTS 3. Annual; the metadata (`demo_r_gind3_esms` §8.1) says each
+# year is «released via Eurobase during March-April» of the year after.
+POPULATION_DATASET = "demo_r_pjanaggr3"
+# Every Bulgarian region carries every year from 2000; 1996-1999 have gaps.
+POPULATION_SINCE_YEAR = "2000"
+# The three broad groups and `UNK`, which with them makes `TOTAL`. Asked for so
+# the transform can see it is empty rather than assume so.
+POPULATION_AGES = ("TOTAL", "Y_LT15", "Y15-64", "Y_GE65", "UNK")
+
+
+def fetch_population_by_region_bg() -> CubeFetch:
+    """Population on 1 January for Bulgaria and its 28 NUTS 3 regions, every age group.
+
+    The labels are checked before the rows are read: a NUTS revision keeps
+    codes that look the same and moves what they mean, and Eurostat answer
+    either version with 200.
+    """
+    geos = ["BG", *(nuts for nuts, _ in NUTS3_BY_REGION.values())]
+    params = {
+        "format": "JSON",
+        "lang": "EN",
+        "unit": "NR",
+        "sex": "T",
+        "age": list(POPULATION_AGES),
+        "sinceTimePeriod": POPULATION_SINCE_YEAR,
+        "geo": geos,
+    }
+    payload = _get(f"{BASE}/{POPULATION_DATASET}", params, timeout=60.0)
+    labels = _cube_labels(payload, "geo")
+    wrong = [
+        f"{nuts} is {labels.get(nuts)!r}, not {label!r}"
+        for nuts, label in NUTS3_BY_REGION.values()
+        if labels.get(nuts) != label
+    ]
+    if wrong:
+        raise ValueError(
+            f"{POPULATION_DATASET}: {'; '.join(wrong)}. The codes in regions.py were "
+            f"read against these labels, so a different label is a different area."
+        )
+    rows = _cube_to_rows(payload)
+    _require_geos(rows, POPULATION_DATASET, tuple(geos), excused={})
+    for age in POPULATION_AGES:
+        aged = [r for r in rows if r.get("age") == age]
+        _require_periods(aged, POPULATION_DATASET, f"age={age}", minimum=20)
+    return CubeFetch(
+        rows,
+        POPULATION_DATASET,
+        house_api_url(POPULATION_DATASET, params),
+        house_dataset_url(POPULATION_DATASET),
+    )
 
 
 UNEMPLOYMENT_DATASET = "une_rt_m"

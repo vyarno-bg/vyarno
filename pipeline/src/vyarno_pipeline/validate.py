@@ -44,6 +44,7 @@ from datetime import date
 import httpx
 
 from vyarno_pipeline.payroll import EMPLOYER_RATE_DERIVATION
+from vyarno_pipeline.regions import NUTS3_BY_REGION
 from vyarno_pipeline.sources.eurostat import (
     CONSTRUCTION_BASE_YEAR,
     EU_MEMBER_STATES,
@@ -1358,6 +1359,75 @@ def validate_house_market_structure(payload: dict) -> None:
     _validate_price_to_income(payload)
     for key in ("overcrowding", "with_parents"):
         _validate_eu_share(payload, key)
+    _validate_population(payload)
+
+
+# The three broad groups `demo_r_pjanaggr3` splits a population into.
+POPULATION_GROUPS = ("Y_LT15", "Y15-64", "Y_GE65")
+
+
+def _validate_population(payload: dict) -> None:
+    """Every област once, its age groups adding to its total, the 28 to the country.
+
+    Counts are whole people, so both sums are exact. A wrong `sex` or `unit`
+    answers 200 with plausible counts and survives neither; a region dropped
+    or filed twice breaks the second. Two codes swapped survive both, which is
+    why the fetch checks every code's label.
+    """
+    block = payload.get("population") or {}
+    regions = block.get("series_by_region") or {}
+    expected = {code: nuts for code, (nuts, _) in NUTS3_BY_REGION.items()}
+    if set(regions) != set(expected) or block.get("nuts3_by_region") != expected:
+        raise ValidationError(
+            f"population: the области are not regions.py's 28 under their NUTS codes "
+            f"(missing {sorted(set(expected) - set(regions))}, "
+            f"extra {sorted(set(regions) - set(expected))})."
+        )
+    national = block.get("national") or {}
+    years = sorted(national.get("TOTAL") or {})
+    if not years or int(years[-1]) - int(years[0]) + 1 != len(years):
+        raise ValidationError(f"population: Bulgaria's years are not one unbroken run: {years}")
+    status = {"Bulgaria": block.get("national_status"), **(block.get("status_by_region") or {})}
+    for name, by_age in {"Bulgaria": national, **regions}.items():
+        if sorted(by_age) != sorted(("TOTAL", *POPULATION_GROUPS)):
+            raise ValidationError(
+                f"population: {name} carries {sorted(by_age)}, not the total and three groups"
+            )
+        for age, points in by_age.items():
+            if sorted(points) != years:
+                raise ValidationError(f"population: {name} {age} covers other years than Bulgaria")
+            if not all(isinstance(v, int) and v > 0 for v in points.values()):
+                raise ValidationError(
+                    f"population: {name} {age} has a count that is not a positive whole number"
+                )
+            validate_status_flags(
+                points, (status.get(name) or {}).get(age), f"population {name} {age}"
+            )
+        for year in years:
+            parts = sum(by_age[age][year] for age in POPULATION_GROUPS)
+            if parts != by_age["TOTAL"][year]:
+                raise ValidationError(
+                    f"population: {name}'s three age groups add to {parts:,} in {year}, "
+                    f"not its total of {by_age['TOTAL'][year]:,}."
+                )
+    for age in ("TOTAL", *POPULATION_GROUPS):
+        for year in years:
+            summed = sum(by_age[age][year] for by_age in regions.values())
+            if summed != national[age][year]:
+                raise ValidationError(
+                    f"population: the 28 области add to {summed:,} ({age}, {year}), "
+                    f"not Bulgaria's {national[age][year]:,}. One is missing, doubled "
+                    f"or from another slice."
+                )
+    if block.get("ref_period") != years[-1]:
+        raise ValidationError(
+            f"population is dated {block.get('ref_period')} but its series ends at {years[-1]}"
+        )
+    if date.fromisoformat(payload["as_of"]).year - int(years[-1]) > ANNUAL_AGE_YEARS_MAX:
+        raise ValidationError(
+            f"population: the newest 1 January is {years[-1]}, more than "
+            f"{ANNUAL_AGE_YEARS_MAX} years before the payload's own date."
+        )
 
 
 # EU-SILC prints every share to one decimal, so a headline and either half of
