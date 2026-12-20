@@ -86,7 +86,8 @@ with no inputs at that month do not run. The printed order is the order
 3. **basket sum** — `Σ(w·r)` within ±0.5 pp of the headline. A sanity band, not
    an identity; it cannot be tightened.
 4. **group consistency** — a division's groups agree with the division.
-5. **coverage** — every code we intend to publish is present.
+5. **coverage** — every code we intend to publish is present, and on a full
+   release at the payload's own month, rate and index both.
 6. **link status** — every published `source_url` fetched and its **body**
    inspected. A 200 with `value: {}` is a failure, not a pass.
 7. **flash marker** — `is_flash` agrees with the payload's own two months. The

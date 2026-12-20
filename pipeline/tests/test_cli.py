@@ -457,6 +457,51 @@ def test_refresh_aborts_on_coverage_failure(tmp_path: Path, cubes):
     assert not (tmp_path / "hicp_categories.json").exists()
 
 
+def _drop_cell(cube: dict, code: str, period: str) -> None:
+    """Remove one code's observation at one month, leaving every other cell."""
+    dims, sizes = cube["id"], cube["size"]
+    strides = [1] * len(dims)
+    for i in range(len(dims) - 2, -1, -1):
+        strides[i] = strides[i + 1] * sizes[i + 1]
+    pinned = {
+        dims.index("coicop18"): cube["dimension"]["coicop18"]["category"]["index"][code],
+        dims.index("time"): cube["dimension"]["time"]["category"]["index"][period],
+    }
+    cube["value"] = {
+        k: v
+        for k, v in cube["value"].items()
+        if any((int(k) // strides[axis]) % sizes[axis] != at for axis, at in pinned.items())
+    }
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    ("cube", "code", "named"),
+    [
+        # A division's rate a month behind: the basket sum absorbs one
+        # believable rate, and the chain gate reads indices, not rates.
+        ("rch", "CP05", "CP05 is at {'rate': '2026-05'}"),
+        # A group's index a month behind: no other gate reads a group's months.
+        ("i15", "CP011", "CP011 (group of CP01) is at {'index': '2026-05'}"),
+    ],
+)
+def test_a_code_eurostat_has_not_filled_for_the_month_refuses_the_publish(
+    tmp_path: Path, cubes, cube: str, code: str, named: str
+):
+    """The transform takes each code's newest reading, so without this gate a
+    code missing the release month is published with last month's figure under
+    this month's `ref_period`, and the run exits 0."""
+    _drop_cell(cubes[cube], code, "2026-06")
+    _mock(cubes)
+
+    result = _run(tmp_path, "--skip-link-check")
+
+    assert result.exit_code == 3, result.output
+    assert named in result.output
+    assert not (tmp_path / "hicp_categories.json").exists()
+    assert not (tmp_path / "hicp_headline.json").exists()
+
+
 def test_a_year_counts_as_completed_once_its_december_is_published() -> None:
     """Eurostat publishes December in mid-January. Until it does, last year is
     still the partial one; from February a December that never arrived is the

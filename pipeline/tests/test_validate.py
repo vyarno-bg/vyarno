@@ -34,6 +34,7 @@ from vyarno_pipeline.validate import (
     validate_meta_labels_cover,
     validate_payroll,
     validate_reconciliation,
+    validate_reference_month,
     validate_sector_salary,
     validate_unemployment,
 )
@@ -551,6 +552,47 @@ def test_coverage_requires_the_caller_to_name_the_year_window():
         validate_coverage([_cat("CP01", years=(2020, 2026))], years=list(range(2020, 2027)))
     full = tuple(range(2020, 2027))
     validate_coverage([_cat("CP01", years=full, groups=[])], years=list(full))
+
+
+def _at(row, rate_month: str, index_month: str):
+    """`row` with its rate and its index dated independently."""
+    return row.model_copy(
+        update={
+            "ref_period": rate_month,
+            "latest_index": {**row.latest_index, "time": index_month},
+        }
+    )
+
+
+def _release(month: str = "2026-06") -> list[CategoryObservation]:
+    return [
+        _at(c, month, month).model_copy(update={"groups": [_at(g, month, month) for g in c.groups]})
+        for c in (_cat("CP01"), _cat("CP05"))
+    ]
+
+
+def test_reference_month_passes_when_every_row_is_at_the_payload_month():
+    validate_reference_month(_release(), "2026-06")
+
+
+def test_reference_month_refuses_a_division_whose_rate_is_a_month_behind():
+    """The transform takes each code's newest reading, so a division Eurostat
+    has not filled for the release month arrives with the month before, and
+    without this gate it is published under the newer date."""
+    cats = _release()
+    cats[1] = _at(cats[1], "2026-05", "2026-06")
+    with pytest.raises(ValidationError, match=r"CP05 is at \{'rate': '2026-05'\}"):
+        validate_reference_month(cats, "2026-06")
+
+
+def test_reference_month_reads_each_groups_index_month_too():
+    """A group's index is read by no other gate: chain reconciliation rebuilds
+    the all-items index from divisions alone."""
+    cats = _release()
+    group = cats[0].groups[0]
+    cats[0] = cats[0].model_copy(update={"groups": [_at(group, "2026-06", "2026-05")]})
+    with pytest.raises(ValidationError, match=r"CP011 \(group of CP01\) is at \{'index'"):
+        validate_reference_month(cats, "2026-06")
 
 
 # ---------------------------------------------------------------------------

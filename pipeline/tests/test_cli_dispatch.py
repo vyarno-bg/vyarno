@@ -95,6 +95,7 @@ ARM_GATES = {
         "validate_reconciliation": 1,  # gate 3
         "validate_group_consistency": 1,  # gate 4
         "validate_coverage": 1,  # gate 5
+        "validate_reference_month": 1,  # gate 5, the month half
         "validate_link_status": 1,  # gate 6
         "validate_headline_flash": 1,  # gate 7
     },

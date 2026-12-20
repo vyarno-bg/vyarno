@@ -516,8 +516,16 @@ def test_published_headline_and_categories_are_the_same_vintage():
         f"the all-items index ({index_month}) is ahead of the rate it is published "
         f"beside ({ref}) — Eurostat releases them the other way round"
     )
+    # Groups and both months of every row: `validate_reference_month` holds a
+    # fresh run to this, and this holds the file a run left on disk.
+    rows = [
+        *cats_payload["categories"],
+        *(g for c in cats_payload["categories"] for g in c["groups"]),
+    ]
     mismatched = [
-        c["cp_code"] for c in cats_payload["categories"] if c["ref_period"] != index_month
+        r["cp_code"]
+        for r in rows
+        if {r["ref_period"], r["latest_index"]["time"], cats_payload["ref_period"]} != {index_month}
     ]
     assert not mismatched, (
         f"the headline's index is at {index_month} but these categories disagree: "
