@@ -66,6 +66,8 @@ import { DOCS } from "../src/lib/legal.js";
 import { SUPPORT_COPY } from "../src/lib/support.js";
 import { PAYLOADS } from "../src/lib/payloads.js";
 import { cityRow, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
+import { marketCityPrices } from "../src/lib/view/market.js";
+import { creditGlance } from "../src/lib/view/credit.js";
 // The date a crawler reads off the JSON-LD is the same value the sitemap's
 // <lastmod> carries, so the assertion computes it the same way rather than
 // restating the rule.
@@ -759,6 +761,42 @@ test(
         html.includes(`id="${id}"`),
         `llms.txt points at ${path}#${id}, which that page lacks`
       );
+    }
+  }
+);
+
+test(
+  "the price and rate tables a search lands on are in the served HTML, captioned and dated",
+  { skip: needsBuild },
+  async () => {
+    // A crawler reads the served markup and nothing the bundle draws later. The
+    // per-city €/m² and the rates are what people search for, so each table has
+    // to be there whole, with a caption carrying the day we fetched it and a
+    // link on every row back to the page the figure came from (P3).
+    const tables = [
+      ["market", "m2", marketCityPrices(await shipped("city_price")).rows.length],
+      [
+        "credit",
+        "glance",
+        creditGlance(await shipped("mortgage"), await shipped("credit")).rows.length,
+      ],
+    ];
+    for (const lang of ["bg", "en"]) {
+      for (const [page, id, rows] of tables) {
+        const path = lang === "bg" ? [page, "index.html"] : ["en", page, "index.html"];
+        const html = await servedText(...path);
+        const at = html.indexOf(`<section id="${id}"`);
+        assert.ok(at > 0, `/${path.slice(0, -1).join("/")}/ serves no #${id}`);
+        const section = html.slice(at, html.indexOf("</section>", at));
+        const caption = /<caption[^>]*>([\s\S]*?)<\/caption>/.exec(section)?.[1] ?? "";
+        assert.match(caption, /20\d\d/, `#${id} (${lang}) has no dated caption`);
+        const body = section.slice(section.indexOf("<tbody"));
+        const trs = body.split("<tr").slice(1);
+        assert.equal(trs.length, rows, `#${id} (${lang}) serves ${trs.length} rows`);
+        for (const tr of trs) {
+          assert.match(tr, /href="https:\/\//, `#${id} (${lang}) has a row with no source link`);
+        }
+      }
     }
   }
 );

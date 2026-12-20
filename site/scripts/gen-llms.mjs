@@ -131,7 +131,7 @@ export function latestFigures(payloads) {
         period: block?.aprc_ref_period,
         url: block?.aprc_source_url,
         asOf: credit?.as_of,
-        page: "/credit/#other",
+        page: "/credit/#glance",
       });
     }
   }
@@ -188,7 +188,7 @@ export function figuresBlock(payloads) {
       "",
       `Asking price per m² by city: our median of imot.bg's per-district averages, ` +
         `fetched ${day(payloads.cityPrice.as_of)}, each with the date imot.bg put on its own ` +
-        `page. On the site: ${ORIGIN}/market/#afford`,
+        `page. On the site: ${ORIGIN}/market/#m2`,
       ...cities.map(
         (c) =>
           `- ${c.name}: €${integer(c.eur, "en")}/m²${c.dated ? `, page of ${c.dated}` : ""}. ` +

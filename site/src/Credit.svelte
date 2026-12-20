@@ -42,6 +42,7 @@
     creditBusinessSpread,
     creditFixation,
     creditFixationHistory,
+    creditGlance,
     creditLimits,
     creditOutstanding,
     creditProductHistory,
@@ -91,6 +92,7 @@
   const limits = $derived(creditLimits(mortgageInForce(mortgage, today)));
   const limitsAhead = $derived(lendingLimitsAhead(mortgage, today));
   const products = $derived(creditProducts(data.credit ?? null));
+  const glance = $derived(creditGlance(mortgage, data.credit ?? null));
   const productHistory = $derived(creditProductHistory(data.credit ?? null, mortgage));
   const owed = $derived(creditOutstanding(data.credit ?? null));
   const savings = $derived(creditSavings(data.credit ?? null));
@@ -146,6 +148,19 @@
     over_10y: COPY.crdFixOver10,
   };
 
+  const GLANCE_LABEL = {
+    aar: COPY.howKAar,
+    aprc: COPY.howKAprc,
+    outstanding: COPY.howKStock,
+    consumer: COPY.crdPConsumer,
+    consumer_aprc: COPY.crdGlanceConsumerAprc,
+    overdraft: COPY.crdPOverdraft,
+    card: COPY.crdPCard,
+    deposit_term: COPY.crdPDepositTerm,
+    deposit_overnight: COPY.crdPDepositOvernight,
+  };
+  const WHOSE = { ecb: COPY.crdWhoseEcb, bnb: COPY.crdWhoseBnb };
+
   const BLOCK_LABEL = {
     consumer: COPY.crdBlockConsumer,
     housing: COPY.crdBlockHousing,
@@ -177,6 +192,53 @@
   </p>
 
   <DataLate {notice} inset />
+
+  <!-- Every rate on the page in one table, above the sections that explain
+       them: a reader who searched for a rate gets it first, and the caption
+       carries the day we fetched it, which no card below does. -->
+  {#if glance.rows.length}
+    <section id="glance">
+      <h2>
+        <span class="l-bg">{COPY.crdGlanceHead.bg}</span>
+        <span class="l-en">{COPY.crdGlanceHead.en}</span>
+      </h2>
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.crdGlanceHead, $lang)}>
+        <table class="fig-table glance">
+          <caption>
+            {t(COPY.crdGlanceCaption, $lang, {
+              d: glance.fetched
+                .map((d) => dateShort(d, $lang))
+                .join($lang === "bg" ? " и " : " and "),
+            })}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">{t(COPY.crdGlanceColWhat, $lang)}</th>
+              <th scope="col" class="num">{t(COPY.crdGlanceColRate, $lang)}</th>
+              <th scope="col">{t(COPY.crdGlanceColSource, $lang)}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each glance.rows as row (row.key)}
+              <tr>
+                <th scope="row">{t(GLANCE_LABEL[row.key], $lang)}</th>
+                <td class="num mono">{number(row.value, 2, $lang)}%</td>
+                <td>
+                  <a class="src" href={row.sourceUrl} rel="noopener">
+                    {WHOSE[row.publisher] ? `${t(WHOSE[row.publisher], $lang)} · ` : ""}{periodLong(
+                      row.refPeriod,
+                      $lang
+                    )}
+                  </a>
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {/if}
 
   <!-- 1 ------------------------------------------------------------------ -->
   <section id="rates">
@@ -1719,6 +1781,24 @@
   }
   .chart figcaption .key.floor::before {
     border-top-color: var(--ink-2);
+  }
+  /* Three columns do not want the whole measure, for the reason
+     `.fig-table.afford` gives on /market/. The provenance cell is set in the
+     cards' own source register, so the table and the card agree. */
+  .fig-table.glance {
+    max-width: 40rem;
+  }
+  .glance .src {
+    font-family: var(--mono);
+    font-size: var(--fs-micro);
+    color: var(--muted);
+  }
+  /* A period broken before its «г.» reads as two things. A phone has no room
+     for the line, and there the wrap beats a table that scrolls sideways. */
+  @media (min-width: 640px) {
+    .glance .src {
+      white-space: nowrap;
+    }
   }
   /* The horizontal scroll box the tables sit in, and the focus ring that makes
      it reachable by keyboard. `fig-table.css` styles the table; the box around

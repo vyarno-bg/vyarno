@@ -541,6 +541,58 @@ export function creditProducts(credit) {
 }
 
 /**
+ * Every rate on the page in one table, for the reader who came for a number.
+ *
+ * Built from the same blocks the cards read, so the table and the card below it
+ * cannot disagree. Each row names its own publisher because the book rate is
+ * БНБ's and every other row the ЕЦБ's. A row with no value, period or link is
+ * dropped rather than printed bare (P3). `fetched` lists each payload's `as_of`
+ * once, so two refreshes on different days both show.
+ *
+ * @param {object|null} mortgage
+ * @param {object|null} credit
+ * @returns {{rows: Array<{key: string, value: number, refPeriod: string,
+ *            sourceUrl: string, publisher: string|null}>, fetched: string[]}}
+ */
+export function creditGlance(mortgage, credit) {
+  const nb = mortgage?.new_business ?? null;
+  const book = mortgage?.outstanding_stock ?? null;
+  const consumer = credit?.consumer ?? null;
+  const row = (key, value, refPeriod, sourceUrl, publisher) => ({
+    key,
+    value: Number.isFinite(value) ? value : null,
+    refPeriod: refPeriod ?? null,
+    sourceUrl: sourceUrl ?? null,
+    publisher: publisher ?? null,
+  });
+  const rows = [
+    row("aar", nb?.value_pct, nb?.ref_period, nb?.source_url, nb?.source),
+    row("aprc", nb?.aprc?.value_pct, nb?.aprc?.ref_period, nb?.aprc?.source_url, nb?.source),
+    row("outstanding", book?.value_pct, book?.ref_period, book?.source_url, book?.source),
+    row(
+      "consumer",
+      consumer?.value_pct,
+      consumer?.ref_period,
+      consumer?.source_url,
+      consumer?.source
+    ),
+    row(
+      "consumer_aprc",
+      consumer?.aprc_pct,
+      consumer?.aprc_ref_period,
+      consumer?.aprc_source_url,
+      consumer?.source
+    ),
+    ...["overdraft", "card", "deposit_term", "deposit_overnight"].map((key) => {
+      const b = credit?.[key] ?? null;
+      return row(key, b?.value_pct, b?.ref_period, b?.source_url, b?.source);
+    }),
+  ].filter((r) => r.value !== null && r.refPeriod && /^https:\/\//.test(r.sourceUrl ?? ""));
+  const fetched = [...new Set([mortgage?.as_of, credit?.as_of].filter(Boolean))].sort();
+  return { rows, fetched };
+}
+
+/**
  * Three of those prices over the same six years, on one scale.
  *
  * **Three series and not five, and the two left off are left off for opposite

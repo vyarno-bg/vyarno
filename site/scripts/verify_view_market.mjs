@@ -42,6 +42,7 @@ import {
   RANGE_MIN_POINTS,
   statusLettersUsed,
   marketCityAffordability,
+  marketCityPrices,
 } from "../src/lib/view/market.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
@@ -1626,4 +1627,36 @@ test("indexVerdictState agrees with the multiple the page actually prints", () =
     if (state === "dearer") assert.ok(times > 1, `${times} called dearer`);
     if (state === "cheaper") assert.ok(times < 1, `${times} called cheaper`);
   }
+});
+
+test("marketCityPrices puts every published city in one table, dearest first", () => {
+  // The table a reader searching «цена на квадратен метър» lands on. A city
+  // dropped here is a city that reader cannot find, and a row carrying the
+  // file's date or link instead of its own page's misdates whichever city
+  // имот.bg had not recomputed yet.
+  const cityPrice = read("city_price");
+  const m2 = marketCityPrices(cityPrice);
+  const priced = cityPrice.cities.filter((c) => c.eur_per_m2_median > 0);
+  assert.equal(m2.rows.length, priced.length, "a priced city has no row");
+  for (let i = 1; i < m2.rows.length; i += 1) {
+    assert.ok(m2.rows[i - 1].eurPerM2 >= m2.rows[i].eurPerM2, "not dearest first");
+  }
+  for (const row of m2.rows) {
+    const city = cityPrice.cities.find((c) => c.code === row.code);
+    assert.equal(row.eurPerM2, city.eur_per_m2_median);
+    assert.equal(row.pageDate, city.snapshot_date, `${row.code} is dated by another page`);
+    assert.equal(row.sourceUrl, city.source_url, `${row.code} links another page`);
+  }
+  assert.equal(m2.asOf, cityPrice.as_of);
+
+  // A city with no median is left out rather than printed as «0 €».
+  const holed = {
+    ...cityPrice,
+    cities: [
+      ...cityPrice.cities,
+      { code: "x", bg_name: "Х", en_name: "X", eur_per_m2_median: null },
+    ],
+  };
+  assert.equal(marketCityPrices(holed).rows.length, priced.length);
+  assert.deepEqual(marketCityPrices(null).rows, []);
 });

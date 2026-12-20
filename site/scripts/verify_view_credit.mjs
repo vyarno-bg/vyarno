@@ -25,6 +25,7 @@ import {
   creditBusinessSpread,
   creditFixation,
   creditFixationHistory,
+  creditGlance,
   creditLimits,
   creditOutstanding,
   creditProductHistory,
@@ -684,4 +685,37 @@ test("the shipped credit series get the verdict their own readings support", () 
       assert.ok(s.trough.value < s.latest.value && s.trough.value < s.first.value);
     }
   }
+});
+
+test("creditGlance shows each rate the cards show, off the same block", () => {
+  // The table at the top of /credit/ is the answer a reader searching for a
+  // rate came for. Read off a different block than the card below it, the
+  // page would print two figures under one name; a dropped period or link
+  // would be a rate with nothing to check it against (P3).
+  const glance = creditGlance(PUBLISHED, CREDIT);
+  const byKey = Object.fromEntries(glance.rows.map((r) => [r.key, r]));
+  const rates = creditRates(PUBLISHED);
+  assert.equal(byKey.aar.value, rates.aar.value);
+  assert.equal(byKey.aprc.value, rates.aprc.value);
+  assert.equal(byKey.outstanding.value, rates.outstanding.value);
+  assert.equal(byKey.outstanding.publisher, "bnb", "the book rate is БНБ's, not the ЕЦБ's");
+  for (const product of creditProducts(CREDIT)) {
+    assert.equal(byKey[product.key].value, product.rate.value, `${product.key} disagrees`);
+    assert.equal(byKey[product.key].refPeriod, product.rate.refPeriod);
+  }
+  // The consumer ГПР is the consumer block's own, not the mortgage's.
+  assert.equal(byKey.consumer_aprc.value, CREDIT.consumer.aprc_pct);
+  assert.equal(byKey.consumer_aprc.sourceUrl, CREDIT.consumer.aprc_source_url);
+  for (const row of glance.rows) {
+    assert.match(row.sourceUrl, /^https:\/\//, `${row.key} has no link`);
+    assert.ok(row.refPeriod, `${row.key} has no period`);
+  }
+  assert.deepEqual(glance.fetched, [...new Set([PUBLISHED.as_of, CREDIT.as_of])].sort());
+
+  // A block without a period is left off the table rather than shown undated.
+  const undated = { ...CREDIT, card: { ...CREDIT.card, ref_period: null } };
+  assert.equal(
+    creditGlance(PUBLISHED, undated).rows.some((r) => r.key === "card"),
+    false
+  );
 });

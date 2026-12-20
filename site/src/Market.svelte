@@ -59,8 +59,10 @@
     marketBorrowedShare,
     statusLettersUsed,
     marketCityAffordability,
+    marketCityPrices,
   } from "./lib/view/market.js";
   import {
+    dateShort,
     euro,
     number,
     integer,
@@ -245,6 +247,7 @@
    * (docs/legal.md §НСИ) — it exists here, on screen, and nowhere else.
    */
   const afford = $derived(marketCityAffordability(data.cityPrice, data.regionSalary, data.payroll));
+  const m2 = $derived(marketCityPrices(data.cityPrice));
   /** The three cities that moved most, which is where the finding is. */
   const affordMoved = $derived(
     [...afford.rows].sort((a, b) => b.changePct - a.changePct).slice(0, 3)
@@ -1397,6 +1400,9 @@
       <span class="l-bg">колко се търгува</span><span class="l-en">how much changes hands</span>
     </a>
     <a href="#cities"><span class="l-bg">по градове</span><span class="l-en">by city</span></a>
+    <a href="#m2">
+      <span class="l-bg">цена на кв. м</span><span class="l-en">price per m²</span>
+    </a>
     <a href="#credit">
       <span class="l-bg">кой купува с кредит</span><span class="l-en">who borrows</span>
     </a>
@@ -2724,6 +2730,91 @@
       </span>
     </p>
   </section>
+
+  <!-- 4½ ----------------------------------------------------------------- -->
+  <!-- Every city имот.bg price, in one table. The calculator shows a reader
+       their own city's and the section after this divides them by pay; this
+       is the figure itself, which is what somebody searching «цена на
+       квадратен метър» came for. Each row carries its own page and date,
+       because имот.bg recompute the 27 pages on their own schedule. -->
+  {#if m2.rows.length > 1}
+    {@const dearest = m2.rows[0]}
+    {@const cheapest = m2.rows[m2.rows.length - 1]}
+    <section id="m2">
+      <h2>
+        <span class="l-bg">Цена на квадратен метър по градове</span>
+        <span class="l-en">Price per square metre, city by city</span>
+      </h2>
+      <p class="lead">
+        <span class="l-bg">
+          Най-висока е обявената цена {bgIn(dearest.bgName)}
+          {dearest.bgName}: {euro(dearest.eurPerM2, "bg")} на кв. м, а най-ниска {bgIn(
+            cheapest.bgName
+          )}
+          {cheapest.bgName}: {euro(cheapest.eurPerM2, "bg")}.
+        </span>
+        <span class="l-en">
+          The asking price is highest in {dearest.enName}, at {euro(dearest.eurPerM2, "en")} per m², and
+          lowest in {cheapest.enName}, at {euro(cheapest.eurPerM2, "en")}.
+        </span>
+      </p>
+
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.mktM2Tbl, $lang)}>
+        <table class="fig-table m2">
+          <caption>
+            <span class="l-bg">{t(COPY.mktM2Caption, "bg", { d: dateShort(m2.asOf, "bg") })}</span>
+            <span class="l-en">{t(COPY.mktM2Caption, "en", { d: dateShort(m2.asOf, "en") })}</span>
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">{@render colHead(COPY.mktAffordCol, null)}</th>
+              <th scope="col" class="num">{@render colHead(COPY.mktM2ColPrice, null)}</th>
+              <th scope="col" class="num">{@render colHead(COPY.mktM2ColDistricts, null)}</th>
+              <th scope="col">{@render colHead(COPY.mktM2ColPage, null)}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each m2.rows as row (row.code)}
+              <tr id="m2-{row.code}">
+                <th scope="row">
+                  <span class="l-bg">{row.bgName}</span>
+                  <span class="l-en">{row.enName}</span>
+                </th>
+                <td class="num mono">
+                  <span class="l-bg">{euro(row.eurPerM2, "bg")}</span>
+                  <span class="l-en">{euro(row.eurPerM2, "en")}</span>
+                </td>
+                <td class="num mono">{row.districts ?? "—"}</td>
+                <td class="ss">
+                  <a href={httpUrl(row.sourceUrl)} target="_blank" rel="noopener">
+                    <span class="l-bg">имот.bg · {dateShort(row.pageDate, "bg")}</span>
+                    <span class="l-en">imot.bg · {dateShort(row.pageDate, "en")}</span>
+                  </a>
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- What a median of district averages is, in the one sentence that
+           changes how the column reads: a district counts once however many
+           listings it has. -->
+      <p class="cap">
+        <span class="l-bg">
+          За всеки град вземаме средните обявени цени по квартали, както ги публикува имот.bg, и
+          показваме средния квартал: половината квартали са по-скъпи, половината по-евтини. Всеки
+          квартал тежи еднакво, независимо колко обяви има в него.
+        </span>
+        <span class="l-en">
+          For each city we take the average asking price per district, as imot.bg publish it, and
+          show the middle district: half the districts are dearer and half cheaper. Every district
+          counts once, however many listings it has.
+        </span>
+      </p>
+    </section>
+  {/if}
 
   <!-- 5 ------------------------------------------------------------------ -->
   <section id="afford">
@@ -4300,6 +4391,11 @@
     width: 108px;
     height: 20px;
     display: block;
+  }
+  /* The per-city price table is four short columns, capped for the reason
+     `.fig-table.afford` gives below. */
+  .fig-table.m2 {
+    max-width: 34rem;
   }
   /* The year over a figure column, in the head's own weight rather than the
      bolder one a column name takes: the name of this pair is the group head

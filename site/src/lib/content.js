@@ -3278,6 +3278,18 @@ export const COPY = {
   // figure columns. One key rather than one per year: two keys carrying the
   // same string are two places for a year format to drift.
   mktAffordKeyYear: { bg: "{year} г.", en: "{year}" },
+  // The per-city €/m² table. «Наша сметка» is in the caption because the
+  // median is ours over имот.bg's district averages; the fetch date is there
+  // because each row's own date is the page's, not the day we read it. No
+  // full stop after {d}: «3.12.2026 г.» already ends on one.
+  mktM2Tbl: { bg: "Цена на кв. м по градове", en: "Price per m² by city" },
+  mktM2Caption: {
+    bg: "Обявени цени на кв. м по градове, в евро: медианата на средните цени по квартали от имот.bg, наша сметка. Свалени от нас на {d}",
+    en: "Asking prices per m² by city, in euros: the median of imot.bg's district averages, our arithmetic. We fetched them on {d}",
+  },
+  mktM2ColPrice: { bg: "€ на кв. м", en: "€ per m²" },
+  mktM2ColDistricts: { bg: "Квартали", en: "Districts" },
+  mktM2ColPage: { bg: "Страница и дата", en: "Page and date" },
   mktAffordTbl: {
     bg: "Колко години заплата струва жилище, по градове",
     en: "How many years of pay a home costs, by city",
@@ -3640,6 +3652,19 @@ export const COPY = {
     en: "money left in a current account",
   },
   crdWhoseEcb: { bg: "ЕЦБ", en: "ECB" },
+
+  // ---- /credit/ · the rates at a glance -------------------------------------
+  // The table under the lede. Its rows reuse the cards' own labels, so the one
+  // new label is the consumer ГПР, which no card shows.
+  crdGlanceHead: { bg: "Лихвите накратко", en: "The rates at a glance" },
+  crdGlanceCaption: {
+    bg: "Лихви по кредити и депозити в България. Свалени от нас на {d}",
+    en: "Interest rates on loans and deposits in Bulgaria. We fetched them on {d}",
+  },
+  crdGlanceConsumerAprc: { bg: "ГПР по потребителските кредити", en: "APRC on consumer loans" },
+  crdGlanceColWhat: { bg: "Какво", en: "What" },
+  crdGlanceColRate: { bg: "Лихва", en: "Rate" },
+  crdGlanceColSource: { bg: "Период и източник", en: "Period and source" },
 
   // ---- /credit/ · what is owed --------------------------------------------
   // The page had five prices and no quantity. These are the labels for the
