@@ -79,9 +79,15 @@ test("every source address prints, once, at the first link to it", { skip }, asy
   //
   // Asserted through the rendered pseudo-element rather than through the
   // stylesheet, over the links the sheet carries, in the order it carries them.
-  for (const path of ["/market/", "/"]) {
+  for (const [path, floor] of [
+    ["/market/", 20],
+    ["/", 20],
+    ["/market/varna/", 5],
+    ["/salary/", 3],
+  ]) {
     await withApp(async (page, errors) => {
       if (path === "/") await page.locator("#inSalary").fill("1850");
+      if (path === "/salary/") await page.locator("#salPay").fill("1850");
       await printing(page);
       const r = await page.evaluate(() => {
         const shown = [...document.querySelectorAll('a[href^="http"]')]
@@ -103,7 +109,7 @@ test("every source address prints, once, at the first link to it", { skip }, asy
           late: first.filter((a) => !a.said.includes(a.href)).map((a) => a.href),
         };
       });
-      assert.ok(r.all > 20, `only ${r.all} sources on ${path}: the page changed shape`);
+      assert.ok(r.all > floor, `only ${r.all} sources on ${path}: the page changed shape`);
       assert.ok(r.links > r.all, `no source on ${path} is linked twice, so nothing was tested`);
       assert.deepEqual(r.missing, [], `${path}: addresses never printed: ${r.missing.join(" ")}`);
       assert.deepEqual(r.twice, [], `${path}: addresses printed twice: ${r.twice.join(" ")}`);
@@ -122,9 +128,10 @@ test("nothing printed is wider than the sheet", { skip }, async () => {
   //
   // Measured against the body's own box at a page-width viewport, which is what
   // the printer's page box corresponds to.
-  for (const route of ["/", "/market/", "/how/"]) {
+  for (const route of ["/", "/market/", "/how/", "/salary/"]) {
     await withApp(
       async (page) => {
+        if (route === "/salary/") await page.locator("#salPay").fill("1850");
         await printing(page);
         const over = await page.evaluate(() => {
           const limit = document.body.getBoundingClientRect().right;
@@ -196,45 +203,56 @@ test("nothing on paper only acts, and an unmade choice prints no prompt", { skip
   // sheet, «+ добави още един доход», the basket's «+» and the presets among
   // them, and its two unanswered selects printed «избери дейност» and «избери»
   // under their labels, as though the prompt were the answer. A button whose
-  // words are content opts back in, and a choice made prints as itself.
-  await withApp(
-    async (page, errors) => {
-      await page.locator("#inSalary").fill("1850");
-      const onPaper = () =>
-        page.evaluate(() => {
-          const shown = (el) => el.checkVisibility();
-          const text = (el) => el.textContent.replace(/\s+/g, " ").trim().slice(0, 40);
-          return {
-            acts: [...document.querySelectorAll("button:not([data-prints])")]
-              .filter(shown)
-              .map(text),
-            content: [...document.querySelectorAll("button[data-prints]")].filter(shown).length,
-            prompts: [...document.querySelectorAll("select, label")]
-              .filter(shown)
-              .filter((el) => {
-                const pick = el.tagName === "LABEL" ? el.control : el;
-                return pick?.tagName === "SELECT" && pick.value === "";
-              })
-              .map((el) => `${el.tagName.toLowerCase()} «${text(el)}»`),
-            sector: shown(document.querySelector("#sector-pick")),
-          };
-        });
-      await printing(page);
-      const blank = await onPaper();
-      assert.deepEqual(blank.acts, [], `buttons on paper: ${blank.acts.join(" | ")}`);
-      assert.ok(blank.content > 0, "the ranked list printed without its group names");
-      assert.deepEqual(blank.prompts, [], `prompts on paper: ${blank.prompts.join(" | ")}`);
-
-      await page.emulateMedia({ media: "screen" });
-      const first = await page.locator("#sector-pick option").nth(1).getAttribute("value");
-      await page.locator("#sector-pick").selectOption(first);
-      await printing(page);
-      assert.equal((await onPaper()).sector, true, "a sector chosen is not on the sheet");
-      assert.deepEqual(errors, [], errors.join(" | "));
-    },
-    "/",
-    { viewport: { width: 794, height: 1123 } }
-  );
+  // words are content opts back in, and a choice made prints as itself:
+  // the ranked list's group names, and `/salary/`'s published amounts.
+  for (const path of ["/", "/salary/", "/market/varna/"]) {
+    await withApp(
+      async (page, errors) => {
+        if (path === "/") await page.locator("#inSalary").fill("1850");
+        if (path === "/salary/") await page.locator("#salPay").fill("1850");
+        const onPaper = () =>
+          page.evaluate(() => {
+            const shown = (el) => el.checkVisibility();
+            const text = (el) => el.textContent.replace(/\s+/g, " ").trim().slice(0, 40);
+            return {
+              acts: [...document.querySelectorAll("button:not([data-prints])")]
+                .filter(shown)
+                .map(text),
+              content: [...document.querySelectorAll("button[data-prints]")].filter(shown).length,
+              prompts: [...document.querySelectorAll("select, label")]
+                .filter(shown)
+                .filter((el) => {
+                  const pick = el.tagName === "LABEL" ? el.control : el;
+                  return pick?.tagName === "SELECT" && pick.value === "";
+                })
+                .map((el) => `${el.tagName.toLowerCase()} «${text(el)}»`),
+              sector: document.querySelector("#sector-pick")?.checkVisibility(),
+            };
+          });
+        await printing(page);
+        const blank = await onPaper();
+        assert.deepEqual(blank.acts, [], `${path}: buttons on paper: ${blank.acts.join(" | ")}`);
+        assert.deepEqual(
+          blank.prompts,
+          [],
+          `${path}: prompts on paper: ${blank.prompts.join(" | ")}`
+        );
+        if (path !== "/market/varna/") {
+          assert.ok(blank.content > 0, `${path}: a button that is content is not on the sheet`);
+        }
+        if (path === "/") {
+          await page.emulateMedia({ media: "screen" });
+          const first = await page.locator("#sector-pick option").nth(1).getAttribute("value");
+          await page.locator("#sector-pick").selectOption(first);
+          await printing(page);
+          assert.equal((await onPaper()).sector, true, "a sector chosen is not on the sheet");
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      path,
+      { viewport: { width: 794, height: 1123 } }
+    );
+  }
 });
 
 test("the masthead prints its name and not its controls", { skip }, async () => {
