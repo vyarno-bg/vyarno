@@ -267,7 +267,7 @@ test(
     // **In the order the page draws them**, which is the order a reader meets
     // them in: what a home costs, against the EU, what one changed hands for,
     // how many did, against income, how many are permitted and what building
-    // costs, what was borrowed, and the burden.
+    // costs, what was borrowed, the burden, and how many people there are.
     const expected = [
       // Both index lines share one scale, so the nominal line's extremes are
       // drawn against whichever of the two maxima is larger.
@@ -311,6 +311,9 @@ test(
         ratioOf([borrowed.net.min, borrowed.net.max], borrowed.gross.max),
       ],
       ["housing cost overburden", ratioOf(col(structure.housing_cost_overburden.series_by_period))],
+      // The country's line of everybody, which the section draws until a
+      // reader presses a name; the two age groups share its scale.
+      ["people in Bulgaria", ratioOf(Object.values(structure.population.national.TOTAL))],
     ];
 
     await withApp(
@@ -1365,6 +1368,63 @@ test(
     );
   }
 );
+
+test("pressing an област's name draws its people, and says which", { skip }, async () => {
+  // The chart in §people is one place at a time and the table's names are the
+  // only way to change which. A press that redraws nothing, or redraws while
+  // the label and the pressed state stay put, leaves a reader reading the
+  // country's line under another place's name.
+  const structure = payload("house_market_structure");
+  if (!structure?.population) return; // no refresh in this checkout
+  const counts = structure.population.series_by_region.vidin.TOTAL;
+  const first = Object.keys(counts).sort()[0];
+
+  await withApp(
+    async (page, errors) => {
+      const section = page.locator("main.market #people");
+      const vidin = section.locator("button.pick", { hasText: "Видин" });
+      const country = section.locator("button.pick", { hasText: "България" });
+      assert.equal(
+        await country.getAttribute("aria-pressed"),
+        "true",
+        "the country is not drawn first"
+      );
+
+      await vidin.click();
+      await page.waitForTimeout(100);
+      assert.equal(
+        await vidin.getAttribute("aria-pressed"),
+        "true",
+        "the pressed name does not say so"
+      );
+      assert.equal(
+        await country.getAttribute("aria-pressed"),
+        "false",
+        "two places claim the chart"
+      );
+      assert.match(
+        await section.locator(".panel").innerText(),
+        /Видин/u,
+        "the label still names another place"
+      );
+      // The first year's head count, read off the numbers under the chart.
+      const cell = await section
+        .locator("details.numbers tbody tr")
+        .first()
+        .locator("td")
+        .first()
+        .textContent();
+      assert.equal(
+        cell.replace(/\D/g, ""),
+        String(counts[first]),
+        `the chart's numbers are not Видин's: ${cell} for ${first}`
+      );
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/market/",
+    {}
+  );
+});
 
 test("the market page has no input of any kind", { skip }, async () => {
   // The same rule `/how/` follows. Every derived value on this page takes

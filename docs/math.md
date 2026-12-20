@@ -1465,6 +1465,8 @@ second window on one of them.
 | `overcrowding.series_by_geo`, `with_parents.series_by_geo`, each `ref_period` | §living's sortable table, a row per member with both averages, and Bulgaria's two shares, ranks and the EU's in the sentence above it |
 | `overcrowding.status_by_geo`, `with_parents.status_by_geo` at `ref_period` | the table's note column, both cubes' letters once each, with Eurostat's key |
 | `overcrowding.bg_halves`, `with_parents.bg_halves` | the sentence, below and above the poverty line and men and women, at the headline's year only |
+| `population.national`, `series_by_region`, `ref_period` | §people's sortable table, a row per област and one for the country, the sentence above it, and the chart of the place a reader picked with its numbers table |
+| `population.national_status`, `status_by_region` | the note column of that numbers table, where Eurostat flag a year of the line of everybody |
 
 Not drawn: **`tenure.total_pct`**, which is 100 by construction. The two marked
 rows add to it in front of the reader, which is the check; a row reading 100.0
@@ -1474,9 +1476,10 @@ the peak; the line above already shows that fall, and a percentage of ours
 beside it would be a second reading of one picture. **`overcrowding` and
 `with_parents` before `ref_period`, and `bg_halves_status`**: the section compares
 members at one year, and the query under the table returns the history and its
-letters. **`population`**: no section of
-the page draws `view/market.js#marketRegionPopulation` or
-`#marketRegionPopulationLines` yet.
+letters. **`population`'s under-15s**: what is left between the line of
+everybody and the two age groups drawn under it, so a fourth line would add a
+difference the reader can already see. **`population.nuts3_by_region`**:
+Eurostat's code for each област, which the query under the table carries.
 
 **`nsi_housing.json`**
 
