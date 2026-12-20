@@ -1511,7 +1511,9 @@ test(
     // The second half is WCAG 2.5.3. The language pill showed «EN» under the
     // name «смени езика», so "click EN" said to voice control matched nothing.
     // Where a control draws words and is also given a name, the name contains
-    // them; a glyph is not a word and is left to the test above.
+    // them. A control that draws no word at all needs a name that has one: the
+    // basket's thirteen «+» were announced as "plus" and the country page's
+    // thirteen «↗» as an arrow, with nothing saying which group or which row.
     for (const path of [
       "/",
       "/how/",
@@ -1526,7 +1528,7 @@ test(
       for (const prefix of ["", "/en"]) {
         if (path === "/404.html" && prefix) continue;
         await withApp(async (page, errors) => {
-          const { wrong, unsaid } = await page.evaluate(() => {
+          const { wrong, unsaid, nameless } = await page.evaluate(() => {
             const en = document.documentElement.dataset.lang === "en";
             const drawn = [...document.querySelectorAll("[aria-label]")].filter(
               (el) => el.getClientRects().length && !el.closest('[aria-hidden="true"]')
@@ -1556,6 +1558,11 @@ test(
                 .map((el) => ({ name: flat(el.getAttribute("aria-label")), text: written(el) }))
                 .filter(({ name, text }) => /\p{L}/u.test(text) && !name.includes(text))
                 .map(({ name, text }) => `«${text}» is named «${name}»`),
+              nameless: [...document.querySelectorAll("a[href], button, summary, [role=button]")]
+                .filter((el) => el.getClientRects().length && !el.closest('[aria-hidden="true"]'))
+                .filter((el) => !/\p{L}/u.test(written(el)))
+                .filter((el) => !/\p{L}/u.test(el.getAttribute("aria-label") ?? ""))
+                .map((el) => `<${el.tagName.toLowerCase()}> «${written(el)}»`),
             };
           });
           assert.deepEqual(
@@ -1567,6 +1574,11 @@ test(
             unsaid,
             [],
             `${prefix}${path}: a control's name leaves out the words drawn on it: ${unsaid}`
+          );
+          assert.deepEqual(
+            [...new Set(nameless)],
+            [],
+            `${prefix}${path}: ${nameless.length} control(s) drawn without a word and named by none`
           );
           assert.deepEqual(errors, [], errors.join(" | "));
         }, `${prefix}${path}`);
