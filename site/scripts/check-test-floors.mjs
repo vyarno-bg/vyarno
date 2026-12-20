@@ -220,10 +220,11 @@ export const FLOORS = {
   },
   // Raised with `verify_render_nav.mjs`, `/vsichko/` joining the header, edge
   // and skip-link rules in `verify_render_layout.mjs` and
-  // `verify_render_shell.mjs`, and the hidden-page rule in
-  // `verify_render_prerender.mjs`.
+  // `verify_render_shell.mjs`, the hidden-page rule in
+  // `verify_render_prerender.mjs`, and the population picker, the files and
+  // the stuck section row in `verify_render_market.mjs`.
   render: {
-    floor: 413,
+    floor: 416,
     report: join(SITE, ".report-render.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("test:render")),

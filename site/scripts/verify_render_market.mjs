@@ -1571,6 +1571,80 @@ test(
   }
 );
 
+test(
+  "the section row sticks under a wide masthead only where both fit a fifth of the window",
+  { skip },
+  async () => {
+    // Two stuck rows over a fifth of the window cover what they are there to
+    // reach, which is the masthead's own rule, and a phone keeps the row in
+    // the page. Where it does stick, a jump to a section has to land below it
+    // as well as below the masthead.
+    const cases = [
+      ["/market/", { width: 1440, height: 1200 }, "#people", true],
+      ["/market/varna/", { width: 1440, height: 900 }, "#pay", true],
+      ["/market/", { width: 360, height: 740 }, "#people", false],
+      // Two rows of chips here would fit the fifth, and an open city list
+      // would then be stuck over a phone's page.
+      ["/en/market/varna/", { width: 360, height: 740 }, "#pay", false],
+    ];
+    for (const [path, viewport, target, sticks] of cases) {
+      await withApp(
+        async (page, errors) => {
+          // The row is measured once the bundle runs, and says so on the root.
+          await page.waitForFunction(
+            () => document.documentElement.style.getPropertyValue("--move-h") !== ""
+          );
+          const at = await page.evaluate(async (target) => {
+            const frames = async (n) => {
+              for (let i = 0; i < n; i++) await new Promise((done) => requestAnimationFrame(done));
+            };
+            scrollTo(0, 3000);
+            await frames(4);
+            const above = parseFloat(
+              getComputedStyle(document.documentElement).getPropertyValue("--masthead-h")
+            );
+            const row = document.querySelector("main nav.move").getBoundingClientRect();
+            document.querySelector(target).scrollIntoView();
+            await frames(4);
+            return {
+              above,
+              top: row.top,
+              height: row.height,
+              lands: document.querySelector(target).getBoundingClientRect().top,
+              under: document.querySelector("main nav.move").getBoundingClientRect().bottom,
+              room: innerHeight / 5,
+            };
+          }, target);
+          const where = `${path} at ${viewport.width}x${viewport.height}`;
+          if (sticks) {
+            assert.ok(
+              Math.abs(at.top - at.above) < 1,
+              `${where}: the row is at ${at.top}, not under the masthead at ${at.above}`
+            );
+            assert.ok(
+              at.above + at.height <= at.room,
+              `${where}: the two stuck rows take more than a fifth`
+            );
+            assert.ok(
+              at.lands >= at.under,
+              `${where}: ${target} lands at ${at.lands}, under the row ending at ${at.under}`
+            );
+          } else {
+            assert.ok(
+              at.top < 0,
+              `${where}: the row stays on screen at ${at.top} when it does not fit`
+            );
+            assert.ok(at.lands >= at.above, `${where}: ${target} lands under the masthead`);
+          }
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        path,
+        { viewport, ...(viewport.width < 500 ? { hasTouch: true, isMobile: true } : {}) }
+      );
+    }
+  }
+);
+
 test("the market page has no input of any kind", { skip }, async () => {
   // The same rule `/how/` follows. Every derived value on this page takes
   // payloads rather than scalars precisely so a reader's own figure has no
