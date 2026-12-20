@@ -691,6 +691,57 @@ test("the two input cards read as one on a wide screen", { skip }, async () => {
   });
 });
 
+test("nothing drawn in a card leaves the card on a phone", { skip }, async () => {
+  // The payslip's ceiling note was held on one line, wider than a 360px card,
+  // so the amounts ran past the border with their euro signs cut off. The
+  // document did not scroll, so no overflow check saw it. Every element of all
+  // three cards, every disclosure open, both languages: the next long line
+  // will be somewhere else. What sits in a scroll box is that box's to clip.
+  for (const route of ["/", "/en/"]) {
+    await withApp(
+      async (page, errors) => {
+        await page.locator("#inSalary").fill("5850");
+        await page.locator("#inRent").fill("650");
+        await page.locator("#inCash").fill("12000");
+        await page.locator(".homeTog input[type=checkbox]").check();
+        await page.waitForTimeout(300);
+        await page.evaluate(() => {
+          for (const fold of document.querySelectorAll(".m-card details")) fold.open = true;
+        });
+        await page.waitForTimeout(400);
+
+        const out = await page.evaluate(() => {
+          const escaped = [];
+          for (const card of document.querySelectorAll(".m-card")) {
+            const edge = card.getBoundingClientRect();
+            for (const el of card.querySelectorAll("*")) {
+              if (el.closest("svg")) continue;
+              const box = el.getBoundingClientRect();
+              if (box.width === 0 || box.height === 0) continue;
+              let clipped = false;
+              for (let up = el.parentElement; up && up !== card; up = up.parentElement) {
+                if (getComputedStyle(up).overflowX !== "visible") clipped = true;
+              }
+              if (clipped) continue;
+              if (box.right > edge.right + 1 || box.left < edge.left - 1) {
+                escaped.push(
+                  `${el.tagName.toLowerCase()} «${el.textContent.trim().slice(0, 40)}» ` +
+                    `ends at ${Math.round(box.right)}px, its card at ${Math.round(edge.right)}px`
+                );
+              }
+            }
+          }
+          return escaped;
+        });
+        assert.deepEqual(out, [], `${route}: ${out.length} element(s) leave their card: ${out[0]}`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      route,
+      { viewport: { width: 360, height: 780 } }
+    );
+  }
+});
+
 test(
   "the unit glyph sits in the gutter the field reserves, not over the digits",
   { skip },
