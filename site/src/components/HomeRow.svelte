@@ -394,6 +394,12 @@
   <a class="how-more l-bg" href="/market/">{COPY.marketMoreK.bg} →</a>
   <a class="how-more l-en" href={langHref("/market/", "en")}>{COPY.marketMoreK.en} →</a>
 </p>
+<!-- The same reader's next question once a home is priced: the notary, the
+     taxes and the cash on the day, which the row above leaves out. -->
+<p class="market-more">
+  <a class="how-more l-bg" href="/sdelka/">{COPY.dealMoreK.bg} →</a>
+  <a class="how-more l-en" href={langHref("/sdelka/", "en")}>{COPY.dealMoreK.en} →</a>
+</p>
 
 <style>
   /* Spaced off the mortgage block above it, not boxed: the row already carries

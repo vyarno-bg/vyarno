@@ -3993,6 +3993,10 @@ export const COPY = {
   // that; «покупка» would leave the seller out of the masthead.
   dealTagline: { bg: "сделката с имот", en: "a property deal" },
   dealFooterK: { bg: "Разходите по сделка с имот", en: "What a property deal costs" },
+  dealMoreK: {
+    bg: "Колко струва самото купуване, ред по ред",
+    en: "What the buying itself costs, line by line",
+  },
   dealSideK: { bg: "страна в сделката", en: "side of the deal" },
   dealPriceK: { bg: "Цена по договора", en: "Price in the contract" },
   dealValuationK: { bg: "Данъчна оценка", en: "Tax valuation" },
