@@ -594,8 +594,9 @@ test("the basket fits a 360px column, chips and all", { skip }, async () => {
 
   // At 200% text a name beside the figures had 50px and broke inside its
   // words, «лека / рств / а». The figures take a line of their own instead,
-  // and stay a column the thirteen rows are read down; at the size the page
-  // is set in they stay beside the name, where the row is one line shorter.
+  // and stay a column the thirteen rows are read down, against the «↗»
+  // column at the row's edge; at the size the page is set in they stay beside
+  // the name, where the row is one line shorter.
   for (const lang of ["bg", "en"]) {
     await withApp(
       async (page, errors) => {
@@ -621,18 +622,22 @@ test("the basket fits a 360px column, chips and all", { skip }, async () => {
               if (range.getClientRects().length > 1) split.push(word[0]);
             }
           }
-          const edges = [...document.querySelectorAll("#sliders .cat .top")].map(
-            (row) =>
-              Math.round(row.getBoundingClientRect().right) -
-              Math.round(row.querySelector(".pc").getBoundingClientRect().right)
-          );
+          const right = (el) => Math.round(el.getBoundingClientRect().right);
+          const rows = [...document.querySelectorAll("#sliders .cat .top")];
+          const edges = rows.map((row) => {
+            const arrow = row.querySelector(".vlink");
+            return [
+              Math.round(arrow.getBoundingClientRect().left) - right(row.querySelector(".pc")),
+              right(row) - right(arrow),
+            ].join("/");
+          });
           return { split, edges: [...new Set(edges)] };
         }, lang);
         assert.deepEqual(split, [], `${lang}: at 200% text a name breaks inside «${split[0]}»`);
         assert.deepEqual(
           edges,
-          [0],
-          `${lang}: the figures end ${edges.join(", ")}px short of the row`
+          ["0/0"],
+          `${lang}: the figures end short of the «↗», and the «↗» short of the row (${edges.join(", ")})`
         );
         assert.deepEqual(errors, [], errors.join(" | "));
       },

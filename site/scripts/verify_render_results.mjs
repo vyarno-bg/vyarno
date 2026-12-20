@@ -622,6 +622,46 @@ test("a ranked row sends the reader to the slider behind it", { skip }, async ()
   });
 });
 
+test("a ranked name keeps its «↓» on its last word and its «↗» in a column", { skip }, async () => {
+  // Long names wrap at 360px. A space between the two language halves let the
+  // «↓» take a line of its own, and an «↗» drawn after the name followed it
+  // down; in its own column it stays on the row's line, right of the figure.
+  for (const path of ["/", "/en/"]) {
+    await withApp(
+      async (page, errors) => {
+        await page.locator(".rank .rank-all").click();
+        await page.waitForTimeout(300);
+        const loose = await page.evaluate(() => {
+          const lang = document.documentElement.dataset.lang;
+          return [...document.querySelectorAll(".rank .rankrow")].flatMap((row) => {
+            const lines = row.querySelector(`.rk-to .l-${lang}`).getClientRects();
+            const down = row.querySelector(".rk-to .to").getBoundingClientRect();
+            const out = row.querySelector("a.vlink").getBoundingClientRect();
+            const fig = row.querySelector(".rv").getBoundingClientRect();
+            const name = row.querySelector(`.rk-to .l-${lang}`).textContent.trim();
+            const found = [];
+            if (Math.abs(down.top - lines[lines.length - 1].top) > 2) {
+              found.push(`${name}: «↓» alone`);
+            }
+            if (out.left < fig.right || out.top > fig.bottom || out.bottom < fig.top) {
+              found.push(`${name}: «↗» off the figure's line`);
+            }
+            return found;
+          });
+        });
+        assert.ok(
+          (await page.locator(".rank .rankrow").count()) > 10,
+          `${path}: the ranked list did not unfold`
+        );
+        assert.deepEqual(loose, [], `${path} at 360px: ${loose.join(" | ")}`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      path,
+      { viewport: { width: 360, height: 740 } }
+    );
+  }
+});
+
 test("the two official rates have a route between them, on one screen", { skip }, async () => {
   // The banner's official rate and the average-basket bar are visible together
   // on a 1100x1000 screen and differ for two compounding reasons — a flash

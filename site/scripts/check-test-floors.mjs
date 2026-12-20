@@ -217,9 +217,10 @@ export const FLOORS = {
     hollow: (text) => tapHollow(text, namedBy("verify:math")),
   },
   // Raised with the division menu's and a row's story's cases in
-  // `verify_render_prices.mjs`.
+  // `verify_render_prices.mjs`, and the ranked arrows' case in
+  // `verify_render_results.mjs`.
   render: {
-    floor: 422,
+    floor: 423,
     report: join(SITE, ".report-render.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("test:render")),

@@ -659,6 +659,30 @@ summary.disclose::after {
   top: min(0px, 100% - 42px);
   bottom: -2px;
 }
+/* A table's «↗» column: a thumb wide, with the link a block that wide, so its
+   hit area is the column, never reaches the name beside it and is not left
+   past the page's edge by a column squeezed at 200% text (`card.css`'s `.vlink`
+   is the same column outside a table). Under a thumb the link is 44px tall
+   too, which pitches the rows apart: two links closer share their taps.
+   `table` outweighs `.fig-table td` and `.how td`, which load after this. */
+table td.lnk {
+  width: 44px;
+  padding-right: 0;
+  text-align: center;
+}
+table td.lnk > a {
+  display: block;
+  width: 44px;
+  text-decoration: none;
+}
+@media screen and (pointer: coarse) {
+  table td.lnk {
+    padding-block: 0;
+  }
+  table td.lnk > a {
+    line-height: 44px;
+  }
+}
 
 /* A scroll box fades at the edge it hides columns behind, and nowhere else: a
    box that fits has no scroll range, so the timeline is inactive and both

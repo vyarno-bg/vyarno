@@ -268,26 +268,7 @@
           {/if}
           <span class="l-bg">{c.bg_name}</span>
           <span class="l-en">{c.en_name}</span>
-          <!-- The link and the rate travel together (nowrap): when the
-               name is long enough to wrap, an orphaned "+1.4%" on
-               its own line reads as a broken layout. -->
-          <span class="meta">
-            <a
-              class="vlink"
-              href={calc.estatCatUrl(c)}
-              target="_blank"
-              rel="noopener"
-              aria-label={t(COPY.detailEstatK, $lang, {
-                d: $lang === "bg" ? c.bg_name : c.en_name,
-              })}
-              title={$lang === "bg"
-                ? `${c.eurostat_label ? c.eurostat_label + ": " : ""}официалните данни на Евростат за точно това число`
-                : `${c.eurostat_label ? c.eurostat_label + ": " : ""}Eurostat's own data for exactly this figure`}
-            >
-              ↗
-            </a>
-            <span class="yo mono">· {signedPct(calc.rateForDivision(i))}</span>
-          </span>
+          <span class="yo mono">· {signedPct(calc.rateForDivision(i))}</span>
           {#if edited}
             <button
               class="miniundo tap"
@@ -309,6 +290,21 @@
                the natural budget reading. -->
           <small>{calc.householdNet > 0 ? `≈ ${money(calc.divisionEur(i))}` : ""}</small>
         </span>
+        <!-- Up only (`.tap-up`): the rail is directly under this line. -->
+        <a
+          class="vlink tap tap-up"
+          href={calc.estatCatUrl(c)}
+          target="_blank"
+          rel="noopener"
+          aria-label={t(COPY.detailEstatK, $lang, {
+            d: $lang === "bg" ? c.bg_name : c.en_name,
+          })}
+          title={$lang === "bg"
+            ? `${c.eurostat_label ? c.eurostat_label + ": " : ""}официалните данни на Евростат за точно това число`
+            : `${c.eurostat_label ? c.eurostat_label + ": " : ""}Eurostat's own data for exactly this figure`}
+        >
+          ↗
+        </a>
       </div>
       {#if calc.spendMode === "eur"}
         <span class="eurin">
@@ -372,26 +368,24 @@
                 <span class="nm">
                   <span class="l-bg">{g.bg_name}</span>
                   <span class="l-en">{g.en_name}</span>
-                  <span class="meta">
-                    <a
-                      class="vlink"
-                      href={calc.estatCatUrl(g)}
-                      target="_blank"
-                      rel="noopener"
-                      aria-label={t(COPY.detailEstatK, $lang, {
-                        d: $lang === "bg" ? g.bg_name : g.en_name,
-                      })}
-                      title={g.eurostat_label}
-                    >
-                      ↗
-                    </a>
-                    <span class="yo mono">· {signedPct(rateFor(g, calc.anchor))}</span>
-                  </span>
+                  <span class="yo mono">· {signedPct(rateFor(g, calc.anchor))}</span>
                 </span>
                 <span class="pc mono">
                   <span>{fmt0(share)}%</span>
                   <small>{eur === null ? "" : `≈ ${money(eur)}`}</small>
                 </span>
+                <a
+                  class="vlink tap tap-up"
+                  href={calc.estatCatUrl(g)}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label={t(COPY.detailEstatK, $lang, {
+                    d: $lang === "bg" ? g.bg_name : g.en_name,
+                  })}
+                  title={g.eurostat_label}
+                >
+                  ↗
+                </a>
               </div>
               <input
                 type="range"
@@ -845,14 +839,15 @@
      different places on every row — and a reader comparing what two divisions
      cost them is reading a column, which is the whole reason the figures are in
      the mono with tabular figures. Tracks in `ch` off the row's own face: 4 for
-     «100%», 8 for «≈ €1234». */
+     «100%», 7 for «≈ €1234», which `small` draws a size down. Every pixel
+     here is one the name loses beside the «↗» column. */
   .cat .top .pc {
     /* At the right edge on a line of its own too: the column is the point. */
     margin-left: auto;
     display: inline-grid;
-    grid-template-columns: 4ch 8ch;
+    grid-template-columns: 4ch 7ch;
     justify-items: end;
-    column-gap: 6px;
+    column-gap: 4px;
     font-family: var(--mono);
     font-size: var(--fs-meta);
     color: var(--ink);
@@ -868,12 +863,24 @@
     font-size: var(--fs-fine);
     color: var(--muted);
   }
-  /* Keeps "↗ · +11.0%" on one line when the name above it wraps. */
-  .meta {
+  /* Keeps "· +11.0%" on one line when the name before it wraps. */
+  .top .yo {
     white-space: nowrap;
   }
   /* `.vlink` is in $lib/card.css — both cards draw it, and the copy that
      lived here did not reach the ranked list next door. */
+  /* Flush with the figures: its glyph sits in the middle of 44px, so the
+     gap is already inside it. */
+  .top .vlink {
+    flex: none;
+    margin-left: -8px;
+  }
+  /* Up from the foot of its line and no further down: under a thumb the rail's
+     box starts there, and drawn later it would take the bottom of the area. */
+  .top .vlink.tap-up::after {
+    top: min(0px, 100% - 44px);
+    bottom: 0;
+  }
 
   /* A basket row has to be legible as something the reader may seize, and it
      is competing with the app's own bar charts: `.rank .track` in the results

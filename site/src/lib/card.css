@@ -270,9 +270,12 @@
  * nothing looks wrong in the file anyone opens.
  */
 .vlink {
-  /* A glyph alone is a target a finger misses; the padding is hit area, and
-     on an inline box it moves no line. */
-  padding: 6px 8px;
+  /* A glyph alone is a target a finger misses, so it is a column of its own a
+     thumb wide, and the link a block that wide: the hit area is the column and
+     never reaches the name beside it. Its height is `.tap`'s. */
+  display: block;
+  width: 44px;
+  text-align: center;
   font-family: var(--mono);
   font-size: var(--fs-meta);
   color: var(--real);

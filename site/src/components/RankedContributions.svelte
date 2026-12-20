@@ -168,23 +168,10 @@
                 c: $lang === "bg" ? r.division.bg_name : r.division.en_name,
               })}
             >
-              <span class="l-bg">{r.division.bg_name}</span>
-              <span class="l-en">{r.division.en_name}</span><span class="to" aria-hidden="true">
-                &nbsp;↓
-              </span>
+              <span class="l-bg">{r.division.bg_name}</span><span class="l-en">
+                {r.division.en_name}
+              </span><span class="to" aria-hidden="true">&nbsp;↓</span>
             </button>
-            <a
-              class="vlink"
-              href={estatCatUrl(r.division)}
-              target="_blank"
-              rel="noopener"
-              aria-label={t(COPY.detailEstatK, $lang, {
-                d: $lang === "bg" ? r.division.bg_name : r.division.en_name,
-              })}
-              title={r.division.eurostat_label ?? ""}
-            >
-              ↗
-            </a>
           </span>
           <span class="rv mono">
             {signedPp(r.contributionPp)}
@@ -192,6 +179,18 @@
               <span class="l-bg">{COPY.rankPp.bg}</span><span class="l-en">{COPY.rankPp.en}</span>
             </small>
           </span>
+          <a
+            class="vlink tap"
+            href={estatCatUrl(r.division)}
+            target="_blank"
+            rel="noopener"
+            aria-label={t(COPY.detailEstatK, $lang, {
+              d: $lang === "bg" ? r.division.bg_name : r.division.en_name,
+            })}
+            title={r.division.eurostat_label ?? ""}
+          >
+            ↗
+          </a>
         </div>
         <div class="track">
           <div
@@ -329,17 +328,20 @@
       min-height: 36px;
     }
   }
+  /* The name, its figure, and the «↗» in a column of its own a thumb wide
+     (`.vlink`), so a long name wraps inside its own track and never pushes
+     the link onto a line of its own or under the name's «↓». */
   .rankhead {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: baseline;
-    gap: 8px;
+    column-gap: 8px;
     font-size: var(--fs-meta);
     margin-bottom: 3px;
   }
   .rankhead .rk {
     color: var(--ink-2);
-    /* The NAME gives way, never the figure. A flex item's minimum is its
+    /* The NAME gives way, never the figure. A grid item's minimum is its
        min-content, so at 200% text one long division name held the row open
        and pushed `.rv` — which is `nowrap` — past the card, scrolling the
        document. Zeroed, the name wraps inside its own half and «+1,3 пункта»

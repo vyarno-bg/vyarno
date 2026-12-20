@@ -188,10 +188,15 @@ than 44px apart the later one answers for part of the earlier, so those rows are
 pitched apart under the same media query: the preset chips, the footer's link
 rows, the ranked rows, the contents lists at the top of the other pages.
 
-Out of the rule: a link inside running text, which is text, and a rail's width,
-since it is seized along its length. `verify_render_layout.mjs` §"every control
-on every page takes a thumb" measures the rest where a finger lands, on every
-route in both languages.
+**A «↗» standing alone is a control**, in a column or beside a name: the column
+is a thumb wide and the link a block that wide (`card.css`'s `.vlink`,
+`tokens.css`'s `td.lnk`), so its hit area is its column and never spills onto
+the name's «↓» beside it.
+
+Out of the rule: a link inside running text, which is text, a «↗» closing a
+paragraph included, and a rail's width, since it is seized along its length.
+`verify_render_layout.mjs` §"every control on every page takes a thumb" measures
+the rest where a finger lands, on every route in both languages.
 
 ### `--line` rules a page; `--control-line` bounds something you operate
 
