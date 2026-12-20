@@ -32,12 +32,14 @@ import { langHref } from "../src/lib/stores.js";
 import { FEED } from "../src/lib/view/calendar.js";
 import { feedUrl } from "../src/lib/view/feed.js";
 import {
+  CITY_LOADS,
   LANGS,
   MOUNT_POINT,
   PRERENDERED,
   dropOtherLanguages,
   entryLang,
   injectPrerender,
+  preloadPayloads,
 } from "./prerender.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -807,26 +809,28 @@ test("every page names both languages of itself, and each one names it back", ()
 // string surgery in the middle.
 // ---------------------------------------------------------------------------
 
+/** Each `PRERENDERED` row's bootstrap, under `src/`. */
+const MAINS = {
+  app: "main.js",
+  how: "how-main.js",
+  legal: "legal-main.js",
+  support: "support-main.js",
+  market: "market-main.js",
+  credit: "credit-main.js",
+  salary: "salary-main.js",
+  deal: "deal-main.js",
+  prices: "prices-main.js",
+  europe: "europe-main.js",
+  directory: "directory-main.js",
+  calendar: "calendar-main.js",
+  notfound: "notfound-main.js",
+};
+
 test("every prerendered page has a mount point, and one place that empties it", () => {
   // Both halves, for every page the build writes into. `PRERENDERED` is the
   // list, so a page added there without an entry file to write into — or
   // whose bootstrap forgot the `replaceChildren()` — is a red test rather
   // than a page rendered twice, once frozen at build time and once live.
-  const MAINS = {
-    app: "main.js",
-    how: "how-main.js",
-    legal: "legal-main.js",
-    support: "support-main.js",
-    market: "market-main.js",
-    credit: "credit-main.js",
-    salary: "salary-main.js",
-    deal: "deal-main.js",
-    prices: "prices-main.js",
-    europe: "europe-main.js",
-    directory: "directory-main.js",
-    calendar: "calendar-main.js",
-    notfound: "notfound-main.js",
-  };
   for (const { name, pages } of PRERENDERED) {
     // Both addresses a component answers at. A row whose English entry lost its
     // mount point fails the build, and the Bulgarian one beside it would have
@@ -872,6 +876,61 @@ test("injecting the shell refuses a page it cannot place it in", () => {
       "failing. A prerender that quietly did nothing looks exactly like a " +
       "build that worked."
   );
+});
+
+test("a page preloads the payloads its bootstrap loads, and no others", () => {
+  // The page a bootstrap hands `loadAll`, read off its code. `fetchPayloads`
+  // is the calculator's own call, and its page is a constant beside it.
+  const calculator = code(read("src", "lib", "calculator.svelte.js"));
+  const loadsOf = (bootstrap) => {
+    const src = code(read("src", bootstrap));
+    const direct = /\bloadAll\("(\w+)"\)/.exec(src);
+    if (direct) return direct[1];
+    if (!/\bfetchPayloads\(\)/.test(src)) return null;
+    assert.match(calculator, /fetchPayloads = \(\) => loadAll\(PAGE\)/);
+    return /const PAGE = "(\w+)"/.exec(calculator)[1];
+  };
+  // A list that differs from the bootstrap's is worse than none: the page
+  // downloads the preloaded files AND the ones it then asks for.
+  for (const { name, loads } of PRERENDERED) {
+    assert.equal(
+      loads,
+      loadsOf(MAINS[name]),
+      `${name} preloads the payloads of ${JSON.stringify(loads)} while ${MAINS[name]} ` +
+        `loads ${JSON.stringify(loadsOf(MAINS[name]))}`
+    );
+  }
+  assert.equal(
+    CITY_LOADS,
+    loadsOf("city-main.js"),
+    "the city pages preload another page's payloads"
+  );
+});
+
+test("the payload preloads are the fetch's own request, after everything else in the head", () => {
+  const head =
+    '<head><link rel="stylesheet" href="/a.css"><script type="module" src="/m.js"></script></head>';
+  const page = `<html>${head}<body>${MOUNT_POINT}</body></html>`;
+  assert.equal(preloadPayloads(page, null), page, "a page that loads nothing preloads nothing");
+
+  const out = preloadPayloads(page, "credit");
+  const links = out.match(/<link rel="preload"[^>]*>/g) ?? [];
+  assert.deepEqual(
+    links.map((link) => /href="([^"]+)"/.exec(link)[1]),
+    payloadsFor("credit").map((row) => `/data/published/${row.file}.json`)
+  );
+  for (const link of links) {
+    // Without either attribute the preload is a different request from
+    // `data.js`'s fetch (no-cors, or no `fetch` destination), and the browser
+    // downloads the file a second time when the bundle asks.
+    assert.match(link, /\bas="fetch"/);
+    assert.match(link, /\scrossorigin[\s/>]/);
+  }
+  // Last, so the stylesheets and the bundle are asked for first.
+  assert.ok(out.indexOf(links[0]) > out.indexOf('src="/m.js"'));
+  assert.ok(out.indexOf(links.at(-1)) < out.indexOf("</head>"));
+
+  assert.throws(() => preloadPayloads("<body></body>", "credit"), /no <\/head>/);
 });
 
 test("the crawler's copy is served in the language its entry declares", () => {
@@ -1237,10 +1296,12 @@ test("the two cache lifetimes that ship stale numbers if reversed", () => {
   const blocks = headerBlocks(HEADERS);
   const data = (blocks["/data/published/*"] ?? []).join(" ");
   assert.ok(
-    /max-age=300\b/.test(data) && /must-revalidate/.test(data),
-    "/data/published/* is no longer short-cached and revalidated. It is the " +
-      "whole product and a refresh has to reach people the same day it lands; " +
-      "an immutable cache here ships last month's inflation to everyone."
+    /max-age=0\b/.test(data) && /must-revalidate/.test(data),
+    "/data/published/* is no longer revalidated on every use. It is the whole " +
+      "product and a refresh has to reach people the same day it lands; and each " +
+      "page preloads its payloads, a preload obeys this header rather than " +
+      "data.js's `no-cache`, so any lifetime here lets a page mount figures " +
+      "older than the ones it was served with."
   );
   assert.ok(
     !/immutable/.test(data),

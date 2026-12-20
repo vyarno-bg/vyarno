@@ -17,6 +17,13 @@ import { payloadsFor } from "./payloads.js";
 const BASE = "/data/published";
 
 /**
+ * Where one payload is served. The built pages preload these addresses
+ * (`prerender.mjs#preloadPayloads`), and a preload is only taken over by a
+ * fetch for the same URL, so both ends spell it here.
+ */
+export const payloadUrl = (name) => `${BASE}/${name}.json`;
+
+/**
  * How long one payload may take, body included, before it counts as missing.
  * A request the network holds open never rejects on its own, and `loadAll`
  * waits for every payload, so without this one stalled file leaves the page
@@ -26,13 +33,17 @@ const BASE = "/data/published";
 export const FETCH_TIMEOUT_MS = 15_000;
 
 async function fetchJson(name, timeoutMs) {
-  const url = `${BASE}/${name}.json`;
+  const url = payloadUrl(name);
   // A controller and a timer rather than `AbortSignal.timeout`, which Safari
   // before 16 lacks: there it would throw inside the `try` and every payload
   // would come back null.
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), timeoutMs);
   try {
+    // On a built page this takes over the response its preload already asked
+    // for (`payloadUrl`). The default mode and credentials are what the
+    // preload's `crossorigin` gives it; changing either here makes them two
+    // requests, and every payload downloads twice.
     const res = await fetch(url, { cache: "no-cache", signal: abort.signal });
     if (!res.ok) {
       console.warn(`[vyarno] ${name}.json: HTTP ${res.status}`);

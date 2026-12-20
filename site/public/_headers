@@ -101,8 +101,11 @@
   Content-Type: text/plain; charset=utf-8
 
 # The published data. NOT immutable — this is the whole product, and a refresh
-# has to reach people the same day it lands. Short cache, revalidate always;
-# `data.js` also fetches with `cache: "no-cache"` from its side.
+# has to reach people the same day it lands. Revalidated on every use, as the
+# pages are: each page preloads its payloads (scripts/prerender.mjs), a preload
+# takes whatever this header allows, and `data.js`'s own `cache: "no-cache"`
+# then takes the preloaded copy over. A lifetime here would let that copy be
+# older than the page it fills in.
 #
 # `X-Robots-Tag` is belt and braces on top of robots.txt's `Disallow`: a
 # Disallow stops a crawler fetching the file, but a URL linked from elsewhere
@@ -110,7 +113,7 @@
 # outright. It is not access control and does not pretend to be — the files are
 # public by construction and the terms of use are what govern reuse.
 /data/published/*
-  Cache-Control: public, max-age=300, must-revalidate
+  Cache-Control: public, max-age=0, must-revalidate
   X-Robots-Tag: noindex
 
 # What is live, as a fact a machine can check: the commit that was built, when,
@@ -129,7 +132,7 @@
 # (scripts/prerender.mjs), so those documents age the way the data does and this
 # line has a second job: a hard cache on any of them serves last month's
 # inflation, or last quarter's house prices, to a reader whose browser never
-# asks again. 300 s on `/data/published/*` and `max-age=0` here are the pair
+# asks again. `max-age=0` on `/data/published/*` and here is the pair
 # that keeps the HTML and the JSON a reader holds from drifting apart
 # (docs/seo.md). `/market/` is the largest of them, at 223 kB of frozen
 # figures, and therefore the one a missing rule costs most.
@@ -217,8 +220,8 @@
 # The English tree. A document per page above rather than a rendering of it:
 # each is a separate entry with its own canonical, and `/en/`, `/en/how/`,
 # `/en/market/`, `/en/credit/`, `/en/salary/`, `/en/ceni/`, `/en/evropa/`, `/en/vsichko/` and `/en/kalendar/` carry the published figures in their markup
-# exactly as their Bulgarian counterparts do, so the same pairing with the 300 s
-# on `/data/published/*` applies to them.
+# exactly as their Bulgarian counterparts do, so the same pairing with
+# `/data/published/*` applies to them.
 /en/
   Cache-Control: public, max-age=0, must-revalidate
 

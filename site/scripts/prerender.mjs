@@ -93,7 +93,8 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve, join } from "node:path";
 
-import { PAYLOADS } from "../src/lib/payloads.js";
+import { PAYLOADS, payloadsFor } from "../src/lib/payloads.js";
+import { payloadUrl } from "../src/lib/data.js";
 import { CITY_TEMPLATES, cityPagePaths, fillCityHead } from "./city-pages.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -154,13 +155,24 @@ export const MOUNT_POINT = '<div id="app"></div>';
  * per component rather than per URL is what keeps eight served pages at four
  * SSR builds — the compile is the expensive half, and the language is decided
  * after it.
+ *
+ * **`loads` is the page its bootstrap hands `loadAll`**, null for one that
+ * fetches nothing, and `preloadPayloads` preloads that page's payloads.
+ * `verify_static_assets.mjs` reads it against the bootstrap's own call, since a
+ * page that preloads one list and fetches another downloads both.
  */
 export const PRERENDERED = Object.freeze(
   [
-    { name: "app", source: "src/App.svelte", pages: [["index.html"], ["en", "index.html"]] },
+    {
+      name: "app",
+      source: "src/App.svelte",
+      loads: "home",
+      pages: [["index.html"], ["en", "index.html"]],
+    },
     {
       name: "how",
       source: "src/How.svelte",
+      loads: "home",
       pages: [
         ["how", "index.html"],
         ["en", "how", "index.html"],
@@ -169,6 +181,7 @@ export const PRERENDERED = Object.freeze(
     {
       name: "market",
       source: "src/Market.svelte",
+      loads: "market",
       pages: [
         ["market", "index.html"],
         ["en", "market", "index.html"],
@@ -177,6 +190,7 @@ export const PRERENDERED = Object.freeze(
     {
       name: "credit",
       source: "src/Credit.svelte",
+      loads: "credit",
       pages: [
         ["credit", "index.html"],
         ["en", "credit", "index.html"],
@@ -185,6 +199,7 @@ export const PRERENDERED = Object.freeze(
     {
       name: "salary",
       source: "src/Salary.svelte",
+      loads: "salary",
       pages: [
         ["salary", "index.html"],
         ["en", "salary", "index.html"],
@@ -193,6 +208,7 @@ export const PRERENDERED = Object.freeze(
     {
       name: "deal",
       source: "src/Deal.svelte",
+      loads: "deal",
       pages: [
         ["sdelka", "index.html"],
         ["en", "sdelka", "index.html"],
@@ -201,6 +217,7 @@ export const PRERENDERED = Object.freeze(
     {
       name: "prices",
       source: "src/Prices.svelte",
+      loads: "prices",
       pages: [
         ["ceni", "index.html"],
         ["en", "ceni", "index.html"],
@@ -209,6 +226,7 @@ export const PRERENDERED = Object.freeze(
     {
       name: "europe",
       source: "src/Europe.svelte",
+      loads: "europe",
       pages: [
         ["evropa", "index.html"],
         ["en", "evropa", "index.html"],
@@ -217,6 +235,7 @@ export const PRERENDERED = Object.freeze(
     {
       name: "legal",
       source: "src/Legal.svelte",
+      loads: null,
       pages: [
         ["legal", "index.html"],
         ["en", "legal", "index.html"],
@@ -225,6 +244,7 @@ export const PRERENDERED = Object.freeze(
     {
       name: "support",
       source: "src/Support.svelte",
+      loads: null,
       pages: [
         ["support", "index.html"],
         ["en", "support", "index.html"],
@@ -233,6 +253,7 @@ export const PRERENDERED = Object.freeze(
     {
       name: "directory",
       source: "src/Directory.svelte",
+      loads: "directory",
       pages: [
         ["vsichko", "index.html"],
         ["en", "vsichko", "index.html"],
@@ -241,6 +262,7 @@ export const PRERENDERED = Object.freeze(
     {
       name: "calendar",
       source: "src/Calendar.svelte",
+      loads: null,
       pages: [
         ["kalendar", "index.html"],
         ["en", "kalendar", "index.html"],
@@ -249,7 +271,7 @@ export const PRERENDERED = Object.freeze(
     // One page and not a pair: a path that matched nothing has no counterpart
     // in the other tree, which is the same fact `SiteHeader` reads when it
     // points this page's language control at the other tree's root.
-    { name: "notfound", source: "src/NotFound.svelte", pages: [["404.html"]] },
+    { name: "notfound", source: "src/NotFound.svelte", loads: null, pages: [["404.html"]] },
   ].map(Object.freeze)
 );
 
@@ -277,6 +299,30 @@ export function injectPrerender(html, body) {
   // A replacer function, not a replacement string: `$&` and `$1` in prose
   // would be read as capture references, and the shell is prose.
   return html.replace(MOUNT_POINT, () => `<div id="app">${body}</div>`);
+}
+
+/**
+ * `html` with a preload, last in its head, for each payload `page` loads.
+ *
+ * Left to the bundle, the requests start a round trip after its last byte has
+ * arrived and run, which on a slow phone is a page that answers no tap for that
+ * long. Preloaded, they travel beside the script, behind the stylesheets, and
+ * `data.js#fetchJson` takes each response over. `as="fetch"` and `crossorigin`
+ * make the two one request; without either every payload downloads twice.
+ *
+ * @param {string} html  the built entry
+ * @param {string|null} page  a `payloadsFor` page, or null for none
+ * @returns {string}
+ */
+export function preloadPayloads(html, page) {
+  if (!page) return html;
+  if (!html.includes("</head>")) {
+    throw new Error("prerender: the built entry has no </head> to preload its payloads in");
+  }
+  const links = payloadsFor(page).map(
+    (row) => `    <link rel="preload" as="fetch" crossorigin href="${payloadUrl(row.file)}" />\n`
+  );
+  return html.replace(/[ \t]*<\/head>/, () => `${links.join("")}  </head>`);
 }
 
 /**
@@ -492,12 +538,12 @@ async function compile(name, source) {
  * is the expensive half and it still happens once.
  *
  * @param {Record<string, object>} payloads  the `readPayloads()` result
- * @returns {Promise<Array<{pages: string[][], bodies: Record<string, string>}>>}
+ * @returns {Promise<Array<{loads: string|null, pages: string[][], bodies: Record<string, string>}>>}
  */
 export async function renderPages(payloads) {
   const { render } = await import("svelte/server");
   const out = [];
-  for (const { name, source, pages } of PRERENDERED) {
+  for (const { name, source, loads, pages } of PRERENDERED) {
     // One `build()` per page rather than one multi-entry SSR build. Vite's
     // multi-input SSR mode routes the components' CSS through the asset
     // pipeline, which then warns about every `url(/fonts/…)` it cannot resolve
@@ -515,13 +561,16 @@ export async function renderPages(payloads) {
         props: { prerender: true, payloads, servedLang },
       }).body;
     }
-    out.push({ pages, bodies });
+    out.push({ loads, pages, bodies });
   }
   return out;
 }
 
 /** The component every city page renders; `city-pages.mjs` is the rest. */
 export const CITY_SOURCE = "src/City.svelte";
+
+/** The page `city-main.js` hands `loadAll`, as `loads` is for the rest. */
+export const CITY_LOADS = "city";
 
 /**
  * Every city's two pages, written from the built templates, which are then
@@ -547,7 +596,7 @@ export async function writeCityPages(payloads, dist) {
       props: { prerender: true, payloads, servedLang: lang, code },
     }).body;
     const html = injectPrerender(
-      fillCityHead(templates[lang], payloads, code, lang),
+      preloadPayloads(fillCityHead(templates[lang], payloads, code, lang), CITY_LOADS),
       dropOtherLanguages(body, lang)
     );
     const file = join(dist, ...page);
@@ -572,14 +621,14 @@ export async function writeCityPages(payloads, dist) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const payloads = await readPayloads();
   const rendered = await renderPages(payloads);
-  for (const { pages, bodies } of rendered) {
+  for (const { loads, pages, bodies } of rendered) {
     for (const page of pages) {
       const file = join(SITE, "dist", ...page);
       const html = await readFile(file, "utf8");
       const lang = entryLang(html);
       const body = bodies[lang];
       const one = dropOtherLanguages(body, lang);
-      await writeFile(file, injectPrerender(html, one), "utf8");
+      await writeFile(file, injectPrerender(preloadPayloads(html, loads), one), "utf8");
       console.log(
         `[prerender] wrote dist/${page.join("/")} — ${one.length} bytes, ` +
           `${lang} only, from ${body.length} rendered`
