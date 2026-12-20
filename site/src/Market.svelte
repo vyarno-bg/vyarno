@@ -2069,11 +2069,12 @@
     {/if}
   </section>
 
-  <!-- Bulgaria in the EU --------------------------------------------------- -->
+  <!-- House prices across the EU. Named for what it ranks: «България в ЕС»
+       is `/evropa/`, which this section links on to. -->
   <section id="eu">
     <h2>
-      <span class="l-bg">България в ЕС</span>
-      <span class="l-en">Bulgaria in the EU</span>
+      <span class="l-bg">Цените на жилищата в ЕС</span>
+      <span class="l-en">House prices across the EU</span>
     </h2>
     {#if euRank.bg}
       {@const sideK = euSide === "real" ? COPY.mktKeyReal : COPY.mktKeyNominal}
