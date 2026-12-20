@@ -1674,6 +1674,22 @@ test(
           }
         });
       });
+    // `/sdelka/`'s notary tariff fits a phone, and overflows it at 200% text.
+    const bigText = (page) =>
+      page.addInitScript(() =>
+        addEventListener("DOMContentLoaded", () => {
+          document.documentElement.style.fontSize = "200%";
+        })
+      );
+    const bigTextNoTimeline = async (page) => {
+      await noTimeline(page);
+      await bigText(page);
+    };
+    const SAID = new Map([
+      [noTimeline, " with no scroll timeline"],
+      [bigText, " at 200% text"],
+      [bigTextNoTimeline, " at 200% text with no scroll timeline"],
+    ]);
     for (const [route, width, before] of [
       ["/", 360],
       ["/", 600],
@@ -1682,12 +1698,14 @@ test(
       ["/credit/", 360],
       ["/market/varna/", 320],
       ["/salary/", 320],
+      ["/sdelka/", 360, bigText],
       ["/", 600, noTimeline],
       ["/how/", 360, noTimeline],
       ["/market/", 320, noTimeline],
       ["/credit/", 360, noTimeline],
       ["/market/varna/", 320, noTimeline],
       ["/salary/", 320, noTimeline],
+      ["/sdelka/", 360, bigTextNoTimeline],
     ]) {
       await withApp(
         async (page, errors) => {
@@ -1752,7 +1770,7 @@ test(
           }
           for (const box of wide) {
             const where =
-              `${route} at ${width}px${before ? " with no scroll timeline" : ""}: ` +
+              `${route} at ${width}px${SAID.get(before) ?? ""}: ` +
               `the box around "${box.name || "(unnamed)"}" hides ${box.over}px`;
             assert.ok(
               box.masked && box.atStart.after > 0 && box.atStart.before === 0,

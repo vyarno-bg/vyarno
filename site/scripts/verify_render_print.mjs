@@ -30,6 +30,16 @@ async function printing(page) {
   await page.waitForTimeout(250);
 }
 
+/** `/sdelka/` with a price and a loan, so the receipt and its rate line are drawn. */
+async function priceDeal(page) {
+  await page.locator("#dealPrice").fill("150000");
+  await page
+    .locator("main.deal label.homeTog", { hasText: /ипотечен|mortgage/ })
+    .locator("input")
+    .check();
+  await page.waitForTimeout(300);
+}
+
 test("a page printed in the dark theme comes out on a light ground", { skip }, async () => {
   // A dark theme printed is a full-bleed black rectangle per sheet: unreadable
   // on a monochrome laser, most of a cartridge on anything else, and the reader
@@ -128,10 +138,11 @@ test("nothing printed is wider than the sheet", { skip }, async () => {
   //
   // Measured against the body's own box at a page-width viewport, which is what
   // the printer's page box corresponds to.
-  for (const route of ["/", "/market/", "/how/", "/salary/"]) {
+  for (const route of ["/", "/market/", "/how/", "/salary/", "/sdelka/"]) {
     await withApp(
       async (page) => {
         if (route === "/salary/") await page.locator("#salPay").fill("1850");
+        if (route === "/sdelka/") await priceDeal(page);
         await printing(page);
         const over = await page.evaluate(() => {
           const limit = document.body.getBoundingClientRect().right;
@@ -205,11 +216,12 @@ test("nothing on paper only acts, and an unmade choice prints no prompt", { skip
   // under their labels, as though the prompt were the answer. A button whose
   // words are content opts back in, and a choice made prints as itself:
   // the ranked list's group names, and `/salary/`'s published amounts.
-  for (const path of ["/", "/salary/", "/market/varna/"]) {
+  for (const path of ["/", "/salary/", "/market/varna/", "/sdelka/"]) {
     await withApp(
       async (page, errors) => {
         if (path === "/") await page.locator("#inSalary").fill("1850");
         if (path === "/salary/") await page.locator("#salPay").fill("1850");
+        if (path === "/sdelka/") await priceDeal(page);
         const onPaper = () =>
           page.evaluate(() => {
             const shown = (el) => el.checkVisibility();
@@ -237,7 +249,7 @@ test("nothing on paper only acts, and an unmade choice prints no prompt", { skip
           [],
           `${path}: prompts on paper: ${blank.prompts.join(" | ")}`
         );
-        if (path !== "/market/varna/") {
+        if (path === "/" || path === "/salary/") {
           assert.ok(blank.content > 0, `${path}: a button that is content is not on the sheet`);
         }
         if (path === "/") {
