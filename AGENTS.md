@@ -148,8 +148,10 @@ commit that grew the suite.
   of the code.** This repository publishes without its history, so a reader has
   no commit to look the story up in (`docs/writing-style.md` §"Write the
   constraint, never the diff");
-- **never feed the annuity anything but the AAR.** The APRC is for comparing,
-  and the outstanding-stock rate answers a third question (`docs/math.md`);
+- **never feed the annuity a published rate other than the AAR.** The APRC is
+  for comparing, and the outstanding-stock rate answers a third question. A
+  rate the reader types on `/credit/` is their contract's and is worked as one,
+  a twelfth a month (`docs/math.md`);
 - **never loosen the 30%-of-net affordability line.** It is deliberately
   stricter than the 50% БНБ permits.
 
