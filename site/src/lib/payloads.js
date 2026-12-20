@@ -144,6 +144,19 @@ export const PAYLOADS = Object.freeze(
       refPeriod: (p) => p?.ref_period ?? p?.categories?.[0]?.ref_period ?? null,
     },
     {
+      key: "hicpItems",
+      file: "hicp_items",
+      pages: ["prices"],
+      // The same Eurostat release as the two files above, off the same fetch.
+      cadenceDays: 31,
+      name: { bg: "Цените на стоките и услугите", en: "Prices of goods and services" },
+      feeds: {
+        bg: "всяка стока и услуга в кошницата, делът ѝ и колко е поскъпнала",
+        en: "every item in the basket, its share and how much its price has changed",
+      },
+      refPeriod: (p) => p?.ref_period ?? null,
+    },
+    {
       key: "payroll",
       file: "payroll",
       // `/market/` reads the table for the take-home figure in its

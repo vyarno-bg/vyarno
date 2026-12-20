@@ -1,0 +1,457 @@
+/**
+ * Which published field feeds which figure on `/ceni/`, the price list.
+ *
+ * Every row is one ECOICOP code Bulgaria's basket weights, read off
+ * `hicp_items.json`, and the three changes beside it are the calculator's own
+ * windows: since the euro and since a December are `mirror.js#rateFor` over
+ * the row's own index, twelve months is Eurostat's published rate. What can go
+ * wrong here is a hole filled in (a series that starts in 2024 shown "since
+ * 2020"), a duplicate row read as a second fact, and a ranking led by an item
+ * so small that a handful of prices moves it.
+ *
+ * One of the modules under `src/lib/view/`, paired with
+ * `scripts/verify_view_prices.mjs`.
+ */
+
+import { rateFor } from "../mirror.js";
+import { EURO_BASE_YEAR, euroWindow, verifyUrl } from "./basket.js";
+import { statusLettersUsed } from "./market.js";
+
+/**
+ * Below a tenth of a percent of the basket an item is ranked apart. A class
+ * that small is priced from few observations, so one shop's relabelling can
+ * move it by tens of percent; leading the list with it would make noise the
+ * headline (docs/sources/eurostat.md §"Every item").
+ */
+export const MOVER_MIN_WEIGHT_PCT = 0.1;
+
+/** The three windows, in the order the page offers them. */
+export const WINDOWS = Object.freeze(["euro", "y1", "long"]);
+
+/** The orders the list can be read in. `tree` is Eurostat's own order. */
+export const SORTS = Object.freeze(["rise", "fall", "weight", "tree"]);
+
+/** The ranked sorts read the list in these three parts, in this order. */
+export const SECTIONS = Object.freeze(["movers", "small", "groups"]);
+
+/**
+ * Children that cover less of their parent's weight than this, in percent
+ * points, leave the rest of the parent unpublished: olive oil is 0.11 of
+ * vegetable oils' 0.351. A complete family closes to within its rounding,
+ * (n+1) × 0.0005, so this sits well clear of both.
+ */
+const PARTIAL_GAP_PCT = 0.01;
+
+/**
+ * Words a reader types that no official name contains, each pointing at the
+ * row that answers it. Search vocabulary only, never shown; a code here that
+ * the payload stops carrying fails `verify_view_prices.mjs`.
+ */
+export const EVERYDAY_WORDS = Object.freeze({
+  CP07221: ["нафта"],
+  CP07223: ["автогаз", "пропан", "метан"],
+  CP04522: ["пропан", "бутан", "газова бутилка"],
+  CP04510: ["ток", "power"],
+  CP04550: ["парно", "топлофикация", "district heating"],
+  CP04542: ["дърва", "firewood"],
+  CP04420: ["смет", "боклук", "garbage", "rubbish"],
+  CP04441: ["вход", "входна такса"],
+  CP0733: ["самолет", "самолетни билети", "plane", "flights"],
+  CP07312: ["метро", "metro", "subway"],
+  CP0711: ["кола", "коли", "car"],
+  CP06111: ["аптека", "pharmacy"],
+  CP06229: ["зъболекар", "стоматолог", "dentist"],
+  CP06310: ["болница", "hospital"],
+  CP10400: ["университет", "семестриална такса", "university", "tuition"],
+  CP121: ["застраховка", "гражданска"],
+  CP12220: ["банка", "банкови такси", "bank fees"],
+  CP07411: ["поща", "post office"],
+  CP01151: ["олио", "слънчогледово олио", "sunflower oil"],
+  CP011224: ["пиле", "пилешко", "chicken"],
+  CP011222: ["свинско", "pork"],
+  CP011221: ["говеждо", "beef"],
+  CP01125: ["колбаси", "салам", "луканка", "sausages", "ham"],
+  CP02110: ["ракия", "водка", "уиски"],
+  CP0212: ["вино"],
+  CP01163: ["ябълки", "круши", "праскови", "череши", "apples"],
+  CP01162: ["портокали", "лимони", "мандарини", "oranges", "lemons"],
+  CP01161: ["банани", "bananas"],
+  CP01172: ["домати", "краставици", "чушки", "tomatoes", "cucumbers", "peppers"],
+  CP01176: ["боб", "леща", "beans", "lentils"],
+});
+
+/** `CP07221` → `07.2.2.1`, the way the regulation prints the code. */
+export function dottedCode(code) {
+  const digits = String(code ?? "").replace(/^CP/, "");
+  if (!/^\d{2,}$/.test(digits)) return "";
+  return [digits.slice(0, 2), ...digits.slice(2)].join(".");
+}
+
+/** The fragment a row answers to: `#cp07221`. */
+export function rowId(code) {
+  return String(code ?? "").toLowerCase();
+}
+
+/**
+ * Everything `/ceni/` prints, off the one payload that feeds it.
+ *
+ * @param {{hicpItems?: object|null}} data  the `loadAll("prices")` result
+ */
+export function priceList(data = {}) {
+  const payload = data.hicpItems ?? null;
+  return {
+    windows: priceWindows(payload),
+    rows: priceRows(payload),
+    splits: basketSplits(payload),
+    names: payload?.names ?? null,
+    refPeriod: payload?.ref_period ?? null,
+  };
+}
+
+/**
+ * The months each window is read between, or null where the payload cannot
+ * answer it. `euro` is `view/basket.js#euroWindow` over every row, so the list
+ * and the calculator name the same two months; `long` is the earliest December
+ * the all-items row carries, because that is how far the payload reaches.
+ *
+ * @param {object|null} payload  `hicp_items.json`
+ * @returns {{euro:{from:string,to:string}|null, y1:{to:string}|null, long:{year:number,from:string,to:string}|null}}
+ */
+export function priceWindows(payload) {
+  const to = String(payload?.ref_period ?? "");
+  if (!/^\d{4}-\d{2}$/.test(to)) return { euro: null, y1: null, long: null };
+  const rows = [payload.total, ...(payload.aggregates ?? []), ...(payload.items ?? [])];
+  const years = Object.keys(payload?.total?.index_by_year ?? {})
+    .map(Number)
+    .sort((a, b) => a - b);
+  const first = years[0];
+  return {
+    euro: euroWindow(rows),
+    y1: { to },
+    long: first < EURO_BASE_YEAR ? { year: first, from: `${first}-12`, to } : null,
+  };
+}
+
+/**
+ * One row's change over one window, or null where its series does not reach.
+ * Nothing is filled: a series that starts in December 2024 has no change since
+ * 2020, and the row says when it starts instead.
+ */
+function changeIn(row, kind, windows) {
+  if (kind === "y1") return Number.isFinite(row?.annual_rate_pct) ? row.annual_rate_pct : null;
+  const span = windows[kind];
+  if (!span) return null;
+  const year = kind === "euro" ? EURO_BASE_YEAR : span.year;
+  const base = row?.index_by_year?.[String(year)];
+  if (!(base > 0) || row?.latest_index?.time !== span.to) return null;
+  return rateFor(row, year);
+}
+
+/** The changes a row carries in every window. */
+function changes(row, windows) {
+  return Object.fromEntries(WINDOWS.map((w) => [w, changeIn(row, w, windows)]));
+}
+
+/** Eurostat's flag letters on the readings this row's figures are read from. */
+function flagsOf(row, windows) {
+  const shown = new Set([windows.euro?.from, windows.long?.from, windows.y1?.to].filter(Boolean));
+  const status = Object.fromEntries(
+    Object.entries(row?.status_by_period ?? {}).filter(([period]) => shown.has(period))
+  );
+  return statusLettersUsed([status, { rate: row?.annual_rate_status ?? "" }]);
+}
+
+/** Two rows are one bucket when every figure they publish is the same. */
+function sameReadings(a, b) {
+  return (
+    a.weight_pct === b.weight_pct &&
+    (a.annual_rate_pct ?? null) === (b.annual_rate_pct ?? null) &&
+    a.latest_index?.time === b.latest_index?.time &&
+    a.latest_index?.value === b.latest_index?.value &&
+    JSON.stringify(a.index_by_year ?? {}) === JSON.stringify(b.index_by_year ?? {}) &&
+    JSON.stringify(a.status_by_period ?? {}) === JSON.stringify(b.status_by_period ?? {})
+  );
+}
+
+/**
+ * Every item as one table row, in Eurostat's order.
+ *
+ * **A parent with one child that publishes the same readings is shown once**,
+ * as the child, carrying the parent's code too: «Кафе» at 01.2.2 and at
+ * 01.2.2.0 is one bucket, and two rows of it would read as two facts. Where
+ * the two histories differ both rows stay, because then they are two series.
+ *
+ * Each row says which part of the ranked list it belongs to: `movers` is the
+ * finest items at or above `MOVER_MIN_WEIGHT_PCT`, `small` the finest below it,
+ * `groups` everything that sums other rows. A parent whose children cover only
+ * part of it (vegetable oils over olive oil) counts as finest, since the rest of
+ * it is published nowhere else.
+ *
+ * @param {object|null} payload  `hicp_items.json`
+ * @returns {Array<object>}
+ */
+export function priceRows(payload) {
+  const items = payload?.items ?? [];
+  if (!items.length) return [];
+  const windows = priceWindows(payload);
+  const byCode = new Map(items.map((it) => [it.cp_code, it]));
+  const kids = new Map();
+  for (const it of items) {
+    if (!kids.has(it.parent_cp_code)) kids.set(it.parent_cp_code, []);
+    kids.get(it.parent_cp_code).push(it);
+  }
+
+  // A folded parent hands its codes and names to the child that replaces it.
+  const foldedInto = new Map();
+  for (const it of items) {
+    const children = kids.get(it.cp_code) ?? [];
+    if (children.length === 1 && sameReadings(it, children[0])) {
+      foldedInto.set(it.cp_code, children[0].cp_code);
+    }
+  }
+  const keeper = (code) => {
+    let at = code;
+    while (foldedInto.has(at)) at = foldedInto.get(at);
+    return at;
+  };
+  const absorbed = new Map();
+  for (const code of foldedInto.keys()) {
+    const into = keeper(code);
+    if (!absorbed.has(into)) absorbed.set(into, []);
+    absorbed.get(into).push(byCode.get(code));
+  }
+
+  const keptParent = (it) => {
+    let up = it.parent_cp_code;
+    while (foldedInto.has(up)) up = byCode.get(up)?.parent_cp_code;
+    return byCode.has(up) ? up : null;
+  };
+
+  const kept = items.filter((it) => !foldedInto.has(it.cp_code));
+  const keptKids = new Map();
+  for (const it of kept) {
+    const up = keptParent(it);
+    if (!keptKids.has(up)) keptKids.set(up, []);
+    keptKids.get(up).push(it);
+  }
+
+  const depthOf = (it) => {
+    let depth = 0;
+    for (let up = keptParent(it); up; up = keptParent(byCode.get(up))) depth += 1;
+    return depth;
+  };
+
+  return kept.map((it) => {
+    const below = keptKids.get(it.cp_code) ?? [];
+    const covered = below.reduce((sum, k) => sum + k.weight_pct, 0);
+    const finest = below.length === 0 || covered < it.weight_pct - PARTIAL_GAP_PCT;
+    const folded = absorbed.get(it.cp_code) ?? [];
+    const codes = [...folded.map((f) => f.cp_code), it.cp_code].sort();
+    const years = Object.keys(it.index_by_year ?? {}).sort();
+    return {
+      code: it.cp_code,
+      codes,
+      ids: codes.map(rowId),
+      dotted: dottedCode(it.cp_code),
+      parent: keptParent(it),
+      division: it.cp_code.slice(0, 4),
+      depth: depthOf(it),
+      name: { bg: it.bg_name, en: it.en_name },
+      names: [it, ...folded].map((r) => ({ bg: r.bg_name, en: r.en_name })),
+      ours: Boolean(it.names_ours),
+      weight: it.weight_pct,
+      change: changes(it, windows),
+      firstDecember: years[0] ? `${years[0]}-12` : null,
+      flags: flagsOf(it, windows),
+      url: linksOf(it),
+      section: !finest ? "groups" : it.weight_pct >= MOVER_MIN_WEIGHT_PCT ? "movers" : "small",
+      search: searchKeys(it, folded),
+    };
+  });
+}
+
+/**
+ * The link beside a row for the window on screen: the rate extract for twelve
+ * months, the index extract for a change worked out from the index. The same
+ * rule as the calculator's verify link, `view/basket.js#verifyUrl`.
+ */
+export function rowUrl(row, kind) {
+  return kind === "y1" ? row.url.y1 : row.url.index;
+}
+
+/**
+ * The rows in the order a sort reads them. The three ranked sorts keep the
+ * three sections apart, so a small item's swing never outranks a big one's;
+ * `tree` is Eurostat's order and ignores them. A row with no figure in the
+ * window goes last in its section, and ties keep Eurostat's order.
+ *
+ * @param {Array<object>} rows  from `priceRows`
+ * @param {string} sort  one of `SORTS`
+ * @param {string} kind  one of `WINDOWS`
+ */
+export function sortedRows(rows, sort, kind) {
+  const order = new Map(rows.map((r, i) => [r.code, i]));
+  if (sort === "tree") return [...rows];
+  const section = (r) => SECTIONS.indexOf(r.section);
+  const key = (r) => {
+    if (sort === "weight") return r.weight;
+    const v = r.change[kind];
+    if (!Number.isFinite(v)) return null;
+    return sort === "rise" ? v : -v;
+  };
+  return [...rows].sort((a, b) => {
+    const bySection = section(a) - section(b);
+    if (bySection) return bySection;
+    const ka = key(a);
+    const kb = key(b);
+    if (ka === null || kb === null) {
+      if (ka !== kb) return ka === null ? 1 : -1;
+    } else if (kb !== ka) return kb - ka;
+    return order.get(a.code) - order.get(b.code);
+  });
+}
+
+/** The most-risen and most-fallen of the movers in one window, or nulls. */
+export function headlineMovers(rows, kind) {
+  const movers = rows.filter((r) => r.section === "movers" && Number.isFinite(r.change[kind]));
+  if (!movers.length) return { riser: null, faller: null };
+  const ranked = sortedRows(movers, "rise", kind);
+  const riser = ranked[0];
+  const faller = ranked.at(-1);
+  return {
+    riser: riser.change[kind] > 0 ? riser : null,
+    faller: faller.change[kind] < 0 ? faller : null,
+  };
+}
+
+/** How many rows a ranked list puts above the weight line. */
+export function moverCount(rows) {
+  return rows.filter((r) => r.section === "movers").length;
+}
+
+/**
+ * The all-items row and Eurostat's three pairs of special aggregates, each
+ * pair two halves of the same basket: goods and services, energy and the
+ * rest, prices the state sets or steers and all others. The weights are
+ * Eurostat's, so each pair closes to 100 by construction.
+ *
+ * @param {object|null} payload
+ */
+export function basketSplits(payload) {
+  const windows = priceWindows(payload);
+  const total = payload?.total ? figure(payload.total, windows) : null;
+  const byCode = new Map((payload?.aggregates ?? []).map((a) => [a.cp_code, a]));
+  const pairs = [];
+  for (const left of payload?.aggregates ?? []) {
+    const right = byCode.get(left.pair);
+    if (!right || pairs.some((p) => p.right.code === left.cp_code)) continue;
+    pairs.push({ left: figure(left, windows), right: figure(right, windows) });
+  }
+  return { total, pairs };
+}
+
+function figure(row, windows) {
+  return {
+    code: row.cp_code,
+    name: { bg: row.bg_name, en: row.en_name },
+    weight: row.weight_pct,
+    change: changes(row, windows),
+    url: linksOf(row),
+  };
+}
+
+/** A rate link only beside a rate: the extract of a younger series is empty. */
+function linksOf(row) {
+  const rated = Number.isFinite(row?.annual_rate_pct) && Boolean(row?.api_url);
+  return { y1: rated ? verifyUrl(row, "y1") : null, index: verifyUrl(row, EURO_BASE_YEAR) };
+}
+
+// ---------------------------------------------------------------------------
+// Search
+// ---------------------------------------------------------------------------
+
+/**
+ * Cyrillic to the Latin a reader types it in, collapsed so that the usual
+ * spellings meet: «ч» is ch or 4, «ш» sh or 6, «я» ya, ja, ia or q, «ъ» a or u.
+ * Both sides of a comparison go through `skeleton`, so the table only has to
+ * agree with itself.
+ */
+const CYRILLIC_LETTERS = [..."абвгдежзийклмнопрстуфхцчшщьюя"];
+const CYRILLIC_SOUNDS = "a b v g d e j z i i k l m n o p r s t u f h c 4 6 6t i iu ia".split(" ");
+const CYRILLIC = Object.fromEntries(CYRILLIC_LETTERS.map((ch, i) => [ch, CYRILLIC_SOUNDS[i]]));
+const LATIN = [
+  [/sht/g, "6t"],
+  [/sh/g, "6"],
+  [/ch/g, "4"],
+  [/zh/g, "j"],
+  [/t[sz]/g, "c"],
+  [/[yji]u/g, "iu"],
+  [/[yji]a/g, "ia"],
+  [/q/g, "ia"],
+  [/x/g, "h"],
+  [/w/g, "v"],
+  [/y/g, "i"],
+];
+
+/**
+ * A string in the one alphabet search compares in. `hardSign` is what «ъ»
+ * becomes, because typed Bulgarian writes it both ways: «зърно» is zarno to
+ * the transliteration law and zurno to most keyboards.
+ *
+ * @param {string} text
+ * @param {"a"|"u"} [hardSign]
+ */
+export function skeleton(text, hardSign = "a") {
+  let out = "";
+  for (const ch of String(text ?? "").toLowerCase()) {
+    out += ch === "ъ" ? hardSign : (CYRILLIC[ch] ?? ch);
+  }
+  for (const [from, to] of LATIN) out = out.replace(from, to);
+  return out.replace(/i+/g, "i");
+}
+
+function searchKeys(item, folded) {
+  const rows = [item, ...folded];
+  const words = rows.flatMap((r) => EVERYDAY_WORDS[r.cp_code] ?? []);
+  const bg = [...rows.map((r) => r.bg_name), ...words].join(" | ");
+  const plain = [
+    ...rows.flatMap((r) => [r.en_name, r.eurostat_label, r.cp_code, r.cp_code.slice(2)]),
+    ...rows.map((r) => dottedCode(r.cp_code)),
+    ...words,
+  ]
+    .join(" | ")
+    .toLowerCase();
+  return { plain, latin: `${skeleton(bg, "a")} | ${skeleton(bg, "u")}` };
+}
+
+/**
+ * The words of a query, each to be found somewhere in a row. A query of digits
+ * and dots is a code and is matched against codes only, so «4» does not find
+ * every name with a «ч» in it.
+ *
+ * @param {string} query
+ * @returns {Array<{plain:string, latin:string|null}>}
+ */
+export function queryTerms(query) {
+  return String(query ?? "")
+    .toLowerCase()
+    .split(/[\s,;]+/)
+    .filter(Boolean)
+    .map((word) => ({
+      plain: word.replace(/^cp(?=\d)/, ""),
+      latin: /^[\d.]+$/.test(word) || /^cp\d/.test(word) ? null : skeleton(word),
+    }));
+}
+
+/**
+ * Whether a row answers every word of the query. An empty query matches all.
+ *
+ * @param {{search:{plain:string, latin:string}}} row
+ * @param {Array<{plain:string, latin:string|null}>} terms  from `queryTerms`
+ */
+export function rowMatches(row, terms) {
+  return terms.every(
+    (t) =>
+      row.search.plain.includes(t.plain) || (t.latin !== null && row.search.latin.includes(t.latin))
+  );
+}

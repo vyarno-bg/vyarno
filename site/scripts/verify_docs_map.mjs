@@ -191,15 +191,19 @@ const NUMERALS = new Map([
   ["11", 11],
   ["12", 12],
   ["13", 13],
+  ["14", 14],
   ["eleven", 11],
   ["twelve", 12],
   ["thirteen", 13],
+  ["fourteen", 14],
   ["единадесет", 11],
   ["единадесетте", 11],
   ["дванадесет", 12],
   ["дванадесетте", 12],
   ["тринадесет", 13],
   ["тринадесетте", 13],
+  ["четиринадесет", 14],
+  ["четиринадесетте", 14],
 ]);
 
 const WORD = [...NUMERALS.keys()].join("|");
@@ -256,8 +260,8 @@ const PAYLOAD_COUNT = new RegExp(
  * turns off, and then the stale totals come back with it.
  */
 const NAMES_A_SUBSET = new RegExp(
-  `${OPEN}(?:eighth|ninth|tenth|eleventh|twelfth|thirteenth|of the|` +
-    `осмият|деветият|десетият|от деветте|от тринадесетте)${CLOSE}`,
+  `${OPEN}(?:eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|of the|` +
+    `осмият|деветият|десетият|от деветте|от тринадесетте|от четиринадесетте)${CLOSE}`,
   "iu"
 );
 

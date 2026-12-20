@@ -1,7 +1,7 @@
 # Monthly HICP refresh — the headline rate, the index and the whole basket.
 #
-# This source writes both hicp_headline.json and hicp_categories.json: every
-# inflation figure on the page, including the reader's personal basket.
+# This source writes hicp_headline.json, hicp_categories.json and hicp_items.json:
+# every inflation figure on the site, the reader's personal basket and /ceni/.
 #
 # **Two releases a month reach one cube, and only one of them is news.** The
 # flash estimate carries BG's all-items rate on the reference month's own last

@@ -128,6 +128,7 @@ site/
 │   ├── verify_view_city.mjs       # …and which feeds each city's own page
 │   ├── verify_view_salary.mjs     # which day's law each figure on /salary/ is under
 │   ├── verify_view_deal.mjs       # what a property deal costs each side, on its day
+│   ├── verify_view_prices.mjs     # the price list: windows, one row per bucket, search
 │   ├── verify_render_credit.mjs   # /credit/ in a browser: the figures arrive, the shares sum
 │   ├── verify_render_city.mjs     # a city's page in a browser: it draws, fits a phone, compares
 │   ├── verify_render_salary.mjs   # /salary/: every printed figure against mirror.js
@@ -194,7 +195,8 @@ site/
         │   ├── city.js       # …on each /market/<city>/
         │   ├── credit.js     # …and on /credit/
         │   ├── salary.js     # …and on /salary/, under which day's law
-        │   └── deal.js       # what a property deal costs each side, on its day
+        │   ├── deal.js       # what a property deal costs each side, on its day
+        │   └── prices.js     # …and on /ceni/, the price list
         ├── calculator.svelte.js  # the STATE the components read
         ├── content.js    # BG/EN copy + presets + HOME constants
         ├── share-card.js # the PNG a reader sends, drawn on a canvas
@@ -597,6 +599,7 @@ holds the pairing in both directions, so neither half can be added alone.
 | `credit.js`    | Which published field feeds which figure on `/credit/`?                           | `verify_view_credit.mjs`    |
 | `salary.js`    | Which day's law is each figure on `/salary/` under, and which act says so?        | `verify_view_salary.mjs`    |
 | `deal.js`      | What does a property deal cost each side, under the law of the day it is signed?  | `verify_view_deal.mjs`      |
+| `prices.js`    | Which published field feeds which figure on `/ceni/`?                             | `verify_view_prices.mjs`    |
 
 What the pairing buys is not tidiness. It makes _where is the test for this
 function_ answerable from the filename, and it makes moving a function between

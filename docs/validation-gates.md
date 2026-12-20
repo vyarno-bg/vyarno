@@ -1,7 +1,7 @@
 # Validation gates
 
-Seven gates block the HICP publish and two more guard the by-sector wage and
-unemployment payloads. Every other arm carries its own, listed in §"Which gates
+Seven gates block the HICP publish, five more hold its item list (§"Item
+gates"), and two more guard the by-sector wage and unemployment payloads. Every other arm carries its own, listed in §"Which gates
 run for which `--source`", and two run across arms: no curve skips a period, and
 no figure carries float noise. They run in order, short-circuit
 on the first failure, and never pass silently. On any failure the CLI exits **before** that arm's
@@ -93,10 +93,10 @@ their inputs and still run, because they describe the cube the headline itself
 was drawn from.
 
 That is a narrower thing than it reads as. The flash path publishes
-`hicp_headline.json` alone; `hicp_categories.json` is left exactly as the last
-full release wrote it, and those divisions passed this gate then. Nothing
-reaches `data/published/` ungated — what changes is that the two payloads name
-different months for two or three weeks, which the headline's `notes` states and
+`hicp_headline.json` alone; `hicp_categories.json` and `hicp_items.json` are
+left exactly as the last full release wrote them, and those rows passed this
+gate then. Nothing reaches `data/published/` ungated — what changes is that the
+headline and the other two name different months for two or three weeks, which the headline's `notes` states and
 `test_published_contracts.py` enforces through `latest_index.time` rather than
 through `ref_period`. During that window the committed pair is reconciled
 through the index instead: the same identity as above, on the month both
@@ -184,10 +184,14 @@ rather than an error payload:
 
 - both extracts for the all-items headline, which `hicp_headline.json` cites,
 - both extracts for each of the 13 divisions (`api_url`, the RCH_A rate, and
-  `api_url_index`, the I15 monthly index), and
-- both extracts for one sampled group per division.
+  `api_url_index`, the I15 monthly index),
+- both extracts for one sampled group per division, and
+- on a full release, the item list's: per division its deepest item (the
+  index extract alone where the item is too young for a rate), and both
+  extracts for each aggregate and for the list's total, whose index extract
+  starts at a different year than the headline's.
 
-54 calls. Which URLs are covered is load-bearing: the SPA's "↗" resolves to
+93 calls at the 2026-11 release, 54 on a flash. Which URLs are covered is load-bearing: the SPA's "↗" resolves to
 `api_url_index` whenever the anchor is a year, and every group row carries its
 own pair, so a gate checking division rates alone would not be gating
 provenance. Sampling one group per division is a deliberate cost trade — group
@@ -205,6 +209,42 @@ and that link is what the reader clicks to verify a number.
 **What to do when it trips:** open the failing URL. If Eurostat is
 rate-limiting, wait and re-run. If the URL shape changed, fix `api_url` in
 `transform.py`.
+
+## Item gates — `hicp_items.json`
+
+`hicp_items.py`, run by the `hicp` arm on a full release, after gate 5 and
+before the precision gate. Each holds the list to a property the page relies on
+when it prints a row.
+
+| Gate | Holds | Fails when |
+|---|---|---|
+| `validate_item_names` | Every weighted code has a Bulgarian name, the regulation's or one of our splits' | Eurostat start publishing a code nobody has named. **Name it; never publish it unnamed** |
+| `validate_classification_agreement`, again | The weights and rates cubes give every item and aggregate the same label | Gate 1's failure, at any depth |
+| `validate_item_coverage` | The list is exactly the codes the weights cube weights; a December is published iff the cube has it; a rate is present iff twelve months of index exist; flags are Eurostat's letters | A code dropped or invented; a hole filled; a rate missing for a series that has a year, or present for one that does not |
+| `validate_item_months` | Every row is at the release month, and its monthly index runs unbroken from its first published December to it | A code still at last month; a month missing inside a window, which makes a since-December change a ratio across a stretch nobody priced |
+| `validate_item_weights` | Each ECOICOP family sums to its parent within `(children + 1) × 0.0005` pp, the rounding of per-mille weights; an HICP split sums to no more than its parent; each aggregate pair sums to the basket | A level from another vintage, a missing child, a split heavier than what it splits |
+| `validate_item_chain` | Every complete family rebuilds its parent's movement since last December, and each aggregate pair rebuilds the all-items index | Weights and indices that are not the same basket, at any depth |
+
+**The chain gate's bound is computed, not chosen.** Gate 2's identity holds at
+every depth, but a flat tolerance cannot serve a one-child family and a
+twenty-child one at once. `hicp_items.py#_chain_gap` adds, to first order, what
+two-decimal indices and two-decimal per-mille weights can each move the two
+sides by, so each family is held to exactly its own precision. Measured on BG's
+2026 releases for every month January to November, every family lands inside
+its bound and the closest is CP074 in July at 0.94 of it. Moving one subclass's
+index by 0.5 points trips it; moving it by 0.01 does not.
+
+**The weights cube is the list.** Probed 2026-12-20, every code it weights has
+an index at the release month and no code it leaves at zero has one, so
+"Eurostat publish it for Bulgaria" and "Bulgaria's basket weights it" are the
+same set today. The coverage gate holds them to stay the same set rather than
+assuming it.
+
+**When one trips:** the message names the code and the month or the two sums.
+A new code is a name to add to `ecoicop_bg.py`. Anything else is upstream, and
+the whole release waits for it: the item list is one of the three files the
+arm writes, and a release whose finest level disagrees with its divisions is
+not one to publish half of.
 
 ## Not a gate — the citation check
 
@@ -647,8 +687,8 @@ admits every cell in the workbook.
 
 | `--source` | Gates | Notes |
 |---|---|---|
-| `hicp` (full release) | 1-7 (gate 6 unless `--skip-link-check`), then every figure at its publisher's precision | The full set; writes both payloads |
-| `hicp` (flash) | 1, 5, 6 and 7 and the precision gate — 2, 3 and 4 have no inputs at the flash month | Writes `hicp_headline.json` only, exit 0 |
+| `hicp` (full release) | 1-7 (gate 6 unless `--skip-link-check`), the five item gates, then every figure at its publisher's precision | The full set; writes all three payloads |
+| `hicp` (flash) | 1, 5, 6 and 7 and the precision gate — 2, 3 and 4 have no inputs at the flash month, and the flash carries no item | Writes `hicp_headline.json` only, exit 0 |
 | `mortgage` | the ten mortgage gates (above) + freshness on every month a block is dated by + no curve skips a month + every figure at its publisher's precision | No best-effort tier |
 | `credit` | the four rate gates plus the six on the euro amounts and the arrears ratio (above), then no curve skipping a month or a quarter and every figure at its publisher's precision. Three upstreams, all hard-required: ЕЦБ MIR, ЕЦБ CBD2 and two БНБ workbooks | The euro amounts have no second publisher — every MIR outstanding-amount volume key for BG is a 404 — so the blend against `A20` is what stands in for one |
 | `city-price` | bounds [100, 10000] €/m², per city; a count below 60% of that city's own, or a city-year dropping over 20% of its rows, raises inside `imot.py` — and the arm **catches it and skips that city**, because one unreadable city is not a reason to publish nothing for the other twenty-six. The skip is reported, never silent. Then `validate_city_price` on the payload: every code one `regions.py` covers, no duplicate, a name in both languages, the median inside its own min-max, the published years unbroken and in order, and the headline since-baseline percentage equal to the newest year's | Publishes `n_dropped` per city-year, so the drop is never silent; `snapshot_date` off имот.bg's own list, so the payload is dated by them rather than by us; and `city_pages` beside `cities`, so a city nobody read is never reported as one имот.bg do not publish |
@@ -666,23 +706,28 @@ admits every cell in the workbook.
 → fetching item weights (prc_hicp_iw, latest year) for BG...
   got 557 weight rows · vintage 2026 · 46 groups in BG's basket
 → fetching annual rates (prc_hicp_minr RCH_A, last 12 months)...
-  got 5023 rows
+  got 5028 rows
 → fetching monthly index (prc_hicp_minr I15, since 2003)...
-  got 105432 rows
+  got 107116 rows
   weights sum (CP01..CP13): 99.9990% (expected 100.0)
 → gate: classification agreement (59 codes × prc_hicp_iw vs prc_hicp_minr)...
+→ gate: item names and labels (374 codes at every depth + 7 aggregates × the regulation's annex, prc_hicp_iw vs prc_hicp_minr)...
 → gate: chain reconciliation (divisions rebuild the all-items index, ±0.02 pp)...
 → gate: basket sum (Σ(w·r) near headline, ±0.5 pp)...
 → gate: group consistency (each division's groups sum to it)...
 → gate: flash marker (is_flash agrees with the two published months)...
-→ gate: coverage (every division AND group at 2026-06, every completed year 2003→2025; partial 2026 excluded)...
+→ gate: coverage (every division AND group at 2026-11, every completed year 2003→2025; partial 2026 excluded)...
+→ gate: item coverage (every code the basket weights, each December the cube holds and no other, a rate wherever a year of index exists)...
+→ gate: item months (every row at 2026-11, no hole inside a window)...
+→ gate: item weights (each level sums to the one above it, each aggregate pair to the basket)...
+→ gate: item chain (every complete family rebuilds its parent since 2025-12, within what rounding explains)...
 → gate: every figure at its publisher's precision...
-→ gate: link status (54 URLs — the headline's pair, both extracts per division plus a sampled group, body inspection)...
+→ gate: link status (93 URLs — the headline's pair, both extracts per division plus a sampled group, per division its deepest item, each aggregate and the total, body inspection)...
 → publishing to ../data/published/
-OK: wrote hicp_categories.json (13 divisions + 46 groups, 2026 weights) + hicp_headline.json (headline 5.2% / 2026-06)
+OK: wrote hicp_categories.json (13 divisions + 46 groups, 2026 weights) + hicp_items.json (374 items) + hicp_headline.json (headline 6.0% / 2026-11)
 ```
 
-**Eight gate lines is the pass condition.** A run that publishes with fewer has
+**Thirteen gate lines is the pass condition.** A run that publishes with fewer has
 skipped one — usually `--skip-link-check`.
 
 ## A good HICP flash run
@@ -698,7 +743,8 @@ skipped one — usually `--skip-link-check`.
 → gate: link status (54 URLs — the headline's pair, both extracts per division plus a sampled group, body inspection)...
 → publishing to ../data/published/
   hicp_categories.json left untouched — the flash has no divisions
-OK: wrote hicp_headline.json only (flash headline 4.1% / 2026-07; index still 2026-06) — hicp_categories.json untouched
+  hicp_items.json left untouched — the flash has no items
+OK: wrote hicp_headline.json only (flash headline 4.1% / 2026-07; index still 2026-06) — hicp_categories.json and hicp_items.json untouched
 ```
 
 **The `FLASH:` line is the pass condition here, and its absence is the one to

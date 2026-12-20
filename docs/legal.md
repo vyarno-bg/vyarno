@@ -115,12 +115,13 @@ disclosure — the non-responsibility disclaimer — and НСИ is not in this g
 all: theirs is a prohibition rather than a condition, so no disclosure satisfies
 it and the answer has to be architectural. §НСИ is that answer.
 
-**The rule binds the two HICP payloads in particular.** `hicp_headline.json`
-and `hicp_categories.json` publish `index_by_year`, `latest_index` and — in the
-categories file — `value`, all three carrying Eurostat's own index values, so
+**The rule binds the three HICP payloads in particular.** `hicp_headline.json`,
+`hicp_categories.json` and `hicp_items.json` publish `index_by_year`,
+`latest_index` and — in the categories file — `value`, all three carrying
+Eurostat's own index values, so
 there is no modification to disclose on them — but there is a selection,
 December out of the monthly series and `INDEX_SINCE_YEAR` onwards, and a reader deciding
-whether a verify link ought to match needs to be told which. Both payloads say
+whether a verify link ought to match needs to be told which. All three say
 it from one constant (`publish.py#INDEX_DERIVATION_NOTE`), so the statement
 cannot drift from what the pipeline does. Anything that starts scaling those
 values turns the selection into a modification, and the same constant is where
@@ -738,25 +739,28 @@ moves `DEAL_LAW_READ`.
 
 ### The ECOICOP names
 
-`ecoicop_bg.py` carries a Bulgarian name for every ECOICOP ver.2 code, and two
-kinds of name stand behind them.
+`hicp_items.json` names each of its codes in Bulgarian, and two kinds of name
+stand behind them.
 
 **The regulation's, for every code it reaches.** ECOICOP ver.2 is Annex I to
-Commission Delegated Regulation (EU) 2024/3159, and the table is its Bulgarian
-Official Journal text. EUR-Lex's copyright notice, read 2026-12-20 at
+Commission Delegated Regulation (EU) 2024/3159, and `ecoicop_bg.py` carries its
+Bulgarian Official Journal text. EUR-Lex's copyright notice, read 2026-12-20 at
 <https://eur-lex.europa.eu/content/legal-notice/legal-notice.html>:
 
 > "Unless otherwise specified, you can re-use the legal documents published in
 > EUR-Lex for commercial or non-commercial purposes."
 
-The act specifies nothing otherwise. What is left is provenance: whatever
-publishes these names names the act.
+The act specifies nothing otherwise. What is left is provenance: the payload's
+`names` block names the act and its ELI, and `/ceni/` names it to the reader.
 
 **Ours, for the rest, and that half is Eurostat's condition above** («When
 reuse involves translations … this must be stated clearly to the end user»).
-The HICP splits below the regulation's subclasses and the aggregates carry names
-we translated from Eurostat's English labels, so anything that publishes one
-has to say it is ours.
+The eight HICP splits below the regulation's subclasses and the aggregates carry
+names we translated from Eurostat's English labels, so those rows say
+`names_ours: true` and the page marks them. `en_name` is Eurostat's label with
+its (ND)/(SD)/(D)/(S) goods-or-service tag removed, which is a change to their
+text in the same sense; `eurostat_label` keeps the original and the page's
+method note says what was taken off.
 
 ## The published identity (ЗЕТ чл. 4)
 

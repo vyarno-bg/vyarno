@@ -86,6 +86,8 @@ fields are exactly as traceable as a division's.
 | `categories[*].latest_index` | `prc_hicp_minr` I15 (CPnn) | freshest monthly reading | none — verbatim |
 | `categories[*].unit` / `index_base_year` | `INDEX_UNIT`'s base | — | names the base the values are on, and `api_url_index` resolves to that unit |
 | `classification.*` (envelope) | constants + the weights cube's time dim | — | names the version, dimension, both datasets and the weights vintage |
+| `hicp_items.json.items[*]` | same cubes, every code `prc_hicp_iw` weights (CPnn to CPnnnnnn) | same anchors; `index_by_year` from 2020, and only the Decembers the series reaches | same as a group. `bg_name` is the regulation's text (`ecoicop_bg.py`); `en_name` is the cube's label less its (ND)/(SD)/(D)/(S) tag, which `eurostat_label` keeps |
+| `hicp_items.json.total`, `.aggregates[*]` | same cubes, `TOTAL` and the special aggregates `GD`/`SERV`, `NRG`/`TOT_X_NRG`, `AP`/`TOT_X_AP` | same anchors | none — verbatim |
 
 Rate and index come from the same cube, and on a full release at the same
 publication, so `annual_rate_pct`'s month equals `latest_index`'s month equals
@@ -95,7 +97,8 @@ the headline's month.
 month for exactly this reason.** The all-items rate for a month is published
 about two weeks before that month's index and before any division — so
 `hicp_headline.json` can carry a `ref_period` a month ahead of its own
-`latest_index`, with `hicp_categories.json` still wholly at the earlier month.
+`latest_index`, with `hicp_categories.json` and `hicp_items.json` still wholly at
+the earlier month.
 Both figures are Eurostat's, at the months they name; neither is estimated,
 extrapolated or carried forward. Read the months, never assume them: the pair to
 compare a division against is `latest_index`, and the pair to date the national
