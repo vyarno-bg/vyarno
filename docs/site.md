@@ -247,6 +247,8 @@ site/
         │                      # force, beside the limits it replaces
         ├── CityMove.svelte    # the city list and the section links, one nav
         │                      # for /market/ and every /market/<city>/
+        ├── TakeAway.svelte    # a figure as a CSV and a citation, the two
+        │                      # buttons in its source line
         └── tokens.css · print.css · card.css · result-row.css ·
             disclosure.css · fig-table.css · chart.css
 ```

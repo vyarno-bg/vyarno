@@ -96,7 +96,8 @@
   import { indexTimesBase } from "./lib/mirror.js";
   import { readout } from "./lib/readout.js";
   import { nextSort, sortedBy } from "./lib/sort.js";
-  import { REUSE, csvText, citation, downloadCsv } from "./lib/reuse.js";
+  import { REUSE, csvText, citation } from "./lib/reuse.js";
+  import TakeAway from "./lib/TakeAway.svelte";
 
   const { payloads = null, servedLang = null } = $props();
 
@@ -747,19 +748,6 @@
       },
       lang
     );
-  /** Which citations a reader opened, and which reached their clipboard. */
-  const cited = $state({});
-  const copied = $state({});
-  const cite = async (spec) => {
-    cited[spec.file] = true;
-    try {
-      await navigator.clipboard.writeText(spec.cite($lang));
-      copied[spec.file] = true;
-    } catch {
-      // No clipboard here, an insecure origin or a refused permission: the
-      // line is on the page, where a reader can select it.
-    }
-  };
   const PERIOD = { bg: "период", en: "period" };
   const GEO_CODE = { bg: "код", en: "code" };
   const readMarket = $derived(data.houseMarket?.as_of ?? null);
@@ -1045,36 +1033,10 @@
   {/if}
 {/snippet}
 
-<!--
-  The figure as a file and as a line to cite it by, inside the source line it
-  belongs to (`lib/reuse.js` decides which figures may go). The citation shows
-  once asked for and stays on the page, since a refused clipboard leaves the
-  reader nothing to paste; it is a live region, so the copy is announced.
--->
+<!-- The figure as a file and a citation, inside its source line
+     (`lib/TakeAway.svelte`). -->
 {#snippet takeAway(spec)}
-  <span class="takeaway">
-    <button
-      type="button"
-      class="take tap"
-      onclick={() => {
-        const text = csvOf(spec, $lang);
-        if (text) downloadCsv(spec.file, text);
-      }}
-    >
-      <span class="l-bg">{COPY.mktCsv.bg}</span>
-      <span class="l-en">{COPY.mktCsv.en}</span>
-    </button>
-    <button type="button" class="take tap" onclick={() => cite(spec)}>
-      {#if copied[spec.file]}
-        <span class="l-bg">{COPY.mktCited.bg}</span>
-        <span class="l-en">{COPY.mktCited.en}</span>
-      {:else}
-        <span class="l-bg">{COPY.mktCite.bg}</span>
-        <span class="l-en">{COPY.mktCite.en}</span>
-      {/if}
-    </button>
-    <span class="cited" aria-live="polite">{cited[spec.file] ? spec.cite($lang) : ""}</span>
-  </span>
+  <TakeAway file={spec.file} csv={(l) => csvOf(spec, l)} cite={spec.cite} />
 {/snippet}
 
 <!--
@@ -4816,45 +4778,6 @@
   }
   .tsrc .sep {
     margin: 0 6px;
-  }
-  /* The file and the citation, a row of their own under the publisher they
-     came from. Styled as the numbers' disclosure is, since both are ways to
-     take the figure further, and grown to a thumb the same way. */
-  .takeaway {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 20px;
-    margin-top: 2px;
-  }
-  .take {
-    font: inherit;
-    color: var(--real-ink);
-    background: none;
-    border: 0;
-    padding: 2px 0;
-    cursor: pointer;
-  }
-  .take:hover {
-    color: var(--ink);
-  }
-  @media (pointer: coarse) {
-    .take {
-      min-height: 44px;
-    }
-  }
-  /* One tap selects the whole line, and its address breaks anywhere rather
-     than pushing a phone sideways. */
-  .cited {
-    flex-basis: 100%;
-    color: var(--ink-2);
-    user-select: all;
-    overflow-wrap: anywhere;
-  }
-  @media print {
-    .takeaway {
-      display: none;
-    }
   }
   .q-link {
     margin-left: 8px;
