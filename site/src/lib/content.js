@@ -2894,6 +2894,29 @@ export const COPY = {
     en: "The house price index, {side}, in Bulgaria, {nbName} and the EU average, by quarter from {from} to {to}, with the {year} average as 100. For {to}: Bulgaria {bg}, {nbName} {nb}, the EU {eu}.",
   },
   mktEuRef: { bg: "100 = средното за {year} г.", en: "100 = the {year} average" },
+  // House prices against income per head. Every country's 100 is its own
+  // average, so the labels that name the 100 say «собственото».
+  mktTblPti: {
+    bg: "Цените на жилищата спрямо дохода на човек във всяка държава от ЕС",
+    en: "House prices against income per head in every EU member",
+  },
+  mktTblPtiNumbers: {
+    bg: "Цените на жилищата спрямо дохода на човек в България и средно за ЕС, по години",
+    en: "House prices against income per head in Bulgaria and the EU average, by year",
+  },
+  mktColPti: { bg: "Цени спрямо доход", en: "Prices to income" },
+  mktChartPti: {
+    bg: "Цените на жилищата спрямо дохода на човек, като 100 е собственото средно на всяка, в България от {from} до {to} и средно за ЕС от {euFrom}. Най-високо за България: {peak} през {peakAt}. За {to}: България {bg}, ЕС {eu}.",
+    en: "House prices against income per head, with each one's own average as 100, in Bulgaria from {from} to {to} and the EU average from {euFrom}. Bulgaria's highest: {peak} in {peakAt}. For {to}: Bulgaria {bg}, the EU {eu}.",
+  },
+  mktPtiRef: {
+    bg: "100 = собственото средно на всяка за годините, публикувани за нея",
+    en: "100 = each one's own average over the years published for it",
+  },
+  mktPtiFlagsLead: {
+    bg: "Бележките са на Евростат и са за числата на България:",
+    en: "The notes are Eurostat's, on Bulgaria's figures:",
+  },
   // Eurostat's geo codes, as the tables name them. The two averages are
   // Eurostat's aggregates, never ranked among the members.
   geoAT: { bg: "Австрия", en: "Austria" },

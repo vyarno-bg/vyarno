@@ -59,8 +59,10 @@
     marketCityAffordability,
     marketFirstScreen,
     marketEuComparison,
+    marketPriceToIncome,
     rankedWithAverages,
     EU_HORIZONS,
+    PRICE_TO_INCOME_DECIMALS,
   } from "./lib/view/market.js";
   import {
     dateShort,
@@ -307,6 +309,18 @@
       m2Sort.dir,
       $lang
     )
+  );
+  /**
+   * House prices against income per head, Bulgaria beside every member. Each
+   * country is measured against its own history, so the rank is a distance
+   * from a norm and never a price level (`view/market.js#marketPriceToIncome`).
+   */
+  const pti = $derived(marketPriceToIncome(data.houseMarketStructure));
+  const ptiTable = $derived(rankedWithAverages(pti));
+  const ratio = (x) => fmt(x, PRICE_TO_INCOME_DECIMALS);
+  /** Eurostat's letters on the ranking's rows, for the key under it. */
+  const ptiFlagKey = $derived(
+    statusLettersUsed([Object.fromEntries(pti.rows.map((r) => [r.geo, r.flag ?? ""]))])
   );
   /** The three cities that moved most, which is where the finding is. */
   const affordMoved = $derived(
@@ -2603,13 +2617,12 @@
   <!-- 5 ------------------------------------------------------------------ -->
   <section id="afford">
     <h2>
-      <span class="l-bg">Колко години заплата струва едно жилище, по градове</span>
-      <span class="l-en">How many years of pay a home costs, city by city</span>
+      <span class="l-bg">Колко години заплата струва едно жилище</span>
+      <span class="l-en">How many years of pay a home costs</span>
     </h2>
 
     {#if afford.rows.length > 4 && afford.capital}
-      <!-- The answer first, then what the figure means, then what qualifies it:
-           the page's own order. Every city's figure is a column of the table in
+      <!-- The answer first. Every city's figure is a column of the table in
            §m2; this is what the column says read down, and how it moved.
 
            **Every claim here is computed or conditional.** A sentence saying
@@ -2641,25 +2654,6 @@
         </span>
       </p>
 
-      <!-- What «години заплата» is, before the table uses it. A reader has to be
-           handed this one rather than shown it: it is a whole wage for a whole
-           year with nothing kept back, which is how the calculator's own home
-           row says it too. -->
-      <p>
-        <span class="l-bg">
-          „{fmt(afford.rows[0].latest.value)} години“ значи: толкова години цялата заплата, до последното
-          евро, отива за жилището. Смятаме колко струва жилище от {fmt0(afford.m2)} кв. м по средната
-          обявена цена в града и делим на средната заплата за областта, след осигуровки и данък. Числото
-          не е бюджет, а мярка за сравнение между градовете.
-        </span>
-        <span class="l-en">
-          “{fmt(afford.rows[0].latest.value)} years” means: that many years of the whole wage, down to
-          the last euro, going to the home. We take what a {fmt0(afford.m2)} m² home costs at the city's
-          average asking price and divide by the average wage for the oblast, after contributions and
-          tax. The figure is not a budget, it is a yardstick for comparing cities.
-        </span>
-      </p>
-
       <p>
         <span class="l-bg">
           От {afford.baseYear} г. насам в {fmt0(afford.worse)} от {fmt0(afford.rows.length)} града жилището
@@ -2679,10 +2673,9 @@
 
       <!-- The citation, and it names both halves of the division. One publisher
            under a figure built from two is the caption error that needs no
-           wrong number to mislead — and it is the half a reader is least likely
+           wrong number to mislead, and it is the half a reader is least likely
            to check that goes unnamed. «Наша сметка» is here rather than in a
-           disclosure, because the division is the figure: no number in this
-           section is a published one. -->
+           disclosure, because the division is the figure. -->
       <p class="cap">
         <span class="l-bg">
           Наша сметка от две публикувани числа. Цените са средните обявени цени на кв. м по квартали
@@ -2719,38 +2712,33 @@
         COPY.mktAffordCol
       )}
 
-      <!-- What the two years are anchored at, and nothing else. The division
-           itself is stated once, in the paragraph that defines «години
-           заплата», so a second telling here would be the same sum in worse
-           words. What that paragraph cannot carry is the quarter: it is the one
-           choice in this table a reader cannot see from the figures. -->
+      <!-- What «години заплата» means, and the three things that qualify it:
+           the quarter every year is read at, the asking price, the oblast
+           wage. One disclosure, because a reader who opens it wants all of
+           them and a reader who does not has the figure and its source. -->
       {@render howMade({
         bg:
-          `НСИ публикува средна заплата по области, не по градове. За всяка година вземаме ` +
-          `едно и също тримесечие: ` +
-          `${periodLong(afford.refPeriod, "bg")} и същото тримесечие назад. Заплатите растат ` +
-          `в течение на годината, така че сравнение между различни тримесечия щеше да мери и ` +
-          `календара.`,
+          `„${fmt(afford.rows[0].latest.value)} години“ значи: толкова години цялата заплата, до ` +
+          `последното евро, отива за жилището. Смятаме колко струва жилище от ${fmt0(afford.m2)} ` +
+          `кв. м по средната обявена цена в града и делим на средната заплата за областта, след ` +
+          `осигуровки и данък. Никой не дава цялата си заплата за жилище, така че числото е ` +
+          `мярка за сравнение между градовете. НСИ публикува средна заплата по области, не по ` +
+          `градове. За всяка година вземаме едно и също тримесечие: ` +
+          `${periodLong(afford.refPeriod, "bg")} и същото тримесечие назад, защото заплатите ` +
+          `растат в течение на годината. Цените са обявените, а не платените. Между двете години ` +
+          `числата не се движат по права линия: всяка година е в таблицата отгоре.`,
         en:
-          `NSI publish an average wage by oblast rather than by city. The same quarter is taken ` +
-          `for every year: ` +
-          `${periodLong(afford.refPeriod, "en")} and that quarter in each earlier year. Wages ` +
-          `rise through the year, so a comparison across different quarters would partly ` +
-          `measure the calendar.`,
+          `“${fmt(afford.rows[0].latest.value)} years” means: that many years of the whole wage, ` +
+          `down to the last euro, going to the home. We take what a ${fmt0(afford.m2)} m² home ` +
+          `costs at the city's average asking price and divide by the average wage for the ` +
+          `oblast, after contributions and tax. Nobody spends a whole wage on a home, so the ` +
+          `figure is a yardstick for comparing cities. NSI publish an average wage by oblast ` +
+          `rather than by city. The same quarter is taken for every year: ` +
+          `${periodLong(afford.refPeriod, "en")} and that quarter in each earlier year, because ` +
+          `wages rise through the year. The prices are asking prices, not the prices paid. ` +
+          `Between the two years the figures do not move in a straight line: every year is in ` +
+          `the table above.`,
       })}
-
-      <p class="cap">
-        <span class="l-bg">
-          Обявената цена и платената цена са различни неща: тук са обявените. Заплатата е средната
-          за цялата област, а не за самия град. Между двете години числата не се движат по права
-          линия: всяка година е в таблицата отгоре.
-        </span>
-        <span class="l-en">
-          An asking price and a paid price are different things: these are the asking ones. The wage
-          is the average for the whole oblast rather than for the city itself. Between the two years
-          the figures do not move in a straight line: every year is in the table above.
-        </span>
-      </p>
 
       {#if afford.omitted.length}
         <!-- The области with no row. A table of 25 under a heading saying «по
@@ -2772,6 +2760,212 @@
           </span>
         </p>
       {/if}
+    {/if}
+
+    <!-- The same question across the EU, in the one form Eurostat publish it
+         for every member: price over income per head, each country against
+         its own average. **What the rank is NOT is said in the sentence that
+         gives it**, because 26th of 27 read as "second cheapest" is the
+         misreading every reader brings, and a disclosure is too late for it. -->
+    {#if pti.bg && pti.lines.length === 2}
+      {@const bgLine = pti.lines.find((l) => l.geo === "BG")}
+      {@const euLine = pti.lines.find((l) => l.geo !== "BG")}
+      {@const axis = niceTicks(0, pti.scale.max)}
+      {@const grid = {
+        n: bgLine.points.length,
+        offset: Math.max(
+          0,
+          bgLine.points.findIndex((p) => p.period === euLine.from)
+        ),
+      }}
+      {@const off = ptiTable.rows.map((r) => r.value - 100)}
+      {@const bars = { min: Math.min(0, ...off), max: Math.max(0, ...off) }}
+      {@const lineKey = statusLettersUsed([bgLine.flags])}
+      <h3 id="pti">
+        <span class="l-bg">Цените спрямо дохода, в ЕС</span>
+        <span class="l-en">Prices against income, across the EU</span>
+      </h3>
+      <p>
+        <span class="l-bg">
+          За {pti.year} г. цените на жилищата в България спрямо дохода на човек са {ratio(
+            pti.bg.value
+          )}, при 100 за средното им съотношение от {bgLine.from} г. насам{#if pti.eu}; средно за ЕС
+            е {ratio(pti.eu.value)}{/if}. Подредени от най-високото, България е на {ordinalDay(
+            pti.bg.rank,
+            "bg"
+          )} място от {pti.of} държави в ЕС. Всяка държава е мерена спрямо собственото си средно, така
+          че мястото казва колко далеч е от него, а не къде жилищата са по-евтини.
+        </span>
+        <span class="l-en">
+          In {pti.year} house prices in Bulgaria against income per head stand at {ratio(
+            pti.bg.value
+          )}, where 100 is their average ratio since {bgLine.from}{#if pti.eu}; the EU average is
+            {ratio(pti.eu.value)}{/if}. Ranked from the highest, Bulgaria comes {ordinalDay(
+            pti.bg.rank,
+            "en"
+          )} of {pti.of} EU members. Each country is measured against its own average, so the place says
+          how far it is from that, not which country's homes are cheaper.
+        </span>
+      </p>
+
+      <div
+        class="scroll tall"
+        use:scrollCue
+        role="region"
+        tabindex="0"
+        aria-label={t(COPY.mktTblPti, $lang)}
+      >
+        <table class="fig-table eu">
+          <thead>
+            <tr>
+              <th scope="col" class="num">{@render colHead(COPY.mktColRank, null)}</th>
+              <th scope="col">{@render colHead(COPY.mktColCountry, null)}</th>
+              <th scope="col" class="num">{@render colHead(COPY.mktColPti, yearCol(pti.year))}</th>
+              <th scope="col">{@render colHead(COPY.mktColFlag, null)}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each ptiTable.rows as row (row.geo)}
+              <tr
+                class:mark={row.geo === "BG" || row.geo === eu.neighbour}
+                class:avg={row.rank === null}
+              >
+                <td class="num mono">{row.rank ?? "—"}</td>
+                <th scope="row">
+                  <span class="l-bg">{geo(row.geo).bg}</span>
+                  <span class="l-en">{geo(row.geo).en}</span>
+                </th>
+                <!-- The bar starts at 100, each country's own average, because
+                     distance from it is what the rank orders. -->
+                <td class="num mono">
+                  {@render signedBar(row.value - 100, bars)}{ratio(row.value)}
+                </td>
+                <td class="mono flag">{row.flag ?? ""}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="ss tsrc">
+        {@render srcLine(COPY.srcEurostat, pti.sourceUrl, when(pti.year), pti.apiUrl)}
+      </p>
+      {#if ptiFlagKey.length}
+        <p class="cap">
+          <span class="l-bg">
+            {COPY.mktFlagsLead.bg}
+            {ptiFlagKey.map((l) => FLAG_COPY[l].bg).join(" · ")}
+          </span>
+          <span class="l-en">
+            {COPY.mktFlagsLead.en}
+            {ptiFlagKey.map((l) => FLAG_COPY[l].en).join(" · ")}
+          </span>
+        </p>
+      {/if}
+
+      <figure class="chart">
+        <div
+          class="plot labelled"
+          use:readout={reads(
+            bgLine,
+            readAt(bgLine, [euLine], ratio, [geo(bgLine.geo), geo(euLine.geo)])
+          )}
+        >
+          {@render yAxis(axis.values.map((v) => ({ at: tickAt(v, axis), label: fmt0(v) })))}
+          <svg
+            class="pane"
+            viewBox="0 0 {CH_W} {CH_H}"
+            role="img"
+            aria-label={t(COPY.mktChartPti, $lang, {
+              from: at(bgLine.from),
+              to: at(bgLine.to),
+              euFrom: at(euLine.from),
+              peak: ratio(bgLine.peak?.value),
+              peakAt: at(bgLine.peak?.period),
+              bg: ratio(bgLine.latest?.value),
+              eu: ratio(euLine.latest?.value),
+            })}
+          >
+            {@render gridlines(axis, 100)}
+            {@render yearRules(xTicks(bgLine))}
+            <line class="plot-base" x1="0" y1={yOf(100, axis)} x2={CH_W} y2={yOf(100, axis)} />
+            <!-- The EU's record starts later than Bulgaria's, so it is drawn on
+                 Bulgaria's grid from its own first year rather than stretched
+                 across the whole box. -->
+            <path class="plot-line second third" d={path({ ...euLine, ...axis }, CH_H, grid)} />
+            <path class="plot-line" d={path({ ...bgLine, ...axis })} />
+            {@render lastPoint({ ...bgLine, ...axis }, axis)}
+            {@render dots({ ...bgLine, ...axis }, ratio)}
+            <line class="plot-axis" x1="0" y1={yOf(0, axis)} x2={CH_W} y2={yOf(0, axis)} />
+          </svg>
+          {@render sLabels(
+            [bgLine, euLine].map((l) => ({
+              at: tickAt(l.latest.value, axis),
+              label: ratio(l.latest.value),
+            }))
+          )}
+          {@render xYears(xTicks(bgLine))}
+        </div>
+        <figcaption>
+          <span class="key one">
+            <span class="l-bg">{geo(bgLine.geo).bg}</span><span class="l-en">
+              {geo(bgLine.geo).en}
+            </span>
+          </span>
+          <span class="key three">
+            <span class="l-bg">{geo(euLine.geo).bg}</span><span class="l-en">
+              {geo(euLine.geo).en}
+            </span>
+          </span>
+          <span>
+            <span class="l-bg">{COPY.mktPtiRef.bg}</span><span class="l-en">
+              {COPY.mktPtiRef.en}
+            </span>
+          </span>
+        </figcaption>
+      </figure>
+      <p class="ss tsrc">
+        {@render srcLine(COPY.srcEurostat, pti.sourceUrl, spanned(bgLine), pti.apiUrl)}
+      </p>
+      {@render numbersTable(
+        countLabel(COPY.mktOpenYears, bgLine.points.length),
+        COPY.mktTblPtiNumbers,
+        [geo(bgLine.geo), geo(euLine.geo)],
+        rowsOf(bgLine, [euLine]),
+        (v) => fmt(v, 2),
+        true,
+        lineKey.length
+          ? {
+              bg: `${COPY.mktPtiFlagsLead.bg} ${lineKey.map((l) => FLAG_COPY[l].bg).join(" · ")}`,
+              en: `${COPY.mktPtiFlagsLead.en} ${lineKey.map((l) => FLAG_COPY[l].en).join(" · ")}`,
+            }
+          : null
+      )}
+      {@render howMade({
+        bg:
+          `Евростат дели индекса на цените на жилищата на коригирания брутен разполагаем доход ` +
+          `на домакинствата на човек от населението и сравнява частното със средното му за ` +
+          `всички публикувани години на същата държава; 100 значи, че днес е колкото средното. ` +
+          `Доходът на човек е общият доход, разделен на броя на хората, така че по-малко хора ` +
+          `при същия общ доход дават по-висок доход на човек. С всяка нова година средното се ` +
+          `смята наново и по-старите числа леко се местят. Класирани са само държавите членки; ` +
+          `средните за ЕС и за еврозоната стоят там, където пада тяхното число, без място. Две ` +
+          `държави с еднакво закръглено число делят едно място.` +
+          (pti.missing.length
+            ? ` Без число от Евростат: ${pti.missing.map((g) => geo(g).bg).join(", ")}.`
+            : ""),
+        en:
+          `Eurostat divide the house price index by households' adjusted gross disposable ` +
+          `income per head of population, and set the result against its own average over every ` +
+          `year published for that country; 100 means today equals that average. Income per head ` +
+          `is the total divided by the number of people, so fewer people on the same total income ` +
+          `give a higher income per head. Each new year moves the average, and the earlier ` +
+          `figures shift slightly with it. Only member states are ranked; the EU and euro-area ` +
+          `averages sit where their own figure falls, with no place. Two countries with the same ` +
+          `rounded figure share a place.` +
+          (pti.missing.length
+            ? ` No figure from Eurostat for: ${pti.missing.map((g) => geo(g).en).join(", ")}.`
+            : ""),
+      })}
     {/if}
   </section>
 
@@ -3387,17 +3581,9 @@
       <span class="l-bg">Скъпо ли е спрямо доходите</span>
       <span class="l-en">Expensive against incomes?</span>
     </h2>
-    <!-- The section answers its own heading with ONE indicator, and which one
-         is a judgement about what a reader can use. Eurostat also publish a
-         price-to-income ratio for Bulgaria and this page drew it: a line, a rule
-         at 100, and three paragraphs saying why none of the obvious readings of
-         it hold — it stops two years behind everything else here, its
-         denominator is a per-head income falling with the population throughout,
-         and the 100 it is measured against is recomputed with every edition, so
-         every earlier point moves without its year changing. A figure that needs
-         all three said before it may be used is one a reader cannot take away,
-         and it sat under a heading promising an answer. The cube is still
-         published and still gated; nothing on the page reads it. -->
+    <!-- What housing costs a household against its income. What a home costs
+         against income is §afford's, beside years of pay, because that one is a
+         price and this one is a bill. -->
     <p>
       <span class="l-bg">
         Числото отдолу не мери какво струва едно жилище: то брои хората, които дават за жилище над
@@ -3584,6 +3770,15 @@
     letter-spacing: -0.012em;
     margin: 0 0 10px;
     color: var(--ink);
+  }
+  /* A second question inside a section, on another publisher's figures. */
+  h3 {
+    font-family: var(--serif);
+    font-size: var(--fs-h3);
+    line-height: 1.25;
+    margin: 34px 0 0;
+    color: var(--ink);
+    scroll-margin-top: 64px;
   }
   section {
     margin-top: 38px;
