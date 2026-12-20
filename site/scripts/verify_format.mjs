@@ -387,6 +387,8 @@ test("a day of the month takes the ordinal ending its own language gives it", ()
   assert.equal(ordinalDay(3, "bg"), "3-то");
   assert.equal(ordinalDay(4, "bg"), "4-то");
   assert.equal(ordinalDay(5, "bg"), "5-о");
+  assert.equal(ordinalDay(7, "bg"), "7-мо");
+  assert.equal(ordinalDay(8, "bg"), "8-мо");
   assert.equal(ordinalDay(21, "bg"), "21-во");
   assert.equal(ordinalDay(23, "bg"), "23-то");
   assert.equal(ordinalDay(30, "bg"), "30-о");
@@ -400,14 +402,16 @@ test("a day of the month takes the ordinal ending its own language gives it", ()
 });
 
 test("the teens keep the plain ending, which the last digit alone gets wrong", () => {
-  // 11 to 14 are единадесето…четиринадесето and eleventh…fourteenth: the ending
-  // the last digit would hand them (-во, -ро, -то / st, nd, rd) is the one
+  // 11 to 19 are единадесето…деветнадесето and eleventh…nineteenth: the ending
+  // the last digit would hand them (-во, -ро, -то, -мо / st, nd, rd) is the one
   // thing that must not happen there.
   for (const [day, bg] of [
     [11, "11-о"],
     [12, "12-о"],
     [13, "13-о"],
     [14, "14-о"],
+    [17, "17-о"],
+    [18, "18-о"],
   ]) {
     assert.equal(ordinalDay(day, "bg"), bg);
     assert.equal(ordinalDay(day, "en"), `${day}th`);
@@ -418,9 +422,12 @@ test("every day the rent row can print is an ordinal, in both languages", () => 
   // `mirror.js#rentDays` clamps to 1..30, so this is the whole domain rather
   // than a sample of it.
   for (let day = 1; day <= 30; day += 1) {
-    assert.match(ordinalDay(day, "bg"), /^\d+-(во|ро|то|о)$/, `BG day ${day}`);
+    assert.match(ordinalDay(day, "bg"), /^\d+-(во|ро|то|мо|о)$/, `BG day ${day}`);
     assert.match(ordinalDay(day, "en"), /^\d+(st|nd|rd|th)$/, `EN day ${day}`);
   }
+  // A place among the 27 members reaches 27 and 28: двадесет и седмо, и осмо.
+  assert.equal(ordinalDay(27, "bg"), "27-мо");
+  assert.equal(ordinalDay(28, "bg"), "28-мо");
   assert.equal(ordinalDay(null, "bg"), "—");
   assert.equal(ordinalDay(NaN, "en"), "—");
 });

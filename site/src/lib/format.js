@@ -301,16 +301,18 @@ export function percentShare(x, digits = 1, lang = "bg") {
  * BG and six in EN — on the sentence that only renders when rent is over 30% of
  * take-home, which is the reader the row is written for.
  *
- * BG: първо, второ, трето, четвърто, then -о from пето up. EN: st, nd, rd, then
- * th. The 11–14 band is -о and -th in both, which is why the check on the last
- * two digits comes first.
+ * BG: първо, второ, трето, четвърто, седмо, осмо, and -о for the rest. EN: st,
+ * nd, rd, then th. The teens take the plain ending in both (седемнадесето,
+ * eleventh), which is why the check on the last two digits comes first.
  */
 export function ordinalDay(day, lang = "bg") {
   if (day === null || day === undefined || !Number.isFinite(day)) return "—";
   const n = Math.trunc(day);
-  const teen = n % 100 >= 11 && n % 100 <= 14;
+  const teen = n % 100 >= 11 && n % 100 <= 19;
   const endings =
-    lang === "bg" ? { 1: "-во", 2: "-ро", 3: "-то", 4: "-то" } : { 1: "st", 2: "nd", 3: "rd" };
+    lang === "bg"
+      ? { 1: "-во", 2: "-ро", 3: "-то", 4: "-то", 7: "-мо", 8: "-мо" }
+      : { 1: "st", 2: "nd", 3: "rd" };
   const fallback = lang === "bg" ? "-о" : "th";
   return `${n}${teen ? fallback : (endings[n % 10] ?? fallback)}`;
 }
