@@ -13,7 +13,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { NET_EXAMPLE_GROSS, quotable, toolFigures } from "../src/lib/view/nav.js";
+import {
+  DEAL_EXAMPLE_PRICE,
+  NET_EXAMPLE_GROSS,
+  quotable,
+  toolFigures,
+} from "../src/lib/view/nav.js";
+import { dealLawInForce } from "../src/lib/view/deal.js";
+import { TRANSFER_TAX } from "../src/lib/deal-law.js";
+import { buyerCosts } from "../src/lib/mirror.js";
+import { decimalText, euro } from "../src/lib/format.js";
 import { PAYLOADS } from "../src/lib/payloads.js";
 
 const NBSP = "\u00a0";
@@ -139,7 +148,6 @@ test("each tool's figure is the plainest reading of its own field", () => {
   assert.equal(f.cities.what.en, "Sofia, per m²");
   assert.equal(f.credit.value.bg, "2,43%", "the tile quotes the AAR, not the APRC or the book");
   assert.equal(f.credit.value.en, "2.43%");
-  assert.equal(f.deal, undefined, "the deal is the reader's own price, and has no figure of ours");
 });
 
 test("every figure names its publisher and the period it describes", () => {
@@ -182,6 +190,38 @@ test("the salary tile converts a round gross under the table in force that day",
   assert.match(after.source.en, /no\. 101/);
 });
 
+test("the deal tile is the receipt at a round price, by the law in force that day", () => {
+  // Built here from the tables, not through `buyerPanel`: a figure fed a
+  // hand-copied tariff, a rate other than the box's, the notary's draft, a
+  // broker or the чл. 47а relief nobody claimed is a different sum, and a
+  // literal stops matching the day `deal-law.js` changes. 2027-01-04 has the
+  // relief in force, which the page leaves unticked.
+  for (const day of ["", TODAY, "2027-01-04"]) {
+    const law = dealLawInForce(day);
+    const priceCents = DEAL_EXAMPLE_PRICE * 100;
+    const { costsCents } = buyerCosts({
+      priceCents,
+      baseCents: priceCents,
+      transferBp: Math.round(law.transfer.maxPct * 100),
+      reliefPct: 0,
+      notary: law.notary,
+      registry: law.registry,
+      vatPct: law.vatPct,
+      notaryDrafts: false,
+      commissionBp: 0,
+      loanCents: 0,
+    });
+    const deal = toolFigures(null, day).deal;
+    for (const lang of ["bg", "en"]) {
+      assert.equal(deal.value[lang], euro(costsCents / 100, lang, 2), `${day || "build"}, ${lang}`);
+      assert.ok(deal.assumes[lang].includes(`${decimalText(law.transfer.maxPct, lang)}%`), lang);
+    }
+  }
+  // The line says the rate is Sofia's, and so does the page's own hint.
+  assert.equal(TRANSFER_TAX.maxPct, TRANSFER_TAX.sofia.pct);
+  assert.equal(toolFigures(null, TODAY).deal.what.en, "in costs at €150,000");
+});
+
 test("a missing payload gives no figure, and takes no other tile with it", () => {
   for (const key of Object.keys(ALL)) {
     const f = toolFigures({ ...ALL, [key]: null }, TODAY);
@@ -190,7 +230,12 @@ test("a missing payload gives no figure, and takes no other tile with it", () =>
       .map(([id]) => id);
     assert.equal(lost.length, 1, `without ${key}, ${lost.join(", ")} lost their figures`);
   }
-  assert.deepEqual(Object.values(toolFigures(null, TODAY)).filter(Boolean), []);
+  // The deal reads the law, not a payload.
+  const kept = Object.entries(toolFigures(null, TODAY)).filter(([, fig]) => fig);
+  assert.deepEqual(
+    kept.map(([id]) => id),
+    ["deal"]
+  );
 });
 
 test("an overdue payload gives no figure, and one merely due still does", () => {
@@ -219,9 +264,13 @@ test("with no reader's day, only a payload with no date is refused", () => {
   const old = Object.fromEntries(
     Object.entries(ALL).map(([k, p]) => [k, { ...p, as_of: "2020-01-01" }])
   );
-  assert.equal(Object.values(toolFigures(old, "")).filter(Boolean).length, 6);
+  assert.equal(Object.values(toolFigures(old, "")).filter(Boolean).length, 7);
   const undated = Object.fromEntries(
     Object.entries(ALL).map(([k, p]) => [k, { ...p, as_of: undefined }])
   );
-  assert.deepEqual(Object.values(toolFigures(undated, "")).filter(Boolean), []);
+  const kept = Object.entries(toolFigures(undated, "")).filter(([, fig]) => fig);
+  assert.deepEqual(
+    kept.map(([id]) => id),
+    ["deal"]
+  );
 });

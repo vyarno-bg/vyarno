@@ -17,7 +17,8 @@ import { BAR, DIRECTORY, HOUSING, TOOLS } from "../src/lib/nav.js";
 import { payloadsFor } from "../src/lib/payloads.js";
 import { langHref } from "../src/lib/stores.js";
 import { sofiaDay } from "../src/lib/view/freshness.js";
-import { toolFigures } from "../src/lib/view/nav.js";
+import { DEAL_EXAMPLE_PRICE, toolFigures } from "../src/lib/view/nav.js";
+import { COPY } from "../src/lib/content.js";
 
 test.after(shutdown);
 
@@ -568,5 +569,46 @@ test(
       PHONE,
       (page) => page.route(`**/${refused}.json`, (route) => route.fulfill({ status: 404 }))
     );
+  }
+);
+
+test(
+  "«Сделка»'s figure is what /sdelka/ prints for its price, with nothing else touched",
+  { skip },
+  async () => {
+    for (const lang of ["bg", "en"]) {
+      let tile;
+      await withApp(
+        async (page, errors) => {
+          const fig = page.locator(`a.tile[href="${langHref("/sdelka/", lang)}"] .fig`);
+          tile = { value: await fig.locator("b").innerText(), says: await fig.innerText() };
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        langHref("/vsichko/", lang),
+        PHONE
+      );
+      await withApp(
+        async (page, errors) => {
+          await page.fill("#dealPrice", String(DEAL_EXAMPLE_PRICE));
+          const costs = page
+            .locator(".receipt tbody tr")
+            .filter({ has: page.locator("th", { hasText: COPY.dealRowCosts[lang] }) })
+            .locator("td");
+          assert.equal(
+            await costs.innerText(),
+            tile.value,
+            `${lang}: the tile and the page disagree`
+          );
+          const price = await page.locator(".receipt tbody tr").first().locator("td").innerText();
+          assert.ok(
+            tile.says.includes(price.replace(/[.,]00(?=\D|$)/, "")),
+            `${lang}: the tile names a price other than the one typed (${price})`
+          );
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        langHref("/sdelka/", lang),
+        PHONE
+      );
+    }
   }
 );

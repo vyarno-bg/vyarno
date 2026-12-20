@@ -195,7 +195,8 @@
    *
    * The panel's figures are fetched on the first open and not before: three
    * payloads nobody needs until they ask, and a fetch that fails costs a line
-   * of figures rather than the menu.
+   * of figures rather than the menu. The deal's reads none, so it is drawn
+   * with the panel rather than growing the entry when the others arrive.
    */
   let mounted = $state(false);
   let open = $state(false);
@@ -210,7 +211,9 @@
   function toggle() {
     open = !open;
     if (open && !figures) {
-      loadAll("menu").then((payloads) => (figures = toolFigures(payloads, sofiaDay(Date.now()))));
+      const today = sofiaDay(Date.now());
+      figures = toolFigures(null, today);
+      loadAll("menu").then((payloads) => (figures = toolFigures(payloads, today)));
     }
   }
 
@@ -311,6 +314,9 @@
                                 {#if fig}
                                   <b>{fig.value[$lang]}</b>
                                   {fig.what[$lang]}
+                                  {#if fig.assumes}
+                                    <span class="assumes">{fig.assumes[$lang]}</span>
+                                  {/if}
                                   <small>{fig.source[$lang]}</small>
                                 {/if}
                               </span>
@@ -669,13 +675,21 @@
     .panel[hidden] {
       display: none;
     }
+    /* Top-aligned, each entry the height of its row: the bar's own list
+       centres its items, and an entry with a longer figure beside a shorter
+       one would leave the shorter floating halfway down. */
     .panel ul {
       display: grid;
       grid-template-columns: 1fr 1fr;
+      align-items: stretch;
       gap: 4px;
+    }
+    .panel li {
+      display: flex;
     }
     .entry {
       display: flex;
+      flex: 1;
       gap: 14px;
       align-items: flex-start;
       padding: 14px;
@@ -726,8 +740,11 @@
       font-weight: 600;
       color: var(--ink);
     }
-    .fig small {
+    .fig small,
+    .assumes {
       display: block;
+    }
+    .fig small {
       font-size: var(--fs-fine);
       color: var(--muted);
     }

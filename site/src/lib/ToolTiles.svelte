@@ -31,7 +31,11 @@
             <span class="name">{tool.label[l]}</span>
             <span class="says">{tool.says[l]}</span>
             {#if fig}
-              <span class="fig"><b>{fig.value[l]}</b> {fig.what[l]}</span>
+              <span class="fig">
+                <b>{fig.value[l]}</b>
+                {fig.what[l]}
+                {#if fig.assumes}<span class="assumes">{fig.assumes[l]}</span>{/if}
+              </span>
               <small>{fig.source[l]}</small>
             {/if}
           </span>
@@ -127,6 +131,10 @@
     font-size: var(--fs-meta);
     font-weight: 600;
     color: var(--ink);
+  }
+  /* What a sample figure was priced with, on its own line under it. */
+  .assumes {
+    display: block;
   }
   small {
     font-size: var(--fs-fine);
