@@ -540,6 +540,28 @@ test("standStillPay quotes today's gross as the pay card already printed it", ()
   );
 });
 
+test("the stand-still ask is one contract whichever basis the pay was typed in", () => {
+  if (!PAYROLL) return;
+  // What a reader needs in hand is a net whatever they typed. Read back on
+  // the typed basis, a gross-mode reader's target net is taken for the
+  // contract itself, and the ask lands BELOW the gross they already have.
+  const params = payrollParams(PAYROLL);
+  for (const gross of [1500, params.maxInsurable + 900]) {
+    const ask = (pay) => standStillPay({ payroll: PAYROLL, pay, pocketPct: -2.5 });
+    const typedGross = ask({ basis: "gross", amounts: [gross] });
+    const typedNet = ask({ basis: "net", amounts: [bgNetSalary(gross, params).net] });
+    assert.ok(
+      typedGross.grossGap > 0,
+      `a reader on €${gross} gross who lost ground is asked for €${typedGross.grossGap.toFixed(2)}`
+    );
+    assert.ok(
+      near(typedGross.grossNeeded, typedNet.grossNeeded, 0.01),
+      `€${gross} typed as gross needs €${typedGross.grossNeeded.toFixed(2)}, and the net it ` +
+        `pays typed as net needs €${typedNet.grossNeeded.toFixed(2)}`
+    );
+  }
+});
+
 test("standStillPay refuses the states it cannot answer for", () => {
   if (!PAYROLL) return;
   const pay = { basis: "net", amounts: [1500] };

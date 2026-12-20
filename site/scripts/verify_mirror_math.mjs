@@ -286,6 +286,9 @@ test("extraPerMonth converts inflation into euros at today's spend", () => {
   assert.ok(near(extraPerMonth(2000, 5.2), 2000 * (5.2 / 105.2), 1e-9));
   assert.equal(extraPerMonth(0, 5.2), 0);
   assert.equal(extraPerMonth(2000, 0), 0);
+  // A basket weighted onto what got cheaper has a negative rate, and the same
+  // life then costs LESS. Zero is the answer for prices that did not move.
+  assert.ok(near(extraPerMonth(2000, -2), 2000 * (-2 / 98), 1e-9));
 });
 
 // ---------------------------------------------------------------------------
