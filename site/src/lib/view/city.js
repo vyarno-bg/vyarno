@@ -14,9 +14,9 @@
  * Paired with `scripts/verify_view_city.mjs`.
  */
 
-import { HOME } from "../content.js";
+import { COPY, HOME, t } from "../content.js";
 import { mortgageLendingLimits } from "../data.js";
-import { bgIn } from "../format.js";
+import { bgIn, dateShort, euro } from "../format.js";
 import { payrollParams } from "../mirror.js";
 import { creditRates } from "./credit.js";
 import {
@@ -46,6 +46,40 @@ export const CITY_CODE = /^[a-z][a-z-]{1,30}$/;
 
 /** A city page's Bulgarian path. The English one is `stores.js#langHref`'s. */
 export const cityHref = (code) => `/market/${code}/`;
+
+/**
+ * The page's title, heading and the two descriptions, in one language.
+ *
+ * One function for the entry's head (`scripts/city-pages.mjs`) and the
+ * component's `<svelte:head>`, so a crawler that runs the bundle and one that
+ * does not read the same title (docs/seo.md). The description carries the
+ * figure and its date; the summary, which unfurlers cache, carries neither.
+ *
+ * @param {NonNullable<ReturnType<typeof cityPage>>} page
+ * @param {"bg"|"en"} lang
+ */
+export function cityHead(page, lang) {
+  const where = { in: page.in[lang] };
+  const year = /(\d{4})$/.exec(String(page.price.pageDate ?? ""))?.[1] ?? "";
+  const from = page.history.years[0]?.year;
+  const summary = t(COPY.citySummary, lang, where);
+  return {
+    title: t(COPY.cityTitle, lang, { ...where, year: year && ` ${year}` }),
+    heading: t(COPY.cityHeading, lang, where),
+    summary,
+    description:
+      page.standing && from && page.price.pageDate
+        ? t(COPY.cityDescription, lang, {
+            ...where,
+            price: euro(page.price.eurPerM2, lang),
+            date: dateShort(page.price.pageDate, lang),
+            rank: page.standing.rank,
+            count: page.standing.count,
+            from,
+          })
+        : summary,
+  };
+}
 
 /**
  * The code a served path names, or "". Both trees: `/market/varna/` and
@@ -173,6 +207,9 @@ export function cityHistory(cityPrice, code) {
  *
  * `neighbours` is up to two cities either side in the ranking, the ones a
  * reader weighing this city would weigh it against, with this one among them.
+ * Each carries how much dearer or cheaper IT is than this city, the reading
+ * its row is put beside; the `vs…Pct` figures read the other way, this city
+ * against the median and the capital.
  *
  * @param {object|null} cityPrice
  * @param {string} code
@@ -196,9 +233,10 @@ export function cityStanding(cityPrice, code) {
     vsMedianPct: vs(medianEurPerM2),
     capital: capital && capital.code !== code ? capital : null,
     vsCapitalPct: capital && capital.code !== code ? vs(capital.eurPerM2) : null,
-    neighbours: rows
-      .slice(from, from + 5)
-      .map((row) => ({ ...row, vsPct: row.code === code ? null : vs(row.eurPerM2) })),
+    neighbours: rows.slice(from, from + 5).map((row) => ({
+      ...row,
+      vsPct: row.code === code ? null : (row.eurPerM2 / me.eurPerM2 - 1) * 100,
+    })),
     rows,
   };
 }

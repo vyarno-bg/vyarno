@@ -50,6 +50,7 @@ import { dirname, resolve, join } from "node:path";
 
 import { LEGAL_LASTMOD, dataLastmod } from "./gen-sitemap.mjs";
 import { readPayloads } from "./prerender.mjs";
+import { cityPagePaths } from "./city-pages.mjs";
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -132,4 +133,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await writeFile(file, fillDate(await readFile(file, "utf8"), slot, date), "utf8");
     console.log(`[gen-jsonld] dist/${page.join("/")} — dateModified ${date}`);
   }
+  // The city pages, one per payload row, so they cannot be a list above.
+  const cityDate = dataLastmod("city", payloads);
+  const cities = cityPagePaths(payloads.cityPrice);
+  for (const { page } of cities) {
+    const file = join(SITE, "dist", ...page);
+    await writeFile(file, fillDate(await readFile(file, "utf8"), "__DATA_LASTMOD__", cityDate));
+  }
+  console.log(`[gen-jsonld] ${cities.length} city pages — dateModified ${cityDate}`);
 }

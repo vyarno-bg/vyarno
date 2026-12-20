@@ -38,6 +38,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve, join } from "node:path";
 
 import { PAYLOADS, payloadsFor } from "../src/lib/payloads.js";
+import { cityPagePaths } from "./city-pages.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA = resolve(__dirname, "../../data/published");
@@ -80,6 +81,24 @@ export function newestAsOf(payloads) {
  */
 export function dataLastmod(route, byKey) {
   return newestAsOf(payloadsFor(route).map((row) => byKey[row.key]));
+}
+
+/**
+ * Every city page, both trees, dated by the payloads a city page reads.
+ *
+ * From the payload rather than listed, so a city имот.bg add is in the
+ * sitemap on the build that first writes its page.
+ *
+ * @param {Record<string, object>} byKey  payloads keyed like `loadAll()`
+ * @returns {Array<{loc: string, lastmod: string|null, changefreq: string}>}
+ */
+export function citySitemapPages(byKey) {
+  const lastmod = dataLastmod("city", byKey);
+  return cityPagePaths(byKey.cityPrice ?? null).map(({ page }) => ({
+    loc: `/${page.slice(0, -1).join("/")}/`,
+    lastmod,
+    changefreq: "monthly",
+  }));
 }
 
 /**
@@ -150,6 +169,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { loc: "/en/support/", changefreq: "yearly" },
   ];
 
+  pages.push(...citySitemapPages(byKey));
   await writeFile(join(DIST, "sitemap.xml"), sitemapXml(pages), "utf8");
   console.log(
     `[gen-sitemap] wrote dist/sitemap.xml — ${pages.length} pages, lastmod ` +

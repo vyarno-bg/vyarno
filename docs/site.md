@@ -9,16 +9,17 @@ calculator. The user's browser never calls an upstream API.
 with no router and no rewrite rules (`vite.config.js#rollupOptions.input`, which
 is the list to read this off — a count written here is a count nothing checks):
 
-| Entry                                                                                   | URL         | What it is                                                        |
-| --------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------------------- |
-| `index.html` → `src/main.js` → `App.svelte`                                             | `/`         | the calculator                                                    |
-| `how/index.html` → `src/how-main.js` → `How.svelte`                                     | `/how/`     | the country's figures, with their sources                         |
-| `market/index.html` → `src/market-main.js` → `Market.svelte`                            | `/market/`  | the residential property market, with every figure sourced        |
-| `credit/index.html` → `src/credit-main.js` → `Credit.svelte`                            | `/credit/`  | what borrowing costs, and how long a mortgage's rate is fixed for |
-| `legal/index.html` → `src/legal-main.js` → `Legal.svelte`                               | `/legal/`   | terms, privacy, ЗЕТ чл. 4 identity, sources                       |
-| `support/index.html` → `src/support-main.js` → `Support.svelte`                         | `/support/` | how the project is paid for                                       |
-| `en/index.html`, `en/how/…`, `en/market/…`, `en/credit/…`, `en/legal/…`, `en/support/…` | `/en/…`     | those six again, declaring `en`                                   |
-| `404.html` → `src/notfound-main.js` → `NotFound.svelte`                                 | `/404.html` | served for any unmatched path by name                             |
+| Entry                                                                                                        | URL               | What it is                                                        |
+| ------------------------------------------------------------------------------------------------------------ | ----------------- | ----------------------------------------------------------------- |
+| `index.html` → `src/main.js` → `App.svelte`                                                                  | `/`               | the calculator                                                    |
+| `how/index.html` → `src/how-main.js` → `How.svelte`                                                          | `/how/`           | the country's figures, with their sources                         |
+| `market/index.html` → `src/market-main.js` → `Market.svelte`                                                 | `/market/`        | the residential property market, with every figure sourced        |
+| `market/_city/index.html` → `src/city-main.js` → `City.svelte`                                               | `/market/<city>/` | a city's prices, rank, pay and loan; one page per payload city    |
+| `credit/index.html` → `src/credit-main.js` → `Credit.svelte`                                                 | `/credit/`        | what borrowing costs, and how long a mortgage's rate is fixed for |
+| `legal/index.html` → `src/legal-main.js` → `Legal.svelte`                                                    | `/legal/`         | terms, privacy, ЗЕТ чл. 4 identity, sources                       |
+| `support/index.html` → `src/support-main.js` → `Support.svelte`                                              | `/support/`       | how the project is paid for                                       |
+| `en/index.html`, `en/how/…`, `en/market/…`, `en/market/_city/…`, `en/credit/…`, `en/legal/…`, `en/support/…` | `/en/…`           | those seven again, declaring `en`                                 |
+| `404.html` → `src/notfound-main.js` → `NotFound.svelte`                                                      | `/404.html`       | served for any unmatched path by name                             |
 
 **The `en/` entries name the same bootstraps and the same components as their
 Bulgarian counterparts.** What separates a pair is the `data-lang` on `<html>`,
@@ -75,6 +76,7 @@ site/
 │   ├── hsts.mjs               # the edge's HSTS rule: a year, this host only
 │   ├── release-build.mjs      # build + the release-only guards, one command
 │   ├── prerender.mjs          # post-build: every indexable entry, figures and all
+│   ├── city-pages.mjs         # one page per city from the _city template, and its head
 │   ├── copy-data.mjs          # post-build: ../data/published/*.json → dist/
 │   ├── gen-sitemap.mjs        # dist/sitemap.xml, lastmod = newest as_of the page reads
 │   ├── gen-jsonld.mjs         # post-build: the dateModified slot in each entry
@@ -105,6 +107,7 @@ site/
 │   ├── verify_view_credit.mjs     # …and which feeds which borrowing figure
 │   ├── verify_view_city.mjs       # …and which feeds each city's own page
 │   ├── verify_render_credit.mjs   # /credit/ in a browser: the figures arrive, the shares sum
+│   ├── verify_render_city.mjs     # a city's page in a browser: it draws, fits a phone, compares
 │   ├── verify_wiring.mjs          # which value the template feeds which function
 │   ├── verify_copy.mjs            # copy invariants, against the imported COPY
 │   ├── verify_payload_prose.mjs   # retired claims, across payload prose and page alike
@@ -140,8 +143,8 @@ site/
 │   ├── _headers · robots.txt · llms.txt · .well-known/security.txt
 │   ├── favicon.svg · og-*.png · fonts/ (self-hosted, vendored unmodified)
 └── src/
-    ├── App.svelte · How.svelte · Market.svelte · Credit.svelte · Legal.svelte
-    │   · Support.svelte
+    ├── App.svelte · How.svelte · Market.svelte · City.svelte · Credit.svelte
+    │   · Legal.svelte · Support.svelte
     │   · NotFound.svelte
     ├── components/   # the calculator, one file per part
     └── lib/
@@ -316,6 +319,10 @@ The only reason the same SPA works in dev with no backend. The middleware reads
 
 In the production bundle, `scripts/copy-data.mjs` copies the same JSONs into
 `dist/data/published/` so the bundle is self-contained.
+
+`cityPagesInDev` answers `/market/<city>/` and `/en/market/<city>/` with the
+city template, because in dev nothing has copied it per city yet
+(`seo.md` §"A page per city").
 
 The config also sets `server.strictPort = true` so dev always lands on
 port 5173 (preview uses 4173 by convention), and `server.host = true` (with

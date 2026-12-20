@@ -125,7 +125,7 @@ export const PAYLOADS = Object.freeze(
       file: "payroll",
       // `/market/` reads the table for the take-home figure in its
       // affordability rows.
-      pages: ["home", "market"],
+      pages: ["home", "market", "city"],
       // Legislative, not statistical: the table changes on 1 January and when
       // parliament amends it. A year plus a day, so a January refresh landing
       // late is not reported as a skipped one.
@@ -152,7 +152,7 @@ export const PAYLOADS = Object.freeze(
       // the cross-city table divides имот.bg's median by each област's wage at
       // one quarter of every year, and neither published file may carry the
       // other's number (docs/legal.md §НСИ).
-      pages: ["home", "market"],
+      pages: ["home", "market", "city"],
       // НСИ publishes the regional wage series quarterly.
       cadenceDays: 92,
       name: { bg: "Средна заплата по области", en: "Average wage by oblast" },
@@ -239,7 +239,7 @@ export const PAYLOADS = Object.freeze(
       // `/market/` reads the `historical` blocks the calculator never opens:
       // one median per year per city, which is the price half of the cross-city
       // years-of-pay table.
-      pages: ["home", "market"],
+      pages: ["home", "market", "city"],
       // imot.bg publishes no release calendar, so this is our own refresh
       // expectation rather than a schedule anyone promised us. A quarter,
       // because a €/m² average moves slowly enough that a month's lag is not a
@@ -323,7 +323,7 @@ export const PAYLOADS = Object.freeze(
     {
       key: "nsiHousing",
       file: "nsi_housing",
-      pages: ["market"],
+      pages: ["market", "city"],
       // НСИ publish the quarter about three months after it closes and roughly
       // a week ahead of Eurostat's dissemination of the same figures, so this
       // moves on the same clock as `houseMarket` and slightly earlier.
@@ -341,7 +341,7 @@ export const PAYLOADS = Object.freeze(
       // `/market/` reads the lending VOLUMES rather than the rate: how much was
       // handed over on new home loans, less the part that is a household
       // repricing a loan it already had, against what was paid for dwellings.
-      pages: ["home", "credit", "market"],
+      pages: ["home", "credit", "market", "city"],
       // ECB MIR and БНБ both publish monthly.
       cadenceDays: 31,
       name: { bg: "Лихва по жилищни кредити", en: "Home loan rate" },

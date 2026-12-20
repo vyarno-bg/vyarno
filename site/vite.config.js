@@ -65,8 +65,26 @@ function dataMiddleware() {
   };
 }
 
+/**
+ * `/market/<city>/` in development, where no per-city file exists yet: the
+ * build writes one per city from the template (scripts/city-pages.mjs), and
+ * the dev server serves the template itself, unfilled, at every city's path.
+ */
+function cityPagesInDev() {
+  return {
+    name: "vyarno-city-pages",
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const found = /^(\/en)?\/market\/[a-z][a-z-]{1,30}\/(?:index\.html)?(\?.*)?$/.exec(req.url);
+        if (found) req.url = `${found[1] ?? ""}/market/_city/index.html${found[2] ?? ""}`;
+        next();
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [svelte(), dataMiddleware()],
+  plugins: [svelte(), dataMiddleware(), cityPagesInDev()],
   root: ".",
   publicDir: "public",
   define: {
@@ -128,12 +146,14 @@ export default defineConfig({
         main: resolve(__dirname, "index.html"),
         how: resolve(__dirname, "how/index.html"),
         market: resolve(__dirname, "market/index.html"),
+        marketCity: resolve(__dirname, "market/_city/index.html"),
         credit: resolve(__dirname, "credit/index.html"),
         legal: resolve(__dirname, "legal/index.html"),
         support: resolve(__dirname, "support/index.html"),
         enMain: resolve(__dirname, "en/index.html"),
         enHow: resolve(__dirname, "en/how/index.html"),
         enMarket: resolve(__dirname, "en/market/index.html"),
+        enMarketCity: resolve(__dirname, "en/market/_city/index.html"),
         enCredit: resolve(__dirname, "en/credit/index.html"),
         enLegal: resolve(__dirname, "en/legal/index.html"),
         enSupport: resolve(__dirname, "en/support/index.html"),

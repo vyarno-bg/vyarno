@@ -18,12 +18,13 @@ point somebody would edit it. Everything else is here.
 | Canonical, OG, Twitter card, JSON-LD | each `.html` entry | one canonical URL per entry, a static 1200×630 preview carrying no figure — one per content route per language, so `/market/` unfurls as itself and an English title never sits over Cyrillic artwork (`site.md` §"Share previews") — and a `WebApplication` / `WebPage` node that describes the code rather than the data — **`license` sits on the `WebApplication` and nowhere else**, because on a `WebPage` full of Eurostat's, БНБ's and НСИ's figures it states that those are Apache-2.0 (`verify_legal.mjs`, `docs/legal.md`). `/` alone adds a `WebSite` node with the name and the address, because that is where Google reads the site name it prints above a result |
 | `noindex` on the error page | `site/404.html` | an indexed 404 is a search result that wastes a reader's click |
 | `X-Robots-Tag` on the payloads | `site/public/_headers` | the `robots.txt` rule again, in a header, for anything that reaches a JSON directly |
-| The prerendered pages | `site/scripts/prerender.mjs` | every indexable entry in the served HTML — the prose on all twelve, the published figures on the eight that read payloads, in the one language the entry declares — below |
+| The prerendered pages | `site/scripts/prerender.mjs` | every indexable entry in the served HTML — the prose on all twelve, the published figures on the eight that read payloads, in the one language the entry declares — below; the city pages are written by the same step |
 | A second content page | `site/how/index.html` → `src/How.svelte` | the informational queries the calculator cannot rank for — below |
-| A third content page | `site/market/index.html` → `src/Market.svelte` | the property-market queries, which are asked far more often than the calculator's own and which almost nothing answers with a source attached. §`#m2` is «цена на квадратен метър» for every city имот.bg publish, as a captioned `<table>` whose rows each link their own page |
+| A third content page | `site/market/index.html` → `src/Market.svelte` | the property-market queries, which are asked far more often than the calculator's own and which almost nothing answers with a source attached. §`#m2` is «цена на квадратен метър» for every city имот.bg publish, as a captioned `<table>` whose rows each link the city's own page |
+| A page per city | `site/market/_city/index.html` → `src/City.svelte`, one copy per city by `scripts/city-pages.mjs` | «цени на имоти Варна», «цена на кв. м Бургас»: the one-city query, answered at `/market/<code>/` and `/en/market/<code>/` — below |
 | A fourth content page | `site/credit/index.html` → `src/Credit.svelte` | the borrowing cluster. `/how/` §`#loan` was where it lived, and one page ranks for one cluster — see below. §`#glance` puts every rate on the page in one captioned `<table>` under the lede, the caption carrying the day it was fetched |
 | The English tree | `site/en/*/index.html` | each of the six routes at a second address, declaring `en`, so a document exists for an English query to rank — below |
-| `hreflang`, reciprocal | each `.html` entry | `bg`, `en` and `x-default` on all twelve, each set naming itself; `x-default` is the Bulgarian page. `verify_static_assets.mjs` checks the whole collection, because a one-sided set is discarded silently |
+| `hreflang`, reciprocal | each `.html` entry and each city page | `bg`, `en` and `x-default` on all twelve and on every city page, each set naming itself; `x-default` is the Bulgarian page. `verify_static_assets.mjs` checks the whole collection, because a one-sided set is discarded silently |
 
 Core Web Vitals need nothing: a static bundle, one third-party request that is
 `async` and blocks no paint (the CSP in `_headers` is what keeps the list at
@@ -50,6 +51,36 @@ competed with `/credit/`, which is the actual cost: two pages of ours ranking fo
 anchor is deep-linkable and has inbound links; they keep landing on a section
 about loans, which is the obligation. What they stop landing on is eight hundred
 words of it.
+
+## A page per city
+
+**One page per city, at `/market/<code>/` and its `/en/` twin, where the code is
+the slug `city_price.json` carries.** The query is «цени на имоти Варна», which
+`/market/` cannot rank for because it is about 27 cities at once. The two do not
+compete: `/market/` §`#m2` is the cross-city table and the index of the city
+pages, each row linking its city, and each city page links back to it. A
+separate `/imoti/` index was rejected because it would be a second page for the
+cross-city query, which is the split §"One cluster, one page" warns against.
+
+**A city added to the payload gets its page with no edit.** There is one
+template per language (`site/market/_city/index.html` and the `en` twin), built
+by Vite like any entry. `prerender.mjs#writeCityPages` renders `City.svelte` once
+per city and language, fills the head's `__CITY_*__` slots from
+`view/city.js#cityHead`, writes `dist/market/<code>/index.html`, and deletes the
+template, so `_city` is never served. A slot the template lost, or one left
+unfilled, fails the build rather than shipping a page titled with a token
+(`verify_static_assets.mjs`). A city that leaves the payload loses its page on
+the next build and its address answers 404, which is true rather than stale.
+
+**The title leads with the subject and the city, then the year, then the
+brand**: «Цени на имоти във Варна 2026: цена на кв. м | Вярно». The preposition
+is `format.js#bgIn`'s rule rather than a table, so a new city declines without
+an edit. **The meta description carries the dated figure and og:description
+carries none**: a search snippet is read the day it is crawled and states the
+snapshot date beside the price, while an unfurl is a card that outlives any
+refresh (P4). The sitemap lists every city page in both trees, with `lastmod` and
+the JSON-LD `dateModified` both set to the newest `as_of` among the payloads the
+page reads (`payloadsFor("city")`).
 
 ## The prerendered pages
 

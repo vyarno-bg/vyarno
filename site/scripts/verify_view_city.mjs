@@ -119,7 +119,9 @@ test("each city stands against the dearest, the cheapest, the median and its nei
     assert.ok(self, `${code} is missing from its own neighbours`);
     assert.equal(self.vsPct, null, "a city compared with itself");
     for (const n of s.neighbours.filter((x) => x.code !== code)) {
-      assert.ok(near(n.vsPct, (s.eurPerM2 / n.eurPerM2 - 1) * 100), `${code} vs ${n.code}`);
+      // The neighbour against this city: Sofia's row on Varna's page reads
+      // how much dearer Sofia is.
+      assert.ok(near(n.vsPct, (n.eurPerM2 / s.eurPerM2 - 1) * 100), `${code} vs ${n.code}`);
     }
     assert.ok(near(s.vsMedianPct, (s.eurPerM2 / s.medianEurPerM2 - 1) * 100));
     if (code === "sofiya") {

@@ -89,11 +89,12 @@
  * shipped stylesheet carries.
  */
 import { build } from "vite";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve, join } from "node:path";
 
 import { PAYLOADS } from "../src/lib/payloads.js";
+import { CITY_TEMPLATES, cityPagePaths, fillCityHead } from "./city-pages.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = resolve(HERE, "..");
@@ -391,6 +392,39 @@ export async function readPayloads(dir = DATA) {
 }
 
 /**
+ * One component compiled for the server, and its default export.
+ *
+ * @param {string} name  the chunk's file name under SSR_OUT
+ * @param {string} source  the component, relative to `site/`
+ */
+async function compile(name, source) {
+  await build({
+    configFile: resolve(SITE, "vite.config.js"),
+    root: SITE,
+    logLevel: "warn",
+    // The HTML entries are the client build's; this one is a single
+    // JavaScript entry, and `publicDir` would copy the fonts a second time.
+    publicDir: false,
+    build: {
+      ssr: resolve(SITE, source),
+      outDir: SSR_OUT,
+      emptyOutDir: true,
+      // Neither applies to a bundle nobody ships: the maps would land outside
+      // `dist/` where `strip-sourcemaps.mjs` cannot see them, and minifying
+      // costs build time to shrink a file that is deleted next release.
+      sourcemap: false,
+      minify: false,
+      rollupOptions: {
+        input: resolve(SITE, source),
+        output: { entryFileNames: `${name}.js` },
+      },
+    },
+  });
+
+  return (await import(pathToFileURL(join(SSR_OUT, `${name}.js`)).href)).default;
+}
+
+/**
  * Compile each page for the server and return its rendered body.
  *
  * **Once per language, from one compile.** The words are a `.l-bg` / `.l-en`
@@ -417,30 +451,7 @@ export async function renderPages(payloads) {
     // — a screen of noise on a bundle whose stylesheet nobody ships, from a
     // step whose whole job is to be checkable. `build.ssr` pointed at one
     // entry leaves the CSS alone.
-    await build({
-      configFile: resolve(SITE, "vite.config.js"),
-      root: SITE,
-      logLevel: "warn",
-      // The HTML entries are the client build's; this one is a single
-      // JavaScript entry, and `publicDir` would copy the fonts a second time.
-      publicDir: false,
-      build: {
-        ssr: resolve(SITE, source),
-        outDir: SSR_OUT,
-        emptyOutDir: true,
-        // Neither applies to a bundle nobody ships: the maps would land outside
-        // `dist/` where `strip-sourcemaps.mjs` cannot see them, and minifying
-        // costs build time to shrink a file that is deleted next release.
-        sourcemap: false,
-        minify: false,
-        rollupOptions: {
-          input: resolve(SITE, source),
-          output: { entryFileNames: `${name}.js` },
-        },
-      },
-    });
-
-    const { default: Component } = await import(pathToFileURL(join(SSR_OUT, `${name}.js`)).href);
+    const Component = await compile(name, source);
     // `head` is deliberately dropped. It carries the component's `<title>`,
     // and the entry `.html` already has one; two title tags leave a crawler
     // reading whichever comes first, which is the same defect the description
@@ -456,6 +467,46 @@ export async function renderPages(payloads) {
   return out;
 }
 
+/** The component every city page renders; `city-pages.mjs` is the rest. */
+export const CITY_SOURCE = "src/City.svelte";
+
+/**
+ * Every city's two pages, written from the built templates, which are then
+ * removed: a template is an entry the build needs and not a page to serve.
+ *
+ * @param {Record<string, object>} payloads  the `readPayloads()` result
+ * @param {string} dist  the built tree
+ * @returns {Promise<number>}  how many pages were written
+ */
+export async function writeCityPages(payloads, dist) {
+  const { render } = await import("svelte/server");
+  const City = await compile("city", CITY_SOURCE);
+  const templates = {};
+  for (const lang of LANGS) {
+    templates[lang] = await readFile(join(dist, ...CITY_TEMPLATES[lang]), "utf8");
+    if (entryLang(templates[lang]) !== lang) {
+      throw new Error(`prerender: the ${lang} city template declares another language`);
+    }
+  }
+  const pages = cityPagePaths(payloads.cityPrice);
+  for (const { code, lang, page } of pages) {
+    const body = render(City, {
+      props: { prerender: true, payloads, servedLang: lang, code },
+    }).body;
+    const html = injectPrerender(
+      fillCityHead(templates[lang], payloads, code, lang),
+      dropOtherLanguages(body, lang)
+    );
+    const file = join(dist, ...page);
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, html, "utf8");
+  }
+  for (const lang of LANGS) {
+    await rm(join(dist, ...CITY_TEMPLATES[lang].slice(0, -1)), { recursive: true });
+  }
+  return pages.length;
+}
+
 // --- The build step itself. Skipped when imported by the test. --------------
 //
 // `pathToFileURL`, never `` `file://${process.argv[1]}` ``. Node hands argv[1]
@@ -466,7 +517,8 @@ export async function renderPages(payloads) {
 // step must not have, and it is invisible to every suite that does not read
 // the artefact afterwards.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const rendered = await renderPages(await readPayloads());
+  const payloads = await readPayloads();
+  const rendered = await renderPages(payloads);
   for (const { pages, bodies } of rendered) {
     for (const page of pages) {
       const file = join(SITE, "dist", ...page);
@@ -481,4 +533,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       );
     }
   }
+  const cities = await writeCityPages(payloads, join(SITE, "dist"));
+  console.log(`[prerender] wrote ${cities} city pages under dist/market/ and dist/en/market/`);
 }

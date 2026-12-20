@@ -17,7 +17,9 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-import { ORIGIN, dataLastmod, newestAsOf, sitemapXml } from "./gen-sitemap.mjs";
+import { ORIGIN, citySitemapPages, dataLastmod, newestAsOf, sitemapXml } from "./gen-sitemap.mjs";
+import { CITY_TEMPLATES, cityPagePaths, fillCityHead } from "./city-pages.mjs";
+import { cityHead, cityPage } from "../src/lib/view/city.js";
 import { fillDate } from "./gen-jsonld.mjs";
 import { DEPLOY_GRACE_MINUTES, deployVerdict, edgeSwitch, foreignMarkup } from "./live-site.mjs";
 import { SLOT, figuresBlock, fillFigures } from "./gen-llms.mjs";
@@ -1422,4 +1424,115 @@ test("the deploy check wants a year of HSTS on this host only", () => {
     /strict-transport-security/i,
     "_headers declares HSTS while the edge sends its own: two answers"
   );
+});
+
+// ---------------------------------------------------------------------------
+// the city pages, one per row of city_price.json
+// ---------------------------------------------------------------------------
+
+/** The payloads a city page reads, as the build hands them to the head. */
+const CITY_PAYLOADS = Object.fromEntries(PAYLOADS.map(({ key, file }) => [key, published(file)]));
+
+test("every city page's head names its city, itself and its twin", () => {
+  // The pages are not entries, so `ENTRIES` above never sees them: these are
+  // the same rules, held over the template filled for every city the payload
+  // carries, which is exactly what the build writes.
+  const pages = cityPagePaths(CITY_PAYLOADS.cityPrice);
+  assert.ok(pages.length >= 2, "city_price.json yields no city pages to check");
+  const heads = new Map();
+  for (const { code, lang, page } of pages) {
+    const html = fillCityHead(read(...CITY_TEMPLATES[lang]), CITY_PAYLOADS, code, lang);
+    const where = page.join("/");
+    const url = `${ORIGIN}/${page.slice(0, -1).join("/")}/`;
+    const head = html.slice(0, html.indexOf("</head>"));
+    for (const [what, pattern] of [
+      ["<title>", /<title[\s>]/g],
+      ['<meta name="description">', /<meta[^>]+name="description"/g],
+    ]) {
+      assert.equal((head.match(pattern) ?? []).length, 1, `${where} carries not one ${what}`);
+    }
+    const { alternates, canonicals } = headLinks(html);
+    assert.deepEqual(canonicals, [url], `${where} is not canonical at its own address`);
+    assert.deepEqual(Object.keys(alternates).sort(), ["bg", "en", "x-default"], where);
+    assert.equal(alternates[lang], url, `${where} does not name itself among its alternates`);
+    assert.equal(alternates["x-default"], alternates.bg, `${where}'s x-default is not BG`);
+    heads.set(url, alternates);
+
+    // The entry's title and the bundle's are one string (docs/seo.md), and the
+    // unfurl is that title, this address and the summary with no figure in it.
+    const title = /<title>([^<]*)<\/title>/.exec(html)[1].replaceAll("&amp;", "&");
+    assert.equal(title, cityHead(cityPage(CITY_PAYLOADS, code, ""), lang).title, where);
+    const meta = metaTags(html);
+    assert.equal(meta["og:title"], title, `${where}'s og:title is not its title`);
+    assert.equal(meta["og:url"], url, `${where} unfurls under another address`);
+    assert.doesNotMatch(meta["og:description"], /\d/, `${where}'s unfurl carries a figure (P4)`);
+    assert.match(meta.description, /\d{4}/, `${where}'s description names no date`);
+    assert.equal(/\.en\.png$/.test(meta["og:image"]), lang === "en", `${where}'s card`);
+    assert.match(meta.robots, /max-snippet:-1/, `${where} leaves the snippet to the EU default`);
+
+    assert.ok(html.includes(MOUNT_POINT), `${where} has nowhere to put the page`);
+    assert.equal(entryLang(html), lang, `${where} declares another language`);
+    assert.ok(
+      /<noscript>[\s\S]*Данни от Евростат \/ ЕЦБ \/ НСИ \/ БНБ \/ имот\.bg[\s\S]*<\/noscript>/.test(
+        html
+      ),
+      `${where}'s <noscript> lost the upstream attribution`
+    );
+    const ld = JSON.parse(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1]
+    );
+    assert.equal(ld.url, url, `${where}'s JSON-LD names another page`);
+    assert.equal(ld.license, undefined, `${where} states a licence over the publishers' figures`);
+    assert.ok(ld.isPartOf?.license, `${where}'s application lost its licence`);
+  }
+  for (const [url, set] of heads) {
+    for (const tag of ["bg", "en"]) {
+      assert.deepEqual(heads.get(set[tag]), set, `${url} and ${set[tag]} are not one pair`);
+    }
+  }
+});
+
+test("a city template that loses a slot fails the build, not the page", () => {
+  const html = read(...CITY_TEMPLATES.bg);
+  const first = cityPagePaths(CITY_PAYLOADS.cityPrice)[0].code;
+  assert.throws(
+    () => fillCityHead(html.replace("__CITY_SUMMARY__", ""), CITY_PAYLOADS, first, "bg"),
+    /no __CITY_SUMMARY__/
+  );
+  assert.throws(
+    () => fillCityHead(`${html}__CITY_NEW__`, CITY_PAYLOADS, first, "bg"),
+    /__CITY_NEW__ is in the template/
+  );
+  assert.throws(() => fillCityHead(html, CITY_PAYLOADS, "atlantis", "bg"), /no price/);
+  // …and the one script that mounts every city empties the prerender first.
+  assert.match(code(read("src", "city-main.js")), /replaceChildren\(\)[\s\S]*mount\(/);
+});
+
+test("every city page is in the sitemap, in both trees, dated by what it reads", () => {
+  const pages = citySitemapPages(CITY_PAYLOADS);
+  const codes = CITY_PAYLOADS.cityPrice.cities.map((c) => c.code).sort();
+  assert.deepEqual(
+    pages.map((p) => p.loc).sort(),
+    codes.flatMap((c) => [`/market/${c}/`, `/en/market/${c}/`]).sort(),
+    "the sitemap and the payload disagree about which cities have a page"
+  );
+  const lastmod = dataLastmod("city", CITY_PAYLOADS);
+  assert.match(lastmod, /^\d{4}-\d{2}-\d{2}$/);
+  for (const page of pages) assert.equal(page.lastmod, lastmod, page.loc);
+});
+
+test("a city page is revalidated like every page that carries figures", () => {
+  const blocks = headerBlocks(HEADERS);
+  for (const rule of [
+    "/market/:city/",
+    "/market/:city/index.html",
+    "/en/market/:city/",
+    "/en/market/:city/index.html",
+  ]) {
+    assert.match(
+      (blocks[rule] ?? []).join(" "),
+      /max-age=0\b.*must-revalidate|must-revalidate.*max-age=0\b/,
+      `_headers has no revalidating rule for ${rule}, so a city's prices can be served from a cache after a refresh`
+    );
+  }
 });
