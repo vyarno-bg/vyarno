@@ -1812,9 +1812,9 @@
 
   <!-- 6 ------------------------------------------------------------------ -->
   <!-- A stop, not a stub (`docs/seo.md` §"One cluster, one page"): the one
-       rate a tour needs, and the way on to `/credit/`, where the borrowing
-       cluster is answered. `#loan` has inbound links, and they keep landing on
-       a section about loans. -->
+       rate a tour needs, and the way on to `/credit/`, whose first screen is
+       a reader's own payment. `#loan` has inbound links, and they keep landing
+       on a section about loans. -->
   <section id="loan">
     <h2>
       <span class="l-bg">Жилищният кредит</span>
