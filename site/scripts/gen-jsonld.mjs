@@ -22,10 +22,10 @@
  * ## What decides the value
  *
  * The same rule the prerender follows — **what a published payload decides may
- * be filled in, what the CLOCK decides may not**. `newestAsOf()` is the newest
- * `as_of` across the committed payloads, which is genuinely when what a
- * visitor sees last changed; it is imported from `gen-sitemap.mjs` rather than
- * reimplemented, so `<lastmod>` and `dateModified` cannot answer the same
+ * be filled in, what the CLOCK decides may not**. `dataLastmod()` is the newest
+ * `as_of` among the payloads the page fetches, which is genuinely when what a
+ * visitor sees there last changed; it is imported from `gen-sitemap.mjs` rather
+ * than reimplemented, so `<lastmod>` and `dateModified` cannot answer the same
  * question differently. `new Date()` never appears here: a page stamped with
  * the day it was built claims a freshness the data does not have.
  *
@@ -48,7 +48,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve, join } from "node:path";
 
-import { LEGAL_LASTMOD, newestAsOf } from "./gen-sitemap.mjs";
+import { LEGAL_LASTMOD, dataLastmod } from "./gen-sitemap.mjs";
 import { readPayloads } from "./prerender.mjs";
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -61,21 +61,22 @@ const SITE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
  * for anything a payload dates. `verify_render_prerender.mjs` reads the served
  * value back against the payloads shipped in the same `dist/`.
  *
- * A page and its English counterpart take the same date from the same slot.
+ * A page and its English counterpart take the same date from the same route.
  * They are one component rendered from one set of payloads in one build, so a
  * pair whose dates could differ would be two answers to a question with one.
+ * `route` is the `payloads.js` key the page's bootstrap fetches.
  */
 export const DATED = Object.freeze(
   [
-    { page: ["index.html"], slot: "__DATA_LASTMOD__" },
-    { page: ["how", "index.html"], slot: "__DATA_LASTMOD__" },
-    { page: ["market", "index.html"], slot: "__DATA_LASTMOD__" },
-    { page: ["credit", "index.html"], slot: "__DATA_LASTMOD__" },
+    { page: ["index.html"], slot: "__DATA_LASTMOD__", route: "home" },
+    { page: ["how", "index.html"], slot: "__DATA_LASTMOD__", route: "home" },
+    { page: ["market", "index.html"], slot: "__DATA_LASTMOD__", route: "market" },
+    { page: ["credit", "index.html"], slot: "__DATA_LASTMOD__", route: "credit" },
     { page: ["legal", "index.html"], slot: "__LEGAL_LASTMOD__" },
-    { page: ["en", "index.html"], slot: "__DATA_LASTMOD__" },
-    { page: ["en", "how", "index.html"], slot: "__DATA_LASTMOD__" },
-    { page: ["en", "market", "index.html"], slot: "__DATA_LASTMOD__" },
-    { page: ["en", "credit", "index.html"], slot: "__DATA_LASTMOD__" },
+    { page: ["en", "index.html"], slot: "__DATA_LASTMOD__", route: "home" },
+    { page: ["en", "how", "index.html"], slot: "__DATA_LASTMOD__", route: "home" },
+    { page: ["en", "market", "index.html"], slot: "__DATA_LASTMOD__", route: "market" },
+    { page: ["en", "credit", "index.html"], slot: "__DATA_LASTMOD__", route: "credit" },
     { page: ["en", "legal", "index.html"], slot: "__LEGAL_LASTMOD__" },
   ].map(Object.freeze)
 );
@@ -124,14 +125,11 @@ export function fillDate(html, slot, value) {
 // `file:///D:/a/...`, so the guard is false and the step silently does nothing
 // while the build reports success.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const dates = {
-    __DATA_LASTMOD__: newestAsOf(Object.values(await readPayloads())),
-    __LEGAL_LASTMOD__: LEGAL_LASTMOD,
-  };
-
-  for (const { page, slot } of DATED) {
+  const payloads = await readPayloads();
+  for (const { page, slot, route } of DATED) {
+    const date = route ? dataLastmod(route, payloads) : LEGAL_LASTMOD;
     const file = join(SITE, "dist", ...page);
-    await writeFile(file, fillDate(await readFile(file, "utf8"), slot, dates[slot]), "utf8");
-    console.log(`[gen-jsonld] dist/${page.join("/")} — dateModified ${dates[slot]}`);
+    await writeFile(file, fillDate(await readFile(file, "utf8"), slot, date), "utf8");
+    console.log(`[gen-jsonld] dist/${page.join("/")} — dateModified ${date}`);
   }
 }

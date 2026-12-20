@@ -75,7 +75,7 @@ site/
 │   ├── release-build.mjs      # build + the release-only guards, one command
 │   ├── prerender.mjs          # post-build: every indexable entry, figures and all
 │   ├── copy-data.mjs          # post-build: ../data/published/*.json → dist/
-│   ├── gen-sitemap.mjs        # dist/sitemap.xml, lastmod = newest as_of
+│   ├── gen-sitemap.mjs        # dist/sitemap.xml, lastmod = newest as_of the page reads
 │   ├── gen-jsonld.mjs         # post-build: the dateModified slot in each entry
 │   ├── gen-version.mjs        # dist/version.json — commit + build time + as_of
 │   ├── strip-sourcemaps.mjs   # moves maps OUT of dist/; fails if source survives

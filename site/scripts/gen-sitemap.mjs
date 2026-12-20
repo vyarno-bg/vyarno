@@ -5,8 +5,9 @@
  * Generated rather than committed, for one reason: `lastmod`. A hand-written
  * sitemap's dates are wrong the day after they are written, and a sitemap that
  * lies about freshness is worse than none — it teaches a crawler to ignore the
- * field. The calculator's `lastmod` is the newest `as_of` across the published
- * payloads, which is genuinely when the page's content last changed; the legal
+ * field. A page of figures takes the newest `as_of` among the payloads ITS
+ * bootstrap fetches (`payloadsFor`), which is when its content last changed: a
+ * HICP refresh moves `/` and leaves `/credit/` where its rates are. The legal
  * page's is its effective date.
  *
  * Ten pages, and that is the whole site: five routes, each at a Bulgarian and
@@ -24,7 +25,7 @@
  * A page and its counterpart take the SAME `lastmod`, and that is a statement
  * about the pair rather than a convenience: they are one component prerendered
  * from one set of payloads in one build, so nothing can move on one and not the
- * other. `/how/` takes the calculator's for the same reason.
+ * other. `/how/` takes the calculator's route, because that is what it fetches.
  *
  * `/support/` carries no `lastmod`, in either language. Its content changes
  * when a channel opens or the copy is edited, and neither is a date anything in
@@ -36,7 +37,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve, join } from "node:path";
 
-import { PAYLOAD_FILES } from "../src/lib/payloads.js";
+import { PAYLOADS, payloadsFor } from "../src/lib/payloads.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA = resolve(__dirname, "../../data/published");
@@ -66,6 +67,19 @@ export function newestAsOf(payloads) {
     .map((d) => d.slice(0, 10))
     .sort();
   return dates.length ? dates[dates.length - 1] : null;
+}
+
+/**
+ * The `lastmod` of a page that fetches `route`'s payloads: the newest `as_of`
+ * among those and no others, so a page is never dated by a refresh it does not
+ * show. `byKey` is keyed like `loadAll()`'s result.
+ *
+ * @param {string} route  a `payloads.js` route key
+ * @param {Record<string, {as_of?: string} | null>} byKey
+ * @returns {string | null}
+ */
+export function dataLastmod(route, byKey) {
+  return newestAsOf(payloadsFor(route).map((row) => byKey[row.key]));
 }
 
 /**
@@ -108,35 +122,37 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   // The manifest, not a directory listing: `lastmod` follows the payloads the
   // page actually serves, so a published file with no figure on the page cannot
   // date it.
-  const payloads = [];
-  for (const stem of PAYLOAD_FILES) {
+  const byKey = {};
+  for (const { key, file } of PAYLOADS) {
     try {
-      payloads.push(JSON.parse(await readFile(join(DATA, `${stem}.json`), "utf8")));
+      byKey[key] = JSON.parse(await readFile(join(DATA, `${file}.json`), "utf8"));
     } catch {
       // A malformed or missing payload is CI's problem (the `data` job parses
       // every one); it must not take the sitemap down with it.
     }
   }
 
-  const dataLastmod = newestAsOf(payloads);
+  const home = dataLastmod("home", byKey);
+  const market = dataLastmod("market", byKey);
+  const credit = dataLastmod("credit", byKey);
   const pages = [
-    { loc: "/", lastmod: dataLastmod, changefreq: "monthly" },
-    { loc: "/how/", lastmod: dataLastmod, changefreq: "monthly" },
-    { loc: "/market/", lastmod: dataLastmod, changefreq: "monthly" },
-    { loc: "/credit/", lastmod: dataLastmod, changefreq: "monthly" },
+    { loc: "/", lastmod: home, changefreq: "monthly" },
+    { loc: "/how/", lastmod: home, changefreq: "monthly" },
+    { loc: "/market/", lastmod: market, changefreq: "monthly" },
+    { loc: "/credit/", lastmod: credit, changefreq: "monthly" },
     { loc: "/legal/", lastmod: LEGAL_LASTMOD, changefreq: "yearly" },
     { loc: "/support/", changefreq: "yearly" },
-    { loc: "/en/", lastmod: dataLastmod, changefreq: "monthly" },
-    { loc: "/en/how/", lastmod: dataLastmod, changefreq: "monthly" },
-    { loc: "/en/market/", lastmod: dataLastmod, changefreq: "monthly" },
-    { loc: "/en/credit/", lastmod: dataLastmod, changefreq: "monthly" },
+    { loc: "/en/", lastmod: home, changefreq: "monthly" },
+    { loc: "/en/how/", lastmod: home, changefreq: "monthly" },
+    { loc: "/en/market/", lastmod: market, changefreq: "monthly" },
+    { loc: "/en/credit/", lastmod: credit, changefreq: "monthly" },
     { loc: "/en/legal/", lastmod: LEGAL_LASTMOD, changefreq: "yearly" },
     { loc: "/en/support/", changefreq: "yearly" },
   ];
 
   await writeFile(join(DIST, "sitemap.xml"), sitemapXml(pages), "utf8");
   console.log(
-    `[gen-sitemap] wrote dist/sitemap.xml — ${pages.length} pages, ` +
-      `data lastmod ${dataLastmod ?? "omitted"}`
+    `[gen-sitemap] wrote dist/sitemap.xml — ${pages.length} pages, lastmod ` +
+      `home ${home ?? "omitted"}, market ${market ?? "omitted"}, credit ${credit ?? "omitted"}`
   );
 }
