@@ -1451,30 +1451,34 @@
   </h1>
 
   <!-- One sentence with the two figures most asked for, both slots from the
-       tiles under it, so the prose and the tile cannot quote two quarters. -->
-  {#if first.prices.value != null && first.sales.changePct.value != null}
+       tiles under it, so the prose and the tile cannot quote two quarters;
+       `marketFirstScreen` says when the sales are at the price's quarter. -->
+  {#if first.prices.value != null}
     {@const price = way(first.prices.value)}
-    {@const sold = way(first.sales.changePct.value)}
+    {@const sold =
+      first.sales.changePct.value != null && first.sales.atPriceQuarter
+        ? way(first.sales.changePct.value)
+        : null}
     <p class="lead">
       <span class="l-bg">
         За година до {periodLong(first.prices.period, "bg")} жилищата
         {#if price === "up"}поскъпнаха с {abs1(
             first.prices.value
           )}%{:else if price === "down"}поевтиняха с {abs1(first.prices.value)}%{:else}запазиха
-          цената си{/if}, а продадените жилища
-        {#if sold === "up"}се увеличиха с {abs1(
-            first.sales.changePct.value
-          )}%{:else if sold === "down"}намаляха с {abs1(first.sales.changePct.value)}%{:else}бяха
-          колкото година по-рано{/if}.
+          цената си{/if}{#if sold}, а продадените жилища
+          {#if sold === "up"}се увеличиха с {abs1(
+              first.sales.changePct.value
+            )}%{:else if sold === "down"}намаляха с {abs1(first.sales.changePct.value)}%{:else}бяха
+            колкото година по-рано{/if}{/if}.
       </span>
       <span class="l-en">
         In the year to {periodLong(first.prices.period, "en")} homes
         {#if price === "up"}rose {abs1(first.prices.value)}% in price{:else if price === "down"}fell
-          {abs1(first.prices.value)}% in price{:else}held their price{/if}, and
-        {#if sold === "up"}{abs1(first.sales.changePct.value)}% more{:else if sold === "down"}{abs1(
-            first.sales.changePct.value
-          )}% fewer{:else}as many{/if}
-        were sold.
+          {abs1(first.prices.value)}% in price{:else}held their price{/if}{#if sold}, and
+          {#if sold === "up"}{abs1(first.sales.changePct.value)}% more{:else if sold === "down"}{abs1(
+              first.sales.changePct.value
+            )}% fewer{:else}as many{/if}
+          were sold{/if}.
       </span>
     </p>
   {/if}
@@ -1500,7 +1504,7 @@
           : null,
         first.prices.spark,
         COPY.mktTilePrices,
-        COPY.srcEurostat,
+        COPY.srcNsi,
         first.prices.sourceUrl,
         when(first.prices.period),
         first.prices.apiUrl

@@ -28,7 +28,7 @@ import { PAYLOADS } from "../payloads.js";
 import { bgNetSalary, payrollParams, rateFor } from "../mirror.js";
 import { dateShort, decimalText, euro, number, percentSigned, periodLong } from "../format.js";
 import { payloadStatus } from "./freshness.js";
-import { marketNsiNationalRate } from "./market.js";
+import { marketHeadlinePrice } from "./market.js";
 import { creditRates } from "./credit.js";
 import { payrollInForce } from "./payroll.js";
 import { EURO_BASE_YEAR, euroWindow } from "./basket.js";
@@ -132,14 +132,14 @@ function salaryFigure(payroll, today) {
   };
 }
 
-/** НСИ's national house price index, against the same quarter a year before. */
+/** House prices over a year: `/market/`'s first line, through the one function both read. */
 function marketFigure(nsiHousing) {
-  const { value, refPeriod } = marketNsiNationalRate(nsiHousing);
-  if (value === null || !refPeriod) return null;
+  const { value, period } = marketHeadlinePrice(nsiHousing);
+  if (value === null || !period) return null;
   return {
     value: both((lang) => percentSigned(value, 1, lang)),
     what: COPY.navFigMarket,
-    source: source(COPY.navWhoNsi, (lang) => periodLong(refPeriod, lang)),
+    source: source(COPY.navWhoNsi, (lang) => periodLong(period, lang)),
   };
 }
 

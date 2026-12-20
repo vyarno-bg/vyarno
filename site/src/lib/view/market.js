@@ -389,6 +389,25 @@ export function marketNsiNationalRate(nsiHousing) {
 }
 
 /**
+ * The site's one answer to "how much did homes go up in a year": НСИ's national
+ * index on the same quarter a year before. The market tool's tile and the first
+ * line of `/market/` both read it here, so the tile a reader taps and the
+ * sentence it opens on cannot quote two figures for one fact.
+ *
+ * НСИ's copy of the statistic rather than Eurostat's: НСИ compile it and publish
+ * about a week sooner, and theirs is the small payload the calculator, `/how/`
+ * and the menu already fetch, where Eurostat's is six times the size and feeds
+ * nothing else there. Eurostat's keeps its column in the rate table as the check.
+ *
+ * @param {object|null} nsiHousing
+ * @returns {SourcedFigure & {period: string|null}}
+ */
+export function marketHeadlinePrice(nsiHousing) {
+  const rate = marketNsiNationalRate(nsiHousing);
+  return { ...rate, period: rate.refPeriod };
+}
+
+/**
  * A published `{period: value}` map, shaped for the plot and for the table that
  * has to sit under it.
  *
@@ -1682,6 +1701,9 @@ export function marketRegionPopulationLines(structure, code) {
  * sparkline is drawn from. Which figure is which tile is decided here, so the
  * sentence and the tile under it cannot quote two different quarters.
  *
+ * The price tile is the exception: `marketHeadlinePrice`, НСИ's, drawn over
+ * Eurostat's dissemination of the same index.
+ *
  * The deflated change is ours (`tipsho30` a year apart, from the EU ranking's
  * own reading of Bulgaria), as are the change in sales and the years of pay;
  * `derivedFrom` is the queries of all three, for the one disclosure under the
@@ -1690,15 +1712,17 @@ export function marketRegionPopulationLines(structure, code) {
  * and only where no currency splice lies between the two months: across one,
  * the earlier month describes the lev loans alone (`mortgage.json` `splice`).
  *
- * @param {{houseMarket?: object|null, mortgage?: object|null,
- *          sectorSalary?: object|null}} payloads
+ * @param {{houseMarket?: object|null, nsiHousing?: object|null,
+ *          mortgage?: object|null, sectorSalary?: object|null}} payloads
  */
 export function marketFirstScreen({
   houseMarket = null,
+  nsiHousing = null,
   mortgage = null,
   sectorSalary = null,
 } = {}) {
-  const rate = marketPriceRate(houseMarket);
+  const headline = marketHeadlinePrice(nsiHousing);
+  const index = marketPriceIndexSeries(houseMarket);
   const eu = marketEuComparison(houseMarket, EU_NEIGHBOUR);
   const nominal = eu.nominal.rankings.year;
   const real = eu.real.rankings.year;
@@ -1725,24 +1749,28 @@ export function marketFirstScreen({
         derivedFrom: real.derivedFrom,
       }
     : null;
+  // Eurostat's deflated change, index and sales beside НСИ's figure only at
+  // its quarter: in the week НСИ are ahead, each would date the tile or the
+  // sentence a quarter it does not print.
+  const realAtHeadline = realYear?.refPeriod === headline.period ? realYear : null;
   const derivedFrom = [
     ...new Set(
-      [realYear?.derivedFrom, volume.changePct.derivedFrom, years.derivedFrom].flatMap(
+      [realAtHeadline?.derivedFrom, volume.changePct.derivedFrom, years.derivedFrom].flatMap(
         (urls) => urls ?? []
       )
     ),
   ];
   return {
     prices: {
-      ...rate.total,
-      period: rate.period,
-      real: realYear,
-      spark: marketPriceIndexSeries(houseMarket),
+      ...headline,
+      real: realAtHeadline,
+      spark: index.to === headline.period ? index : null,
     },
     sales: {
       ...volume.deals,
       period: volume.period,
       changePct: volume.changePct,
+      atPriceQuarter: volume.period !== null && volume.period === headline.period,
       spark: marketVolumeSeries(houseMarket),
     },
     years,
