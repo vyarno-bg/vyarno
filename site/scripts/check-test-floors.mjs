@@ -210,9 +210,10 @@ export const FLOORS = {
   },
   // Raised with `verify_view_city.mjs` and the EU comparison, supply,
   // price-to-income, housing-conditions and population cases in
-  // `verify_view_market.mjs`.
+  // `verify_view_market.mjs`; lowered by four with the year-on-year series
+  // `/market/` stopped drawing, whose view functions and formula went too.
   node: {
-    floor: 832,
+    floor: 829,
     report: join(SITE, ".report-node.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),

@@ -1112,11 +1112,12 @@ quarters and the numbers table prints the letter per row, with a key naming only
 the letters the series actually carries — a legend for a marker that is nowhere
 on the chart is a question a reader cannot answer.
 
-**Both maps are an index's, and the rate line is drawn without flags.** Eurostat
+**Both maps are an index's, and the rate is never drawn as a line.** Eurostat
 flag `prc_hpi_q` per unit: `I15_Q`'s estimate block sits at 2005-Q1..2009-Q1 and
 `RCH_A`'s at 2006-Q1..2010-Q1, a year later because a year-on-year change
 inherits its inputs' flag a year on. `price_index.status_by_period` is `I15_Q`'s,
-so it belongs to the index chart and its table and to nothing else. Every `b`
+so it belongs to the index chart and its table and to nothing else; the rate
+reaches the page only as the newest quarter's cells. Every `b`
 and `p` agrees across the two units, so no declared break goes unmarked;
 `docs/sources/eurostat.md` §"The property cubes" carries the measurement and why
 a second map is not worth a schema change.
@@ -1145,13 +1146,11 @@ chart on the page, the drawn distances from the zero line to the smallest and th
 largest reading have to be in the same ratio as the published figures, which no
 floor can survive.
 
-Every chart on the page carries it — dwellings sold, the count's own
-year-on-year change against the price rate over the quarters they share, the
-index level with its deflated twin, the annual rate, the average deal split by
-purchase type, and the overburden share — plus a sparkline and a two-bar
-comparison per city, each of those columns on **one shared scale**, because a
-column of charts each drawn to its own range is a column of pictures of the same
-shape and comparing rows is the only reason to put a chart in a column.
+Every chart on the page carries it, and so does every row of small marks in a
+table: the bars beside a ranking and the sparkline per city are each drawn on
+**one shared scale**, because a column of charts each drawn to its own range is
+a column of pictures of the same shape and comparing rows is the only reason to
+put a chart in a column.
 
 Every chart is also published as a table inside a `<details>`. That is the WCAG
 text alternative, the only way to read one quarter off a line running back two
@@ -1410,8 +1409,8 @@ or feed the staleness banner, and are not listed per block below.
 | `value.series_by_period.total` | the average-deal table's «Платено общо» at `ref_period`, and the denominator of both borrowed shares, summed over each whole year |
 | `value.series_by_period.{new,existing}` | the average-deal table's other two «Платено общо» cells, at `ref_period` |
 | `price_index.series_by_period.total` | the index chart as a multiple, and the numbers table as the published level |
-| `price_index.annual_rate_pct.{total,new,existing}` | the rate table, all three at `rate_ref_period`; the total also as the rate chart |
-| `price_index.status_by_period` | the break rules on the INDEX chart, its flag column, and the key. Not the rate chart: this is `I15_Q`'s map and the rate is `RCH_A`, flagged separately |
+| `price_index.annual_rate_pct.{total,new,existing}` | the rate table, all three at `rate_ref_period`; the total also as the first tile and the opening sentence |
+| `price_index.status_by_period` | the break rules on the INDEX chart, its flag column, and the key. Never the rate: this is `I15_Q`'s map and the rate is `RCH_A`, flagged separately |
 | `price_index.base_year` | «×1 = колкото през {year} г.», the disclosure and the chart's text alternative |
 | `price_index_real.series_by_period` | the second index line and its column |
 | `price_index_real.status_by_period` | the flag key |
@@ -1425,7 +1424,10 @@ or feed the staleness banner, and are not listed per block below.
 | `price_index_eu.not_published` | the sentence naming the member the ranking lacks |
 | `price_index_eu.base_year` | the «от {year} г.» switch, the chart's 100 and its text alternative |
 
-Not drawn, and why. **`value`'s forty-five quarters of total turnover, as a
+Not drawn, and why. **`price_index.annual_rate_pct` as a series**: its
+columns are the index chart's own movement told a second time, a year apart,
+and the page draws each quarter once; the newest rate is the first tile and the
+table's three cells. **`value`'s forty-five quarters of total turnover, as a
 line of its own**: it is the count times the average and both of those are
 already plotted, so a third chart would restate two the page has. Its annual
 sums are the denominator §borrowed divides into. **The index and the rate split
@@ -1472,9 +1474,9 @@ the page draws `view/market.js#marketRegionPopulation` or
 | `city_deals_yoy.cities[].series_by_period` | the city sales numbers table |
 
 Not drawn: **`national_price_index_yoy.series_by_period`**. It is the same
-statistic as the rate chart, from the body that compiles it rather than the body
-that disseminates it, and the pipeline gates the two against each other. Drawn
-twice it would be one chart presented as two. The cross-publisher claim is made
+statistic as Eurostat's `annual_rate_pct`, from the body that compiles it rather
+than the body that disseminates it, and the pipeline gates the two against each
+other; neither is drawn as a series, for the reason under `house_market.json`. The cross-publisher claim is made
 where it is checkable — one table, two columns, same quarter.
 
 The sales series has **no sparkline column of its own**, and that is a layout
