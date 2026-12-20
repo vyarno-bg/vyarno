@@ -380,7 +380,8 @@ asserted over one.
 scalar multiplication of Eurostat's decile shape by an НСИ figure, displayed on
 screen, and `/market/`'s cross-city table divides имот.bg's median by an НСИ
 quarter for every град both publishers cover, at every year of the window at
-once. If §2.1.1's «сборни произведения» reaches a display that puts two
+once; each city's own page (`/market/<град>/`) repeats that division for its
+one град. If §2.1.1's «сборни произведения» reaches a display that puts two
 publishers' figures in one chart, both displays are within it. Two things answer
 that and neither is a permission. The prohibition is written in copyright
 vocabulary — what may not be distributed is a **произведение**, and ЗАПСП чл. 3
@@ -403,7 +404,8 @@ percentage between the reader's own pay and a published average, existing only
 in their tab. `view/market.js#marketCityAffordability` is the third and the one
 with no reader's figure in it at all: имот.bg's median over an НСИ quarter, city
 by city, computed in the browser precisely because the file it would otherwise
-live in may not carry it. Its wage is selected at one quarter and never
+live in may not carry it. `view/city.js#cityPay` is the same division for one
+city's page, through the same `yearsOfPayPoints`. Its wage is selected at one quarter and never
 averaged, for the same reason `regionQuarter` selects.
 
 The line matters because the two halves have different answers. A derived

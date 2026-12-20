@@ -73,6 +73,10 @@ import { creditGlance } from "../src/lib/view/credit.js";
 // restating the rule.
 import { LEGAL_LASTMOD, dataLastmod } from "./gen-sitemap.mjs";
 import { PRERENDERED } from "./prerender.mjs";
+import { cityPagePaths } from "./city-pages.mjs";
+import { cityHead, cityPage } from "../src/lib/view/city.js";
+import { euro } from "../src/lib/format.js";
+import { published } from "./published-payload.mjs";
 import { COPY, DIST, attribution, needsBuild, servedText, shipped } from "./render-dist.mjs";
 
 /**
@@ -95,7 +99,13 @@ const MIN_PRERENDERED = 500;
  * wrong and the moment a second list is most likely to be forgotten. Deriving it
  * means a route is covered by the same commit that starts serving it.
  */
-const SERVED_PAGES = PRERENDERED.flatMap((entry) => entry.pages);
+const CITY_PAGES = cityPagePaths(published("city_price"));
+const SERVED_PAGES = [
+  ...PRERENDERED.flatMap((entry) => entry.pages),
+  // One page per payload city in each tree, written from a template rather
+  // than an entry of their own (`city-pages.mjs`), so derived the same way.
+  ...CITY_PAGES.map(({ page }) => page),
+];
 
 /**
  * The served pages a crawler is meant to hold, which is every one but the 404.
@@ -660,6 +670,7 @@ test(
           ["en", "credit", "index.html"],
         ],
       ],
+      ["city", CITY_PAGES.map(({ page }) => page)],
     ]) {
       const newest = dataLastmod(route, byKey);
       assert.match(String(newest), /^\d{4}-\d{2}-\d{2}$/, `no ${route} payload carries an as_of`);
@@ -803,3 +814,65 @@ test(
     }
   }
 );
+
+test(
+  "every city has its two pages, each with its own figures and its own address",
+  { skip: needsBuild },
+  async () => {
+    const byKey = Object.fromEntries(
+      await Promise.all(PAYLOADS.map(async ({ key, file }) => [key, await shipped(file)]))
+    );
+    const codes = byKey.cityPrice.cities.map((c) => c.code);
+    assert.equal(CITY_PAGES.length, codes.length * 2, "a payload city has no page in one tree");
+    for (const { code, lang, page } of CITY_PAGES) {
+      const where = page.join("/");
+      const city = cityPage(byKey, code, "");
+      const html = await servedText(...page);
+      const mounted = html.slice(html.indexOf('<div id="app">'));
+      assert.ok(mounted.length > MIN_PRERENDERED, `${where} serves an empty mount point`);
+      assert.equal((mounted.match(/<h1[\s>]/g) ?? []).length, 1, `${where} carries not one <h1>`);
+      for (const [what, text] of [
+        ["its heading", cityHead(city, lang).heading],
+        ["its €/m²", euro(city.price.eurPerM2, lang)],
+        ["its имот.bg page", city.price.sourceUrl],
+        ["its rank", `${city.standing.rank}`],
+        ["the payment on its home", euro(city.loan.payment, lang)],
+        ["the upstream attribution", attribution(lang)],
+      ]) {
+        assert.ok(mounted.includes(text), `${where} does not carry ${what} (${text})`);
+      }
+      // The chart and both tables are in the HTML a crawler reads, captioned.
+      assert.match(mounted, /<svg class="pane[^"]*"[^>]*role="img"[^>]*aria-label="[^"]+"/);
+      assert.ok((mounted.match(/<caption/g) ?? []).length >= 3, `${where} lost a table caption`);
+      const url = `https://vyarno.bg/${page.slice(0, -1).join("/")}/`;
+      assert.ok(html.includes(`<link rel="canonical" href="${url}"`), `${where} canonical`);
+      assert.ok(html.includes(`hreflang="${lang}" href="${url}"`), `${where} hreflang`);
+    }
+    // The template is a build input and never a page.
+    for (const tree of [["market"], ["en", "market"]]) {
+      await assert.rejects(
+        readFile(join(DIST, ...tree, "_city", "index.html")),
+        `${tree} kept _city`
+      );
+    }
+  }
+);
+
+test("the cross-city table is the index of the city pages", { skip: needsBuild }, async () => {
+  const rows = marketCityPrices(await shipped("city_price")).rows;
+  for (const [lang, prefix] of [
+    ["bg", ""],
+    ["en", "/en"],
+  ]) {
+    const path = lang === "bg" ? ["market", "index.html"] : ["en", "market", "index.html"];
+    const html = await servedText(...path);
+    const at = html.indexOf('<section id="m2"');
+    const section = html.slice(at, html.indexOf("</section>", at));
+    for (const row of rows) {
+      assert.ok(
+        section.includes(`href="${prefix}/market/${row.code}/"`),
+        `/market/#m2 (${lang}) does not link ${row.code} to its page`
+      );
+    }
+  }
+});

@@ -29,7 +29,8 @@
    * is one a test can hold, and an expression inside a `$derived` is not.
    */
   import { onMount } from "svelte";
-  import { lang } from "./lib/stores.js";
+  import { lang, langHref } from "./lib/stores.js";
+  import { CITY_CODE, cityHref } from "./lib/view/city.js";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -2781,9 +2782,18 @@
           <tbody>
             {#each m2.rows as row (row.code)}
               <tr id="m2-{row.code}">
+                <!-- Each city's own page: this table is the index of them,
+                     for a reader and for a crawler (scripts/city-pages.mjs). -->
                 <th scope="row">
-                  <span class="l-bg">{row.bgName}</span>
-                  <span class="l-en">{row.enName}</span>
+                  {#if CITY_CODE.test(row.code)}
+                    <a href={langHref(cityHref(row.code), $lang)}>
+                      <span class="l-bg">{row.bgName}</span>
+                      <span class="l-en">{row.enName}</span>
+                    </a>
+                  {:else}
+                    <span class="l-bg">{row.bgName}</span>
+                    <span class="l-en">{row.enName}</span>
+                  {/if}
                 </th>
                 <td class="num mono">
                   <span class="l-bg">{euro(row.eurPerM2, "bg")}</span>
@@ -2951,8 +2961,15 @@
                    learned the class upstairs would read it as provenance. -->
               <tr class={affordQuoted.has(row.code) ? "mark" : ""}>
                 <th scope="row">
-                  <span class="l-bg">{row.bgName}</span>
-                  <span class="l-en">{row.enName}</span>
+                  {#if CITY_CODE.test(row.code)}
+                    <a href={langHref(cityHref(row.code), $lang)}>
+                      <span class="l-bg">{row.bgName}</span>
+                      <span class="l-en">{row.enName}</span>
+                    </a>
+                  {:else}
+                    <span class="l-bg">{row.bgName}</span>
+                    <span class="l-en">{row.enName}</span>
+                  {/if}
                 </th>
                 <td class="num mono">{fmt(row.base.value)}</td>
                 <td class="num mono">{fmt(row.latest.value)}</td>

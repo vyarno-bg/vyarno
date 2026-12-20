@@ -12,6 +12,7 @@ import { dirname, resolve, join } from "node:path";
 
 import { integer, number, periodLong } from "../src/lib/format.js";
 import { ORIGIN } from "./gen-sitemap.mjs";
+import { CITY_CODE, cityHref } from "../src/lib/view/city.js";
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -160,6 +161,7 @@ export function cityFigures(cityPrice) {
   return (cityPrice?.cities ?? [])
     .filter((c) => Number.isFinite(c?.eur_per_m2_median) && /^https:\/\//.test(c?.source_url ?? ""))
     .map((c) => ({
+      code: c.code,
       name: c.en_name,
       eur: c.eur_per_m2_median,
       url: c.source_url,
@@ -192,7 +194,8 @@ export function figuresBlock(payloads) {
       ...cities.map(
         (c) =>
           `- ${c.name}: €${integer(c.eur, "en")}/m²${c.dated ? `, page of ${c.dated}` : ""}. ` +
-          `Source: ${c.url}`
+          `Source: ${c.url}` +
+          (CITY_CODE.test(c.code ?? "") ? ` On the site: ${ORIGIN}/en${cityHref(c.code)}` : "")
       )
     );
   }

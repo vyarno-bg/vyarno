@@ -151,6 +151,15 @@
 /market/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
+# A city's page, one per row of city_price.json (scripts/city-pages.mjs). They
+# carry their figures in their markup as /market/ does, and a placeholder
+# rather than a list, so a city the payload gains is covered on its first day.
+/market/:city/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/market/:city/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
 /credit/
   Cache-Control: public, max-age=0, must-revalidate
 
@@ -190,6 +199,12 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /en/market/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/en/market/:city/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/en/market/:city/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
 /en/credit/

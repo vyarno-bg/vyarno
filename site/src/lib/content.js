@@ -2736,6 +2736,27 @@ export const COPY = {
     bg: "Цени на имоти и цена на кв. м по градове в България | Вярно",
     en: "Property prices and price per m² by city in Bulgaria | Vyarno",
   },
+  // A city's page, `/market/<code>/`. The head and the component both read these
+  // through `view/city.js#cityHead`, so the entry and the bundle cannot carry two
+  // titles. `{in}` is «във Варна» / "in Varna"; the year and the figures are the
+  // payload's, filled at build, so the description is dated by the same snapshot.
+  // `{year}` brings its own leading space and is empty for a page with no date.
+  cityTitle: {
+    bg: "Цени на имоти {in}{year}: цена на кв. м | Вярно",
+    en: "Property prices {in}{year}: price per m² | Vyarno",
+  },
+  cityHeading: {
+    bg: "Цени на имоти {in}",
+    en: "Property prices {in}",
+  },
+  cityDescription: {
+    bg: "Обявена цена на кв. м {in}: {price} (имот.bg, {date}). Място {rank} от {count} града, история от {from} г., години заплата и вноска по кредит.",
+    en: "Asking price per m² {in}: {price} (imot.bg, {date}). Rank {rank} of {count} cities, history since {from}, years of pay and a mortgage payment.",
+  },
+  citySummary: {
+    bg: "Цената на кв. м {in} и историята ѝ по имот.bg, мястото сред градовете, години заплата и вноска по кредит, всяко с източник и дата.",
+    en: "The price per m² {in} and its history from imot.bg, its rank among the cities, years of pay and a mortgage payment, each with its source and date.",
+  },
   // The four answers at the top of the page, and every one of them is a
   // SENTENCE that names what is counted, of whom, and against what. The row
   // they replaced was «67,8 · цени спрямо доходите, при 100 = собствената

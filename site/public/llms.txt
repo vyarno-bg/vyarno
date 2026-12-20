@@ -40,6 +40,12 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   figure that is our arithmetic states the arithmetic and links the queries
   that reproduce it. The page takes no position on the market — several of the
   figures on it point in different directions and all of them are shown.
+- https://vyarno.bg/market/<city>/ — one page per city, for every city
+  imot.bg publish (sofiya, varna, plovdiv, veliko-tarnovo and the rest, the
+  codes in city_price.json): the asking price per m² and its history, the
+  city's rank, НСИ's sale prices where НСИ publish the city, years of the
+  oblast's pay for a home, and a mortgage payment on it. Each city is listed
+  with its page under the figures below.
 - https://vyarno.bg/credit/ — what borrowing costs in Bulgaria: the rate on a
   new home loan, the same loans' APRC, what the book already being repaid
   averages, and how long the rate on new lending is fixed for, including the
@@ -54,6 +60,7 @@ hreflang alternate, so quote whichever you read and cite its own URL.
 - https://vyarno.bg/en/ — the calculator, in English
 - https://vyarno.bg/en/how/ — the country's figures, in English
 - https://vyarno.bg/en/market/ — the residential property market, in English
+- https://vyarno.bg/en/market/<city>/ — each city's page, in English
 - https://vyarno.bg/en/credit/ — what borrowing costs, in English
 - https://vyarno.bg/en/legal/ — terms, privacy and the sources, in English
 - https://vyarno.bg/en/support/ — who pays for the project, in English
