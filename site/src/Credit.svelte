@@ -206,7 +206,13 @@
         <span class="l-en">{COPY.crdGlanceHead.en}</span>
       </h2>
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-      <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.crdGlanceHead, $lang)}>
+      <div
+        class="scroll"
+        role="region"
+        tabindex="0"
+        aria-label={t(COPY.crdGlanceHead, $lang)}
+        use:scrollCue
+      >
         <table class="fig-table glance">
           <caption>
             {t(COPY.crdGlanceCaption, $lang, {

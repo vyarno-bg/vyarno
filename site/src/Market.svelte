@@ -2808,7 +2808,13 @@
       </p>
 
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-      <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.mktM2Tbl, $lang)}>
+      <div
+        class="scroll"
+        role="region"
+        tabindex="0"
+        aria-label={t(COPY.mktM2Tbl, $lang)}
+        use:scrollCue
+      >
         <table class="fig-table m2">
           <caption>
             <span class="l-bg">{t(COPY.mktM2Caption, "bg", { d: dateShort(m2.asOf, "bg") })}</span>
