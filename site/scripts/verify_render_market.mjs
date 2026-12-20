@@ -1604,11 +1604,6 @@ test("the market page is reachable from the calculator, and links back", { skip 
         (await page.locator('main.market a[href="/"]').count()) >= 1,
         "the market page offers no route back to the calculator"
       );
-      assert.equal(
-        await page.locator('footer.site a[href="/market/"]').count(),
-        0,
-        "the footer links /market/ from /market/ — a page linking to itself is noise"
-      );
       assert.deepEqual(errors, [], errors.join(" | "));
     },
     "/market/",

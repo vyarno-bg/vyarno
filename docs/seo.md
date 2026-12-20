@@ -395,15 +395,15 @@ scroll box fades at the edge it hides columns behind" is why that is a mask.
 «Как работи това?» reaches a reader who opened a disclosure at the foot of the
 calculator — someone who has already decided the numbers are worth checking, and
 the smallest audience the page has. A page answering "where does this come from"
-is wanted BEFORE that decision, so the header carries a pill to it (`SiteHeader`,
-beside the theme and language buttons, where `/how/`, `/legal/` and `/support/`
-each already put their own one link) and the footer carries a line to it on every
-page. The footer link sits OUTSIDE `nav.legal-links`: that landmark is labelled
+is wanted BEFORE that decision, so the masthead leads to it from every page
+(«Числата» in the bar on a wide screen; on a phone «Всичко», whose page lists it;
+both from `nav.js#BAR`) and the footer carries a line to it on every page. The
+footer link sits OUTSIDE `nav.legal-links`: that landmark is labelled
 "legal" and holds what discharges ЗЕТ чл. 4, which a page of published figures is
-not. `/how/` does not link to itself, the rule the four document links follow.
-`verify_render_layout.mjs` §"the country page is reachable without opening
-anything" and
-§"every page carries a route to the country page, except itself" hold all of it.
+not. On `/how/` itself the link is marked as the page a reader is on, the way
+every footer marks its own. `verify_render_layout.mjs` §"the country page is
+reachable without opening anything" and §"every page carries a route to every
+other page of figures" hold all of it.
 One link, because a second to the same page is navigation noise.
 
 ## `/salary/` — the payroll cluster

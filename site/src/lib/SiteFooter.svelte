@@ -22,8 +22,9 @@
    *    holds what discharges ЗЕТ чл. 4; both are here so that a reader who met
    *    this project somewhere else can check it against its own domain.
    * 5. **The site's own pages** — every tool in `nav.js`, by its group, and
-   *    `/vsichko/`, absent on the page a reader is already on. Read from the
-   *    manifest, so a page added there reaches every footer with no edit here.
+   *    `/vsichko/`, the page a reader is on marked rather than left out. Read
+   *    from the manifest, so a page added there reaches every footer with no
+   *    edit here.
    * 6. **The support line** — one quiet sentence and one link, because the
    *    project is donation-funded and a person is entitled to know that
    *    without being interrupted by it. The rules governing how this may be
@@ -43,14 +44,16 @@
 
   /**
    * Which page this footer is on: a tool's id in `nav.js` (`"all"` for
-   * `/vsichko/`), `"legal"`, `"support"`, or `""` — which is `/404.html`, the
-   * one document with no counterpart to leave out.
+   * `/vsichko/`), `"legal"`, `"support"`, or `""` — which is `/404.html` and a
+   * city's page, neither of them an entry in the list.
    *
-   * It exists so a page does not link to itself, which is noise — on `/legal/`
-   * the document links become in-page fragments. One name rather than a
-   * boolean per page: several booleans make "on the legal page AND the support
-   * page" expressible, which means nothing, and anything expressible
-   * eventually gets written.
+   * It marks that page in the list as the masthead marks it, with
+   * `aria-current`, rather than dropping it: a list that loses a different
+   * entry on every page is one a reader cannot learn, and on `/legal/` the
+   * document links become in-page fragments. One name rather than a boolean
+   * per page: several booleans make "on the legal page AND the support page"
+   * expressible, which means nothing, and anything expressible eventually
+   * gets written.
    */
   const { page = "" } = $props();
 
@@ -71,15 +74,12 @@
    * 12,000px document is far from the masthead, and needs every page from
    * here, the one the site is for included.
    */
-  const PAGE_ROWS = $derived(
-    GROUPS.map((group, i) => ({
-      id: group.id,
-      label: group.label,
-      links: [...toolsIn(group.id), ...(i === GROUPS.length - 1 ? [DIRECTORY] : [])].filter(
-        (tool) => tool.id !== page
-      ),
-    })).filter((row) => row.links.length)
-  );
+  const PAGE_ROWS = GROUPS.map((group, i) => ({
+    id: group.id,
+    label: group.label,
+    links: [...toolsIn(group.id), ...(i === GROUPS.length - 1 ? [DIRECTORY] : [])],
+  }));
+  const here = (id) => (id === page ? "page" : undefined);
 
   /**
    * The year in the attribution line, from the reader's own clock.
@@ -130,7 +130,11 @@
         </p>
         <div class="routes">
           {#each row.links as tool (tool.id)}
-            <a class="route-link tap" href={langHref(tool.href, $lang)}>
+            <a
+              class="route-link tap"
+              href={langHref(tool.href, $lang)}
+              aria-current={here(tool.id)}
+            >
               <span class="l-bg">{tool.label.bg}</span>
               <span class="l-en">{tool.label.en}</span>
             </a>
@@ -153,7 +157,7 @@
           <span class="l-en">{doc.nav.en}</span>
         </a>
       {/each}
-      <a class="tap" href={langHref("/support/", $lang)}>
+      <a class="tap" href={langHref("/support/", $lang)} aria-current={here("support")}>
         <span class="l-bg">{SUPPORT_COPY.navK.bg}</span>
         <span class="l-en">{SUPPORT_COPY.navK.en}</span>
       </a>
@@ -420,6 +424,13 @@
   .route-link:hover {
     color: var(--real-ink);
     border-bottom-color: var(--real);
+  }
+  /* The page a reader is on: the heavier word and the ink rule, never the
+     accent, which is what a hover says. */
+  .foot a[aria-current] {
+    color: var(--ink);
+    font-weight: 600;
+    border-bottom-color: var(--ink);
   }
   /* The two links that carry a mark — the source and the Facebook page. The
      legal links' treatment plus the glyph, so each sits in the same row of
