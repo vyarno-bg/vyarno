@@ -208,16 +208,18 @@ export const FLOORS = {
     count: junitAsserted,
     hollow: (text) => junitHollow(text, pytestModules()),
   },
-  // Raised with the division menu's cases in `verify_view_prices.mjs`.
+  // Raised with the division menu's and a row's story's cases in
+  // `verify_view_prices.mjs`.
   node: {
-    floor: 931,
+    floor: 934,
     report: join(SITE, ".report-node.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),
   },
-  // Raised with the division menu's cases in `verify_render_prices.mjs`.
+  // Raised with the division menu's and a row's story's cases in
+  // `verify_render_prices.mjs`.
   render: {
-    floor: 421,
+    floor: 422,
     report: join(SITE, ".report-render.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("test:render")),

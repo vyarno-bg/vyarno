@@ -105,6 +105,7 @@ export function priceList(data = {}) {
     law: lawUrl(payload?.names?.eli),
     refPeriod: payload?.ref_period ?? null,
     weightYear: payload?.classification?.weights_ref_year ?? null,
+    indexBase: payload?.index_base_year ?? null,
   };
 }
 
@@ -270,6 +271,7 @@ export function priceRows(payload) {
       firstDecember: years[0] ? `${years[0]}-12` : null,
       flags: flagsOf(it, windows),
       url: linksOf(it),
+      readings: readingsOf(it),
       section: !finest ? "groups" : it.weight_pct >= MOVER_MIN_WEIGHT_PCT ? "movers" : "small",
       search: searchKeys(it, folded),
       within: { bg: null, en: null },
@@ -418,7 +420,13 @@ function figure(row, windows) {
     weight: row.weight_pct,
     change: changes(row, windows),
     url: linksOf(row),
+    readings: readingsOf(row),
   };
+}
+
+/** The index readings a row's story is told from (`priceStory`). */
+function readingsOf(row) {
+  return { years: { ...(row?.index_by_year ?? {}) }, latest: row?.latest_index ?? null };
 }
 
 /** A rate link only beside a rate: the extract of a younger series is empty. */
@@ -428,7 +436,7 @@ function linksOf(row) {
 }
 
 // ---------------------------------------------------------------------------
-// The divisions
+// The divisions, and what a row's change means in money
 // ---------------------------------------------------------------------------
 
 /**
@@ -465,6 +473,74 @@ export function inGroup(row, group) {
 /** The query that names a division in the address, or none for the whole list. */
 export function groupQuery(group) {
   return group ? `?g=${rowId(group)}` : "";
+}
+
+/**
+ * What a row's change means in money, read off the same two index readings
+ * as the change itself: what cost 100 € at the start of a window costs
+ * `100 + change` at its end. Arithmetic on Eurostat's index, so each figure
+ * comes with the readings it is read from (`docs/principles.md` P3).
+ *
+ * `history` is every December from the long window's start and the latest
+ * month, as 100 € of that first December. A series that starts later, or has a
+ * December missing, gets no history and `late` says where it starts instead:
+ * a bar standing for a December nobody published would be a figure we made.
+ *
+ * @param {object} row  a `priceRows` row or the all-items `figure`
+ * @param {{euro:object|null, long:object|null}} windows  from `priceWindows`
+ * @returns {{money:Array<{window:string, from:string, to:string, value:number}>,
+ *   history:Array<{at:string, value:number, share:number, latest:boolean}>|null,
+ *   late:string|null, inputs:Array<{at:string, value:number}>}}
+ */
+export function priceStory(row, windows) {
+  const years = row?.readings?.years ?? {};
+  const latest = row?.readings?.latest ?? null;
+  const money = ["euro", "long"]
+    .filter((w) => windows?.[w] && Number.isFinite(row?.change?.[w]))
+    .map((w) => ({
+      window: w,
+      from: windows[w].from,
+      to: windows[w].to,
+      value: 100 + row.change[w],
+    }));
+
+  let history = null;
+  const long = windows?.long;
+  if (long && Number.isFinite(row?.change?.long)) {
+    const base = years[String(long.year)];
+    const last = Math.max(...Object.keys(years).map(Number));
+    const decembers = [];
+    for (let y = long.year; y <= last; y += 1) decembers.push(y);
+    if (decembers.every((y) => years[String(y)] > 0)) {
+      history = decembers.map((y) => ({
+        at: `${y}-12`,
+        value: 100 * (years[String(y)] / base),
+        latest: false,
+      }));
+      if (latest.time !== `${last}-12`) {
+        history.push({ at: latest.time, value: 100 + row.change.long, latest: true });
+      } else {
+        history.at(-1).latest = true;
+      }
+      // Bars from zero, the longest the whole track: a bar from 100 would
+      // draw a 3% rise as a third of the way across.
+      const peak = Math.max(...history.map((h) => h.value));
+      for (const h of history) h.share = h.value / peak;
+    }
+  }
+
+  const first = Object.keys(years).sort()[0];
+  const late = !history && long && first && Number(first) > long.year ? `${first}-12` : null;
+
+  const used = new Map();
+  for (const m of money) {
+    used.set(m.from, years[m.from.slice(0, 4)]);
+    used.set(m.to, latest.value);
+  }
+  const inputs = [...used]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([at, value]) => ({ at, value }));
+  return { money, history, late, inputs };
 }
 
 // ---------------------------------------------------------------------------

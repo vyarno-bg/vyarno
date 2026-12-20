@@ -1746,10 +1746,19 @@ test("a chart says in words every figure it draws", { skip }, async () => {
   // and the strip's two prices were on screen and nowhere in what was read
   // out. So every figure a chart prints inside itself is in its name too, a
   // drawing that is not hidden is an image with a name, and nothing in one
-  // takes a tab stop that would be announced as nothing. Not `/sdelka/`, which
-  // draws no chart, nor `/ceni/`, whose bars are a cell's background behind a
-  // figure that is the cell's own text.
-  for (const path of ["/", "/how/", "/market/", "/credit/", "/market/varna/", "/salary/"]) {
+  // takes a tab stop that would be announced as nothing. A chart labelled in
+  // HTML rather than in `<text>` is held to the same: every figure in its text.
+  // Not `/sdelka/`, which draws no chart; `/ceni/` with the all-items row's
+  // story open, whose bars are the one chart there.
+  for (const path of [
+    "/",
+    "/how/",
+    "/market/",
+    "/credit/",
+    "/market/varna/",
+    "/salary/",
+    "/ceni/",
+  ]) {
     for (const prefix of ["", "/en"]) {
       await withApp(async (page, errors) => {
         if (path === "/") {
@@ -1757,6 +1766,10 @@ test("a chart says in words every figure it draws", { skip }, async () => {
           await page.selectOption("#region-select", "sofiya");
         }
         if (path === "/salary/") await page.locator("#salPay").fill("1850");
+        if (path === "/ceni/") {
+          await page.waitForFunction(() => "live" in document.getElementById("app").dataset);
+          await page.locator("table.plist tbody.ref button.opens").click();
+        }
         await page.evaluate(() => {
           for (const fold of document.querySelectorAll("details")) fold.open = true;
         });
@@ -1782,7 +1795,11 @@ test("a chart says in words every figure it draws", { skip }, async () => {
               const said = nameOf(img).trim();
               const name = tight(said);
               if (!/\d/.test(name)) return [`«${said.slice(0, 60)}» states no figure`];
-              return [...img.querySelectorAll("text")]
+              const labels =
+                img instanceof SVGElement
+                  ? [...img.querySelectorAll("text")]
+                  : [...img.querySelectorAll("*")].filter((el) => !el.childElementCount);
+              return labels
                 .flatMap((label) => tight(label.textContent).match(/[+\u2212-]?\d[\d.,]*/g) ?? [])
                 .filter((figure) => !name.includes(figure))
                 .map((figure) => `${figure} is drawn in «${said.slice(0, 60)}…» and not said`);

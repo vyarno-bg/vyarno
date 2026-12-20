@@ -4378,6 +4378,31 @@ export const COPY = {
   // What the calculator calls this same basket: two names would read as two
   // things. One line on a phone, where the first item row needs the second.
   prcTotalMeta: { bg: "средната кошница за България", en: "the average Bulgarian basket" },
+  // A row's change in money, under its name (`view/prices.js#priceStory`).
+  // 100 € stands for any amount: the index is a ratio of two readings.
+  prcMoneyEuro: {
+    bg: "Каквото струваше 100 € през {from}, последния месец преди еврото, през {to} струва {v}.",
+    en: "What cost €100 in {from}, the last month before the euro, costs {v} in {to}.",
+  },
+  prcMoneyLong: {
+    bg: "Каквото струваше 100 € през {from}, през {to} струва {v}.",
+    en: "What cost €100 in {from} costs {v} in {to}.",
+  },
+  prcHistHead: {
+    bg: "Колко струва всеки декември това, което през {from} струваше 100 €",
+    en: "What cost €100 in {from}, December by December",
+  },
+  prcHistLate: {
+    bg: "Евростат публикува този ред от {m}, затова графика от {y} няма.",
+    en: "Eurostat publish this series from {m}, so there is no chart from {y}.",
+  },
+  // The readings the sentences above are worked out from (P3).
+  prcStoryInputs: {
+    bg: "Индекс на Евростат, {b} = 100: {list}.",
+    en: "Eurostat's index, {b} = 100: {list}.",
+  },
+  prcStoryReading: { bg: "{v} за {m}", en: "{v} for {m}" },
+  prcStoryCheck: { bg: "Индексът в Евростат", en: "The index at Eurostat" },
   prcPartMovers: { bg: "С дял над {w} от кошницата", en: "Items above {w} of the basket" },
   // The reason given is arithmetic: a share under a tenth of a percent moves
   // the all-items index by under a thousandth of its own change, whatever it is.

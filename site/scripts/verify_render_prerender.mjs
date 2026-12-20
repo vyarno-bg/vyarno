@@ -966,7 +966,8 @@ test(
     // The list is what a search for one price lands on, and a link from
     // anywhere else names a row by its code. So the served markup carries every
     // row, unhidden, with every code it answers to and a link to Eurostat's
-    // own series; the bundle only adds the search and the other orders.
+    // own series; the bundle adds the search, the other orders and the button
+    // that opens a row, which without it would be a control that does nothing.
     const { rows } = priceList({ hicpItems: await shipped("hicp_items") });
     assert.ok(rows.length > 200, `the price list has ${rows.length} rows`);
     for (const path of [
@@ -978,6 +979,10 @@ test(
       assert.ok(at > 0, `${path.join("/")} serves no price list`);
       const table = html.slice(at, html.indexOf("</table>", at));
       const caption = /<caption[^>]*>([\s\S]*?)<\/caption>/.exec(table)?.[1] ?? "";
+      assert.ok(
+        !/<button\b/.test(table),
+        `${path.join("/")} serves a button only the bundle works`
+      );
       assert.match(caption, /20\d\d/, `${path.join("/")}: the list's caption carries no year`);
       const served = [...table.matchAll(/<tr id="([^"]+)"([^>]*)>([\s\S]*?)<\/tr>/g)];
       assert.equal(

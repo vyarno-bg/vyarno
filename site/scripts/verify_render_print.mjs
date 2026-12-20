@@ -89,18 +89,24 @@ test("every source address prints, once, at the first link to it", { skip }, asy
   //
   // Asserted through the rendered pseudo-element rather than through the
   // stylesheet, over the links the sheet carries, in the order it carries them.
-  // Not `/sdelka/`, whose addresses print from its own list, and not `/ceni/`,
-  // where every link is its own row's extract: neither links an address twice
-  // for this to test. `verify_render_prices.mjs` holds `/ceni/`'s on paper.
+  // Not `/sdelka/`, whose addresses print from its own list and links none
+  // twice. `/ceni/` does once a row's story is open, whose link in words is the
+  // extract its row's «↗» already printed.
   for (const [path, floor] of [
     ["/market/", 20],
     ["/", 20],
     ["/market/varna/", 5],
     ["/salary/", 3],
+    ["/ceni/", 2],
   ]) {
     await withApp(async (page, errors) => {
       if (path === "/") await page.locator("#inSalary").fill("1850");
       if (path === "/salary/") await page.locator("#salPay").fill("1850");
+      if (path === "/ceni/") {
+        await page.waitForFunction(() => "live" in document.getElementById("app").dataset);
+        await page.locator("#prc-q").fill("хляб");
+        await page.locator("table.plist tbody.ref button.opens").click();
+      }
       await printing(page);
       const r = await page.evaluate(() => {
         const shown = [...document.querySelectorAll('a[href^="http"]')]

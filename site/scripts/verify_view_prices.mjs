@@ -27,7 +27,9 @@ import {
   headlineMovers,
   inGroup,
   priceGroups,
+  priceList,
   priceRows,
+  priceStory,
   priceWindows,
   queryTerms,
   rowMatches,
@@ -404,6 +406,111 @@ test("each division is called what the calculator calls it", () => {
     Object.fromEntries(cats.map((c) => [c.cp_code, { bg: c.bg_name, en: c.en_name }])),
     { ...PRICE_GROUP_NAMES }
   );
+});
+
+// ---------------------------------------------------------------------------
+// What a change means in money
+// ---------------------------------------------------------------------------
+
+test("a change in money is what 100 € became, off the two readings it names", () => {
+  const p = payload([
+    [
+      "CP01",
+      "CP00",
+      {
+        index_by_year: { 2020: 80, 2021: 88, 2022: 100, 2023: 104, 2024: 110, 2025: 120 },
+      },
+    ],
+  ]);
+  const { rows, windows } = priceList({ hicpItems: p });
+  const story = priceStory(rows[0], windows);
+  assert.deepEqual(
+    story.money.map((m) => [m.window, m.from, m.to]),
+    [
+      ["euro", "2025-12", "2026-11"],
+      ["long", "2020-12", "2026-11"],
+    ]
+  );
+  assert.ok(near(story.money[0].value, 105), "126 against 120");
+  assert.ok(near(story.money[1].value, 157.5), "126 against 80");
+  assert.deepEqual(story.inputs, [
+    { at: "2020-12", value: 80 },
+    { at: "2025-12", value: 120 },
+    { at: "2026-11", value: 126 },
+  ]);
+  // Every December from the window's start, then the latest month, as 100 €
+  // of the first; bars from zero, the longest the whole track.
+  assert.deepEqual(
+    story.history.map((h) => [h.at, Math.round(h.value * 100) / 100, h.latest]),
+    [
+      ["2020-12", 100, false],
+      ["2021-12", 110, false],
+      ["2022-12", 125, false],
+      ["2023-12", 130, false],
+      ["2024-12", 137.5, false],
+      ["2025-12", 150, false],
+      ["2026-11", 157.5, true],
+    ]
+  );
+  assert.equal(story.history.at(-1).share, 1);
+  assert.ok(near(story.history[0].share, 100 / 157.5));
+  assert.equal(story.late, null);
+});
+
+test("a series younger than the window, or with a December missing, draws no history", () => {
+  const p = payload([
+    ["CP01", "CP00"],
+    ["CP011", "CP01", { index_by_year: { 2024: 90, 2025: 95 }, weight_pct: 0.5 }],
+    // The default readings: 2020 and 2025, and nothing between them.
+    ["CP012", "CP01", { weight_pct: 0.5 }],
+  ]);
+  const { rows, windows } = priceList({ hicpItems: p });
+  const late = priceStory(
+    rows.find((r) => r.code === "CP011"),
+    windows
+  );
+  assert.equal(late.history, null);
+  assert.equal(late.late, "2024-12");
+  assert.deepEqual(
+    late.money.map((m) => m.window),
+    ["euro"],
+    "a change since 2020 it has no reading for"
+  );
+  const holed = priceStory(
+    rows.find((r) => r.code === "CP012"),
+    windows
+  );
+  assert.equal(holed.history, null, "a December nobody published was drawn");
+  assert.deepEqual(
+    holed.money.map((m) => m.window),
+    ["euro", "long"]
+  );
+});
+
+test("every published row's money is its own change, and its history ends on it", () => {
+  if (!ITEMS) return;
+  const list = priceList({ hicpItems: ITEMS });
+  const byCode = new Map(ITEMS.items.map((it) => [it.cp_code, it]));
+  for (const row of [list.splits.total, ...list.rows]) {
+    const story = priceStory(row, list.windows);
+    const item = row.code === ITEMS.total.cp_code ? ITEMS.total : byCode.get(row.code);
+    for (const m of story.money) assert.ok(near(m.value, 100 + row.change[m.window]), row.code);
+    for (const input of story.inputs) {
+      const published =
+        input.at === item.latest_index.time
+          ? item.latest_index.value
+          : item.index_by_year[input.at.slice(0, 4)];
+      assert.equal(input.value, published, `${row.code} names ${input.at} as a reading it is not`);
+    }
+    if (row.change.long === null) {
+      assert.equal(story.history, null, row.code);
+      assert.equal(story.late, row.firstDecember, row.code);
+      continue;
+    }
+    assert.equal(story.history[0].value, 100, row.code);
+    assert.ok(near(story.history.at(-1).value, 100 + row.change.long), row.code);
+    assert.equal(story.history.filter((h) => h.latest).length, 1, row.code);
+  }
 });
 
 // ---------------------------------------------------------------------------
