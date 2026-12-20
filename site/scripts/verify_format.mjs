@@ -16,6 +16,7 @@ import {
   euroOrder,
   percentShare,
   percentSigned,
+  signed,
   dateShort,
   periodLong,
   monthShort,
@@ -25,6 +26,7 @@ import {
   ordinalDay,
   parseAmount,
   parseDecimal,
+  parsePercent,
   unreadable,
   decimalText,
   amountText,
@@ -170,6 +172,52 @@ test("an amount nobody answered is null, and a negative one is refused", () => {
   assert.equal(parseAmount("0"), 0);
 });
 
+test("whatever the page prints reads back in the field it belongs in", () => {
+  // A figure copied off the page and pasted into a box is the figure it was:
+  // the formatters write U+2212, a no-break or narrow group space, a percent
+  // sign and a euro sign, and the parsers take each of them. Generated, so the
+  // formatters' own output is the case list. Percentages stay under 1000: past
+  // it the English page groups «1,234.5», which `parseDecimal` refuses for
+  // carrying both separators, and no rate or raise reaches it.
+  let seed = 7;
+  const next = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  for (let i = 0; i < 1500; i++) {
+    const pct = (next() * 2 - 1) * 999;
+    const money = next() * 10 ** Math.ceil(next() * 7);
+    for (const lang of ["bg", "en"]) {
+      for (const digits of [0, 1, 2]) {
+        const slack = 0.5 / 10 ** digits + 1e-9;
+        for (const printed of [
+          number(pct, digits, lang),
+          signed(pct, digits, lang),
+          percentSigned(pct, digits, lang),
+          percentShare(pct, digits, lang),
+        ]) {
+          const read = parsePercent(printed);
+          assert.ok(Math.abs(read - pct) <= slack, `«${printed}» read as ${read}, not ${pct}`);
+          assert.equal(unreadable(printed, parsePercent), false, printed);
+        }
+      }
+      assert.equal(parsePercent(decimalText(pct, lang)), pct);
+      for (const printed of [euro(money, lang), integer(money, lang)]) {
+        const read = parseAmount(printed);
+        assert.ok(Math.abs(read - money) <= 0.5, `«${printed}» read as ${read}, not ${money}`);
+      }
+      const cents = Math.round(money * 100) / 100;
+      for (const printed of [
+        euro(cents, lang, 2),
+        number(cents, 2, lang),
+        amountText(cents, lang),
+      ]) {
+        assert.equal(parseAmount(printed), cents, printed);
+      }
+    }
+  }
+  // The page's minus is a minus everywhere a hyphen is one, refusals included.
+  assert.equal(parseDecimal("−0,5"), -0.5);
+  assert.equal(parseAmount(euro(-500, "bg")), null);
+});
+
 test("a box is unreadable once it holds a finished figure neither parser accepts", () => {
   for (const typed of ["abc", "-5", "1,2,3", "12 лв. и нещо"]) {
     assert.equal(unreadable(typed, parseAmount), true, typed);
@@ -181,6 +229,8 @@ test("a box is unreadable once it holds a finished figure neither parser accepts
   }
   assert.equal(unreadable("-3,5", parseDecimal), false);
   assert.equal(unreadable("3,5%", parseDecimal), true);
+  // The page's own minus, half typed, is the hyphen's case.
+  assert.equal(unreadable("−", parsePercent), false);
 });
 
 test("a field is handed the number back in the reader's own notation", () => {
