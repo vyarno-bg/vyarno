@@ -1,7 +1,8 @@
 <!--
-  A sentence in the results that asks for a figure, made the way to the box
-  that takes it. On a phone the row and its field are a few screens apart, so
-  «въведи колко ти вдигнаха» with no route left the reader to find the field.
+  A sentence that asks for a figure, made the way to the box that takes it. On
+  a phone the calculator's rows are a few screens from their fields, so
+  «въведи колко ти вдигнаха» with no route leaves the reader to find the field;
+  on `/salary/` the box is near, and the route still raises the keyboard.
   A link and not a button: it goes somewhere on the page, and it wraps with the
   sentence it is.
 -->

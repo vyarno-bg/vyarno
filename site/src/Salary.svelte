@@ -24,6 +24,7 @@
   import DataLate from "./components/DataLate.svelte";
   import FieldNote from "./components/FieldNote.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
+  import JumpTo from "./components/JumpTo.svelte";
   import { scrollCue } from "./lib/scrollCue.js";
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
@@ -264,8 +265,10 @@
         </div>
       {:else}
         <p class="prompt">
-          <span class="l-bg">{COPY.salPrompt.bg}</span>
-          <span class="l-en">{COPY.salPrompt.en}</span>
+          <JumpTo to="salPay">
+            <span class="l-bg">{COPY.salPrompt.bg}</span>
+            <span class="l-en">{COPY.salPrompt.en}</span>
+          </JumpTo>
         </p>
       {/if}
       <!-- Drawn empty before a figure arrives, so the answer lands where the
