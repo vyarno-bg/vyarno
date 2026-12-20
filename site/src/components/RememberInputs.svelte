@@ -78,6 +78,14 @@
   .forget:hover {
     border-color: var(--muted);
   }
+  /* Under a thumb both grow their own box: the hint is 6px under the row, so a
+     hit area drawn past the button would lie beneath it. */
+  @media (pointer: coarse) {
+    .tog,
+    .forget {
+      min-height: 44px;
+    }
+  }
   .hint {
     font-family: var(--mono);
     font-size: var(--fs-micro);

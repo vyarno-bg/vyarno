@@ -370,19 +370,25 @@
   </p>
 
   <nav class="toc" aria-label={t(COPY.tocNavK, $lang)}>
-    <a href="#inflation"><span class="l-bg">инфлацията</span><span class="l-en">inflation</span></a>
-    <a href="#basket"><span class="l-bg">кошницата</span><span class="l-en">the basket</span></a>
-    <a href="#pay"><span class="l-bg">бруто и нето</span><span class="l-en">gross and net</span></a>
-    <a href="#ladder">
+    <a class="tap" href="#inflation">
+      <span class="l-bg">инфлацията</span><span class="l-en">inflation</span>
+    </a>
+    <a class="tap" href="#basket">
+      <span class="l-bg">кошницата</span><span class="l-en">the basket</span>
+    </a>
+    <a class="tap" href="#pay">
+      <span class="l-bg">бруто и нето</span><span class="l-en">gross and net</span>
+    </a>
+    <a class="tap" href="#ladder">
       <span class="l-bg">подредбата на заплатите</span><span class="l-en">the pay ladder</span>
     </a>
-    <a href="#loan">
+    <a class="tap" href="#loan">
       <span class="l-bg">жилищният кредит</span><span class="l-en">the home loan</span>
     </a>
-    <a href="#home">
+    <a class="tap" href="#home">
       <span class="l-bg">цената в обявите</span><span class="l-en">the listed price</span>
     </a>
-    <a href="#work">
+    <a class="tap" href="#work">
       <span class="l-bg">работа и заплати</span><span class="l-en">work and pay</span>
     </a>
   </nav>
@@ -1367,7 +1373,7 @@
        bought by taking that check off. -->
   <nav class="onward" aria-label={t(COPY.howTitle, $lang)}>
     <p>
-      <a href={langHref("/", $lang)}>
+      <a class="tap" href={langHref("/", $lang)}>
         <span class="l-bg">{COPY.howToCalculatorK.bg} →</span>
         <span class="l-en">{COPY.howToCalculatorK.en} →</span>
       </a>
@@ -1377,7 +1383,7 @@
       </span>
     </p>
     <p>
-      <a href={langHref("/market/", $lang)}>
+      <a class="tap" href={langHref("/market/", $lang)}>
         <span class="l-bg">{COPY.howToMarketK.bg} →</span>
         <span class="l-en">{COPY.howToMarketK.en} →</span>
       </a>
@@ -1509,6 +1515,12 @@
     font-family: var(--mono);
     font-size: var(--fs-small);
   }
+  /* Rows a thumb apart, so each link's 44px area has its own. */
+  @media (pointer: coarse) {
+    .toc {
+      row-gap: 23px;
+    }
+  }
   .toc a,
   .cap a,
   .ours a,
@@ -1536,6 +1548,11 @@
     margin: 34px 0 0;
     font-family: var(--mono);
     font-size: var(--fs-small);
+  }
+  /* A box of its own for the hit area to centre on: an inline link's area is
+     measured from wherever the line breaks it. */
+  .onward a {
+    display: inline-block;
   }
   .onward p {
     margin: 0 0 12px;

@@ -920,4 +920,24 @@
     outline: 2px solid var(--real);
     outline-offset: 2px;
   }
+  /* Under a thumb every rail is a 44px box from the foot of the line above it,
+     and its padding puts the track back where 24px drew it, so the groove, the
+     handle and the row's height do not move. It stops at that line because the
+     line holds the «CP01 ↗» link; positioned, it keeps the blank top of
+     whatever follows. */
+  @media (pointer: coarse) {
+    .cat input[type="range"],
+    .spendshare input[type="range"] {
+      position: relative;
+      display: block;
+      box-sizing: border-box;
+      height: 44px;
+      margin: -3px 0 -10px;
+      padding-bottom: 14px;
+    }
+    .spendshare input[type="range"] {
+      margin: -2px 0 -11px;
+      padding-bottom: 16px;
+    }
+  }
 </style>
