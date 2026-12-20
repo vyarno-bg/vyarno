@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { DIST } from "./render-dist.mjs";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { published } from "./published-payload.mjs";
-import { COPY, PRESETS } from "../src/lib/content.js";
+import { COPY, PRESETS, t } from "../src/lib/content.js";
 import { integer, number, percentSigned, periodLong } from "../src/lib/format.js";
 import {
   bgNetSalary,
@@ -27,7 +27,7 @@ import {
   pocketReal,
   rentBurden,
 } from "../src/lib/mirror.js";
-import { EURO_BASE_YEAR, euroWindow } from "../src/lib/view/basket.js";
+import { allItemsIndexQuery, EURO_BASE_YEAR, euroWindow } from "../src/lib/view/basket.js";
 import { householdRaise, standStillPay } from "../src/lib/view/payroll.js";
 import { basketBudget, leftoverIfHeldAsCash } from "../src/lib/view/spend.js";
 
@@ -238,6 +238,80 @@ test("a figure measured since the euro names both of its months", { skip }, asyn
     }, path);
   }
 });
+
+test(
+  "a since-anchor's bar names its weights, over Eurostat's own figure for the window",
+  { skip },
+  async () => {
+    // Since 2020 the average basket is today's weights carried back five years,
+    // 2 pp above Eurostat's index over the same months. The bar has to say whose
+    // weights it holds and the card has to print theirs, with a link returning
+    // the two index readings it divides; at «последните 12 месеца» the route to
+    // the explainer stays, because the banner already is that window's figure.
+    const read = async (name) =>
+      JSON.parse(await readFile(join(DIST, "data", "published", `${name}.json`), "utf8"));
+    const { categories } = await read("hicp_categories");
+    const head = await read("hicp_headline");
+    const since = (y) => 100 * (head.latest_index.value / head.index_by_year[String(y)] - 1);
+    const flat = (s) => s.replace(/\s+/g, " ").trim();
+
+    for (const [path, lang] of [
+      ["/", "bg"],
+      ["/en/", "en"],
+    ]) {
+      await withApp(async (page, errors) => {
+        // The sentence as the reader sees it, figure included: the browser's
+        // own reading of the markup, which is what `innerText` is compared to.
+        const said = async (key, y) => {
+          const html = t(key, lang, { p: number(since(y), 1, lang) });
+          const text = await page.evaluate((h) => {
+            const box = document.createElement("div");
+            box.innerHTML = h;
+            return box.textContent;
+          }, html);
+          return flat(`${text} ${COPY.allItemsCheck[lang]}`);
+        };
+        const bar = page.locator(".vbars .lab").last();
+        const note = page.locator(".m-gap-note");
+        assert.equal(
+          await note.count(),
+          0,
+          `${path}: the 12-month view carries a since-anchor note`
+        );
+        assert.equal(await page.locator(".m-gap-route button").count(), 1);
+
+        await page.locator("#inAnchor").selectOption("2020");
+        await page.waitForTimeout(400);
+        assert.equal(flat(await bar.innerText()), COPY.averageBasketToday[lang]);
+        assert.ok(
+          flat(await page.locator(".r-lbl").innerText()).includes(COPY.averageBasketToday[lang]),
+          `${path}: the headline over the bar calls the same figure something else`
+        );
+        assert.equal(flat(await note.innerText()), await said(COPY.allItemsSinceApart, 2020));
+        assert.deepEqual(
+          await note.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href"))),
+          [allItemsIndexQuery(categories), allItemsIndexQuery(categories)],
+          `${path}: the check link does not return the all-items index`
+        );
+        assert.equal(
+          await page.locator(".m-gap-route").count(),
+          0,
+          `${path}: the 12-month route stayed`
+        );
+
+        // From the weights' own December the two are one figure, and the bar keeps its name.
+        await page.locator("#inAnchor").selectOption(String(EURO_BASE_YEAR));
+        await page.waitForTimeout(400);
+        assert.equal(flat(await bar.innerText()), COPY.averageBasket[lang]);
+        assert.equal(
+          flat(await note.innerText()),
+          await said(COPY.allItemsSinceSame, EURO_BASE_YEAR)
+        );
+        assert.deepEqual(errors, [], errors.join(" | "));
+      }, path);
+    }
+  }
+);
 
 test(
   "the verdict names the comparison in words, over bars that keep both figures",
@@ -1173,9 +1247,11 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
     await page.getByLabel(COPY.spendShareAria.bg).fill(String(SPEND_SHARE));
     await page.waitForTimeout(400);
 
+    // Named for its weights: the window opens before the December today's
+    // weights are chained to (`view/results.js#averageBasketSince`).
     const official = page
       .locator(".gm")
-      .filter({ has: page.locator(".lab", { hasText: COPY.averageBasket.bg }) });
+      .filter({ has: page.locator(".lab", { hasText: COPY.averageBasketToday.bg }) });
     assert.equal(
       (await official.locator(".num").innerText()).trim(),
       `${number(off, 1, "bg")}%`,

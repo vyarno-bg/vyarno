@@ -129,6 +129,25 @@ export function basketSumQuery(categories) {
 }
 
 /**
+ * The extract that returns Eurostat's all-items index, for the figure a
+ * since-anchor prints beside the average basket.
+ *
+ * A division's own `api_url_index` with only `coicop18` swapped for TOTAL,
+ * Eurostat's all-items code, for `basketSumQuery`'s reason: endpoint,
+ * geography, unit and window stay the pipeline's.
+ *
+ * @param {Array<{api_url_index?:string}>} categories
+ * @returns {string} empty where no row carries an index extract
+ */
+export function allItemsIndexQuery(categories) {
+  const base = (categories ?? []).find(
+    (c) => typeof c?.api_url_index === "string" && c.api_url_index.startsWith("https://")
+  );
+  const swapped = base?.api_url_index.replace(/([?&]coicop18=)[^&]*/, "$1TOTAL");
+  return swapped && swapped !== base.api_url_index ? swapped : "";
+}
+
+/**
  * Which way a published rate points, as a state the component turns into words.
  *
  * Three surfaces print a rate under a fixed verb: the rank row's «поскъпна с

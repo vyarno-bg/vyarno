@@ -18,6 +18,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  averageBasketSince,
   headlineIsFlash,
   headlineRate,
   monthsSplit,
@@ -29,7 +30,8 @@ import {
   rentVerdict,
   RANK_ROWS_SHOWN,
 } from "../src/lib/view/results.js";
-import { contributions, personalInflationDetailed } from "../src/lib/mirror.js";
+import { contributions, officialInflation, personalInflationDetailed } from "../src/lib/mirror.js";
+import { allItemsIndexQuery, EURO_BASE_YEAR } from "../src/lib/view/basket.js";
 import { number } from "../src/lib/format.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
@@ -190,6 +192,79 @@ test("savingsSince2020 eats nothing with no payloads or no cash", () => {
   assert.equal(savingsSince2020(10000, null, []).basis, "none");
   assert.equal(savingsSince2020(10000, null, null).valueToday, 10000);
   assert.equal(savingsSince2020(0, null, []).eaten, 0);
+});
+
+// ---------------------------------------------------------------------------
+// The average basket at a since-anchor, and Eurostat's figure for its window
+// ---------------------------------------------------------------------------
+
+test("a since-anchor's average basket is named by its weights, beside Eurostat's own", () => {
+  // Σ(w·r) carries this year's weights back over every year of the window, so
+  // since 2020 it prints 45% where Eurostat's index prints 43%, under a label
+  // a reader takes for the country's figure. Two facts fix that: which basket
+  // it is, and the all-items change over the same months, off the headline.
+  const head = read("hicp_headline");
+  const cats = read("hicp_categories")?.categories;
+  if (!head || !cats) return;
+  const latestYear = Number(cats[0].latest_index.time.slice(0, 4));
+
+  const since2020 = averageBasketSince({ headline: head, categories: cats, anchor: 2020 });
+  assert.equal(since2020.reweighted, true, "a window across five Januaries reads as one weighting");
+  const expected = 100 * (head.latest_index.value / head.index_by_year["2020"] - 1);
+  assert.ok(
+    near(since2020.allItems.pct, expected, 1e-9),
+    `${since2020.allItems.pct} vs ${expected}`
+  );
+  assert.equal(since2020.allItems.url, allItemsIndexQuery(cats));
+  assert.ok(
+    Math.abs(officialInflation(cats, 2020) - since2020.allItems.pct) > 1,
+    "the all-items figure is within a point of the basket sum: this cannot tell which it printed"
+  );
+
+  // From the December this year's weights are chained to, the chain identity
+  // makes the two one calculation, which is what the copy there says.
+  const euro = averageBasketSince({ headline: head, categories: cats, anchor: EURO_BASE_YEAR });
+  assert.equal(euro.reweighted, EURO_BASE_YEAR < latestYear - 1);
+  if (!euro.reweighted) {
+    const gap = officialInflation(cats, EURO_BASE_YEAR) - euro.allItems.pct;
+    assert.ok(Math.abs(gap) < 0.05, `one weighting, yet the two are ${gap} pp apart`);
+  }
+  assert.equal(averageBasketSince({ headline: head, categories: cats, anchor: "y1" }), null);
+});
+
+test("Eurostat's figure for the window is left out where its link would not return it", () => {
+  const row = (over = {}) => ({
+    index_base_year: 2015,
+    latest_index: { time: "2026-11", value: 150 },
+    api_url_index: "https://example.test/x?geo=BG&coicop18=CP01&unit=I15",
+    ...over,
+  });
+  const head = (over = {}) => ({
+    index_base_year: 2015,
+    index_by_year: { 2020: 100, 2024: 140, 2025: 145 },
+    latest_index: { time: "2026-11", value: 150 },
+    ...over,
+  });
+  const at = (anchor, h = head(), cats = [row()]) =>
+    averageBasketSince({ headline: h, categories: cats, anchor });
+
+  assert.deepEqual(at(2020).allItems, {
+    pct: 50,
+    url: "https://example.test/x?geo=BG&coicop18=TOTAL&unit=I15",
+  });
+  assert.equal(at(2024).reweighted, true, "a window across January 2025 reads as one weighting");
+  assert.equal(at(2025).reweighted, false, "the window from the weights' own December");
+  for (const [why, h, cats] of [
+    ["the headline is a month behind", head({ latest_index: { time: "2026-10", value: 149 } })],
+    ["the headline is on another base", head({ index_base_year: 2025 })],
+    ["the headline has no such December", head({ index_by_year: {} })],
+    ["no headline at all", null],
+    ["no row carries an index extract", head(), [row({ api_url_index: undefined })]],
+  ]) {
+    const r = at(2020, h, cats);
+    assert.equal(r.allItems, null, why);
+    assert.equal(r.reweighted, true, `${why}: the basket's name does not depend on the headline`);
+  }
 });
 
 // ---------------------------------------------------------------------------
