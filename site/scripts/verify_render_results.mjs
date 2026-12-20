@@ -644,6 +644,40 @@ test("no amount on the results card is separated from its unit", { skip }, async
   });
 });
 
+test("no row's figure is printed over its own label", { skip }, async () => {
+  // The label gave way without limit, so a balance long enough to fill the row
+  // squeezed «СПЕСТЕНОТО» to nothing and was drawn straight across it. A
+  // fourteen-digit balance at 360px is the widest figure the card can be asked
+  // for; the rule is over every row, whichever one grows next.
+  await withApp(
+    async (page, errors) => {
+      await page.locator("#inSalary").fill("1850");
+      await page.locator("#inCash").fill("99999999999999");
+      await page.waitForTimeout(400);
+      const over = await page.evaluate(() =>
+        [...document.querySelectorAll(".r-row .rr-top")].flatMap((top) => {
+          const label = top.querySelector(".rr-k");
+          const figure = top.querySelector(".rr-v");
+          if (!label || !figure) return [];
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const ink = range.getBoundingClientRect();
+          const box = figure.getBoundingClientRect();
+          const row = top.getBoundingClientRect();
+          const collide =
+            ink.right > box.left + 1 && ink.bottom > box.top + 1 && box.bottom > ink.top + 1;
+          const leaves = box.left < row.left - 1 || box.right > row.right + 1;
+          return collide || leaves ? [`${label.innerText.trim()}: ${figure.innerText.trim()}`] : [];
+        })
+      );
+      assert.deepEqual(over, [], `a figure overprints its label or leaves its row: ${over}`);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/",
+    { viewport: { width: 360, height: 780 } }
+  );
+});
+
 test("the wedge row states no gross for anyone who has not typed a salary", { skip }, async () => {
   // Same rule as the ladder row above, on the row that was breaking it.
   // «Заплатата ти преди удръжките (бруто) е ≈ €1160. От нея 22,4% отиват за

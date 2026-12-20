@@ -106,6 +106,21 @@ export function parseAmount(raw) {
 }
 
 /**
+ * Whether a box holds characters `parse` cannot read, which is when the field
+ * owes the reader a sentence: until then «abc» and an empty box draw the same
+ * page. A lone sign and a trailing separator are a figure half typed, and
+ * flagging them would flash the note on the way to every «1 200,50».
+ */
+export function unreadable(raw, parse) {
+  const typed = String(raw ?? "")
+    .trim()
+    .replace(/[.,]$/, "");
+  if (typed === "" || typed === "-" || typed === "+") return false;
+  const value = parse(typed);
+  return value === null || Number.isNaN(value);
+}
+
+/**
  * The inverse: a number as the reader's own notation, for the field to show.
  *
  * Plain rather than grouped — this is what goes back INTO an input, and a

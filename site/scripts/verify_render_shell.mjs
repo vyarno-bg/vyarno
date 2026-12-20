@@ -762,6 +762,52 @@ test("every decimal field takes the separator this page writes", { skip }, async
   });
 });
 
+test("every decimal field says so when it cannot read what was typed", { skip }, async () => {
+  // «abc» in the salary box drew the same page as an empty one: the rows went
+  // back to asking for a salary, nothing said the box was the reason, and a
+  // screen reader was told nothing at all. Over every decimal field, with a
+  // second income and the manual price opened, so the next box added is held
+  // to the same sentence without being listed here.
+  await withApp(async (page, errors) => {
+    await page.locator(".homeTog input[type=checkbox]").first().check();
+    await page.locator('input[name="priceMode"][value="manual"]').check();
+    await page.locator(".earner-add").click();
+    await page.waitForTimeout(300);
+
+    const fields = page.locator("input[inputmode=decimal]");
+    const n = await fields.count();
+    assert.ok(n >= 8, `the page offers ${n} decimal fields, so some box is not being checked`);
+
+    const state = (field) =>
+      field.evaluate((el) => {
+        const note = document.getElementById(el.getAttribute("aria-describedby") ?? "");
+        return {
+          invalid: el.getAttribute("aria-invalid"),
+          note: note?.innerText.trim() ?? "",
+          live: note?.getAttribute("aria-live") ?? "",
+        };
+      });
+
+    for (let i = 0; i < n; i++) {
+      const field = fields.nth(i);
+      const id = (await field.getAttribute("id")) ?? `decimal field ${i}`;
+      await field.fill("abc");
+      await page.waitForTimeout(100);
+      const bad = await state(field);
+      assert.equal(bad.invalid, "true", `#${id} holds «abc» and is not marked invalid`);
+      assert.ok(bad.note, `#${id} holds «abc» and no sentence under it says so`);
+      assert.equal(bad.live, "polite", `#${id}'s note is not announced when it appears`);
+
+      await field.fill("12");
+      await page.waitForTimeout(100);
+      const good = await state(field);
+      assert.equal(good.invalid, null, `#${id} holds «12» and is still marked invalid`);
+      assert.equal(good.note, "", `#${id} holds «12» and still carries «${good.note}»`);
+    }
+    assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
+
 test("a money field reads «1,500» as the thousands the English page writes", { skip }, async () => {
   // The page prints «€1,164», so that is how a reader types a figure back,
   // and it reached the model as a decimal: €2 net, savings of €10. Typed key

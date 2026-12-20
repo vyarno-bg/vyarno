@@ -16,10 +16,20 @@
    * sub-hint.
    */
   import { lang } from "../lib/stores.js";
-  import { number, integer, period, decimalText, amountText, parseAmount } from "../lib/format.js";
+  import {
+    number,
+    integer,
+    period,
+    decimalText,
+    amountText,
+    parseAmount,
+    parseDecimal,
+    unreadable,
+  } from "../lib/format.js";
   import { COPY, HOME, t } from "../lib/content.js";
   import BasketEditor from "./BasketEditor.svelte";
   import BasketReadout from "./BasketReadout.svelte";
+  import FieldNote from "./FieldNote.svelte";
   import RegionPicker from "./RegionPicker.svelte";
   import RememberInputs from "./RememberInputs.svelte";
 
@@ -74,6 +84,21 @@
       }
     }
   });
+
+  // Which sentence each box owes, if any (`FieldNote`). The raise has a second
+  // one because −100% and below parses and is still treated as unsaid, and the
+  // rate's parser is `onRateInput`'s own test: a number above zero.
+  const amountNote = (field) =>
+    unreadable(calc[`${field}Text`], parseAmount) ? COPY.fieldNotNumber : null;
+  const raiseNote = (earner) =>
+    unreadable(earner.raiseText, parseDecimal)
+      ? COPY.fieldNotPercent
+      : earner.raise <= -100
+        ? COPY.fieldRaiseFloor
+        : null;
+  const rateNote = $derived(
+    unreadable(rateDraft, (text) => (parseDecimal(text) > 0 ? 1 : null)) ? COPY.fieldRateKept : null
+  );
 
   // Short source label for the live-mortgage hint. We map the fallback chain
   // to a visible provenance string so the user can see WHICH tier the rate
@@ -156,8 +181,10 @@
        the raise is optional, and the pay card is ordered first on a phone
        precisely so the question it asks is short. -->
   {#each calc.earners as earner, i (i)}
+    {@const raiseId = i === 0 ? "inRaise" : `inRaise${i}`}
+    {@const note = raiseNote(earner)}
     <div class="field">
-      <label for={i === 0 ? "inRaise" : `inRaise${i}`}>
+      <label for={raiseId}>
         <span class="l-bg">{raiseLabel("bg", i)}</span>
         <span class="l-en">{raiseLabel("en", i)}</span>
         <span class="hint">
@@ -167,7 +194,7 @@
       </label>
       <span class="unit" data-u="%">
         <input
-          id={i === 0 ? "inRaise" : `inRaise${i}`}
+          id={raiseId}
           type="text"
           inputmode="decimal"
           autocomplete="off"
@@ -175,8 +202,11 @@
           value={earner.raiseText}
           oninput={(e) => calc.onRaiseInput(i, e)}
           aria-label={raiseLabel($lang, i)}
+          aria-invalid={note ? "true" : undefined}
+          aria-describedby={note ? `${raiseId}-note` : undefined}
         />
       </span>
+      <FieldNote id="{raiseId}-note" copy={note} />
     </div>
   {/each}
   <div class="field">
@@ -207,8 +237,11 @@
         value={calc.rentText}
         oninput={(e) => calc.onAmountInput("rent", e)}
         aria-label={t(COPY.rent, $lang)}
+        aria-invalid={amountNote("rent") ? "true" : undefined}
+        aria-describedby={amountNote("rent") ? "inRent-note" : undefined}
       />
     </span>
+    <FieldNote id="inRent-note" copy={amountNote("rent")} />
   </div>
 
   <div class="field">
@@ -229,8 +262,11 @@
         value={calc.cashText}
         oninput={(e) => calc.onAmountInput("cash", e)}
         aria-label={t(COPY.cash, $lang)}
+        aria-invalid={amountNote("cash") ? "true" : undefined}
+        aria-describedby={amountNote("cash") ? "inCash-note" : undefined}
       />
     </span>
+    <FieldNote id="inCash-note" copy={amountNote("cash")} />
   </div>
   <!-- HOME BLOCK -->
   <div class="headrow home-h">
@@ -296,8 +332,11 @@
               value={calc.m2Text}
               oninput={(e) => calc.onAmountInput("m2", e)}
               aria-label={t(COPY.m2Label, $lang)}
+              aria-invalid={amountNote("m2") ? "true" : undefined}
+              aria-describedby={amountNote("m2") ? "inM2-note" : undefined}
             />
           </span>
+          <FieldNote id="inM2-note" copy={amountNote("m2")} />
         </div>
         <div class="field">
           <label for="inRate">
@@ -313,8 +352,11 @@
               bind:value={rateDraft}
               oninput={(e) => calc.onRateInput(e)}
               aria-label={t(COPY.rateLabel, $lang)}
+              aria-invalid={rateNote ? "true" : undefined}
+              aria-describedby={rateNote ? "inRate-note" : undefined}
             />
           </span>
+          <FieldNote id="inRate-note" copy={rateNote} args={{ rate: fmt(calc.rate, 2) }} />
           <div class="hint" style="margin-top:4px">
             {#if calc.dataReady && calc.data.mortgage && calc.mortgageRateData.label !== "offline_sentinel"}
               <span class="l-bg">
@@ -393,8 +435,11 @@
                 value={calc.manualPriceText}
                 oninput={(e) => calc.onAmountInput("manualPrice", e)}
                 aria-label={t(COPY.manualPriceLabel, $lang)}
+                aria-invalid={amountNote("manualPrice") ? "true" : undefined}
+                aria-describedby={amountNote("manualPrice") ? "inManualPrice-note" : undefined}
               />
             </span>
+            <FieldNote id="inManualPrice-note" copy={amountNote("manualPrice")} />
             <!-- The comparison in brackets names the city it is a median OF,
                  and it is drawn only when there IS one. It read «софийската
                  медиана» beside whichever град the reader picked, and beside
