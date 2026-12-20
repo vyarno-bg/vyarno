@@ -869,7 +869,7 @@ export const COPY = {
   // the basket has swallowed the whole salary, which is the one thing the €
   // mode exists not to require.
   modeEurTally: {
-    bg: "разпределил си <b>€{a}</b> от <b>€{s}</b> на месец",
+    bg: "разпределени са <b>€{a}</b> от <b>€{s}</b> на месец",
     en: "you've placed <b>€{a}</b> of <b>€{s}</b> a month",
   },
   modeEurLeft: {
@@ -930,11 +930,11 @@ export const COPY = {
   // regardless of whether the home block is on, and the wording must hold in
   // both cases.
   leftOverNoHousing: {
-    bg: "Разпределил си <b>€{m}</b> повече от парите, които ти остават. Числото ти е сметнато точно върху въведеното. Провери дали някъде не си сложил повече, отколкото даваш.",
+    bg: "Разпределени са <b>€{m}</b> повече от парите, които ти остават. Числото ти е сметнато точно върху въведеното. Провери дали някой ред не е по-голям от това, което наистина даваш.",
     en: "You've placed <b>€{m}</b> more than you have left. Your number is worked out on exactly what you entered. Worth checking whether one of the rows is bigger than what you really pay.",
   },
   leftOverWithHousing: {
-    bg: "Разпределил си <b>€{m}</b> повече от парите, които ти остават след <b>€{h}</b> за жилище. Числото ти е сметнато точно върху въведеното. Провери дали някъде не си сложил повече, отколкото даваш.",
+    bg: "Разпределени са <b>€{m}</b> повече от парите, които ти остават след <b>€{h}</b> за жилище. Числото ти е сметнато точно върху въведеното. Провери дали някой ред не е по-голям от това, което наистина даваш.",
     en: "You've placed <b>€{m}</b> more than you have left after the <b>€{h}</b> you said goes to housing. Your number is worked out on exactly what you entered. Worth checking whether one of the rows is bigger than what you really pay.",
   },
 
@@ -1552,7 +1552,7 @@ export const COPY = {
   // in it. A reader who opens the appendix to check finds twenty-four activity
   // rows and no section, and P3 says whose grouping that is has to be said.
   employerCostAssumes: {
-    bg: "Тези вноски са на работодателя и не се удържат от заплатата ти. III категория труд, роден след 1959 г., както и фишът по-горе. Диапазонът по сектор е наш: законът определя вноската по дейности, а секторът е разделът, по който НСИ публикува заплатите.",
+    bg: "Тези вноски са на работодателя и не се удържат от заплатата ти. Трета категория труд, за родени след 1959 г., както във фиша по-горе. Диапазонът по сектор е наш: законът определя вноската по дейности, а секторът е разделът, по който НСИ публикува заплатите.",
     en: "These contributions are the employer's and are not deducted from your pay. Third labour category, born after 1959, as in the payslip above. The per-sector range is ours: the act sets the contribution by activity, and the sector is the section NSI publish wages by.",
   },
 
@@ -1639,8 +1639,8 @@ export const COPY = {
     en: "How does this work, and what is Eurostat?",
   },
   explainLead: {
-    bg: "Накратко: не измисляме нито едно число. Взимаме официалните данни на Евростат, показваме ти ги и ти даваме връзка да ги провериш сам.",
-    en: "In short: we invent no number. We take Eurostat's official data, show it to you, and give you a link to check it yourself.",
+    bg: "Не измисляме нито едно число. Взимаме публикуваните данни на Евростат, НСИ, ЕЦБ и БНБ и обявените цени от имот.bg, показваме ги и до всяко число слагаме връзка, за да го провериш и ти.",
+    en: "We invent no number. We take the published data of Eurostat, NSI, the ECB and BNB, and the asking prices on imot.bg, show them, and put a link beside every figure so you can check it yourself.",
   },
   // The closing line of "why does your number differ from the official one".
   // The reassuring half of that answer is that the two are comparable, and what

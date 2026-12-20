@@ -182,7 +182,7 @@ test("the notice discloses the events a reader cannot find in the source", () =>
     // `\w` is ASCII-only in JS, so a Cyrillic stem cannot be matched with one —
     // the same trap `legal.js#commercialSignals` records about `\b`. These are
     // literal enough not to need it.
-    bg: [/извън vyarno\.bg/, /свалянето на файл/, /докъде си стигнал/, /колко време/],
+    bg: [/извън vyarno\.bg/, /свалянето на файл/, /докъде стигаш/, /колко време/],
     en: [/off vyarno\.bg/, /[Dd]ownloading a file/, /how far down/, /how long/],
   };
   for (const [lang, patterns] of Object.entries(disclosed)) {

@@ -122,7 +122,7 @@
            rule 4 — a sentence can be false while the arithmetic
            behind it is right, and this is the sentence. -->
       <span class="l-bg">
-        <b>Спестеното.</b> Парите, които си държал настрана от 2020 г., днес купуват по-малко стока.
+        <b>Спестеното.</b> Парите, оставени настрана в края на 2020 г., днес купуват по-малко стока.
         <i>Пример:</i>
         ако цените са се вдигнали общо с 30%, <b>1000 €</b>
         днес купуват толкова, колкото <b>769 €</b> тогава. {#if cashEroded.basis === "all_items"}Тук
@@ -158,22 +158,22 @@
            describe rather than with the explanation of it. -->
       <span class="l-bg">
         <b>Домът.</b> имот.bg публикува по една средна <b>оферта</b> на квадратен метър за всеки
-        квартал в града (искана цена, не цена по сделка). Подреждаме кварталите от евтин към скъп и
-        взимаме средния (това е медианата) по избраната квадратура, или по твоята цена, ако си въвел
-        такава. „<b>Години</b>“ значи: толкова години цялата ти заплата, до последното евро, би
-        отишла за жилището. Вноската е обичайната за банките равна месечна вноска по кредит за {fmt0(
-          100 - downPayPct
-        )}% от цената (останалите {fmt0(downPayPct)}% са самоучастие), с твоята лихва и твоя срок.
+        квартал в града (искана цена, не цена по сделка). Подреждаме кварталите от евтин към скъп,
+        взимаме този по средата (това е медианата) и умножаваме цената му по избраната квадратура.
+        Ако въведеш своя цена, смятаме по нея. „<b>Години</b>“ значи: толкова години цялата ти
+        заплата, до последното евро, би отишла за жилището. Вноската е обичайната за банките равна
+        месечна вноска по кредит за {fmt0(100 - downPayPct)}% от цената (останалите {fmt0(
+          downPayPct
+        )}% са самоучастие), с твоята лихва и твоя срок.
       </span>
       <span class="l-en">
         <b>A home.</b> imot.bg publishes one average <b>asking</b> price per square metre for each
         district of a city (what sellers ask, not what buyers paid). We line the districts up
-        cheapest to dearest and take the middle one (that is the median) times the size you picked,
-        or your own price if you entered one. “<b>Years</b>” means: that many years of your entire
-        pay, down to the last euro, would go to the home. The payment is the ordinary equal monthly
-        bank instalment on a loan of {fmt0(100 - downPayPct)}% of the price (the other {fmt0(
-          downPayPct
-        )}% being your own money), at your rate and your term.
+        cheapest to dearest, take the middle one (that is the median) and multiply its price by the
+        size you picked. If you enter your own price, we use that. “<b>Years</b>” means: that many
+        years of your entire pay, down to the last euro, would go to the home. The payment is the
+        ordinary equal monthly bank instalment on a loan of {fmt0(100 - downPayPct)}% of the price
+        (the other {fmt0(downPayPct)}% being your own money), at your rate and your term.
       </span>
     </li>
   </ol>
