@@ -39,7 +39,14 @@
   they wrap to two lines, and that is below what this bar is designed to hold.
 -->
 <script>
-  import { theme, lang, chooseLang, langHref, toggleTheme } from "$lib/stores.js";
+  import {
+    theme,
+    lang,
+    chooseLang,
+    carryAcrossLanguage,
+    langHref,
+    toggleTheme,
+  } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
 
   const { page = null, tagline = COPY.brandSmall } = $props();
@@ -98,9 +105,7 @@
    *     beat every real section on `/how/` — a fragment naming a gradient;
    *   - the calculator. Its cards are mounted by the bundle, so the browser
    *     resolves the fragment before the element exists and does not come back
-   *     to it. The reader's own figures do not survive the navigation either
-   *     unless they asked this device to keep them, so landing them beside
-   *     inputs that have just reset would be the worse half of the trade.
+   *     to it. Its figures go across another way: `stores.js#carryAcrossLanguage`.
    *
    * Form controls are skipped too: landing on a text box is not landing on a
    * section.
@@ -188,6 +193,7 @@
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
     }
+    carryAcrossLanguage();
     const spot = nearestSectionId();
     if (!spot) return;
     event.preventDefault();

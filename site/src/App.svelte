@@ -17,6 +17,8 @@
     region,
     rememberInputs,
     readInputs,
+    takeCarriedInputs,
+    offerToLanguageSwitch,
     writeInputs,
     forgetInputs,
   } from "./lib/stores.js";
@@ -94,8 +96,12 @@
    * asked, a private-mode browser, and a blob written by a shape this build
    * cannot read (`stores.js#readInputs` deletes that one rather than leaving
    * the reader's figures on a device where nothing will ever pick them up).
+   *
+   * What the other language's page handed across comes first: it is what the
+   * reader was looking at a moment ago, and with remember on there is none.
    */
-  let saved = readInputs();
+  let saved = takeCarriedInputs() ?? readInputs();
+  $effect(() => offerToLanguageSwitch(() => calc.snapshot()));
 
   // Not folded into `load()`: the term clamp has to re-run when the *reader*
   // types a term past the BNB maturity cap, not only when a payload arrives.
@@ -121,7 +127,9 @@
   });
 
   /**
-   * Write-through, and the ONE place anything the reader typed reaches storage.
+   * Write-through, and the one place anything the reader typed reaches
+   * localStorage. The only other place it goes is the tab's sessionStorage,
+   * for the length of a language switch (`stores.js#carryAcrossLanguage`).
    *
    * The snapshot is taken unconditionally so this effect depends on every field
    * in it; the write is what the switch gates. With the switch off — which is

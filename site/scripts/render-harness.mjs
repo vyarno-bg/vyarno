@@ -159,9 +159,9 @@ const PER_PAGE = {
  *
  * `sessionStorage` is what tells the two apart, because it is scoped to the
  * tab: a page opened for the next test has none of it and clears, while a
- * reload inside a test finds the flag and leaves the device alone. Nothing in
- * `src/` reads or writes `sessionStorage` — the four keys the privacy notice
- * names are all `localStorage` — so the flag is invisible to every assertion.
+ * reload inside a test finds the flag and leaves the device alone. `src/`
+ * touches `sessionStorage` under one key of its own, `stores.js#CARRY_KEY`,
+ * so the flag is invisible to every assertion.
  */
 const FRESH_DEVICE = () => {
   try {

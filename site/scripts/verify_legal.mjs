@@ -403,8 +403,12 @@ test("the privacy notice states what is stored and what the host sees", () => {
   const keys = [...STORES.matchAll(/export const \w+_KEY = "(vyarno_\w+)"/g)].map((m) => m[1]);
   assert.ok(keys.length >= 2, `stores.js exports no storage keys this regex can see: ${keys}`);
 
+  // The storage each key is written to is named as well: a figure handed
+  // across in sessionStorage and disclosed as localStorage is a notice
+  // describing a different lifetime from the one the reader gets.
+  const stores = ["localStorage", "sessionStorage"].filter((api) => STORES.includes(api));
   for (const lang of LANGS) {
-    for (const claim of [...keys, "localStorage"]) {
+    for (const claim of [...keys, ...stores]) {
       assert.ok(
         text[lang].includes(claim),
         `the ${lang} privacy notice no longer names ${claim} — the keys ` +
