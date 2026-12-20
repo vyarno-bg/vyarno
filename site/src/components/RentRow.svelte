@@ -9,6 +9,12 @@
 
   const fmt = (x, d = 1) => number(x, d, $lang);
   const fmt0 = (x) => integer(x, $lang);
+
+  // Every word, colour and figure below is chosen off `calc.rentLine`, the
+  // share as printed and its side of the line, so «30%» never stands beside
+  // «над» or «под» (`view/results.js#lineVerdict`). `at` reads as not within.
+  const line = $derived(calc.rentLine);
+  const strained = $derived(line.side !== "under");
 </script>
 
 <!-- RENT -->
@@ -18,11 +24,8 @@
       <span class="rr-k">
         <span class="l-bg">{COPY.rentK.bg}</span><span class="l-en">{COPY.rentK.en}</span>
       </span>
-      <span
-        class="rr-v mono"
-        style="color: {calc.rentBurdenPct > 30 ? 'var(--erode)' : 'var(--real-ink)'}"
-      >
-        {fmt(calc.rentBurdenPct, 0)}%
+      <span class="rr-v mono" style="color: {strained ? 'var(--erode)' : 'var(--real-ink)'}">
+        {fmt(line.shown, 0)}%
       </span>
     </div>
     <!-- The rent row's "you entered €X" line, mirroring the
@@ -32,14 +35,14 @@
       <span class="l-bg">
         {@html t(calc.hasHousehold ? COPY.rentEnteredHousehold : COPY.rentEntered, "bg", {
           r: fmt0(calc.rent),
-          p: fmt(calc.rentBurdenPct, 0),
+          p: fmt(line.shown, 0),
           s: fmt0(calc.householdNet),
         })}
       </span>
       <span class="l-en">
         {@html t(calc.hasHousehold ? COPY.rentEnteredHousehold : COPY.rentEntered, "en", {
           r: fmt0(calc.rent),
-          p: fmt(calc.rentBurdenPct, 0),
+          p: fmt(line.shown, 0),
           s: fmt0(calc.householdNet),
         })}
       </span>
@@ -50,31 +53,34 @@
     <div class="rr-t">
       <span class="l-bg">
         {@html t(COPY.rentBurdenTxt, $lang, {
-          p: fmt(calc.rentBurdenPct, 0),
+          p: fmt(line.shown, 0),
           dir:
-            $lang === "bg"
-              ? calc.rentBurdenPct > 30
-                ? COPY.rentDirOver.bg
-                : COPY.rentDirUnder.bg
-              : calc.rentBurdenPct > 30
-                ? COPY.rentDirOver.en
-                : COPY.rentDirUnder.en,
+            line.side === "over"
+              ? t(COPY.rentDirOver, $lang)
+              : line.side === "at"
+                ? t(COPY.rentDirAt, $lang)
+                : t(COPY.rentDirUnder, $lang),
           drama:
-            calc.rentBurdenPct >= 100
+            line.shown > 100
               ? t(COPY.rentDramaAll, $lang)
-              : calc.rentBurdenPct > 30
+              : strained
                 ? t(COPY.rentDramaOver, $lang, { day: ordinalDay(calc.rentDay, $lang) })
                 : t(COPY.rentDramaFine, $lang),
         })}
       </span>
       <span class="l-en">
         {@html t(COPY.rentBurdenTxt, $lang, {
-          p: fmt(calc.rentBurdenPct, 0),
-          dir: calc.rentBurdenPct > 30 ? COPY.rentDirOver.en : COPY.rentDirUnder.en,
+          p: fmt(line.shown, 0),
+          dir:
+            line.side === "over"
+              ? COPY.rentDirOver.en
+              : line.side === "at"
+                ? COPY.rentDirAt.en
+                : COPY.rentDirUnder.en,
           drama:
-            calc.rentBurdenPct >= 100
+            line.shown > 100
               ? t(COPY.rentDramaAll, $lang)
-              : calc.rentBurdenPct > 30
+              : strained
                 ? t(COPY.rentDramaOver, $lang, { day: ordinalDay(calc.rentDay, $lang) })
                 : t(COPY.rentDramaFine, $lang),
         })}
@@ -83,7 +89,7 @@
     <div class="strain" aria-hidden="true">
       <div
         class="fill"
-        style="width:{Math.min(100, calc.rentBurdenPct)}%;background: {calc.rentBurdenPct > 30
+        style="width:{Math.min(100, calc.rentBurdenPct)}%;background: {strained
           ? 'var(--erode)'
           : 'var(--real)'}"
       ></div>

@@ -1581,6 +1581,8 @@ export const COPY = {
   },
   rentDirOver: { bg: "над", en: "above" },
   rentDirUnder: { bg: "под", en: "below" },
+  // A share that prints as the line itself: `view/results.js#lineVerdict`.
+  rentDirAt: { bg: "на", en: "at" },
   // `{day}` arrives already carrying its ordinal ending from
   // `format.js#ordinalDay` — the suffix is not the same for every day in either
   // language, and a single one written into the string was wrong for eight days

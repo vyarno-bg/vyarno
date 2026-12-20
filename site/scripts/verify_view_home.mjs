@@ -31,6 +31,7 @@ import {
 import { HOME } from "../src/lib/content.js";
 import { mortgageLendingLimits } from "../src/lib/data.js";
 import { annuityPayment } from "../src/lib/mirror.js";
+import { number } from "../src/lib/format.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
 
@@ -291,6 +292,37 @@ test("capGap is signed from the reader's side of the line, over and under", () =
   assert.ok(!under.overCap);
   assert.ok(under.capGap < 0, `under the line the gap must read negative, got ${under.capGap}`);
   assert.ok(near(-under.capGap, under.capEur - under.payment, 1e-9));
+});
+
+test("the row's verdict, its share and its euro gap agree on which side of the line", () => {
+  // The row prints the share to the whole percent and the gap in euros, and
+  // states a side between them. Judged on the unrounded payment, «30%» stands
+  // beside «€1/мес над» and, where the gap is under half a euro, beside «€0/мес
+  // над». Swept across a band of incomes either side of the line.
+  const base = { price: 175070, ratePct: 2.43, termYears: 25, eurPerM2: 2501, limits: LIMITS };
+  const { payment } = mortgagePanel({ ...base, netSalary: 2000 });
+  for (let net = payment / 0.32; net <= payment / 0.28; net += 0.37) {
+    const p = mortgagePanel({ ...base, netSalary: net });
+    const v = p.capVerdict;
+    const share = number(v.shown, 0, "bg");
+    assert.equal(share, number(p.sharePct, 0, "bg"), `the share is shown as ${v.shown}`);
+    const gap = number(Math.abs(p.capGap), v.gapDigits, "bg");
+    const label = `€${net.toFixed(2)} net: «${share}%», ${v.side}, gap «${gap}»`;
+    if (v.side === "over")
+      assert.ok(Number(share) > 30 && p.capGap > 0 && /[1-9]/.test(gap), label);
+    if (v.side === "under")
+      assert.ok(Number(share) < 30 && p.capGap < 0 && /[1-9]/.test(gap), label);
+    if (v.side === "at") assert.equal(share, "30", label);
+    assert.equal(v.onLine, v.side === "at" && !/[1-9]/.test(gap), label);
+    if (p.sharePct > 30) assert.notEqual(v.side, "under", label);
+  }
+  // A small enough income puts a whole share point under half a euro, and the
+  // gap prints in cents rather than as €0 beside "over".
+  const tiny = mortgagePanel({ ...base, price: 5000, netSalary: 0 });
+  const small = mortgagePanel({ ...base, price: 5000, netSalary: tiny.payment / 0.306 });
+  assert.equal(small.capVerdict.side, "over");
+  assert.equal(small.capVerdict.gapDigits, 2);
+  assert.match(number(small.capGap, 2, "bg"), /[1-9]/);
 });
 
 test("mortgagePanel's reverse calc round-trips against its own forward calc", () => {

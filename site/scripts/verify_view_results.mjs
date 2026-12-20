@@ -25,9 +25,12 @@ import {
   rankedSplit,
   pocketVerdictState,
   answerLine,
+  lineVerdict,
+  rentVerdict,
   RANK_ROWS_SHOWN,
 } from "../src/lib/view/results.js";
 import { contributions, personalInflationDetailed } from "../src/lib/mirror.js";
+import { number } from "../src/lib/format.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
 
@@ -253,6 +256,33 @@ test("rankedSplit survives an empty or missing list", () => {
     assert.equal(restN, 0);
     assert.equal(restPp, 0);
   }
+});
+
+// --- the 30% line ----------------------------------------------------------
+
+test("the side of the line is the side the printed share is on, and never the lenient one", () => {
+  // A row prints the share to the whole percent and states a side beside it.
+  // Judged on the unrounded share, 30.04% prints «30%» next to «над границата»
+  // and 29.6% prints «30%» next to «под». Every share from 0 to 120% in
+  // hundredths: the figure as the row formats it has to sit on the stated side,
+  // and no share over the line may read as under it.
+  for (let c = 0; c <= 12000; c++) {
+    const pct = c / 100;
+    const v = rentVerdict(pct);
+    assert.equal(number(v.shown, 0, "bg"), number(pct, 0, "bg"), `${pct}% is shown as ${v.shown}`);
+    const printed = Number(number(pct, 0, "en").replace(/,/g, ""));
+    const side = printed > 30 ? "over" : printed < 30 ? "under" : "at";
+    assert.equal(v.side, side, `${pct}% prints «${printed}%» and reads «${v.side}»`);
+    if (pct > 30) assert.notEqual(v.side, "under", `${pct}% is over the line and reads under it`);
+  }
+  // Ties go to the strict side: a share printed as the line is `at`, which no
+  // row reads as within.
+  assert.deepEqual(rentVerdict(30.04), { shown: 30, side: "at" });
+  assert.deepEqual(rentVerdict(29.6), { shown: 30, side: "at" });
+  assert.equal(rentVerdict(29.49).side, "under");
+  assert.equal(rentVerdict(30.5).side, "over");
+  assert.equal(lineVerdict(50.2, 50).side, "at", "the line is the caller's, not a constant");
+  assert.deepEqual(lineVerdict(NaN, 30), { shown: 0, side: "under" });
 });
 
 // --- the plain answer ------------------------------------------------------

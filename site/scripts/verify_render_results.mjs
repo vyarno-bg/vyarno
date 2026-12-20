@@ -607,6 +607,54 @@ test("the ladder row with no ladder says so, and asks for nothing", { skip }, as
   );
 });
 
+test("a share printed as the 30% line is stated as on it, in both rows", { skip }, async () => {
+  // Each row prints its share to the whole percent and a side of the line
+  // beside it (`view/results.js#lineVerdict`). Judged on the unrounded share,
+  // rent at 30.4% of pay reads «30%» beside «над границата», and a mortgage at
+  // 29.6% reads «30%» beside «под границата и се побира в бюджета». The rent's
+  // «пак не стига» is held to the printed figure the same way.
+  const flat = (s) => s.replace(/\s+/g, " ");
+  await withApp(async (page, errors) => {
+    await page.getByRole("button", { name: /^нето$/i }).click();
+    await page.locator("#inSalary").fill("1000");
+    const rent = page.locator(".r-row").filter({ hasText: "наемът" });
+    for (const [typed, shown, side, short] of [
+      ["304", "30%", /на границата от 30%/, false],
+      ["296", "30%", /на границата от 30%/, false],
+      ["310", "31%", /над границата от 30%/, false],
+      ["290", "29%", /под границата от 30%/, false],
+      ["1002", "100%", /над границата от 30%/, false],
+      ["1006", "101%", /над границата от 30%/, true],
+    ]) {
+      await page.locator("#inRent").fill(typed);
+      await page.waitForTimeout(300);
+      const text = flat(await rent.innerText());
+      assert.ok(text.includes(`${shown} от дохода ти`), `rent €${typed} of €1000: ${text}`);
+      assert.match(text, side, `rent €${typed} of €1000: ${text}`);
+      assert.equal(/пак не стига/.test(text), short, `rent €${typed} of €1000: ${text}`);
+    }
+    await page.locator("#inRent").fill("0");
+
+    await page.selectOption("#region-select", "sofiya");
+    const homeToggle = page.locator(".homeTog input[type=checkbox]").first();
+    if (await homeToggle.count()) await homeToggle.check();
+    await page.waitForTimeout(300);
+    const home = page.locator(".r-row", { hasText: "вноска при" }).first();
+    const quoted = /вноска при[^\n]*?(\d[\d\s]*)\s€\/мес/.exec(await home.innerText());
+    assert.ok(quoted, "the scenario never priced a payment");
+    const pm = Number(quoted[1].replace(/\D/g, ""));
+    for (const pct of [29.6, 30.4]) {
+      await page.locator("#inSalary").fill(String(Math.round((100 * pm) / pct)));
+      await page.waitForTimeout(300);
+      const text = flat(await home.innerText());
+      assert.match(text, /= 30% от заплатата ти/, `mortgage at ${pct}%: ${text}`);
+      assert.match(text, /Вноската е (точно )?на границата/, `mortgage at ${pct}%: ${text}`);
+      assert.doesNotMatch(text, /се побира в бюджета/, `mortgage at ${pct}%: ${text}`);
+    }
+    assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
+
 test("a row built on an optional figure waits until there is one", { skip }, async () => {
   // The rent and the savings balance are the two amounts the calculator can
   // answer without, and their rows are the two that state a second-person
