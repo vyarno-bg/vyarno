@@ -100,9 +100,142 @@ def test_a_release_a_red_run_died_on_is_read_again() -> None:
     assert watch.clock_of([*reds, ok]) == reds[0]["created_at"]
 
     # A run that never reached its first request read nothing at all.
-    unread = {"conclusion": "startup_failure", "created_at": "2026-08-27T23:00:00Z"}
-    assert watch.clock_of([unread, ok]) == ok["created_at"]
-    assert watch.clock_of([unread]) is None
+    for never_started in ("startup_failure", "cancelled", "skipped"):
+        unread = {"conclusion": never_started, "created_at": "2026-08-27T23:00:00Z"}
+        assert watch.clock_of([unread, ok]) == ok["created_at"], never_started
+        assert watch.clock_of([unread]) is None
+
+    # A run with no conclusion yet is reading the upstream now. Held behind
+    # it, the clock dispatches the same arm again on top of itself, red runs
+    # under it or not.
+    running = {"conclusion": None, "created_at": "2026-08-27T12:10:00Z"}
+    assert watch.clock_of([running, ok]) == running["created_at"]
+    assert watch.clock_of([running, red, ok]) == running["created_at"]
+
+
+def _runs(*pairs: tuple[str | None, str], **extra: str) -> list[dict[str, str]]:
+    """Runs newest first from (conclusion, created_at); `extra` goes on the newest."""
+    runs = [{"conclusion": conclusion, "created_at": at} for conclusion, at in pairs]
+    runs[0].update(extra)
+    return runs
+
+
+CREDIT_OCTOBER = _runs(
+    ("failure", "2026-10-28T07:18:00Z"),
+    ("failure", "2026-10-28T00:41:00Z"),
+    ("failure", "2026-10-27T21:27:00Z"),
+    ("failure", "2026-10-27T15:31:00Z"),
+    ("success", "2026-10-09T17:40:00Z"),
+)
+
+
+def test_an_arm_red_as_often_as_the_watcher_retries_fails_the_tick() -> None:
+    """refresh-credit, 27-28 October 2026: four red runs, then 40 hours of nothing.
+
+    Every one ran as github-actions[bot], which GitHub mail a failure to
+    nobody for. The third failure is where `clock_of` is about to let go of
+    the release, so the tick after it is the one that has to say so, with the
+    arm and what it died on.
+    """
+    third = _runs(
+        *[(run["conclusion"], run["created_at"]) for run in CREDIT_OCTOBER[1:]],
+        error='step "Run pipeline" / ERROR: ECB fetch failed: 504\n::add-mask::x',
+        html_url="https://github.com/o/r/actions/runs/1",
+    )
+    now = datetime(2026, 10, 28, 1, 40, tzinfo=UTC)
+    since = datetime(2026, 10, 27, 21, 40, tzinfo=UTC)
+    alarms = watch.arm_alarms(
+        {"credit": third, "hicp": _ran_at("2026-10-21T13:00:00Z")["hicp"]}, now, since
+    )
+    assert alarms["standing"] == []
+    assert len(alarms["raise"]) == 1, alarms
+    said = alarms["raise"][0]
+    assert said.startswith("refresh-credit: its last 3 runs failed")
+    assert "ECB fetch failed: 504" in said and "actions/runs/1" in said
+    assert "\n" not in said and "::" not in said, "a log line could issue a workflow command"
+
+    # Two failures in: the watcher is still retrying and nobody is needed yet.
+    two = watch.arm_alarms({"credit": third[1:]}, datetime(2026, 10, 27, 21, 40, tzinfo=UTC), since)
+    assert two == {"raise": [], "standing": []}
+
+    # A fourth attempt in flight does not make three failures not have happened.
+    retrying = [{"conclusion": None, "created_at": "2026-10-28T01:39:00Z"}, *third]
+    assert watch.arm_alarms({"credit": retrying}, now, since)["raise"]
+
+
+def test_a_standing_alarm_fails_one_tick_a_day_and_the_tick_after_anything_new() -> None:
+    """An alert on every tick is one somebody mutes, and hicp is red for weeks each winter."""
+    runs = {"credit": CREDIT_OCTOBER}
+    # The fourth failure landed at 07:18: the first tick after it raises.
+    fresh = watch.arm_alarms(
+        runs, datetime(2026, 10, 28, 9, 45, tzinfo=UTC), datetime(2026, 10, 28, 5, 45, tzinfo=UTC)
+    )
+    assert len(fresh["raise"]) == 1
+    # Nothing new by the next tick: named in a warning, and the tick is green.
+    quiet = watch.arm_alarms(
+        runs, datetime(2026, 10, 28, 13, 45, tzinfo=UTC), datetime(2026, 10, 28, 9, 45, tzinfo=UTC)
+    )
+    assert quiet["raise"] == [] and len(quiet["standing"]) == 1
+    # The next morning's first tick says it again, and so does any hand run.
+    morning = watch.arm_alarms(
+        runs, datetime(2026, 10, 29, 6, 5, tzinfo=UTC), datetime(2026, 10, 28, 22, 5, tzinfo=UTC)
+    )
+    assert len(morning["raise"]) == 1
+    assert (
+        len(watch.arm_alarms(runs, datetime(2026, 10, 28, 13, 45, tzinfo=UTC), None)["raise"]) == 1
+    )
+
+
+def test_one_red_run_nothing_turned_green_in_a_day_is_an_alarm() -> None:
+    """Payroll's month-end run is the only one that month: red, it stays red for four weeks."""
+    runs = {
+        "payroll": _runs(("failure", "2026-10-31T22:59:00Z"), ("success", "2026-10-30T23:10:00Z"))
+    }
+    same_night = datetime(2026, 11, 1, 3, 0, tzinfo=UTC)
+    assert watch.arm_alarms(runs, same_night, datetime(2026, 10, 31, 23, 0, tzinfo=UTC)) == {
+        "raise": [],
+        "standing": [],
+    }
+    a_day_on = watch.arm_alarms(
+        runs, datetime(2026, 11, 2, 1, 45, tzinfo=UTC), datetime(2026, 11, 1, 21, 45, tzinfo=UTC)
+    )
+    assert a_day_on["raise"] and a_day_on["raise"][0].startswith("refresh-payroll: red since")
+
+
+def test_an_arm_with_no_green_run_inside_its_backstop_s_gap_is_an_alarm() -> None:
+    """A disabled workflow or a cron that stopped firing leaves no red run to count."""
+    healthy = {"mortgage": _runs(("success", "2026-12-10T03:09:00Z"))}
+    assert watch.arm_alarms(healthy, datetime(2026, 12, 20, 7, 0, tzinfo=UTC), None) == {
+        "raise": [],
+        "standing": [],
+    }
+    # The 9th of January comes and goes, GitHub's worst lateness with it.
+    overdue = watch.arm_alarms(healthy, datetime(2027, 1, 13, 4, 0, tzinfo=UTC), None)
+    assert overdue["raise"] and "no green run since 2026-12-10" in overdue["raise"][0]
+    # A quarterly arm is held to a quarter, not to a month.
+    quarterly = {"nsi-housing": _runs(("success", "2026-09-29T18:07:00Z"))}
+    assert watch.arm_alarms(quarterly, datetime(2026, 12, 20, 7, 0, tzinfo=UTC), None) == {
+        "raise": [],
+        "standing": [],
+    }
+    assert watch.arm_alarms(quarterly, datetime(2027, 1, 3, 7, 0, tzinfo=UTC), None)["raise"]
+
+
+def test_the_tick_goes_red_for_an_arm_that_needs_a_person(monkeypatch, tmp_path, capsys) -> None:
+    """The exit code is the alert, and the arms that answered are still printed for dispatch."""
+    monkeypatch.setattr(watch, "marker_of", _markers(datetime(2026, 10, 27, 8, 0, tzinfo=UTC)))
+    runs = _ran_at("2026-10-20T00:00:00Z") | {"credit": CREDIT_OCTOBER}
+    (tmp_path / "runs.json").write_text(json.dumps(runs), "utf-8")
+    args = ["--repo", str(tmp_path), "--all", "--last-run", str(tmp_path / "runs.json")]
+    assert watch.main(args, now=datetime(2026, 10, 28, 9, 45, tzinfo=UTC)) == 1
+    captured = capsys.readouterr()
+    printed = json.loads(captured.out)
+    assert len(printed["alarms"]) == 1 and "refresh-credit" in printed["alarms"][0]
+    assert "::error::refresh-credit" in captured.err
+    assert "hicp" in _sources(printed), "an alarm held back an arm whose upstream had moved"
+
+    (tmp_path / "runs.json").write_text(json.dumps(_ran_at("2026-10-20T00:00:00Z")), "utf-8")
+    assert watch.main(args, now=datetime(2026, 10, 28, 9, 45, tzinfo=UTC)) == 0
 
 
 def test_an_arm_never_run_is_dispatched_however_recent_the_commits_are(
@@ -312,7 +445,7 @@ def test_a_refused_probe_is_a_warning_only_where_freshness_covers_it(
     if with_cadence:
         (tmp_path / "cadence.json").write_text(json.dumps(_manifest_cadence()), "utf-8")
         args += ["--cadence", str(tmp_path / "cadence.json")]
-    assert watch.main(args) == code
+    assert watch.main(args, now=IN_WINDOW) == code
     printed = json.loads(capsys.readouterr().out)
     assert _sources(printed), "a refused probe held back the arms that answered"
 

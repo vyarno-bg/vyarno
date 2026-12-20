@@ -79,8 +79,9 @@ jobs:
         #
         # This step reports the runs and decides nothing about them. WHICH of
         # them is the clock — a question a red run makes real, and got wrong on
-        # 2026-08-27 — is `watch.py#clock_of`, beside the argument for the
-        # answer and under a test.
+        # 2026-08-27 — is `watch.py#clock_of`, and whether an arm has been red
+        # long enough to fail this tick is `watch.py#arm_alarms`, each beside
+        # the argument for the answer and under a test.
         with:
           script: |
             const fs = require('fs');
@@ -92,6 +93,39 @@ jobs:
             const arms = data.workflows.filter((w) =>
               /\/refresh-[a-z-]+\.yml$/.test(w.path)
             );
+            // Why a red run died, for the alarm `watch.py#arm_alarms` raises:
+            // the failed step and the log's last error lines. Best-effort, as
+            // an arm is named whether or not its log can still be read.
+            const lastError = async (run_id) => {
+              try {
+                const { data } = await github.rest.actions.listJobsForWorkflowRun({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  run_id,
+                });
+                const job = data.jobs.find((j) => j.conclusion === 'failure');
+                if (!job) return '';
+                const step = (job.steps || []).find((s) => s.conclusion === 'failure');
+                const { data: log } = await github.rest.actions.downloadJobLogsForWorkflowRun({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  job_id: job.id,
+                });
+                const said = String(log)
+                  .split('\n')
+                  .filter((line) => /ERROR|##\[error\]/.test(line))
+                  .map((line) => line.replace(/^\S+Z\s+/, '').replace('##[error]', '').trim())
+                  .slice(-2);
+                return [step ? `step "${step.name}"` : '', ...said]
+                  .filter(Boolean)
+                  .join(' / ')
+                  .slice(0, 400);
+              } catch (err) {
+                core.info(`could not read why run ${run_id} failed: ${err.message}`);
+                return '';
+              }
+            };
+
             const lastRun = {};
             for (const arm of arms) {
               const source = arm.path.replace(/.*\/refresh-/, '').replace(/\.yml$/, '');
@@ -104,7 +138,12 @@ jobs:
               lastRun[source] = runs.workflow_runs.map((r) => ({
                 conclusion: r.conclusion,
                 created_at: r.created_at,
+                html_url: r.html_url,
               }));
+              const newest = runs.workflow_runs.find((r) => r.conclusion !== null);
+              if (newest && newest.conclusion === 'failure') {
+                lastRun[source][runs.workflow_runs.indexOf(newest)].error = await lastError(newest.id);
+              }
             }
             fs.writeFileSync('/tmp/last-run.json', JSON.stringify(lastRun));
             core.info(`last run: ${JSON.stringify(lastRun)}`);
@@ -141,10 +180,10 @@ jobs:
           cat /tmp/watch.json
 
       - name: Dispatch the arms whose upstream moved
-        # Always: a probe that failed exits non-zero above, and the arms that
-        # DID answer still have a release to publish. A failed probe with a red
-        # run beside it is the alert; it is not a reason to sit on the four
-        # upstreams that answered.
+        # Always: a failed probe or an arm that has stayed red exits non-zero
+        # above, and the arms that DID answer still have a release to publish.
+        # The red tick is the alert, and the only one that reaches a person; it
+        # is not a reason to sit on the upstreams that answered.
         if: always()
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
