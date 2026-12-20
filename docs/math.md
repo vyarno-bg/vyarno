@@ -1228,12 +1228,12 @@ Three seams, each of them a wrong number rather than a wrong picture:
 - **Units.** `prc_hpi_hsvq` is whole euro and both lenders publish millions of
   them. Divided across that seam the share is 0.0%, which reads as a payload
   that failed to fetch rather than as arithmetic.
-- **Currency.** `new_business.monthly_volume` is «millions, currency of the
-  period»: leva to the euro changeover, euro after it. Unconverted, every year
-  before it comes out 1.95583× too large and the newest lands at 153% of what
-  was paid for the homes. `mirror.js#eurosFromMixedCurrency` returns **null**
-  without a rate, so a `payroll.json` that failed to fetch takes the cross-check
-  off the page instead of putting the leva leg on it.
+- **Currency.** ЕЦБ publish the lending before the euro changeover in leva.
+  Unconverted, every year before it comes out 1.95583× too large and the newest
+  lands at 153% of what was paid for the homes. `mortgage.json` converts those
+  months (`mortgage.py#in_euro`) and says so in `currency`, `bgn_per_eur` and
+  `converted_before`; `view/market.js` reads the series only when `currency` is
+  `EUR`, so a payload that does not say it is euro throughout draws no line.
 - **Part years.** Eurostat publish a quarter at a time and ЕЦБ a month at a
   time, so the newest year is short in one of them almost always.
   `completeYearTotals` refuses a year that is not whole: three quarters of
@@ -1347,9 +1347,8 @@ Everything else in that file belongs to `/credit/`.
 for the gross cross-check. Everything else belongs to `/credit/` and to the
 calculator's mortgage panel.
 
-**`payroll.json`** — `bgn_per_eur`, and nothing else. ЕЦБ publish lending volumes
-in the currency of the period, so the leg before the euro changeover has to be
-converted before it meets a euro denominator.
+**`payroll.json`** — the table `payrollParams` reads, for the take-home figure in
+the affordability rows.
 
 **`sector_salary.json`** — the `Total` row's `series_by_period` cell for the
 average deal's own quarter (its `value_eur` and the payload's `ref_period` only
@@ -1401,7 +1400,7 @@ basket.
 | the earnings ladder ranks people, not households | `view/payroll.js#earnerRanks` returns one row per earner; there is no total to pass it |
 | the wage comparator measures a wage against a wage | `view/payroll.js#regionGap` compares earner by earner |
 | both wage comparators round and dead-band alike | `mirror.js#wageGap` is the only place either computes a distance; `verify_wiring.mjs` asserts no `view/` module computes one |
-| the borrowed share never divides leva by a euro figure | `mirror.js#eurosFromMixedCurrency` answers null without a rate, so `view/market.js` has no way to build the series unconverted |
+| the borrowed share never divides leva by a euro figure | `mortgage.json` publishes the volume in euro and marks it, and `view/market.js#marketBorrowedShare` draws no gross line from a volume not marked `EUR` |
 | the market strip positions and never scores | `mirror.js#rangePosition` takes one reading and one range, so there is no second series to weigh it against and no total to draw |
 | the sector card can never become a sector rank | `mirror.js#meanRungPosition` takes no anchor, so there is no parameter to hand it a sector average through |
 

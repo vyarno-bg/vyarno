@@ -123,9 +123,8 @@ export const PAYLOADS = Object.freeze(
     {
       key: "payroll",
       file: "payroll",
-      // `/market/` reads `bgn_per_eur` and nothing else. ЕЦБ publish lending
-      // volumes «in the currency of the period», so the leg before the euro
-      // changeover has to be converted before it meets a euro denominator.
+      // `/market/` reads the table for the take-home figure in its
+      // affordability rows.
       pages: ["home", "market"],
       // Legislative, not statistical: the table changes on 1 January and when
       // parliament amends it. A year plus a day, so a January refresh landing

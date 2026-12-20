@@ -28,7 +28,7 @@ FREQ . REF_AREA . BS_REP_SECTOR . BS_ITEM . MATURITY_NOT_IRATE
 |---|---|
 | **Headline** — rate excluding charges, new business | `M.BG.B.A2C.A.R.A.2250.EUR.N` |
 | All-in cost — APRC (ГПР), fees included | `M.BG.B.A2C.A.C.A.2250.EUR.N` |
-| New-business volume (splice evidence) | `M.BG.B.A2C.A.B.A.2250.EUR.N` |
+| New-business volume, published in euro (the lev leg divided by 1.95583) | `M.BG.B.A2C.A.B.A.2250.EUR.N` |
 | Outstanding stock (cross-check gate only) | `M.BG.B.A22.A.R.A.2250.EUR.O` |
 | New lending to companies, the mortgage rate's comparator | `M.BG.B.A2A.A.R.A.2240.EUR.N` |
 | Pre-2026 legs of the four above | same keys with `BGN` |

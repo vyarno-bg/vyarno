@@ -400,7 +400,7 @@ def write_mortgage_payload(
     target_dir: Path,
     filename: str = MORTGAGE_FILE,
 ) -> Path:
-    """Write `mortgage.json` (schema 3.0).
+    """Write `mortgage.json` (schema 4.0).
 
     Two rate tiers answering two different questions, plus the regulatory
     limits every BG mortgage is bound by. The sections are assembled and
@@ -423,6 +423,10 @@ def write_mortgage_payload(
     - `new_business_split` — how much of that lending is a household
       repricing a loan it already had. 3.0 added it.
 
+    4.0 publishes `new_business.monthly_volume` in euro throughout, where 3.0
+    left the months before the changeover in lev, and says so in `currency`,
+    `bgn_per_eur` and `converted_before`.
+
     Schema 2.0 replaced 1.0's three sections
     (`sector_average` / `aggregate_outstanding` / `indicative_offer`). The
     scraped `indicative_offer` tier is gone for good; see
@@ -441,7 +445,7 @@ def write_mortgage_payload(
             "official and monthly. No scraped offered-rate tier by design."
         ),
     )
-    payload["schema_version"] = "3.0"
+    payload["schema_version"] = "4.0"
     # Names the tier the calculator defaults to, so the contract is explicit
     # in the data rather than implied by key order in the SPA.
     payload["headline"] = "new_business"

@@ -285,12 +285,7 @@ test(
     );
     const pairPrice = shared.map((p) => market.price_index.annual_rate_pct[p].total);
 
-    const borrowed = marketBorrowedShare(
-      market,
-      payload("credit"),
-      payload("mortgage"),
-      payload("payroll")
-    );
+    const borrowed = marketBorrowedShare(market, payload("credit"), payload("mortgage"));
 
     // **In the order the page draws them**, which is the order a reader meets
     // them in: what a home costs, then what one changed hands for, then how

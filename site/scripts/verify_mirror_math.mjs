@@ -69,7 +69,6 @@ import {
   indexTimesBase,
   rangePosition,
   shortfallPct,
-  eurosFromMixedCurrency,
   completeYearTotals,
   yearEndGrowth,
   sharePctByKey,
@@ -1626,37 +1625,6 @@ test("dealInYearsOfPay divides by a YEAR of the monthly wage, not by the month",
     [NaN, 1407],
   ]) {
     assert.equal(dealInYearsOfPay(deal, wage), null, `dealInYearsOfPay(${deal}, ${wage})`);
-  }
-});
-
-test("the leva leg is converted before it can meet a euro denominator", () => {
-  // ЕЦБ publish lending volumes «in the currency of the period» and Bulgaria
-  // adopted the euro on 2026-01-01, so December's 1 389 and January's 447 are
-  // the same market. Unconverted, every year before the changeover is 1.96×
-  // too large against a euro denominator — a mortgage-funded share of 153% of
-  // what was paid for the homes, on a chart that draws perfectly well.
-  const rate = 1.95583;
-  const converted = eurosFromMixedCurrency(
-    { "2025-11": 1111, "2025-12": 1389, "2026-01": 447.35 },
-    { bgnPerEur: rate, euroFrom: "2026-01" }
-  );
-  assert.ok(near(converted["2025-12"], 1389 / rate, 1e-9));
-  assert.ok(near(converted["2025-11"], 1111 / rate, 1e-9));
-  // The euro leg is untouched, which is what makes the two halves comparable.
-  assert.equal(converted["2026-01"], 447.35);
-  // …and the December reading is genuinely NOT the published figure, so a
-  // conversion quietly removed cannot leave this test green.
-  assert.ok(converted["2025-12"] < 1389 * 0.75, "the pre-euro leg came back unconverted");
-
-  // Null rather than the entries back: a caller that lost the rate renders no
-  // chart instead of the unconverted series.
-  for (const opts of [
-    {},
-    { euroFrom: "2026-01" },
-    { bgnPerEur: rate },
-    { bgnPerEur: 0, euroFrom: "2026-01" },
-  ]) {
-    assert.equal(eurosFromMixedCurrency({ "2025-12": 1389 }, opts), null);
   }
 });
 
