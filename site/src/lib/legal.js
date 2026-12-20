@@ -48,7 +48,7 @@
  * Bump, always. The shortcut is only ever available before anything has been
  * served at all, and that moment has passed.
  */
-export const LEGAL_VERSION = "1.8";
+export const LEGAL_VERSION = "1.9";
 export const LEGAL_EFFECTIVE = { bg: "20 декември 2026 г.", en: "20 December 2026" };
 
 import { COPY } from "./content.js";
