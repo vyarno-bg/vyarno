@@ -23,6 +23,7 @@ import {
   homePriceBasis,
   homePriceFor,
   lendingLimitsAhead,
+  lendingLimitsOn,
   mortgageInForce,
   mortgagePanel,
   offlineLendingLimits,
@@ -490,6 +491,23 @@ test("with no payload the page falls back to the limits of the reader's day", ()
   assert.equal(l.minDownPaymentPct, 20);
   assert.equal(l.dstiMaxPct, 45);
   assert.equal(l.prudentDstiPct, 30, "our own line is not БНБ's to move");
+});
+
+test("a loan is bound by the limits of its own day, published or not", () => {
+  // The one choice `/sdelka/` and `/credit/` both price a loan under: the
+  // payload's decision in force on the day, and with no payload the offline
+  // row for that same day rather than the first one ever written.
+  assert.equal(lendingLimitsOn(ANNOUNCED, "2030-05-31").minDownPaymentPct, 15);
+  assert.equal(lendingLimitsOn(ANNOUNCED, "2030-06-01").minDownPaymentPct, 20);
+  assert.equal(lendingLimitsOn(ANNOUNCED, "2030-06-01").dstiMaxPct, 45);
+  assert.equal(lendingLimitsOn(ANNOUNCED, "2030-06-01").sourceUrl, "https://www.bnb.bg/new");
+  const later = HOME.lendingLimits.at(-1);
+  assert.equal(lendingLimitsOn(null, later.from).minDownPaymentPct, later.minDownPaymentPct);
+  assert.equal(
+    lendingLimitsOn(null, "").minDownPaymentPct,
+    HOME.lendingLimits[0].minDownPaymentPct
+  );
+  assert.equal(lendingLimitsOn(null, later.from).prudentDstiPct, 30);
 });
 
 test("the offline limits are the published ones, on each day the payload speaks for", () => {

@@ -34,14 +34,8 @@ import {
   VAT,
   YOUNG_FAMILY_RELIEF,
 } from "../deal-law.js";
-import { HOME } from "../content.js";
-import { mortgageDefaultRate, mortgageLendingLimits } from "../data.js";
-import {
-  lendingLimitsAhead,
-  mortgageInForce,
-  mortgagePanel,
-  offlineLendingLimits,
-} from "./home.js";
+import { mortgageDefaultRate } from "../data.js";
+import { lendingLimitsAhead, lendingLimitsOn, mortgagePanel } from "./home.js";
 
 const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
@@ -162,10 +156,7 @@ export function dealMortgage(mortgage, day) {
     rateLabel: rate.label,
     rateRefPeriod: rate.refPeriod,
     rateUrl: tier ? (mortgage?.[tier]?.source_url ?? null) : null,
-    limits: mortgageLendingLimits(
-      mortgageInForce(mortgage, day),
-      offlineLendingLimits(HOME.lendingLimits, day)
-    ),
+    limits: lendingLimitsOn(mortgage, day),
     limitsAhead: lendingLimitsAhead(mortgage, day),
   };
 }
