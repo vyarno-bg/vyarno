@@ -107,7 +107,7 @@ and which one depends on how much of the next set is promulgated.
   citation with the act's own words. It is published only from its promulgation
   date, and only after `sources/dv.py#fetch_provision` opened that material in
   this run and found the quote in it. The site applies the figure from its day
-  with the row's citation in place of the set's, and announces it before then.
+  with the row's citation in place of the set's, and says nothing of it before.
   Two fields can be scheduled this way, `min_wage_gross` and
   `max_insurable_income`; a row naming anything else is published and applied
   by nothing, because a rate moved without its other half is a wrong payslip.

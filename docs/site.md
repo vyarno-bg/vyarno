@@ -203,7 +203,7 @@ site/
         │                      # stacked. A second component and never a mode
         │                      # on the one above: different denominator
         ├── PayrollNote.svelte  # which year's payroll law the sums use, when it
-        │                      # is not this year's, and what is dated to change
+        │                      # is not this year's
         ├── LimitsNote.svelte  # a БНБ lending decision announced and not yet in
         │                      # force, beside the limits it replaces
         └── tokens.css · print.css · card.css · result-row.css ·
@@ -504,8 +504,9 @@ and `Calculator#payrollNow` is the only payroll object a formula is handed;
 `today` is `view/freshness.js#sofiaDay(Date.now())`, set in `load()` and empty
 at build, so the prerendered page carries the payload's own set and no note.
 `payrollNotice` is the other half: the lag when the newest set is for an
-earlier year than the calendar's, and the dated changes still ahead, drawn by
-`lib/PayrollNote.svelte` under the payslip, the wedge and the percentile.
+earlier year than the calendar's, drawn by `lib/PayrollNote.svelte` under the
+payslip, the wedge and the percentile. A change dated ahead is applied on its
+day and not announced before it.
 `/market/` converts НСИ's published quarter with the payload's own set and
 does not move on the reader's date, because that wage is a past quarter's.
 

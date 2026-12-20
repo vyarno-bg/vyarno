@@ -514,18 +514,6 @@ export const COPY = {
     bg: "Минималната заплата вече е тази за {now} г.",
     en: "The minimum wage is already the {now} one.",
   },
-  payrollNextSet: {
-    bg: "От {date} тук се смята по ставките и границите за {year} г.",
-    en: "From {date} the sums here use the {year} rates and thresholds.",
-  },
-  payrollNextMinWage: {
-    bg: "От {date} минималната заплата става {value}. Сега е {now}.",
-    en: "From {date} the minimum wage becomes {value}. Today it is {now}.",
-  },
-  payrollNextCeiling: {
-    bg: "От {date} осигурителният таван става {value}. Сега е {now}.",
-    en: "From {date} the insurance ceiling becomes {value}. Today it is {now}.",
-  },
   raiseLabel: { bg: "Увеличение за 12 месеца", en: "Raise over 12 months" },
   raiseSince: { bg: "Увеличение от {y} г. насам", en: "Raise since {y}" },
   raiseHint: { bg: "(приблизително)", en: "(a rough guess)" },

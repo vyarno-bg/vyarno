@@ -643,7 +643,7 @@ export function payrollInForce(payload, today) {
 
 /**
  * What a reader is owed about the payroll year: that the sums are a year
- * behind, and what is already known to change.
+ * behind.
  *
  * `lag` is P4 for a statute. From 1 January every net pay, payslip line, wedge
  * and rank here is computed under last year's ЗБДОО until somebody transcribes
@@ -652,22 +652,15 @@ export function payrollInForce(payload, today) {
  * not something the payload knows. It clears itself when a refreshed payload
  * carries the year.
  *
- * `upcoming` is one row per figure with a dated change ahead — from `next`
- * where the whole set is published, otherwise from `scheduled_changes` — each
- * with the figure it replaces, so the sentence can state both. `nextSet` is the
- * day the whole set changes over, which can move a rate no row here names.
+ * A change dated ahead is applied on its day by `payrollInForce` and not said
+ * before it: the reader is reading today's law, and the page moves when it does.
  *
  * @param {object|null} payload  data.payroll (payroll.json), unmodified
  * @param {string} today  `view/freshness.js#sofiaDay`
- * @returns {{lag: null|{year:number, currentYear:number, minWageCurrent:boolean},
- *            nextSet: null|{effectiveFrom:string, year:number},
- *            upcoming: Array<{field:string, valueEur:number, nowEur:number,
- *              effectiveFrom:string, gazetteIssue:number|null, gazetteDate:string,
- *              sourceUrl:string}>}}
+ * @returns {{lag: null|{year:number, currentYear:number, minWageCurrent:boolean}}}
  */
 export function payrollNotice(payload, today) {
-  const none = { lag: null, nextSet: null, upcoming: [] };
-  if (!payload || !isDay(today)) return none;
+  if (!payload || !isDay(today)) return { lag: null };
   const now = payrollInForce(payload, today);
   const currentYear = Number(today.slice(0, 4));
 
@@ -680,34 +673,7 @@ export function payrollNotice(payload, today) {
           minWageCurrent: now.min_wage_gross_eur !== payload.min_wage_gross_eur,
         }
       : null;
-
-  const upcoming = [];
-  const ahead = now.next && isDay(now.next.effective_from) ? now.next : null;
-  for (const field of Object.values(SCHEDULED_FIELDS)) {
-    const nowEur = now[`${field}_eur`];
-    const row = (now.scheduled_changes ?? []).find((r) => r?.field === field);
-    // The whole set outranks a single row about the same day: it is the later
-    // and fuller statement, and the two agree or the pipeline was wrong.
-    const from = ahead ?? row;
-    const valueEur = ahead ? ahead[`${field}_eur`] : row?.value_eur;
-    if (!from || !isDay(from.effective_from) || !Number.isFinite(valueEur)) continue;
-    if (!Number.isFinite(nowEur) || valueEur === nowEur) continue;
-    const cited = Number.isInteger(from.gazette_issue) && isDay(from.gazette_date);
-    upcoming.push({
-      field,
-      valueEur,
-      nowEur,
-      effectiveFrom: from.effective_from,
-      gazetteIssue: cited ? from.gazette_issue : null,
-      gazetteDate: cited ? from.gazette_date : "",
-      sourceUrl: !ahead && typeof row?.source_url === "string" ? row.source_url : "",
-    });
-  }
-  const nextSet =
-    ahead && Number.isInteger(ahead.effective_year)
-      ? { effectiveFrom: ahead.effective_from, year: ahead.effective_year }
-      : null;
-  return { lag, nextSet, upcoming };
+  return { lag };
 }
 
 /**

@@ -526,32 +526,6 @@ const stagedYearEnd = (sofiaWallClockUtc) => {
   };
 };
 
-test("a dated change is announced under the payslip before its day", { skip }, async () => {
-  const staged = stagedYearEnd((y) => `${y}-12-15T10:00:00Z`);
-  await withApp(
-    async (page, errors) => {
-      await page.locator("#inSalary").fill("2400");
-      await page.waitForTimeout(400);
-      const note = page.locator(".m-pay .payroll-note");
-      const said = (await note.innerText()).replace(/\s+/g, " ");
-      assert.match(
-        said,
-        new RegExp(`От 1\\.01\\.${staged.year + 1}.* минималната заплата става 777`)
-      );
-      assert.match(said, /Сега е/);
-      assert.match(said, /бр\. 100/);
-      assert.doesNotMatch(said, /още не са въведени/, "a lag was reported before the year turned");
-      assert.match(await note.locator(".l-bg a").getAttribute("href"), /idMat=1$/);
-      // Announced, not applied: nothing on the page moves before the day.
-      assert.equal(await page.locator(".payroll-note.lag").count(), 0);
-      assert.deepEqual(errors, [], errors.join(" | "));
-    },
-    "/",
-    {},
-    staged.before
-  );
-});
-
 test(
   "from midnight in Sofia on 1 January the sums say which year they are on",
   { skip },
@@ -568,7 +542,6 @@ test(
         assert.match(said, new RegExp(`за ${staged.year + 1} г\\. още не са въведени`));
         // The one figure that WAS promulgated is in force, and said to be.
         assert.match(said, new RegExp(`Минималната заплата вече е тази за ${staged.year + 1}`));
-        assert.doesNotMatch(said, /става 777/, "a change already in force is still announced");
         // Under the result rows too, at the length a row can carry.
         const short = page.locator(".payroll-note.lag:not(.full)");
         assert.ok((await short.count()) >= 1, "no result row says which year it is on");
