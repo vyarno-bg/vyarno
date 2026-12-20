@@ -591,6 +591,55 @@ test("the basket fits a 360px column, chips and all", { skip }, async () => {
     assert.ok(geom.widest <= 360, `the basket's widest element reaches ${geom.widest}px`);
     assert.deepEqual(errors, [], errors.join(" | "));
   });
+
+  // At 200% text a name beside the figures had 50px and broke inside its
+  // words, «лека / рств / а». The figures take a line of their own instead,
+  // and stay a column the thirteen rows are read down; at the size the page
+  // is set in they stay beside the name, where the row is one line shorter.
+  for (const lang of ["bg", "en"]) {
+    await withApp(
+      async (page, errors) => {
+        const below = await page.evaluate(() =>
+          [...document.querySelectorAll("#sliders .cat .top")]
+            .filter((row) => {
+              const nm = row.querySelector(".nm").getBoundingClientRect();
+              return row.querySelector(".pc").getBoundingClientRect().top >= nm.bottom;
+            })
+            .map((row) => row.closest(".cat").id)
+        );
+        assert.deepEqual(below, [], `${lang}: at 360px the figures drop under ${below[0]}`);
+        await page.addStyleTag({ content: "html { font-size: 200% }" });
+        await page.waitForTimeout(200);
+        const { split, edges } = await page.evaluate((l) => {
+          const split = [];
+          for (const name of document.querySelectorAll(`#sliders .cat .top .nm > .l-${l}`)) {
+            const text = name.firstChild;
+            for (const word of text.textContent.matchAll(/\S+/g)) {
+              const range = document.createRange();
+              range.setStart(text, word.index);
+              range.setEnd(text, word.index + word[0].length);
+              if (range.getClientRects().length > 1) split.push(word[0]);
+            }
+          }
+          const edges = [...document.querySelectorAll("#sliders .cat .top")].map(
+            (row) =>
+              Math.round(row.getBoundingClientRect().right) -
+              Math.round(row.querySelector(".pc").getBoundingClientRect().right)
+          );
+          return { split, edges: [...new Set(edges)] };
+        }, lang);
+        assert.deepEqual(split, [], `${lang}: at 200% text a name breaks inside «${split[0]}»`);
+        assert.deepEqual(
+          edges,
+          [0],
+          `${lang}: the figures end ${edges.join(", ")}px short of the row`
+        );
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      lang === "en" ? "/en/" : "/",
+      { viewport: { width: 360, height: 740 } }
+    );
+  }
 });
 
 test("a Bulgarian reader's basket table is in Bulgarian only", { skip }, async () => {

@@ -622,13 +622,14 @@
 
   /* Disclosure control for the ECOICOP level-2 drill-down. A plain +/− in
      the mono face — the row is already dense, and an icon would read as
-     another number. */
+     another number. The box in `em`, 16px at the row's size, or larger text
+     draws the sign across its edge. */
   .disc {
     font-family: var(--mono);
     font-size: var(--fs-meta);
     line-height: 1;
-    width: 16px;
-    height: 16px;
+    width: calc(16em / 14);
+    height: calc(16em / 14);
     padding: 0;
     margin-right: 5px;
     border: 1px solid var(--control-line);
@@ -794,6 +795,7 @@
   }
   .cat .top {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: baseline;
     font-size: var(--fs-meta);
@@ -806,8 +808,9 @@
        `nowrap` — 201px at 200% text — and a flex item's minimum is its
        min-content, so a long division name held the row open and pushed the
        figures past the card, scrolling the document. Zeroed, the name wraps in
-       its own half and the tracks stay where the comment below says they have
-       to: in a column the thirteen rows are read down. */
+       its own half; below 8em of it the figures take a line of their own,
+       since a 50px half broke «лекарства» into «лека / рств / а». */
+    flex: 1 1 8em;
     min-width: 0;
   }
   /* **Two columns, so the thirteen rows read DOWN as well as across.** The
@@ -818,6 +821,8 @@
      the mono with tabular figures. Tracks in `ch` off the row's own face: 4 for
      «100%», 8 for «≈ €1234». */
   .cat .top .pc {
+    /* At the right edge on a line of its own too: the column is the point. */
+    margin-left: auto;
     display: inline-grid;
     grid-template-columns: 4ch 8ch;
     justify-items: end;
