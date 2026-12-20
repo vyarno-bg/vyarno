@@ -3,6 +3,7 @@
 import json
 from datetime import date
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 from vyarno_pipeline.models import CategoryObservation, GroupObservation
 from vyarno_pipeline.payroll import build_payroll_payload
@@ -14,6 +15,7 @@ from vyarno_pipeline.publish import (
     write_hicp_headline,
     write_payload,
 )
+from vyarno_pipeline.sources.eurostat import INDEX_UNIT, MINR_DATASET
 
 
 def _cat(cp: str = "CP01", weight: float = 23.0, rate: float = 2.4) -> CategoryObservation:
@@ -221,9 +223,28 @@ def test_write_hicp_headline_writes_simple_envelope(tmp_path: Path):
     )
     assert out == tmp_path / HICP_HEADLINE_FILE
     payload = json.loads(out.read_text(encoding="utf-8"))
-    assert payload["schema_version"] == "1.0"
+    assert payload["schema_version"] == "1.1"
     assert payload["headline_rate_pct"] == 5.2
     assert payload["ref_period"] == "2026-12"
+    assert "api_url_index" not in payload, "no index here for that link to vouch for"
+
+
+def test_the_headline_cites_the_all_items_queries_its_figures_come_from(tmp_path: Path):
+    """Upstream calls the all-items code TOTAL; a link built from our CP00 alias
+    returns an empty cube, under the most-read figure on the site."""
+    out = write_hicp_headline(
+        as_of=date(2026, 12, 31),
+        headline_rate_pct=5.2,
+        ref_period="2026-12",
+        target_dir=tmp_path,
+        index_by_year={2025: 143.83},
+        latest_index={"time": "2026-12", "value": 152.25},
+    )
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    assert payload["dataset"] == MINR_DATASET
+    rate, index = (parse_qs(urlparse(payload[k]).query) for k in ("api_url", "api_url_index"))
+    assert (rate["coicop18"], rate["unit"]) == (["TOTAL"], ["RCH_A"])
+    assert (index["coicop18"], index["unit"]) == (["TOTAL"], [INDEX_UNIT])
 
 
 def test_write_payroll_payload_round_trips_the_law_table(tmp_path: Path):

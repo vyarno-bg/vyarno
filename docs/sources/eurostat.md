@@ -30,6 +30,9 @@ Every request carries `sources.USER_AGENT`
   reads 7,28 against 2026-07's 149,73.
 - Rate and index come from the same cube at the same publication, so
   `annual_rate_pct`, `latest_index` and the headline share the latest month.
+  `hicp_headline.json` cites its two extracts as `api_url` and `api_url_index`,
+  at `coicop18=TOTAL`: `CP00` is our alias and Eurostat return nothing for it,
+  so `transform.py#headline_api_urls` is the one place the code is written.
 - **The flash release breaks that, on purpose.** Eurostat publish BG's all-items
   rate about two weeks ahead of the rest of the cube: at `unit=RCH_A` the flash
   month carries TOTAL and nine aggregates and no `CPnn` at all, and at
@@ -109,7 +112,10 @@ Multi-dimension **single-value** filters work together. `indic_se` carries the
 four points we use — `D1_E_EUR`, `MED_E_EUR`, `MEAN_E_EUR`, `D9_E_EUR`, gross
 EUR per month. That is the correct unit, individual employee gross earnings, but
 SES is 4-yearly, so it is stale in level and used only for the shape.
-`fetch_ses_earnings_bg` raises if any of the four is missing.
+`fetch_ses_earnings_bg` raises if any of the four is missing. The payload
+publishes that exact request as `shape.api_url`, so the link returns the four
+figures rather than the cube's default table, and the population below as
+`shape.population`.
 
 **That slice is narrower than "what people earn in Bulgaria", and the caveat has
 to name all of it.** `earn_ses_main_esms` §3.5–3.6, read 2026-08-13: the survey

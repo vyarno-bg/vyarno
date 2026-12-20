@@ -1,9 +1,11 @@
 {
-  "schema_version": "1.0",
-  "as_of": "2026-12-17",
+  "schema_version": "1.1",
+  "as_of": "2026-12-20",
   "source": "eurostat",
   "source_url": "https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_minr/default/table?lang=en",
   "notes": "Headline all-items HICP for BG (ECOICOP ver.2, TOTAL, annual rate of change). index_by_year and latest_index carry Eurostat's published index values unmodified, at the unit named in each row's api_url_index — open it and the same digits come back. What is ours is the SELECTION: index_by_year takes the December reading of each year out of the monthly series (a year without a December is omitted) and starts at 2003, and latest_index is the most recent month published. The annual rate of change is Eurostat's own figure, unmodified.",
+  "dataset": "prc_hicp_minr",
+  "api_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?geo=BG&coicop18=TOTAL&unit=RCH_A&lastTimePeriod=12",
   "headline_rate_pct": 6.0,
   "ref_period": "2026-11",
   "is_flash": false,
@@ -37,5 +39,6 @@
   "latest_index": {
     "time": "2026-11",
     "value": 152.25
-  }
+  },
+  "api_url_index": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?geo=BG&coicop18=TOTAL&unit=I15&sinceTimePeriod=2003-01"
 }

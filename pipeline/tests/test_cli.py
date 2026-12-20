@@ -583,8 +583,9 @@ def test_refresh_link_gate_covers_the_INDEX_extract_the_ui_actually_links_to(tmp
 
     def index_only_error(request):
         # Link-check calls carry a single-code coicop18 filter; the bulk
-        # index fetch does not.
-        if "coicop18" in request.url.params and request.url.params["unit"] == "I15":
+        # index fetch does not. The headline's TOTAL pair has its own test.
+        code = request.url.params.get("coicop18", "")
+        if code.startswith("CP") and request.url.params["unit"] == "I15":
             return httpx.Response(200, json={"error": "Too Many Requests"})
         return None
 
@@ -610,8 +611,8 @@ def test_refresh_link_gate_reaches_the_group_rows_too(tmp_path: Path, cubes):
     renders them. Only the group (5-character CPnnn) link-checks fail here."""
 
     def minr(request):
-        code = request.url.params.get("coicop18")
-        if code and len(code) > 4:  # a group link-check, e.g. CP072
+        code = request.url.params.get("coicop18", "")
+        if code.startswith("CP") and len(code) > 4:  # a group link-check, e.g. CP072
             return httpx.Response(200, json={"error": "Too Many Requests"})
         if request.url.params["unit"] == "RCH_A":
             return httpx.Response(200, json=cubes["rch"])
@@ -625,6 +626,28 @@ def test_refresh_link_gate_reaches_the_group_rows_too(tmp_path: Path, cubes):
     assert result.exit_code == 3, result.output
     assert "link" in result.output.lower()
     assert not (tmp_path / "hicp_categories.json").exists()
+
+
+@respx.mock
+def test_refresh_link_gate_reaches_the_headlines_own_pair(tmp_path: Path, cubes):
+    """`hicp_headline.json` cites the all-items extracts, which no division or
+    group row does. Only those two link-checks fail here."""
+
+    def minr(request):
+        if request.url.params.get("coicop18") == "TOTAL":
+            return httpx.Response(200, json={"error": "Too Many Requests"})
+        if request.url.params["unit"] == "RCH_A":
+            return httpx.Response(200, json=cubes["rch"])
+        return httpx.Response(200, json=cubes["i15"])
+
+    respx.get(MINR_URL).mock(side_effect=minr)
+    respx.get(IW_URL).mock(return_value=httpx.Response(200, json=cubes["iw"]))
+
+    result = _run(tmp_path)
+
+    assert result.exit_code == 3, result.output
+    assert "coicop18=TOTAL" in result.output
+    assert not (tmp_path / "hicp_headline.json").exists()
 
 
 @respx.mock

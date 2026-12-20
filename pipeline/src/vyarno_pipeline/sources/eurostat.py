@@ -364,9 +364,9 @@ def _latest_time(rows: list[dict[str, Any]]) -> str:
 # Structure of Earnings Survey (SES) — the only official BG source for an
 # individual-employee gross-earnings distribution. 4-yearly (2018, 2022, ...),
 # so it is stale in level but is the freshest distribution SHAPE that exists;
-# the LEVEL is re-levelled to the live НСИ Sofia wage in transform.py. Slice:
-# whole economy (B-S_X_O), all occupations, full-time, both sexes, all ages —
-# the only sensible default for a "where does my salary stand" ladder.
+# the reader's browser re-levels it to НСИ's national average. Slice: whole
+# economy (B-S_X_O), all occupations, full-time, both sexes, all ages — the
+# only sensible default for a "where does my salary stand" ladder.
 SES_MONTHLY_DATASET = "earn_ses_monthly"
 SES_MONTHLY_SLICE: dict[str, str] = {
     "nace_r2": "B-S_X_O",  # Industry, construction & services (excl. public admin)
@@ -375,6 +375,28 @@ SES_MONTHLY_SLICE: dict[str, str] = {
     "age": "TOTAL",
     "sex": "T",
 }
+# Who that slice is, published beside the figures: the survey's own scope
+# (`earn_ses_main_esms` §3.5–3.6, read in docs/sources/eurostat.md) and our
+# full-time pin. A ladder that does not say so reads as every Bulgarian's pay.
+SES_POPULATION = (
+    "full-time employees (worktime=FT) of enterprises with 10 or more "
+    "employees, in NACE Rev. 2 sections B to S excluding O (nace_r2=B-S_X_O); "
+    "all occupations, both sexes, all ages. Agriculture (section A), public "
+    "administration, defence and compulsory social security (section O), "
+    "part-time employees and firms of fewer than 10 are outside it"
+)
+
+
+def _ses_params(geo: str) -> dict[str, Any]:
+    return {"format": "JSON", "lang": "EN", "geo": geo, "lastTimePeriod": 1, **SES_MONTHLY_SLICE}
+
+
+def ses_api_url(geo: str = "BG") -> str:
+    """The exact query `fetch_ses_earnings_bg` sends, so the payload's link
+    returns the four figures it prints rather than the cube's default table."""
+    return str(httpx.URL(f"{BASE}/{SES_MONTHLY_DATASET}", params=_ses_params(geo)))
+
+
 # indic_se code → our field name. EUR (not PPS) to match the rest of the SPA.
 SES_INDICATORS: dict[str, str] = {
     "D1_E_EUR": "d1",  # first decile (bottom-10% threshold)
@@ -393,26 +415,19 @@ def fetch_ses_earnings_bg(geo: str = "BG") -> dict[str, Any]:
 
     Returns a shaped dict:
         {"ref_year": "2022", "d1": 376.0, "median": 705.0,
-         "mean": 949.0, "d9": 1700.0, "dataset": ..., "source_url": ...}
+         "mean": 949.0, "d9": 1700.0, "dataset": ..., "source_url": ...,
+         "api_url": ..., "population": ...}
 
     This is the *individual employee gross earnings* distribution — the correct
     unit for a "where does my salary stand" comparison, unlike `ilc_di01`'s
     household disposable income. SES is 4-yearly, so the LEVEL is stale:
     `transform.build_ses_shape_ladder` fills the gaps between these three
-    points and publishes the result at SES's own level; the re-level onto the
-    live НСИ Sofia average happens in the reader's browser, so each published
+    points and publishes the result at SES's own level; the re-level onto
+    НСИ's national average happens in the reader's browser, so each published
     file stays with one publisher. Raises if any of the four indicators is
     missing for the latest year — loud beats silently wrong.
     """
-    url = f"{BASE}/{SES_MONTHLY_DATASET}"
-    params = {
-        "format": "JSON",
-        "lang": "EN",
-        "geo": geo,
-        "lastTimePeriod": 1,
-        **SES_MONTHLY_SLICE,
-    }
-    rows = _cube_to_rows(_get(url, params))
+    rows = _cube_to_rows(_get(f"{BASE}/{SES_MONTHLY_DATASET}", _ses_params(geo)))
     if not rows:
         raise ValueError(f"SES {SES_MONTHLY_DATASET} returned no rows for {geo}")
     latest = max(r["time"] for r in rows)
@@ -433,6 +448,8 @@ def fetch_ses_earnings_bg(geo: str = "BG") -> dict[str, Any]:
             f"https://ec.europa.eu/eurostat/databrowser/view/{SES_MONTHLY_DATASET}"
             "/default/table?lang=en"
         ),
+        "api_url": ses_api_url(geo),
+        "population": SES_POPULATION,
         **vals,
     }
 

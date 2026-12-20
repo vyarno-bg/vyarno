@@ -1,6 +1,6 @@
 {
-  "schema_version": "1.0",
-  "as_of": "2026-08-10",
+  "schema_version": "1.1",
+  "as_of": "2026-12-20",
   "source": "eurostat",
   "source_url": "https://ec.europa.eu/eurostat/databrowser/view/earn_ses_monthly/default/table?lang=en",
   "notes": "Individual gross-earnings distribution for Bulgaria, at Eurostat's own level (SES earn_ses_monthly, 2022). DERIVED from the published D1/median/D9: the intermediate deciles are interpolated and the P1/P99 tails extrapolated (see shape.method). This file carries no figure from any other publisher. The site re-levels it to the current national average in the reader's browser; that average is НСИ's all-activities figure, published unmodified in sector_salary.json. The shape is Bulgaria's and no publisher measures one below that, so the ranking it supports is the country's rather than any one област's. GROSS EUR/month. See docs/data-sources.md.",
@@ -13,6 +13,8 @@
     "dataset": "earn_ses_monthly",
     "ref_year": "2022",
     "source_url": "https://ec.europa.eu/eurostat/databrowser/view/earn_ses_monthly/default/table?lang=en",
+    "api_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/earn_ses_monthly?format=JSON&lang=EN&geo=BG&lastTimePeriod=1&nace_r2=B-S_X_O&isco08=TOTAL&worktime=FT&age=TOTAL&sex=T",
+    "population": "full-time employees (worktime=FT) of enterprises with 10 or more employees, in NACE Rev. 2 sections B to S excluding O (nace_r2=B-S_X_O); all occupations, both sexes, all ages. Agriculture (section A), public administration, defence and compulsory social security (section O), part-time employees and firms of fewer than 10 are outside it",
     "ses_gross_eur": {
       "d1": 376.0,
       "median": 705.0,

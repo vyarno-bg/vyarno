@@ -7,7 +7,7 @@ SES numbers and assert the output has the right shape, monotonicity and
 provenance.
 
 **Why the ladder is published unlevelled.** The site shows this shape
-re-levelled onto the current НСИ Sofia average, and that re-levelling happens
+re-levelled onto НСИ's current national average, and that re-levelling happens
 in the browser so that each published file stays with one publisher
 (`docs/legal.md` §НСИ). Anchoring and the minimum-wage floor are therefore
 asserted in `scripts/verify_mirror_math.mjs`, where they happen; what this file
@@ -29,6 +29,7 @@ from statistics import NormalDist
 import pytest
 
 from vyarno_pipeline.publish import SALARY_DIST_FILE, write_salary_distribution_payload
+from vyarno_pipeline.sources.eurostat import SES_POPULATION, ses_api_url
 from vyarno_pipeline.transform import (
     SALARY_LADDER_CUTS,
     build_ses_shape_ladder,
@@ -41,6 +42,8 @@ SES_BG_2022 = {
     "ref_year": "2022",
     "dataset": "earn_ses_monthly",
     "source_url": "https://ec.europa.eu/eurostat/databrowser/view/earn_ses_monthly/default/table?lang=en",
+    "api_url": ses_api_url("BG"),
+    "population": SES_POPULATION,
     "d1": 376.0,
     "median": 705.0,
     "mean": 949.0,
@@ -289,6 +292,9 @@ def test_published_payload_states_its_own_derivation(tmp_path):
     assert payload["shape"]["ref_year"] == SES_BG_2022["ref_year"]
     assert payload["shape"]["dataset"] == SES_BG_2022["dataset"]
     assert payload["shape"]["source_url"].startswith("https://")
+    # Which query and which employees: the rungs are no one's without both.
+    assert payload["shape"]["api_url"] == SES_BG_2022["api_url"]
+    assert payload["shape"]["population"] == SES_POPULATION
     assert "modelled" in payload["disclaimer"], (
         "the disclaimer must admit the middle deciles are modelled, not surveyed"
     )
