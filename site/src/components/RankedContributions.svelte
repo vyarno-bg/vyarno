@@ -161,6 +161,7 @@
             <button
               type="button"
               class="rk-to tap tap-up"
+              data-prints
               onclick={() => toRow(r.division.cp_code)}
               aria-label={t(COPY.rankToRow, $lang, {
                 c: $lang === "bg" ? r.division.bg_name : r.division.en_name,
