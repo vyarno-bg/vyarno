@@ -31,6 +31,7 @@ import {
   quarterYearAgo,
   rangePosition,
   rankDescending,
+  rebaseToYear,
   sharePctByKey,
   shortfallPct,
   unoccupiedSharePct,
@@ -1490,5 +1491,100 @@ export function marketEuComparison(houseMarket, neighbour = EU_NEIGHBOUR) {
     nominal: side(houseMarket?.price_index_eu ?? null),
     real: side(houseMarket?.price_index_real_eu ?? null),
     notPublished: Object.keys(houseMarket?.price_index_eu?.not_published ?? {}).sort(),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Supply: permits and the cost of building
+// ---------------------------------------------------------------------------
+
+/**
+ * A construction block's newest quarter: the index, Eurostat's own change on
+ * the same quarter a year earlier, and that rate's flag. Dated by the block's
+ * own `ref_period`, which runs on another clock than the deals beside it.
+ *
+ * @param {object|null} block  building_permits or construction_cost
+ */
+function supplyQuarter(block) {
+  const period = block?.ref_period ?? null;
+  return {
+    period,
+    index: sourced(block?.series_by_period?.[period ?? ""], block, { refPeriod: period }),
+    changePct: sourced(block?.annual_rate_pct?.[period ?? ""], block, { refPeriod: period }),
+    flag: block?.rate_status_by_period?.[period ?? ""] ?? null,
+  };
+}
+
+/**
+ * The supply behind the prices: how many dwellings were given a permit, and
+ * how what building one costs moved against what a new one sells for.
+ *
+ * **The count is the annual cube's, in thousands, dated by its own year**; the
+ * quarterly index only says which way the newest quarter went, through
+ * Eurostat's own rate on a year earlier, because the raw series is seasonal.
+ *
+ * **Cost against price is the one figure here that is ours.** Eurostat put
+ * construction cost on 2021 and house prices on 2015, so the new-dwelling
+ * index is divided by its own 2021 average and both lines run from that
+ * year's first quarter to the last quarter both carry. New dwellings, not the
+ * total: an existing flat's price has no construction cost in it.
+ *
+ * @param {object|null} houseMarket
+ */
+export function marketSupply(houseMarket) {
+  const permits = houseMarket?.building_permits ?? null;
+  const annual = permits?.annual ?? null;
+  const cost = houseMarket?.construction_cost ?? null;
+  const prices = houseMarket?.price_index ?? null;
+
+  const baseYear = cost?.base_year ?? null;
+  const newBuild = rebaseToYear(field(prices?.series_by_period, "new"), baseYear) ?? {};
+  const costSeries = cost?.series_by_period ?? {};
+  const shared = Object.keys(costSeries)
+    .filter((period) => period >= `${baseYear}-Q1` && Number.isFinite(newBuild[period]))
+    .sort();
+  const pick = (series) => Object.fromEntries(shared.map((period) => [period, series[period]]));
+  const within = (flags) =>
+    Object.fromEntries(Object.entries(flags).filter(([period]) => shared.includes(period)));
+  const method =
+    `Eurostat's house price index for new dwellings divided by its own ${baseYear} ` +
+    `average, so that it reads 100 in ${baseYear} as the construction cost index does.`;
+  const lines = [
+    {
+      key: "cost",
+      ...sourcedSeries(pick(costSeries), cost, { reference: 100 }),
+      flags: within(flagsFor(cost?.status_by_period, null)),
+      method: null,
+      derivedFrom: null,
+    },
+    {
+      key: "newBuildPrice",
+      ...sourcedSeries(pick(newBuild), prices, { reference: 100, unit: cost?.unit ?? null }),
+      flags: within(flagsFor(prices?.status_by_period, "new")),
+      method,
+      derivedFrom: prices?.api_url ? [prices.api_url] : null,
+    },
+  ];
+  const since = (line) => changePct(line.latest?.value, 100);
+
+  return {
+    permits: {
+      ...supplyQuarter(permits),
+      annual: {
+        ...sourcedSeries(annual?.dwellings_thousands_by_year, annual, { unit: annual?.unit }),
+        flags: flagsFor(annual?.status_by_year, null),
+        refPeriod: annual?.ref_period ?? null,
+      },
+    },
+    cost: supplyQuarter(cost),
+    costAgainstPrice: {
+      baseYear,
+      from: shared[0] ?? null,
+      to: shared[shared.length - 1] ?? null,
+      lines,
+      scale: sharedScale(lines),
+      costSincePct: since(lines[0]),
+      newBuildPriceSincePct: since(lines[1]),
+    },
   };
 }

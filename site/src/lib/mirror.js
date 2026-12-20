@@ -1792,6 +1792,30 @@ export function indexTimesBase(level, baseLevel) {
 }
 
 /**
+ * A quarterly index re-expressed so that its own average over `year` is 100.
+ *
+ * What lets two indices published on different bases share one axis: Eurostat
+ * put house prices on 2015 and construction cost on 2021, and two lines each on
+ * its own base compare the two base years rather than the two series. A base
+ * year missing a quarter returns null, because three quarters' mean is not the
+ * average the publisher's own 100 means.
+ *
+ * @param {Record<string, number>|null|undefined} series  {"YYYY-Qn": level}
+ * @param {number|string|null|undefined} year
+ * @returns {Record<string, number>|null}
+ */
+export function rebaseToYear(series, year) {
+  const base = [1, 2, 3, 4].map((q) => series?.[`${year}-Q${q}`]);
+  if (!base.every((v) => Number.isFinite(v) && v > 0)) return null;
+  const mean = base.reduce((sum, v) => sum + v, 0) / 4;
+  return Object.fromEntries(
+    Object.entries(series)
+      .filter(([, v]) => Number.isFinite(v))
+      .map(([period, v]) => [period, (v / mean) * 100])
+  );
+}
+
+/**
  * Where a reading sits inside a low–high range, as a fraction of it.
  *
  * **This positions and it does not score, and the difference is the whole

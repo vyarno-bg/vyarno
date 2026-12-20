@@ -63,6 +63,7 @@ import {
   changePct,
   quarterYearAgo,
   rankDescending,
+  rebaseToYear,
   dealsAtQuarter,
   yearOnYearChanges,
   unoccupiedSharePct,
@@ -1712,4 +1713,20 @@ test("rankDescending ranks what is printed, shares a tie and skips after it", ()
   // Intl rounds the half away from zero, as `format.js#number` prints it.
   assert.equal(rankDescending({ a: 0.25, b: 0.3 }, 1)[1].rank, 1);
   assert.deepEqual(rankDescending({ a: 1 }, undefined), [], "a precision was assumed");
+});
+
+test("rebaseToYear makes the named year average 100 and moves every quarter by one factor", () => {
+  const series = { "2020-Q4": 120, "2021-Q1": 130, "2021-Q2": 140, "2021-Q3": 150, "2021-Q4": 160 };
+  const rebased = rebaseToYear(series, 2021);
+  const year = [1, 2, 3, 4].map((q) => rebased[`2021-Q${q}`]);
+  assert.ok(near(year.reduce((a, b) => a + b) / 4, 100, 1e-9));
+  // One factor for every quarter, so the ratio of any two survives the move.
+  assert.ok(near(rebased["2021-Q4"] / rebased["2020-Q4"], 160 / 120, 1e-12));
+  assert.ok(near(rebased["2020-Q4"], (120 / 145) * 100, 1e-9));
+  // Three quarters' mean is not the publisher's 100, and nothing is drawn on it.
+  const holed = { ...series };
+  delete holed["2021-Q3"];
+  assert.equal(rebaseToYear(holed, 2021), null);
+  assert.equal(rebaseToYear(series, 2019), null);
+  assert.equal(rebaseToYear(null, 2021), null);
 });
