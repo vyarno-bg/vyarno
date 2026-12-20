@@ -20,6 +20,7 @@ import assert from "node:assert/strict";
 import {
   bgnToEurCents,
   buyerCosts,
+  firstDayPastYears,
   notaryFeeCents,
   notaryTariffEur,
   registryFeeCents,
@@ -320,6 +321,20 @@ test("three years from 29 February end on 28 February", () => {
   assert.equal(sameDayYearsLater("2024-02-29", 4), "2028-02-29");
   assert.equal(ex({ acquired: "2024-02-29", sold: "2027-02-28" }), "");
   assert.equal(ex({ acquired: "2024-02-29", sold: "2027-03-01" }), "a");
+});
+
+test("the first free day is the day after the anniversary, across a year end", () => {
+  assert.equal(firstDayPastYears("2023-05-10", 3), "2026-05-11");
+  assert.equal(firstDayPastYears("2024-02-29", 3), "2027-03-01");
+  assert.equal(firstDayPastYears("2021-12-31", 5), "2027-01-01");
+  // The date the page names and the verdict it gives agree on both sides of it.
+  for (const acquired of ["2023-05-10", "2024-02-29", "2021-12-31", "2020-03-01"]) {
+    const free = firstDayPastYears(acquired, 3);
+    const [y, m, d] = free.split("-").map(Number);
+    const before = new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+    assert.equal(ex({ acquired, sold: free }), "a", `${acquired} on ${free}`);
+    assert.notEqual(ex({ acquired, sold: before }), "a", `${acquired} on ${before}`);
+  }
 });
 
 test("anything else is free after five years, and only for two a year", () => {
