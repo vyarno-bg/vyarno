@@ -4,7 +4,7 @@
    * one place, so the upstream attribution and the legal links cannot exist
    * on one page and be missing from another.
    *
-   * Five things live here and they are not interchangeable:
+   * Six things live here and they are not interchangeable:
    *
    * 1. **Upstream attribution** (`COPY.footerNote`) — a licence condition of
    *    several publishers and the product's credibility claim. Never shorten
@@ -21,13 +21,10 @@
    *    is inside the legal nav, because that landmark is labelled "legal" and
    *    holds what discharges ЗЕТ чл. 4; both are here so that a reader who met
    *    this project somewhere else can check it against its own domain.
-   * 6. **The content routes** — the calculator and the three pages of figures,
-   *    in the order the masthead offers them, absent on the page a reader is
-   *    already on. They are a list rather than a block each, and that is the
-   *    whole reason this section exists: written as one `{#if}` per route the
-   *    footer fell a route behind the site, and `/credit/` shipped without ever
-   *    reaching it. A fourth copy would have been the fourth place to remember.
-   * 5. **The support line** — one quiet sentence and one link, because the
+   * 5. **The site's own pages** — every tool in `nav.js`, by its group, and
+   *    `/vsichko/`, absent on the page a reader is already on. Read from the
+   *    manifest, so a page added there reaches every footer with no edit here.
+   * 6. **The support line** — one quiet sentence and one link, because the
    *    project is donation-funded and a person is entitled to know that
    *    without being interrupted by it. The rules governing how this may be
    *    asked (no modal, no amounts, nothing conditioned on use, nothing given
@@ -42,11 +39,12 @@
   import { CONTACT, FACEBOOK_URL, LEGAL_NAV, REPO_URL } from "./legal-nav.js";
   import { SUPPORT_COPY, footerDonateLink } from "./support.js";
   import { BUILD_ID } from "./build.js";
+  import { DIRECTORY, GROUPS, toolsIn } from "./nav.js";
 
   /**
-   * Which page this footer is on: one of the `page` values in `CONTENT_ROUTES`
-   * below, `"legal"`, `"support"`, or `""` — which is `/404.html`, the one
-   * document with no counterpart to leave out.
+   * Which page this footer is on: a tool's id in `nav.js` (`"all"` for
+   * `/vsichko/`), `"legal"`, `"support"`, or `""` — which is `/404.html`, the
+   * one document with no counterpart to leave out.
    *
    * It exists so a page does not link to itself, which is noise — on `/legal/`
    * the document links become in-page fragments. One name rather than a
@@ -65,38 +63,23 @@
   const DONATE = footerDonateLink();
 
   /**
-   * The pages of published figures, in the masthead's own order.
+   * The manifest's groups, each a row headed by its name, and the directory
+   * closing the last: the masthead's order, the masthead's names.
    *
-   * **A list, because two `{#if}` blocks had already let the footer fall behind
-   * the site**: `/credit/` shipped as the sixth route and reached the masthead's
-   * `ROUTES` and not this file, so every page's footer offered a reader two of
-   * the three places there are to go. A third block would have been a third
-   * place to forget.
-   *
-   * The labels are the footer's own and longer than the masthead's — «кредити»
-   * is a chip in a row of four, «Кредитите в България» is a line in a row of
-   * links, and the same word does not do both jobs. The `page` values are the
-   * ones each route passes to this component, so a route that forgets the prop
-   * links to itself, which `verify_render_layout.mjs` catches per page.
-   *
-   * **The calculator is one of them, and its absence was the failure this list
-   * was built to prevent happening one route further along.** Five of the six
-   * entries offered no way back to `/` at all: the masthead carries it, and a
-   * reader who arrived at `/legal/` from a search result and scrolled to the
-   * bottom had every page of figures except the one the site is for. The header
-   * is not the answer — it is above the fold on a document that runs 12,000px,
-   * which is precisely the case the module docstring gives for the footer
-   * existing.
+   * **The calculator is in it, and the footer is the reason.** A reader who
+   * arrived at `/legal/` from a search result and scrolled to the bottom of a
+   * 12,000px document is far from the masthead, and needs every page from
+   * here, the one the site is for included.
    */
-  const CONTENT_ROUTES = [
-    { href: "/", page: "calc", label: COPY.calcFooterK },
-    { href: "/how/", page: "how", label: COPY.howFooterK },
-    { href: "/market/", page: "market", label: COPY.marketFooterK },
-    { href: "/credit/", page: "credit", label: COPY.creditFooterK },
-    { href: "/salary/", page: "salary", label: COPY.salFooterK },
-    { href: "/sdelka/", page: "deal", label: COPY.dealFooterK },
-    { href: "/ceni/", page: "prices", label: COPY.prcFooterK },
-  ];
+  const PAGE_ROWS = $derived(
+    GROUPS.map((group, i) => ({
+      id: group.id,
+      label: group.label,
+      links: [...toolsIn(group.id), ...(i === GROUPS.length - 1 ? [DIRECTORY] : [])].filter(
+        (tool) => tool.id !== page
+      ),
+    })).filter((row) => row.links.length)
+  );
 
   /**
    * The year in the attribution line, from the reader's own clock.
@@ -127,9 +110,10 @@
     `--muted` — because that is already this site's way of saying "what follows is
     of this kind", and a footer is not the place to invent a second one.
 
-    The three landmarks underneath are unchanged: the `nav` labels serve a screen
-    reader and the visible headings serve everybody, and the two are separate
-    strings because «страници с числа» reads wrong as a column head.
+    The landmarks underneath: the `nav` labels serve a screen reader and the
+    visible headings serve everybody. The site's own pages are one landmark of
+    three rows, laid on the footer's grid as a subgrid so its labels share the
+    column every other label is in.
   -->
   <div class="wrap foot">
     <!--
@@ -138,20 +122,22 @@
       discharges ЗЕТ чл. 4, and a page of figures is not that — the same
       distinction the marked links below are kept out of it for.
     -->
-    {#if CONTENT_ROUTES.some((r) => r.page !== page)}
-      <p class="glabel mono">
-        <span class="l-bg">{COPY.footerGroupPagesK.bg}</span>
-        <span class="l-en">{COPY.footerGroupPagesK.en}</span>
-      </p>
-      <nav class="routes" aria-label={t(COPY.footerRoutesK, $lang)}>
-        {#each CONTENT_ROUTES.filter((r) => r.page !== page) as route (route.href)}
-          <a class="route-link tap" href={langHref(route.href, $lang)}>
-            <span class="l-bg">{route.label.bg}</span>
-            <span class="l-en">{route.label.en}</span>
-          </a>
-        {/each}
-      </nav>
-    {/if}
+    <nav class="pages" aria-label={t(COPY.footerRoutesK, $lang)}>
+      {#each PAGE_ROWS as row (row.id)}
+        <p class="glabel mono">
+          <span class="l-bg">{row.label.bg}</span>
+          <span class="l-en">{row.label.en}</span>
+        </p>
+        <div class="routes">
+          {#each row.links as tool (tool.id)}
+            <a class="route-link tap" href={langHref(tool.href, $lang)}>
+              <span class="l-bg">{tool.label.bg}</span>
+              <span class="l-en">{tool.label.en}</span>
+            </a>
+          {/each}
+        </div>
+      {/each}
+    </nav>
 
     <p class="glabel mono">
       <span class="l-bg">{COPY.footerGroupLegalK.bg}</span>
@@ -372,6 +358,20 @@
     color: var(--muted);
     line-height: 1.6;
   }
+  /* One landmark, three rows of the footer's own grid. */
+  .pages {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    row-gap: inherit;
+  }
+  @media (max-width: 560px) {
+    .pages {
+      grid-template-columns: 1fr;
+      row-gap: 4px;
+    }
+  }
   /* Each group wraps inside its own cell, so a group never interleaves with
      another one — which is what `space-between` over ten loose items did at every
      width between 900 and 1300px. */
@@ -382,12 +382,13 @@
     flex-wrap: wrap;
   }
   /* Every link here takes taps over 44px (`.tap`), so wrapped rows need that
-     much pitch or each answers for part of the row above it. The label then
-     stands further off, so a group still ends before the next one starts. */
+     much pitch or each answers for part of the row above it, and a word as
+     short as «Deal» needs the same room beside it. The label then stands
+     further off, so a group still ends before the next one starts. */
   @media (pointer: coarse) {
     .routes,
     .legal-links {
-      row-gap: 24px;
+      gap: 24px;
     }
   }
   @media (pointer: coarse) and (max-width: 560px) {

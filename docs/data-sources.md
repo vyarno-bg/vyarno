@@ -535,7 +535,7 @@ doc named in the middle column.
 | Change a formula | [`math.md`](./math.md) → `site/src/lib/mirror.js` → `verify_mirror_math.mjs` | put arithmetic in a component or a `$derived` |
 | Change the gross↔net payroll math | [`math.md`](./math.md) §"Gross ↔ net (BG payroll)" → `mirror.js` → `verify_net_salary.mjs` | land it in `verify_mirror_math.mjs`: only the round-trip property there catches the piecewise inverse |
 | Change which number feeds a formula | [`site.md`](./site.md) §"The five-layer split" → the `view/` module for that subject → `verify_view_<stem>.mjs` | wire it inside a `$derived`, or in `calculator.svelte.js` |
-| Change the chrome every page carries | `site/src/lib/SiteHeader.svelte` or `SiteFooter.svelte` → their route lists → `verify_render_layout.mjs` / `verify_render_shell.mjs` | let a page write its own masthead or footer |
+| Change the chrome every page carries | `site/src/lib/nav.js` for which pages it names, `SiteHeader.svelte` or `SiteFooter.svelte` for how → `verify_render_nav.mjs` / `verify_render_layout.mjs` / `verify_render_shell.mjs` | let a page write its own masthead or footer, or a list of pages of its own |
 | Retarget an existing upstream | the connector → its gate → this file's section for it → [`legal.md`](./legal.md) if the terms differ → `release_calendar.py` if the release moves | leave the old dataset id in a citation: a dataset that sounds right puts no figure on the page |
 | Change a release window | `release_calendar.py` — widen `days`/`bands`, restate `observed` as the instant somebody watched | trim a window to the one release that was seen; a probe costs one request and a closed window costs a period |
 

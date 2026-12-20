@@ -1,11 +1,11 @@
 /**
  * The site's tools, and the one list of them.
  *
- * The masthead, the phone's tab bar, the housing row, the calculator's tiles
- * and `/vsichko/` all read this file, so a page is added to every one of them
- * by adding one entry here. Five surfaces with a list each are five chances
- * for a page to be missing from the one a reader uses, and for one page to go
- * by three names.
+ * The masthead, the phone's tab bar, the housing row, the calculator's tiles,
+ * `/vsichko/` and the footer all read this file, so a page is added to every
+ * one of them by adding one entry here. Six surfaces with a list each are six
+ * chances for a page to be missing from the one a reader uses, and for one
+ * page to go by three names.
  *
  * `verify_render_prerender.mjs` holds it from both ends: every page the build
  * writes is reached from an entry here or from `/vsichko/`, and every entry

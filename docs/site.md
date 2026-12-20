@@ -266,9 +266,9 @@ prop is a page asking for a second header — `site/AGENTS.md`
 §"`components/` is the calculator's" is why.
 
 **Every way between pages reads `src/lib/nav.js`**: the masthead, the phone's
-tab bar, the housing row, the calculator's tiles and `/vsichko/`. A new page is
-one entry there, and `verify_render_prerender.mjs` fails a page the build writes
-that neither `nav.js` nor `/vsichko/` reaches.
+tab bar, the housing row, the calculator's tiles, `/vsichko/` and the footer. A
+new page is one entry there, and `verify_render_prerender.mjs` fails a page the
+build writes that neither `nav.js` nor `/vsichko/` reaches.
 
 **Every destination is a word, and nothing is folded behind a `☰`.** On a wide
 screen the bar is one sticky row of words with «Жилище» as a labelled

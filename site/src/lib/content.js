@@ -2678,35 +2678,14 @@ export const COPY = {
     bg: "Какво прави пазарът на жилища",
     en: "What the property market is doing",
   },
-  // The footer's route labels, one per page of published figures. Longer than
-  // the masthead's chips — «кредити» works in a row of four words and not in a
-  // row of links — and NO ARROW on any of them: one of the three carried a «→»
-  // and the others did not, which read as the odd one out rather than as
-  // emphasis, and a list rendered from one loop cannot carry a decoration only
-  // some members have.
-  // Paired with `howFooterK` under it on purpose. «Твоите числа» beside «Числата
-  // за България» is the whole difference between the two pages said in four
-  // words; «Калкулаторът» names the tool and leaves a reader to work out what it
-  // calculates.
-  calcFooterK: { bg: "Твоите числа", en: "Your own numbers" },
-  howFooterK: { bg: "Числата за България", en: "Bulgaria's numbers" },
-  marketFooterK: { bg: "Пазарът на жилища", en: "The property market" },
-  creditFooterK: { bg: "Кредитите в България", en: "Borrowing in Bulgaria" },
   // Names the group for a reader arriving by keyboard or screen reader. The
-  // legal nav beside it is labelled "legal"; this one holds the pages of
-  // figures, which is a different landmark and needs a different name.
-  footerRoutesK: { bg: "страници с числа", en: "pages of figures" },
-  // The three group labels a reader SEES in the footer, drawn in the same
-  // register `Legal.svelte`'s identity rows draw a `dt` in. Eleven links in one
-  // undifferentiated row is a list of eleven things to read; a page of this
-  // site, a legal document and an address somewhere else are three kinds of
-  // destination, and saying which is which costs three words.
-  //
-  // Separate keys from `footerRoutesK` above, which names the same group for a
-  // screen reader: «страници с числа» is what a landmark is called and «Страници»
-  // is what a column is headed, and one string cannot be both without reading
-  // wrong in one of the two places.
-  footerGroupPagesK: { bg: "Страници", en: "Pages" },
+  // legal nav beside it is labelled "legal"; this one holds the site's own
+  // pages, which is a different landmark and needs a different name.
+  footerRoutesK: { bg: "страниците на Вярно", en: "Vyarno's pages" },
+  // The group labels a reader SEES in the footer beside the three `nav.js`
+  // groups, drawn in the register `Legal.svelte`'s identity rows draw a `dt` in.
+  // A page of this site, a legal document and an address somewhere else are
+  // different kinds of destination, and saying which is which costs a word.
   footerGroupLegalK: { bg: "Документи", en: "Documents" },
   // Names the two links under it — the repository and the Facebook page — by
   // what they are rather than by where they are. A group headed «Другаде» tells
@@ -3996,7 +3975,6 @@ export const COPY = {
     bg: "Брутото е на НСИ, а нетото до него е наша сметка по ставките за {year} г.",
     en: "The gross is NSI's, and the net beside it is our conversion at the {year} rates.",
   },
-  salFooterK: { bg: "Заплатата: нето и бруто", en: "Pay: net and gross" },
   salTagline: { bg: "заплатата", en: "pay" },
   // Under the calculator's pay field, and the way back from the page to it.
   salFromCalcK: {
@@ -4059,7 +4037,6 @@ export const COPY = {
   // «сделка» because the buyer and the seller both call the day at the notary
   // that; «покупка» would leave the seller out of the masthead.
   dealTagline: { bg: "сделката с имот", en: "a property deal" },
-  dealFooterK: { bg: "Разходите по сделка с имот", en: "What a property deal costs" },
   dealMoreK: {
     bg: "Колко струва самото купуване, ред по ред",
     en: "What the buying itself costs, line by line",
@@ -4334,9 +4311,7 @@ export const COPY = {
     en: "Personal Income Tax Act, art. 48 as amended, State Gazette No. 113 of 2007",
   },
 
-  // `/ceni/`, the price list. The footer carries the route and the masthead
-  // does not: it already holds five, on two rows on a phone.
-  prcFooterK: { bg: "Какво поскъпна", en: "What went up in price" },
+  // `/ceni/`, the price list.
   prcTagline: { bg: "цените", en: "prices" },
   prcH1: { bg: "Какво поскъпна", en: "What went up in price" },
   // One lead per window, each naming its own months; the two tiles under it
