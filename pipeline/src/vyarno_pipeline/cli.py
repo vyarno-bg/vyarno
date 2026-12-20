@@ -435,6 +435,32 @@ def _month_before(period: str) -> str:
     return f"{year - 1}-12" if month == 1 else f"{year}-{month - 1:02d}"
 
 
+# Seconds before the second and third attempts of an arm that exited 4, the
+# one failure another attempt cures: refresh-credit's only November 2026
+# backstop died on an ЕЦБ 504 and nothing ran it again. Three attempts of the
+# slowest failure, ДВ's two 60 s timeouts, still end inside refresh.yml's 15 min.
+NETWORK_RETRY_WAITS = (60.0, 180.0)
+
+
+def _retrying_network(arm: Callable[[], None], retry: bool) -> None:
+    """Run `arm`, again after each wait while it exits 4 and `retry` is set.
+
+    Exit 2 and 3 are the upstream's shape and a gate: the same answer a minute
+    later, so they are raised at once. The last attempt's exit is the run's.
+    """
+    for wait in NETWORK_RETRY_WAITS if retry else ():
+        try:
+            arm()
+        except SystemExit as stop:
+            if stop.code != 4:
+                raise
+            click.echo(f"network failure (exit 4): trying again in {wait:.0f} s", err=True)
+            time.sleep(wait)
+        else:
+            return
+    arm()
+
+
 @main.command(name="refresh")
 @click.option(
     "--source",
@@ -488,39 +514,41 @@ def _month_before(period: str) -> str:
 @click.option(
     "--skip-link-check", is_flag=True, help="Skip per-CP URL body validation. CI/sandbox only."
 )
+@click.option(
+    "--retry-network",
+    is_flag=True,
+    help=(
+        "Run an arm that exits 4 twice more, 60 s and then 180 s later. For an "
+        "unattended run; by hand, a 403 that will not change is better met once."
+    ),
+)
 def refresh(
     source: str,
     out: Path,
     geo: str,
     since_year: int,
     skip_link_check: bool,
+    retry_network: bool,
 ) -> None:
     """Pull latest observations, validate, write /data/published/*.json."""
     out.mkdir(parents=True, exist_ok=True)
     as_of = clock.today()
+    arms: list[tuple[str, Callable[[], None]]] = [
+        ("hicp", lambda: _refresh_hicp(out, geo, since_year, skip_link_check, as_of)),
+        ("unemployment", lambda: _refresh_unemployment(out, geo, as_of)),
+        ("mortgage", lambda: _refresh_mortgage(out, as_of)),
+        ("credit", lambda: _refresh_credit(out, as_of)),
+        ("city-price", lambda: _refresh_city_price(out, as_of)),
+        ("region-salary", lambda: _refresh_region_salary(out, as_of)),
+        ("sector-salary", lambda: _refresh_sector_salary(out, as_of)),
+        ("salary-dist", lambda: _refresh_salary_dist(out, as_of)),
+        ("payroll", lambda: _refresh_payroll(out, as_of)),
+        ("house-market", lambda: _refresh_house_market(out, geo, skip_link_check, as_of)),
+        ("nsi-housing", lambda: _refresh_nsi_housing(out, as_of)),
+    ]
 
-    if source == "hicp":
-        _refresh_hicp(out, geo, since_year, skip_link_check, as_of)
-    elif source == "unemployment":
-        _refresh_unemployment(out, geo, as_of)
-    elif source == "mortgage":
-        _refresh_mortgage(out, as_of)
-    elif source == "credit":
-        _refresh_credit(out, as_of)
-    elif source == "city-price":
-        _refresh_city_price(out, as_of)
-    elif source == "region-salary":
-        _refresh_region_salary(out, as_of)
-    elif source == "sector-salary":
-        _refresh_sector_salary(out, as_of)
-    elif source == "salary-dist":
-        _refresh_salary_dist(out, as_of)
-    elif source == "payroll":
-        _refresh_payroll(out, as_of)
-    elif source == "house-market":
-        _refresh_house_market(out, geo, skip_link_check, as_of)
-    elif source == "nsi-housing":
-        _refresh_nsi_housing(out, as_of)
+    if source in dict(arms):
+        _retrying_network(dict(arms)[source], retry_network)
     elif source == "all":
         # **`all` is eight publishes, not one transaction.** Each arm writes its
         # own file the moment it has passed its own gates, so an arm that fails
@@ -541,22 +569,9 @@ def refresh(
         # the completed arms is the difference between re-running one and
         # re-running eight.
         done: list[str] = []
-        arms: list[tuple[str, Callable[[], None]]] = [
-            ("hicp", lambda: _refresh_hicp(out, geo, since_year, skip_link_check, as_of)),
-            ("unemployment", lambda: _refresh_unemployment(out, geo, as_of)),
-            ("mortgage", lambda: _refresh_mortgage(out, as_of)),
-            ("credit", lambda: _refresh_credit(out, as_of)),
-            ("city-price", lambda: _refresh_city_price(out, as_of)),
-            ("region-salary", lambda: _refresh_region_salary(out, as_of)),
-            ("sector-salary", lambda: _refresh_sector_salary(out, as_of)),
-            ("salary-dist", lambda: _refresh_salary_dist(out, as_of)),
-            ("payroll", lambda: _refresh_payroll(out, as_of)),
-            ("house-market", lambda: _refresh_house_market(out, geo, skip_link_check, as_of)),
-            ("nsi-housing", lambda: _refresh_nsi_housing(out, as_of)),
-        ]
         for name, arm in arms:
             try:
-                arm()
+                _retrying_network(arm, retry_network)
             except BaseException:
                 # BaseException, because an arm's normal failure path is
                 # `sys.exit`, which raises SystemExit — not an Exception. Catching

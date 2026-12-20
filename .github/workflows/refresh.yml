@@ -17,7 +17,7 @@
 #   0 — published, JSON written
 #   2 — input/transform error (upstream shape changed)
 #   3 — a validation gate failed
-#   4 — network/HTTP
+#   4 — network/HTTP, after three attempts
 # Non-zero exits skip the commit/push/PR path entirely; the previously
 # published JSON stays in place. Nothing partial is ever written.
 
@@ -129,10 +129,14 @@ jobs:
 
       - name: Run pipeline
         working-directory: pipeline
+        # `--retry-network`: nobody is watching this run, so an upstream that
+        # does not answer (exit 4) is asked twice more, minutes apart, before
+        # the run goes red. `cli.py#NETWORK_RETRY_WAITS` holds the waits.
         run: |
           set -euo pipefail
           .venv/bin/vyarno-pipeline refresh \
             --source "$SOURCE" \
+            --retry-network \
             --out ../data/published
 
       - name: Capture changed files

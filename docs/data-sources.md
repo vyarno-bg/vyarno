@@ -205,6 +205,13 @@ release's window has been open starts the arm anyway**, six hours apart at
 most: the run reads with the connector's own client, and one that finds nothing
 new opens no pull request.
 
+Retries inside the connectors are uneven on purpose: the ЕЦБ and ДВ ones ask
+once more on a timeout or a 5xx, БНБ's on its firewall page, the others not at
+all. What evens them out is one level up. `refresh.yml` passes
+`--retry-network`, so an arm that exits 4 is run twice more, 60 and then 180
+seconds later (`cli.py#NETWORK_RETRY_WAITS`), and a gate or a parse failure is
+never run again.
+
 ### The 2026-01-01 eurozone boundary
 
 Pre-2026 BG central-bank data and several Eurostat BG series have a

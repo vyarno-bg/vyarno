@@ -115,6 +115,9 @@ correct data is a wrong formula, not a tight number.
 | `3` | a validation gate failed |
 | `4` | network / HTTP error — upstream down, timeout, rate limit, БНБ TLS chain |
 
+`refresh.yml` passes `--retry-network`, which runs an arm that exited 4 twice
+more, minutes apart. A run by hand does not: it meets the failure once.
+
 ## Dated tables
 
 Legislative constants have no machine-readable feed, so they live as dated
