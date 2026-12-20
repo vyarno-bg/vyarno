@@ -18,7 +18,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { homePriceFor, homePriceBasis, clampTerm, mortgagePanel } from "../src/lib/view/home.js";
+import {
+  homePriceFor,
+  homePriceBasis,
+  clampTerm,
+  termIsUsable,
+  mortgagePanel,
+} from "../src/lib/view/home.js";
 import { annuityPayment } from "../src/lib/mirror.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
@@ -134,6 +140,27 @@ test("clampTerm leaves an emptied term empty rather than making it a zero-year l
   // typed «020» — and the zero-year annuity it priced is an infinite payment.
   assert.equal(clampTerm(null, LIMITS), null);
   assert.ok(Number.isNaN(clampTerm(NaN, LIMITS)));
+});
+
+test("mortgagePanel quotes nothing over a term it cannot price", () => {
+  // The box's `min` does not stop a typed, cleared or restored value. A
+  // zero-year annuity is an infinite payment, and a negative term gives a
+  // negative one — which sat "under the line and within budget".
+  const args = { price: 150000, ratePct: 2.43, netSalary: 2500, eurPerM2: 2000, limits: LIMITS };
+  for (const termYears of [null, NaN, 0, -5, 0.5]) {
+    assert.equal(termIsUsable(termYears), false, `${termYears} passed as a term`);
+    const p = mortgagePanel({ ...args, termYears });
+    assert.equal(p.termMissing, true, `term ${termYears} was priced`);
+    for (const key of ["payment", "sharePct", "capGap", "maxLoan", "maxPrice", "maxM2"]) {
+      assert.equal(p[key], 0, `${key} is ${p[key]} over a term of ${termYears}`);
+    }
+    assert.equal(p.overCap, false);
+    // The loan does not depend on the term, so it is still what the price says.
+    assert.ok(near(p.loan, 127500, 1e-9));
+  }
+  const priced = mortgagePanel({ ...args, termYears: 25 });
+  assert.equal(priced.termMissing, false);
+  assert.ok(priced.payment > 0 && Number.isFinite(priced.payment));
 });
 
 test("mortgagePanel amortises the AAR, never the fee-inclusive APRC", () => {

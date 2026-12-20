@@ -525,6 +525,30 @@ test(
   }
 );
 
+test("the home row quotes no payment while the term box holds no term", { skip }, async () => {
+  // `view/home.js#termIsUsable` decides it; this is that the row was handed the
+  // answer. A cleared box used to print an infinite payment, and «-5» a
+  // negative one with «под границата и се побира в бюджета» beside it.
+  await withApp(async (page, errors) => {
+    await page.selectOption("#region-select", "sofiya");
+    await page.locator("#inSalary").fill("2500");
+    const homeToggle = page.locator(".homeTog input[type=checkbox]").first();
+    if (await homeToggle.count()) await homeToggle.check();
+    await page.waitForTimeout(300);
+    const row = page.locator(".r-row", { hasText: "колкото изкарваш" }).first();
+    assert.match(await row.innerText(), /вноска при/, "the scenario never priced a payment");
+
+    for (const typed of ["", "0", "-5"]) {
+      await page.locator("#inTerm").fill(typed);
+      await page.waitForTimeout(300);
+      const text = await row.innerText();
+      assert.match(text, /Въведи срок на кредита/, `term «${typed}»: the row does not ask for one`);
+      assert.doesNotMatch(text, /вноска при|границата|∞|Infinity|NaN/, `term «${typed}»: ${text}`);
+    }
+    assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
+
 test("the home block prices nothing before a €/m² has a source", { skip }, async () => {
   // **The state this is for looks exactly like a working one.** With no place
   // chosen, `cityEurPerM2` falls back to
