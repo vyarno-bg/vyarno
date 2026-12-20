@@ -537,6 +537,80 @@ for (const path of ["/", "/en/"]) {
   });
 }
 
+/** Where the masthead is drawn in the window, once it has finished moving. */
+async function mastheadBox(page) {
+  await page.waitForTimeout(350);
+  return page.evaluate(() => {
+    const r = document.querySelector("header.site").getBoundingClientRect();
+    return { top: Math.round(r.top), bottom: Math.round(r.bottom), y: Math.round(scrollY) };
+  });
+}
+
+test("the masthead leaves a phone screen going down and returns going up", { skip }, async () => {
+  // Two rows of bar are an eighth of a 740px screen, and pinned they were an
+  // eighth of every screen of the reader's own numbers. The return matters as
+  // much as the leaving: a bar that only went away would put the routes a
+  // whole page of scrolling back.
+  await withApp(
+    async (page, errors) => {
+      await page.mouse.move(180, 400);
+      await page.mouse.wheel(0, 900);
+      const gone = await mastheadBox(page);
+      assert.ok(gone.bottom <= 0, `scrolled down, the bar still covers ${gone.bottom}px`);
+
+      // A thumb resting on the glass drifts; a deliberate flick does not.
+      await page.mouse.wheel(0, -12);
+      const drift = await mastheadBox(page);
+      assert.ok(drift.bottom <= 0, "12px of upward drift brought the bar back over the text");
+      await page.mouse.wheel(0, -80);
+      const back = await mastheadBox(page);
+      assert.equal(back.top, 0, "scrolling up did not bring the bar back");
+      assert.ok(back.y > 600, "the bar came back only because the page returned to the top");
+
+      // Tabbed into while it is away, it has to be where the focus ring is.
+      // The slider is focused by key so the next focus counts as a keyboard's.
+      await page.locator("#sliders input[type=range]").first().focus();
+      await page.keyboard.press("Tab");
+      await page.mouse.wheel(0, 200);
+      const away = await mastheadBox(page);
+      assert.ok(away.bottom <= 0, "the bar did not leave again");
+      await page.evaluate(() => document.querySelector("header.site a.brand").focus());
+      const focused = await mastheadBox(page);
+      assert.equal(focused.top, 0, "keyboard focus is inside a bar that is off the screen");
+      // The bar comes to the reader. A browser that has to scroll to "reach" a
+      // sticky bar moves the page instead, and loses their place in it.
+      assert.equal(focused.y, away.y, "focusing the bar moved the page under the reader");
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/",
+    { viewport: { width: 360, height: 740 } }
+  );
+});
+
+test(
+  "the masthead stays on a wide screen, and never takes a fifth of a short one",
+  { skip },
+  async () => {
+    // One row on a desktop is 57px and worth its place. The other end is a phone
+    // on its side or a page at 200% text, where the same bar is a quarter of the
+    // window: there it scrolls away with the page and nothing brings it back.
+    await withApp(async (page, errors) => {
+      await page.mouse.move(400, 400);
+      await page.mouse.wheel(0, 900);
+      assert.equal((await mastheadBox(page)).top, 0, "the bar left a 1280px screen");
+
+      await page.setViewportSize({ width: 740, height: 360 });
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.mouse.move(400, 200);
+      await page.mouse.wheel(0, 900);
+      await page.mouse.wheel(0, -200);
+      const short = await mastheadBox(page);
+      assert.ok(short.y > 400 && short.bottom <= 0, "a bar over a fifth of the window came back");
+      assert.deepEqual(errors, [], errors.join(" | "));
+    });
+  }
+);
+
 test("a portrait tablet gets two columns, not the phone stack", { skip }, async () => {
   // 820px is an iPad in portrait, and at 880 it was taking the phone layout —
   // salary field 2,465px down a screen with room for both columns side by

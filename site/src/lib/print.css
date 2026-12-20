@@ -68,13 +68,15 @@
    * The masthead keeps its name and loses its controls.
    *
    * Sticky positioning prints the bar over whatever the first page break put
-   * under it, and the four routes and two switches are affordances for a
-   * cursor: on paper they are six words that do nothing, at the top of the one
-   * page a reader is most likely to look at. The wordmark stays because it is
-   * what says whose figures these are.
+   * under it, a reader who scrolled down a phone before printing has it slid
+   * off the sheet altogether, and the four routes and two switches are
+   * affordances for a cursor: on paper they are six words that do nothing, at
+   * the top of the one page a reader is most likely to look at. The wordmark
+   * stays because it is what says whose figures these are.
    */
   header.site {
     position: static !important;
+    transform: none !important;
     backdrop-filter: none !important;
   }
   header.site nav.routes,
