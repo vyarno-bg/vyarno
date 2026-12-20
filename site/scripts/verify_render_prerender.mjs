@@ -876,3 +876,28 @@ test("the cross-city table is the index of the city pages", { skip: needsBuild }
     }
   }
 });
+
+test("every point a served chart marks sits inside the chart", { skip: needsBuild }, async () => {
+  // A `$derived` the server re-runs on every read hands a template two builds
+  // of one series, and an index looked up in the other build is -1: /market/'s
+  // peak ring was served left of its chart. Read over every circle on every
+  // page, so a chart added later is held without an edit.
+  let seen = 0;
+  for (const page of SERVED_PAGES) {
+    const html = await servedText(...page);
+    for (const [, box, inner] of html.matchAll(/<svg[^>]*viewBox="([^"]+)"[^>]*>(.*?)<\/svg>/gs)) {
+      const [x0, y0, w, h] = box.trim().split(/\s+/).map(Number);
+      for (const [circle] of inner.matchAll(/<circle\b[^>]*>/g)) {
+        const cx = Number(/\bcx="([^"]+)"/.exec(circle)?.[1]);
+        const cy = Number(/\bcy="([^"]+)"/.exec(circle)?.[1]);
+        if (!Number.isFinite(cx) || !Number.isFinite(cy)) continue;
+        seen++;
+        assert.ok(
+          cx >= x0 - 0.5 && cx <= x0 + w + 0.5 && cy >= y0 - 0.5 && cy <= y0 + h + 0.5,
+          `${page.join("/")} marks a point at (${cx}, ${cy}), outside its ${box} chart`
+        );
+      }
+    }
+  }
+  assert.ok(seen > 0, "no served chart marks a point, so this read nothing");
+});

@@ -405,6 +405,11 @@ async function compile(name, source) {
     // The HTML entries are the client build's; this one is a single
     // JavaScript entry, and `publicDir` would copy the fonts a second time.
     publicDir: false,
+    // The one Svelte `svelte/server` renders with. A bundled copy has an SSR
+    // context the renderer never sets, so every `$derived` re-runs on each
+    // read: two builds of one series in one template, and a city page built
+    // some 350 times per render.
+    ssr: { external: ["svelte"] },
     build: {
       ssr: resolve(SITE, source),
       outDir: SSR_OUT,
