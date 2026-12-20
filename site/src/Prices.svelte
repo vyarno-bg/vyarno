@@ -6,8 +6,8 @@
    * The menu of divisions, the search box and the list are the page, on the
    * first screen of a phone. Every row is in the served HTML in the default
    * order, so a crawler and a reader without JavaScript get the whole list; the
-   * bundle adds the menu's narrowing, the search and the other orders. The
-   * wiring is `view/prices.js`.
+   * bundle adds the menu's narrowing, the search, the other orders and each
+   * row's story in money. The wiring is `view/prices.js`.
    */
   import { onMount } from "svelte";
   import { lang, langHref } from "./lib/stores.js";
@@ -31,6 +31,7 @@
     inGroup,
     priceGroups,
     priceList,
+    priceStory,
     queryTerms,
     rowId,
     rowMatches,
@@ -40,9 +41,23 @@
     startGroup,
     startSort,
   } from "./lib/view/prices.js";
-  import { httpUrl, integer, monthShort, number, percentSigned } from "./lib/format.js";
+  import {
+    euro,
+    httpUrl,
+    integer,
+    monthShort,
+    number,
+    percentSigned,
+    periodLong,
+  } from "./lib/format.js";
 
-  const { payloads = null, servedLang = null, fragment = "", group: asked = "" } = $props();
+  const {
+    payloads = null,
+    servedLang = null,
+    fragment = "",
+    group: asked = "",
+    prerender = false,
+  } = $props();
 
   if (servedLang) lang.set(servedLang);
 
@@ -74,6 +89,8 @@
   // The row a link named. `:target` alone cannot say it: the browser fixed
   // its target in the served HTML, and the mount replaced that row.
   let mark = $state(fragment.toLowerCase());
+  // The one row whose story is open, by code.
+  let open = $state(null);
 
   const ordered = $derived(sortedRows(list.rows, sort, win));
   const parts = $derived(rowParts(ordered, sort));
@@ -110,6 +127,7 @@
   };
   const TOP_LEAD = { euro: COPY.prcTopEuro, y1: COPY.prcTopY1, long: COPY.prcTopLong };
   const FLAG = { b: COPY.mktFlagB, e: COPY.mktFlagE, p: COPY.mktFlagP, d: COPY.mktFlagD };
+  const MONEY = { euro: COPY.prcMoneyEuro, long: COPY.prcMoneyLong };
 
   // One drawing per division, to `Icon.svelte`'s rules: 24 units, a 1.75
   // stroke, round ends and no fill. Here rather than there because no other
@@ -210,10 +228,94 @@
   const tone = (v) => (!Number.isFinite(v) ? "gap" : v > 0 ? "up" : v < 0 ? "down" : "");
   const bar = (row, w) =>
     w === win ? (barLength(row.change[w], scale)?.toFixed(3) ?? null) : null;
+
+  /**
+   * A sentence and the figure in it, apart, so the figure can be set in bold
+   * with no markup in the copy: the template is filled with a marker where the
+   * figure goes and cut there, and each language keeps its own word order.
+   */
+  const CUT = "\u2063";
+  function around(copy, subs) {
+    const [before, after = ""] = t(copy, $lang, { ...subs, v: CUT }).split(CUT);
+    return { before, after };
+  }
+  /** A bar's name under it: the year of a December, the month of the latest. */
+  const when = (at) => (at.endsWith("-12") ? at.slice(0, 4) : month(at));
 </script>
 
 <!-- The † on a Bulgarian name that is our translation (`prcOurs` says what it means). -->
 {#snippet named(row)}{row.name[$lang]}{#if row.ours && $lang === "bg"}<sup>†</sup>{/if}{/snippet}
+
+<!-- A row's name and its share, and with the bundle the button that opens
+     its story: the served page has nothing to open it with. -->
+{#snippet heading(row, meta)}
+  {#if prerender}
+    <span class="nm">{@render named(row)}</span>
+    <span class="meta">{meta}</span>
+  {:else}
+    <button
+      type="button"
+      class="opens tap"
+      aria-expanded={open === row.code}
+      aria-controls={open === row.code ? `story-${rowId(row.code)}` : undefined}
+      onclick={() => (open = open === row.code ? null : row.code)}
+    >
+      <span class="nm">{@render named(row)}<span class="chev" aria-hidden="true"></span></span>
+      <span class="meta">{meta}</span>
+    </button>
+  {/if}
+{/snippet}
+
+<!-- What the row's change means in money, its Decembers since the long
+     window's start, and the readings both are worked out from. -->
+{#snippet tale(row)}
+  {@const story = priceStory(row, list.windows)}
+  <div class="tale">
+    {#each story.money as m (m.window)}
+      {@const said = around(MONEY[m.window], {
+        from: periodLong(m.from, $lang),
+        to: periodLong(m.to, $lang),
+      })}
+      <p class="money">{said.before}<b>{euro(m.value, $lang, 2)}</b>{said.after}</p>
+    {/each}
+    {#if story.history}
+      <figure class="hist">
+        <figcaption>
+          {t(COPY.prcHistHead, $lang, { from: periodLong(story.history[0].at, $lang) })}
+        </figcaption>
+        <div
+          class="bars"
+          role="img"
+          aria-label={story.history.map((h) => `${when(h.at)}: ${euro(h.value, $lang)}`).join("; ")}
+        >
+          {#each story.history as h (h.at)}
+            <span class="at">{when(h.at)}</span>
+            <span class="track">
+              <span class="bar {h.latest ? tone(h.value - 100) : ''}" style:--v={h.share.toFixed(4)}
+              ></span>
+            </span>
+            <span class="v">{euro(h.value, $lang)}</span>
+          {/each}
+        </div>
+      </figure>
+    {:else if story.late && list.windows.long}
+      <p class="late">
+        {t(COPY.prcHistLate, $lang, { m: month(story.late), y: list.windows.long.year })}
+      </p>
+    {/if}
+    <p class="inputs">
+      {t(COPY.prcStoryInputs, $lang, {
+        b: list.indexBase ?? "",
+        list: story.inputs
+          .map((i) =>
+            t(COPY.prcStoryReading, $lang, { v: number(i.value, 2, $lang), m: month(i.at) })
+          )
+          .join(", "),
+      })}
+      <a href={row.url.index} rel="noopener">{t(COPY.prcStoryCheck, $lang)} ↗</a>
+    </p>
+  </div>
+{/snippet}
 
 <svelte:window onhashchange={() => (mark = location.hash.slice(1).toLowerCase())} />
 
@@ -383,10 +485,7 @@
       {#if total}
         <tbody class="ref">
           <tr id="cp00" class:mark={mark === "cp00"}>
-            <th scope="row">
-              <span class="nm">{@render named(total)}</span>
-              <span class="meta">{t(COPY.prcTotalMeta, $lang)}</span>
-            </th>
+            <th scope="row">{@render heading(total, t(COPY.prcTotalMeta, $lang))}</th>
             {#each windows as w (w)}
               <td class="num {tone(total.change[w])}" data-w={w}>{pct(total.change[w])}</td>
             {/each}
@@ -401,6 +500,11 @@
               </a>
             </td>
           </tr>
+          {#if open === total.code}
+            <tr class="story" id="story-{rowId(total.code)}">
+              <td colspan={windows.length + 2}>{@render tale(total)}</td>
+            </tr>
+          {/if}
         </tbody>
       {/if}
       {#each parts as part (part.key)}
@@ -421,12 +525,12 @@
             >
               <th scope="row">
                 {#each row.ids.filter((id) => id !== rowId(row.code)) as id (id)}<span {id}
-                  ></span>{/each}<span class="nm">{@render named(row)}</span>
-                <span class="meta">
-                  {row.within[$lang]
+                  ></span>{/each}{@render heading(
+                  row,
+                  row.within[$lang]
                     ? t(COPY.prcShareIn, $lang, { w: share(row.weight), g: row.within[$lang] })
-                    : t(COPY.prcShare, $lang, { w: share(row.weight) })}
-                </span>
+                    : t(COPY.prcShare, $lang, { w: share(row.weight) })
+                )}
               </th>
               {#each windows as w (w)}
                 <td class="num {tone(row.change[w])}" data-w={w} style:--m={bar(row, w)}>
@@ -446,6 +550,16 @@
                 </a>
               </td>
             </tr>
+            {#if open === row.code}
+              <tr
+                class="story"
+                id="story-{rowId(row.code)}"
+                hidden={!shown.has(row.code)}
+                style:--d={sort === "tree" ? row.depth : null}
+              >
+                <td colspan={windows.length + 2}>{@render tale(row)}</td>
+              </tr>
+            {/if}
           {/each}
         </tbody>
       {/each}
@@ -903,6 +1017,103 @@
     text-decoration: none;
     color: var(--real);
   }
+  /* The name is the button that opens the row's story: the whole cell,
+     looking like the name it was, with a chevron to say it opens. */
+  .plist :global(.opens) {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .plist :global(.opens:hover .nm) {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+  }
+  .plist :global(.chev) {
+    display: inline-block;
+    width: 0.4em;
+    height: 0.4em;
+    margin-left: 0.45em;
+    border-right: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    transform: translateY(-0.22em) rotate(45deg);
+  }
+  .plist :global([aria-expanded="true"] .chev) {
+    transform: translateY(0.05em) rotate(-135deg);
+  }
+  .plist :global(tr:has(> th > [aria-expanded="true"]) > *) {
+    border-bottom-color: transparent;
+  }
+  .plist :global(tr.story td) {
+    padding: 0 0 14px calc(var(--d, 0) * 14px);
+  }
+  .tale {
+    max-width: 34rem;
+    font-size: var(--fs-small);
+    color: var(--ink-2);
+  }
+  .tale p {
+    margin: 0 0 6px;
+  }
+  .tale .money b {
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  /* Bars from zero, each period's name to the left and its figure to the
+     right, in HTML: the sizes follow the reader's text, not a box scaled to
+     fit. The latest bar takes the direction's colour, the Decembers one quiet
+     tone, because the latest is the figure the sentences above name. */
+  .hist {
+    margin: 8px 0 10px;
+  }
+  .hist figcaption {
+    margin-bottom: 4px;
+    font-size: var(--fs-fine);
+    color: var(--muted);
+  }
+  .bars {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 3px 8px;
+    font-family: var(--mono);
+    font-size: var(--fs-micro);
+  }
+  .bars .track {
+    display: block;
+  }
+  .bars .bar {
+    display: block;
+    width: calc(var(--v) * 100%);
+    height: 10px;
+    background: var(--control-line);
+    border-radius: 0 2px 2px 0;
+    print-color-adjust: exact;
+  }
+  .bars .bar.up {
+    background: var(--erode);
+  }
+  .bars .bar.down {
+    background: var(--real);
+  }
+  .bars .v {
+    text-align: right;
+    color: var(--ink);
+  }
+  .tale .inputs {
+    font-size: var(--fs-fine);
+    color: var(--muted);
+  }
+  .tale .inputs a {
+    color: var(--real);
+  }
   .count .more {
     padding: 0;
     font: inherit;
@@ -965,6 +1176,9 @@
     .finder.blank,
     .groups {
       display: none;
+    }
+    .figs :global(tr.story td) {
+      grid-column: 1 / -1;
     }
     .figs,
     .figs :global(caption),

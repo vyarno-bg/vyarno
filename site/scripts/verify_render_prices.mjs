@@ -13,16 +13,25 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { published } from "./published-payload.mjs";
-import { priceRows, queryTerms, rowMatches, sortedRows } from "../src/lib/view/prices.js";
+import {
+  priceList,
+  priceRows,
+  priceStory,
+  queryTerms,
+  rowMatches,
+  sortedRows,
+} from "../src/lib/view/prices.js";
+import { euro } from "../src/lib/format.js";
 
 const ITEMS = published("hicp_items");
 const ROWS = ITEMS ? priceRows(ITEMS) : [];
+const WINDOWS = ITEMS ? priceList({ hicpItems: ITEMS }).windows : {};
 const noData = skip || (!ITEMS && "no hicp_items.json");
 
 /** The ids of the item rows a reader can see, in the order they stand. */
 const visibleRows = (page) =>
   page
-    .locator("table.plist tbody:not(.ref) tr[id]")
+    .locator("table.plist tbody:not(.ref) tr[id]:not(.story)")
     .evaluateAll((trs) => trs.filter((tr) => tr.getClientRects().length).map((tr) => tr.id));
 
 /** A division's rows in Eurostat's order, as the page's ids. */
@@ -298,15 +307,25 @@ test(
     await withApp(
       async (page, errors) => {
         await page.fill("#prc-q", "хляб");
+        // A story the reader opened is part of what they left on screen.
+        await page
+          .locator("table.plist tbody:not(.ref) tr:not([hidden]) button.opens")
+          .first()
+          .click();
         await page.emulateMedia({ media: "print" });
         await page.waitForTimeout(250);
         const sheet = await page.evaluate(() => {
           const right = document.body.getBoundingClientRect().right;
           return {
-            rows: [...document.querySelectorAll("table.plist tbody:not(.ref) tr[id]")]
+            rows: [...document.querySelectorAll("table.plist tbody:not(.ref) tr[id]:not(.story)")]
               .filter((tr) => tr.checkVisibility())
               .map((tr) => tr.id),
             searched: document.querySelector("#prc-q").checkVisibility(),
+            story: (() => {
+              const tr = document.querySelector("table.plist tr.story");
+              const box = tr?.checkVisibility() && tr.getBoundingClientRect();
+              return Boolean(box && box.height > 40 && box.right <= right + 2);
+            })(),
             addresses: [...document.querySelectorAll("table.plist td.lnk a")]
               .filter((a) => a.checkVisibility())
               .map((a) => {
@@ -327,6 +346,7 @@ test(
         });
         assert.deepEqual(new Set(sheet.rows), expected("хляб"), "the sheet is not the search");
         assert.equal(sheet.searched, true, "the sheet does not say what it was searched for");
+        assert.equal(sheet.story, true, "the open story is not on the sheet, whole");
         for (const a of sheet.addresses) {
           assert.ok(a.full, `#${a.id} prints no address`);
           assert.ok(
@@ -598,6 +618,69 @@ test(
         { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
       );
     }
+  }
+);
+
+test(
+  "a row's name opens what its change means in money, one row at a time",
+  { skip: noData },
+  async () => {
+    // The figure a reader reads is a percentage; what they live with is euros.
+    // The sentences and the bars are the view's (`view/prices.js#priceStory`).
+    const late = ROWS.find((r) => r.change.long === null && r.change.euro !== null);
+    await withApp(async (page, errors) => {
+      await live(page);
+      const row = page.locator("tr#cp07221");
+      const button = row.locator("button.opens");
+      assert.equal(await button.getAttribute("aria-expanded"), "false");
+      await button.click();
+      assert.equal(await button.getAttribute("aria-expanded"), "true");
+      const id = await button.getAttribute("aria-controls");
+      assert.equal(await row.evaluate((tr) => tr.nextElementSibling?.id), id);
+
+      const story = page.locator(`#${id}`);
+      const want = priceStory(
+        ROWS.find((r) => r.code === "CP07221"),
+        WINDOWS
+      );
+      const said = await story.innerText();
+      for (const m of want.money) {
+        assert.ok(
+          said.includes(euro(m.value, "bg", 2)),
+          `the ${m.window} sentence misses its figure`
+        );
+      }
+      const chart = story.locator('[role="img"]');
+      const name = await chart.getAttribute("aria-label");
+      for (const h of want.history) {
+        assert.ok(name.includes(euro(h.value, "bg")), `the chart's name misses ${h.at}`);
+      }
+      assert.equal(await chart.locator(".bar").count(), want.history.length);
+      const check = story.locator("a[href]");
+      assert.match(await check.innerText(), /Евростат ↗$/);
+      assert.equal(
+        await check.getAttribute("href"),
+        ROWS.find((r) => r.code === "CP07221").url.index
+      );
+
+      // One open at a time, and the keyboard opens and closes it.
+      const other = page.locator("tr#cp04510 button.opens");
+      await other.focus();
+      await page.keyboard.press("Enter");
+      assert.equal(await page.locator("tr.story").count(), 1);
+      assert.equal(await button.getAttribute("aria-expanded"), "false");
+      await page.keyboard.press("Space");
+      assert.equal(await page.locator("tr.story").count(), 0);
+
+      // A series younger than the window says so rather than draw from a hole.
+      if (late) {
+        await page.locator(`tr#${late.code.toLowerCase()} button.opens`).click();
+        const short = page.locator("tr.story");
+        assert.equal(await short.locator('[role="img"]').count(), 0);
+        assert.match(await short.innerText(), /Евростат публикува този ред от/);
+      }
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/ceni/");
   }
 );
 
