@@ -722,7 +722,7 @@ test("a share printed as the 30% line is stated as on it, in both rows", { skip 
       await page.locator("#inSalary").fill(String(Math.round((100 * pm) / pct)));
       await page.waitForTimeout(300);
       const text = flat(await home.innerText());
-      assert.match(text, /= 30% от заплатата ти/, `mortgage at ${pct}%: ${text}`);
+      assert.match(text, /= 30% от нетния доход/, `mortgage at ${pct}%: ${text}`);
       assert.match(text, /Вноската е (точно )?на границата/, `mortgage at ${pct}%: ${text}`);
       assert.doesNotMatch(text, /се побира в бюджета/, `mortgage at ${pct}%: ${text}`);
     }

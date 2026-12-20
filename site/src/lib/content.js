@@ -1263,11 +1263,11 @@ export const COPY = {
     en: "Exactly level: your raise covers your prices.",
   },
   pocketNearUp: {
-    bg: "Почти на нула. Увеличението ти изпреварва твоите цени с мъничко.",
+    bg: "Почти на нула. Увеличението ти съвсем малко изпреварва цените в кошницата ти.",
     en: "Practically level. Your raise is a touch ahead of your prices.",
   },
   pocketNearDn: {
-    bg: "Почти на нула. Увеличението ти изостава мъничко от твоите цени.",
+    bg: "Почти на нула. Увеличението ти съвсем малко изостава от цените в кошницата ти.",
     en: "Practically level. Your raise falls a touch short of your prices.",
   },
   // NO raise is the most common state of all — and «увеличението е изядено»
@@ -1592,8 +1592,8 @@ export const COPY = {
   standStillK: { bg: "за да не изоставаш", en: "to stand still" },
   // **The answer here is in euro on the CONTRACT, and no percentage in it may
   // be one the row above already printed.** A target reading «трябва да е
-  // +5,6%, точно колкото се вдигнаха твоите цени» is π written out a second
-  // time, one line under «твоите цени: +5,6%»: nothing a reader learns, and
+  // +5,6%, точно колкото се вдигнаха цените ти» is π written out a second
+  // time, one line under «цените ти: +5,6%»: nothing a reader learns, and
   // nothing they can act on. A raise is asked for in bruto, and the gross that
   // delivers €56 in hand is not €56 — view/payroll.js#standStillPay inverts it
   // through each contract's own insurance ceiling, which is the one number on
@@ -2442,8 +2442,8 @@ export const COPY = {
     en: "≈€{pm2}/m² · source: <b>{src}</b>",
   },
   homeMort: {
-    bg: "вноска при {r}% за {t} г. ({d}% самоучастие): <b>€{pm}/мес</b> = <b>{s}%</b> от заплатата ти",
-    en: "payment at {r}% over {t} yrs ({d}% down): <b>€{pm}/mo</b> = <b>{s}%</b> of your pay",
+    bg: "вноска при {r}% за {t} г. ({d}% самоучастие): <b>€{pm}/мес</b> = <b>{s}%</b> от нетния доход",
+    en: "payment at {r}% over {t} yrs ({d}% down): <b>€{pm}/mo</b> = <b>{s}%</b> of net income",
   },
   // **What that share is a share OF, said where the share is.** The figure
   // above is the annuity, principal and interest, because that is what an
