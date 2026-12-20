@@ -225,6 +225,7 @@ export function pocketVerdictState(raisePct, pocketPct) {
  * @param {number} args.pocket         the same change in real terms, percent
  * @param {boolean} args.salaryAnswered  whether the reader replaced the placeholder
  * @param {Array<{ahead:number}>} args.ranks    one ladder position per earner
+ * @param {boolean} [args.ladderLoaded]  whether there is a ladder to rank against
  * @param {Array<{division:object, rate:number, share:number}>} args.ranked  contributions()
  * @returns {{pay:object, stand:object, mover:object}}
  */
@@ -233,6 +234,7 @@ export function answerLine({
   pocket = NaN,
   salaryAnswered = false,
   ranks = [],
+  ladderLoaded = true,
   ranked = [],
 }) {
   const positions = salaryAnswered ? (ranks ?? []) : [];
@@ -245,13 +247,17 @@ export function answerLine({
   const cheapest = spent.length ? spent.reduce((b, r) => (r.rate < b.rate ? r : b)) : null;
   return {
     pay: { state: pocketVerdictState(raise, pocket), pocketPct: pocket },
-    stand: ahead.length
-      ? {
-          state: ahead.length > 1 ? "many" : "one",
-          low: Math.min(...ahead),
-          high: Math.max(...ahead),
-        }
-      : { state: "unsaid", low: 0, high: 0 },
+    // "absent" before anything else: with no ladder there are no ranks either,
+    // and "unsaid" would ask for a salary that no answer could be read off.
+    stand: !ladderLoaded
+      ? { state: "absent", low: 0, high: 0 }
+      : ahead.length
+        ? {
+            state: ahead.length > 1 ? "many" : "one",
+            low: Math.min(...ahead),
+            high: Math.max(...ahead),
+          }
+        : { state: "unsaid", low: 0, high: 0 },
     mover: {
       // Sign-gated in both directions: a basket where nothing has risen must
       // not be told what rose fastest, and one where nothing has fallen must

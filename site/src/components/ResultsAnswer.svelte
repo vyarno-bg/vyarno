@@ -35,6 +35,7 @@
       pocket: calc.pocket,
       salaryAnswered: calc.earnersDirty,
       ranks: calc.ranks,
+      ladderLoaded: calc.ladder.length > 0,
       ranked: calc.ranked,
     })
   );
@@ -104,32 +105,36 @@
         <span class="l-en">{payCopy.en}</span>
       {/if}
     </li>
-    <li>
-      {#if answer.stand.state === "one"}
-        <span class="l-bg">
-          {@html t(COPY.answerStandOne, "bg", { r: fmt0(answer.stand.low) })}
-        </span>
-        <span class="l-en">
-          {@html t(COPY.answerStandOne, "en", { r: fmt0(answer.stand.low) })}
-        </span>
-      {:else if answer.stand.state === "many"}
-        <span class="l-bg">
-          {@html t(COPY.answerStandMany, "bg", {
-            low: fmt0(answer.stand.low),
-            high: fmt0(answer.stand.high),
-          })}
-        </span>
-        <span class="l-en">
-          {@html t(COPY.answerStandMany, "en", {
-            low: fmt0(answer.stand.low),
-            high: fmt0(answer.stand.high),
-          })}
-        </span>
-      {:else}
-        <span class="l-bg">{COPY.answerStandAsk.bg}</span>
-        <span class="l-en">{COPY.answerStandAsk.en}</span>
-      {/if}
-    </li>
+    <!-- With no ladder the line goes: `PercentileRow` says the dataset did not
+         load, and a prompt for a salary here is one no answer satisfies. -->
+    {#if answer.stand.state !== "absent"}
+      <li>
+        {#if answer.stand.state === "one"}
+          <span class="l-bg">
+            {@html t(COPY.answerStandOne, "bg", { r: fmt0(answer.stand.low) })}
+          </span>
+          <span class="l-en">
+            {@html t(COPY.answerStandOne, "en", { r: fmt0(answer.stand.low) })}
+          </span>
+        {:else if answer.stand.state === "many"}
+          <span class="l-bg">
+            {@html t(COPY.answerStandMany, "bg", {
+              low: fmt0(answer.stand.low),
+              high: fmt0(answer.stand.high),
+            })}
+          </span>
+          <span class="l-en">
+            {@html t(COPY.answerStandMany, "en", {
+              low: fmt0(answer.stand.low),
+              high: fmt0(answer.stand.high),
+            })}
+          </span>
+        {:else}
+          <span class="l-bg">{COPY.answerStandAsk.bg}</span>
+          <span class="l-en">{COPY.answerStandAsk.en}</span>
+        {/if}
+      </li>
+    {/if}
     {#if answer.mover.up}
       <li>
         <span class="l-bg">

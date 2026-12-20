@@ -1204,6 +1204,13 @@ export const COPY = {
     bg: "Въведи своята заплата, за да видиш къде си.",
     en: "Enter your own pay to see where you sit.",
   },
+  // The same row when `salary_dist.json` never arrived. It names the dataset
+  // the way the data panel's row does, so the reader can match the two, and it
+  // closes the way `dataGoneHint` does: a gap, said to be a gap.
+  pctNoLadder: {
+    bg: "Разпределението на заплатите не се зареди, затова тук няма с какво да се сравни заплатата ти. Нищо не е заместено с приблизителна стойност.",
+    en: "The pay distribution did not load, so there is nothing here to compare your pay with. Nothing has been replaced with an estimate.",
+  },
   // Phrased from the BOTTOM ("ahead of {r}%"), NOT "top {n}%". "Top 63%" for
   // a below-median pay reads as an achievement when it isn't. {r} is the rank
   // from the bottom (mirror.js percentile), so higher pay → bigger number →
