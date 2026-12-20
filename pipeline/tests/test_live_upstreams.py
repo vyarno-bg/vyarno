@@ -49,8 +49,11 @@ from vyarno_pipeline.sources.ecb import (
 )
 from vyarno_pipeline.sources.eurostat import (
     CP_DIVISIONS,
+    EU_COMPARE,
+    EU_MEMBER_STATES,
     INDEX_SINCE_YEAR,
     UNEMPLOYMENT_SINCE_PERIOD,
+    fetch_eu_compare,
     fetch_hicp_index_bg,
     fetch_hicp_rates_bg,
     fetch_hicp_weights_bg,
@@ -206,6 +209,23 @@ def test_une_rt_m_still_starts_where_we_ask_it_to():
         f"une_rt_m now starts at {first}, after the {UNEMPLOYMENT_SINCE_PERIOD} "
         f"we ask for — /how/'s chart is drawing a window Eurostat no longer fill."
     )
+
+
+@pytest.mark.parametrize("indicator", EU_COMPARE, ids=lambda i: i.key)
+def test_every_eu_comparison_cube_still_answers_every_member(indicator):
+    """Each of the six cross-sections still has Bulgaria, the EU and most members.
+
+    The fetch already refuses a relabelled code and a period without its
+    anchors. What only the live cube can say is whether a member stopped
+    reporting, which the page would name as missing and the gate allows up to
+    three of.
+    """
+    fetch = fetch_eu_compare(indicator)
+    geos = {str(r["geo"]) for r in fetch.rows}
+    expected = set(EU_MEMBER_STATES) - set(indicator.not_applicable)
+    assert "BG" in geos
+    assert ("EU27_2020" in geos) == indicator.aggregate
+    assert len(expected - geos) <= 3, f"{indicator.dataset} lacks {sorted(expected - geos)}"
 
 
 def test_eurostat_ver2_weights_still_sum_to_the_full_basket():

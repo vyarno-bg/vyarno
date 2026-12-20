@@ -1,0 +1,360 @@
+{
+ "version": "2.0",
+ "class": "dataset",
+ "label": "Monthly minimum wages – half-yearly data",
+ "source": "ESTAT",
+ "updated": "2026-07-31T11:00:00+0200",
+ "value": {
+  "0": 2112,
+  "1": 2234,
+  "2": 620,
+  "3": 620,
+  "24": 1088,
+  "25": 1088,
+  "4": 924,
+  "5": 923,
+  "8": 2343,
+  "9": 2343,
+  "10": 886,
+  "11": 946,
+  "14": 1027,
+  "15": 1073,
+  "16": 1425,
+  "17": 1425,
+  "18": 1823,
+  "19": 1867,
+  "20": 1050,
+  "21": 1050,
+  "32": 838,
+  "33": 906,
+  "12": 2391,
+  "13": 2391,
+  "28": 1153,
+  "29": 1153,
+  "30": 2704,
+  "31": 2771,
+  "26": 780,
+  "27": 780,
+  "34": 994,
+  "35": 994,
+  "36": 2295,
+  "37": 2338,
+  "40": 1139,
+  "41": 1119,
+  "42": 1073,
+  "43": 1073,
+  "44": 795,
+  "45": 825,
+  "46": 1482,
+  "47": 1482,
+  "48": 915,
+  "49": 915,
+  "54": 1817,
+  "55": 1922,
+  "56": 993,
+  "57": 993,
+  "78": 1220,
+  "79": 1220,
+  "58": 1015,
+  "59": 1015,
+  "62": 2164,
+  "63": 2164,
+  "64": 876,
+  "65": 935,
+  "68": 1175,
+  "69": 1229,
+  "70": 1556,
+  "71": 1556,
+  "72": 1652,
+  "73": 1692,
+  "74": 1339,
+  "75": 1339,
+  "86": 1048,
+  "87": 1048,
+  "66": 1756,
+  "67": 1756,
+  "82": 1393,
+  "83": 1393,
+  "84": 2056,
+  "85": 2108,
+  "80": 938,
+  "81": 938,
+  "88": 1081,
+  "89": 1081,
+  "90": 1986,
+  "91": 2023,
+  "94": 1547,
+  "95": 1547,
+  "96": 1240,
+  "97": 1240,
+  "98": 1233,
+  "99": 1317,
+  "100": 1660,
+  "101": 1660,
+  "102": 1074,
+  "103": 1074
+ },
+ "status": {
+  "38": "m",
+  "39": "m",
+  "6": "m",
+  "7": "m",
+  "50": "m",
+  "51": "m",
+  "22": "m",
+  "23": "m",
+  "52": "m",
+  "53": "m",
+  "92": "m",
+  "93": "m",
+  "54": "e",
+  "55": "e",
+  "56": "e",
+  "57": "e",
+  "78": "e",
+  "79": "e",
+  "58": "e",
+  "59": "e",
+  "62": "e",
+  "63": "e",
+  "60": "m",
+  "61": "m",
+  "64": "e",
+  "65": "e",
+  "68": "e",
+  "69": "e",
+  "70": "e",
+  "71": "e",
+  "104": "m",
+  "105": "m",
+  "72": "e",
+  "73": "e",
+  "74": "e",
+  "75": "e",
+  "86": "e",
+  "87": "e",
+  "66": "e",
+  "67": "e",
+  "76": "m",
+  "77": "m",
+  "82": "e",
+  "83": "e",
+  "84": "e",
+  "85": "e",
+  "80": "e",
+  "81": "e",
+  "88": "e",
+  "89": "e",
+  "90": "e",
+  "91": "e",
+  "94": "e",
+  "95": "e",
+  "96": "e",
+  "97": "e",
+  "98": "e",
+  "99": "e",
+  "106": "m",
+  "107": "m",
+  "100": "e",
+  "101": "e",
+  "102": "e",
+  "103": "e"
+ },
+ "id": [
+  "freq",
+  "currency",
+  "geo",
+  "time"
+ ],
+ "size": [
+  1,
+  2,
+  27,
+  2
+ ],
+ "dimension": {
+  "freq": {
+   "label": "Time frequency",
+   "category": {
+    "index": {
+     "S": 0
+    },
+    "label": {
+     "S": "Half-yearly, semesterly"
+    }
+   }
+  },
+  "currency": {
+   "label": "Currency",
+   "category": {
+    "index": {
+     "EUR": 0,
+     "PPS": 1
+    },
+    "label": {
+     "EUR": "Euro",
+     "PPS": "Purchasing Power Standard"
+    }
+   }
+  },
+  "geo": {
+   "label": "Geopolitical entity (reporting)",
+   "category": {
+    "index": {
+     "BE": 0,
+     "BG": 1,
+     "CZ": 2,
+     "DK": 3,
+     "DE": 4,
+     "EE": 5,
+     "IE": 6,
+     "EL": 7,
+     "ES": 8,
+     "FR": 9,
+     "HR": 10,
+     "IT": 11,
+     "CY": 12,
+     "LV": 13,
+     "LT": 14,
+     "LU": 15,
+     "HU": 16,
+     "MT": 17,
+     "NL": 18,
+     "AT": 19,
+     "PL": 20,
+     "PT": 21,
+     "RO": 22,
+     "SI": 23,
+     "SK": 24,
+     "FI": 25,
+     "SE": 26
+    },
+    "label": {
+     "BE": "Belgium",
+     "BG": "Bulgaria",
+     "CZ": "Czechia",
+     "DK": "Denmark",
+     "DE": "Germany",
+     "EE": "Estonia",
+     "IE": "Ireland",
+     "EL": "Greece",
+     "ES": "Spain",
+     "FR": "France",
+     "HR": "Croatia",
+     "IT": "Italy",
+     "CY": "Cyprus",
+     "LV": "Latvia",
+     "LT": "Lithuania",
+     "LU": "Luxembourg",
+     "HU": "Hungary",
+     "MT": "Malta",
+     "NL": "Netherlands",
+     "AT": "Austria",
+     "PL": "Poland",
+     "PT": "Portugal",
+     "RO": "Romania",
+     "SI": "Slovenia",
+     "SK": "Slovakia",
+     "FI": "Finland",
+     "SE": "Sweden"
+    }
+   }
+  },
+  "time": {
+   "label": "Time",
+   "category": {
+    "index": {
+     "2026-S1": 0,
+     "2026-S2": 1
+    },
+    "label": {
+     "2026-S1": "2026-S1",
+     "2026-S2": "2026-S2"
+    }
+   }
+  }
+ },
+ "extension": {
+  "lang": "EN",
+  "id": "EARN_MW_CUR",
+  "agencyId": "ESTAT",
+  "version": "1.0",
+  "datastructure": {
+   "id": "EARN_MW_CUR",
+   "agencyId": "ESTAT",
+   "version": "23.0"
+  },
+  "annotation": [
+   {
+    "type": "CREATED",
+    "date": "2010-04-15T10:25:57+0200"
+   },
+   {
+    "type": "DISSEMINATION_DOI_XML",
+    "title": "<adms:identifier xmlns:adms=\"http://www.w3.org/ns/adms#\" xmlns:skos=\"http://www.w3.org/2004/02/skos/core.html\" xmlns:dct=\"http://purl.org/dc/terms/\" xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><adms:Identifier rdf:about=\"https://doi.org/10.2908/EARN_MW_CUR\"><skos:notation rdf:datatype=\"http://purl.org/spar/datacite/doi\">10.2908/EARN_MW_CUR</skos:notation><dct:creator rdf:resource=\"http://publications.europa.eu/resource/authority/corporate-body/ESTAT\"/><dct:issued rdf:datatype=\"http://www.w3.org/2001/XMLSchema#date\">2023-01-19</dct:issued></adms:Identifier></adms:identifier>"
+   },
+   {
+    "type": "DISSEMINATION_OBJECT_TYPE",
+    "title": "DATASET"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_DATA",
+    "date": "2026-07-31T11:00:00+0200"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_GLOBAL",
+    "date": "2026-12-07T23:00:00+0100"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_PLANNED",
+    "date": "2026-12-07T23:00:00+0100"
+   },
+   {
+    "type": "ESMS_HTML",
+    "title": "Explanatory texts (metadata)",
+    "href": "https://ec.europa.eu/eurostat/cache/metadata/en/earn_minw_esms.htm"
+   },
+   {
+    "type": "ESMS_SDMX",
+    "title": "Explanatory texts (metadata)",
+    "href": "https://ec.europa.eu/eurostat/api/dissemination/files?file=metadata/earn_minw_esms.sdmx.zip"
+   },
+   {
+    "type": "OBS_COUNT",
+    "title": "4573"
+   },
+   {
+    "type": "OBS_PERIOD_OVERALL_LATEST",
+    "title": "2026-S2"
+   },
+   {
+    "type": "OBS_PERIOD_OVERALL_OLDEST",
+    "title": "1999-S1"
+   },
+   {
+    "type": "SOURCE_INSTITUTIONS",
+    "text": "Eurostat"
+   },
+   {
+    "type": "UPDATE_DATA",
+    "date": "2026-07-31T11:00:00+0200"
+   },
+   {
+    "type": "UPDATE_STRUCTURE",
+    "date": "2026-07-31T11:00:00+0200"
+   }
+  ],
+  "status": {
+   "label": {
+    "m": "missing value; data cannot exist",
+    "e": "estimated"
+   }
+  },
+  "positions-with-no-data": {
+   "freq": [],
+   "currency": [],
+   "geo": [],
+   "time": []
+  }
+ }
+}

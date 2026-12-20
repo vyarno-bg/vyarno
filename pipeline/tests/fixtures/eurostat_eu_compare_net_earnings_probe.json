@@ -1,0 +1,320 @@
+{
+ "version": "2.0",
+ "class": "dataset",
+ "label": "Annual net earnings",
+ "source": "ESTAT",
+ "updated": "2026-11-10T11:00:00+0100",
+ "value": {
+  "40": 41158.94,
+  "41": 42346.93,
+  "2": 36110.94,
+  "3": 36414.44,
+  "4": 12759.75,
+  "5": 14449.94,
+  "26": 27582.72,
+  "27": 28339.82,
+  "6": 19335.3,
+  "7": 20900.93,
+  "10": 35482.87,
+  "11": 36534.77,
+  "8": 43926.65,
+  "9": 45429.63,
+  "12": 21462.22,
+  "13": 22537.46,
+  "16": 20041.56,
+  "17": 21498.27,
+  "18": 26351.05,
+  "19": 27040.72,
+  "0": 28776.8,
+  "1": 29953.62,
+  "52": 36607.4,
+  "53": 37689.65,
+  "20": 31784.3,
+  "21": 32346.04,
+  "22": 15198.41,
+  "23": 16891.93,
+  "34": 14194.47,
+  "35": 15431.99,
+  "14": 44867.66,
+  "15": 47026.77,
+  "24": 26593.36,
+  "25": 27787.67,
+  "30": 17617.72,
+  "31": 19092.56,
+  "32": 53618.61,
+  "33": 55876.57,
+  "28": 17278.15,
+  "29": 19035.44,
+  "36": 24768.44,
+  "37": 25272.86,
+  "38": 38838.45,
+  "39": 40793.43,
+  "42": 17339.93,
+  "43": 19086.3,
+  "44": 20098.79,
+  "45": 21449.05,
+  "46": 12773.9,
+  "47": 13877.39,
+  "54": 36106.31,
+  "55": 38949.55,
+  "48": 22236.8,
+  "49": 24278.77,
+  "50": 16998.78,
+  "51": 18096.61
+ },
+ "status": {
+  "40": "b",
+  "2": "b",
+  "4": "b",
+  "26": "b",
+  "6": "b",
+  "10": "b",
+  "8": "b",
+  "12": "b",
+  "16": "b",
+  "18": "b",
+  "0": "b",
+  "52": "b",
+  "20": "b",
+  "22": "b",
+  "34": "b",
+  "14": "b",
+  "24": "b",
+  "30": "b",
+  "32": "b",
+  "28": "b",
+  "36": "b",
+  "38": "b",
+  "42": "b",
+  "44": "b",
+  "46": "b",
+  "54": "b",
+  "48": "b",
+  "50": "b"
+ },
+ "id": [
+  "freq",
+  "currency",
+  "estruct",
+  "ecase",
+  "geo",
+  "time"
+ ],
+ "size": [
+  1,
+  1,
+  1,
+  1,
+  28,
+  2
+ ],
+ "dimension": {
+  "freq": {
+   "label": "Time frequency",
+   "category": {
+    "index": {
+     "A": 0
+    },
+    "label": {
+     "A": "Annual"
+    }
+   }
+  },
+  "currency": {
+   "label": "Currency",
+   "category": {
+    "index": {
+     "EUR": 0
+    },
+    "label": {
+     "EUR": "Euro"
+    }
+   }
+  },
+  "estruct": {
+   "label": "Earnings structure",
+   "category": {
+    "index": {
+     "NET": 0
+    },
+    "label": {
+     "NET": "Net earning"
+    }
+   }
+  },
+  "ecase": {
+   "label": "Earnings case",
+   "category": {
+    "index": {
+     "P1_NCH_AW100": 0
+    },
+    "label": {
+     "P1_NCH_AW100": "Single person without children earning 100% of the average earning"
+    }
+   }
+  },
+  "geo": {
+   "label": "Geopolitical entity (reporting)",
+   "category": {
+    "index": {
+     "EU27_2020": 0,
+     "BE": 1,
+     "BG": 2,
+     "CZ": 3,
+     "DK": 4,
+     "DE": 5,
+     "EE": 6,
+     "IE": 7,
+     "EL": 8,
+     "ES": 9,
+     "FR": 10,
+     "HR": 11,
+     "IT": 12,
+     "CY": 13,
+     "LV": 14,
+     "LT": 15,
+     "LU": 16,
+     "HU": 17,
+     "MT": 18,
+     "NL": 19,
+     "AT": 20,
+     "PL": 21,
+     "PT": 22,
+     "RO": 23,
+     "SI": 24,
+     "SK": 25,
+     "FI": 26,
+     "SE": 27
+    },
+    "label": {
+     "EU27_2020": "European Union - 27 countries (from 2020)",
+     "BE": "Belgium",
+     "BG": "Bulgaria",
+     "CZ": "Czechia",
+     "DK": "Denmark",
+     "DE": "Germany",
+     "EE": "Estonia",
+     "IE": "Ireland",
+     "EL": "Greece",
+     "ES": "Spain",
+     "FR": "France",
+     "HR": "Croatia",
+     "IT": "Italy",
+     "CY": "Cyprus",
+     "LV": "Latvia",
+     "LT": "Lithuania",
+     "LU": "Luxembourg",
+     "HU": "Hungary",
+     "MT": "Malta",
+     "NL": "Netherlands",
+     "AT": "Austria",
+     "PL": "Poland",
+     "PT": "Portugal",
+     "RO": "Romania",
+     "SI": "Slovenia",
+     "SK": "Slovakia",
+     "FI": "Finland",
+     "SE": "Sweden"
+    }
+   }
+  },
+  "time": {
+   "label": "Time",
+   "category": {
+    "index": {
+     "2024": 0,
+     "2025": 1
+    },
+    "label": {
+     "2024": "2024",
+     "2025": "2025"
+    }
+   }
+  }
+ },
+ "extension": {
+  "lang": "EN",
+  "description": "<table style=\"border: 1px solid #000;\"><tbody><tr><td data-row=\"1\">Annual net earnings show how much take-home pay an average worker receives in a year. They are calculated by subtracting income tax and the worker’s social security contributions from gross pay, and by adding family allowances when relevant. The data show how gross pay becomes net pay in different example family and income situations, and are presented in euro, national currencies and purchasing power standards.</td></tr></tbody></table>",
+  "id": "EARN_NT_NET",
+  "agencyId": "ESTAT",
+  "version": "1.0",
+  "datastructure": {
+   "id": "EARN_NT_NET",
+   "agencyId": "ESTAT",
+   "version": "21.1"
+  },
+  "annotation": [
+   {
+    "type": "CREATED",
+    "date": "2009-09-04T10:39:36+0200"
+   },
+   {
+    "type": "DISSEMINATION_DOI_XML",
+    "title": "<adms:identifier xmlns:adms=\"http://www.w3.org/ns/adms#\" xmlns:skos=\"http://www.w3.org/2004/02/skos/core.html\" xmlns:dct=\"http://purl.org/dc/terms/\" xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><adms:Identifier rdf:about=\"https://doi.org/10.2908/EARN_NT_NET\"><skos:notation rdf:datatype=\"http://purl.org/spar/datacite/doi\">10.2908/EARN_NT_NET</skos:notation><dct:creator rdf:resource=\"http://publications.europa.eu/resource/authority/corporate-body/ESTAT\"/><dct:issued rdf:datatype=\"http://www.w3.org/2001/XMLSchema#date\">2023-01-19</dct:issued></adms:Identifier></adms:identifier>"
+   },
+   {
+    "type": "DISSEMINATION_OBJECT_TYPE",
+    "title": "DATASET"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_DATA",
+    "date": "2026-11-10T11:00:00+0100"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_GLOBAL",
+    "date": "2026-11-10T11:00:00+0100"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_PLANNED",
+    "date": "2026-11-10T11:00:00+0100"
+   },
+   {
+    "type": "ESMS_HTML",
+    "title": "Explanatory texts (metadata)",
+    "href": "https://ec.europa.eu/eurostat/cache/metadata/en/earn_net_esms.htm"
+   },
+   {
+    "type": "ESMS_SDMX",
+    "title": "Explanatory texts (metadata)",
+    "href": "https://ec.europa.eu/eurostat/api/dissemination/files?file=metadata/earn_net_esms.sdmx.zip"
+   },
+   {
+    "type": "OBS_COUNT",
+    "title": "199986"
+   },
+   {
+    "type": "OBS_PERIOD_OVERALL_LATEST",
+    "title": "2025"
+   },
+   {
+    "type": "OBS_PERIOD_OVERALL_OLDEST",
+    "title": "2000"
+   },
+   {
+    "type": "SOURCE_INSTITUTIONS",
+    "text": "Eurostat"
+   },
+   {
+    "type": "UPDATE_DATA",
+    "date": "2026-11-10T11:00:00+0100"
+   },
+   {
+    "type": "UPDATE_STRUCTURE",
+    "date": "2026-05-28T23:00:00+0200"
+   }
+  ],
+  "status": {
+   "label": {
+    "b": "break in time series"
+   }
+  },
+  "positions-with-no-data": {
+   "freq": [],
+   "currency": [],
+   "estruct": [],
+   "ecase": [],
+   "geo": [],
+   "time": []
+  }
+ }
+}

@@ -1,0 +1,282 @@
+{
+ "version": "2.0",
+ "class": "dataset",
+ "label": "Monthly minimum wages - bi-annual data",
+ "source": "ESTAT",
+ "updated": "2026-07-31T11:00:00+0200",
+ "value": {
+  "0": 2234,
+  "1": 620,
+  "12": 1088,
+  "2": 923,
+  "4": 2343,
+  "5": 946,
+  "7": 1073,
+  "8": 1425,
+  "9": 1867,
+  "10": 1050,
+  "16": 906,
+  "6": 2391,
+  "14": 1153,
+  "15": 2771,
+  "13": 780,
+  "17": 994,
+  "18": 2338,
+  "20": 1119,
+  "21": 1073,
+  "22": 825,
+  "23": 1482,
+  "24": 915,
+  "27": 1922,
+  "28": 993,
+  "39": 1220,
+  "29": 1015,
+  "31": 2164,
+  "32": 935,
+  "34": 1229,
+  "35": 1556,
+  "36": 1692,
+  "37": 1339,
+  "43": 1048,
+  "33": 1756,
+  "41": 1393,
+  "42": 2108,
+  "40": 938,
+  "44": 1081,
+  "45": 2023,
+  "47": 1547,
+  "48": 1240,
+  "49": 1317,
+  "50": 1660,
+  "51": 1074
+ },
+ "status": {
+  "19": "m",
+  "3": "m",
+  "25": "m",
+  "11": "m",
+  "26": "m",
+  "46": "m",
+  "27": "e",
+  "28": "e",
+  "39": "e",
+  "29": "e",
+  "31": "e",
+  "30": "m",
+  "32": "e",
+  "34": "e",
+  "35": "e",
+  "52": "m",
+  "36": "e",
+  "37": "e",
+  "43": "e",
+  "33": "e",
+  "38": "m",
+  "41": "e",
+  "42": "e",
+  "40": "e",
+  "44": "e",
+  "45": "e",
+  "47": "e",
+  "48": "e",
+  "49": "e",
+  "53": "m",
+  "50": "e",
+  "51": "e"
+ },
+ "id": [
+  "freq",
+  "currency",
+  "geo",
+  "time"
+ ],
+ "size": [
+  1,
+  2,
+  27,
+  1
+ ],
+ "dimension": {
+  "freq": {
+   "label": "Time frequency",
+   "category": {
+    "index": {
+     "S": 0
+    },
+    "label": {
+     "S": "Half-yearly, semesterly"
+    }
+   }
+  },
+  "currency": {
+   "label": "Currency",
+   "category": {
+    "index": {
+     "EUR": 0,
+     "PPS": 1
+    },
+    "label": {
+     "EUR": "Euro",
+     "PPS": "Purchasing Power Standard"
+    }
+   }
+  },
+  "geo": {
+   "label": "Geopolitical entity (reporting)",
+   "category": {
+    "index": {
+     "BE": 0,
+     "BG": 1,
+     "CZ": 2,
+     "DK": 3,
+     "DE": 4,
+     "EE": 5,
+     "IE": 6,
+     "EL": 7,
+     "ES": 8,
+     "FR": 9,
+     "HR": 10,
+     "IT": 11,
+     "CY": 12,
+     "LV": 13,
+     "LT": 14,
+     "LU": 15,
+     "HU": 16,
+     "MT": 17,
+     "NL": 18,
+     "AT": 19,
+     "PL": 20,
+     "PT": 21,
+     "RO": 22,
+     "SI": 23,
+     "SK": 24,
+     "FI": 25,
+     "SE": 26
+    },
+    "label": {
+     "BE": "Belgium",
+     "BG": "Bulgaria",
+     "CZ": "Czechia",
+     "DK": "Denmark",
+     "DE": "Germany",
+     "EE": "Estonia",
+     "IE": "Ireland",
+     "EL": "Greece",
+     "ES": "Spain",
+     "FR": "France",
+     "HR": "Croatia",
+     "IT": "Italy",
+     "CY": "Cyprus",
+     "LV": "Latvia",
+     "LT": "Lithuania",
+     "LU": "Luxembourg",
+     "HU": "Hungary",
+     "MT": "Malta",
+     "NL": "Netherlands",
+     "AT": "Austria",
+     "PL": "Poland",
+     "PT": "Portugal",
+     "RO": "Romania",
+     "SI": "Slovenia",
+     "SK": "Slovakia",
+     "FI": "Finland",
+     "SE": "Sweden"
+    }
+   }
+  },
+  "time": {
+   "label": "Time",
+   "category": {
+    "index": {
+     "2026-S2": 0
+    },
+    "label": {
+     "2026-S2": "2026-S2"
+    }
+   }
+  }
+ },
+ "extension": {
+  "lang": "EN",
+  "id": "EARN_MW_CUR",
+  "agencyId": "ESTAT",
+  "version": "1.0",
+  "datastructure": {
+   "id": "EARN_MW_CUR",
+   "agencyId": "ESTAT",
+   "version": "23.0"
+  },
+  "annotation": [
+   {
+    "type": "CREATED",
+    "date": "2010-04-15T10:25:57+0200"
+   },
+   {
+    "type": "DISSEMINATION_DOI_XML",
+    "title": "<adms:identifier xmlns:adms=\"http://www.w3.org/ns/adms#\" xmlns:skos=\"http://www.w3.org/2004/02/skos/core.html\" xmlns:dct=\"http://purl.org/dc/terms/\" xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><adms:Identifier rdf:about=\"https://doi.org/10.2908/EARN_MW_CUR\"><skos:notation rdf:datatype=\"http://purl.org/spar/datacite/doi\">10.2908/EARN_MW_CUR</skos:notation><dct:creator rdf:resource=\"http://publications.europa.eu/resource/authority/corporate-body/ESTAT\"/><dct:issued rdf:datatype=\"http://www.w3.org/2001/XMLSchema#date\">2023-01-19</dct:issued></adms:Identifier></adms:identifier>"
+   },
+   {
+    "type": "DISSEMINATION_OBJECT_TYPE",
+    "title": "DATASET"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_DATA",
+    "date": "2026-07-31T11:00:00+0200"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_GLOBAL",
+    "date": "2026-07-31T11:00:00+0200"
+   },
+   {
+    "type": "DISSEMINATION_TIMESTAMP_PLANNED",
+    "date": "2026-07-31T11:00:00+0200"
+   },
+   {
+    "type": "ESMS_HTML",
+    "title": "Explanatory texts (metadata)",
+    "href": "https://ec.europa.eu/eurostat/cache/metadata/en/earn_minw_esms.htm"
+   },
+   {
+    "type": "ESMS_SDMX",
+    "title": "Explanatory texts (metadata)",
+    "href": "https://ec.europa.eu/eurostat/api/dissemination/files?file=metadata/earn_minw_esms.sdmx.zip"
+   },
+   {
+    "type": "OBS_COUNT",
+    "title": "4573"
+   },
+   {
+    "type": "OBS_PERIOD_OVERALL_LATEST",
+    "title": "2026-S2"
+   },
+   {
+    "type": "OBS_PERIOD_OVERALL_OLDEST",
+    "title": "1999-S1"
+   },
+   {
+    "type": "SOURCE_INSTITUTIONS",
+    "text": "Eurostat"
+   },
+   {
+    "type": "UPDATE_DATA",
+    "date": "2026-07-31T11:00:00+0200"
+   },
+   {
+    "type": "UPDATE_STRUCTURE",
+    "date": "2026-07-31T11:00:00+0200"
+   }
+  ],
+  "status": {
+   "label": {
+    "m": "missing value; data cannot exist",
+    "e": "estimated"
+   }
+  },
+  "positions-with-no-data": {
+   "freq": [],
+   "currency": [],
+   "geo": [],
+   "time": []
+  }
+ }
+}

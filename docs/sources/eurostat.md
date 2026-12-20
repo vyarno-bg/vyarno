@@ -638,6 +638,67 @@ What it says, read live: Bulgaria had 8,190,876 people on 1 January 2000 and
 more, 1,295,931 against 1,211,531 (+7.0%); Видин has 70,542 against 138,794,
 49.2% fewer, and 31.4% of them are 65 or over against 24.0% for the country.
 
+## Bulgaria among the 27 — `eu_compare.json`
+
+Six figures for every member and for Eurostat's own `EU27_2020`, one period
+each, from `EU_COMPARE` in the connector. Every dataset code and every pinned
+dimension was read off the live API on **2026-12-20**; `_require_labels` holds
+each pinned code to the English label it had then, because a code that kept its
+spelling and changed its meaning still answers 200.
+
+| Block | Cube | Pinned | Period on 2026-12-20 |
+|---|---|---|---|
+| `inflation` | `prc_hicp_minr` | `unit=RCH_A`, `coicop18=TOTAL` | 2026-11 |
+| `price_level` | `tec00120` | `indic_ppp=PLI_EU27_2020`, `ppp_cat18=E011` (household final consumption) | 2025 |
+| `net_earnings` | `earn_nt_net` | `currency=EUR`, `estruct=NET`, `ecase=P1_NCH_AW100` | 2025 |
+| `minimum_wage` | `earn_mw_cur` | `currency=EUR` and `PPS` in one request | 2026-S2 |
+| `unemployment` | `une_rt_m` | `s_adj=SA`, `age=TOTAL`, `sex=T`, `unit=PC_ACT` | 2026-10 |
+| `gdp_per_head` | `tec00114` | `indic_ppp=VI_PPS_EU27_2020_HAB`, `ppp_cat18=GDP` | 2025 |
+
+**Two codes that sound right and are not.** `prc_hicp_manr` is the archived
+ECOICOP ver.1 cube and ends at 2025-12; the ver.2 `prc_hicp_minr` is the one the
+`hicp` arm reads, so Bulgaria's rate here is the calculator's cell. `prc_ppp_ind`
+(COICOP 1999) stopped at 2024; `tec00120` is the household-consumption cut of
+its successor `prc_ppp_ind_1`.
+
+**The period is the newest that carries Bulgaria and the EU**, found by a probe
+over the last two or three periods and then named in a second request, which is
+the `api_url` published, so the link goes on returning these digits after the
+next release. Anchoring on the aggregate keeps two things out: the euro-area
+flash, which carries Bulgaria's rate a fortnight before the EU's, and a month
+three members have reported early (`une_rt_m` carried 2026-11 for Ireland, the
+Netherlands and Sweden only). A member with no figure at the chosen period is
+listed in `missing` and has no value; on 2026-12-20 that was Malta's October
+unemployment.
+
+**The minimum wage has no EU figure and five members without one.**
+`earn_minw_esms` §3.7, read 2026-12-20: «There is no national minimum wage in 5
+EU Member States [...] (data is flagged (m)). Denmark, Italy, Austria, Finland
+and Sweden [...]: minimum wages are set by sectoral collective agreements. No EU
+aggregates are calculated due to the nature of the data». The five are
+`not_applicable`, never `missing` and never zero, and the period is anchored on
+Bulgaria alone. S1 and S2 are the rates on 1 January and 1 July (§5). Every
+value is in whole euro: Bulgaria's €620.20 is published as 620. The PPS column
+carries `e` for every member; §18.5 says the PPS use the household-consumption
+PPPs of the last available year.
+
+**Net earnings are euro only, because the PPS column is wrong for Bulgaria.**
+Every other member's net earnings come to more PPS than euro, as a country with
+prices under the EU's must. Bulgaria's come to fewer in every year from 2019:
+12,374.07 PPS against €14,449.94 in 2025, and 12,374.07 × 1.95583 is about
+24,200, so the column reads as the euro figure divided by a parity quoted in
+lev. A ranking in that column would put Bulgaria last by a margin that is the
+conversion's. The case is a single person without children on 100% of the
+average wage, Eurostat's model worker for comparing tax systems, which is not
+НСИ's average wage and not what the average household takes home; the 2024
+value carries `b`, a break in Bulgaria's series.
+
+**`tec00114` is provisional** for eleven members' 2025 (`p`), Bulgaria not among
+them, and `tec00120`'s 2025 is the December estimate the June release revises.
+
+Gate 10 in [`validation-gates.md`](../validation-gates.md) holds each block; the
+ranks are computed in the reader's browser (`site/src/lib/view/europe.js`).
+
 ## Salary distribution — `salary_dist.json`
 
 **No single official source publishes a fresh, machine-readable, full salary

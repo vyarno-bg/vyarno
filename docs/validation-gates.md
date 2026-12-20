@@ -1,7 +1,7 @@
 # Validation gates
 
 Seven gates block the HICP publish, five more hold its item list (§"Item
-gates"), and two more guard the by-sector wage and unemployment payloads. Every other arm carries its own, listed in §"Which gates
+gates"), and three more guard the by-sector wage, unemployment and EU comparison payloads. Every other arm carries its own, listed in §"Which gates
 run for which `--source`", and two run across arms: no curve skips a period, and
 no figure carries float noise. They run in order, short-circuit
 on the first failure, and never pass silently. On any failure the CLI exits **before** that arm's
@@ -368,6 +368,40 @@ different month for `value` than for `ref_period` — read
 Eurostat published a letter we have not read; look it up in their code list and
 add it to `STATUS_FLAGS` with the reading, rather than dropping the flag.
 
+## Gate 10 — Bulgaria among the 27 (`--source eu-compare`)
+
+`validate.py#validate_eu_compare`. A ranking holds no arithmetic of ours, so
+what can go wrong is the slice, and each way of getting it wrong is a plausible
+ranking with something missing or swapped. Per block:
+
+- **Bulgaria is in it**, and so is Eurostat's `EU27_2020` figure wherever the
+  cube computes one, and no EU figure where it does not (the minimum wage). On
+  the two EU = 100 indices the EU reads exactly 100.
+- **Every member is accounted for.** `missing` is exactly the members with no
+  figure that the connector does not excuse, at most three of them (Malta's
+  unemployment ran a month behind on 2026-12-20); `not_applicable` is exactly
+  the connector's five members without a minimum wage, and none of them is in
+  `values`. More than three missing is a cube that changed, not members that lag.
+- **Each value is in its unit**: a range per figure, wide enough for any member
+  in the cube's history and narrow enough that a neighbouring unit of the same
+  cube (an index for a rate, thousands of people for a percentage, a national
+  currency for euro) falls outside. The PPS column covers the same members as
+  the euro one. Flags are Eurostat's own letters (`validate_status_flags`).
+- **The period is current** for its frequency on the payload's own date: four
+  months for a monthly rate, thirteen for a half-year, thirty-five for a year.
+
+`validate_eu_compare_against_site` then holds Bulgaria's inflation against
+`hicp_headline.json` and its unemployment against `unemployment.json`, at a
+month both carry and the headline is not a flash. They are one cell of one cube
+read by two arms, so any difference is a filter one of them got wrong. The arm
+reads both files off disk and says PARTIAL when one is absent;
+`test_published_contracts.py` asks the same question of the committed files.
+
+**What to do when it trips:** the error names the block and the period. A
+member missing that was not before is Eurostat's to explain, usually a late
+report; a value outside its range is a filter that matched a neighbouring unit,
+which `_require_labels` would normally have refused first.
+
 ## Payroll gates (`--source payroll`)
 
 `validate.py#validate_payroll`. The employee half of `payroll.json` has never
@@ -697,6 +731,7 @@ admits every cell in the workbook.
 | `salary-dist` | No published-JSON gate. The arm fetches, transforms and writes | **The P1 floor is not here.** It applies after the ladder is re-levelled to today's София average, which happens in the reader's browser (`mirror.js#composeLadder`, minimum wage out of `payroll.json`) — flooring an unlevelled rung would floor a number that is not a wage |
 | `payroll` | the six payroll gates (above) over the assembled payload, plus `sources/dv.py`'s five refusals on the fetched appendix and its refusal of a decree that does not print the words a scheduled row quotes. `payroll.py` still raises on an entry setting both or neither currency side, and on half a ДВ citation or one dated after the entry is in force | One network call per act: ЗБДОО's ТЗПБ appendix for the set in force, the same for `next` when there is one, and each decree a scheduled row cites. None is best-effort: no `work_accident` block, no publish. `test_payroll.py` reads `mirror.js` and rebuilds the shipped payload from a committed ДВ fixture |
 | `unemployment` | gate 9 (above) and no curve skipping a month, over the assembled payload, plus the transform's own refusal on a shape mismatch | The three pinned dimensions have no fallback: each neighbour is a different statistic |
+| `eu-compare` | gate 10 (above) over the six blocks, then Bulgaria's inflation and unemployment against the two payloads on disk, then gate 6 over the six published `api_url`s unless `--skip-link-check` | The connector refuses a relabelled code and a period without Bulgaria and the EU before anything is built |
 | `nsi-housing` | every published figure is a cell НСИ published, and the national price index change reconciles with Eurostat's at the newest shared quarter | The reconciliation reads `house_market.json` off disk and says so when it is absent rather than passing quietly |
 | `house-market` | the two blocks above: the derivation reproduces, the purchase codes are not swapped, the average is inside €10k–€500k, both indices average 100 across the base year they name, the EU comparison carries every member on that base with Bulgaria's row its own, permits and construction cost agree with their own rates, annual count and base and are no more than a year old, every member's price-to-income ratio averages 100 over its own years with Bulgaria's fixed-base index the same series, Bulgaria's overcrowding and parental-household shares lie between their two halves with every member present, every област's age groups add to its population and the 28 to Bulgaria's, every published flag is one of Eurostat's own letters at a quarter the series carries, and the tenure and census identities hold. Gate 6 over every published `api_url` unless `--skip-link-check` | One arm, two payloads — the stems both start `house_market` because a refresh matches them against the `--source` name, and a payload no arm owns publishes nothing while the run reports success |
 

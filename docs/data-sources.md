@@ -24,7 +24,7 @@ what comes back.
 
 | Connector | Doc | What it feeds |
 |---|---|---|
-| `sources/eurostat.py` | [eurostat.md](./sources/eurostat.md) | HICP, unemployment, the property cubes, the SES salary ladder |
+| `sources/eurostat.py` | [eurostat.md](./sources/eurostat.md) | HICP, unemployment, the property cubes, the SES salary ladder, Bulgaria among the 27 |
 | `sources/nsi.py` | [nsi.md](./sources/nsi.md) | wage by област and by activity, the housing workbooks |
 | `sources/ecb.py` | [ecb.md](./sources/ecb.md) | mortgage and consumer rates, deposits, the NPL ratio |
 | `sources/bnb.py` | [bnb.md](./sources/bnb.md) | the outstanding mortgage stock, revolving balances |
@@ -68,6 +68,7 @@ what comes back.
 | **Both indices for every EU member** — `prc_hpi_q` (I15_Q, RCH_A) and `tipsho30` (I15_Q) | VERIFIED | `house_market.json → price_index_eu`, `price_index_real_eu`. The 26 members Eurostat publish (no Greece in either cube), `EU27_2020` and `EA21`, from the base year's first quarter; the rate at one named quarter, the one the index ends at. One request per cube, by repeating `geo=`. Bulgaria's row is the page's own series, cell for cell. |
 | **Building permits** — `sts_cobp_q` (I21, PCH_SM) and `sts_cobp_a` (THS, I21) | VERIFIED | `house_market.json → building_permits`. Dwellings in new residential buildings given a permit, not seasonally adjusted, with Eurostat's own rate on a year earlier and the annual count in thousands. A permit is a plan, not a completion. |
 | **Construction cost** — `sts_copi_q` (I21, PCH_SM) | VERIFIED | `house_market.json → construction_cost`. What building a new residential building costs, materials and labour; not the price a buyer pays. Provisional (`p`) from 2024-Q1. |
+| **Bulgaria among the 27** — `prc_hicp_minr`, `tec00120`, `earn_nt_net`, `earn_mw_cur`, `une_rt_m`, `tec00114` | VERIFIED | `eu_compare.json`. Six cross-sections, every member and Eurostat's own `EU27_2020` at the newest period that carries Bulgaria and the EU: inflation, the price level of household consumption, the net earnings of a single worker on the average wage (euro only), the minimum wage in euro and PPS (no EU figure, five members without one), unemployment, GDP per head in PPS. Ranks are the browser's. |
 | **Tenure** — `ilc_lvho02` | VERIFIED | `house_market_structure.json → tenure`. Own / own-with-loan / rent, at `hhcomp=TOTAL` × `rskpovth=TOTAL`. A share of the population **in private households** — EU-SILC reaches no institution. |
 | **Census dwelling stock** — `cens_21dwob_r3` | VERIFIED | `house_market_structure.json → census_dwellings`. Total, occupied and unoccupied at `building=TOTAL`. «Occupied» means somebody's usual residence, never who slept there. |
 | **Housing-cost overburden** — `ilc_lvho07a` | VERIFIED | `house_market_structure.json → housing_cost_overburden`. Share of people in households spending over 40% of **disposable** income on housing, at `age`/`sex`/`rskpovth` = TOTAL. An owner's mortgage **interest** counts, never the capital. |

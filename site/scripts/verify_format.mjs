@@ -18,6 +18,7 @@ import {
   percentSigned,
   signed,
   dateShort,
+  period,
   periodLong,
   monthShort,
   label,
@@ -350,6 +351,11 @@ test("a monthly reference period is spoken as its own month, in both languages",
   // A quarter as each language writes one: НСИ's Roman numeral and the «г.»
   // the month carries in Bulgarian, "Q1" in English. A bare year is itself.
   assert.equal(periodLong("2026-Q1", "bg"), "I трим. 2026 г.");
+  // Eurostat's half-years, the minimum wage's periods.
+  assert.equal(periodLong("2026-S1", "bg"), "I полугодие 2026 г.");
+  assert.equal(periodLong("2026-S2", "en"), "H2 2026");
+  assert.equal(period("2026-S2"), "2026-S2");
+  assert.equal(period("2026-S3"), "—");
   assert.equal(periodLong("2026-Q4", "bg"), "IV трим. 2026 г.");
   assert.equal(periodLong("2026-Q1", "en"), "Q1 2026");
   assert.equal(periodLong("2026", "bg"), "2026");

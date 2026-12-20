@@ -32,6 +32,10 @@ different file rather than an eighth property of the same one:
    the headline IS the published cell rather than anything computed from it.
 9. **Unemployment** — the headline is the series' own cell at `ref_period`, and
    every status flag is one of Eurostat's letters at a month the series carries.
+10. **Bulgaria among the 27** — each of `eu_compare.json`'s six cross-sections
+    is current, in its unit, names every member it lacks, carries Bulgaria and
+    Eurostat's own EU figure, and agrees with the site's own inflation and
+    unemployment at a month both carry.
 """
 
 from __future__ import annotations
@@ -47,6 +51,8 @@ from vyarno_pipeline.payroll import EMPLOYER_RATE_DERIVATION
 from vyarno_pipeline.regions import NUTS3_BY_REGION
 from vyarno_pipeline.sources.eurostat import (
     CONSTRUCTION_BASE_YEAR,
+    EU_COMPARE,
+    EU_COMPARE_AGGREGATE,
     EU_MEMBER_STATES,
     HOUSE_EU_AGGREGATES,
     HOUSE_EU_NOT_PUBLISHED,
@@ -1890,3 +1896,139 @@ def validate_unemployment(payload: dict) -> None:
         )
 
     validate_status_flags(series, payload.get("status_by_period"), "unemployment:")
+
+
+# ---------------------------------------------------------------------------
+# Bulgaria among the 27
+# ---------------------------------------------------------------------------
+
+# What a value of each figure can be, wide enough for any member in the cubes'
+# own histories and narrow enough that a neighbouring unit falls outside: an
+# index instead of a rate, national currency instead of euro, thousands of
+# people instead of a percentage. Each published member sat well inside on
+# 2026-12-20.
+EU_COMPARE_RANGES: dict[str, tuple[float, float]] = {
+    "inflation": (-10.0, 40.0),
+    "price_level": (30.0, 200.0),
+    "net_earnings": (3_000.0, 100_000.0),
+    "minimum_wage": (200.0, 5_000.0),
+    "unemployment": (0.5, 35.0),
+    "gdp_per_head": (20.0, 350.0),
+}
+EU_COMPARE_PPS_RANGE = (300.0, 5_000.0)
+# Members a block may lack at its period, named on the page. Malta's
+# unemployment ran a month behind the EU's on 2026-12-20; more than three is a
+# cube that changed, not members that lag.
+EU_COMPARE_MISSING_MAX = 3
+# How old each block's period may be on the payload's own date. A month's rate
+# reaches Eurostat about six weeks after it ends; a half-year's minimum wage
+# within the next half-year; an annual figure in the year after or the one
+# after that.
+EU_COMPARE_AGE_MONTHS_MAX = {"monthly": 4, "half-yearly": 13, "annual": 35}
+
+
+def _period_start(period: str) -> date:
+    """The first day a period covers: "2026-11", "2026-S2" and "2025" alike."""
+    year, _, rest = period.partition("-")
+    if not rest:
+        return date(int(year), 1, 1)
+    if rest.startswith("S"):
+        return date(int(year), 1 if rest == "S1" else 7, 1)
+    return date(int(year), int(rest), 1)
+
+
+def validate_eu_compare(payload: dict) -> None:
+    """Every block is one cross-section: current, complete, in its unit, Bulgaria in it.
+
+    A ranking has no figure of ours in it, so what can go wrong is the slice:
+    a member dropped without being named, a neighbouring unit, a period older
+    than it says, the EU's own figure absent or replaced. Each is a plausible
+    ranking with something wrong in it.
+    """
+    if payload.get("members") != list(EU_MEMBER_STATES):
+        raise ValidationError("eu compare: the member list is not the 27 the connector asks for")
+    as_of = date.fromisoformat(payload["as_of"])
+    for indicator in EU_COMPARE:
+        key = indicator.key
+        block = payload.get(key) or {}
+        values = block.get("values") or {}
+        excused = block.get("not_applicable") or {}
+        period = str(block.get("ref_period", ""))
+        where = f"eu compare: {key} at {period}"
+        if "BG" not in values:
+            raise ValidationError(f"{where} has no figure for Bulgaria")
+        if set(values) - set(EU_MEMBER_STATES) or set(values) & set(excused):
+            raise ValidationError(f"{where} ranks a geo that is not a member with a figure")
+        absent = [g for g in EU_MEMBER_STATES if g not in values and g not in excused]
+        if block.get("missing") != absent or len(absent) > EU_COMPARE_MISSING_MAX:
+            raise ValidationError(
+                f"{where} lacks {absent} but names {block.get('missing')} as missing. A "
+                f"member dropped without being named reads as a ranking of all of them."
+            )
+        if set(excused) != set(indicator.not_applicable):
+            raise ValidationError(f"{where} excuses {sorted(excused)}, not the connector's list")
+        low, high = EU_COMPARE_RANGES[key]
+        columns = [("values", values, block.get("status"), (low, high))]
+        if "values_pps" in block:
+            pps = block["values_pps"] or {}
+            if set(pps) != set(values):
+                raise ValidationError(f"{where}: the PPS column covers other members than euro")
+            columns.append(("values_pps", pps, block.get("status_pps"), EU_COMPARE_PPS_RANGE))
+        for name, column, status, (lo, hi) in columns:
+            outside = {g: v for g, v in column.items() if not lo <= v <= hi}
+            if outside:
+                raise ValidationError(
+                    f"{where}: {name} {outside} outside {lo}..{hi}. That is a neighbouring "
+                    f"unit of the same cube, which answers 200 with a plausible column."
+                )
+            validate_status_flags(column, status, f"{where} {name}")
+        eu = block.get("eu")
+        if indicator.aggregate and eu is None:
+            raise ValidationError(f"{where} has no {EU_COMPARE_AGGREGATE} figure")
+        if not indicator.aggregate and eu is not None:
+            raise ValidationError(f"{where} carries an EU figure Eurostat do not publish")
+        if str(block.get("unit", "")).startswith("index_EU27_2020=100") and eu != 100:
+            raise ValidationError(
+                f"{where}: the EU reads {eu} on a scale where it is 100 by definition"
+            )
+        cadence = str(block.get("frequency"))
+        start = _period_start(period)
+        age = (as_of.year - start.year) * 12 + as_of.month - start.month
+        if age > EU_COMPARE_AGE_MONTHS_MAX.get(cadence, -1):
+            raise ValidationError(
+                f"{where} is {age} months behind the payload's own date, past what a "
+                f"{cadence} figure takes to reach Eurostat."
+            )
+    if payload.get("ref_period") != payload[EU_COMPARE[0].key]["ref_period"]:
+        raise ValidationError("eu compare: the envelope is not dated by its newest block")
+
+
+def validate_eu_compare_against_site(
+    payload: dict, hicp_headline: dict | None, unemployment: dict | None
+) -> None:
+    """Bulgaria's inflation and unemployment here are the site's own, cell for cell.
+
+    The same cube, the same slice, read by two arms: at a month both carry,
+    any difference is a filter one of them got wrong. A month only one
+    carries is a refresh between two releases and compares nothing.
+    """
+    rate = payload["inflation"]
+    if (
+        hicp_headline
+        and not hicp_headline.get("is_flash")
+        and hicp_headline.get("ref_period") == rate["ref_period"]
+        and hicp_headline.get("headline_rate_pct") != rate["values"]["BG"]
+    ):
+        raise ValidationError(
+            f"eu compare: Bulgaria's inflation at {rate['ref_period']} is "
+            f"{rate['values']['BG']}% here and {hicp_headline.get('headline_rate_pct')}% "
+            f"in hicp_headline.json. They are one cell of prc_hicp_minr."
+        )
+    jobless = payload["unemployment"]
+    own = ((unemployment or {}).get("series_by_period") or {}).get(jobless["ref_period"])
+    if own is not None and own != jobless["values"]["BG"]:
+        raise ValidationError(
+            f"eu compare: Bulgaria's unemployment at {jobless['ref_period']} is "
+            f"{jobless['values']['BG']}% here and {own}% in unemployment.json. They are "
+            f"one cell of une_rt_m."
+        )

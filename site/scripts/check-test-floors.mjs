@@ -199,18 +199,17 @@ export function junitHollow(text, modules) {
 
 /** THE ONLY TEST COUNTS IN THE REPOSITORY. Read the header before changing one. */
 export const FLOORS = {
-  // Raised with the EU-wide house price, permit, construction-cost,
-  // price-to-income, overcrowding and population gates in
-  // `test_house_market.py`.
+  // Raised with the EU comparison's connector, gate and arm in
+  // `test_eu_compare.py`.
   pytest: {
-    floor: 953,
+    floor: 1023,
     report: join(ROOT, ".report-pytest.xml"),
     count: junitAsserted,
     hollow: (text) => junitHollow(text, pytestModules()),
   },
-  // Raised with the dataset ids `/how/`'s files name, in `verify_view_country.mjs`.
+  // Raised with Bulgaria's place among the 27, in `verify_view_europe.mjs`.
   node: {
-    floor: 945,
+    floor: 977,
     report: join(SITE, ".report-node.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),
