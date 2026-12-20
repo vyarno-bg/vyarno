@@ -226,43 +226,48 @@ test(
   }
 );
 
+// At 320px as well as 360: `/sdelka/`'s «Купувам / Продавам» held at 360 and
+// was 2px wider than a 320px page in Bulgarian only.
 test(
   "at 200% text a phone still gets the whole masthead and no sideways scroll",
   { skip },
   async () => {
-    for (const [path] of [...PAGES, ["/404.html"]]) {
-      for (const lang of path === "/404.html" ? ["bg"] : ["bg", "en"]) {
-        const url = langHref(path, lang);
-        await withApp(
-          async (page, errors) => {
-            await page.addStyleTag({ content: "html { font-size: 200% }" });
-            await page.waitForTimeout(150);
-            const seen = await page.evaluate(() => {
-              const vw = document.documentElement.clientWidth;
-              const out = [...document.querySelectorAll("header.site :is(a, button), nav.sub a")]
-                .filter((el) => el.getClientRects().length && !el.closest("[hidden], .skip"))
-                .filter((el) => {
-                  const r = el.getBoundingClientRect();
-                  return r.left < -1 || r.right > vw + 1;
-                })
-                .map((el) => el.innerText.trim() || el.getAttribute("aria-label"));
-              const bar = document.querySelector("header.site nav.routes").getBoundingClientRect();
-              return {
-                vw,
-                width: document.documentElement.scrollWidth,
-                out,
-                barShown: bar.bottom <= innerHeight + 1 && bar.top < innerHeight,
-              };
-            });
-            assert.equal(seen.width, seen.vw, `${url} scrolls sideways at 200% text`);
-            assert.deepEqual(seen.out, [], `${url}: at 200% text these leave the screen`);
-            assert.ok(seen.barShown, `${url}: at 200% text the tab bar is off the screen`);
-            assert.deepEqual(errors, [], errors.join(" | "));
-          },
-          url,
-          PHONE
-        );
-      }
+    const cases = [...PAGES, ["/404.html"]].flatMap(([path]) =>
+      (path === "/404.html" ? ["bg"] : ["bg", "en"]).flatMap((lang) =>
+        [360, 320].map((width) => [langHref(path, lang), width])
+      )
+    );
+    for (const [url, width] of cases) {
+      await withApp(
+        async (page, errors) => {
+          await page.addStyleTag({ content: "html { font-size: 200% }" });
+          await page.waitForTimeout(150);
+          const seen = await page.evaluate(() => {
+            const vw = document.documentElement.clientWidth;
+            const out = [...document.querySelectorAll("header.site :is(a, button), nav.sub a")]
+              .filter((el) => el.getClientRects().length && !el.closest("[hidden], .skip"))
+              .filter((el) => {
+                const r = el.getBoundingClientRect();
+                return r.left < -1 || r.right > vw + 1;
+              })
+              .map((el) => el.innerText.trim() || el.getAttribute("aria-label"));
+            const bar = document.querySelector("header.site nav.routes").getBoundingClientRect();
+            return {
+              vw,
+              width: document.documentElement.scrollWidth,
+              out,
+              barShown: bar.bottom <= innerHeight + 1 && bar.top < innerHeight,
+            };
+          });
+          const at = `${url} at ${width}px and 200% text`;
+          assert.equal(seen.width, seen.vw, `${at} scrolls sideways`);
+          assert.deepEqual(seen.out, [], `${at}: these leave the screen`);
+          assert.ok(seen.barShown, `${at}: the tab bar is off the screen`);
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        url,
+        { ...PHONE, viewport: { width, height: 740 } }
+      );
     }
   }
 );

@@ -2675,20 +2675,8 @@
     margin: 0;
     color: var(--ink-2);
   }
-  /* Two halves while both labels fit, one above the other once they do not
-     (a phone at 200% text). The 1px gap over the border's colour is the rule
-     between them either way, where `card.css`'s left border would be wrong
-     stacked. */
   .side {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-    gap: 1px;
-    background: var(--control-line);
     margin-bottom: 16px;
-  }
-  .side .segbtn {
-    border-left: 0;
-    text-wrap: balance;
   }
   .ask > :global(.field),
   .more > :global(.field) {

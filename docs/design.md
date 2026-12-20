@@ -357,6 +357,12 @@ than a case for this one. The font-family half is what generalises: two differen
 backgrounds could be arranged by accident, but a control drawn in the UA's font
 is one no stylesheet reached at all.
 
+`.seg.side`, the card-wide pair `/sdelka/` and `/credit/` ask a side with, is in
+the same file for the same reason. Its labels are single words that cannot
+break, so it stacks once the two no longer fit side by side, and a page that
+copies the markup gets that without copying a rule. The 200% text case in
+`verify_render_nav.mjs` walks every page at 320px for it.
+
 ### A figure is hung from a rule, not drawn in a box
 
 The `.stat` tile is the unit all three of `/market/`, `/credit/` and the
