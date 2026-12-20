@@ -86,6 +86,13 @@
     }
   });
 
+  // The €900 is ours until the reader types, so entering the box selects it.
+  // Left as ordinary text, «1850» typed into it reads «1850900» or «9001850»,
+  // depending on where the tap put the caret.
+  const selectPlaceholder = (event) => {
+    if (!calc.earnersDirty) event.currentTarget.select();
+  };
+
   // The direction word carries the sign, so the magnitude is unsigned. Emitting
   // both produced «-39% под средната» / "-39% below the average" — a double
   // negative that reads, literally, as 39% less far below.
@@ -210,6 +217,7 @@
         autocomplete="off"
         value={calc.earners[0].amountText}
         oninput={(e) => calc.onEarnerInput(0, e)}
+        onfocus={selectPlaceholder}
         aria-label={calc.hasHousehold ? t(COPY.earnerLabel, $lang, { n: 1 }) : t(payLabel, $lang)}
       />
     </span>
