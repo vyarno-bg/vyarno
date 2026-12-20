@@ -62,6 +62,7 @@ import {
   BG_PAYROLL_DEFAULT,
   changePct,
   quarterYearAgo,
+  rankDescending,
   dealsAtQuarter,
   yearOnYearChanges,
   unoccupiedSharePct,
@@ -1684,4 +1685,31 @@ test("lessSharePct takes the renegotiations out in the volume's own currency", (
   // A month only one of the two cubes carries drops out: a volume with no split
   // beside it would otherwise be counted whole, as if none of it were a repricing.
   assert.deepEqual(lessSharePct({ "2026-07": 500 }, { "2026-06": 19.94 }), {});
+});
+
+test("quarterYearAgo steps back whole years on the label", () => {
+  assert.equal(quarterYearAgo("2026-Q2", 5), "2021-Q2");
+  assert.equal(quarterYearAgo("2026-Q2", 1), quarterYearAgo("2026-Q2"));
+  for (const bad of [0, -1, 1.5, NaN]) assert.equal(quarterYearAgo("2026-Q2", bad), null);
+});
+
+test("rankDescending ranks what is printed, shares a tie and skips after it", () => {
+  const ranks = rankDescending({ a: 15.54, b: 15.46, c: 12.1, d: null, e: 16.5 }, 1);
+  assert.deepEqual(
+    ranks.map((r) => [r.key, r.rank]),
+    [
+      ["e", 1],
+      ["a", 2],
+      ["b", 2],
+      ["c", 4],
+    ]
+  );
+  // Printed at no decimals, three different values all read «16».
+  assert.deepEqual(
+    rankDescending({ a: 15.54, b: 15.9, e: 16.4 }, 0).map((r) => r.rank),
+    [1, 1, 1]
+  );
+  // Intl rounds the half away from zero, as `format.js#number` prints it.
+  assert.equal(rankDescending({ a: 0.25, b: 0.3 }, 1)[1].rank, 1);
+  assert.deepEqual(rankDescending({ a: 1 }, undefined), [], "a precision was assumed");
 });

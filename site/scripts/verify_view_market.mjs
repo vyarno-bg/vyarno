@@ -43,6 +43,9 @@ import {
   statusLettersUsed,
   marketCityAffordability,
   marketCityPrices,
+  marketEuComparison,
+  EU_HORIZONS,
+  EU_NEIGHBOUR,
 } from "../src/lib/view/market.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
@@ -1659,4 +1662,163 @@ test("marketCityPrices puts every published city in one table, dearest first", (
   };
   assert.equal(marketCityPrices(holed).rows.length, priced.length);
   assert.deepEqual(marketCityPrices(null).rows, []);
+});
+
+// ---------------------------------------------------------------------------
+// Bulgaria against the EU
+// ---------------------------------------------------------------------------
+
+/** Four members and both aggregates, shaped as `price_index_eu` carries them. */
+function euBlock({ rates = true } = {}) {
+  const at = (q15, y21, y25, y26) => ({
+    "2015-Q1": q15,
+    "2021-Q2": y21,
+    "2025-Q2": y25,
+    "2026-Q2": y26,
+  });
+  return {
+    dataset: "prc_hpi_q",
+    source_url: "https://example.invalid/prc_hpi_q",
+    api_url: "https://example.invalid/api/prc_hpi_q?unit=I15_Q",
+    api_url_rate: "https://example.invalid/api/prc_hpi_q?unit=RCH_A",
+    base_year: 2015,
+    not_published: { EL: "none" },
+    series_by_geo: {
+      // The EU average rose fastest of all here, so a ranking that let an
+      // aggregate in would push every member down a place.
+      EU27_2020: at(100, 100, 150, 300),
+      EA21: at(100, 100, 150, 290),
+      BG: at(99, 140, 240, 280),
+      PT: at(98, 150, 230, 268),
+      RO: at(101, 120, 200, 230),
+      // Hungary's index begins after the five-year anchor in this fixture, so
+      // it has no five-year change and must have no five-year row.
+      HU: { "2015-Q1": 100, "2025-Q2": 200, "2026-Q2": 232 },
+    },
+    status_by_geo: { BG: { "2026-Q2": "p" } },
+    ...(rates
+      ? {
+          // Eurostat's own rates, deliberately NOT the index ratio: Bulgaria's
+          // cells divide to 16.67% and Portugal's to 16.52%, and the published
+          // rates put Portugal first, which is what the page has to say.
+          annual_rate_pct: { EU27_2020: 4.7, EA21: 4.0, BG: 15.5, PT: 16.5, RO: 12.1, HU: 16.0 },
+          rate_status: { BG: "p" },
+          rate_ref_period: "2026-Q2",
+        }
+      : {}),
+  };
+}
+
+test("the EU 1-year rank is Eurostat's published rate, never the index divided", () => {
+  const year = marketEuComparison({ price_index_eu: euBlock() }).nominal.rankings.year;
+  assert.deepEqual(
+    year.rows.map((r) => r.geo),
+    ["PT", "HU", "BG", "RO"]
+  );
+  assert.equal(year.bg.value, 15.5);
+  assert.equal(year.bg.rank, 3);
+  assert.equal(year.bg.flag, "p", "the rate's own flag, not the index's");
+  assert.equal(year.apiUrl, "https://example.invalid/api/prc_hpi_q?unit=RCH_A");
+  assert.equal(year.method, null, "a published figure was captioned as ours");
+
+  // Rates at another quarter than the series ends describe another release:
+  // the year is then ours, from the index, and says so.
+  const stale = { ...euBlock(), rate_ref_period: "2026-Q1" };
+  const computed = marketEuComparison({ price_index_eu: stale }).nominal.rankings.year;
+  assert.ok(near(computed.bg.value, (280 / 240 - 1) * 100, 1e-9));
+  assert.ok(computed.method && computed.derivedFrom?.length === 1);
+  assert.equal(computed.apiUrl, stale.api_url);
+});
+
+test("the EU and the euro area sit beside the ranking and never inside it", () => {
+  for (const horizon of EU_HORIZONS) {
+    const r = marketEuComparison({ price_index_eu: euBlock() }).nominal.rankings[horizon];
+    assert.ok(!r.rows.some((row) => ["EU27_2020", "EA21"].includes(row.geo)));
+    assert.ok(r.eu && Number.isFinite(r.eu.value), `${horizon}: no EU figure beside the rank`);
+    assert.ok(r.euroArea && Number.isFinite(r.euroArea.value));
+  }
+  const five = marketEuComparison({ price_index_eu: euBlock() }).nominal.rankings.five;
+  assert.equal(five.bg.rank, 1, "an aggregate pushed Bulgaria down");
+  assert.ok(near(five.eu.value, 200, 1e-9));
+});
+
+test("a country without both cells has no row, and the count says so", () => {
+  const five = marketEuComparison({ price_index_eu: euBlock() }).nominal.rankings.five;
+  assert.deepEqual(five.missing, ["HU"]);
+  assert.equal(five.of, 3);
+  assert.equal(five.from, "2021-Q2");
+  assert.equal(five.to, "2026-Q2");
+  for (const row of five.rows) assert.ok(Number.isFinite(row.value), `${row.geo} has a hole`);
+
+  const base = marketEuComparison({ price_index_eu: euBlock() }).nominal.rankings.base;
+  assert.equal(base.from, "2015");
+  assert.ok(near(base.bg.value, 180, 1e-9), "since the base is the level over 100");
+  assert.equal(base.of, 4);
+
+  const empty = marketEuComparison(null);
+  for (const h of EU_HORIZONS) assert.deepEqual(empty.real.rankings[h].rows, []);
+});
+
+test("ties are the ones a reader sees, at the printed decimal", () => {
+  const block = euBlock();
+  block.annual_rate_pct = { ...block.annual_rate_pct, PT: 15.54, BG: 15.46 };
+  const year = marketEuComparison({ price_index_eu: block }).nominal.rankings.year;
+  // Both print «15,5». Ranked on the raw values Portugal would be first by
+  // a difference the table cannot show.
+  assert.equal(year.rows.find((r) => r.geo === "PT").rank, year.bg.rank);
+  assert.equal(year.rows.find((r) => r.geo === "RO").rank, 4, "the rank after a tie skips");
+});
+
+test("each side is read at the quarter its own Bulgarian series ends", () => {
+  const nominal = euBlock();
+  const real = euBlock({ rates: false });
+  for (const geo of Object.keys(real.series_by_geo)) delete real.series_by_geo[geo]["2026-Q2"];
+  const c = marketEuComparison({ price_index_eu: nominal, price_index_real_eu: real });
+  assert.equal(c.nominal.rankings.year.to, "2026-Q2");
+  assert.equal(c.real.rankings.year.to, "2025-Q2");
+  assert.equal(c.real.rankings.year.method !== null, true, "a deflated year is ours");
+});
+
+test("the EU chart draws Bulgaria, the EU and the neighbour on one scale from zero", () => {
+  const c = marketEuComparison({ price_index_eu: euBlock() });
+  assert.deepEqual(
+    c.nominal.lines.map((l) => l.geo),
+    ["EU27_2020", "BG", EU_NEIGHBOUR]
+  );
+  assert.equal(c.nominal.scale.min, 0);
+  assert.equal(c.nominal.scale.max, Math.max(...c.nominal.lines.map((l) => l.max)));
+  assert.deepEqual(c.nominal.lines[1].flags, { "2026-Q2": "p" });
+  assert.deepEqual(c.notPublished, ["EL"]);
+});
+
+test("the published EU ranking agrees with an independent sort of the payload", () => {
+  // The rank Bulgaria is quoted at, recomputed here from the published cells
+  // without the view's code, on both sides and all three spans.
+  const market = read("house_market");
+  const c = marketEuComparison(market);
+  for (const [side, key] of [
+    ["nominal", "price_index_eu"],
+    ["real", "price_index_real_eu"],
+  ]) {
+    const block = market[key];
+    const series = block.series_by_geo;
+    const to = Object.keys(series.BG).sort().pop();
+    const [y, q] = to.split("-Q");
+    for (const horizon of EU_HORIZONS) {
+      const from = { year: `${y - 1}-Q${q}`, five: `${y - 5}-Q${q}`, base: null }[horizon];
+      const values = Object.entries(series)
+        .filter(([geo]) => !geo.startsWith("EU") && !geo.startsWith("EA"))
+        .map(([geo, s]) => {
+          if (horizon === "year" && side === "nominal") return [geo, block.annual_rate_pct[geo]];
+          return [geo, (s[to] / (from ? s[from] : 100) - 1) * 100];
+        })
+        .filter(([, v]) => Number.isFinite(v));
+      const shown = (v) => Math.round(v * 10);
+      const bg = values.find(([geo]) => geo === "BG")[1];
+      const above = values.filter(([, v]) => shown(v) > shown(bg)).length;
+      const r = c[side].rankings[horizon];
+      assert.equal(r.bg.rank, above + 1, `${side} ${horizon}: rank`);
+      assert.equal(r.of, values.length, `${side} ${horizon}: count`);
+    }
+  }
 });

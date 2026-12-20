@@ -1261,6 +1261,37 @@ the decimal, the pipeline gates them against each other, and a reader who checks
 one against the other finds that out — worth more than either figure alone on a
 page whose argument is that its numbers are checkable.
 
+### Bulgaria against the EU
+
+```
+year[geo]  = RCH_A[geo]                                   nominal, Eurostat's own
+year[geo]  = (index[geo][q] / index[geo][q − 4] − 1) × 100   deflated
+five[geo]  = (index[geo][q] / index[geo][q − 20] − 1) × 100
+base[geo]  = (index[geo][q] / 100 − 1) × 100              100 = the base year's average
+rank       = 1 + members printed strictly above            ties share, the next skips
+```
+
+`q` is the quarter Bulgaria's own series ends, read separately on each side,
+because `tipsho30` can land a month after `prc_hpi_q`. **The nominal year is
+read, not computed**, for the reason `annual_rate_pct` is: from the index it
+missed Eurostat's rate by up to 0.048 pp across the 28 at 2026-Q2, which swaps
+neighbours in a ranking. Every other change is ours and comes back with its
+`method` and the query that reproduces it.
+
+**Ranked on the value as printed**, one decimal, so two countries the table
+shows at the same figure share a place; ranked on the raw quotient, one
+«15,5%» would sit above another for a reason no reader can see
+(`mirror.js#rankDescending`). **Only member states are ranked.** The EU and the
+euro area are reported beside the rank, never in it, because an aggregate in
+the list moves every country below it down a place. A country missing either
+cell has no row, and the count printed beside a rank is the rows there are.
+
+The neighbour is Romania: Eurostat publish no index for Greece, and the payload
+says so in `not_published`. **A rank is a position, not a verdict**: first on
+five years is the fastest rise, which is news to a seller and to a buyer in
+opposite directions, and the page says which figure it is and nothing about
+whose news.
+
 ### Every field the page loads, and what happens to it
 
 Every payload the page loads is below, field by field: **drawn, or not drawn
@@ -1304,7 +1335,7 @@ LINE**: a mean over whatever sold that quarter moves with the mix, and a line
 invites the reading the mix will not support. **`avg_deal_eur.latest`**: the
 same cell as `series_by_period[ref_period]`, which is the one the payload dates.
 **`price_index_eu` and `price_index_real_eu`**: no section of the page draws
-the EU comparison yet.
+`view/market.js#marketEuComparison` yet.
 
 **`house_market_structure.json`**
 
@@ -1403,6 +1434,7 @@ basket.
 | the wage comparator measures a wage against a wage | `view/payroll.js#regionGap` compares earner by earner |
 | both wage comparators round and dead-band alike | `mirror.js#wageGap` is the only place either computes a distance; `verify_wiring.mjs` asserts no `view/` module computes one |
 | the borrowed share never divides leva by a euro figure | `mortgage.json` publishes the volume in euro and marks it, and `view/market.js#marketBorrowedShare` draws no gross line from a volume not marked `EUR` |
+| an EU rank is a member's place on the value as printed, with the aggregates beside it | `view/market.js#marketEuComparison` reads `RCH_A` for the nominal year and ranks through `mirror.js#rankDescending`, which takes the printed precision and has no default |
 | the market strip positions and never scores | `mirror.js#rangePosition` takes one reading and one range, so there is no second series to weigh it against and no total to draw |
 | the sector card can never become a sector rank | `mirror.js#meanRungPosition` takes no anchor, so there is no parameter to hand it a sector average through |
 

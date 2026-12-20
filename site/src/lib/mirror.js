@@ -1676,11 +1676,12 @@ export function changePct(now, before) {
  * null and renders nothing.
  *
  * @param {string} period  "YYYY-Qn"
+ * @param {number} [years]  how many years back, for a five-year change
  * @returns {string|null}
  */
-export function quarterYearAgo(period) {
+export function quarterYearAgo(period, years = 1) {
   const m = /^(\d{4})-Q([1-4])$/.exec(String(period ?? ""));
-  return m ? `${Number(m[1]) - 1}-Q${m[2]}` : null;
+  return m && Number.isInteger(years) && years > 0 ? `${Number(m[1]) - years}-Q${m[2]}` : null;
 }
 
 /**
@@ -1839,6 +1840,41 @@ export function rangePosition(value, low, high) {
 export function shortfallPct(value, reference) {
   if (!Number.isFinite(value) || !Number.isFinite(reference) || reference <= 0) return null;
   return value >= reference ? null : ((reference - value) / reference) * 100;
+}
+
+/**
+ * Ranks, highest first, on the values as the page prints them.
+ *
+ * Two countries printed at the same figure share a rank and the next one skips,
+ * «1, 2, 2, 4». Ranked on the unrounded values instead, a table would put one
+ * «15,5%» above another with nothing on the screen to say why. `decimals` is
+ * the printed precision and has no default, for the reason `indexTimesBase`
+ * takes its base: the wrong one is a plausible rank rather than an error.
+ *
+ * @param {Record<string, number|null|undefined>|null|undefined} entries
+ * @param {number} decimals
+ * @returns {Array<{key: string, value: number, rank: number}>}  non-finite values dropped
+ */
+export function rankDescending(entries, decimals) {
+  if (!Number.isInteger(decimals) || decimals < 0) return [];
+  // Intl's rounding, which is the one `format.js#number` prints with.
+  const printed = (value) =>
+    Number(
+      value.toLocaleString("en-US", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+        useGrouping: false,
+      })
+    );
+  const rows = Object.entries(entries ?? {})
+    .filter(([, value]) => Number.isFinite(value))
+    .map(([key, value]) => ({ key, value, shown: printed(value) }))
+    .sort((a, b) => b.shown - a.shown || b.value - a.value || a.key.localeCompare(b.key));
+  return rows.map(({ key, value, shown }) => ({
+    key,
+    value,
+    rank: 1 + rows.filter((other) => other.shown > shown).length,
+  }));
 }
 
 /**
