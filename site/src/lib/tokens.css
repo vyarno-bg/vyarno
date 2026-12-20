@@ -621,3 +621,49 @@ a {
     transition: none !important;
   }
 }
+
+/* A scroll box fades at the edge it hides columns behind, and nowhere else: a
+   box that fits has no scroll range, so the timeline is inactive and both
+   lengths stay zero. Why a mask, why here and why it comes off under the
+   focus ring: `docs/design.md` §"A scroll box fades at the edge it hides
+   columns behind". */
+@property --more-before {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --more-after {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes scroll-cue {
+  0% {
+    --more-before: 0px;
+    --more-after: 32px;
+  }
+  10%,
+  90% {
+    --more-before: 32px;
+    --more-after: 32px;
+  }
+  100% {
+    --more-before: 32px;
+    --more-after: 0px;
+  }
+}
+@supports (animation-timeline: scroll()) {
+  .scroll:not(:focus-visible) {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black var(--more-before),
+      black calc(100% - var(--more-after)),
+      transparent
+    );
+    /* `!important` to outrank the reduced-motion reset above. Nothing here
+       moves by itself: the fade follows the reader's own scrolling. */
+    animation: scroll-cue linear both !important;
+    animation-timeline: scroll(self inline) !important;
+  }
+}

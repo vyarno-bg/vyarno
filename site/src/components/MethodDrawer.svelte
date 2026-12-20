@@ -362,9 +362,8 @@
     color: var(--muted);
   }
   /* Five columns do not fit a 360px phone in either language, and what says so
-     is the clipped column at the boundary plus the focus ring — the same
-     affordance /how/ settled on for the same table, and the reasoning against
-     an edge shadow is written out there. */
+     is the fading edge every scroll box gets from `tokens.css`, plus the focus
+     ring: the same affordance /how/ has for the same table. */
   .scroll {
     overflow-x: auto;
   }

@@ -461,6 +461,41 @@ test("a headline nobody refreshed is marked, not stamped", { skip }, async () =>
   });
 });
 
+test("on a phone the data panel dates every row without a sideways scroll", { skip }, async () => {
+  // Four columns need about 630px. At 360px «Период» read «ноември 20», and
+  // the day each figure was fetched and the link to its publisher were
+  // off-screen, on the surface whose whole job is to date the page. Stacked,
+  // the column heads are gone, so each value has to carry its own.
+  await withApp(
+    async (page, errors) => {
+      await page.locator(".datapanel summary").click();
+      await page.waitForTimeout(300);
+      const panel = await page.evaluate(() => {
+        const box = document.querySelector(".datapanel .scroll");
+        const cells = [...box.querySelectorAll("tbody td")];
+        return {
+          hidden: box.scrollWidth - box.clientWidth,
+          cells: cells.length,
+          outside: cells.filter((td) => td.getBoundingClientRect().right > innerWidth).length,
+          unnamed: cells.filter((td) => !/\p{L}/u.test(getComputedStyle(td, "::before").content))
+            .length,
+        };
+      });
+      assert.ok(panel.cells >= 9, `the panel drew ${panel.cells} dated cells, so nothing was read`);
+      assert.ok(panel.hidden <= 1, `the panel hides ${panel.hidden}px of its table at 360px`);
+      assert.equal(panel.outside, 0, `${panel.outside} of the panel's cells end off-screen`);
+      assert.equal(
+        panel.unnamed,
+        0,
+        `${panel.unnamed} stacked values say nothing about which column they came from`
+      );
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/",
+    { viewport: { width: 360, height: 780 } }
+  );
+});
+
 test("the pages that name their late payloads say which, not how many", { skip }, async () => {
   // `/how/` and `/market/` carry the overdue line with no panel to open, so a
   // count there is a warning a reader can do nothing with. `DataLate` names

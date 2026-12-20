@@ -1633,55 +1633,130 @@ test("the market page is reachable from the calculator, and links back", { skip 
 // assertions below are about it rather than about `/market/`. They live here
 // because this is the page that draws fifty-one of these tables, so a rule that
 // stopped working has fifty-one places to show — and because a `main.how`
-// selector and a `main.market` one measure the same rule twice.
+// selector and a `main.market` one measure the same rule twice. The first of
+// them walks every page with a scroll box, because a hidden column is reached
+// or lost the same way whichever stylesheet drew the box.
 
-test("a table wider than its column scrolls under the reader's own keys", { skip }, async () => {
-  // `overflow-x: hidden` clips exactly the columns `auto` would and leaves them
-  // unreachable. Everything else about the box survives it: it still takes
-  // focus, `role="region"` still announces it, `scrollWidth` still exceeds
-  // `clientWidth`, and assigning `scrollLeft` from a script still moves it — so
-  // proving the box scrolls BY setting `scrollLeft` proves nothing a reader
-  // gets. An arrow key is the whole difference: under `hidden` the container is
-  // not user-scrollable, and the last columns of every table on two pages are
-  // gone for anybody without a mouse.
-  //
-  // Measured at 360px, which is where these tables overflow at all.
-  await withApp(
-    async (page, errors) => {
-      const box = await page.evaluate(() => {
-        const el = [...document.querySelectorAll("main.market .scroll")].find(
-          (candidate) => candidate.scrollWidth > candidate.clientWidth + 4
-        );
-        if (!el) return null;
-        el.focus();
-        return {
-          name: el.getAttribute("aria-label") ?? "(unnamed)",
-          over: el.scrollWidth - el.clientWidth,
-          focused: document.activeElement === el,
-          start: el.scrollLeft,
-        };
-      });
-      assert.ok(
-        box,
-        "no table on /market/ is wider than its box at 360px, so the box under " +
-          "test is not the one this is about"
-      );
-      assert.ok(box.focused, `the scroll box around "${box.name}" refused focus`);
+test(
+  "a table wider than its box says so, and scrolls under the reader's own keys",
+  { skip },
+  async () => {
+    // `overflow-x: hidden` clips exactly the columns `auto` would and leaves them
+    // unreachable. Everything else about the box survives it: it still takes
+    // focus, `role="region"` still announces it, `scrollWidth` still exceeds
+    // `clientWidth`, and assigning `scrollLeft` from a script still moves it — so
+    // proving the box scrolls BY setting `scrollLeft` proves nothing a reader
+    // gets. An arrow key is the whole difference: under `hidden` the container is
+    // not user-scrollable, and the last columns are gone for anybody without a
+    // mouse.
+    //
+    // Every box on the pages that draw one, found by what it does rather than
+    // by a class: the calculator's data panel hid 301px of table with no tab
+    // stop, no name and nothing drawn to say so. At 360px, where these tables
+    // overflow at all, and the calculator again at 600px: its panel stacks on
+    // a phone and is a scroll box only from there to about 700px.
+    for (const [route, width] of [
+      ["/", 360],
+      ["/", 600],
+      ["/how/", 360],
+      ["/market/", 360],
+      ["/credit/", 360],
+    ]) {
+      await withApp(
+        async (page, errors) => {
+          // Every disclosure, because most of these tables sit inside one.
+          await page.evaluate(() => {
+            for (const fold of document.querySelectorAll("details")) fold.open = true;
+          });
+          await page.waitForTimeout(400);
 
-      await page.keyboard.press("ArrowRight");
-      await page.waitForTimeout(200);
-      const moved = await page.evaluate(() => document.activeElement.scrollLeft);
-      assert.ok(
-        moved > box.start,
-        `the box around "${box.name}" hides ${box.over}px of table and did not move ` +
-          "under an arrow key, so those columns are unreachable by keyboard"
+          // A scroll timeline is sampled once a frame, so each reading waits for
+          // the frame after the scroll that it is a reading of.
+          const boxes = await page.evaluate(async () => {
+            const frame = () => new Promise((done) => requestAnimationFrame(() => done()));
+            const found = [...document.querySelectorAll("body *")]
+              .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowX))
+              .filter((el) => el.querySelector("table") && el.clientWidth > 0);
+            const lengths = () =>
+              found.map((el) => {
+                const style = getComputedStyle(el);
+                return {
+                  before: parseFloat(style.getPropertyValue("--more-before")) || 0,
+                  after: parseFloat(style.getPropertyValue("--more-after")) || 0,
+                };
+              });
+            const settle = async (left) => {
+              for (const el of found) el.scrollLeft = left(el);
+              await frame();
+              await frame();
+              return lengths();
+            };
+            const atEnd = await settle((el) => el.scrollWidth);
+            const atStart = await settle(() => 0);
+            return found.map((el, index) => {
+              el.dataset.scrollBox = String(index);
+              return {
+                index,
+                over: el.scrollWidth - el.clientWidth,
+                atStart: atStart[index],
+                atEnd: atEnd[index],
+                name: el.getAttribute("aria-label") ?? "",
+                role: el.getAttribute("role") ?? "",
+                tabindex: el.getAttribute("tabindex"),
+              };
+            });
+          });
+          const wide = boxes.filter((box) => box.over > 4);
+          assert.ok(
+            wide.length > 0,
+            `no table on ${route} is wider than its box at ${width}px, so nothing here was tested`
+          );
+
+          // The fade is drawn only where there is hidden width, on the side it is
+          // on. A fade on a table that fits promises columns that do not exist.
+          for (const box of boxes.filter((b) => b.over <= 0)) {
+            assert.deepEqual(
+              [box.atStart.before, box.atStart.after],
+              [0, 0],
+              `${route}: the box around "${box.name}" fits and is still faded at an edge`
+            );
+          }
+          for (const box of wide) {
+            const where =
+              `${route} at ${width}px: the box around "${box.name || "(unnamed)"}" ` +
+              `hides ${box.over}px`;
+            assert.ok(
+              box.atStart.after > 0 && box.atStart.before === 0,
+              `${where} to the right and draws nothing at that edge to say so`
+            );
+            assert.ok(
+              box.atEnd.before > 0 && box.atEnd.after === 0,
+              `${where} and, scrolled to its end, still fades the edge the reader has reached`
+            );
+            assert.ok(
+              box.tabindex === "0" && box.role === "region" && box.name.trim(),
+              `${where} and is not a named tab stop, so no key reaches those columns`
+            );
+
+            const target = page.locator(`[data-scroll-box="${box.index}"]`);
+            await target.focus();
+            await page.keyboard.press("ArrowRight");
+            await page.waitForTimeout(200);
+            const moved = await target.evaluate((el) => el.scrollLeft);
+            assert.ok(
+              moved > 0,
+              `${where} and did not move under an arrow key, so those columns are ` +
+                "unreachable by keyboard"
+            );
+          }
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        route,
+        { viewport: { width, height: 780 } }
       );
-      assert.deepEqual(errors, [], errors.join(" | "));
-    },
-    "/market/",
-    { viewport: { width: 360, height: 780 } }
-  );
-});
+    }
+  }
+);
 
 test("no figure in a table touches the text of the row or column beside it", { skip }, async () => {
   // Cell padding is the only thing holding the columns of a ledger apart, and

@@ -39,29 +39,11 @@
  * make. `tokens.css` is the one every entry loads.
  */
 
-/**
- * The scroll box sits on the wrapper, so a wide table never makes the page
- * body scroll sideways on a phone — which would take the sticky header and
- * every paragraph with it.
- *
- * IT IS A TAB STOP (`tabindex="0"` in the markup, with `role="region"` and a
- * name). A scroll container is not focusable on its own and no browser makes it
- * so — so at 360px, where the wedge table runs about 190px past the box and
- * holds no link at all, a keyboard-only reader could not reach two of its five
- * columns by any means. Every box carries the attribute rather than only the
- * ones that overflow, because whether a table overflows is a function of the
- * viewport and of which language is showing, and neither is known where the
- * markup is written. `verify_render_country.mjs` holds both halves.
- *
- * WHAT SAYS IT SCROLLS is the clipped column at the boundary, plus the focus
- * ring below for the keyboard. The conventional edge shadow — two `local`
- * cover layers over two `scroll` shadow layers — was tried and is not
- * shippable here: the only token faint enough not to fight the ledger palette
- * is invisible against it, and `.mark`'s own row background sits above the
- * box's background anyway, so the shadow shows through at the ceiling row
- * after scrolling to the end. A shadow that is either invisible or wrong on
- * one row is worse than the clipped edge it was meant to strengthen.
- */
+/* The scroll box sits on the wrapper, so a wide table never scrolls the page
+   body and the sticky header with it. Every box is a named tab stop in the
+   markup, whether or not it overflows at this width, because a scroll
+   container is not focusable by itself (`docs/seo.md`). What says it scrolls
+   is the fading edge `tokens.css` gives every such box (`docs/design.md`). */
 .scroll {
   overflow-x: auto;
   margin-top: 16px;

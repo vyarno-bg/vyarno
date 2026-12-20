@@ -258,6 +258,15 @@ const AUDIT = () => {
   };
 };
 
+// Only what runs on the clock can settle. A scroll-driven animation is
+// "running" for as long as its box can scroll, which is the `.scroll` fade on
+// every table wider than its box, and waiting on it waits for ever.
+const ON_THE_CLOCK_SETTLED = () =>
+  document
+    .getAnimations()
+    .filter((a) => a.timeline === document.timeline)
+    .every((a) => a.playState === "finished" || a.playState === "idle");
+
 const OPEN_DETAILS = () => {
   for (const d of document.querySelectorAll("details")) d.open = true;
 };
@@ -317,12 +326,7 @@ async function sweepMarket(collect) {
     async (page, errors) => {
       await page.evaluate(OPEN_DETAILS);
       const theme = page.locator("header.site .controls button").first();
-      const settled = () =>
-        page.waitForFunction(() =>
-          document
-            .getAnimations()
-            .every((a) => a.playState === "finished" || a.playState === "idle")
-        );
+      const settled = () => page.waitForFunction(ON_THE_CLOCK_SETTLED);
       for (const inDark of [false, true]) {
         collect(`market ${inDark ? "dark" : "light"}/bg`, await page.evaluate(AUDIT));
         await theme.click();
@@ -339,12 +343,7 @@ async function sweepMarket(collect) {
     async (page, errors) => {
       await page.evaluate(OPEN_DETAILS);
       const theme = page.locator("header.site .controls button").first();
-      const settled = () =>
-        page.waitForFunction(() =>
-          document
-            .getAnimations()
-            .every((a) => a.playState === "finished" || a.playState === "idle")
-        );
+      const settled = () => page.waitForFunction(ON_THE_CLOCK_SETTLED);
       for (const inDark of [false, true]) {
         collect(`market ${inDark ? "dark" : "light"}/en`, await page.evaluate(AUDIT));
         await theme.click();
@@ -365,12 +364,7 @@ async function sweepHome(collect) {
 
       // Belt to the reduced-motion braces: that media query cannot reach a
       // Svelte transition, which is driven from JavaScript. This would.
-      const settled = () =>
-        page.waitForFunction(() =>
-          document
-            .getAnimations()
-            .every((a) => a.playState === "finished" || a.playState === "idle")
-        );
+      const settled = () => page.waitForFunction(ON_THE_CLOCK_SETTLED);
 
       const home = page.locator(".homeTog input[type=checkbox]").first();
       assert.ok(await home.count(), "the home block's toggle is gone — half the card is unaudited");
