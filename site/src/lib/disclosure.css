@@ -162,6 +162,9 @@ summary.disclose {
   cursor: pointer;
   list-style: none;
   display: inline-flex;
+  /* The teaser drops under the label where the two do not fit (200% text on
+     a phone). Held on one line, the chip's least width set its card's. */
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: flex-start;
   gap: 6px;
@@ -169,7 +172,10 @@ summary.disclose {
      tap-target guidance. */
   padding: 5px 9px;
   border: 1px solid var(--control-line);
+  /* A pill on one line: half its height. Wrapped, a pill's ends are half the
+     whole chip and cut through the words; these stay a line's. */
   border-radius: 999px;
+  border-radius: calc(0.5lh + 6px);
   /* Transparent, not a surface token: this chip renders both on the inputs
      card (`--surface`) and inside the drawer (`--paper-2`), so any fill that
      reads as raised on one reads as invisible on the other. The border is
@@ -182,6 +188,12 @@ summary.disclose {
     background-color 0.12s ease,
     border-color 0.12s ease,
     color 0.12s ease;
+}
+/* Wrapped from its narrowest, so the label stays beside the caret and the
+   teaser is what moves. `flex` and not `display`, for the toggle's reason. */
+summary.disclose > .l-bg,
+summary.disclose > .l-en {
+  flex: 1 1 0;
 }
 summary.disclose::-webkit-details-marker {
   display: none;

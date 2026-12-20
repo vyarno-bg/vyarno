@@ -139,12 +139,24 @@
   .payslip {
     margin-top: 6px;
   }
+  /* Each row a line that wraps. The label wraps first, as in a table, and only
+     where its longest word and the figure cannot share the card (200% text on
+     a phone) does the figure drop under it, flush right. As a table the two
+     columns' least widths added up past the card, and the page scrolled
+     sideways. The table's roles are asserted to survive the display. */
+  .payslip table,
+  .payslip tbody {
+    display: block;
+  }
   .payslip table {
-    border-collapse: collapse;
-    width: 100%;
     margin-top: 7px;
     font-size: var(--fs-small);
     line-height: 1.45;
+  }
+  .payslip tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
   }
   .payslip th,
   .payslip td {
@@ -152,9 +164,12 @@
     padding: 3px 0;
     font-weight: 400;
     color: var(--ink-2);
-    vertical-align: baseline;
+  }
+  .payslip th {
+    flex: 1 1 0;
   }
   .payslip td {
+    margin-left: auto;
     text-align: right;
     white-space: nowrap;
     padding-left: 10px;
@@ -182,8 +197,7 @@
   .payslip .pl-item .pl-note::before {
     content: "· ";
   }
-  .payslip .pl-sum th,
-  .payslip .pl-sum td {
+  .payslip .pl-sum {
     border-top: 1px solid var(--line);
   }
   /* Gross in and net out — the two numbers the reader came for. */
@@ -192,8 +206,7 @@
     color: var(--ink);
     font-weight: 600;
   }
-  .payslip .pl-head:last-child th,
-  .payslip .pl-head:last-child td {
+  .payslip .pl-head:last-child {
     border-top: 1px solid var(--line-2);
   }
   .payslip .pl-src {
