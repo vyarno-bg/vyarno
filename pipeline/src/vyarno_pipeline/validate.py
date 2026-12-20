@@ -49,6 +49,7 @@ from vyarno_pipeline.sources.eurostat import (
     EU_MEMBER_STATES,
     HOUSE_EU_AGGREGATES,
     HOUSE_EU_NOT_PUBLISHED,
+    PRICE_TO_INCOME_BASE_YEAR,
 )
 
 # ---------------------------------------------------------------------------
@@ -1353,6 +1354,90 @@ def validate_house_market_structure(payload: dict) -> None:
             f"({unoccupied:,.0f}) exceeds the total dwelling stock "
             f"({total_dw:,.0f}). They are subsets of it."
         )
+
+    _validate_price_to_income(payload)
+
+
+# A member whose newest year is further behind the newest in the block than this
+# has stopped reporting: every member reached the same year in the 2026 edition.
+PRICE_TO_INCOME_LAG_YEARS_MAX = 1
+# The 2026 edition, carrying 2025, landed on 2026-11-03: a payload carries the
+# year before its own, or two before it until the edition lands.
+PRICE_TO_INCOME_AGE_YEARS_MAX = 2
+# Both units are printed to two decimals.
+HUNDREDTH = 0.005
+
+
+def _validate_price_to_income(payload: dict) -> None:
+    """Every member against its own long-run average, which is what 100 means.
+
+    The average is over the years the cube publishes, so each country's
+    published ratios averaging 100, within the rounding of the figures
+    averaged, is the cube's definition; a window cut short, a unit swapped for
+    the 2025 index, or a country's series spliced from another edition each
+    misses it by whole points. Bulgaria's fixed-base index holds the same
+    years to the same series.
+    """
+    block = payload.get("price_to_income") or {}
+    series = block.get("series_by_geo") or {}
+    missing = [g for g in (*HOUSE_EU_AGGREGATES, *EU_MEMBER_STATES) if not series.get(g)]
+    if missing:
+        raise ValidationError(
+            f"housing structure: price_to_income has no series for {', '.join(missing)}. "
+            f"tipsho60 carries every member, Greece included."
+        )
+    newest = max(max(points) for points in series.values())
+    for geo, points in series.items():
+        mean = sum(points.values()) / len(points)
+        if abs(mean - 100) > HUNDREDTH + 1e-9:
+            raise ValidationError(
+                f"housing structure: price_to_income[{geo}] averages {mean:.3f} over the "
+                f"{len(points)} years it carries, not 100. The ratio is defined against "
+                f"that average, so a year is missing or the unit is not the ratio."
+            )
+        if int(newest) - int(max(points)) > PRICE_TO_INCOME_LAG_YEARS_MAX:
+            raise ValidationError(
+                f"housing structure: price_to_income[{geo}] ends at {max(points)}, behind "
+                f"{newest}. A cross-section would set its old year against everyone's new one."
+            )
+        validate_status_flags(
+            points, (block.get("status_by_geo") or {}).get(geo), f"price_to_income[{geo}]"
+        )
+
+    ratio = series["BG"]
+    if block.get("ref_period") != max(ratio):
+        raise ValidationError(
+            f"housing structure: price_to_income is dated {block.get('ref_period')} but "
+            f"Bulgaria's ratio ends at {max(ratio)}."
+        )
+    as_of = date.fromisoformat(payload["as_of"])
+    if as_of.year - int(max(ratio)) > PRICE_TO_INCOME_AGE_YEARS_MAX:
+        raise ValidationError(
+            f"housing structure: the newest price-to-income year is {max(ratio)}, more "
+            f"than {PRICE_TO_INCOME_AGE_YEARS_MAX} years before the payload's own date."
+        )
+
+    fixed = block.get("index_bg") or {}
+    index = fixed.get("series_by_period") or {}
+    base = str(PRICE_TO_INCOME_BASE_YEAR)
+    if set(index) != set(ratio) or abs(index.get(base, 0) - 100) > HUNDREDTH:
+        raise ValidationError(
+            f"housing structure: Bulgaria's {base}-based index does not cover the "
+            f"ratio's years, or does not read 100 in {base}."
+        )
+    # The ratio is the index over its own mean, so each year reproduces within
+    # what printing both, and the mean, to two decimals allows.
+    mean = sum(index.values()) / len(index)
+    for year, level in sorted(index.items()):
+        computed = 100 * level / mean
+        bound = HUNDREDTH + computed * (HUNDREDTH / level + HUNDREDTH / mean) + 1e-9
+        if abs(computed - ratio[year]) > bound:
+            raise ValidationError(
+                f"housing structure: Bulgaria's index {level} in {year} is {computed:.3f} "
+                f"against its own average, but the published ratio is {ratio[year]}. The "
+                f"two units are not one series."
+            )
+    validate_status_flags(index, fixed.get("status_by_period"), "price_to_income.index_bg")
 
 
 # ---------------------------------------------------------------------------

@@ -39,6 +39,7 @@ from vyarno_pipeline.sources.eurostat import (
     fetch_house_sales_count_bg,
     fetch_house_sales_value_bg,
     fetch_housing_structure_bg,
+    fetch_price_to_income_eu,
 )
 from vyarno_pipeline.transform import (
     build_house_market_payload,
@@ -70,6 +71,7 @@ HOUSING_OVERBURDEN_DATASET = "ilc_lvho07a"
 PERMITS_DATASET = "sts_cobp_q"
 PERMITS_ANNUAL_DATASET = "sts_cobp_a"
 CONSTRUCTION_COST_DATASET = "sts_copi_q"
+PRICE_TO_INCOME_DATASET = "tipsho60"
 
 STRUCTURE_FIXTURES = {
     TENURE_DATASET: "eurostat_tenure_bg.json",
@@ -138,6 +140,7 @@ def structure() -> dict:
     return build_house_market_structure_payload(
         {ds: _fetch(name, ds) for ds, name in STRUCTURE_FIXTURES.items()},
         date(2026, 8, 12),
+        price_to_income=_fetch("eurostat_price_to_income_eu.json", PRICE_TO_INCOME_DATASET),
     )
 
 
@@ -802,3 +805,112 @@ def test_a_supply_flag_outside_eurostats_vocabulary_is_refused(market, path, per
     node[period] = "i"
     with pytest.raises(ValidationError, match="not one of Eurostat's"):
         validate_house_market(market)
+
+
+# --- house prices against income, every member -----------------------------
+
+
+@respx.mock
+def test_price_to_income_asks_for_both_units_and_excuses_no_member():
+    """Greece is the house price cubes' gap, not this one's.
+
+    The exemption `_require_geos` gives the price indices would let a refresh
+    publish this cross-section a country short with every check green.
+    """
+    cube = _cube("eurostat_price_to_income_eu.json")
+    route = respx.get(f"{EUROSTAT_BASE}/{PRICE_TO_INCOME_DATASET}").mock(
+        return_value=httpx.Response(200, json=cube)
+    )
+    fetched = fetch_price_to_income_eu()
+    requested = str(route.calls.last.request.url)
+    assert fetched.api_url == requested
+    for param in ("unit=PTIR_LT_AVG", "unit=PTIR_I25", "geo=EL", "geo=BG", "geo=EU27_2020"):
+        assert f"{param}&" in f"{requested}&", f"tipsho60 is not asked for {param}"
+
+    at = cube["id"].index("geo")
+    stride = 1
+    for size in cube["size"][at + 1 :]:
+        stride *= size
+    greece = cube["dimension"]["geo"]["category"]["index"]["EL"]
+    without = {
+        k: v for k, v in cube["value"].items() if int(k) // stride % cube["size"][at] != greece
+    }
+    route.mock(return_value=httpx.Response(200, json=cube | {"value": without}))
+    with pytest.raises(ValueError, match="no rows for EL"):
+        fetch_price_to_income_eu()
+
+
+def test_a_country_short_of_a_year_misses_its_own_average(structure):
+    """A window cut at 2005 leaves Bulgaria's mean far from the 100 it is defined by."""
+    series = structure["price_to_income"]["series_by_geo"]["BG"]
+    for year in [y for y in series if y < "2005"]:
+        del series[year]
+    with pytest.raises(ValidationError, match=r"price_to_income\[BG\] averages"):
+        validate_house_market_structure(structure)
+
+
+@pytest.mark.parametrize(("shift", "refused"), [(0.1, False), (0.2, True)])
+def test_the_average_may_miss_100_by_the_rounding_and_no_more(structure, shift, refused):
+    """Twenty-six years each moved by `shift`/26 move the mean by `shift`/26."""
+    series = structure["price_to_income"]["series_by_geo"]["PT"]
+    for year in series:
+        series[year] = round(series[year] + shift / len(series), 6)
+    if refused:
+        with pytest.raises(ValidationError, match=r"price_to_income\[PT\] averages"):
+            validate_house_market_structure(structure)
+    else:
+        validate_house_market_structure(structure)
+
+
+def test_every_member_is_in_the_price_to_income_cross_section(structure):
+    del structure["price_to_income"]["series_by_geo"]["EL"]
+    with pytest.raises(ValidationError, match="no series for EL"):
+        validate_house_market_structure(structure)
+
+
+def test_a_member_that_stopped_reporting_is_refused(structure):
+    series = structure["price_to_income"]["series_by_geo"]["SE"]
+    for year in ("2024", "2025"):
+        del series[year]
+    # Rescaled so its own average still holds, which leaves only the lag to see.
+    mean = sum(series.values()) / len(series)
+    for year in series:
+        series[year] = series[year] * 100 / mean
+    with pytest.raises(ValidationError, match="ends at 2023"):
+        validate_house_market_structure(structure)
+
+
+def test_bulgarias_fixed_base_index_is_the_same_series(structure):
+    """One year of the 2025-based index from another edition breaks the identity."""
+    index = structure["price_to_income"]["index_bg"]["series_by_period"]
+    index["2015"] += 1.0
+    with pytest.raises(ValidationError, match="not one series"):
+        validate_house_market_structure(structure)
+
+
+def test_the_fixed_base_reads_100_in_its_base_year(structure):
+    index = structure["price_to_income"]["index_bg"]["series_by_period"]
+    for year in index:
+        index[year] = round(index[year] * 1.1, 2)
+    with pytest.raises(ValidationError, match="does not read 100 in 2025"):
+        validate_house_market_structure(structure)
+
+
+@pytest.mark.parametrize(("as_of", "refused"), [("2027-12-31", False), ("2028-01-01", True)])
+def test_a_price_to_income_year_two_editions_old_is_the_last_one_published(
+    structure, as_of, refused
+):
+    structure["as_of"] = as_of
+    if refused:
+        with pytest.raises(ValidationError, match="more than 2 years before"):
+            validate_house_market_structure(structure)
+    else:
+        validate_house_market_structure(structure)
+
+
+def test_price_to_income_flags_travel_and_are_eurostats_own(structure):
+    block = structure["price_to_income"]
+    assert block["status_by_geo"]["BG"]["2025"] == "dp"
+    block["status_by_geo"]["BG"]["2025"] = "i"
+    with pytest.raises(ValidationError, match="not one of Eurostat's"):
+        validate_house_market_structure(structure)

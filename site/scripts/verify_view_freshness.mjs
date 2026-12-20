@@ -306,6 +306,23 @@ test("a payload on several clocks names every one of them, not whichever block w
     beside("2026-Q2", "2026-Q3").map((r) => [r.period, r.label.en]),
     [["2026-Q3", "construction cost"]]
   );
+
+  // The structure file's third clock, which sits on EU-SILC's year when the
+  // file is written in December and a year behind it from June to November.
+  const structure = PAYLOADS.find((p) => p.key === "houseMarketStructure");
+  assert.deepEqual(
+    structure
+      .refPeriodsBeside({
+        ref_period: "2026",
+        census_dwellings: { ref_period: "2021" },
+        price_to_income: { ref_period: "2025" },
+      })
+      .map((r) => [r.period, r.label.en]),
+    [
+      ["2021", "census"],
+      ["2025", "price to income"],
+    ]
+  );
 });
 
 test("a second reference period is shown only where there is a second vintage", () => {

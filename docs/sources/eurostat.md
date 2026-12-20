@@ -405,27 +405,60 @@ All three at `cpa2_1=CPA_F41001_X_410014` and `s_adj=NSA`.
 - **No monthly series for Bulgaria.** The monthly STS cubes carry none, so
   quarterly is the finest grain there is.
 
-## The structure cubes — `ilc_lvho02`, `cens_21dwob_r3`, `ilc_lvho07a`
+## The structure cubes — `ilc_lvho02`, `cens_21dwob_r3`, `ilc_lvho07a`, `tipsho60`
 
-Three cubes on two clocks, which is why they are a second payload rather than
+Four cubes on three clocks, which is why they are a second payload rather than
 more keys on the first: a freshness row cannot honestly date an annual EU-SILC
-survey and a census snapshot at once.
+survey and a census snapshot at once, and the 2026 edition of the price-to-income
+ratio landed five months after the survey's.
 
-Every one crosses several dimensions and every one has a wrong `TOTAL` that
+The first three each cross several dimensions and each has a wrong `TOTAL` that
 returns 200. Tenure is a seven-way split crossed with household composition and
 poverty status, so `hhcomp=TOTAL` and `rskpovth=TOTAL` are the whole population;
 the census splits by occupancy **and** building type, so `building=TOTAL` is what
 "all dwellings" means; overburden is crossed with age, sex and poverty status,
 and the below-poverty slice runs several times higher than the headline.
 
-**`tipsho60`, the price-to-income ratio, was a fourth and is not read any more.**
-Every reading of it needed three qualifications first: it is published once a
-year and stopped two years behind everything else on the page, its denominator is
-an income per head over a falling population, and the 100 it is indexed against
-is recomputed with each edition, so every earlier point moves without its year
-changing. A figure that cannot be used until all three are said is one a reader
-takes nothing from. Reinstating it means the connector, the gate and a section
-that answers the question it raises.
+### `tipsho60` — house prices against income, every member
+
+`house_market_structure.json → price_to_income`, read again from the 2026
+edition. The cube's own definition, from the response's `extension.description`
+read **2026-12-20**: «The standardised house price-to-income ratio is defined as
+the ratio of the current price to income ratio relative to the long-term average
+price-to-income ratio, calculated over the period 2000 to the most recent data
+available. If the ratio equals 100, it means the current price-to-income ratio
+is equal to its long term average. House prices are provided by Eurostat, and
+income is calculated as adjusted household gross disposable income (B7G) per
+head of population based on Eurostat data.»
+
+It was dropped once, for three reasons a reader needed before any reading of it.
+Each now has an answer:
+
+- **"Two years behind everything else."** The edition of 2026-11-03 carries
+  2025 for all 29 geos, the same year as tenure and overburden in the same file.
+  `refPeriodsBeside` names its year whenever it falls behind EU-SILC's.
+- **"Its 100 is recomputed every edition."** It is, by the definition above, so
+  every earlier point moves when a year is added. The cube also publishes
+  `PTIR_I25`, the same series on a 2025 base that stays put, and the payload
+  carries it for Bulgaria; a fall from a peak is read off that one. The gate
+  holds the two units to each other year by year.
+- **"Per head, over a falling population."** It is: Bulgaria's population fell
+  from 8.19 million in 2000 to 6.44 million in 2025 (`demo_r_pjanaggr3`), so
+  income per head rose by more than any household's did. That is the cube's
+  definition and no per-household version is published; the page has to say it
+  in the sentence that reads the figure.
+
+What it says, read live: Bulgaria's ratio is 64.04 in 2025, the second furthest
+below its own average of the 27 after Romania's 47.01; Portugal is furthest
+above at 136.97 and the EU at 100.03. **Each country is against its own
+history**, so Bulgaria at 64 is not cheaper than Portugal at 137. On the 2025
+base Bulgaria's ratio fell every year from 288.3 in 2008 to 92.84 in 2023 and
+rose in 2024 and 2025. Flags are per country: Bulgaria carries `e` on
+2000–2009, `b` on 2015 and 2022, and `dp` on 2023–2025.
+
+- **One request for every member and both aggregates**, repeating `geo=` and
+  `unit=`. Greece is in this cube, so `_require_geos` excuses nobody here.
+- **Watched in November** with `tipsho30`, the month the 2026 edition landed.
 
 **What each measures**, quoted, because three of the four sentences on `/market/`
 describing them were written from a cube title and two were wrong. All read

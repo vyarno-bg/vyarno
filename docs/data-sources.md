@@ -71,6 +71,7 @@ what comes back.
 | **Tenure** — `ilc_lvho02` | VERIFIED | `house_market_structure.json → tenure`. Own / own-with-loan / rent, at `hhcomp=TOTAL` × `rskpovth=TOTAL`. A share of the population **in private households** — EU-SILC reaches no institution. |
 | **Census dwelling stock** — `cens_21dwob_r3` | VERIFIED | `house_market_structure.json → census_dwellings`. Total, occupied and unoccupied at `building=TOTAL`. «Occupied» means somebody's usual residence, never who slept there. |
 | **Housing-cost overburden** — `ilc_lvho07a` | VERIFIED | `house_market_structure.json → housing_cost_overburden`. Share of people in households spending over 40% of **disposable** income on housing, at `age`/`sex`/`rskpovth` = TOTAL. An owner's mortgage **interest** counts, never the capital. |
+| **Price-to-income ratio** — `tipsho60` (PTIR_LT_AVG, PTIR_I25) | VERIFIED | `house_market_structure.json → price_to_income`. The house price index over adjusted gross disposable income per head, for every member and both aggregates, each against **its own** average since 2000, which the cube recomputes every edition; Bulgaria's series also on the fixed 2025 base. A cross-section ranks distance from each country's own norm, never which is cheaper. |
 
 ## Not available (do not cite as a working source)
 
