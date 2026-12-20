@@ -31,6 +31,12 @@
   const mineInk = $derived(
     calc.nearOfficial ? "var(--ink)" : calc.dpi > 0 ? "var(--erode)" : "var(--real-ink)"
   );
+  // The average bar's name, cut to a cell as the strip's other names are: past
+  // a January re-weighting it is today's weights (`view/results.js#averageBasketSince`).
+  const today = $derived(Boolean(calc.averageSince?.reweighted));
+  const averageName = $derived(today ? COPY.readoutAverageToday : COPY.readoutAverage);
+  const soloName = $derived(today ? COPY.averageBasketToday : COPY.averageBasket);
+  const averageLine = $derived(today ? COPY.readoutAverageToday : COPY.readoutLineAverage);
 
   let zone = $state();
   let strip = $state();
@@ -94,11 +100,11 @@
       <b class="mono" style="color: {mineInk}">{number(calc.pi, 1, l)}%</b> ·
     </span>
     <span class="pair">
-      {COPY.readoutLineAverage[l]} <b class="mono">{number(calc.off, 1, l)}%</b>
+      {averageLine[l]} <b class="mono">{number(calc.off, 1, l)}%</b>
     </span>
   {:else}
     <span class="pair">
-      {COPY.readoutLineAverage[l]} <b class="mono">{number(calc.pi, 1, l)}%</b>
+      {averageLine[l]} <b class="mono">{number(calc.pi, 1, l)}%</b>
     </span>
   {/if}
 {/snippet}
@@ -127,8 +133,8 @@
       </span>
       <span class="cell">
         <span class="lab">
-          <span class="l-bg">{COPY.readoutAverage.bg}</span>
-          <span class="l-en">{COPY.readoutAverage.en}</span>
+          <span class="l-bg">{averageName.bg}</span>
+          <span class="l-en">{averageName.en}</span>
         </span>
         <span class="fig average mono">{fmt(calc.off)}%</span>
       </span>
@@ -138,8 +144,8 @@
       <span class="fig mine mono">{fmt(calc.pi)}%</span>
       <span class="cell">
         <span class="lab">
-          <span class="l-bg">{COPY.averageBasket.bg}</span>
-          <span class="l-en">{COPY.averageBasket.en}</span>
+          <span class="l-bg">{soloName.bg}</span>
+          <span class="l-en">{soloName.en}</span>
         </span>
         <span class="lab">
           <span class="l-bg">{COPY.readoutNudge.bg}</span>

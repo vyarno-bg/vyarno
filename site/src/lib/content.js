@@ -1074,6 +1074,8 @@ export const COPY = {
   readoutLineSince: { bg: "от {y} г.", en: "since {y}" },
   readoutLineMine: { bg: "твоята", en: "yours" },
   readoutLineAverage: { bg: "средната", en: "average" },
+  // `averageBasketToday`, short enough for a cell of the strip and its line.
+  readoutAverageToday: { bg: "днешната средна", en: "today's average" },
   // **The route from the two rates to where they are reconciled, and it states
   // no figure of its own.** The banner's official rate and the average-basket
   // bar are visible together on a 1100×1000 screen, they differ for two
