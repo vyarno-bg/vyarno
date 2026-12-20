@@ -610,9 +610,10 @@ terms this section quotes can be replaced at any time.
 
 ### A figure taken away as a file
 
-`/market/` offers a CSV and a citation under eleven of its figures, and every
-one of them is Eurostat's. The file is built in the reader's tab from the
-payload already loaded; `site/src/lib/reuse.js#REUSE` is the table of which
+`/market/` offers a CSV and a citation under eleven of its figures, and
+`/ceni/` a CSV of its list as the reader has narrowed and ordered it. Every one
+of them is Eurostat's. The file is built in the reader's tab from the payload already
+loaded; `site/src/lib/reuse.js#REUSE` is the table of which
 publishers a file may carry, and `mayOffer` is where the terms above are
 applied:
 

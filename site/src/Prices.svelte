@@ -18,6 +18,7 @@
   import { COPY, PRICE_GROUP_NAMES, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
+  import { REUSE, citation, csvText, downloadCsv } from "./lib/reuse.js";
   import { scrollCue } from "./lib/scrollCue.js";
   import { dataAge, dataNotice } from "./lib/view/freshness.js";
   import { statusLettersUsed } from "./lib/view/market.js";
@@ -31,6 +32,7 @@
     inGroup,
     priceGroups,
     priceList,
+    priceSheet,
     priceStory,
     queryTerms,
     rowId,
@@ -241,6 +243,61 @@
   }
   /** A bar's name under it: the year of a December, the month of the latest. */
   const when = (at) => (at.endsWith("-12") ? at.slice(0, 4) : month(at));
+
+  /**
+   * The list as the reader has it, as a file: the division, the search and the
+   * order on screen, the all-items row first (`view/prices.js#priceSheet`).
+   * Every figure is Eurostat's, whose terms let a column of ours travel when
+   * the file says which, with their clause (`lib/reuse.js`). Built on the press.
+   */
+  function download() {
+    const l = $lang;
+    const rows = [total, ...ordered.filter((r) => shown.has(r.code))].filter(Boolean);
+    const sheet = priceSheet(rows, list.windows, l);
+    // Cited by Eurostat's name for it, the one a reader checking will find.
+    const division = group ? list.rows.find((r) => r.depth === 0 && r.division === group) : null;
+    const change = (w, to) =>
+      t(COPY.prcCsvChange, to, {
+        w: t(WINDOW_NAME[w], to, { y: list.windows.long?.year ?? "" }),
+      });
+    const ours = (to) =>
+      t(COPY.prcCsvOurs, to, {
+        cols: sheet.ours
+          .map((w) => (to === "bg" ? `„${change(w, to)}“` : `“${change(w, to)}”`))
+          .join(", "),
+      });
+    const cite = citation(
+      {
+        what: division ? t(COPY.prcCsvWhatIn, l, { g: division.name[l] }) : t(COPY.prcCsvWhat, l),
+        period: periodLong(list.refPeriod, l),
+        publisher: REUSE.eurostat.name[l],
+        dataset: list.datasets,
+        path: `/ceni/${groupQuery(group)}`,
+        anchor: "list",
+      },
+      l
+    );
+    const text = csvText(
+      {
+        publisher: "eurostat",
+        dataset: list.datasets,
+        read: list.read,
+        source: list.source,
+        cite,
+        changed: sheet.ours.length ? { bg: ours("bg"), en: ours("en") } : null,
+        columns: [
+          t(COPY.prcCsvCode, l),
+          t(COPY.prcColItem, l),
+          t(COPY.prcCsvWeight, l, { y: weightYear }),
+          ...sheet.at.map((m) => t(COPY.prcCsvIndex, l, { b: list.indexBase ?? "", m })),
+          ...sheet.windows.map((w) => change(w, l)),
+        ],
+        rows: sheet.rows,
+      },
+      l
+    );
+    if (text) downloadCsv(`vyarno-prices${group ? `-${rowId(group)}` : ""}`, text);
+  }
 </script>
 
 <!-- The † on a Bulgarian name that is our translation (`prcOurs` says what it means). -->
@@ -456,7 +513,7 @@
   </div>
 
   {#if list.rows.length}
-    <table class="fig-table figs plist" data-w={win} data-sort={sort}>
+    <table class="fig-table figs plist" id="list" data-w={win} data-sort={sort}>
       <caption>
         {group
           ? t(COPY.prcCaptionIn, $lang, { g: groupName(group), to: month(list.refPeriod) })
@@ -571,6 +628,12 @@
       <p class="note">
         {t(COPY.mktFlagsLead, $lang)}
         {flags.map((letter) => t(FLAG[letter], $lang)).join("; ")}.
+      </p>
+    {/if}
+    <!-- Not served: without the bundle nothing builds the file. -->
+    {#if !prerender}
+      <p class="take">
+        <button type="button" class="tap" onclick={download}>{t(COPY.mktCsv, $lang)}</button>
       </p>
     {/if}
   {/if}
@@ -1159,6 +1222,19 @@
   .to-calc {
     margin-top: 28px;
   }
+  /* Drawn as `/market/`'s file buttons are: a way to take the figures further. */
+  .take button {
+    font: inherit;
+    font-size: var(--fs-small);
+    color: var(--real-ink);
+    background: none;
+    border: 0;
+    padding: 2px 0;
+    cursor: pointer;
+  }
+  .take button:hover {
+    color: var(--ink);
+  }
 
   /* On paper the list is the one the reader left: the rows the search kept,
      in the order and the window chosen. A row's address goes on a line of its
@@ -1167,7 +1243,8 @@
      `hidden`, which a `display` here would undo. */
   @media print {
     .finder.blank,
-    .groups {
+    .groups,
+    .take {
       display: none;
     }
     .figs :global(tr.story td) {
