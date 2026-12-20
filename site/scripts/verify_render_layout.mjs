@@ -730,7 +730,8 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
   // so the amounts ran past the border with their euro signs cut off. The
   // document did not scroll, so no overflow check saw it. Every element of all
   // three cards, every disclosure open, both languages: the next long line
-  // will be somewhere else. What sits in a scroll box is that box's to clip.
+  // will be somewhere else. What sits in a scroll box is that box's to clip;
+  // a box that hides its overflow is not one, so what it cuts off counts.
   // And at 200% text, where a payslip's longest word and widest figure no
   // longer fit a card side by side and the page scrolled sideways. `/salary/`
   // draws the same payslip and its presets in sections rather than cards.
@@ -768,7 +769,7 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
               if (box.width === 0 || box.height === 0) continue;
               let clipped = false;
               for (let up = el.parentElement; up && up !== card; up = up.parentElement) {
-                if (getComputedStyle(up).overflowX !== "visible") clipped = true;
+                if (/auto|scroll/.test(getComputedStyle(up).overflowX)) clipped = true;
               }
               if (clipped) continue;
               if (box.right > edge.right + 1 || box.left < edge.left - 1) {
