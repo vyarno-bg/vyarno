@@ -18,9 +18,7 @@ Exit codes:
 
 from __future__ import annotations
 
-import itertools
 import json
-import statistics
 import sys
 import time
 from collections.abc import Callable
@@ -143,6 +141,7 @@ from vyarno_pipeline.sources.ecb import (
     fixation_rate_key,
     series_url,
     splice_at_euro_changeover,
+    splice_join,
 )
 from vyarno_pipeline.sources.eurostat import (
     CP_DIVISIONS,
@@ -411,9 +410,9 @@ _ARCHIVE_EARLIEST_YEAR = 2000
 _IMOT_REQUEST_SPACING_S = 0.2
 
 
-# Methodology notes cited verbatim in mortgage.json, so the published JSON
-# carries the link a reader can click. Kept in sync with
-# docs/data-sources.md §BNB and §ECB.
+# БНБ's methodology note, cited verbatim in mortgage.json and credit.json so
+# the published JSON carries the link a reader can click. Kept in sync with
+# docs/sources/bnb.md.
 BNB_METHODOLOGY_CHANGE_NOTE = (
     "Bulgaria adopted the euro on 2026-01-01. Per the BNB methodological note "
     "(st_m_instr_irs_new_2026_bg.pdf, published 19 Feb 2026), OLP and LEONIA Plus "
@@ -423,17 +422,6 @@ BNB_METHODOLOGY_CHANGE_NOTE = (
     "reconstruction, not a contemporaneous observation. See "
     "https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/"
     "st_m_instr_irs_new_2026_bg.pdf"
-)
-
-ECB_EURO_SPLICE_NOTE = (
-    "Bulgaria adopted the euro on 2026-01-01. Before then home loans were written "
-    "in BGN and the EUR series covered a ~36 m/month niche; from 2026-01 "
-    "everything is EUR (~600 m/month) and the BGN series stops. This series is "
-    "therefore BGN through 2025-12 spliced with EUR from 2026-01 — the rate in "
-    "the currency of the day. The splice is continuous (AAR 2.48% → 2.46%, "
-    "APRC 2.90% → 2.74%), which is the evidence it is the right one. Reading the "
-    "EUR series alone across the changeover would report the pre-2026 niche as "
-    "the national mortgage market."
 )
 
 
@@ -467,6 +455,15 @@ def _retrying_network(arm: Callable[[], None], retry: bool) -> None:
         else:
             return
     arm()
+
+
+def _spliced(bgn_key: str, eur_key: str) -> str:
+    """The `dataset` of a series spliced at the changeover: which key runs to
+    which month and which takes over, so the label alone says where the join is."""
+    return (
+        f"MIR {bgn_key} (to {_month_before(EURO_SWITCH_PERIOD)}) spliced with "
+        f"{eur_key} (from {EURO_SWITCH_PERIOD})"
+    )
 
 
 @main.command(name="refresh")
@@ -1517,6 +1514,10 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
 
     # ---- 4. Publish ------------------------------------------------------
     aprc_ref = latest_period(aprc)
+    lev_through = _month_before(EURO_SWITCH_PERIOD)
+    euro_slice_pct = round(
+        100.0 * vol_eur[lev_through] / (vol_eur[lev_through] + volume_eur[lev_through]), 1
+    )
     new_business = {
         # «Нов бизнес» is wider than «нов кредит», and the gap is the reason
         # this string names it. БНБ's own methodological notes for лихвена
@@ -1534,15 +1535,14 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
             "an existing loan is one of those agreements"
         ),
         "source": "ecb",
-        "dataset": (
-            f"MIR {SERIES_KEYS['new_business_aar_bgn']} (to "
-            f"{_month_before(EURO_SWITCH_PERIOD)}) spliced with "
-            f"{SERIES_KEYS['new_business_aar_eur']} (from {EURO_SWITCH_PERIOD})"
+        "dataset": _spliced(
+            SERIES_KEYS["new_business_aar_bgn"], SERIES_KEYS["new_business_aar_eur"]
         ),
         "source_url": series_url(SERIES_KEYS["new_business_aar_eur"]),
         "ref_period": aar_ref,
         "value_pct": aar[aar_ref],
         "series_by_period": aar,
+        "splice": splice_join(aar),
         # DATA_TYPE_MIR=R carries TWO concepts under one code, and the ECB's own
         # codelist name says so: «Annualised agreed rate (AAR) / Narrowly
         # defined effective rate (NDER)». Reg (EU) 1072/2013 lets each NCB pick
@@ -1578,14 +1578,14 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
                 "lend. The notary and the fee for registering the transfer of "
                 "ownership are outside it by the Directives that define it"
             ),
-            "dataset": (
-                f"MIR {SERIES_KEYS['new_business_aprc_bgn']} spliced with "
-                f"{SERIES_KEYS['new_business_aprc_eur']}"
+            "dataset": _spliced(
+                SERIES_KEYS["new_business_aprc_bgn"], SERIES_KEYS["new_business_aprc_eur"]
             ),
             "source_url": series_url(SERIES_KEYS["new_business_aprc_eur"]),
             "ref_period": aprc_ref,
             "value_pct": aprc[aprc_ref],
             "series_by_period": aprc,
+            "splice": splice_join(aprc),
             # The counterparty sector is 2250 on this key exactly as it is on
             # the AAR key beside it, and 2250 is «Households and non-profit
             # institutions serving households (S.14 and S.15)». Naming only
@@ -1619,13 +1619,26 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
             "ref_period": latest_period(volume_eur),
             "value": volume_eur[latest_period(volume_eur)],
             "series_by_period": volume_eur,
+            "splice": splice_join(volume_eur),
         },
         "currency": "EUR",
         "currency_history": (
             f"BGN through {_month_before(EURO_SWITCH_PERIOD)}, EUR from "
             f"{EURO_SWITCH_PERIOD} (BG adopted the euro on 2026-01-01)"
         ),
-        "methodology_change": ECB_EURO_SPLICE_NOTE,
+        "methodology_change": (
+            f"Bulgaria adopted the euro on 2026-01-01. Before then "
+            f"CURRENCY_TRANS=EUR counted only the home loans DENOMINATED in "
+            f"euro, {euro_slice_pct}% of new lending in {lev_through}, and BGN "
+            f"counted the rest. The rate, the APRC and the volume here are each "
+            f"the BGN key through {lev_through} spliced with the EUR key from "
+            f"{EURO_SWITCH_PERIOD}, the currency of the day, so their months "
+            f"through {lev_through} describe the lev loans alone. Reading the "
+            f"EUR key alone across the changeover would report that euro slice "
+            f"as the national mortgage market. How far each series steps at "
+            f"the join, against the median of its own month-to-month moves, is "
+            f"in the `splice` beside it."
+        ),
     }
 
     outstanding_stock = {
@@ -2078,9 +2091,10 @@ def _refresh_credit(out: Path, as_of: date) -> None:
             "what a loan for something other than a home costs — a car, a "
             "renovation, anything paid back in instalments",
             spliced["consumer_aar"],
-            f"MIR {CONSUMER_KEYS['consumer_aar_bgn']} spliced with {CONSUMER_KEYS['consumer_aar_eur']}",
+            _spliced(CONSUMER_KEYS["consumer_aar_bgn"], CONSUMER_KEYS["consumer_aar_eur"]),
             series_url(CONSUMER_KEYS["consumer_aar_eur"]),
             {
+                "splice": splice_join(spliced["consumer_aar"]),
                 "aprc_pct": spliced["consumer_aprc"][consumer_aprc_ref],
                 "aprc_ref_period": consumer_aprc_ref,
                 "aprc_source_url": series_url(CONSUMER_KEYS["consumer_aprc_eur"]),
@@ -2116,10 +2130,10 @@ def _refresh_credit(out: Path, as_of: date) -> None:
             "what going past zero on a current account costs, and what a "
             "revolving credit line costs — the same item to the ЕЦБ",
             spliced["overdraft_aar"],
-            f"MIR {CONSUMER_KEYS['overdraft_aar_bgn']} spliced with "
-            f"{CONSUMER_KEYS['overdraft_aar_eur']}",
+            _spliced(CONSUMER_KEYS["overdraft_aar_bgn"], CONSUMER_KEYS["overdraft_aar_eur"]),
             series_url(CONSUMER_KEYS["overdraft_aar_eur"]),
             {
+                "splice": splice_join(spliced["overdraft_aar"]),
                 "stock_eur_m": overdraft_ex_cards_eur_m,
                 "stock_rate_pct": overdraft_ex_cards_rate_pct,
                 "stock_ref_period": stock_ref,
@@ -2146,9 +2160,10 @@ def _refresh_credit(out: Path, as_of: date) -> None:
             "interest-free period — «extended credit card credit», which is "
             "the card debt that is not repaid in full each month",
             spliced["card_aar"],
-            f"MIR {CONSUMER_KEYS['card_aar_bgn']} spliced with {CONSUMER_KEYS['card_aar_eur']}",
+            _spliced(CONSUMER_KEYS["card_aar_bgn"], CONSUMER_KEYS["card_aar_eur"]),
             series_url(CONSUMER_KEYS["card_aar_eur"]),
             {
+                "splice": splice_join(spliced["card_aar"]),
                 "no_aprc": (
                     "BG reports no APRC for this item — the ЕЦБ collect "
                     "DATA_TYPE_MIR=C on instalment credit only — so the rate here "
@@ -2224,18 +2239,9 @@ def _refresh_credit(out: Path, as_of: date) -> None:
         ),
         2,
     )
-    business_moves = [
-        abs(b - a)
-        for a, b in itertools.pairwise(spliced["business_aar"][p] for p in spliced["business_aar"])
-    ]
-    business_splice_step_pp = round(
-        abs(
-            spliced["business_aar"][EURO_SWITCH_PERIOD]
-            - spliced["business_aar"][_month_before(EURO_SWITCH_PERIOD)]
-        ),
-        2,
-    )
-    business_typical_move_pp = round(statistics.median(business_moves), 2)
+    business_join = splice_join(spliced["business_aar"])
+    business_splice_step_pp = abs(business_join["step"])
+    business_typical_move_pp = business_join["median_monthly_move"]
     small_volume = business["business_small_volume_eur"]
     small_before = [v for p, v in small_volume.items() if p < EURO_SWITCH_PERIOD][-12:]
     small_after = [v for p, v in small_volume.items() if p >= EURO_SWITCH_PERIOD]
@@ -2254,17 +2260,14 @@ def _refresh_credit(out: Path, as_of: date) -> None:
             "other"
         ),
         "source": "ecb",
-        "dataset": (
-            f"MIR {BUSINESS_KEYS['business_aar_bgn']} (to "
-            f"{_month_before(EURO_SWITCH_PERIOD)}) spliced with "
-            f"{BUSINESS_KEYS['business_aar_eur']} (from {EURO_SWITCH_PERIOD})"
-        ),
+        "dataset": _spliced(BUSINESS_KEYS["business_aar_bgn"], BUSINESS_KEYS["business_aar_eur"]),
         "source_url": series_url(
             BUSINESS_KEYS["business_aar_eur"], start_period=BUSINESS_SERIES_START
         ),
         "ref_period": business_ref,
         "value_pct": spliced["business_aar"][business_ref],
         "series_by_period": spliced["business_aar"],
+        "splice": business_join,
         "rate_basis": (
             "the MIR rate excluding charges (DATA_TYPE_MIR=R), new business, "
             "non-financial corporations (S.11), loans other than revolving "
@@ -2319,7 +2322,7 @@ def _refresh_credit(out: Path, as_of: date) -> None:
             f"the market. The splice steps "
             f"{business_splice_step_pp} pp against a median month-to-month move "
             f"of {business_typical_move_pp} pp, so it is an ordinary month for "
-            f"this series rather than the near-zero join the mortgage splice "
+            f"this series rather than the near-zero join the mortgage rate "
             f"shows."
         ),
         "series_starts": BUSINESS_SERIES_START,

@@ -26,6 +26,8 @@ from vyarno_pipeline.sources.ecb import (
     cbd2_npl_key,
 )
 
+from .test_published_contracts import splice_misstatements, spliced_blocks
+
 #: Seven weeks after the book's newest month, which is the lag MIR runs at.
 PINNED_TODAY = date(2026, 8, 17)
 NEWEST = "2026-06"
@@ -138,6 +140,14 @@ def test_a_book_that_agrees_with_itself_publishes(tmp_path: Path, book) -> None:
     assert (overdraft["stock_eur_m"], overdraft["stock_rate_pct"]) == (200.0, 6.0)
     assert payload["outstanding"]["total_eur_m"] == TOTAL_EUR_M
     assert payload["outstanding"]["ref_period"] == NEWEST
+
+
+def test_every_block_spliced_at_the_changeover_states_its_join(tmp_path: Path, book) -> None:
+    assert _run(tmp_path).exit_code == 0
+    payload = json.loads((tmp_path / "credit.json").read_text("utf-8"))
+    spliced = sorted(where for where, _ in spliced_blocks(payload))
+    assert spliced == ["business_lending", "card", "consumer", "overdraft"]
+    assert splice_misstatements(payload) == []
 
 
 def _blank(book: dict, workbook: str, month: str, cell: str) -> None:

@@ -440,7 +440,7 @@ def test_published_json_has_no_scraped_offer_tier():
 def test_published_json_names_its_headline_tier_explicitly():
     """The SPA reads `headline` rather than inferring from key order."""
     payload = json.loads(PUBLISHED.read_text(encoding="utf-8"))
-    assert payload["schema_version"] == "4.0"
+    assert payload["schema_version"] == "4.1"
     assert payload["headline"] == "new_business"
     assert payload["headline"] in payload
 

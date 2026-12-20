@@ -37,27 +37,30 @@ overdrafts, convenience and extended credit card debt"): 28 BG series, monthly.
 
 WHY WE SPLICE BGN → EUR AT 2026-01
 ----------------------------------
-Bulgaria adopted the euro on 2026-01-01. Before that, home loans were written in
-BGN and the EUR series covered a tiny niche of euro-denominated lending; after
-it, everything is EUR and the BGN series stops. Monthly new-business volume
-makes the size of that difference obvious:
+Bulgaria adopted the euro on 2026-01-01. Before that, `CURRENCY_TRANS=BGN`
+carried the loans denominated in lev and `EUR` only those denominated in euro;
+after it, everything is EUR and the BGN series stops. Monthly new-business
+volume for house purchase shows the size of that difference:
 
-    2025 average   BGN 1,090 m/month   ·   EUR 36 m/month  (niche)
-    2026-05          — (series ended)  ·   EUR 599 m/month  (everything)
+    2025 average   BGN 1,090 m lev/month (~€557 m)  ·  EUR €36 m/month
+    2026-05          — (series ended)               ·  EUR €599 m/month
 
 So "the rate a Bulgarian was quoted" is the BGN series through 2025-12 and the
-EUR series from 2026-01, spliced into one continuous series in the currency of
-the day. Reading the EUR series alone before 2026 would report a 36 m/month
-niche as the national mortgage market.
+EUR series from 2026-01, the currency of the day. Reading the EUR series alone
+before 2026 would report the euro-denominated slice as the national mortgage
+market; the cost is that the months through 2025-12 leave that slice out, and it
+grew to €119.64 m in 2025-12, ahead of the changeover.
 
-The splice is smooth, which is the evidence it is the right one:
-
-    AAR   2025-12 BGN 2.48%  →  2026-01 EUR 2.46%
-    APRC  2025-12 BGN 2.90%  →  2026-01 EUR 2.74%
+A join is no evidence that the splice is right, and it is not always small: on
+the recorded months the mortgage APRC steps 0.16 pp across it, the largest of
+its month-to-month moves. `splice_join` measures each join, and every spliced
+block publishes the measurement beside its series.
 """
 
 from __future__ import annotations
 
+import itertools
+import statistics
 import time
 from collections.abc import Callable
 from typing import Any
@@ -637,7 +640,7 @@ def splice_at_euro_changeover(
     eur_series: dict[str, float],
     switch_period: str = EURO_SWITCH_PERIOD,
 ) -> dict[str, float]:
-    """One continuous series in "the currency of the day".
+    """One series in "the currency of the day".
 
     BGN for periods before `switch_period`, EUR from it onward. See the
     module docstring for why reading the EUR series alone across the
@@ -646,3 +649,31 @@ def splice_at_euro_changeover(
     out = {p: v for p, v in bgn_series.items() if p < switch_period}
     out.update({p: v for p, v in eur_series.items() if p >= switch_period})
     return dict(sorted(out.items()))
+
+
+def splice_join(
+    series: dict[str, float],
+    switch_period: str = EURO_SWITCH_PERIOD,
+) -> dict[str, Any]:
+    """The step a spliced series takes at its join, beside the steps it takes
+    every other month, so a reader can judge the join rather than be told it.
+
+    Read off the series as published, in the series' own unit. Moves are
+    compared at 2 dp, the precision MIR publishes, so float noise in a
+    difference cannot rank a month above the join it equals.
+    """
+    before = max(p for p in series if p < switch_period)
+    after = min(p for p in series if p >= switch_period)
+    values = [series[p] for p in sorted(series)]
+    moves = [round(abs(b - a), 2) for a, b in itertools.pairwise(values)]
+    step = round(series[after] - series[before], 2)
+    return {
+        "last_month_before": before,
+        "first_month_after": after,
+        "value_before": series[before],
+        "value_after": series[after],
+        "step": step,
+        "median_monthly_move": round(statistics.median(moves), 2),
+        "monthly_moves": len(moves),
+        "monthly_moves_larger": sum(1 for m in moves if m > abs(step)),
+    }

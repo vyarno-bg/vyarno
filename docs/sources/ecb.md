@@ -14,7 +14,18 @@ ignores unknown query parameters and returns the entire MIR flow — 7,742 serie
 describes what was asked for, which `parse_mir_series` does by re-reading the
 returned dimension metadata and refusing more than one series. The same docstring
 carries why `A2C` and not `A22`, and why the BGN series is spliced to EUR at
-2026-01 (`EURO_SWITCH_PERIOD`, held gap-free and step-free by `test_ecb.py`).
+2026-01 (`EURO_SWITCH_PERIOD`, held gap-free by `test_ecb.py`).
+
+**A splice is stated, never vouched for.** Every spliced block names in its
+`dataset` which key runs to 2025-12 and which takes over from 2026-01, and
+carries `splice`: the two months either side of the join, the step between them
+and how many of the series' other month-to-month moves are larger, from
+`ecb.py#splice_join`. A small step would not show the pair is right, and the
+steps are not all small: on the recorded months the mortgage APRC's 0.16 pp is
+the largest move in its series. `test_published_contracts.py` holds every
+committed `splice` to the function. The months through 2025-12 cover lev loans
+only, since the euro-denominated ones are in neither leg, and the mortgage
+block's `methodology_change` gives their share of that month's lending.
 
 The series key has 10 dimensions, all mandatory — a wildcard slot reopens the
 multi-series hole:
@@ -98,8 +109,9 @@ says so in `business_lending.comparability`, because it is the difference a
 reader is owed rather than one a caption can wave away.
 
 **The euro leg is the trap, and it is sharper than the mortgage one.** `EUR`
-before 2026-01 means loans DENOMINATED in euro. On mortgages that was a ~36
-m/month niche beside BGN's ~1,090 m; on corporate lending BOTH currencies were
+before 2026-01 means loans DENOMINATED in euro. On mortgages that was a niche,
+€36 m a month on average in 2025 beside 1,090 m lev (~€557 m); on corporate
+lending BOTH currencies were
 in real use, and over the months both legs publish they sit as far as 2.08 pp
 apart (2023-04: BGN 3.48%, EUR 5.56%). So the euro leg's 234 months back to
 2007 look like a corporate rate series and are not one. `credit.py#validate_business_splice`

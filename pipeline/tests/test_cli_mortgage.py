@@ -31,6 +31,8 @@ from vyarno_pipeline.sources.bnb import SOURCE_URL as BNB_URL
 from vyarno_pipeline.sources.ecb import BASE as ECB_BASE
 from vyarno_pipeline.sources.ecb import SERIES_KEYS, fixation_rate_key
 
+from .test_published_contracts import splice_misstatements, spliced_blocks
+
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
@@ -139,7 +141,7 @@ def test_publishes_both_tiers_and_exits_zero(tmp_path):
     assert result.exit_code == 0, result.output
 
     payload = json.loads((tmp_path / "mortgage.json").read_text(encoding="utf-8"))
-    assert payload["schema_version"] == "4.0"
+    assert payload["schema_version"] == "4.1"
     assert payload["headline"] == "new_business"
     assert payload["new_business"]["value_pct"] == 2.43
     assert payload["new_business"]["aprc"]["value_pct"] == 2.77
@@ -207,7 +209,8 @@ def test_the_committed_volume_is_what_the_arm_writes_from_the_recorded_months(tm
         fresh["new_business"]["monthly_volume"],
         committed["new_business"]["monthly_volume"],
     )
-    described = {k for k in ours if k not in ("ref_period", "value", "series_by_period")}
+    # `splice` ranks its join over every month, past where the fixtures stop.
+    described = {k for k in ours if k not in ("ref_period", "value", "series_by_period", "splice")}
     assert {k: ours[k] for k in described} == {k: theirs[k] for k in described}
     assert list(ours) == list(theirs)
     shared = ours["series_by_period"].keys() & theirs["series_by_period"].keys()
@@ -216,6 +219,31 @@ def test_the_committed_volume_is_what_the_arm_writes_from_the_recorded_months(tm
         p: theirs["series_by_period"][p] for p in shared
     }
     assert ours["series_by_period"]["2025-12"] == 710.18  # 1389 m lev / 1.95583
+
+
+@respx.mock
+def test_the_committed_splice_account_is_what_the_arm_writes_from_the_recorded_months(tmp_path):
+    """The joins reached `mortgage.json` by migration too. The words and each
+    join's two months are held to the arm's output here; the median and the
+    rank are taken over months the fixtures stop short of, and
+    `test_every_committed_splice_states_its_join` holds those instead."""
+    _mock_all()
+    assert _run(tmp_path).exit_code == 0
+    fresh = json.loads((tmp_path / "mortgage.json").read_text("utf-8"))
+    committed = json.loads(
+        (FIXTURES.parents[2] / "data" / "published" / "mortgage.json").read_text("utf-8")
+    )
+    assert splice_misstatements(fresh) == []
+    assert len(list(spliced_blocks(fresh))) == 3
+    ours, theirs = fresh["new_business"], committed["new_business"]
+    assert ours["methodology_change"] == theirs["methodology_change"]
+    # 119.64 m in euro against 1389 m lev, the EUR and BGN legs' 2025-12.
+    assert "euro, 14.4% of new lending in 2025-12" in ours["methodology_change"]
+    at_join = ("last_month_before", "first_month_after", "value_before", "value_after", "step")
+    for block in (lambda nb: nb, lambda nb: nb["aprc"], lambda nb: nb["monthly_volume"]):
+        assert block(ours)["dataset"] == block(theirs)["dataset"]
+        mine, shipped = block(ours)["splice"], block(theirs)["splice"]
+        assert {k: mine[k] for k in at_join} == {k: shipped[k] for k in at_join}
 
 
 @respx.mock

@@ -1,5 +1,5 @@
 {
-  "schema_version": "4.0",
+  "schema_version": "4.1",
   "as_of": "2026-12-03",
   "source": "ecb+bnb",
   "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.R.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
@@ -96,10 +96,20 @@
       "2026-09": 2.41,
       "2026-10": 2.43
     },
+    "splice": {
+      "last_month_before": "2025-12",
+      "first_month_after": "2026-01",
+      "value_before": 2.48,
+      "value_after": 2.46,
+      "step": -0.02,
+      "median_monthly_move": 0.02,
+      "monthly_moves": 81,
+      "monthly_moves_larger": 24
+    },
     "rate_basis": "the MIR rate excluding charges (DATA_TYPE_MIR=R — the ECB name that code for the annualised agreed rate AND the narrowly defined effective rate, and neither publisher says which of the two Bulgaria reports), new business, households and NPISH, lending for house purchase, all initial rate-fixation periods — this is the interest rate the monthly payment is computed from",
     "aprc": {
       "_role": "the same agreements' total cost of credit (ГПР in Bulgarian) — interest plus the charges the bank requires in order to lend. The notary and the fee for registering the transfer of ownership are outside it by the Directives that define it",
-      "dataset": "MIR M.BG.B.A2C.A.C.A.2250.BGN.N spliced with M.BG.B.A2C.A.C.A.2250.EUR.N",
+      "dataset": "MIR M.BG.B.A2C.A.C.A.2250.BGN.N (to 2025-12) spliced with M.BG.B.A2C.A.C.A.2250.EUR.N (from 2026-01)",
       "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.C.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
       "ref_period": "2026-10",
       "value_pct": 2.8,
@@ -186,6 +196,16 @@
         "2026-08": 2.81,
         "2026-09": 2.76,
         "2026-10": 2.8
+      },
+      "splice": {
+        "last_month_before": "2025-12",
+        "first_month_after": "2026-01",
+        "value_before": 2.9,
+        "value_after": 2.74,
+        "step": -0.16,
+        "median_monthly_move": 0.03,
+        "monthly_moves": 81,
+        "monthly_moves_larger": 0
       },
       "rate_basis": "annual percentage rate of charge (APRC), new business, households and NPISH, lending for house purchase"
     },
@@ -283,11 +303,21 @@
         "2026-08": 622.71,
         "2026-09": 644.0,
         "2026-10": 675.32
+      },
+      "splice": {
+        "last_month_before": "2025-12",
+        "first_month_after": "2026-01",
+        "value_before": 710.18,
+        "value_after": 447.35,
+        "step": -262.83,
+        "median_monthly_move": 36.31,
+        "monthly_moves": 81,
+        "monthly_moves_larger": 0
       }
     },
     "currency": "EUR",
     "currency_history": "BGN through 2025-12, EUR from 2026-01 (BG adopted the euro on 2026-01-01)",
-    "methodology_change": "Bulgaria adopted the euro on 2026-01-01. Before then home loans were written in BGN and the EUR series covered a ~36 m/month niche; from 2026-01 everything is EUR (~600 m/month) and the BGN series stops. This series is therefore BGN through 2025-12 spliced with EUR from 2026-01 — the rate in the currency of the day. The splice is continuous (AAR 2.48% → 2.46%, APRC 2.90% → 2.74%), which is the evidence it is the right one. Reading the EUR series alone across the changeover would report the pre-2026 niche as the national mortgage market."
+    "methodology_change": "Bulgaria adopted the euro on 2026-01-01. Before then CURRENCY_TRANS=EUR counted only the home loans DENOMINATED in euro, 14.4% of new lending in 2025-12, and BGN counted the rest. The rate, the APRC and the volume here are each the BGN key through 2025-12 spliced with the EUR key from 2026-01, the currency of the day, so their months through 2025-12 describe the lev loans alone. Reading the EUR key alone across the changeover would report that euro slice as the national mortgage market. How far each series steps at the join, against the median of its own month-to-month moves, is in the `splice` beside it."
   },
   "outstanding_stock": {
     "_role": "what a housing loan already on the books averages, across every vintage in the ~€18 bn book — NOT what a new borrower is quoted today. БНБ's housing purpose covers building and improving a home as well as buying one, and leaves out loans that are non-performing or restructured below market rates",
