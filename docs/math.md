@@ -52,7 +52,10 @@ decision.
    by up to eleven months.
 
 5. **Weights are pulled live every run, never hardcoded.** Eurostat rebalances
-   the basket every January.
+   the basket every January. A device remembering the reader's figures holds
+   the official weights of the day it saved them, so a saved official preset is
+   re-read from today's on restore and only a basket the reader shaped comes
+   back verbatim (`view/basket.js#restoredBasket`).
 
 6. **Real and cumulative change is always a ratio, never a subtraction.** Real
    wage = `(1+raise)/(1+π) − 1`; multi-year price change =

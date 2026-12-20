@@ -32,6 +32,32 @@ export function officialBasketWeights(categories) {
   return (categories ?? []).map((c) => c.weight_pct);
 }
 
+/**
+ * The basket a remembered snapshot comes back as.
+ *
+ * "Official" names the published basket, not thirteen numbers on a device:
+ * restored verbatim after Eurostat's annual reweighting, the page would go on
+ * calling last year's basket the official one. So a saved official preset is
+ * re-read from today's weights, the reader's € total kept in € mode; a basket
+ * the reader shaped themselves comes back exactly as saved.
+ *
+ * @param {{weights:number[], splits:Array<number[]|null>, activePreset:string|null,
+ *          spendMode:'pct'|'eur'}} saved  a `stores.js#readInputs` result
+ * @param {Array<{weight_pct:number}>} categories
+ * @returns {{weights:number[], splits:Array<number[]|null>}}
+ */
+export function restoredBasket(saved, categories) {
+  if (saved.activePreset !== "official" || !categories?.length) {
+    return { weights: [...saved.weights], splits: saved.splits.map((s) => (s ? [...s] : null)) };
+  }
+  const official = officialBasketWeights(categories);
+  const splits = official.map(() => null);
+  if (saved.spendMode !== "eur") return { weights: official, splits };
+  const total = saved.weights.reduce((s, w) => s + Math.max(0, w), 0);
+  const sum = official.reduce((s, w) => s + w, 0);
+  return { weights: official.map((w) => (sum > 0 ? Math.round((total * w) / sum) : 0)), splits };
+}
+
 const ESTAT_DATASET_FALLBACK =
   "https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_minr/default/table?lang=en";
 
