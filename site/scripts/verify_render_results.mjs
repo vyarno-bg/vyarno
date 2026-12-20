@@ -281,6 +281,20 @@ test(
         );
         assert.equal(await page.locator(".m-gap-route button").count(), 1);
 
+        // The basket's strip repeats the bar's figure, in full and on one line,
+        // so it carries the bar's name, cut short where a cell is narrow.
+        const strip = () =>
+          page
+            .locator(`.readout .l-${lang}`)
+            .evaluateAll((els) => els.map((e) => e.textContent.replace(/\s+/g, " ")).join("|"));
+        const stripNames = async (full, line) => {
+          const said = await strip();
+          assert.ok(
+            said.includes(full[lang]) && said.includes(`${line[lang]} `),
+            `${path}: the basket's strip names the bar's figure otherwise: «${said}»`
+          );
+        };
+
         await page.locator("#inAnchor").selectOption("2020");
         await page.waitForTimeout(400);
         assert.equal(flat(await bar.innerText()), COPY.averageBasketToday[lang]);
@@ -288,6 +302,7 @@ test(
           flat(await page.locator(".r-lbl").innerText()).includes(COPY.averageBasketToday[lang]),
           `${path}: the headline over the bar calls the same figure something else`
         );
+        await stripNames(COPY.averageBasketToday, COPY.readoutAverageToday);
         assert.equal(flat(await note.innerText()), await said(COPY.allItemsSinceApart, 2020));
         assert.deepEqual(
           await note.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href"))),
@@ -308,6 +323,14 @@ test(
           flat(await note.innerText()),
           await said(COPY.allItemsSinceSame, EURO_BASE_YEAR)
         );
+        await stripNames(COPY.averageBasket, COPY.readoutLineAverage);
+
+        // With a row moved the strip holds two figures, and the second is still the bar's.
+        await page.locator("#inAnchor").selectOption("2020");
+        await page.locator("#sliders input[type=range]").first().focus();
+        for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
+        await page.waitForTimeout(300);
+        await stripNames(COPY.readoutAverageToday, COPY.readoutAverageToday);
         assert.deepEqual(errors, [], errors.join(" | "));
       }, path);
     }
