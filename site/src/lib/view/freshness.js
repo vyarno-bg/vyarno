@@ -82,14 +82,17 @@ function daysSince(asOf, now) {
  */
 export function sofiaDay(now = Date.now()) {
   if (!Number.isFinite(now)) return "";
-  // en-CA is the locale whose short date IS the ISO one.
-  return new Intl.DateTimeFormat("en-CA", {
+  // en-CA is the locale whose short date IS the ISO one. Made once, for the
+  // reason `format.js#formatter` gives: every payload row asks.
+  SOFIA_DAY ??= new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Sofia",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date(now));
+  });
+  return SOFIA_DAY.format(new Date(now));
 }
+let SOFIA_DAY = null;
 
 /**
  * One payload's freshness against ITS OWN cadence: fresh, due, or overdue.

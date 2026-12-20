@@ -49,6 +49,59 @@ test("a missing or non-finite value formats as an em dash, never NaN", () => {
   assert.equal(dateShort(null), "—");
 });
 
+test("a mount's worth of figures builds each formatter once", () => {
+  // `toLocaleString` with options builds an Intl formatter per call, and a
+  // mount formats thousands of figures: on a phone that is most of a second of
+  // /credit/'s and /how/'s main thread. Both doors are counted, because a
+  // formatter rebuilt per call through `new Intl.*` costs the same.
+  const calls = { toLocaleString: 0, toLocaleDateString: 0, built: 0 };
+  const own = {
+    number: Number.prototype.toLocaleString,
+    date: Date.prototype.toLocaleDateString,
+    NumberFormat: Intl.NumberFormat,
+    DateTimeFormat: Intl.DateTimeFormat,
+  };
+  Number.prototype.toLocaleString = function (...args) {
+    calls.toLocaleString++;
+    return own.number.apply(this, args);
+  };
+  Date.prototype.toLocaleDateString = function (...args) {
+    calls.toLocaleDateString++;
+    return own.date.apply(this, args);
+  };
+  Intl.NumberFormat = function (...args) {
+    calls.built++;
+    return new own.NumberFormat(...args);
+  };
+  Intl.DateTimeFormat = function (...args) {
+    calls.built++;
+    return new own.DateTimeFormat(...args);
+  };
+  try {
+    for (let i = 0; i < 1000; i++) {
+      const month = String((i % 12) + 1).padStart(2, "0");
+      for (const lang of ["bg", "en"]) {
+        number(i / 7, 1, lang);
+        integer(i * 997, lang);
+        euro(i * 13.5, lang, 2);
+        periodLong(`2026-${month}`, lang);
+        monthShort(`2025-${month}`, lang);
+        dateShort(`2026-${month}-15`, lang);
+      }
+    }
+  } finally {
+    Number.prototype.toLocaleString = own.number;
+    Date.prototype.toLocaleDateString = own.date;
+    Intl.NumberFormat = own.NumberFormat;
+    Intl.DateTimeFormat = own.DateTimeFormat;
+  }
+  assert.deepEqual(
+    { toLocaleString: calls.toLocaleString, toLocaleDateString: calls.toLocaleDateString },
+    { toLocaleString: 0, toLocaleDateString: 0 }
+  );
+  assert.ok(calls.built <= 11, `${calls.built} Intl formatters built for 12 000 figures`);
+});
+
 test("the decimal separator follows the language", () => {
   assert.match(number(1234.5, 1, "bg"), /1\s?234,5/);
   assert.match(number(1234.5, 1, "en"), /1,234\.5/);
