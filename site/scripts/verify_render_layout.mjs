@@ -518,19 +518,31 @@ for (const path of ["/", "/en/"]) {
           `the first answer starts at y=${Math.round(answer.y)}, off a 740px screen`
         );
 
-        // …and it is the results card's own euro figure, before and after the
+        // …and it is the results card's own sentence, before and after the
         // reader types: a second figure under the field that agreed with the
-        // card only for the starting salary would be worse than none.
-        const digits = async (sel) =>
-          (await page.locator(sel).first().innerText()).replace(/[^0-9]/g, "");
-        const first = await digits(".pay-answer b");
-        assert.ok(first.length > 0, "the first answer states no figure");
-        assert.equal(first, await digits(".m-results .r-money b"));
+        // card only for the starting salary would be worse than none. Whole
+        // sentences, because the «barely moved» one carries no <b> to compare.
+        const said = async (sel) =>
+          (await page.locator(sel).first().innerText()).replace(/\s+/g, " ").trim();
+        const figure = async () => {
+          const b = page.locator(".pay-answer b");
+          return (await b.count()) ? (await b.first().innerText()).replace(/[^0-9]/g, "") : "";
+        };
+        const first = await said(".pay-answer");
+        assert.ok(first.length > 0, "the first answer says nothing");
+        assert.equal(first, await said(".m-results .r-money"));
+        const firstFigure = await figure();
         await page.locator("#inSalary").fill("2468");
         await page.waitForTimeout(250);
-        const typed = await digits(".pay-answer b");
-        assert.notEqual(typed, first, "typing a salary did not move the answer under it");
-        assert.equal(typed, await digits(".m-results .r-money b"));
+        const typed = await said(".pay-answer");
+        assert.equal(typed, await said(".m-results .r-money"));
+        if (firstFigure) {
+          assert.notEqual(
+            await figure(),
+            firstFigure,
+            "typing a salary did not move the answer under it"
+          );
+        }
         assert.deepEqual(errors, [], errors.join(" | "));
       },
       path,
