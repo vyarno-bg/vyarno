@@ -29,7 +29,7 @@ import re
 from typing import Any
 
 from vyarno_pipeline.ecoicop_bg import AGGREGATE_NAMES, ECOICOP2_BG, HICP_SPLITS_BG
-from vyarno_pipeline.sources.eurostat import HicpCube
+from vyarno_pipeline.sources.eurostat import INDEX_BASE_YEAR, HicpCube
 from vyarno_pipeline.transform import api_url_rate, index_api_url
 from vyarno_pipeline.validate import ValidationError, validate_status_flags
 
@@ -135,8 +135,13 @@ def _row(
     weight_per_mille: float,
     label: str,
     names: tuple[str, str, bool],
+    opened: str,
 ) -> dict[str, Any]:
-    """One code as published: Eurostat's readings, our selection of them."""
+    """One code as published: Eurostat's readings, our selection of them.
+
+    `opened` is the cube's first month: a series starting there may be older
+    than the request, and only one starting later is known to open where it does.
+    """
     if not index:
         raise ValueError(f"{code}: carries a weight but no index reading")
     latest_month = max(index)
@@ -159,6 +164,17 @@ def _row(
         "index_by_year": decembers,
         "latest_index": {"time": latest_month, "value": float(index[latest_month]["value"])},
     }
+    # A series Eurostat open after the base year reads 100 in its first month,
+    # under the same unit label: "2015=100" for CP0947 is 100.00 in 2025-12. The
+    # envelope's base is not true of such a row, so the row names its own. One
+    # that opens elsewhere than 100 is linked to the base, and it is true.
+    first_month = min(index)
+    if (
+        first_month > opened
+        and first_month > f"{INDEX_BASE_YEAR}-12"
+        and float(index[first_month]["value"]) == 100.0
+    ):
+        row["index_reference_period"] = first_month
     # A link is printed only where it returns a figure: a code too new for an
     # annual rate has no rate extract worth opening.
     if rate_month:
@@ -185,6 +201,7 @@ def build_items(index_cube: HicpCube, rate_cube: HicpCube, weights_cube: HicpCub
     weights = {r["coicop"]: float(r["value"]) for r in weights_cube.rows if str(r["time"]) == year}
     index = _series_by_code(index_cube)
     rates = _series_by_code(rate_cube)
+    opened = min(str(r["time"]) for r in index_cube.rows)
 
     def eurostat_names(code: str) -> tuple[str, str, bool]:
         named = bg_name_for(code)
@@ -202,6 +219,7 @@ def build_items(index_cube: HicpCube, rate_cube: HicpCube, weights_cube: HicpCub
             weight_per_mille=weights[code],
             label=rate_cube.labels.get(code, ""),
             names=eurostat_names(code),
+            opened=opened,
         )
         items.append(
             {"cp_code": code, "parent_cp_code": item_parent(code), "level": item_level(code), **row}
@@ -218,6 +236,7 @@ def build_items(index_cube: HicpCube, rate_cube: HicpCube, weights_cube: HicpCub
             weight_per_mille=weights[code],
             label=rate_cube.labels.get(code, ""),
             names=(bg, en, True),
+            opened=opened,
         )
 
     pairs = []

@@ -528,6 +528,7 @@ Four conventions, and each is a wrong number if broken:
 - A multi-year rate is `idx[now] / idx[year] − 1`, **never** subtraction.
 - Two-decimal display rounding, full precision internally.
 - **`latest_index` and `index_by_year` share the base `index_base_year` names**,
+  or on an item row the `index_reference_period` it names instead,
   because `rateFor` divides one by the other. The `y1` path returns the verbatim
   `annual_rate_pct`, which is base-invariant and so cannot reveal a base bug —
   always check a since-year number too.

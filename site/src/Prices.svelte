@@ -289,7 +289,8 @@
           t(COPY.prcCsvCode, l),
           t(COPY.prcColItem, l),
           t(COPY.prcCsvWeight, l, { y: weightYear }),
-          ...sheet.at.map((m) => t(COPY.prcCsvIndex, l, { b: list.indexBase ?? "", m })),
+          t(COPY.prcCsvBase, l),
+          ...sheet.at.map((m) => t(COPY.prcCsvIndex, l, { m })),
           ...sheet.windows.map((w) => change(w, l)),
         ],
         rows: sheet.rows,
@@ -362,7 +363,7 @@
     {/if}
     <p class="inputs">
       {t(COPY.prcStoryInputs, $lang, {
-        b: list.indexBase ?? "",
+        b: month(row.readings.base),
         list: story.inputs
           .map((i) =>
             t(COPY.prcStoryReading, $lang, { v: number(i.value, 2, $lang), m: month(i.at) })

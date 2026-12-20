@@ -87,6 +87,7 @@ fields are exactly as traceable as a division's.
 | `categories[*].unit` / `index_base_year` | `INDEX_UNIT`'s base | — | names the base the values are on, and `api_url_index` resolves to that unit |
 | `classification.*` (envelope) | constants + the weights cube's time dim | — | names the version, dimension, both datasets and the weights vintage |
 | `hicp_items.json.items[*]` | same cubes, every code `prc_hicp_iw` weights (CPnn to CPnnnnnn) | same anchors; `index_by_year` from 2020, and only the Decembers the series reaches | same as a group. `bg_name` is the regulation's text (`ecoicop_bg.py`); `en_name` is the cube's label less its (ND)/(SD)/(D)/(S) tag, which `eurostat_label` keeps |
+| `hicp_items.json.items[*].index_reference_period` | `prc_hicp_minr` I15, the code's first month | the month a series Eurostat opened after the base year reads 100 | none — written only where `index_base_year` is not true of the row |
 | `hicp_items.json.total`, `.aggregates[*]` | same cubes, `TOTAL` and the special aggregates `GD`/`SERV`, `NRG`/`TOT_X_NRG`, `AP`/`TOT_X_AP` | same anchors | none — verbatim |
 
 Rate and index come from the same cube, and on a full release at the same
@@ -139,7 +140,10 @@ and a ratio of two readings on one base is the same number on any base.
 
 So the payload publishes what the cube returns, `index_base_year` names that
 base, and `api_url_index` resolves to that unit — open it and the same digits
-come back. Switching to `I25` moves both constants in `sources/eurostat.py` and
+come back. **Except for a series Eurostat opened after the base year**, which
+reads 100 in its first month under the same label: there `hicp_items.json`
+names that month as the row's `index_reference_period`, and `/ceni/` prints a
+row's levels beside its own base, never the envelope's. Switching to `I25` moves both constants in `sources/eurostat.py` and
 every published level; no ratio the site renders moves at all.
 
 That division is the only arithmetic the site does on top of the published

@@ -67,6 +67,7 @@ function payload(items) {
   });
   return {
     ref_period: "2026-11",
+    index_base_year: 2015,
     total: row("CP00", { weight_pct: 100 }),
     aggregates: [],
     items: items.map(([code, parent, extra]) => ({
@@ -515,6 +516,26 @@ test("every published row's money is its own change, and its history ends on it"
   }
 });
 
+test("every published row's readings are on the base it names", () => {
+  // Eurostat label every reading "2015=100", and a series they opened later
+  // reads 100 in its first month under that label. The page prints a row's
+  // readings beside its base, so the base has to be the row's own.
+  if (!ITEMS) return;
+  const list = priceList({ hicpItems: ITEMS });
+  const byCode = new Map([ITEMS.total, ...ITEMS.items].map((it) => [it.cp_code, it]));
+  const own = [];
+  for (const row of [list.splits.total, ...list.rows]) {
+    const item = byCode.get(row.code);
+    const named = item.index_reference_period ?? null;
+    assert.equal(row.readings.base, named ?? String(ITEMS.index_base_year), row.code);
+    if (!named) continue;
+    own.push(...row.codes);
+    const at = named.endsWith("-12") ? item.index_by_year[named.slice(0, 4)] : undefined;
+    if (at !== undefined) assert.equal(at, 100, `${row.code} does not read 100 at ${named}`);
+  }
+  assert.ok(own.includes("CP0947"), "games of chance read 100 in 2025-12, not in 2015");
+});
+
 // ---------------------------------------------------------------------------
 // The list as a file
 // ---------------------------------------------------------------------------
@@ -522,17 +543,27 @@ test("every published row's money is its own change, and its history ends on it"
 test("a file's row carries the readings each change of ours is worked out from", () => {
   const p = payload([
     ["CP01", "CP00", { weight_pct: 2.095 }],
-    ["CP011", "CP01", { index_by_year: { 2024: 90, 2025: 95 }, annual_rate_pct: null }],
+    [
+      "CP011",
+      "CP01",
+      {
+        index_by_year: { 2024: 100, 2025: 95 },
+        index_reference_period: "2024-12",
+        annual_rate_pct: null,
+      },
+    ],
   ]);
   const { rows, windows } = priceList({ hicpItems: p });
   const sheet = priceSheet(rows, windows, "en");
   assert.deepEqual(sheet.at, ["2020-12", "2025-12", "2026-11"]);
   assert.deepEqual(sheet.windows, ["euro", "y1", "long"]);
   assert.deepEqual(sheet.ours, ["euro", "long"], "twelve months is Eurostat's own rate");
-  // Per mille as `prc_hicp_iw` publishes it; 126 against 120 and against 100.
-  assert.deepEqual(sheet.rows[0], ["CP01", "en CP01", 20.95, 100, 120, 126, 5, 2, 26]);
-  // A December nobody published is an empty cell, and so is what needs it.
-  assert.deepEqual(sheet.rows[1].slice(3), [null, 95, 126, 32.6, null, null]);
+  // Per mille as `prc_hicp_iw` publishes it; the envelope's base; 126 against
+  // 120 and against 100.
+  assert.deepEqual(sheet.rows[0], ["CP01", "en CP01", 20.95, "2015", 100, 120, 126, 5, 2, 26]);
+  // A row on its own base says which. A December nobody published is an empty
+  // cell, and so is what needs it.
+  assert.deepEqual(sheet.rows[1].slice(3), ["2024-12", null, 95, 126, 32.6, null, null]);
 });
 
 test("a change in the file is rounded as the page prints it", () => {
@@ -557,14 +588,15 @@ test("every published row's file cells redo its changes and are Eurostat's other
   const list = priceList({ hicpItems: ITEMS });
   const rows = [list.splits.total, ...list.rows];
   const sheet = priceSheet(rows, list.windows, "bg");
-  const col = (w) => 3 + sheet.at.length + sheet.windows.indexOf(w);
+  const col = (w) => 4 + sheet.at.length + sheet.windows.indexOf(w);
   const from = { euro: list.windows.euro?.from, long: list.windows.long?.from };
   for (const [i, cells] of sheet.rows.entries()) {
     const row = rows[i];
     assert.equal(cells[0], row.code);
     assert.equal(Math.round(cells[2] * 100), Math.round(row.weight * 1000), row.code);
     assert.equal(cells[col("y1")], row.change.y1, `${row.code}: twelve months is not Eurostat's`);
-    const index = (m) => cells[3 + sheet.at.indexOf(m)];
+    assert.equal(cells[3], row.readings.base, `${row.code}: the file names another base`);
+    const index = (m) => cells[4 + sheet.at.indexOf(m)];
     for (const w of sheet.ours) {
       const v = cells[col(w)];
       if (v === null) {

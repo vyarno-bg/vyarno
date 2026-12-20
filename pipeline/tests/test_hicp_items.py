@@ -89,6 +89,23 @@ def test_a_late_series_publishes_the_decembers_it_has_and_no_rate_it_cannot(payl
     assert games["api_url_index"].endswith("coicop18=CP0947&unit=I15&sinceTimePeriod=2020-01")
 
 
+def test_a_row_names_its_own_base_where_the_envelopes_is_not_true_of_it(payload):
+    """Eurostat's "2015=100" reads 100 in the first month of a series opened later."""
+    rows = [payload["total"], *payload["aggregates"], *payload["items"]]
+    named = {
+        r["cp_code"]: r["index_reference_period"] for r in rows if "index_reference_period" in r
+    }
+    assert named == {"CP0947": "2025-12", "CP09470": "2025-12", "CP13303": "2022-12"}
+    for code, month in named.items():
+        assert RAW[code][month] == 100.0
+        assert min(RAW[code]) == month
+    # Opened later at a level linked to the base, so the base is true of it.
+    assert min(RAW["CP01169"]) == "2024-12" and RAW["CP01169"]["2024-12"] != 100.0
+    # And a series reading 100 at the cube's own first month is older than the
+    # request, not opened there.
+    assert RAW["CP06310"][min(RAW["CP06310"])] == 100.0
+
+
 def test_every_figure_is_the_cubes_own(payload):
     bread = _item(payload, "CP011131")
     assert bread["latest_index"] == {"time": REF, "value": RAW["CP011131"][REF]}
