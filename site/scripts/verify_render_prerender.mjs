@@ -704,6 +704,13 @@ test(
           ["en", "credit", "index.html"],
         ],
       ],
+      [
+        "salary",
+        [
+          ["salary", "index.html"],
+          ["en", "salary", "index.html"],
+        ],
+      ],
       ["city", CITY_PAGES.map(({ page }) => page)],
       [
         "deal",
