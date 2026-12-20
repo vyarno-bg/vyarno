@@ -306,6 +306,26 @@ def test_an_average_that_does_not_reproduce_is_refused(market):
         validate_house_market(market)
 
 
+@pytest.mark.parametrize(("off_by_eur", "refused"), [(0.009, False), (0.011, True)])
+def test_the_average_may_differ_from_the_quotient_by_its_rounding_and_no_more(
+    market, off_by_eur: float, refused: bool
+):
+    """The test above is 20% out. The quotient is rounded to the cent, so a
+    cent is the whole allowance, and a wider one admits a neighbouring
+    quarter's denominator."""
+    period = min(market["avg_deal_eur"]["series_by_period"])
+    quotient = (
+        market["value"]["series_by_period"][period]["total"]
+        / market["deals"]["series_by_period"][period]["total"]
+    )
+    market["avg_deal_eur"]["series_by_period"][period]["total"] = quotient + off_by_eur
+    if refused:
+        with pytest.raises(ValidationError, match="does not reproduce"):
+            validate_house_market(market)
+    else:
+        validate_house_market(market)
+
+
 def test_a_headline_average_that_is_not_the_dated_quarter_is_refused(market):
     """The block's headline against the cell the block's own `ref_period` names.
 
@@ -362,6 +382,20 @@ def test_a_tenure_split_that_is_not_one_population_is_refused(structure):
     """Owners plus renters is the population, and a wrong slice misses by whole points."""
     structure["tenure"]["rent_pct"] = 40.0
     with pytest.raises(ValidationError, match="not the published total"):
+        validate_house_market_structure(structure)
+
+
+@pytest.mark.parametrize(("off_by_pp", "refused"), [(0.19, False), (0.21, True)])
+def test_the_tenure_split_may_miss_its_total_by_a_rounding_step_and_no_more(
+    structure, off_by_pp: float, refused: bool
+):
+    """Two shares published to one decimal can miss their sum by 0.2 pp at most."""
+    tenure = structure["tenure"]
+    tenure["rent_pct"] = tenure["total_pct"] - tenure["owner_pct"] + off_by_pp
+    if refused:
+        with pytest.raises(ValidationError, match="not the published total"):
+            validate_house_market_structure(structure)
+    else:
         validate_house_market_structure(structure)
 
 

@@ -84,6 +84,14 @@ def _set_value(cube: dict, code: str, new_value: float) -> None:
             cube["value"][key] = new_value
 
 
+def _value(cube: dict, code: str) -> float:
+    """One COICOP code's observation, from a cube that holds a single period."""
+    probe = json.loads(json.dumps(cube))
+    _set_value(probe, code, float("inf"))
+    (key,) = (k for k, v in probe["value"].items() if v == float("inf"))
+    return cube["value"][key]
+
+
 def _run(tmp_path: Path, *extra: str):
     return CliRunner().invoke(
         main,
@@ -364,6 +372,27 @@ def test_refresh_aborts_when_the_basket_weights_do_not_sum_to_100(tmp_path: Path
 
     assert result.exit_code == 2, result.output
     assert "weights sum to" in result.output
+    assert not (tmp_path / "hicp_categories.json").exists()
+
+
+@respx.mock
+@pytest.mark.parametrize(("off_by_pp", "refused"), [(0.4, False), (0.6, True)])
+def test_the_basket_may_miss_100_by_half_a_point_and_no_further(
+    tmp_path: Path, cubes, off_by_pp: float, refused: bool
+):
+    """The test above is 11 points out, which a band ten times wider still refuses.
+
+    Inside the band the run goes on to the gates, and they are what stop a
+    basket this far from 100: exit 3 there, where the shape check is exit 2.
+    """
+    per_mille = _value(cubes["iw"], "CP01") + off_by_pp * 10
+    _set_value(cubes["iw"], "CP01", per_mille)
+    _mock(cubes)
+
+    result = _run(tmp_path, "--skip-link-check")
+
+    assert ("basket weights sum to" in result.output) is refused, result.output
+    assert result.exit_code == (2 if refused else 3), result.output
     assert not (tmp_path / "hicp_categories.json").exists()
 
 
