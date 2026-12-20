@@ -42,6 +42,7 @@ import pytest
 from vyarno_pipeline import clock, publish, validate
 from vyarno_pipeline.mortgage import CROSS_CHECK_TOLERANCE_PP
 from vyarno_pipeline.regions import PRICED_REGIONS, REGIONS
+from vyarno_pipeline.sources.ecb import splice_join
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = PROJECT_ROOT / "data" / "published"
@@ -796,6 +797,44 @@ def test_no_committed_curve_skips_a_period(name: str) -> None:
     contiguity gate of their own: the file a refresh pull request carries is
     the one a reader's chart is drawn from."""
     validate.validate_curves_contiguous(_published(name), name)
+
+
+def spliced_blocks(node: object, path: str = ""):
+    """Every block whose `dataset` joins a lev key to a euro key, by its path."""
+    if isinstance(node, dict):
+        if " spliced with " in str(node.get("dataset", "")) and "series_by_period" in node:
+            yield path, node
+        for key, value in node.items():
+            yield from spliced_blocks(value, f"{path}.{key}" if path else key)
+
+
+def splice_misstatements(payload: dict) -> list[str]:
+    """What a payload's spliced blocks fail to say about their join: which key
+    runs to which month in `dataset`, and the step there in `splice`."""
+    wrong = []
+    for where, block in spliced_blocks(payload):
+        join = splice_join(block["series_by_period"])
+        if block.get("splice") != join:
+            wrong.append(f"{where}: splice {block.get('splice')} is not {join}")
+        dataset = block["dataset"]
+        if f"(to {join['last_month_before']}" not in dataset or (
+            f"(from {join['first_month_after']})" not in dataset
+        ):
+            wrong.append(f"{where}: «{dataset}» does not name the months at its join")
+    return wrong
+
+
+def test_every_committed_splice_states_its_join() -> None:
+    """A splice is described, never vouched for: on the recorded months the
+    mortgage APRC's join is the largest move in its series."""
+    found = {
+        f"{name}:{where}"
+        for name in sorted(p.stem for p in DATA_DIR.glob("*.json"))
+        for where, _ in spliced_blocks(_published(name))
+    }
+    assert {"mortgage:new_business", "credit:business_lending"} <= found, found
+    for name in sorted(p.stem for p in DATA_DIR.glob("*.json")):
+        assert splice_misstatements(_published(name)) == [], name
 
 
 def test_the_two_house_price_publishers_still_agree_on_the_committed_files() -> None:

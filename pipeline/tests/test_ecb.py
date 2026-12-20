@@ -35,6 +35,7 @@ from vyarno_pipeline.sources.ecb import (
     parse_mir_series,
     series_url,
     splice_at_euro_changeover,
+    splice_join,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -249,19 +250,15 @@ def test_splice_takes_bgn_before_and_eur_from_the_changeover():
     assert 888.0 not in spliced.values(), "EUR must not be used before the switch"
 
 
-def test_splice_of_recorded_series_is_continuous():
-    """The real splice must not introduce a step — that's our evidence.
-
-    BG's pre-2026 EUR lending was a ~36 m/month niche, so a jump here would
-    mean we spliced the wrong pair of series.
-    """
+def test_the_recorded_aar_join_is_an_ordinary_month():
     spliced = splice_at_euro_changeover(
         parse_mir_series(load(AAR_BGN)), parse_mir_series(load(AAR_EUR))
     )
     assert spliced["2025-12"] == 2.48  # last BGN month
     assert spliced["2026-01"] == 2.46  # first EUR month
-    step = abs(spliced["2026-01"] - spliced["2025-12"])
-    assert step < 0.25, f"splice introduced a {step:.2f} pp step"
+    join = splice_join(spliced)
+    assert (join["step"], join["median_monthly_move"]) == (-0.02, 0.02)
+    assert join["monthly_moves_larger"] == 24 and join["monthly_moves"] == 76
 
 
 def test_splice_covers_every_month_with_no_gap():
@@ -277,12 +274,42 @@ def test_splice_covers_every_month_with_no_gap():
         assert (y2 - y1) * 12 + (m2 - m1) == 1, f"gap between {earlier} and {later}"
 
 
-def test_aprc_splice_is_also_continuous():
+def test_the_recorded_aprc_join_is_the_largest_move_in_its_series():
+    """Why the join is published rather than called smooth: the module
+    docstring cites this step, and here it outranks every other month."""
     spliced = splice_at_euro_changeover(
         parse_mir_series(load(APRC_BGN)), parse_mir_series(load(APRC_EUR))
     )
     assert spliced["2025-12"] == 2.90
     assert spliced["2026-01"] == 2.74
+    join = splice_join(spliced)
+    assert join["step"] == -0.16 and join["monthly_moves_larger"] == 0
+    moves = [round(abs(b - a), 2) for a, b in pairwise(spliced.values())]
+    assert moves.count(0.16) == 1, "another month ties the join"
+
+
+def test_a_join_names_its_months_and_ranks_its_step_among_the_others():
+    join = splice_join(
+        {"2025-10": 2.0, "2025-11": 2.1, "2025-12": 2.0, "2026-01": 2.5, "2026-02": 2.45}
+    )
+    assert join == {
+        "last_month_before": "2025-12",
+        "first_month_after": "2026-01",
+        "value_before": 2.0,
+        "value_after": 2.5,
+        "step": 0.5,
+        "median_monthly_move": 0.1,
+        "monthly_moves": 4,
+        "monthly_moves_larger": 0,
+    }
+
+
+def test_a_move_equal_to_the_join_is_not_ranked_above_it_by_float_noise():
+    """1.29 - 1.13 is 0.16000000000000014 in binary, above the 0.16 the join
+    rounds to, so unrounded both moves would outrank the join they equal."""
+    join = splice_join({"2025-11": 1.13, "2025-12": 1.29, "2026-01": 1.13})
+    assert join["step"] == -0.16
+    assert join["monthly_moves_larger"] == 0
 
 
 # ---------------------------------------------------------------------------

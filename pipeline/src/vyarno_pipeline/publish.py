@@ -400,7 +400,7 @@ def write_mortgage_payload(
     target_dir: Path,
     filename: str = MORTGAGE_FILE,
 ) -> Path:
-    """Write `mortgage.json` (schema 4.0).
+    """Write `mortgage.json` (schema 4.1).
 
     Two rate tiers answering two different questions, plus the regulatory
     limits every BG mortgage is bound by. The sections are assembled and
@@ -425,7 +425,9 @@ def write_mortgage_payload(
 
     4.0 publishes `new_business.monthly_volume` in euro throughout, where 3.0
     left the months before the changeover in lev, and says so in `currency`,
-    `bgn_per_eur` and `converted_before`.
+    `bgn_per_eur` and `converted_before`. 4.1 adds a `splice` beside each of
+    the three spliced series: the step at the changeover join against the
+    series' own month-to-month moves.
 
     Schema 2.0 replaced 1.0's three sections
     (`sector_average` / `aggregate_outstanding` / `indicative_offer`). The
@@ -445,7 +447,7 @@ def write_mortgage_payload(
             "official and monthly. No scraped offered-rate tier by design."
         ),
     )
-    payload["schema_version"] = "4.0"
+    payload["schema_version"] = "4.1"
     # Names the tier the calculator defaults to, so the contract is explicit
     # in the data rather than implied by key order in the SPA.
     payload["headline"] = "new_business"
@@ -499,6 +501,9 @@ def write_credit_payload(
     `outstanding`'s, and the two differ: BSI counts S.14+S.15 where БНБ's
     consumer and housing blocks count S.14. Dividing across that seam would put
     two populations in one ratio, so the block that gets divided is one flow's.
+
+    Schema 1.3 adds a `splice` to every block spliced at the changeover — the
+    consumer, overdraft, card and business rates — measuring its join.
     """
     payload = _envelope(
         as_of=as_of,
@@ -519,7 +524,7 @@ def write_credit_payload(
             "company is charged can be read against what a homebuyer is."
         ),
     )
-    payload["schema_version"] = "1.2"
+    payload["schema_version"] = "1.3"
     payload.update(products)
     payload["business_lending"] = business_lending
     payload["outstanding"] = outstanding
