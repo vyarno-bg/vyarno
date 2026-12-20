@@ -26,6 +26,7 @@ pipeline, never reach a person deciding on a home loan.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from datetime import date
 from typing import Any
@@ -220,8 +221,34 @@ def validate_freshness(ref_period: str, as_of: date, name: str) -> None:
         raise MortgageValidationError(
             f"{name}: latest period {ref_period} is {age} days old "
             f"(limit {MAX_STALENESS_DAYS}). Upstream may have stopped "
-            f"publishing — do not ship a stale mortgage rate."
+            f"publishing — do not ship a stale figure as current."
         )
+
+
+def validate_published_freshness(blocks: dict[str, Any], as_of: date) -> None:
+    """Every month a published block dates a figure by is inside the window.
+
+    Walked off the assembled blocks rather than called per series, so a series
+    added later is held to it without anyone remembering to: every key named
+    `ref_period` or ending in it. Monthly only, and a quarter is refused here;
+    a caller with one passes it to its own longer window instead.
+    """
+
+    def walk(node: Any, path: str) -> None:
+        items = node.items() if isinstance(node, dict) else enumerate(node)
+        for key, value in items:
+            where = f"{path}.{key}" if isinstance(key, str) else f"{path}[{key}]"
+            if isinstance(key, str) and key.endswith("ref_period"):
+                if not (isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}", value)):
+                    raise MortgageValidationError(
+                        f"{where.lstrip('.')}: {value!r} is not a month, so the "
+                        f"150-day window cannot date it."
+                    )
+                validate_freshness(value, as_of, where.lstrip("."))
+            elif isinstance(value, dict | list):
+                walk(value, where)
+
+    walk(blocks, "")
 
 
 def newest_shared_period(what: str, **legs: Iterable[str]) -> str:

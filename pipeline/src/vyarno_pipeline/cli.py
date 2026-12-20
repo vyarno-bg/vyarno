@@ -51,13 +51,13 @@ from vyarno_pipeline.credit import (
     validate_business_splice,
     validate_card_above_mortgage,
     validate_card_nesting,
-    validate_credit_freshness,
     validate_npl_freshness,
     validate_npl_scopes,
     validate_product_series,
     validate_savings_series,
     validate_savings_window,
     validate_stock_series,
+    volume_at,
 )
 from vyarno_pipeline.mortgage import (
     MortgageValidationError,
@@ -70,8 +70,8 @@ from vyarno_pipeline.mortgage import (
     series_through,
     validate_aprc_above_aar,
     validate_fixation_rows,
-    validate_freshness,
     validate_new_business_split,
+    validate_published_freshness,
     validate_rate_series,
 )
 from vyarno_pipeline.payroll import build_payroll_payload, in_force_entry, next_entry
@@ -1469,10 +1469,6 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
             bnb_workbook=fixation_by_period,
             ecb_mir_fixation=set().union(*(set(s) for s in fixation_rates.values())),
         )
-        click.echo("→ gate: freshness (both tiers within the publication lag)...")
-        validate_freshness(aar_ref, as_of, "ECB MIR new business")
-        validate_freshness(bnb_ref, as_of, "BNB outstanding stock")
-
         click.echo("→ gate: the four fixation buckets are all of new housing lending...")
         validate_fixation_rows(fixation_rows)
         cross_check_fixation_rates(
@@ -1731,6 +1727,21 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
             "«new business», and the gate checks they still add up"
         ),
     }
+
+    try:
+        click.echo("→ gate: freshness (every month a published block is dated by)...")
+        validate_published_freshness(
+            {
+                "new_business": new_business,
+                "outstanding_stock": outstanding_stock,
+                "fixation": fixation,
+                "new_business_split": new_business_split,
+            },
+            as_of,
+        )
+    except MortgageValidationError as e:
+        click.echo(f"GATE FAILED: {e}", err=True)
+        sys.exit(3)
 
     write_mortgage_payload(
         as_of=as_of,
@@ -2024,14 +2035,16 @@ def _refresh_credit(out: Path, as_of: date) -> None:
         npl_ref = max(npl["households"])
         validate_npl_freshness(npl_ref, as_of)
 
-        click.echo("→ gate: freshness...")
-        validate_credit_freshness(max(spliced["consumer_aar"]), as_of)
-        validate_freshness(stock_ref, as_of, "BNB household outstanding balances")
-        # BSI is its own ECB release rather than a second table in the MIR one,
-        # so it can fall behind the rates on this page without anything else
-        # here noticing. The window is MIR's because the lag is: 2026-06 landed
-        # 47 days after the month it describes, against a 150-day limit.
-        validate_freshness(savings_ref, as_of, "ECB BSI household deposits and loans")
+        consumer_volume_eur_m = volume_at(
+            spliced["consumer_volume"],
+            max(spliced["consumer_aar"]),
+            "ЕЦБ MIR new consumer lending",
+        )
+        deposit_term_volume_eur_m = volume_at(
+            raw["deposit_term_volume_eur"],
+            max(deposits["deposit_term"]),
+            "ЕЦБ MIR new term deposits",
+        )
     except MortgageValidationError as e:
         click.echo(f"GATE FAILED: {e}", err=True)
         sys.exit(3)
@@ -2048,7 +2061,7 @@ def _refresh_credit(out: Path, as_of: date) -> None:
                 "aprc_pct": spliced["consumer_aprc"][consumer_aprc_ref],
                 "aprc_ref_period": consumer_aprc_ref,
                 "aprc_source_url": series_url(CONSUMER_KEYS["consumer_aprc_eur"]),
-                "monthly_volume_eur_m": spliced["consumer_volume"][max(spliced["consumer_volume"])],
+                "monthly_volume_eur_m": consumer_volume_eur_m,
                 # БНБ print the same month's new lending at 691.192 m against the
                 # ЕЦБ's 701.85, and the two are the same series rather than two
                 # definitions: over the euro era they have agreed to 0.1% in five
@@ -2161,9 +2174,7 @@ def _refresh_credit(out: Path, as_of: date) -> None:
                     "the BGN leg of this key is a 404 — BG reported term deposits "
                     "by maturity bucket and never at this total before the euro"
                 ),
-                "monthly_volume_eur_m": raw["deposit_term_volume_eur"][
-                    max(raw["deposit_term_volume_eur"])
-                ],
+                "monthly_volume_eur_m": deposit_term_volume_eur_m,
                 "monthly_volume_source_url": series_url(CONSUMER_KEYS["deposit_term_volume_eur"]),
                 # **The two rates answer two questions and the second is the one
                 # most people are living in.** 1.58% is what a deposit opened
@@ -2467,6 +2478,24 @@ def _refresh_credit(out: Path, as_of: date) -> None:
             "non-profit institutions serving households"
         ),
     }
+
+    try:
+        # Every monthly block, BSI's savings pair among them: it is its own ЕЦБ
+        # release and can fall behind the rates with nothing else here noticing.
+        # The arrears block is quarterly and held to its own window above.
+        click.echo("→ gate: freshness (every month a published block is dated by)...")
+        validate_published_freshness(
+            {
+                **products,
+                "business_lending": business_lending,
+                "outstanding": outstanding,
+                "savings": savings,
+            },
+            as_of,
+        )
+    except MortgageValidationError as e:
+        click.echo(f"GATE FAILED: {e}", err=True)
+        sys.exit(3)
 
     write_credit_payload(
         as_of=as_of,

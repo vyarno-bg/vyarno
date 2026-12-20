@@ -309,25 +309,34 @@ def test_exit_3_when_the_aprc_falls_below_the_aar(tmp_path):
 @pytest.mark.parametrize(
     ("stopped", "named"),
     [
-        ("new_business_aar_eur", "ECB MIR new business: latest period 2026-02"),
-        ("outstanding_aar_eur", "BNB outstanding stock: latest period 2026-02"),
+        (["new_business_aar_eur"], "new_business.ref_period"),
+        (["new_business_aprc_eur"], "new_business.aprc.ref_period"),
+        (["new_business_volume_eur"], "new_business.monthly_volume.ref_period"),
+        (["outstanding_aar_eur"], "outstanding_stock.ref_period"),
+        ([fixation_rate_key(b, "EUR") for b in FIXATION_BUCKETS], "fixation.ref_period"),
+        (["new_business_vol_reneg_eur"], "new_business_split.ref_period"),
     ],
 )
-def test_exit_3_when_either_tier_has_gone_stale(tmp_path, stopped: str, named: str):
-    """Each tier is held to the window by its own call, and one can stop alone.
+def test_exit_3_when_any_published_block_has_gone_stale(tmp_path, stopped: list[str], named: str):
+    """Every block is dated by its own month, and each can stop alone.
 
-    Three months short puts that tier's month past the limit on the pinned day
-    while the other stays current. The БНБ tier is dated by the newest month
-    the ЕЦБ's outstanding series also carries, which is why that series
-    stopping is what ages it.
+    Stopped at 2026-02, that block's month is past the limit on the pinned
+    day while every other stays current. The БНБ blocks are dated by the
+    newest month their ЕЦБ partner also carries, which is why the ЕЦБ series
+    stopping is what ages them.
     """
-    key = SERIES_KEYS[stopped]
-    _mock_all(ecb_overrides={key: _ecb_without_its_newest_month(key, months_missing=3)})
+    overrides = {}
+    for key in (SERIES_KEYS.get(name, name) for name in stopped):
+        months = _load(FIXTURE_FOR_KEY[key])["structure"]["dimensions"]["observation"][0]
+        newest = months["values"][-1]["id"]
+        short = (int(newest[:4]) - 2026) * 12 + int(newest[5:]) - 2
+        overrides[key] = _ecb_without_its_newest_month(key, months_missing=short)
+    _mock_all(ecb_overrides=overrides)
 
     result = _run(tmp_path)
 
     assert result.exit_code == 3, result.output
-    assert named in result.output
+    assert f"{named}: latest period 2026-02" in result.output
     assert not (tmp_path / "mortgage.json").exists()
 
 
