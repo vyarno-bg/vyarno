@@ -234,8 +234,10 @@ alone; `vyarno-pipeline refresh --help` lists them. In this repository they are
 started by a release watcher rather than by a person: `.github/workflows/
 watch.yml` polls each upstream inside the window
 [`release_calendar.py`](./pipeline/src/vyarno_pipeline/release_calendar.py)
-records for it and opens a pull request within about ten minutes of a
-publication. **That pull request merges itself once its five CI checks are
+records for it and starts the refresh on the first tick after a publication.
+GitHub deliver those ticks hours apart: from September to December 2026 the
+pull request opened a median 7.7 hours after the release it carries. **That
+pull request merges itself once its five CI checks are
 green**, which is the only way a figure reaches a reader; the label `hold` stops
 it for a person ([`docs/architecture.md`](./docs/architecture.md) §"What
 happens to a data pull request").

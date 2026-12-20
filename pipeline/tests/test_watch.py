@@ -167,6 +167,65 @@ def test_an_arm_outside_its_window_is_not_even_probed(monkeypatch, tmp_path) -> 
     assert "nsi-housing" in _sources(everything), "the wide sweep skipped an upstream"
 
 
+def test_a_tick_delivered_late_probes_the_window_it_missed(monkeypatch, tmp_path) -> None:
+    """26 of the 31 window ticks of 1-20 December 2026 logged `"probed": 0`.
+
+    Each was asked for inside a window, delivered after it closed, and read the
+    clock at the moment it ran. НСИ's wage window on 2026-08-11 is 06:00-10:00
+    UTC: a tick at 10:30 whose predecessor ran at 09:45 is the only thing that
+    will ever look at the last quarter-hour of that morning.
+    """
+    monkeypatch.setattr(watch, "marker_of", _markers(PUBLISHED))
+    runs = _ran_at("2026-08-01T00:00:00Z")
+    late = datetime(2026, 8, 11, 10, 30, tzinfo=UTC)
+    by_the_clock = watch.sweep(tmp_path, late, watch_all=False, last_runs=runs)
+    assert by_the_clock["probed"] == 0, "the fixture is inside a window"
+
+    since = datetime(2026, 8, 11, 9, 45, tzinfo=UTC)
+    covered = watch.sweep(tmp_path, late, watch_all=False, last_runs=runs, since=since)
+    assert _sources(covered) == {"region-salary", "sector-salary"}
+    assert not covered["everything"], "no sweep instant lies between 09:45 and 10:30"
+
+    # Twenty minutes after a tick that looked, outside every window and with no
+    # sweep instant between: nothing is due, and no publisher is asked.
+    soon = datetime(2026, 8, 11, 10, 50, tzinfo=UTC)
+    quiet = watch.sweep(tmp_path, soon, watch_all=False, last_runs=runs, since=late)
+    assert quiet["probed"] == 0
+
+    # Five hours of silence: a sweep instant passed, so every upstream is due.
+    everything = sum(len(releases) for releases in WATCHED.values())
+    silent = watch.sweep(
+        tmp_path,
+        datetime(2026, 8, 11, 15, 30, tzinfo=UTC),
+        watch_all=False,
+        last_runs=runs,
+        since=late,
+    )
+    assert silent["probed"] == everything
+
+
+def test_the_last_tick_that_looked_is_the_one_that_finished() -> None:
+    """A tick still running or cancelled read nothing a later one can lean on."""
+    ticks = [
+        {"conclusion": None, "created_at": "2026-12-20T07:00:00Z"},
+        {"conclusion": "cancelled", "created_at": "2026-12-20T03:10:00Z"},
+        {"conclusion": "failure", "created_at": "2026-12-19T23:58:00Z"},
+        {"conclusion": "success", "created_at": "2026-12-19T20:28:00Z"},
+    ]
+    assert watch.previous_tick(ticks) == datetime(2026, 12, 19, 23, 58, tzinfo=UTC)
+    assert watch.previous_tick(ticks[:2]) == watch.EPOCH
+    assert watch.previous_tick([]) == watch.EPOCH
+
+
+def test_a_first_tick_with_no_history_probes_everything(monkeypatch, tmp_path, capsys) -> None:
+    """`--ticks` with nothing finished in it means nothing has looked, not "now only"."""
+    monkeypatch.setattr(watch, "marker_of", _markers(PUBLISHED))
+    (tmp_path / "ticks.json").write_text("[]", "utf-8")
+    assert watch.main(["--repo", str(tmp_path), "--ticks", str(tmp_path / "ticks.json")]) == 0
+    printed = json.loads(capsys.readouterr().out)
+    assert printed["probed"] == sum(len(releases) for releases in WATCHED.values())
+
+
 def test_a_failed_probe_is_reported_and_the_others_still_dispatch(monkeypatch, tmp_path) -> None:
     """An outage at one publisher must not hold the release another one just made.
 

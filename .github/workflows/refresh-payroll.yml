@@ -9,10 +9,12 @@
 # Parliament schedules one — so the schedule is that boundary.
 #
 # **22:05 UTC on the last days of a month is 00:05 in Sofia on the 1st**, and
-# `clock.py` stamps `as_of` in Sofia. So the run picks up the entry that came
-# into force five minutes earlier. Firing on the 1st in UTC would publish the
-# same thing two hours later; firing before 22:00 UTC would publish the table
-# the new law had just replaced, because `in_force_entry` reads the same clock.
+# `clock.py` stamps `as_of` in Sofia, so a run started then reads the entry
+# that came into force five minutes earlier. That minute is the earliest the
+# run can be right and not when it happens: GitHub start a scheduled run when
+# they get to it, and this one's last three began 5 to 13 hours later. Late is
+# safe, since `in_force_entry` reads the clock at the run; early would publish
+# the table the new law replaces, and no schedule here has ever fired early.
 #
 # Four days rather than one because months end on four different numbers. The
 # three that are not the month's last day publish the table already live, which

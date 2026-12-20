@@ -13,7 +13,7 @@
 #
 # **SES is disseminated every four years**, and it has only ever moved in
 # Eurostat's 23:00 batch — so `release_calendar.py` gives it one band a night
-# through the spring months rather than a ten-minute watch, and `watch.yml`
+# through the spring months rather than a twenty-minute watch, and `watch.yml`
 # spends one request a day on it. The next wave is 2026's, transmitted April
 # 2028 (`docs/data-sources.md` §"Update watch-list").
 #

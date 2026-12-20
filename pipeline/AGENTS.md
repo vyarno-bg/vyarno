@@ -39,8 +39,8 @@ run date moved, and what a pull request would be dated. It is here rather than i
 written into a workflow is executed by nothing in this repository.
 `release_calendar.py` and
 `watch.py` are beside all of it rather than in it: when each upstream
-publishes, and the ten-minute poll that catches a release. They read a
-timestamp and never a value, and they import **nothing outside the standard
+publishes, and the poll that catches a release (asked for every twenty minutes,
+delivered by GitHub hours apart). They read a timestamp and never a value, and they import **nothing outside the standard
 library** — the poll runs before the pipeline is installed.
 
 `docs/architecture.md` §"Pipeline layers" is the long form.

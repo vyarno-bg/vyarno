@@ -15,7 +15,7 @@ name: prune-branches
 
 on:
   schedule:
-    # Daily, off the hour, outside the release watch's bands (watch.yml).
+    # Daily, off the hour. GitHub run it 6 to 20 hours after this minute.
     - cron: "17 3 * * *"
   workflow_dispatch:
 

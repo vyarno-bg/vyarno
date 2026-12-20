@@ -11,12 +11,12 @@ and then publishes nothing for a whole period.
 
 So this table says, per upstream cube or file, what marker moves when its
 publisher releases, which timezone that publisher quotes its hour in, and which
-days of which months to expect it. `watch.py` probes exactly those inside their
-own window and dispatches the arm the moment the marker passes the arm's last
-run, which puts a refresh pull request up within about ten minutes of the
-release. The cron in each `refresh-<source>.yml` is a backstop for a broken
-watcher and nothing else — it fires after the window has closed, which is the
-last hour at which running unconditionally is still right.
+days of which months to expect it. `watch.py` probes those whose window has
+been open since the last tick that ran, and dispatches the arm whose marker has
+passed the arm's last run. **How soon that is depends on GitHub delivering a
+tick**, and `WATCH_CRON` below carries what was measured: hours, not minutes.
+The cron in each `refresh-<source>.yml` is a backstop for a broken watcher and
+nothing else, asked for on a day after the window has closed.
 
 **`observed` is evidence, not a promise.** It is an instant somebody watched a
 publisher hit, dated so the next reader knows how old the observation is. Widen
@@ -70,6 +70,10 @@ ECB_BANDS = ((time(9, 45), time(10, 45)),)
 # 11:36–11:41 for БНБ's rate sheets on 2026-07-27. The band brackets all five.
 SOFIA_BANDS = ((time(9, 0), time(13, 0)),)
 
+# How far back `Release.due_between` walks. Every window in the table recurs
+# within a year, so a longer walk answers nothing a year's does not.
+LOOKBACK = timedelta(days=366)
+
 
 @dataclass(frozen=True)
 class Release:
@@ -99,6 +103,26 @@ class Release:
             return False
         clock = local.time()
         return any(start <= clock < end for start, end in self.bands)
+
+    def due_between(self, since: datetime, now: datetime) -> bool:
+        """Was this release's window open at any instant after `since`, up to `now`?
+
+        The question a tick has to ask, because GitHub deliver a tick hours
+        after the minute its cron names: one that reads only the instant it
+        runs at finds the morning's window closed and probes nothing.
+        """
+        zone = ZoneInfo(self.tz)
+        day = max(since, now - LOOKBACK).astimezone(zone).date()
+        last = now.astimezone(zone).date()
+        while day <= last:
+            if (not self.months or day.month in self.months) and day.day in self.days:
+                for start, end in self.bands:
+                    opens = datetime.combine(day, start, tzinfo=zone)
+                    closes = datetime.combine(day, end, tzinfo=zone)
+                    if opens <= now and closes > since:
+                        return True
+            day += timedelta(days=1)
+        return False
 
 
 def _estat(dataset: str) -> str:
@@ -460,14 +484,10 @@ NOT_WATCHED: dict[str, str] = {
     ),
 }
 
-# The cron each `refresh-<source>.yml` carries, and it is a backstop: the
-# watcher is how data arrives, this is what runs if the watcher is broken.
-#
-# **Every one fires after its window has closed**, which is the only time left
-# at which running unconditionally is still right — inside the window the
-# watcher either has already fired or will, and a duplicate run costs a wasted
-# fetch. 12:xx UTC sits outside the hours `WATCH_CRON` polls, so a backstop and
-# a watch tick never open the same upstream on the same minute.
+# The cron each `refresh-<source>.yml` carries: what runs if the watcher is
+# broken, asked for on a day after the arm's window has closed. 12:xx UTC is
+# outside both watch lines, but GitHub start a backstop 5 to 15 hours late,
+# so what keeps two runs off one arm is `refresh.yml`'s concurrency group.
 BACKSTOP: dict[str, tuple[str, ...]] = {
     # Two windows, two backstops: the flash the papers run, then the full cube.
     "hicp": ("20 12 4 * *", "20 12 21 * *"),
@@ -487,29 +507,43 @@ BACKSTOP: dict[str, tuple[str, ...]] = {
     "payroll": ("5 22 28,29,30,31 * *",),
 }
 
-# When `watch.yml` looks. The first line is the release watch: across the UTC
-# hours any window in this table can occupy, offset off the hour because a run
-# scheduled at :00 is the one GitHub delays under load. The second is a wide
-# sweep that probes every upstream regardless of window, because a correction
-# lands on no calendar and is still a figure to be first with.
-# `test_release_calendar.py` holds the first line to `utc_hours()`.
-#
-# **Twenty minutes rather than ten, and the line is a ceiling rather than a
-# rate.** GitHub serve `schedule` best-effort and drop the fires they cannot
-# place: on 2026-08-26 the in-window ticks landed at 06:02, 06:51, 07:34,
-# 08:20, 09:06, 09:54, 10:08, 10:21 and 10:54 — nine of the thirty this line
-# asked for, 13 to 49 minutes apart. What the ceiling has to be is a cadence we
-# would still want on the day GitHub honour it, and 48 probes of five public
-# APIs a day, for files that move on eight days a month, is not it. Twenty
-# still sits four times ahead of what was measured. Move it against a
-# measurement of what was DELIVERED, never against what was asked for.
+# When `watch.yml` asks to look: the UTC hours a window can occupy
+# (`utc_hours()`, held by `test_release_calendar.py`), off :00. **A ceiling,
+# not a rate, and never when a tick runs**: GitHub delivered 70 of the 574
+# ticks asked for on 1-20 December 2026, hours late, so `watch.py#sweep` goes
+# by the last tick that ran (docs/architecture.md §"What starts a refresh").
 WATCH_CRON = "5-55/20 6-10,20-22 * * *"
-SWEEP_CRON = "40 1,5,9,13,17,21 * * *"
+
+# Every upstream, window or not, at these UTC instants: a correction lands on
+# no calendar, and five releases in autumn 2026 landed outside their window.
+# Four hours apart is the most often any publisher is asked off its calendar.
+SWEEP_HOURS = (1, 5, 9, 13, 17, 21)
+SWEEP_MINUTE = 40
+SWEEP_CRON = f"{SWEEP_MINUTE} {','.join(str(hour) for hour in SWEEP_HOURS)} * * *"
 
 
-def releases_due(now: datetime) -> dict[str, tuple[Release, ...]]:
-    """Every watched upstream whose own window contains `now`, by source."""
-    due = {source: tuple(r for r in releases if r.due(now)) for source, releases in WATCHED.items()}
+def sweep_due(since: datetime, now: datetime) -> bool:
+    """Did a sweep instant pass after `since`, up to `now`?"""
+    day = max(since, now - timedelta(days=1)).astimezone(UTC).date()
+    while day <= now.astimezone(UTC).date():
+        for hour in SWEEP_HOURS:
+            if since < datetime.combine(day, time(hour, SWEEP_MINUTE), tzinfo=UTC) <= now:
+                return True
+        day += timedelta(days=1)
+    return False
+
+
+def releases_due(now: datetime, since: datetime | None = None) -> dict[str, tuple[Release, ...]]:
+    """Every watched upstream whose window was open after `since`, by source.
+
+    With no `since` the question is asked of the instant `now` alone, which is
+    all a hand run with no tick before it can ask.
+    """
+
+    def _due(release: Release) -> bool:
+        return release.due(now) if since is None else release.due_between(since, now)
+
+    due = {source: tuple(r for r in releases if _due(r)) for source, releases in WATCHED.items()}
     return {source: releases for source, releases in due.items() if releases}
 
 
