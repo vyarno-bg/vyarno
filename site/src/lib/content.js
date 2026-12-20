@@ -4398,6 +4398,21 @@ export const COPY = {
     en: "How much of this is your inflation depends on what you spend on. The calculator works it out with your own basket.",
   },
   prcToCalcLink: { bg: "Към калкулатора", en: "To the calculator" },
+  // The way in from the calculator's open group and from /how/'s table.
+  prcFromBasket: {
+    bg: "Всяка стока и услуга в групата и как се е променила цената ѝ",
+    en: "Every item in this group and how its price has changed",
+  },
+  prcFromHow: {
+    bg: "Всяка стока и услуга в кошницата и как се е променила цената ѝ",
+    en: "Every item in the basket and how its price has changed",
+  },
+  // Under the calculator's ranked groups, for the one that weighs most; {c}
+  // is the group's name.
+  prcFromRank: {
+    bg: "Всяка стока и услуга в „{c}“ и как се е променила цената ѝ",
+    en: "Every item in “{c}” and how its price has changed",
+  },
   prcHowHead: { bg: "Как е сметнато", en: "How it is worked out" },
   prcHowEuro: {
     bg: "От еврото насам: индексът на цената през {to} срещу {from}, последния месец преди еврото. Колко от промяната се дължи на еврото, индексът не казва.",

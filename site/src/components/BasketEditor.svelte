@@ -10,10 +10,11 @@
    * the invariant `verify_wiring.mjs` §"the basket iterates the published
    * categories, not a literal list" exists to hold.
    */
-  import { lang } from "../lib/stores.js";
+  import { lang, langHref } from "../lib/stores.js";
   import { euro, integer, percentSigned } from "../lib/format.js";
   import { COPY } from "../lib/content.js";
   import { rateFor } from "../lib/mirror.js";
+  import { rowId } from "../lib/view/prices.js";
   import { t } from "../lib/content.js";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
@@ -399,6 +400,16 @@
               />
             </div>
           {/each}
+          <!-- The level below these rows is on /ceni/, opened at this group
+               in Eurostat's order (`view/prices.js#startSort`). -->
+          <p class="toitems">
+            <a class="l-bg" href={langHref(`/ceni/#${rowId(c.cp_code)}`, "bg")}>
+              {COPY.prcFromBasket.bg} →
+            </a>
+            <a class="l-en" href={langHref(`/ceni/#${rowId(c.cp_code)}`, "en")}>
+              {COPY.prcFromBasket.en} →
+            </a>
+          </p>
         </div>
       {/if}
     </div>
@@ -703,6 +714,14 @@
   }
   .sub {
     padding: 4px 0 6px;
+  }
+  /* Room for a thumb around one line of link. No `display` on the links:
+     they are .l-bg/.l-en, and a scoped display outranks the toggle that
+     hides one in tokens.css. */
+  .toitems {
+    margin: 0;
+    padding: 12px 0 14px;
+    font-size: var(--fs-small);
   }
   .sub .top {
     display: flex;

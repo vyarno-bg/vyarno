@@ -361,4 +361,49 @@ test("a top tile leads to its row, even past a search that hid it", { skip: noDa
   );
 });
 
+test("an open group in the calculator leads to its items on /ceni/", { skip: noData }, async () => {
+  // The calculator stops at the thirteen divisions and their groups; the level
+  // under them is this page, opened at the group in Eurostat's order.
+  await withApp(async (page, errors) => {
+    await page.locator("#cat-CP07 button.disc").click();
+    const link = page.locator('#cat-CP07 .toitems a[href^="/ceni/"]');
+    assert.equal(await link.getAttribute("href"), "/ceni/#cp07");
+    // Both languages ship; the toggle has to leave only the reader's.
+    assert.equal(await page.locator("#cat-CP07 .toitems a:visible").count(), 1);
+    await link.click();
+    await page.waitForURL("**/ceni/#cp07");
+    await live(page);
+    assert.equal(await page.locator("main.prices select").inputValue(), "tree");
+    const top = await page.evaluate(
+      () => document.getElementById("cp07").getBoundingClientRect().top
+    );
+    assert.ok(top >= 0 && top < 200, `#cp07 is ${top}px from the top`);
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/");
+});
+
+test(
+  "the calculator's heaviest group leads to its items, in the reader's language",
+  {
+    skip: noData,
+  },
+  async () => {
+    // Under the ranked list, for the row that adds most to the reader's number.
+    for (const [path, prefix] of [
+      ["/", ""],
+      ["/en/", "/en"],
+    ]) {
+      await withApp(async (page, errors) => {
+        const code = (await page.locator(".rank .rankrow .vlink").first().textContent())
+          .replace("↗", "")
+          .trim();
+        const link = page.locator(".rank .toitems a:visible");
+        assert.equal(await link.count(), 1, `${path}: not one link to the heaviest group`);
+        assert.equal(await link.getAttribute("href"), `${prefix}/ceni/#${code.toLowerCase()}`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      }, path);
+    }
+  }
+);
+
 test.after(shutdown);
