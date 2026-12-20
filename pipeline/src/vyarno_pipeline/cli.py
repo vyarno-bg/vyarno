@@ -39,7 +39,9 @@ from vyarno_pipeline.citations import (
     verify,
 )
 from vyarno_pipeline.credit import (
+    ECB_BSI_DP,
     STOCK_SERIES_START,
+    at_bnb_precision,
     blended_stock_rate,
     cross_check_household_stock,
     cross_check_stock_rate,
@@ -210,6 +212,7 @@ from vyarno_pipeline.validate import (
     validate_hpi_across_publishers,
     validate_link_status,
     validate_meta_labels_cover,
+    validate_no_float_noise,
     validate_nsi_housing,
     validate_payroll,
     validate_reconciliation,
@@ -685,7 +688,8 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
         sys.exit(2)
 
     latest_weight_rows = {
-        r["coicop"]: float(r["value"]) / 10.0  # per-thousand → percent
+        # Per-thousand to 2 dp → percent to 3, rounded so the ÷10 adds no digits.
+        r["coicop"]: round(float(r["value"]) / 10.0, 3)
         for r in weights_cube.rows
         if str(r["time"]) == weights_year
     }
@@ -892,6 +896,8 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
         validate_coverage(list(cats.values()), years=completed_years)
         if not is_flash:
             validate_reference_month(list(cats.values()), headline_period)
+        click.echo("→ gate: every figure at its publisher's precision...")
+        validate_no_float_noise([c.model_dump(mode="json") for c in cats.values()], "hicp")
 
         if not skip_link_check:
             # Both extracts per division, and both for one representative
@@ -1445,6 +1451,9 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
         click.echo(f"ERROR: BNB XLSX layout changed: {e}", err=True)
         sys.exit(2)
 
+    # At the decimals БНБ store, before anything is gated or published.
+    bnb_rows = [at_bnb_precision(r) for r in bnb_rows]
+    fixation_rows = [at_bnb_precision(r) for r in fixation_rows]
     bnb_series = {r["period"]: r["rate_pct"] for r in bnb_rows}
     bnb_volume = {r["period"]: r["volume_eur_m"] for r in bnb_rows if r["volume_eur_m"] is not None}
     fixation_by_period = {r["period"]: r for r in fixation_rows}
@@ -1776,6 +1785,8 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
         validate_published_freshness(blocks, as_of)
         click.echo("→ gate: no curve skips a month...")
         validate_curves_contiguous(blocks, "mortgage")
+        click.echo("→ gate: every figure at its publisher's precision...")
+        validate_no_float_noise({**blocks, "cross_check": cross}, "mortgage")
     except (MortgageValidationError, ValidationError) as e:
         click.echo(f"GATE FAILED: {e}", err=True)
         sys.exit(3)
@@ -1872,6 +1883,12 @@ def _refresh_credit(out: Path, as_of: date) -> None:
     except ValueError as e:
         click.echo(f"ERROR: BNB XLSX layout changed: {e}", err=True)
         sys.exit(2)
+
+    # Each figure at its publisher's precision before anything adds or prints
+    # it: both read back with float noise past it (`credit.py`).
+    stock = {purpose: [at_bnb_precision(r) for r in rows] for purpose, rows in stock.items()}
+    revolving = [at_bnb_precision(r) for r in revolving]
+    bsi = {name: {p: round(v, ECB_BSI_DP) for p, v in s.items()} for name, s in bsi.items()}
 
     spliced = {
         stem: splice_at_euro_changeover(raw[f"{stem}_bgn"], raw[f"{stem}_eur"])
@@ -2520,6 +2537,8 @@ def _refresh_credit(out: Path, as_of: date) -> None:
         validate_published_freshness(monthly, as_of)
         click.echo("→ gate: no curve skips a month or a quarter...")
         validate_curves_contiguous({**monthly, "non_performing": non_performing}, "credit")
+        click.echo("→ gate: every figure at its publisher's precision...")
+        validate_no_float_noise({**monthly, "non_performing": non_performing}, "credit")
     except (MortgageValidationError, ValidationError) as e:
         click.echo(f"GATE FAILED: {e}", err=True)
         sys.exit(3)

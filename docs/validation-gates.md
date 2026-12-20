@@ -496,6 +496,22 @@ A gap the publisher documents passes only once it is named in
 `test_published_contracts.py` runs it over every committed payload, which is
 what holds the quarterly arms' files.
 
+## No figure carries float noise
+
+`validate.py#validate_no_float_noise` refuses a float that still carries digits
+at the sixth decimal. No publisher behind `data/published/` stores a figure past
+four, so those digits are binary noise: БНБ's 1946.592 read back from the
+workbook as 1946.5919999999999, or a per-thousand weight divided by ten. A
+tooltip prints the figure as given, and nobody published it.
+
+The arms round at intake, to the publisher's own precision, so the noise never
+reaches the arithmetic: БНБ amounts to the thousand euro they store
+(`credit.py#at_bnb_precision`; their rate cells carry none), ЕЦБ BSI levels to
+the series' `DECIMALS` of 2, and the HICP weights to 3 dp, being per-thousand at
+2. The `hicp`, `mortgage` and `credit` arms run the gate before they write, and
+`test_published_contracts.py` runs it over every committed payload, which is
+what holds the other arms' files.
+
 ## Mortgage gates (`--source mortgage`)
 
 All nine are hard-required; none degrades. The arm writes a complete
@@ -545,6 +561,7 @@ A good mortgage run:
   BNB 2.6609% vs ECB 2.66% → Δ 0.0009 pp (tolerance 0.3 pp)
 → gate: freshness (every month a published block is dated by)...
 → gate: no curve skips a month...
+→ gate: every figure at its publisher's precision...
 OK: wrote mortgage.json — new_business AAR=2.41% / APRC=2.75% (2026-06), outstanding_stock=2.6609% (2026-06), floating=99.59%, renegotiated=19.94%
 ```
 
@@ -585,10 +602,10 @@ admits every cell in the workbook.
 
 | `--source` | Gates | Notes |
 |---|---|---|
-| `hicp` (full release) | 1-7 (gate 6 unless `--skip-link-check`) | The full set; writes both payloads |
-| `hicp` (flash) | 1, 5, 6 and 7 — 2, 3 and 4 have no inputs at the flash month | Writes `hicp_headline.json` only, exit 0 |
-| `mortgage` | the five mortgage gates + freshness on every month a block is dated by + no curve skips a month | No best-effort tier |
-| `credit` | the four rate gates plus the six on the euro amounts and the arrears ratio (above), then no curve skipping a month or a quarter. Three upstreams, all hard-required: ЕЦБ MIR, ЕЦБ CBD2 and two БНБ workbooks | The euro amounts have no second publisher — every MIR outstanding-amount volume key for BG is a 404 — so the blend against `A20` is what stands in for one |
+| `hicp` (full release) | 1-7 (gate 6 unless `--skip-link-check`), then every figure at its publisher's precision | The full set; writes both payloads |
+| `hicp` (flash) | 1, 5, 6 and 7 and the precision gate — 2, 3 and 4 have no inputs at the flash month | Writes `hicp_headline.json` only, exit 0 |
+| `mortgage` | the five mortgage gates + freshness on every month a block is dated by + no curve skips a month + every figure at its publisher's precision | No best-effort tier |
+| `credit` | the four rate gates plus the six on the euro amounts and the arrears ratio (above), then no curve skipping a month or a quarter and every figure at its publisher's precision. Three upstreams, all hard-required: ЕЦБ MIR, ЕЦБ CBD2 and two БНБ workbooks | The euro amounts have no second publisher — every MIR outstanding-amount volume key for BG is a 404 — so the blend against `A20` is what stands in for one |
 | `city-price` | bounds [100, 10000] €/m², per city; a count below 60% of that city's own, or a city-year dropping over 20% of its rows, raises inside `imot.py` — and the arm **catches it and skips that city**, because one unreadable city is not a reason to publish nothing for the other twenty-six. The skip is reported, never silent. Then `validate_city_price` on the payload: every code one `regions.py` covers, no duplicate, a name in both languages, the median inside its own min-max, the published years unbroken and in order, and the headline since-baseline percentage equal to the newest year's | Publishes `n_dropped` per city-year, so the drop is never silent; `snapshot_date` off имот.bg's own list, so the payload is dated by them rather than by us; and `city_pages` beside `cities`, so a city nobody read is never reported as one имот.bg do not publish |
 | `region-salary` | all 28 области present, no district row we do not name, София-city the maximum. The connector guards exit 2; the payload gate exits 3 | Three-part regression guard on the row selector — an off-by-one that shifts every reading by one област passes any two of them |
 | `sector-salary` | gate 8 (below) + three connector guards, else exit 2 / exit 3 | Both language editions must agree cell for cell |
@@ -614,12 +631,13 @@ admits every cell in the workbook.
 → gate: group consistency (each division's groups sum to it)...
 → gate: flash marker (is_flash agrees with the two published months)...
 → gate: coverage (every division AND group at 2026-06, every completed year 2003→2025; partial 2026 excluded)...
+→ gate: every figure at its publisher's precision...
 → gate: link status (54 URLs — the headline's pair, both extracts per division plus a sampled group, body inspection)...
 → publishing to ../data/published/
 OK: wrote hicp_categories.json (13 divisions + 46 groups, 2026 weights) + hicp_headline.json (headline 5.2% / 2026-06)
 ```
 
-**Seven gate lines is the pass condition.** A run that publishes with fewer has
+**Eight gate lines is the pass condition.** A run that publishes with fewer has
 skipped one — usually `--skip-link-check`.
 
 ## A good HICP flash run
@@ -631,6 +649,7 @@ skipped one — usually `--skip-link-check`.
 → gates: chain reconciliation, basket sum, group consistency SKIPPED — no index and no divisions at the flash month to feed them
 → gate: flash marker (is_flash agrees with the two published months)...
 → gate: coverage (every division AND group, every completed year 2003→2025; partial 2026 excluded)...
+→ gate: every figure at its publisher's precision...
 → gate: link status (54 URLs — the headline's pair, both extracts per division plus a sampled group, body inspection)...
 → publishing to ../data/published/
   hicp_categories.json left untouched — the flash has no divisions

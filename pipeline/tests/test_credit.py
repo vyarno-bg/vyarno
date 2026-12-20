@@ -14,6 +14,7 @@ import pytest
 
 from vyarno_pipeline.credit import (
     PRODUCT_BANDS,
+    at_bnb_precision,
     blended_stock_rate,
     cross_check_household_stock,
     cross_check_stock_rate,
@@ -31,8 +32,14 @@ from vyarno_pipeline.credit import (
     volume_at,
 )
 from vyarno_pipeline.mortgage import MortgageValidationError
+from vyarno_pipeline.sources.bnb import (
+    LOAN_PURPOSES,
+    parse_loan_stock_xlsx,
+    parse_overdraft_card_stock_xlsx,
+)
 
 PUBLISHED = Path(__file__).resolve().parents[2] / "data" / "published" / "credit.json"
+FIXTURES = Path(__file__).parent / "fixtures"
 
 
 def _series(value: float, months: int = 12) -> dict[str, float]:
@@ -113,6 +120,44 @@ def test_a_volume_is_read_at_its_blocks_month_and_never_its_own_newest():
     assert volume_at(series, "2026-05", "new lending") == 650.0
     with pytest.raises(MortgageValidationError, match="carries no 2026-07"):
         volume_at(series, "2026-07", "new lending")
+
+
+def test_a_workbook_row_comes_out_at_the_thousand_euro_and_nothing_else_moves():
+    row = {
+        "period": "2026-06",
+        "consumer_eur_m": 1946.5919999999999,
+        "consumer_rate_pct": 7.1234,
+        "card_eur_m": None,
+        "volume_eur_m": {"up_to_1y": 205.33300000000003, "total": 12},
+    }
+    assert at_bnb_precision(row) == {
+        "period": "2026-06",
+        "consumer_eur_m": 1946.592,
+        "consumer_rate_pct": 7.1234,
+        "card_eur_m": None,
+        "volume_eur_m": {"up_to_1y": 205.333, "total": 12},
+    }
+
+
+def test_the_committed_balances_are_the_recorded_workbooks_at_bnbs_decimals():
+    """credit.json's БНБ amounts were rounded in place, bnb.bg being out of
+    reach of the run that did it; this holds them to what the arm makes of the
+    two recorded workbooks, over every month both carry."""
+    loans = (FIXTURES / "bnb_housing_loans_oa_hh_bg.xlsx").read_bytes()
+    revolving = (FIXTURES / "bnb_overdraft_card_oa_hh_bg.xlsx").read_bytes()
+    recorded = {
+        purpose: {r["period"]: r["volume_eur_m"] for r in parse_loan_stock_xlsx(loans, purpose)}
+        for purpose in LOAN_PURPOSES
+    }
+    recorded["overdraft"] = {
+        r["period"]: r["overdraft_eur_m"] for r in parse_overdraft_card_stock_xlsx(revolving)
+    }
+    committed = json.loads(PUBLISHED.read_text(encoding="utf-8"))["outstanding"]["volume_by_period"]
+    for block, series in recorded.items():
+        months = sorted(set(series) & set(committed[block]))
+        assert len(months) > 200, block
+        arm = {m: at_bnb_precision({"x_eur_m": series[m]})["x_eur_m"] for m in months}
+        assert arm == {m: committed[block][m] for m in months}, block
 
 
 def test_a_product_block_pulls_the_latest_reading_out_of_its_own_series():

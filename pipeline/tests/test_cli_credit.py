@@ -43,11 +43,12 @@ def _months(first: str, last: str = NEWEST) -> list[str]:
 
 
 # What households owe, block by block, and what each block is charged. The
-# overdraft block holds €500 m of card balances at 16%, so the €200 m left is
-# charged 6%: the rate the ЕЦБ's overdraft series below has to agree with.
+# overdraft block holds €500 m of card balances at 16%, so the €300 m left is
+# charged 6%: the rate the ЕЦБ's overdraft series below has to agree with. The
+# block's own rate comes out at 12.25%, within the 4 dp БНБ store a rate at.
 BLOCKS = {"consumer": (11_000.0, 7.0), "housing": (18_000.0, 3.0), "other": (500.0, 5.0)}
-OVERDRAFT_EUR_M, CARD_EUR_M, CARD_RATE = 700.0, 500.0, 16.0
-OVERDRAFT_RATE = (200.0 * 6.0 + CARD_EUR_M * CARD_RATE) / OVERDRAFT_EUR_M
+OVERDRAFT_EUR_M, CARD_EUR_M, CARD_RATE = 800.0, 500.0, 16.0
+OVERDRAFT_RATE = (300.0 * 6.0 + CARD_EUR_M * CARD_RATE) / OVERDRAFT_EUR_M
 TOTAL_EUR_M = sum(volume for volume, _ in BLOCKS.values()) + OVERDRAFT_EUR_M
 BLENDED_RATE = (
     sum(volume * rate for volume, rate in BLOCKS.values()) + OVERDRAFT_EUR_M * OVERDRAFT_RATE
@@ -137,7 +138,7 @@ def test_a_book_that_agrees_with_itself_publishes(tmp_path: Path, book) -> None:
     assert result.exit_code == 0, result.output
     payload = json.loads((tmp_path / "credit.json").read_text("utf-8"))
     overdraft = payload["overdraft"]
-    assert (overdraft["stock_eur_m"], overdraft["stock_rate_pct"]) == (200.0, 6.0)
+    assert (overdraft["stock_eur_m"], overdraft["stock_rate_pct"]) == (300.0, 6.0)
     assert payload["outstanding"]["total_eur_m"] == TOTAL_EUR_M
     assert payload["outstanding"]["ref_period"] == NEWEST
 
@@ -245,3 +246,30 @@ def test_a_published_curve_that_skips_a_month_is_refused(
     assert result.exit_code == 3, result.output
     assert "credit.card.series_by_period 2026-02→2026-04" in result.output, result.output
     assert not (tmp_path / "credit.json").exists()
+
+
+def test_an_amount_read_back_with_float_noise_is_published_at_its_publishers_decimals(
+    tmp_path: Path, book, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """What both publishers' readers hand back: the float one step under
+    БНБ's 11000.592 and the ЕЦБ's 56000.01, which a chart's tooltip prints."""
+    next(r for r in book["loans"]["consumer"] if r["period"] == "2010-03")["volume_eur_m"] = (
+        11000.591999999999
+    )
+
+    def noisy(key: str, **kwargs) -> dict[str, float]:
+        series = _bsi(key, **kwargs)
+        if key == BSI_KEYS["household_deposits"]:
+            series["2023-03"] = 56000.009999999995
+        return series
+
+    monkeypatch.setattr(cli, "fetch_bsi_series", noisy)
+
+    result = _run(tmp_path)
+
+    assert result.exit_code == 0, result.output
+    payload = json.loads((tmp_path / "credit.json").read_text("utf-8"))
+    by_period = payload["outstanding"]["volume_by_period"]
+    assert by_period["consumer"]["2010-03"] == 11000.592
+    assert by_period["total"]["2010-03"] == TOTAL_EUR_M + 0.592
+    assert payload["savings"]["deposits_by_period"]["2023-03"] == 56000.01

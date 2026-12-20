@@ -15,6 +15,7 @@ it being right.
 """
 
 import json
+import math
 from datetime import date
 from pathlib import Path
 
@@ -23,7 +24,7 @@ import pytest
 import respx
 from click.testing import CliRunner
 
-from vyarno_pipeline import clock
+from vyarno_pipeline import cli, clock
 from vyarno_pipeline.cli import main
 from vyarno_pipeline.sources.bnb import FIXATION_BUCKETS
 from vyarno_pipeline.sources.bnb import FIXATION_URL as BNB_FIXATION_URL
@@ -244,6 +245,42 @@ def test_the_committed_splice_account_is_what_the_arm_writes_from_the_recorded_m
         assert block(ours)["dataset"] == block(theirs)["dataset"]
         mine, shipped = block(ours)["splice"], block(theirs)["splice"]
         assert {k: mine[k] for k in at_join} == {k: shipped[k] for k in at_join}
+
+
+def _one_float_step_under(fetch):
+    """A БНБ reader as it can come back: every amount the neighbouring float."""
+
+    def read() -> list[dict]:
+        def nudge(key: str, value):
+            if isinstance(value, dict):
+                return {k: nudge(key, v) for k, v in value.items()}
+            if isinstance(value, float) and value and key.endswith("_eur_m"):
+                return math.nextafter(value, 0.0)
+            return value
+
+        return [{k: nudge(k, v) for k, v in row.items()} for row in fetch()]
+
+    return read
+
+
+@respx.mock
+def test_an_amount_read_back_with_float_noise_publishes_what_bnb_printed(tmp_path, monkeypatch):
+    """The recorded workbooks' published months happen to read back clean;
+    1946.5919999999999 for 1946.592 is what the next upload can hand over."""
+    _mock_all()
+    assert _run(tmp_path).exit_code == 0
+    clean = json.loads((tmp_path / "mortgage.json").read_text("utf-8"))
+
+    for name in ("fetch_housing_stock_rate_bg", "fetch_housing_fixation_bg"):
+        monkeypatch.setattr(cli, name, _one_float_step_under(getattr(cli, name)))
+    result = _run(tmp_path)
+
+    assert result.exit_code == 0, result.output
+    noisy = json.loads((tmp_path / "mortgage.json").read_text("utf-8"))
+    assert noisy["outstanding_stock"]["book_volume_eur_m"] == 18162.993
+    assert {k: v for k, v in noisy.items() if k != "published_at"} == {
+        k: v for k, v in clean.items() if k != "published_at"
+    }
 
 
 @respx.mock
