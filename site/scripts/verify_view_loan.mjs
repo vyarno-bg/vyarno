@@ -3,10 +3,11 @@
  * What a loan on the reader's own terms costs them (`view/loan.js`).
  *
  * The expected figures are worked by hand from `docs/math.md` §"Mortgage
- * math", never read back off the code: m = (1 + r)^(1/12) − 1 and the payment
- * loan × m / (1 − (1 + m)^−n). What can go wrong here is not the formula, which
- * `verify_mirror_math.mjs` holds, but which figure it is handed: the line a
- * share is read against, the loan a step re-prices, the term after БНБ's cap.
+ * math", never read back off the code: m = (1 + r)^(1/12) − 1 for the published
+ * rate, m = r/12 for the reader's own, and the payment loan × m / (1 − (1 + m)^−n).
+ * What can go wrong here is not the formula, which `verify_mirror_math.mjs`
+ * holds, but which figure it is handed: the kind of rate, the line a share is
+ * read against, the loan a step re-prices, the term after БНБ's cap.
  *
  * One of the `verify_view_*.mjs` suites; `docs/testing-strategy.md` §"Where a
  * test belongs" says which of them a new case goes in.
@@ -30,7 +31,7 @@ const ask = (over) =>
     ask: "pay",
     amount: 100000,
     payment: null,
-    ratePct: 2.43,
+    rate: loanRate(null, 2.43),
     termYears: 25,
     netIncome: null,
     price: null,
@@ -39,13 +40,42 @@ const ask = (over) =>
   });
 
 test("the reader's own rate is used where it is one, the published one where it is not", () => {
-  assert.deepEqual(loanRate(3.1, 2.43), { pct: 3.1, own: true });
-  assert.deepEqual(loanRate(0, 2.43), { pct: 0, own: true }, "a 0% offer is an offer");
-  assert.deepEqual(loanRate(null, 2.43), { pct: 2.43, own: false });
-  assert.deepEqual(loanRate(NaN, 2.43), { pct: 2.43, own: false });
-  assert.deepEqual(loanRate(-1, 2.43), { pct: 2.43, own: false });
-  assert.deepEqual(loanRate(250, 2.43), { pct: 2.43, own: false });
-  assert.deepEqual(loanRate(null, null), { pct: null, own: false });
+  const own = { own: true, basis: "nominal" };
+  assert.deepEqual(loanRate(3.1, 2.43), { pct: 3.1, contractPct: 3.1, ...own });
+  assert.deepEqual(loanRate(0, 2.43), { pct: 0, contractPct: 0, ...own }, "a 0% offer is one");
+  for (const typed of [null, NaN, -1, 250]) {
+    const r = loanRate(typed, 2.43);
+    assert.equal(r.pct, 2.43, `${typed} typed`);
+    assert.equal(r.own, false);
+    assert.equal(r.basis, "effective");
+  }
+  assert.deepEqual(loanRate(null, null), {
+    pct: null,
+    own: false,
+    basis: "effective",
+    contractPct: null,
+  });
+});
+
+test("the published rate is an effective one, and says what it is as a contract rate", () => {
+  // Reg (EU) 1072/2013 Annex I §2: x = (1 + r_ag/12)^12 − 1, so the contract
+  // rate behind 2.43% is 12 × (1.0243^(1/12) − 1) = 12 × 0.00200279062 =
+  // 2.40335%, printed «2,40%».
+  const r = loanRate(null, 2.43);
+  assert.ok(near(r.contractPct, 2.40335, 5e-6), `contract ${r.contractPct}`);
+  assert.equal(r.contractPct.toFixed(2), "2.40");
+});
+
+test("a rate the reader typed is a contract rate, worked as the bank works it", () => {
+  // By hand: m = 0.0243 / 12 = 0.002025 and 100000 × m / (1 − (1 + m)^−300)
+  // = 445.0996, where the published 2.43% gives 443.7648. Three hundred
+  // payments come to 133,529.88; the first year's interest is 2,397.36.
+  const p = ask({ rate: loanRate(2.43, 3) });
+  assert.equal(p.basis, "nominal");
+  assert.ok(near(p.payment, 445.0996, 5e-5), `payment ${p.payment}`);
+  assert.ok(near(p.totalPaid, 133529.88, 0.005));
+  assert.ok(near(p.years[0].interest, 2397.36, 0.005), "the first year's interest");
+  assert.equal(ask().basis, "effective");
 });
 
 test("a €100,000 loan over 25 years at 2.43% is the receipt worked by hand", () => {
@@ -62,14 +92,16 @@ test("a €100,000 loan over 25 years at 2.43% is the receipt worked by hand", (
   assert.ok(near(p.years[0].interest, 2370.95, 0.005), "the first year's interest");
 });
 
-test("the two questions are one loan read from either end", () => {
-  const forward = ask();
-  const back = ask({ ask: "borrow", amount: null, payment: forward.payment });
-  assert.ok(near(back.loan, 100000, 1e-6), `the payment buys back ${back.loan}`);
-  assert.ok(near(back.interest, forward.interest, 1e-6));
-  // And the other way round, from a payment somebody can carry.
-  const carry = ask({ ask: "borrow", amount: null, payment: 600 });
-  assert.ok(near(ask({ amount: carry.loan }).payment, 600, 1e-9));
+test("the two questions are one loan read from either end, at either kind of rate", () => {
+  for (const rate of [loanRate(null, 2.43), loanRate(2.43, 3)]) {
+    const forward = ask({ rate });
+    const back = ask({ rate, ask: "borrow", amount: null, payment: forward.payment });
+    assert.ok(near(back.loan, 100000, 1e-6), `${rate.basis}: buys back ${back.loan}`);
+    assert.ok(near(back.interest, forward.interest, 1e-6));
+    // And the other way round, from a payment somebody can carry.
+    const carry = ask({ rate, ask: "borrow", amount: null, payment: 600 });
+    assert.ok(near(ask({ rate, amount: carry.loan }).payment, 600, 1e-9));
+  }
 });
 
 test("each step re-prices the same loan over the same term, a point at a time", () => {
@@ -86,6 +118,12 @@ test("each step re-prices the same loan over the same term, a point at a time", 
   // Asked from the payment, the steps are still that loan's, not a new one.
   const back = ask({ ask: "borrow", amount: null, payment: p.payment });
   assert.ok(near(back.steps[0].payment, 494.0635, 5e-4));
+  // A typed rate steps as a contract rate: 3.43%, 4.43% and 5.43% a twelfth a
+  // month are 496.8772, 551.8667 and 609.9142.
+  const own = ask({ rate: loanRate(2.43, 3) });
+  for (const [i, want] of [496.8772, 551.8667, 609.9142].entries()) {
+    assert.ok(near(own.steps[i].payment, want, 5e-4), `own +${i + 1}: ${own.steps[i].payment}`);
+  }
 });
 
 test("the answer names the box it is waiting for, and quotes nothing until then", () => {
@@ -94,7 +132,7 @@ test("the answer names the box it is waiting for, and quotes nothing until then"
   assert.deepEqual(ask({ ask: "borrow", amount: 100000 }), { missing: "payment" });
   assert.deepEqual(ask({ termYears: null }), { missing: "term" });
   assert.deepEqual(ask({ termYears: 0 }), { missing: "term" });
-  assert.deepEqual(ask({ ratePct: null }), { missing: "rate" });
+  assert.deepEqual(ask({ rate: loanRate(null, null) }), { missing: "rate" });
 });
 
 test("a term past БНБ's ceiling is priced at the ceiling, and says it was cut", () => {

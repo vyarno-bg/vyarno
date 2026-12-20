@@ -365,7 +365,9 @@ Three ordinary formulas in `mirror.js`. What matters is which rate goes in and
 which limits bound them — both are data, not constants.
 
 ```
-m = (1 + ratePct / 100)^(1/12) − 1 ;  n = years × 12
+m = (1 + ratePct / 100)^(1/12) − 1    # a published rate, effective
+m = ratePct / 1200                     # a contract rate the reader typed
+n = years × 12
 annuityPayment(loan, ratePct, years) = loan × m / (1 − (1 + m)^−n)
 annuityReverse(payment, ratePct, years) = payment × (1 − (1 + m)^−n) / m
 homeYears(price, salary) = price / (salary × 12)      # net monthly pay
@@ -416,6 +418,22 @@ that compounds back to the published x, and `annuityReverse` uses the same m.
 Dividing x by 12 instead charges the compounding twice, and at 2.43% on the
 default София home (85% of 70 m² × €2505 over 25 years) quotes €663.41 a month
 against €661.42.
+
+**A rate the reader types is the contract's, and is worked as one.** The box on
+`/credit/` takes the rate from the reader's own offer, which is r_ag in that
+formula, «the interest rate per annum that is agreed between the reporting
+agents and the household or non-financial corporation» (Annex I §2), and not
+the x it annualises to. A bank's
+repayment plan charges a twelfth of it a month. So `view/loan.js#loanRate` marks
+a typed rate nominal and the published one effective, and
+`mirror.js#monthlyRate` takes r/12 for the first and the twelfth root for the
+second. Compounded as if it were published, a typed 2.43% on €100 000 over 25
+years would quote €443.76 against the €445.10 the bank's plan shows. The page
+names the kind under the box, and gives the published average as the contract
+rate it comes to, 12 × ((1 + x)^(1/12) − 1): 2.40% for 2.43%. A bank that
+counts interest on the days in each month can still differ a little, and the
+page says so. Everywhere else the rate is the published one and stays
+compounded: `/sdelka/`, the calculator and the tiles.
 
 **Not the APRC.** The APRC (`new_business.aprc.value_pct`) sits above the
 charge-free rate because it folds charges into an annualised figure; feeding it
@@ -1545,6 +1563,7 @@ basket.
 |---|---|
 | the rate is verbatim, never derived | `view/results.js#headlineRate` takes only the headline payload |
 | the annuity gets the AAR, never the APRC | `view/home.js#mortgagePanel` (`verify_view_home.mjs`) |
+| a typed rate is worked as a contract's, the published one as effective | `view/loan.js#loanRate` returns the rate with its kind and `loanPanel` takes the two whole, so no annuity call gets one without the other (`verify_view_loan.mjs`) |
 | savings erosion is since-2020, not the user's rate | `view/results.js#savingsSince2020` takes the payloads, not a rate |
 | the savings card deflates by Eurostat's own all-items index | `view/results.js#savingsSince2020` prefers `hicp_headline.json`'s TOTAL index and returns `basis` |
 | a since-anchor's average basket is named by its weights, beside Eurostat's own figure for the window | `view/results.js#averageBasketSince` returns `reweighted` and the all-items change with its link, or no figure where the link could not return it |

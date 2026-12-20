@@ -364,14 +364,18 @@ test("from its own day in Sofia the announced decision is the limit", { skip }, 
 /**
  * The payment on a loan, from the formula in `docs/math.md` and written out
  * here rather than imported, so a change to `mirror.js` is checked against the
- * formula and not against itself.
+ * formula and not against itself. The published rate is effective and its
+ * month the twelfth root; a typed one is a contract's, and its month a twelfth.
  */
-const annuity = (loan, ratePct, years) => {
-  const m = (1 + ratePct / 100) ** (1 / 12) - 1;
+const annuity = (loan, ratePct, years, basis = "effective") => {
+  const m = basis === "nominal" ? ratePct / 1200 : (1 + ratePct / 100) ** (1 / 12) - 1;
   return (loan * m) / (1 - (1 + m) ** -(years * 12));
 };
 const PUBLISHED_RATE = published("mortgage").new_business.value_pct;
 const answer = async (page) => figure(await page.locator(".answer .figure strong").innerText());
+const rateKind = async (page) => (await page.locator("#crRate-kind").innerText()).trim();
+const rateRow = async (page) =>
+  (await page.locator(".answer .receipt tbody tr").nth(2).locator("th").innerText()).trim();
 
 test("the loan calculator answers at the published rate, line by line", { skip }, async () => {
   await withApp(async (page, errors) => {
@@ -395,6 +399,14 @@ test("the loan calculator answers at the published rate, line by line", { skip }
       await page.locator(".answer .receipt tbody tr").nth(4).locator("td").innerText()
     );
     assert.ok(Math.abs(interest - (total - 100000)) < 0.011, `the interest line is ${interest}`);
+    // Under the box and on the receipt the rate is named as the effective one
+    // it is, beside the contract rate it comes to: 12 × ((1 + x)^(1/12) − 1).
+    const contract = 1200 * ((1 + PUBLISHED_RATE / 100) ** (1 / 12) - 1);
+    const kind = await rateKind(page);
+    assert.match(kind, /ефективна/, `the line under the box: «${kind}»`);
+    assert.ok(kind.includes(`${contract.toFixed(2).replace(".", ",")}% по договор`), kind);
+    assert.doesNotMatch(kind, /делена на 12/);
+    assert.match(await rateRow(page), /^Ефективна лихва/);
     // The split under it reads year by year from the keyboard, the newest
     // year first, and every column is one year.
     const pane = page.locator(".split-fig svg.pane");
@@ -408,24 +420,39 @@ test("the loan calculator answers at the published rate, line by line", { skip }
   }, "/credit/");
 });
 
-test("the two questions invert each other", { skip }, async () => {
+test("the two questions invert each other, at either kind of rate", { skip }, async () => {
   // «Колко ще плащам» and «Колко мога да взема» are one formula read both ways,
   // so the payment one prints, typed into the other, comes back as the loan
   // to within what rounding the payment to the cent moves it.
-  await withApp(async (page, errors) => {
+  const inverts = async (page, where) => {
+    await page.locator(".ask .side .segbtn").nth(0).click();
     await page.fill("#crAmount", "100000");
     const payment = await page.locator(".answer .figure strong").innerText();
     await page.locator(".ask .side .segbtn").nth(1).click();
     await page.fill("#crPayment", payment.replace(/[^\d,.]/g, ""));
     const loan = await answer(page);
-    assert.ok(Math.abs(loan - 100000) < 2, `${payment} a month repays ${loan}, not 100 000`);
-    // A reader's own rate prices the loan, and one tap puts the published one back.
+    assert.ok(Math.abs(loan - 100000) < 2, `${where}: ${payment} a month repays ${loan}`);
     await page.locator(".ask .side .segbtn").nth(0).click();
+  };
+  await withApp(async (page, errors) => {
+    await inverts(page, "at the published rate");
+    // A rate from the reader's offer is worked as their bank works it: by
+    // hand, 2.43% a twelfth a month on 100 000 € over 25 years is 445,0996 €,
+    // where the published 2.43% would be 443,76 €.
+    await page.fill("#crRate", "2,43");
+    assert.ok(Math.abs((await answer(page)) - 445.0996) < 0.006, `${await answer(page)}`);
+    const kind = await rateKind(page);
+    assert.match(kind, /делена на 12/, `the line under the box: «${kind}»`);
+    assert.doesNotMatch(kind, /ефективна/);
+    assert.match(await rateRow(page), /^Лихва по договор/);
+    await inverts(page, "at the reader's own rate");
     await page.fill("#crRate", "3,1");
-    assert.ok(Math.abs((await answer(page)) - annuity(100000, 3.1, 25)) < 0.006);
+    assert.ok(Math.abs((await answer(page)) - annuity(100000, 3.1, 25, "nominal")) < 0.006);
+    // One tap puts the published rate back, and its kind with it.
     await page.locator(".ask button.back").click();
     assert.equal(figure(await page.inputValue("#crRate")), PUBLISHED_RATE);
     assert.ok(Math.abs((await answer(page)) - annuity(100000, PUBLISHED_RATE, 25)) < 0.006);
+    assert.match(await rateKind(page), /ефективна/);
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/credit/");
 });
