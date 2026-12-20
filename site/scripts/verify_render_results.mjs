@@ -495,40 +495,62 @@ test(
   }
 );
 
-test("the route from the headline to the salary field lands on it", { skip }, async () => {
-  // The link from the figures to the field they are priced off. It has to
-  // focus rather than merely scroll: focus is what raises the phone keyboard,
-  // so one tap leaves the reader typing instead of hunting.
+test("every sentence that asks for a figure lands on the box it names", { skip }, async () => {
+  // A row that says «въведи колко ти вдигнаха заплатата» is three screens from
+  // that box on a phone, so every such sentence is a route (`[data-jump]`),
+  // and a route has to focus rather than merely scroll: focus raises the
+  // keyboard, and puts the next Tab where the reader was sent. Landing is
+  // asserted where a finger is, the target's middle, so a box scrolled under
+  // the masthead or the basket's strip fails as one off screen does.
   //
-  // Assert the focus, never the distance. The phone order puts the pay field
-  // above the results, so the journey is short and this button is a
-  // convenience rather than the only connection across 3,100px — but a check
-  // gated on a minimum gap (1,500px was the tempting threshold) turns itself
-  // off the moment the page gets shorter, which is exactly when somebody would
-  // most like to know the link still works.
-  await withApp(async (page, errors) => {
-    await page.setViewportSize({ width: 390, height: 664 });
-    await page.waitForTimeout(200);
-
-    await page.locator(".m-card .placeholder button").click();
-    await page.waitForTimeout(300);
-    assert.equal(
-      await page.evaluate(() => document.activeElement?.id),
-      "inSalary",
-      "the button did not put the caret in the salary field"
+  // Assert the focus, never the distance: a check gated on a minimum gap turns
+  // itself off the moment the page gets shorter. The home row is ticked with
+  // no област, which is its own ask, and every route is walked in each state.
+  for (const viewport of [
+    { width: 360, height: 740 },
+    { width: 1440, height: 900 },
+  ]) {
+    await withApp(
+      async (page, errors) => {
+        const walk = async () => {
+          const routes = page.locator("[data-jump]:visible");
+          const count = await routes.count();
+          const missed = [];
+          for (let i = 0; i < count; i++) {
+            const route = routes.nth(i);
+            const to = await route.getAttribute("data-jump");
+            await route.click();
+            await page.waitForTimeout(350);
+            const landed = await page.evaluate((id) => {
+              const target = document.getElementById(id);
+              const r = target.getBoundingClientRect();
+              const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+              return {
+                focused: document.activeElement === target,
+                seen: target.contains(hit),
+                hit: `${hit?.tagName}.${hit?.className}`,
+              };
+            }, to);
+            if (!landed.focused) missed.push(`#${to} was not focused`);
+            else if (!landed.seen) missed.push(`#${to} is under <${landed.hit}>`);
+          }
+          return { count, missed };
+        };
+        const before = await walk();
+        assert.ok(before.count >= 5, `only ${before.count} routes drawn before any input`);
+        await page.locator(".homeTog input").check();
+        await page.locator("#inSalary").fill("1500");
+        await page.waitForTimeout(300);
+        const after = await walk();
+        assert.ok(after.count >= 3, `only ${after.count} routes drawn with a salary typed`);
+        const missed = [...before.missed, ...after.missed];
+        assert.deepEqual(missed, [], `${viewport.width}px: ${missed.join(" | ")}`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/",
+      { viewport }
     );
-
-    // Focused, and actually on screen: `focus({preventScroll: true})` without
-    // the scroll that follows it leaves the reader typing into a field 3,000px
-    // away, with the page still showing the figure they tapped.
-    const box = await page.locator("#inSalary").boundingBox();
-    const height = page.viewportSize().height;
-    assert.ok(
-      box.y >= 0 && box.y + box.height <= height,
-      `the salary field sits at ${Math.round(box.y)}px in a ${height}px viewport — off screen`
-    );
-    assert.deepEqual(errors, [], errors.join(" | "));
-  });
+  }
 });
 
 test("a ranked row sends the reader to the slider behind it", { skip }, async () => {

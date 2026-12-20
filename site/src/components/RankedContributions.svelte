@@ -113,9 +113,9 @@
    * пункта» is one tap from the control saying how much transport this
    * household actually buys.
    *
-   * Focus, then scroll, in `focusSalary`'s order and for a different reason: no
-   * keyboard is raised by a slider, but the row-level focus mark is what says
-   * on arrival which of thirteen the reader was sent to.
+   * Focus, then scroll, in `JumpTo.svelte#jumpTo`'s order and for another
+   * reason: no keyboard is raised by a slider, but the row-level focus mark is
+   * what says on arrival which of thirteen the reader was sent to.
    */
   function toRow(code) {
     const row = document.getElementById(`cat-${code}`);

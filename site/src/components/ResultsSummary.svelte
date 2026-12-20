@@ -24,6 +24,7 @@
   import { barCeiling } from "../lib/view/share.js";
   import { EURO_BASE_YEAR } from "../lib/view/basket.js";
   import CostLine from "./CostLine.svelte";
+  import { jumpTo } from "./JumpTo.svelte";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
@@ -90,57 +91,29 @@
     PRESET_LABEL_KEY[calc.activePreset] ? t(COPY[PRESET_LABEL_KEY[calc.activePreset]], $lang) : ""
   );
 
-  // The one link from the results back to the inputs. It reaches across a
-  // component boundary by id, the same way the header's skip link reaches
-  // `#main`: the field is in a sibling component and Svelte gives this one no
-  // handle on it, and on a phone it is a screen and a half back up the page.
-  //
-  // Focus first with the scroll suppressed, then scroll deliberately. The
-  // other order scrolls twice — focus() brings the element into view on its
-  // own terms and undoes the framing chosen here. `block: "center"` and not
-  // "start", so the field does not land under the sticky header. The jump is
-  // instant on purpose: a smooth flight across that distance is a long time to
-  // watch, and this is a control the reader asked to be taken to.
-  //
-  // Focusing rather than merely scrolling is the point on a phone — it raises
-  // the keyboard, so the tap that says «въведи своята заплата» leaves the
-  // reader able to type, instead of needing a second tap on a field they must
-  // first find.
-  function focusSalary() {
-    const field = document.getElementById("inSalary");
-    if (!field) return;
-    field.focus({ preventScroll: true });
-    field.scrollIntoView({ block: "center" });
-  }
+  // The routes back to the inputs, by id across the component boundary the
+  // way the skip link reaches `#main`; why they focus and how they scroll is
+  // `JumpTo.svelte#jumpTo`. The one to the basket is the longest on the page,
+  // y=1,007 to y=4,675 at 360px, and lands on the heading from its top: the
+  // reader has to arrive at «За какво отиват парите ти?» and its legend, and
+  // landing among the sliders puts the instruction above the viewport.
 
-  // The second cross-boundary route, and it exists because the two rates it is
-  // about share a screen while the paragraph reconciling them does not. The
+  // A route of another kind, and it exists because the two rates it is about
+  // share a screen while the paragraph reconciling them does not. The
   // explainer band is one closed `<details>` at the foot of the page; opening
   // it and landing on the right heading is two steps, and a bare `href="#…"`
   // does only the second — the browsers that expand a closed `<details>` for a
   // fragment inside it are not all of them, and the ones that do not scroll the
   // reader to a collapsed block with nothing in it.
   //
-  // By id across the boundary, like `focusSalary` above: the band is a sibling
-  // component 3,000px down and Svelte gives this one no handle on it.
-  //
-  // No focus() here, unlike the salary route. That one exists to raise a
-  // keyboard; this one takes the reader somewhere to read, and moving focus to
-  // a heading would announce it mid-sentence to a screen reader already
-  // reading the results. The scroll is instant for the reason the other is.
+  // No focus() here, unlike the routes above. Those take the reader somewhere
+  // to answer; this one takes them somewhere to read, and moving focus to a
+  // heading would announce it mid-sentence to a screen reader already reading
+  // the results.
   function openReconciliation() {
     const band = document.querySelector(".explain-band details.explain");
     if (band) band.open = true;
     document.getElementById("two-official")?.scrollIntoView({ block: "center" });
-  }
-
-  // The longest route on the page: the headline is at y=1,007 at 360px and the
-  // basket heading at y=4,675. `block: "start"` because the reader has to
-  // arrive at «За какво отиват парите ти?» and its legend — landing among the
-  // sliders puts the instruction above the viewport. No focus(), for
-  // `openReconciliation`'s reason: there is no keyboard to raise here.
-  function showBasket() {
-    document.getElementById("basket")?.scrollIntoView({ block: "start" });
   }
 </script>
 
@@ -296,7 +269,7 @@
   <p class="m-preset-note">
     <span class="l-bg">{COPY.officialBasketActive.bg}</span>
     <span class="l-en">{COPY.officialBasketActive.en}</span>
-    <button type="button" class="tap" onclick={showBasket}>
+    <button type="button" class="tap" data-jump="basket" onclick={() => jumpTo("basket", "start")}>
       <span class="l-bg">{COPY.officialBasketCta.bg} →</span>
       <span class="l-en">{COPY.officialBasketCta.en} →</span>
     </button>
@@ -311,7 +284,7 @@
   <div class="placeholder">
     <span class="l-bg">{t(COPY.startingSalary, "bg", { s: fmt0(calc.householdNet) })}</span>
     <span class="l-en">{t(COPY.startingSalary, "en", { s: fmt0(calc.householdNet) })}</span>
-    <button type="button" class="tap" onclick={focusSalary}>
+    <button type="button" class="tap" data-jump="inSalary" onclick={() => jumpTo("inSalary")}>
       <span class="l-bg">{COPY.startingSalaryCta.bg}</span>
       <span class="l-en">{COPY.startingSalaryCta.en}</span>
     </button>

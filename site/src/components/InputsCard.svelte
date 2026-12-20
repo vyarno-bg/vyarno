@@ -30,6 +30,7 @@
   import BasketEditor from "./BasketEditor.svelte";
   import BasketReadout from "./BasketReadout.svelte";
   import FieldNote from "./FieldNote.svelte";
+  import { raiseFieldId } from "./JumpTo.svelte";
   import LimitsNote from "$lib/LimitsNote.svelte";
   import RegionPicker from "./RegionPicker.svelte";
   import RememberInputs from "./RememberInputs.svelte";
@@ -182,7 +183,7 @@
        the raise is optional, and the pay card is ordered first on a phone
        precisely so the question it asks is short. -->
   {#each calc.earners as earner, i (i)}
-    {@const raiseId = i === 0 ? "inRaise" : `inRaise${i}`}
+    {@const raiseId = raiseFieldId(i)}
     {@const note = raiseNote(earner)}
     <div class="field">
       <label for={raiseId}>

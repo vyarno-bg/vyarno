@@ -32,6 +32,7 @@
     unsaid: COPY.statFastKFlat,
   };
   import { CITY_PRICED, CITY_UNREAD, CITY_NO_PAGE, CITY_UNKNOWN } from "$lib/view/region.js";
+  import { jumpTo } from "./JumpTo.svelte";
 
   const {
     /** Published HICP divisions, for the fastest-rising card. */
@@ -151,20 +152,6 @@
     "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?geo=BG&coicop18=TOTAL&unit=RCH_A&lastTimePeriod=12";
   const estatUnempUrl =
     "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?geo=BG&s_adj=SA&sex=T&age=TOTAL&unit=PC_ACT&sinceTimePeriod=2000-01";
-
-  // The route to the picker, by id across the boundary the way
-  // `ResultsSummary.svelte#focusSalary` reaches the pay field: the two cards
-  // that ask for an област sit ~3,000px below the control that sets one, and
-  // P7 leaves it unset, so this is the state every reader meets first. Telling
-  // somebody to choose and giving them nothing to choose with is the whole of
-  // the defect. Focus rather than scroll alone, for `focusSalary`'s reason — it
-  // opens the list, so one tap leaves the reader able to answer.
-  function focusRegion() {
-    const field = document.getElementById("region-select");
-    if (!field) return;
-    field.focus({ preventScroll: true });
-    field.scrollIntoView({ block: "center" });
-  }
 </script>
 
 <section class="strip">
@@ -305,6 +292,11 @@
          `regionNet > 0` branch is gated on. Collapsing the first two would
          either show a number about somewhere the reader may not live or show
          nothing with no way to fix it. -->
+    <!-- The two cards that ask for an област sit ~3,000px below the control
+         that sets one, and P7 leaves it unset, so this is the state every
+         reader meets first. Each carries the way to the picker, because
+         telling somebody to choose and giving them nothing to choose with is
+         the whole of the defect. -->
     {#if !regionChosen}
       <div class="stat">
         <div class="sv mono none"><span>—</span></div>
@@ -315,7 +307,12 @@
         <div class="ss">
           <span class="l-bg">{COPY.statRegionUnsetHint.bg}</span>
           <span class="l-en">{COPY.statRegionUnsetHint.en}</span>
-          <button type="button" class="pick tap" onclick={focusRegion}>
+          <button
+            type="button"
+            class="pick tap"
+            data-jump="region-select"
+            onclick={() => jumpTo("region-select")}
+          >
             <span class="l-bg">{COPY.statPickRegion.bg}</span>
             <span class="l-en">{COPY.statPickRegion.en}</span>
           </button>
@@ -428,7 +425,12 @@
           <span class="l-en">{COPY.statHomeUnset.en}</span>
         </div>
         <div class="ss">
-          <button type="button" class="pick tap" onclick={focusRegion}>
+          <button
+            type="button"
+            class="pick tap"
+            data-jump="region-select"
+            onclick={() => jumpTo("region-select")}
+          >
             <span class="l-bg">{COPY.statPickRegion.bg}</span>
             <span class="l-en">{COPY.statPickRegion.en}</span>
           </button>

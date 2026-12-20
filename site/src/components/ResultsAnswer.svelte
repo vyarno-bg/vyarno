@@ -22,6 +22,7 @@
   import { COPY, t } from "$lib/content.js";
   import { number, integer } from "$lib/format.js";
   import { answerLine } from "$lib/view/results.js";
+  import JumpTo, { raiseFieldId } from "./JumpTo.svelte";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
@@ -100,6 +101,13 @@
         <span class="l-en">
           {@html t(COPY.answerPayBehind, "en", { p: fmt(Math.abs(answer.pay.pocketPct)) })}
         </span>
+      {:else if answer.pay.state === "unsaid"}
+        <!-- To the first box still empty: with several incomes that need not
+             be the first one. -->
+        <JumpTo to={raiseFieldId(calc.missingRaises[0]?.index ?? 0)}>
+          <span class="l-bg">{payCopy.bg}</span>
+          <span class="l-en">{payCopy.en}</span>
+        </JumpTo>
       {:else}
         <span class="l-bg">{payCopy.bg}</span>
         <span class="l-en">{payCopy.en}</span>
@@ -154,8 +162,10 @@
             })}
           </span>
         {:else}
-          <span class="l-bg">{COPY.answerStandAsk.bg}</span>
-          <span class="l-en">{COPY.answerStandAsk.en}</span>
+          <JumpTo to="inSalary">
+            <span class="l-bg">{COPY.answerStandAsk.bg}</span>
+            <span class="l-en">{COPY.answerStandAsk.en}</span>
+          </JumpTo>
         {/if}
       </li>
     {/if}

@@ -1284,9 +1284,8 @@ export const COPY = {
   // row sits well down the results card, and where the field is relative to it
   // depends on the layout: beside it in the left column on a desktop, a long
   // way back up on a phone. A prompt that points the wrong way is worse than
-  // one that points nowhere, and nothing here needs to point at all — the
-  // button under the headline figure is what carries the reader to the field,
-  // and it focuses it rather than merely scrolling to it.
+  // one that points nowhere, and nothing here needs to point in words: the
+  // sentence is itself the route to the field (`JumpTo.svelte`).
   pctNoSalary: {
     bg: "Въведи своята заплата, за да видиш къде си.",
     en: "Enter your own pay to see where you sit.",
@@ -1858,7 +1857,7 @@ export const COPY = {
   // «избери»: the sentence beside it has already asked for the choice, and a
   // second imperative reads as a second request rather than as the way to
   // answer the first. The picker is ~3,000px up the page, which is what makes
-  // this a route and not a repetition (NationalStrip.svelte#focusRegion).
+  // this a route and not a repetition (`JumpTo.svelte#jumpTo`).
   statPickRegion: { bg: "отвори списъка", en: "open the list" },
   // One coherent clause rather than spliced fragments: the {delta}
   // placeholder carries the whole "+28% над" / "-28% под" / "≈ на" phrase,
