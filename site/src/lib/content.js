@@ -4175,6 +4175,8 @@ export const COPY = {
     bg: "Лихвата е средната по жилищните кредити, които вече се изплащат, за {p}, по данни на БНБ.",
     en: "The rate is the average on home loans already being repaid for {p}, from BNB data.",
   },
+  // The «↗» after the rate's source sentence, named in words for a screen reader.
+  dealRateSrcK: { bg: "източникът на лихвата", en: "the rate's source" },
   dealRateOffline: {
     bg: "Данните за лихвата не се заредиха и сметката е с резервна стойност.",
     en: "The rate data did not load, so the sum uses a fallback value.",

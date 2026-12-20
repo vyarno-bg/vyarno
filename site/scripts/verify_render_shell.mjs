@@ -1647,6 +1647,15 @@ test(
       for (const prefix of ["", "/en"]) {
         if (path === "/404.html" && prefix) continue;
         await withApp(async (page, errors) => {
+          // A price and a loan, so the receipt's rate line and its «↗» are drawn.
+          if (path === "/sdelka/") {
+            await page.locator("#dealPrice").fill("150000");
+            await page
+              .locator("main.deal label.homeTog", { hasText: /ипотечен|mortgage/ })
+              .locator("input")
+              .check();
+            await page.waitForTimeout(300);
+          }
           const { wrong, unsaid, nameless } = await page.evaluate(() => {
             const en = document.documentElement.dataset.lang === "en";
             const drawn = [...document.querySelectorAll("[aria-label]")].filter(

@@ -23,6 +23,7 @@
   import LimitsNote from "./lib/LimitsNote.svelte";
   import DataLate from "./components/DataLate.svelte";
   import FieldNote from "./components/FieldNote.svelte";
+  import { scrollCue } from "./lib/scrollCue.js";
   import { COPY, HOME, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
@@ -812,7 +813,14 @@
                     p: periodLong(buyer.credit.rateRefPeriod, $lang),
                   })}
                   {#if buyer.credit.rateUrl}
-                    <a class="src" href={httpUrl(buyer.credit.rateUrl)} rel="noopener">↗</a>
+                    <a
+                      class="src"
+                      href={httpUrl(buyer.credit.rateUrl)}
+                      rel="noopener"
+                      aria-label={t(COPY.dealRateSrcK, $lang)}
+                    >
+                      ↗
+                    </a>
                   {/if}
                 {:else}
                   {t(COPY.dealRateOffline, $lang)}
@@ -944,7 +952,13 @@
           </span>
         </p>
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-        <div class="scroll" role="region" tabindex="0" aria-label={t(COPY.dealCiteNotary, $lang)}>
+        <div
+          class="scroll"
+          role="region"
+          tabindex="0"
+          aria-label={t(COPY.dealCiteNotary, $lang)}
+          use:scrollCue
+        >
           <table class="fig-table tariff">
             <thead>
               <tr>
