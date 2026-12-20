@@ -14,7 +14,7 @@
   import { euro, integer, percentSigned } from "../lib/format.js";
   import { COPY } from "../lib/content.js";
   import { rateFor } from "../lib/mirror.js";
-  import { rowId } from "../lib/view/prices.js";
+  import { groupQuery } from "../lib/view/prices.js";
   import { t } from "../lib/content.js";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
@@ -406,13 +406,13 @@
               />
             </div>
           {/each}
-          <!-- The level below these rows is on /ceni/, opened at this group
-               in Eurostat's order (`view/prices.js#startSort`). -->
+          <!-- The level below these rows is on /ceni/, narrowed to this group
+               and in Eurostat's order (`view/prices.js#startGroup`). -->
           <p class="toitems">
-            <a class="l-bg" href={langHref(`/ceni/#${rowId(c.cp_code)}`, "bg")}>
+            <a class="l-bg" href={langHref(`/ceni/${groupQuery(c.cp_code)}`, "bg")}>
               {COPY.prcFromBasket.bg} →
             </a>
-            <a class="l-en" href={langHref(`/ceni/#${rowId(c.cp_code)}`, "en")}>
+            <a class="l-en" href={langHref(`/ceni/${groupQuery(c.cp_code)}`, "en")}>
               {COPY.prcFromBasket.en} →
             </a>
           </p>

@@ -208,23 +208,16 @@ export const FLOORS = {
     count: junitAsserted,
     hollow: (text) => junitHollow(text, pytestModules()),
   },
-  // Raised with `verify_view_city.mjs`, `verify_sort.mjs`, `verify_reuse.mjs`,
-  // the EU comparison, supply, price-to-income, housing-conditions and
-  // population cases in `verify_view_market.mjs`, and the city spellings'
-  // redirects in `verify_static_assets.mjs`.
+  // Raised with the division menu's cases in `verify_view_prices.mjs`.
   node: {
-    floor: 920,
+    floor: 931,
     report: join(SITE, ".report-node.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),
   },
-  // Raised with `verify_render_nav.mjs`, `/vsichko/` joining the header, edge
-  // and skip-link rules in `verify_render_layout.mjs` and
-  // `verify_render_shell.mjs`, the hidden-page rule in
-  // `verify_render_prerender.mjs`, and the population picker, the files and
-  // the stuck section row in `verify_render_market.mjs`.
+  // Raised with the division menu's cases in `verify_render_prices.mjs`.
   render: {
-    floor: 416,
+    floor: 421,
     report: join(SITE, ".report-render.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("test:render")),

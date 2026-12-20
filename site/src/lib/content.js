@@ -4302,19 +4302,21 @@ export const COPY = {
 
   // `/ceni/`, the price list.
   prcTagline: { bg: "цените", en: "prices" },
-  prcH1: { bg: "Какво поскъпна", en: "What went up in price" },
-  // One lead per window, each naming its own months; the two tiles under it
-  // carry the direction, which `view/prices.js#headlineMovers` decides.
+  // One line on a phone in both languages: a second is a list row off screen.
+  prcH1: { bg: "Какво поскъпна", en: "What costs more" },
+  // One lead per window. «От еврото насам» names its own start, and its end is
+  // the caption's month, so that lead spends no line of a phone on the months.
+  // The two tiles under it carry the direction (`view/prices.js#headlineMovers`).
   prcTopEuro: {
-    bg: "Най-голямата промяна от еврото насам ({from} – {to}), сред стоките и услугите с дял над {w} от кошницата:",
-    en: "The biggest change since the euro ({from} to {to}), among items above {w} of the basket:",
+    bg: "Най-голямата промяна от еврото насам, сред всичко с дял над {w} от кошницата:",
+    en: "The biggest change since the euro, among items above {w} of the basket:",
   },
   prcTopY1: {
-    bg: "Най-голямата промяна за 12 месеца до {to}, сред стоките и услугите с дял над {w} от кошницата:",
+    bg: "Най-голямата промяна за 12 месеца до {to}, сред всичко с дял над {w} от кошницата:",
     en: "The biggest change over the 12 months to {to}, among items above {w} of the basket:",
   },
   prcTopLong: {
-    bg: "Най-голямата промяна от {from} до {to}, сред стоките и услугите с дял над {w} от кошницата:",
+    bg: "Най-голямата промяна от {from} до {to}, сред всичко с дял над {w} от кошницата:",
     en: "The biggest change from {from} to {to}, among items above {w} of the basket:",
   },
   prcRose: { bg: "поскъпна най-много: ", en: "rose the most: " },
@@ -4333,6 +4335,14 @@ export const COPY = {
     en: "Try a single word, or the start of one.",
   },
   prcClear: { bg: "Изчисти търсенето", en: "Clear the search" },
+  // The menu the list is browsed by; each division is named the way the
+  // calculator names it (`PRICE_GROUP_NAMES`).
+  prcGroupsLabel: { bg: "Групи", en: "Groups" },
+  prcGroupAll: { bg: "Всички", en: "All" },
+  prcCountGroup: { bg: "{n} стоки и услуги в „{g}“", en: "{n} items in “{g}”" },
+  prcCountIn: { bg: "{k} от {n} в „{g}“", en: "{k} of {n} items in “{g}”" },
+  prcNoneIn: { bg: "В „{g}“ нищо не отговаря.", en: "Nothing in “{g}” matches." },
+  prcNoneAll: { bg: "Търси във всички групи", en: "Search every group" },
   prcWinLabel: { bg: "Период", en: "Period" },
   prcWinEuro: { bg: "от еврото", en: "since the euro" },
   prcWinY1: { bg: "12 месеца", en: "12 months" },
@@ -4343,8 +4353,14 @@ export const COPY = {
   prcSortWeight: { bg: "по дял", en: "by share" },
   prcSortTree: { bg: "по групи", en: "by group" },
   prcCaption: {
-    bg: "Промяна на цената на всяка стока и услуга, до {to}. Източник: Евростат.",
-    en: "Price change item by item, to {to}. Source: Eurostat.",
+    bg: "Промяна на цените до {to} (Евростат)",
+    en: "Price changes to {to} (Eurostat)",
+  },
+  // One line on a phone, where the list's first rows need the second. With a
+  // division chosen it is also what paper says the list was narrowed to.
+  prcCaptionIn: {
+    bg: "Промяна на цените в „{g}“ до {to} (Евростат)",
+    en: "Price changes in “{g}” to {to} (Eurostat)",
   },
   prcColItem: { bg: "Стока или услуга", en: "Item" },
   prcColCheck: { bg: "Източник", en: "Source" },
@@ -4359,11 +4375,9 @@ export const COPY = {
   },
   prcStartsLate: { bg: "от {m}", en: "from {m}" },
   prcNoRate: { bg: "още няма", en: "none yet" },
-  // What the calculator calls this same basket: two names would read as two things.
-  prcTotalMeta: {
-    bg: "средната кошница за България, за сравнение",
-    en: "the average Bulgarian basket, for comparison",
-  },
+  // What the calculator calls this same basket: two names would read as two
+  // things. One line on a phone, where the first item row needs the second.
+  prcTotalMeta: { bg: "средната кошница за България", en: "the average Bulgarian basket" },
   prcPartMovers: { bg: "С дял над {w} от кошницата", en: "Items above {w} of the basket" },
   // The reason given is arithmetic: a share under a tenth of a percent moves
   // the all-items index by under a thousandth of its own change, whatever it is.
@@ -4454,6 +4468,31 @@ export const COPY = {
     en: "NSI collect the prices every month, and Eurostat publish the indexes and the shares. The link on each row opens its own figures there.",
   },
 };
+
+/**
+ * The thirteen divisions by the names the calculator gives them, for the menu
+ * `/ceni/` is browsed by. Two pages naming one group two ways read as two
+ * groups, so these are `hicp_categories.json`'s own `bg_name` and `en_name`,
+ * which the pipeline writes (`transform.py#COICOP_META`), copied rather than
+ * fetched: the price list would otherwise load a second payload for thirteen
+ * names. `verify_view_prices.mjs` holds the copy level with both payloads, so a
+ * rename or a new division turns up red rather than as two names for one group.
+ */
+export const PRICE_GROUP_NAMES = Object.freeze({
+  CP01: { bg: "Храна и безалк. напитки", en: "Food & soft drinks" },
+  CP02: { bg: "Алкохол и цигари", en: "Alcohol & tobacco" },
+  CP03: { bg: "Облекло и обувки", en: "Clothing & footwear" },
+  CP04: { bg: "Ток, вода, парно, наеми", en: "Utilities & rents" },
+  CP05: { bg: "Дом и обзавеждане", en: "Furnishings & upkeep" },
+  CP06: { bg: "Здраве и лекарства", en: "Health & medicines" },
+  CP07: { bg: "Транспорт и гориво", en: "Transport & fuel" },
+  CP08: { bg: "Телефон, интернет и техника", en: "Phone, internet & devices" },
+  CP09: { bg: "Свободно време и култура", en: "Leisure, sport & culture" },
+  CP10: { bg: "Образование", en: "Education" },
+  CP11: { bg: "Заведения и хотели", en: "Eating out & hotels" },
+  CP12: { bg: "Застраховки и банки", en: "Insurance & banking" },
+  CP13: { bg: "Лична грижа и други услуги", en: "Personal care & other services" },
+});
 
 /**
  * What kind of work is inside each НСИ section, in the words people use.

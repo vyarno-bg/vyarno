@@ -114,7 +114,9 @@
   }
 
   /**
-   * Record the choice, and keep the reader's place if there is one to keep.
+   * Record the choice, and keep the reader's place if there is one to keep:
+   * where they are on the page, and the query that says what the page shows
+   * (`/ceni/?g=cp07` is the list narrowed to transport).
    *
    * The default action is only taken over for a plain left click: a modified
    * one is the reader asking for a new tab. With JavaScript off none of this
@@ -128,9 +130,10 @@
     }
     carryAcrossLanguage();
     const spot = nearestSectionId();
-    if (!spot) return;
+    const query = location.search;
+    if (!spot && !query) return;
     event.preventDefault();
-    location.assign(`${href}#${spot}`);
+    location.assign(`${href}${query}${spot ? `#${spot}` : ""}`);
   }
 
   /**

@@ -12,7 +12,7 @@
   import { COPY, t } from "$lib/content.js";
   import { number, integer, signed } from "$lib/format.js";
   import { divisionRateState } from "$lib/view/basket.js";
-  import { rowId } from "$lib/view/prices.js";
+  import { groupQuery } from "$lib/view/prices.js";
 
   // The working under a row, one sentence per direction. The STATE is decided
   // in `view/basket.js`; the words are picked here, because that layer does not
@@ -298,10 +298,10 @@
     <!-- The row that weighs most, opened item by item on /ceni/: the answer
          to "which prices, exactly" sits one level below this list. -->
     <p class="toitems">
-      <a class="l-bg" href={langHref(`/ceni/#${rowId(ranked[0].division.cp_code)}`, "bg")}>
+      <a class="l-bg" href={langHref(`/ceni/${groupQuery(ranked[0].division.cp_code)}`, "bg")}>
         {t(COPY.prcFromRank, "bg", { c: ranked[0].division.bg_name })} →
       </a>
-      <a class="l-en" href={langHref(`/ceni/#${rowId(ranked[0].division.cp_code)}`, "en")}>
+      <a class="l-en" href={langHref(`/ceni/${groupQuery(ranked[0].division.cp_code)}`, "en")}>
         {t(COPY.prcFromRank, "en", { c: ranked[0].division.en_name })} →
       </a>
     </p>

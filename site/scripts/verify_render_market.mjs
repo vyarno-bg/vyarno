@@ -1795,7 +1795,7 @@ test("the market page is reachable from the calculator, and links back", { skip 
 // or lost the same way whichever stylesheet drew the box.
 
 test(
-  "a table wider than its box says so, and scrolls under the reader's own keys",
+  "a table or a menu wider than its box says so, and scrolls under the reader's own keys",
   { skip },
   async () => {
     // `overflow-x: hidden` clips exactly the columns `auto` would and leaves them
@@ -1852,10 +1852,14 @@ test(
       [bigText, " at 200% text"],
       [bigTextNoTimeline, " at 200% text with no scroll timeline"],
     ]);
-    // Not `/ceni/`: its two tables have no scroll box and fit a phone even at
-    // 200% text, because a long word in a row breaks before the figure moves
-    // out of sight. The 200% card test in `verify_render_layout.mjs` holds it.
+    // `/ceni/`'s tables have no scroll box and fit a phone even at 200% text,
+    // because a long word in a row breaks before the figure moves out of sight
+    // (the 200% card test in `verify_render_layout.mjs` holds it). Its menu of
+    // divisions is the box there: a row of chips hidden past the edge is a
+    // column hidden past it, reached or lost the same way.
     for (const [route, width, before] of [
+      ["/ceni/", 360],
+      ["/ceni/", 360, noTimeline],
       ["/", 360],
       ["/", 600],
       ["/how/", 360],
@@ -1887,7 +1891,7 @@ test(
             const frame = () => new Promise((done) => requestAnimationFrame(() => done()));
             const found = [...document.querySelectorAll("body *")]
               .filter((el) => /auto|scroll/.test(getComputedStyle(el).overflowX))
-              .filter((el) => el.querySelector("table") && el.clientWidth > 0);
+              .filter((el) => el.querySelector("table, ul") && el.clientWidth > 0);
             const lengths = () =>
               found.map((el) => {
                 const style = getComputedStyle(el);
@@ -1921,7 +1925,7 @@ test(
           const wide = boxes.filter((box) => box.over > 4);
           assert.ok(
             wide.length > 0,
-            `no table on ${route} is wider than its box at ${width}px, so nothing here was tested`
+            `nothing on ${route} is wider than its box at ${width}px, so nothing here was tested`
           );
 
           // The fade is drawn only where there is hidden width, on the side it is

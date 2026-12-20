@@ -139,9 +139,10 @@ suite skips without a browser and `verify_contrast.mjs` never does.
 
 ### A scroll box fades at the edge it hides columns behind
 
-Every `overflow-x: auto` box around a table carries `.scroll`, and `tokens.css`
-fades the edge that has hidden width behind it: the right edge at rest, both in
-the middle, the left at the end, and neither where the table fits. It is there
+Every `overflow-x: auto` box around a table carries `.scroll`, and so does
+`/ceni/`'s row of divisions on a phone. `tokens.css` fades the edge that has
+hidden width behind it: the right edge at rest, both in the middle, the left at
+the end, and neither where the table fits. It is there
 and not in `fig-table.css` because the calculator draws two such boxes and does
 not load that sheet.
 
@@ -160,8 +161,8 @@ the reduced-motion reset for a fade that only moves under the reader's own
 finger, and `:not(:focus-visible)`, because a mask is clipped to the border box
 and the keyboard's ring is drawn outside it, so a masked box has no ring. On
 paper the mask comes off, since nothing is past the edge.
-`verify_render_market.mjs` §"a table wider than its box says so" measures it on
-every page that has one, with the timeline and without.
+`verify_render_market.mjs` §"a table or a menu wider than its box says so"
+measures it on every page that has one, with the timeline and without.
 
 ### A thumb gets 44px
 
@@ -382,11 +383,11 @@ a field, a card, a picker, a table's box. **The way between pages is round, and
 nothing else is**, so a reader sorts "go there" from "read this" by shape before
 reading a word:
 
-| Token           | Where                                                                                      |
-| --------------- | ------------------------------------------------------------------------------------------ |
-| `--radius-pill` | the bar's words, the tab bar's current mark, the housing row, the two switches, city chips |
-| `--radius-tile` | an icon's badge, a link row on `/vsichko/`                                                 |
-| `--radius-card` | a tool's tile, the open housing panel                                                      |
+| Token           | Where                                                                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `--radius-pill` | the bar's words, the tab bar's current mark, the housing row, the two switches, city chips, `/ceni/`'s divisions under 900px |
+| `--radius-tile` | an icon's badge, a link row on `/vsichko/`, `/ceni/`'s divisions past 900px                                                  |
+| `--radius-card` | a tool's tile, the open housing panel                                                                                        |
 
 **The current page is a filled shape and hover is a tint** (`--wash`), so a
 pointer resting on a link never looks like the page a reader is on. On the tab
@@ -399,8 +400,10 @@ and `verify_render_contrast.mjs` measures the text drawn over them.
 **One set of icons, drawn by hand in `Icon.svelte`**: a 24 grid, a 1.75 stroke
 in `currentColor`, round caps and joins, no fill. One module so every glyph has
 the same weight, and an icon from a second set beside them is the inconsistency
-a reader sees first. An icon is never a control's only name: every one sits
-beside its word, or inside a control named in words.
+a reader sees first. `/ceni/`'s thirteen divisions are drawn to the same rules
+in `Prices.svelte`, the one page that shows them, and each is an address
+(`?g=cp07`), which is why its menu is round. An icon is never a control's only
+name: every one sits beside its word, or inside a control named in words.
 
 ## `src/lib/print.css` — the format P9 already anticipated
 

@@ -25,6 +25,10 @@ const visibleRows = (page) =>
     .locator("table.plist tbody:not(.ref) tr[id]")
     .evaluateAll((trs) => trs.filter((tr) => tr.getClientRects().length).map((tr) => tr.id));
 
+/** A division's rows in Eurostat's order, as the page's ids. */
+const inDivision = (code) =>
+  ROWS.filter((r) => r.division === code).map((r) => r.code.toLowerCase());
+
 /** The rows the view says a query matches, as the page's ids. */
 const expected = (query) =>
   new Set(ROWS.filter((r) => rowMatches(r, queryTerms(query))).map((r) => r.code.toLowerCase()));
@@ -234,49 +238,55 @@ test("the search clears with a named button and gives the box back", { skip: noD
   );
 });
 
-test("each row's «↗» and each top tile takes a thumb", { skip: noData }, async () => {
-  // The layout suite's walk measures the controls every page has; a link in a
-  // table is this page's own, and a phone reader taps one per row.
-  await withApp(
-    async (page, errors) => {
-      await page.fill("#prc-q", "мляко");
-      const short = await page.evaluate(() => {
-        const found = [];
-        const links = document.querySelectorAll("main.prices .top a, main.prices td.lnk a");
-        for (const el of links) {
-          if (!el.getClientRects().length) continue;
-          el.scrollIntoView({ block: "center" });
-          const r = el.getBoundingClientRect();
-          const after = getComputedStyle(el, "::after");
-          const tall = after.position === "absolute" ? parseFloat(after.height) : r.height;
-          const wide = after.position === "absolute" ? parseFloat(after.width) : r.width;
-          const name = `${el.closest("tr")?.id ?? "tile"}`;
-          if (wide < 43.5 || tall < 43.5) found.push(`${name} is ${wide}x${tall}`);
-          const cx = r.left + r.width / 2;
-          const cy = r.top + r.height / 2;
-          for (const [dx, dy] of [
-            [0, -21],
-            [0, 21],
-            [-21, 0],
-            [21, 0],
-          ]) {
-            const hit = document.elementFromPoint(cx + dx, cy + dy);
-            if (hit !== el && !el.contains(hit)) {
-              found.push(`${name} loses the tap ${dx || dy}px off its centre`);
-              break;
+test(
+  "each row's «↗», each top tile and each division takes a thumb",
+  { skip: noData },
+  async () => {
+    // The layout suite's walk measures the controls every page has; a link in a
+    // table, a tile and a chip in the menu are this page's own.
+    await withApp(
+      async (page, errors) => {
+        await page.fill("#prc-q", "мляко");
+        const short = await page.evaluate(() => {
+          const found = [];
+          const links = document.querySelectorAll(
+            "main.prices .top a, main.prices td.lnk a, main.prices .groups a"
+          );
+          for (const el of links) {
+            if (!el.getClientRects().length) continue;
+            el.scrollIntoView({ block: "center" });
+            const r = el.getBoundingClientRect();
+            const after = getComputedStyle(el, "::after");
+            const tall = after.position === "absolute" ? parseFloat(after.height) : r.height;
+            const wide = after.position === "absolute" ? parseFloat(after.width) : r.width;
+            const name = `${el.closest("tr")?.id ?? el.textContent.trim()}`;
+            if (wide < 43.5 || tall < 43.5) found.push(`${name} is ${wide}x${tall}`);
+            const cx = r.left + r.width / 2;
+            const cy = r.top + r.height / 2;
+            for (const [dx, dy] of [
+              [0, -21],
+              [0, 21],
+              [-21, 0],
+              [21, 0],
+            ]) {
+              const hit = document.elementFromPoint(cx + dx, cy + dy);
+              if (hit !== el && !el.contains(hit)) {
+                found.push(`${name} loses the tap ${dx || dy}px off its centre`);
+                break;
+              }
             }
           }
-        }
-        return { found, seen: links.length };
-      });
-      assert.ok(short.seen > 4, `only ${short.seen} links measured`);
-      assert.deepEqual(short.found, [], short.found.join(" | "));
-      assert.deepEqual(errors, [], errors.join(" | "));
-    },
-    "/ceni/",
-    { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
-  );
-});
+          return { found, seen: links.length };
+        });
+        assert.ok(short.seen > 18, `only ${short.seen} links measured`);
+        assert.deepEqual(short.found, [], short.found.join(" | "));
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/ceni/",
+      { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
+    );
+  }
+);
 
 test(
   "on paper the list is the one on screen, each row with its address",
@@ -366,46 +376,61 @@ test("a top tile breaks its name between words, even at 200% text", { skip: noDa
   }
 });
 
-test("a top tile leads to its row, even past a search that hid it", { skip: noData }, async () => {
-  await withApp(
-    async (page, errors) => {
-      const tile = page.locator("main.prices .top a").first();
-      const id = (await tile.getAttribute("href")).slice(1);
-      await page.fill("#prc-q", "zzzz");
-      await tile.click();
-      await page.waitForTimeout(150);
-      const top = await page.evaluate(
-        (target) => document.getElementById(target)?.getBoundingClientRect().top ?? null,
-        id
+test(
+  "a top tile leads to its row, even past a search or a division that hid it",
+  { skip: noData },
+  async () => {
+    // Arriving on another row first: the tint has to move with the reader. And
+    // narrowed to insurance, which neither of the tiles' rows is in.
+    for (const route of ["/ceni/#cp04510", "/ceni/?g=cp12"]) {
+      await withApp(
+        async (page, errors) => {
+          await live(page);
+          const tile = page.locator("main.prices .top a").first();
+          const id = (await tile.getAttribute("href")).slice(1);
+          await page.fill("#prc-q", "zzzz");
+          await tile.click();
+          await page.waitForTimeout(150);
+          const top = await page.evaluate(
+            (target) => document.getElementById(target)?.getBoundingClientRect().top ?? null,
+            id
+          );
+          assert.ok(top !== null && top >= 0 && top < 400, `the tile's row #${id} is at ${top}px`);
+          assert.deepEqual(await tinted(page), [id], "the tile's row is not the one tinted");
+          assert.equal(await page.inputValue("#prc-q"), "", "the search that hid the row stayed");
+          assert.equal(
+            await page.locator('main.prices .groups a[aria-current="page"]').innerText(),
+            "Всички",
+            "the division that hid the row stayed"
+          );
+          assert.equal(new URL(page.url()).search, "", "the address still names the division");
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        route,
+        { viewport: { width: 360, height: 740 } }
       );
-      assert.ok(top !== null && top >= 0 && top < 400, `the tile's row #${id} is at ${top}px`);
-      assert.deepEqual(await tinted(page), [id], "the tile's row is not the one tinted");
-      assert.equal(await page.inputValue("#prc-q"), "", "the search that hid the row stayed");
-      assert.deepEqual(errors, [], errors.join(" | "));
-    },
-    // Arriving on another row first: the tint has to move with the reader.
-    "/ceni/#cp04510",
-    { viewport: { width: 360, height: 740 } }
-  );
-});
+    }
+  }
+);
 
 test("an open group in the calculator leads to its items on /ceni/", { skip: noData }, async () => {
   // The calculator stops at the thirteen divisions and their groups; the level
-  // under them is this page, opened at the group in Eurostat's order.
+  // under them is this page, narrowed to the division in Eurostat's order.
   await withApp(async (page, errors) => {
     await page.locator("#cat-CP07 button.disc").click();
     const link = page.locator('#cat-CP07 .toitems a[href^="/ceni/"]');
-    assert.equal(await link.getAttribute("href"), "/ceni/#cp07");
+    assert.equal(await link.getAttribute("href"), "/ceni/?g=cp07");
     // Both languages ship; the toggle has to leave only the reader's.
     assert.equal(await page.locator("#cat-CP07 .toitems a:visible").count(), 1);
     await link.click();
-    await page.waitForURL("**/ceni/#cp07");
+    await page.waitForURL("**/ceni/?g=cp07");
     await live(page);
     assert.equal(await page.locator("main.prices select").inputValue(), "tree");
-    const top = await page.evaluate(
-      () => document.getElementById("cp07").getBoundingClientRect().top
+    assert.deepEqual(await visibleRows(page), inDivision("CP07"));
+    assert.equal(
+      await page.locator('main.prices .groups a[aria-current="page"]').innerText(),
+      "Транспорт и гориво"
     );
-    assert.ok(top >= 0 && top < 200, `#cp07 is ${top}px from the top`);
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/");
 });
@@ -426,9 +451,152 @@ test(
         const code = new URL(extract).searchParams.get("coicop18");
         const link = page.locator(".rank .toitems a:visible");
         assert.equal(await link.count(), 1, `${path}: not one link to the heaviest group`);
-        assert.equal(await link.getAttribute("href"), `${prefix}/ceni/#${code.toLowerCase()}`);
+        assert.equal(await link.getAttribute("href"), `${prefix}/ceni/?g=${code.toLowerCase()}`);
         assert.deepEqual(errors, [], errors.join(" | "));
       }, path);
+    }
+  }
+);
+
+test(
+  "the menu narrows the list to one division, and the address keeps it",
+  { skip: noData },
+  async () => {
+    // Bread or fuel by tapping alone. Each division is a link, so the narrowed
+    // list is an address a reader can send; the tap keeps them on the page.
+    await withApp(
+      async (page, errors) => {
+        await live(page);
+        const menu = page.locator("main.prices .groups");
+        assert.equal(await menu.getAttribute("role"), "region");
+        assert.equal(await menu.getAttribute("aria-label"), "Групи");
+        const chips = menu.locator("a");
+        assert.equal(await chips.count(), inDivision("CP07").length ? 14 : 0);
+        assert.equal(await chips.first().innerText(), "Всички");
+        assert.equal(await chips.first().getAttribute("aria-current"), "page");
+
+        const transport = chips.filter({ hasText: "Транспорт и гориво" });
+        await transport.click();
+        assert.equal(await transport.getAttribute("aria-current"), "page");
+        assert.equal(await menu.locator("a[aria-current]").count(), 1);
+        assert.equal(new URL(page.url()).search, "?g=cp07");
+        assert.deepEqual(await visibleRows(page), inDivision("CP07"));
+        assert.equal(await page.locator("main.prices select").inputValue(), "tree");
+        const count = page.locator("main.prices .count");
+        assert.equal(
+          await count.innerText(),
+          `${inDivision("CP07").length} стоки и услуги в „Транспорт и гориво“`
+        );
+        // The caption is what paper says the sheet was narrowed to.
+        assert.match(await page.locator("table.plist caption").innerText(), /„Транспорт и гориво“/);
+
+        // A word the division does not hold: the way on is every division.
+        await page.fill("#prc-q", "хляб");
+        assert.deepEqual(await visibleRows(page), []);
+        assert.match(await count.innerText(), /^В „Транспорт и гориво“ нищо не отговаря/);
+        const tall = await count
+          .locator("button")
+          .evaluate((b) => parseFloat(getComputedStyle(b, "::after").height));
+        assert.ok(tall >= 43.5, `the way on to every division is ${tall}px tall to a thumb`);
+
+        // On paper the menu is gone and the caption says what the sheet holds.
+        await page.emulateMedia({ media: "print" });
+        assert.equal(await menu.evaluate((el) => el.checkVisibility()), false, "the menu prints");
+        assert.match(await page.locator("table.plist caption").innerText(), /„Транспорт и гориво“/);
+        await page.emulateMedia({ media: "screen" });
+
+        await count.locator("button").click();
+        assert.equal(await chips.first().getAttribute("aria-current"), "page");
+        assert.deepEqual(new Set(await visibleRows(page)), expected("хляб"));
+        assert.equal(new URL(page.url()).search, "");
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/ceni/",
+      { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
+    );
+  }
+);
+
+test(
+  "an address naming a division opens it, and the language switch keeps it",
+  { skip: noData },
+  async () => {
+    await withApp(
+      async (page, errors) => {
+        await live(page);
+        assert.deepEqual(await visibleRows(page), inDivision("CP12"));
+        const chosen = page.locator('main.prices .groups a[aria-current="page"]');
+        assert.equal(await chosen.innerText(), "Застраховки и банки");
+        // Far along the row, so the page brings it on screen.
+        const box = await chosen.boundingBox();
+        assert.ok(box.x >= 0 && box.x + box.width <= 360, `the chosen chip is at ${box.x}px`);
+        await page
+          .locator('header.site .controls a.pill[hreflang="en"]')
+          .locator("visible=true")
+          .click();
+        await page.waitForURL((url) => url.pathname === "/en/ceni/");
+        await live(page);
+        assert.equal(new URL(page.url()).search, "?g=cp12");
+        assert.equal(
+          await page.locator('main.prices .groups a[aria-current="page"]').innerText(),
+          "Insurance & banking"
+        );
+        assert.deepEqual(await visibleRows(page), inDivision("CP12"));
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/ceni/?g=cp12",
+      { viewport: { width: 360, height: 740 } }
+    );
+  }
+);
+
+test(
+  "a phone's first screen holds the tiles, the menu and the first rows",
+  { skip: noData },
+  async () => {
+    // Browsing by tap only works if what it browses is in sight: the menu over a
+    // list that starts below the fold is a menu over nothing. The fold is the
+    // top of the tab bar, which covers the foot of a phone's screen.
+    for (const route of ["/ceni/", "/en/ceni/"]) {
+      await withApp(
+        async (page, errors) => {
+          await live(page);
+          const at = await page.evaluate(() => {
+            const bottom = (el) => el && Math.round(el.getBoundingClientRect().bottom);
+            const first = [...document.querySelectorAll("table.plist tbody:not(.ref) tr[id]")].find(
+              (tr) => tr.getClientRects().length
+            );
+            const chips = [...document.querySelectorAll("main.prices .groups a")].map((a) =>
+              Math.round(a.getBoundingClientRect().top)
+            );
+            return {
+              fold: Math.round(
+                document.querySelector("header.site nav.routes").getBoundingClientRect().top
+              ),
+              tiles: [...document.querySelectorAll("main.prices .top li")].map(bottom),
+              menu: bottom(document.querySelector("main.prices .groups")),
+              rows: [bottom(document.querySelector("table.plist tbody.ref tr")), bottom(first)],
+              oneRow: new Set(chips).size === 1,
+            };
+          });
+          assert.equal(at.tiles.length, 2, `${route}: not two tiles`);
+          assert.ok(at.oneRow, `${route}: the menu wraps on a phone`);
+          for (const [what, y] of [
+            ["a tile", Math.max(...at.tiles)],
+            ["the menu", at.menu],
+            ["the all-items row", at.rows[0]],
+            ["the first item", at.rows[1]],
+          ]) {
+            assert.ok(
+              y <= at.fold,
+              `${route}: ${what} ends at ${y}px, under the fold at ${at.fold}px`
+            );
+          }
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        route,
+        { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
+      );
     }
   }
 );
