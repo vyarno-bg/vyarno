@@ -20,8 +20,9 @@
  * module per subject" says which one a new derived value goes in.
  */
 
-import { number } from "../format.js";
+import { number, monthShort, periodLong } from "../format.js";
 import { t } from "../content.js";
+import { anchorKind } from "./basket.js";
 
 /** Where a share surface sends a stranger. Checked against the sitemap's own. */
 export const SHARE_ORIGIN = "https://vyarno.bg";
@@ -43,6 +44,8 @@ export const SHARE_FIELDS = Object.freeze([
   "verdict",
   "ownBasket",
   "anchor",
+  "windowFrom",
+  "windowTo",
   "refPeriod",
   "topBgName",
   "topEnName",
@@ -112,6 +115,7 @@ export const SHARE_FIELDS = Object.freeze([
  * @param {boolean} args.near      the results card's own "close to average" verdict
  * @param {string|null} args.activePreset  the loaded basket, or null once hand-edited
  * @param {'y1'|number} args.anchor
+ * @param {{from:string, to:string}|null} [args.euroWindow]  `view/basket.js#euroWindow`
  * @param {Array<{division:object, contributionPp:number}>} [args.ranked]
  * @param {string} [args.refPeriod]  the published period the rates are from
  * @returns {object|null} the shareable fields, or null when nothing is measured
@@ -122,10 +126,16 @@ export function sharePayload({
   near,
   activePreset = null,
   anchor,
+  euroWindow = null,
   ranked = [],
   refPeriod = "",
 }) {
   if (!Number.isFinite(pi) || !Number.isFinite(official)) return null;
+
+  // The window's months travel only with the anchor they are the name of: a
+  // stranger cannot tell eleven months from a year off «от еврото насам», and
+  // under any other anchor they would date a figure they do not describe.
+  const named = anchorKind(anchor) === "euro" ? euroWindow : null;
 
   // Only the leading row, and only its name and its points. Passing the whole
   // division through would carry `eurPerMonth` and `spendEur` onto the card's
@@ -138,6 +148,8 @@ export function sharePayload({
     verdict: near ? "close" : pi > official ? "dearer" : "cheaper",
     ownBasket: activePreset !== "official",
     anchor,
+    windowFrom: named?.from ?? "",
+    windowTo: named?.to ?? "",
     refPeriod,
     topBgName: top ? top.division.bg_name : "",
     topEnName: top ? top.division.en_name : "",
@@ -174,8 +186,33 @@ export const SHARE_COPY_KEYS = Object.freeze([
   "shareLineNoBasket",
   "shareWindowY1",
   "shareWindowSince",
+  "sinceEuroWindow",
   "shareCta",
 ]);
+
+/**
+ * The window a shared figure covers, in words. One function for the sentence
+ * and the picture, so the two cannot name different windows over one number.
+ * `short` is the picture's: its kicker is a single line and does not wrap.
+ *
+ * @param {object} args
+ * @param {object} args.share  `sharePayload()` output
+ * @param {object} args.copy   the `COPY` object from `content.js`
+ * @param {'bg'|'en'} args.lang
+ * @param {boolean} [args.short]  months as «12.2025» rather than «декември 2025 г.»
+ * @returns {string}
+ */
+export function shareWindowLabel({ share, copy, lang = "bg", short = false }) {
+  if (share.anchor === "y1") return t(copy.shareWindowY1, lang);
+  if (!share.windowFrom || !share.windowTo) {
+    return t(copy.shareWindowSince, lang, { y: String(share.anchor) });
+  }
+  const month = short ? monthShort : periodLong;
+  return t(copy.sinceEuroWindow, lang, {
+    from: month(share.windowFrom, lang),
+    to: month(share.windowTo, lang),
+  });
+}
 
 /**
  * The text a reader copies or hands to the share sheet.
@@ -197,10 +234,7 @@ export const SHARE_COPY_KEYS = Object.freeze([
  */
 export function shareSentence({ share, copy, lang = "bg" }) {
   if (!share) return "";
-  const windowLabel =
-    share.anchor === "y1"
-      ? t(copy.shareWindowY1, lang)
-      : t(copy.shareWindowSince, lang, { y: String(share.anchor) });
+  const windowLabel = shareWindowLabel({ share, copy, lang });
   // With no basket described the two rates are one number. `shareLineNoBasket`
   // carries it once and has no `{p}` slot at all.
   const body = share.ownBasket

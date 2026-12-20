@@ -36,6 +36,7 @@ import { COPY } from "../src/lib/content.js";
 import { PAYLOADS } from "../src/lib/payloads.js";
 import { regionRow, cityRow, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
 import { SHARE_COPY_KEYS, SHARE_DOMAIN, SHARE_ORIGIN } from "../src/lib/view/share.js";
+import { EURO_BASE_YEAR } from "../src/lib/view/basket.js";
 import { shareCardText, SHARE_CARD_COPY_KEYS } from "../src/lib/share-card.js";
 import { published } from "./published-payload.mjs";
 
@@ -1684,12 +1685,14 @@ const CURRENCY = /€|(?<!\p{L})(EUR|евро|лв)(?!\p{L})/iu;
 const SECOND_PERSON =
   /(?<!\p{L})(тво\p{L}*|теб\p{L}*|ти|ви|вие|ваш\p{L}*|you|your|yours)(?!\p{L})/iu;
 
-/** Enough of a payload to draw a card, at both anchors and every verdict. */
+/** Enough of a payload to draw a card, at every kind of anchor and every verdict. */
 function shareCases() {
   const base = {
     piPct: 7.24,
     officialPct: 5.2,
     anchor: "y1",
+    windowFrom: "",
+    windowTo: "",
     ownBasket: true,
     refPeriod: "2026-06",
     topBgName: "Транспорт",
@@ -1699,21 +1702,24 @@ function shareCases() {
     url: SHARE_ORIGIN,
   };
   const cases = [];
-  for (const anchor of ["y1", 2020]) {
+  // The since-the-euro anchor carries its two months, as `sharePayload` sets them.
+  const euro = { anchor: EURO_BASE_YEAR, windowFrom: `${EURO_BASE_YEAR}-12`, windowTo: "2026-06" };
+  for (const window of [{ anchor: "y1" }, { anchor: 2020 }, euro]) {
+    const at = { ...base, ...window };
     for (const verdict of ["dearer", "cheaper", "close"]) {
-      cases.push({ ...base, anchor, verdict });
+      cases.push({ ...at, verdict });
       // A basket weighted onto the falling groups, which the noun-phrase
       // wording has to survive: «поскъпна с −1,2%» contradicts its own number.
-      cases.push({ ...base, anchor, verdict, piPct: -1.2, topPp: -0.4 });
+      cases.push({ ...at, verdict, piPct: -1.2, topPp: -0.4 });
       // No division leads, so there is no biggest bite to name.
-      cases.push({ ...base, anchor, verdict, topBgName: "", topEnName: "", topPp: NaN });
+      cases.push({ ...at, verdict, topBgName: "", topEnName: "", topPp: NaN });
     }
     // The basket every visitor arrives on. `verdict` is still whatever the two
     // rates compare to — they are the same number here, so it is "close" — and
     // the card is drawn from `ownBasket` instead, which is the point: a picture
     // that read the verdict would put a comparison on a surface where only one
     // basket has been described.
-    cases.push({ ...base, anchor, verdict: "close", ownBasket: false, piPct: 5.2 });
+    cases.push({ ...at, verdict: "close", ownBasket: false, piPct: 5.2 });
   }
   return cases;
 }

@@ -22,6 +22,7 @@
   import { euro, number, integer, monthShort, periodLong } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
   import { barCeiling } from "../lib/view/share.js";
+  import { EURO_BASE_YEAR } from "../lib/view/basket.js";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
@@ -46,6 +47,32 @@
       : ""
   );
   const money = (x, d = 0) => euro(x, $lang, d);
+
+  // What a since-anchor is called in a sentence: a year by its number, the
+  // changeover by name, because «от 2025 насам» calls eleven months a year.
+  const since = (l) =>
+    calc.anchorKind === "euro"
+      ? COPY.sinceEuro[l]
+      : l === "bg"
+        ? `от ${calc.anchor} насам`
+        : `since ${calc.anchor}`;
+  // The since-the-euro window's two months, both off the payload.
+  const euroMonths = (l) => ({
+    from: periodLong(calc.euroWindow?.from, l),
+    to: periodLong(calc.euroWindow?.to, l),
+  });
+  // Its option's window, short for the reason `yoyWindowLabel` is.
+  const euroWindowLabel = $derived(
+    calc.euroWindow
+      ? `${monthShort(calc.euroWindow.from, $lang)} → ${monthShort(calc.euroWindow.to, $lang)}`
+      : ""
+  );
+  // Under the headline the months are spelled out: a reader who screenshots
+  // the figure takes this label with it, and the select stays behind.
+  const sinceInFull = (l) =>
+    calc.anchorKind === "euro" && calc.euroWindow
+      ? t(COPY.sinceEuroWindow, l, euroMonths(l))
+      : since(l);
 
   // The four non-official chips are hand-made illustrations, not survey data:
   // there is no BG household-budget microdata at the resolution a data-driven
@@ -139,6 +166,11 @@
       <option value="y1">
         {COPY.anchorY1[$lang] ?? COPY.anchorY1.bg}{yoyWindowLabel ? ` · ${yoyWindowLabel}` : ""}
       </option>
+      <!-- Second, and outside the decades: it is the window a reader arrives
+           asking about, and filed under «2020-те» it is a year among years. -->
+      {#if euroWindowLabel}
+        <option value={String(EURO_BASE_YEAR)}>{COPY.sinceEuro[$lang]} · {euroWindowLabel}</option>
+      {/if}
       <!-- Grouped by decade, because the list is two dozen long and the control
            a phone opens shows five rows at a time. A heading every ten rungs is
            what turns the spin into navigation; which decade a year falls in is
@@ -167,12 +199,16 @@
       <span class="l-bg">
         {calc.anchor === "y1"
           ? t(COPY.anchorY1Hint, "bg", { latest_month: periodLong(calc.basketRefPeriod, "bg") })
-          : t(COPY.anchorSinceHint, "bg")}
+          : calc.anchorKind === "euro"
+            ? t(COPY.anchorEuroHint, "bg", euroMonths("bg"))
+            : t(COPY.anchorSinceHint, "bg")}
       </span>
       <span class="l-en">
         {calc.anchor === "y1"
           ? t(COPY.anchorY1Hint, "en", { latest_month: periodLong(calc.basketRefPeriod, "en") })
-          : t(COPY.anchorSinceHint, "en")}
+          : calc.anchorKind === "euro"
+            ? t(COPY.anchorEuroHint, "en", euroMonths("en"))
+            : t(COPY.anchorSinceHint, "en")}
       </span>
     </div>
   </div>
@@ -201,15 +237,15 @@
         <span class="l-bg">твоята инфлация за последната година</span>
         <span class="l-en">your inflation over the past year</span>
       {:else}
-        <span class="l-bg">поскъпването на твоята кошница от {calc.anchor} насам</span>
-        <span class="l-en">your basket's rise since {calc.anchor}</span>
+        <span class="l-bg">поскъпването на твоята кошница {sinceInFull("bg")}</span>
+        <span class="l-en">your basket's rise {sinceInFull("en")}</span>
       {/if}
     {:else if calc.anchor === "y1"}
       <span class="l-bg">поскъпването на средностатистическата кошница за последната година</span>
       <span class="l-en">the average basket's rise over the past year</span>
     {:else}
-      <span class="l-bg">поскъпването на средностатистическата кошница от {calc.anchor} насам</span>
-      <span class="l-en">the average basket's rise since {calc.anchor}</span>
+      <span class="l-bg">поскъпването на средностатистическата кошница {sinceInFull("bg")}</span>
+      <span class="l-en">the average basket's rise {sinceInFull("en")}</span>
     {/if}
   </div>
   {#if calc.householdNet > 0}
@@ -227,8 +263,8 @@
         <span class="l-en">
           ≈ <span class="b">{money(calc.extra)}</span> of every paycheck today
         </span>
-        <span class="l-bg">отиват само за поскъпването от {calc.anchor} насам</span>
-        <span class="l-en">goes purely to price rises since {calc.anchor}</span>
+        <span class="l-bg">отиват само за поскъпването {since("bg")}</span>
+        <span class="l-en">goes purely to price rises {since("en")}</span>
       {/if}
     </div>
   {/if}
@@ -300,8 +336,8 @@
     <span class="l-bg">с колко поскъпна кошницата за 1 година</span>
     <span class="l-en">how much your basket rose over 1 year</span>
   {:else}
-    <span class="l-bg">с колко поскъпна кошницата от {calc.anchor} насам</span>
-    <span class="l-en">how much your basket rose since {calc.anchor}</span>
+    <span class="l-bg">с колко поскъпна кошницата {since("bg")}</span>
+    <span class="l-en">how much your basket rose {since("en")}</span>
   {/if}
 </div>
 <div class="vbars">

@@ -85,6 +85,9 @@
     if (calc.anchor === "y1") {
       return many ? t(COPY.raiseLabelEarner, l, { n: i + 1 }) : t(COPY.raiseLabel, l);
     }
+    if (calc.anchorKind === "euro") {
+      return many ? t(COPY.raiseSinceEuroEarner, l, { n: i + 1 }) : t(COPY.raiseSinceEuro, l);
+    }
     return many
       ? t(COPY.raiseSinceEarner, l, { y: calc.anchor, n: i + 1 })
       : t(COPY.raiseSince, l, { y: calc.anchor });

@@ -12,6 +12,7 @@
   import { SUPPORT_COPY } from "$lib/support.js";
   import { integer, periodLong } from "$lib/format.js";
   import { monthsSplit as monthsAreSplit } from "$lib/view/results.js";
+  import { anchorKind } from "$lib/view/basket.js";
 
   const {
     /** "y1" for the rolling 12 months, or a year — the formula names it. */
@@ -331,8 +332,14 @@
               {:else}
                 r<sub>i</sub> = I<sub>i</sub>(сега) ÷ I<sub>i</sub>({anchor}) − 1, където I<sub>
                   i
-                </sub> е ценовият индекс на групата така, както го публикува Евростат (prc_hicp_minr).
-                Базата на индекса се съкращава при делението, затова не я пипаме.
+                </sub>
+                е ценовият индекс на групата така, както го публикува Евростат (prc_hicp_minr). Базата
+                на индекса се съкращава при делението, затова не я пипаме.
+                {#if anchorKind(anchor) === "euro"}
+                  При „от еврото насам“ I<sub>i</sub>({anchor}) е индексът за декември {anchor} г., последния
+                  месец преди еврото. Сметката показва с колко са се променили цените оттогава. Каква
+                  част от промяната се дължи на еврото, индексът не казва.
+                {/if}
               {/if}
               <br /><b>В джоба.</b> Увеличението не се вади от инфлацията, а се дели на нея, защото
               новите пари също се харчат по новите цени.
@@ -366,8 +373,13 @@
                 the annual rate (Eurostat, prc_hicp_minr, RCH_A).
               {:else}
                 <code>r<sub>i</sub> = I<sub>i</sub>(now) ÷ I<sub>i</sub>({anchor}) − 1</code>, where
-                I<sub>i</sub> is the group's price index exactly as Eurostat publishes it (prc_hicp_minr).
-                The index base cancels in the division, so we leave it alone.
+                I<sub>i</sub> is the group's price index exactly as Eurostat publishes it
+                (prc_hicp_minr). The index base cancels in the division, so we leave it alone.
+                {#if anchorKind(anchor) === "euro"}
+                  For “since the euro”, I<sub>i</sub>({anchor}) is the index for December {anchor},
+                  the last month before the euro. The sum shows how much prices have changed since
+                  then. How much of that change is due to the euro, the index does not say.
+                {/if}
               {/if}
               <br /><b>In your pocket.</b> The raise is not subtracted from inflation, it is divided
               by it, because the new money is spent at the new prices too.

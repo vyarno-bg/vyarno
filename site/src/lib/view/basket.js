@@ -139,6 +139,10 @@ export function fastestRisingDivision(categories) {
   return categories.reduce((best, c) => (c.annual_rate_pct > best.annual_rate_pct ? c : best));
 }
 
+// Bulgaria changed over on 1 January 2026, so this year's December reading is
+// the last price level before the euro (docs/math.md §"Since the euro").
+export const EURO_BASE_YEAR = 2025;
+
 /**
  * The year anchors the payload can actually answer, newest first.
  *
@@ -159,7 +163,9 @@ export function fastestRisingDivision(categories) {
  *
  * The newest year-end is excluded: `latest_index` is the numerator of every one
  * of these, and against its own December the answer is the months since it,
- * under a label naming the whole year.
+ * under a label naming the whole year. `EURO_BASE_YEAR` is excluded because
+ * `euroWindow` offers that December under its own name, and one figure listed
+ * twice reads as two.
  *
  * @param {Array<{index_by_year?:Record<string,number>}>} categories
  * @returns {number[]} newest first; empty where nothing is loaded
@@ -171,7 +177,38 @@ export function anchorYears(categories) {
   const shared = [...years[0]].filter((y) => years.every((set) => set.has(y))).map(Number);
   if (!shared.length) return [];
   const newest = Math.max(...shared);
-  return shared.filter((y) => y < newest).sort((a, b) => b - a);
+  return shared.filter((y) => y < newest && y !== EURO_BASE_YEAR).sort((a, b) => b - a);
+}
+
+/**
+ * Which kind of window an anchor names. Since-the-euro IS the year anchor at
+ * `EURO_BASE_YEAR`, so `mirror.js#rateFor` divides as it does for any year;
+ * only the name differs: "since 2025" calls the months since December a year.
+ *
+ * @param {'y1'|number|string} anchor
+ * @returns {'y1'|'euro'|'year'}
+ */
+export function anchorKind(anchor) {
+  if (anchor === "y1") return "y1";
+  return Number(anchor) === EURO_BASE_YEAR ? "euro" : "year";
+}
+
+/**
+ * The two months the since-the-euro figure is read at, or null. Every code has
+ * to carry that December and ONE later month between them: the label names a
+ * single end, and each row divides its own `latest_index`.
+ *
+ * @param {Array<{index_by_year?:Record<string,number>, latest_index?:{time:string}}>} categories
+ * @returns {{from:string, to:string}|null} two `YYYY-MM` periods off the payload
+ */
+export function euroWindow(categories) {
+  const rows = (categories ?? []).flatMap((c) => [c, ...(c?.groups ?? [])]);
+  const from = `${EURO_BASE_YEAR}-12`;
+  const to = String(rows[0]?.latest_index?.time ?? "");
+  if (!/^\d{4}-\d{2}$/.test(to) || to <= from) return null;
+  const answers = (r) =>
+    r?.index_by_year?.[String(EURO_BASE_YEAR)] > 0 && r?.latest_index?.time === to;
+  return rows.every(answers) ? { from, to } : null;
 }
 
 /**

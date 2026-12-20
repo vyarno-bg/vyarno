@@ -74,8 +74,10 @@ import {
 // `$derived(...)` is wiring nothing can test — see the header of any `view/`
 // module, and docs/site.md §"`src/lib/view/` — one module per subject".
 import {
+  anchorKind as kindOfAnchor,
   anchorYearDecades,
   anchorYears as offeredAnchorYears,
+  euroWindow as publishedEuroWindow,
   basketSumQuery,
   officialBasketWeights,
   verifyUrl,
@@ -1227,6 +1229,7 @@ export class Calculator {
           // `verify_view_share.mjs` can exercise it.
           activePreset: this.activePreset,
           anchor: this.anchor,
+          euroWindow: this.euroWindow,
           ranked: this.ranked,
           refPeriod: this.basketRefPeriod,
         })
@@ -1445,6 +1448,10 @@ export class Calculator {
   anchorYears = $derived(offeredAnchorYears(this.categories));
   /** The same years as the dropdown's decade groups. */
   anchorDecades = $derived(anchorYearDecades(this.anchorYears));
+  /** "y1", "year" or "euro": which sentence a component words the window with. */
+  anchorKind = $derived(kindOfAnchor(this.anchor));
+  /** The since-the-euro window's two months, or null where it is not offered. */
+  euroWindow = $derived(publishedEuroWindow(this.categories));
 
   // ---------------------------------------------------------------------
   // Per-division readings

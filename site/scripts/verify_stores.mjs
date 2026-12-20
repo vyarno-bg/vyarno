@@ -21,6 +21,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { get } from "svelte/store";
+import { EURO_BASE_YEAR } from "../src/lib/view/basket.js";
 
 // --------------------------------------------------------------------------
 // Harness
@@ -489,6 +490,20 @@ test("a snapshot from another shape is dropped, and not left lying there", async
     assert.equal(mod.readInputs(), null, `${raw.slice(0, 24)} was accepted`);
     assert.equal(read(storage, mod.INPUTS_KEY), null, `${raw.slice(0, 24)} survived on the device`);
     assert.equal(get(mod.rememberInputs), false);
+  }
+});
+
+test("every kind of window the selector offers survives a save", async () => {
+  // The since-the-euro option is stored as the year whose December it divides
+  // by, so the validator needs no value of its own for it and a snapshot on a
+  // reader's device never needs migrating. A validator narrowed to "y1" drops
+  // every other window with the rest of the snapshot, salary included.
+  for (const anchor of ["y1", 2020, EURO_BASE_YEAR]) {
+    const { mod } = await loadStores({
+      storage: fakeStorage(storedInputs({ anchor })),
+      language: "bg-BG",
+    });
+    assert.equal(mod.readInputs()?.anchor, anchor, `a saved ${anchor} window did not restore`);
   }
 });
 

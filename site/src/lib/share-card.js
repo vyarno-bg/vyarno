@@ -34,7 +34,7 @@
 
 import { number, periodLong } from "./format.js";
 import { t } from "./content.js";
-import { barCeiling } from "./view/share.js";
+import { barCeiling, shareWindowLabel } from "./view/share.js";
 
 /**
  * The export size, and why it is this one.
@@ -168,10 +168,7 @@ export function readPalette(el) {
  * @param {'bg'|'en'} args.lang
  */
 export function shareCardText({ share, copy, lang = "bg" }) {
-  const windowLabel =
-    share.anchor === "y1"
-      ? t(copy.shareWindowY1, lang)
-      : t(copy.shareWindowSince, lang, { y: String(share.anchor) });
+  const windowLabel = shareWindowLabel({ share, copy, lang, short: true });
   const piText = number(share.piPct, 1, lang);
 
   return {
