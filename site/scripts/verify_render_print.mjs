@@ -175,7 +175,7 @@ test("the working prints and the raw series does not", { skip }, async () => {
 
 test("the masthead prints its name and not its controls", { skip }, async () => {
   // Sticky positioning prints the bar over whatever the first page break put
-  // under it, and the four routes and two switches are affordances for a
+  // under it, and the five routes and two switches are affordances for a
   // cursor. The wordmark stays: it is what says whose figures these are.
   await withApp(async (page, errors) => {
     await printing(page);

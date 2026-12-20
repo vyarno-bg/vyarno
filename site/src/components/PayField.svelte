@@ -43,7 +43,7 @@
    * the Sofia average) and once for the household where it describes money (the
    * total take-home).
    */
-  import { lang } from "../lib/stores.js";
+  import { lang, langHref } from "../lib/stores.js";
   import {
     number,
     integer,
@@ -254,6 +254,10 @@
     <div class="hint" style="margin-top:2px">
       <span class="l-bg">{COPY.basisHint.bg}</span>
       <span class="l-en">{COPY.basisHint.en}</span>
+    </div>
+    <div class="hint" style="margin-top:2px">
+      <a class="l-bg" href={langHref("/salary/", "bg")}>{COPY.salFromCalcK.bg}</a>
+      <a class="l-en" href={langHref("/salary/", "en")}>{COPY.salFromCalcK.en}</a>
     </div>
 
     <!-- The further incomes. Keyed by index rather than by value: two people

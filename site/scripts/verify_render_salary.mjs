@@ -270,4 +270,20 @@ for (const lang of ["bg", "en"]) {
   });
 }
 
+test("the calculator's pay field and the salary page link to each other", { skip }, async () => {
+  for (const [from, to] of [
+    ["/", "/salary/"],
+    ["/en/", "/en/salary/"],
+    ["/salary/", "/"],
+    ["/en/salary/", "/en/"],
+  ]) {
+    await withApp(async (page, errors) => {
+      const where = from.includes("salary") ? "main.salary .onward" : "main .m-pay";
+      const count = await page.locator(`${where} a[href="${to}"]:visible`).count();
+      assert.equal(count, 1, `${from} offers no route to ${to} from ${where}`);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, from);
+  }
+});
+
 test.after(shutdown);

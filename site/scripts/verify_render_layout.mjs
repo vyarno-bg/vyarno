@@ -131,6 +131,16 @@ for (const path of BAR_ROUTES) {
               rowGap: Math.round(
                 Math.max(...boxes.map((b) => b.top)) - Math.min(...boxes.map((b) => b.bottom))
               ),
+              // The same measure over the route words, which have a line of
+              // their own below 760px and must keep it to one.
+              routeGap: (() => {
+                const words = [...document.querySelectorAll("header.site .routes > *")]
+                  .filter((el) => el.offsetParent !== null)
+                  .map((el) => el.getBoundingClientRect());
+                return Math.round(
+                  Math.max(...words.map((b) => b.top)) - Math.min(...words.map((b) => b.bottom))
+                );
+              })(),
             };
           });
           // The document, not the bar. An overflowing control is only a problem
@@ -165,6 +175,12 @@ for (const path of BAR_ROUTES) {
               bar.rowGap < 0,
               `on ${path} at 360px the control row has wrapped — ${bar.rowGap}px of ` +
                 "clear air between two controls"
+            );
+            // Five route words in 328px, and a longer one in either language
+            // puts the last of them on a third line of header.
+            assert.ok(
+              bar.routeGap < 0,
+              `on ${path} at 360px the route words have wrapped onto two lines`
             );
             // **Drawn, and the assertion is the other way round on purpose.**
             // The tagline is the page's own name on six of the seven entries, so
