@@ -692,6 +692,226 @@ export function homeYears(price, salary) {
 }
 
 // ---------------------------------------------------------------------------
+// PROPERTY DEAL — fees and taxes, in whole euro cents
+// ---------------------------------------------------------------------------
+//
+// Integers throughout. A fee is a legal amount to the cent, the receipt has to
+// add up to the cent on screen, and 0.002 × 48 870.81 in floating point lands
+// a hair either side of a half cent. The tables are `deal-law.js`'s, handed in.
+
+/** a ÷ b rounded half up, for non-negative integers. */
+function divRound(a, b) {
+  return Math.floor((2 * a + b) / (2 * b));
+}
+
+/**
+ * A euro amount as whole cents, or NaN when there is none.
+ * @param {number} eur
+ */
+export function toCents(eur) {
+  return Number.isFinite(eur) ? Math.round(eur * 100) : NaN;
+}
+
+/**
+ * `bp` hundredths of a percent of `cents`, to the cent.
+ * @param {number} cents
+ * @param {number} bp  e.g. 300 for 3%
+ */
+export function shareCents(cents, bp) {
+  if (!(cents >= 0) || !(bp >= 0)) return NaN;
+  return divRound(cents * bp, 10000);
+}
+
+/**
+ * A figure an act printed in leva, as the euro figure ЗВЕРБ makes it.
+ *
+ * чл. 12 divides by the full rate, unrounded; чл. 13 rounds the result to the
+ * cent on its third decimal, half up. Half up on the third decimal and half up
+ * on the whole remainder are the same rule, because the third decimal reaches
+ * five exactly when the remainder does.
+ *
+ * @param {number} stotinki  the printed amount × 100
+ * @param {{bgn:number, eur:number}} rate  `deal-law.js#BGN_PER_EUR`
+ * @returns {number} cents
+ */
+export function bgnToEurCents(stotinki, rate) {
+  return divRound(stotinki * rate.eur, rate.bgn);
+}
+
+/**
+ * The notary tariff with every printed figure converted, rates untouched.
+ * @param {{brackets:Array<{overSt:number, fixedSt:number, rateMilli:number}>, capSt:number}} tariff
+ * @param {{bgn:number, eur:number}} rate
+ */
+export function notaryTariffEur(tariff, rate) {
+  return {
+    brackets: tariff.brackets.map((b) => ({
+      overCents: bgnToEurCents(b.overSt, rate),
+      fixedCents: bgnToEurCents(b.fixedSt, rate),
+      rateMilli: b.rateMilli,
+    })),
+    capCents: bgnToEurCents(tariff.capSt, rate),
+  };
+}
+
+/**
+ * The notary fee for a deed, Тарифа т. 8: the bracket's fixed part plus its
+ * rate on «горницата над» the bracket's floor, capped.
+ *
+ * "Над" is strict: a base exactly on a floor is still in the bracket below,
+ * which is where the printed table puts it («до 100 лв. включително»).
+ *
+ * @param {number} baseCents  the material interest (`view/deal.js` decides which)
+ * @param {{brackets:Array<{overCents:number, fixedCents:number, rateMilli:number}>, capCents:number}} tariff
+ * @returns {number} cents
+ */
+export function notaryFeeCents(baseCents, tariff) {
+  if (!(baseCents >= 0)) return NaN;
+  let bracket = tariff.brackets[0];
+  for (const row of tariff.brackets) if (baseCents > row.overCents) bracket = row;
+  const fee =
+    bracket.fixedCents + divRound(bracket.rateMilli * (baseCents - bracket.overCents), 1000);
+  return Math.min(fee, tariff.capCents);
+}
+
+/**
+ * The registration fee, Тарифа на АВ чл. 2, ал. 1: a rate on the price the
+ * act was charged on, never below the floor.
+ *
+ * @param {number} baseCents
+ * @param {{rateMilli:number, minCents:number}} rule
+ * @returns {number} cents
+ */
+export function registryFeeCents(baseCents, rule) {
+  if (!(baseCents >= 0)) return NaN;
+  return Math.max(rule.minCents, divRound(rule.rateMilli * baseCents, 1000));
+}
+
+/**
+ * What the buyer pays on top of the price, line by line.
+ *
+ * Every line is in the list it is added from, so the total cannot carry an
+ * amount the receipt does not show. A line that does not apply is left out
+ * rather than printed as zero, except the municipal tax, which is the one a
+ * reader needs to see is there.
+ *
+ * @param {object} a
+ * @param {number} a.priceCents       the agreed price
+ * @param {number} a.baseCents        what the fees and the tax are charged on
+ * @param {number} a.transferBp       the municipal rate, hundredths of a percent
+ * @param {number} a.reliefPct        чл. 47а's cut when it applies, else 0
+ * @param {object} a.notary           `notaryTariffEur`'s shape
+ * @param {{rateMilli:number, minCents:number}} a.registry
+ * @param {number} a.vatPct           0 when the notary charges none
+ * @param {boolean} a.notaryDrafts    whether the notary also writes the draft (т. 20, б. „а“)
+ * @param {number} a.commissionBp     0 for no agent
+ * @param {number} a.loanCents        0 for no loan; else what the mortgage secures
+ * @returns {{lines:Array<{key:string, cents:number}>, costsCents:number, totalCents:number}}
+ */
+export function buyerCosts(a) {
+  const lines = [];
+  const add = (key, cents) => lines.push({ key, cents });
+  const deed = notaryFeeCents(a.baseCents, a.notary);
+  add("notary", deed);
+  if (a.notaryDrafts) add("notaryDraft", deed);
+  const notaryNet = a.notaryDrafts ? 2 * deed : deed;
+  if (a.vatPct > 0) add("notaryVat", shareCents(notaryNet, a.vatPct * 100));
+  add("registry", registryFeeCents(a.baseCents, a.registry));
+  const tax = shareCents(a.baseCents, a.transferBp);
+  add("transferTax", tax);
+  if (a.reliefPct > 0) add("transferRelief", -shareCents(tax, a.reliefPct * 100));
+  if (a.commissionBp > 0) add("commission", shareCents(a.priceCents, a.commissionBp));
+  if (a.loanCents > 0) {
+    const mortgage = notaryFeeCents(a.loanCents, a.notary);
+    add("mortgageNotary", mortgage);
+    if (a.vatPct > 0) add("mortgageNotaryVat", shareCents(mortgage, a.vatPct * 100));
+    add("mortgageRegistry", registryFeeCents(a.loanCents, a.registry));
+  }
+  const costsCents = lines.reduce((sum, line) => sum + line.cents, 0);
+  return { lines, costsCents, totalCents: a.priceCents + costsCents };
+}
+
+const isIsoDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+/**
+ * The same day `years` later, or the last day of that month where it has no
+ * such day: three years from 29 February is 28 February.
+ * @param {string} isoDay
+ * @param {number} years
+ */
+export function sameDayYearsLater(isoDay, years) {
+  const [y, m, d] = isoDay.split("-").map(Number);
+  const year = y + years;
+  const last = new Date(Date.UTC(year, m, 0)).getUTCDate();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${year}-${pad(m)}-${pad(Math.min(d, last))}`;
+}
+
+/**
+ * Which ЗДДФЛ чл. 13, ал. 1, т. 1 letter frees this sale, if any.
+ *
+ * «Повече от три години»: the anniversary itself is exactly three, so the
+ * first day out is the day after it. Each letter has a count per tax year, and
+ * `homesUsed` and `anyUsed` are what the reader's other sales that year took.
+ * A home that qualifies for both letters takes б. „а“, which leaves the two
+ * б. „б“ places for property that has no other way out.
+ *
+ * @param {object} a
+ * @param {boolean} a.home       a residential property
+ * @param {string} a.acquired    ISO day
+ * @param {string} a.sold        ISO day
+ * @param {number} a.homesUsed   б. „а“ places already used this year
+ * @param {number} a.anyUsed     б. „б“ places already used this year
+ * @param {{homeYears:number, homesPerYear:number, anyYears:number, anyPerYear:number}} a.rule
+ * @returns {"a"|"b"|""|null}  null when the dates cannot be read
+ */
+export function saleExemption({ home, acquired, sold, homesUsed, anyUsed, rule }) {
+  if (!isIsoDay(acquired) || !isIsoDay(sold) || sold < acquired) return null;
+  const heldMoreThan = (years) => sold > sameDayYearsLater(acquired, years);
+  if (home && homesUsed < rule.homesPerYear && heldMoreThan(rule.homeYears)) return "a";
+  if (anyUsed < rule.anyPerYear && heldMoreThan(rule.anyYears)) return "b";
+  return "";
+}
+
+/**
+ * The seller's income tax on a sale that no letter frees, ЗДДФЛ чл. 33, ал. 1
+ * and чл. 48, ал. 1: the gain less a tenth as expenses, at the flat rate.
+ * Rounded at each step the receipt prints, so the three lines reconcile.
+ *
+ * @param {number} saleCents
+ * @param {number} acquisitionCents
+ * @param {{expensesPct:number, ratePct:number}} rule
+ */
+export function saleTax(saleCents, acquisitionCents, rule) {
+  const gainCents = Math.max(0, saleCents - acquisitionCents);
+  const expensesCents = divRound(gainCents * rule.expensesPct, 100);
+  const taxableCents = gainCents - expensesCents;
+  return {
+    gainCents,
+    expensesCents,
+    taxableCents,
+    taxCents: divRound(taxableCents * rule.ratePct, 100),
+  };
+}
+
+/**
+ * What the seller keeps of the price, line by line, the same way `buyerCosts`
+ * adds up: nothing in the total that is not a line.
+ *
+ * @param {object} a
+ * @param {number} a.priceCents
+ * @param {number} a.taxCents       0 when a letter frees the sale
+ * @param {number} a.commissionBp   0 for no agent
+ */
+export function sellerKeeps({ priceCents, taxCents, commissionBp }) {
+  const lines = [{ key: "incomeTax", cents: -taxCents }];
+  if (commissionBp > 0)
+    lines.push({ key: "commission", cents: -shareCents(priceCents, commissionBp) });
+  const costsCents = lines.reduce((sum, line) => sum + line.cents, 0);
+  return { lines, costsCents, keptCents: priceCents + costsCents };
+}
+
+// ---------------------------------------------------------------------------
 // BG PAYROLL (gross <-> net) — 2026 formula
 // ---------------------------------------------------------------------------
 
