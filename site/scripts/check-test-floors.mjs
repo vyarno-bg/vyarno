@@ -199,31 +199,28 @@ export function junitHollow(text, modules) {
 
 /** THE ONLY TEST COUNTS IN THE REPOSITORY. Read the header before changing one. */
 export const FLOORS = {
-  // Raised with the late-tick cases in `test_watch.py`, the law boundary in
-  // `test_payroll.py` and `test_dv.py`, and the reference-month, freshness,
-  // contiguity and float-noise gates in `test_validate.py` and the CLI suites.
+  // Raised with the EU-wide house price, permit, construction-cost,
+  // price-to-income, overcrowding and population gates in
+  // `test_house_market.py`.
   pytest: {
-    floor: 887,
+    floor: 953,
     report: join(ROOT, ".report-pytest.xml"),
     count: junitAsserted,
     hollow: (text) => junitHollow(text, pytestModules()),
   },
-  // Raised with the thousands-group cases for `parseAmount` in
-  // `verify_format.mjs`, the same-quarter wage in `verify_view_market.mjs`,
-  // the emptied-term cases in `verify_view_home.mjs` and
-  // `verify_view_spend.mjs`, the half-refreshed housing book in
-  // `verify_view_credit.mjs`, and `monthlySavingsErosion` in
-  // `verify_mirror_math.mjs`.
+  // Raised with `verify_view_city.mjs` and the EU comparison, supply,
+  // price-to-income, housing-conditions and population cases in
+  // `verify_view_market.mjs`.
   node: {
-    floor: 694,
+    floor: 832,
     report: join(SITE, ".report-node.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),
   },
-  // Raised with the layout-shift rule in `verify_render_layout.mjs` running on
-  // both languages at a phone's width and a desk's: sixteen cases, not four.
+  // Raised with `verify_render_city.mjs` and the city page joining the
+  // header, edge and skip-link rules in `verify_render_layout.mjs`.
   render: {
-    floor: 249,
+    floor: 296,
     report: join(SITE, ".report-render.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("test:render")),
