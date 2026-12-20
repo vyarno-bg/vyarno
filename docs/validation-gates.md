@@ -497,8 +497,14 @@ All nine are hard-required; none degrades. The arm writes a complete
 | **New-business volume cross-check** (≤1%) | Either publisher reading a different month or a different column for how much was lent. The one VOLUME in the payload two publishers answer for: MIR `A2C.A.B.A` against the printed total of the four БНБ buckets. Euro months only — across the seam MIR's EUR leg is the euro-denominated niche, 0.6× the workbook | 3 |
 | **New-business split** (≤0.05 m) | `IR_BUS_COV` `P` + `R` ceasing to equal `N`. They partition new business by the ЕЦБ's own definition and BG reports them to the cent | 3 |
 
-Plus **freshness**: both tiers' reference month must be within 150 days, so a
-source that quietly stops publishing fails instead of serving a stale rate.
+Plus **freshness**: every month a published block is dated by must be within
+150 days, so a source that quietly stops publishing fails instead of serving a
+stale figure as current. `mortgage.py#validate_published_freshness` walks the
+assembled blocks for every `ref_period` and `*_ref_period` rather than being
+called per series, because the APRC, the volume, the fixation split and the
+renegotiated share each carry a month of their own and any one of them can stop
+while the AAR beside it carries on. A series added later is held to it without
+anyone remembering to.
 
 A good mortgage run:
 
@@ -514,13 +520,13 @@ A good mortgage run:
   got 234 monthly rows
 → gate: rate plausibility bounds + series completeness...
 → gate: APRC ≥ AAR (fees cannot be negative)...
-→ gate: freshness (both tiers within the publication lag)...
 → gate: the four fixation buckets are all of new housing lending...
 → gate: pure new lending + renegotiation = new business...
 → gate: БНБ vs ЕЦБ MIR agree on how much was lent...
   6 euro month(s) from 2026-01, worst 0.282% at 2026-03 (tolerance 1.0%)
 → gate: BNB vs ECB MIR agree on the outstanding book...
   BNB 2.6609% vs ECB 2.66% → Δ 0.0009 pp (tolerance 0.3 pp)
+→ gate: freshness (every month a published block is dated by)...
 OK: wrote mortgage.json — new_business AAR=2.41% / APRC=2.75% (2026-06), outstanding_stock=2.6609% (2026-06), floating=99.59%, renegotiated=19.94%
 ```
 
@@ -542,7 +548,7 @@ label, where the value is perfectly plausible for what it is.
 | **Per-product bands** (`credit.py#PRODUCT_BANDS`) | A card rate arriving on the consumer key, or a deposit rate on a lending one. The bands overlap where the products do — an overdraft and a consumer loan are not far apart — because a band tighter than the market trips on a real move; what none of them admits is another's extremes | 3 |
 | **APRC ≥ AAR − 0.05 pp** | The same swap the mortgage arm checks, on consumer credit | 3 |
 | **Card above mortgage** | `BS_ITEM` swapped between `A2Z3` and `A2C`. Unsecured revolving credit is not cheaper than a secured home loan, anywhere, ever — so this is a claim about which series is which rather than about the market. The mortgage rate is FETCHED for the comparison rather than read off `mortgage.json`, so the arm does not succeed or fail by which order the arms ran in | 3 |
-| **Freshness** (150 days) | MIR quietly stopping, on the same window the mortgage arm uses | 3 |
+| **Freshness** (150 days) | Any one series quietly stopping while the rest carry on, on the same walk and window the mortgage arm uses: every monthly block, its APRC, its stock rate and BSI's savings pair. The two volumes carry no month of their own and are printed under their rate's, so each is read at that month and refused when it does not have it (`credit.py#volume_at`) | 3 |
 
 The euro amounts need their own, because **a volume band is not a rate band**:
 the stock blocks run from €0.2 bn to €18.6 bn, so one range over all of them
@@ -563,7 +569,7 @@ admits every cell in the workbook.
 |---|---|---|
 | `hicp` (full release) | 1-7 (gate 6 unless `--skip-link-check`) | The full set; writes both payloads |
 | `hicp` (flash) | 1, 5, 6 and 7 — 2, 3 and 4 have no inputs at the flash month | Writes `hicp_headline.json` only, exit 0 |
-| `mortgage` | the five mortgage gates + freshness on both tiers | No best-effort tier |
+| `mortgage` | the five mortgage gates + freshness on every month a block is dated by | No best-effort tier |
 | `credit` | the four rate gates plus the six on the euro amounts and the arrears ratio (above). Three upstreams, all hard-required: ЕЦБ MIR, ЕЦБ CBD2 and two БНБ workbooks | The euro amounts have no second publisher — every MIR outstanding-amount volume key for BG is a 404 — so the blend against `A20` is what stands in for one |
 | `city-price` | bounds [100, 10000] €/m², per city; a count below 60% of that city's own, or a city-year dropping over 20% of its rows, raises inside `imot.py` — and the arm **catches it and skips that city**, because one unreadable city is not a reason to publish nothing for the other twenty-six. The skip is reported, never silent. Then `validate_city_price` on the payload: every code one `regions.py` covers, no duplicate, a name in both languages, the median inside its own min-max, the published years unbroken and in order, and the headline since-baseline percentage equal to the newest year's | Publishes `n_dropped` per city-year, so the drop is never silent; `snapshot_date` off имот.bg's own list, so the payload is dated by them rather than by us; and `city_pages` beside `cities`, so a city nobody read is never reported as one имот.bg do not publish |
 | `region-salary` | all 28 области present, no district row we do not name, София-city the maximum. The connector guards exit 2; the payload gate exits 3 | Three-part regression guard on the row selector — an off-by-one that shifts every reading by one област passes any two of them |

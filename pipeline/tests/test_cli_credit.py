@@ -171,3 +171,47 @@ def test_a_cell_bnb_did_not_compute_is_refused_by_a_gate_in_words(
     assert result.exit_code == 3, f"exit {result.exit_code}: {result.exception!r}"
     assert "GATE FAILED" in result.output and refusal in result.output, result.output
     assert not (tmp_path / "credit.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("fetcher", "keys", "refusal"),
+    [
+        # A series the arm publishes as current beside the block's own month.
+        ("mir", {CONSUMER_KEYS["consumer_aprc_eur"]}, "consumer.aprc_ref_period"),
+        ("mir", {CONSUMER_KEYS["deposit_term_stock_eur"]}, "deposit_term.stock_ref_period"),
+        ("mir", {BUSINESS_KEYS["business_aar_eur"]}, "business_lending.ref_period"),
+        # Both legs, since one alone is refused first by the window they share.
+        ("bsi", set(BSI_KEYS.values()), "savings.ref_period"),
+        # A volume, which has no month of its own and is printed under the rate's.
+        ("mir", {CONSUMER_KEYS["consumer_volume_eur"]}, "new consumer lending: carries no 2026-06"),
+        (
+            "mir",
+            {CONSUMER_KEYS["deposit_term_volume_eur"]},
+            "new term deposits: carries no 2026-06",
+        ),
+    ],
+)
+def test_a_series_that_stopped_alone_is_refused_by_the_month_it_is_published_under(
+    tmp_path: Path,
+    book,
+    monkeypatch: pytest.MonkeyPatch,
+    fetcher: str,
+    keys: set[str],
+    refusal: str,
+) -> None:
+    """Each of these sits beside a rate that is still current, so nothing but
+    its own month can say it stopped. Cut at 2026-02, it is 169 days old on the
+    pinned day."""
+    fetch = {"mir": _mir, "bsi": _bsi}[fetcher]
+
+    def stopped(asked: str, **kwargs) -> dict[str, float]:
+        series = fetch(asked, **kwargs)
+        return {p: v for p, v in series.items() if p <= "2026-02"} if asked in keys else series
+
+    monkeypatch.setattr(cli, f"fetch_{fetcher}_series", stopped)
+
+    result = _run(tmp_path)
+
+    assert result.exit_code == 3, result.output
+    assert "GATE FAILED" in result.output and refusal in result.output, result.output
+    assert not (tmp_path / "credit.json").exists()

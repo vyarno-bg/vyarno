@@ -22,13 +22,13 @@ from vyarno_pipeline.credit import (
     validate_business_splice,
     validate_card_above_mortgage,
     validate_card_nesting,
-    validate_credit_freshness,
     validate_npl_freshness,
     validate_npl_scopes,
     validate_product_series,
     validate_savings_series,
     validate_savings_window,
     validate_stock_series,
+    volume_at,
 )
 from vyarno_pipeline.mortgage import MortgageValidationError
 
@@ -106,10 +106,13 @@ def test_card_credit_cannot_read_below_a_mortgage():
         validate_card_above_mortgage(2.41, 21.15)
 
 
-def test_freshness_uses_the_same_window_as_the_mortgage_arm():
-    validate_credit_freshness("2026-06", date(2026, 8, 17))
-    with pytest.raises(MortgageValidationError, match="days old"):
-        validate_credit_freshness("2025-06", date(2026, 8, 17))
+def test_a_volume_is_read_at_its_blocks_month_and_never_its_own_newest():
+    """The page prints the amount under the rate's month, so a volume a month
+    short is refused rather than shown beside a rate it does not belong to."""
+    series = {"2026-05": 650.0, "2026-06": 700.0}
+    assert volume_at(series, "2026-05", "new lending") == 650.0
+    with pytest.raises(MortgageValidationError, match="carries no 2026-07"):
+        volume_at(series, "2026-07", "new lending")
 
 
 def test_a_product_block_pulls_the_latest_reading_out_of_its_own_series():

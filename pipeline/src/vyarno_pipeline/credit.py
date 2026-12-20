@@ -30,7 +30,6 @@ from vyarno_pipeline.mortgage import (
     CROSS_CHECK_TOLERANCE_PP,
     MortgageValidationError,
     rate_at,
-    validate_freshness,
 )
 
 # Measured over the full published history of each series (2007-01 → 2026-06 on
@@ -134,9 +133,20 @@ def validate_card_above_mortgage(card_pct: float, mortgage_pct: float) -> None:
         )
 
 
-def validate_credit_freshness(ref_period: str, as_of: date) -> None:
-    """The same 150-day window `mortgage.py` holds MIR to, for the same reason."""
-    validate_freshness(ref_period, as_of, "ECB MIR consumer credit")
+def volume_at(series: dict[str, float], period: str, what: str) -> float:
+    """A volume at its block's month, which is the month the page prints it under.
+
+    The amount carries no month of its own, so its newest reading would be
+    dated by the rate beside it whatever month it was; MIR publishes both in
+    one release, and a volume short of that month is refused, not shifted.
+    """
+    if period not in series:
+        raise MortgageValidationError(
+            f"{what}: carries no {period}, the month its block is dated by "
+            f"(newest {max(series, default='none')}). Published, it would print "
+            f"another month's amount under this one."
+        )
+    return series[period]
 
 
 # Measured over the full published history of each block (2007-01 → 2026-06),

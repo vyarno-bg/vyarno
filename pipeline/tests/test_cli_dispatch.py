@@ -84,9 +84,9 @@ ARM_PAYLOADS = {
 
 # The gates each arm runs, as call sites in its own body, in the terms
 # `docs/validation-gates.md` uses. A count rather than a set because the same
-# gate guards several legs: the mortgage arm holds the ЕЦБ month and the БНБ
-# month to one freshness window with two calls, and losing either is a gate
-# gone. A call inside a loop is one site however many series it is run over.
+# gate guards several legs: the mortgage arm bounds four rate series with four
+# calls, and losing any is a gate gone. A call inside a loop is one site however
+# many series it is run over.
 ARM_GATES = {
     "hicp": {
         "validate_classification_agreement": 1,  # gate 1
@@ -103,12 +103,12 @@ ARM_GATES = {
     "mortgage": {
         "validate_rate_series": 4,
         "validate_aprc_above_aar": 1,
-        "validate_freshness": 2,
         "validate_fixation_rows": 1,
         "cross_check_fixation_rates": 1,
         "validate_new_business_split": 1,
         "cross_check_new_business_volume": 1,
         "cross_check_outstanding": 1,
+        "validate_published_freshness": 1,
     },
     "credit": {
         "validate_product_series": 1,
@@ -123,8 +123,7 @@ ARM_GATES = {
         "cross_check_household_stock": 1,
         "validate_npl_scopes": 1,
         "validate_npl_freshness": 1,
-        "validate_credit_freshness": 1,
-        "validate_freshness": 2,
+        "validate_published_freshness": 1,
     },
     "city-price": {"validate_city_price": 1},
     "region-salary": {"validate_region_salary": 1},

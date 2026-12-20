@@ -40,6 +40,7 @@ from vyarno_pipeline.mortgage import (
     validate_fixation_rows,
     validate_freshness,
     validate_new_business_split,
+    validate_published_freshness,
     validate_rate_series,
 )
 from vyarno_pipeline.sources.bnb import (
@@ -198,6 +199,49 @@ def test_freshness_handles_a_december_reference_month():
     validate_freshness("2025-12", date(2026, 1, 15), "ECB MIR")
     with pytest.raises(MortgageValidationError):
         validate_freshness("2025-12", date(2026, 12, 15), "ECB MIR")
+
+
+def _blocks() -> dict:
+    """A nested block, a `*_ref_period` beside a block's own and a list row."""
+    return {
+        "new_business": {
+            "ref_period": "2026-05",
+            "aprc": {"ref_period": "2026-05"},
+            "stock_ref_period": "2026-05",
+            "buckets": [{"ref_period": "2026-05"}],
+        },
+        "other": {"ref_period": "2026-05"},
+    }
+
+
+@pytest.mark.parametrize(
+    ("age", "named"),
+    [
+        (lambda b: b["other"], "other.ref_period"),
+        (lambda b: b["new_business"]["aprc"], "new_business.aprc.ref_period"),
+        (lambda b: b["new_business"]["buckets"][0], "new_business.buckets[0].ref_period"),
+    ],
+)
+def test_every_month_a_published_block_carries_is_held_to_the_window(age, named):
+    """The walker, not a call per series, so each fails by its own path."""
+    today = date(2026, 7, 24)
+    validate_published_freshness(_blocks(), today)
+    blocks = _blocks()
+    age(blocks)["ref_period"] = "2026-01"
+    with pytest.raises(MortgageValidationError, match=re.escape(f"{named}: latest period 2026-01")):
+        validate_published_freshness(blocks, today)
+
+
+def test_a_suffixed_month_is_held_to_the_window_too():
+    blocks = _blocks()
+    blocks["new_business"]["stock_ref_period"] = "2026-01"
+    with pytest.raises(MortgageValidationError, match=re.escape("new_business.stock_ref_period")):
+        validate_published_freshness(blocks, date(2026, 7, 24))
+
+
+def test_a_quarter_is_refused_rather_than_skipped_by_the_monthly_window():
+    with pytest.raises(MortgageValidationError, match="is not a month"):
+        validate_published_freshness({"npl": {"ref_period": "2026-Q2"}}, date(2026, 7, 24))
 
 
 # ---------------------------------------------------------------------------
