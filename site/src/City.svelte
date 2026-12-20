@@ -199,9 +199,9 @@
 <main id="main" class="wrap city">
   {#if page}
     <nav class="crumbs" aria-label={t({ bg: "Къде си", en: "Where you are" }, $lang)}>
-      <a href={href("/")}>{t({ bg: "Вярно", en: "Vyarno" }, $lang)}</a>
+      <a class="tap" href={href("/")}>{t({ bg: "Вярно", en: "Vyarno" }, $lang)}</a>
       <span aria-hidden="true">›</span>
-      <a href={href("/market/")}>{t({ bg: "Имоти", en: "Property" }, $lang)}</a>
+      <a class="tap" href={href("/market/")}>{t({ bg: "Имоти", en: "Property" }, $lang)}</a>
       <span aria-hidden="true">›</span>
       <span aria-current="page">{name}</span>
     </nav>
@@ -1126,6 +1126,21 @@
   .switch[open] > summary {
     background: var(--real-soft);
   }
+  /* Under a thumb each chip and each city row grows its own 44px box: they sit
+     8px and 2px apart, so a hit area drawn past them would land on the next. */
+  @media (pointer: coarse) {
+    .switch > summary,
+    .move > a,
+    .all a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      box-sizing: border-box;
+    }
+    .all a {
+      display: flex;
+    }
+  }
   .all {
     list-style: none;
     margin: 10px 0 0;
@@ -1334,6 +1349,20 @@
     font-size: var(--fs-meta);
     font-family: inherit;
     font-weight: 600;
+  }
+  /* Alone on their line, so under a thumb they grow their own box, and so
+     does the comparison's select. */
+  @media (pointer: coarse) {
+    .numbers > summary,
+    .method > summary,
+    .pick select {
+      min-height: 44px;
+      box-sizing: border-box;
+    }
+    .numbers > summary,
+    .method > summary {
+      padding-block: 12px;
+    }
   }
   .method ul {
     margin: 10px 0 0;
