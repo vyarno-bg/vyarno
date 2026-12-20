@@ -159,7 +159,9 @@ Two valid responses:
 1. **No filter at all** — for HICP, where we want nearly every code. Only safe
    with a presence assertion (`_require_codes`).
 2. **Fan out one call per value** — where only a few of a dimension's values
-   quantiles.
+   are wanted from a cube too large to pull whole. No connector fans out:
+   SES leaves `indic_se` unfiltered and picks its four indicators out of the
+   response.
 
 Diagnosing an empty cube: try a single-value filter. If single works and multi
 does not, this is the quirk — drop the filter or fan out. Do not try cleverer
@@ -173,18 +175,13 @@ code.
 
 ### Provenance on every published series
 
-```json
-{
-  "provenance": {
-    "source":        "<agency short name>",
-    "source_url":    "<exact URL we hit>",
-    "dataset":       "<dataset ID, e.g. prc_hicp_minr>",
-    "methodology_change": "<URL + quoted sentence when relevant>",
-    "as_of":         "YYYY-MM-DD",
-    "disclaimer":    "<when the series is conceptually close but not exact>"
-  }
-}
-```
+The fields sit beside the figures they describe; no payload nests them under a
+`provenance` key. Every envelope carries `source`, `source_url` and `as_of`.
+Below it each series or block names its `dataset`, the cube, series key or
+workbook it was read from, and most Eurostat series an `api_url` that returns
+exactly its figures; `payroll.json` cites the ДВ issue instead, and `city_price.json` the
+имот.bg page. `methodology_change` and `disclaimer` appear where a series needs
+them.
 
 Grepping a dataset ID in `data/published/` then finds every observation that
 came from it.
@@ -214,10 +211,15 @@ never run again.
 
 ### The 2026-01-01 eurozone boundary
 
-Pre-2026 BG central-bank data and several Eurostat BG series have a
-methodological break on 2026-01-01. Every published series touching that
-boundary sets `provenance.methodology_change` with the relevant PDF URL and a
-quoted sentence, and the site renders it in the "as of" panel.
+Bulgaria adopted the euro on 2026-01-01, and the ЕЦБ's and БНБ's series for
+BG change at it. Each MIR series the pipeline splices there names both keys in
+its `dataset` and states the join in `splice`
+([`sources/ecb.md`](sources/ecb.md)); the renegotiated share in
+`new_business_split` names its legs but carries no `splice`. The four blocks
+whose meaning changed in a way a join cannot show also carry
+`methodology_change`: `mortgage.json`'s `new_business` and `outstanding_stock`,
+and `credit.json`'s `outstanding` and `business_lending`. No page renders it; it
+is written for whoever reads the file.
 
 ---
 
@@ -307,23 +309,26 @@ Dated or conditional changes we already know are coming.
 | A dimension is added or removed | `_cube_to_rows` decodes the wrong arity, or `KeyError` | Adjust the decoder |
 | A dataset is deprecated | 404 | List the catalogue, find the replacement, patch the connector |
 | Weight vintage lags the rate vintage | The chain gate fails, naming both vintages | **Do not fall back to last year's weights.** Wait for the release; the previously published JSON stays live |
-| A BG-specific 404 | The connector returns 0 valid values on a clean probe | Tag `WRONG` here, switch to the verified alternative, surface it in `provenance.disclaimer` |
-| A БНБ methodology change | A new column or sheet in the workbook | Bump `provenance.methodology_change` in the payload |
+| A BG-specific 404 | The connector returns 0 valid values on a clean probe | Tag `WRONG` here, switch to the verified alternative, surface it in the payload's `disclaimer` |
+| A БНБ methodology change | A new column or sheet in the workbook | Say so in the block's `methodology_change` |
 
 ## `mortgage.json` schema (v4.1)
 
-Two tiers answering two plainly different questions, plus the regulatory limits.
+Two tiers answering two plainly different questions, two breakdowns of the new
+lending, and the regulatory limits.
 `headline` names the default tier **in the data**, so the SPA never infers it
 from key order.
 
 | Key | Carries |
 |---|---|
-| `schema_version`, `as_of`, `source`, `headline` | Envelope. `headline: "new_business"`. |
+| `schema_version`, `as_of`, `source`, `source_url`, `notes`, `headline` | Envelope. `headline: "new_business"`. |
 | `new_business` | ЕЦБ. `_role`, `dataset` (the BGN key to 2025-12 spliced with the EUR key from 2026-01), `source_url`, `ref_period`, `value_pct`, `rate_basis` (the charge-free rate), `series_by_period` (monthly since the ЕЦБ series starts), `splice` (the step at that join, [`sources/ecb.md`](sources/ecb.md)), `currency`, `currency_history`, `methodology_change`. |
 | `new_business.aprc` | The same loans' all-in cost with fees (ГПР): `value_pct` + `series_by_period` + its own `splice`. |
 | `new_business.monthly_volume` | How much was lent, in millions of euro throughout: `unit`, `currency`, and the months through 2025-12 converted from ЕЦБ's lev figures at `bgn_per_eur` before `converted_before`, as `conversion` says, then `splice`. |
 | `outstanding_stock` | БНБ. `_role`, the XLSX + sheet + cell in `dataset`, `value_pct`, `book_volume_eur_m`, `series_by_period` monthly back to 2007-01, `methodology_change`. |
-| `cross_check` | `bnb_outstanding_pct`, `ecb_mir_outstanding_pct`, `delta_pp`, `tolerance_pp`, `status`. |
+| `cross_check` | `bnb_outstanding_pct`, `ecb_mir_outstanding_pct`, `delta_pp`, `tolerance_pp`, `status`, and `why` the two should agree. |
+| `fixation` | БНБ. The same new lending by how long its rate is fixed at signing: `total_eur_m`, four `buckets` (each `bucket`, `volume_eur_m`, `share_pct`, `rate_pct`, `cross_check_url`), `floating_share_by_period` monthly back to 2007-01, and `cross_check`, which says the rates are gated against ЕЦБ MIR and the volumes have no second publisher. |
+| `new_business_split` | ЕЦБ. How much of `new_business` reprices a loan the household already had: `pure_new_eur_m`, `renegotiated_eur_m`, `renegotiated_share_pct`, each half's rate, `renegotiated_share_by_period` from 2020-01, and `basis`, the `IR_BUS_COV` partition the split gate holds. |
 | `lending_limits` | For the entry in force on `as_of`: `effective_from`, `ltv_max_pct`, `dsti_max_pct`, `maturity_max_years`, `deviation_allowance_pct_of_prior_quarter`, `min_down_payment_pct` (100 − LTV), `prudent_dsti_pct` 30, `observed_weighted_avg_dsti_pct`, `dsti_income_basis`; and `next`, the same block for the entry that replaces it, while the table holds one dated ahead. The figures are in [`legislative.md`](./sources/legislative.md). The deviation allowance is БНБ's fourth cap and no site surface reads it: a reader auditing the other three against the decision meets a fourth there, so the enumeration carries it rather than the payload dropping a correct field for tidiness. |
 
 Every `_role` string is in the payload on purpose: the three rates answer three

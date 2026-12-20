@@ -1,7 +1,9 @@
 # Validation gates
 
-Seven gates block the HICP publish, plus five on the mortgage panel, one on the
-by-sector wage payload and one on unemployment. They run in order, short-circuit
+Seven gates block the HICP publish and two more guard the by-sector wage and
+unemployment payloads. Every other arm carries its own, listed in §"Which gates
+run for which `--source`", and two run across arms: no curve skips a period, and
+no figure carries float noise. They run in order, short-circuit
 on the first failure, and never pass silently. On any failure the CLI exits **before** that arm's
 publish, so no payload on disk is the output of a run that failed its gates.
 
@@ -221,12 +223,11 @@ the payload says it does and exits 3; `REVISED` is an upstream that restated;
 check that failed identically for a restated month and a dead link is one
 somebody mutes.
 
-**A citation is held to every period the payload publishes under it.** It used
-to be the newest twelve, which was defensible while this ran by hand after a
-refresh and was not defensible as the only standing check on the published
-history: the gates above read the reference-period cell of a series and little
-else, so twelve months back was where checking of any kind stopped. The biggest
-block that reaches is the index history — every `index_by_year` level behind
+**A citation is held to every period the payload publishes under it.** The
+gates above read the reference-period cell of a series and little else, so a
+window of the newest twelve months, which would do for a hand run after a
+refresh, would leave everything older checked by nothing. The biggest block
+that reaches is the index history — every `index_by_year` level behind
 every "up X% since ⟨year⟩" the site prints, held at that year's own December,
 under a citation that was already asking Eurostat for all of them.
 
@@ -514,7 +515,7 @@ what holds the other arms' files.
 
 ## Mortgage gates (`--source mortgage`)
 
-All nine are hard-required; none degrades. The arm writes a complete
+All ten are hard-required; none degrades. The arm writes a complete
 `mortgage.json` or exits non-zero having written nothing.
 
 | Gate | What it catches | Exit |
@@ -604,7 +605,7 @@ admits every cell in the workbook.
 |---|---|---|
 | `hicp` (full release) | 1-7 (gate 6 unless `--skip-link-check`), then every figure at its publisher's precision | The full set; writes both payloads |
 | `hicp` (flash) | 1, 5, 6 and 7 and the precision gate — 2, 3 and 4 have no inputs at the flash month | Writes `hicp_headline.json` only, exit 0 |
-| `mortgage` | the five mortgage gates + freshness on every month a block is dated by + no curve skips a month + every figure at its publisher's precision | No best-effort tier |
+| `mortgage` | the ten mortgage gates (above) + freshness on every month a block is dated by + no curve skips a month + every figure at its publisher's precision | No best-effort tier |
 | `credit` | the four rate gates plus the six on the euro amounts and the arrears ratio (above), then no curve skipping a month or a quarter and every figure at its publisher's precision. Three upstreams, all hard-required: ЕЦБ MIR, ЕЦБ CBD2 and two БНБ workbooks | The euro amounts have no second publisher — every MIR outstanding-amount volume key for BG is a 404 — so the blend against `A20` is what stands in for one |
 | `city-price` | bounds [100, 10000] €/m², per city; a count below 60% of that city's own, or a city-year dropping over 20% of its rows, raises inside `imot.py` — and the arm **catches it and skips that city**, because one unreadable city is not a reason to publish nothing for the other twenty-six. The skip is reported, never silent. Then `validate_city_price` on the payload: every code one `regions.py` covers, no duplicate, a name in both languages, the median inside its own min-max, the published years unbroken and in order, and the headline since-baseline percentage equal to the newest year's | Publishes `n_dropped` per city-year, so the drop is never silent; `snapshot_date` off имот.bg's own list, so the payload is dated by them rather than by us; and `city_pages` beside `cities`, so a city nobody read is never reported as one имот.bg do not publish |
 | `region-salary` | all 28 области present, no district row we do not name, София-city the maximum. The connector guards exit 2; the payload gate exits 3 | Three-part regression guard on the row selector — an off-by-one that shifts every reading by one област passes any two of them |
