@@ -3,7 +3,7 @@
 # every EU member beside it; building permits and construction cost; plus the
 # structure cubes behind tenure, the census stock, housing-cost overburden, and
 # the price-to-income ratio, overcrowding and young adults living with their
-# parents for every member).
+# parents for every member, and the population of every област).
 #
 # **One arm writes two payloads**, `house_market.json` and
 # `house_market_structure.json`, and that is a constraint rather than a
@@ -22,13 +22,15 @@
 # cube lands publishes the new one. `watch.yml` probes each cube separately, so
 # that costs one no-op run instead of a week of waiting.
 #
-# The structure cubes move with the annual EU-SILC round in May–July
-# instead, which is a window of its own in `release_calendar.py` and the reason
+# The structure cubes move on annual clocks instead: the EU-SILC round in
+# May–June, the price-to-income ratio in November and the population in
+# March–April, each a window of its own in `release_calendar.py` and the reason
 # the watch is per cube rather than per arm.
 #
 # The cron is the backstop for that watcher being broken: the 15th of the month
 # after a quarter, clear of the slowest price cube observed and past the end of
-# the EU-SILC round in the one quarter where the two windows meet.
+# the EU-SILC round in the one quarter where the two windows meet. The
+# population's window skips the 15th of April, the one day the two share.
 
 name: refresh-house-market
 

@@ -27,10 +27,11 @@ test in `test_live_upstreams.py` asserts that имот.bg's own dropdown still
 offers exactly the 27 Cyrillic names in `city_bg`. A city added, renamed or
 retired upstream therefore fails a run rather than going quietly missing.
 
-**No NUTS codes.** Only BG411 (Sofia-city) is established anywhere in this
-repository, and publishing twenty-seven more from memory would be asserting
-facts nobody here has checked — `docs/data-sources.md` §"A plausible number is
-not a verified number" rule 3. The field is absent rather than guessed.
+**NUTS codes are Eurostat's, read off their own response.** `NUTS3_BY_REGION`
+holds each code with the label Eurostat publish for it, and the fetch that uses
+them checks every label on every run, because a code recalled rather than read
+is a plausible fact nobody checked (`docs/data-sources.md` §"A plausible number
+is not a verified number" rule 3).
 """
 
 from __future__ import annotations
@@ -160,3 +161,39 @@ REGIONS_BY_CODE: dict[str, Region] = {r.code: r for r in REGIONS}
 
 # The 27 with an имот.bg page, in the same order.
 PRICED_REGIONS: tuple[Region, ...] = tuple(r for r in REGIONS if r.imot_slug)
+
+# Eurostat's NUTS 3 code for each област, with the label Eurostat give it, as
+# `demo_r_pjanaggr3` answered on 2026-12-20. The labels are NOT НСИ's: BG411 is
+# «Sofia (stolitsa)» there and «-Sofia cap.» here. `sources/eurostat.py`
+# refuses a response whose label for any code differs, so a NUTS revision that
+# renumbers an област fails the fetch rather than filing its people elsewhere.
+NUTS3_BY_REGION: dict[str, tuple[str, str]] = {
+    "vidin": ("BG311", "Vidin"),
+    "montana": ("BG312", "Montana"),
+    "vratsa": ("BG313", "Vratsa"),
+    "pleven": ("BG314", "Pleven"),
+    "lovech": ("BG315", "Lovech"),
+    "veliko-tarnovo": ("BG321", "Veliko Tarnovo"),
+    "gabrovo": ("BG322", "Gabrovo"),
+    "ruse": ("BG323", "Ruse"),
+    "razgrad": ("BG324", "Razgrad"),
+    "silistra": ("BG325", "Silistra"),
+    "varna": ("BG331", "Varna"),
+    "dobrich": ("BG332", "Dobrich"),
+    "shumen": ("BG333", "Shumen"),
+    "targovishte": ("BG334", "Targovishte"),
+    "burgas": ("BG341", "Burgas"),
+    "sliven": ("BG342", "Sliven"),
+    "yambol": ("BG343", "Yambol"),
+    "stara-zagora": ("BG344", "Stara Zagora"),
+    "sofiya": ("BG411", "Sofia (stolitsa)"),
+    "sofia-oblast": ("BG412", "Sofia"),
+    "blagoevgrad": ("BG413", "Blagoevgrad"),
+    "pernik": ("BG414", "Pernik"),
+    "kyustendil": ("BG415", "Kyustendil"),
+    "plovdiv": ("BG421", "Plovdiv"),
+    "haskovo": ("BG422", "Haskovo"),
+    "pazardzhik": ("BG423", "Pazardzhik"),
+    "smolyan": ("BG424", "Smolyan"),
+    "kardzhali": ("BG425", "Kardzhali"),
+}

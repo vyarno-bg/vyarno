@@ -405,12 +405,13 @@ All three at `cpa2_1=CPA_F41001_X_410014` and `s_adj=NSA`.
 - **No monthly series for Bulgaria.** The monthly STS cubes carry none, so
   quarterly is the finest grain there is.
 
-## The structure cubes — `ilc_lvho02`, `cens_21dwob_r3`, `ilc_lvho07a`, `tipsho60`, `ilc_lvho05a`, `ilc_lvps08`
+## The structure cubes — `ilc_lvho02`, `cens_21dwob_r3`, `ilc_lvho07a`, `tipsho60`, `ilc_lvho05a`, `ilc_lvps08`, `demo_r_pjanaggr3`
 
-Six cubes on three clocks, which is why they are a second payload rather than
+Seven cubes on four clocks, which is why they are a second payload rather than
 more keys on the first: a freshness row cannot honestly date an annual EU-SILC
-survey and a census snapshot at once, and the 2026 edition of the price-to-income
-ratio landed five months after the survey's.
+survey and a census snapshot at once, the 2026 edition of the price-to-income
+ratio landed five months after the survey's, and each 1 January's population
+lands the spring after.
 
 The first three each cross several dimensions and each has a wrong `TOTAL` that
 returns 200. Tenure is a seven-way split crossed with household composition and
@@ -537,6 +538,40 @@ measures» (glossary, oldid 523319), so it is a subset of the overcrowding share
 above, and Bulgaria's series in the edition of 2026-12-08 is 2015-2020 and 2023
 with nothing since: a cross-section would set a 2023 reading beside everyone
 else's 2025, and the line has holes.
+
+### `demo_r_pjanaggr3` — the population of every област
+
+`house_market_structure.json → population`: residents on 1 January for
+Bulgaria and its 28 NUTS 3 regions, which are the 28 области, in total and in
+the three broad age groups (under 15, 15-64, 65 and over), every year from
+2000. The years before have gaps for some regions. Keyed by `regions.py`'s own
+codes, the ones `region_salary.json` and `city_price.json` use, so a page
+joins population, wages and prices without a table of its own.
+
+- **The NUTS codes are read, never recalled.** `regions.py#NUTS3_BY_REGION`
+  holds each code with the label Eurostat answered on 2026-12-20, and the fetch
+  refuses a response whose label for any of the 28 differs. The labels are not
+  НСИ's: BG411 is «Sofia (stolitsa)» to Eurostat and «-Sofia cap.» to НСИ, and
+  BG412, «Sofia», is Софийска област.
+- **Two sums, both exact.** Each place's three age groups add to its total, and
+  the 28 области add to Bulgaria, for every group and every year. `UNK`, people
+  of unknown age, is fetched to check it is empty, which it is for every
+  Bulgarian region and year; a year with some stops the run. Two codes swapped
+  pass both sums, which is what the label check is for.
+- **Usually resident population.** The cube's metadata (`demo_r_gind3_esms`,
+  last updated 13 March 2025) lists Bulgaria under «Usually Resident
+  Population», and names it among the members that «revised their population
+  time series between the reference years of the population and housing
+  censuses held in 2011 and 2021»; no cell carries a flag.
+- **Watched in March and April**: «Data are released via Eurobase during
+  March-April of each year» (§8.1), each 1 January a year and a quarter after
+  it. The cube's `updated` read 2026-12-10, a revision, with 1 January 2025 the
+  newest year.
+
+What it says, read live: Bulgaria had 8,190,876 people on 1 January 2000 and
+6,437,360 on 1 January 2025, 21.4% fewer. Sofia-city is the one област with
+more, 1,295,931 against 1,211,531 (+7.0%); Видин has 70,542 against 138,794,
+49.2% fewer, and 31.4% of them are 65 or over against 24.0% for the country.
 
 ## Salary distribution — `salary_dist.json`
 

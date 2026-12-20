@@ -41,6 +41,7 @@ from vyarno_pipeline.sources.eurostat import (
     fetch_house_sales_value_bg,
     fetch_housing_conditions_eu,
     fetch_housing_structure_bg,
+    fetch_population_by_region_bg,
     fetch_price_to_income_eu,
 )
 from vyarno_pipeline.transform import (
@@ -49,6 +50,7 @@ from vyarno_pipeline.transform import (
 )
 from vyarno_pipeline.validate import (
     ValidationError,
+    _validate_population,
     validate_house_market,
     validate_house_market_structure,
 )
@@ -76,6 +78,7 @@ CONSTRUCTION_COST_DATASET = "sts_copi_q"
 PRICE_TO_INCOME_DATASET = "tipsho60"
 OVERCROWDING_DATASET = "ilc_lvho05a"
 WITH_PARENTS_DATASET = "ilc_lvps08"
+POPULATION_DATASET = "demo_r_pjanaggr3"
 
 STRUCTURE_FIXTURES = {
     TENURE_DATASET: "eurostat_tenure_bg.json",
@@ -149,6 +152,7 @@ def structure() -> dict:
             _fetch("eurostat_overcrowding_eu.json", OVERCROWDING_DATASET),
             _fetch("eurostat_with_parents_eu.json", WITH_PARENTS_DATASET),
         ),
+        population=_fetch("eurostat_population_nuts3_bg.json", POPULATION_DATASET),
     )
 
 
@@ -1020,4 +1024,137 @@ def test_the_break_in_2016_travels_with_bulgarias_halves(structure, key, half):
     assert structure[key]["bg_halves_status"][half] == {"2016": "b"}
     structure[key]["bg_halves_status"][half]["2016"] = "i"
     with pytest.raises(ValidationError, match=rf"BG {half}\] flags 2016"):
+        validate_house_market_structure(structure)
+
+
+# --- population by област ---------------------------------------------------
+
+# Three of the 28, written out rather than read from regions.py, for the
+# reason the dataset codes are: Sofia-city is the one whose Eurostat label is
+# not НСИ's, and Софийска област is the one a lookup by «Sofia» finds instead.
+NUTS_WRITTEN_OUT = {"BG311": "vidin", "BG411": "sofiya", "BG412": "sofia-oblast"}
+
+
+@respx.mock
+def test_the_population_query_asks_for_every_age_group_of_every_oblast():
+    route = respx.get(f"{EUROSTAT_BASE}/{POPULATION_DATASET}").mock(
+        return_value=httpx.Response(200, json=_cube("eurostat_population_nuts3_bg.json"))
+    )
+    cube = fetch_population_by_region_bg()
+    requested = str(route.calls.last.request.url)
+    assert cube.dataset == POPULATION_DATASET and cube.api_url == requested
+    pinned = (
+        "unit=NR",
+        "sex=T",
+        "sinceTimePeriod=2000",
+        "geo=BG",
+        *(f"geo={n}" for n in NUTS_WRITTEN_OUT),
+    )
+    for param in (*pinned, *(f"age={a}" for a in ("TOTAL", "Y_LT15", "Y15-64", "Y_GE65", "UNK"))):
+        assert f"{param}&" in f"{requested}&", f"the population query does not pin {param}"
+
+    route.mock(
+        return_value=httpx.Response(
+            200, json=_drop(_cube("eurostat_population_nuts3_bg.json"), "geo", "BG425")
+        )
+    )
+    with pytest.raises(ValueError, match="no rows for BG425"):
+        fetch_population_by_region_bg()
+
+
+@respx.mock
+def test_a_nuts_code_that_names_another_place_fails_the_fetch():
+    """A NUTS revision keeps codes that look the same and moves what they mean."""
+    cube = _cube("eurostat_population_nuts3_bg.json")
+    labels = cube["dimension"]["geo"]["category"]["label"]
+    labels["BG411"], labels["BG412"] = labels["BG412"], labels["BG411"]
+    respx.get(f"{EUROSTAT_BASE}/{POPULATION_DATASET}").mock(
+        return_value=httpx.Response(200, json=cube)
+    )
+    with pytest.raises(ValueError, match=r"BG411 is 'Sofia', not 'Sofia \(stolitsa\)'"):
+        fetch_population_by_region_bg()
+
+
+def test_population_is_keyed_by_the_oblast_codes_the_other_payloads_use(structure):
+    block = structure["population"]
+    for nuts, code in NUTS_WRITTEN_OUT.items():
+        assert block["nuts3_by_region"][code] == nuts
+    # Sofia-city holds a fifth of the country, and Софийска област a sixth of that.
+    assert block["series_by_region"]["sofiya"]["TOTAL"]["2025"] == 1_295_931
+    assert block["series_by_region"]["sofia-oblast"]["TOTAL"]["2025"] == 224_701
+    assert block["national"]["TOTAL"]["2025"] == 6_437_360
+    assert block["ref_period"] == "2025"
+    assert block["ages"] == ["TOTAL", "Y_LT15", "Y15-64", "Y_GE65"]
+    assert min(block["national"]["TOTAL"]) == "2000"
+
+
+def test_people_of_unknown_age_stop_the_transform():
+    cube = _cube("eurostat_population_nuts3_bg.json")
+    dims = cube["id"]
+    index = {d: cube["dimension"][d]["category"]["index"] for d in dims}
+    position = {"freq": "A", "unit": "NR", "sex": "T", "age": "UNK", "geo": "BG311", "time": "2024"}
+    flat = 0
+    for d, size in zip(dims, cube["size"], strict=True):
+        flat = flat * size + index[d][position[d]]
+    cube["value"][str(flat)] = 12
+    cube_fetch = CubeFetch(_cube_to_rows(cube), POPULATION_DATASET, "", "")
+    with pytest.raises(ValueError, match="unknown age in BG311 2024"):
+        build_house_market_structure_payload(
+            {ds: _fetch(name, ds) for ds, name in STRUCTURE_FIXTURES.items()},
+            date(2026, 8, 12),
+            price_to_income=_fetch("eurostat_price_to_income_eu.json", PRICE_TO_INCOME_DATASET),
+            conditions=HousingConditionsEu(
+                _fetch("eurostat_overcrowding_eu.json", OVERCROWDING_DATASET),
+                _fetch("eurostat_with_parents_eu.json", WITH_PARENTS_DATASET),
+            ),
+            population=cube_fetch,
+        )
+
+
+def test_an_age_group_from_another_slice_breaks_its_oblast_sum(structure):
+    """Men aged 15-64 in place of everyone aged 15-64 is a plausible count."""
+    group = structure["population"]["series_by_region"]["vidin"]["Y15-64"]
+    group["2025"] = group["2025"] // 2
+    with pytest.raises(ValidationError, match=r"vidin's three age groups add to"):
+        validate_house_market_structure(structure)
+
+
+def test_an_oblast_counted_twice_breaks_the_national_sum(structure):
+    """Both sums of a region hold when its numbers are another region's."""
+    regions = structure["population"]["series_by_region"]
+    regions["sofia-oblast"] = json.loads(json.dumps(regions["sofiya"]))
+    with pytest.raises(ValidationError, match=r"the 28 области add to"):
+        validate_house_market_structure(structure)
+
+
+def test_every_oblast_is_published_once(structure):
+    del structure["population"]["series_by_region"]["kardzhali"]
+    with pytest.raises(ValidationError, match=r"missing \['kardzhali'\]"):
+        validate_house_market_structure(structure)
+
+
+def test_a_hole_in_the_population_years_is_refused(structure):
+    block = structure["population"]
+    for by_age in (block["national"], *block["series_by_region"].values()):
+        for points in by_age.values():
+            del points["2010"]
+    with pytest.raises(ValidationError, match="not one unbroken run"):
+        validate_house_market_structure(structure)
+
+
+@pytest.mark.parametrize(("as_of", "refused"), [("2027-12-31", False), ("2028-01-01", True)])
+def test_population_two_years_old_is_the_last_edition_allowed(structure, as_of, refused):
+    """Called on its own: every other annual block runs out on the same day."""
+    structure["as_of"] = as_of
+    if refused:
+        with pytest.raises(ValidationError, match="newest 1 January is 2025"):
+            _validate_population(structure)
+    else:
+        _validate_population(structure)
+
+
+def test_population_counts_are_whole_people(structure):
+    structure["population"]["national"]["Y_GE65"]["2025"] += 0.5
+    structure["population"]["national"]["TOTAL"]["2025"] += 0.5
+    with pytest.raises(ValidationError, match="not a positive whole number"):
         validate_house_market_structure(structure)

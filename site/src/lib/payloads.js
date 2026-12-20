@@ -345,13 +345,15 @@ export const PAYLOADS = Object.freeze(
       // the house price index: level with EU-SILC when its edition is out,
       // and a year behind it from the survey's release until then. Overcrowding
       // and the parental household are EU-SILC too, but separate cubes that
-      // take Bulgaria's new year days apart from tenure's each June.
+      // take Bulgaria's new year days apart from tenure's each June. The
+      // population is a fourth clock, each 1 January out the spring after.
       refPeriodsBeside: (p) =>
         blocksBeside(p, [
           [p?.census_dwellings, { bg: "преброяване", en: "census" }],
           [p?.price_to_income, { bg: "цени спрямо доходите", en: "price to income" }],
           [p?.overcrowding, { bg: "пренаселеност", en: "overcrowding" }],
           [p?.with_parents, { bg: "млади при родителите", en: "young adults with parents" }],
+          [p?.population, { bg: "население към 1 януари", en: "population on 1 January" }],
         ]),
     },
     {

@@ -328,9 +328,13 @@ test("a payload on several clocks names every one of them, not whichever block w
   );
   assert.deepEqual(
     structure
-      .refPeriodsBeside({ ref_period: "2026", overcrowding: { ref_period: "2025" } })
+      .refPeriodsBeside({
+        ref_period: "2026",
+        overcrowding: { ref_period: "2025" },
+        population: { ref_period: "2025" },
+      })
       .map((r) => [r.period, r.label.bg]),
-    [["2025", "пренаселеност"]]
+    [["2025", "пренаселеност и население към 1 януари"]]
   );
 });
 

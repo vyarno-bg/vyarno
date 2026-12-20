@@ -164,6 +164,7 @@ from vyarno_pipeline.sources.eurostat import (
     fetch_house_sales_value_bg,
     fetch_housing_conditions_eu,
     fetch_housing_structure_bg,
+    fetch_population_by_region_bg,
     fetch_price_to_income_eu,
     fetch_ses_earnings_bg,
     fetch_unemployment_bg,
@@ -2616,6 +2617,9 @@ def _refresh_house_market(out: Path, geo: str, skip_link_check: bool, as_of: dat
         click.echo("→ fetching overcrowding and young adults at home for every EU member...")
         conditions = fetch_housing_conditions_eu()
         click.echo(f"  got {sum(len(c.rows) for c in conditions)} housing-conditions rows")
+        click.echo("→ fetching the population of every област...")
+        population = fetch_population_by_region_bg()
+        click.echo(f"  got {len(population.rows)} population rows")
     except httpx.HTTPError as e:
         click.echo(f"ERROR: network failure: {e}", err=True)
         sys.exit(4)
@@ -2628,7 +2632,11 @@ def _refresh_house_market(out: Path, geo: str, skip_link_check: bool, as_of: dat
             count, value, index, real_index, as_of, eu=eu, construction=construction
         )
         structure_payload = build_house_market_structure_payload(
-            structure, as_of, price_to_income=price_to_income, conditions=conditions
+            structure,
+            as_of,
+            price_to_income=price_to_income,
+            conditions=conditions,
+            population=population,
         )
     except ValueError as e:
         click.echo(f"ERROR: transform failed: {e}", err=True)
@@ -2644,6 +2652,7 @@ def _refresh_house_market(out: Path, geo: str, skip_link_check: bool, as_of: dat
         click.echo("  gate: the tenure split and the census stock are internally consistent")
         click.echo("  gate: every member's price-to-income ratio averages 100 over its years")
         click.echo("  gate: overcrowding and living with parents sit between their halves")
+        click.echo("  gate: every област's age groups add to its total, the 28 to Bulgaria's")
         if not skip_link_check:
             # The `api_url`s, not the databrowser pages. Every one of these is
             # published so a reader can re-run the exact query behind a figure,
@@ -2667,10 +2676,11 @@ def _refresh_house_market(out: Path, geo: str, skip_link_check: bool, as_of: dat
                     structure_payload["price_to_income"]["api_url"],
                     structure_payload["overcrowding"]["api_url"],
                     structure_payload["with_parents"]["api_url"],
+                    structure_payload["population"]["api_url"],
                 ],
                 _is_real_estat_cube,
             )
-            click.echo("  gate: all sixteen published api_urls return a real cube")
+            click.echo("  gate: all seventeen published api_urls return a real cube")
     except ValidationError as e:
         click.echo(f"ERROR: validation failed: {e}", err=True)
         sys.exit(3)
