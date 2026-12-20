@@ -196,9 +196,8 @@ export function pctInRange(pct, min, max) {
  * @param {number|null} a.taxValuation     €, blank when not known
  * @param {number} a.transferPct           the municipal rate typed, %
  * @param {boolean} a.reliefClaimed        the reader ticked чл. 47а
- * @param {boolean} a.notaryVat
  * @param {boolean} a.notaryDrafts
- * @param {number|null} a.commissionPct    blank for no agent
+ * @param {number|null} a.commissionPct    blank for no broker
  * @param {boolean} a.withLoan
  * @param {number|null} a.netSalary        monthly net, for the 30% line
  * @param {number|null} a.termYears
@@ -236,7 +235,7 @@ export function buyerPanel(a) {
     reliefPct: reliefApplied ? law.relief.pct : 0,
     notary: law.notary,
     registry: law.registry,
-    vatPct: a.notaryVat ? law.vatPct : 0,
+    vatPct: law.vatPct,
     notaryDrafts: Boolean(a.notaryDrafts),
     commissionBp: commission,
     loanCents,

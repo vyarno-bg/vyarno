@@ -71,7 +71,6 @@ for (const lang of ["bg", "en"]) {
             taxValuation: null,
             transferPct: 3,
             reliefClaimed: false,
-            notaryVat: true,
             notaryDrafts: false,
             commissionPct: 2.5,
             withLoan: true,

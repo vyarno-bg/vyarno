@@ -1590,7 +1590,7 @@ basket.
 | an област's population is named as the picker names it | `view/market.js#marketRegionPopulation` reads the names through `view/region.js#regionDisplayName`, and carries none without `region_salary.json` |
 | the market strip positions and never scores | `mirror.js#rangePosition` takes one reading and one range, so there is no second series to weigh it against and no total to draw |
 | the sector card can never become a sector rank | `mirror.js#meanRungPosition` takes no anchor, so there is no parameter to hand it a sector average through |
-| a deal's fees and tax are charged on the higher of the price and the tax valuation, and the agent's share on the price | `view/deal.js#buyerPanel` takes both and passes `mirror.js#buyerCosts` the base and the price separately (`verify_view_deal.mjs`) |
+| a deal's fees and tax are charged on the higher of the price and the tax valuation, and the broker's share on the price | `view/deal.js#buyerPanel` takes both and passes `mirror.js#buyerCosts` the base and the price separately (`verify_view_deal.mjs`) |
 | a deal is priced by the law and the БНБ limits of the day it is signed | `buyerPanel` and `dealMortgage` take the deal's date; `dealLawInForce` switches чл. 47а on by it, and the limits go through `view/home.js#mortgageInForce` |
 | a deal's loan is the calculator's | `buyerPanel` calls `view/home.js#mortgagePanel`, so the AAR, the down payment and the 30% line cannot differ between the two pages |
 | a seller's blank purchase price is unanswered, not zero | `view/deal.js#sellerPanel` returns `needsAcquisition` rather than taxing the whole price |

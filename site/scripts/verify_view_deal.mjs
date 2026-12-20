@@ -35,7 +35,6 @@ const BUYER = {
   taxValuation: null,
   transferPct: 3,
   reliefClaimed: false,
-  notaryVat: true,
   notaryDrafts: false,
   commissionPct: null,
   withLoan: false,
