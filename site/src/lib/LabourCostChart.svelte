@@ -114,9 +114,15 @@
   class="lc"
   viewBox="0 0 {W} {H}"
   role="img"
-  aria-label={$lang === "bg"
-    ? `Какъв дял от общия разход за труд не стига до заплатата на работника, според брутната заплата: отдолу вноските на работодателя, над тях удръжките от заплатата, а най-отгоре заплатата на ръка; осигуровки се плащат до ${fmt0(cost.capGross)} евро на месец`
-    : `What share of the total cost of employment never reaches the worker's pay, by gross pay: the employer's contributions along the bottom, the deductions from their pay above them, and the take-home pay on top; contributions are paid up to ${fmt0(cost.capGross)} euro a month`}
+  aria-label={`${
+    $lang === "bg"
+      ? `Какъв дял от общия разход за труд не стига до заплатата на работника, според брутната заплата: отдолу вноските на работодателя, над тях удръжките от заплатата, а най-отгоре заплатата на ръка; осигуровки се плащат до ${fmt0(cost.capGross)} евро на месец`
+      : `What share of the total cost of employment never reaches the worker's pay, by gross pay: the employer's contributions along the bottom, the deductions from their pay above them, and the take-home pay on top; contributions are paid up to ${fmt0(cost.capGross)} euro a month`
+  }. ${t(COPY.lcChartFigures, $lang, {
+    peak: fmt(cost.peakWedgePct),
+    end: fmt(cost.endWedgePct),
+    max: money(maxGross),
+  })}`}
 >
   <defs>
     <!-- The employer's band is the one a reader has never seen on a payslip,

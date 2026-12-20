@@ -29,7 +29,7 @@
 -->
 <script>
   import { lang } from "$lib/stores.js";
-  import { COPY } from "$lib/content.js";
+  import { COPY, t } from "$lib/content.js";
   import { euro, number, integer } from "$lib/format.js";
 
   const {
@@ -102,9 +102,16 @@
   class="wedge"
   viewBox="0 0 {WEDGE_W} {WEDGE_H}"
   role="img"
-  aria-label={$lang === "bg"
-    ? `Колко се удържа от цялата заплата и колко от увеличение, според брутната заплата; осигуровки се плащат до ${fmt0(wedge.capGross)} евро на месец`
-    : `How much is taken from the whole salary and how much from a raise, by gross pay; contributions are paid up to ${fmt0(wedge.capGross)} euro a month`}
+  aria-label={`${
+    $lang === "bg"
+      ? `Колко се удържа от цялата заплата и колко от увеличение, според брутната заплата; осигуровки се плащат до ${fmt0(wedge.capGross)} евро на месец`
+      : `How much is taken from the whole salary and how much from a raise, by gross pay; contributions are paid up to ${fmt0(wedge.capGross)} euro a month`
+  }. ${t(COPY.wedgeChartFigures, $lang, {
+    peak: fmt(wedge.peakEffectivePct),
+    mar: fmt(wedge.marginalAbovePct),
+    end: fmt(wedgeEndEffectivePct),
+    max: money(wedgeMaxGross),
+  })}`}
 >
   <!-- Marks first, chrome on top of nothing: the wash is the
        marginal rate, the line is the effective rate. -->

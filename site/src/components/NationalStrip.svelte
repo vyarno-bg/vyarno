@@ -499,12 +499,17 @@
               width="100%"
               height={_h}
               role="img"
-              aria-label={t(COPY.statHomeChartLabel, $lang, {
+              aria-label={`${t(COPY.statHomeChartLabel, $lang, {
                 v: bgIn($lang === "bg" ? cityNameBg : cityNameEn),
                 city: cityName($lang),
                 from: yearText(cityHistorical[0].year),
                 to: yearText(cityHistorical[_last].year),
-              })}
+              })}. ${t(COPY.statHomeChartFigures, $lang, {
+                from: yearText(cityHistorical[0].year),
+                to: yearText(cityHistorical[_last].year),
+                a: money(cityBaselineMedian),
+                b: money(cityEurPerM2),
+              })}`}
             >
               <polyline
                 points={cityHistorical
