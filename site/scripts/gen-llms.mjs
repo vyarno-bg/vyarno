@@ -71,7 +71,7 @@ export function latestFigures(payloads) {
       period: sectorSalary?.ref_period,
       url: sectorSalary?.source_url,
       asOf: sectorSalary?.as_of,
-      page: "/how/#work",
+      page: "/how/#ladder",
       note: sectorSalary?.is_preliminary ? "preliminary" : null,
     }
   );

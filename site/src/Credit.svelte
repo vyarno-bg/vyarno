@@ -2406,6 +2406,8 @@
      them by coming later in the cascade. */
   main > section {
     margin-top: 40px;
+    /* A link to a section lands it under the stuck masthead, not behind it. */
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   main > section > h2 {
     font-family: var(--serif);

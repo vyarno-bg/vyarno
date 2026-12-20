@@ -2743,17 +2743,6 @@ export const COPY = {
     en: "how much of income goes to the payment on new loans",
   },
   howKEurM2: { bg: "медианна цена на кв. м в София", en: "median €/m² in Sofia" },
-  // The spread the prose calls "several times apart", so the claim has its own
-  // figures under it rather than asking to be taken on trust. Both ends are
-  // имот.bg's own per-district cells, picked rather than computed.
-  howKEurM2Range: {
-    bg: "най-евтиният и най-скъпият от {n} квартала",
-    en: "the cheapest and the dearest of {n} districts",
-  },
-  howKHomePrice: {
-    bg: "жилище от {m2} кв. м по тази медиана",
-    en: "a {m2} m² home at that median",
-  },
   howKUnemp: { bg: "безработица, сезонно изгладена", en: "unemployment, seasonally adjusted" },
   // The first screen's two figures of ours. The middle of the pay ladder is
   // modelled from a survey four years apart, so its label says «приблизително»
@@ -2776,6 +2765,36 @@ export const COPY = {
   howOursTiles: {
     bg: "Числата с „наша сметка“ под тях не са на институцията: сметнати са от публикуваните ѝ данни.",
     en: "The figures marked “our arithmetic” are not the publisher's: they are worked out from its published data.",
+  },
+  // The yearly columns in §инфлацията, said in words with every figure the
+  // picture is read for. Years only: «{peakAt} г.» is the copy's, so the
+  // English string carries none.
+  howChartYears: {
+    bg: "Инфлация за всяка година от {from} до {to} г., декември спрямо декември: най-висока {peakPct} през {peakAt} г., най-ниска {troughPct} през {troughAt} г., а за {to} г. {toPct}.",
+    en: "Inflation for every year from {from} to {to}, December on December: highest {peakPct} in {peakAt}, lowest {troughPct} in {troughAt}, and {toPct} in {to}.",
+  },
+  howOursYears: {
+    bg: "Годишните проценти са наши: сметнати са от индекса, който Евростат публикува.",
+    en: "The yearly rates are ours: they are worked out from the index Eurostat publishes.",
+  },
+  // The labels of the disclosures each section closes on. «Как е сметнато»
+  // (`mktHowMade`) is for a figure that was worked out; these two are for one
+  // that has to be read a certain way, and for the question a reader of the
+  // calculator brings here.
+  howHowToRead: { bg: "Как се чете", en: "How to read this" },
+  howWhyYours: {
+    bg: "Защо твоята инфлация е различна",
+    en: "Why your own inflation is different",
+  },
+  // The two sections that are stops rather than subjects: each says what the
+  // page it sends to answers, as `howToSalaryK` does.
+  howToCreditK: {
+    bg: "Трите лихви по жилищен кредит и лимитите на БНБ",
+    en: "The three home-loan rates and BNB's limits",
+  },
+  howToMarketM2K: {
+    bg: "Цената на кв. м във всеки град и цените по сделки",
+    en: "The price per m² in every city, and prices from sales",
   },
   howChartUnemp: {
     bg: "Безработица от {from} до {to}: тръгва от {fromPct}%, най-високо {peakPct}% през {peakAt}, най-ниско {troughPct}% през {troughAt}, а последното измерване е {toPct}%.",

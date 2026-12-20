@@ -11,7 +11,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {} from "./render-dist.mjs";
-import { shutdown, skip, withApp } from "./render-harness.mjs";
+import { READY, shutdown, skip, withApp } from "./render-harness.mjs";
 import { published } from "./published-payload.mjs";
 
 /**
@@ -195,6 +195,61 @@ test(
   }
 );
 
+test("a link to a method note opens it, on arrival and from the page", { skip }, async () => {
+  // How a figure was made sits behind a disclosure, and a fragment naming one
+  // landed on a closed `<details>`: one line of summary under the address the
+  // reader was sent to, and none of the note. `lib/fragment.js` opens it, and
+  // it must do so after the bundle replaces the prerendered page and again for
+  // a fragment followed later, where the browser's own jump is all there is.
+  await withApp(
+    async (page, errors) => {
+      // `READY` is keyed by route, and this address carries a fragment.
+      await page.waitForFunction(READY["/how/"]);
+      const ids = await page
+        .locator("main.how details.method[id]")
+        .evaluateAll((els) => els.map((el) => el.id));
+      assert.ok(ids.includes("ladder-how") && ids.length >= 4, `named notes: ${ids.join(", ")}`);
+      // On screen and on top: a note scrolled to the window's edge sits under
+      // the stuck masthead, which is in view by every measure but the reader's.
+      // Two frames first, the time the page takes to re-seat it.
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+      );
+      const landed = await page.evaluate(() => {
+        const note = document.getElementById("ladder-how");
+        const box = note.querySelector("summary").getBoundingClientRect();
+        const x = box.left + 8;
+        const y = box.top + box.height / 2;
+        const seen = y > 0 && y < innerHeight && note.contains(document.elementFromPoint(x, y));
+        return { open: note.open, top: Math.round(box.top), seen };
+      });
+      assert.ok(landed.open, "the note the address names is closed on arrival");
+      assert.ok(
+        landed.seen,
+        `the reader is not on the note: its summary is under something at ${landed.top}px`
+      );
+      // Every other note is left as it was: opening one is not opening all.
+      const others = await page.evaluate(() =>
+        [...document.querySelectorAll("main.how details.method")]
+          .filter((d) => d.id !== "ladder-how")
+          .some((d) => d.open)
+      );
+      assert.equal(others, false, "a fragment opened notes it does not name");
+
+      await page.evaluate(() => {
+        location.hash = "#work-how";
+      });
+      await page.waitForFunction(() => document.getElementById("work-how").open, null, {
+        timeout: 2000,
+      });
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/how/#ladder-how",
+    // Wide, where the masthead and the section row both stay stuck.
+    { viewport: { width: 1280, height: 800 } }
+  );
+});
+
 test("every figure on the country page names a source and a period", { skip }, async () => {
   // P3, on the page whose whole claim is that it holds. A stat block with no
   // caption is a number a reader cannot check; a caption with no period is a
@@ -336,7 +391,9 @@ test("the country page says which of its figures is not its publisher's", { skip
       `no figure in §инфлацията is attributed to Eurostat at all: ${captions.join(" / ")}`
     );
 
-    const disclosure = page.locator("#inflation p.ours");
+    // The sum's own disclosure, directly under the row it qualifies: the
+    // section also discloses its yearly rates, under their chart.
+    const disclosure = page.locator("#inflation .stats + p.ours");
     assert.equal(await disclosure.count(), 1, "the sum carries no derivation disclosure");
     // One per language span, because both ship in the DOM and `tokens.css`
     // hides the one the entry does not declare — a link written into one side
@@ -437,8 +494,11 @@ test("no figure on the country page is drawn as an em dash", { skip }, async () 
   //
   // Over every stat on the page rather than that one card: the payload is
   // reshaped by the pipeline and this is the failure mode a reshape has.
+  //
+  // The text as served, not as painted: the headline-and-sum pair sits in a
+  // closed method note, where `innerText` is empty whatever the read did.
   await withApp(async (page, errors) => {
-    const values = await page.locator("main.how .stats .sv").allInnerTexts();
+    const values = await page.locator("main.how .stats .sv").allTextContents();
     assert.ok(values.length > 4, "the country page's stat cards are missing");
     for (const v of values) {
       assert.ok(
