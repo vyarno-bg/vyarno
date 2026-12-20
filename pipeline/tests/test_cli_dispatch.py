@@ -706,6 +706,31 @@ def test_neither_workflow_decides_for_itself_how_old_is_too_old() -> None:
         )
 
 
+def test_only_the_weekly_alert_allows_for_a_release_that_slipped() -> None:
+    """`--alert` is asked for by the alert, and by nothing a reader's view rests on.
+
+    Two releases of a monthly series come 29 to 36 days apart, so
+    `freshness-check.yml` asks `payload-cadence.mjs` for the line a week past
+    the cadence; without the flag it reports the upstream's calendar as an arm
+    that stopped, which is the alert nobody opens. The pull-request body and the
+    watcher's `backed` mean the cadence itself: a reviewer is shown what the
+    page shows a reader, and `BACKSTOP_DAYS` is measured against the manifest.
+    """
+    workflows = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+
+    def asks(name: str) -> list[str]:
+        lines = (workflows / name).read_text("utf-8").splitlines()
+        return [
+            line.split("payload-cadence.mjs")[1].split(">")[0].strip()
+            for line in lines
+            if "payload-cadence.mjs" in line and not line.lstrip().startswith("#")
+        ]
+
+    assert asks("freshness-check.yml") == ["--alert"]
+    assert asks("refresh.yml") == [""]
+    assert asks("watch.yml") == [""]
+
+
 def test_the_weekly_check_reads_the_data_pull_requests_and_never_merges_them() -> None:
     """Every arm but one opens a PR, and a payload reaches a reader through a merge.
 

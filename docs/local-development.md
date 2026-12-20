@@ -469,8 +469,9 @@ pull request").
 reasoning beside them.
 
 **Nothing reminds you on a timer here; the weekly `freshness-check.yml` does.**
-`city_price` declares a 92-day cadence in `payloads.js`, and past it that
-check reports the payload overdue, beside any `data/*` pull request still open.
+`city_price` declares a 92-day cadence in `payloads.js`, and a week past it
+that check reports the payload by name, beside any `data/*` pull request still
+open.
 
 A successful `--source hicp` run prints its fetches, then **every gate by name,
 in order**, then the publish. **Seven gate lines is the pass condition** — a run

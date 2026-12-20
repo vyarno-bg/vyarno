@@ -345,10 +345,15 @@ another.
 **What is left waiting is reported weekly, by name.** `freshness-check.yml`
 reports and never merges: it takes `pull-requests: read`, and
 `test_cli_dispatch.py` asserts it never takes write. It reports two things in
-one run: payloads past
+one run: payloads a week past
 **the cadence their own manifest row declares** — it shells out to
-`payload-cadence.mjs` for that, so one flat threshold cannot creep back in — and
-open `data/*` pull requests with how long each has been sitting.
+`payload-cadence.mjs --alert` for that, so one flat threshold cannot creep back
+in — and open `data/*` pull requests with how long each has been sitting.
+The week is for the upstream's calendar: `as_of` is the day a refresh ran, two
+releases of a monthly series come 29 to 36 days apart, and an alert at the
+cadence itself reports that wobble as an arm that stopped. What a reader is told
+does not move, so *due* still starts at the cadence
+(`payload-cadence.mjs#alertAfterDays`).
 Both halves always run and one exit code covers them, because a payload is
 usually stale *because* its refresh is waiting in an unmerged PR — a check that
 exited on the staleness would hide the reason for it on exactly the weeks it
