@@ -199,10 +199,11 @@ export function junitHollow(text, modules) {
 
 /** THE ONLY TEST COUNTS IN THE REPOSITORY. Read the header before changing one. */
 export const FLOORS = {
-  // Raised with `test_local_refresh.py` and the data-only cases in
-  // `test_automerge.py`.
+  // Raised with the late-tick cases in `test_watch.py`, the law boundary in
+  // `test_payroll.py` and `test_dv.py`, and the reference-month, freshness,
+  // contiguity and float-noise gates in `test_validate.py` and the CLI suites.
   pytest: {
-    floor: 691,
+    floor: 887,
     report: join(ROOT, ".report-pytest.xml"),
     count: junitAsserted,
     hollow: (text) => junitHollow(text, pytestModules()),
