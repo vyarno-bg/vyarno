@@ -722,7 +722,9 @@ test("the home block prices nothing before a €/m² has a source", { skip }, as
     await homeToggle.check();
     await page.waitForTimeout(400);
 
-    const row = page.locator(".r-row", { hasText: "домът" }).first();
+    const row = page
+      .locator(".r-row", { has: page.locator(".rr-k", { hasText: "жилището" }) })
+      .first();
     assert.ok(await row.count(), "the home row is not on the card");
     const text = (await row.innerText()).replace(/\s+/g, " ");
     assert.doesNotMatch(
@@ -1752,7 +1754,7 @@ test(
       assert.ok(await picker.count(), "the sector picker is not on the page");
       // НСИ's nineteen sections and the placeholder. Their all-activities row is
       // the twentieth in the payload and is not an activity anybody works in, so
-      // a list labelled «Твоят сектор» must not carry it.
+      // a list labelled «Сектор» must not carry it.
       const options = await picker.locator("option").allInnerTexts();
       assert.equal(
         options.length,

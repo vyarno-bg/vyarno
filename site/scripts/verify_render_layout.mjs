@@ -420,8 +420,8 @@ test("the method drawer fits a phone, and its table scrolls inside it", { skip }
 
 test("the sector picker is laid out like every other control in its card", { skip }, async () => {
   // It used to be the one side-by-side label-and-control pair here, with the
-  // select shrinking into whatever was left beside «Твоят сектор». At 360px
-  // that was 178px, which clipped «— избери дейност —» to «— избери дейно» on
+  // select shrinking into whatever was left beside its label. At 360px
+  // that was 178px, which clipped the placeholder mid-word on
   // the control whose options are НСИ's section names — the longest strings on
   // the page.
   //

@@ -512,8 +512,8 @@ export function sectorComparison({ sectorSalary, key, nets, payroll }) {
  *
  * **The all-activities row is not one of them.** НСИ head the table with
  * `Total` / «Общо», which is the figure the sections are read against rather
- * than an economic activity anybody works in. In a picker labelled «Твоят
- * сектор» it collects the reader who cannot find their own line, and answers
+ * than an economic activity anybody works in. In a picker labelled «Сектор»
+ * it collects the reader who cannot find their own line, and answers
  * them with a distance from the whole economy under a caveat that calls it a
  * broad КИД-2008 section. It stays in the payload — the connector's regression
  * guard is that it sits inside the range of the sections — and is dropped

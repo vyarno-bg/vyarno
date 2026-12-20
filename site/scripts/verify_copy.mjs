@@ -1554,9 +1554,9 @@ test("the savings copy does not call our reconstruction the official figure", ()
         "~1.9 pp from Eurostat's published all-items cumulative; name it for what it is."
     );
   }
-  for (const required of ["средностатистическата кошница", "the average basket"]) {
+  for (const required of ["средната кошница за България", "the average Bulgarian basket"]) {
     assert.ok(
-      block.includes(required),
+      block.replace(/\s+/g, " ").includes(required),
       `the savings copy no longer says which basket it deflates by ("${required}" missing)`
     );
   }
@@ -1865,8 +1865,8 @@ test("the share surfaces call the comparison figure a basket", () => {
   // «Средната за България» / "the national average" named the second thing and
   // carried the first, to a stranger, on the only surface with no link to check
   // it against. The results card has already been through this: the same figure
-  // used to be «официалната кошница» and was renamed «средностатистическата
-  // кошница» because readers took it for the headline — and the share strings
+  // used to be «официалната кошница» and is «средната кошница за България»
+  // because readers took it for the headline — and the share strings
   // then reached for a name that reads as the headline harder than the one that
   // was rejected.
   //

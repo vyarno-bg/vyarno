@@ -173,8 +173,8 @@
     .solo {
       column-gap: 14px;
     }
-    /* «средностатистическата» is one word and 150px of a 288px strip at the
-       hint size; a step down keeps both labels on a line at 360px. */
+    /* Two labels side by side in a 288px strip at 360px: a step down keeps
+       each on one line. */
     .readout:not(.solo) .lab {
       font-size: var(--fs-fine);
     }

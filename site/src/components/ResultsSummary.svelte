@@ -234,21 +234,21 @@
   <div class="r-lbl">
     {#if calc.basketIsOwn}
       {#if calc.anchor === "y1"}
-        <span class="l-bg">твоята инфлация за последната година</span>
-        <span class="l-en">your inflation over the past year</span>
+        <span class="l-bg">твоята инфлация за последните 12 месеца</span>
+        <span class="l-en">your inflation over the past 12 months</span>
       {:else}
         <span class="l-bg">поскъпването на твоята кошница {sinceInFull("bg")}</span>
         <span class="l-en">your basket's rise {sinceInFull("en")}</span>
       {/if}
     {:else if calc.anchor === "y1"}
-      <span class="l-bg">поскъпването на средностатистическата кошница за последната година</span>
-      <span class="l-en">the average basket's rise over the past year</span>
+      <span class="l-bg">инфлацията за последните 12 месеца в средната кошница за България</span>
+      <span class="l-en">the average Bulgarian basket's inflation over the past 12 months</span>
     {:else if calc.averageSince?.reweighted}
       <span class="l-bg">поскъпването на {COPY.averageBasketToday.bg} {sinceInFull("bg")}</span>
       <span class="l-en">the rise in {COPY.averageBasketToday.en} {sinceInFull("en")}</span>
     {:else}
-      <span class="l-bg">поскъпването на средностатистическата кошница {sinceInFull("bg")}</span>
-      <span class="l-en">the average basket's rise {sinceInFull("en")}</span>
+      <span class="l-bg">поскъпването на средната кошница за България {sinceInFull("bg")}</span>
+      <span class="l-en">the average Bulgarian basket's rise {sinceInFull("en")}</span>
     {/if}
   </div>
   {#if calc.householdNet > 0}
@@ -336,11 +336,11 @@
 
 <div class="bars-cap mono">
   {#if calc.anchor === "y1"}
-    <span class="l-bg">с колко поскъпна кошницата за 1 година</span>
-    <span class="l-en">how much your basket rose over 1 year</span>
+    <span class="l-bg">инфлация за последните 12 месеца</span>
+    <span class="l-en">inflation over the past 12 months</span>
   {:else}
-    <span class="l-bg">с колко поскъпна кошницата {since("bg")}</span>
-    <span class="l-en">how much your basket rose {since("en")}</span>
+    <span class="l-bg">поскъпване {since("bg")}</span>
+    <span class="l-en">price change {since("en")}</span>
   {/if}
 </div>
 <div class="vbars">
@@ -415,14 +415,14 @@
 {#if calc.basketIsOwn}
   <p class="m-verdict">
     {#if calc.nearOfficial}
-      <span class="l-bg">Кошницата ти е близо до средностатистическата.</span>
-      <span class="l-en">Your basket is close to the average.</span>
+      <span class="l-bg">Инфлацията ти е почти колкото тази на средната кошница за България.</span>
+      <span class="l-en">Your inflation is about the same as the average Bulgarian basket's.</span>
     {:else if calc.dpi > 0}
-      <span class="l-bg">При теб е по-скъпо, отколкото при средностатистическия българин.</span>
-      <span class="l-en">For you it's pricier than for the average Bulgarian.</span>
+      <span class="l-bg">Инфлацията ти е по-висока от тази на средната кошница за България.</span>
+      <span class="l-en">Your inflation is higher than the average Bulgarian basket's.</span>
     {:else}
-      <span class="l-bg">При теб е по-евтино, отколкото при средностатистическия българин.</span>
-      <span class="l-en">For you it's cheaper than for the average Bulgarian.</span>
+      <span class="l-bg">Инфлацията ти е по-ниска от тази на средната кошница за България.</span>
+      <span class="l-en">Your inflation is lower than the average Bulgarian basket's.</span>
     {/if}
   </p>
 {/if}
@@ -498,7 +498,7 @@
      measuring text answers differently on somebody else's machine.
 
      Two steps under the shared control size, and one more below 430px:
-     «посл. 12 месеца · 2025.06 → 2026.06» is 296px of mono at `--fs-meta`
+     «от еврото насам · 12.2025 → 11.2026» is 296px of mono at `--fs-meta`
      against a 288px card interior at 360px wide, and the tail it loses is the
      end month. A `<select>` is exempt from the 16px floor that stops iOS
      zooming a focused text field, which is what makes the step available. */
@@ -637,19 +637,17 @@
     justify-content: space-between;
     gap: 14px;
     /* The figure drops under its label rather than out of the card. At 200%
-       text «средностатистическата кошница» alone is wider than a 390px phone,
-       and a flex row that does not wrap pushes its second item past the edge
-       and scrolls the document. Nothing wraps at a size the row fits at. */
+       text «средната кошница за България» alone fills a 390px phone, and a
+       flex row that does not wrap pushes its second item past the edge and
+       scrolls the document. Nothing wraps at a size the row fits at. */
     flex-wrap: wrap;
   }
   .vbars .gm .lab {
     font-size: var(--fs-meta);
     color: var(--ink-2);
-    /* A flex item's minimum is its min-content, and «средностатистическата» is
-       one word 356px wide at 200% text — wider than the card it sits in, so the
-       label overflowed the row it had just been allowed to wrap onto. Zeroed,
-       the line is the card's and `overflow-wrap` in tokens.css breaks the word
-       inside it. */
+    /* A flex item's minimum is its min-content, its longest word, and at 200%
+       text one long word is wider than the card it sits in. Zeroed, the line is
+       the card's and `overflow-wrap` in tokens.css breaks the word inside it. */
     min-width: 0;
   }
   .vbars .gm .num {

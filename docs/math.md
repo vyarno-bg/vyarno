@@ -234,8 +234,8 @@ savings sentence points at, and pointing it there is the failure above.
 **At a since-anchor the results card prints both, and names ours by its
 weights.** The average-basket bar is Σ(w·r) at the anchor, which carries this
 year's weights back over every year of the window. Where that window starts
-before the December those weights are chained to, the bar is «днешната
-средностатистическа кошница» / "today's average basket", and a sentence under it
+before the December those weights are chained to, the bar is «днешната средна
+кошница за България» / "today's average Bulgarian basket", and a sentence under it
 gives Eurostat's all-items change over the same months, `latest_index /
 index_by_year[anchor] − 1` off `hicp_headline.json`, with the reason the two
 differ: 45.0% against 43.1% since 2020, 162.0% against 132.2% since 2003, on the

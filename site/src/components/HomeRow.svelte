@@ -75,6 +75,7 @@
   const fmt0 = (x) => integer(x, $lang);
   const money = (x, d = 0) => euro(x, $lang, d);
   const gapText = $derived(fmt(Math.abs(mortCapGap), capVerdict.gapDigits));
+  const gapMoney = $derived(money(Math.abs(mortCapGap), capVerdict.gapDigits));
 
   // The €/m² in the bracket is the one the total beside it is built from, and
   // the basis word says whose it is. In manual mode both are the reader's own;
@@ -282,15 +283,15 @@
           {/if}
         </span>
         <span class="l-en">
-          the {prudentDstiPct}%-of-net cap = <b>{fmt0(mortCapEur)}/mo</b>.
+          the {prudentDstiPct}%-of-net line = <b>{money(mortCapEur)}/mo</b>.
           {#if capVerdict.side === "over"}
-            The payment is <b style="color:var(--erode)">{gapText}/mo over</b> the line.
+            The payment is <b style="color:var(--erode)">{gapMoney}/mo over</b> the line.
           {:else if capVerdict.side === "under"}
-            The payment is <b style="color:var(--real)">{gapText}/mo under</b> the line and within budget.
+            The payment is <b style="color:var(--real)">{gapMoney}/mo under</b> the line and within budget.
           {:else if capVerdict.onLine}
             The payment is <b style="color:var(--erode)">right on the line</b>.
           {:else}
-            The payment is <b style="color:var(--erode)">at the line</b>, {gapText}/mo
+            The payment is <b style="color:var(--erode)">at the line</b>, {gapMoney}/mo
             {mortCapGap > 0 ? "over" : "under"} it.
           {/if}
         </span>
@@ -313,7 +314,9 @@
           {#if capVerdict.side !== "under"}
             <div class="mort-reverse over">
               <span class="l-bg">
-                при този доход, лихва и срок можеш да си позволиш дом до <b>
+                при този доход, лихва и срок вноска до {prudentDstiPct}% от нетния доход стига за
+                жилище до
+                <b>
                   {fmt0(maxAffordPrice)} €
                 </b>
                 · <b>{fmt(maxAffordM2, 0)} м²</b>{cityNameBg
@@ -321,7 +324,8 @@
                   : "."}
               </span>
               <span class="l-en">
-                at this income, rate, and term you can afford up to <b>{money(maxAffordPrice)}</b>
+                at this income, rate and term, a payment of up to {prudentDstiPct}% of net income
+                covers a home of up to <b>{money(maxAffordPrice)}</b>
                 · <b>{fmt(maxAffordM2, 0)} m²</b>{cityNameEn
                   ? " " + t(COPY.affordWhere, "en", { city: cityNameEn })
                   : "."}
@@ -330,13 +334,18 @@
           {:else if monthlyMort > 0}
             <div class="mort-reverse">
               <span class="l-bg">
-                можеш да си позволиш дом до <b>{fmt0(maxAffordPrice)} €</b> ·
-                <b>{fmt(maxAffordM2, 0)} м²</b>. Избраният ({fmt0(homePrice)} €) е под границата.
+                вноска до {prudentDstiPct}% от нетния доход стига за жилище до
+                <b>
+                  {fmt0(maxAffordPrice)} €
+                </b>
+                · <b>{fmt(maxAffordM2, 0)} м²</b>. Избраното ({fmt0(homePrice)} €) е под границата.
               </span>
               <span class="l-en">
-                you can afford up to <b>{money(maxAffordPrice)}</b> ·
-                <b>{fmt(maxAffordM2, 0)} m²</b>. Your pick ({money(homePrice)}) is under the
-                ceiling.
+                a payment of up to {prudentDstiPct}% of net income covers a home of up to
+                <b>
+                  {money(maxAffordPrice)}
+                </b>
+                · <b>{fmt(maxAffordM2, 0)} m²</b>. Your pick ({money(homePrice)}) is under the line.
               </span>
             </div>
           {/if}
@@ -350,7 +359,7 @@
           <span class="l-bg">
             {prudentDstiPct}% е разумната граница, не законовата: БНБ допуска вноски до
             <b>{fmt0(limits.dstiMaxPct)}%</b>
-            от чистия доход{#if limits.observedDstiPct}, а средният българин с ипотека е на ~{fmt(
+            от нетния доход{#if limits.observedDstiPct}, а средният българин с ипотека е на ~{fmt(
                 limits.observedDstiPct,
                 0
               )}%{/if}. Банка може да ти одобри повече, отколкото е удобно да плащаш.
@@ -358,7 +367,7 @@
           <span class="l-en">
             {prudentDstiPct}% is the sensible line, not the legal one: BNB allows payments up to
             <b>{fmt0(limits.dstiMaxPct)}%</b>
-            of net income{#if limits.observedDstiPct}, and the average BG borrower sits at ~{fmt(
+            of net income{#if limits.observedDstiPct}, and the average Bulgarian borrower sits at ~{fmt(
                 limits.observedDstiPct,
                 0
               )}%{/if}. A bank can approve more than is comfortable to pay.

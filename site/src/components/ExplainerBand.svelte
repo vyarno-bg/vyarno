@@ -195,9 +195,9 @@
         </h3>
         <p>
           <span class="l-bg">
-            Числото в лентата най-горе и „средностатистическата кошница“ в сметката се разминават с
+            Числото в лентата най-горе и „средната кошница за България“ в сметката се разминават с
             една-две десети от процента. И двете са верни и двете идват от Евростат, просто са
-            сглобени различно. „Средностатистическата кошница“ е сборът на 13-те групи с официалните
+            сглобени различно. „Средната кошница за България“ е сборът на 13-те групи с официалните
             им тегла. Числото в лентата не е такъв сбор: <b>всеки януари Евростат сменя теглата</b>,
             защото хората харчат малко по-различно от миналата година, и свързва новата кошница със
             старата в края на декември. А последните 12 месеца минават <b>през</b> тази смяна, и оттам
@@ -205,10 +205,10 @@
             да се правим, че са едно.
           </span>
           <span class="l-en">
-            The number in the strip up top and “the average basket” in the calculation sit a tenth
-            or two of a percentage point apart. Both are correct and both come from Eurostat, they
-            are simply assembled differently. “The average basket” is the sum of the 13 groups at
-            their official weights. The strip's number is not such a sum: <b>
+            The number in the strip up top and “the average Bulgarian basket” in the calculation sit
+            a tenth or two of a percentage point apart. Both are correct and both come from
+            Eurostat, they are simply assembled differently. “The average Bulgarian basket” is the
+            sum of the 13 groups at their official weights. The strip's number is not such a sum: <b>
               every January Eurostat changes the weights
             </b>, because people spend a little differently than last year, and links the new basket
             to the old one at the end of December. The last 12 months run <b>through</b> that changeover,
@@ -312,7 +312,7 @@
 
              BOTH LANGUAGE SPANS BRANCH ON `anchor`, and the branch is the same
              one. Describing both the 12-month rate and the index division
-             unconditionally shows a reader on «1 година» the formula the other
+             unconditionally shows a reader on «12 месеца» the formula the other
              setting uses — a true sentence about a number their page did not
              compute, in the one block that exists so they can reproduce the
              number their page DID compute. -->
@@ -353,7 +353,7 @@
                   I(сега) ÷ I(2020) − 1
                 </code> по общия индекс на Евростат (prc_hicp_minr, TOTAL), както е публикуван{:else}сборът
                 на 13-те групи с официалните им тегла{/if}
-              <br /><b>Домът.</b> Цената на жилището е квадратурата по цената на квадратен метър, а
+              <br /><b>Жилището.</b> Цената му е квадратурата по цената на квадратен метър, а
               „години“ е тази цена, разделена на цялата ти годишна заплата.
               <code>цена = €/м² × квадратура</code> ·
               <code>години = цена ÷ (12 × заплата)</code>. Вноската е една и съща всеки месец до

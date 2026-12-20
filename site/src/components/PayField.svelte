@@ -436,7 +436,7 @@
       <!-- A `.field` like every other control in this card: the label on its own
            line, the select at full width under it. It was the one side-by-side
            pair here, and sharing the line is what left the select 178px wide at
-           360px — clipping «— избери дейност —» to «— избери дейно» on the
+           360px — clipping the placeholder mid-word on the
            control whose options are НСИ's section names, the longest strings on
            the page. Stacking is not a narrow-screen workaround; it is what the
            salary, the rent, the savings and the size fields all already do. -->
@@ -592,7 +592,7 @@
 
      The row it used to be tried to keep the label and the select side by side
      and let the select shrink into whatever was left, which at 360px was 178px
-     and clipped «— избери дейност —» down to «— избери дейно». Widening the
+     and clipped the placeholder mid-word. Widening the
      select's floor instead only moved the problem: a `ch` floor is the font's
      own `0` advance, the select falls back to a different face per platform,
      and the same rule that wrapped the row on Linux left it one line on
