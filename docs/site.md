@@ -185,6 +185,8 @@ site/
         │                 # each with its act, article and in-force day
         ├── plot.js       # pure PLOT GEOMETRY — a figure to a coordinate,
         │                 # and the two axes. Knows no box; takes one
+        ├── readout.js    # a chart's point under the pointer, a finger or
+        │                 # the arrow keys, in one line over the plot
         ├── view/         # pure DERIVED VALUES (the wiring)  ← read this
         │   ├── freshness.js  # whether the figures are still current
         │   ├── basket.js     # the published divisions the sliders start from
@@ -564,6 +566,13 @@ wages or inflation, which is the line between the two files.
 **Not a component, and the rule is why.** A component may keep display-shape
 helpers that cannot produce a wrong number on their own; axis labels are digits
 a reader reads and `niceTicks` decides them. Tested by `verify_plot.mjs`.
+
+**A chart reads out the point under the pointer.** `readout.js` is a Svelte
+action on a `.plot`: a pointer, a tap or the arrow keys on the focused plot put
+that point's period and figure in one line over it. It picks the point with the
+same arithmetic this module places the marks with (`pick`, `placeOf`, held to it
+by `verify_plot.mjs`), and nothing it draws is in the served HTML: every figure
+it can show is already a row of the numbers table under the chart.
 
 **Every function takes its box**, because `/market/` draws one plot taller than
 the other five. `Market.svelte` binds them to its own 600-by-240 in six lines,

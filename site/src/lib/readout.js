@@ -1,0 +1,191 @@
+/**
+ * A chart that answers when touched: `use:readout` on a `.plot`.
+ *
+ * A `<title>` per mark is the browser's tooltip and nothing else, unreachable
+ * by touch and by keyboard. This puts the point under the pointer, the finger
+ * or the arrow keys into one line over the plot (period, value, unit) and
+ * announces it, so the same figure reaches all three.
+ *
+ * **Nothing here is in the served HTML, and nothing has to be.** The box is
+ * made at mount and drawn over the plot rather than in the flow, so the page
+ * does not move when it arrives (`verify_render_layout.mjs` §"nothing moves");
+ * every figure it can show is already text in the numbers table under the
+ * chart, which is what a crawler and a reader without script get.
+ *
+ * The text comes from the caller as `text(i)`, which is where the period is
+ * written the way the page writes it and the value in its own unit. The index
+ * is `pick()` below, the same arithmetic `plot.js` places the marks with, so a
+ * readout cannot name a point the pointer is not over.
+ */
+
+/**
+ * Which point a position across the plot is nearest, as an index.
+ *
+ * A line has its first and last point ON the two edges (`plot.js#plotX`), so
+ * the nearest point is a rounding over n−1 gaps. Columns divide the box into n
+ * equal slots (`plot.js#columnX`), so a position falls in one slot or the next.
+ *
+ * @param {number} frac  position across the plot box, 0 at the left edge
+ * @param {number} n     how many points
+ * @param {"line"|"column"} kind
+ * @returns {number}
+ */
+export function pick(frac, n, kind = "line") {
+  if (!(n > 0)) return -1;
+  const f = Math.min(1, Math.max(0, Number.isFinite(frac) ? frac : 0));
+  const i = kind === "column" ? Math.floor(f * n) : Math.round(f * (n - 1));
+  return Math.min(n - 1, Math.max(0, i));
+}
+
+/**
+ * Where point `i` sits across the box, as a fraction, by the same two rules.
+ *
+ * @param {number} i
+ * @param {number} n
+ * @param {"line"|"column"} kind
+ */
+export function placeOf(i, n, kind = "line") {
+  if (!(n > 0)) return 0;
+  if (kind === "column") return (i + 0.5) / n;
+  return n > 1 ? i / (n - 1) : 0.5;
+}
+
+let made = 0;
+
+/**
+ * The action.
+ *
+ * @param {HTMLElement} node  the `.plot`; its `svg.pane` is what is touched
+ * @param {{n: number, text: (i: number) => string, kind?: "line"|"column",
+ *          hint?: string}} params
+ */
+export function readout(node, params) {
+  let { n, text, kind = "line", hint = "" } = params ?? {};
+  const pane = node.querySelector("svg.pane");
+  if (!pane) return {};
+
+  const box = document.createElement("p");
+  box.className = "readout";
+  box.setAttribute("aria-live", "polite");
+  box.hidden = true;
+  const rule = document.createElement("span");
+  rule.className = "readout-rule";
+  rule.setAttribute("aria-hidden", "true");
+  rule.hidden = true;
+  node.append(rule, box);
+
+  // The pane is the stop, because its name already describes the whole chart;
+  // the hint, read after the name, says the arrows read it point by point.
+  // `hidden`, because a description is read from a hidden node all the same,
+  // and an id with a box is a place the language control carries a reader to
+  // (SiteHeader.svelte#nearestSectionId).
+  const said = document.createElement("span");
+  said.id = `readout-${++made}`;
+  said.hidden = true;
+  said.textContent = hint;
+  node.append(said);
+  pane.setAttribute("tabindex", "0");
+  pane.setAttribute("aria-describedby", said.id);
+
+  let at = -1;
+  let pinned = false;
+
+  const marks = () => pane.querySelectorAll(kind === "column" ? ".plot-bar" : ".plot-hit");
+
+  function show(i) {
+    if (!(n > 0)) return hide();
+    at = Math.min(n - 1, Math.max(0, i));
+    box.textContent = text(at);
+    box.hidden = false;
+    rule.hidden = false;
+    // Placed in the plot's own box, measured now: the gutter is `auto`, so the
+    // pane's left edge moves with the widest tick.
+    const p = pane.getBoundingClientRect();
+    const o = node.getBoundingClientRect();
+    const x = p.left - o.left + placeOf(at, n, kind) * p.width;
+    rule.style.left = `${x}px`;
+    rule.style.top = `${p.top - o.top}px`;
+    rule.style.height = `${p.height}px`;
+    // Clamped inside the plot, so a point at either edge does not push the
+    // box off a phone's screen.
+    const w = box.offsetWidth;
+    box.style.left = `${Math.min(Math.max(0, x - w / 2), Math.max(0, o.width - w))}px`;
+    marks().forEach((m, j) => m.classList.toggle("is-read", j === at));
+  }
+
+  function hide() {
+    at = -1;
+    box.hidden = true;
+    rule.hidden = true;
+    marks().forEach((m) => m.classList.remove("is-read"));
+  }
+
+  const fracOf = (e) => {
+    const p = pane.getBoundingClientRect();
+    return p.width > 0 ? (e.clientX - p.left) / p.width : 0;
+  };
+
+  const onMove = (e) => {
+    if (e.pointerType === "mouse" || pinned) show(pick(fracOf(e), n, kind));
+  };
+  // A tap pins the point, so a finger lifting off the glass leaves it read.
+  const onDown = (e) => {
+    pinned = true;
+    show(pick(fracOf(e), n, kind));
+  };
+  const onLeave = (e) => {
+    if (e.pointerType === "mouse" && document.activeElement !== pane) hide();
+  };
+  const onKey = (e) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1 }[e.key];
+    if (step) show((at < 0 ? n - 1 : at) + step);
+    else if (e.key === "Home") show(0);
+    else if (e.key === "End") show(n - 1);
+    else if (e.key === "Escape") return hide();
+    else return;
+    e.preventDefault();
+  };
+  // Focus opens on the newest point, which is the one every page quotes.
+  const onFocus = () => {
+    if (at < 0) show(n - 1);
+  };
+  const onBlur = () => {
+    pinned = false;
+    hide();
+  };
+  // A tap anywhere else lets go of a pinned point.
+  const onOutside = (e) => {
+    if (pinned && !node.contains(/** @type {Node} */ (e.target))) {
+      pinned = false;
+      hide();
+    }
+  };
+
+  pane.addEventListener("pointermove", onMove);
+  pane.addEventListener("pointerdown", onDown);
+  pane.addEventListener("pointerleave", onLeave);
+  pane.addEventListener("keydown", onKey);
+  pane.addEventListener("focus", onFocus);
+  pane.addEventListener("blur", onBlur);
+  document.addEventListener("pointerdown", onOutside);
+
+  return {
+    update(next) {
+      ({ n, text, kind = "line", hint = "" } = next ?? {});
+      said.textContent = hint;
+      if (at >= 0) show(Math.min(at, n - 1));
+    },
+    destroy() {
+      pane.removeEventListener("pointermove", onMove);
+      pane.removeEventListener("pointerdown", onDown);
+      pane.removeEventListener("pointerleave", onLeave);
+      pane.removeEventListener("keydown", onKey);
+      pane.removeEventListener("focus", onFocus);
+      pane.removeEventListener("blur", onBlur);
+      document.removeEventListener("pointerdown", onOutside);
+      box.remove();
+      rule.remove();
+      said.remove();
+    },
+  };
+}

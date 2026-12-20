@@ -23,7 +23,9 @@
  *     chart's height parameter exists to prevent;
  *   - a period that coerces to a number without being one, which puts the year
  *     0 on the axis, and a year labelled twice because an unreadable period sat
- *     between two of its readings.
+ *     between two of its readings;
+ *   - a readout (`readout.js`) naming a point other than the one whose mark is
+ *     under the pointer.
  *
  * `verify_render_market.mjs` still reads the rendered axis, and it is a
  * different question: that the labels this module returns are the ones the page
@@ -46,6 +48,7 @@ import {
   sparkY,
   pathOf,
 } from "../src/lib/plot.js";
+import { pick, placeOf } from "../src/lib/readout.js";
 import { near } from "./near.mjs";
 
 /** A series of `values` on consecutive quarters from `startYear`. */
@@ -521,4 +524,48 @@ test("a shorter line placed on a longer one's axis lands on its own years", () =
   // Left alone it is the single-series case, which is what every other chart
   // on the site calls and must not have moved.
   assert.equal(pathOf(late, 600, 240), "M0.00 240.00 L300.00 120.00 L600.00 0.00");
+});
+
+// ---------------------------------------------------------------------------
+// The readout: which point a pointer, a finger or an arrow key is on
+// ---------------------------------------------------------------------------
+
+test("the readout names the point the mark under the pointer is drawn for", () => {
+  // `readout.js` decides the point from a position across the box and places
+  // its rule back on it. Both have to be this module's own geometry, or the box
+  // names one quarter while the rule stands on the next one's mark.
+  const W = 600;
+  for (const n of [1, 2, 7, 85, 318]) {
+    for (let i = 0; i < n; i++) {
+      assert.ok(near(placeOf(i, n, "line") * W, plotX(i, n, W)), `line point ${i} of ${n}`);
+      if ((W / n) * 0.76 > 0.8) {
+        assert.ok(
+          near(placeOf(i, n, "column") * W, columnX(i, n, W) + columnW(n, W) / 2),
+          `column ${i} of ${n}`
+        );
+      }
+      for (const kind of ["line", "column"]) {
+        assert.equal(pick(placeOf(i, n, kind), n, kind), i, `${kind} ${i} of ${n} reads back`);
+      }
+    }
+  }
+});
+
+test("between two points the readout takes the nearer, and never leaves the series", () => {
+  // A line's points sit on the box's two edges, so halfway between two is a
+  // rounding over n−1 gaps; a column owns its whole slot. Past either edge the
+  // pointer is still over the plot's furniture and reads the end point.
+  assert.equal(pick(0.24, 5, "line"), 1);
+  assert.equal(pick(0.26, 5, "line"), 1);
+  assert.equal(pick(0.36, 5, "line"), 1);
+  assert.equal(pick(0.38, 5, "line"), 2);
+  assert.equal(pick(0.39, 5, "column"), 1);
+  assert.equal(pick(0.41, 5, "column"), 2);
+  assert.equal(pick(1, 5, "column"), 4);
+  for (const kind of ["line", "column"]) {
+    assert.equal(pick(-0.2, 5, kind), 0);
+    assert.equal(pick(1.4, 5, kind), 4);
+    assert.equal(pick(Number.NaN, 5, kind), 0);
+    assert.equal(pick(0.5, 0, kind), -1);
+  }
 });

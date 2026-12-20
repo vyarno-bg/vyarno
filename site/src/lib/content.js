@@ -2809,6 +2809,14 @@ export const COPY = {
   // panel on the calculator.
   howSrc: { bg: "{s} · {p}", en: "{s} · {p}" },
 
+  // Read after a chart's own name, to a keyboard that has just landed on it
+  // (`readout.js`). The name says what the chart shows; this says how to read
+  // one point of it.
+  readoutHint: {
+    bg: "Стрелките наляво и надясно четат картинката точка по точка.",
+    en: "The left and right arrow keys read the chart point by point.",
+  },
+
   // `/market/`'s labels — the figure cards' and the tables'. Inline prose on
   // that page is written as `.l-bg` / `.l-en` pairs in the component, the way
   // `How.svelte` writes its paragraphs; these are here because a label is
