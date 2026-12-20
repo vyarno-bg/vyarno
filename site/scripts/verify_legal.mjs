@@ -43,6 +43,7 @@ import {
   REPO_URL,
 } from "../src/lib/legal-nav.js";
 import { BUILD_ID } from "../src/lib/build.js";
+import { LEGAL_LASTMOD } from "./gen-sitemap.mjs";
 import { blankComments } from "./live-copy.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -774,6 +775,33 @@ test("the version and effective date of the documents are stated", () => {
     "the page no longer shows which version of the terms a reader is looking " +
       "at, which is the only thing that makes 'we do not change terms " +
       "retroactively' checkable."
+  );
+});
+
+test("the sitemap and the page date the documents from the day they took effect", () => {
+  // `LEGAL_LASTMOD` is what /legal/'s sitemap entry and JSON-LD say, and it is
+  // a second hand-kept copy of the effective date: a bump that moves one and
+  // not the other tells a crawler the terms changed on a day they did not.
+  const months = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
+  const [day, month, year] = LEGAL_EFFECTIVE.en.split(" ");
+  const iso = `${year}-${String(months.indexOf(month) + 1).padStart(2, "0")}-${day.padStart(2, "0")}`;
+  assert.equal(
+    LEGAL_LASTMOD,
+    iso,
+    `gen-sitemap.mjs dates /legal/ ${LEGAL_LASTMOD}, but the documents took effect ${LEGAL_EFFECTIVE.en}`
   );
 });
 
