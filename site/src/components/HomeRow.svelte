@@ -8,7 +8,7 @@
   the reverse "what could I afford" reading.
 -->
 <script>
-  import { lang } from "$lib/stores.js";
+  import { lang, langHref } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
   import { bgIn, euro, number, integer, safeText } from "$lib/format.js";
 
@@ -392,7 +392,7 @@
 -->
 <p class="market-more">
   <a class="how-more l-bg" href="/market/">{COPY.marketMoreK.bg} →</a>
-  <a class="how-more l-en" href="/market/">{COPY.marketMoreK.en} →</a>
+  <a class="how-more l-en" href={langHref("/market/", "en")}>{COPY.marketMoreK.en} →</a>
 </p>
 
 <style>

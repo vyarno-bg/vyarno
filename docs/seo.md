@@ -168,13 +168,15 @@ way out. Pressing it writes the preference, and being served a document does
 not — navigating is the «изрично поискана» act ЗЕТ чл. 4а's exemption turns on
 (`stores.js` header), and arriving from a search result is not.
 
-**What is not language-aware yet.** The footer's legal links and its routes to
-`/how/`, `/market/` and `/support/`, plus the explainer's route into `/how/`,
-are written as bare Bulgarian paths, so following one from an English page lands on the Bulgarian
-tree with the header's language link one tap away. Making them follow the
-reader's tree is the same pair authored in six more templates and belongs in its
-own change; the header's routes are done because the language control had to be
-a pair anyway.
+**Every link inside the site stays in the reader's tree.** A route is written
+once, as its Bulgarian path, and reaches the page through `stores.js#langHref`:
+with the language of its half where the link is one of a pair, with the page's
+own language where one anchor holds both labels. The second kind is read off
+the `lang` store, so every page takes the build's `servedLang`, `/legal/` and
+`/support/` included. The language control is the one link that crosses, and
+its `hreflang` attribute is how the two rules tell it apart:
+`verify_render_prerender.mjs` over every served file, `verify_render_shell.mjs`
+over what the bundle mounts.
 
 ### The bilingual DOM, and the copy a crawler gets
 

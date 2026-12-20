@@ -7,7 +7,7 @@
   quote back, so the algebra shown matches the numbers above it.
 -->
 <script>
-  import { lang } from "$lib/stores.js";
+  import { lang, langHref } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
   import { SUPPORT_COPY } from "$lib/support.js";
   import { integer, periodLong } from "$lib/format.js";
@@ -103,7 +103,7 @@
              a page this size is navigation noise rather than a route. -->
         <p class="onward">
           <a class="how-more l-bg" href="/how/">{COPY.howMoreK.bg} →</a>
-          <a class="how-more l-en" href="/how/">{COPY.howMoreK.en} →</a>
+          <a class="how-more l-en" href={langHref("/how/", "en")}>{COPY.howMoreK.en} →</a>
         </p>
 
         <!-- Two rules for this section, both learned the hard way. No metaphor
@@ -277,7 +277,7 @@
           </span>
           <span class="l-en">
             {SUPPORT_COPY.explainBody.en}
-            <a class="support-more" href="/support/">{SUPPORT_COPY.moreK.en} →</a>
+            <a class="support-more" href={langHref("/support/", "en")}>{SUPPORT_COPY.moreK.en} →</a>
           </span>
         </p>
 

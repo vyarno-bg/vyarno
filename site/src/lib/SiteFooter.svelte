@@ -38,7 +38,7 @@
   // ~30 kB of terms of use on the calculator's critical path. `support.js` is
   // tiny and safe to pull in here for the same reason.
   import { COPY, t } from "./content.js";
-  import { lang } from "./stores.js";
+  import { lang, langHref } from "./stores.js";
   import { CONTACT, FACEBOOK_URL, LEGAL_NAV, REPO_URL } from "./legal-nav.js";
   import { SUPPORT_COPY, footerDonateLink } from "./support.js";
   import { BUILD_ID } from "./build.js";
@@ -143,7 +143,7 @@
       </p>
       <nav class="routes" aria-label={t(COPY.footerRoutesK, $lang)}>
         {#each CONTENT_ROUTES.filter((r) => r.page !== page) as route (route.href)}
-          <a class="route-link tap" href={route.href}>
+          <a class="route-link tap" href={langHref(route.href, $lang)}>
             <span class="l-bg">{route.label.bg}</span>
             <span class="l-en">{route.label.en}</span>
           </a>
@@ -157,12 +157,15 @@
     </p>
     <nav class="legal-links" aria-label={t(COPY.legalNavK, $lang)}>
       {#each LEGAL_NAV as doc (doc.id)}
-        <a class="tap" href={page === "legal" ? `#${doc.id}` : `/legal/#${doc.id}`}>
+        <a
+          class="tap"
+          href={page === "legal" ? `#${doc.id}` : langHref(`/legal/#${doc.id}`, $lang)}
+        >
           <span class="l-bg">{doc.nav.bg}</span>
           <span class="l-en">{doc.nav.en}</span>
         </a>
       {/each}
-      <a class="tap" href="/support/">
+      <a class="tap" href={langHref("/support/", $lang)}>
         <span class="l-bg">{SUPPORT_COPY.navK.bg}</span>
         <span class="l-en">{SUPPORT_COPY.navK.en}</span>
       </a>
