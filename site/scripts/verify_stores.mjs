@@ -62,6 +62,7 @@ async function loadStores({
   prefersDark = false,
   declared = "bg",
   path = "/",
+  search = "",
 }) {
   globalThis.localStorage = storage;
   globalThis.matchMedia = (q) => ({ matches: prefersDark && q.includes("dark") });
@@ -87,7 +88,7 @@ async function loadStores({
     },
   };
   Object.defineProperty(globalThis, "location", {
-    value: { pathname: path },
+    value: { pathname: path, search },
     configurable: true,
     writable: true,
   });
@@ -581,6 +582,22 @@ test("a browser that refuses to store costs the memory, never the page", async (
   assert.doesNotThrow(() => mod.writeInputs(SAVED));
   assert.doesNotThrow(() => mod.forgetInputs());
   assert.equal(mod.readInputs(), null);
+});
+
+test("a city's page opens the calculator on its city, and nothing is kept", async () => {
+  // The link is the page's choice, not the reader's: the first value is never
+  // written, so the next visit without the link opens on what they chose.
+  const storage = fakeStorage({ vyarno_region: "plovdiv" });
+  const { mod } = await loadStores({ storage, search: "?city=varna" });
+  let current = null;
+  mod.region.subscribe((v) => (current = v))();
+  assert.equal(current, "varna");
+  assert.equal(read(storage, mod.REGION_KEY), "plovdiv", "following a link rewrote the choice");
+  for (const junk of ["?city=../x", "?city=VARNA", "?city=", "?town=varna"]) {
+    const { mod: again } = await loadStores({ storage: fakeStorage({}), search: junk });
+    again.region.subscribe((v) => (current = v))();
+    assert.equal(current, "", `${junk} was taken as a city`);
+  }
 });
 
 test("a junk saved region is ignored rather than rendered", async () => {
