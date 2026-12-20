@@ -53,7 +53,7 @@
     unemploymentHistory,
   } from "./lib/view/country.js";
   import { divisionRateState, fastestRisingDivision, heaviestDivision } from "./lib/view/basket.js";
-  import { rowId } from "./lib/view/prices.js";
+  import { groupQuery } from "./lib/view/prices.js";
   import { monthsSplit as monthsAreSplit } from "./lib/view/results.js";
   import {
     euro,
@@ -326,6 +326,8 @@
 
   /** Each year's inflation, December on December (`view/country.js#inflationByYear`). */
   const years = $derived(inflationByYear(calc.data.hicpHeadline));
+  /** A basket group's own list on `/ceni/`, as that page's menu addresses it. */
+  const ceniGroup = (code) => langHref(`/ceni/${groupQuery(code)}`, $lang);
   /** The two rows of the basket its sentence names, selected rather than summed. */
   const heaviest = $derived(heaviestDivision(calc.categories));
   const fastest = $derived(fastestRisingDivision(calc.categories));
@@ -1049,10 +1051,10 @@
           <tbody>
             {#each calc.categories as cat (cat.cp_code)}
               <tr>
-                <!-- The group's name is the way to every item in it on
-                     `/ceni/`, opened at that group. -->
+                <!-- The group's name is the way to every item in it: `/ceni/`
+                     narrowed to that group by its own menu. -->
                 <th scope="row">
-                  <a href={langHref(`/ceni/#${rowId(cat.cp_code)}`, $lang)}>
+                  <a href={ceniGroup(cat.cp_code)}>
                     <span class="l-bg">{cat.bg_name}</span>
                     <span class="l-en">{cat.en_name}</span>
                   </a>

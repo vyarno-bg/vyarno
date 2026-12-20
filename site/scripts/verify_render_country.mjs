@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import {} from "./render-dist.mjs";
 import { READY, shutdown, skip, withApp } from "./render-harness.mjs";
 import { chartsRead, filesOffered } from "./render-figures.mjs";
+import { priceGroups, priceRows, startGroup } from "../src/lib/view/prices.js";
 import { published } from "./published-payload.mjs";
 
 /**
@@ -1000,5 +1001,33 @@ test(
     }
   }
 );
+
+test("each basket group opens its own list on /ceni/", { skip }, async () => {
+  // The basket table names thirteen groups and /ceni/ lists every item in
+  // them, narrowed by its menu (`view/prices.js#startGroup`). A link naming a
+  // group that menu does not know opens the whole list, which reads as a link
+  // to nothing in particular.
+  const rows = priceRows(published("hicp_items"));
+  const known = new Set(priceGroups(rows).map((g) => g.code));
+  for (const lang of ["bg", "en"]) {
+    await withApp(
+      async (page, errors) => {
+        const hrefs = await page
+          .locator("#basket table tbody th a")
+          .evaluateAll((els) => els.map((a) => a.getAttribute("href")));
+        assert.equal(hrefs.length, 13, hrefs.join(" "));
+        for (const href of hrefs) {
+          const url = new URL(href, "https://vyarno.bg");
+          assert.equal(url.pathname, lang === "en" ? "/en/ceni/" : "/ceni/", href);
+          const group = startGroup(rows, url.searchParams.get("g"));
+          assert.ok(known.has(group), `${href} names no group /ceni/'s menu offers`);
+        }
+        assert.equal(new Set(hrefs).size, 13, "two groups open the same list");
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      lang === "en" ? "/en/how/" : "/how/"
+    );
+  }
+});
 
 test.after(shutdown);
