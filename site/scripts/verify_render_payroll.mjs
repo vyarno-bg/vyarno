@@ -66,6 +66,29 @@ test("the placeholder's payslip and comparator wait for a salary", { skip }, asy
   });
 });
 
+test("typing into the untouched pay field replaces the placeholder", { skip }, async () => {
+  // The €900 is real text in the box, so a reader who taps it and types their
+  // pay got «1850900» — or «9001850», by where the tap put the caret — and
+  // every figure on the page was then priced off that. A click and keystrokes
+  // rather than `fill()`, which replaces the value and cannot see this.
+  await withApp(async (page, errors) => {
+    const field = page.locator("#inSalary");
+    await field.click();
+    await page.keyboard.type("1850");
+    assert.equal(await field.inputValue(), "1850", "the placeholder was typed into, not over");
+
+    // Once the figure is the reader's own, entering the box must leave it
+    // alone: a field that selects itself on every focus turns fixing one digit
+    // into retyping the number.
+    await page.locator("#inRent").click();
+    await field.click();
+    await page.keyboard.type("5");
+    const edited = await field.inputValue();
+    assert.equal(edited.length, 5, `a second visit to the field replaced «1850» with «${edited}»`);
+    assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
+
 test("neither pay comparison is painted as a verdict", { skip }, async () => {
   // `--real` and `--erode` mean the reader's figure beat or lost to the
   // country's, and they are right where a quantity HAS a good end — a rent
