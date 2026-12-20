@@ -26,7 +26,8 @@
 # there is one, and the browser remembers the wrong one for as long as its
 # max-age says. So the deployment owns it, this file owns everything the
 # response body's policy needs, and `check-live-headers.mjs` reads the live
-# origin — which is where the two halves are seen together.
+# origin — which is where the two halves are seen together. It holds the edge's
+# HSTS to `scripts/hsts.mjs`: a year, this host only, no preload.
 
 /*
   # --- Content Security Policy -------------------------------------------
