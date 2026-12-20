@@ -53,7 +53,18 @@ test("the decimal separator follows the language", () => {
 
 test("integer() rounds rather than truncating", () => {
   assert.equal(integer(1999.6, "en"), "2,000");
-  assert.equal(integer(-0.4, "en"), "-0");
+  assert.equal(integer(-0.6, "en"), "-1");
+});
+
+test("a figure that prints as zero prints without a sign", () => {
+  // «-0,0%» and «-0» name a direction none of their digits shows, beside a
+  // «0,0%» for a figure as small the other way. `signed` already refuses it.
+  assert.equal(number(-0.04, 1, "bg"), "0,0");
+  assert.equal(integer(-0.4, "en"), "0");
+  assert.equal(number(-0, 2, "en"), "0.00");
+  // A digit that is not zero keeps the sign it rounds to.
+  assert.equal(number(-0.05, 1, "en"), "-0.1");
+  assert.equal(number(-12.34, 1, "bg"), "-12,3");
 });
 
 test("a decimal typed in either notation parses to the same number", () => {
@@ -96,11 +107,33 @@ test("an amount keeps its figure and drops the unit beside it", () => {
   assert.equal(parseAmount("1450"), 1450);
   // Pasted off a payslip, a listing, or the results card on this very page.
   assert.equal(parseAmount("€1 200,50"), 1200.5);
-  assert.equal(parseAmount("1 200 лв."), 1200);
+  assert.equal(parseAmount("1 200 EUR"), 1200);
+  assert.equal(parseAmount("1200 евро"), 1200);
   // The unit strip is `parseAmount`'s alone. A rate is a percentage, and one
   // that accepted «€2,75» would be reading a figure out of something that is
   // not one.
   assert.ok(Number.isNaN(parseDecimal("€2,75")));
+});
+
+test("a figure in another currency is no figure", () => {
+  // «1 956 лв.» with its unit dropped is €1 956, about twice the pay it names,
+  // and nothing on the page would say so.
+  for (const typed of ["1 956 лв.", "1956 лева", "BGN 1,956.00", "$1200"]) {
+    assert.equal(parseAmount(typed), null, typed);
+  }
+});
+
+test("a number is digits and one separator, never what `Number` makes of it", () => {
+  // `Number` reads «1e5» as 100 000 and «0x10» as 16: a salary the box never
+  // showed, priced through every row in the second person.
+  for (const typed of ["1e5", "0x10", "0b11", "Infinity", "1_000"]) {
+    assert.ok(Number.isNaN(parseDecimal(typed)), typed);
+    assert.equal(parseAmount(typed), null, typed);
+  }
+  // What a reader types on the way to a number still reads.
+  assert.equal(parseDecimal("1200,"), 1200);
+  assert.equal(parseDecimal(",5"), 0.5);
+  assert.equal(parseDecimal("+3,5"), 3.5);
 });
 
 test("an amount grouped in thousands reads as thousands in either notation", () => {
