@@ -47,7 +47,7 @@
   </div>
   <p class="tell mono">
     <span class="l-bg">
-      Стигнал си дотук по връзка от наша страница? Пиши на <a href="mailto:{CONTACT.general}">
+      Дотук те доведе връзка от наша страница? Пиши на <a href="mailto:{CONTACT.general}">
         {CONTACT.general}
       </a> и ще я оправим.
     </span>

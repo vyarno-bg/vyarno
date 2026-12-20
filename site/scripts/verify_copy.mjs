@@ -716,6 +716,36 @@ test("a short preposition takes its long form before its own consonant", () => {
   );
 });
 
+test("no sentence gives the reader a gender", () => {
+  // «си въвел», «Стигнал си», «си сигурен» agree with a man the app was never
+  // told it is talking to. «си» beside an -л participle is the second person
+  // in every Bulgarian sentence, which is what lets this run over all copy with
+  // no exception list. «сам» is left to review: «сайтът го казва сам» is fine.
+  const MASCULINE = new RegExp(
+    "(?<!\\p{L})(?:си\\s+(?:не\\s+)?\\p{L}+л|\\p{L}+л\\s+си|" +
+      "си\\s+(?:не\\s+)?(?:сигурен|готов|доволен|убеден|съгласен|длъжен))(?!\\p{L})",
+    "giu"
+  );
+  const offenders = [];
+  const check = (label, text) => {
+    for (const m of text.matchAll(MASCULINE))
+      offenders.push(`${label}: «${m[0].replace(/\s+/g, " ")}»`);
+  };
+  for (const [name, module] of COPY_MODULES)
+    for (const [path, value] of reachableStrings(module, name)) check(path, value);
+  for (const [path, src] of svelteFiles()) check(path, readerFacing(src));
+  for (const [path, src] of entryShells()) check(path, readerFacing(src));
+
+  assert.deepEqual(
+    offenders,
+    [],
+    "a past participle or adjective that agrees with a male reader. Use a form " +
+      "with no gender: the aorist with «ти» («ти въведе»), the present («въвеждаш»), " +
+      "a passive («въведените числа») or a noun (docs/writing-style.md §Pro-drop):\n  " +
+      offenders.join("\n  ")
+  );
+});
+
 // ---------------------------------------------------------------------------
 // Editorial rules: sentences that are commitments, not preferences
 // ---------------------------------------------------------------------------
