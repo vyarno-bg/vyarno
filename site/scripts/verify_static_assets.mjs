@@ -19,6 +19,7 @@ import { dirname, join } from "node:path";
 
 import { ORIGIN, newestAsOf, sitemapXml } from "./gen-sitemap.mjs";
 import { fillDate } from "./gen-jsonld.mjs";
+import { DEPLOY_GRACE_MINUTES, deployVerdict, edgeSwitch, foreignMarkup } from "./live-site.mjs";
 import { PAYLOADS } from "../src/lib/payloads.js";
 import {
   LANGS,
@@ -1244,4 +1245,60 @@ test("every drawing of the mark joins the two bars with one unbroken rule", () =
         "which is the one copy of this mark we cannot re-render."
     );
   }
+});
+
+test("a live site behind main is reported once a deploy has had its hour", () => {
+  const head = "6e54416aa0f3c1d2b4e5f60718293a4b5c6d7e8f";
+  const headAt = new Date("2026-12-20T09:00:00Z");
+  const after = (minutes) => new Date(headAt.getTime() + minutes * 60000);
+  const published = { hicp_headline: "2026-12-17", mortgage: "2026-12-03" };
+  const behind = {
+    commit: "9836869",
+    built_at: "2026-12-10T08:52:24Z",
+    data: { payloads: { hicp_headline: "2026-11-18", mortgage: "2026-12-03" } },
+  };
+  const ask = (live, now) => deployVerdict({ live, head, headAt, now, published });
+
+  assert.equal(ask({ ...behind, commit: "6e54416" }, after(600)).ok, true);
+  // The build is still running: the check must not report the deploy it is watching.
+  assert.equal(ask(behind, after(DEPLOY_GRACE_MINUTES)).ok, true);
+
+  const late = ask(behind, after(DEPLOY_GRACE_MINUTES + 1));
+  assert.equal(late.ok, false);
+  const said = late.lines.join("\n");
+  assert.match(said, /9836869.*6e54416/s, "names the live commit and main's");
+  assert.match(said, /hicp_headline: live 2026-11-18, main 2026-12-17/);
+  assert.doesNotMatch(said, /mortgage/, "a payload that is live is not listed as behind");
+
+  // A build that could not name its commit proves nothing about what is live.
+  for (const live of [null, {}, { commit: "unknown" }]) {
+    assert.equal(ask(live, after(600)).ok, false, JSON.stringify(live));
+  }
+});
+
+test("what the edge adds to a page is found, and names the switch behind it", () => {
+  const built =
+    '<script type="application/ld+json">{"@type":"WebSite"}</script>' +
+    '<script type="module" crossorigin src="/assets/main-CGnchkay.js"></script>' +
+    '<a href="mailto:contact@vyarno.bg">contact</a>';
+  assert.deepEqual(foreignMarkup(built), []);
+
+  const added = {
+    "Web Analytics":
+      "<script defer src='https://static.cloudflareinsights.com/beacon.min.js'></script>",
+    "JavaScript Detections":
+      "<script>(function(){var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js';})();</script>",
+    "Email Address Obfuscation": '<a href="/cdn-cgi/l/email-protection#a1b2">[email]</a>',
+  };
+  for (const [feature, markup] of Object.entries(added)) {
+    const found = foreignMarkup(built + markup);
+    assert.equal(found.length, 1, `${feature}: ${found}`);
+    assert.match(edgeSwitch(found[0]) ?? "", new RegExp(feature), found[0]);
+  }
+
+  // Reported all the same, and with no switch claimed for it: a script nobody
+  // recognises is not evidence for a feature somebody happens to know the name of.
+  const unknown = foreignMarkup(built + "<script>track()</script>");
+  assert.equal(unknown.length, 1);
+  assert.equal(edgeSwitch(unknown[0]), null);
 });

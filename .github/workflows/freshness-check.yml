@@ -37,6 +37,10 @@
 # alert reaches a maintainer with a fortnight in hand on the shortest cadence in
 # the table and longer on every other.
 #
+# **Two more jobs ask the live origin**, because neither a failed deploy nor a
+# script the CDN's dashboard adds to the page arrives as a commit: `deployed`
+# daily, `headers` with the weekly run. Their reasons are above each.
+#
 # Failure handling: a non-zero exit surfaces in the GitHub Actions UI
 # and (when configured in repo Notifications) emails the maintainer.
 # No external alert integration.
@@ -50,10 +54,15 @@ on:
     # get to it, which in December 2026 was a median 21 hours later, so
     # nothing below may depend on the day or the hour it runs at.
     - cron: "0 9 * * 1"
+    # Daily, and `deployed` is the only job that answers it: a build the host
+    # failed leaves readers on the old figures from that hour on, and a week is
+    # too long to learn of it. Each `if:` below compares against this string.
+    - cron: "20 3 * * *"
   workflow_dispatch:
 
 jobs:
   check:
+    if: github.event.schedule != '20 3 * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -189,3 +198,52 @@ jobs:
             FAIL=1
           fi
           exit "$FAIL"
+
+  # The two jobs below ask the live origin, and each is a job of its own with no
+  # `needs:`, so one that is red reports beside the others and never instead of
+  # them. `main` is checked out by name because the deployed site is built from
+  # it, whichever branch a run by hand was started on.
+  deployed:
+    name: deployed · the live site is the commit on main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Compare /version.json with main
+        # `live-site.mjs#deployVerdict` is the rule: an hour for a push to reach
+        # a reader, then the payloads the live site is behind on, by name.
+        run: |
+          set -euo pipefail
+          node site/scripts/check-live-version.mjs || {
+            echo "::error::The live site is not serving main's head. The lines above name what is behind and where to look."
+            exit 1
+          }
+
+  headers:
+    name: headers · the origin serves what the build wrote
+    if: github.event.schedule != '20 3 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Ask the origin for every header _headers declares, and its markup
+        # No install: the script imports nothing outside the repository. What it
+        # finds is changed in the CDN's dashboard by no commit, so a schedule is
+        # the only thing that notices, and each finding prints its own switch.
+        working-directory: site
+        run: |
+          set -euo pipefail
+          npm run check:headers || {
+            echo "::error::The live origin differs from what the build wrote. Each finding above names the dashboard switch behind it."
+            exit 1
+          }

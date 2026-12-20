@@ -744,6 +744,66 @@ def test_the_weekly_check_reads_the_data_pull_requests_and_never_merges_them() -
         )
 
 
+def test_the_live_site_is_asked_on_a_schedule_and_no_job_hides_another() -> None:
+    """A deploy the host failed, and a script its dashboard added, raise no run.
+
+    `main` carries the new figures and every check here is green while readers
+    keep the old ones, so `freshness-check.yml` asks the origin: `deployed`
+    daily, because a week is too long to serve stale figures unnoticed, and
+    `headers` weekly beside the payload ages. Each is its own job with no
+    `needs:`, so a dashboard finding that stays red for weeks cannot stand in
+    for a failed deploy. The daily cron is told apart by comparing
+    `github.event.schedule` with its own text, which breaks in silence when one
+    of the two strings is edited: every job would then answer every tick, or
+    the daily one would start nothing.
+
+    `ci.yml` is here for the same reason. A merge by the workflow token starts
+    no run, so its weekly cron is the only thing that checks `main` between two
+    pushes by a person.
+    """
+    workflows = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+    text = (workflows / "freshness-check.yml").read_text("utf-8")
+    crons = re.findall(r'^\s+- cron: "([^"]+)"\s*$', text, re.M)
+    jobs = dict(
+        zip(
+            re.findall(r"^  (\w+):\s*$", text.split("\njobs:\n")[1], re.M),
+            re.split(r"^  \w+:\s*$", text.split("\njobs:\n")[1], flags=re.M)[1:],
+            strict=True,
+        )
+    )
+    ran = {
+        name: "\n".join(line for line in body.splitlines() if not line.lstrip().startswith("#"))
+        for name, body in jobs.items()
+    }
+
+    assert "check-live-version.mjs" in ran["deployed"]
+    assert "check:headers" in ran["headers"]
+    for name in ("deployed", "headers"):
+        assert "needs:" not in ran[name], f"{name} waits on another job, which can hide it"
+        assert "ref: main" in ran[name], f"{name} must compare the origin with main"
+
+    skipped = {
+        name: re.findall(r"^    if: github\.event\.schedule != '([^']+)'\s*$", body, re.M)
+        for name, body in ran.items()
+    }
+    assert skipped["deployed"] == [], "the deploy check must answer every trigger"
+    assert skipped["check"] == skipped["headers"], skipped
+    assert len(skipped["check"]) == 1, skipped
+    assert skipped["check"][0] in crons, (
+        f"the weekly jobs skip {skipped['check'][0]!r}, which is not one of the "
+        f"crons this workflow declares ({crons}), so they answer the daily tick too"
+    )
+    assert len(crons) == 2, f"one weekly cron and one daily, not {crons}"
+
+    ci = (workflows / "ci.yml").read_text("utf-8")
+    triggers = ci.split("\non:\n")[1].split("\npermissions:")[0]
+    for trigger in ("push:", "pull_request:", "workflow_dispatch:", "schedule:"):
+        assert re.search(rf"^  {trigger}\s*$", triggers, re.M), f"ci.yml lost `{trigger}`"
+    assert re.search(r'^    - cron: "\d+ \d+ \* \* \d"\s*$', triggers, re.M), (
+        "ci.yml's schedule is no longer one weekly cron"
+    )
+
+
 def test_every_payload_an_arm_writes_is_owned_by_that_arm() -> None:
     """A payload whose stem does not match its arm never publishes, and CI goes green.
 
