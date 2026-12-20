@@ -17,7 +17,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-import { ORIGIN, newestAsOf, sitemapXml } from "./gen-sitemap.mjs";
+import { ORIGIN, dataLastmod, newestAsOf, sitemapXml } from "./gen-sitemap.mjs";
 import { fillDate } from "./gen-jsonld.mjs";
 import { DEPLOY_GRACE_MINUTES, deployVerdict, edgeSwitch, foreignMarkup } from "./live-site.mjs";
 import { PAYLOADS } from "../src/lib/payloads.js";
@@ -328,6 +328,22 @@ test("the sitemap's lastmod is the newest published as_of, not today", () => {
   assert.equal(newestAsOf([{ as_of: "soon" }, { as_of: "2026-02-01" }]), "2026-02-01");
   assert.equal(newestAsOf([{}, { as_of: null }]), null);
   assert.equal(newestAsOf([]), null);
+});
+
+test("a page's lastmod is its own payloads' newest as_of, not the site's", () => {
+  // `/credit/` reads two payloads and was dated by a HICP refresh it does not
+  // show. Each route's rows from the manifest, the newest of those and no other.
+  const byKey = Object.fromEntries(PAYLOADS.map(({ key }) => [key, { as_of: "2026-01-01" }]));
+  const onlyHome = PAYLOADS.find((p) => p.pages.includes("home") && !p.pages.includes("credit"));
+  const onCredit = PAYLOADS.find((p) => p.pages.includes("credit"));
+  byKey[onlyHome.key] = { as_of: "2026-12-17" };
+  byKey[onCredit.key] = { as_of: "2026-12-03" };
+  assert.equal(dataLastmod("home", byKey), "2026-12-17");
+  assert.equal(
+    dataLastmod("credit", byKey),
+    "2026-12-03",
+    `/credit/ took ${onlyHome.file}'s date, a payload it never fetches`
+  );
 });
 
 test("the sitemap omits lastmod rather than inventing one", () => {

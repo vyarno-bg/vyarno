@@ -64,12 +64,12 @@ import { periodLong } from "../src/lib/format.js";
 // still says any particular sentence.
 import { DOCS } from "../src/lib/legal.js";
 import { SUPPORT_COPY } from "../src/lib/support.js";
-import { PAYLOAD_FILES } from "../src/lib/payloads.js";
+import { PAYLOADS } from "../src/lib/payloads.js";
 import { cityRow, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
 // The date a crawler reads off the JSON-LD is the same value the sitemap's
 // <lastmod> carries, so the assertion computes it the same way rather than
 // restating the rule.
-import { LEGAL_LASTMOD, newestAsOf } from "./gen-sitemap.mjs";
+import { LEGAL_LASTMOD, dataLastmod } from "./gen-sitemap.mjs";
 import { PRERENDERED } from "./prerender.mjs";
 import { COPY, DIST, attribution, needsBuild, servedText, shipped } from "./render-dist.mjs";
 
@@ -603,7 +603,7 @@ test(
 );
 
 test(
-  "the served dateModified is the newest as_of shipped beside it",
+  "the served dateModified is the newest as_of among the payloads that page reads",
   { skip: needsBuild },
   async () => {
     // Freshness is what this product claims, and this is the field a crawler
@@ -614,9 +614,9 @@ test(
     // above are, so it stays green through every refresh and goes red the day
     // the step stops running. Pinning today's date would be the second copy
     // the slot exists to avoid.
-    const payloads = await Promise.all(PAYLOAD_FILES.map(shipped));
-    const newest = newestAsOf(payloads);
-    assert.match(String(newest), /^\d{4}-\d{2}-\d{2}$/, "no shipped payload carries an as_of");
+    const byKey = Object.fromEntries(
+      await Promise.all(PAYLOADS.map(async ({ key, file }) => [key, await shipped(file)]))
+    );
 
     // Parsed, not grepped. Every one of these entries explains its own
     // `dateModified` in a `<head>` comment, and `/support/` explains why it
@@ -634,20 +634,41 @@ test(
       return found[0];
     };
 
-    for (const page of [
-      ["index.html"],
-      ["how", "index.html"],
-      ["en", "index.html"],
-      ["en", "how", "index.html"],
+    // Per route, because the pages read different payloads: `/credit/` dated by
+    // a HICP refresh claims rates moved that did not.
+    for (const [route, pages] of [
+      [
+        "home",
+        [["index.html"], ["how", "index.html"], ["en", "index.html"], ["en", "how", "index.html"]],
+      ],
+      [
+        "market",
+        [
+          ["market", "index.html"],
+          ["en", "market", "index.html"],
+        ],
+      ],
+      [
+        "credit",
+        [
+          ["credit", "index.html"],
+          ["en", "credit", "index.html"],
+        ],
+      ],
     ]) {
-      assert.equal(
-        await dated(...page),
-        newest,
-        `${page.join("/")} does not state dateModified ${newest}, which is the ` +
-          "newest as_of across the payloads shipped beside it. A page whose " +
-          "figures moved and whose stated date did not is one a recency-weighted " +
-          "surface reads as older than it is."
-      );
+      const newest = dataLastmod(route, byKey);
+      assert.match(String(newest), /^\d{4}-\d{2}-\d{2}$/, `no ${route} payload carries an as_of`);
+      for (const page of pages) {
+        assert.equal(
+          await dated(...page),
+          newest,
+          `${page.join("/")} does not state dateModified ${newest}, the newest ` +
+            `as_of among the ${route} payloads shipped beside it. A page whose ` +
+            "figures moved and whose stated date did not is one a recency-weighted " +
+            "surface reads as older than it is, and one dated by a payload it does " +
+            "not show claims a change that did not happen."
+        );
+      }
     }
 
     for (const page of [
