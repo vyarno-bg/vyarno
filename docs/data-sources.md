@@ -189,6 +189,22 @@ code.
 Grepping a dataset ID in `data/published/` then finds every observation that
 came from it.
 
+### Who is asking, and how often
+
+Every request the Eurostat, ЕЦБ, НСИ and БНБ connectors make carries
+`sources.USER_AGENT`, and the release watcher's carries `watch.py#USER_AGENT`:
+a name and an address, so an operator can tell who is polling them and say so.
+имот.bg's connector sends the string [`legal.md`](./legal.md) quotes, and
+`sources/dv.py` sends none of its own.
+
+The watcher asks one host at most every two seconds, waits what a `Retry-After`
+asks for up to thirty, and stops asking a host that refused two files running
+until the next tick. НСИ sit behind a rate limiter that answered a third of
+December 2026's sweeps with 429, 403 or a 5xx, so **a probe refused while its
+release's window has been open starts the arm anyway**, six hours apart at
+most: the run reads with the connector's own client, and one that finds nothing
+new opens no pull request.
+
 ### The 2026-01-01 eurozone boundary
 
 Pre-2026 BG central-bank data and several Eurostat BG series have a
@@ -239,7 +255,8 @@ Two things follow that are worth knowing before touching either file:
 - **A refused probe is a warning, a wrong one is a red tick.** A timeout, 5xx,
   403 or 429 only warns where freshness-check reports the arm's outage within
   a quarter, which is every arm but `salary-dist`; a 404 or a missing marker
-  always fails (`watch.py#backed`).
+  always fails (`watch.py#backed`). Refused inside its own window, the arm is
+  started unseen (§"Who is asking, and how often").
 - **A widened window costs one request; a narrowed one costs a period.**
   `observed` in that table is evidence somebody gathered on a date, not a
   commitment the publisher made.

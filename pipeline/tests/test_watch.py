@@ -450,6 +450,135 @@ def test_a_refused_probe_is_a_warning_only_where_freshness_covers_it(
     assert _sources(printed), "a refused probe held back the arms that answered"
 
 
+def test_one_publisher_is_never_asked_twice_inside_the_gap(monkeypatch) -> None:
+    """НСИ's seven files went out 0.4 s apart, and 12 of December's 39 sweeps were refused."""
+    clock = [1000.0]
+    slept: list[float] = []
+
+    def _sleep(seconds: float) -> None:
+        slept.append(seconds)
+        clock[0] += seconds
+
+    monkeypatch.setattr(watch, "_asked", {})
+    monkeypatch.setattr(watch.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(watch.time, "sleep", _sleep)
+
+    watch._pace("www.nsi.bg")
+    assert slept == [], "the first request to a host waited for nothing"
+    clock[0] += 0.4
+    watch._pace("www.nsi.bg")
+    assert slept == [pytest.approx(watch.HOST_GAP - 0.4)]
+    watch._pace("ec.europa.eu")
+    assert len(slept) == 1, "one publisher's pace held up another's"
+    clock[0] += watch.HOST_GAP
+    watch._pace("www.nsi.bg")
+    assert len(slept) == 1, "a host last asked a full gap ago was made to wait again"
+
+
+def _status(code: int, retry_after: str | None = None) -> urllib.error.HTTPError:
+    headers = Message()
+    if retry_after is not None:
+        headers["Retry-After"] = retry_after
+    return urllib.error.HTTPError("u", code, "refused", headers, io.BytesIO())
+
+
+@pytest.mark.parametrize(
+    ("err", "seconds"),
+    [
+        (_status(429, "17"), 17.0),
+        (_status(503, "Sun, 20 Dec 2026 07:00:12 GMT"), 12.0),
+        (_status(429, "3600"), watch.RETRY_AFTER_MAX),  # a tick has ten minutes
+        (_status(429, "0"), watch.RETRY_WAIT),
+        (_status(429, "Sun, 20 Dec 2026 06:00:00 GMT"), watch.RETRY_WAIT),  # already past
+        (_status(429, "soon"), watch.RETRY_WAIT),
+        (_status(429), watch.RETRY_WAIT),
+        (TimeoutError("timed out"), watch.RETRY_WAIT),
+    ],
+)
+def test_a_host_that_says_when_to_come_back_is_given_that_long(monkeypatch, err, seconds) -> None:
+    """The retry waited a fixed three seconds whatever `Retry-After` said."""
+    now = datetime(2026, 12, 20, 7, 0, 0, tzinfo=UTC)
+    assert watch.retry_wait(err, now) == pytest.approx(seconds)
+
+    slept: list[float] = []
+    monkeypatch.setattr(watch.time, "sleep", slept.append)
+    monkeypatch.setattr(watch, "_fetch_marker", lambda _release: (_ for _ in ()).throw(err))
+    monkeypatch.setattr(watch, "retry_wait", lambda _err, _now: seconds)
+    with pytest.raises(watch.ProbeError):
+        watch.marker_of(WATCHED["hicp"][0])
+    assert slept == [seconds], "the probe did not wait what `retry_wait` told it to"
+
+
+def test_a_host_that_refused_twice_is_not_asked_again_that_tick(monkeypatch, tmp_path) -> None:
+    """НСИ refuse a runner, not a file: seven retries and seven waits buy the same answer.
+
+    The files that were not asked are still reported, never read as unchanged.
+    """
+    asked: list[str] = []
+
+    def _refuses_nsi(release):
+        asked.append(release.label)
+        if "НСИ" in release.label:
+            raise watch.ProbeError(f"{release.label}: HTTP Error 429", transient=True)
+        return PUBLISHED
+
+    monkeypatch.setattr(watch, "marker_of", _refuses_nsi)
+    result = watch.sweep(
+        tmp_path,
+        IN_WINDOW,
+        watch_all=True,
+        last_runs=_ran_at("2026-08-11T09:00:00Z"),
+        cadence=_manifest_cadence(),
+    )
+    nsi = [r.label for releases in WATCHED.values() for r in releases if "НСИ" in r.label]
+    assert len([label for label in asked if "НСИ" in label]) == watch.HOST_REFUSALS
+    assert sorted(result["refused"]) == sorted(nsi)
+    assert len(asked) == result["probed"]
+
+
+def test_an_arm_refused_inside_its_own_window_is_started_unseen(monkeypatch, tmp_path) -> None:
+    """НСИ refused the three housing probes on four ticks running with Q3 due, 19-20 December.
+
+    The ticks were green and nothing ran. The connector asks with its own
+    client and may get through, and a run that finds nothing new opens nothing.
+    """
+    monkeypatch.setattr(watch, "marker_of", _refusing("НСИ"))
+    now = datetime(2026, 12, 19, 15, 7, tzinfo=UTC)
+    runs = _ran_at("2026-12-19T15:00:00Z") | {
+        "nsi-housing": _runs(("success", "2026-09-29T18:07:00Z")),
+        "region-salary": _runs(("success", "2026-11-21T19:44:00Z")),
+    }
+
+    def _blind(history, at=now):
+        result = watch.sweep(tmp_path, at, True, history, _manifest_cadence())
+        return {
+            entry["source"]: entry["detected"]
+            for entry in result["refresh"]
+            if "refused" in entry["detected"]
+        }
+
+    told = _blind(runs)
+    assert set(told) == {"nsi-housing"}, "the wage arm's window is November's, not this one"
+    assert told["nsi-housing"].startswith("НСИ HPI_1.3.xlsx")
+
+    # Once it has run it is not started again on every refused tick after.
+    ran = runs | {"nsi-housing": _runs((None, "2026-12-19T15:08:00Z"))}
+    assert _blind(ran, datetime(2026, 12, 19, 20, 28, tzinfo=UTC)) == {}
+    # The next morning's band has opened since: one more look, after it closes.
+    assert set(_blind(ran, datetime(2026, 12, 20, 11, 30, tzinfo=UTC))) == {"nsi-housing"}
+    # Inside the band, twenty minutes after a run: every refused tick of a
+    # morning would otherwise start the arm again.
+    early = runs | {"nsi-housing": _runs(("success", "2026-12-21T07:10:00Z"))}
+    assert _blind(early, datetime(2026, 12, 21, 7, 30, tzinfo=UTC)) == {}
+    assert set(_blind(early, datetime(2026, 12, 21, 13, 10, tzinfo=UTC))) == {"nsi-housing"}
+    # No window open since the arm last ran: a refusal is only a refusal. And
+    # a hand run with no run history has nothing to space the dispatches by.
+    after = runs | {"nsi-housing": _runs(("success", "2026-12-29T20:00:00Z"))}
+    assert _blind(after, datetime(2026, 12, 30, 15, 7, tzinfo=UTC)) == {}
+    by_hand = watch.sweep(tmp_path, now, True, None, _manifest_cadence())
+    assert not any("refused" in entry["detected"] for entry in by_hand["refresh"])
+
+
 def test_freshness_reports_every_arm_s_outage_within_a_quarter_but_ses() -> None:
     """Which arms a refused probe may downgrade, against the manifest as it stands.
 

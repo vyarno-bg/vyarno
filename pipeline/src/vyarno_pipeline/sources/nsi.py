@@ -120,6 +120,7 @@ import httpx
 import openpyxl
 
 from vyarno_pipeline.regions import REGIONS, SOFIA_CITY_CODE
+from vyarno_pipeline.sources import HEADERS
 
 # Canonical URLs. If НСИ moves either,
 # `tests/test_nsi.py::test_connector_url_is_nsi_timeseries_xlsx` fails before a
@@ -305,7 +306,7 @@ def _latest_published_quarter(quarters: dict[str, float]) -> str | None:
 
 def _get_xlsx(url: str, timeout: float = 30.0) -> bytes:
     """Single GET with sane defaults. Raises on non-2xx."""
-    with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+    with httpx.Client(timeout=timeout, follow_redirects=True, headers=HEADERS) as client:
         r = client.get(url)
         r.raise_for_status()
         return r.content
@@ -827,7 +828,7 @@ def discover_housing_workbook(stem: str, topic: str, timeout: float = 30.0) -> s
     investigates, and a guessed name that happens to resolve to a DIFFERENT
     vintage is a wrong number nobody sees.
     """
-    with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+    with httpx.Client(timeout=timeout, follow_redirects=True, headers=HEADERS) as client:
         index = client.get(f"{NSI_PORTAL}/statistical-data/{topic}")
         index.raise_for_status()
         subs = sorted(set(re.findall(rf"statistical-data/{topic}/(\d+)", index.text)))

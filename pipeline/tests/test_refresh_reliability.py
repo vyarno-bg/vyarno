@@ -25,8 +25,9 @@ from pathlib import Path
 
 import httpx
 import pytest
+import respx
 
-from vyarno_pipeline.sources import dv
+from vyarno_pipeline.sources import USER_AGENT, bnb, dv, ecb, eurostat, nsi
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -233,3 +234,28 @@ def test_the_payroll_arm_exits_2_on_a_document_that_is_not_the_cited_act(
         f"a wrong document exited {exc.value.code}, expected 2 — a changed "
         "upstream is not a network failure and must not exit 4."
     )
+
+
+@respx.mock
+def test_every_request_a_connector_makes_says_who_is_asking() -> None:
+    """Four publishers were read as `python-httpx/x.y`, which names nobody.
+
+    CONTRIBUTING.md promises an honest `User-Agent`, and an operator who wants
+    this pipeline to slow down can only say so to a client that says who it is.
+    Every request, the two НСИ's page walk makes before its download included.
+    """
+    respx.get("https://e.test/cube").respond(json={})
+    respx.get("https://e.test/series").respond(json={})
+    respx.get("https://e.test/book.xlsx").respond(content=b"PK")
+    respx.get(f"{nsi.NSI_PORTAL}/statistical-data/9").respond(text="statistical-data/9/1")
+    respx.get(f"{nsi.NSI_PORTAL}/statistical-data/9/1").respond(text="timeseries/HPI_1.3.xlsx")
+
+    eurostat._get("https://e.test/cube", {})
+    ecb._fetch_with_retry("https://e.test/series", 5.0, lambda _payload: {})
+    bnb._download("https://e.test/book.xlsx")
+    nsi._get_xlsx("https://e.test/book.xlsx")
+    nsi.discover_housing_workbook("HPI_1.3", "9")
+
+    sent = [call.request.headers.get("user-agent") for call in respx.calls]
+    assert len(sent) == 6
+    assert set(sent) == {USER_AGENT}, f"a connector asked as {sorted(set(sent))}"

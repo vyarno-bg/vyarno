@@ -4,7 +4,8 @@ The mortgage stock and the revolving balances, published as XLSX. Their server
 omits a TLS intermediate, so the environment setup below comes before any fetch.
 
 [`data-sources.md`](../data-sources.md) is the index, the cross-cutting rules and
-the checklist for adding a connector.
+the checklist for adding a connector. Every request carries `sources.USER_AGENT`
+([`data-sources.md`](../data-sources.md) §"Who is asking, and how often").
 
 ## TLS setup (once per environment)
 

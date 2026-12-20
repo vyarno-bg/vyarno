@@ -64,6 +64,8 @@ from typing import Any
 
 import httpx
 
+from vyarno_pipeline.sources import HEADERS
+
 BASE = "https://data-api.ecb.europa.eu/service/data"
 DATAFLOW = "MIR"
 
@@ -244,7 +246,7 @@ def _fetch_with_retry(
     """
     for attempt in range(RETRIES):
         try:
-            with httpx.Client(timeout=timeout, follow_redirects=True) as client:
+            with httpx.Client(timeout=timeout, follow_redirects=True, headers=HEADERS) as client:
                 r = client.get(url)
                 r.raise_for_status()
                 return parse(r.json())

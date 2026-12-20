@@ -4,7 +4,9 @@ Wages by област and by economic activity, and the housing workbooks. Both 
 files are read in two language editions and each pins the other.
 
 [`data-sources.md`](../data-sources.md) is the index, the cross-cutting rules and
-the checklist for adding a connector.
+the checklist for adding a connector. Every request, the
+topic-page walk included, carries `sources.USER_AGENT`
+([`data-sources.md`](../data-sources.md) §"Who is asking, and how often").
 
 **The parse traps are in `nsi.py`'s module docstring**, beside the code that
 absorbs them: the two editions are not row-aligned and their sheet names differ,
