@@ -451,6 +451,12 @@
   --col-box: calc(var(--col) + 2 * var(--gutter));
   --measure-box: calc(var(--measure) + 2 * var(--gutter));
   --radius: 3px;
+  /* The way between pages is round and nothing else is, so a tab or a tile
+     reads as "go there" before its word does; `--radius` stays the corner of
+     what holds a figure. `docs/design.md` §"Two corners". */
+  --radius-pill: 999px;
+  --radius-tile: 12px;
+  --radius-card: 16px;
 }
 
 /**

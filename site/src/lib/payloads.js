@@ -79,7 +79,9 @@ function blocksBeside(p, blocks) {
  *                 it is a request every visitor to that page pays for and
  *                 nobody sees. `/legal/` and `/support/` name no payload at all
  *                 and fetch nothing, which is why they are absent from every
- *                 row rather than present with an empty list.
+ *                 row rather than present with an empty list. `directory` is
+ *                 `/vsichko/`, whose tools each carry a figure
+ *                 (`view/nav.js`).
  * - `cadenceDays` how long after a refresh a newer upstream figure is expected.
  *                 Past it the row is "due"; past 1.5× it is "overdue" and the
  *                 page raises the banner. See `view/freshness.js#payloadStatus`.
@@ -113,7 +115,7 @@ export const PAYLOADS = Object.freeze(
     {
       key: "hicpHeadline",
       file: "hicp_headline",
-      pages: ["home"],
+      pages: ["home", "directory"],
       // Eurostat's HICP release is monthly, mid-month, not pinned to a date.
       cadenceDays: 31,
       name: { bg: "Официална инфлация", en: "Official inflation" },
@@ -132,7 +134,7 @@ export const PAYLOADS = Object.freeze(
       // `/market/` reads one group of it — CP041, rent — beside the housing
       // figures. Cheaper than a second payload carrying the same Eurostat cell,
       // and it cannot disagree with the calculator about what rent did.
-      pages: ["home", "market"],
+      pages: ["home", "market", "directory"],
       cadenceDays: 31,
       name: { bg: "Инфлация по групи", en: "Inflation by group" },
       feeds: {
@@ -161,7 +163,7 @@ export const PAYLOADS = Object.freeze(
       file: "payroll",
       // `/market/` reads the table for the take-home figure in its
       // affordability rows.
-      pages: ["home", "market", "city", "salary"],
+      pages: ["home", "market", "city", "salary", "directory"],
       // Legislative, not statistical: the table changes on 1 January and when
       // parliament amends it. A year plus a day, so a January refresh landing
       // late is not reported as a skipped one.
@@ -275,7 +277,7 @@ export const PAYLOADS = Object.freeze(
       // `/market/` reads the `historical` blocks the calculator never opens:
       // one median per year per city, which is the price half of the cross-city
       // years-of-pay table.
-      pages: ["home", "market", "city"],
+      pages: ["home", "market", "city", "directory"],
       // imot.bg publishes no release calendar, so this is our own refresh
       // expectation rather than a schedule anyone promised us. A quarter,
       // because a €/m² average moves slowly enough that a month's lag is not a
@@ -372,7 +374,7 @@ export const PAYLOADS = Object.freeze(
     {
       key: "nsiHousing",
       file: "nsi_housing",
-      pages: ["market", "city"],
+      pages: ["market", "city", "directory"],
       // НСИ publish the quarter about three months after it closes and roughly
       // a week ahead of Eurostat's dissemination of the same figures, so this
       // moves on the same clock as `houseMarket` and slightly earlier.
@@ -391,7 +393,7 @@ export const PAYLOADS = Object.freeze(
       // handed over on new home loans, less the part that is a household
       // repricing a loan it already had, against what was paid for dwellings.
       // `/sdelka/` prices a buyer's loan off the same rate and limits.
-      pages: ["home", "credit", "market", "city", "deal"],
+      pages: ["home", "credit", "market", "city", "deal", "directory"],
       // ECB MIR and БНБ both publish monthly.
       cadenceDays: 31,
       name: { bg: "Лихва по жилищни кредити", en: "Home loan rate" },

@@ -243,6 +243,90 @@ export const COPY = {
   // `span` — the current page is not a link — and `aria-current` on something
   // with no link role states a position in a set the element is not in.
   hereK: { bg: ", тази страница", en: ", this page" },
+
+  // ---- The site's tools, as `nav.js` lists them -----------------------------
+  // ONE NAME PER THING, and it is the same word in the masthead, the phone's
+  // tab bar, the housing row, the tiles, `/vsichko/` and the footer. A page
+  // called «нето» in one place and «Заплатата: нето и бруто» in another is two
+  // things to a reader until they open both.
+  //
+  // Every name is ONE SHORT NOUN in both languages, because five of them share
+  // a 320px tab bar at 12px and nothing on this site goes under 11px to make a
+  // word fit. "Loan" rather than "Credit" for the reason «кредит» is the
+  // Bulgarian: it is what the contract calls it, and "credit" is what a card has.
+  navCalc: { bg: "Калкулатор", en: "Calculator" },
+  navPrices: { bg: "Цени", en: "Prices" },
+  navSalary: { bg: "Заплата", en: "Salary" },
+  // Both the masthead's entry and the group's heading: the four pages under it
+  // are what a reader buying or renting a home moves between.
+  navHousing: { bg: "Жилище", en: "Housing" },
+  navMarket: { bg: "Пазар", en: "Market" },
+  navCities: { bg: "Градове", en: "Cities" },
+  navDeal: { bg: "Сделка", en: "Deal" },
+  navCredit: { bg: "Кредит", en: "Loan" },
+  // `/how/` is the country's figures, which is what the calculator computes
+  // with. «Как смятаме» would promise the method, and the method is in the
+  // calculator's own drawer.
+  navNumbers: { bg: "Числата", en: "Numbers" },
+  navAll: { bg: "Всичко", en: "Everything" },
+  navGroupMoney: { bg: "Твоите пари", en: "Your money" },
+  navGroupNumbers: { bg: "За числата", en: "About the numbers" },
+  // What each tool answers, in one line under its name. A promise the page
+  // keeps on its first screen, never a feature list: the tile is read in the
+  // second it takes to decide whether to tap.
+  navCalcSays: { bg: "Колко е поскъпнал твоят живот", en: "How much dearer your own life got" },
+  navPricesSays: { bg: "Какво поскъпна от еврото насам", en: "What got dearer since the euro" },
+  navSalarySays: { bg: "От бруто до нето, ред по ред", en: "From gross to net, line by line" },
+  navMarketSays: {
+    bg: "Цените на жилищата у нас и в ЕС",
+    en: "Home prices here and across the EU",
+  },
+  navCitiesSays: {
+    bg: "Цената на квадратен метър във всеки град",
+    en: "The price of a square metre in each city",
+  },
+  navDealSays: {
+    bg: "Нотариус, данък и вписване за твоята цена",
+    en: "Notary, tax and registration at your price",
+  },
+  navCreditSays: {
+    bg: "Лихвите и колко струва един кредит",
+    en: "Interest rates and what a loan costs",
+  },
+  navNumbersSays: {
+    bg: "Официалните числа, с които смята калкулаторът",
+    en: "The official figures the calculator works from",
+  },
+  navAllSays: {
+    bg: "Всички страници на сайта на едно място",
+    en: "Every page of the site in one place",
+  },
+  // The live figure a tile carries, each beside what it counts and over whose
+  // it is. `view/nav.js` decides which figure and whether it is fresh enough to
+  // show; these only say it. The period is a slot, never a word in the string.
+  navFigCalc: { bg: "официална инфлация", en: "official inflation" },
+  navFigPrices: { bg: "храна от еврото насам", en: "food since the euro" },
+  navFigSalary: { bg: "нето от {gross} бруто", en: "net from {gross} gross" },
+  navFigMarket: { bg: "за година", en: "over a year" },
+  navFigCities: { bg: "{city}, на м²", en: "{city}, per m²" },
+  navFigCredit: { bg: "лихва по нови жилищни кредити", en: "on new home loans" },
+  navFigSource: { bg: "{who}, {when}", en: "{who}, {when}" },
+  navFigGazette: { bg: "ДВ бр. {issue} от {date}", en: "State Gazette no. {issue}, {date}" },
+  navWhoEurostat: { bg: "Евростат", en: "Eurostat" },
+  navWhoNsi: { bg: "НСИ", en: "NSI" },
+  navWhoEcb: { bg: "ЕЦБ", en: "ECB" },
+  navWhoImot: { bg: "имот.bg", en: "imot.bg" },
+  // `/vsichko/`. The lede says what the page is for a reader who arrived from
+  // a search result, where the masthead's «Всичко» explained nothing.
+  dirH1: { bg: "Всичко във Вярно", en: "Everything on Vyarno" },
+  dirLede: {
+    bg: "Всеки инструмент и всяка страница на сайта, подредени на едно място. Числата до тях са последните публикувани.",
+    en: "Every tool and page on the site, in one place. The figures beside them are the latest published.",
+  },
+  dirCitiesK: { bg: "Градовете поотделно", en: "Each city on its own" },
+  dirProjectCode: { bg: "Кодът в GitHub", en: "The code on GitHub" },
+  dirProjectFacebook: { bg: "Вярно във Facebook", en: "Vyarno on Facebook" },
+  dirProjectMail: { bg: "Пиши ни", en: "Write to us" },
   // What the masthead's wordmark is subtitled with, page by page. A tagline is
   // a prop rather than markup inside the header because the header is shared
   // and this is the one word in it that is about WHICH page you are on — and a
@@ -270,6 +354,7 @@ export const COPY = {
   taglineMarket: { bg: "имотен пазар", en: "the property market" },
   taglineLegal: { bg: "правна информация", en: "legal information" },
   taglineSupport: { bg: "подкрепа", en: "support" },
+  taglineAll: { bg: "всичко на едно място", en: "everything in one place" },
 
   // Inputs card
   yourNumbers: { bg: "Твоите числа", en: "Your numbers" },

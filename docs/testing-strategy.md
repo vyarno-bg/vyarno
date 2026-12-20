@@ -131,6 +131,7 @@ documentation actually has.
 | A UI string, or a rule about what a string may claim | `verify_copy.mjs` |
 | Which value the template passes to a function | `verify_wiring.mjs` |
 | Anything that has to be visible, positioned or coloured on the page | the `verify_render_*.mjs` suite for that region |
+| A page, or a way between pages | `nav.js` is the one list: `verify_render_prerender.mjs` fails a built page it does not reach |
 | Anything a reader gets on paper | `verify_render_print.mjs` — the one medium no other suite looks at, except `verify_render_deal.mjs` holding `/sdelka/`'s receipt to one sheet |
 | A legal document, the identity, or the licence claim | `verify_legal.mjs` |
 | Anything persisted to `localStorage` | `verify_stores.mjs` |
@@ -156,6 +157,7 @@ moves between modules moves its test with it.
 | The figures `/how/` renders with nobody in them | `view/country.js` | `verify_view_country.mjs` |
 | Which published field feeds which figure on `/market/` | `view/market.js` | `verify_view_market.mjs` |
 | What a property deal costs each side, under the rules of the day it is signed | `view/deal.js` | `verify_view_deal.mjs` |
+| Which live figure a tool's tile may quote | `view/nav.js` | `verify_view_nav.mjs` |
 
 A suite may CALL an export another suite owns — `verify_view_country.mjs` builds
 fixtures through `region.js#regionQuarter`, `verify_view_spend.mjs` cross-checks

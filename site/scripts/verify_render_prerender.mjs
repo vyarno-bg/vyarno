@@ -53,7 +53,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 // The page dates a figure with this, so an assertion about what a crawler
 // reads has to write the month the same way rather than approximating it.
@@ -78,6 +78,8 @@ import { cityPagePaths } from "./city-pages.mjs";
 import { cityHead, cityPage } from "../src/lib/view/city.js";
 import { euro } from "../src/lib/format.js";
 import { published } from "./published-payload.mjs";
+import { DIRECTORY, TOOLS } from "../src/lib/nav.js";
+import { langHref } from "../src/lib/stores.js";
 import { COPY, DIST, attribution, needsBuild, servedText, shipped } from "./render-dist.mjs";
 
 /**
@@ -717,6 +719,13 @@ test(
           ["en", "ceni", "index.html"],
         ],
       ],
+      [
+        "directory",
+        [
+          ["vsichko", "index.html"],
+          ["en", "vsichko", "index.html"],
+        ],
+      ],
     ]) {
       const newest = dataLastmod(route, byKey);
       assert.match(String(newest), /^\d{4}-\d{2}-\d{2}$/, `no ${route} payload carries an as_of`);
@@ -989,3 +998,41 @@ test(
     }
   }
 );
+
+test("no page the build writes is hidden from the navigation", { skip: needsBuild }, async () => {
+  // A page reached only from a sentence inside another page is a page most
+  // readers never find. `nav.js` is the masthead, the tab bar, the tiles and the
+  // footer, and `/vsichko/` lists the rest by name, so between them they are
+  // every way in: a page the build writes that neither reaches fails here, in
+  // either language.
+  const built = (await readdir(DIST, { recursive: true }))
+    .filter((file) => file.endsWith("index.html"))
+    .map((file) => `/${file.replaceAll("\\", "/").replace(/index\.html$/, "")}`)
+    .filter((path) => !path.includes("/_"));
+  const pages = new Set(built);
+  assert.ok(pages.has("/vsichko/") && pages.has("/en/market/varna/"), "the walk missed pages");
+
+  const reached = new Set();
+  for (const lang of ["bg", "en"]) {
+    for (const { href } of [...TOOLS, DIRECTORY]) reached.add(langHref(href.split("#")[0], lang));
+    const list = await servedText(...(lang === "bg" ? [] : ["en"]), "vsichko", "index.html");
+    for (const [, href] of list.matchAll(/<a\b[^>]*\shref="(\/[^"#]*)/g)) reached.add(href);
+  }
+  const hidden = built.filter((path) => !reached.has(path));
+  assert.deepEqual(
+    hidden,
+    [],
+    `the build writes ${hidden.join(", ")}, and neither nav.js nor /vsichko/ links it`
+  );
+
+  // And from the other end: every entry is a page, or an id on one.
+  for (const lang of ["bg", "en"]) {
+    for (const { id, href } of [...TOOLS, DIRECTORY]) {
+      const [path, fragment] = langHref(href, lang).split("#");
+      assert.ok(pages.has(path), `nav.js sends «${id}» to ${path}, which the build never writes`);
+      if (!fragment) continue;
+      const html = await servedText(...path.split("/").filter(Boolean), "index.html");
+      assert.ok(html.includes(`id="${fragment}"`), `${path} has no #${fragment} for «${id}»`);
+    }
+  }
+});

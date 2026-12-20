@@ -454,6 +454,7 @@ test("the generated sitemap carries every indexable page, /how/ included", () =>
       "/ceni/",
       "/legal/",
       "/support/",
+      "/vsichko/",
       "/en/",
       "/en/how/",
       "/en/market/",
@@ -463,6 +464,7 @@ test("the generated sitemap carries every indexable page, /how/ included", () =>
       "/en/ceni/",
       "/en/legal/",
       "/en/support/",
+      "/en/vsichko/",
     ],
     `gen-sitemap.mjs writes ${listed.join(", ")}. Every page that is not ` +
       "noindex belongs in it, and nothing robots.txt disallows does. Both " +
@@ -503,6 +505,7 @@ const ENTRIES = [
   { file: ["ceni", "index.html"], url: "/ceni/index.html" },
   { file: ["legal", "index.html"], url: "/legal/index.html" },
   { file: ["support", "index.html"], url: "/support/index.html" },
+  { file: ["vsichko", "index.html"], url: "/vsichko/index.html" },
   { file: ["en", "index.html"], url: "/en/index.html" },
   { file: ["en", "how", "index.html"], url: "/en/how/index.html" },
   { file: ["en", "market", "index.html"], url: "/en/market/index.html" },
@@ -512,6 +515,7 @@ const ENTRIES = [
   { file: ["en", "ceni", "index.html"], url: "/en/ceni/index.html" },
   { file: ["en", "legal", "index.html"], url: "/en/legal/index.html" },
   { file: ["en", "support", "index.html"], url: "/en/support/index.html" },
+  { file: ["en", "vsichko", "index.html"], url: "/en/vsichko/index.html" },
   { file: ["404.html"], url: "/404.html" },
 ];
 
@@ -631,7 +635,7 @@ test("every page a stranger is sent unfurls as a card, and the card is a file", 
         `${url} declares no og:image, so it unfurls with no picture at all. ` +
           "scripts/make_og_image.py draws one per page per language."
       );
-      // /legal/ and /support/ deliberately have none, and must not then claim a
+      // /legal/, /support/ and /vsichko/ deliberately have none, and must not then claim a
       // shape for a picture that is not there.
       assert.equal(meta["twitter:card"], undefined, `${url} names a card shape and no image`);
       continue;
@@ -800,6 +804,7 @@ test("every prerendered page has a mount point, and one place that empties it", 
     salary: "salary-main.js",
     deal: "deal-main.js",
     prices: "prices-main.js",
+    directory: "directory-main.js",
     notfound: "notfound-main.js",
   };
   for (const { name, pages } of PRERENDERED) {
@@ -1435,6 +1440,7 @@ test("the home page names the site, once, for the line above a search result", (
     "ceni",
     "legal",
     "support",
+    "vsichko",
   ].flatMap((p) => [
     [p, "index.html"],
     ["en", p, "index.html"],

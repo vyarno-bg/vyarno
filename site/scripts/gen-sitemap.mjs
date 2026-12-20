@@ -168,6 +168,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const salary = dataLastmod("salary", byKey);
   const deal = dataLastmod("deal", byKey);
   const prices = dataLastmod("prices", byKey);
+  const directory = dataLastmod("directory", byKey);
   const pages = [
     { loc: "/", lastmod: home, changefreq: "monthly" },
     { loc: "/how/", lastmod: home, changefreq: "monthly" },
@@ -178,6 +179,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { loc: "/ceni/", lastmod: prices, changefreq: "monthly" },
     { loc: "/legal/", lastmod: LEGAL_LASTMOD, changefreq: "yearly" },
     { loc: "/support/", changefreq: "yearly" },
+    { loc: "/vsichko/", lastmod: directory, changefreq: "monthly" },
     { loc: "/en/", lastmod: home, changefreq: "monthly" },
     { loc: "/en/how/", lastmod: home, changefreq: "monthly" },
     { loc: "/en/market/", lastmod: market, changefreq: "monthly" },
@@ -187,6 +189,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { loc: "/en/ceni/", lastmod: prices, changefreq: "monthly" },
     { loc: "/en/legal/", lastmod: LEGAL_LASTMOD, changefreq: "yearly" },
     { loc: "/en/support/", changefreq: "yearly" },
+    { loc: "/en/vsichko/", lastmod: directory, changefreq: "monthly" },
   ];
 
   pages.push(...citySitemapPages(byKey));
