@@ -307,6 +307,18 @@ export const COPY = {
   navFigMarket: { bg: "за година", en: "over a year" },
   navFigCities: { bg: "{city}, на м²", en: "{city}, per m²" },
   navFigCredit: { bg: "лихва по нови жилищни кредити", en: "on new home loans" },
+  // The deal's sample, in the words of the boxes a reader would leave as they
+  // are on `/sdelka/` to get the same receipt, and the four acts its lines
+  // cite, short enough for a tile half a phone wide.
+  navFigDeal: { bg: "разходи при {price}", en: "in costs at {price}" },
+  navFigDealAssumes: {
+    bg: "данък {pct}% като в София, без кредит и брокер",
+    en: "Sofia's {pct}% transfer tax, no loan, no broker",
+  },
+  navFigDealSource: {
+    bg: "Нотариалната тарифа, тарифата за вписванията, ЗМДТ, ЗДДС",
+    en: "Notary and Registry Agency fee tariffs, Local Taxes Act, VAT Act",
+  },
   navFigSource: { bg: "{who}, {when}", en: "{who}, {when}" },
   navFigGazette: { bg: "ДВ бр. {issue} от {date}", en: "State Gazette no. {issue}, {date}" },
   navWhoEurostat: { bg: "Евростат", en: "Eurostat" },
@@ -320,8 +332,8 @@ export const COPY = {
   // a search result, where the masthead's «Всичко» explained nothing.
   dirH1: { bg: "Всичко във Вярно", en: "Everything on Vyarno" },
   dirLede: {
-    bg: "Всеки инструмент и всяка страница на сайта, подредени на едно място. Числата до тях са последните публикувани.",
-    en: "Every tool and page on the site, in one place. The figures beside them are the latest published.",
+    bg: "Всеки инструмент и всяка страница на сайта, подредени на едно място. Числата до тях идват от последните публикувани данни и закони.",
+    en: "Every tool and page on the site, in one place. The figures beside them come from the latest published data and law.",
   },
   dirCitiesK: { bg: "Градовете поотделно", en: "Each city on its own" },
   dirProjectCode: { bg: "Кодът в GitHub", en: "The code on GitHub" },

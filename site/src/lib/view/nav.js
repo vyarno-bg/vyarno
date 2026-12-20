@@ -15,8 +15,10 @@
  * reader's day; with none, at build, only a payload with no date is refused,
  * the way `prerender.mjs` leaves every clock-dependent verdict to the tab.
  *
- * `/sdelka/` and `/how/` have none: the deal is the reader's own price, and the
- * country page is a dozen figures, none of which is its subject alone.
+ * The deal's figure is the one no payload carries: a receipt at a round
+ * price, by the law in force on `today`. `/how/` has none: it is a dozen
+ * figures, none of which is its subject alone, and the date of a refresh is
+ * the day our pipeline ran rather than a fact about any of them.
  *
  * One of the modules under `src/lib/view/`, paired with
  * `scripts/verify_view_nav.mjs`.
@@ -24,13 +26,14 @@
 import { COPY, t } from "../content.js";
 import { PAYLOADS } from "../payloads.js";
 import { bgNetSalary, payrollParams, rateFor } from "../mirror.js";
-import { dateShort, euro, number, percentSigned, periodLong } from "../format.js";
+import { dateShort, decimalText, euro, number, percentSigned, periodLong } from "../format.js";
 import { payloadStatus } from "./freshness.js";
 import { marketNsiNationalRate } from "./market.js";
 import { creditRates } from "./credit.js";
 import { payrollInForce } from "./payroll.js";
 import { EURO_BASE_YEAR, euroWindow } from "./basket.js";
 import { SOFIA_CITY_CODE } from "./region.js";
+import { buyerPanel, dealLawInForce } from "./deal.js";
 
 /**
  * The gross the salary tile converts. A round figure, said to be one, so the
@@ -38,6 +41,13 @@ import { SOFIA_CITY_CODE } from "./region.js";
  * earn (P7): the calculator's own €900 is a placeholder for the same reason.
  */
 export const NET_EXAMPLE_GROSS = 1500;
+
+/**
+ * The price the deal tile prices. Round, and said to be one, for the reason
+ * the salary tile's gross is: an example of the receipt, never a claim about
+ * what a home costs.
+ */
+export const DEAL_EXAMPLE_PRICE = 150000;
 
 /** The group of the basket the prices tile reads: food, «Храна». */
 export const FOOD_GROUP = "CP011";
@@ -163,12 +173,44 @@ function creditFigure(mortgage) {
 }
 
 /**
+ * The buyer's costs at the example price, every other box on `/sdelka/` as the
+ * page opens it: the highest municipal rate, which is Sofia's, the notary's
+ * VAT in, no loan, no broker. `buyerPanel` is the page's own call, so a reader
+ * who types the price there finds these digits in «Разходи общо».
+ */
+function dealFigure(today) {
+  const law = dealLawInForce(today);
+  const buyer = buyerPanel({
+    price: DEAL_EXAMPLE_PRICE,
+    taxValuation: null,
+    transferPct: law.transfer.maxPct,
+    reliefClaimed: false,
+    notaryDrafts: false,
+    commissionPct: null,
+    withLoan: false,
+    netSalary: null,
+    termYears: null,
+    mortgage: null,
+    day: today,
+  });
+  if (!buyer) return null;
+  return {
+    value: both((lang) => euro(buyer.costsCents / 100, lang, 2)),
+    what: both((lang) => t(COPY.navFigDeal, lang, { price: euro(DEAL_EXAMPLE_PRICE, lang) })),
+    assumes: both((lang) =>
+      t(COPY.navFigDealAssumes, lang, { pct: decimalText(buyer.transfer.pct, lang) })
+    ),
+    source: COPY.navFigDealSource,
+  };
+}
+
+/**
  * Every tool's figure, by tool id; a tool with none is absent or null.
  *
  * @param {Record<string, object|null>|null} payloads  a `loadAll()` result
  * @param {string} [today]  `view/freshness.js#sofiaDay`, "" at build
  * @returns {Record<string, {value: {bg: string, en: string}, what: {bg: string, en: string},
- *           source: {bg: string, en: string}} | null>}
+ *           assumes?: {bg: string, en: string}, source: {bg: string, en: string}} | null>}
  */
 export function toolFigures(payloads, today = "") {
   const read = (key) => quotable(payloads, key, today);
@@ -178,6 +220,7 @@ export function toolFigures(payloads, today = "") {
     salary: salaryFigure(read("payroll"), today),
     market: marketFigure(read("nsiHousing")),
     cities: citiesFigure(read("cityPrice")),
+    deal: dealFigure(today),
     credit: creditFigure(read("mortgage")),
   };
 }
