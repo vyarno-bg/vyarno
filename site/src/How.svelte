@@ -350,8 +350,8 @@
 
 <main id="main" class="wrap how">
   <h1>
-    <span class="l-bg">Числата за България, обяснени</span>
-    <span class="l-en">Bulgaria's numbers, explained</span>
+    <span class="l-bg">Инфлация, заплати и данъци в България, обяснени</span>
+    <span class="l-en">Inflation, wages and tax in Bulgaria, explained</span>
   </h1>
 
   <!-- **The lead names what every figure carries and stops.** The seven

@@ -173,8 +173,8 @@
 
 <main id="main" class="credit wrap">
   <h1>
-    <span class="l-bg">Кредитите в България</span>
-    <span class="l-en">Borrowing in Bulgaria</span>
+    <span class="l-bg">Лихвите по кредити в България</span>
+    <span class="l-en">Loan interest rates in Bulgaria</span>
   </h1>
   <!-- The scope, then what every figure on the page carries. The three
        sections after the rates were listed here as well, in the words of their
@@ -182,12 +182,14 @@
        headings and cannot click. -->
   <p class="lede">
     <span class="l-bg">
-      Какво струва да вземеш пари назаем в България: жилищен кредит, потребителски, овърдрафт,
-      кредитна карта. Всяко число е на БНБ или на ЕЦБ, с посочен период и връзка към източника.
+      Какво струва да вземеш пари назаем в България: жилищен (ипотечен) кредит, потребителски,
+      овърдрафт, кредитна карта. Всяко число е на БНБ или на ЕЦБ, с посочен период и връзка към
+      източника.
     </span>
     <span class="l-en">
-      What it costs to borrow money in Bulgaria: a home loan, a consumer loan, an overdraft, a
-      credit card. Every figure is BNB's or the ECB's, with its period and a link to the source.
+      What it costs to borrow money in Bulgaria: a home loan (mortgage), a consumer loan, an
+      overdraft, a credit card. Every figure is BNB's or the ECB's, with its period and a link to
+      the source.
     </span>
   </p>
 
