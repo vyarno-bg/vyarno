@@ -19,6 +19,10 @@
   const { calc, children } = $props();
 
   const fmt = (x) => number(x, 1, $lang);
+  // The window's name, by `view/basket.js#anchorKind`.
+  const when = $derived(
+    { y1: COPY.readoutY1, euro: COPY.readoutEuro, year: COPY.readoutSince }[calc.anchorKind]
+  );
 
   let zone = $state();
   let strip = $state();
@@ -67,12 +71,12 @@
   <div class="readout" class:solo={!calc.basketIsOwn} class:loose bind:this={strip}>
     <span class="when">
       <span class="l-bg">
-        {t(calc.anchor === "y1" ? COPY.readoutY1 : COPY.readoutSince, "bg", {
+        {t(when, "bg", {
           y: yearText(calc.anchor),
         })}
       </span>
       <span class="l-en">
-        {t(calc.anchor === "y1" ? COPY.readoutY1 : COPY.readoutSince, "en", {
+        {t(when, "en", {
           y: yearText(calc.anchor),
         })}
       </span>

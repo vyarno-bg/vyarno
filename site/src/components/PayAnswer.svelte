@@ -13,19 +13,26 @@
   const { calc } = $props();
 
   const fmt0 = (x) => integer(x, $lang);
+  // "Since 2025" would call the months since the changeover a year
+  // (`view/basket.js#anchorKind`).
+  const PAY_ANSWER = {
+    y1: COPY.payAnswerY1,
+    euro: COPY.payAnswerEuro,
+    year: COPY.payAnswerSince,
+  };
 </script>
 
 {#if calc.householdNet > 0}
   <p class="pay-answer">
     <span class="l-bg">
-      {@html t(calc.anchor === "y1" ? COPY.payAnswerY1 : COPY.payAnswerSince, "bg", {
+      {@html t(PAY_ANSWER[calc.anchorKind], "bg", {
         s: fmt0(calc.householdNet),
         e: fmt0(calc.extra),
         y: yearText(calc.anchor),
       })}
     </span>
     <span class="l-en">
-      {@html t(calc.anchor === "y1" ? COPY.payAnswerY1 : COPY.payAnswerSince, "en", {
+      {@html t(PAY_ANSWER[calc.anchorKind], "en", {
         s: fmt0(calc.householdNet),
         e: fmt0(calc.extra),
         y: yearText(calc.anchor),
