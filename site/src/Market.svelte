@@ -49,8 +49,6 @@
     marketNsiNationalRate,
     marketVolumeSeries,
     marketPriceIndexSeries,
-    marketPriceRateSeries,
-    marketVolumeAgainstPrices,
     marketAverageDealSeries,
     marketOverburdenSeries,
     marketPriceIndexRealSeries,
@@ -332,14 +330,6 @@
   const nsiNational = $derived(marketNsiNationalRate(data.nsiHousing));
   const volumeSeries = $derived(marketVolumeSeries(data.houseMarket));
   /**
-   * The count's movement and the price movement, on one row of quarters.
-   *
-   * The window is decided in `view/market.js`, not here: two panels drawn one
-   * above the other claim their columns describe the same quarters, and the two
-   * published records are of different lengths.
-   */
-  const pair = $derived(marketVolumeAgainstPrices(data.houseMarket));
-  /**
    * Which quarter of the year the newest count belongs to.
    *
    * The sawtooth on the count chart is the loudest thing on this page and it is
@@ -465,7 +455,6 @@
   const times = (value, decimals = 1) =>
     `×${number(indexTimesBase(value, indexScale.reference), decimals, $lang)}`;
   const flagKey = $derived(statusLettersUsed([indexSeries.flags, indexRealSeries.flags]));
-  const rateSeries = $derived(marketPriceRateSeries(data.houseMarket));
   const dealNewSeries = $derived(marketAverageDealSeries(data.houseMarket, "new"));
   const dealExistingSeries = $derived(marketAverageDealSeries(data.houseMarket, "existing"));
   const overburdenSeries = $derived(marketOverburdenSeries(data.houseMarketStructure));
@@ -1502,40 +1491,6 @@
          through one of them. A reader who goes looking for the quarter where
          the line touches ×1 does not find it. -->
     {#if indexSeries.points.length > 8}
-      <!-- One paragraph, and the join is what makes it one: the chart's unit is
-           a multiple of a year, and the same sentence has to say which year and
-           what it is not. The base is an ANNUAL average and the chart's key
-           says so («×1 = средното за {year} г.»), so nothing here repeats that
-           no quarter sits exactly on the rule. What no key can carry is why
-           there are points UNDER the rule at all. -->
-      <p>
-        <span class="l-bg">
-          Картинката отдолу мери друго: колко пъти са по-високи цените от една година, взета за
-          мерило. Тази година е {reading.baseYear} и на картинката е линията ×1. Тя е мерилото, а не началото
-          на редицата, затова вляво от нея има точки под ×1: тогава жилищата са стрували по-малко.
-        </span>
-        <span class="l-en">
-          The chart below measures something else: how many times higher prices are than one year
-          taken as the yardstick. That year is {reading.baseYear}, and on the chart it is the ×1
-          line. It is the yardstick rather than the start of the record, which is why there are
-          points below ×1 to the left of it: homes cost less then.
-        </span>
-      </p>
-
-      <p>
-        <span class="l-bg">
-          Двата реда мерят едно и също по два начина. Плътният брои пари, колко пъти повече пари се
-          дават за жилище. Но парите междувременно купуват по-малко от всичко; пунктираният маха
-          точно това и отговаря на другия въпрос: поскъпнали ли са жилищата повече от всичко друго,
-          което купуваме.
-        </span>
-        <span class="l-en">
-          The two lines measure the same thing two ways. The solid one counts money: how many times
-          more of it changes hands for a home. But money buys less of everything than it did; the
-          dashed one takes exactly that out and answers the other question: have homes got dearer
-          than everything else we buy.
-        </span>
-      </p>
       <!-- The two readings said out loud, from the payload. A chart answers
            «how much dearer» only for a reader who can read a line off an axis;
            this is the same two numbers in a sentence, and the second sentence
@@ -1814,79 +1769,26 @@
               : ""),
         }
       )}
-
-      <!-- The published rate, every quarter there is one ----------------- -->
-      {#if rateSeries.points.length > 8}
-        <p>
-          <!-- `mktRefZero` states what the rule at zero means. What it cannot
-               state is the misreading: a shorter column above the line is a
-               smaller rise, and it is read as a fall. -->
-          <span class="l-bg">
-            По-ниско стълбче над нулата значи по-малко поскъпване, а не поевтиняване: цените падат
-            само в тримесечията със стълбче под линията.
-          </span>
-          <span class="l-en">
-            A shorter column above the zero line is a smaller rise, not a fall: prices fell only in
-            the quarters whose column is below it.
-          </span>
-        </p>
-        {@const rateAxis = niceTicks(rateSeries.min, rateSeries.max)}
-        <figure class="chart">
-          <div class="plot" use:readout={reads(rateSeries, readAt(rateSeries, [], pct), "column")}>
-            {@render yAxis(
-              rateAxis.values.map((v) => ({
-                at: tickAt(v, rateAxis),
-                label: v === 0 ? "0" : pctAxis(v),
-              }))
-            )}
-            <svg
-              class="pane"
-              viewBox="0 0 {CH_W} {CH_H}"
-              role="img"
-              aria-label={t(COPY.mktChartRate, $lang, {
-                from: at(rateSeries.from),
-                to: at(rateSeries.to),
-                low: pct(rateSeries.trough?.value),
-                lowAt: at(rateSeries.trough?.period),
-                peak: pct(rateSeries.peak?.value),
-                peakAt: at(rateSeries.peak?.period),
-                last: pct(rateSeries.latest?.value),
-              })}
-            >
-              {@render gridlines(rateAxis)}
-              {@render yearRules(xTicks(rateSeries))}
-              {@render columns(rateSeries, (v) => pct(v), rateAxis)}
-              <line
-                class="plot-axis"
-                x1="0"
-                y1={yOf(0, rateAxis)}
-                x2={CH_W}
-                y2={yOf(0, rateAxis)}
-              />
-            </svg>
-            {@render xYears(xTicks(rateSeries))}
-          </div>
-          <figcaption>
-            <span class="l-bg">{COPY.mktRefZero.bg}</span>
-            <span class="l-en">{COPY.mktRefZero.en}</span>
-          </figcaption>
-        </figure>
-        <p class="ss tsrc">
-          {@render srcLine(
-            COPY.srcEurostat,
-            rateSeries.sourceUrl,
-            spanned(rateSeries),
-            rateSeries.apiUrl
-          )}
-        </p>
-        {@render numbersTable(
-          countLabel(COPY.mktOpenQuarters, rateSeries.points.length),
-          COPY.mktTblRateNumbers,
-          [COPY.mktColChange],
-          rowsOf(rateSeries),
-          (v) => pct(v)
-        )}
-      {/if}
+    {/if}
+    <!-- What the chart's unit is and what the two lines answer: how to read
+         it, one interaction away, rather than two paragraphs above it. -->
+    {#if indexSeries.points.length > 8}
+      {@render howMade({
+        bg:
+          `Картинката мери колко пъти са по-високи цените от една година, взета за мерило: ` +
+          `${reading.baseYear} г., линията ×1. Тя е мерилото, а не началото на редицата, затова ` +
+          `вляво от нея има точки под ×1: тогава жилищата са стрували по-малко. Плътният ред ` +
+          `брои пари, колко пъти повече пари се дават за жилище. Пунктираният маха поскъпването ` +
+          `на всичко останало и отговаря на другия въпрос: поскъпнали ли са жилищата повече от ` +
+          `всичко друго, което купуваме.`,
+        en:
+          `The chart measures how many times higher prices are than in one year taken as the ` +
+          `yardstick: ${reading.baseYear}, the ×1 line. It is the yardstick rather than the start ` +
+          `of the record, which is why there are points below ×1 to the left of it: ` +
+          `homes cost less then. The solid line counts money: how many times more of it changes ` +
+          `hands for a home. The dashed one takes the rise in everything else out and answers the other ` +
+          `question: have homes got dearer than everything else we buy.`,
+      })}
     {/if}
   </section>
 
@@ -2366,13 +2268,9 @@
         deal.avg.derivedFrom
       )}
 
-      <!-- «Колко години заплата струва едно жилище» is the card at the top of
-           the page rather than a second one here. It is built from this
-           section's own figure and НСИ's wage, and it belongs with the other
-           three answers rather than under the working: a reader who has to
-           reach the fourth section to learn how many years a home costs has
-           been made to earn an answer the page could have given them at the
-           top. -->
+      <!-- The years-of-pay tile at the top is built from this section's
+           figure and НСИ's wage, so the deal and its price in pay are read
+           off one cell. -->
     {/if}
   </section>
 
@@ -2568,208 +2466,6 @@
         for the same quarter. The two measure different things and neither is wrong.
       </span>
     </p>
-
-    <!--
-      The two figures a reader has to hold at once, on one row of quarters.
-
-      What people actually argue about is what prices and volume are doing at
-      the SAME time, and the two are two sections apart on a page that is
-      thousands of pixels tall at 360px. Assembling the answer from two charts
-      means carrying a percentage between them, which is a job this page should
-      not be leaving to a reader on the one question it is most often asked.
-
-      **It is drawn last, after both its halves have been met.** The lower panel
-      is the same series §prices draws whole, over the window the count series
-      allows — so a reader arrives here already knowing what that line measures,
-      and the pair is one new idea rather than two.
-
-      **ONE ROW OF QUARTERS, TWO SCALES, AND NO SENTENCE JOINING THEM.** The
-      window is the intersection of the two records (`marketVolumeAgainstPrices`),
-      because two panels stacked claim their columns describe the same quarters.
-      The scales stay apart because the two measure different things and one axis
-      would flatten the price line against swings four times its size — that is
-      a picture of the arrangement rather than of the data. And nothing here says
-      one moved the other: the page draws both and stops, which is the same
-      refusal the range strip states out loud. A reader with the two in front of
-      them can see what they do together and decide what it means.
-    -->
-    {#if pair.volume.points.length > 4}
-      <!-- The lower panel names where it came from, and that is the whole
-           repair. It is the series §prices draws over its own full window, cut
-           to the quarters the count reaches — so a reader who has already read
-           that section meets it twice, and without this clause the second
-           meeting is a new chart they have to place. -->
-      <!-- The three things the two panel labels cannot carry: one window, one
-           of the series already met, and two scales. WHAT each panel measures
-           and that both are a change rather than a level is written on each
-           panel and again in the key under the pair. -->
-      <p>
-        <span class="l-bg">
-          Двете картинки отдолу са за едни и същи тримесечия, всяка със собствена мярка. Долната е
-          редицата от <a href="#prices">„колко струва“</a>, тук само за тримесечията, за които има и
-          брой сделки.
-        </span>
-        <span class="l-en">
-          The two charts below cover the same quarters, each on its own scale. The bottom one is the
-          series from <a href="#prices">what it costs</a>, here only over the quarters that also
-          have a count.
-        </span>
-      </p>
-
-      {@const volumeChangeAxis = niceTicks(pair.volume.min, pair.volume.max)}
-      {@const priceChangeAxis = niceTicks(pair.price.min, pair.price.max)}
-      <div class="pair">
-        <p class="panel">
-          <span class="l-bg">{COPY.mktPanelDeals.bg}</span>
-          <span class="l-en">{COPY.mktPanelDeals.en}</span>
-        </p>
-        <figure class="chart">
-          <div
-            class="plot"
-            use:readout={reads(pair.volume, readAt(pair.volume, [], pct), "column")}
-          >
-            {@render yAxis(
-              volumeChangeAxis.values.map((v) => ({
-                at: tickAt(v, volumeChangeAxis),
-                label: v === 0 ? "0" : pctAxis(v),
-              }))
-            )}
-            <svg
-              class="pane"
-              viewBox="0 0 {CH_W} {CH_H}"
-              role="img"
-              aria-label={t(COPY.mktChartVolumeChange, $lang, {
-                from: at(pair.volume.from),
-                to: at(pair.volume.to),
-                low: pct(pair.volume.trough?.value),
-                lowAt: at(pair.volume.trough?.period),
-                peak: pct(pair.volume.peak?.value),
-                peakAt: at(pair.volume.peak?.period),
-                last: pct(pair.volume.latest?.value),
-              })}
-            >
-              {@render gridlines(volumeChangeAxis)}
-              {@render yearRules(xTicks(pair.volume))}
-              {@render columns(pair.volume, (v) => pct(v), volumeChangeAxis)}
-              <line
-                class="plot-axis"
-                x1="0"
-                y1={yOf(0, volumeChangeAxis)}
-                x2={CH_W}
-                y2={yOf(0, volumeChangeAxis)}
-              />
-            </svg>
-          </div>
-        </figure>
-
-        <p class="panel">
-          <span class="l-bg">{COPY.mktPanelPrices.bg}</span>
-          <span class="l-en">{COPY.mktPanelPrices.en}</span>
-        </p>
-        <!-- The x-axis is drawn once, under the lower panel, because there is
-             one row of quarters and two pictures of it. Repeated under the
-             upper one it reads as two windows that happen to agree.
-
-             **COLUMNS FROM ZERO, THE MARK THE PANEL ABOVE USES, AND THE SIGN IS
-             WHY.** Both panels draw a signed change, and on a signed series the
-             reading is which side of zero a quarter falls: a bar states that by
-             the side it is on, before a reader has been taught anything, which
-             is the argument the city column is drawn on. A line states it only
-             by crossing, and this line does not cross today — the record
-             Eurostat have published over the count's own window is positive
-             throughout, so zero sits on the floor of the box and reads as a
-             floor rather than as a line with a far side. The quarter prices
-             fall, a line dips and columns turn over.
-
-             It also stops the same series being two kinds of picture: §prices
-             draws these quarters as columns, and a reader who meets them again
-             here as a line has no way to see that they are the same figures. -->
-        <figure class="chart">
-          <div class="plot" use:readout={reads(pair.price, readAt(pair.price, [], pct), "column")}>
-            {@render yAxis(
-              priceChangeAxis.values.map((v) => ({
-                at: tickAt(v, priceChangeAxis),
-                label: v === 0 ? "0" : pctAxis(v),
-              }))
-            )}
-            <svg
-              class="pane"
-              viewBox="0 0 {CH_W} {CH_H}"
-              role="img"
-              aria-label={t(COPY.mktChartRate, $lang, {
-                from: at(pair.price.from),
-                to: at(pair.price.to),
-                low: pct(pair.price.trough?.value),
-                lowAt: at(pair.price.trough?.period),
-                peak: pct(pair.price.peak?.value),
-                peakAt: at(pair.price.peak?.period),
-                last: pct(pair.price.latest?.value),
-              })}
-            >
-              {@render gridlines(priceChangeAxis)}
-              {@render yearRules(xTicks(pair.price))}
-              {@render columns(pair.price, (v) => pct(v), priceChangeAxis)}
-              <line
-                class="plot-axis"
-                x1="0"
-                y1={yOf(0, priceChangeAxis)}
-                x2={CH_W}
-                y2={yOf(0, priceChangeAxis)}
-              />
-            </svg>
-            {@render xYears(xTicks(pair.price))}
-          </div>
-          <!-- The key to the rule both panels are drawn against, once, at the
-               foot of the pair. Once and not per panel: the paragraph above
-               says both are the same kind of change, the two boxes sit in one
-               block, and a second copy of it lands between the upper plot and
-               the lower panel's own label — two lines of mono, three words
-               apart, saying the same thing about two pictures a reader is
-               being asked to read as one. -->
-          <figcaption>
-            <span class="l-bg">{COPY.mktRefZero.bg}</span>
-            <span class="l-en">{COPY.mktRefZero.en}</span>
-          </figcaption>
-        </figure>
-      </div>
-      <p class="ss tsrc">
-        {@render srcLine(
-          COPY.srcEurostat,
-          pair.volume.sourceUrl,
-          spanned(pair.volume),
-          pair.volume.apiUrl
-        )}
-        <span class="sep">·</span>
-        {@render srcLine(
-          COPY.srcEurostat,
-          pair.price.sourceUrl,
-          spanned(pair.price),
-          pair.price.apiUrl
-        )}
-      </p>
-      {@render numbersTable(
-        countLabel(COPY.mktOpenQuarters, pair.volume.points.length),
-        COPY.mktTblPairNumbers,
-        [COPY.mktColSoldChange, COPY.mktColPriceChange],
-        rowsOf(pair.volume, [pair.price]),
-        (v) => pct(v)
-      )}
-      {@render ourSum(
-        {
-          bg:
-            `Горният ред е наша сметка от броя сделки: всяко тримесечие срещу същото тримесечие ` +
-            `година по-рано. Долният е числото, което Евростат публикува и не е сметнато тук. ` +
-            `Двете редици мерят различни неща и стоят една до друга, за да се видят заедно; ` +
-            `нищо на тази страница не твърди, че едното движи другото.`,
-          en:
-            `The top series is our arithmetic from the counts: each quarter against the same ` +
-            `quarter a year earlier. The bottom one is the figure Eurostat publish and is not ` +
-            `worked out here. The two measure different things and are drawn together so they ` +
-            `can be seen together; nothing on this page claims that either one moves the other.`,
-        },
-        pair.volume.derivedFrom
-      )}
-    {/if}
   </section>
 
   <!-- 4 -----------------------------------------------------------------
@@ -4578,41 +4274,11 @@
     height: 9px;
   }
 
-  /* The two panels on one row of quarters. The gap between them is small on
-     purpose — far enough apart they read as two charts that happen to be near
-     each other, which is the reading the shared window exists to prevent. The
-     label sits above its own plot rather than under it, so a reader meets the
-     name before the picture and the pair is not two unlabelled boxes and two
-     captions to match up. */
-  .pair {
-    margin-top: 12px;
-  }
-  .pair .chart {
-    margin-top: 4px;
-  }
-  /* THE ONE PLACE ON THIS PAGE WHERE THE GUTTER IS NOT `auto`, and the pair is
-     why. Every other plot sizes its label column to its own longest tick, which
-     is right for a chart standing alone and wrong for two stacked: two grids
-     cannot share an `auto` column, so «−28,3%» over «0» sets one panel's plot
-     8px narrower than the other's and the two windows no longer line up. A
-     quarter drawn above a different quarter is the one thing the shared window
-     exists to prevent, and it would be a CSS accident rather than a wiring one.
-
-     5.5ch holds a whole signed percentage with its sign and its unit — «−100%»
-     — which is the widest label either of these axes can produce, since an axis
-     tick here is written without a decimal.
-     `verify_render_market.mjs` measures the two plot boxes against each other,
-     so a label that outgrows this is a red test rather than a picture that has
-     quietly stopped being one. */
-  .pair .plot {
-    grid-template-columns: 5.5ch minmax(0, 1fr);
-  }
   /* The panel label is separated from its own plot the same way the table's
      head is separated from its cells: a rule, so the words read as a caption
      ABOUT the box rather than as the top line of it. It runs the full measure
      rather than stopping at the plot's left edge, because the label belongs to
-     the whole panel — the axis in the gutter included. Unscoped from `.pair`:
-     §ratio's plot is drawn alone and needs the label most. */
+     the whole panel, the axis in the gutter included. */
   .panel {
     margin-top: 14px;
     padding-bottom: 6px;

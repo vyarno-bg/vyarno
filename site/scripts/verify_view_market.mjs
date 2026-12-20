@@ -31,9 +31,6 @@ import {
   marketPriceIndexRealSeries,
   marketIndexReading,
   marketRent,
-  marketPriceRateSeries,
-  marketVolumeChangeSeries,
-  marketVolumeAgainstPrices,
   marketAverageDealSeries,
   marketOverburdenSeries,
   marketBorrowedShare,
@@ -875,12 +872,9 @@ test("a series asked for one purchase type never comes back with another's", () 
   // map and one lift-out reads all of them, so a fall-through to `total`
   // collapses the split everywhere at once: the two average-deal lines the
   // chart draws APART — the gap between them is what the mix caveat is about —
-  // land on top of each other, and the new-build rate is labelled new while
-  // reading the total. Three distinct series is the property, held over both
-  // functions that take the argument rather than over one of them.
+  // land on top of each other. Three distinct series is the property.
   for (const [name, of] of [
     ["avg deal", (purchase) => marketAverageDealSeries(HOUSE_MARKET, purchase)],
-    ["price rate", (purchase) => marketPriceRateSeries(HOUSE_MARKET, purchase)],
   ]) {
     const values = ["total", "new", "existing"].map((p) => of(p).latest?.value);
     assert.ok(
@@ -917,10 +911,6 @@ test("each drawn series carries the level its own units are defined against", ()
     [100, "indexReal", marketPriceIndexRealSeries(market)],
     // A signed change: zero is the reading, so the axis has to contain it by
     // definition rather than by whatever the data happened to do.
-    [0, "rate", marketPriceRateSeries(market)],
-    [0, "volumeChange", marketVolumeChangeSeries(market)],
-    [0, "pairVolume", marketVolumeAgainstPrices(market).volume],
-    [0, "pairPrice", marketVolumeAgainstPrices(market).price],
     // A share that CROSSES zero: a year below the rule is one the loan book
     // shrank, so the axis has to contain it by definition rather than by
     // whatever the three publishers happened to do that decade.
@@ -1082,12 +1072,8 @@ test("every market series a chart is drawn from contains zero in its scale", () 
     borrowedNet: borrowed.net,
     borrowedGross: borrowed.gross,
     volume: marketVolumeSeries(market),
-    volumeChange: marketVolumeChangeSeries(market),
-    pairVolume: marketVolumeAgainstPrices(market).volume,
-    pairPrice: marketVolumeAgainstPrices(market).price,
     index: marketPriceIndexSeries(market),
     indexReal: marketPriceIndexRealSeries(market),
-    rate: marketPriceRateSeries(market),
     dealNew: marketAverageDealSeries(market, "new"),
     dealExisting: marketAverageDealSeries(market, "existing"),
     overburden: marketOverburdenSeries(structure),
@@ -1183,109 +1169,6 @@ test("Eurostat's flags reach the page at the periods they are on, and nowhere el
     );
   }
   assert.deepEqual(statusLettersUsed([{}, null]), []);
-});
-
-test("the rate line does not borrow the index's flags", () => {
-  // `annual_rate_pct` and `status_by_period` are siblings under `price_index`,
-  // so wiring the rate chart to the map beside it is one line and looks right.
-  // It is not: Eurostat flag `prc_hpi_q` per unit, and the map published is
-  // `I15_Q`'s while the rate is `RCH_A`. Their estimate blocks sit a year apart
-  // — 2005-Q1..2009-Q1 against 2006-Q1..2010-Q1 — so the index's letters on the
-  // rate line would mark four quarters that carry no estimate and leave four
-  // that do. `docs/sources/eurostat.md` §"The property cubes" has the probe.
-  const market = read("house_market");
-  if (!market) return;
-
-  const rate = marketPriceRateSeries(market);
-  assert.ok(rate.points.length > 8, "the rate series is empty, so this proves nothing");
-  assert.equal(rate.flags, undefined, "the rate series carries flags it cannot have earned");
-  // And the letters really do disagree, so the guard above is not defending a
-  // difference that has quietly gone away.
-  const indexFlags = marketPriceIndexSeries(market).flags;
-  const ratePeriods = new Set(rate.points.map((p) => p.period));
-  assert.ok(
-    Object.keys(indexFlags).some((period) => !ratePeriods.has(period)),
-    "every index-flagged quarter is on the rate line too, so check whether the units still differ"
-  );
-});
-
-test("the count's year-on-year series compares like quarters, and says it is ours", () => {
-  // The change beside the count is one quarter against the same quarter a year
-  // earlier; this is the same arithmetic over the whole record, and the whole
-  // record is what says whether a given quarter's movement is an ordinary one.
-  const change = marketVolumeChangeSeries(HOUSE_MARKET);
-
-  // The fixture holds 2025-Q1, 2025-Q4 and 2026-Q1. Only one of those has the
-  // same quarter a year behind it, so only one change exists — a series that
-  // returned three would be comparing whatever key sits four places back.
-  assert.deepEqual(
-    change.points.map((p) => p.period),
-    ["2026-Q1"]
-  );
-  assert.ok(near(change.points[0].value, ((16227 - 15000) / 15000) * 100, 1e-9));
-
-  // 2025-Q4 is the neighbouring quarter and the higher count, and it is exactly
-  // what a quarter-on-quarter reading would compare 2026-Q1 against. A change
-  // computed that way is −18.9% here by coincidence and measures the calendar.
-  assert.ok(change.points[0].value > 0, "the change is falling, so it was read against Q4");
-
-  // It is Eurostat's count and our division, so it carries what re-runs it —
-  // and it cites the count's own cube, never `avg_deal_eur`'s pair of queries.
-  assert.deepEqual(change.derivedFrom, [HOUSE_MARKET.deals.api_url]);
-  assert.equal(change.sourceUrl, HOUSE_MARKET.deals.source_url);
-  assert.equal(change.reference, 0, "a signed series drawn without its zero rule");
-
-  assert.deepEqual(marketVolumeChangeSeries(null).points, []);
-  assert.deepEqual(marketVolumeChangeSeries({}).derivedFrom, null);
-});
-
-test("the two panels drawn together are restricted to the quarters they share", () => {
-  // Two plots stacked one above the other claim their columns describe the same
-  // quarters, and the two published records are not the same length: Eurostat
-  // publish the price rate from long before they publish the transaction
-  // counts. Drawn on their own windows the panels put a quarter above a quarter
-  // years away from it — every digit published, both axes honest, and the one
-  // thing the arrangement asserts false. The restriction is here rather than in
-  // the template so a caller cannot express the wrong pairing.
-  const market = read("house_market");
-  if (!market) return; // no refresh in this checkout
-
-  const { volume, price } = marketVolumeAgainstPrices(market);
-  const rate = marketPriceRateSeries(market);
-  const change = marketVolumeChangeSeries(market);
-
-  assert.deepEqual(
-    volume.points.map((p) => p.period),
-    price.points.map((p) => p.period),
-    "the two panels are drawn over different quarters"
-  );
-  assert.equal(volume.from, price.from);
-  assert.equal(volume.to, price.to);
-  assert.ok(volume.points.length > 4, "the pair is too short to draw");
-
-  // The published rate reaches back further than the counts do, so the shared
-  // window has to be SHORTER than one of the two records — if it is not, this
-  // test would pass on an implementation that did no restricting at all.
-  assert.ok(
-    rate.points.length > price.points.length,
-    `the price record is ${rate.points.length} quarters and the shared window ` +
-      `${price.points.length}. With the two equal, nothing here would catch a pair drawn on ` +
-      "two different windows."
-  );
-  // …and the change's own record is what the strip places, so it is NOT cut to
-  // the shared window: the two callers want different things from one series.
-  assert.equal(change.points.length, volume.points.length);
-
-  // Each panel keeps its own publisher and its own extremes. One scale over the
-  // two would flatten a rate that moves within twenty points against a count
-  // that has moved by ninety.
-  assert.equal(price.sourceUrl, market.price_index.source_url);
-  assert.equal(volume.sourceUrl, market.deals.source_url);
-  assert.deepEqual(volume.derivedFrom, [market.deals.api_url]);
-  assert.notEqual(volume.max, price.max);
-
-  assert.deepEqual(marketVolumeAgainstPrices(null).volume.points, []);
-  assert.deepEqual(marketVolumeAgainstPrices({}).price.points, []);
 });
 
 test("the six city sparklines are drawn against one shared scale", () => {

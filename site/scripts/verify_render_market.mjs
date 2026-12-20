@@ -265,31 +265,11 @@ test(
       return Math.min(...drawn) / Math.max(...drawn);
     };
 
-    // The count's year-on-year change, worked out here rather than imported —
-    // a test that called the wiring's own function would agree with it however
-    // wrong both were. Read off the LABEL a year back, which is the property
-    // `verify_mirror_math.mjs` holds from the other side.
-    const counts = market.deals.series_by_period;
-    const yoy = {};
-    for (const period of Object.keys(counts).sort()) {
-      const [year, quarter] = period.split("-");
-      const before = counts[`${Number(year) - 1}-${quarter}`]?.total;
-      if (Number.isFinite(before) && before !== 0) {
-        yoy[period] = ((counts[period].total - before) / before) * 100;
-      }
-    }
-    // The two panels are drawn over the quarters they SHARE, so the price panel
-    // is a slice of the published rate rather than the whole record.
-    const shared = Object.keys(yoy).filter((p) =>
-      Number.isFinite(market.price_index.annual_rate_pct[p]?.total)
-    );
-    const pairPrice = shared.map((p) => market.price_index.annual_rate_pct[p].total);
-
     const borrowed = marketBorrowedShare(market, payload("credit"), payload("mortgage"));
 
     // **In the order the page draws them**, which is the order a reader meets
-    // them in: what a home costs, then what one changed hands for, then how
-    // many did, then the two of those on one row of quarters, then the burden.
+    // them in: what a home costs, against the EU, what one changed hands for,
+    // how many did, what was borrowed, and the burden.
     const expected = [
       // Both index lines share one scale, so the nominal line's extremes are
       // drawn against whichever of the two maxima is larger.
@@ -300,7 +280,6 @@ test(
           Math.max(100, ...Object.values(market.price_index_real.series_by_period))
         ),
       ],
-      ["annual price change", ratioOf(col(market.price_index.annual_rate_pct, "total"), 0)],
       // Bulgaria's line, in money, as the section opens: the neighbour and
       // the EU are drawn on the same scale as `.second` lines.
       ["Bulgaria against the EU", ratioOf(Object.values(market.price_index_eu.series_by_geo.BG))],
@@ -308,14 +287,6 @@ test(
       // boxes over the NEW line — that is the series whose extremes are drawn.
       ["average deal", ratioOf(col(market.avg_deal_eur.series_by_period, "new"))],
       ["dwellings sold", ratioOf(col(market.deals.series_by_period, "total"))],
-      [
-        "the change in dwellings sold",
-        ratioOf(
-          shared.map((p) => yoy[p]),
-          0
-        ),
-      ],
-      ["prices over the same quarters", ratioOf(pairPrice, 0)],
       // The one chart here whose drawn values are in no payload: each line is
       // one publisher's lending over another's turnover, and recomputing the
       // join a third time would duplicate what `verify_view_market.mjs` pins
@@ -991,7 +962,7 @@ test("the marked columns are the quarters the year-on-year figure compares", { s
   //
   // The failure it guards is drawing every fourth column by position. That is
   // the same quarter each year only while nothing is missing, and it is exactly
-  // the mistake `yearOnYearChanges` refuses to make with the numbers — a chart
+  // the mistake `quarterYearAgo` refuses to make with the numbers — a chart
   // marked one way and a percentage computed the other would disagree with
   // nothing to say which was right.
   const market = payload("house_market");
@@ -1067,64 +1038,6 @@ test("the marked columns are the quarters the year-on-year figure compares", { s
         route.fulfill({ contentType: "application/json", body: JSON.stringify(served) })
       );
     }
-  );
-});
-
-test("the two panels drawn together are drawn over the same box", { skip }, async () => {
-  // Two plots stacked one above the other claim their columns describe the same
-  // quarters. `marketVolumeAgainstPrices` makes that true of the DATA; this is
-  // the other half, and it fails for a reason no wiring test can see: the label
-  // gutter beside a plot is sized to that plot's own longest tick, so two
-  // panels whose axes read «−28,3%» and «0» are drawn at different widths and
-  // the same quarter lands at two different x positions. Every figure stays
-  // published and every axis stays honest, and the picture makes a comparison
-  // nobody can trust.
-  await withApp(
-    async (page, errors) => {
-      const boxes = await page.evaluate(() =>
-        [...document.querySelectorAll("main.market .pair svg.pane")].map((el) => {
-          const r = el.getBoundingClientRect();
-          return { left: r.left, right: r.right };
-        })
-      );
-      assert.equal(boxes.length, 2, `the pair draws ${boxes.length} panels`);
-      // A pixel of tolerance for sub-pixel layout, and nothing like the eight a
-      // differently-sized gutter opens.
-      assert.ok(
-        Math.abs(boxes[0].left - boxes[1].left) < 1 &&
-          Math.abs(boxes[0].right - boxes[1].right) < 1,
-        `the two panels are drawn over [${boxes[0].left.toFixed(1)}, ${boxes[0].right.toFixed(1)}] ` +
-          `and [${boxes[1].left.toFixed(1)}, ${boxes[1].right.toFixed(1)}]. They share one row of ` +
-          "quarters, so a quarter in the top panel sits above a different quarter in the bottom one."
-      );
-
-      // …and the window is drawn once, under the lower panel. Two axes read as
-      // two windows that happen to agree.
-      assert.equal(
-        await page.locator("main.market .pair .xyears").count(),
-        1,
-        "the pair draws its own window twice"
-      );
-      assert.equal(
-        await page.locator("main.market .pair .xaxis").count(),
-        0,
-        "the pair labels only the two ends of a window a reader has to read a middle out of"
-      );
-
-      // Every year in the window is a rule in BOTH panels, at the same place.
-      // The rules are what carry a column down onto the line under it, and one
-      // panel ruled and the other not is an alignment a reader cannot check.
-      const rules = await page.evaluate(() =>
-        [...document.querySelectorAll("main.market .pair svg.pane")].map((el) =>
-          [...el.querySelectorAll("line.plot-year")].map((l) => Number(l.getAttribute("x1")))
-        )
-      );
-      assert.deepEqual(rules[0], rules[1], "the two panels rule different years");
-      assert.ok(rules[0].length > 3, `the pair draws ${rules[0].length} year rules`);
-      assert.deepEqual(errors, [], errors.join(" | "));
-    },
-    "/market/",
-    { viewport: { width: 360, height: 800 } }
   );
 });
 

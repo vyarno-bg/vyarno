@@ -3037,10 +3037,6 @@ export const COPY = {
     bg: "Индекс на цените на жилищата по тримесечия",
     en: "House price index by quarter",
   },
-  mktTblRateNumbers: {
-    bg: "Годишна промяна на цените по тримесечия",
-    en: "Annual price change by quarter",
-  },
   mktTblVolumeNumbers: {
     bg: "Брой продадени жилища по тримесечия",
     en: "Dwellings sold by quarter",
@@ -3082,10 +3078,6 @@ export const COPY = {
     bg: "Цената на жилищата спрямо {base} г., по тримесечия от {from} до {to}. В пари: най-ниско ×{low} през {lowAt}, най-високо ×{peak} през {peakAt}, а за {to} е ×{last}. Спрямо всичко друго, което купуваме: най-високо ×{realPeak} през {realPeakAt}, а за {to} е ×{realLast}.",
     en: "House prices against {base}, by quarter from {from} to {to}. In money: the lowest is ×{low} in {lowAt}, the highest ×{peak} in {peakAt}, and for {to} it is ×{last}. Against everything else we buy: the highest is ×{realPeak} in {realPeakAt}, and for {to} it is ×{realLast}.",
   },
-  mktChartRate: {
-    bg: "Годишна промяна на цените на жилищата по тримесечия, от {from} до {to}. Най-ниска стойност {low} през {lowAt}, най-висока {peak} през {peakAt}; за {to} е {last}.",
-    en: "Annual change in house prices by quarter, {from} to {to}. The lowest is {low} in {lowAt} and the highest {peak} in {peakAt}; for {to} it is {last}.",
-  },
   mktChartDeal: {
     bg: "Средно платено за жилище по тримесечия, от {from} до {to}, отделно за ново строителство и за съществуващи жилища. За {to} са {new} евро за ново и {existing} евро за съществуващо.",
     en: "Average paid per dwelling by quarter, {from} to {to}, new builds and existing dwellings apart. For {to} it is €{new} for a new build and €{existing} for an existing one.",
@@ -3093,32 +3085,6 @@ export const COPY = {
   mktChartOverburden: {
     bg: "Дял на хората, чието домакинство дава над 40% от разполагаемия си доход за жилище, по години от {from} до {to}. Най-високо {peak}% през {peakAt}, най-ниско {low}% през {lowAt}; за {to} е {last}%.",
     en: "Share of people whose household spends over 40% of its disposable income on housing, by year {from} to {to}. The highest is {peak}% in {peakAt} and the lowest {low}% in {lowAt}; for {to} it is {last}%.",
-  },
-  // The two panels drawn on one row of quarters, and their own accessible
-  // names. The count panel needs its own because it is not the count — it is
-  // the count's movement, in percent — and a reader hearing the price chart's
-  // description under it would be told the same thing twice.
-  mktChartVolumeChange: {
-    bg: "Годишна промяна на броя продадени жилища по тримесечия, от {from} до {to}. Най-ниска стойност {low} през {lowAt}, най-висока {peak} през {peakAt}; за {to} е {last}.",
-    en: "Annual change in the number of dwellings sold, by quarter from {from} to {to}. The lowest is {low} in {lowAt} and the highest {peak} in {peakAt}; for {to} it is {last}.",
-  },
-  // Above each panel rather than beside it. Two plots stacked on one row of
-  // quarters have one x-axis between them, so the label is what says which
-  // number each is — and it names the unit, because both panels are drawn in
-  // percent and neither is a level.
-  mktPanelDeals: {
-    bg: "брой сделки, спрямо същото тримесечие година по-рано",
-    en: "dwellings sold, against the same quarter a year earlier",
-  },
-  mktPanelPrices: {
-    bg: "цените на сделките, спрямо същото тримесечие година по-рано",
-    en: "transaction prices, against the same quarter a year earlier",
-  },
-  mktColSoldChange: { bg: "Сделки, промяна", en: "Sales, change" },
-  mktColPriceChange: { bg: "Цени, промяна", en: "Prices, change" },
-  mktTblPairNumbers: {
-    bg: "Сделки и цени за едни и същи тримесечия",
-    en: "Sales and prices, for the same quarters",
   },
   // The tint on the count chart. It marks the quarters that share the newest
   // reading's place in the year, so the sawtooth names itself: what a reader
@@ -3244,10 +3210,6 @@ export const COPY = {
   // year's own points rather than through one — and a caption promising "the
   // {year} level" sends a reader looking for the quarter that touches the line.
   mktRefIndexBase: { bg: "×1 = средното за {year} г.", en: "×1 = the {year} average" },
-  mktRefZero: {
-    bg: "0 = без промяна спрямо година по-рано",
-    en: "0 = no change on a year earlier",
-  },
   // The threshold is in the label, because a bar standing for "housing costs"
   // is a bar a reader reads as a cost and this is a headcount over a line.
   // «разполагаемия» and never a bare «дохода» — 40% of a gross figure is a
