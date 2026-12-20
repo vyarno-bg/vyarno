@@ -585,6 +585,19 @@ test("a €100,000 loan over 25 years at 2.43% costs €443.76 a month", () => {
   assert.ok(near(annuityPayment(100000, 2.43, 25) * 300 - 100000, 33129.44, 0.005));
 });
 
+test("the same loan at a contract rate of 2.43% costs €445.10, a twelfth a month", () => {
+  // A contract's rate is r_ag in Annex I §2, and a bank's plan charges
+  // 0.0243 / 12 = 0.002025 a month: 100000 × m / (1 − (1 + m)^−300) = 445.0996.
+  // Compounded as if it were published, it would quote the 443.76 above.
+  assert.ok(near(annuityPayment(100000, 2.43, 25, "nominal"), 445.0996, 5e-5));
+  assert.ok(near(annuityReverse(445.0996, 2.43, 25, "nominal"), 100000, 0.02));
+  const rows = amortisationByYear(100000, 2.43, 25, "nominal");
+  assert.ok(near(rows[0].interest, 2397.36, 0.005), "a contract rate's first year");
+  assert.ok(near(rows[24].owed, 0, 1e-6));
+  // A misspelt kind is an error, never the other formula.
+  assert.throws(() => annuityPayment(100000, 2.43, 25, "Nominal"), RangeError);
+});
+
 test("a year's payments split into the interest charged and the principal repaid", () => {
   // The same loan. The first month charges 100000 × m = €200.28 of interest
   // and the first year €2,370.95, by the month-by-month sum done by hand; the

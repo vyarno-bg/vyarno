@@ -15,7 +15,7 @@
  * `scripts/verify_view_loan.mjs`.
  */
 
-import { amortisationByYear, annuityPayment, annuityReverse } from "../mirror.js";
+import { amortisationByYear, annuityPayment, annuityReverse, monthlyRate } from "../mirror.js";
 import { clampTerm, termIsUsable } from "./home.js";
 import { lineVerdict } from "./results.js";
 
@@ -33,13 +33,25 @@ export const rateIsUsable = (pct) => Number.isFinite(pct) && pct >= 0 && pct < 1
  * The rate the loan is computed at: the reader's own where they typed one the
  * annuity can take, else the published one, else none.
  *
+ * Its kind goes with where it came from, decided here and nowhere else: the
+ * published average is effective and a rate from the reader's offer is the
+ * contract's nominal one (`mirror.js#monthlyRate`). `contractPct` is the same
+ * rate as a contract states it, which for the published one is computed.
+ *
  * @param {number|null} typed  `parsePercent` of the box, null while untouched
  * @param {number|null} published  `creditLoanBasis(...).rate.value`
- * @returns {{pct:number|null, own:boolean}}
+ * @returns {{pct:number|null, own:boolean, basis:"effective"|"nominal",
+ *            contractPct:number|null}}
  */
 export function loanRate(typed, published) {
-  if (rateIsUsable(typed)) return { pct: typed, own: true };
-  return { pct: rateIsUsable(published) ? published : null, own: false };
+  if (rateIsUsable(typed)) return { pct: typed, own: true, basis: "nominal", contractPct: typed };
+  const pct = rateIsUsable(published) ? published : null;
+  return {
+    pct,
+    own: false,
+    basis: "effective",
+    contractPct: pct === null ? null : 1200 * monthlyRate(pct, "effective"),
+  };
 }
 
 /**
@@ -54,7 +66,8 @@ export function loanRate(typed, published) {
  * @param {"pay"|"borrow"} a.ask
  * @param {number|null} a.amount      € the reader wants to borrow
  * @param {number|null} a.payment     € a month the reader can carry
- * @param {number|null} a.ratePct     `loanRate(...).pct`
+ * @param {{pct:number|null, basis:"effective"|"nominal"}} a.rate  `loanRate(...)`,
+ *   whole, so the rate never reaches the annuity without its kind
  * @param {number|null} a.termYears
  * @param {number|null} a.netIncome   € a month, optional
  * @param {number|null} a.price       € the home costs, optional
@@ -65,36 +78,38 @@ export function loanPanel(a) {
   const clamped = clampTerm(a.termYears, a.limits);
   const term = termIsUsable(clamped) ? Math.floor(clamped) : null;
   const typed = a.ask === "borrow" ? a.payment : a.amount;
+  const { pct, basis } = a.rate ?? {};
   const missing = !(typed > 0)
     ? a.ask === "borrow"
       ? "payment"
       : "amount"
     : term === null
       ? "term"
-      : !rateIsUsable(a.ratePct)
+      : !rateIsUsable(pct)
         ? "rate"
         : null;
   if (missing) return { missing };
 
-  const loan = a.ask === "borrow" ? annuityReverse(a.payment, a.ratePct, term) : a.amount;
-  const payment = a.ask === "borrow" ? a.payment : annuityPayment(loan, a.ratePct, term);
+  const loan = a.ask === "borrow" ? annuityReverse(a.payment, pct, term, basis) : a.amount;
+  const payment = a.ask === "borrow" ? a.payment : annuityPayment(loan, pct, term, basis);
   const months = term * 12;
   return {
     missing: null,
     loan,
     payment,
-    ratePct: a.ratePct,
+    ratePct: pct,
+    basis,
     term,
     termCut: Number.isFinite(a.termYears) && a.termYears > clamped,
     months,
     totalPaid: payment * months,
     interest: payment * months - loan,
-    years: amortisationByYear(loan, a.ratePct, term),
+    years: amortisationByYear(loan, pct, term, basis),
     share: shareOfNet(payment, a.netIncome, a.limits),
     price: againstPrice(loan, a.price, a.limits),
     steps: RATE_STEPS.map((plus) => {
-      const pay = annuityPayment(loan, a.ratePct + plus, term);
-      return { plus, ratePct: a.ratePct + plus, payment: pay, more: pay - payment };
+      const pay = annuityPayment(loan, pct + plus, term, basis);
+      return { plus, ratePct: pct + plus, payment: pay, more: pay - payment };
     }),
   };
 }

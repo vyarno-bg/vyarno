@@ -171,7 +171,7 @@
       ask,
       amount: parseAmount(amountText),
       payment: parseAmount(paymentText),
-      ratePct: rate.pct,
+      rate,
       termYears: term,
       netIncome: parseAmount(netText),
       price: parseAmount(priceText),
@@ -500,7 +500,11 @@
                     rateOwn = true;
                   }}
                   aria-invalid={rateNote ? "true" : undefined}
-                  aria-describedby={rateNote ? "crRate-note" : "crRate-src"}
+                  aria-describedby={rateNote
+                    ? "crRate-note"
+                    : rate.pct === null
+                      ? "crRate-src"
+                      : "crRate-src crRate-kind"}
                 />
               </span>
               <FieldNote
@@ -530,6 +534,18 @@
               {t(COPY.crdRateNone, $lang)}
             {/if}
           </p>
+          <!-- Which kind of rate that is, since the two are worked differently;
+               the view says which (`view/loan.js#loanRate`). -->
+          {#if rate.pct !== null}
+            <p class="rate-src" id="crRate-kind">
+              {rate.basis === "nominal"
+                ? t(COPY.crdRateNominal, $lang)
+                : t(COPY.crdRateEffective, $lang, {
+                    aar: pct(rate.pct, $lang),
+                    nom: pct(rate.contractPct, $lang),
+                  })}
+            </p>
+          {/if}
           {#if rateOwn && basis.rate}
             <button type="button" class="back" onclick={() => (rateOwn = false)}>
               {t(COPY.crdRateBack, $lang, { pct: pct(basis.rate.value, $lang) })}

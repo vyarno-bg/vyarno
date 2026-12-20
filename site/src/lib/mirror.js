@@ -645,24 +645,28 @@ export function rentDays(rent, salary) {
 // ---------------------------------------------------------------------------
 
 /**
- * The monthly rate that compounds to an annual one. The MIR rate is already
- * annualised, AAR x = (1 + r/12)^12 − 1 for monthly payments (Reg (EU)
- * 1072/2013, Annex I §2), so dividing it by 12 counts the compounding twice
+ * A month's rate, by the kind of annual rate handed in. The MIR rate is
+ * "effective", x = (1 + r_ag/12)^12 − 1 (Reg (EU) 1072/2013, Annex I §2), so its
+ * month is the twelfth root; a contract's r_ag is "nominal" and a bank's plan
+ * takes a twelfth of it. Either the other way round mis-states the payment
  * (docs/math.md §"Which rate goes into the annuity").
  */
-function monthlyRate(ratePct) {
-  return Math.pow(1 + ratePct / 100, 1 / 12) - 1;
+export function monthlyRate(ratePct, basis = "effective") {
+  if (basis === "nominal") return ratePct / 1200;
+  if (basis === "effective") return Math.pow(1 + ratePct / 100, 1 / 12) - 1;
+  throw new RangeError(`a rate is "effective" or "nominal", not ${basis}`);
 }
 
 /**
  * Annuity payment on a loan, monthly.
  * @param {number} loan
- * @param {number} ratePct  annualised rate, percent (the MIR AAR)
+ * @param {number} ratePct  annual rate, percent
  * @param {number} termYears
+ * @param {"effective"|"nominal"} [basis]  which kind `ratePct` is (`monthlyRate`)
  * @returns {number} EUR/month
  */
-export function annuityPayment(loan, ratePct, termYears) {
-  const m = monthlyRate(ratePct);
+export function annuityPayment(loan, ratePct, termYears, basis = "effective") {
+  const m = monthlyRate(ratePct, basis);
   const n = termYears * 12;
   if (m === 0) return loan / n;
   return (loan * m) / (1 - Math.pow(1 + m, -n));
@@ -674,12 +678,13 @@ export function annuityPayment(loan, ratePct, termYears) {
  * calc — given salary × capPct, the largest loan the user can service.
  *
  * @param {number} payment - target monthly payment in EUR
- * @param {number} ratePct - annualised rate in percent, as `annuityPayment` takes it
+ * @param {number} ratePct - annual rate in percent, as `annuityPayment` takes it
  * @param {number} termYears
+ * @param {"effective"|"nominal"} [basis] - as `annuityPayment` takes it
  * @returns {number} EUR loan principal
  */
-export function annuityReverse(payment, ratePct, termYears) {
-  const m = monthlyRate(ratePct);
+export function annuityReverse(payment, ratePct, termYears, basis = "effective") {
+  const m = monthlyRate(ratePct, basis);
   const n = termYears * 12;
   if (m === 0) return payment * n;
   if (payment <= 0 || n <= 0) return 0;
@@ -695,16 +700,17 @@ export function annuityReverse(payment, ratePct, termYears) {
  * everything paid over it.
  *
  * @param {number} loan
- * @param {number} ratePct  annualised rate, percent, as `annuityPayment` takes it
+ * @param {number} ratePct  annual rate, percent, as `annuityPayment` takes it
  * @param {number} termYears  whole years
+ * @param {"effective"|"nominal"} [basis]  as `annuityPayment` takes it
  * @returns {Array<{year:number, interest:number, principal:number, owed:number}>}
  *   `owed` is the balance left at the end of that year
  */
-export function amortisationByYear(loan, ratePct, termYears) {
+export function amortisationByYear(loan, ratePct, termYears, basis = "effective") {
   const years = Math.floor(termYears);
   if (!(loan > 0) || !(years >= 1)) return [];
-  const m = monthlyRate(ratePct);
-  const payment = annuityPayment(loan, ratePct, years);
+  const m = monthlyRate(ratePct, basis);
+  const payment = annuityPayment(loan, ratePct, years, basis);
   const rows = [];
   let owed = loan;
   for (let year = 1; year <= years; year++) {

@@ -3763,7 +3763,21 @@ export const COPY = {
   crdPaymentK: { bg: "Вноска, която можеш да плащаш", en: "Payment you can carry" },
   crdNetK: { bg: "Нетен доход на месец", en: "Net income a month" },
   crdPriceK: { bg: "Цена на жилището", en: "Price of the home" },
-  crdRateOwn: { bg: "Сметнато с твоята лихва.", en: "Worked out at your rate." },
+  crdRateOwn: {
+    bg: "Сметнато с твоята лихва по договор.",
+    en: "Worked out at your contract rate.",
+  },
+  // Which kind of rate the box holds, under it, because the two are worked
+  // differently (`mirror.js#monthlyRate`): an offer states the rate «по
+  // договор», and «ефективна» is the one other word a reader needs.
+  crdRateEffective: {
+    bg: "{aar}% е годишна ефективна лихва, което е {nom}% по договор.",
+    en: "{aar}% is an effective annual rate, the same as a contract rate of {nom}%.",
+  },
+  crdRateNominal: {
+    bg: "Смятаме я както банката: годишната лихва, делена на 12. Погасителният план на банката може леко да се различава според това как брои дните.",
+    en: "We work it as the bank does: the annual rate divided by 12. The bank's own repayment plan can differ slightly with how it counts the days.",
+  },
   crdRateBack: { bg: "Върни средната лихва, {pct}%", en: "Back to the average rate, {pct}%" },
   crdRateNone: {
     bg: "Средната лихва не се зареди. Напиши лихвата, която ти предлагат.",
@@ -3803,8 +3817,11 @@ export const COPY = {
   crdRowLoan: { bg: "Кредит", en: "Loan" },
   crdRowTerm: { bg: "Срок", en: "Term" },
   crdRowTermV: { bg: "{t} г., {n} вноски", en: "{t} years, {n} payments" },
-  crdRowRatePub: { bg: "Лихва, средната за {p}", en: "Rate, the average for {p}" },
-  crdRowRateOwn: { bg: "Лихва, твоята", en: "Rate, yours" },
+  crdRowRatePub: {
+    bg: "Ефективна лихва, средната за {p}",
+    en: "Effective rate, the average for {p}",
+  },
+  crdRowRateOwn: { bg: "Лихва по договор, твоята", en: "Contract rate, yours" },
   crdRowPayment: { bg: "Месечна вноска", en: "Monthly payment" },
   crdRowInterest: { bg: "Лихва за целия срок", en: "Interest over the whole term" },
   crdRowTotal: { bg: "Връщаш общо", en: "You repay in all" },
