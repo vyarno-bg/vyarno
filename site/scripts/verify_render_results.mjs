@@ -602,8 +602,8 @@ test("a ranked row sends the reader to the slider behind it", { skip }, async ()
     await page.waitForTimeout(200);
 
     const row = page.locator(".rank .rankrow").first();
-    const code = await row.locator("a.vlink").innerText();
-    const cp = code.replace(/[^A-Z0-9]/g, "");
+    const extract = new URL(await row.locator("a.vlink").getAttribute("href"));
+    const cp = extract.searchParams.get("coicop18");
     await row.locator("button.rk-to").click();
     await page.waitForTimeout(300);
 
@@ -1143,9 +1143,7 @@ test("every verify link is drawn the same, in both cards", { skip }, async () =>
   // `.vlink` is the "↗" that makes a row checkable, and it is drawn in the
   // basket and in the ranked contributions — two components, so a scoped
   // `<style>` can only reach one of them. It did: the ranked list rendered
-  // browser-default 14px sans with a solid underline and `white-space:
-  // normal`, which on a 390px phone broke the line between «CP09» and its
-  // arrow and left the arrow hanging alone.
+  // browser-default 14px sans with a solid underline.
   //
   // Comparing the two against each other rather than against literal values
   // is deliberate — the point is that neither can be restyled alone.
@@ -1157,7 +1155,6 @@ test("every verify link is drawn the same, in both cards", { skip }, async () =>
           fontFamily: s.fontFamily,
           fontSize: s.fontSize,
           color: s.color,
-          whiteSpace: s.whiteSpace,
           borderBottomStyle: s.borderBottomStyle,
           textDecorationLine: s.textDecorationLine,
         };
@@ -1174,13 +1171,38 @@ test("every verify link is drawn the same, in both cards", { skip }, async () =>
       "the two cards draw the same link differently — a scoped copy of `.vlink` " +
         "has come back into one component and left the other on browser defaults"
     );
-    assert.equal(
-      styles.ranked.whiteSpace,
-      "nowrap",
-      "the code and its arrow can break across lines"
-    );
     assert.deepEqual(errors, [], errors.join(" | "));
   });
+});
+
+test("no group is shown by its code, in either card or on /how/", { skip }, async () => {
+  // Nobody remembers «CP07», so a group is named in words wherever a reader
+  // meets it, and its «↗» to Eurostat carries the code in the address only.
+  // Every group drawn, in the basket, the drawer and the country table, with
+  // every name and tooltip on the page.
+  for (const path of ["/", "/en/", "/how/", "/en/how/"]) {
+    await withApp(async (page, errors) => {
+      await page.evaluate(async () => {
+        for (const fold of document.querySelectorAll("main details")) fold.open = true;
+        for (const b of document.querySelectorAll('main [aria-expanded="false"]')) b.click();
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      });
+      const seen = await page.evaluate(() => {
+        const main = document.querySelector("main");
+        const said = [...main.querySelectorAll("[title], [aria-label]")].flatMap((el) => [
+          el.getAttribute("title") ?? "",
+          el.getAttribute("aria-label") ?? "",
+        ]);
+        return {
+          links: main.querySelectorAll('a[href*="coicop18=CP"]').length,
+          coded: [main.innerText, ...said].flatMap((text) => text.match(/\bCP\d{2}\w*/g) ?? []),
+        };
+      });
+      assert.ok(seen.links >= 13, `${path} links ${seen.links} groups to Eurostat`);
+      assert.deepEqual([...new Set(seen.coded)], [], `${path} shows a code`);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, path);
+  }
 });
 
 test("every figure a receipt row emphasises is painted like an emphasis", { skip }, async () => {

@@ -178,9 +178,12 @@
               href={estatCatUrl(r.division)}
               target="_blank"
               rel="noopener"
-              title={`${r.division.cp_code} · ${r.division.eurostat_label ?? ""}`}
+              aria-label={t(COPY.detailEstatK, $lang, {
+                d: $lang === "bg" ? r.division.bg_name : r.division.en_name,
+              })}
+              title={r.division.eurostat_label ?? ""}
             >
-              {r.division.cp_code} ↗
+              ↗
             </a>
           </span>
           <span class="rv mono">

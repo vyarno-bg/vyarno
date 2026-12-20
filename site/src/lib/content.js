@@ -959,6 +959,9 @@ export const COPY = {
   // The «+» is named by the group it opens. Open or shut is `aria-expanded`'s
   // to say, so the name stays put while the glyph flips.
   detailGroupsK: { bg: "Подгрупите на {d}", en: "Sub-groups of {d}" },
+  // A group's «↗» to the Eurostat extract its rate comes from draws no word,
+  // so it is named by the group; the code it was named by is in the address.
+  detailEstatK: { bg: "„{d}“ в данните на Евростат", en: "“{d}” in Eurostat's data" },
   detailEdited: { bg: "по твоето разпределение", en: "your own split" },
   detailReset: { bg: "върни официалното", en: "reset to official" },
 
@@ -2742,8 +2745,6 @@ export const COPY = {
   howColYear: { bg: "година", en: "year" },
   howColWage: { bg: "средна брутна заплата", en: "average gross wage" },
   howColCheck: { bg: "проверка", en: "check" },
-  // The name of each row's «↗» in that column, which draws no word of its own.
-  howCheckK: { bg: "{code} в данните на Евростат", en: "{code} in Eurostat's data" },
 
   // Row markers.
   howSurveyed: { bg: "измерено", en: "surveyed" },
