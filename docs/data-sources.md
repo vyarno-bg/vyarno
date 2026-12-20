@@ -215,6 +215,13 @@ that marker passes the arm's last run. **That table is the schedule**; the
 crons in `refresh-<source>.yml` are backstops for the watcher being broken, and
 `test_release_calendar.py` holds every workflow to it.
 
+**A window is judged over the time since the last tick, not at the instant a
+tick runs**, because GitHub deliver a scheduled tick hours late
+([`architecture.md`](./architecture.md) §"What starts a refresh"). Off its
+window an upstream is still asked every four hours: a correction lands on no
+calendar, and five releases in autumn 2026 landed outside the days recorded
+here.
+
 | Publisher | Marker the probe reads | Release instants observed |
 |---|---|---|
 | Eurostat | `updated` in the ND-cube response | 11:00 Brussels for a news release, 23:00 for the nightly batch, 09:0x for the morning one. Of 1,225 updates in `statistics-update.rss` on 2026-08-19: 758 at 11:00, 288 at 23:00 |
@@ -226,8 +233,9 @@ crons in `refresh-<source>.yml` are backstops for the watcher being broken, and
 Two things follow that are worth knowing before touching either file:
 
 - **The window is a publisher's local time, not UTC.** A band written in UTC
-  drifts an hour against the release twice a year. `utc_hours()` computes what
-  the poll cron has to cover; the test fails if a window falls outside it.
+  drifts an hour against the release twice a year. `utc_hours()` computes the
+  hours the poll cron asks for a tick in; the test fails if a window falls
+  outside them.
 - **A refused probe is a warning, a wrong one is a red tick.** A timeout, 5xx,
   403 or 429 only warns where freshness-check reports the arm's outage within
   a quarter, which is every arm but `salary-dist`; a 404 or a missing marker

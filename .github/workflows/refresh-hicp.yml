@@ -10,12 +10,12 @@
 # The full release fills in the rest around the middle of the following month.
 # A schedule that catches only the second never publishes a flash headline at
 # all: by the time it fires, the full release has replaced what it would have
-# caught. `watch.yml` watches both spans and dispatches this arm within ten
-# minutes of either.
+# caught. `watch.yml` watches both spans and dispatches this arm on the first
+# tick GitHub deliver after either, which has been hours.
 #
-# The crons below are the backstop for that watcher being broken. Each fires
-# once its own window has closed, which is the last hour at which running
-# unconditionally is still the right thing to do.
+# The crons below are the backstop for that watcher being broken. Each is
+# asked for on a day after its own window has closed, the first on which
+# running unconditionally is the right thing to do.
 
 name: refresh-hicp
 

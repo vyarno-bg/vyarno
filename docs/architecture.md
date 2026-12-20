@@ -227,16 +227,38 @@ the same reason they always were: run them from an ordinary network with
 
 ### What starts a refresh
 
-**`watch.yml`, within about twenty minutes of the upstream publishing.** A cron
-cannot be both safe and early on publishers who do not fix their day a month
-ahead, so the watcher polls a cheap marker per cube or file — a timestamp, never
-data — inside the window `release_calendar.py` records for it, and dispatches
-the arm whose publisher has moved since that arm last ran. A tick costs about
-fifteen seconds: `watch.py` is stdlib-only and runs before anything is
-installed. `docs/data-sources.md` §"When each upstream publishes" is the table
-and the evidence behind it, and `release_calendar.WATCH_CRON` is why the poll
-line is a ceiling rather than a rate — GitHub drop most of what a denser one
-asks for.
+**`watch.yml`, on the first tick GitHub deliver after the upstream publishes.**
+A cron cannot be both safe and early on publishers who do not fix their day a
+month ahead, so the watcher polls a cheap marker per cube or file — a timestamp,
+never data — and dispatches the arm whose publisher has moved since that arm
+last ran. `watch.py` is stdlib-only and runs before anything is installed.
+`docs/data-sources.md` §"When each upstream publishes" is the table and the
+evidence behind it.
+
+**From dispatch to the live site is about nine minutes with nobody involved;
+the wait is for the tick.** GitHub serve `schedule` best-effort. Of the 574
+ticks `watch.yml` asked for over 1–20 December 2026 they delivered 70, hours
+after the minute each names, and the 23 refresh pull requests since September
+were opened a median 7.7 hours after the publication they carry (1.9 at best,
+54 at worst). Every other schedule here is late the same way: the weekly checks
+ran a median 17 to 21 hours after their cron in December.
+
+So no workflow may reason from the hour its cron names, and the watcher does
+not. **A tick covers the time since the tick before it**: `watch.py#sweep`
+probes every window that was open after the last tick that ran, and every
+upstream once one of the four-hourly sweep instants has passed. A tick five
+hours late therefore does five hours of looking, and one twenty minutes after
+another asks no publisher twice — the windows still bound how often a
+publisher is polled, which is what they are for.
+
+**Minutes instead of hours needs a trigger outside GitHub's scheduler, and
+there is none.** `watch.yml` already accepts `workflow_dispatch`, and a
+dispatched tick probes everything. What it would take: a scheduler the owner
+controls (the site's host can run one) calling
+`POST /repos/<owner>/<repo>/actions/workflows/watch.yml/dispatches` every ten
+to twenty minutes, with a fine-grained token scoped to this one repository and
+to *Actions: read and write* alone, stored at the scheduler and never here. It
+is an account and a credential, so it is the owner's to set up.
 
 A run that went red still READ its upstream, so it would otherwise take the
 release it died on off the watcher's list for good. `watch.py#clock_of` holds

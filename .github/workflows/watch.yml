@@ -1,4 +1,4 @@
-# The release watcher — what puts a figure up the hour its publisher releases it.
+# The release watcher — what starts a refresh when a publisher releases.
 #
 # **A single scheduled shot cannot be both safe and early.** None of these five
 # publishers fixes its day a month ahead: Eurostat loaded the July unemployment
@@ -11,12 +11,18 @@
 # papers run lands on the reference month's own last working day, so a mid-month
 # shot reaches it only after the full release has replaced it.
 #
-# So this job asks rather than guesses. It probes each upstream inside the
-# window `release_calendar.py` records for it — one HTTP request per cube or
-# file, a timestamp rather than data — and dispatches the arms whose publisher
-# has moved since that arm last ran. A tick costs about fifteen seconds because
-# nothing is installed: `watch.py` is stdlib-only and runs on the runner's own
-# Python.
+# So this job asks rather than guesses. It probes each upstream whose window in
+# `release_calendar.py` has been open since the last tick — one HTTP request per
+# cube or file, a timestamp rather than data — and dispatches the arms whose
+# publisher has moved since that arm last ran. Nothing is installed:
+# `watch.py` is stdlib-only and runs on the runner's own Python.
+#
+# **GitHub deliver about one tick in eight, hours after the minute it names**
+# (70 of 574 over 1-20 December 2026), so a release is caught hours after it
+# lands, not minutes. No tick reads its cron line or the wall clock to decide
+# what to probe: `watch.py#sweep` covers the time since the tick before it.
+# docs/architecture.md §"What starts a refresh" has what a prompter trigger
+# would take.
 #
 # **Nothing here decides anything about a number.** The refresh it dispatches
 # fetches from scratch and every gate runs as it always did; the worst a wrong
@@ -28,16 +34,11 @@ name: watch
 
 on:
   schedule:
-    # The release watch, across the UTC hours any window in the calendar can
-    # occupy. Offset off the hour because a run scheduled at :00 is the one
-    # GitHub delays under load, and the delay is the whole quantity this
-    # workflow exists to shrink. `release_calendar.WATCH_CRON` is where the
-    # twenty minutes is argued — GitHub drop most of what a denser line asks
-    # for, so it is a ceiling and not a rate.
+    # Two requests for a tick and no promise of one: the UTC hours a window
+    # can occupy, then the hours between. Whichever GitHub deliver does
+    # everything due since the last, so neither line means "windows only".
+    # `release_calendar.WATCH_CRON` and `SWEEP_CRON` are these two strings.
     - cron: "5-55/20 6-10,20-22 * * *"
-    # The wide sweep: every upstream, window or not, four-hourly. A correction
-    # to a published figure lands on no calendar and is still a figure to be
-    # first with, and this is the only thing that would ever see one.
     - cron: "40 1,5,9,13,17,21 * * *"
   workflow_dispatch:
 
@@ -62,7 +63,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: When did each arm last read its upstream
+      - name: When did each arm last read its upstream, and the watcher last look
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         # **The clock is the arm's last run, not the payload's commit date** —
         # `unemployment.json` was touched on 2026-08-17 by a run that had
@@ -108,21 +109,34 @@ jobs:
             fs.writeFileSync('/tmp/last-run.json', JSON.stringify(lastRun));
             core.info(`last run: ${JSON.stringify(lastRun)}`);
 
+            // The watcher's own earlier ticks: `watch.py#previous_tick` reads
+            // when it last looked off these, and this run is not one of them.
+            const { data: ticks } = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'watch.yml',
+              per_page: 20,
+            });
+            const earlier = ticks.workflow_runs
+              .filter((r) => r.id !== context.runId)
+              .map((r) => ({ conclusion: r.conclusion, created_at: r.created_at }));
+            fs.writeFileSync('/tmp/ticks.json', JSON.stringify(earlier));
+            core.info(`earlier ticks: ${JSON.stringify(earlier.slice(0, 3))}`);
+
       - name: Probe the upstreams
         id: probe
         # `PYTHONPATH` rather than an install: both modules this reaches are
-        # stdlib-only, so a tick needs no venv, no pip and no cache, which is
-        # what makes a ten-minute poll affordable. The sweep flag reads the
-        # cron line rather than living in its own workflow, so both schedules
-        # stay beside the table that produced them. The cadence table is what
-        # lets a refused probe be a warning (`watch.py#backed`).
+        # stdlib-only, so a tick needs no venv, no pip and no cache. What is
+        # due comes from `--ticks`, never from which cron line fired; a hand
+        # dispatch probes everything. The cadence table is what lets a refused
+        # probe be a warning (`watch.py#backed`).
         env:
-          SWEEP: ${{ github.event.schedule == '40 1,5,9,13,17,21 * * *' || github.event_name == 'workflow_dispatch' }}
+          EVERYTHING: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           set -euo pipefail
           node site/scripts/payload-cadence.mjs > /tmp/cadence.json
-          ARGS=(--repo . --last-run /tmp/last-run.json --cadence /tmp/cadence.json)
-          if [[ "${SWEEP}" == "true" ]]; then ARGS+=(--all); fi
+          ARGS=(--repo . --last-run /tmp/last-run.json --ticks /tmp/ticks.json --cadence /tmp/cadence.json)
+          if [[ "${EVERYTHING}" == "true" ]]; then ARGS+=(--all); fi
           PYTHONPATH=pipeline/src python3 -m vyarno_pipeline.watch "${ARGS[@]}" > /tmp/watch.json
           cat /tmp/watch.json
 

@@ -31,10 +31,13 @@ from vyarno_pipeline.release_calendar import (
     ESTAT_BASE,
     NOT_WATCHED,
     SWEEP_CRON,
+    SWEEP_HOURS,
+    SWEEP_MINUTE,
     WATCH_CRON,
     WATCHED,
     payload_stems,
     releases_due,
+    sweep_due,
     utc_hours,
 )
 from vyarno_pipeline.sources.ecb import (
@@ -139,19 +142,71 @@ def test_the_watcher_polls_every_hour_a_window_can_reach() -> None:
 
 
 def test_the_watch_workflow_runs_the_crons_the_calendar_declares() -> None:
-    """Both schedules, verbatim — and the sweep flag matches the line it names.
+    """Both schedules, verbatim, and neither decides what a tick probes.
 
-    `watch.yml` decides it is a wide sweep by comparing `github.event.schedule`
-    against the cron string. A sweep line edited in one place and not the other
-    does not fail: the workflow runs, probes only the windows that happen to be
-    open, and the wide sweep silently stops happening — so a correction landing
-    off-calendar is never seen again.
+    GitHub deliver a tick hours after the minute its cron names: 26 of the 31
+    window ticks of 1-20 December 2026 found every window closed and probed
+    nothing, because the workflow read the cron line to choose between
+    "windows only" and "everything". So the line may ask for a tick and say
+    nothing more: what is due comes from the watcher's own run history.
     """
     assert _crons("watch.yml") == [WATCH_CRON, SWEEP_CRON]
+    assert _cron_field(SWEEP_CRON, 0) == {SWEEP_MINUTE}
+    assert _cron_field(SWEEP_CRON, 1) == set(SWEEP_HOURS)
     text = (WORKFLOWS / "watch.yml").read_text("utf-8")
-    assert f"github.event.schedule == '{SWEEP_CRON}'" in text, (
-        "watch.yml's sweep test does not name SWEEP_CRON, so the sweep never fires."
+    assert "--ticks /tmp/ticks.json" in text, (
+        "watch.yml does not hand the probe its own run history, so a tick "
+        "cannot know what came due since the one before it."
     )
+    assert "github.event.schedule" not in text, (
+        "watch.yml reads which cron line fired. A tick delivered five hours "
+        "late then does what was due at the minute it was asked for."
+    )
+
+
+def test_a_window_that_closed_since_the_last_tick_is_still_due() -> None:
+    """A tick asked for at 09:05 and delivered at 14:03 has a morning to cover.
+
+    НСИ's wage window on 2026-11-13 is 09:00-13:00 Sofia, 07:00-11:00 UTC. A
+    tick at 12:03 UTC is outside it, and a window closed before the last tick
+    stays closed, or every tick would probe every upstream for ever.
+    """
+    late = datetime(2026, 11, 13, 12, 3, tzinfo=UTC)
+    assert "region-salary" not in releases_due(late), "the fixture is inside the window"
+    before_it_opened = datetime(2026, 11, 13, 5, 40, tzinfo=UTC)
+    assert "region-salary" in releases_due(late, since=before_it_opened)
+    inside_it = datetime(2026, 11, 13, 9, 30, tzinfo=UTC)
+    assert "region-salary" in releases_due(late, since=inside_it)
+    after_it_closed = datetime(2026, 11, 13, 11, 0, tzinfo=UTC)
+    assert "region-salary" not in releases_due(late, since=after_it_closed)
+
+    # Days, not hours: nothing ran from the 12th to the 16th and the window of
+    # the 13th is one of those it missed. And a year of silence still ends.
+    assert "region-salary" in releases_due(
+        datetime(2026, 11, 22, 3, 0, tzinfo=UTC), since=datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
+    )
+    assert "region-salary" not in releases_due(
+        datetime(2026, 11, 22, 3, 0, tzinfo=UTC), since=datetime(2026, 11, 20, 11, 0, tzinfo=UTC)
+    )
+    assert set(releases_due(late, since=datetime.fromtimestamp(0, tz=UTC))) == set(WATCHED)
+
+
+def test_a_sweep_is_due_once_per_sweep_instant_however_late_the_tick() -> None:
+    """Everything is asked at most once per instant, and never skipped for lateness."""
+    at_1340 = datetime(2026, 12, 19, 13, 40, tzinfo=UTC)
+    assert sweep_due(datetime(2026, 12, 19, 13, 39, tzinfo=UTC), at_1340)
+    assert not sweep_due(at_1340, datetime(2026, 12, 19, 17, 39, tzinfo=UTC)), (
+        "a tick twenty minutes after one that swept would sweep again"
+    )
+    assert sweep_due(at_1340, datetime(2026, 12, 19, 17, 40, tzinfo=UTC))
+    # Across midnight, and across the 27 hours the longest December gap ran to.
+    assert sweep_due(
+        datetime(2026, 12, 19, 23, 58, tzinfo=UTC), datetime(2026, 12, 20, 1, 45, tzinfo=UTC)
+    )
+    assert sweep_due(
+        datetime(2026, 12, 18, 3, 0, tzinfo=UTC), datetime(2026, 12, 19, 6, 12, tzinfo=UTC)
+    )
+    assert sweep_due(datetime.fromtimestamp(0, tz=UTC), at_1340)
 
 
 @pytest.mark.parametrize("source", sorted(BACKSTOP))
@@ -250,10 +305,10 @@ def test_the_calendar_and_the_connectors_agree_on_where_an_api_lives() -> None:
 def test_the_watcher_imports_nothing_the_runner_would_have_to_install() -> None:
     """A tick runs on the runner's own Python, before the pipeline exists.
 
-    That is what makes a ten-minute poll affordable: no venv, no pip, about
-    fifteen seconds. One `import httpx` — or one import of a module that
-    reaches it — turns every tick into a full install, and the failure is not
-    an error message but a schedule quietly becoming too expensive to keep.
+    That is what makes a tick cheap enough to ask for every twenty minutes: no
+    venv, no pip. One `import httpx` — or one import of a module that reaches
+    it — turns every tick into a full install, and the failure is not an error
+    message but a schedule quietly becoming too expensive to keep.
     """
     allowed = {"vyarno_pipeline.release_calendar", "vyarno_pipeline"}
     for module in ("watch.py", "release_calendar.py"):

@@ -1,11 +1,16 @@
-"""Ask every upstream in its own window whether it has published since we did.
+"""Ask every upstream that could have published since the last tick whether it has.
 
-Run by `.github/workflows/watch.yml` every twenty minutes across the hours
-`release_calendar.py` says a publisher can release in. It answers one question
-per upstream — *has this publisher moved since the arm reading it last ran?* —
-and prints the arms that need dispatching. That is the whole reason this exists:
-the refresh itself takes three minutes and a runner install, and a poll that
-paid that cost could not run on this cadence at all.
+Run by `.github/workflows/watch.yml` whenever GitHub deliver one of its ticks.
+It answers one question per upstream — *has this publisher moved since the arm
+reading it last ran?* — and prints the arms that need dispatching. That is the
+whole reason this exists: the refresh itself takes three minutes and a runner
+install, and a poll that paid that cost could not run on this cadence at all.
+
+**A tick covers the time since the tick before it, never the instant it runs
+at.** GitHub deliver about one scheduled tick in eight, hours late, so a tick
+reading the wall clock finds the morning's window closed and probes nothing.
+`sweep` takes `since` instead and does whatever came due after it: the windows
+`release_calendar.py` opened, and everything once a sweep instant has passed.
 
 **Nothing here decides anything about the data.** A probe reads a timestamp,
 never a value; the pipeline re-fetches from scratch and every gate runs as it
@@ -14,15 +19,15 @@ nothing changed, which the refresh already detects and skips.
 
 **It must not import a module that reaches httpx.** The watcher runs on the
 runner's own Python before the pipeline is installed, which is what keeps a
-tick down to about fifteen seconds. stdlib only, and
+tick short enough to ask for every twenty minutes. stdlib only, and
 `test_release_calendar.py` holds it to that.
 
-    python3 -m vyarno_pipeline.watch [--all] [--repo PATH] [--cadence JSON]
+    python3 -m vyarno_pipeline.watch [--all] [--ticks JSON] [--repo PATH] [--cadence JSON]
 
-`--all` ignores the windows and probes every upstream. That is the wide sweep:
-a correction lands on no calendar and is still a figure to be first with.
-`--cadence` is `site/scripts/payload-cadence.mjs`'s table, which decides whose
-transient failures may be a warning (`backed`).
+`--all` probes every upstream whatever is due, which is what a hand dispatch
+wants. `--ticks` is the watcher's own run history, which is where `since` comes
+from. `--cadence` is `site/scripts/payload-cadence.mjs`'s table, which decides
+whose transient failures may be a warning (`backed`).
 """
 
 from __future__ import annotations
@@ -46,6 +51,7 @@ from vyarno_pipeline.release_calendar import (
     Release,
     payload_stems,
     releases_due,
+    sweep_due,
 )
 
 # Named rather than anonymous, because four public services are being polled
@@ -227,19 +233,43 @@ def last_read(
     return max(stamps) if stamps else EPOCH
 
 
+# A tick that ran to a verdict looked, red or green: what it could not read is
+# asked again at the next sweep instant. Counting only green ticks would turn
+# every tick into a full sweep for as long as one probe stays broken.
+LOOKED_CONCLUSIONS = frozenset({"success", "failure"})
+
+
+def previous_tick(ticks: list[dict[str, str]]) -> datetime:
+    """When the watcher last looked, from its own runs, newest first.
+
+    The epoch where none of them finished: nothing has looked, so everything
+    is due.
+    """
+    for tick in ticks:
+        if tick.get("conclusion") in LOOKED_CONCLUSIONS and tick.get("created_at"):
+            return datetime.fromisoformat(tick["created_at"].replace("Z", "+00:00")).astimezone(UTC)
+    return EPOCH
+
+
 def sweep(
     repo: Path,
     now: datetime,
     watch_all: bool,
     last_runs: dict[str, str] | None,
     cadence: dict[str, int] | None = None,
+    since: datetime | None = None,
 ) -> dict[str, object]:
-    """Probe every upstream in window and report which arms the release moved past.
+    """Probe every upstream that came due and report which arms the release moved past.
+
+    `since` is the last tick that looked: every window open after it is probed,
+    and every upstream once a sweep instant has passed. Without one, only the
+    windows open at `now` are, which is a hand run with no history.
 
     `failed` fails the tick; `refused` is a transient failure of an arm that
     `backed` says freshness-check covers, and is a warning.
     """
-    watching = WATCHED if watch_all else releases_due(now)
+    everything = watch_all or (since is not None and sweep_due(since, now))
+    watching = WATCHED if everything else releases_due(now, since)
     refresh: list[dict[str, str]] = []
     failed: list[str] = []
     refused: list[str] = []
@@ -276,7 +306,14 @@ def sweep(
                 }
             )
 
-    return {"refresh": refresh, "probed": probed, "failed": failed, "refused": refused}
+    return {
+        "refresh": refresh,
+        "probed": probed,
+        "failed": failed,
+        "refused": refused,
+        "since": since.isoformat() if since else None,
+        "everything": everything,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -285,7 +322,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--all",
         action="store_true",
-        help="probe every upstream, ignoring its window — the wide sweep",
+        help="probe every upstream, whatever is due",
+    )
+    parser.add_argument(
+        "--ticks",
+        help=(
+            "JSON of [{conclusion, created_at}, ...] newest first — the watcher's "
+            "own earlier runs. See `previous_tick`."
+        ),
     )
     parser.add_argument(
         "--last-run",
@@ -305,8 +349,10 @@ def main(argv: list[str] | None = None) -> int:
 
     last_runs = json.loads(Path(args.last_run).read_text("utf-8")) if args.last_run else None
     cadence = json.loads(Path(args.cadence).read_text("utf-8")) if args.cadence else None
+    ticks = json.loads(Path(args.ticks).read_text("utf-8")) if args.ticks else None
+    since = previous_tick(ticks) if ticks is not None else None
     now = datetime.now(UTC)
-    result = sweep(Path(args.repo).resolve(), now, args.all, last_runs, cadence)
+    result = sweep(Path(args.repo).resolve(), now, args.all, last_runs, cadence, since)
     print(json.dumps(result))
 
     refused = result["refused"]

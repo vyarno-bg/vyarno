@@ -45,10 +45,10 @@ name: freshness-check
 
 on:
   schedule:
-    # Monday 09:00 UTC. cron schedules are UTC, no DST. A weekly check
-    # rather than daily — daily would alert on the same stale data
-    # for a fortnight. Monday morning so the alert is actionable the
-    # same day.
+    # Weekly rather than daily: daily would alert on the same stale data
+    # for a fortnight. Asked for on Monday morning UTC and run when GitHub
+    # get to it, which in December 2026 was a median 21 hours later, so
+    # nothing below may depend on the day or the hour it runs at.
     - cron: "0 9 * * 1"
   workflow_dispatch:
 
