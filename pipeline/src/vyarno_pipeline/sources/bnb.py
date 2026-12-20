@@ -57,9 +57,10 @@ TLS PREREQUISITE
 ----------------
 www.bnb.bg serves a certificate issued by "GeoTrust EV RSA CA G2" but does
 **not** send that intermediate, so a default trust store fails with "unable to
-get local issuer certificate". Fetch the intermediate from the leaf's AIA URL
-and append it to the CA bundle — never disable verification. The two commands
-are in `docs/data-sources.md` §"TLS setup".
+get local issuer certificate". The intermediate is committed at
+`pipeline/certs/geotrust-ev-rsa-ca-g2.pem`: verify it and append it to the CA
+bundle — never disable verification. The commands are in
+`docs/sources/bnb.md` §"TLS setup".
 """
 
 from __future__ import annotations

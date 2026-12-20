@@ -23,8 +23,10 @@ offline, and indifferent to how any one of them works.
 from __future__ import annotations
 
 import ast
+import hashlib
 import re
 import runpy
+import ssl
 import sys
 import time
 from collections import Counter
@@ -658,6 +660,58 @@ def test_every_arm_that_fetches_bnb_is_given_the_intermediate() -> None:
         f"{missing} fetch(es) www.bnb.bg but the certificate step's condition does "
         f"not name them: {condition.strip()}"
     )
+
+
+#: SHA-256 of the DER of `pipeline/certs/geotrust-ev-rsa-ca-g2.pem`: GeoTrust EV
+#: RSA CA G2, serial 0D601262C8A7721A6EAB0361E5619580, signed by DigiCert Global
+#: Root G2, valid to 2030-07-02. `docs/sources/bnb.md` §"TLS setup" says how to
+#: replace it.
+BNB_INTERMEDIATE_SHA256 = "2d140f20b8a96e2b4d2f1cc5aca5e5a1e7dc56a7491e510906960f38d2d21aef"
+
+
+def test_the_bnb_intermediate_is_the_committed_one_and_verified_before_it_is_trusted() -> None:
+    """What is appended to the trust store is a root for every fetch the arm makes.
+
+    The leaf names its issuer at an AIA URL, which is plain HTTP: anyone on the
+    path of that one request can answer with a certificate of their own, and
+    then answer for `www.bnb.bg` in a job that pushes a payload that merges
+    itself. So the certificate is a file in the tree, held here to
+    the fingerprint of the one DigiCert issued, and each workflow has to verify
+    it against certifi's roots BEFORE the line that appends it. One certificate
+    and no more: a second block in the file would be trusted with the first and
+    hashed by nothing.
+    """
+    root = Path(__file__).resolve().parents[2]
+    relative = "pipeline/certs/geotrust-ev-rsa-ca-g2.pem"
+    pem = (root / relative).read_text("ascii")
+
+    assert pem.count("-----BEGIN CERTIFICATE-----") == 1, "exactly one certificate"
+    fingerprint = hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem.strip())).hexdigest()
+    assert fingerprint == BNB_INTERMEDIATE_SHA256, (
+        f"{relative} is not the pinned intermediate (sha256 {fingerprint})."
+    )
+
+    for name in ("refresh.yml", "citation-check.yml"):
+        workflow = (root / ".github" / "workflows" / name).read_text("utf-8")
+        step = next(
+            block
+            for block in re.split(r"^      - name: ", workflow, flags=re.M)
+            if "certifi" in block
+        )
+        ran = [line.strip() for line in step.splitlines() if not line.lstrip().startswith("#")]
+        verified = [i for i, line in enumerate(ran) if line.startswith("openssl verify ")]
+        appended = [i for i, line in enumerate(ran) if '>> "$BUNDLE"' in line]
+        assert f"PEM={relative}" in ran, f"{name} does not trust the committed file"
+        assert len(appended) == 1 and ran[appended[0]] == 'cat "$PEM" >> "$BUNDLE"', (
+            f"{name} appends something other than the committed file: {ran}"
+        )
+        assert verified and verified[0] < appended[0], (
+            f"{name} appends the certificate before verifying it, or never verifies it"
+        )
+        assert '-CAfile "$BUNDLE" "$PEM"' in ran[verified[0]], ran[verified[0]]
+        assert "set -euo pipefail" in ran, f"{name}: a failed verify must stop the step"
+        fetched = [line for line in ran if "http://" in line or "cacerts" in line]
+        assert not fetched, f"{name} still downloads a certificate to trust: {fetched}"
 
 
 def test_neither_workflow_decides_for_itself_how_old_is_too_old() -> None:
