@@ -24,7 +24,7 @@ import {
 import { payrollInForce } from "../src/lib/view/payroll.js";
 import { sofiaDay } from "../src/lib/view/freshness.js";
 import { regionDisplayName } from "../src/lib/view/region.js";
-import { integer, spaced } from "../src/lib/format.js";
+import { euro, integer, spaced } from "../src/lib/format.js";
 
 /** A printed figure back to a number, «1 163,97 €» and "€1,163.97" alike. */
 const figure = (text) => {
@@ -268,6 +268,117 @@ for (const lang of ["bg", "en"]) {
       { viewport: { width: 360, height: 740 } }
     );
   });
+
+  test(
+    `the first phone screen on ${route} is the box, three published figures, the answer`,
+    { skip },
+    async () => {
+      // The tool is the page: on the phone it is most often opened on, the box,
+      // the three figures that fill it and the three it answers with are all on
+      // the first screen, and nothing is in the box until the reader puts it there.
+      await withApp(
+        async (page, errors) => {
+          const bottom = async (sel) => {
+            const boxes = await page
+              .locator(sel)
+              .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().bottom));
+            assert.ok(boxes.length, `${route}: nothing matches ${sel}`);
+            return Math.max(...boxes);
+          };
+          assert.ok((await bottom("#salPay")) <= 740, `${route}: the box is off a 740px screen`);
+          assert.equal(await page.locator("main.salary .preset").count(), 3);
+          assert.ok((await bottom("main.salary .preset")) <= 740, `${route}: a preset is off it`);
+          assert.equal(await page.locator("#salPay").inputValue(), "", "the box came pre-filled");
+          const blank = await page.locator("main.salary .stats strong").allInnerTexts();
+          assert.deepEqual(blank, ["", "", ""], `${route} printed a figure nobody asked for`);
+
+          // Each is a gross, so a tap from the net side moves the box back to gross.
+          await page.locator("main.salary .basis .segbtn").nth(1).click();
+          const now = payrollInForce(payroll, sofiaDay(Date.now()));
+          const average = sectorSalary.sectors.find((x) => x.en_name === "Total").value_eur;
+          for (const [i, gross] of [
+            now.min_wage_gross_eur,
+            average,
+            now.max_insurable_income_eur,
+          ].entries()) {
+            await page.locator("main.salary .preset").nth(i).click();
+            assert.equal(figure(await page.locator("#salPay").inputValue()), gross);
+            const b = bgPayrollBreakdown(gross, payrollParams(now));
+            const tiles = await page.locator("main.salary .answer .stat strong").allInnerTexts();
+            assert.deepEqual(tiles.map(figure), [b.net, b.gross, b.totalDeductions], `${gross}`);
+            const answered = await bottom("main.salary .answer .stat");
+            assert.ok(answered <= 740, `${route}: the answer to ${gross} ends at y=${answered}`);
+          }
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        route,
+        { viewport: { width: 360, height: 740 } }
+      );
+    }
+  );
+
+  test(
+    `the bar on ${route} splits the cost of the job, and a year is twelve months of it`,
+    { skip },
+    async () => {
+      await withApp(async (page, errors) => {
+        await page.locator("#salPay").fill("1500");
+        await page.waitForSelector("main.salary .cost");
+        const params = inForce();
+        const b = bgPayrollBreakdown(1500, params);
+        const social = round2(b.insurableBase * params.totalEmployerRate);
+        const accident = round2(b.insurableBase * params.workAccident.min);
+        const want = [b.net, b.tax, b.insurance, round2(social + accident)];
+        const cost = round2(1500 + social + accident);
+
+        const read = async () => {
+          const kv = await page.locator("main.salary .cost .key .kv").allInnerTexts();
+          return kv.map((text) => {
+            const [amount, share] = text.split("·");
+            return { amount: figure(amount), share: figure(share) };
+          });
+        };
+        const month = await read();
+        assert.deepEqual(
+          month.map((k) => k.amount),
+          want,
+          `${route}: the key is not net, tax, the worker's and the employer's contributions`
+        );
+        assert.equal(round2(want.reduce((a, x) => a + x, 0)), cost);
+        assert.equal(figure(await page.locator("main.salary .cost figcaption").innerText()), cost);
+        for (const [i, k] of month.entries()) {
+          assert.ok(Math.abs(k.share - (100 * want[i]) / cost) < 0.1, `share ${i}: ${k.share}`);
+        }
+        assert.equal(round2(month.reduce((a, k) => a + k.share, 0)), 100);
+        // The bar is drawn to the same shares, and says them to a reader who cannot see it.
+        const widths = await page
+          .locator("main.salary .cost .part")
+          .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+        const drawn = widths.reduce((a, x) => a + x, 0);
+        for (const [i, w] of widths.entries()) {
+          assert.ok(Math.abs(w / drawn - want[i] / cost) < 0.01, `part ${i} is ${w}px of ${drawn}`);
+        }
+        const said = await page.locator("main.salary .cost .bar").getAttribute("aria-label");
+        for (const k of month) assert.ok(said.includes(euro(k.amount, lang, 2)), said);
+
+        // A year: the three figures and the bar, twelve times; the table a month.
+        await page.locator("main.salary .period .segbtn").nth(1).click();
+        const tiles = await page.locator("main.salary .answer .stat strong").allInnerTexts();
+        assert.deepEqual(
+          tiles.map(figure),
+          [b.net, b.gross, b.totalDeductions].map((x) => round2(12 * x)),
+          `${route}: the year is not twelve months`
+        );
+        const year = await read();
+        assert.deepEqual(
+          year.map((k) => k.amount),
+          want.map((x) => round2(12 * x))
+        );
+        row(await readTable(page, "#payslip table"), lang, "payslipGross", { amount: 1500 });
+        assert.deepEqual(errors, [], errors.join(" | "));
+      }, route);
+    }
+  );
 }
 
 test("the calculator's pay field and the salary page link to each other", { skip }, async () => {

@@ -190,6 +190,113 @@ export function salaryFlip({ payroll, today = "", pay }) {
 }
 
 /**
+ * The three figures a tap can put in the box, each a published number with
+ * its source: the minimum wage and the insurance ceiling of the law in force on
+ * the reader's day, and НСИ's all-activities average gross as printed. None is
+ * a starting value (P7): nothing is in the box until the reader taps one.
+ *
+ * Each is read off the payload's own field, so a payload missing one drops that
+ * button rather than offering `payrollParams`' offline fallback as the law.
+ *
+ * @param {object} args
+ * @param {object|null} args.payroll  data.payroll (payroll.json), unmodified
+ * @param {object|null} args.sectorSalary  data.sectorSalary (sector_salary.json)
+ * @param {string} [args.today]  `view/freshness.js#sofiaDay`, "" at build
+ * @returns {Array<{key:'minWage'|'average'|'ceiling', gross:number, year:number|null,
+ *   cite:object|null, refPeriod:string, isPreliminary:boolean, sourceUrl:string,
+ *   sourceUrlBg:string}>}
+ */
+export function salaryPresets({ payroll, sectorSalary, today = "" }) {
+  const now = payrollInForce(payroll, today);
+  const cites = salaryCitations(now);
+  const year = Number.isInteger(now?.effective_year) ? now.effective_year : null;
+  const total = (Array.isArray(sectorSalary?.sectors) ? sectorSalary.sectors : []).find(
+    (s) => s?.en_name === SECTOR_TOTAL_KEY
+  );
+  const law = { year, refPeriod: "", isPreliminary: false, sourceUrl: "", sourceUrlBg: "" };
+  return [
+    { key: "minWage", gross: Number(now?.min_wage_gross_eur), ...law, cite: cites.minWage },
+    {
+      key: "average",
+      gross: Number(total?.value_eur),
+      year: null,
+      cite: null,
+      refPeriod: String(sectorSalary?.ref_period ?? ""),
+      isPreliminary: Boolean(sectorSalary?.is_preliminary),
+      sourceUrl: String(sectorSalary?.source_url ?? ""),
+      sourceUrlBg: String(sectorSalary?.source_url_bg ?? sectorSalary?.source_url ?? ""),
+    },
+    { key: "ceiling", gross: Number(now?.max_insurable_income_eur), ...law, cite: cites.ceiling },
+  ].filter((p) => Number.isFinite(p.gross) && p.gross > 0);
+}
+
+/**
+ * Percentages of `parts` that sum to exactly 100 at one decimal: each is
+ * rounded down and the tenths left over go to the largest remainders. Rounded
+ * one by one, four shares can print 99.9 or 100.1 under a bar that is whole.
+ *
+ * @param {number[]} parts  non-negative amounts
+ * @returns {number[]}
+ */
+function tenthsOf(parts) {
+  const total = parts.reduce((a, b) => a + b, 0);
+  if (!(total > 0)) return parts.map(() => 0);
+  const raw = parts.map((x) => (x / total) * 1000);
+  const floor = raw.map(Math.floor);
+  let left = 1000 - floor.reduce((a, b) => a + b, 0);
+  const order = raw.map((x, i) => [x - floor[i], i]).sort((a, b) => b[0] - a[0]);
+  for (const [, i] of order) {
+    if (left <= 0) break;
+    floor[i] += 1;
+    left -= 1;
+  }
+  return floor.map((x) => x / 10);
+}
+
+/**
+ * What the job costs, split four ways, and the three headline figures, for a
+ * month or for `months` of them.
+ *
+ * **Drawn at the cheap end of ТЗПБ**, the end the employer's table starts at,
+ * with the dear end carried alongside so the page can say the range in words:
+ * a bar has one length, and the 0.4–1.1% spread is a fact about the firm, not
+ * about this pay. The four parts are cents and sum to the labour cost exactly,
+ * because net, tax and the worker's contributions are the payslip's own and
+ * the employer's are its own social plus ТЗПБ.
+ *
+ * A year is twelve months of the same payslip, every cent times twelve, so the
+ * yearly figures add up as the monthly ones do. It is what a contract at that
+ * pay comes to in a year, not an annual tax return.
+ *
+ * @param {null | ReturnType<typeof salaryPayslip>} slip
+ * @param {number} [months]  1 for a month, 12 for a year
+ */
+export function salarySplit(slip, months = 1) {
+  if (!slip) return null;
+  const m = (x) => round2(x * months);
+  const e = slip.employer;
+  const parts = [
+    { key: "net", amount: slip.net },
+    { key: "tax", amount: slip.tax },
+    { key: "employee", amount: slip.insurance },
+    { key: "employer", amount: round2(e.social + e.accidentLow) },
+  ];
+  const shares = tenthsOf(parts.map((p) => p.amount));
+  return {
+    months,
+    net: m(slip.net),
+    gross: m(slip.gross),
+    deductions: m(slip.totalDeductions),
+    effectiveRatePct: slip.effectiveRatePct,
+    labourCost: m(e.labourCostLow),
+    labourCostHigh: m(e.labourCostHigh),
+    accidentMinPct: e.accidentMinPct,
+    accidentMaxPct: e.accidentMaxPct,
+    parts: parts.map((p, i) => ({ key: p.key, amount: m(p.amount), sharePct: shares[i] })),
+  };
+}
+
+/**
  * The published averages by област and by economic activity, each with our
  * conversion to net and, once a pay is typed, how it sits against each.
  *
