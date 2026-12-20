@@ -64,7 +64,7 @@ import { periodLong } from "../src/lib/format.js";
 // still says any particular sentence.
 import { DOCS } from "../src/lib/legal.js";
 import { SUPPORT_COPY } from "../src/lib/support.js";
-import { PAYLOADS } from "../src/lib/payloads.js";
+import { PAYLOADS, payloadsFor } from "../src/lib/payloads.js";
 import { cityRow, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
 import { marketCityPrices } from "../src/lib/view/market.js";
 import { creditGlance } from "../src/lib/view/credit.js";
@@ -73,7 +73,7 @@ import { priceList } from "../src/lib/view/prices.js";
 // <lastmod> carries, so the assertion computes it the same way rather than
 // restating the rule.
 import { LEGAL_LASTMOD, dataLastmod } from "./gen-sitemap.mjs";
-import { PRERENDERED } from "./prerender.mjs";
+import { CITY_LOADS, PRERENDERED } from "./prerender.mjs";
 import { cityPagePaths } from "./city-pages.mjs";
 import { cityHead, cityPage } from "../src/lib/view/city.js";
 import { euro } from "../src/lib/format.js";
@@ -1069,3 +1069,31 @@ test("no page the build writes is hidden from the navigation", { skip: needsBuil
     }
   }
 });
+
+test(
+  "every served page preloads the payloads its bundle fetches, last in its head",
+  { skip: needsBuild },
+  async () => {
+    // What `prerender.mjs#preloadPayloads` wrote, read back off every page the
+    // build serves. A page that lost them asks for its data only once its
+    // script has run, a round trip later on a phone that has none to spare.
+    const rows = [
+      ...PRERENDERED.flatMap(({ loads, pages }) => pages.map((page) => ({ page, loads }))),
+      ...CITY_PAGES.map(({ page }) => ({ page, loads: CITY_LOADS })),
+    ];
+    for (const { page, loads } of rows) {
+      const html = await readFile(join(DIST, ...page), "utf8");
+      const head = html.slice(0, html.indexOf("</head>"));
+      const links = head.match(/<link rel="preload" as="fetch"[^>]*>/g) ?? [];
+      assert.deepEqual(
+        links.map((link) => /href="([^"]+)"/.exec(link)[1]),
+        loads ? payloadsFor(loads).map((row) => `/data/published/${row.file}.json`) : [],
+        `${page.join("/")} preloads the wrong payloads`
+      );
+      if (!links.length) continue;
+      // After the bundle, so its scripts and stylesheets are asked for first.
+      const lastScript = head.lastIndexOf('<script type="module"');
+      assert.ok(lastScript >= 0 && head.indexOf(links[0]) > lastScript, `${page.join("/")}`);
+    }
+  }
+);

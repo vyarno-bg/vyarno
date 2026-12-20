@@ -2212,6 +2212,48 @@ test("no page prints a double stop or fuses two sentences", { skip }, async () =
   }
 });
 
+test("a page asks for each of its payloads once, from its head", { skip }, async () => {
+  // The served page preloads its payloads (`prerender.mjs#preloadPayloads`)
+  // and the bundle's fetch takes each response over. Were the two different
+  // requests, the network would see every file twice, the second only once
+  // the script had arrived: the round trip the preload exists to save.
+  for (const path of [
+    "/",
+    "/how/",
+    "/market/",
+    "/market/varna/",
+    "/credit/",
+    "/salary/",
+    "/sdelka/",
+    "/ceni/",
+    "/evropa/",
+    "/vsichko/",
+  ]) {
+    const asked = [];
+    await withApp(
+      async (page, errors) => {
+        const preloaded = await page.$$eval('link[rel="preload"][as="fetch"]', (links) =>
+          links.map((link) => new URL(link.href).pathname)
+        );
+        assert.ok(preloaded.length > 0, `${path} preloads no payload`);
+        assert.deepEqual(
+          asked.sort(),
+          preloaded.sort(),
+          `${path} asked for its payloads twice, or others`
+        );
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      path,
+      {},
+      (page) =>
+        page.on("request", (request) => {
+          const { pathname } = new URL(request.url());
+          if (pathname.startsWith("/data/published/")) asked.push(pathname);
+        })
+    );
+  }
+});
+
 test.after(shutdown);
 
 test(

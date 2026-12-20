@@ -299,12 +299,12 @@ they open a pull request against `main`, so a payload reaches a reader only
 through a merge and whatever that merge triggers. So the guarantee above holds
 **per build**, not per deploy.
 
-`site/public/_headers` caches `/data/published/*` for 300 s and every HTML entry
-at `max-age=0, must-revalidate`, which keeps a reader's HTML and JSON from
-drifting apart within a deploy. What it cannot prevent is an operator syncing
-refreshed payloads to the host _without_ rebuilding: the JSON moves and the
-prerendered HTML does not, and a crawler that never runs the bundle reads the
-older figures.
+`site/public/_headers` serves `/data/published/*` and every HTML entry at
+`max-age=0, must-revalidate`, which keeps a reader's HTML and JSON from drifting
+apart within a deploy, preloaded JSON included. What it cannot prevent is an
+operator syncing refreshed payloads to the host _without_ rebuilding: the JSON
+moves and the prerendered HTML does not, and a crawler that never runs the
+bundle reads the older figures.
 
 **The mitigation is structural rather than procedural.** Every prerendered
 figure carries its own reference period on screen and a link to the publisher's

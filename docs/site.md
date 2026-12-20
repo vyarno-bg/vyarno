@@ -432,6 +432,16 @@ percentile ladder, neither rendering a figure from it. Defaulting the argument t
 "everything" would hide a misspelled route as a slow page rather than an error,
 so `payloadsFor` throws on a route no row names.
 
+**A built page has already asked for them.** `prerender.mjs#preloadPayloads`
+writes a `<link rel="preload" as="fetch" crossorigin>` per payload of the page's
+route, last in its head, and the `fetch` above takes each response over. On a
+slow phone the bundle arrives seconds after the HTML, and without the preload
+the payload requests start only once it has run, a whole round trip later. Two
+things keep it one request rather than two: the preload's mode and credentials
+match the fetch's, and `/data/published/*` is revalidated on every use
+(`_headers`), because a preload obeys the header rather than the fetch's
+`no-cache`.
+
 Three helpers on the same module:
 
 - **`mortgageDefaultRate(mortgage)`** — the rate the calculator starts from:
