@@ -157,23 +157,20 @@ export const COPY = {
     bg: "Сметни по официалните данни колко е поскъпнал собственият ти живот. Трябва само заплатата ти.",
     en: "Work out from the official data how much dearer your own life has got. All it needs is your pay.",
   },
-  // P1 IN THE APP'S OWN VOICE, AND UNCONDITIONALLY. The promise this product
-  // stands on is that a reader's figures never leave their device — `mirror.js`
-  // is what makes it so — and «не събираме лични данни» is a narrower claim
-  // wearing the same clothes: it says what WE do, where the reader wants to
-  // know where their salary goes. Every other place the strong form is said is
-  // reached only by a reader who went looking: `rememberHint` belongs to a
-  // switch that has to be opened, the privacy notice is a document behind the
-  // footer, and the <noscript> is served to nobody running JavaScript. This
-  // line is the one a stranger meets in the first screen, so it is the one that
-  // has to carry it.
+  // P1 IN THE APP'S OWN VOICE, AND UNCONDITIONALLY: a reader's figures never
+  // leave their device, which `mirror.js` makes so. This is the one place a
+  // stranger meets it in the first screen; `rememberHint`, the notice and the
+  // <noscript> are reached only by somebody looking. The second sentence says
+  // what we ASK for: the host's log and the counter's daily fingerprint start
+  // from an IP address (both in the notice), so "we collect none" would be false.
   //
   // «Това устройство», not «твоя браузър»: the figures survive a reload in
   // `localStorage` when the switch above is on, which is still the device and
-  // is what `rememberHint` qualifies two elements below.
+  // is what `rememberHint` qualifies two elements below. The privacy notice
+  // quotes this key, so new words here are a new notice version.
   privacy: {
-    bg: "Числата ти не напускат това устройство. Няма регистрация и не събираме лични данни.",
-    en: "Your figures never leave this device. No sign-up, and we collect no personal data.",
+    bg: "Числата ти не напускат това устройство. Няма регистрация и не искаме лични данни.",
+    en: "Your figures never leave this device. No sign-up, and we ask for no personal data.",
   },
   brandSmall: { bg: "икономиката, честно", en: "the economy, honestly" },
   // The switch that keeps the reader's figures on this device, and the line

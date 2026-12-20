@@ -48,9 +48,10 @@
  * Bump, always. The shortcut is only ever available before anything has been
  * served at all, and that moment has passed.
  */
-export const LEGAL_VERSION = "1.7";
-export const LEGAL_EFFECTIVE = { bg: "16 август 2026 г.", en: "16 August 2026" };
+export const LEGAL_VERSION = "1.8";
+export const LEGAL_EFFECTIVE = { bg: "20 декември 2026 г.", en: "20 December 2026" };
 
+import { COPY } from "./content.js";
 import { CONTACT, LEGAL_NAV, REPO_ISSUES_URL, REPO_SLUG } from "./legal-nav.js";
 
 // Re-exported so `/legal/`'s own imports stay in one line; the definition
@@ -688,8 +689,8 @@ const DOC_BODIES = [
         },
         p: [
           {
-            bg: "Заплатата, наемът, спестяванията и кошницата, които въвеждаш, се смятат изцяло в браузъра ти и никога не се изпращат никъде. Не съществува сървър, който да ги получи. Не искаме име, не искаме електронна поща, няма регистрация и няма профил. Единственото, което те извежда извън сайта, е връзката за дарение. По-долу пише какво става, ако я натиснеш.",
-            en: "The salary, rent, savings and basket you enter are computed entirely in your browser and are never sent anywhere. There is no server to receive them. We ask for no name, no e-mail address, there is no registration and there is no account. The only thing that takes you off the site is the donation link. What happens if you use it is set out below.",
+            bg: "Заплатата, наемът, спестяванията и кошницата, които въвеждаш, се смятат изцяло в браузъра ти и никога не се изпращат никъде. Не съществува сървър, който да ги получи. Не искаме име, не искаме електронна поща, няма регистрация и няма профил. Извън сайта те извежда само връзка, която ти отвориш: към източниците на числата и условията им, към органите, при които можеш да подадеш жалба, към кода в GitHub и страницата във Facebook, към приложение за чат, когато споделяш, към пощата ти, когато ни пишеш, и към страницата за дарение. Какво става при дарение, пише по-долу.",
+            en: "The salary, rent, savings and basket you enter are computed entirely in your browser and are never sent anywhere. There is no server to receive them. We ask for no name, no e-mail address, there is no registration and there is no account. Only a link you open takes you off the site: to the sources of the figures and their terms, to the authorities you can complain to, to the code on GitHub and the Facebook page, to a chat app when you share, to your e-mail when you write to us, and to the donation page. What happens if you donate is set out below.",
           },
           {
             bg: "Останалото описва сайта такъв, какъвто е в тази версия на документа. Днес на страницата се изпълнява точно едно нещо, което не е наш код: брояч на посещенията, който няма как да разбере кой си. Няма следящи скриптове, няма пиксели и няма бисквитки, нито наши, нито чужди. Разделът „Как броим посещенията“ по-долу описва брояча дотам, докъдето стига. Ако някога добавим още нещо, което се изпълнява в браузъра ти или оставя следа в него, то получава свой раздел тук и версията на този документ се сменя, в същото издание, преди промяната да стигне до теб, а не след нея.",
@@ -772,8 +773,8 @@ const DOC_BODIES = [
             en: "It sets no cookie, writes nothing in your browser and gives you no number. Whether it has counted you already today it works out from a fingerprint computed from your IP address, your browser and our domain together with a random value that is replaced and deleted every 24 hours. Once it is replaced the old fingerprints cannot be matched to the new ones, including yours to yours, so it cannot follow you from one day to the next, or from one site to another. The IP address itself is not stored: the fingerprint and the country are derived from it, and it is discarded.",
           },
           {
-            bg: "Това, което броячът не вижда, е по-важно от това, което вижда: числата, които въвеждаш. Заплатата, наемът, спестяванията и кошницата се смятат в браузъра ти и не се изпращат нито на нас, нито на него: няма събитие, което да ги носи, и няма ред код, който да изпрати такова. Не броим и споделянията: измерване, направено в мига, в който споделяш кошницата си, е измерване, което може да види какво въвеждаш, и затова го няма.",
-            en: "What the counter does not see matters more than what it does: the figures you type. The salary, the rent, the savings and the basket are computed in your browser and go neither to us nor to it: there is no event that carries them and no line of code that sends one. We do not count shares either: a measurement taken at the moment you share your basket is a measurement that can see what you typed, which is why there is none.",
+            bg: "Това, което броячът не вижда, е по-важно от това, което вижда: числата, които въвеждаш. Заплатата, наемът, спестяванията и кошницата се смятат в браузъра ти и не се изпращат нито на нас, нито на него: няма събитие, което да ги носи, и няма ред код, който да изпрати такова. Не броим и споделянията. Връзките към Viber, Telegram и WhatsApp носят изречението, което споделяш, а с него и твоята инфлация, затова броячът изпуска натискането им, преди да го изпрати.",
+            en: "What the counter does not see matters more than what it does: the figures you type. The salary, the rent, the savings and the basket are computed in your browser and go neither to us nor to it: there is no event that carries them and no line of code that sends one. Shares are not counted either. The Viber, Telegram and WhatsApp links carry the sentence you share, and your inflation with it, so the counter drops a click on one before it is sent.",
           },
           {
             bg: "Броячът се поддържа от Plausible Insights OÜ, Тарту, Естония, който обработва тези данни като наш обработващ, само по наше указание, въз основа на договор по чл. 28 от ОРЗД. Записите стоят на сървъри в Европейския съюз, в Германия, Словения и Финландия, и не го напускат. За разлика от журнала на хоста тук няма прехвърляне извън ЕС.",
@@ -867,8 +868,9 @@ const DOC_BODIES = [
         h: { bg: "Ако това някога се промени", en: "If this ever changes" },
         p: [
           {
-            bg: "Изречението на първата страница, „Всичко е анонимно, не събираме лични данни“, е обещание, което трябва да остане вярно. Ако някога построим нещо, което го променя, изречението се променя в същото издание, а не по-късно. Обещанието не бива да надживява истината.",
-            en: "The sentence on the front page, “everything is anonymous, we don't collect personal data”, is a promise that has to stay true. If we ever build something that changes it, the sentence changes in the same release, not later. A promise must not outlive the truth.",
+            // Quoted off the key the front page renders, so the two cannot drift.
+            bg: `На първата страница пише: „${COPY.privacy.bg}“ Това е обещание, което трябва да остане вярно. Ако някога построим нещо, което го променя, текстът там се променя в същото издание, а не по-късно. Обещанието не бива да надживява истината.`,
+            en: `The front page says: “${COPY.privacy.en}” That is a promise that has to stay true. If we ever build something that changes it, those words change in the same release, not later. A promise must not outlive the truth.`,
           },
         ],
       },
@@ -899,7 +901,7 @@ const DOC_BODIES = [
         p: [
           {
             bg: "Вярно е личен проект на едно физическо лице, предоставя се безплатно и не продава нищо. Няколко от точките на чл. 4 от Закона за електронната търговия се дължат само при вписване в регистър, при лицензионен режим или при регистрация по ЗДДС. Нито едно от тези условия не е налице тук и нито едно от тях не зависи от това дали услугата е платена. Останалите се дължат от всеки доставчик и стоят по-долу: име, дейност, два работещи канала за връзка и адрес за кореспонденция при поискване.",
-            en: "Vyarno is one natural person's personal project, provided free of charge, and it sells nothing. Several points of art. 4 of the Bulgarian E-Commerce Act are owed only on entry in a register, under a licensing regime, or on VAT registration. None of which applies here, and none of which turns on whether the service is paid for. The rest are owed by every provider and stand below: a name, an activity, two working contact routes and a correspondence address on request.",
+            en: "Vyarno is one natural person's personal project, provided free of charge, and it sells nothing. Several points of art. 4 of the Bulgarian E-Commerce Act are owed only on entry in a register, under a licensing regime, or on VAT registration. None of those conditions is met here, and none of them turns on whether the service is paid for. The rest are owed by every provider and stand below: a name, an activity, two working contact routes and a correspondence address on request.",
           },
           {
             bg: "Адресът се дава при поискване, а не се отпечатва тук, защото доставчикът е физическо лице и постоянният му адрес е домашен. Пътят до него е публикуван и се отговаря по него; ако това някога спре да е вярно, правилният отговор е да се отпечата адресът, а не да се смекчи изречението.",
