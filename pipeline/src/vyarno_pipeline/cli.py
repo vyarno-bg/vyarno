@@ -4,7 +4,7 @@ Usage:
     vyarno-pipeline refresh --source hicp --out ../data/published
     vyarno-pipeline refresh --source hicp --out ../data/published --skip-link-check
     vyarno-pipeline refresh --source hicp --out ../data/published --since-year 2020
-    vyarno-pipeline refresh --source hpi --out ../data/published
+    vyarno-pipeline refresh --source house-market --out ../data/published
     vyarno-pipeline refresh --source unemployment --out ../data/published
     vyarno-pipeline refresh --source mortgage --out ../data/published
     vyarno-pipeline refresh --source all --out ../data/published
@@ -559,15 +559,15 @@ def refresh(
     if source in dict(arms):
         _retrying_network(dict(arms)[source], retry_network)
     elif source == "all":
-        # **`all` is eight publishes, not one transaction.** Each arm writes its
-        # own file the moment it has passed its own gates, so an arm that fails
-        # leaves the arms before it already rewritten on disk and the arms after
-        # it untouched — a directory holding two refresh dates at once.
+        # **`all` is one publish per arm, not one transaction.** Each arm writes
+        # its own file the moment it has passed its own gates, so an arm that
+        # fails leaves the arms before it already rewritten on disk and the arms
+        # after it untouched — a directory holding two refresh dates at once.
         #
         # That is the right behaviour and not a shortcoming to engineer away: an
         # arm's output is only ever as good as the gates it just cleared, and
-        # holding seven good payloads hostage to an eighth upstream's outage would
-        # buy atomicity by discarding work that is correct. `data/published/` is
+        # holding the good payloads hostage to one upstream's outage would buy
+        # atomicity by discarding work that is correct. `data/published/` is
         # reviewed as a diff before it is committed, which is where a mixed set
         # gets caught.
         #
@@ -576,7 +576,7 @@ def refresh(
         # without this the run dies on the failing arm's message alone and the
         # operator is left to read `git status` to find out what changed. Naming
         # the completed arms is the difference between re-running one and
-        # re-running eight.
+        # re-running them all.
         done: list[str] = []
         for name, arm in arms:
             try:
@@ -907,7 +907,7 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
             # alone would skip the links the reader actually clicks.
             #
             # Sampling one group per division rather than all 46 keeps the
-            # refresh at 39 extra calls instead of 105: the group URLs are
+            # gate at 54 calls instead of 120: the group URLs are
             # built by the same two functions as the divisions', so a shape
             # change breaks them together, and a per-code failure would already
             # have tripped the classification gate.

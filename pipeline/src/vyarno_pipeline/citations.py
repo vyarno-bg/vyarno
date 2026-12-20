@@ -347,16 +347,14 @@ def _find_in_workbook(book: Any, want: dict[str, float]) -> tuple[str, str, int]
                 if isinstance(cell, (int, float)):
                     seen.add(round(float(cell), 4))
 
-    # **Sorted once and bisected, rather than scanned per value.** The linear
-    # scan this replaces was fine against twelve wanted values and is not
-    # against a full history: `credit.json#outstanding` alone publishes five
-    # series of 234 months under one workbook citation, which is 1,170 lookups
-    # over ~10,000 cells. Widening the window is meant to cost coverage nothing,
-    # so the search underneath it changes rather than the window above it.
+    # **Sorted once and bisected, rather than scanned per value.** The whole
+    # history is a lot of lookups: `credit.json#outstanding` alone publishes
+    # five series of 234 months under one workbook citation, 1,170 values
+    # against ~10,000 cells, and a scan per value would make the window's cost
+    # the reason to narrow it.
     #
-    # Same semantics as the scan: a value matches if any cell lies within its
-    # own tolerance, so the bisect brackets [value - tol, value + tol] and asks
-    # whether the slice is empty.
+    # A value matches if any cell lies within its own tolerance, so the bisect
+    # brackets [value - tol, value + tol] and asks whether the slice is empty.
     cells = sorted(seen)
     missing = []
     for period, value in want.items():
@@ -405,20 +403,20 @@ def _compare(live: dict[str, float], want: dict[str, float]) -> tuple[str, str, 
 # **A citation is held to every period the payload publishes under it**, and the
 # only thing that narrows that is the euro splice below.
 #
-# It used to be the newest twelve. That was defensible while this ran by hand
-# after a refresh — a shifted column or a swapped key moves the recent months
-# too — and it is not defensible as the only standing check on the published
-# history. Of roughly 10,000 observations in `data/published/`, the gates in
-# `validate.py` read the reference-period cell of each series and little else,
-# so twelve months back was where the last check of any kind stopped. A БНБ
-# restatement of 2019 (they restated the whole pre-2026 euro history once
-# already, in February 2026) or a Eurostat revision of the recalculated I15
-# back-series moved numbers nobody would ever look at again.
+# The newest twelve would do for a hand run after a refresh — a shifted column
+# or a swapped key moves the recent months too — and not for the only standing
+# check on the published history. Of roughly 10,000 observations in
+# `data/published/`, the gates in `validate.py` read the reference-period cell
+# of each series and little else, so a twelve-month window is where the last
+# check of any kind would stop. A БНБ restatement of 2019 (they restated the
+# whole pre-2026 euro history once already, in February 2026) or a Eurostat
+# revision of the recalculated I15 back-series would move numbers nobody looks
+# at again.
 #
 # What this costs is nothing per citation: the fetch is the same request either
-# way and the comparison is in memory. See `_find_in_workbook` for the one place
-# the wider window needed the search underneath it to change rather than the
-# coverage above it.
+# way and the comparison is in memory. `_find_in_workbook` is the one place the
+# whole history needs the search underneath it to do more than the coverage
+# above it.
 #
 # **The splice is the one real bound and it stays.** `credit.json#consumer` is
 # the BGN leg through 2025 and the EUR leg after it, under one URL that can only
