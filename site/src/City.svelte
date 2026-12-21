@@ -304,11 +304,12 @@
               )}
             </dt>
             <dd class="tv"><span class="mono">{fmt(page.pay.years)}</span></dd>
+            <!-- The scope and the place apart, as on the people tile below. -->
             <dd class="ts">
               {t(
                 {
-                  bg: "при средната нетна заплата в област {r}",
-                  en: "at the average net pay in {r} oblast",
+                  bg: "при средната нетна заплата за цялата област · {r}",
+                  en: "at the average net pay for the whole oblast · {r}",
                 },
                 $lang,
                 { r: $lang === "en" ? page.pay.regionEn : page.pay.regionBg }
@@ -773,8 +774,8 @@
               <caption>
                 {t(
                   {
-                    bg: "Жилище от {m} кв. м {w} в години нетна заплата за област {r}",
-                    en: "A {m} m² home {w} in years of net pay for {r} oblast",
+                    bg: "Жилище от {m} кв. м {w} в години нетна заплата за цялата област · {r}",
+                    en: "A {m} m² home {w} in years of net pay for the whole oblast · {r}",
                   },
                   $lang,
                   { m: p.m2, w: where, r: $lang === "en" ? p.regionEn : p.regionBg }
