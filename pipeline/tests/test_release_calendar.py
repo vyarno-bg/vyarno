@@ -17,13 +17,16 @@ each probe still answers with a marker at all.
 from __future__ import annotations
 
 import ast
+import json
 import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from click.testing import CliRunner
 
+from vyarno_pipeline.cli import main
 from vyarno_pipeline.refresh_report import owns
 from vyarno_pipeline.release_calendar import (
     BACKSTOP,
@@ -37,6 +40,7 @@ from vyarno_pipeline.release_calendar import (
     WATCHED,
     payload_stems,
     releases_due,
+    site_export,
     sweep_due,
     utc_hours,
 )
@@ -363,3 +367,43 @@ def test_a_source_owns_the_payloads_the_refresh_gives_it() -> None:
             f"`payload_stems` and `refresh_report.owns` disagree about what "
             f"`--source {source}` writes."
         )
+
+
+def test_the_page_reads_the_windows_this_table_declares(tmp_path: Path) -> None:
+    """`/kalendar/` says when each figure is next due, and reads it from a copy.
+
+    The site runs no Python, so the copy is `data/release_calendar.json`, and a
+    window widened here and not exported is a page telling readers the old one
+    while every workflow polls the new. So the committed file has to be the
+    export byte for byte, and the command that writes it is run here too.
+    """
+    out = tmp_path / "release_calendar.json"
+    result = CliRunner().invoke(main, ["export-calendar", "--out", str(out)])
+    assert result.exit_code == 0, result.output
+    assert out.read_bytes() == site_export().encode("utf-8")
+    committed = (ROOT / "data" / "release_calendar.json").read_text("utf-8")
+    assert committed == site_export(), (
+        "data/release_calendar.json is not this table's export. From pipeline/, run "
+        "`vyarno-pipeline export-calendar --out ../data/release_calendar.json` and commit it."
+    )
+
+
+def test_the_export_names_each_release_by_what_a_payload_cites() -> None:
+    """The shape `view/releases.js` reads, and the one join it makes.
+
+    A payload's `source_url` names the cube, series or file that dates it, and
+    the page matches that against `names`: a URL segment, unique in its arm. Two
+    releases under one name would let the page date a payload by either window.
+    """
+    table = json.loads(site_export())
+    arms = [arm["arm"] for arm in table["watched"] + table["not_watched"]]
+    assert sorted(arms) == sorted([*WATCHED, *NOT_WATCHED])
+    for arm in table["watched"] + table["not_watched"]:
+        assert payload_stems(arm["arm"], [arm["owns"]]) == [arm["owns"]], arm["arm"]
+    for arm in table["watched"]:
+        names = [release["names"] for release in arm["releases"]]
+        assert len(set(names)) == len(names), f"{arm['arm']} names two releases alike: {names}"
+        for release in arm["releases"]:
+            assert re.fullmatch(r"[\w.\-]+", release["names"]), release["names"]
+            assert set(release["months"]) <= set(range(1, 13)), release
+            assert release["days"] and set(release["days"]) <= set(range(1, 32)), release

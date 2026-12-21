@@ -26,9 +26,12 @@ costs a single HTTP request and a window that closes too early costs a period.
 
 from __future__ import annotations
 
+import json
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from itertools import pairwise
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 # Eurostat quote their release hour in Luxembourg local time and the ЕЦБ theirs
@@ -744,5 +747,46 @@ def payload_stems(source: str, stems: list[str]) -> list[str]:
     docstring), while nothing holds `refresh_report` to that. The copy is held
     to the original by `test_a_source_owns_the_payloads_the_refresh_gives_it`.
     """
-    prefix = source.replace("-", "_")
+    prefix = _stem_prefix(source)
     return [stem for stem in stems if stem == prefix or stem.startswith(prefix)]
+
+
+def _stem_prefix(source: str) -> str:
+    return source.replace("-", "_")
+
+
+def site_export() -> str:
+    """This table as `/kalendar/` reads it, written to `data/release_calendar.json`.
+
+    The site runs no Python, so `vyarno-pipeline export-calendar` writes this
+    and `test_release_calendar.py` fails while the committed file differs. A
+    release goes by its URL's last segment, the cube, series or file a
+    payload's `source_url` names, which is how the page finds the window that
+    dates each payload. Hours and probe URLs stay here: the page names days.
+    """
+    table = {
+        "about": (
+            "Written by `vyarno-pipeline export-calendar` from "
+            "pipeline/src/vyarno_pipeline/release_calendar.py. Edit that, not this."
+        ),
+        "watched": [
+            {
+                "arm": source,
+                "owns": _stem_prefix(source),
+                "releases": [
+                    {
+                        "names": urlsplit(release.url).path.rsplit("/", 1)[-1],
+                        "months": sorted(release.months),
+                        "days": sorted(release.days),
+                    }
+                    for release in releases
+                ],
+            }
+            for source, releases in WATCHED.items()
+        ],
+        "not_watched": [{"arm": source, "owns": _stem_prefix(source)} for source in NOT_WATCHED],
+    }
+    text = json.dumps(table, indent=2, ensure_ascii=False)
+    # Each list of days on one line, so a widened window is a one-line diff.
+    text = re.sub(r"\[[\d,\s]+\]", lambda m: "[" + ", ".join(re.findall(r"\d+", m[0])) + "]", text)
+    return text + "\n"

@@ -39,6 +39,7 @@ happens to a data pull request" is why nothing here merges one.
 |---|---|---|
 | `pipeline/` | Python 3.11 ingest: `sources/*.py` → `transform.py` → `validate.py` → `publish.py`, driven by `cli.py`. Plus the dated legislative tables and the release calendar | [`pipeline/AGENTS.md`](../pipeline/AGENTS.md) |
 | `data/published/` | The payloads, committed. These ARE what the site serves | §"What `data/published/` carries" below |
+| `data/release_calendar.json` | The windows in `release_calendar.py`, exported for `/kalendar/` by `vyarno-pipeline export-calendar`. Read at build, never fetched; `test_release_calendar.py` fails while it differs from the table | [`data-sources.md`](./data-sources.md) §"The other recurring moves" |
 | `site/` | The Vite + Svelte SPA, five layers | [`site.md`](./site.md) §Layout, whose file tree `verify_docs_map.mjs` holds to the directory in both directions |
 | `docs/` | Everything else | [`README.md`](./README.md) |
 | `.github/` | `ci.yml`, `watch.yml`, one `refresh-*.yml` per arm, `data-pr.yml`, `freshness-check.yml`, `dependabot-relock.yml`, the issue and PR templates | §CI below |
@@ -76,7 +77,7 @@ Every layer has one job, and they do not overlap.
 | Validate | `validate.py`, `mortgage.py` | Gates that block the publish. A gate raises; it never repairs. Which gates run depends on the `--source` — [`validation-gates.md`](./validation-gates.md) §"Which gates run for which `--source`" is the table. |
 | Publish | `publish.py` | Write the envelopes, including the provenance frame every payload carries. |
 | CLI | `cli.py` | One arm per `--source`, and the exit codes. **No domain logic.** |
-| Watch | `release_calendar.py`, `watch.py` | When each upstream publishes, and the poll that catches one. Reads a timestamp, never a value, and **imports nothing outside the standard library** — it runs before the pipeline is installed. |
+| Watch | `release_calendar.py`, `watch.py` | When each upstream publishes, and the poll that catches one. Reads a timestamp, never a value, and **imports nothing outside the standard library** — it runs before the pipeline is installed. The same table, exported, is what `/kalendar/` tells a reader to expect. |
 
 Legislative constants have no machine-readable feed, so they live as dated
 tables: `payroll.py#BG_PAYROLL_TABLE` (BG payroll law) and
