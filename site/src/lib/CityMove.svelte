@@ -83,6 +83,10 @@
   {#if pick}
     <details class="switch">
       <summary class="tap">{pick}</summary>
+      <!-- Said once over the list and not on each row, which at 200% text has
+           no room for a unit: a bare «1993 €» beside a city reads as the
+           price of a home there. -->
+      <p class="unit">{$lang === "en" ? "Asking price per m²" : "Обявена цена на кв. м"}</p>
       <ul class="all">
         {#each rows as row (row.code)}
           <li>
@@ -182,6 +186,14 @@
     /* `min()`, or at 200% text one column is wider than a 320px page. */
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
     gap: 2px 16px;
+  }
+  .unit {
+    margin: 10px 0 0;
+    font-size: var(--fs-meta);
+    color: var(--muted);
+  }
+  .unit + .all {
+    margin-top: 4px;
   }
   .all a {
     display: flex;

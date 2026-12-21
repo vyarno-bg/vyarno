@@ -2898,7 +2898,12 @@ export const COPY = {
     bg: "средна брутна заплата на месец в страната",
     en: "average gross wage a month, nationwide",
   },
-  howKAar: { bg: "лихва по нови жилищни кредити", en: "rate on new home loans" },
+  // «Средна», as /credit/ and the tiles say it: a bare rate beside a loan reads
+  // as the one a bank would offer the reader.
+  howKAar: {
+    bg: "средна лихва по новите жилищни кредити",
+    en: "average rate on new home loans",
+  },
   howKAprc: { bg: "ГПР по същите кредити", en: "APRC on the same loans" },
   howKStock: {
     bg: "средна лихва по изплащаните жилищни кредити",
@@ -2915,7 +2920,7 @@ export const COPY = {
     en: "how much of income goes to the payment on new loans, on average",
   },
   howKEurM2: { bg: "искана цена на кв. м в София", en: "asking price per m² in Sofia" },
-  howKUnemp: { bg: "безработица, сезонно изгладена", en: "unemployment, seasonally adjusted" },
+  howKUnemp: { bg: "безработица", en: "unemployment" },
   // /how/'s own tile names the denominator, which a reader otherwise takes to be
   // everyone of working age; `howKUnemp` stays the release calendar's short name.
   howKUnempShare: {
