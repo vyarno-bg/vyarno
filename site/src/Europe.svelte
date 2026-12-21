@@ -2,8 +2,8 @@
   /**
    * `/evropa/`: Bulgaria among the 27 on six of Eurostat's figures.
    *
-   * One sentence first, the price level and take-home pay as shares of the
-   * EU's, then a tile per figure, and under each tile's anchor every member
+   * One sentence first, the price level and take-home pay as euros against the
+   * EU's hundred, then a tile per figure, and under each tile's anchor every member
    * ranked with Bulgaria marked and the EU drawn. Every value is a cell of
    * `eu_compare.json` and every place is ours, which the page says once at
    * the top and each file says at its head. Which number feeds which figure is
@@ -59,38 +59,45 @@
 
   /**
    * What each section is called and what its column holds. The label is the
-   * tile's and the file's; the column is the unit the table's figures are in.
+   * tile's and the file's; the column is the unit the table's figures are in;
+   * `by` is what first place means, said wherever a place is printed.
    */
   const FIG = {
     price_level: {
       h2: { bg: "Колко струват нещата", en: "What things cost" },
       label: COPY.euFigPriceLevel,
       col: { eur: COPY.euColShareEu },
+      by: COPY.euByPriceLevel,
     },
     net_earnings: {
       h2: { bg: "Заплатата на ръка", en: "Take-home pay" },
       label: COPY.euFigNetEarnings,
       col: { eur: COPY.euColEurYear },
+      by: COPY.euByNetEarnings,
     },
     minimum_wage: {
       h2: { bg: "Минималната заплата", en: "The minimum wage" },
       label: COPY.euFigMinimumWage,
       col: { eur: COPY.euColEurMonth, pps: COPY.euColPpsMonth },
+      by: COPY.euByMinimumWage,
     },
     inflation: {
       h2: { bg: "Инфлацията", en: "Inflation" },
       label: COPY.euFigInflation,
       col: { eur: COPY.euColRateYear },
+      by: COPY.euByInflation,
     },
     unemployment: {
       h2: { bg: "Безработицата", en: "Unemployment" },
       label: COPY.euFigUnemployment,
       col: { eur: COPY.euColLabour },
+      by: COPY.euByUnemployment,
     },
     gdp_per_head: {
       h2: { bg: "БВП на човек", en: "GDP per head" },
       label: COPY.euFigGdp,
       col: { eur: COPY.euColShareEu },
+      by: COPY.euByGdp,
     },
   };
 
@@ -108,6 +115,9 @@
   const source = (l, ...parts) => [COPY.srcEurostat[l], ...parts].join(" · ");
   const when = (r, l) => euPeriodText(r.period, l);
   const place = (r, rank, l) => t(COPY.euPlace, l, { rank: ordinalDay(rank, l), of: r.of });
+  /** Bulgaria's place with what first place is, for a tile, which has no sentence. */
+  const placeBy = (r, l) =>
+    t(COPY.euPlaceBy, l, { place: place(r, r.bg.rank, l), by: FIG[r.key].by[l] });
 
   // The box each ranking is drawn in: a hundred units across, one unit a row.
   // The rows are as tall as the text beside them rather than as the box is
@@ -317,82 +327,94 @@
 {/snippet}
 
 <!-- The sentence a section opens on: Bulgaria's figure, the EU's, and where
-     the figure puts Bulgaria, with the members level with it and those with
-     no figure named. -->
+     the figure puts Bulgaria, with what first place means, the members level
+     with it, and why any member is not counted, beside the count it changes.
+     GDP opens on what it is not, the reading a reader would otherwise bring. -->
 {#snippet reading(r)}
   {@const v = (l) => fig(r, r.bg.value, l)}
   {@const eu = (l) => (r.eu ? fig(r, r.eu.value, l) : "")}
   {@const law = r.key === "minimum_wage" && r.unit === "eur" ? view.minimumWage : null}
+  {@const one = (codes) => codes.length === 1}
   <p class="reading">
     <span class="l-bg">
       {#if r.key === "price_level"}
-        През {when(r, "bg")} цените в България са <b>{v("bg")}</b> от средните за ЕС.
+        През {when(r, "bg")} цените в България са <b>{v("bg")}</b> от средните за ЕС: каквото там
+        струва 100&nbsp;€, тук струва около {euro(r.bg.value, "bg")}.
       {:else if r.key === "net_earnings"}
-        През {when(r, "bg")} самотен човек без деца на средна заплата получава на ръка
+        През {when(r, "bg")} самотен човек без деца на средна заплата взима на ръка
         <b>{v("bg")}</b> за годината, при {eu("bg")} средно за ЕС.
       {:else if r.key === "minimum_wage"}
-        От {when(r, "bg")} минималната заплата в България е <b>{v("bg")}</b> на месец{r.unit ===
+        От {when(r, "bg")} минималната брутна заплата в България е <b>{v("bg")}</b> на месец{r.unit ===
         "pps"
-          ? ", сметната по това колко купуват парите във всяка държава"
+          ? ": в СПС една и съща сума купува едно и също във всяка държава"
           : ""}.
         {law ? `Евростат я дава в цели евро, а по закона е ${euro(law.law, "bg", 2)}.` : ""}
-        Евростат не изчислява средна минимална заплата за ЕС.
       {:else if r.key === "inflation"}
-        През {when(r, "bg")} годишната инфлация в България е <b>{v("bg")}</b>, при {eu("bg")} средно за
-        ЕС.
+        Инфлацията за 12-те месеца до {when(r, "bg")} е <b>{v("bg")}</b> в България, при {eu("bg")}
+        средно за ЕС.
       {:else if r.key === "unemployment"}
-        През {when(r, "bg")} без работа са <b>{v("bg")}</b> от работната сила в България, при {eu(
-          "bg"
-        )} средно за ЕС.
+        През {when(r, "bg")} без работа са <b>{v("bg")}</b> от хората в България, които работят или
+        търсят работа, при {eu("bg")} средно за ЕС.
       {:else}
-        През {when(r, "bg")} БВП на човек в България е <b>{v("bg")}</b> от средния за ЕС, след като се
-        изравнят цените.
+        БВП на човек мери колко произвежда икономиката, а не колко получават хората. През {when(
+          r,
+          "bg"
+        )} в България той е <b>{v("bg")}</b> от средния за ЕС, след като се изравнят цените.
       {/if}
-      В подредбата от най-високото към най-ниското България е на
+      По {FIG[r.key].by.bg} България е на
       <b>{place(r, r.bg.rank, "bg")}</b>{#if r.ties.length}, заедно с {names(r.ties, "bg")}{/if}.
       {#if r.missing.length}
-        {r.missing.length > 1 ? "Числата на" : "Числото на"}
-        {names(r.missing, "bg")} за {when(r, "bg")}
-        {r.missing.length > 1 ? "липсват" : "липсва"}.
+        {names(r.missing, "bg")}
+        {one(r.missing) ? "не е в подредбата: няма" : "не са в подредбата: нямат"} число за {when(
+          r,
+          "bg"
+        )}
       {/if}
       {#if r.excused.length}
-        {names(r.excused, "bg")} нямат национална минимална заплата: там минималното заплащане се договаря
-        по отрасли.
+        {names(r.excused, "bg")}
+        {one(r.excused) ? "не е в подредбата: няма" : "не са в подредбата: нямат"} минимална заплата за
+        цялата страна, там тя се договаря по отрасли.
       {/if}
+      {#if r.key === "minimum_wage"}Евростат не изчислява средна минимална заплата за ЕС.{/if}
     </span>
     <span class="l-en">
       {#if r.key === "price_level"}
-        In {when(r, "en")} prices in Bulgaria were <b>{v("en")}</b> of the EU average.
+        In {when(r, "en")} prices in Bulgaria were <b>{v("en")}</b> of the EU average: what cost
+        €100 there cost about {euro(r.bg.value, "en")} here.
       {:else if r.key === "net_earnings"}
         In {when(r, "en")} a single person without children on the average wage took home
         <b>{v("en")}</b> for the year, against {eu("en")} for the EU.
       {:else if r.key === "minimum_wage"}
-        From {when(r, "en")} the minimum wage in Bulgaria is <b>{v("en")}</b> a month{r.unit ===
+        From {when(r, "en")} the gross minimum wage in Bulgaria is <b>{v("en")}</b> a month{r.unit ===
         "pps"
-          ? ", counted by what money buys in each country"
+          ? ": in PPS one amount buys the same in every country"
           : ""}.
         {law ? `Eurostat give it in whole euro; the law sets ${euro(law.law, "en", 2)}.` : ""}
-        Eurostat compute no EU minimum wage.
       {:else if r.key === "inflation"}
-        In {when(r, "en")} annual inflation in Bulgaria was <b>{v("en")}</b>, against {eu("en")}
-        for the EU.
-      {:else if r.key === "unemployment"}
-        In {when(r, "en")} <b>{v("en")}</b> of Bulgaria's labour force was out of work, against
+        Inflation over the 12 months to {when(r, "en")} was <b>{v("en")}</b> in Bulgaria, against
         {eu("en")} for the EU.
+      {:else if r.key === "unemployment"}
+        In {when(r, "en")} <b>{v("en")}</b> of the people in Bulgaria who work or are looking for
+        work were out of work, against {eu("en")} for the EU.
       {:else}
-        In {when(r, "en")} Bulgaria's GDP per head was <b>{v("en")}</b> of the EU average, once prices
-        are evened out.
+        GDP per head measures what the economy produces, not what people receive. In {when(r, "en")}
+        Bulgaria's was <b>{v("en")}</b> of the EU average, once prices are evened out.
       {/if}
-      Ranked from highest to lowest, Bulgaria comes
+      Ranked {FIG[r.key].by.en} first, Bulgaria comes
       <b>{place(r, r.bg.rank, "en")}</b>{#if r.ties.length}, level with {names(r.ties, "en")}{/if}.
       {#if r.missing.length}
         {names(r.missing, "en")}
-        {r.missing.length > 1 ? "have" : "has"} no figure for {when(r, "en")}.
+        {one(r.missing) ? "is not ranked: it has" : "are not ranked: they have"} no figure for {when(
+          r,
+          "en"
+        )}.
       {/if}
       {#if r.excused.length}
-        {names(r.excused, "en")} have no national minimum wage: minimum pay there is agreed sector by
-        sector.
+        {names(r.excused, "en")}
+        {one(r.excused) ? "is not ranked: it has" : "are not ranked: they have"} no national minimum wage,
+        as minimum pay there is agreed sector by sector.
       {/if}
+      {#if r.key === "minimum_wage"}Eurostat compute no EU minimum wage.{/if}
     </span>
   </p>
 {/snippet}
@@ -406,8 +428,10 @@
   </h1>
 
   <!-- The two figures a reader most asks this page for, each from its tile
-       below, and each sentence opens on its period: one where the two cubes
-       share it, each its own where their calendars part. -->
+       below. A bare share of the EU's says nothing to most readers, so each
+       is said as euros out of the EU's 100 €, the published figure in
+       brackets; each sentence opens on its own period where the two cubes'
+       calendars part. -->
   {#if first.prices && first.pay}
     {@const level = (l) => euFigureText("price_level", first.prices.value, l)}
     {@const share = (l) => `${number(first.pay.value, 1, l)}%`}
@@ -415,16 +439,20 @@
     {@const wp = (l) => euPeriodText(first.pay.period, l)}
     <p class="lead">
       <span class="l-bg">
-        През {pp("bg")} цените в България са <b>{level("bg")}</b> от средните за ЕС{first.samePeriod
-          ? ", а"
-          : `. През ${wp("bg")}`}
-        средната заплата на ръка е <b>{share("bg")}</b> от тази в ЕС.
+        През {pp("bg")} каквото в ЕС струва средно 100&nbsp;€, в България струва около
+        <b>{euro(first.prices.value, "bg")}</b>
+        ({level("bg")}). {first.samePeriod ? "Където" : `През ${wp("bg")}, където`} човек на средна заплата
+        в ЕС взима на ръка 100&nbsp;€, в България взима около
+        <b>{euro(first.pay.value, "bg")}</b>
+        ({share("bg")}).
       </span>
       <span class="l-en">
-        In {pp("en")} prices in Bulgaria were <b>{level("en")}</b> of the EU average{first.samePeriod
-          ? ", and"
-          : `. In ${wp("en")}`}
-        take-home pay on the average wage was <b>{share("en")}</b> of the EU's.
+        In {pp("en")} what cost €100 on average in the EU cost about
+        <b>{euro(first.prices.value, "en")}</b>
+        in Bulgaria ({level("en")}). {first.samePeriod ? "Where" : `In ${wp("en")}, where`} a person on
+        the average wage in the EU took home €100, one in Bulgaria took home about
+        <b>{euro(first.pay.value, "en")}</b>
+        ({share("en")}).
       </span>
     </p>
     <!-- The share is ours, so it is disclosed under the sentence that prints
@@ -468,8 +496,8 @@
             {/if}
           </span>
           <span class="tp">
-            <span class="l-bg">{place(r, r.bg.rank, "bg")}</span>
-            <span class="l-en">{place(r, r.bg.rank, "en")}</span>
+            <span class="l-bg">{placeBy(r, "bg")}</span>
+            <span class="l-en">{placeBy(r, "en")}</span>
           </span>
           <span class="ts mono">
             <span class="l-bg">{source("bg", when(r, "bg"))}</span>
@@ -481,14 +509,13 @@
   </ul>
   <p class="ours">
     <span class="l-bg">
-      Местата са наша подредба на числата на Евростат: от най-високото към най-ниското, по числото,
-      както е отпечатано, така че две еднакви числа делят място. Средното за ЕС е числото на
-      Евростат за 27-те, а не наше средно, и не е в подредбата.
+      Местата са наша подредба на числата на Евростат, от най-високото към най-ниското, и две
+      еднакви числа делят място. Средното за ЕС е числото на Евростат за 27-те, а не наше, и не е в
+      подредбата.
     </span>
     <span class="l-en">
-      The places are our ordering of Eurostat's figures: highest to lowest, on the figure as
-      printed, so two equal figures share a place. The EU figure is Eurostat's own for the 27, not
-      an average of ours, and it is not ranked.
+      The places are our ordering of Eurostat's figures, highest to lowest, and two equal figures
+      share a place. The EU figure is Eurostat's own for the 27, not ours, and it is not ranked.
     </span>
   </p>
 
@@ -538,15 +565,15 @@
             <p>
               <span class="l-bg">
                 Ценовото равнище сравнява цената на една и съща кошница от стоки и услуги, които
-                домакинствата купуват, във всяка държава. Средното за ЕС е 100, така че 63 значи, че
-                кошницата струва 63% от средното. Числото за последната година е оценка, която
-                Евростат преразглежда, когато съберат цените за цялата година.
+                домакинствата купуват, във всяка държава. Това е средно за цялата кошница: някои
+                неща са по-близо до цените в ЕС, други по-далеч. Числото за последната година е
+                оценка, която Евростат преразглежда, когато съберат цените за цялата година.
               </span>
               <span class="l-en">
                 The price level compares the price of one basket of the goods and services
-                households buy, country by country. The EU average is 100, so 63 means the basket
-                costs 63% of the average. The newest year is an estimate Eurostat revise once the
-                whole year's prices are in.
+                households buy, country by country. It is an average over the whole basket: some
+                things are closer to EU prices, others further off. The newest year is an estimate
+                Eurostat revise once the whole year's prices are in.
               </span>
             </p>
           {:else if r.key === "net_earnings"}
@@ -615,48 +642,47 @@
           {:else if r.key === "inflation"}
             <p>
               <span class="l-bg">
-                Хармонизираният индекс на потребителските цени, промяната спрямо същия месец година
-                по-рано: същата таблица на Евростат, от която тръгва калкулаторът и която е на
+                Колко са се променили цените спрямо същия месец година по-рано, по общите правила на
+                ЕС (хармонизиран индекс на потребителските цени): същата таблица на Евростат, от
+                която тръгва калкулаторът и която е на
                 <a href="{langHref('/how/', $lang)}#inflation">страницата с числата</a>. Когато там
-                вече има експресна оценка за следващия месец, тук остава последният месец, за който
-                има число и за ЕС.
+                вече има бърза предварителна оценка за следващия месец, тук остава последният месец,
+                за който има число и за ЕС.
               </span>
               <span class="l-en">
-                The harmonised index of consumer prices, the change on the same month a year
-                earlier: the Eurostat table the calculator starts from and
-                <a href="{langHref('/how/', $lang)}#inflation">the numbers page</a> shows. When there
-                is already a flash estimate for the next month there, this stays on the latest month with
-                a figure for the EU too.
+                How much prices changed against the same month a year earlier, by the EU's common
+                rules (the harmonised index of consumer prices): the Eurostat table the calculator
+                starts from and <a href="{langHref('/how/', $lang)}#inflation">the numbers page</a>
+                shows. When there is already a quick early estimate for the next month there, this stays
+                on the latest month with a figure for the EU too.
               </span>
             </p>
           {:else if r.key === "unemployment"}
             <p>
               <span class="l-bg">
-                Безработните като дял от работната сила на 15 до 74 години, сезонно изгладено:
-                същата серия като на <a href="{langHref('/how/', $lang)}#work">
-                  страницата с числата
-                </a>. Тук е последният месец, за който Евростат има число и за България, и за ЕС,
-                така че там може да има по-нов месец.
+                Безработните като дял от работната сила: всички на 15 до 74 години, които работят
+                или търсят работа. Сезонните колебания от месец на месец са извадени. Серията е
+                същата като на <a href="{langHref('/how/', $lang)}#work">страницата с числата</a>,
+                но тук е последният месец, за който Евростат има число и за България, и за ЕС, така
+                че там може да има по-нов месец.
               </span>
               <span class="l-en">
-                The unemployed as a share of the labour force aged 15 to 74, seasonally adjusted:
-                the same series as on <a href="{langHref('/how/', $lang)}#work">
-                  the numbers page
-                </a>. This is the latest month Eurostat have a figure for both Bulgaria and the EU,
-                so the series there may have a newer month.
+                The unemployed as a share of the labour force: everyone aged 15 to 74 who works or
+                is looking for work. The seasonal swings from month to month are taken out. The
+                series is the one on <a href="{langHref('/how/', $lang)}#work">the numbers page</a>,
+                but this is the latest month Eurostat have a figure for both Bulgaria and the EU, so
+                the series there may have a newer month.
               </span>
             </p>
           {:else}
             <p>
               <span class="l-bg">
                 Брутният вътрешен продукт на човек, в стандарт на покупателната способност, така че
-                разликите в цените не се броят. Средното за ЕС е 100. Мери колко произвежда
-                икономиката на човек, а не колко получават хората.
+                разликите в цените не се броят. Средното за ЕС е 100.
               </span>
               <span class="l-en">
                 Gross domestic product per head, in purchasing power standards, so differences in
-                prices are taken out. The EU average is 100. It measures what the economy produces
-                per person, not what people receive.
+                prices are taken out. The EU average is 100.
               </span>
             </p>
           {/if}
