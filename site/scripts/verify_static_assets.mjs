@@ -671,6 +671,12 @@ test("every page a stranger is sent unfurls as a card, and the card is a file", 
     // Alt text, because a chat app reads it aloud and a picture of a headline
     // is the one kind that loses everything when it is not read.
     assert.ok(meta["og:image:alt"], `${url} declares an og:image with no og:image:alt`);
+    // It opens with the name the artwork draws, ВЯРНО in both languages, so a
+    // listener hears the card's own wordmark rather than a transliteration of it.
+    assert.ok(
+      meta["og:image:alt"].startsWith(`${meta["og:site_name"]}: `),
+      `${url}'s og:image:alt does not open with og:site_name «${meta["og:site_name"]}»`
+    );
 
     // X reads og:image as its fallback but has no fallback for the SHAPE:
     // without `twitter:card` it renders the small square summary, which crops a
