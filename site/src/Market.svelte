@@ -830,9 +830,9 @@
       read: readMarket,
       source: cost.sourceUrl,
       datasets: datasetsOf(lines),
-      columns: [PERIOD, COPY.mktKeyCost, COPY.mktKeyNew],
+      columns: [PERIOD, COPY.mktKeyCost, COPY.mktKeyNewPrice],
       rows: () => periodRows(cost, [price]).map(([p, c, n]) => [p, c, round1(n)]),
-      ours: [COPY.mktKeyNew],
+      ours: [COPY.mktKeyNewPrice],
     });
   });
   const takeLiving = $derived(
@@ -2084,18 +2084,24 @@
     {#if euRank.bg}
       {@const sideK = euSide === "real" ? COPY.mktKeyReal : COPY.mktKeyNominal}
       {@const nb = euRank.neighbour}
-      <!-- One sentence, read off the same ranking as the row it names, so the
-           place and the figure cannot come from two spans. -->
+      <!-- Read off the same ranking as the row it names, so the place and the
+           figure cannot come from two spans. What the rank is NOT comes first:
+           a place near the top under a heading about prices is quoted as one
+           of the dearest countries, and every line on the chart below sits at
+           its own 100, so Bulgaria's on top reads the same way. -->
       <p>
         <span class="l-bg">
+          Таблицата и графиката сравняват с колко са се променили цените на жилищата във всяка
+          държава и не казват къде жилищата са по-скъпи.
           {#if euSpan === "year"}За година до{:else if euSpan === "five"}За пет години до{:else}От
             средното за {euShown.baseYear} г. до{/if}
-          {periodLong(euRank.to, "bg")} България е на {ordinalDay(euRank.bg.rank, "bg")} място от {euRank.of}
-          държави в ЕС по промяната в цените на жилищата, {sideK.bg}: {percentSigned(
+          {periodLong(euRank.to, "bg")} промяната в България е {percentSigned(
             euRank.bg.value,
             1,
             "bg"
-          )}.
+          )}
+          {sideK.bg}, {ordinalDay(euRank.bg.rank, "bg")} място от {euRank.of} държави в ЕС, подредени
+          от най-високата.
           {#if euRank.eu}{geo(euRank.eu.geo).bg}: {percentSigned(
               euRank.eu.value,
               1,
@@ -2104,14 +2110,16 @@
             {geo(nb.geo).bg}: {percentSigned(nb.value, 1, "bg")}{/if}.
         </span>
         <span class="l-en">
+          The table and the chart compare how much house prices changed in each country, and do not
+          say where homes cost more.
           {#if euSpan === "year"}In the year to{:else if euSpan === "five"}In the five years to{:else}From
             the {euShown.baseYear} average to{/if}
-          {periodLong(euRank.to, "en")} Bulgaria comes {ordinalDay(euRank.bg.rank, "en")} of {euRank.of}
-          EU members by the change in house prices, {sideK.en}: {percentSigned(
+          {periodLong(euRank.to, "en")} the change in Bulgaria is {percentSigned(
             euRank.bg.value,
             1,
             "en"
-          )}.
+          )}
+          {sideK.en}, {ordinalDay(euRank.bg.rank, "en")} of {euRank.of} EU members ranked from the highest.
           {#if euRank.eu}{geo(euRank.eu.geo).en}: {percentSigned(
               euRank.eu.value,
               1,
@@ -2898,8 +2906,8 @@
         <span class="l-bg">
           Цените са от страницата на всеки град в имот.bg. Заплатите са средните по области на
           <a href={httpUrl(m2.wageUrlBg)} target="_blank" rel="noopener">{COPY.srcNsi.bg}</a>
-          за {periodLong(m2.payPeriod, "bg")}{m2.payPreliminary ? COPY.srcPrelim.bg : ""}. Сделките
-          са на {COPY.srcNsi.bg}:
+          за {periodLong(m2.payPeriod, "bg")}{m2.payPreliminary ? COPY.srcPrelim.bg : ""}, след
+          осигуровки и данък. Сделките са на {COPY.srcNsi.bg}:
           <a href={httpUrl(m2.nsiPriceUrl)} target="_blank" rel="noopener">цените</a> и
           <a href={httpUrl(m2.nsiDealsUrl)} target="_blank" rel="noopener">броят им</a>, само за
           шестте града с над 120 000 жители.
@@ -2908,8 +2916,8 @@
           The prices come from each city's own page on imot.bg. The wages are the averages by oblast
           from
           <a href={httpUrl(m2.wageUrl)} target="_blank" rel="noopener">{COPY.srcNsi.en}</a>
-          for {periodLong(m2.payPeriod, "en")}{m2.payPreliminary ? COPY.srcPrelim.en : ""}. The
-          sales are {COPY.srcNsi.en}'s:
+          for {periodLong(m2.payPeriod, "en")}{m2.payPreliminary ? COPY.srcPrelim.en : ""}, after
+          contributions and tax. The sales are {COPY.srcNsi.en}'s:
           <a href={httpUrl(m2.nsiPriceUrl)} target="_blank" rel="noopener">their prices</a> and
           <a href={httpUrl(m2.nsiDealsUrl)} target="_blank" rel="noopener">their number</a>, for the
           six cities over 120,000 people only.
@@ -2983,77 +2991,87 @@
 
            **Every claim here is computed or conditional.** A sentence saying
            the capital is not at the top, or that the gap narrowed, is a claim
-           the next имот.bg read can falsify, and nothing recomputes prose. -->
+           the next имот.bg read can falsify, and nothing recomputes prose.
+           Each one names the home and the pay, because «най-дълго се работи»
+           quoted without the heading is about working hours. -->
       <p class="lead">
         <span class="l-bg">
-          {#if afford.rows[0].code !== afford.capital.code}Най-дълго се работи не в София, а {bgIn(
-              afford.rows[0].bgName
-            )}
-            {afford.rows[0].bgName}: {fmt(afford.rows[0].latest.value)} години заплата срещу {fmt(
+          {#if afford.rows[0].code !== afford.capital.code}Най-много години заплата струва жилище не
+            в София, а {bgIn(afford.rows[0].bgName)}
+            {afford.rows[0].bgName}: {fmt(afford.rows[0].latest.value)} срещу {fmt(
               afford.capital.latest.value
             )} в столицата.
-          {:else}Най-дълго се работи в София: {fmt(afford.capital.latest.value)} години заплата.{/if}
-          {#if afford.aboveCapital.length === 2}Още в един град се работи по-дълго, отколкото в
-            София.
+          {:else}Най-много години заплата струва жилище в София: {fmt(
+              afford.capital.latest.value
+            )}.{/if}
+          {#if afford.aboveCapital.length === 2}Още в един град жилището струва повече години
+            заплата, отколкото в София.
           {:else if afford.aboveCapital.length > 2}Още в {fmt0(afford.aboveCapital.length - 1)} града
-            се работи по-дълго, отколкото в София.{/if}
+            жилището струва повече години заплата, отколкото в София.{/if}
         </span>
         <span class="l-en">
-          {#if afford.rows[0].code !== afford.capital.code}The longest is not Sofia but {afford
-              .rows[0].enName}: {fmt(afford.rows[0].latest.value)} years of pay against {fmt(
+          {#if afford.rows[0].code !== afford.capital.code}A home costs the most years of pay not in
+            Sofia but in {afford.rows[0].enName}: {fmt(afford.rows[0].latest.value)} against {fmt(
               afford.capital.latest.value
             )} in the capital.
-          {:else}The longest is Sofia: {fmt(afford.capital.latest.value)} years of pay.{/if}
-          {#if afford.aboveCapital.length === 2}One more city takes longer than Sofia does.
-          {:else if afford.aboveCapital.length > 2}Another
-            {fmt0(afford.aboveCapital.length - 1)} cities take longer than Sofia does.{/if}
+          {:else}A home costs the most years of pay in Sofia: {fmt(
+              afford.capital.latest.value
+            )}.{/if}
+          {#if afford.aboveCapital.length === 2}In one more city a home costs more years of pay than
+            in Sofia.
+          {:else if afford.aboveCapital.length > 2}In another
+            {fmt0(afford.aboveCapital.length - 1)} cities a home costs more years of pay than in Sofia.{/if}
         </span>
       </p>
 
+      <!-- The movers' percentages are changes in YEARS OF PAY, and the sentence
+           has to say so: after «поскъпва», a city and a percentage read as the
+           rise in its prices. -->
       <p>
         <span class="l-bg">
           От {afford.baseYear} г. насам в {fmt0(afford.worse)} от {fmt0(afford.rows.length)} града жилището
-          поскъпва по-бързо от заплатата. Най-много: {@render affordMovers("bg")}. В София промяната
-          е {pct(afford.capital.changePct)}, а в половината градове тя е над {pct(
+          поскъпва по-бързо от заплатата. Най-много са нараснали годините заплата: {@render affordMovers(
+            "bg"
+          )}. В София промяната е {pct(afford.capital.changePct)}, а в половината градове е над {pct(
             afford.medianChangePct
           )}.
         </span>
         <span class="l-en">
           Since {afford.baseYear} a home has grown dearer against pay in {fmt0(afford.worse)} of {fmt0(
             afford.rows.length
-          )} cities. Most of all: {@render affordMovers("en")}. In Sofia the change is {pct(
+          )} cities. Years of pay rose most in {@render affordMovers("en")}. In Sofia the change is {pct(
             afford.capital.changePct
-          )}, and in half of them it is above {pct(afford.medianChangePct)}.
+          )}, and in half the cities it is above {pct(afford.medianChangePct)}.
         </span>
       </p>
 
-      <!-- The citation, and it names both halves of the division. One publisher
-           under a figure built from two is the caption error that needs no
-           wrong number to mislead, and it is the half a reader is least likely
-           to check that goes unnamed. «Наша сметка» is here rather than in a
-           disclosure, because the division is the figure. -->
+      <!-- Both halves of the division, because one publisher under a figure
+           built from two misleads with no wrong number; and the net the years
+           are counted in, because the wage named only as NSI publish it reads
+           as gross, the tile's measure at the top. «Наша сметка» is here and
+           not in a disclosure, because the division is the figure. -->
       <p class="cap">
         <span class="l-bg">
-          Наша сметка от две публикувани числа. Цените са средните обявени цени на кв. м по квартали
-          от
+          Наша сметка от две публикувани числа, които не сме променяли. Цените са средните обявени
+          цени на кв. м по квартали от
           <a href={httpUrl(afford.priceUrl)} target="_blank" rel="noopener">имот.bg</a>, а заплатите
           са средната брутна заплата по области, както
           <a href={httpUrl(afford.wageUrlBg)} target="_blank" rel="noopener">
             {COPY.srcNsi.bg} я публикува
           </a>
-          за {periodLong(afford.refPeriod, "bg")} и за същото тримесечие на всяка предходна година. Никое
-          от двете публикувани числа не е променяно.
+          за {periodLong(afford.refPeriod, "bg")} и за същото тримесечие на всяка предходна година. Делим
+          на заплатата на ръка, след осигуровки и данък.
         </span>
         <span class="l-en">
-          Our arithmetic over two published figures. The prices are the average asking prices per m²
-          by district from
+          Our arithmetic over two published figures, neither of them altered. The prices are the
+          average asking prices per m² by district from
           <a href={httpUrl(afford.priceUrl)} target="_blank" rel="noopener">imot.bg</a>, and the
           wages are the average gross wage by oblast
           <a href={httpUrl(afford.wageUrl)} target="_blank" rel="noopener">
             as {COPY.srcNsi.en} publish it
           </a>
-          for {periodLong(afford.refPeriod, "en")} and for the same quarter of every earlier year. Neither
-          of the two published figures is altered.
+          for {periodLong(afford.refPeriod, "en")} and for the same quarter of every earlier year. We
+          divide by the take-home wage, after contributions and tax.
         </span>
       </p>
 
@@ -3461,7 +3479,7 @@
           class="plot labelled"
           use:readout={reads(
             costLine,
-            readAt(costLine, [priceLine], (v) => fmt(v), [COPY.mktKeyCost, COPY.mktKeyNew])
+            readAt(costLine, [priceLine], (v) => fmt(v), [COPY.mktKeyCost, COPY.mktKeyNewPrice])
           )}
         >
           {@render yAxis(costAxis.values.map((v) => ({ at: tickAt(v, costAxis), label: fmt0(v) })))}
@@ -3508,8 +3526,8 @@
             </span>
           </span>
           <span class="key two">
-            <span class="l-bg">{COPY.mktKeyNew.bg}</span><span class="l-en">
-              {COPY.mktKeyNew.en}
+            <span class="l-bg">{COPY.mktKeyNewPrice.bg}</span><span class="l-en">
+              {COPY.mktKeyNewPrice.en}
             </span>
           </span>
           <span>
@@ -3535,7 +3553,7 @@
       {@render numbersTable(
         countLabel(COPY.mktOpenQuarters, costLine.points.length),
         COPY.mktTblCostNumbers,
-        [COPY.mktKeyCost, COPY.mktKeyNew],
+        [COPY.mktKeyCost, COPY.mktKeyNewPrice],
         rowsOf(costLine, [priceLine]),
         (v) => fmt(v),
         true,
@@ -3615,23 +3633,24 @@
       {@const gross = borrowed.gross.latest}
       <!-- Both readings in the sentence, because the gap between the two lines
            is the width of the answer and a reader who meets one figure takes
-           it for the answer. Below zero is said before the plot is met. -->
+           it for the answer. The share leads and each count follows it: «ръстът
+           на кредитите е N%» is quoted as the loan book's growth. Below zero is
+           said before the plot is met. -->
       <p>
         <span class="l-bg">
-          Делът се мери по два начина и истинското число е между тях: за {net.period} г. ръстът на жилищните
-          кредити в банките е {share(net.value)} от платеното за жилища{#if gross}, а отпуснатото по
-            нови жилищни кредити е {share(gross.value)}{gross.period !== net.period
-              ? ` за ${gross.period} г.`
-              : ""}{/if}. {#if borrowed.net.min < 0}Под нулата кредитите в банките са намалели за
-            годината: погасено е повече, отколкото е отпуснато.{/if}
+          Делът на кредита в платеното за жилища се мери по два начина и истинското число е между
+          тях: за {net.period} г. той е {share(net.value)} според ръста на жилищните кредити в банките{#if gross},
+            а {share(gross.value)}{gross.period !== net.period ? ` за ${gross.period} г.` : ""} според
+            новите жилищни кредити{/if}. {#if borrowed.net.min < 0}Под нулата кредитите в банките са
+            намалели за годината: погасено е повече, отколкото е отпуснато.{/if}
         </span>
         <span class="l-en">
-          The share is measured two ways and the true figure lies between them: for {net.period},
-          the growth in the banks' housing loans is {share(net.value)} of what was paid for dwellings{#if gross},
-            and what was lent on new home loans is {share(gross.value)}{gross.period !== net.period
+          The borrowed share of what was paid for dwellings is measured two ways and the true figure
+          lies between them: for {net.period} it is {share(net.value)} by the growth in the banks' housing
+          loans{#if gross}, and {share(gross.value)}{gross.period !== net.period
               ? ` for ${gross.period}`
-              : ""}{/if}. {#if borrowed.net.min < 0}Below zero the banks' housing loans shrank over
-            the year: more was repaid than was lent.{/if}
+              : ""} by new home loans{/if}. {#if borrowed.net.min < 0}Below zero the banks' housing
+            loans shrank over the year: more was repaid than was lent.{/if}
         </span>
       </p>
       <!-- ONE scale for the two lines, because they are one quantity counted
@@ -3825,12 +3844,12 @@
           За {oc.year} г. {share(oc.bg.value)} от хората в България живеят в пренаселено жилище{#if oc.eu},
             при {share(oc.eu.value)} средно за ЕС{/if}, а {share(wp.bg.value)} от 25–34-годишните живеят
           при родителите си{wp.year !== oc.year ? ` през ${wp.year} г.` : ""}{#if wp.eu}, при
-            {share(wp.eu.value)}{/if}. Подредени от най-високия дял, България е на {ordinalDay(
+            {share(wp.eu.value)} средно за ЕС{/if}. Подредени от най-високия дял, България е на {ordinalDay(
             oc.bg.rank,
             "bg"
           )} място от {oc.of} държави в ЕС по първото и на {ordinalDay(wp.bg.rank, "bg")} от {wp.of} по
-          второто. {#if half.belowPoverty != null && half.abovePoverty != null}Под линията на
-            бедност пренаселени са {share(half.belowPoverty)} от хората, а над нея {share(
+          второто. {#if half.belowPoverty != null && half.abovePoverty != null}От хората под линията
+            на бедност в пренаселено жилище живеят {share(half.belowPoverty)}, а от тези над нея {share(
               half.abovePoverty
             )}.{/if}
           {#if half.men != null && half.women != null}От 25–34-годишните при родителите си живеят {share(
@@ -3842,13 +3861,14 @@
             against {share(oc.eu.value)} across the EU{/if}, and {share(wp.bg.value)} of people aged 25
           to 34 live with their parents{wp.year !== oc.year ? ` in ${wp.year}` : ""}{#if wp.eu},
             against
-            {share(wp.eu.value)}{/if}. Ranked from the highest share, Bulgaria comes {ordinalDay(
+            {share(wp.eu.value)} across the EU{/if}. Ranked from the highest share, Bulgaria comes {ordinalDay(
             oc.bg.rank,
             "en"
           )} of {oc.of} EU members on the first and {ordinalDay(wp.bg.rank, "en")} of {wp.of} on the second.
-          {#if half.belowPoverty != null && half.abovePoverty != null}Below the poverty line {share(
-              half.belowPoverty
-            )} of people live overcrowded, above it {share(half.abovePoverty)}.{/if}
+          {#if half.belowPoverty != null && half.abovePoverty != null}Of the people below the
+            poverty line {share(half.belowPoverty)} live overcrowded, and of those above it {share(
+              half.abovePoverty
+            )}.{/if}
           {#if half.men != null && half.women != null}Among people aged 25 to 34, {share(half.men)} of
             men live with their parents and {share(half.women)} of women.{/if}
         </span>
@@ -3955,21 +3975,23 @@
       <!-- The mortgaged share is the figure a reader likeliest takes for a
            mistake, so what it is a share of is said beside it, in body copy:
            the reader to catch is the one about to trust their own knowledge
-           of how many loans are signed over the page. -->
+           of how many loans are signed over the page. The renting share counts
+           the flat from a relative too, so the market rent is named beside it. -->
       <p>
         <span class="l-bg">
           За {structure.owner.refPeriod} г. {share(structure.owner.value)} от хората живеят в свое жилище,
-          а {share(structure.renter.value)} под наем. Кредит по жилището си имат {share(
-            structure.ownerWithMortgage.value
-          )} от всички хора, децата и пенсионерите включително. Това е дял от живеещите в страната, а
-          не от сделките през годината.
+          а {share(structure.renter.value)} в чуждо{#if structure.renterAtMarketPrice.value != null},
+            като пазарен наем плащат {share(structure.renterAtMarketPrice.value)} от всички{/if}.
+          Кредит по жилището си имат {share(structure.ownerWithMortgage.value)} от всички хора, децата
+          и пенсионерите включително. Това е дял от живеещите в страната, а не от сделките през годината.
         </span>
         <span class="l-en">
           In {structure.owner.refPeriod}, {share(structure.owner.value)} of people live in a home they
-          own and {share(structure.renter.value)} rent. Those with a loan on their home are {share(
-            structure.ownerWithMortgage.value
-          )} of everybody, children and pensioners included. That is a share of the people living in the
-          country, not of the year's purchases.
+          own and {share(structure.renter.value)} in someone else's{#if structure.renterAtMarketPrice.value != null},
+            with {share(structure.renterAtMarketPrice.value)} of everybody paying a market rent{/if}.
+          Those with a loan on their home are {share(structure.ownerWithMortgage.value)} of everybody,
+          children and pensioners included. That is a share of the people living in the country, not of
+          the year's purchases.
         </span>
       </p>
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -4191,14 +4213,14 @@
             structure.dwellings.value
           )} жилища. От тях {fmt0(structure.unoccupied.value)}, или {fmt(
             structure.unoccupiedPct.value
-          )}%, не са били постоянен дом на никого.
+          )}%, не са били постоянен дом на никого; сред тях са и вилите, и вторите жилища.
         </span>
         <span class="l-en">
           The last census, of {periodLong(structure.dwellings.refPeriod, "en")}, counted {fmt0(
             structure.dwellings.value
           )} dwellings. Of those, {fmt0(structure.unoccupied.value)}, or {fmt(
             structure.unoccupiedPct.value
-          )}%, were nobody's permanent home.
+          )}%, were nobody's permanent home, holiday and second homes among them.
         </span>
       </p>
       <!-- Drawn from the SHARE the wiring computed, never from the two counts
@@ -4315,10 +4337,12 @@
         <span class="l-bg">
           На 1 януари {people.year} г. в България живеят {fmt0(n.population)} души, {#if moved === "up"}с
             {abs1(n.changePct)}% повече, отколкото{:else if moved === "down"}с {abs1(n.changePct)}%
-            по-малко, отколкото{:else}колкото{/if} през {people.from} г. {#if named && grew.length && grew.length < people.of}Повече
-            хора, отколкото тогава, живеят само {bgIn(grew[0].bgName)}
-            {namesJoined(grew, "bg")}.{:else if !grew.length}Във всяка област хората са по-малко,
-            отколкото тогава.{/if} Хората на 15–64 години са {share(n.workingAgePct)} от всички.
+            по-малко, отколкото{:else}колкото{/if} през {people.from} г. {#if named && grew.length && grew.length < people.of}Само
+            {bgIn(grew[0].bgName)}
+            {namesJoined(grew, "bg")} хората са повече, отколкото тогава.{:else if !grew.length}Във
+            всяка област хората са по-малко, отколкото тогава.{/if} Хората на 15–64 години са {share(
+            n.workingAgePct
+          )} от всички.
         </span>
         <span class="l-en">
           On 1 January {people.year}, {fmt0(n.population)} people live in Bulgaria, {#if moved === "up"}{abs1(
