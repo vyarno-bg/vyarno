@@ -46,6 +46,40 @@ const PAGES = [
   ["/vsichko/", "all", null, null],
 ];
 
+/**
+ * The least two labels in a row of them are drawn apart: over twice a word
+ * space, so «Заплата» and «Жилище» never read as one phrase.
+ */
+const APART = 8;
+
+/** Where a row's labels are drawn too close, or a link runs over the next. */
+function crowded([links, word, apart]) {
+  const drawn = [...document.querySelectorAll(links)]
+    .filter((a) => a.getClientRects().length && !a.closest("[hidden]"))
+    .map((a) => {
+      const range = document.createRange();
+      range.selectNodeContents(a.querySelector(word));
+      return {
+        text: a.innerText.trim(),
+        link: a.getBoundingClientRect(),
+        word: range.getBoundingClientRect(),
+      };
+    })
+    .sort((a, b) => a.link.left - b.link.left);
+  return drawn.slice(1).flatMap((now, i) => {
+    const was = drawn[i];
+    const gap = Math.round(now.word.left - was.word.right);
+    return [
+      ...(gap < apart ? [`«${was.text}» and «${now.text}» are ${gap}px apart`] : []),
+      ...(now.link.left < was.link.right - 0.5 ? [`«${was.text}» runs over «${now.text}»`] : []),
+    ];
+  });
+}
+const ROWS = [
+  ["header.site nav.routes a.route", ".word"],
+  ["nav.sub a.part", "span:last-child"],
+];
+
 const TABS = BAR.filter((item) => item.on !== "wide");
 const WORDS = BAR.filter((item) => item.on !== "phone");
 const MENUS = BAR.filter((item) => item.menu);
@@ -250,12 +284,12 @@ test(
               })
           );
           assert.equal(tabs.length, TABS.length);
-          for (const [i, tab] of tabs.entries()) {
+          for (const tab of tabs) {
             assert.ok(tab.size >= 11, `${url}: «${tab.text}» is ${tab.size}px`);
             assert.ok(!tab.clipped, `${url}: «${tab.text}» is cut off`);
             assert.ok(tab.left >= 0 && tab.right <= 320, `${url}: «${tab.text}» leaves the screen`);
-            if (i) assert.ok(tab.left >= tabs[i - 1].right, `${url}: «${tab.text}» overlaps`);
           }
+          assert.deepEqual(await page.evaluate(crowded, [...ROWS[0], APART]), [], url);
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
           assert.deepEqual(errors, [], errors.join(" | "));
         },
@@ -269,7 +303,7 @@ test(
 // At 320px as well as 360: `/sdelka/`'s «Купувам / Продавам» held at 360 and
 // was 2px wider than a 320px page in Bulgarian only.
 test(
-  "at 200% text a phone still gets the whole masthead and no sideways scroll",
+  "at 200% text a phone gets the whole masthead, its labels apart, and nothing past the edge",
   { skip },
   async () => {
     const cases = [...PAGES, ["/404.html"]].flatMap(([path]) =>
@@ -281,7 +315,11 @@ test(
       await withApp(
         async (page, errors) => {
           await page.addStyleTag({ content: "html { font-size: 200% }" });
-          await page.waitForTimeout(150);
+          // Every disclosure, because a list that opens is laid out only then.
+          await page.evaluate(() => {
+            for (const fold of document.querySelectorAll("main details")) fold.open = true;
+          });
+          await page.waitForTimeout(300);
           const seen = await page.evaluate(() => {
             const vw = document.documentElement.clientWidth;
             const out = [...document.querySelectorAll("header.site :is(a, button), nav.sub a")]
@@ -292,16 +330,32 @@ test(
               })
               .map((el) => el.innerText.trim() || el.getAttribute("aria-label"));
             const bar = document.querySelector("header.site nav.routes").getBoundingClientRect();
+            // Cut off as well as scrolled: a box that clips what overflows it
+            // keeps the page at its width. Past the edge is for a scroll box
+            // a reader can reach, named and focusable, as every table's is.
+            const region = '[role="region"][tabindex="0"][aria-label]';
+            const cut = [...document.querySelectorAll("main *")]
+              .filter((el) => !el.ownerSVGElement && !el.parentElement.closest(region))
+              .filter((el) => {
+                const r = el.getBoundingClientRect();
+                return r.width && r.height && (r.left < -1 || r.right > vw + 1);
+              })
+              .map((el) => `${el.tagName.toLowerCase()} «${el.textContent.trim().slice(0, 30)}»`);
             return {
               vw,
               width: document.documentElement.scrollWidth,
               out,
+              cut,
               barShown: bar.bottom <= innerHeight + 1 && bar.top < innerHeight,
             };
           });
           const at = `${url} at ${width}px and 200% text`;
           assert.equal(seen.width, seen.vw, `${at} scrolls sideways`);
           assert.deepEqual(seen.out, [], `${at}: these leave the screen`);
+          assert.deepEqual(seen.cut.slice(0, 3), [], `${at}: these run past the edge`);
+          for (const row of ROWS) {
+            assert.deepEqual(await page.evaluate(crowded, [...row, APART]), [], at);
+          }
           assert.ok(seen.barShown, `${at}: the tab bar is off the screen`);
           assert.deepEqual(errors, [], errors.join(" | "));
         },
