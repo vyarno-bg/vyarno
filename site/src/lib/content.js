@@ -273,6 +273,7 @@ export const COPY = {
   navHow: { bg: "Инфлация, заплати и данъци", en: "Inflation, pay and tax" },
   navEurope: { bg: "България в ЕС", en: "Bulgaria in the EU" },
   navAll: { bg: "Всичко", en: "Everything" },
+  navCalendar: { bg: "Календар", en: "Calendar" },
   navGroupMoney: { bg: "Твоите пари", en: "Your money" },
   // What each tool answers, in one line under its name. A promise the page
   // keeps on its first screen, never a feature list: the tile is read in the
@@ -307,6 +308,10 @@ export const COPY = {
   navAllSays: {
     bg: "Всички страници на сайта на едно място",
     en: "Every page of the site in one place",
+  },
+  navCalendarSays: {
+    bg: "Кога излизат следващите числа",
+    en: "When the next figures come out",
   },
   // The live figure a tile carries, each beside what it counts and over whose
   // it is. `view/nav.js` decides which figure and whether it is fresh enough to
@@ -350,6 +355,71 @@ export const COPY = {
   dirProjectCode: { bg: "Кодът в GitHub", en: "The code on GitHub" },
   dirProjectFacebook: { bg: "Вярно във Facebook", en: "Vyarno on Facebook" },
   dirProjectMail: { bg: "Пиши ни", en: "Write to us" },
+  // `/kalendar/`. A window is where a publisher's releases have landed so
+  // far, so the words built from one say «обикновено» and never a date the
+  // publisher did not give (`view/calendar.js#windowWords` assembles them).
+  calH1: { bg: "Кога излизат числата", en: "When the figures come out" },
+  calLede: {
+    bg: "Кои числа обновихме последно и кога да очакваш следващите. Сроковете напред показват кога всяка институция обикновено публикува, според досегашните ѝ издания.",
+    en: "Which figures we refreshed last, and when to expect the next ones. The windows ahead show when each publisher usually releases, going by its past releases.",
+  },
+  calLatestH: { bg: "Последно", en: "Latest" },
+  calLatestNote: {
+    bg: "Най-новото е най-горе. Датата е денят, в който изтеглихме числата.",
+    en: "Newest first. The date is the day we fetched the figures.",
+  },
+  calNextH: { bg: "Очаквай", en: "Coming up" },
+  calNextNote: {
+    bg: "Най-горе е това, което по обичайния си ритъм трябва да излезе най-скоро.",
+    en: "First is what its usual rhythm brings soonest.",
+  },
+  calNext: { bg: "Следват данните за {p}", en: "Next: the figures for {p}" },
+  calOnPage: { bg: "Към страницата: {page}", en: "On the page: {page}" },
+  calLate: { bg: "закъснява спрямо обичайното", en: "later than usual" },
+  calEveryYears: { bg: "Излиза веднъж на {n} години.", en: "It comes out once every {n} years." },
+  calWinUsually: { bg: "обикновено", en: "usually" },
+  calWinBetween: { bg: "между {a} и {b} число", en: "between the {a} and the {b}" },
+  calWinAcross: {
+    bg: "между {a} число на месеца и {b} на следващия",
+    en: "between the {a} of the month and the {b} of the next",
+  },
+  calWinOfMonth: { bg: "на месеца", en: "of the month" },
+  calWinIn: { bg: "през {m}", en: "in {m}" },
+  calWinFromTo: { bg: "между {a} и {b}", en: "between {a} and {b}" },
+  calWinOr: { bg: "или", en: "or" },
+  calOfficialEurostat: { bg: "Календарът на Евростат", en: "Eurostat's release calendar" },
+  calOfficialEcb: { bg: "Календарът на ЕЦБ", en: "The ECB's statistical calendar" },
+  calWhyPayroll: {
+    bg: "Таблицата се сменя, когато се смени законът, обикновено от 1 януари. Законът за бюджета на ДОО се приема за една година и важи до 31 декември.",
+    en: "The table changes when the law does, usually on 1 January. The social security budget act is passed for one year and applies until 31 December.",
+  },
+  calWhyCityPrice: {
+    bg: "Тези цени обновяваме на ръка, около веднъж на тримесечие, защото имот.bg не допуска сървърите, от които се обновява всичко останало.",
+    en: "We update these prices by hand, about once a quarter, because imot.bg turns away the servers everything else is refreshed from.",
+  },
+  calHowH: { bg: "Как да четеш датите", en: "How to read the dates" },
+  calHowBody: {
+    bg: "Всеки срок напред е събран от дните, в които институцията е публикувала досега. Числото може да излезе и по-рано, и по-късно. Ако мине седмица след обичайния му ритъм без ново, пишем „закъснява спрямо обичайното“. Това се смята по часовника на устройството ти, когато отвориш страницата.",
+    en: "Each window ahead is put together from the days the publisher has released on so far. A figure can come earlier or later. If a week passes beyond its usual rhythm with nothing new, we say it is later than usual. That is worked out by your device's clock when you open the page.",
+  },
+  // What each row's figure counts, where no tile already says it.
+  calFigYear: { bg: "за година", en: "over a year" },
+  calFigFastest: {
+    bg: "„{name}“: групата, поскъпнала най-много за 12 месеца",
+    en: "“{name}”: the group whose prices rose most over 12 months",
+  },
+  calFigHomes: {
+    bg: "цените на жилищата в страната за година",
+    en: "home prices across the country, over a year",
+  },
+  calFigRiser: {
+    bg: "{name}: най-голямото поскъпване от еврото насам сред всичко с дял над {w} от кошницата",
+    en: "{name}: the biggest rise since the euro among items above {w} of the basket",
+  },
+  calFigWageIn: { bg: "средна бруто заплата, {region}", en: "average gross wage, {region}" },
+  calFigWageAll: { bg: "средна бруто заплата в страната", en: "average gross wage, whole country" },
+  calFigOwners: { bg: "от хората живеят в свое жилище", en: "of people live in a home they own" },
+  calFigConsumer: { bg: "лихва по нови потребителски кредити", en: "on new consumer loans" },
   // What the masthead's wordmark is subtitled with, page by page. A tagline is
   // a prop rather than markup inside the header because the header is shared
   // and this is the one word in it that is about WHICH page you are on — and a
@@ -378,6 +448,7 @@ export const COPY = {
   taglineLegal: { bg: "правна информация", en: "legal information" },
   taglineSupport: { bg: "подкрепа", en: "support" },
   taglineAll: { bg: "всичко на едно място", en: "everything in one place" },
+  taglineCalendar: { bg: "кога излизат числата", en: "when the figures come out" },
 
   // Inputs card
   yourNumbers: { bg: "Твоите числа", en: "Your numbers" },

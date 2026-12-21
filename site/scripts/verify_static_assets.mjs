@@ -456,6 +456,7 @@ test("the generated sitemap carries every indexable page, /how/ included", () =>
       "/legal/",
       "/support/",
       "/vsichko/",
+      "/kalendar/",
       "/en/",
       "/en/how/",
       "/en/market/",
@@ -467,6 +468,7 @@ test("the generated sitemap carries every indexable page, /how/ included", () =>
       "/en/legal/",
       "/en/support/",
       "/en/vsichko/",
+      "/en/kalendar/",
     ],
     `gen-sitemap.mjs writes ${listed.join(", ")}. Every page that is not ` +
       "noindex belongs in it, and nothing robots.txt disallows does. Both " +
@@ -509,6 +511,7 @@ const ENTRIES = [
   { file: ["legal", "index.html"], url: "/legal/index.html" },
   { file: ["support", "index.html"], url: "/support/index.html" },
   { file: ["vsichko", "index.html"], url: "/vsichko/index.html" },
+  { file: ["kalendar", "index.html"], url: "/kalendar/index.html" },
   { file: ["en", "index.html"], url: "/en/index.html" },
   { file: ["en", "how", "index.html"], url: "/en/how/index.html" },
   { file: ["en", "market", "index.html"], url: "/en/market/index.html" },
@@ -520,6 +523,7 @@ const ENTRIES = [
   { file: ["en", "legal", "index.html"], url: "/en/legal/index.html" },
   { file: ["en", "support", "index.html"], url: "/en/support/index.html" },
   { file: ["en", "vsichko", "index.html"], url: "/en/vsichko/index.html" },
+  { file: ["en", "kalendar", "index.html"], url: "/en/kalendar/index.html" },
   { file: ["404.html"], url: "/404.html" },
 ];
 
@@ -811,6 +815,7 @@ test("every prerendered page has a mount point, and one place that empties it", 
     prices: "prices-main.js",
     europe: "europe-main.js",
     directory: "directory-main.js",
+    calendar: "calendar-main.js",
     notfound: "notfound-main.js",
   };
   for (const { name, pages } of PRERENDERED) {
@@ -1448,6 +1453,7 @@ test("the home page names the site, once, for the line above a search result", (
     "legal",
     "support",
     "vsichko",
+    "kalendar",
   ].flatMap((p) => [
     [p, "index.html"],
     ["en", p, "index.html"],

@@ -1,0 +1,321 @@
+/**
+ * What was refreshed last and what is due next, as `/kalendar/` lists it.
+ *
+ * One row per payload in the manifest, so a payload added to `payloads.js`
+ * reaches the page with its name, its period and the day we read it before
+ * anybody edits this file. Three things a row cannot take by rule:
+ *
+ *   - **its figure**, the one its own page leads with, read through that
+ *     page's `view/` module so a reader who follows the link finds the same
+ *     digits (`LEADS`; `verify_render_calendar.mjs` opens each page to check);
+ *   - **which page that is**, also `LEADS`;
+ *   - **when the next one is due**: the window `release_calendar.py` watches
+ *     the cube, series or file named in the payload's `source_url`, exported to
+ *     `data/release_calendar.json`. A window is where releases have landed so
+ *     far, so every word built from one says "usually" and none names a date.
+ *
+ * **Nothing here reads a clock.** The rows are built once, at build time, into
+ * the page. `lateAfter` is the last day a row is on time by the line the
+ * weekly alert uses; past it is `view/calendar.js#releaseIsLate`, asked in the
+ * reader's tab, because a verdict baked into the build goes stale before the
+ * next one. That module is everything the page runs, kept apart so the page
+ * does not ship the view modules a figure is chosen through.
+ *
+ * One of the modules under `src/lib/view/`, paired with
+ * `scripts/verify_view_releases.mjs`.
+ */
+import { COPY, t } from "../content.js";
+import { PAYLOADS } from "../payloads.js";
+import { euro, integer, number, percentShare, percentSigned } from "../format.js";
+import { alertAfterDays } from "./freshness.js";
+import { toolFigures } from "./nav.js";
+import { MOVER_MIN_WEIGHT_PCT, headlineMovers, priceList } from "./prices.js";
+import { divisionRateState, fastestRisingDivision } from "./basket.js";
+import { salaryAverages, salaryPresets } from "./salary.js";
+import { SOFIA_CITY_CODE } from "./region.js";
+import { marketFirstScreen, marketStructure } from "./market.js";
+import { creditGlance } from "./credit.js";
+import { countryFirstScreen } from "./country.js";
+import { euFigureText, euPeriodText, europeFirstScreen } from "./europe.js";
+
+const both = (fill) => ({ bg: fill("bg"), en: fill("en") });
+
+/**
+ * The publishers whose own release calendar dates a row here, by the payload's
+ * `source`. НСИ's is left out until somebody has opened its address, because a
+ * link nobody has followed is not a citation; БНБ's dates none of our rows.
+ */
+export const OFFICIAL_CALENDARS = Object.freeze({
+  eurostat: Object.freeze({
+    href: {
+      bg: "https://ec.europa.eu/eurostat/news/release-calendar",
+      en: "https://ec.europa.eu/eurostat/news/release-calendar",
+    },
+    name: COPY.calOfficialEurostat,
+  }),
+  ecb: Object.freeze({
+    href: {
+      bg: "https://www.ecb.europa.eu/press/calendars/statscal/html/index.bg.html",
+      en: "https://www.ecb.europa.eu/press/calendars/statscal/html/index.en.html",
+    },
+    name: COPY.calOfficialEcb,
+  }),
+});
+
+/**
+ * Why an arm `release_calendar.py` does not watch has no window, by arm.
+ * `verify_view_releases.mjs` fails an unwatched arm with no sentence here.
+ */
+export const UNWATCHED = Object.freeze({
+  payroll: COPY.calWhyPayroll,
+  "city-price": COPY.calWhyCityPrice,
+});
+
+/** The biggest riser since the euro, as `/ceni/` opens on it. */
+function riser({ hicpItems = null }) {
+  const top = headlineMovers(priceList({ hicpItems }).rows, "euro").riser;
+  if (!top) return null;
+  // `/ceni/`'s own `share`: three places under a tenth of a percent.
+  const w = (lang) => `${number(MOVER_MIN_WEIGHT_PCT, MOVER_MIN_WEIGHT_PCT < 0.1 ? 3 : 2, lang)}%`;
+  return {
+    value: both((lang) => percentSigned(top.change.euro, 1, lang)),
+    what: both((lang) => t(COPY.calFigRiser, lang, { name: top.name[lang], w: w(lang) })),
+  };
+}
+
+/** The group that rose most over a year: the sentence `/how/#basket` opens on. */
+function fastestGroup({ hicpCategories = null }) {
+  const top = fastestRisingDivision(hicpCategories?.categories ?? []);
+  if (!top || divisionRateState(top.annual_rate_pct) !== "up") return null;
+  return {
+    value: both((lang) => `${number(top.annual_rate_pct, 1, lang)}%`),
+    what: both((lang) => t(COPY.calFigFastest, lang, { name: top[`${lang}_name`] })),
+  };
+}
+
+/** The minimum wage, the first of the amounts `/salary/` offers to start from. */
+function minWage({ payroll = null, sectorSalary = null }) {
+  const found = salaryPresets({ payroll, sectorSalary }).find((p) => p.key === "minWage");
+  if (!found) return null;
+  const places = Number.isInteger(found.gross) ? 0 : 2;
+  return { value: both((lang) => euro(found.gross, lang, places)), what: COPY.howKMinWage };
+}
+
+/** The averages table on `/salary/`, in each language for the names. */
+const averages = (payloads, lang) =>
+  salaryAverages({
+    regionSalary: payloads.regionSalary ?? null,
+    sectorSalary: payloads.sectorSalary ?? null,
+    payroll: payloads.payroll ?? null,
+    lang,
+  });
+
+/** Sofia-city's average gross, the row of `/salary/`'s table a tile would pick. */
+function sofiaWage(payloads) {
+  const named = both((lang) =>
+    averages(payloads, lang).regions.rows.find((row) => row.code === SOFIA_CITY_CODE)
+  );
+  if (!(named.bg?.gross > 0)) return null;
+  return {
+    value: both((lang) => euro(named.bg.gross, lang)),
+    what: both((lang) => t(COPY.calFigWageIn, lang, { region: named[lang].name })),
+  };
+}
+
+/** The all-activities row, which `/salary/`'s second table opens on. */
+function nationalWage(payloads) {
+  const total = averages(payloads, "bg").sectors.rows.find((row) => row.total);
+  if (!(total?.gross > 0)) return null;
+  return { value: both((lang) => euro(total.gross, lang)), what: COPY.calFigWageAll };
+}
+
+/** The dwellings sold in the quarter: `/market/`'s second answer card. */
+function deals(payloads) {
+  const { sales } = marketFirstScreen(payloads);
+  if (!(sales.value > 0)) return null;
+  return { value: both((lang) => integer(sales.value, lang)), what: COPY.mktKDeals };
+}
+
+/** The share of people in a home they own: the sentence `/market/#tenure` opens on. */
+function owners({ houseMarketStructure = null }) {
+  const { owner } = marketStructure(houseMarketStructure);
+  if (!Number.isFinite(owner.value)) return null;
+  return { value: both((lang) => percentShare(owner.value, 1, lang)), what: COPY.calFigOwners };
+}
+
+/** The consumer-loan rate from `/credit/`'s glance tiles. */
+function consumerRate({ mortgage = null, credit = null }) {
+  const row = creditGlance(mortgage, credit).rows.find((r) => r.key === "consumer");
+  if (!row) return null;
+  return { value: both((lang) => `${number(row.value, 2, lang)}%`), what: COPY.calFigConsumer };
+}
+
+/** Unemployment as `/how/`'s first screen tiles it. */
+function jobless(payloads) {
+  const { unemployment } = countryFirstScreen(payloads);
+  if (!unemployment) return null;
+  return {
+    value: both((lang) => `${number(unemployment.value, 1, lang)}%`),
+    what: COPY.howKUnemp,
+  };
+}
+
+/**
+ * The price level `/evropa/` opens on. Its year is not the row's month, which
+ * is the inflation block's, so it carries its own `period` for every place the
+ * figure is quoted beside the row's.
+ */
+function euPrices({ euCompare = null }) {
+  const { prices } = europeFirstScreen(euCompare);
+  if (!prices) return null;
+  return {
+    value: both((lang) => euFigureText("price_level", prices.value, lang)),
+    what: COPY.navFigEurope,
+    period: both((lang) => euPeriodText(prices.period, lang)),
+  };
+}
+
+/** A tile's figure under the calendar's own words for what it counts. */
+const retold = (figure, what) => figure && { value: figure.value, what };
+
+/**
+ * Each payload's page and the figure that page leads with.
+ *
+ * `figure` is null where the page has no figure of this payload's own:
+ * `salary_dist` is the SHAPE of the distribution, and every number the site
+ * prints from it is a level re-taken from НСИ's quarter, so heading the row
+ * with one would date НСИ's figure by a 2022 survey.
+ */
+export const LEADS = Object.freeze({
+  hicpHeadline: { href: "/", figure: (_, tiles) => retold(tiles.calc, COPY.calFigYear) },
+  hicpCategories: { href: "/how/#basket", figure: fastestGroup },
+  hicpItems: { href: "/ceni/", figure: riser },
+  payroll: { href: "/salary/", figure: minWage },
+  regionSalary: { href: "/salary/", figure: sofiaWage },
+  sectorSalary: { href: "/salary/", figure: nationalWage },
+  salaryDist: { href: "/", figure: null },
+  cityPrice: { href: "/market/#m2", figure: (_, tiles) => tiles.cities },
+  houseMarket: { href: "/market/", figure: deals },
+  houseMarketStructure: { href: "/market/#tenure", figure: owners },
+  nsiHousing: { href: "/market/", figure: (_, tiles) => retold(tiles.market, COPY.calFigHomes) },
+  mortgage: { href: "/credit/", figure: (_, tiles) => tiles.credit },
+  credit: { href: "/credit/", figure: consumerRate },
+  unemployment: { href: "/how/", figure: jobless },
+  euCompare: { href: "/evropa/", figure: euPrices },
+});
+
+/** How many units of its period a payload's cadence spans, and which unit. */
+const UNITS = [
+  { unit: "month", shape: /^(\d{4})-(\d{2})$/, per: 12, days: 365.25 / 12 },
+  { unit: "quarter", shape: /^(\d{4})-Q([1-4])$/, per: 4, days: 365.25 / 4 },
+  { unit: "year", shape: /^(\d{4})$/, per: 1, days: 365.25 },
+];
+
+/**
+ * The period after `period`, a cadence on: November's HICP is followed by
+ * December's, a 2022 SES wave by 2026's. Null for a day-dated payload, which
+ * has no period to follow.
+ *
+ * @param {string|null} period  "YYYY-MM", "YYYY-Qn" or "YYYY"
+ * @param {number} cadenceDays
+ * @returns {{period: string, step: number, unit: string} | null}
+ */
+export function nextPeriod(period, cadenceDays) {
+  for (const { unit, shape, per, days } of UNITS) {
+    const found = shape.exec(String(period ?? ""));
+    if (!found) continue;
+    const step = Math.max(1, Math.round(cadenceDays / days));
+    const at = Number(found[1]) * per + (per > 1 ? Number(found[2]) - 1 : 0) + step;
+    const year = Math.floor(at / per);
+    const part = (at % per) + 1;
+    const label =
+      unit === "month"
+        ? `${year}-${String(part).padStart(2, "0")}`
+        : unit === "quarter"
+          ? `${year}-Q${part}`
+          : String(year);
+    return { period: label, step, unit };
+  }
+  return null;
+}
+
+/** `iso` plus `days`, as an ISO day. */
+function addDays(iso, days) {
+  const t0 = Date.parse(`${iso}T00:00:00Z`);
+  return Number.isFinite(t0) ? new Date(t0 + days * 86400000).toISOString().slice(0, 10) : null;
+}
+
+/**
+ * The arm that owns a published file: `release_calendar.payload_stems`'s rule,
+ * a file whose stem starts with the arm's name.
+ *
+ * @returns {Array<object>} every arm that claims it; one, when the table is right
+ */
+export function armsOf(file, windows) {
+  const arms = [...(windows?.watched ?? []), ...(windows?.not_watched ?? [])];
+  return arms.filter((arm) => String(file).startsWith(arm.owns));
+}
+
+/**
+ * The release in `arm` that dates a payload: the one whose name is a segment
+ * of the payload's `source_url`, which cites the cube, series or file its
+ * period is read from. Null unless exactly one matches.
+ */
+export function releaseOf(arm, sourceUrl) {
+  let segments;
+  try {
+    segments = new URL(String(sourceUrl)).pathname.split("/");
+  } catch {
+    return null;
+  }
+  const found = (arm?.releases ?? []).filter((release) => segments.includes(release.names));
+  return found.length === 1 ? found[0] : null;
+}
+
+/**
+ * Every payload's row, in the manifest's order.
+ *
+ * @param {Record<string, object|null>} payloads  keyed by `PAYLOADS[].key`
+ * @param {object} windows  `data/release_calendar.json`
+ */
+export function releaseRows(payloads, windows) {
+  const tiles = toolFigures(payloads, "");
+  return PAYLOADS.map((entry) => {
+    const payload = payloads?.[entry.key] ?? null;
+    const lead = LEADS[entry.key] ?? null;
+    const asOf = /^\d{4}-\d{2}-\d{2}$/.test(String(payload?.as_of ?? "")) ? payload.as_of : null;
+    const period = payload ? (entry.refPeriod(payload) ?? null) : null;
+    const [arm = null] = armsOf(entry.file, windows);
+    const release = arm?.releases ? releaseOf(arm, payload?.source_url) : null;
+    const lapse = payload ? (entry.lapsesAfter?.(payload) ?? null) : null;
+    const byAge = asOf ? addDays(asOf, alertAfterDays(entry.cadenceDays)) : null;
+    const next = entry.refPeriodIsDayDate ? null : nextPeriod(period, entry.cadenceDays);
+    return {
+      key: entry.key,
+      file: entry.file,
+      name: entry.name,
+      href: lead?.href ?? null,
+      period,
+      periodIsDay: Boolean(entry.refPeriodIsDayDate),
+      flash: Boolean(payload?.is_flash),
+      asOf,
+      figure: (payload && lead?.figure?.(payloads, tiles)) || null,
+      lateAfter: [byAge, lapse].filter(Boolean).sort()[0] ?? null,
+      // A statute is due the day after its last, however recently we read it.
+      due:
+        [asOf && addDays(asOf, entry.cadenceDays), lapse && addDays(lapse, 1)]
+          .filter(Boolean)
+          .sort()[0] ?? null,
+      arm: arm?.arm ?? null,
+      next: {
+        period: next?.period ?? null,
+        step: next?.step ?? null,
+        unit: next?.unit ?? null,
+        window: release ? { months: release.months, days: release.days } : null,
+        unwatched: arm && !arm.releases ? arm.arm : null,
+        why: (arm && !arm.releases && UNWATCHED[arm.arm]) || null,
+        calendar: OFFICIAL_CALENDARS[String(payload?.source ?? "").split("+")[0]] ?? null,
+      },
+    };
+  });
+}

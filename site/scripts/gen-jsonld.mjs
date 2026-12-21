@@ -80,6 +80,7 @@ export const DATED = Object.freeze(
     { page: ["evropa", "index.html"], slot: "__DATA_LASTMOD__", route: "europe" },
     { page: ["legal", "index.html"], slot: "__LEGAL_LASTMOD__" },
     { page: ["vsichko", "index.html"], slot: "__DATA_LASTMOD__", route: "directory" },
+    { page: ["kalendar", "index.html"], slot: "__DATA_LASTMOD__", route: "calendar" },
     { page: ["en", "index.html"], slot: "__DATA_LASTMOD__", route: "home" },
     { page: ["en", "how", "index.html"], slot: "__DATA_LASTMOD__", route: "home" },
     { page: ["en", "market", "index.html"], slot: "__DATA_LASTMOD__", route: "market" },
@@ -90,6 +91,7 @@ export const DATED = Object.freeze(
     { page: ["en", "evropa", "index.html"], slot: "__DATA_LASTMOD__", route: "europe" },
     { page: ["en", "legal", "index.html"], slot: "__LEGAL_LASTMOD__" },
     { page: ["en", "vsichko", "index.html"], slot: "__DATA_LASTMOD__", route: "directory" },
+    { page: ["en", "kalendar", "index.html"], slot: "__DATA_LASTMOD__", route: "calendar" },
   ].map(Object.freeze)
 );
 

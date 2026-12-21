@@ -1,0 +1,197 @@
+#!/usr/bin/env node
+/**
+ * The rows `/kalendar/` is built from: one per payload, each with its page,
+ * its figure, its next period and the window it is due in.
+ *
+ * The joins are asserted over the committed payloads and the committed
+ * `data/release_calendar.json`, because what can go wrong with them is a
+ * payload citing a cube no arm watches, or an arm with no row on the page,
+ * and only the real files can say. The arithmetic is asserted on fixtures.
+ * Whether a row's figure is the one its page shows is
+ * `verify_render_calendar.mjs`, which opens the page.
+ *
+ * One of the `verify_view_*.mjs` suites; `docs/testing-strategy.md` §"Where a
+ * test belongs" says which of them a new case goes in.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import {
+  LEADS,
+  OFFICIAL_CALENDARS,
+  UNWATCHED,
+  armsOf,
+  nextPeriod,
+  releaseOf,
+  releaseRows,
+} from "../src/lib/view/releases.js";
+import { PAYLOADS } from "../src/lib/payloads.js";
+import { TOOLS, toolAt } from "../src/lib/nav.js";
+import { PUBLISHED_DIR, published } from "./published-payload.mjs";
+
+const WINDOWS = JSON.parse(
+  readFileSync(join(PUBLISHED_DIR, "..", "release_calendar.json"), "utf8")
+);
+const SHIPPED = Object.fromEntries(PAYLOADS.map(({ key, file }) => [key, published(file)]));
+const ROWS = releaseRows(SHIPPED, WINDOWS);
+
+test("every payload in the manifest is a row, in the manifest's order", () => {
+  assert.deepEqual(
+    ROWS.map((row) => row.key),
+    PAYLOADS.map((entry) => entry.key)
+  );
+});
+
+test("every row links to a page the masthead names", () => {
+  // A row with no page is a figure the reader cannot go and check, and a
+  // payload added to the manifest without a LEADS entry is exactly that.
+  assert.deepEqual(Object.keys(LEADS).sort(), PAYLOADS.map((entry) => entry.key).sort());
+  for (const row of ROWS) {
+    const page = toolAt(row.href) ?? toolAt(String(row.href).split("#")[0]);
+    assert.ok(TOOLS.includes(page), `${row.key} links to ${row.href}, which is no tool's page`);
+  }
+});
+
+test("a row with a figure states it in both languages", () => {
+  for (const row of ROWS) {
+    if (!LEADS[row.key].figure) {
+      assert.equal(row.figure, null, `${row.key} has no figure to lead with and shows one`);
+      continue;
+    }
+    assert.ok(row.figure, `${row.key} lost its figure on the committed payloads`);
+    for (const lang of ["bg", "en"]) {
+      assert.match(row.figure.value[lang], /\d/, `${row.key} ${lang}: «${row.figure.value[lang]}»`);
+      assert.ok(row.figure.what[lang].trim(), `${row.key} ${lang} does not say what it counts`);
+    }
+  }
+});
+
+test("every published file is owned by exactly one arm", () => {
+  for (const entry of PAYLOADS) {
+    const arms = armsOf(entry.file, WINDOWS).map((arm) => arm.arm);
+    assert.equal(arms.length, 1, `${entry.file}.json is claimed by [${arms.join(", ")}]`);
+  }
+});
+
+test("every watched payload is dated by the one release its source names", () => {
+  // The window on the page is the release the payload's own `source_url`
+  // cites. A connector that moved to another cube without the table following
+  // would otherwise print the old cube's days.
+  for (const row of ROWS) {
+    const [arm] = armsOf(PAYLOADS.find((e) => e.key === row.key).file, WINDOWS);
+    if (!arm.releases) continue;
+    const release = releaseOf(arm, SHIPPED[row.key].source_url);
+    assert.ok(release, `${row.key}: ${SHIPPED[row.key].source_url} names no release of ${arm.arm}`);
+    assert.deepEqual(row.next.window, { months: release.months, days: release.days });
+    assert.equal(row.next.why, null, `${row.key} is watched and still says why it is not`);
+  }
+});
+
+test("every arm the pipeline names has a row on the page, or says why it has no window", () => {
+  for (const arm of WINDOWS.watched) {
+    assert.ok(
+      ROWS.some((row) => row.arm === arm.arm),
+      `release_calendar.py watches ${arm.arm} and /kalendar/ has no row for it`
+    );
+  }
+  for (const arm of WINDOWS.not_watched) {
+    const why = UNWATCHED[arm.arm];
+    assert.ok(why?.bg && why?.en, `${arm.arm} is not watched and UNWATCHED does not say why`);
+    for (const row of ROWS.filter((r) => r.arm === arm.arm)) {
+      assert.equal(row.next.window, null, `${row.key} shows a window nobody watches`);
+      assert.deepEqual(row.next.why, why);
+    }
+  }
+});
+
+test("a row links the publisher's own calendar only where one is cited", () => {
+  for (const row of ROWS) {
+    const source = String(SHIPPED[row.key].source).split("+")[0];
+    assert.equal(row.next.calendar, OFFICIAL_CALENDARS[source] ?? null, row.key);
+  }
+  for (const { href } of Object.values(OFFICIAL_CALENDARS)) {
+    for (const lang of ["bg", "en"]) assert.match(href[lang], /^https:\/\//);
+  }
+});
+
+test("the next period is one cadence on", () => {
+  assert.deepEqual(nextPeriod("2026-11", 31), { period: "2026-12", step: 1, unit: "month" });
+  assert.deepEqual(nextPeriod("2026-12", 31), { period: "2027-01", step: 1, unit: "month" });
+  assert.deepEqual(nextPeriod("2026-Q3", 92), { period: "2026-Q4", step: 1, unit: "quarter" });
+  assert.deepEqual(nextPeriod("2026-Q4", 99), { period: "2027-Q1", step: 1, unit: "quarter" });
+  assert.deepEqual(nextPeriod("2025", 366), { period: "2026", step: 1, unit: "year" });
+  // SES is a wave every four years: 2022 is followed by 2026, not 2023.
+  assert.deepEqual(nextPeriod("2022", 1462), { period: "2026", step: 4, unit: "year" });
+  assert.equal(nextPeriod("2026-12-03", 92), null, "a day has no period after it");
+  assert.equal(nextPeriod(null, 31), null);
+});
+
+/** One payload of each kind a window can apply to, and the table that watches them. */
+const FIXTURE_WINDOWS = {
+  watched: [
+    {
+      arm: "hicp",
+      owns: "hicp",
+      releases: [{ names: "prc_hicp_minr", months: [], days: [15, 16] }],
+    },
+  ],
+  not_watched: [{ arm: "payroll", owns: "payroll" }],
+};
+const FIXTURE = {
+  hicpHeadline: {
+    as_of: "2026-12-20",
+    ref_period: "2026-11",
+    headline_rate_pct: 6,
+    source: "eurostat",
+    source_url: "https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_minr/default/table",
+  },
+  payroll: { as_of: "2026-12-20", effective_year: 2026, source: "legislative" },
+};
+const row = (key, payloads = FIXTURE) =>
+  releaseRows(payloads, FIXTURE_WINDOWS).find((r) => r.key === key);
+
+test("a row is late a week past its cadence, the line the weekly alert uses", () => {
+  const hicp = row("hicpHeadline");
+  // 20 December, 31 days, 7 more: on time through 27 January.
+  assert.equal(hicp.due, "2027-01-20");
+  assert.equal(hicp.lateAfter, "2027-01-27");
+  assert.deepEqual(hicp.next.window, { months: [], days: [15, 16] });
+  assert.equal(hicp.next.period, "2026-12");
+});
+
+test("a statute is due the day after its last, however recently it was read", () => {
+  const payroll = row("payroll");
+  assert.equal(payroll.lateAfter, "2026-12-31");
+  assert.equal(payroll.due, "2027-01-01");
+  assert.equal(payroll.next.window, null);
+  assert.deepEqual(payroll.next.why, UNWATCHED.payroll);
+});
+
+test("a payload that is not there is a row with nothing dated, not a throw", () => {
+  const rows = releaseRows({}, WINDOWS);
+  assert.equal(rows.length, PAYLOADS.length);
+  for (const r of rows) {
+    assert.equal(r.asOf, null);
+    assert.equal(r.figure, null);
+    assert.equal(r.lateAfter, null);
+    assert.equal(r.due, null);
+  }
+});
+
+test("nothing in a row depends on the day it was built", () => {
+  // The rows are frozen into the page; a clock read here would be a verdict
+  // that goes stale between builds.
+  const real = Date.now;
+  try {
+    Date.now = () => Date.parse("2031-06-01T12:00:00Z");
+    assert.deepEqual(releaseRows(SHIPPED, WINDOWS), ROWS);
+  } finally {
+    Date.now = real;
+  }
+});
+
+test("the rows survive JSON, which is how the page receives them", () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(ROWS)), ROWS);
+});

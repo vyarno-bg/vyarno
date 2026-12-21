@@ -81,6 +81,7 @@ const BAR_ROUTES = [
   "/legal/",
   "/support/",
   "/vsichko/",
+  "/kalendar/",
   "/404.html",
   "/en/",
   "/en/how/",
@@ -94,6 +95,7 @@ const BAR_ROUTES = [
   "/en/legal/",
   "/en/support/",
   "/en/vsichko/",
+  "/en/kalendar/",
 ];
 
 for (const path of BAR_ROUTES) {
@@ -255,6 +257,7 @@ for (const path of [
   "/sdelka/",
   "/ceni/",
   "/evropa/",
+  "/kalendar/",
 ]) {
   for (const route of [path, `/en${path}`]) {
     for (const width of [360, 1280]) {
@@ -327,6 +330,7 @@ const CONTENT_ROUTES = [
   "/sdelka/",
   "/ceni/",
   "/evropa/",
+  "/kalendar/",
 ];
 
 test("every page carries a route to every other page of figures", { skip }, async () => {
@@ -739,7 +743,7 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
   // `/sdelka/` is measured with a buyer's receipt and then a seller's,
   // `/credit/` with a loan, a reader's own rate, a pay and a price typed, and
   // `/ceni/`'s list and split table as they open and then with a search typed,
-  // `/evropa/` with every ranking's table open.
+  // `/evropa/` with every ranking's table open, `/kalendar/` with both lists.
   for (const [route, text] of [
     ["/", 100],
     ["/en/", 100],
@@ -755,12 +759,15 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
     ["/en/ceni/", 200],
     ["/evropa/", 200],
     ["/en/evropa/", 200],
+    ["/kalendar/", 200],
+    ["/en/kalendar/", 200],
   ]) {
     const calc = route === "/" || route === "/en/";
     const deal = route.includes("sdelka");
     const prices = route.includes("ceni");
     const loan = route.includes("credit");
     const europe = route.includes("evropa");
+    const calendar = route.includes("kalendar");
     await withApp(
       async (page, errors) => {
         if (text !== 100) await page.addStyleTag({ content: `html { font-size: ${text}% }` });
@@ -775,7 +782,7 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
           const out = await page.evaluate(() => {
             const escaped = [];
             for (const card of document.querySelectorAll(
-              ".m-card, main.salary > section, main.prices > *, main.europe > *"
+              ".m-card, main.salary > section, main.prices > *, main.europe > *, main.cal > *"
             )) {
               const edge = card.getBoundingClientRect();
               for (const el of card.querySelectorAll("*")) {
@@ -823,7 +830,7 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
           await page.locator("#dealBuyCommission").fill("2");
         } else if (loan) {
           await fillLoan(page);
-        } else if (!prices && !europe) await page.locator("#salPay").fill("5850");
+        } else if (!prices && !europe && !calendar) await page.locator("#salPay").fill("5850");
         await openAll();
         await measure(deal ? `${where}, buying` : where);
         if (prices) {
@@ -1255,6 +1262,7 @@ test("every keyboard stop draws the site's own focus ring, in both themes", { sk
     "/sdelka/",
     "/ceni/",
     "/evropa/",
+    "/kalendar/",
   ]) {
     for (const theme of ["light", "dark"]) {
       await withApp(

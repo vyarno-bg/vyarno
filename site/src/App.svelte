@@ -88,8 +88,12 @@
   const calc = new Calculator(payloads);
 
   // The tiles: every tool but this one, and the directory last, as the way to
-  // everything a tile does not name.
-  const tools = [...TOOLS.filter((tool) => tool.id !== "calc"), DIRECTORY];
+  // everything a tile does not name. The calendar has no figure of its own to
+  // put on a tile, so it is reached from the directory and the footer.
+  const tools = [
+    ...TOOLS.filter((tool) => tool.id !== "calc" && tool.id !== "calendar"),
+    DIRECTORY,
+  ];
 
   // The freshness verdict still runs here, against the reader's own clock.
   onMount(() => calc.load(payloads));

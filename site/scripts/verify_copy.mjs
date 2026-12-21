@@ -395,6 +395,9 @@ const DIRECTION_ALLOWED = {
   leftCash:
     "state: divisionRateState's up branch, and «пак изостават» sits inside its own condition",
   leftCashDown: "state: the down branch of the same",
+  // state — the two /kalendar/ rows that quote a rise, each only where it is one
+  calFigFastest: "state: view/releases.js shows it only where divisionRateState is up",
+  calFigRiser: "state: headlineMovers' riser, which is null unless its change is above zero",
 };
 
 test("no COPY string fixes a direction the data is free to reverse", () => {
@@ -495,6 +498,7 @@ function entryShells() {
     "legal",
     "support",
     "vsichko",
+    "kalendar",
   ])
     shells.push(`${route}/index.html`, `en/${route}/index.html`);
   return shells.map((path) => [path, readFileSync(join(SITE, path), "utf8")]);
