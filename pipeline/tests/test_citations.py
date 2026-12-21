@@ -307,6 +307,59 @@ def test_the_year_end_level_is_never_dated_by_the_blocks_ref_period():
     assert want["2025-12"] == 143.83
 
 
+def test_a_cube_of_every_member_is_held_to_bulgaria_the_eu_and_the_rest():
+    """The EU blocks ask Eurostat for every member in one request and were read
+    for liveness only, so a page could print digits its own link contradicts."""
+    compare = json.loads((PUBLISHED / "eu_compare.json").read_text(encoding="utf-8"))
+    for name, block in compare.items():
+        if not isinstance(block, dict) or "api_url" not in block:
+            continue
+        want = {w: v for w, _, v, _ in extract(block)}["api_url"]
+        at = block["ref_period"]
+        # The minimum wage is asked for in two currencies, so its cells say which.
+        euro = "currency=EUR " if name == "minimum_wage" else ""
+        assert want[f"{euro}geo=BG time={at}"] == block["values"]["BG"], name
+        if block["eu"] is not None:
+            assert want[f"geo=EU27_2020 time={at}"] == block["eu"], name
+        if "values_pps" in block:
+            assert want[f"currency=PPS geo=BG time={at}"] == block["values_pps"]["BG"]
+        sizes = len(block["values"]) + len(block.get("values_pps", {}))
+        assert len(want) == sizes + (block["eu"] is not None), name
+
+    house = json.loads((PUBLISHED / "house_market.json").read_text(encoding="utf-8"))
+    for name in ("price_index_eu", "price_index_real_eu"):
+        series = house[name]["series_by_geo"]
+        want = {w: v for w, _, v, _ in extract(house[name])}["api_url"]
+        for geo in ("BG", "EU27_2020"):
+            for when, value in series[geo].items():
+                assert want[f"geo={geo} time={when}"] == value, (name, geo, when)
+        assert len(want) == sum(len(s) for s in series.values()), name
+    rates = house["price_index_eu"]
+    want = {w: v for w, _, v, _ in extract(rates)}["api_url_rate"]
+    at = rates["rate_ref_period"]
+    assert want == {f"geo={g} time={at}": v for g, v in rates["annual_rate_pct"].items()}
+
+
+def test_a_field_whose_unit_names_no_code_of_the_split_is_not_guessed_at():
+    # `tipsho60` is asked for two units and the series beside it names neither.
+    # Held to the first code, every member would be a revision every week.
+    node = {
+        "ref_period": "2025",
+        "unit": "ratio_to_long_term_average=100",
+        "series_by_geo": {"BG": {"2025": 150.2}, "EU27_2020": {"2025": 101.0}},
+        "api_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/"
+        "tipsho60?unit=PTIR_LT_AVG&unit=PTIR_I25&geo=EU27_2020&geo=BG",
+    }
+    assert extract(node)[0][2] == {}
+
+
+def test_a_cube_keyed_by_country_is_stale_by_its_newest_period_alone():
+    # A member the payload does not print sorts after every one it does.
+    want = {"geo=BG time=2026-Q2": 1.0, "geo=EU27_2020 time=2026-Q2": 2.0}
+    assert _compare({**want, "geo=SK time=2026-Q2": 3.0}, want)[0] == OK
+    assert _compare({**want, "geo=BG time=2026-Q3": 1.1}, want)[0] == STALE
+
+
 # The network half, mocked. These hold the line between a citation that is
 # wrong and an upstream that declined to answer: the 2026-11-05 run printed
 # 24 BROKEN that were all one ЕЦБ outage, and nothing in this file noticed.
@@ -375,3 +428,53 @@ def test_any_other_page_in_place_of_a_workbook_is_still_broken(tmp_path, no_wait
     shell = b"<!DOCTYPE html><html><body>" + b"x" * 20_000 + b"</body></html>"
     respx.get(BNB_URL).mock(return_value=httpx.Response(200, content=shell))
     assert _verdict(tmp_path, {"source_url": BNB_URL})[0] == BROKEN
+
+
+EUROSTAT_URL = (
+    "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr"
+    "?unit=RCH_A&geo=EU27_2020&geo=AT&geo=BG&time=2026-11"
+)
+
+
+def _cube(dims: dict[str, list[str]], values: dict[int, float]) -> dict:
+    """A JSON-stat answer: the value map keyed by the index flattened over every dimension."""
+    return {
+        "id": list(dims),
+        "size": [len(codes) for codes in dims.values()],
+        "dimension": {
+            d: {"category": {"index": {c: i for i, c in enumerate(codes)}}}
+            for d, codes in dims.items()
+        },
+        "value": {str(k): v for k, v in values.items()},
+    }
+
+
+@respx.mock
+def test_a_cube_of_every_member_is_read_by_its_strides(tmp_path):
+    # Read by the time index alone, cell 0 is the EU's 3.7 and it would be
+    # filed under every member, Bulgaria's 6.0 included.
+    cube = _cube({"geo": ["EU27_2020", "AT", "BG"], "time": ["2026-11"]}, {0: 3.7, 1: 3.0, 2: 6.0})
+    respx.get(EUROSTAT_URL).mock(return_value=httpx.Response(200, json=cube))
+    block = {"ref_period": "2026-11", "eu": 3.7, "values": {"BG": 6.0}, "api_url": EUROSTAT_URL}
+    (tmp_path / "x.json").write_text(json.dumps(block), encoding="utf-8")
+    (finding,) = verify(tmp_path)
+    assert (finding.verdict, finding.checked) == (OK, 2), finding.detail
+
+    verdict, detail = _verdict(tmp_path, {**block, "values": {"BG": 6.1}})
+    assert verdict == REVISED
+    assert "geo=BG time=2026-11: published 6.1, upstream 6.0" in detail
+
+
+@respx.mock
+def test_a_response_with_two_cells_for_one_figure_is_broken(tmp_path):
+    # The query lost a pin and now serves the index beside the rate: which of
+    # the two a printed figure is, nothing in the payload says.
+    cube = _cube(
+        {"unit": ["I15", "RCH_A"], "geo": ["EU27_2020", "BG"], "time": ["2026-11"]},
+        {0: 131.2, 1: 140.9, 2: 3.7, 3: 6.0},
+    )
+    respx.get(EUROSTAT_URL).mock(return_value=httpx.Response(200, json=cube))
+    block = {"ref_period": "2026-11", "eu": 3.7, "values": {"BG": 6.0}, "api_url": EUROSTAT_URL}
+    verdict, detail = _verdict(tmp_path, block)
+    assert verdict == BROKEN
+    assert "varies along ['unit']" in detail

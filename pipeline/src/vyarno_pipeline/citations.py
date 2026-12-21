@@ -90,6 +90,7 @@ from vyarno_pipeline.sources.ecb import (
     SERIES_KEY_DIMS,
     _parse_sdmx_series,
 )
+from vyarno_pipeline.sources.eurostat import EU_COMPARE_AGGREGATE, _cube_to_rows
 
 BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"
 
@@ -237,15 +238,46 @@ def check_eurostat(url: str, want: dict[str, float], client: httpx.Client) -> tu
     response = _fetch(url, client)
     if response.status_code != 200:
         return BROKEN, f"HTTP {response.status_code}", 0
-    body = response.json()
-    times = (body.get("dimension", {}).get("time", {}).get("category", {}) or {}).get("index")
-    values = body.get("value")
-    if not isinstance(times, dict) or not isinstance(values, dict):
-        return BROKEN, "no JSON-stat time index or value map in the response", 0
-    # JSON-stat keys the value map by the FLATTENED observation index and omits
-    # missing cells, so a positional read is wrong wherever a period is absent.
-    by_period = {period: values[str(idx)] for period, idx in times.items() if str(idx) in values}
-    return _compare(by_period, want)
+    try:
+        # The connector's own decoder. JSON-stat keys the value map by the index
+        # FLATTENED over every dimension and omits missing cells, so a cube of 28
+        # members is only readable by its strides, and a time-only read of one
+        # puts the EU's figure under Bulgaria's name.
+        rows = _cube_to_rows(response.json())
+    except (KeyError, TypeError, ValueError):
+        return BROKEN, "no JSON-stat cube in the response", 0
+    if not want:
+        return _compare({str(row.get("time")): row["value"] for row in rows}, want)
+    named = {dim for key in want for dim in _coords(key)}
+    cells: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        key = _cell({dim: row.get(dim) for dim in named})
+        if key in cells:
+            varies = sorted(
+                d for d in row if d not in {*named, "value", "status"} and row[d] != cells[key][d]
+            )
+            return (
+                BROKEN,
+                f"two cells answer for {key}: the response varies along {varies}, which "
+                f"the payload's figures do not name",
+                0,
+            )
+        cells[key] = row
+    return _compare({key: row["value"] for key, row in cells.items()}, want)
+
+
+def _cell(coords: dict[str, Any]) -> str:
+    """A cube cell's key: its period where time is all a figure names, else every coordinate."""
+    if set(coords) == {"time"}:
+        return str(coords["time"])
+    return " ".join(f"{dim}={code}" for dim, code in sorted(coords.items()))
+
+
+def _coords(key: str) -> dict[str, str]:
+    """`_cell` read back."""
+    if "=" not in key:
+        return {"time": key}
+    return dict(part.split("=", 1) for part in key.split(" "))
 
 
 def check_bnb(url: str, want: dict[str, float], client: httpx.Client) -> tuple[str, str, int]:
@@ -394,7 +426,9 @@ def _compare(live: dict[str, float], want: dict[str, float]) -> tuple[str, str, 
             f"upstream no longer publishes {len(withdrawn)}: {withdrawn[:3]}",
             len(overlap),
         )
-    newest_live, newest_want = max(live), max(want)
+    # By period, because a cube of every member keys its cells by country first.
+    newest_live = max(_coords(key)["time"] for key in live)
+    newest_want = max(_coords(key)["time"] for key in want)
     if newest_live > newest_want:
         return STALE, f"upstream is at {newest_live}, the payload at {newest_want}", len(overlap)
     return OK, "", len(overlap)
@@ -512,6 +546,55 @@ def _spliced(node: dict[str, Any]) -> bool:
     return "splice" in declared or "currency of the period" in declared
 
 
+# **A cube of every member answers for all of them** in the one response the
+# liveness read already fetched, so each member's cell is held, the aggregate's
+# too. Where the query asks for two codes of one more dimension (`currency=EUR&
+# currency=PPS`), a field is held only if its unit names its code (`unit_pps:
+# PPS_per_month`); a field nothing names is left out, never guessed.
+def _by_geo(node: dict[str, Any], prefix: str, url: str) -> dict[str, float] | None:
+    """The cells a citation of several geos stands behind, or None for one geo."""
+    if "ec.europa.eu" not in url or "/api/dissemination/" not in url:
+        return None
+    query = parse_qs(urlparse(url).query)
+    if len(query.get("geo", [])) < 2:
+        return None
+    split = [(dim, codes) for dim, codes in query.items() if dim != "geo" and len(codes) > 1]
+    if len(split) > 1:
+        return {}
+    if prefix:
+        # `api_url_rate` beside an index: the field its unit names, as for one geo.
+        unit = _eurostat_unit(url) or ""
+        fields = [k for k in EUROSTAT_UNIT_FIELDS.get(unit, ()) if isinstance(node.get(k), dict)]
+    else:
+        fields = [k for k in node if k == "series_by_geo" or re.fullmatch(r"values(_[a-z]+)?", k)]
+    period = node.get(f"{prefix}_ref_period" if prefix else "ref_period")
+    want: dict[str, float] = {}
+    for field_ in fields:
+        extra: dict[str, str] = {}
+        if split:
+            dim, codes = split[0]
+            unit_text = str(node.get("unit" + field_[len("values") :], ""))
+            code = next((c for c in codes if unit_text.startswith(f"{c}_")), None)
+            if code is None:
+                continue
+            extra = {dim: code}
+        table = node[field_]
+        if field_ == "series_by_geo":
+            dated = [(geo, when, v) for geo, s in table.items() for when, v in s.items()]
+        elif isinstance(period, str):
+            row = dict(table)
+            # `eu` is the aggregate's cell of the cross-section in `values`.
+            if field_ == "values" and node.get("eu") is not None:
+                row[EU_COMPARE_AGGREGATE] = node["eu"]
+            dated = [(geo, period, v) for geo, v in row.items()]
+        else:
+            continue
+        for geo, when, value in dated:
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                want[_cell({"geo": geo, "time": when, **extra})] = float(value)
+    return want
+
+
 def _wanted(node: dict[str, Any], prefix: str, url: str = "") -> tuple[dict[str, float], list[str]]:
     """The figures in `node` that a citation with this prefix stands behind.
 
@@ -522,6 +605,9 @@ def _wanted(node: dict[str, Any], prefix: str, url: str = "") -> tuple[dict[str,
     is answerable by `stock_rate_pct` and never by the `value_pct` above it,
     while a plain `source_url` takes whatever the block's own headline is.
     """
+    by_geo = _by_geo(node, prefix, url)
+    if by_geo is not None:
+        return by_geo, []
     want: dict[str, float] = {}
 
     def scoped(pattern: re.Pattern[str]) -> list[str]:
