@@ -402,6 +402,19 @@ export const COPY = {
     bg: "Всеки срок напред е събран от дните, в които институцията е публикувала досега. Числото може да излезе и по-рано, и по-късно. Ако мине седмица след обичайния му ритъм без ново, пишем „закъснява спрямо обичайното“. Това се смята по часовника на устройството ти, когато отвориш страницата.",
     en: "Each window ahead is put together from the days the publisher has released on so far. A figure can come earlier or later. If a week passes beyond its usual rhythm with nothing new, we say it is later than usual. That is worked out by your device's clock when you open the page.",
   },
+  // «Последно» as Atom (`scripts/gen-feed.mjs`). The title is also every
+  // entry's `<link rel="alternate">` title, which a reader's feed client shows.
+  calFeed: {
+    bg: "Следи новите числа в четец за новини (Atom)",
+    en: "Follow new figures in a feed reader (Atom)",
+  },
+  calFeedTitle: { bg: "Вярно · новите числа", en: "Vyarno · new figures" },
+  calFeedSubtitle: {
+    bg: "Всяко ново издание на официалните числа, които показва Вярно, с деня, в който го изтеглихме.",
+    en: "Each new release of the official figures Vyarno shows, with the day we fetched it.",
+  },
+  // No full stop: a Bulgarian date already ends in «г.».
+  calFeedRead: { bg: "Изтеглено на {date}", en: "Fetched on {date}" },
   // What each row's figure counts, where no tile already says it.
   calFigYear: { bg: "за година", en: "over a year" },
   calFigFastest: {

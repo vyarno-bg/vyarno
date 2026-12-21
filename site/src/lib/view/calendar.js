@@ -1,6 +1,7 @@
 /**
  * What `/kalendar/` does with its rows in the reader's tab: their order, the
- * entries of «Очаквай», whether one is late, and a window in words.
+ * entries of «Очаквай», whether one is late, a window in words, and where
+ * the feed of «Последно» lives.
  *
  * The rows themselves are `view/releases.js#releaseRows`, worked out at build
  * time. This module imports nothing but the copy and the formatter, so the
@@ -11,6 +12,13 @@
  */
 import { COPY, t } from "../content.js";
 import { ordinalDay } from "../format.js";
+
+/**
+ * Where «Последно» is served as Atom, before `langHref` puts it in a language:
+ * written by `scripts/gen-feed.mjs`, linked from this page and named in every
+ * entry's head.
+ */
+export const FEED = "/feed.xml";
 
 /** Newest read first; the manifest's order between two read on one day. */
 export function latestFirst(rows) {

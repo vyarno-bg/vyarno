@@ -6,7 +6,8 @@
  * the figure of every payload without fetching one: together they weigh about
  * 150 KB gzipped, for a page that shows a single number from each. A build is
  * already what a refresh deploys, so rows read here are never older than the
- * payloads served beside them.
+ * payloads served beside them. `gen-feed.mjs` writes the feed from the same
+ * call, so the page and the feed cannot disagree.
  *
  * The filename carries no `verify_` prefix: nothing here is a test.
  */

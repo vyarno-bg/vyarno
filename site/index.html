@@ -198,6 +198,16 @@
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    <!-- The feed of /kalendar/'s «Последно», in this entry's language, on every
+         entry so a reader's feed client finds it from whichever page they are
+         on. Written by scripts/gen-feed.mjs; verify_static_assets.mjs holds
+         the address and the title to view/feed.js. -->
+    <link
+      rel="alternate"
+      type="application/atom+xml"
+      title="Вярно · новите числа"
+      href="https://vyarno.bg/feed.xml"
+    />
     <meta name="theme-color" id="metaTheme" content="#E8ECEF" />
     <!--
     Self-hosted fonts. No third-party CSS / no Google Fonts: `font-src 'self'`

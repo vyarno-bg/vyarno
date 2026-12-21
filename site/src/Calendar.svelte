@@ -18,7 +18,7 @@
   import { lang, langHref } from "./lib/stores.js";
   import { toolAt } from "./lib/nav.js";
   import { sofiaDay } from "./lib/view/freshness.js";
-  import { comingUp, latestFirst, releaseIsLate, windowWords } from "./lib/view/calendar.js";
+  import { FEED, comingUp, latestFirst, releaseIsLate, windowWords } from "./lib/view/calendar.js";
 
   const { servedLang = null } = $props();
   if (servedLang) lang.set(servedLang);
@@ -52,6 +52,13 @@
   <p class="lede">
     <span class="l-bg">{COPY.calLede.bg}</span>
     <span class="l-en">{COPY.calLede.en}</span>
+  </p>
+  <p class="feed">
+    {#each LANGS as l (l)}
+      <a class="go l-{l}" href={langHref(FEED, l)} type="application/atom+xml">
+        {t(COPY.calFeed, l)}
+      </a>
+    {/each}
   </p>
 
   <section aria-labelledby="cal-latest">
@@ -175,6 +182,9 @@
     margin: 0;
     font-size: var(--fs-lead);
     color: var(--ink-2);
+  }
+  .feed {
+    margin: 6px 0 0;
   }
   section {
     margin-top: 36px;

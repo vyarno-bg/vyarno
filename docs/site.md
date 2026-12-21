@@ -104,6 +104,7 @@ site/
 │   ├── gen-sitemap.mjs        # dist/sitemap.xml, lastmod = newest as_of the page reads
 │   ├── gen-jsonld.mjs         # post-build: the dateModified and payroll-year slots
 │   ├── gen-llms.mjs           # post-build: llms.txt's figures, dated and sourced
+│   ├── gen-feed.mjs           # post-build: feed.xml, /kalendar/'s «Последно» as Atom
 │   ├── gen-version.mjs        # dist/version.json — commit + build time + as_of
 │   ├── strip-sourcemaps.mjs   # moves maps OUT of dist/; fails if source survives
 │   ├── check-identity.mjs     # release guard on the ЗЕТ чл. 4 identity
@@ -141,6 +142,7 @@ site/
 │   ├── verify_view_europe.mjs     # Bulgaria's place among the 27, and the site's own figures
 │   ├── verify_view_releases.mjs   # each payload's page, figure, next period and window
 │   ├── verify_view_calendar.mjs   # what /kalendar/ orders, merges, marks late and says
+│   ├── verify_view_feed.mjs       # the feed: dated by payloads, stable ids, absolute links
 │   ├── verify_render_credit.mjs   # /credit/ in a browser: the loan answers, the figures arrive
 │   ├── verify_render_city.mjs     # a city's page in a browser: it draws, fits a phone, compares
 │   ├── verify_render_salary.mjs   # /salary/: every printed figure against mirror.js
@@ -174,7 +176,7 @@ site/
 │   ├── verify_render_results.mjs  # headline · verdict · ladder · working
 │   ├── verify_render_layout.mjs   # phone · tablet · wide, the routes, the keyboard journey
 │   ├── verify_render_nav.mjs      # the tab bar, the housing row, the two menus, the tiles
-│   ├── verify_render_calendar.mjs # /kalendar/: each figure on its page, late by the reader's clock
+│   ├── verify_render_calendar.mjs # /kalendar/: each figure on its page, late by the reader's clock, the feed parsed
 │   ├── verify_render_print.mjs    # what a printer receives: light ground, every address on it
 │   ├── verify_render_payroll.mjs  # payroll and more than one income
 │   ├── verify_render_share.mjs    # the share card and the share text
@@ -224,7 +226,8 @@ site/
         │   ├── europe.js     # …and on /evropa/, each member's place
         │   ├── nav.js        # which live figure a tool's tile may quote
         │   ├── releases.js   # /kalendar/'s rows: page, figure, next period, window
-        │   └── calendar.js   # …and what the page does with them in the reader's tab
+        │   ├── calendar.js   # …and what the page does with them in the reader's tab
+        │   └── feed.js       # …and what a feed reader is told about each release
         ├── calculator.svelte.js  # the STATE the components read
         ├── content.js    # BG/EN copy + presets + HOME constants
         ├── share-card.js # the PNG a reader sends, drawn on a canvas
@@ -663,6 +666,7 @@ holds the pairing in both directions, so neither half can be added alone.
 | `nav.js`       | Which live figure may a tool's tile quote, and from which publisher and period?          | `verify_view_nav.mjs`       |
 | `releases.js`  | Which page and figure does each payload lead with, and which window is its next due in?  | `verify_view_releases.mjs`  |
 | `calendar.js`  | In what order does `/kalendar/` list its rows, which are late, and how is a window said? | `verify_view_calendar.mjs`  |
+| `feed.js`      | What does a feed reader get told about each payload's latest release?                    | `verify_view_feed.mjs`      |
 
 What the pairing buys is not tidiness. It makes _where is the test for this
 function_ answerable from the filename, and it makes moving a function between
@@ -684,7 +688,8 @@ Imports between the modules run one way — `country.js` reads `region.js` and
 read `home.js` for the БНБ limits a loan is bound by, `nav.js` reads the
 subjects whose figure it quotes, `releases.js` reads those and `nav.js`, and
 nothing reads `releases.js`. `calendar.js` reads none of them, because it is the
-one `/kalendar/` ships and they are what it leaves at build time. **A
+one `/kalendar/` ships and they are what it leaves at build time. `feed.js`
+reads `calendar.js` and `share.js`, and only the build reads it. **A
 cycle appearing here is the split telling you two subjects are one**, and the
 fix is to move the shared thing into whichever subject the tests already treat
 as its owner, never to break the cycle with a third module.
