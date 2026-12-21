@@ -65,7 +65,7 @@
               ? t(COPY.rentDramaAll, $lang)
               : strained
                 ? t(COPY.rentDramaOver, $lang, { day: ordinalDay(calc.rentDay, $lang) })
-                : t(COPY.rentDramaFine, $lang),
+                : t(COPY.rentDramaFine, $lang, { day: ordinalDay(calc.rentDay, $lang) }),
         })}
       </span>
       <span class="l-en">
@@ -82,7 +82,7 @@
               ? t(COPY.rentDramaAll, $lang)
               : strained
                 ? t(COPY.rentDramaOver, $lang, { day: ordinalDay(calc.rentDay, $lang) })
-                : t(COPY.rentDramaFine, $lang),
+                : t(COPY.rentDramaFine, $lang, { day: ordinalDay(calc.rentDay, $lang) }),
         })}
       </span>
     </div>

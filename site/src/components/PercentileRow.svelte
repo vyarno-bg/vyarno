@@ -1,7 +1,7 @@
 <script>
   /** Where the reader's pay sits on the published net-earnings ladder. */
   import { lang } from "../lib/stores.js";
-  import { integer, period, httpUrl } from "../lib/format.js";
+  import { integer, period, periodLong, httpUrl } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
   import PayrollNote from "../lib/PayrollNote.svelte";
   import JumpTo from "./JumpTo.svelte";
@@ -174,14 +174,14 @@
           .replace("{shapeUrl}", httpUrl(calc.salaryShapeUrl))
           .replace("{shapeYear}", period(calc.salaryShapeYear))
           .replace("{anchorUrl}", httpUrl(calc.salaryAnchorUrl))
-          .replace("{anchorPeriod}", period(calc.salaryAnchorPeriod))}
+          .replace("{anchorPeriod}", periodLong(calc.salaryAnchorPeriod, "bg"))}
       </span>
       <span class="l-en">
         {@html COPY.pctSrc.en
           .replace("{shapeUrl}", httpUrl(calc.salaryShapeUrl))
           .replace("{shapeYear}", period(calc.salaryShapeYear))
           .replace("{anchorUrl}", httpUrl(calc.salaryAnchorUrl))
-          .replace("{anchorPeriod}", period(calc.salaryAnchorPeriod))}
+          .replace("{anchorPeriod}", periodLong(calc.salaryAnchorPeriod, "en"))}
       </span>
     </div>
     <!-- One marker per earner. Two people at the same rung draw two markers on

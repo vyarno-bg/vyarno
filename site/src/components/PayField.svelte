@@ -50,6 +50,7 @@
     label,
     spaced,
     period,
+    periodLong,
     httpUrl,
     safeText,
     amountText,
@@ -421,6 +422,13 @@
           </span>
         </div>
       {/each}
+      <!-- On the published skew, for the reason the sector caveat below is. -->
+      {#if calc.regionGaps.length > 0 && calc.averageFlatters?.meanAboveMedian}
+        <p class="hint caveat">
+          <span class="l-bg">{COPY.regionAverageNote.bg}</span>
+          <span class="l-en">{COPY.regionAverageNote.en}</span>
+        </p>
+      {/if}
     {/if}
 
     <!-- The sector comparison, under the Sofia one because it answers the
@@ -487,7 +495,7 @@
             {t(COPY.sectorSrc, "bg", {
               gross: fmt0(calc.sector.gross),
               net: fmt0(calc.sector.net),
-              period: period(calc.sector.refPeriod),
+              period: periodLong(calc.sector.refPeriod, "bg"),
               prelim: calc.sector.isPreliminary ? t(COPY.srcPrelim, "bg") : "",
             })}
           </a>
@@ -495,7 +503,7 @@
             {t(COPY.sectorSrc, "en", {
               gross: fmt0(calc.sector.gross),
               net: fmt0(calc.sector.net),
-              period: period(calc.sector.refPeriod),
+              period: periodLong(calc.sector.refPeriod, "en"),
               prelim: calc.sector.isPreliminary ? t(COPY.srcPrelim, "en") : "",
             })}
           </a>

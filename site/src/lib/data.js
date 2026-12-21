@@ -175,7 +175,8 @@ export function mortgageAprc(mortgage) {
  * @param {{minDownPaymentPct:number, dstiMaxPct:number, maturityMaxYears:number}} [offline]
  * @returns {{minDownPaymentPct: number, dstiMaxPct: number,
  *            maturityMaxYears: number, prudentDstiPct: number,
- *            observedDstiPct: number|null, sourceUrl: string|null}}
+ *            observedDstiPct: number|null, observedDstiPeriod: string|null,
+ *            sourceUrl: string|null}}
  */
 export function mortgageLendingLimits(mortgage, offline = HOME.lendingLimits[0]) {
   const l = mortgage?.lending_limits;
@@ -185,6 +186,8 @@ export function mortgageLendingLimits(mortgage, offline = HOME.lendingLimits[0])
     maturityMaxYears: l?.maturity_max_years ?? offline.maturityMaxYears,
     prudentDstiPct: l?.prudent_dsti_pct ?? 30,
     observedDstiPct: l?.observed_weighted_avg_dsti_pct ?? null,
+    // Years behind every other figure beside it, so it is never quoted without it.
+    observedDstiPeriod: l?.observed_dsti_ref_period ?? null,
     sourceUrl: l?.source_url ?? null,
   };
 }

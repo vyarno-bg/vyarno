@@ -10,7 +10,7 @@
 <script>
   import { lang, langHref } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
-  import { bgIn, euro, number, integer, safeText } from "$lib/format.js";
+  import { bgIn, euro, number, integer, safeText, periodLong } from "$lib/format.js";
   import JumpTo from "./JumpTo.svelte";
 
   const {
@@ -278,8 +278,7 @@
           {#if capVerdict.side === "over"}
             Вноската е с <b style="color:var(--erode)">{gapText} €/мес над</b> границата.
           {:else if capVerdict.side === "under"}
-            Вноската е с <b style="color:var(--real)">{gapText} €/мес под</b> границата и се побира в
-            бюджета.
+            Вноската е с <b style="color:var(--real)">{gapText} €/мес под</b> границата.
           {:else if capVerdict.onLine}
             Вноската е <b style="color:var(--erode)">точно на границата</b>.
           {:else}
@@ -292,7 +291,7 @@
           {#if capVerdict.side === "over"}
             The payment is <b style="color:var(--erode)">{gapMoney}/mo over</b> the line.
           {:else if capVerdict.side === "under"}
-            The payment is <b style="color:var(--real)">{gapMoney}/mo under</b> the line and within budget.
+            The payment is <b style="color:var(--real)">{gapMoney}/mo under</b> the line.
           {:else if capVerdict.onLine}
             The payment is <b style="color:var(--erode)">right on the line</b>.
           {:else}
@@ -355,27 +354,27 @@
             </div>
           {/if}
         </details>
-        <!-- Where our line sits versus the regulator's and versus
-           what BG borrowers actually carry. A bank may approve up
-           to DSTI 50% — that is not the same as affordable, and
-           showing both keeps "this is a stretch" visible instead
-           of letting the looser number imply comfort. -->
+        <!-- The 30% is ours and the law allows more, said together so neither
+           is read as the other. The observation is new loans in one quarter
+           years back (`howKObserved`); without its period a reader takes it
+           for today's mortgage holders. -->
         <div class="rr-note" style="margin-top:6px">
           <span class="l-bg">
-            {prudentDstiPct}% е разумната граница, не законовата: БНБ допуска вноски до
+            Границата от {prudentDstiPct}% е наша, не на закона: БНБ допуска вноски до
             <b>{fmt0(limits.dstiMaxPct)}%</b>
-            от нетния доход{#if limits.observedDstiPct}, а средният българин с ипотека е на ~{fmt(
+            от нетния доход. {#if limits.observedDstiPct && limits.observedDstiPeriod}При новите
+              кредити от {periodLong(limits.observedDstiPeriod, "bg")} вноската е средно ~{fmt(
                 limits.observedDstiPct,
                 0
-              )}%{/if}. Банка може да ти одобри повече, отколкото е удобно да плащаш.
+              )}% от дохода.{/if}
           </span>
           <span class="l-en">
-            {prudentDstiPct}% is the sensible line, not the legal one: BNB allows payments up to
+            The {prudentDstiPct}% line is ours, not the law's: BNB allows payments up to
             <b>{fmt0(limits.dstiMaxPct)}%</b>
-            of net income{#if limits.observedDstiPct}, and the average Bulgarian borrower sits at ~{fmt(
-                limits.observedDstiPct,
-                0
-              )}%{/if}. A bank can approve more than is comfortable to pay.
+            of net income. {#if limits.observedDstiPct && limits.observedDstiPeriod}On new loans in {periodLong(
+                limits.observedDstiPeriod,
+                "en"
+              )} the payment averaged ~{fmt(limits.observedDstiPct, 0)}% of income.{/if}
           </span>
         </div>
       </div>

@@ -535,7 +535,7 @@ rent row print a whole percent, so a verdict taken from the unrounded share puts
 «30%» beside «над границата» at 30.04% and beside «под» at 29.6%.
 `view/results.js#lineVerdict` decides on the rounded share instead, and a share
 that prints as the line is _at_ it, which no row reads as within: no green, no
-«се побира в бюджета». That is the strict direction. Every share above 30%
+«под границата». That is the strict direction. Every share above 30%
 prints 30% or more and is never read as under; what moved is the half point
 below the line, from within to at. The euro gap beside the home verdict prints
 in cents where whole euros would print €0 next to "over" or "under".

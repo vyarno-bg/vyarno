@@ -626,15 +626,16 @@ export const COPY = {
     bg: "общо в домакинството: <b>{s} €</b> нето на месец",
     en: "the household brings home <b>{s} €</b> net a month",
   },
-  // The one-line answer under the pay field. Unchanged wording for a single
-  // earner — it is the sentence that was already there.
+  // The one-line answer under the pay field. The share names its base, the
+  // gross: «22,4% удръжки» alone leaves the reader to guess whether it is a
+  // share of the net they typed, and of the net it would be 28.9%.
   payGross: {
-    bg: "по договор (бруто) това е ≈ {g} €: от тях {i} € осигуровки и {t} € данък, или {r}% удръжки",
-    en: "on the contract (gross) that's ≈ {g} €: of which {i} € contributions and {t} € tax, i.e. {r}% deducted",
+    bg: "по договор (бруто) това е ≈ {g} €: от тях {i} € осигуровки и {t} € данък, общо {r}% от брутната",
+    en: "on the contract (gross) that's ≈ {g} €: of which {i} € contributions and {t} € tax, {r}% of the gross in all",
   },
   payGrossHousehold: {
-    bg: "по договорите (бруто) заедно ≈ {g} €: от тях {i} € осигуровки и {t} € данък, или {r}% удръжки общо",
-    en: "on the contracts (gross) together ≈ {g} €: of which {i} € contributions and {t} € tax, i.e. {r}% deducted overall",
+    bg: "по договорите (бруто) заедно ≈ {g} €: от тях {i} € осигуровки и {t} € данък, общо {r}% от брутните",
+    en: "on the contracts (gross) together ≈ {g} €: of which {i} € contributions and {t} € tax, {r}% of the gross in all",
   },
   // Why the household gross is not what one person on the same take-home would
   // earn. This is the whole reason the incomes are entered separately, and a
@@ -668,12 +669,12 @@ export const COPY = {
   // In gross mode the answer runs the other way: they typed the contract, so
   // the sentence reports what reaches them.
   payNetFromGross: {
-    bg: "на ръка (нето) това е ≈ {n} €: удържат се {i} € осигуровки и {t} € данък, или {r}%",
-    en: "in hand (net) that's ≈ {n} €: {i} € contributions and {t} € tax are withheld, i.e. {r}%",
+    bg: "на ръка (нето) това е ≈ {n} €: удържат се {i} € осигуровки и {t} € данък, общо {r}% от брутната",
+    en: "in hand (net) that's ≈ {n} €: {i} € contributions and {t} € tax are withheld, {r}% of the gross in all",
   },
   payNetFromGrossHousehold: {
-    bg: "на ръка (нето) заедно ≈ {n} €: удържат се {i} € осигуровки и {t} € данък, или {r}% общо",
-    en: "in hand (net) together ≈ {n} €: {i} € contributions and {t} € tax withheld, i.e. {r}% overall",
+    bg: "на ръка (нето) заедно ≈ {n} €: удържат се {i} € осигуровки и {t} € данък, общо {r}% от брутните",
+    en: "in hand (net) together ≈ {n} €: {i} € contributions and {t} € tax withheld, {r}% of the gross in all",
   },
   // The itemised payslip behind the back-computed gross. The one-line summary
   // under the salary input states a gross, a contributions figure and a tax
@@ -740,7 +741,9 @@ export const COPY = {
   },
   raiseLabel: { bg: "Увеличение за 12 месеца", en: "Raise over 12 months" },
   raiseSince: { bg: "Увеличение от {y} г. насам", en: "Raise since {y}" },
-  raiseHint: { bg: "(приблизително)", en: "(a rough guess)" },
+  // «в %» because a reader who got «€100 отгоре» reads the box as money, and
+  // a 100 typed there is a doubling.
+  raiseHint: { bg: "(в %, приблизително)", en: "(in %, a rough guess)" },
   // One raise per income, because a household's rise is not one number people
   // share. The combined figure is weighted by what each earner was paid BEFORE
   // — see mirror.js#householdNetRaisePct — and every income has to answer
@@ -862,7 +865,8 @@ export const COPY = {
   // property of every figure and disclaims the word "current" by name; this
   // line was the one number on the page that said "current" and carried no
   // date of its own — the reference month sat only on the APRC sub-caption
-  // below it and in the data panel. {p} is period(mortgageRateData.refPeriod).
+  // below it and in the data panel. {p} is periodLong(mortgageRateData.refPeriod):
+  // the month as a reader says it, because nobody reads «2026-10» as October.
   rateDefaultLive: {
     bg: "източник: <b>{src}</b> · {pct}% · {p}",
     en: "source: <b>{src}</b> · {pct}% · {p}",
@@ -904,9 +908,13 @@ export const COPY = {
   // The `<b>` is in the string rather than spliced round the value at the call
   // site, so the three carve-out lines can share one set of already-formatted
   // arguments and each still bolds the figure ITS sentence is about.
+  //
+  // **The payment belongs to the home being looked at, not to the reader.** The
+  // toggle above reads «гледам жилище за покупка» and asks a reader who already
+  // owns to leave it off, so «Плащаш вноска» states a debt they do not have.
   basketCarved: {
-    bg: "Плащаш вноска по кредит <b>{mort}</b> €/мес. Сумите вдясно вече са от остатъка след нея. Процентите не се променят.",
-    en: "You pay a €<b>{mort}</b>/mo mortgage. The € per group is now carved out of what's left after it. Percentages stay the same.",
+    bg: "Сумите вдясно са от остатъка след вноската от <b>{mort}</b> €/мес за жилището, което гледаш. Процентите не се променят.",
+    en: "The € per group is what's left after the €<b>{mort}</b>/mo payment on the home you are looking at. Percentages stay the same.",
   },
   // The rent case mirrors basketCarved, so the €/group tracks the leftover
   // after rent exactly as it does after a mortgage payment.
@@ -930,8 +938,8 @@ export const COPY = {
   // control further down. A sentence adding two figures the reader can also see
   // is a sentence that can disagree with the arithmetic beside it.
   housingCarved: {
-    bg: "Плащаш наем {rent} €/мес и вноска {mort} €/мес, общо <b>{total}</b> €/мес за жилище. Сумите вдясно вече са от остатъка след тях. Процентите не се променят.",
-    en: "You pay €{rent}/mo rent and a €{mort}/mo mortgage, €<b>{total}</b>/mo for housing in all. The € per group is now carved out of what's left after them. Percentages stay the same.",
+    bg: "Наем {rent} €/мес и вноска {mort} €/мес за жилището, което гледаш, общо <b>{total}</b> €/мес. Сумите вдясно са от остатъка след тях. Процентите не се променят.",
+    en: "€{rent}/mo rent and a €{mort}/mo payment on the home you are looking at, €<b>{total}</b>/mo in all. The € per group is what's left after them. Percentages stay the same.",
   },
   // **The chips name a basket, never a person.** In the first person - «карам
   // кола всеки ден», «пенсионер съм» - five mutually-cancelling buttons are a
@@ -1189,11 +1197,13 @@ export const COPY = {
   detailEdited: { bg: "по твоето разпределение", en: "your own split" },
   detailReset: { bg: "върни официалното", en: "reset to official" },
 
-  // Ranked contribution view
-  rankHead: { bg: "Кое качва точно твоето число?", en: "What's pushing your number up?" },
+  // Ranked contribution view. No «твоето» here: the column is drawn on the
+  // country's basket too, under a note saying the figure is not the reader's,
+  // and the headline earns the possessive only once a basket is described.
+  rankHead: { bg: "Кои групи качват числото?", en: "Which groups push the number up?" },
   rankLead: {
-    bg: "Всяка група добавя своя дял към твоите {pi}%, в процентни пунктове: парче от самите {pi}%. Сборът им е точно твоето число.",
-    en: "Each group adds its share to your {pi}%, in percentage points: a slice of the {pi}% itself. They add up to exactly your number.",
+    bg: "Всяка група добавя своя дял към {pi}%, в процентни пунктове: парче от самите {pi}%. Сборът им е точно това число.",
+    en: "Each group adds its share to the {pi}%, in percentage points: a slice of the {pi}% itself. They add up to exactly that number.",
   },
   rankPp: { bg: "пункта", en: "points" },
   // The per-row plain-language line. {s} spend, {r} rise, {e} what it costs.
@@ -1538,10 +1548,11 @@ export const COPY = {
   // country: Eurostat's SES gross-earnings distribution (earn_ses_monthly)
   // re-levelled onto НСИ's national all-activities average and converted to net
   // — the same unit as the input. {m} is the net median (ladder[5]), already
-  // monthly (no ÷12).
+  // monthly (no ÷12), and it is said by its definition, half earn less:
+  // «медианна» is a word most readers do not have.
   pctTopTxt: {
-    bg: "По нетна заплата изпреварваш <b>{r}%</b> от работещите в страната. Медианната нетна заплата е <b>€{m}/мес</b>.",
-    en: "By net pay you're ahead of <b>{r}%</b> of earners in the country. The median net pay is <b>€{m}/mo</b>.",
+    bg: "По нетна заплата изпреварваш <b>{r}%</b> от работещите в страната. Половината от всички работещи взимат под <b>€{m}/мес</b> нето.",
+    en: "By net pay you're ahead of <b>{r}%</b> of earners in the country. Half of all earners take home less than <b>€{m}/mo</b>.",
   },
   // With several incomes the sentence stops being second person, because the
   // ladder ranks PEOPLE. «Изпреварвате 61%» addressed to a household is a claim
@@ -1558,8 +1569,8 @@ export const COPY = {
   // everyone there (`mirror.js#ladderPosition`). «изпреварваш 10%» claims a lead
   // over people paid the same, so these say «в долните» instead.
   pctTopTxtBottom: {
-    bg: "По нетна заплата си в долните <b>{r}%</b> от работещите в страната. Медианната нетна заплата е <b>€{m}/мес</b>.",
-    en: "By net pay you're in the bottom <b>{r}%</b> of earners in the country. The median net pay is <b>€{m}/mo</b>.",
+    bg: "По нетна заплата си в долните <b>{r}%</b> от работещите в страната. Половината от всички работещи взимат под <b>€{m}/мес</b> нето.",
+    en: "By net pay you're in the bottom <b>{r}%</b> of earners in the country. Half of all earners take home less than <b>€{m}/mo</b>.",
   },
   pctEarnerLineBottom: {
     bg: "Доход {n} (<b>€{s}</b>) е в долните <b>{r}%</b> от работещите в страната.",
@@ -1571,8 +1582,8 @@ export const COPY = {
     en: "bottom {low}% to ahead of {high}%",
   },
   pctMedian: {
-    bg: "Медианната нетна заплата в страната е <b>€{m}/мес</b>.",
-    en: "The median net pay in the country is <b>€{m}/mo</b>.",
+    bg: "Половината от работещите в страната взимат под <b>€{m}/мес</b> нето.",
+    en: "Half of the earners in the country take home less than <b>€{m}/mo</b>.",
   },
   pctHouseholdNote: {
     bg: "Класираме всяка заплата поотделно: подредбата показва какво изкарват отделните хора, а не домакинствата. Две заплати по €900 не са един човек с €1800.",
@@ -1620,8 +1631,8 @@ export const COPY = {
   // view/region.js#regionQuarter — so this line attributes it to them without
   // qualification, which is only true while nothing here averages anything.
   pctSrc: {
-    bg: 'източник: <a href="{shapeUrl}" target="_blank" rel="noopener">Евростат · структура на заплатите {shapeYear}</a> · нивото е от <a href="{anchorUrl}" target="_blank" rel="noopener">НСИ · средна заплата {anchorPeriod}</a>',
-    en: 'source: <a href="{shapeUrl}" target="_blank" rel="noopener">Eurostat · earnings structure {shapeYear}</a> · level from <a href="{anchorUrl}" target="_blank" rel="noopener">NSI · average wage {anchorPeriod}</a>',
+    bg: 'източник: <a href="{shapeUrl}" target="_blank" rel="noopener">Евростат · структура на заплатите {shapeYear}</a> · нивото е от <a href="{anchorUrl}" target="_blank" rel="noopener">НСИ · средна заплата, {anchorPeriod}</a>',
+    en: 'source: <a href="{shapeUrl}" target="_blank" rel="noopener">Eurostat · earnings structure {shapeYear}</a> · level from <a href="{anchorUrl}" target="_blank" rel="noopener">NSI · average wage, {anchorPeriod}</a>',
   },
   // ---------------------------------------------------------------------
   // THE TAX WEDGE — the tax wedge, and the framing rule applies to
@@ -1681,9 +1692,12 @@ export const COPY = {
   },
   wedgeEarnerOverCap: { bg: " (над границата)", en: " (over the line)" },
   // Shown when no salary has been entered — the figure without a person in it.
+  // The share is the same at every pay up to the ceiling, so the sentence says
+  // «до», never «стигат до … при»: that reads as a share climbing to its peak
+  // at €{cap}, when it is flat up to there and only falls after.
   wedgeNone: {
-    bg: "Удръжките стигат до <b>{peak}%</b> от заплатата при <b>€{cap}</b> бруто на месец, а над тази граница делът намалява. Въведи заплата, за да видиш къде си.",
-    en: "Deductions reach <b>{peak}%</b> of pay at <b>€{cap}</b> gross a month; above that line the share shrinks. Enter your pay to see where you are.",
+    bg: "До <b>€{cap}</b> бруто на месец от заплатата се удържат <b>{peak}%</b>. Над тази граница делът намалява. Въведи заплата, за да видиш къде си.",
+    en: "Up to <b>€{cap}</b> gross a month, <b>{peak}%</b> of pay is deducted. Above that line the share shrinks. Enter your pay to see where you are.",
   },
   // The one line that says why this is worth looking at. Asserts only the
   // directional finding (rate FALLS above the ceiling); earlier drafts
@@ -1878,15 +1892,21 @@ export const COPY = {
     bg: "Целият месец отива за наема, и пак не стига.",
     en: "The whole month goes to the rent, and it still is not enough.",
   },
+  // Under the line the day is still the fact to state, and no more: whether
+  // the rest of the month suffices is nothing any figure here knows (P6).
   rentDramaFine: {
-    bg: "Остава ти за всичко останало.",
-    en: "What you have left covers everything else.",
+    bg: "До <b>{day} число</b> работиш за наема, после за всичко останало.",
+    en: "Until the <b>{day}</b> you work for the rent, then for everything else.",
   },
   homeK: { bg: "жилището", en: "a home" },
   cashK: { bg: "спестеното", en: "your savings" },
+  // The end of 2020 is the method's start (`view/results.js#savingsSince2020`),
+  // not a date the reader gave, so the sentence makes it the premise. Read as a
+  // statement about the reader's own money, a sum saved last month is told it
+  // has already lost three tenths of its value.
   cashTxt: {
-    bg: "Същите <b>€{c}</b> от края на 2020 г. днес купуват стока за <b>€{t}</b>. Инфлацията изяде €{e}.",
-    en: "The same <b>€{c}</b> from the end of 2020 buys <b>€{t}</b> worth of goods today. Inflation ate €{e}.",
+    bg: "Сума от <b>€{c}</b>, оставена в брой в края на 2020 г., днес купува стока за <b>€{t}</b>. Инфлацията е изяла €{e}.",
+    en: "<b>€{c}</b> left in cash at the end of 2020 buys <b>€{t}</b> worth of goods today. Inflation ate €{e}.",
   },
 
   // "How does this work / what is Eurostat" explainer (plain-language,
@@ -2024,9 +2044,11 @@ export const COPY = {
   // the rate, its month and whether that month is a flash are all the payload's,
   // and the words between them are copy. `DataBanner.svelte` marks each figure
   // and leaves these words bare. The rendered sentence is unchanged.
+  // «годишна» because the month follows the figure: «6,0% за ноември» alone
+  // reads as prices rising 6% in one month.
   headlineRateLead: {
-    bg: "официална инфлация по данни на Евростат:",
-    en: "official Eurostat inflation:",
+    bg: "официална годишна инфлация по данни на Евростат:",
+    en: "official annual Eurostat inflation:",
   },
   headlineRateFor: { bg: "за", en: "for" },
   statInfK: { bg: "инфлация за година", en: "annual inflation" },
@@ -2040,7 +2062,12 @@ export const COPY = {
   // «нетна заплата» in the input label, the payslip and the percentile row —
   // one thing under two names makes a reader stop and check whether they are
   // the same number.
-  statMedianK: { bg: "медианна нетна заплата · страната", en: "median NET pay · nationwide" },
+  // Said by its definition, because «медианна» is a word most readers do not
+  // have and the card's figure is exactly «half take home less than this».
+  statMedianK: {
+    bg: "нетна заплата по средата: половината взимат по-малко · страната",
+    en: "middle NET pay: half take home less · nationwide",
+  },
   statMedianSub: {
     bg: "средните 60% взимат €{lo}–€{hi}/мес",
     en: "the middle 60% take €{lo}–€{hi}/mo",
@@ -2117,6 +2144,12 @@ export const COPY = {
   statRegionDiffEarner: {
     bg: "доход {n} е <b>{delta}</b> средната за {region}",
     en: "income {n} is <b>{delta}</b> the {region} net average",
+  },
+  // Under the lines above, on `averageFlatters`'s gate. «под средната» is read
+  // as «под повечето хора», and the published average sits above the middle.
+  regionAverageNote: {
+    bg: "Средната не е средата: най-високите заплати я дърпат нагоре.",
+    en: "An average is not the middle: the highest wages pull it up.",
   },
   statRegionAbove: { bg: "над", en: "above" },
   statRegionBelow: { bg: "под", en: "below" },
@@ -2393,13 +2426,15 @@ export const COPY = {
   // name. Both once said «за София» beside a figure that follows the reader's
   // own град — true for one city in twenty-seven, and the screen-reader one is
   // the version nobody reviewing the page would ever see.
+  // The caption says these are asking prices, the middle district's at that,
+  // in words: «медиана» is a word most readers do not have.
   statHomeMedianOf: {
-    bg: "медиана за {city} от обявите",
-    en: "{city} median from public listings",
+    bg: "средата на обявите за {city}",
+    en: "middle of the {city} asking prices",
   },
   statHomeChartLabel: {
-    bg: "Медианна цена на кв. м {v} {city}, {from}–{to}",
-    en: "Median €/m² in {city}, {from}–{to}",
+    bg: "Цена на кв. м по обявите {v} {city}, {from}–{to}",
+    en: "Asking price per m² in {city}, {from}–{to}",
   },
   // The two prices the chart prints at its ends, `wedgeChartFigures`'s reason.
   statHomeChartFigures: {
@@ -2407,12 +2442,12 @@ export const COPY = {
     en: "It was {a} in {from} and {b} in {to}.",
   },
   // The bracket beside a hand-typed asking price. It names the city the
-  // median belongs to, because the €/m² beside it is whichever град the reader
-  // picked — «софийската медиана» there is a real имот.bg figure under a place
-  // the reader does not live in.
+  // figure belongs to, because the €/m² beside it is whichever град the reader
+  // picked, and a city written into the string puts a real имот.bg figure under
+  // a place the reader may not live in.
   manualVsMedian: {
-    bg: "(медианата за {city} е {pm2} €/м²)",
-    en: "(the {city} median is €{pm2}/m²)",
+    bg: "(за {city} по обявите: {pm2} €/м²)",
+    en: "({city} asking prices: €{pm2}/m²)",
   },
   // Where the square metres a reader could afford would be. The €/m² behind
   // them is whichever град they picked, so a sentence naming София put a real
@@ -2467,8 +2502,10 @@ export const COPY = {
   // reachable in a way it was not while the card was София's alone.
   // `percentSigned` carries the sign, the minus glyph the rest of the page
   // uses, and no sign at all where the figure rounds to zero.
-  statHomeDelta: { bg: "{pct} от {y} · медиана", en: "{pct} since {y} · median" },
-  statUnempK: { bg: "безработица · 15–74 г.", en: "unemployment · age 15–74" },
+  // Which statistic it is lives in the caption under it, «по обявите».
+  statHomeDelta: { bg: "{pct} от {y} г. насам", en: "{pct} since {y}" },
+  // «15–74 г.» alone reads as a span of years the rate covers.
+  statUnempK: { bg: "безработица · хората на 15–74 г.", en: "unemployment · age 15–74" },
 
   // As-of banner. The period it names is the REFERENCE PERIOD of the headline
   // inflation figure — the month the prices are from, not the day we downloaded
@@ -2658,14 +2695,14 @@ export const COPY = {
   // What the €/m² in that sentence actually IS. When city_price.json is on
   // the page it is имот.bg's measured median; when the payload did not load it
   // is HOME.eurPerM2_offlineFallback, a round constant with no measurement
-  // behind it. Calling the second one «медиана» is the exact failure this
+  // behind it. Calling the second one «по обявите» is the exact failure this
   // project exists to avoid — a plausible number wearing someone else's
   // provenance. The word is a slot so the sentence cannot claim the wrong one.
-  homeBasisMedian: { bg: "медиана", en: "median" },
+  homeBasisMedian: { bg: "по обявите", en: "asking prices" },
   // The third basis: the reader typed the price, so the €/m² beside it is
   // theirs divided by their own square metres, and neither figure is имот.bg's
-  // to caption. «медиана» there stated that a price the reader invented came
-  // off имот.bg's districts.
+  // to caption. «по обявите» there would say that a price the reader invented
+  // came off имот.bg's districts.
   homeBasisOwn: { bg: "твоята цена", en: "your price" },
   homeBasisPlaceholder: { bg: "ориентировъчна стойност, без данни", en: "placeholder, no data" },
   homeYearsSrc: {
@@ -2718,8 +2755,8 @@ export const COPY = {
   // saying every fee is in the figure sends them to a notary they were told
   // they had already counted.
   rateAprc: {
-    bg: "с таксите по кредита (ГПР) излиза <b>{pct}%</b> · ЕЦБ, нови кредити {p}",
-    en: "with the loan's charges (APRC) it comes to <b>{pct}%</b> · ECB, new loans {p}",
+    bg: "с таксите по кредита (ГПР) излиза <b>{pct}%</b> · ЕЦБ, нови кредити, {p}",
+    en: "with the loan's charges (APRC) it comes to <b>{pct}%</b> · ECB, new loans, {p}",
   },
   // Why 15% down and a 30-year ceiling are not our choices but the law's.
   limitsNote: {
