@@ -2577,12 +2577,10 @@
     vertical-align: 0.22em;
     border-top: 2px solid var(--real);
   }
-  /* `chart.css#.plot-line.second`'s colour and its 5-on-3 dash, which a dashed
-     border draws in neither: its dashes are the browser's own length. */
   .chart figcaption .key.consumer::before {
     height: 2px;
     border-top: 0;
-    background: repeating-linear-gradient(90deg, var(--series-2) 0 5px, transparent 5px 8px);
+    background: var(--key-second);
   }
   .chart figcaption .key.total::before {
     border-top-width: 1px;

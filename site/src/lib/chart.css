@@ -223,6 +223,12 @@
   stroke: var(--series-2);
   stroke-dasharray: 5 3;
 }
+/* Its key's paint, for every legend that names it: the same colour and dash,
+   painted, since a dashed border draws its dashes at the browser's own length.
+   A property rather than a rule, so each page's swatch keeps its own shape. */
+:root {
+  --key-second: repeating-linear-gradient(90deg, var(--series-2) 0 5px, transparent 5px 8px);
+}
 
 /* Today, on a page every figure of which is the newest reading.
    The eye lands on the right end of a line and there is nothing there: on a

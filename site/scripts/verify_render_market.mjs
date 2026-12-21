@@ -1018,6 +1018,45 @@ test("every chart publishes its own numbers, and every mark names itself", { ski
   );
 });
 
+test("every dashed line's key is drawn in its colour, and dashed", { skip }, async () => {
+  // The dash is what tells these lines from the solid one, so a key painted
+  // solid names a line the plot does not draw. `/credit/`'s suite holds its
+  // keys to the same rule, off the same `--key-second`.
+  await withApp(async (page, errors) => {
+    const lines = await page.locator("main.market figure.chart").evaluateAll((figs) =>
+      figs.flatMap((fig) =>
+        [
+          [".plot-line.second:not(.third)", ".key.two"],
+          [".plot-line.third", ".key.three"],
+        ].flatMap(([path, key]) => {
+          const line = fig.querySelector(path);
+          if (!line) return [];
+          const style = getComputedStyle(line);
+          return [
+            {
+              where: `${fig.closest("section[id]")?.id} ${key}`,
+              stroke: style.stroke,
+              dashed: style.strokeDasharray !== "none",
+              keys: [...fig.querySelectorAll(`figcaption ${key}`)].map(
+                (el) => getComputedStyle(el, "::before").backgroundImage
+              ),
+            },
+          ];
+        })
+      )
+    );
+    assert.ok(lines.length >= 8, `${lines.length} dashed lines drawn`);
+    for (const line of lines) {
+      assert.ok(line.dashed, `${line.where}: the line is not dashed`);
+      assert.equal(line.keys.length, 1, `${line.where}: ${line.keys.length} keys name it`);
+      const [key] = line.keys;
+      assert.ok(key.includes(line.stroke), `${line.where}: the key is not ${line.stroke}`);
+      assert.match(key, /rgba\(0, 0, 0, 0\)/, `${line.where}: the key is a solid swatch`);
+    }
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/market/");
+});
+
 test(
   "every chart answers a pointer and the arrow keys with the point under them",
   { skip },
