@@ -818,14 +818,20 @@ test("a share printed as the 30% line is stated as on it, in both rows", { skip 
     const quoted = /вноска при[^\n]*?(\d[\d\s]*)\s€\/мес/.exec(await home.innerText());
     assert.ok(quoted, "the scenario never priced a payment");
     const pm = Number(quoted[1].replace(/\D/g, ""));
+    const UNDER_THE_LINE = /€\/мес под границата/;
     for (const pct of [29.6, 30.4]) {
       await page.locator("#inSalary").fill(String(Math.round((100 * pm) / pct)));
       await page.waitForTimeout(300);
       const text = flat(await home.innerText());
       assert.match(text, /= 30% от нетния доход/, `mortgage at ${pct}%: ${text}`);
       assert.match(text, /Вноската е (точно )?на границата/, `mortgage at ${pct}%: ${text}`);
-      assert.doesNotMatch(text, /€\/мес под границата/, `mortgage at ${pct}%: ${text}`);
+      assert.doesNotMatch(text, UNDER_THE_LINE, `mortgage at ${pct}%: ${text}`);
     }
+    // Well under the line the sentence is there, so the pattern above is one
+    // the page can print and the refusal at the line is not vacuous.
+    await page.locator("#inSalary").fill(String(Math.round((100 * pm) / 20)));
+    await page.waitForTimeout(300);
+    assert.match(flat(await home.innerText()), UNDER_THE_LINE, "a payment at 20% of net pay");
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
