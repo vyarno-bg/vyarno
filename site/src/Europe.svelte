@@ -17,6 +17,7 @@
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import TakeAway from "./lib/TakeAway.svelte";
+  import WhenNext from "./lib/WhenNext.svelte";
   import DataLate from "./components/DataLate.svelte";
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
@@ -524,6 +525,7 @@
             <span class="l-en">{source("en", r.dataset, when(r, "en"))}</span>
           </a>
           <TakeAway file={file.file} csv={file.csv} cite={file.cite} />
+          <WhenNext />
         </p>
         {@render numbers(r)}
 

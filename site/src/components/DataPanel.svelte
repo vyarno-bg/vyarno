@@ -21,6 +21,7 @@
   import { COPY, t } from "$lib/content.js";
   import { scrollCue } from "$lib/scrollCue.js";
   import { dateShort, periodLong, httpUrl } from "$lib/format.js";
+  import WhenNext from "$lib/WhenNext.svelte";
 
   let {
     /** Rows from `view/freshness.js#dataAge`. One per manifest payload, in panel order. */
@@ -190,6 +191,7 @@
   <p class="note">
     <span class="l-bg">{COPY.dataPanelNote.bg}</span>
     <span class="l-en">{COPY.dataPanelNote.en}</span>
+    <WhenNext />
   </p>
 </details>
 

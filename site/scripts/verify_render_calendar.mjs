@@ -5,8 +5,9 @@
  * What only a built page can show: that the figure a row leads with is on
  * the page the row links to, which is the promise its link makes; that the
  * late mark comes from the reader's clock and never from the build's; that a
- * phone at 200% text reads the lists without scrolling sideways; and that the
- * feed the build wrote is Atom by a browser's own XML parser.
+ * phone at 200% text reads the lists without scrolling sideways; that the
+ * feed the build wrote is Atom by a browser's own XML parser; and that the
+ * lines elsewhere that date the figures link here.
  *
  * The rows are `release-rows.mjs`'s, read off the same committed data the
  * build read, so a figure chosen through the wrong `view/` function is a
@@ -142,6 +143,73 @@ test("the built feed parses as Atom, and is the one the page links", { skip }, a
       },
       langHref("/kalendar/", lang)
     );
+  }
+});
+
+test("a line that dates the figures is one tap from /kalendar/", { skip }, async () => {
+  // Where a page says the day its figures were fetched, the period they are
+  // for, or that one is late, the next question is when the next one comes,
+  // and the link answers it there. The late bands are drawn only on a clock
+  // past a figure's line, so they are read on one a decade ahead, which no
+  // payload is fresh on.
+  const LINES = [
+    ["/", ".datapanel .note"],
+    ["/market/", "table.m2 caption"],
+    ["/market/varna/", "table.near caption"],
+    ["/credit/", "table.glance caption"],
+    ["/evropa/", "main.europe section p.cap:not(.note)"],
+  ];
+  const LATE = [
+    ["/", ".stale-banner"],
+    ["/how/", ".late"],
+    ["/market/", ".late"],
+    ["/credit/", ".late"],
+    ["/salary/", ".late"],
+    ["/ceni/", ".late"],
+    ["/evropa/", ".late"],
+  ];
+  const decade = (page) =>
+    page.clock.setFixedTime(new Date(Date.parse(`${ROWS[0].asOf}T10:00:00Z`) + 3650 * 86400000));
+  for (const [lines, before] of [
+    [LINES, null],
+    [LATE, decade],
+  ]) {
+    for (const [route, where] of lines) {
+      for (const lang of ["bg", "en"]) {
+        const path = langHref(route, lang);
+        await withApp(
+          async (page, errors) => {
+            const href = langHref("/kalendar/", lang);
+            await page.locator(where).first().waitFor({ state: "attached" });
+            await page.evaluate(() => {
+              for (const fold of document.querySelectorAll("details")) fold.open = true;
+            });
+            // Per line, because /evropa/ dates each of its six rankings apart.
+            const shown = await page
+              .locator(where)
+              .evaluateAll(
+                (all, href) =>
+                  all.map(
+                    (line) =>
+                      [...line.querySelectorAll(`a[href="${href}"]`)].filter(
+                        (a) => a.getClientRects().length
+                      ).length
+                  ),
+                href
+              );
+            assert.ok(shown.length, `${path}: no «${where}» on the page`);
+            assert.ok(
+              shown.every((n) => n === 1),
+              `${path}: «${where}» names a date and does not link ${href} once (${shown})`
+            );
+            assert.deepEqual(errors, [], errors.join(" | "));
+          },
+          path,
+          {},
+          before
+        );
+      }
+    }
   }
 });
 

@@ -16,6 +16,7 @@
   import { lang } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
   import { number, dateShort, periodLong } from "$lib/format.js";
+  import WhenNext from "$lib/WhenNext.svelte";
   import DataPanel from "./DataPanel.svelte";
 
   // `let`, not `const`: `panelOpen` is `$bindable`, and a const destructure
@@ -209,6 +210,7 @@
               {t(staleCopy, "en", { n: late.length, date: fmtDate(dataOldestAsOf) })}
               {t(COPY.dataStaleHint, "en")}
             </span>
+            <WhenNext />
           </span>
         </div>
       </div>
