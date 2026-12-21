@@ -362,6 +362,40 @@ test("no doc or comment counts the published payloads wrong", () => {
   );
 });
 
+/**
+ * Any numeral against the modules, in a sentence that names `view/`.
+ *
+ * Refused outright rather than compared, unlike the payloads: the pairing test
+ * further down holds the claim such a sentence makes, one suite per subject, so
+ * a count there is only ever an unchecked copy of a directory listing.
+ */
+const VIEW_COUNT = new RegExp(
+  `${OPEN}(?:\\d+|two|three|four|${WORD}|sixteen|seventeen|eighteen|nineteen|twenty[-\\w]*)` +
+    `\\s+(?:view\\s+)?(?:modules|модула)${CLOSE}`,
+  "giu"
+);
+
+test("no doc or comment counts the view modules", () => {
+  // The form every module header carried, so a pattern that stopped matching
+  // cannot pass for a tree with nothing to find.
+  assert.equal(
+    [..."One of the eleven modules under `src/lib/view/`".matchAll(VIEW_COUNT)].length,
+    1
+  );
+  const counted = [];
+  for (const file of [...markdownFiles(REPO), ...sourceFiles(REPO)]) {
+    const prose = readFileSync(file, "utf8").replace(/\s*\n\s*/g, " ");
+    for (const sentence of prose.split(/(?<=[.!?])\s+/)) {
+      if (!/view\/|view modules/i.test(sentence)) continue;
+      for (const m of sentence.matchAll(VIEW_COUNT))
+        counted.push(
+          `${file.slice(REPO.length + 1)}: "${m[0]}" in "${sentence.trim().slice(0, 90)}"`
+        );
+    }
+  }
+  assert.deepEqual(counted, [], `a count of the view modules:\n  ${counted.join("\n  ")}`);
+});
+
 // ---------------------------------------------------------------------------
 // ONE DOC PER CONNECTOR
 // ---------------------------------------------------------------------------
@@ -573,8 +607,11 @@ const CITATION = /(?:([A-Za-z0-9_./-]+\.(?:md|mjs|js|py|svelte|css))[`)\]]*\s*)?
 test("every §-citation in the docs resolves to something in the file it names", () => {
   const byName = pathsUnder(REPO);
   const bodies = new Map();
+  // Every `§"…"` comes out first, or a citation is its own target: the quoted
+  // title is in the file that quotes it, and a renamed heading went unnoticed.
   const body = (path) => {
-    if (!bodies.has(path)) bodies.set(path, flat(readFileSync(path, "utf8")));
+    if (!bodies.has(path))
+      bodies.set(path, flat(readFileSync(path, "utf8")).replace(/§\s*"[^"]*"/g, "§"));
     return bodies.get(path);
   };
 
@@ -585,15 +622,20 @@ test("every §-citation in the docs resolves to something in the file it names",
     const here = file.slice(REPO.length + 1);
     const prose = readFileSync(file, "utf8").replace(/\s*\n\s*/g, " ");
 
-    for (const [, named, quoted] of prose.matchAll(CITATION)) {
+    let previous = null;
+    for (const match of prose.matchAll(CITATION)) {
+      const [, named, quoted] = match;
       checked += 1;
       const want = flat(quoted);
 
       // A citation naming no file addresses this one, or a file named just
       // before it in the same sentence — both spellings are in use, so a bare
-      // one is satisfied by any doc carrying the title.
+      // one is satisfied by that file or by any doc carrying the title.
       if (!named) {
         if (body(file).includes(want)) continue;
+        const between = previous && prose.slice(previous.end, match.index);
+        if (between !== null && !/[.!?]\s/.test(between) && body(previous.target).includes(want))
+          continue;
         if (markdownFiles(REPO).some((f) => body(f).includes(want))) continue;
         dangling.push(`${here}: §"${quoted}" — no doc carries that title`);
         continue;
@@ -611,6 +653,7 @@ test("every §-citation in the docs resolves to something in the file it names",
         dangling.push(`${here}: ${named} §"${quoted}" — ${named} is not in the repository`);
         continue;
       }
+      previous = { target, end: match.index + match[0].length };
       if (body(target).includes(want)) continue;
       dangling.push(
         `${here}: ${named} §"${quoted}" — ${target.slice(REPO.length + 1)} does not ` +
