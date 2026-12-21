@@ -36,6 +36,27 @@ export const STALE_AFTER_DAYS = 45;
 export const OVERDUE_MULTIPLE = 1.5;
 
 /**
+ * Days past its cadence a payload may run before the weekly alert names it.
+ *
+ * `as_of` is the day a refresh ran, so a healthy payload's age is the gap
+ * between two upstream releases plus the time the watcher took to see the
+ * second, and neither is the cadence. ЕЦБ and Eurostat released 29 to 33 days
+ * apart in autumn 2026, and December's figures follow November's by 36 once
+ * the holidays are in between. Held to the cadence itself the alert's one
+ * failure in four months was `mortgage` at 32 days, hours after the ЕЦБ
+ * published: the calendar's doing, reported as an arm that had stopped.
+ *
+ * A week is the slip those dates need, and the most the shortest cadence can
+ * give: the weekly check names a monthly payload by day 45 at the latest and
+ * the page raises its banner on day 47 (`OVERDUE_MULTIPLE` above).
+ * What a reader is told is untouched. *Due* still starts at the cadence.
+ */
+export const RELEASE_SLIP_DAYS = 7;
+
+/** The age, in days, past which `freshness-check.yml` reports a payload. */
+export const alertAfterDays = (cadenceDays) => cadenceDays + RELEASE_SLIP_DAYS;
+
+/**
  * Whole days between an ISO date and `now`, or null if there is no date.
  *
  * @param {string | undefined | null} asOf

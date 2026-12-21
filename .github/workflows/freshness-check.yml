@@ -34,7 +34,7 @@
 # `test_cli_dispatch.py` holds the two to that table rather than to each other —
 # a number they agree on is still a number that can drift from the manifest both
 # of them are describing. This fires a week past a payload's cadence, because
-# releases do not come a cadence apart (`payload-cadence.mjs#alertAfterDays`),
+# releases do not come a cadence apart (`view/freshness.js#alertAfterDays`),
 # and the page raises its banner at 1.5× the cadence
 # (view/freshness.js#payloadStatus). On the shortest cadence in the table that
 # leaves the alert two days ahead of the banner at worst, and longer on every
