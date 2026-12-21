@@ -252,6 +252,8 @@ async function newPage(options) {
  *   rules out reading the build's placeholder.
  * - **`/vsichko/`** — the list and its figures are prerendered, so only the
  *   mark proves the payloads arrived, as on `/how/`.
+ * - **`/kalendar/`** — prerendered whole and fetching nothing, so the mark is
+ *   what proves the bundle ran and replaced the frozen copy.
  * - **`/legal/` and `/support/`** — prerendered for the same reason and waited
  *   for the same way. Their prose is assembled from in-repo constants rather
  *   than from a payload, which changes nothing about what a predicate has to
@@ -275,6 +277,7 @@ const READY_BY_ROUTE = {
   "/ceni/": () => document.querySelector("#app[data-live] main.prices table.plist") !== null,
   "/evropa/": () => document.querySelector("#app[data-live] main.europe #gdp .plot") !== null,
   "/vsichko/": () => document.querySelector("#app[data-live] main.dir") !== null,
+  "/kalendar/": () => document.querySelector("#app[data-live] main.cal") !== null,
   "/legal/": () =>
     document.readyState === "complete" && document.querySelector("main.legal article") !== null,
   "/support/": () =>

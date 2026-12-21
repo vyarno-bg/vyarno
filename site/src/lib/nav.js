@@ -108,6 +108,14 @@ export const TOOLS = Object.freeze(
       label: COPY.navEurope,
       says: COPY.navEuropeSays,
     },
+    {
+      id: "calendar",
+      group: "numbers",
+      href: "/kalendar/",
+      icon: "calendar",
+      label: COPY.navCalendar,
+      says: COPY.navCalendarSays,
+    },
   ].map(Object.freeze)
 );
 

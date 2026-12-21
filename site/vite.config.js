@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
 import { existsSync, statSync, createReadStream } from "node:fs";
 import { execSync } from "node:child_process";
@@ -83,8 +83,29 @@ function cityPagesInDev() {
   };
 }
 
+/**
+ * `virtual:release-rows`: `/kalendar/`'s rows, worked out from the committed
+ * data when the page is built (`scripts/release-rows.mjs` says why the page
+ * fetches none). The prerender compiles through this file too, so the build's
+ * markup and the bundle that replaces it carry the same rows.
+ */
+function releaseRowsModule() {
+  const id = "virtual:release-rows";
+  return {
+    name: "vyarno-release-rows",
+    resolveId: (source) => (source === id ? `\0${id}` : null),
+    async load(resolved) {
+      if (resolved !== `\0${id}`) return null;
+      const script = pathToFileURL(resolve(__dirname, "scripts/release-rows.mjs")).href;
+      const { INPUTS, buildReleaseRows } = await import(script);
+      for (const file of INPUTS) this.addWatchFile(file);
+      return `export const rows = ${JSON.stringify(await buildReleaseRows())};\n`;
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [svelte(), dataMiddleware(), cityPagesInDev()],
+  plugins: [svelte(), dataMiddleware(), cityPagesInDev(), releaseRowsModule()],
   root: ".",
   publicDir: "public",
   define: {
@@ -159,6 +180,7 @@ export default defineConfig({
         legal: resolve(__dirname, "legal/index.html"),
         support: resolve(__dirname, "support/index.html"),
         directory: resolve(__dirname, "vsichko/index.html"),
+        calendar: resolve(__dirname, "kalendar/index.html"),
         enMain: resolve(__dirname, "en/index.html"),
         enHow: resolve(__dirname, "en/how/index.html"),
         enMarket: resolve(__dirname, "en/market/index.html"),
@@ -171,6 +193,7 @@ export default defineConfig({
         enLegal: resolve(__dirname, "en/legal/index.html"),
         enSupport: resolve(__dirname, "en/support/index.html"),
         enDirectory: resolve(__dirname, "en/vsichko/index.html"),
+        enCalendar: resolve(__dirname, "en/kalendar/index.html"),
         notFound: resolve(__dirname, "404.html"),
       },
     },

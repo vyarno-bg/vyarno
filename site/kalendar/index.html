@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="bg" data-lang="bg" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Кога излизат числата: инфлация, заплати, жилища, лихви | Вярно</title>
+    <meta
+      name="description"
+      content="Кога Вярно обнови за последно всяко официално число и кога обикновено излиза следващото: инфлацията, заплатите, жилищата, лихвите и безработицата."
+    />
+    <link rel="canonical" href="https://vyarno.bg/kalendar/" />
+    <!-- The pair and itself, for the reason /credit/index.html gives. -->
+    <link rel="alternate" hreflang="bg" href="https://vyarno.bg/kalendar/" />
+    <link rel="alternate" hreflang="en" href="https://vyarno.bg/en/kalendar/" />
+    <link rel="alternate" hreflang="x-default" href="https://vyarno.bg/kalendar/" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+
+    <!--
+      No og:image, as on /vsichko/: this page is a list of dates for the
+      others, and each of them has its own card to be shared with.
+    -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Вярно · vyarno.bg" />
+    <meta property="og:locale" content="bg_BG" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="https://vyarno.bg/kalendar/" />
+    <meta
+      property="og:title"
+      content="Кога излизат числата: инфлация, заплати, жилища, лихви | Вярно"
+    />
+    <meta
+      property="og:description"
+      content="Кога Вярно обнови за последно всяко официално число и кога обикновено излиза следващото: инфлацията, заплатите, жилищата, лихвите и безработицата."
+    />
+
+    <!--
+      A WebPage, with the licence on the application and never on the page.
+      `dateModified` is the slot gen-jsonld.mjs fills with the newest as_of of
+      every payload, because the page lists every one.
+    -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Кога излизат числата",
+        "url": "https://vyarno.bg/kalendar/",
+        "inLanguage": "bg",
+        "dateModified": "__DATA_LASTMOD__",
+        "isPartOf": {
+          "@type": "WebApplication",
+          "name": "Вярно",
+          "url": "https://vyarno.bg/",
+          "license": "https://www.apache.org/licenses/LICENSE-2.0"
+        },
+        "description": "Кога е обновено за последно всяко официално число във Вярно, кое е то и кога обикновено излиза следващото."
+      }
+    </script>
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#E8ECEF" />
+    <link
+      rel="preload"
+      href="/fonts/ibm-plex/IBMPlexSans-Regular-Cyrillic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/ibm-plex/IBMPlexSans-Regular-Latin1.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/source-serif/SourceSerif4-Bold.ttf.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>
+      <!--
+        Both lists are prerendered and read without JavaScript; only whether
+        an entry is late waits for the reader's clock. The attribution line is
+        a licence condition on every entry.
+      -->
+      <div
+        style="
+          max-width: 40rem;
+          margin: 3rem auto;
+          padding: 0 1.25rem;
+          font-family: system-ui, sans-serif;
+          line-height: 1.55;
+        "
+      >
+        <p lang="bg">
+          Страницата се чете и без JavaScript. Само дали нещо закъснява се смята в браузъра ти, по
+          неговия часовник.
+        </p>
+        <p lang="en">
+          The page reads without JavaScript. Only whether something is late is worked out in your
+          browser, by its clock.
+        </p>
+        <p>
+          <small
+            >Данни от Евростат / ЕЦБ / НСИ / БНБ / имот.bg · Data from Eurostat / ECB / NSI / BNB /
+            imot.bg</small
+          >
+        </p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/calendar-main.js"></script>
+  </body>
+</html>

@@ -740,6 +740,13 @@ test(
           ["en", "vsichko", "index.html"],
         ],
       ],
+      [
+        "calendar",
+        [
+          ["kalendar", "index.html"],
+          ["en", "kalendar", "index.html"],
+        ],
+      ],
     ]) {
       const newest = dataLastmod(route, byKey);
       assert.match(String(newest), /^\d{4}-\d{2}-\d{2}$/, `no ${route} payload carries an as_of`);

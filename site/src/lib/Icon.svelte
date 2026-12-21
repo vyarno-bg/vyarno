@@ -68,6 +68,17 @@
         Math.round((12 - 7.5 * Math.cos((i * Math.PI) / 6)) * 100) / 100
       )
     ),
+    // A wall calendar: two rings, the month's bar, four days.
+    calendar: [
+      "M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z",
+      "M8.5 3v4",
+      "M15.5 3v4",
+      "M4 10h16",
+      dot(8.5, 14),
+      dot(12, 14),
+      dot(15.5, 14),
+      dot(8.5, 17),
+    ],
     // Four tiles: everything on one page.
     grid: [
       "M5.5 4h3a1.5 1.5 0 0 1 1.5 1.5v3A1.5 1.5 0 0 1 8.5 10h-3A1.5 1.5 0 0 1 4 8.5v-3A1.5 1.5 0 0 1 5.5 4z",

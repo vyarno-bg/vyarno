@@ -10,7 +10,7 @@
  * HICP refresh moves `/` and leaves `/credit/` where its rates are. The legal
  * page's is its effective date.
  *
- * Nine routes, each at a Bulgarian and an English address, and a page per city
+ * Ten routes, each at a Bulgarian and an English address, and a page per city
  * in both (`citySitemapPages`): that is the whole site. `/404.html` is
  * deliberately absent (it is `noindex`, and listing an error page is a
  * crawl-budget bug), and `/data/published/*` is absent because `robots.txt`
@@ -91,7 +91,9 @@ const READ_ON = Object.freeze({ deal: DEAL_LAW_READ });
  */
 export function dataLastmod(route, byKey) {
   const read = READ_ON[route] ? [{ as_of: READ_ON[route] }] : [];
-  return newestAsOf([...payloadsFor(route).map((row) => byKey[row.key]), ...read]);
+  // `/kalendar/` fetches nothing and lists every payload, so every one dates it.
+  const rows = route === "calendar" ? PAYLOADS : payloadsFor(route);
+  return newestAsOf([...rows.map((row) => byKey[row.key]), ...read]);
 }
 
 /**
@@ -170,6 +172,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const prices = dataLastmod("prices", byKey);
   const europe = dataLastmod("europe", byKey);
   const directory = dataLastmod("directory", byKey);
+  const calendar = dataLastmod("calendar", byKey);
   const pages = [
     { loc: "/", lastmod: home, changefreq: "monthly" },
     { loc: "/how/", lastmod: home, changefreq: "monthly" },
@@ -182,6 +185,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { loc: "/legal/", lastmod: LEGAL_LASTMOD, changefreq: "yearly" },
     { loc: "/support/", changefreq: "yearly" },
     { loc: "/vsichko/", lastmod: directory, changefreq: "monthly" },
+    { loc: "/kalendar/", lastmod: calendar, changefreq: "weekly" },
     { loc: "/en/", lastmod: home, changefreq: "monthly" },
     { loc: "/en/how/", lastmod: home, changefreq: "monthly" },
     { loc: "/en/market/", lastmod: market, changefreq: "monthly" },
@@ -193,6 +197,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { loc: "/en/legal/", lastmod: LEGAL_LASTMOD, changefreq: "yearly" },
     { loc: "/en/support/", changefreq: "yearly" },
     { loc: "/en/vsichko/", lastmod: directory, changefreq: "monthly" },
+    { loc: "/en/kalendar/", lastmod: calendar, changefreq: "weekly" },
   ];
 
   pages.push(...citySitemapPages(byKey));
@@ -201,6 +206,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     `[gen-sitemap] wrote dist/sitemap.xml — ${pages.length} pages, lastmod ` +
       `home ${home ?? "omitted"}, market ${market ?? "omitted"}, credit ${credit ?? "omitted"}, ` +
       `salary ${salary ?? "omitted"}, deal ${deal ?? "omitted"}, prices ${prices ?? "omitted"}, ` +
-      `europe ${europe ?? "omitted"}, directory ${directory ?? "omitted"}`
+      `europe ${europe ?? "omitted"}, directory ${directory ?? "omitted"}, calendar ${calendar ?? "omitted"}`
   );
 }

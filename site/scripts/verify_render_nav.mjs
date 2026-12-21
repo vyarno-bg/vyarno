@@ -40,6 +40,7 @@ const PAGES = [
   ["/credit/", "housing", "credit", "housing"],
   ["/how/", "all", null, "numbers"],
   ["/evropa/", "all", null, "numbers"],
+  ["/kalendar/", "all", null, "numbers"],
   ["/legal/", "all", null, null],
   ["/support/", "all", null, null],
   ["/vsichko/", "all", null, null],
@@ -642,7 +643,11 @@ test(
     const payloads = {};
     for (const { key, file } of payloadsFor("home")) payloads[key] = await shipped(file);
     const figures = toolFigures(payloads, today);
-    const tiles = [...TOOLS.filter((tool) => tool.id !== "calc"), DIRECTORY];
+    // The calendar quotes no figure of its own, so it has no tile (App.svelte).
+    const tiles = [
+      ...TOOLS.filter((tool) => tool.id !== "calc" && tool.id !== "calendar"),
+      DIRECTORY,
+    ];
 
     const read = (page) =>
       page.evaluate(() =>
