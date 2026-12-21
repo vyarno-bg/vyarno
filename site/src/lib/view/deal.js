@@ -252,6 +252,35 @@ export function buyerPanel(a) {
     hasNet: a.netSalary > 0,
   };
 }
+/**
+ * The price `/sdelka/`'s example is worked at. Round, and said to be one: an
+ * example of the receipt, never a claim about what a home costs.
+ */
+export const DEAL_EXAMPLE_PRICE = 150000;
+
+/**
+ * The buyer's receipt at the example price with every other box as the page
+ * opens it: the highest municipal rate, which is Sofia's, no loan, no broker,
+ * no draft by the notary. The page's opening line and the deal tile
+ * (`view/nav.js`) both print it, so the tile's digits are on the page.
+ *
+ * @param {string} day  the reader's day, "" at build
+ */
+export function dealExample(day) {
+  return buyerPanel({
+    price: DEAL_EXAMPLE_PRICE,
+    taxValuation: null,
+    transferPct: dealLawInForce(day).transfer.maxPct,
+    reliefClaimed: false,
+    notaryDrafts: false,
+    commissionPct: null,
+    withLoan: false,
+    netSalary: null,
+    termYears: null,
+    mortgage: null,
+    day,
+  });
+}
 
 /**
  * Everything the seller's side shows. `covered: false` for an acquisition this

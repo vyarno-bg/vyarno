@@ -317,8 +317,14 @@ export const COPY = {
   // it is. `view/nav.js` decides which figure and whether it is fresh enough to
   // show; these only say it. The period is a slot, never a word in the string.
   navFigCalc: { bg: "официална инфлация", en: "official inflation" },
-  navFigPrices: { bg: "храна от еврото насам", en: "food since the euro" },
-  navFigSalary: { bg: "нето от {gross} бруто", en: "net from {gross} gross" },
+  navFigPrices: {
+    bg: "всички стоки и услуги, от еврото насам",
+    en: "all goods and services, since the euro",
+  },
+  navFigSalary: {
+    bg: "нето от минималната заплата {gross}",
+    en: "net from the {gross} minimum wage",
+  },
   navFigMarket: { bg: "за година", en: "over a year" },
   navFigCities: { bg: "{city}, на м²", en: "{city}, per m²" },
   navFigCredit: { bg: "лихва по нови жилищни кредити", en: "on new home loans" },
@@ -4198,6 +4204,12 @@ export const COPY = {
     bg: "Напиши сума или избери една от трите отгоре.",
     en: "Type an amount, or pick one of the three above.",
   },
+  // The first button's answer, printed before anyone taps it: the question
+  // the page is most often opened with, and the salary tile's figure.
+  salMinNet: {
+    bg: "Минималната заплата е {gross} бруто, или {net} нето.",
+    en: "The minimum wage is {gross} gross, or {net} net.",
+  },
   salPeriodK: { bg: "Сумите са за", en: "Amounts for" },
   salPerMonth: { bg: "на месец", en: "a month" },
   salPerYear: { bg: "на година", en: "a year" },
@@ -4304,6 +4316,12 @@ export const COPY = {
   // «сделка» because the buyer and the seller both call the day at the notary
   // that; «покупка» would leave the seller out of the masthead.
   dealTagline: { bg: "сделката с имот", en: "a property deal" },
+  // The receipt at a round price with the boxes as the page opens them, said
+  // in their words, so the order of the sum is known before a price is typed.
+  dealExampleLine: {
+    bg: "При цена {price} разходите на купувача са {costs}, с местен данък {pct}% като в София, без кредит и без брокер.",
+    en: "At a price of {price} the buyer's costs come to {costs}, with Sofia's {pct}% transfer tax, no loan and no broker.",
+  },
   dealMoreK: {
     bg: "Колко струва самото купуване, ред по ред",
     en: "What the buying itself costs, line by line",

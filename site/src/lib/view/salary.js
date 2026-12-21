@@ -231,6 +231,25 @@ export function salaryPresets({ payroll, sectorSalary, today = "" }) {
 }
 
 /**
+ * The minimum wage and its net under the law in force on `today`, or null:
+ * the line `/salary/` opens with under its buttons, and the salary tile's
+ * figure (`view/nav.js`), so a reader who taps the tile finds its digits.
+ *
+ * @param {object} args
+ * @param {object|null} args.payroll  data.payroll (payroll.json), unmodified
+ * @param {string} [args.today]  `view/freshness.js#sofiaDay`, "" at build
+ * @returns {{gross: number, net: number}|null}
+ */
+export function minimumWageNet({ payroll, today = "" }) {
+  const min = salaryPresets({ payroll, sectorSalary: null, today }).find(
+    (p) => p.key === "minWage"
+  );
+  if (!min) return null;
+  const slip = salaryPayslip({ payroll, today, pay: { basis: "gross", amounts: [min.gross] } });
+  return slip?.net > 0 ? { gross: min.gross, net: slip.net } : null;
+}
+
+/**
  * Percentages of `parts` that sum to exactly 100 at one decimal: each is
  * rounded down and the tenths left over go to the largest remainders. Rounded
  * one by one, four shares can print 99.9 or 100.1 under a bar that is whole.

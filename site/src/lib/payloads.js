@@ -117,6 +117,9 @@ export const PAYLOADS = Object.freeze(
     {
       key: "hicpHeadline",
       file: "hicp_headline",
+      // «Цени»'s tile reads its index since the euro, the figure `/ceni/` prints
+      // first, rather than fetch that page's payload for one row
+      // (`view/prices.js#sinceEuro`).
       pages: ["home", "directory"],
       // Eurostat's HICP release is monthly, mid-month, not pinned to a date.
       cadenceDays: 31,
@@ -136,7 +139,7 @@ export const PAYLOADS = Object.freeze(
       // `/market/` reads one group of it — CP041, rent — beside the housing
       // figures. Cheaper than a second payload carrying the same Eurostat cell,
       // and it cannot disagree with the calculator about what rent did.
-      pages: ["home", "market", "directory"],
+      pages: ["home", "market"],
       cadenceDays: 31,
       name: { bg: "Инфлация по групи", en: "Inflation by group" },
       feeds: {
