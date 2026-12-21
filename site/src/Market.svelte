@@ -3120,9 +3120,10 @@
 
     <!-- The same question across the EU, in the one form Eurostat publish it
          for every member: price over income per head, each country against
-         its own average. **What the rank is NOT is said in the sentence that
-         gives it**, because 26th of 27 read as "second cheapest" is the
-         misreading every reader brings, and a disclosure is too late for it. -->
+         its own average. **What the table is NOT is the paragraph's first
+         sentence, and how to read 100 its second**, because 26th of 27 read as
+         "second cheapest" is the misreading every reader brings, and one said
+         after the rank arrives too late for it. -->
     {#if pti.bg && pti.lines.length === 2}
       {@const bgLine = pti.lines.find((l) => l.geo === "BG")}
       {@const euLine = pti.lines.find((l) => l.geo !== "BG")}
@@ -3143,24 +3144,21 @@
       </h3>
       <p>
         <span class="l-bg">
-          За {pti.year} г. цените на жилищата в България спрямо дохода на човек са {ratio(
-            pti.bg.value
-          )}, при 100 за средното им съотношение от {bgLine.from} г. насам{#if pti.eu}; средно за ЕС
-            е {ratio(pti.eu.value)}{/if}. Подредени от най-високото, България е на {ordinalDay(
-            pti.bg.rank,
-            "bg"
-          )} място от {pti.of} държави в ЕС. Всяка държава е мерена спрямо собственото си средно, така
-          че мястото казва колко далеч е от него, а не къде жилищата са по-евтини.
+          Таблицата сравнява всяка държава със собственото ѝ минало и не казва къде в ЕС жилищата са
+          по-евтини. 100 е средното съотношение между цените и дохода на човек в същата държава от {bgLine.from}
+          г. насам: под 100 жилищата са по-евтини спрямо доходите, отколкото обикновено са били там, над
+          100 са по-скъпи. България е на {ratio(pti.bg.value)} за
+          {pti.year} г., {ordinalDay(pti.bg.rank, "bg")} място от {pti.of}, подредени от
+          най-високото{#if bgLine.peak}. Най-високо беше {ratio(bgLine.peak.value)}, през
+            {bgLine.peak.period} г.{:else}.{/if}
         </span>
         <span class="l-en">
-          In {pti.year} house prices in Bulgaria against income per head stand at {ratio(
-            pti.bg.value
-          )}, where 100 is their average ratio since {bgLine.from}{#if pti.eu}; the EU average is
-            {ratio(pti.eu.value)}{/if}. Ranked from the highest, Bulgaria comes {ordinalDay(
-            pti.bg.rank,
-            "en"
-          )} of {pti.of} EU members. Each country is measured against its own average, so the place says
-          how far it is from that, not which country's homes are cheaper.
+          The table measures each country against its own past and does not say where in the EU
+          homes are cheaper. 100 is the country's own average ratio of house prices to income per
+          head since {bgLine.from}: below 100, homes are cheaper against incomes than they have
+          usually been there; above 100, dearer. Bulgaria stands at {ratio(pti.bg.value)} in
+          {pti.year}, {ordinalDay(pti.bg.rank, "en")} of {pti.of} ranked from the highest{#if bgLine.peak}.
+            Its highest was {ratio(bgLine.peak.value)}, in {bgLine.peak.period}{/if}.
         </span>
       </p>
 
