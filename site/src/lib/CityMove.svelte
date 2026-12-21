@@ -179,7 +179,8 @@
     margin: 10px 0 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+    /* `min()`, or at 200% text one column is wider than a 320px page. */
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
     gap: 2px 16px;
   }
   .all a {

@@ -542,7 +542,7 @@
    * last line of every page clears it, and the scroll padding is set from it so
    * a control tabbed to or a field scrolled to is never under it. In px, with
    * the label capped at 13px, so five words still fit a 360px phone at 200%
-   * text rather than pushing the page sideways.
+   * text rather than pushing the page sideways; below 360px, at 12px.
    */
   @media screen and (max-width: 959.98px) {
     :global(:root) {
@@ -608,10 +608,11 @@
       font-weight: 500;
     }
     /* The current tab is marked three ways, so no one of them carries it alone:
-       a filled shape behind the icon, a heavier word, and the accent. */
+       a filled shape behind the icon, a heavier word, and the accent. The shape
+       gives way to a narrow tab rather than widening it at the long words' cost. */
     .route .glyph {
-      width: 52px;
-      max-width: 100%;
+      width: 100%;
+      max-width: 52px;
       height: 30px;
       border-radius: var(--radius-pill);
     }
@@ -625,6 +626,16 @@
     .route .chev,
     .disclosure {
       display: none;
+    }
+  }
+  /* Below 360px five words at 13px between 16px edges met: «Заплата» ran
+     into «Жилище». */
+  @media screen and (max-width: 359.98px) {
+    .routes {
+      padding-inline: 8px;
+    }
+    .route {
+      font-size: min(var(--fs-fine), 12px);
     }
   }
 
@@ -843,6 +854,13 @@
   @media screen and (min-width: 600px) {
     .part .glyph {
       display: flex;
+    }
+  }
+  /* At 200% text on 320px «Градове» and its padding were wider than a
+     quarter of the row, and ran into «Сделка». */
+  @media screen and (max-width: 359.98px) {
+    .part {
+      padding: 0 4px;
     }
   }
   @media screen and (min-width: 960px) {
