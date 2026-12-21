@@ -220,6 +220,14 @@ export const COPY = {
   howTblLadder: { bg: "стъпалата на заплатите в страната", en: "the pay rungs, nationwide" },
   howTblYears: { bg: "инфлацията по години", en: "inflation by year" },
   howTblUnemp: { bg: "безработицата по месеци", en: "unemployment by month" },
+  howTblWedgeCurve: {
+    bg: "колко се удържа при всяка брутна заплата от графиката",
+    en: "how much is taken at each gross pay on the chart",
+  },
+  howTblLabourCost: {
+    bg: "къде отива разходът за труд при всяка брутна заплата от графиката",
+    en: "where the cost of a worker goes at each gross pay on the chart",
+  },
   // The header's two buttons carry a glyph and nothing else, so the accessible
   // name is the only thing that says what they do — and it has to arrive in the
   // language the reader is being served. BG is the primary language here; an
@@ -2886,6 +2894,11 @@ export const COPY = {
   howOpenMonths: {
     bg: "виж числата за всички {n} месеца",
     en: "read the numbers for all {n} months",
+  },
+  // The two pay charts' tables: a row for each gross pay the curve is drawn at.
+  howOpenPays: {
+    bg: "виж числата за всички {n} заплати",
+    en: "read the numbers for all {n} pay levels",
   },
   howFileYears: {
     bg: "Инфлация в България по години, декември спрямо декември",

@@ -22,6 +22,7 @@
   import { lang } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
   import { euro, number, integer } from "$lib/format.js";
+  import { bandsOf, readout } from "$lib/readout.js";
 
   const {
     /** `points`, `capGross`, `peakWedgePct`, `workAccident` — from view/employer.js. */
@@ -36,6 +37,8 @@
      * plot against 32.8% in the text, with nothing saying why.
      */
     markers = [],
+    /** The readout's hint, on the terms `WedgeChart` takes it. */
+    read = "",
   } = $props();
 
   const fmt = (x, d = 1) => number(x, d, $lang);
@@ -108,64 +111,93 @@
       )
       .join(" ")
   );
+
+  // One sampled pay at a time, its three bands bottom up, as the key lists them.
+  const places = $derived(cost.points.map((p) => x(p.gross) / W));
+  const figures = (p) =>
+    [
+      [COPY.lcKeyEmployer, p.employerSharePct],
+      [COPY.lcKeyEmployee, p.employeeSharePct],
+      [COPY.lcKeyNet, p.netSharePct],
+    ]
+      .map(([key, pct]) => `${t(key, $lang)} ${fmt(pct)}%`)
+      .join(" · ");
+  const reads = $derived({
+    n: cost.points.length,
+    places,
+    hint: read,
+    text: (i) => `${money(cost.points[i].gross)} · ${figures(cost.points[i])}`,
+  });
+  const readable = (node, params) => (read ? readout(node, params) : {});
 </script>
 
-<svg
-  class="lc"
-  viewBox="0 0 {W} {H}"
-  role="img"
-  aria-label={`${
-    $lang === "bg"
-      ? `Какъв дял от общия разход за труд не стига до заплатата на работника, според брутната заплата: отдолу вноските на работодателя, над тях удръжките от заплатата, а най-отгоре заплатата на ръка; осигуровки се плащат до ${fmt0(cost.capGross)} евро на месец`
-      : `What share of the total cost of employment never reaches the worker's pay, by gross pay: the employer's contributions along the bottom, the deductions from their pay above them, and the take-home pay on top; contributions are paid up to ${fmt0(cost.capGross)} euro a month`
-  }. ${t(COPY.lcChartFigures, $lang, {
-    peak: fmt(cost.peakWedgePct),
-    end: fmt(cost.endWedgePct),
-    max: money(maxGross),
-  })}`}
->
-  <defs>
-    <!-- The employer's band is the one a reader has never seen on a payslip,
+<div class="plot" use:readable={reads}>
+  <svg
+    class="lc pane"
+    viewBox="0 0 {W} {H}"
+    role="img"
+    aria-label={`${
+      $lang === "bg"
+        ? `Какъв дял от общия разход за труд не стига до заплатата на работника, според брутната заплата: отдолу вноските на работодателя, над тях удръжките от заплатата, а най-отгоре заплатата на ръка; осигуровки се плащат до ${fmt0(cost.capGross)} евро на месец`
+        : `What share of the total cost of employment never reaches the worker's pay, by gross pay: the employer's contributions along the bottom, the deductions from their pay above them, and the take-home pay on top; contributions are paid up to ${fmt0(cost.capGross)} euro a month`
+    }. ${t(COPY.lcChartFigures, $lang, {
+      peak: fmt(cost.peakWedgePct),
+      end: fmt(cost.endWedgePct),
+      max: money(maxGross),
+    })}`}
+  >
+    <defs>
+      <!-- The employer's band is the one a reader has never seen on a payslip,
          and it shares its hue with the employee's deductions because both are
          the same thing leaving. Told apart by FORM rather than by a second
          red, so the pair survives greyscale and colour-blindness — the rule
          `WedgeChart` states for its own two series. -->
-    <pattern
-      id="lc-hatch"
-      width="6"
-      height="6"
-      patternUnits="userSpaceOnUse"
-      patternTransform="rotate(45)"
-    >
-      <line x1="0" y1="0" x2="0" y2="6" class="lc-hatch-line" />
-    </pattern>
-  </defs>
+      <pattern
+        id="lc-hatch"
+        width="6"
+        height="6"
+        patternUnits="userSpaceOnUse"
+        patternTransform="rotate(45)"
+      >
+        <line x1="0" y1="0" x2="0" y2="6" class="lc-hatch-line" />
+      </pattern>
+    </defs>
 
-  <path class="lc-net" d={netBand} />
-  <path class="lc-employee" d={employeeBand} />
-  <path class="lc-employer" d={employerBand} />
-  <path class="lc-employer-hatch" d={employerBand} />
-  <path class="lc-edge" d={wedgeEdge} />
+    <path class="lc-net" d={netBand} />
+    <path class="lc-employee" d={employeeBand} />
+    <path class="lc-employer" d={employerBand} />
+    <path class="lc-employer-hatch" d={employerBand} />
+    <path class="lc-edge" d={wedgeEdge} />
 
-  <line class="lc-base" x1={x(0)} y1={BASE} x2={x(maxGross)} y2={BASE} />
-  <!-- The ceiling is a threshold, not a gridline, so it is the one dashed rule
+    <line class="lc-base" x1={x(0)} y1={BASE} x2={x(maxGross)} y2={BASE} />
+    <!-- The ceiling is a threshold, not a gridline, so it is the one dashed rule
        — drawn the same way on both charts so a reader can align them. -->
-  <line class="lc-cap" x1={x(cost.capGross)} y1={PAD_T} x2={x(cost.capGross)} y2={BASE} />
+    <line class="lc-cap" x1={x(cost.capGross)} y1={PAD_T} x2={x(cost.capGross)} y2={BASE} />
 
-  <!-- P3: every label is read off `cost`, never written in. The wedge at the
+    <!-- P3: every label is read off `cost`, never written in. The wedge at the
        ceiling is the maximum of the curve and the figure the prose quotes. -->
-  <text class="lc-lbl" x={PAD_X + 4} y={y(cost.peakWedgePct) + 12}>{fmt(cost.peakWedgePct)}%</text>
-  <text class="lc-lbl" x={W - PAD_X} y={y(cost.endWedgePct) + 12} text-anchor="end">
-    {fmt(cost.endWedgePct)}%
-  </text>
-  <text class="lc-lbl" x={x(cost.capGross) + 5} y={BASE + 13}>{money(cost.capGross)}</text>
-  <text class="lc-lbl" x={W - PAD_X} y={BASE + 13} text-anchor="end">{money(maxGross)}</text>
-  <!-- One marker per contract, on the boundary between what arrives and what
+    <text class="lc-lbl" x={PAD_X + 4} y={y(cost.peakWedgePct) + 12}>
+      {fmt(cost.peakWedgePct)}%
+    </text>
+    <text class="lc-lbl" x={W - PAD_X} y={y(cost.endWedgePct) + 12} text-anchor="end">
+      {fmt(cost.endWedgePct)}%
+    </text>
+    <text class="lc-lbl" x={x(cost.capGross) + 5} y={BASE + 13}>{money(cost.capGross)}</text>
+    <text class="lc-lbl" x={W - PAD_X} y={BASE + 13} text-anchor="end">{money(maxGross)}</text>
+    <!-- One marker per contract, on the boundary between what arrives and what
        does not — the line this chart is drawn to show. -->
-  {#each markers as m (m.index)}
-    <circle class="lc-you" cx={x(Math.min(m.gross, maxGross))} cy={y(m.wedgeSharePct)} r="4" />
-  {/each}
-</svg>
+    {#each markers as m (m.index)}
+      <circle class="lc-you" cx={x(Math.min(m.gross, maxGross))} cy={y(m.wedgeSharePct)} r="4" />
+    {/each}
+    {#if read}
+      {#each bandsOf(places) as [from, to], i (cost.points[i].gross)}
+        <rect class="plot-hit" x={from * W} y="0" width={(to - from) * W} height={H}>
+          <title>{money(cost.points[i].gross)}: {figures(cost.points[i])}</title>
+        </rect>
+      {/each}
+    {/if}
+  </svg>
+</div>
 
 <div class="lc-key">
   <span class="lk e">
@@ -205,6 +237,11 @@
     height: auto;
     margin-top: 10px;
     overflow: visible;
+  }
+  /* What the readout is placed against, as in `WedgeChart`. */
+  .plot {
+    display: block;
+    position: relative;
   }
   .lc path {
     stroke-linejoin: round;

@@ -1204,9 +1204,22 @@
          markers: `systemWedgeCurve` is the curve with nobody standing on it
          (`view/country.js#wedgeCurve`). -->
     {#if calc.data.payroll && calc.systemWedgeCurve.points.length > 0}
-      <figure class="wedge-fig">
-        <WedgeChart wedge={calc.systemWedgeCurve} />
+      <figure class="chart wedge-fig">
+        <WedgeChart wedge={calc.systemWedgeCurve} read={t(COPY.readoutHint, $lang)} />
       </figure>
+      <!-- Every pay the curve is drawn at, which is what its readout reads;
+           the table below is the round levels a reader looks a salary up by. -->
+      {@render numbers(
+        countLabel(COPY.howOpenPays, calc.systemWedgeCurve.points.length),
+        COPY.howTblWedgeCurve,
+        COPY.howColGross,
+        [COPY.howColEffective, COPY.howColMarginal],
+        calc.systemWedgeCurve.points.map((p) => ({
+          key: p.gross,
+          head: money(p.gross),
+          cells: [`${fmt(p.effectivePct)}%`, `${fmt(p.marginalPct)}%`],
+        }))
+      )}
     {/if}
 
     {#if calc.data.payroll}
@@ -1328,8 +1341,8 @@
           for a worker never reaches the worker's pay.
         </span>
       </p>
-      <figure class="wedge-fig">
-        <LabourCostChart cost={calc.systemLabourCost} />
+      <figure class="chart wedge-fig">
+        <LabourCostChart cost={calc.systemLabourCost} read={t(COPY.readoutHint, $lang)} />
       </figure>
       <!-- P3: the ТЗПБ figures are the only ones on this page read out of a
            fetched act rather than a transcribed table, so the appendix that
@@ -1351,6 +1364,17 @@
           </span>
         </p>
       {/if}
+      {@render numbers(
+        countLabel(COPY.howOpenPays, calc.systemLabourCost.points.length),
+        COPY.howTblLabourCost,
+        COPY.howColGross,
+        [COPY.lcKeyEmployer, COPY.lcKeyEmployee, COPY.lcKeyNet],
+        calc.systemLabourCost.points.map((p) => ({
+          key: p.gross,
+          head: money(p.gross),
+          cells: [p.employerSharePct, p.employeeSharePct, p.netSharePct].map((v) => `${fmt(v)}%`),
+        }))
+      )}
       <details class="method" id="cost-how">
         {@render summary(COPY.mktHowMade)}
         <p>

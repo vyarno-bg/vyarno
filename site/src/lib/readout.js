@@ -14,8 +14,9 @@
  *
  * The text comes from the caller as `text(i)`, which is where the period is
  * written the way the page writes it and the value in its own unit. The index
- * is `pick()` below, the same arithmetic `plot.js` places the marks with, so a
- * readout cannot name a point the pointer is not over.
+ * is `pick()` below, the same arithmetic `plot.js` places the marks with, or
+ * `nearest()` over the places a chart with its own scale passes, so a readout
+ * cannot name a point the pointer is not over.
  */
 
 /**
@@ -53,6 +54,39 @@ export function placeOf(i, n, kind = "line") {
   return n > 1 ? i / (n - 1) : 0.5;
 }
 
+/**
+ * Which point is nearest a position, where the points are placed by the chart's
+ * own scale rather than evenly: a curve sampled in euros, whose first point is
+ * not at the box's edge and whose ceiling may fall between two samples.
+ *
+ * @param {number} frac
+ * @param {number[]} places  each point's position across the box, as a fraction
+ */
+export function nearest(frac, places) {
+  let best = -1;
+  for (let i = 0; i < places.length; i++) {
+    if (best < 0 || Math.abs(places[i] - frac) < Math.abs(places[best] - frac)) best = i;
+  }
+  return best;
+}
+
+/**
+ * The band each point owns, out to halfway to its neighbours, as `[from, to]`
+ * fractions of the box: a hit mark drawn on it is the point `nearest` reads.
+ *
+ * @param {number[]} places  ascending
+ */
+export function bandsOf(places) {
+  const n = places.length;
+  const edge = (i) => {
+    if (n < 2) return i <= 0 ? 0 : 1;
+    if (i <= 0) return places[0] - (places[1] - places[0]) / 2;
+    if (i >= n) return places[n - 1] + (places[n - 1] - places[n - 2]) / 2;
+    return (places[i - 1] + places[i]) / 2;
+  };
+  return places.map((_, i) => [edge(i), edge(i + 1)]);
+}
+
 let made = 0;
 
 /**
@@ -64,10 +98,13 @@ let made = 0;
  *
  * @param {HTMLElement} node  the `.plot`; its `svg.pane` is what is touched
  * @param {{n: number, text: (i: number) => string, kind?: "line"|"column"|"row",
- *          hint?: string, start?: number}} params
+ *          hint?: string, start?: number, places?: number[]}} params
+ *   `places`, for a series placed by its own scale: see `nearest`.
  */
 export function readout(node, params) {
-  let { n, text, kind = "line", hint = "", start = -1 } = params ?? {};
+  let { n, text, kind = "line", hint = "", start = -1, places = null } = params ?? {};
+  const indexAt = (frac) => (places ? nearest(frac, places) : pick(frac, n, kind));
+  const placeAt = (i) => (places ? places[i] : placeOf(i, n, kind));
   const pane = node.querySelector("svg.pane");
   if (!pane) return {};
 
@@ -119,7 +156,7 @@ export function readout(node, params) {
       box.style.top = `${p.top - o.top + (at + 1) * slot + 2}px`;
       box.style.left = `${Math.min(Math.max(0, p.left - o.left), Math.max(0, o.width - w))}px`;
     } else {
-      const x = p.left - o.left + placeOf(at, n, kind) * p.width;
+      const x = p.left - o.left + placeAt(at) * p.width;
       rule.style.left = `${x}px`;
       rule.style.top = `${p.top - o.top}px`;
       rule.style.height = `${p.height}px`;
@@ -144,12 +181,12 @@ export function readout(node, params) {
   };
 
   const onMove = (e) => {
-    if (e.pointerType === "mouse" || pinned) show(pick(fracOf(e), n, kind));
+    if (e.pointerType === "mouse" || pinned) show(indexAt(fracOf(e)));
   };
   // A tap pins the point, so a finger lifting off the glass leaves it read.
   const onDown = (e) => {
     pinned = true;
-    show(pick(fracOf(e), n, kind));
+    show(indexAt(fracOf(e)));
   };
   const onLeave = (e) => {
     if (e.pointerType === "mouse" && document.activeElement !== pane) hide();
@@ -194,7 +231,7 @@ export function readout(node, params) {
 
   return {
     update(next) {
-      ({ n, text, kind = "line", hint = "", start = -1 } = next ?? {});
+      ({ n, text, kind = "line", hint = "", start = -1, places = null } = next ?? {});
       said.textContent = hint;
       if (at >= 0) show(Math.min(at, n - 1));
     },

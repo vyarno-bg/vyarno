@@ -48,7 +48,7 @@ import {
   sparkY,
   pathOf,
 } from "../src/lib/plot.js";
-import { pick, placeOf } from "../src/lib/readout.js";
+import { bandsOf, nearest, pick, placeOf } from "../src/lib/readout.js";
 import { near } from "./near.mjs";
 
 /** A series of `values` on consecutive quarters from `startYear`. */
@@ -572,4 +572,21 @@ test("between two points the readout takes the nearer, and never leaves the seri
     assert.equal(pick(Number.NaN, 5, kind), 0);
     assert.equal(pick(0.5, 0, kind), -1);
   }
+});
+
+test("a curve placed by its own scale reads the point whose band the pointer is in", () => {
+  // The pay curves are sampled every €100 with the ceiling slotted in between
+  // two samples, and start a padding in from the edge, so neither rule above
+  // places them. A hit band's middle has to read back its own point, or the
+  // tooltip under the pointer and the readout name two different salaries.
+  const places = [0.04, 0.1, 0.16, 0.19, 0.22, 0.28, 0.96];
+  const bands = bandsOf(places);
+  for (const [i, [from, to]] of bands.entries()) {
+    assert.ok(from < places[i] && places[i] < to, `point ${i} is outside its band`);
+    assert.equal(nearest((from + to) / 2, places), i, `band ${i} reads back`);
+    if (i) assert.equal(from, bands[i - 1][1], `bands ${i - 1} and ${i} leave a gap`);
+  }
+  assert.equal(nearest(0, places), 0);
+  assert.equal(nearest(1, places), places.length - 1);
+  assert.equal(nearest(0.5, []), -1);
 });
