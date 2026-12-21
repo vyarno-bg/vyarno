@@ -5,8 +5,8 @@
    *
    * The first screen is the answer and the way out of it: the price, its move,
    * the rank, the years of pay and the payment, then the other 26 cities and
-   * the sections one tap away. Method and caveats wait in «Как е сметнато»,
-   * except the one sentence that changes how the price reads.
+   * the sections one tap away. Method waits in «Как е сметнато»; a caveat
+   * that changes how a figure reads goes before or beside that figure.
    *
    * The one control is the city to compare with, and every option is a city
    * from the payload: nothing a reader types reaches this page (P2). Which
@@ -137,18 +137,22 @@
       show: eur,
     },
     rank: {
-      label: { bg: "Място по цена", en: "Rank by price" },
+      label: { bg: "Място по цена, от най-скъпия", en: "Rank by price, dearest first" },
       show: (x) => integer(x, $lang),
     },
+    // Under the rank row, a bare «промяна» reads as the rank's.
     lastChange: {
-      label: { bg: "Промяна за последната година", en: "Change over the last year" },
+      label: { bg: "Промяна в цената за година", en: "Change in the price over a year" },
       show: pct,
     },
     years: {
       label: { bg: "Години заплата за жилището", en: "Years of pay for the home" },
       show: (x) => fmt(x),
     },
-    net: { label: { bg: "Нетна заплата в областта", en: "Net pay in the oblast" }, show: eur },
+    net: {
+      label: { bg: "Средна нетна заплата в областта", en: "Average net pay in the oblast" },
+      show: eur,
+    },
     payment: { label: { bg: "Месечна вноска", en: "Monthly payment" }, show: eur },
     share: {
       label: { bg: "Вноската като дял от заплатата", en: "Payment as a share of pay" },
@@ -235,6 +239,18 @@
 
     <section id="now" class="now" aria-labelledby="now-h">
       <h2 id="now-h" class="vh">{t({ bg: "Накратко", en: "At a glance" }, $lang)}</h2>
+      <!-- The one qualification that changes how the headline reads, so it is
+           read before the figure rather than after five of them: a price in a
+           listing taken for a price paid is the misreading this page invites. -->
+      <p class="caveat">
+        {t(
+          {
+            bg: "Обявената цена е тази, която продавачът иска, а не платената. Тук е цената на средния квартал, а не средна за целия град.",
+            en: "An asking price is what the seller wants, not what was paid. This is the middle district's price, not an average for the whole city.",
+          },
+          $lang
+        )}
+      </p>
       <dl class="tiles">
         <div class="tile lead-tile">
           <dt>{tight(t({ bg: "Обявена цена на кв. м", en: "Asking price per m²" }, $lang))}</dt>
@@ -246,8 +262,13 @@
                 y: history.lastChange.year - 1,
               })}
             {:else}
+              <!-- Not «без промяна»: the price did move, and a page too young
+                   for a trend says it shows none rather than that there is none. -->
               {t(
-                { bg: "без промяна: данните са от {y} г.", en: "no change: the data start in {y}" },
+                {
+                  bg: "промяната не е показана: данните започват от {y} г.",
+                  en: "change not shown: the data start in {y}",
+                },
                 $lang,
                 { y: history.years[0]?.year ?? "" }
               )}
@@ -277,18 +298,35 @@
           </dd>
         </div>
         {#if page.standing}
+          <!-- Which end is first, said in the label: «1 от 27» alone reads as
+               best as easily as dearest. The gap to the middle in words, since
+               a signed «+89,9%» under a price reads as a rise. -->
+          {@const vs = page.standing.vsMedianPct}
           {@render tile(
-            t({ bg: "Място по цена на кв. м", en: "Rank by price per m²" }, $lang),
+            t(
+              {
+                bg: "Място по цена на кв. м, от най-скъпия",
+                en: "Rank by price per m², dearest first",
+              },
+              $lang
+            ),
             integer(page.standing.rank, $lang),
-            page.standing.vsMedianPct === null
+            vs === null
               ? null
               : t(
-                  {
-                    bg: "{p} спрямо града по средата на класацията",
-                    en: "{p} against the city mid-table",
-                  },
+                  Math.round(Math.abs(vs) * 10) === 0
+                    ? { bg: "по средата на класацията", en: "mid-table" }
+                    : vs > 0
+                      ? {
+                          bg: "с {p} по-скъпо от града по средата на класацията",
+                          en: "{p} dearer than the mid-table city",
+                        }
+                      : {
+                          bg: "с {p} по-евтино от града по средата на класацията",
+                          en: "{p} cheaper than the mid-table city",
+                        },
                   $lang,
-                  { p: pct(page.standing.vsMedianPct) }
+                  { p: percentShare(Math.abs(vs), 1, $lang) }
                 ),
             null,
             t({ bg: " от {n}", en: " of {n}" }, $lang, { n: page.standing.count })
@@ -304,12 +342,13 @@
               )}
             </dt>
             <dd class="tv"><span class="mono">{fmt(page.pay.years)}</span></dd>
-            <!-- The scope and the place apart, as on the people tile below. -->
+            <!-- What the years assume (all of the pay, nothing spent) and whose pay
+                 it is; the scope and the place apart, as on the people tile below. -->
             <dd class="ts">
               {t(
                 {
-                  bg: "при средната нетна заплата за цялата област · {r}",
-                  en: "at the average net pay for the whole oblast · {r}",
+                  bg: "всяко евро от средната нетна заплата в цялата област · {r}",
+                  en: "every euro of the average net pay for the whole oblast · {r}",
                 },
                 $lang,
                 { r: $lang === "en" ? page.pay.regionEn : page.pay.regionBg }
@@ -341,14 +380,16 @@
           </div>
         {/if}
         {#if page.loan}
+          <!-- Nobody's loan: an example, and the pay it is measured against is
+               the област's average. «Поносима» is `/credit/`'s word for the line. -->
           {@render tile(
-            t({ bg: "Месечна вноска по кредит", en: "Monthly mortgage payment" }, $lang),
+            t({ bg: "Вноска по примерен кредит", en: "Payment on an example loan" }, $lang),
             eur(page.loan.payment),
             page.loan.afford
               ? t(
                   {
-                    bg: "{s} от нетната заплата, при линия от {c}",
-                    en: "{s} of net pay, against a line at {c}",
+                    bg: "{s} от средната нетна заплата; поносима е до {c}",
+                    en: "{s} of the average net pay; bearable up to {c}",
                   },
                   $lang,
                   { s: share(page.loan.afford.sharePct), c: share(page.loan.afford.capPct) }
@@ -420,17 +461,6 @@
           </a>
         </p>
       {/if}
-      <!-- The one qualification that changes how the headline reads, so it is
-           beside it rather than in the disclosure. -->
-      <p class="caveat">
-        {t(
-          {
-            bg: "Обявената цена е исканата от продавача, а не платената, и е цената на средния квартал, а не средна за целия град.",
-            en: "An asking price is what the seller wants rather than what was paid, and this is the middle district's price rather than an average for the whole city.",
-          },
-          $lang
-        )}
-      </p>
     </section>
 
     <section id="history">
@@ -439,8 +469,8 @@
         <p class="note">
           {t(
             {
-              bg: "Данните за {c} започват от {y} г. Под пет поредни години промяна не показваме, само нивата.",
-              en: "The data for {c} start in {y}. Under five years in a row we show the levels and no change.",
+              bg: "Данните за {c} започват от {y} г. Промяна показваме само при поне пет поредни години, затова тук са само цените.",
+              en: "The data for {c} start in {y}. We show a change only once there are five years in a row, so here are the prices alone.",
             },
             $lang,
             { c: name, y: history.years[0].year }
@@ -584,8 +614,8 @@
         <p class="lead">
           {t(
             {
-              bg: "Най-скъпо е {top}: {topP}. Най-евтино е {low}: {lowP}.",
-              en: "Dearest {top}: {topP}. Cheapest {low}: {lowP}.",
+              bg: "Най-скъп е квадратният метър {top}: {topP}. Най-евтин е {low}: {lowP}.",
+              en: "The dearest square metre is {top}: {topP}. The cheapest is {low}: {lowP}.",
             },
             $lang,
             {
@@ -722,13 +752,22 @@
         {@const p = page.pay}
         <dl class="tiles">
           {@render tile(
-            t({ bg: "Средна нетна заплата", en: "Average net pay" }, $lang),
+            t(
+              { bg: "Средна нетна заплата в областта", en: "Average net pay in the oblast" },
+              $lang
+            ),
             eur(p.net),
             t({ bg: "бруто {g}, {q}{pre}", en: "gross {g}, {q}{pre}" }, $lang, {
               g: eur(p.gross),
               q: at(p.refPeriod),
               pre: p.preliminary
-                ? t({ bg: ", предварителни данни", en: ", preliminary" }, $lang)
+                ? t(
+                    {
+                      bg: ", предварителни данни, които още може да се променят",
+                      en: ", preliminary figures that may still change",
+                    },
+                    $lang
+                  )
                 : "",
             }),
             {
@@ -736,15 +775,17 @@
               text: t(COPY.howSrc, $lang, { s: t(COPY.srcNsi, $lang), p: at(p.refPeriod) }),
             }
           )}
+          <!-- The base year's own figure rather than a percentage of a ratio:
+               «+10,2% от 2020 г.» under a price reads as the price's rise. -->
           {@render tile(
             t({ bg: "Години заплата за {m} кв. м", en: "Years of pay for {m} m²" }, $lang, {
               m: p.m2,
             }),
             fmt(p.years),
-            p.changePct === null
+            p.baseYears === null
               ? null
-              : t({ bg: "{c} от {y} г.", en: "{c} since {y}" }, $lang, {
-                  c: pct(p.changePct),
+              : t({ bg: "{b} през {y} г.", en: "{b} in {y}" }, $lang, {
+                  b: fmt(p.baseYears),
                   y: p.baseYear,
                 })
           )}
@@ -823,16 +864,21 @@
       {@const l = page.loan}
       <section id="loan">
         <h2>
-          {t({ bg: "Кредит за жилище от {m} кв. м", en: "A loan for a {m} m² home" }, $lang, {
-            m: l.m2,
-          })}
+          {t(
+            {
+              bg: "Примерен кредит за жилище от {m} кв. м",
+              en: "An example loan for a {m} m² home",
+            },
+            $lang,
+            { m: l.m2 }
+          )}
         </h2>
         {#if l.afford}
           <p class="lead verdict" class:over={l.afford.verdict.side === "over"}>
             {t(
               {
-                bg: "Вноската е {s} от средната нетна заплата в областта. Линията ни е {c}.",
-                en: "The payment is {s} of the average net pay in the oblast. Our line is {c}.",
+                bg: "Вноската е {s} от средната нетна заплата в областта. Този сайт смята за поносима вноска до {c} от заплатата.",
+                en: "The payment is {s} of the average net pay in the oblast. This site counts a payment as bearable up to {c} of pay.",
               },
               $lang,
               { s: share(l.afford.sharePct), c: share(l.afford.capPct) }
@@ -851,8 +897,8 @@
             <caption>
               {t(
                 {
-                  bg: "{m} кв. м по цената на средния квартал, {r} лихва (ГЛП), {y} години",
-                  en: "{m} m² at the middle district's price, {r} interest (AAR), {y} years",
+                  bg: "{m} кв. м по цената на средния квартал, за {y} години, при {r} средна лихва по новите жилищни кредити",
+                  en: "{m} m² at the middle district's price, over {y} years, at {r}, the average rate on new home loans",
                 },
                 $lang,
                 {
@@ -886,17 +932,23 @@
               {#if l.afford}
                 <tr>
                   <th scope="row">
-                    {t({ bg: "{c} от нетната заплата", en: "{c} of net pay" }, $lang, {
-                      c: share(l.afford.capPct),
-                    })}
+                    {t(
+                      { bg: "{c} от средната нетна заплата", en: "{c} of the average net pay" },
+                      $lang,
+                      { c: share(l.afford.capPct) }
+                    )}
                   </th>
                   <td class="num mono">{eur(l.afford.capEur)}</td>
                 </tr>
                 <tr>
                   <th scope="row">
                     {t(
-                      { bg: "Най-скъпото жилище в тази линия", en: "The dearest home within it" },
-                      $lang
+                      {
+                        bg: "Най-скъпото жилище с вноска до {c}",
+                        en: "The dearest home with a payment up to {c}",
+                      },
+                      $lang,
+                      { c: share(l.afford.capPct) }
                     )}
                   </th>
                   <td class="num mono">
@@ -912,6 +964,17 @@
             </tbody>
           </table>
         </div>
+        <!-- The figure a reader holds this one against is a bank's quote, which
+             is bigger: `COPY.homeMortExcludes` says why, for the calculator's row. -->
+        <p class="note">
+          {t(
+            {
+              bg: "Това е само вноската по кредита. В банката месечната сума обикновено е по-голяма, заради застраховките и таксите.",
+              en: "This is the loan instalment alone. A bank's monthly figure is usually bigger, with insurance and fees on top.",
+            },
+            $lang
+          )}
+        </p>
         <p class="ss tsrc">
           <a href={httpUrl(l.rate.sourceUrl)} target="_blank" rel="noopener">
             {t(COPY.howSrc, $lang, { s: t(COPY.srcEcbMir, $lang), p: at(l.rate.refPeriod) })}
@@ -958,7 +1021,13 @@
           {/if}
           {#if Number.isFinite(n.nationalPct)}
             {@render tile(
-              t({ bg: "Цени на сделките в страната", en: "Sale prices, whole country" }, $lang),
+              t(
+                {
+                  bg: "Цени на сделките в цялата страна, спрямо година по-рано",
+                  en: "Transaction prices, whole country, against a year earlier",
+                },
+                $lang
+              ),
               pct(n.nationalPct),
               at(n.nationalPeriod),
               {
@@ -1012,8 +1081,8 @@
         <li>
           {t(
             {
-              bg: "Години заплата: цената на жилище от {m} кв. м, делена на годишната нетна заплата в областта. Заплатата е средната брутна на НСИ за едно тримесечие, след осигуровките и данъка по закона за годината. Същото число е в таблицата на страницата за имотите.",
-              en: "Years of pay: the price of a {m} m² home divided by a year's net pay in the oblast. The pay is NSI's average gross for one quarter, after contributions and tax under that year's law. The same figure is in the table on the property page.",
+              bg: "Години заплата: цената на жилище от {m} кв. м, делена на годишната нетна заплата в областта, цялата, до последното евро. Никой не дава цялата си заплата за жилище, така че числото е за сравнение между градовете. Заплатата е средната месечна брутна по НСИ в едно тримесечие, след осигуровките и данъка по закона за годината. Същото число е в таблицата на страницата за имотите.",
+              en: "Years of pay: the price of a {m} m² home divided by a year's net pay in the oblast, all of it, down to the last euro. Nobody spends a whole wage on a home, so the figure is for comparing cities. The pay is NSI's average monthly gross in one quarter, after contributions and tax under that year's law. The same figure is in the table on the property page.",
             },
             $lang,
             { m: page.price.m2 }
@@ -1035,8 +1104,8 @@
           <li>
             {t(
               {
-                bg: "Кредит: {d} самоучастие, най-малкото по правилата на БНБ, срок {y} години и средната лихва по новите жилищни кредити според ЕЦБ (ГЛП, без таксите в ГПР). Линията от {c} от нетната заплата е по-строга от границата от {b}, която БНБ допуска.",
-                en: "Loan: a {d} down payment, the least BNB's rules allow, {y} years, and the ECB's average rate on new home loans (the AAR, without the fees the APRC adds). The line at {c} of net pay is stricter than the {b} BNB allow.",
+                bg: "Кредит: {d} самоучастие, най-малкото по правилата на БНБ, срок {y} години и средната лихва по новите жилищни кредити според ЕЦБ, без таксите на банката. Границата от {c} от нетната заплата е по-строга от тавана от {b}, който БНБ допуска.",
+                en: "Loan: a {d} down payment, the least BNB's rules allow, {y} years, and the ECB's average rate on new home loans, without the bank's fees. The line at {c} of net pay is stricter than the {b} ceiling BNB allow.",
               },
               $lang,
               {

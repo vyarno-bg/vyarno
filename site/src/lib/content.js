@@ -3019,13 +3019,15 @@ export const COPY = {
     bg: "Цени на имоти {in}",
     en: "Property prices {in}",
   },
+  // A snippet is read with no page around it, so the rank says which end is
+  // first and the price says it is the one asked in a listing.
   cityDescription: {
-    bg: "Обявена цена на кв. м {in}: {price} (имот.bg, {date}). Място {rank} от {count} града, история от {from} г., години заплата и вноска по кредит.",
-    en: "Asking price per m² {in}: {price} (imot.bg, {date}). Rank {rank} of {count} cities, history since {from}, years of pay and a mortgage payment.",
+    bg: "Обявена цена на кв. м {in}: {price} (имот.bg, {date}). Място {rank} от {count} града, подредени от най-скъпия, история от {from} г., години заплата и вноска по кредит.",
+    en: "Asking price per m² {in}: {price} (imot.bg, {date}). Rank {rank} of {count} cities, dearest first, history since {from}, years of pay and a mortgage payment.",
   },
   citySummary: {
-    bg: "Цената на кв. м {in} и историята ѝ по имот.bg, мястото сред градовете, години заплата и вноска по кредит, всяко с източник и дата.",
-    en: "The price per m² {in} and its history from imot.bg, its rank among the cities, years of pay and a mortgage payment, each with its source and date.",
+    bg: "Обявената цена на кв. м {in} и историята ѝ по имот.bg, мястото сред градовете, години заплата и вноска по кредит, всяко с източник и дата.",
+    en: "The asking price per m² {in} and its history from imot.bg, its rank among the cities, years of pay and a mortgage payment, each with its source and date.",
   },
   // The six tiles at the top of `/market/`. Each label is a statement that
   // names what is counted, of whom and against what, because the figure above
