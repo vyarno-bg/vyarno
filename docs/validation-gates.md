@@ -277,6 +277,15 @@ URL that can only be one of the two, so the pre-changeover months are excluded �
 and then counted, per citation and in the run's last line. A check quietly
 covering less than it claims is the failure this whole file argues against.
 
+**A cube of every member is held cell by cell.** `eu_compare.json` and the EU
+blocks of `house_market.json` ask Eurostat for every member in one request, and
+each published cell, Bulgaria's and the EU aggregate's among them, is read back
+out of that same response by the connector's stride decoder, at no request the
+liveness read was not already making. A query that splits one more dimension
+(`currency=EUR&currency=PPS`) is held only where a field's unit names its code;
+the multi-geo blocks of `house_market_structure.json` name none and stay
+liveness.
+
 Outside `make check` for the reason `make headers` is: it needs a network and
 five upstreams. Run it by hand — `vyarno-pipeline verify-citations`, or
 `make citations` — after a refresh, or when an upstream announces a methodology
