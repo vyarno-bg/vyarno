@@ -40,11 +40,12 @@ test("a city page mounts, and its chart, tiles and tables draw", { skip }, async
 });
 
 test(
-  "a city page counts its област's people, by the hub's figure and source",
+  "a city page counts its област's people, and names the област apart from the place",
   { skip },
   async () => {
     // The English capital is the case the label is built for: "Sofia oblast" is
-    // this site's name for Софийска област, which is not the count shown.
+    // this site's name for Софийска област, which is neither the count shown
+    // nor the pay the years of pay are worked from.
     const block = published("house_market_structure").population;
     for (const [path, code, lang, place] of [
       ["/market/varna/", "varna", "bg", /област · Варна$/],
@@ -66,6 +67,19 @@ test(
         const count = block.series_by_region[code].TOTAL[block.ref_period];
         assert.equal(tile.value, integer(count, lang), `${path} is not the област's count`);
         assert.match(tile.label, place, `${path} labels the count «${tile.label}»`);
+        const pay = await page.evaluate(() => {
+          const years = /Години заплата|Years of pay/;
+          const box = [...document.querySelectorAll("#now .tile")].find((el) =>
+            years.test(el.querySelector("dt")?.textContent ?? "")
+          );
+          const table = [...document.querySelectorAll("caption")].find((el) =>
+            /години нетна заплата|years of net pay/.test(el.textContent)
+          );
+          return [box?.querySelector(".ts"), table].map((el) => el?.textContent.trim() ?? "");
+        });
+        for (const said of pay) {
+          assert.match(said, place, `${path} says whose pay in «${said}»`);
+        }
         assert.deepEqual(tile.links, [
           block.source_url,
           block.api_url,
