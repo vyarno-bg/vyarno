@@ -1318,7 +1318,8 @@ shows at the same figure share a place; ranked on the raw quotient, one
 (`mirror.js#rankDescending`). **Only member states are ranked.** The EU and the
 euro area are reported beside the rank, never in it, because an aggregate in
 the list moves every country below it down a place. A country missing either
-cell has no row, and the count printed beside a rank is the rows there are.
+cell has no row, and the count printed beside a rank is the rows there are;
+the note under the table names every member left out of it, for either reason.
 
 The neighbour is Romania: Eurostat publish no index for Greece, and the payload
 says so in `not_published`. **A rank is a position, not a verdict**: first on
@@ -1443,7 +1444,7 @@ or feed the staleness banner, and are not listed per block below.
 | `price_index_eu.annual_rate_pct`, `rate_ref_period` | the EU ranking over a year in money, read as published |
 | `price_index_eu.series_by_geo` | the EU ranking over five years and since the base, and the Bulgaria, neighbour and EU lines of the EU chart with its numbers table |
 | `price_index_real_eu.series_by_geo` | the same ranking and lines deflated, behind the section's switch |
-| `price_index_eu.not_published` | the sentence naming the member the ranking lacks |
+| `price_index_eu.not_published`, `price_index_real_eu.not_published` | the note's sentence naming the members with no index, beside the members a span has no figure for |
 | `price_index_eu.base_year` | the «от {year} г.» switch, the chart's 100 and its text alternative |
 | `building_permits.annual_rate_pct`, `ref_period` | the permits tile, and the quarter's change in §supply's sentence |
 | `building_permits.series_by_period` | the permits tile's sparkline |

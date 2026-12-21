@@ -1137,7 +1137,9 @@ export const EU_HORIZONS = Object.freeze(["year", "five", "base"]);
  * series divided, and comes back with `method` and the query that reproduces
  * it. Ranked among member states only; the EU and the euro area are reported
  * beside the ranking, never inside it. A country without both cells has no row
- * rather than a blank one, and `of` counts the rows that are there.
+ * rather than a blank one, and `of` counts the rows that are there. Every member
+ * outside that count is named: `missing` has no figure for this span, and
+ * `unpublished` has no index at all (the payload's `not_published`).
  *
  * @param {object|null} block  price_index_eu or price_index_real_eu
  * @param {"year"|"five"|"base"} horizon
@@ -1181,6 +1183,7 @@ function euRanking(block, horizon, neighbour) {
     eu: aggregate(EU_AVERAGE),
     euroArea: aggregate(EURO_AREA),
     missing: members.filter((geo) => !row(geo)).sort(),
+    unpublished: Object.keys(block?.not_published ?? {}).sort(),
     sourceUrl: block?.source_url ?? null,
     apiUrl: verbatim ? (block?.api_url_rate ?? null) : (block?.api_url ?? null),
     method: verbatim
@@ -1229,7 +1232,6 @@ export function marketEuComparison(houseMarket, neighbour = EU_NEIGHBOUR) {
     neighbour,
     nominal: side(houseMarket?.price_index_eu ?? null),
     real: side(houseMarket?.price_index_real_eu ?? null),
-    notPublished: Object.keys(houseMarket?.price_index_eu?.not_published ?? {}).sort(),
   };
 }
 

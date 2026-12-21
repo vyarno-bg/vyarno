@@ -282,6 +282,10 @@
     EA21: COPY.geoEA,
   };
   const geo = (code) => GEO[code] ?? { bg: code, en: code };
+  const geoNames = (codes, lang) =>
+    new Intl.ListFormat(lang, { style: "long", type: "conjunction" }).format(
+      codes.map((code) => geo(code)[lang])
+    );
   const cities = $derived(marketCities(data.nsiHousing));
   /**
    * The cross-city years-of-pay table, joined in the reader's own tab.
@@ -2323,18 +2327,23 @@
         `пада тяхната промяна, без място. Две държави с еднакво закръглено число делят едно ` +
         `място. „${COPY.mktKeyReal.bg}“ е индексът на Евростат, разделен на дефлатора за ` +
         `крайното потребление на домакинствата.` +
-        (eu.notPublished.length
-          ? ` ${eu.notPublished.map((g) => geo(g).bg).join(", ")} липсва: Евростат не ` +
-            `публикува индекс на цените на жилищата за нея.`
+        (euRank.unpublished.length
+          ? ` Евростат не публикува индекс на цените на жилищата за ` +
+            `${geoNames(euRank.unpublished, "bg")}.`
+          : "") +
+        (euRank.missing.length
+          ? ` Без число от Евростат за този период: ${geoNames(euRank.missing, "bg")}.`
           : ""),
       en:
         `Only member states are ranked; the EU and euro-area averages sit where their own ` +
         `change falls, with no place. Two countries with the same rounded figure share a ` +
         `place. “${COPY.mktKeyReal.en}” is Eurostat's index divided by the deflator for ` +
         `household final consumption.` +
-        (eu.notPublished.length
-          ? ` ${eu.notPublished.map((g) => geo(g).en).join(", ")} is missing: Eurostat publish ` +
-            `no house price index for it.`
+        (euRank.unpublished.length
+          ? ` Eurostat publish no house price index for ${geoNames(euRank.unpublished, "en")}.`
+          : "") +
+        (euRank.missing.length
+          ? ` No figure from Eurostat for this span: ${geoNames(euRank.missing, "en")}.`
           : ""),
     })}
     <!-- House prices are one measure; prices, pay and jobs against the other

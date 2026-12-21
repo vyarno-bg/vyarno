@@ -1404,6 +1404,24 @@ test("a country without both cells has no row, and the count says so", () => {
   for (const h of EU_HORIZONS) assert.deepEqual(empty.real.rankings[h].rows, []);
 });
 
+test("every member outside the count is named, whatever kept it out", () => {
+  // The note under the table named the members Eurostat publish no index for,
+  // so a member missing one quarter left the count a place short and unexplained.
+  const block = euBlock();
+  const members = [...Object.keys(block.series_by_geo), ...Object.keys(block.not_published)]
+    .filter((geo) => !["EU27_2020", "EA21"].includes(geo))
+    .sort();
+  for (const side of ["nominal", "real"]) {
+    const c = marketEuComparison({ price_index_eu: block, price_index_real_eu: block });
+    for (const h of EU_HORIZONS) {
+      const r = c[side].rankings[h];
+      const named = [...r.rows.map((row) => row.geo), ...r.missing, ...r.unpublished].sort();
+      assert.deepEqual(named, members, `${side} ${h}: counted ${r.of}, named ${named}`);
+      assert.deepEqual(r.unpublished, ["EL"], `${side} ${h}`);
+    }
+  }
+});
+
 test("ties are the ones a reader sees, at the printed decimal", () => {
   const block = euBlock();
   block.annual_rate_pct = { ...block.annual_rate_pct, PT: 15.54, BG: 15.46 };
@@ -1433,7 +1451,6 @@ test("the EU chart draws Bulgaria, the EU and the neighbour on one scale from ze
   assert.equal(c.nominal.scale.min, 0);
   assert.equal(c.nominal.scale.max, Math.max(...c.nominal.lines.map((l) => l.max)));
   assert.deepEqual(c.nominal.lines[1].flags, { "2026-Q2": "p" });
-  assert.deepEqual(c.notPublished, ["EL"]);
 });
 
 test("an average sits where its own figure falls in the table, and is never ranked", () => {
