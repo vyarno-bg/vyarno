@@ -132,13 +132,14 @@ component as a prop. `data.js` is not imported and must not be: that layer is
 `fetch`, and there is no fetch in a Node build step. A payload that will not
 parse fails the build rather than being rendered around.
 
-### Eighteen pages, nine routes, two languages
+### One address per route per language
 
 **Every route is served at two addresses: `/how/` and `/en/how/`, and so on for
-all nine.** The entries are nineteen files in `site/` — nine Bulgarian, nine
-English, plus the 404 — and each hardcodes the language it declares in
-`<html data-lang>`. `vite.config.js#rollupOptions.input` is the list; a count
-written here is one nothing checks.
+each of them.** Every Bulgarian entry in `site/` has its English counterpart
+under `site/en/`, the 404 stands alone, and each hardcodes the language it
+declares in `<html data-lang>`. `vite.config.js#rollupOptions.input` is the
+list, and `site.md` §"Layout" says what each route is for; `verify_docs_map.mjs`
+holds that table to the list, which is why neither is counted here.
 
 The reason is the section below taken to its conclusion. `prerender.mjs` writes
 the language its entry declares and drops the other, and every entry declared
@@ -477,7 +478,7 @@ what it is allowed to ask.
 recorded the opposite: that the live page answered in two languages off one
 address, that `hreflang` was therefore not expressible, and that undoing it was
 an architecture decision rather than an SEO one. It was taken, and the argument
-is above in §"Eighteen pages, nine routes, two languages" — the short form is that
+is above in §"One address per route per language" — the short form is that
 the door this paragraph left open turned out to lead somewhere. The half a
 crawler never saw was not weakly indexed, it was never served: every entry
 declared `data-lang="bg"` and `prerender.mjs` strips the language the entry does

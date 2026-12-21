@@ -5,7 +5,7 @@
  * The flag exists for `check-identity.mjs`, which warns on a development build
  * and **fails** on a release one — the difference between "this preview is
  * missing a ЗЕТ чл. 4 row" and "this must not ship". So the release path has to
- * set an environment variable across six commands.
+ * set an environment variable across every command in the chain.
  *
  * `"build:release": "VYARNO_RELEASE=1 npm run build"` is how a POSIX shell says
  * that, and it is not portable: cmd.exe reads `VYARNO_RELEASE=1` as the name of
@@ -17,10 +17,10 @@
  * to stop it.
  *
  * This file is deliberately a wrapper around `npm run build` rather than a
- * second copy of its six steps. The step list has one home, and a release build
- * runs exactly what a development build runs — differing in one environment
- * variable and nothing else, which is the only way the release path stays
- * tested by the ordinary one.
+ * second copy of its steps. The step list has one home, the `build` script in
+ * `package.json`, and a release build runs exactly what a development build
+ * runs — differing in one environment variable and nothing else, which is the
+ * only way the release path stays tested by the ordinary one.
  *
  * `cross-env` does this in one line and is not here: `site/package.json`
  * declares no runtime dependencies and the devDependencies are the three that

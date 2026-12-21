@@ -134,18 +134,11 @@ export default defineConfig({
     target: "es2022",
     outDir: "dist",
     emptyOutDir: true,
-    // One entry per URL, each real on a static host with no rewrite rules:
-    //   index.html         → /            the calculator
-    //   how/index.html     → /how/        the country's figures, with their sources
-    //   market/index.html  → /market/     the property market
-    //   credit/index.html  → /credit/     what borrowing costs
-    //   salary/index.html  → /salary/     gross to net and back, the payslip
-    //   evropa/index.html  → /evropa/     Bulgaria among the 27
-    //   legal/index.html   → /legal/      terms, privacy, ЗЕТ чл. 4 identity, sources
-    //   support/index.html → /support/    how the project is paid for
-    //   en/…               → /en/…        each of those again, in English
-    //   404.html           → /404.html    served by name for any unmatched path,
-    //                                     which every static host does unconfigured
+    // One entry per URL, each real on a static host with no rewrite rules.
+    // `input` below is the list: every Bulgarian entry with its English
+    // counterpart under `en/`, and `404.html`, which every static host serves
+    // by name for an unmatched path. What each route is for is docs/site.md
+    // §"Layout", and verify_docs_map.mjs holds that table to this list.
     //
     // Each is a separate entry rather than a route inside the SPA so it
     // resolves without a client-side router or a host rewrite, and so someone
