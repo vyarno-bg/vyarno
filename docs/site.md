@@ -104,7 +104,7 @@ site/
 │   ├── gen-sitemap.mjs        # dist/sitemap.xml, lastmod = newest as_of the page reads
 │   ├── gen-jsonld.mjs         # post-build: the dateModified and payroll-year slots
 │   ├── gen-llms.mjs           # post-build: llms.txt's figures, dated and sourced
-│   ├── gen-feed.mjs           # post-build: feed.xml, /kalendar/'s «Последно» as Atom
+│   ├── gen-feed.mjs           # post-build: feed.xml, /kalendar/'s «Последно обновени» as Atom
 │   ├── gen-version.mjs        # dist/version.json — commit + build time + as_of
 │   ├── strip-sourcemaps.mjs   # moves maps OUT of dist/; fails if source survives
 │   ├── check-identity.mjs     # release guard on the ЗЕТ чл. 4 identity

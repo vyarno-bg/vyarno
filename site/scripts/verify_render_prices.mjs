@@ -107,7 +107,7 @@ test(
       await live(page);
       assert.deepEqual(await visibleRows(page), order().slice(0, LIST_FIRST));
       const more = page.locator("main.prices .whole button");
-      assert.equal(await more.innerText(), `Покажи всичките ${ROWS.length}`);
+      assert.equal(await more.innerText(), `Покажи всичките ${ROWS.length} реда`);
       await page.selectOption("main.prices select", "tree");
       assert.deepEqual(await visibleRows(page), order("tree").slice(0, LIST_FIRST));
       await more.focus();
@@ -566,7 +566,7 @@ test(
         const count = page.locator("main.prices .count");
         assert.equal(
           await count.innerText(),
-          `${inDivision("CP07").length} стоки и услуги в „Транспорт и гориво“`
+          `${inDivision("CP07").length} реда в „Транспорт и гориво“`
         );
         // The caption is what paper says the sheet was narrowed to.
         assert.match(await page.locator("table.plist caption").innerText(), /„Транспорт и гориво“/);
@@ -815,7 +815,7 @@ test(
       assert.equal(await page.locator("#list").evaluate((el) => el.tagName), "TABLE");
       // The two changes worked out from the index are named; Eurostat's rate is not.
       const changed = file.head["Променено"];
-      assert.ok(changed.includes("„Промяна, от еврото, %“"), changed);
+      assert.ok(changed.includes("„Промяна, от еврото насам, %“"), changed);
       assert.ok(!changed.includes("12 месеца"), changed);
       assert.equal(file.head["Уговорка"], REUSE.eurostat.disclaimer.bg);
 

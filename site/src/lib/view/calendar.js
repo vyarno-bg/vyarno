@@ -1,7 +1,7 @@
 /**
  * What `/kalendar/` does with its rows in the reader's tab: their order, the
- * entries of «Очаквай», whether one is late, a window in words, and where
- * the feed of «Последно» lives.
+ * entries of «Следващите числа», whether one is late, a window in words, and
+ * where the feed of «Последно обновени» lives.
  *
  * The rows themselves are `view/releases.js#releaseRows`, worked out at build
  * time. This module imports nothing but the copy and the formatter, so the
@@ -14,9 +14,9 @@ import { COPY, t } from "../content.js";
 import { ordinalDay } from "../format.js";
 
 /**
- * Where «Последно» is served as Atom, before `langHref` puts it in a language:
- * written by `scripts/gen-feed.mjs`, linked from this page and named in every
- * entry's head.
+ * Where «Последно обновени» is served as Atom, before `langHref` puts it in a
+ * language: written by `scripts/gen-feed.mjs`, linked from this page and named
+ * in every entry's head.
  */
 export const FEED = "/feed.xml";
 
@@ -32,7 +32,7 @@ export function latestFirst(rows) {
 const byDay = (a, b) => (a && b ? (a < b ? -1 : a > b ? 1 : 0) : Boolean(b) - Boolean(a));
 
 /**
- * «Очаквай»: one entry per release still to come, soonest due first.
+ * «Следващите числа»: one entry per release still to come, soonest due first.
  *
  * Rows whose entries would print the same period, window and calendar share
  * one: the three HICP files are one Eurostat release for one month, and three

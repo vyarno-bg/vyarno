@@ -1,6 +1,7 @@
 /**
- * What a feed reader is told about each payload's latest release: «Последно»
- * from `/kalendar/` as Atom, written to `dist/` by `scripts/gen-feed.mjs`.
+ * What a feed reader is told about each payload's latest release: «Последно
+ * обновени» from `/kalendar/` as Atom, written to `dist/` by
+ * `scripts/gen-feed.mjs`.
  *
  * Built from the same rows as the page (`view/releases.js#releaseRows`), so
  * the two cannot disagree about a date or a figure. **Every date in it is a
