@@ -34,6 +34,21 @@ const routeOf = (lang) => (lang === "en" ? "/en/evropa/" : "/evropa/");
 
 const placeText = (r, lang) =>
   t(COPY.euPlace, lang, { rank: ordinalDay(r.bg.rank, lang), of: r.of });
+/**
+ * What first place is, per figure. A place with no direction is the misreading
+ * this page invites: «2-ро място» on inflation reads as a medal, «27-мо» on
+ * prices as a loss, and both are the dearest-first order.
+ */
+const BY = {
+  price_level: COPY.euByPriceLevel,
+  net_earnings: COPY.euByNetEarnings,
+  minimum_wage: COPY.euByMinimumWage,
+  inflation: COPY.euByInflation,
+  unemployment: COPY.euByUnemployment,
+  gdp_per_head: COPY.euByGdp,
+};
+const placeByText = (r, lang) =>
+  t(COPY.euPlaceBy, lang, { place: placeText(r, lang), by: BY[r.key][lang] });
 const geoName = (code, lang) => COPY[`geo${code}`][lang];
 
 /** One space for any run of them, no-break ones included, as `words` leaves it. */
@@ -82,7 +97,7 @@ test(
       for (const [i, spec] of EU_FIGURES.entries()) {
         const r = euRanking(eu, spec.key);
         const tile = words(tiles[i][2]);
-        for (const said of [euFigureText(spec.key, r.bg.value, lang), placeText(r, lang)]) {
+        for (const said of [euFigureText(spec.key, r.bg.value, lang), placeByText(r, lang)]) {
           assert.ok(
             tile.includes(flat(said)),
             `${routeOf(lang)}: the ${spec.key} tile lacks ${said}`
@@ -95,6 +110,10 @@ test(
         assert.ok(
           text.includes(flat(placeText(r, lang))),
           `#${spec.anchor} does not say its place`
+        );
+        assert.ok(
+          text.includes(flat(BY[spec.key][lang])),
+          `#${spec.anchor} says its place without saying what first place is`
         );
         // The place is «of N» over the members with a figure, and the ones
         // without are named rather than counted.

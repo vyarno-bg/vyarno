@@ -665,9 +665,10 @@
 
   <!-- One sentence with the two figures a reader most asks for, both from
        the tiles under it, so the sentence and a tile cannot quote two
-       periods; the wage's quarter is on its tile, one line down. Its
-       comparison is НСИ's own cell for a year earlier, never a change worked
-       out from theirs (docs/legal.md §НСИ). -->
+       periods. The wage names its quarter and its month: beside a 12-month
+       rate, a bare amount reads as this month's, and under a quarter as the
+       quarter's. Its comparison is НСИ's own cell for a year earlier, never a
+       change worked out from theirs (docs/legal.md §НСИ). -->
   {#if first.inflation}
     {@const prices = way(first.inflation.value)}
     <p class="lead">
@@ -676,19 +677,22 @@
         {#if prices === "up"}са се вдигнали с {abs1(
             first.inflation.value
           )}%{:else if prices === "down"}са паднали с {abs1(first.inflation.value)}%{:else}са
-          останали на нивото си{/if}{#if first.wage}, а средната брутна заплата е {euro(
-            first.wage.value,
+          останали на нивото си{/if}{#if first.wage}, а средната месечна брутна заплата за {periodLong(
+            first.wage.refPeriod,
             "bg"
-          )}{#if first.wage.yearAgo}, при {euro(first.wage.yearAgo.value, "bg")} година по-рано{/if}{/if}.
+          )} е {euro(first.wage.value, "bg")}{#if first.wage.yearAgo}, при {euro(
+              first.wage.yearAgo.value,
+              "bg"
+            )} година по-рано{/if}{/if}.
       </span>
       <span class="l-en">
         In the 12 months to {periodLong(first.inflation.refPeriod, "en")} prices in Bulgaria
         {#if prices === "up"}rose {abs1(first.inflation.value)}%{:else if prices === "down"}fell
           {abs1(first.inflation.value)}%{:else}held level{/if}{#if first.wage}, and the average
-          gross wage is {euro(first.wage.value, "en")}{#if first.wage.yearAgo}, against {euro(
-              first.wage.yearAgo.value,
-              "en"
-            )} a year earlier{/if}{/if}.
+          gross monthly wage for {periodLong(first.wage.refPeriod, "en")} is {euro(
+            first.wage.value,
+            "en"
+          )}{#if first.wage.yearAgo}, against {euro(first.wage.yearAgo.value, "en")} a year earlier{/if}{/if}.
       </span>
     </p>
   {/if}
@@ -763,17 +767,21 @@
         `${fmt(first.unemployment.value)}%`,
         yearAgo(first.unemployment.yearAgo, (v, l) => `${number(v, 1, l)}%`),
         first.unemployment.spark,
-        COPY.howKUnemp,
+        COPY.howKUnempShare,
         COPY.srcEurostat,
         ESTAT_UNEMPLOYMENT_URL,
         when(first.unemployment.refPeriod)
       )}
     {/if}
   </div>
+  <!-- «От еврото насам» is a time, never a cause, and the tile has no room to
+       say so; the line under the row is the nearest place that does. -->
   {#if first.sinceEuro || first.medianNet}
     {@render ours(
       [first.sinceEuro?.apiUrl, first.medianNet?.shapeUrl, first.medianNet?.sourceUrl],
-      COPY.howOursTiles
+      first.sinceEuro
+        ? both((l) => `${COPY.howOursTiles[l]} ${COPY.howSinceEuroCause[l]}`)
+        : COPY.howOursTiles
     )}
   {/if}
 
@@ -1150,16 +1158,18 @@
     </h2>
 
     {#if calc.data.payroll && calc.systemWedgeCurve.points.length > 0}
+      <!-- «До {таван} от брутната заплата се удържат» parses as a cap on the
+           amount withheld; the pay is the condition and comes first. -->
       <p class="reading">
         <span class="l-bg">
-          До {money(calc.systemWedgeCurve.capGross)} на месец от брутната заплата се удържат
-          <b>{fmt(calc.systemWedgeCurve.peakEffectivePct)}%</b> за осигуровки и данък, а над тази граница
-          делът пада, защото осигуровките спират.
+          При брутна заплата до {money(calc.systemWedgeCurve.capGross)} на месец за осигуровки и данък
+          се удържат <b>{fmt(calc.systemWedgeCurve.peakEffectivePct)}%</b> от нея. Над тази граница делът
+          пада, защото осигуровки се плащат само до нея.
         </span>
         <span class="l-en">
-          Up to {money(calc.systemWedgeCurve.capGross)} a month,
-          <b>{fmt(calc.systemWedgeCurve.peakEffectivePct)}%</b> of the gross pay goes on contributions
-          and tax; above that line the share falls, because contributions stop.
+          On a gross pay of up to {money(calc.systemWedgeCurve.capGross)} a month,
+          <b>{fmt(calc.systemWedgeCurve.peakEffectivePct)}%</b> of it is withheld for contributions and
+          tax. Above that line the share falls, because contributions are only paid up to it.
         </span>
       </p>
     {/if}
@@ -1331,14 +1341,17 @@
         <span class="l-bg">Колко струва един работник</span>
         <span class="l-en">What a worker costs</span>
       </h3>
+      <!-- The share holds the worker's own contributions and tax, which are
+           inside the gross, so it is what never reaches their hand: said as
+           what misses «заплатата», it reads as a cost on top of the gross. -->
       <p class="reading">
         <span class="l-bg">
-          Под същата граница <b>{fmt(calc.systemLabourCost.peakWedgePct)}%</b> от това, което работодателят
-          плаща за един работник, не стига до заплатата му.
+          Под същата граница <b>{fmt(calc.systemLabourCost.peakWedgePct)}%</b> от парите, които работодателят
+          плаща за един работник, не стигат до ръцете му: отиват за осигуровки и данък.
         </span>
         <span class="l-en">
-          Under the same line <b>{fmt(calc.systemLabourCost.peakWedgePct)}%</b> of what an employer pays
-          for a worker never reaches the worker's pay.
+          Under the same line, <b>{fmt(calc.systemLabourCost.peakWedgePct)}%</b> of what an employer pays
+          for a worker never reaches the worker's pocket: it goes on contributions and tax.
         </span>
       </p>
       <figure class="chart wedge-fig">
@@ -1413,24 +1426,29 @@
 
     {#if first.wage}
       <!-- The figures of the two tiles above, with НСИ's own year-earlier
-           cell; the middle is ours and its tile and table say so. -->
+           cell; the middle is ours and its tile and table say so. An average
+           gross and a middle net in one clause read as one person's gross and
+           net, so the middle is a sentence of its own that says why it is
+           lower: half of employees earn under the median (docs/math.md
+           §"A sector average"). -->
       <p class="reading">
         <span class="l-bg">
-          Средната брутна заплата за {periodLong(first.wage.refPeriod, "bg")} е
+          Средната месечна брутна заплата за {periodLong(first.wage.refPeriod, "bg")} е
           <b>{euro(first.wage.value, "bg")}</b>{#if first.wage.yearAgo}, при {euro(
               first.wage.yearAgo.value,
               "bg"
-            )} година по-рано{/if}{#if first.medianNet}, а човекът по средата взима на ръка около
-            <b>{euro(first.medianNet.value, "bg")}</b>{/if}.
+            )} година по-рано{/if}.
+          {#if first.medianNet}Повечето работещи взимат по-малко от средната: човекът точно по
+            средата взима на ръка около <b>{euro(first.medianNet.value, "bg")}</b>.{/if}
         </span>
         <span class="l-en">
-          The average gross wage for {periodLong(first.wage.refPeriod, "en")} is
+          The average gross monthly wage for {periodLong(first.wage.refPeriod, "en")} is
           <b>{euro(first.wage.value, "en")}</b>{#if first.wage.yearAgo}, against {euro(
               first.wage.yearAgo.value,
               "en"
-            )} a year earlier{/if}{#if first.medianNet}, and the person in the middle takes home
-            about
-            <b>{euro(first.medianNet.value, "en")}</b>{/if}.
+            )} a year earlier{/if}.
+          {#if first.medianNet}Most people in work earn less than the average: the person exactly in
+            the middle takes home about <b>{euro(first.medianNet.value, "en")}</b>.{/if}
         </span>
       </p>
     {/if}
@@ -1548,7 +1566,7 @@
           <tbody>
             {#each calc.payLadderRows.rungs as rung (rung.cut)}
               <tr>
-                <th scope="row" class="mono">P{rung.cut}</th>
+                <th scope="row" class="mono">{rung.cut}%</th>
                 <td class="num mono">{money(rung.gross)}</td>
                 <td class="num mono">{money(rung.net)}</td>
                 <td>
@@ -1692,14 +1710,14 @@
       <p class="reading">
         <span class="l-bg">
           През {periodLong(first.unemployment.refPeriod, "bg")} без работа са
-          <b>{fmt(first.unemployment.value)}%</b> от работната сила{#if first.unemployment.yearAgo},
+          <b>{fmt(first.unemployment.value)}%</b> от хората, които работят или търсят работа{#if first.unemployment.yearAgo},
             при {fmt(first.unemployment.yearAgo.value)}% година по-рано{/if}, а най-високата
           стойност от {periodLong(unemployment.from, "bg")} насам е
           {fmt(unemployment.peak.value)}% през {periodLong(unemployment.peak.period, "bg")}
         </span>
         <span class="l-en">
-          In {periodLong(first.unemployment.refPeriod, "en")}
-          <b>{fmt(first.unemployment.value)}%</b> of the labour force was out of work{#if first.unemployment.yearAgo},
+          In {periodLong(first.unemployment.refPeriod, "en")},
+          <b>{fmt(first.unemployment.value)}%</b> of everyone working or looking for work had no job{#if first.unemployment.yearAgo},
             against {fmt(first.unemployment.yearAgo.value)}% a year earlier{/if}, and the highest
           since {periodLong(unemployment.from, "en")} is
           {fmt(unemployment.peak.value)}% in {periodLong(unemployment.peak.period, "en")}.
@@ -1905,12 +1923,14 @@
       <!-- The caveat a reader needs to read the figure, kept beside it. -->
       <p class="cap note">
         <span class="l-bg">
-          Това са <b>искани</b> цени от обявите, не цени по сделки, и имот.bg публикува по едно число
-          на квартал; медианата за София е наша сметка от тях.
+          Това е цената, която продавачите <b>искат</b> в обявите, а не цената, на която се продава. имот.bg
+          дава по едно число за всеки квартал, а това е числото по средата: в половината квартали е по-ниско,
+          в другата половина е по-високо.
         </span>
         <span class="l-en">
-          These are <b>asking</b> prices from listings rather than prices from sales, and imot.bg publishes
-          one figure per district; the median for Sofia is our arithmetic over them.
+          This is what sellers <b>ask</b> in their listings, not what homes sell for. imot.bg gives one
+          figure for each district, and this is the one in the middle: half the districts are below it
+          and half above.
         </span>
       </p>
       {@render ours()}

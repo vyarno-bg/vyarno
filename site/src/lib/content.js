@@ -2846,12 +2846,20 @@ export const COPY = {
     bg: "осигуровки за сметка на работника",
     en: "employee social contributions",
   },
-  howKTax: { bg: "данък общ доход", en: "income tax" },
-  howKCeiling: { bg: "максимален осигурителен доход", en: "maximum insurable income" },
+  // Both say where the rate applies, because a reader adds 13.78% and 10% to
+  // 23.78% and quotes that, when the tax is 10% of what the contributions leave.
+  howKTax: {
+    bg: "данък общ доход, върху остатъка след осигуровките",
+    en: "income tax, on what is left after contributions",
+  },
+  howKCeiling: {
+    bg: "максимален осигурителен доход: над него няма осигуровки",
+    en: "maximum insurable income: no contributions above it",
+  },
   howKMinWage: { bg: "минимална брутна заплата", en: "minimum gross wage" },
   howKNationalWage: {
-    bg: "средна брутна заплата в страната",
-    en: "average gross wage, nationwide",
+    bg: "средна брутна заплата на месец в страната",
+    en: "average gross wage a month, nationwide",
   },
   howKAar: { bg: "лихва по нови жилищни кредити", en: "rate on new home loans" },
   howKAprc: { bg: "ГПР по същите кредити", en: "APRC on the same loans" },
@@ -2869,15 +2877,23 @@ export const COPY = {
     bg: "средно колко от дохода отива за вноска при новите кредити",
     en: "how much of income goes to the payment on new loans, on average",
   },
-  howKEurM2: { bg: "медианна цена на кв. м в София", en: "median €/m² in Sofia" },
+  howKEurM2: { bg: "искана цена на кв. м в София", en: "asking price per m² in Sofia" },
   howKUnemp: { bg: "безработица, сезонно изгладена", en: "unemployment, seasonally adjusted" },
+  // /how/'s own tile names the denominator, which a reader otherwise takes to be
+  // everyone of working age; `howKUnemp` stays the release calendar's short name.
+  howKUnempShare: {
+    bg: "безработни от всички, които работят или търсят работа",
+    en: "out of work, of everyone working or looking for work",
+  },
   // The first screen's two figures of ours. The middle of the pay ladder is
   // modelled from a survey four years apart, so its label says «приблизително»
-  // in words rather than leaving the precision of a euro amount to speak.
+  // in words rather than leaving the precision of a euro amount to speak, and
+  // says what the middle is: beside the average it is otherwise read as a
+  // second average.
   howKSinceEuro: { bg: "цените от еврото насам", en: "prices since the euro" },
   howKMiddleNet: {
-    bg: "приблизително толкова взима на ръка човекът по средата",
-    en: "roughly what the person in the middle takes home",
+    bg: "приблизително толкова взима на ръка на месец човекът по средата: половината взимат по-малко",
+    en: "roughly what the person in the middle takes home a month: half earn less",
   },
   howSrcOurEstat: {
     bg: "наша сметка от числата на Евростат",
@@ -2893,6 +2909,11 @@ export const COPY = {
     bg: "Числата с „наша сметка“ под тях не са на институцията: сметнати са от публикуваните ѝ данни.",
     en: "The figures marked “our arithmetic” are not the publisher's: they are worked out from its published data.",
   },
+  // «От еврото насам» is a time, never a cause (docs/math.md §"since the euro").
+  howSinceEuroCause: {
+    bg: "Промяната на цените от еврото насам не казва колко от нея се дължи на еврото.",
+    en: "The change in prices since the euro does not say how much of it is down to the euro.",
+  },
   // The yearly columns in §инфлацията, said in words with every figure the
   // picture is read for. Years only: «{peakAt} г.» is the copy's, so the
   // English string carries none.
@@ -2907,7 +2928,10 @@ export const COPY = {
   // The columns of the tables under the two charts, and what a downloaded file
   // calls itself in the line it is cited by.
   howColDecDec: { bg: "Декември спрямо декември", en: "December on December" },
-  howColDecIndex: { bg: "Индекс за декември ({base} = 100)", en: "December index ({base} = 100)" },
+  howColDecIndex: {
+    bg: "Ниво на цените през декември ({base} = 100)",
+    en: "Price level in December ({base} = 100)",
+  },
   howColUnemp: { bg: "Безработица", en: "Unemployment" },
   howOpenMonths: {
     bg: "виж числата за всички {n} месеца",
@@ -2957,10 +2981,10 @@ export const COPY = {
   // Table column headings.
   howColGroup: { bg: "група", en: "group" },
   howColWeight: { bg: "дял в кошницата", en: "share of the basket" },
-  howColYoy: { bg: "за 12 месеца", en: "over 12 months" },
+  howColYoy: { bg: "промяна за 12 месеца", en: "change over 12 months" },
   howColGross: { bg: "бруто", en: "gross" },
   howColNet: { bg: "нето", en: "net" },
-  howColTaken: { bg: "взето", en: "taken" },
+  howColTaken: { bg: "удържано", en: "withheld" },
   // The two columns that say what is taken, and each is named after what it is
   // a share OF rather than after the term for it. «Ефективна ставка» and
   // «маргинална ставка» are the textbook pair, and between them they are the
@@ -2974,13 +2998,15 @@ export const COPY = {
   // thing that actually happens to a person — applies to a column heading too.
   howColEffective: { bg: "удържа се от заплатата", en: "taken from the pay" },
   howColMarginal: { bg: "удържа се от увеличението", en: "taken from a raise" },
-  howColRung: { bg: "стъпало", en: "rung" },
+  // The row heads are percentages, so "10%" under this heading reads "10% earn
+  // less than the pay on this row"; a percentile written P10 asks for a statistician.
+  howColRung: { bg: "взимат по-малко", en: "earn less" },
   howColBasis: { bg: "измерено или пресметнато", en: "surveyed or modelled" },
   // The wage series is laid out a year to a row and a quarter to a column, so
   // the row header names the year and the four column headings are "Q1".."Q4",
   // which need no translation and are generated from `view/country.js#QUARTERS`.
   howColYear: { bg: "година", en: "year" },
-  howColWage: { bg: "средна брутна заплата", en: "average gross wage" },
+  howColWage: { bg: "средна брутна заплата на месец", en: "average gross wage a month" },
   howColCheck: { bg: "проверка", en: "check" },
 
   // Row markers.
@@ -4918,7 +4944,8 @@ export const COPY = {
     en: "Take-home for a year, on the average wage",
   },
   euFigMinimumWage: { bg: "Минимална заплата на месец", en: "Minimum wage a month" },
-  euFigInflation: { bg: "Годишна инфлация", en: "Annual inflation" },
+  // «Годишна инфлация през ноември» reads as November's own; the window is named.
+  euFigInflation: { bg: "Инфлация за 12 месеца", en: "Inflation over 12 months" },
   euFigUnemployment: { bg: "Безработица", en: "Unemployment" },
   euFigGdp: { bg: "БВП на човек спрямо ЕС", en: "GDP per head against the EU" },
   // The unit a table's figures are in, as its column says it.
@@ -4928,8 +4955,18 @@ export const COPY = {
   euColPpsMonth: { bg: "СПС на месец, бруто", en: "PPS a month, gross" },
   euColRateYear: { bg: "% за 12 месеца", en: "% over 12 months" },
   euColLabour: { bg: "% от работната сила", en: "% of the labour force" },
-  // A member's place, counted among the members with a figure.
-  euPlace: { bg: "{rank} място от {of}", en: "{rank} of {of}" },
+  // A member's place, counted among the members with a figure. «От 22» alone
+  // reads as 22 of something; the noun says the five missing are countries.
+  euPlace: { bg: "{rank} място от {of} държави", en: "{rank} of {of} countries" },
+  // What first place is, wherever a place is printed: «2-ро място» unqualified
+  // reads as a medal on the inflation tile, and «27-мо» on prices as a loss.
+  euPlaceBy: { bg: "{place} по {by}", en: "{place}, {by} first" },
+  euByPriceLevel: { bg: "най-високи цени", en: "highest prices" },
+  euByNetEarnings: { bg: "най-висока заплата на ръка", en: "highest take-home" },
+  euByMinimumWage: { bg: "най-висока минимална заплата", en: "highest minimum wage" },
+  euByInflation: { bg: "най-висока инфлация", en: "highest inflation" },
+  euByUnemployment: { bg: "най-висока безработица", en: "highest unemployment" },
+  euByGdp: { bg: "най-висок БВП на човек", en: "highest GDP per head" },
   euChart: {
     bg: "{what}, {when}: {of} държави от най-високото към най-ниското, от {top} с {topV} до {bottom} с {bottomV}. България е на {place}, с {bgV}.",
     en: "{what}, {when}: {of} members from highest to lowest, from {top} at {topV} to {bottom} at {bottomV}. Bulgaria is {place}, at {bgV}.",
@@ -4940,7 +4977,8 @@ export const COPY = {
   },
   euUnitK: { bg: "Мерна единица", en: "Unit" },
   euUnitEur: { bg: "в евро", en: "in euro" },
-  euUnitPps: { bg: "в СПС", en: "in PPS" },
+  // The button names what the unit does; the sentence it switches says «СПС».
+  euUnitPps: { bg: "по покупателна сила", en: "by buying power" },
   euEuTile: { bg: "ЕС: {v}", en: "EU: {v}" },
   euEuNone: { bg: "ЕС: не се изчислява", en: "EU: not computed" },
   euTbl: { bg: "{what}: всяка държава и ЕС", en: "{what}: every member and the EU" },
