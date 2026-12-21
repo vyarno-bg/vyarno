@@ -2,10 +2,11 @@
 /**
  * `/kalendar/` in a browser.
  *
- * Three things only a built page can show: that the figure a row leads with is
- * on the page the row links to, which is the promise its link makes; that the
- * late mark comes from the reader's clock and never from the build's; and
- * that a phone at 200% text reads the lists without scrolling sideways.
+ * What only a built page can show: that the figure a row leads with is on
+ * the page the row links to, which is the promise its link makes; that the
+ * late mark comes from the reader's clock and never from the build's; that a
+ * phone at 200% text reads the lists without scrolling sideways; and that the
+ * feed the build wrote is Atom by a browser's own XML parser.
  *
  * The rows are `release-rows.mjs`'s, read off the same committed data the
  * build read, so a figure chosen through the wrong `view/` function is a
@@ -13,10 +14,13 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
-import { servedText } from "./render-dist.mjs";
+import { DIST, servedText } from "./render-dist.mjs";
 import { buildReleaseRows } from "./release-rows.mjs";
-import { comingUp, releaseIsLate } from "../src/lib/view/calendar.js";
+import { FEED, comingUp, releaseIsLate } from "../src/lib/view/calendar.js";
+import { atomFeed } from "../src/lib/view/feed.js";
 import { dateShort } from "../src/lib/format.js";
 import { langHref } from "../src/lib/stores.js";
 
@@ -91,6 +95,53 @@ test("the served page dates every row and calls nothing late", { skip }, async (
     // A verdict frozen into the build goes on saying it for as long as the
     // file is served, which is the failure this page is built to avoid.
     assert.doesNotMatch(html, /class="flag[\s"]/, `the ${lang} build froze a late mark in`);
+  }
+});
+
+test("the built feed parses as Atom, and is the one the page links", { skip }, async () => {
+  for (const lang of ["bg", "en"]) {
+    const path = langHref(FEED, lang);
+    const xml = await readFile(join(DIST, ...path.split("/")), "utf8");
+    assert.equal(xml, atomFeed(ROWS, lang), `dist${path} is not the feed of the rows built`);
+    await withApp(
+      async (page, errors) => {
+        const out = await page.evaluate((text) => {
+          const doc = new DOMParser().parseFromString(text, "application/xml");
+          const root = doc.documentElement;
+          const kids = (el, name) => [...el.children].filter((c) => c.localName === name);
+          return {
+            broken: doc.getElementsByTagName("parsererror").length,
+            ns: root.namespaceURI,
+            root: root.localName,
+            feedHas: ["id", "title", "updated", "author"].filter((n) => kids(root, n).length === 1),
+            entries: kids(root, "entry").map((entry) => ({
+              id: kids(entry, "id")[0]?.textContent,
+              has: ["id", "title", "updated", "link"].filter((n) => kids(entry, n).length === 1),
+            })),
+            stamps: [...doc.getElementsByTagName("updated")].map((u) => u.textContent),
+            hrefs: [...doc.getElementsByTagName("link")].map((l) => l.getAttribute("href")),
+            linked: [...document.querySelectorAll('a[type="application/atom+xml"]')]
+              .filter((a) => a.getClientRects().length)
+              .map((a) => a.getAttribute("href")),
+          };
+        }, xml);
+        assert.equal(out.broken, 0, `dist${path} is not well-formed XML`);
+        assert.equal(`${out.ns} ${out.root}`, "http://www.w3.org/2005/Atom feed", path);
+        assert.deepEqual(out.feedHas, ["id", "title", "updated", "author"], path);
+        assert.equal(out.entries.length, ROWS.filter((r) => r.asOf).length, path);
+        for (const entry of out.entries) {
+          assert.deepEqual(entry.has, ["id", "title", "updated", "link"], `${path}: ${entry.id}`);
+        }
+        assert.equal(new Set(out.entries.map((e) => e.id)).size, out.entries.length, path);
+        for (const stamp of out.stamps) {
+          assert.match(stamp, /^\d{4}-\d{2}-\d{2}T00:00:00Z$/, `${path}: ${stamp} is not RFC 3339`);
+        }
+        for (const href of out.hrefs) assert.match(href, /^https:\/\/vyarno\.bg\//, path);
+        assert.deepEqual(out.linked, [path], `/kalendar/ in ${lang} links another feed`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      langHref("/kalendar/", lang)
+    );
   }
 });
 

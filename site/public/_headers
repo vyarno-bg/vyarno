@@ -327,6 +327,18 @@
   Cache-Control: public, max-age=3600
   Content-Type: text/plain; charset=utf-8
 
+# /kalendar/'s feed in each language (scripts/gen-feed.mjs). The type is
+# stated because `.xml` names any XML and a feed client should not have to
+# sniff which; the charset because its entries are Cyrillic. An hour, like
+# the sitemap, so a refresh reaches a subscriber the day it lands.
+/feed.xml
+  Cache-Control: public, max-age=3600
+  Content-Type: application/atom+xml; charset=utf-8
+
+/en/feed.xml
+  Cache-Control: public, max-age=3600
+  Content-Type: application/atom+xml; charset=utf-8
+
 /.well-known/security.txt
   Cache-Control: public, max-age=3600
   Content-Type: text/plain; charset=utf-8

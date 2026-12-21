@@ -1,5 +1,6 @@
 /**
- * What was refreshed last and what is due next, as `/kalendar/` lists it.
+ * What was refreshed last and what is due next, as `/kalendar/` lists it and
+ * its feed carries it (`view/feed.js`).
  *
  * One row per payload in the manifest, so a payload added to `payloads.js`
  * reaches the page with its name, its period and the day we read it before

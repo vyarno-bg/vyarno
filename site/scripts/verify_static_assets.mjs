@@ -28,6 +28,9 @@ import { published } from "./published-payload.mjs";
 import { PAYLOADS, payloadsFor } from "../src/lib/payloads.js";
 import { DEAL_LAW_READ } from "../src/lib/deal-law.js";
 import { COPY } from "../src/lib/content.js";
+import { langHref } from "../src/lib/stores.js";
+import { FEED } from "../src/lib/view/calendar.js";
+import { feedUrl } from "../src/lib/view/feed.js";
 import {
   LANGS,
   MOUNT_POINT,
@@ -1300,6 +1303,36 @@ test("every .txt the site serves declares the charset its Cyrillic needs", () =>
     "no served .txt carries non-ASCII any more, so this test passed without " +
       "checking anything. Delete it, or find where the Cyrillic went."
   );
+});
+
+test("every page names its language's feed, and the feed is served as Atom", () => {
+  // A feed client finds a feed from whatever page its reader is on, through
+  // this one link; a page without it, or one naming the other language's
+  // feed, offers nothing or the wrong tree and no page looks any different.
+  // The city templates are not entries, so they are named beside `ENTRIES`.
+  const pages = [...ENTRIES.map(({ file }) => file), ...Object.values(CITY_TEMPLATES)];
+  for (const file of pages) {
+    const html = read(...file);
+    const lang = entryLang(html);
+    const feeds = [...html.matchAll(/<link\s[^>]*type="application\/atom\+xml"[^>]*>/g)];
+    const where = file.join("/");
+    assert.equal(feeds.length, 1, `${where} names ${feeds.length} feeds, not one`);
+    const attr = (name) => new RegExp(`${name}="([^"]*)"`).exec(feeds[0][0])?.[1];
+    assert.equal(attr("rel"), "alternate", where);
+    assert.equal(attr("href"), feedUrl(lang), `${where} names another feed than its language's`);
+    assert.equal(attr("title"), COPY.calFeedTitle[lang], `${where} titles the feed differently`);
+  }
+  const blocks = headerBlocks(HEADERS);
+  for (const lang of LANGS) {
+    const rule = (blocks[langHref(FEED, lang)] ?? []).join(" ");
+    assert.match(
+      rule,
+      /Content-Type:\s*application\/atom\+xml;\s*charset=utf-8/i,
+      `${langHref(FEED, lang)} has no Atom type in _headers, so the host guesses one ` +
+        "from `.xml` and the Cyrillic in it is decoded by whatever a client defaults to"
+    );
+    assert.match(rule, /max-age=3600\b/, `${langHref(FEED, lang)} is not cached for an hour`);
+  }
 });
 
 test("the build writes the directory that gets published", () => {
