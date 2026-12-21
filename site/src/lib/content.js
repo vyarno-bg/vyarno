@@ -461,7 +461,7 @@ export const COPY = {
   taglineLegal: { bg: "правна информация", en: "legal information" },
   taglineSupport: { bg: "подкрепа", en: "support" },
   taglineAll: { bg: "всичко на едно място", en: "everything in one place" },
-  taglineCalendar: { bg: "кога излизат числата", en: "when the figures come out" },
+  taglineCalendar: { bg: "кога излизат числата", en: "release calendar" },
 
   // Inputs card
   yourNumbers: { bg: "Твоите числа", en: "Your numbers" },
