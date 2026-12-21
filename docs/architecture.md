@@ -364,7 +364,7 @@ The week is for the upstream's calendar: `as_of` is the day a refresh ran, two
 releases of a monthly series come 29 to 36 days apart, and an alert at the
 cadence itself reports that wobble as an arm that stopped. What a reader is told
 does not move, so *due* still starts at the cadence
-(`payload-cadence.mjs#alertAfterDays`).
+(`view/freshness.js#alertAfterDays`).
 Both halves always run and one exit code covers them, because a payload is
 usually stale *because* its refresh is waiting in an unmerged PR — a check that
 exited on the staleness would hide the reason for it on exactly the weeks it
