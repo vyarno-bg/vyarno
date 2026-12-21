@@ -602,6 +602,57 @@ test(
   }
 );
 
+test("the note under the EU table names every member the count leaves out", { skip }, async () => {
+  // It named the members Eurostat publish no index for, and nobody else: a
+  // member one quarter late took «от 26» to 25 and the note still named Greece
+  // alone. Germany is made late here, by its newest quarter and its rate.
+  const market = payload("house_market");
+  if (!market) return; // no refresh in this checkout
+  const late = { code: "DE", bg: "Германия", en: "Germany" };
+  const block = market.price_index_eu;
+  const newest = Object.keys(block.series_by_geo.BG).sort().pop();
+  const series = { ...block.series_by_geo };
+  series[late.code] = Object.fromEntries(
+    Object.entries(series[late.code]).filter(([quarter]) => quarter !== newest)
+  );
+  const rates = { ...block.annual_rate_pct };
+  delete rates[late.code];
+  const served = {
+    ...market,
+    price_index_eu: { ...block, series_by_geo: series, annual_rate_pct: rates },
+  };
+  const ranked =
+    Object.keys(series).filter((geo) => !["EU27_2020", "EA21"].includes(geo)).length - 1;
+
+  await withApp(
+    async (page, errors) => {
+      const section = page.locator("#eu");
+      const sentence = await section.locator("p").first().innerText();
+      assert.ok(
+        sentence.includes(`от ${ranked} държави`),
+        `the count is not ${ranked}: «${sentence}»`
+      );
+      const note = section.locator("details.method p.cap");
+      for (const lang of ["bg", "en"]) {
+        const text = await note.locator(`.l-${lang}`).textContent();
+        assert.ok(text.includes(late[lang]), `${lang}: the late member is not named: «${text}»`);
+        if (block.not_published.EL) {
+          const greece = { bg: "Гърция", en: "Greece" }[lang];
+          assert.ok(text.includes(greece), `${lang}: Greece is no longer named: «${text}»`);
+        }
+      }
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/market/",
+    {},
+    async (page) => {
+      await page.route("**/data/published/house_market.json", (route) =>
+        route.fulfill({ contentType: "application/json", body: JSON.stringify(served) })
+      );
+    }
+  );
+});
+
 test(
   "a payload that stopped refreshing says so on the page, and names itself",
   { skip },
