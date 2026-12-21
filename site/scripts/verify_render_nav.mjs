@@ -692,6 +692,80 @@ test(
 );
 
 test(
+  "the figure on each tile is printed by the page it opens, on a wide screen's first",
+  { skip },
+  async () => {
+    // A tile quotes its page, so a reader who taps it for the figure finds the
+    // same digits there as the page opens, with nothing typed or tapped. The
+    // masthead and the footer are not the page. A phone is held to the figure
+    // being printed; a wide screen to its being in the first screen as well.
+    const today = sofiaDay(Date.now());
+    const payloads = {};
+    for (const { key, file } of [...payloadsFor("home"), ...payloadsFor("directory")]) {
+      payloads[key] ??= await shipped(file);
+    }
+    const figures = toolFigures(payloads, today);
+    // Which pages quote a figure is the view's decision: one it gives no key
+    // has none to hold, and one it keys must have its figure here.
+    const quoted = TOOLS.filter((tool) => tool.id in figures);
+    for (const tool of quoted) {
+      assert.ok(figures[tool.id], `${tool.href} has no figure: is a payload late?`);
+    }
+
+    // The topmost box that prints the figure, below the masthead and above the
+    // footer, in the viewport's coordinates.
+    const find = (want) => {
+      const flat = (text) => (text ?? "").replace(/\s+/g, " ");
+      const outside = "header.site, nav.sub, footer.site, script, style";
+      const tops = [];
+      const visit = (el) => {
+        const kids = [...el.children].filter(
+          (kid) => !kid.matches(outside) && flat(kid.innerText).includes(want)
+        );
+        if (kids.length) kids.forEach(visit);
+        else if (el !== document.body && el.getClientRects().length) {
+          tops.push(el.getBoundingClientRect().top);
+        }
+      };
+      visit(document.body);
+      return tops.length ? { top: Math.min(...tops) } : null;
+    };
+
+    for (const tool of quoted) {
+      for (const lang of ["bg", "en"]) {
+        const url = langHref(tool.href, lang);
+        const want = figures[tool.id].value[lang].replace(/\s+/g, " ");
+        for (const [context, firstScreen] of [
+          [PHONE, false],
+          [WIDE, true],
+        ]) {
+          await withApp(
+            async (page, errors) => {
+              const top = await page
+                .waitForFunction(find, want, { timeout: 5000 })
+                .then((handle) => handle.jsonValue())
+                .then((found) => found.top)
+                .catch(() => null);
+              assert.notEqual(top, null, `${url} does not print «${want}», its tile's figure`);
+              if (firstScreen) {
+                const height = context.viewport.height;
+                assert.ok(
+                  top >= 0 && top < height,
+                  `${url} prints «${want}» at y=${Math.round(top)}, off a ${height}px screen`
+                );
+              }
+              assert.deepEqual(errors, [], errors.join(" | "));
+            },
+            url,
+            context
+          );
+        }
+      }
+    }
+  }
+);
+
+test(
   "«Сделка»'s figure is what /sdelka/ prints for its price, with nothing else touched",
   { skip },
   async () => {

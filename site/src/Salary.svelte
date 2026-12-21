@@ -33,6 +33,7 @@
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { payrollNotice } from "./lib/view/payroll.js";
   import {
+    minimumWageNet,
     salaryAverages,
     salaryFlip,
     salaryPayslip,
@@ -96,6 +97,7 @@
   const presets = $derived(
     salaryPresets({ payroll, sectorSalary: data.sectorSalary ?? null, today })
   );
+  const minNet = $derived(minimumWageNet({ payroll, today }));
   // A month or a year of the same payslip, for the three figures and the bar;
   // the table under them stays a month's, as a payslip is.
   let months = $state(1);
@@ -276,6 +278,11 @@
           </button>
         </div>
       {:else}
+        {#if minNet}
+          <p class="min">
+            {t(COPY.salMinNet, $lang, { gross: cents(minNet.gross), net: cents(minNet.net) })}
+          </p>
+        {/if}
         <p class="prompt">
           <JumpTo to="salPay">
             <span class="l-bg">{COPY.salPrompt.bg}</span>
@@ -888,6 +895,11 @@
   }
   .period {
     margin: 0 0 2px;
+  }
+  .min {
+    margin: 4px 0 0;
+    font-size: var(--fs-small);
+    color: var(--ink);
   }
   .prompt {
     min-height: 34px;

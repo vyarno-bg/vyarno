@@ -33,8 +33,10 @@
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import {
     DEAL_ACTS,
+    DEAL_EXAMPLE_PRICE,
     buyerPanel,
     dayOf,
+    dealExample,
     dealLawInForce,
     dealTariffTable,
     sellerPanel,
@@ -66,6 +68,15 @@
     if (!payloads) data = await loadAll("deal");
     notice = dataNotice({ age: dataAge(data, payloadsFor("deal")), ready: true });
   });
+
+  // The receipt the deal tile quotes, under the opening line in both trees.
+  const example = dealExample(today);
+  const exampleLine = (l) =>
+    t(COPY.dealExampleLine, l, {
+      price: euro(DEAL_EXAMPLE_PRICE, l),
+      costs: euro(example.costsCents / 100, l, 2),
+      pct: decimalText(example.transfer.pct, l),
+    });
 
   // ---- what the reader typed ------------------------------------------------
   let side = $state("buy");
@@ -434,6 +445,12 @@
       browser.
     </span>
   </p>
+  {#if example}
+    <p class="example">
+      <span class="l-bg">{exampleLine("bg")}</span>
+      <span class="l-en">{exampleLine("en")}</span>
+    </p>
+  {/if}
 
   {#if prerender}
     <!-- The calculator's place, held by the build (the module comment says
@@ -1318,6 +1335,11 @@
     max-width: var(--measure);
     margin: 0 0 18px;
   }
+  .example {
+    max-width: var(--measure);
+    margin: -8px 0 18px;
+    color: var(--ink);
+  }
   .deal-grid {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -1695,6 +1717,7 @@
      the working prints, and a reader who wants only the receipt prints page 1. */
   @media print {
     .lede,
+    .example,
     .ask,
     .more,
     .print,

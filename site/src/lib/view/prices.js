@@ -159,6 +159,20 @@ function changeIn(row, kind, windows) {
   return rateFor(row, year);
 }
 
+/**
+ * One series' change since the euro, or null: the all-items row's figure here,
+ * and the prices tile's (`view/nav.js`), which reads the same CP00 series out
+ * of `hicp_headline.json` rather than fetch this page's payload for one row.
+ *
+ * @param {{index_by_year?: Record<string, number>, latest_index?: {time: string, value: number}}|null} row
+ * @returns {{value: number, to: string}|null}
+ */
+export function sinceEuro(row) {
+  const euro = euroWindow([row]);
+  const value = changeIn(row, "euro", { euro });
+  return Number.isFinite(value) ? { value, to: euro.to } : null;
+}
+
 /** The changes a row carries in every window. */
 function changes(row, windows) {
   return Object.fromEntries(WINDOWS.map((w) => [w, changeIn(row, w, windows)]));

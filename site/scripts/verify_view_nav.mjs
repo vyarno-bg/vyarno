@@ -13,12 +13,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import {
-  DEAL_EXAMPLE_PRICE,
-  NET_EXAMPLE_GROSS,
-  quotable,
-  toolFigures,
-} from "../src/lib/view/nav.js";
+import { DEAL_EXAMPLE_PRICE, quotable, toolFigures } from "../src/lib/view/nav.js";
 import { dealLawInForce } from "../src/lib/view/deal.js";
 import { TRANSFER_TAX } from "../src/lib/deal-law.js";
 import { buyerCosts } from "../src/lib/mirror.js";
@@ -28,42 +23,15 @@ import { PAYLOADS } from "../src/lib/payloads.js";
 
 const NBSP = "\u00a0";
 
+// The all-items index beside a rate that differs from its change since the
+// euro, so a prices tile reading the rate is a different string.
 const HEADLINE = {
   as_of: "2026-12-20",
   headline_rate_pct: 6.0,
   ref_period: "2026-11",
   is_flash: false,
-};
-
-// Two divisions, so the since-the-euro window is read across every row the
-// way the calculator reads it, and food is not the first group.
-const CATEGORIES = {
-  as_of: "2026-12-20",
-  categories: [
-    {
-      cp_code: "CP01",
-      index_by_year: { 2024: 174.45, 2025: 182.45 },
-      latest_index: { time: "2026-11", value: 186.07 },
-      groups: [
-        {
-          cp_code: "CP012",
-          index_by_year: { 2024: 160, 2025: 170 },
-          latest_index: { time: "2026-11", value: 190 },
-        },
-        {
-          cp_code: "CP011",
-          index_by_year: { 2024: 174.45, 2025: 183.76 },
-          latest_index: { time: "2026-11", value: 187.51 },
-        },
-      ],
-    },
-    {
-      cp_code: "CP02",
-      index_by_year: { 2024: 150, 2025: 160 },
-      latest_index: { time: "2026-11", value: 170 },
-      groups: [],
-    },
-  ],
+  index_by_year: { 2024: 138.99, 2025: 143.83 },
+  latest_index: { time: "2026-11", value: 152.25 },
 };
 
 const PAYROLL = {
@@ -134,7 +102,6 @@ const EU_COMPARE = {
 
 const ALL = {
   hicpHeadline: HEADLINE,
-  hicpCategories: CATEGORIES,
   payroll: PAYROLL,
   nsiHousing: NSI,
   cityPrice: CITY_PRICE,
@@ -147,10 +114,10 @@ test("each tool's figure is the plainest reading of its own field", () => {
   const f = toolFigures(ALL, TODAY);
   assert.equal(f.calc.value.bg, "6,0%");
   assert.equal(f.calc.value.en, "6.0%");
-  // (187.51 / 183.76 - 1), food alone: the division's and the other group's
-  // indices would give 2.0 and 11.8.
-  assert.equal(f.prices.value.bg, "+2,0%");
-  assert.equal(f.prices.value.en, "+2.0%");
+  // (152.25 / 143.83 - 1), December 2025 to the newest month: the rate
+  // beside it would give +6,0%.
+  assert.equal(f.prices.value.bg, "+5,9%");
+  assert.equal(f.prices.value.en, "+5.9%");
   assert.equal(f.market.value.bg, "+15,5%");
   assert.equal(f.cities.value.bg, `2505${NBSP}€`);
   assert.equal(f.cities.value.en, "€2,505");
@@ -197,13 +164,12 @@ test("the market tile is the figure /market/ opens on, not Eurostat's copy of it
   }
 });
 
-test("the salary tile converts a round gross under the table in force that day", () => {
+test("the salary tile is the minimum wage's net under the table in force that day", () => {
   const f = toolFigures(ALL, TODAY);
-  // 1500 less 13.78% contributions, less 10% tax on the rest.
-  assert.equal(NET_EXAMPLE_GROSS, 1500);
-  assert.equal(f.salary.value.bg, `1163,97${NBSP}€`);
-  assert.equal(f.salary.value.en, "€1,163.97");
-  assert.equal(f.salary.what.en, "net from €1,500 gross");
+  // 620.20 less 13.78% contributions, less 10% tax on the rest.
+  assert.equal(f.salary.value.bg, `481,27${NBSP}€`);
+  assert.equal(f.salary.value.en, "€481.27");
+  assert.equal(f.salary.what.en, "net from the €620.20 minimum wage");
 
   const next = {
     ...PAYROLL,
@@ -215,9 +181,9 @@ test("the salary tile converts a round gross under the table in force that day",
       income_tax_rate: 0.2,
     },
   };
-  assert.equal(toolFigures({ payroll: next }, "2026-12-31").salary.value.en, "€1,163.97");
+  assert.equal(toolFigures({ payroll: next }, "2026-12-31").salary.value.en, "€481.27");
   const after = toolFigures({ payroll: next }, "2027-01-02").salary;
-  assert.equal(after.value.en, "€1,034.64", "the 2027 set did not replace the 2026 one on its day");
+  assert.equal(after.value.en, "€427.79", "the 2027 set did not replace the 2026 one on its day");
   assert.match(after.source.en, /no\. 101/);
 });
 
@@ -254,12 +220,23 @@ test("the deal tile is the receipt at a round price, by the law in force that da
 });
 
 test("a missing payload gives no figure, and takes no other tile with it", () => {
+  // The all-items index is the calculator's and the prices tile's, so losing
+  // it costs both; every other payload is one tile's.
+  const quotedBy = {
+    hicpHeadline: ["calc", "prices"],
+    payroll: ["salary"],
+    nsiHousing: ["market"],
+    cityPrice: ["cities"],
+    mortgage: ["credit"],
+    euCompare: ["europe"],
+  };
+  assert.deepEqual(Object.keys(quotedBy).sort(), Object.keys(ALL).sort());
   for (const key of Object.keys(ALL)) {
     const f = toolFigures({ ...ALL, [key]: null }, TODAY);
     const lost = Object.entries(f)
       .filter(([, fig]) => !fig)
       .map(([id]) => id);
-    assert.equal(lost.length, 1, `without ${key}, ${lost.join(", ")} lost their figures`);
+    assert.deepEqual(lost, quotedBy[key], `without ${key}, ${lost.join(", ")} lost their figures`);
   }
   // The deal reads the law, not a payload.
   const kept = Object.entries(toolFigures(null, TODAY)).filter(([, fig]) => fig);
