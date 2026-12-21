@@ -306,7 +306,7 @@
   };
 
   const GLANCE_LABEL = {
-    aar: COPY.howKAar,
+    aar: COPY.crdKAar,
     aprc: COPY.howKAprc,
     outstanding: COPY.howKStock,
     consumer: COPY.crdPConsumer,
@@ -980,7 +980,7 @@
             <thead>
               <tr>
                 <th scope="col">{t(COPY.crdGlanceColWhat, $lang)}</th>
-                <th scope="col" class="num">{t(COPY.crdGlanceColRate, $lang)}</th>
+                <th scope="col" class="num">{t(COPY.crdColRate, $lang)}</th>
                 <th scope="col">{t(COPY.crdGlanceColSource, $lang)}</th>
               </tr>
             </thead>
@@ -1291,8 +1291,8 @@
   <!-- 4 ------------------------------------------------------------------ -->
   <section id="renegotiation">
     <h2>
-      <span class="l-bg">Колко от новото кредитиране е стар кредит</span>
-      <span class="l-en">How much of new lending is an old loan</span>
+      <span class="l-bg">Колко от новото жилищно кредитиране е стар кредит</span>
+      <span class="l-en">How much of new home lending is an old loan</span>
     </h2>
     <div class="stats">
       <div class="stat wide">
@@ -1361,7 +1361,7 @@
           <strong>{value}</strong>
           <span class="lbl">{t(label, $lang)}</span>
           <a class="src" href={href ?? limits.sourceUrl} rel="noopener">
-            {t(COPY.crdWhoseBnb, $lang)}{period ? ` · ${period.replace("-", " ")}` : ""}
+            {t(COPY.crdWhoseBnb, $lang)}{period ? ` · ${periodLong(period, $lang)}` : ""}
           </a>
         </div>
       {/snippet}
@@ -1530,6 +1530,7 @@
             <span class="key total">{t(COPY.crdKeyTotal, $lang)}</span>
             <span class="key housing">{t(COPY.crdKeyHousing, $lang)}</span>
             <span class="key consumer">{t(COPY.crdKeyConsumer, $lang)}</span>
+            <span>{t(COPY.crdAxisBn, $lang)}</span>
           </figcaption>
         </figure>
         <p class="note">
@@ -1740,6 +1741,7 @@
           <figcaption>
             <span class="key">{t(COPY.crdKeyHeld, $lang)}</span>
             <span class="key consumer">{t(COPY.crdKeyOwedBsi, $lang)}</span>
+            <span>{t(COPY.crdAxisBn, $lang)}</span>
           </figcaption>
         </figure>
         <p class="note">
@@ -2194,8 +2196,8 @@
   {#if arrears}
     <section id="arrears">
       <h2>
-        <span class="l-bg">Колко от кредитите не се връщат</span>
-        <span class="l-en">How much of it is not being repaid</span>
+        <span class="l-bg">Колко от кредитите не се обслужват редовно</span>
+        <span class="l-en">How much of it is not being repaid on time</span>
       </h2>
       <div class="stats">
         <div class="stat wide">

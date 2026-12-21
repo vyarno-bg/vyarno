@@ -2864,10 +2864,10 @@ export const COPY = {
     bg: "максимална вноска като дял от нетния доход",
     en: "most of net income that may go to the payment",
   },
-  howKMaturity: { bg: "максимален срок", en: "maximum term" },
+  howKMaturity: { bg: "максимален срок в години", en: "maximum term, in years" },
   howKObserved: {
-    bg: "колко от дохода отива за вноска при новите кредити",
-    en: "how much of income goes to the payment on new loans",
+    bg: "средно колко от дохода отива за вноска при новите кредити",
+    en: "how much of income goes to the payment on new loans, on average",
   },
   howKEurM2: { bg: "медианна цена на кв. м в София", en: "median €/m² in Sofia" },
   howKUnemp: { bg: "безработица, сезонно изгладена", en: "unemployment, seasonally adjusted" },
@@ -3911,9 +3911,11 @@ export const COPY = {
     bg: "толкова от новото жилищно кредитиране е с лихва, която банката може да промени до година",
     en: "that much of new home lending carries a rate the bank can change within a year",
   },
+  // Of new HOME lending, and against a loan for a purchase made now: «купено
+  // ново жилище» reads as a newly built one.
   crdKReneg: {
-    bg: "толкова от новото кредитиране е предоговорен стар кредит, а не купено ново жилище",
-    en: "that much of new lending is an old loan repriced, not a home newly bought",
+    bg: "толкова от новото жилищно кредитиране е предоговорен стар кредит, а не заем за жилище, което се купува сега",
+    en: "that much of new home lending is an old loan repriced, not a loan for a home being bought now",
   },
   // The fixation table. The label names the box for a reader who lands on it
   // by keyboard, so it says what the rows ARE rather than repeating the heading.
@@ -3940,7 +3942,9 @@ export const COPY = {
     bg: "кредитна карта, ако не изплатиш всичко до края на гратисния период",
     en: "a credit card, if you do not clear it before the interest-free period ends",
   },
-  crdPConsumer: { bg: "потребителски кредит", en: "a consumer loan" },
+  // «нов» because the table of what is owed prints the rate on the consumer
+  // loans already running, which is a different rate.
+  crdPConsumer: { bg: "нов потребителски кредит", en: "a new consumer loan" },
   crdPOverdraft: { bg: "овърдрафт и револвиращ кредит", en: "an overdraft or a revolving line" },
   crdPDepositTerm: {
     bg: "срочен депозит, това плаща банката на теб",
@@ -3960,7 +3964,16 @@ export const COPY = {
     bg: "Лихви по кредити и депозити в България. Свалени от нас на {d}",
     en: "Interest rates on loans and deposits in Bulgaria. We fetched them on {d}",
   },
-  crdGlanceConsumerAprc: { bg: "ГПР по потребителските кредити", en: "APRC on consumer loans" },
+  crdGlanceConsumerAprc: {
+    bg: "ГПР по новите потребителски кредити",
+    en: "APRC on new consumer loans",
+  },
+  // The rate the calculator starts from, said to be an average: read bare it
+  // is the rate a reader expects to be offered.
+  crdKAar: {
+    bg: "средна лихва по новите жилищни кредити",
+    en: "average rate on new home loans",
+  },
   crdGlanceColWhat: { bg: "Какво", en: "What" },
   crdGlanceColRate: { bg: "Лихва", en: "Rate" },
   crdGlanceColSource: { bg: "Период и източник", en: "Period and source" },
@@ -4023,7 +4036,12 @@ export const COPY = {
     bg: "Максималният срок по правилата на БНБ е {max} години, затова сметката е за {max}.",
     en: "BNB's rules set the longest term at {max} years, so the sums are for {max}.",
   },
-  crdReceipt: { bg: "Кредитът, ред по ред", en: "The loan, line by line" },
+  // A variable rate moves, so the payment and the total are what the loan
+  // costs if the rate holds, and the caption says so above the figures.
+  crdReceipt: {
+    bg: "Кредитът, ред по ред, ако лихвата не се промени",
+    en: "The loan, line by line, if the rate does not change",
+  },
   crdColLine: { bg: "Ред", en: "Line" },
   crdRowLoan: { bg: "Кредит", en: "Loan" },
   crdRowTerm: { bg: "Срок", en: "Term" },
@@ -4109,6 +4127,8 @@ export const COPY = {
   crdKeyConsumer: { bg: "потребителски", en: "consumer" },
   crdKeyTotal: { bg: "общо", en: "all of it" },
   crdStockUnit: { bg: "млн. евро", en: "million euro" },
+  // The unit of a chart whose axis is in billions and says only «10, 20».
+  crdAxisBn: { bg: "в млрд. €", en: "in bn EUR" },
   // The card and the overdraft each carry an amount from a different publisher
   // than their rate, so the amount gets its own line rather than sharing one.
   //
@@ -4155,8 +4175,8 @@ export const COPY = {
   // money already in one is actually earning. Most of it was locked in when
   // deposits paid nothing, which is why the second is a third of the first.
   crdDepositNew: {
-    bg: "са вложени този месец",
-    en: "was paid into a new deposit this month",
+    bg: "са вложени в нови депозити през същия месец",
+    en: "was paid into new deposits in the same month",
   },
   crdDepositStock: {
     bg: "а по вече вложените пари банката плаща",
@@ -4245,7 +4265,9 @@ export const COPY = {
   // under it (`view/salary.js#salaryPresets`). Named for what they are.
   salPresetsK: { bg: "Попълни с публикувана сума", en: "Fill in a published figure" },
   salPresetMinWage: { bg: "Минимална заплата", en: "Minimum wage" },
-  salPresetAverage: { bg: "Средна заплата", en: "Average wage" },
+  // «брутна» because the box beside it may be asking for a net: an average
+  // read as take-home pay is the commonest wrong reading of it.
+  salPresetAverage: { bg: "Средна брутна заплата", en: "Average gross wage" },
   salPresetCeiling: { bg: "Осигурителен таван", en: "Insurance ceiling" },
   salPresetNsi: { bg: "НСИ, {period}", en: "NSI, {period}" },
   salPrompt: {
@@ -4261,32 +4283,47 @@ export const COPY = {
   salPeriodK: { bg: "Сумите са за", en: "Amounts for" },
   salPerMonth: { bg: "на месец", en: "a month" },
   salPerYear: { bg: "на година", en: "a year" },
-  // The bar under the three figures (`Salary.svelte#costBar`).
-  salCostHead: { bg: "Цената на труда: {cost} {per}", en: "What the job costs: {cost} {per}" },
+  // The deductions as a share, said to be of the gross: bare, «22,4%» is read
+  // against the net the reader is looking at.
+  salDeductShare: { bg: "{pct} от брутото", en: "{pct} of gross" },
+  // The bar under the three figures (`Salary.svelte#costBar`). Its shares are
+  // of what the employer pays, and the caption has to say so: a bare share
+  // beside «данък» reads as the tax rate, which is a different figure.
+  salCostHead: {
+    bg: "Работодателят плаща общо {cost} {per} и ето накъде отиват",
+    en: "The employer pays {cost} {per} in all and this is where it goes",
+  },
   salPartNet: { bg: "нетна заплата", en: "net pay" },
   salPartTax: { bg: "данък върху дохода", en: "income tax" },
   salPartEmployee: { bg: "твоите осигуровки", en: "your contributions" },
   salPartEmployer: { bg: "осигуровки от работодателя", en: "employer's contributions" },
   salCostAlt: {
-    bg: "Цената на труда {cost} {per}: {net} ({netPct}) стигат до теб, {tax} ({taxPct}) са данък, {emp} ({empPct}) са твоите осигуровки и {er} ({erPct}) са осигуровките на работодателя.",
-    en: "The job costs {cost} {per}: {net} ({netPct}) reaches you, {tax} ({taxPct}) is tax, {emp} ({empPct}) is your contributions and {er} ({erPct}) is the employer's.",
+    bg: "Работодателят плаща общо {cost} {per}: {net} ({netPct}) стигат до теб, {tax} ({taxPct}) са данък, {emp} ({empPct}) са твоите осигуровки и {er} ({erPct}) са осигуровките на работодателя.",
+    en: "The employer pays {cost} {per} in all: {net} ({netPct}) reaches you, {tax} ({taxPct}) is tax, {emp} ({empPct}) is your contributions and {er} ({erPct}) is the employer's.",
   },
   salCostTzpb: {
-    bg: "Сметнато с вноска за трудова злополука {min}; според дейността на фирмата тя стига до {max}, а цената на труда до {high}.",
-    en: "Counted with the work-accident contribution at {min}; depending on what the firm does it goes up to {max}, and the cost of the job up to {high}.",
+    bg: "Сметнато с вноска за трудова злополука {min}; според дейността на фирмата тя стига до {max}, а общата сума до {high}.",
+    en: "Counted with the work-accident contribution at {min}; depending on what the firm does it goes up to {max}, and the total up to {high}.",
   },
-  // One sentence over each table; the rest is under «Как е сметнато».
+  // One sentence over each table; the rest is under «Как е сметнато». The
+  // ceiling caps the pay contributions are charged on, and the tax is on the
+  // pay after them: «остатъка» straight after the ceiling reads as the pay
+  // above it.
   salPayslipIntro: {
-    bg: "Осигуровките се смятат до тавана от {cap} на месец, а данъкът е {tax}% от остатъка.",
-    en: "Contributions are charged up to the {cap} monthly ceiling, and the tax is {tax}% of what is left.",
+    bg: "Осигуровките се смятат върху заплатата до тавана от {cap} на месец. Данъкът е {tax}% от това, което остане след тях.",
+    en: "Contributions are charged on pay up to the {cap} monthly ceiling. The tax is {tax}% of what is left after them.",
   },
   salEmployerIntro: {
     bg: "Отгоре работодателят плаща още {rate} до същия таван и {range} за трудова злополука.",
     en: "On top, the employer pays another {rate} up to the same ceiling and {range} for work accidents.",
   },
+  // The caveat before the tables rather than in the fold under them: a reader
+  // told they are «22% под» an average hears «under most people», which an
+  // average does not say. No share in it: this page loads no distribution to
+  // back one (`sectorAverageFlatters` is the sentence that does, on `/`).
   salAveragesIntro: {
-    bg: "Брутото е на НСИ, а нетото до него е наша сметка по ставките за {year} г.",
-    en: "The gross is NSI's, and the net beside it is our conversion at the {year} rates.",
+    bg: "Средната не е типичната заплата и не казва колко души изкарват под нея. Брутото е на НСИ, а нетото до него е наша сметка по ставките за {year} г.",
+    en: "An average is not the typical pay and does not say how many people earn less than it. The gross is NSI's, and the net beside it is our conversion at the {year} rates.",
   },
   salTagline: { bg: "заплатата", en: "pay" },
   // Under the calculator's pay field, and the way back from the page to it.
@@ -4390,12 +4427,12 @@ export const COPY = {
   dealMonthK: { bg: "месец", en: "month" },
   dealYearK: { bg: "година", en: "year" },
   dealHomesUsedK: {
-    bg: "Жилища, които вече продаде без данък през {y} г. като държани над {n} години",
-    en: "Homes you already sold tax-free in {y} as held over {n} years",
+    bg: "Колко жилища вече продаде през {y} г. без данък, защото бяха твои над {n} години",
+    en: "How many homes you already sold tax-free in {y}, having owned them over {n} years",
   },
   dealAnyUsedK: {
-    bg: "Имоти, които вече продаде без данък през {y} г. като държани над {n} години",
-    en: "Properties you already sold tax-free in {y} as held over {n} years",
+    bg: "Колко имота вече продаде през {y} г. без данък, защото бяха твои над {n} години",
+    en: "How many properties you already sold tax-free in {y}, having owned them over {n} years",
   },
   dealReceiptBuy: {
     bg: "Разходите на купувача, ред по ред",
@@ -4509,9 +4546,11 @@ export const COPY = {
     bg: "Цената €{price} и разходите по сделката €{costs}.",
     en: "The price of €{price} and €{costs} in costs of the deal.",
   },
+  // The loan is an assumption of the sums, the most БНБ's limit permits, and
+  // is said as one: «банката може да даде» reads as what a bank will lend.
   dealBuyWithLoan: {
-    bg: "Банката може да даде до €{loan}, {ltv}% от цената. Остават самоучастие €{down} и разходите по сделката €{costs}.",
-    en: "The bank can lend up to €{loan}, {ltv}% of the price. That leaves a down payment of €{down} and €{costs} in costs of the deal.",
+    bg: "Сметката е с най-големия кредит, който БНБ позволява, €{loan} или {ltv}% от цената. Остават самоучастие €{down} и разходите по сделката €{costs}.",
+    en: "The sums take the largest loan BNB allows, €{loan} or {ltv}% of the price. That leaves a down payment of €{down} and €{costs} in costs of the deal.",
   },
   dealBuyPayment: {
     bg: "Вноската е €{pm} на месец за {t} години при лихва {r}%.",
@@ -4548,7 +4587,12 @@ export const COPY = {
     bg: "Напиши нетната си заплата и ще видиш каква част от нея е вноската.",
     en: "Type your net pay and you will see what share of it the payment is.",
   },
-  dealSellKeptK: { bg: "остават ти след сделката", en: "you keep after the deal" },
+  // What was taken off, named: a seller still repaying a loan on the home
+  // reads «след сделката» as the money in hand, and the loan is not in it.
+  dealSellKeptK: {
+    bg: "остават ти след данъка и комисионата",
+    en: "you keep after the tax and the commission",
+  },
   dealSaleExemptA: {
     bg: "Продажбата не се облага: жилището е твое повече от {n} години и е първото такова, продадено през годината.",
     en: "The sale is not taxed: the home has been yours for more than {n} years and is the first such home sold this year.",

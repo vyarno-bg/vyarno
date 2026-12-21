@@ -304,7 +304,9 @@
         <div class="stat">
           <strong class:blank={!split}>{split ? cents(split.deductions) : ""}</strong>
           <span class="lbl">
-            {t(COPY.payslipDeduct, $lang)}{split ? ` · ${pct1(split.effectiveRatePct)}` : ""}
+            {t(COPY.payslipDeduct, $lang)}{split
+              ? ` · ${t(COPY.salDeductShare, $lang, { pct: pct1(split.effectiveRatePct) })}`
+              : ""}
           </span>
         </div>
       </div>
@@ -584,16 +586,15 @@
         <span class="l-bg">
           Нетото е наша сметка: брутната заплата на НСИ без осигуровките и данъка по ставките
           отгоре. Не е средното нето на хората в областта, защото осигуровките спират при тавана и
-          нетото на една средна не е средна на нетата. Средната също не казва колко души изкарват
-          под нея. Колоната с твоето нето се смята само на това устройство.
+          нетото на една средна не е средна на нетата. Колоната с твоето нето се смята само на това
+          устройство.
           <a href="/legal/#sources">{COPY.oursMoreK.bg} →</a>
         </span>
         <span class="l-en">
           The net is our conversion: NSI's gross less the contributions and tax at the rates above.
           It is not the average net of the people in the oblast, because contributions stop at the
-          ceiling and the net of an average is not the average of the nets. Nor does an average say
-          how many people earn less than it. The column with your net is worked out on this device
-          only.
+          ceiling and the net of an average is not the average of the nets. The column with your net
+          is worked out on this device only.
           <a href="{langHref('/legal/', 'en')}#sources">{COPY.oursMoreK.en} →</a>
         </span>
       </p>
