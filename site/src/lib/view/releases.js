@@ -198,7 +198,7 @@ export const LEADS = Object.freeze({
   cityPrice: { href: "/market/#m2", figure: (_, tiles) => tiles.cities },
   houseMarket: { href: "/market/", figure: deals },
   houseMarketStructure: { href: "/market/#tenure", figure: owners },
-  nsiHousing: { href: "/market/", figure: (_, tiles) => retold(tiles.market, COPY.calFigHomes) },
+  nsiHousing: { href: "/market/", figure: (_, tiles) => tiles.market },
   mortgage: { href: "/credit/", figure: (_, tiles) => tiles.credit },
   credit: { href: "/credit/", figure: consumerRate },
   unemployment: { href: "/how/", figure: jobless },

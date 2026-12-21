@@ -129,13 +129,22 @@ test("a figure for another period than the entry's names it, in the title and th
   const year = row({
     figure: {
       value: { bg: "63,2%", en: "63.2%" },
-      what: { bg: "от цените в ЕС", en: "of the EU's price level" },
+      what: {
+        bg: "цените у нас, ако в ЕС средно са 100%",
+        en: "prices here, if the EU average is 100%",
+      },
       period: { bg: "2025 г.", en: "2025" },
     },
   });
   const want = {
-    bg: ["Инфлация, ноември 2026 г.: 63,2% (2025 г.)", "63,2% от цените в ЕС, 2025 г. Изтеглено"],
-    en: ["Inflation, November 2026: 63.2% (2025)", "63.2% of the EU's price level, 2025. Fetched"],
+    bg: [
+      "Инфлация, ноември 2026 г.: 63,2% (2025 г.)",
+      "63,2% цените у нас, ако в ЕС средно са 100%, 2025 г. Изтеглено",
+    ],
+    en: [
+      "Inflation, November 2026: 63.2% (2025)",
+      "63.2% prices here, if the EU average is 100%, 2025. Fetched",
+    ],
   };
   for (const lang of LANGS) {
     const xml = atomFeed([year], lang);

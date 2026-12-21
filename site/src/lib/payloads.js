@@ -289,7 +289,9 @@ export const PAYLOADS = Object.freeze(
       // because a €/m² average moves slowly enough that a month's lag is not a
       // wrong number, only a slightly old one.
       cadenceDays: 92,
-      name: { bg: "Цени на жилищата по градове", en: "Home prices by city" },
+      // «В обявите» in the name, because the calendar, the data panel and the
+      // late notice quote it beside a figure that is an asking price.
+      name: { bg: "Цени в обявите за жилища по градове", en: "Asking prices for homes by city" },
       feeds: {
         bg: "цената на квадратен метър в твоя град, колко струва жилище и сравнението между градовете",
         en: "the €/m² in your city, what a home costs, and the comparison between cities",

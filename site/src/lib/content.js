@@ -286,20 +286,22 @@ export const COPY = {
   // What each tool answers, in one line under its name. A promise the page
   // keeps on its first screen, never a feature list: the tile is read in the
   // second it takes to decide whether to tap.
-  navCalcSays: { bg: "Колко е поскъпнал твоят живот", en: "How much dearer your own life got" },
+  navCalcSays: { bg: "Колко е поскъпнал животът ти", en: "How much dearer your own life got" },
   navPricesSays: { bg: "Какво поскъпна от еврото насам", en: "What got dearer since the euro" },
   navSalarySays: { bg: "От бруто до нето, ред по ред", en: "From gross to net, line by line" },
   navMarketSays: {
     bg: "Цените на жилищата у нас и в ЕС",
     en: "Home prices here and across the EU",
   },
+  // «В обявите»: the figure under it is what sellers ask, and a bare «цената»
+  // reads as what a home sells for, which nobody publishes per city.
   navCitiesSays: {
-    bg: "Цената на квадратен метър във всеки град",
-    en: "The price of a square metre in each city",
+    bg: "Цената на квадратен метър в обявите във всеки град",
+    en: "The asking price of a square metre in each city",
   },
   navDealSays: {
-    bg: "Нотариус, данък и вписване за твоята цена",
-    en: "Notary, tax and registration at your price",
+    bg: "Нотариус, данък и вписване при покупка на жилище",
+    en: "Notary, tax and registration when you buy a home",
   },
   navCreditSays: {
     bg: "Лихвите и колко струва един кредит",
@@ -324,23 +326,36 @@ export const COPY = {
   // The live figure a tile carries, each beside what it counts and over whose
   // it is. `view/nav.js` decides which figure and whether it is fresh enough to
   // show; these only say it. The period is a slot, never a word in the string.
-  navFigCalc: { bg: "официална инфлация", en: "official inflation" },
+  // A tile is read without its page, so each says over what span, where and
+  // whose: a bare «6,0%» reads as this year's, a bare «2505 €» as a sale price.
+  navFigCalc: { bg: "официална инфлация за 12 месеца", en: "official inflation over 12 months" },
   navFigPrices: {
-    bg: "всички стоки и услуги, от еврото насам",
-    en: "all goods and services, since the euro",
+    bg: "цените средно, от еврото насам",
+    en: "prices on average, since the euro",
   },
   navFigSalary: {
-    bg: "нето от минималната заплата {gross}",
-    en: "net from the {gross} minimum wage",
+    bg: "на ръка от минималната заплата {gross} бруто",
+    en: "take-home from the {gross} gross minimum wage",
   },
-  navFigMarket: { bg: "за година", en: "over a year" },
-  navFigCities: { bg: "{city}, на м²", en: "{city}, per m²" },
-  navFigCredit: { bg: "лихва по нови жилищни кредити", en: "on new home loans" },
-  navFigEurope: { bg: "от цените в ЕС", en: "of the EU's price level" },
+  navFigMarket: {
+    bg: "цените на жилищата в страната за година",
+    en: "home prices across the country, over a year",
+  },
+  navFigCities: { bg: "на м² в обявите, {city}", en: "asking price per m², {city}" },
+  navFigCredit: {
+    bg: "средна лихва по новите жилищни кредити",
+    en: "average rate on new home loans",
+  },
+  // How to read the unit goes with the figure, or 63,2% is a share of
+  // something the reader has to guess.
+  navFigEurope: {
+    bg: "цените у нас, ако в ЕС средно са 100%",
+    en: "prices here, if the EU average is 100%",
+  },
   // The deal's sample, in the words of the boxes a reader would leave as they
   // are on `/sdelka/` to get the same receipt, and the four acts its lines
   // cite, short enough for a tile half a phone wide.
-  navFigDeal: { bg: "разходи при {price}", en: "in costs at {price}" },
+  navFigDeal: { bg: "разходи на купувача при цена {price}", en: "buyer's costs on a {price} home" },
   navFigDealAssumes: {
     bg: "данък {pct}% като в София, без кредит и брокер",
     en: "Sofia's {pct}% transfer tax, no loan, no broker",
@@ -374,18 +389,20 @@ export const COPY = {
   // publisher did not give (`view/calendar.js#windowWords` assembles them).
   calH1: { bg: "Кога излизат числата", en: "When the figures come out" },
   calLede: {
-    bg: "Кои числа обновихме последно и кога да очакваш следващите. Сроковете напред показват кога всяка институция обикновено публикува, според досегашните ѝ издания.",
-    en: "Which figures we refreshed last, and when to expect the next ones. The windows ahead show when each publisher usually releases, going by its past releases.",
+    bg: "Кои числа обновихме последно и кога обикновено излизат следващите.",
+    en: "Which figures we refreshed last, and when the next ones usually come out.",
   },
-  calLatestH: { bg: "Последно", en: "Latest" },
+  calLatestH: { bg: "Последно обновени", en: "Refreshed last" },
   calLatestNote: {
-    bg: "Най-новото е най-горе. Датата е денят, в който изтеглихме числата.",
-    en: "Newest first. The date is the day we fetched the figures.",
+    bg: "Най-новото е най-горе. Датата е денят, в който изтеглихме числата, и може да е след деня, в който са публикувани.",
+    en: "Newest first. The date is the day we fetched the figures, which can be later than the day they came out.",
   },
-  calNextH: { bg: "Очаквай", en: "Coming up" },
+  // What a window is NOT comes first: a heading telling the reader to expect,
+  // over a list of days, reads as a date we promise.
+  calNextH: { bg: "Следващите числа", en: "Coming up" },
   calNextNote: {
-    bg: "Най-горе е това, което по обичайния си ритъм трябва да излезе най-скоро.",
-    en: "First is what its usual rhythm brings soonest.",
+    bg: "Денят го определя институцията. Тук е обичайният ѝ срок според досегашните издания, а не обещание. Най-горе е това, което обикновено излиза най-скоро.",
+    en: "The publisher sets the day. Shown here is its usual window, going by its past releases, and not a promise. First is what usually comes out soonest.",
   },
   calNext: { bg: "Следват данните за {p}", en: "Next: the figures for {p}" },
   calOnPage: { bg: "Към страницата: {page}", en: "On the page: {page}" },
@@ -404,8 +421,8 @@ export const COPY = {
   calOfficialEurostat: { bg: "Календарът на Евростат", en: "Eurostat's release calendar" },
   calOfficialEcb: { bg: "Календарът на ЕЦБ", en: "The ECB's statistical calendar" },
   calWhyPayroll: {
-    bg: "Таблицата се сменя, когато се смени законът, обикновено от 1 януари. Законът за бюджета на ДОО се приема за една година и важи до 31 декември.",
-    en: "The table changes when the law does, usually on 1 January. The social security budget act is passed for one year and applies until 31 December.",
+    bg: "Числата се сменят, когато се смени законът, обикновено от 1 януари. Законът за бюджета на държавното обществено осигуряване се приема за една година и важи до 31 декември.",
+    en: "The figures change when the law does, usually on 1 January. The social security budget act is passed for one year and applies until 31 December.",
   },
   calWhyCityPrice: {
     bg: "Тези цени обновяваме на ръка, около веднъж на тримесечие, защото имот.bg не допуска сървърите, от които се обновява всичко останало.",
@@ -416,11 +433,13 @@ export const COPY = {
     bg: "Всеки срок напред е събран от дните, в които институцията е публикувала досега. Числото може да излезе и по-рано, и по-късно. Ако мине седмица след обичайния му ритъм без ново, пишем „закъснява спрямо обичайното“. Това се смята по часовника на устройството ти, когато отвориш страницата.",
     en: "Each window ahead is put together from the days the publisher has released on so far. A figure can come earlier or later. If a week passes beyond its usual rhythm with nothing new, we say it is later than usual. That is worked out by your device's clock when you open the page.",
   },
-  // «Последно» as Atom (`scripts/gen-feed.mjs`). The title is also every
-  // entry's `<link rel="alternate">` title, which a reader's feed client shows.
+  // «Последно обновени» as Atom (`scripts/gen-feed.mjs`). The title is also
+  // every entry's `<link rel="alternate">` title, which a feed client shows.
+  // The link names the app a reader would need: «четец» and Atom alone mean
+  // nothing to somebody who has never followed a feed.
   calFeed: {
-    bg: "Следи новите числа в четец за новини (Atom)",
-    en: "Follow new figures in a feed reader (Atom)",
+    bg: "Следи новите числа в приложение за новини (емисия Atom)",
+    en: "Follow new figures in a news-reader app (Atom feed)",
   },
   calFeedTitle: { bg: "Вярно · новите числа", en: "Vyarno · new figures" },
   calFeedSubtitle: {
@@ -435,10 +454,6 @@ export const COPY = {
     bg: "„{name}“: групата, поскъпнала най-много за 12 месеца",
     en: "“{name}”: the group whose prices rose most over 12 months",
   },
-  calFigHomes: {
-    bg: "цените на жилищата в страната за година",
-    en: "home prices across the country, over a year",
-  },
   calFigRiser: {
     bg: "{name}: най-голямото поскъпване от еврото насам сред всичко с дял над {w} от кошницата",
     en: "{name}: the biggest rise since the euro among items above {w} of the basket",
@@ -446,7 +461,10 @@ export const COPY = {
   calFigWageIn: { bg: "средна бруто заплата, {region}", en: "average gross wage, {region}" },
   calFigWageAll: { bg: "средна бруто заплата в страната", en: "average gross wage, whole country" },
   calFigOwners: { bg: "от хората живеят в свое жилище", en: "of people live in a home they own" },
-  calFigConsumer: { bg: "лихва по нови потребителски кредити", en: "on new consumer loans" },
+  calFigConsumer: {
+    bg: "средна лихва по новите потребителски кредити",
+    en: "average rate on new consumer loans",
+  },
   // What the masthead's wordmark is subtitled with, page by page. A tagline is
   // a prop rather than markup inside the header because the header is shared
   // and this is the one word in it that is about WHICH page you are on — and a
@@ -4630,33 +4648,35 @@ export const COPY = {
   prcTagline: { bg: "цените", en: "prices" },
   // One line on a phone in both languages: a second is a list row off screen.
   prcH1: { bg: "Какво поскъпна", en: "What costs more" },
-  // One lead per window. «От еврото насам» names its own start, and its end is
-  // the caption's month, so that lead spends no line of a phone on the months.
-  // The two tiles under it carry the direction (`view/prices.js#headlineMovers`).
+  // One lead per window, ending on what the figures under it are: the two
+  // tiles print a figure and a name (`view/prices.js#headlineMovers`), and a
+  // lead ending on «кошницата» has the figure read as a share. Two lines on a
+  // 360px phone, or the first row goes under the fold.
   prcTopEuro: {
-    bg: "Най-голямата промяна от еврото насам, сред всичко с дял над {w} от кошницата:",
-    en: "The biggest change since the euro, among items above {w} of the basket:",
+    bg: "Сред всичко с дял над {w} от кошницата, най-голямата промяна от еврото насам:",
+    en: "Among items above {w} of the basket, the biggest change since the euro:",
   },
   prcTopY1: {
-    bg: "Най-голямата промяна за 12 месеца до {to}, сред всичко с дял над {w} от кошницата:",
-    en: "The biggest change over the 12 months to {to}, among items above {w} of the basket:",
+    bg: "Сред всичко с дял над {w} от кошницата, най-голямата промяна за 12 месеца до {to}:",
+    en: "Among items above {w} of the basket, the biggest change over the 12 months to {to}:",
   },
   prcTopLong: {
-    bg: "Най-голямата промяна от {from} до {to}, сред всичко с дял над {w} от кошницата:",
-    en: "The biggest change from {from} to {to}, among items above {w} of the basket:",
+    bg: "Сред всичко с дял над {w} от кошницата, най-голямата промяна от {from} до {to}:",
+    en: "Among items above {w} of the basket, the biggest change from {from} to {to}:",
   },
   prcRose: { bg: "поскъпна най-много: ", en: "rose the most: " },
   prcFell: { bg: "поевтиня най-много: ", en: "fell the most: " },
   prcSearchLabel: { bg: "Търси", en: "Search" },
   prcSearchHint: { bg: "хляб, ток, нафта, сирене", en: "bread, electricity, diesel, cheese" },
-  // The rows on screen, a folded parent and child counted once.
-  prcCountAll: { bg: "Всички {n} стоки и услуги", en: "All {n} items" },
-  prcCount: { bg: "{k} от {n}", en: "{k} of {n} items" },
+  // The rows on screen, a folded parent and child counted once. Rows, because
+  // the groups that sum the others are counted with the goods and services.
+  prcCountAll: { bg: "Всички {n} реда, с групите", en: "All {n} rows, groups included" },
+  prcCount: { bg: "{k} от {n}", en: "{k} of {n} rows" },
   // Never echoes the query: what a reader typed goes to the input and to
   // `view/prices.js#queryTerms`, and nowhere else (`site/AGENTS.md`).
   prcNone: { bg: "Нищо не отговаря.", en: "Nothing matches." },
   // Under the first rows of the whole list (`view/prices.js#listCut`).
-  prcShowAll: { bg: "Покажи всичките {n}", en: "Show all {n}" },
+  prcShowAll: { bg: "Покажи всичките {n} реда", en: "Show all {n} rows" },
   // The ask is the way back to the box (`JumpTo`).
   prcNoneTry: {
     bg: "Опитай с една дума или с началото ѝ.",
@@ -4667,12 +4687,14 @@ export const COPY = {
   // calculator names it (`PRICE_GROUP_NAMES`).
   prcGroupsLabel: { bg: "Групи", en: "Groups" },
   prcGroupAll: { bg: "Всички", en: "All" },
-  prcCountGroup: { bg: "{n} стоки и услуги в „{g}“", en: "{n} items in “{g}”" },
-  prcCountIn: { bg: "{k} от {n} в „{g}“", en: "{k} of {n} items in “{g}”" },
+  prcCountGroup: { bg: "{n} реда в „{g}“", en: "{n} rows in “{g}”" },
+  prcCountIn: { bg: "{k} от {n} в „{g}“", en: "{k} of {n} rows in “{g}”" },
   prcNoneIn: { bg: "В „{g}“ нищо не отговаря.", en: "Nothing in “{g}” matches." },
   prcNoneAll: { bg: "Търси във всички групи", en: "Search every group" },
   prcWinLabel: { bg: "Период", en: "Period" },
-  prcWinEuro: { bg: "от еврото", en: "since the euro" },
+  // «Насам», as the calculator names it: a bare «от еврото» reads as «because
+  // of the euro», which is the one thing the index cannot tell.
+  prcWinEuro: { bg: "от еврото насам", en: "since the euro" },
   prcWinY1: { bg: "12 месеца", en: "12 months" },
   prcWinLong: { bg: "от {y}", en: "since {y}" },
   prcSortLabel: { bg: "Подреди", en: "Order" },
@@ -4708,9 +4730,11 @@ export const COPY = {
   prcTotalMeta: { bg: "средната кошница за България", en: "the average Bulgarian basket" },
   // A row's change in money, under its name (`view/prices.js#priceStory`).
   // 100 € stands for any amount: the index is a ratio of two readings.
+  // The sentence a reader quotes, so it carries the euro's caveat itself: the
+  // lead above the list has no line for it on a phone's first screen.
   prcMoneyEuro: {
-    bg: "Каквото струваше 100 € през {from}, последния месец преди еврото, през {to} струва {v}.",
-    en: "What cost €100 in {from}, the last month before the euro, costs {v} in {to}.",
+    bg: "Каквото струваше 100 € през {from}, последния месец преди еврото, през {to} струва {v}. Колко от разликата е заради еврото, индексът не казва.",
+    en: "What cost €100 in {from}, the last month before the euro, costs {v} in {to}. The index does not say how much of the difference is down to the euro.",
   },
   prcMoneyLong: {
     bg: "Каквото струваше 100 € през {from}, през {to} струва {v}.",
@@ -4726,8 +4750,8 @@ export const COPY = {
   },
   // The readings the sentences above are worked out from (P3).
   prcStoryInputs: {
-    bg: "Индекс на Евростат, {b} = 100: {list}.",
-    en: "Eurostat's index, {b} = 100: {list}.",
+    bg: "Сметнато от индекса на Евростат, в който {b} е 100: {list}.",
+    en: "Worked out from Eurostat's index, on which {b} is 100: {list}.",
   },
   prcStoryReading: { bg: "{v} за {m}", en: "{v} for {m}" },
   prcStoryCheck: { bg: "Индексът в Евростат", en: "The index at Eurostat" },
@@ -4748,10 +4772,12 @@ export const COPY = {
     bg: "† Името е наш превод на етикета на Евростат.",
     en: "† The Bulgarian name is our translation of Eurostat's label.",
   },
-  prcSplitHead: { bg: "Кой определя цената?", en: "Who sets the price?" },
+  // Parts and never halves: «половина» reads as 50%, and the shares are
+  // Eurostat's, printed under each name.
+  prcSplitHead: { bg: "Кошницата, разделена на две", en: "The basket split in two" },
   prcSplitLede: {
-    bg: "Евростат разделя кошницата на две по три начина. Двете половини на всяко деление заедно са цялата кошница.",
-    en: "Eurostat split the basket in two, three different ways. The two halves of each split together make up the whole basket.",
+    bg: "Евростат дели кошницата на две части по три начина. Делът на всяка част е под името ѝ, а двете заедно са цялата кошница.",
+    en: "Eurostat split the basket in two, three different ways. Each part's share is under its name, and the two together make up the whole basket.",
   },
   // `prc_hicp_esms`, read 2026-12-20: «set or affected by decisions of
   // government bodies». Said once, in their words.
@@ -4760,10 +4786,10 @@ export const COPY = {
     en: "Administered prices are those set, or affected, by decisions of government bodies.",
   },
   prcSplitCaption: {
-    bg: "Промяна на цената на всяка половина, до {to}. Източник: Евростат.",
-    en: "Price change of each half, to {to}. Source: Eurostat.",
+    bg: "Промяна на цените във всяка част, до {to}. Източник: Евростат.",
+    en: "Price change in each part, to {to}. Source: Eurostat.",
   },
-  prcSplitColPart: { bg: "Половина от кошницата", en: "Half of the basket" },
+  prcSplitColPart: { bg: "Част от кошницата", en: "Part of the basket" },
   prcToCalc: {
     bg: "Колко от това е твоята инфлация, зависи от това за какво харчиш. Калкулаторът я смята с твоята кошница.",
     en: "How much of this is your inflation depends on what you spend on. The calculator works it out with your own basket.",

@@ -1004,6 +1004,13 @@
     border-radius: var(--radius);
     cursor: pointer;
   }
+  /* The three windows hold one row on a 320px phone, where «от еврото
+     насам» at the wider padding pushes the third onto a second. */
+  @media (max-width: 359.98px) {
+    .seg button {
+      padding: 0 7px;
+    }
+  }
   .seg button[aria-pressed="true"] {
     color: var(--real-ink);
     background: var(--real-soft);

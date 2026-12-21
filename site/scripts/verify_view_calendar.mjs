@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * What `/kalendar/` does with its rows in the reader's tab: the order of
- * «Последно», the entries of «Очаквай», the late mark, and a window in words.
+ * «Последно обновени», the entries of «Следващите числа», the late mark, and a
+ * window in words.
  *
  * The words are pinned as whole sentences for the shapes the table has, so a
  * change to how a run of days is joined is read here as the sentence a reader
@@ -34,7 +35,7 @@ const next = (over = {}) => ({
   ...over,
 });
 
-test("«Последно» is newest first, and the manifest's order between two read on one day", () => {
+test("«Последно обновени» is newest first, and the manifest's order between two read on one day", () => {
   const rows = [
     { key: "a", asOf: "2026-12-03" },
     { key: "b", asOf: "2026-12-20" },

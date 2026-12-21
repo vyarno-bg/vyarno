@@ -121,8 +121,8 @@ test("each tool's figure is the plainest reading of its own field", () => {
   assert.equal(f.market.value.bg, "+15,5%");
   assert.equal(f.cities.value.bg, `2505${NBSP}€`);
   assert.equal(f.cities.value.en, "€2,505");
-  assert.equal(f.cities.what.bg, "София, на м²");
-  assert.equal(f.cities.what.en, "Sofia, per m²");
+  assert.equal(f.cities.what.bg, "на м² в обявите, София");
+  assert.equal(f.cities.what.en, "asking price per m², Sofia");
   assert.equal(f.credit.value.bg, "2,43%", "the tile quotes the AAR, not the APRC or the book");
   assert.equal(f.credit.value.en, "2.43%");
   assert.equal(f.europe.value.bg, "63,2%", "the tile quotes the price level, EU = 100");
@@ -169,7 +169,7 @@ test("the salary tile is the minimum wage's net under the table in force that da
   // 620.20 less 13.78% contributions, less 10% tax on the rest.
   assert.equal(f.salary.value.bg, `481,27${NBSP}€`);
   assert.equal(f.salary.value.en, "€481.27");
-  assert.equal(f.salary.what.en, "net from the €620.20 minimum wage");
+  assert.equal(f.salary.what.en, "take-home from the €620.20 gross minimum wage");
 
   const next = {
     ...PAYROLL,
@@ -216,7 +216,7 @@ test("the deal tile is the receipt at a round price, by the law in force that da
   }
   // The line says the rate is Sofia's, and so does the page's own hint.
   assert.equal(TRANSFER_TAX.maxPct, TRANSFER_TAX.sofia.pct);
-  assert.equal(toolFigures(null, TODAY).deal.what.en, "in costs at €150,000");
+  assert.equal(toolFigures(null, TODAY).deal.what.en, "buyer's costs on a €150,000 home");
 });
 
 test("a missing payload gives no figure, and takes no other tile with it", () => {

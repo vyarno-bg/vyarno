@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Post-build step: write `dist/feed.xml` and `dist/en/feed.xml`, «Последно»
- * from `/kalendar/` as Atom (`view/feed.js#atomFeed`), from the rows the page
- * was built with (`release-rows.mjs`).
+ * Post-build step: write `dist/feed.xml` and `dist/en/feed.xml`, «Последно
+ * обновени» from `/kalendar/` as Atom (`view/feed.js#atomFeed`), from the rows
+ * the page was built with (`release-rows.mjs`).
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
