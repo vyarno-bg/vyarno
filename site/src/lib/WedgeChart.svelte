@@ -31,6 +31,7 @@
   import { lang } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
   import { euro, number, integer } from "$lib/format.js";
+  import { bandsOf, readout } from "$lib/readout.js";
 
   const {
     /** `points`, `capGross`, `peakEffectivePct`, `marginalAbovePct` — the
@@ -38,6 +39,9 @@
     wedge,
     /** One `{index, gross, effectivePct}` per contract, or none at all. */
     markers = [],
+    /** The readout's hint, from a page that prints the curve's numbers as a
+        table under it, which `readout.js` promises of every figure it shows. */
+    read = "",
   } = $props();
 
   const fmt = (x, d = 1) => number(x, d, $lang);
@@ -94,46 +98,60 @@
       ? `${wedgeTrace("marginalPct")} L${wedgeX(wedgeMaxGross).toFixed(1)},${WEDGE_BASE} L${wedgeX(0).toFixed(1)},${WEDGE_BASE} Z`
       : ""
   );
+
+  // One sampled pay at a time, for the readout and for a pointer's tooltip.
+  const places = $derived(wedge.points.map((p) => wedgeX(p.gross) / WEDGE_W));
+  const figures = (p) =>
+    `${t(COPY.howColEffective, $lang)} ${fmt(p.effectivePct)}% · ` +
+    `${t(COPY.howColMarginal, $lang)} ${fmt(p.marginalPct)}%`;
+  const reads = $derived({
+    n: wedge.points.length,
+    places,
+    hint: read,
+    text: (i) => `${money(wedge.points[i].gross)} · ${figures(wedge.points[i])}`,
+  });
+  const readable = (node, params) => (read ? readout(node, params) : {});
 </script>
 
 <!-- Inline SVG, no chart library and no third-party script: the
      CSP the privacy notice depends on stays intact. -->
-<svg
-  class="wedge"
-  viewBox="0 0 {WEDGE_W} {WEDGE_H}"
-  role="img"
-  aria-label={`${
-    $lang === "bg"
-      ? `Колко се удържа от цялата заплата и колко от увеличение, според брутната заплата; осигуровки се плащат до ${fmt0(wedge.capGross)} евро на месец`
-      : `How much is taken from the whole salary and how much from a raise, by gross pay; contributions are paid up to ${fmt0(wedge.capGross)} euro a month`
-  }. ${t(COPY.wedgeChartFigures, $lang, {
-    peak: fmt(wedge.peakEffectivePct),
-    mar: fmt(wedge.marginalAbovePct),
-    end: fmt(wedgeEndEffectivePct),
-    max: money(wedgeMaxGross),
-  })}`}
->
-  <!-- Marks first, chrome on top of nothing: the wash is the
+<div class="plot" use:readable={reads}>
+  <svg
+    class="wedge pane"
+    viewBox="0 0 {WEDGE_W} {WEDGE_H}"
+    role="img"
+    aria-label={`${
+      $lang === "bg"
+        ? `Колко се удържа от цялата заплата и колко от увеличение, според брутната заплата; осигуровки се плащат до ${fmt0(wedge.capGross)} евро на месец`
+        : `How much is taken from the whole salary and how much from a raise, by gross pay; contributions are paid up to ${fmt0(wedge.capGross)} euro a month`
+    }. ${t(COPY.wedgeChartFigures, $lang, {
+      peak: fmt(wedge.peakEffectivePct),
+      mar: fmt(wedge.marginalAbovePct),
+      end: fmt(wedgeEndEffectivePct),
+      max: money(wedgeMaxGross),
+    })}`}
+  >
+    <!-- Marks first, chrome on top of nothing: the wash is the
        marginal rate, the line is the effective rate. -->
-  <path class="wedge-marginal" d={wedgeMarginalArea} />
-  <line
-    class="wedge-base"
-    x1={wedgeX(0)}
-    y1={WEDGE_BASE}
-    x2={wedgeX(wedgeMaxGross)}
-    y2={WEDGE_BASE}
-  />
-  <!-- The ceiling is a threshold, not a gridline, so it is the
+    <path class="wedge-marginal" d={wedgeMarginalArea} />
+    <line
+      class="wedge-base"
+      x1={wedgeX(0)}
+      y1={WEDGE_BASE}
+      x2={wedgeX(wedgeMaxGross)}
+      y2={WEDGE_BASE}
+    />
+    <!-- The ceiling is a threshold, not a gridline, so it is the
        one dashed rule on the plot. -->
-  <line
-    class="wedge-cap"
-    x1={wedgeX(wedge.capGross)}
-    y1={WEDGE_PAD_T - 6}
-    x2={wedgeX(wedge.capGross)}
-    y2={WEDGE_BASE}
-  />
-  <path class="wedge-effective" d={wedgePath} />
-  <!-- P3: a chart axis is a number. Every level, the line's own value at
+    <line
+      class="wedge-cap"
+      x1={wedgeX(wedge.capGross)}
+      y1={WEDGE_PAD_T - 6}
+      x2={wedgeX(wedge.capGross)}
+      y2={WEDGE_BASE}
+    />
+    <path class="wedge-effective" d={wedgePath} />
+    <!-- P3: a chart axis is a number. Every level, the line's own value at
        the frame edge and the ceiling are labelled from `wedge`, never
        written in.
 
@@ -147,48 +165,62 @@
        asymptotically and is still 14.8% at €6000 and 11.4% at €20,000, so
        that misreading turns the one counter-intuitive fact on the chart
        into a false one. -->
-  <text class="wedge-lbl" x={WEDGE_PAD_X + 2} y={wedgeY(wedge.peakEffectivePct) - 6}>
-    {fmt(wedge.peakEffectivePct)}%
-  </text>
-  {#if wedgeShowEndLabel}
+    <text class="wedge-lbl" x={WEDGE_PAD_X + 2} y={wedgeY(wedge.peakEffectivePct) - 6}>
+      {fmt(wedge.peakEffectivePct)}%
+    </text>
+    {#if wedgeShowEndLabel}
+      <text
+        class="wedge-lbl"
+        x={WEDGE_W - WEDGE_PAD_X}
+        y={wedgeY(wedgeEndEffectivePct) - 6}
+        text-anchor="end"
+      >
+        {fmt(wedgeEndEffectivePct)}%
+      </text>
+    {/if}
     <text
       class="wedge-lbl"
       x={WEDGE_W - WEDGE_PAD_X}
-      y={wedgeY(wedgeEndEffectivePct) - 6}
+      y={(wedgeY(wedge.marginalAbovePct) + WEDGE_BASE) / 2}
+      dominant-baseline="middle"
       text-anchor="end"
     >
-      {fmt(wedgeEndEffectivePct)}%
+      {fmt(wedge.marginalAbovePct)}%
     </text>
-  {/if}
-  <text
-    class="wedge-lbl"
-    x={WEDGE_W - WEDGE_PAD_X}
-    y={(wedgeY(wedge.marginalAbovePct) + WEDGE_BASE) / 2}
-    dominant-baseline="middle"
-    text-anchor="end"
-  >
-    {fmt(wedge.marginalAbovePct)}%
-  </text>
-  <text class="wedge-lbl" x={wedgeX(wedge.capGross) + 5} y={WEDGE_BASE + 13}>
-    {money(wedge.capGross)}
-  </text>
-  <!-- The frame's right edge, so the line's value there reads as "at this
+    <text class="wedge-lbl" x={wedgeX(wedge.capGross) + 5} y={WEDGE_BASE + 13}>
+      {money(wedge.capGross)}
+    </text>
+    <!-- The frame's right edge, so the line's value there reads as "at this
        salary" rather than "in the end". -->
-  <text class="wedge-lbl" x={WEDGE_W - WEDGE_PAD_X} y={WEDGE_BASE + 13} text-anchor="end">
-    {money(wedgeMaxGross)}
-  </text>
-  <!-- One marker per earner: each contract sits at its own point on this
+    <text class="wedge-lbl" x={WEDGE_W - WEDGE_PAD_X} y={WEDGE_BASE + 13} text-anchor="end">
+      {money(wedgeMaxGross)}
+    </text>
+    <!-- One marker per earner: each contract sits at its own point on this
        curve, and a marker at their combined pay would stand where nobody in
        the household does. -->
-  {#each markers as e (e.index)}
-    <circle
-      class="wedge-you"
-      cx={wedgeX(Math.min(e.gross, wedgeMaxGross))}
-      cy={wedgeY(e.effectivePct)}
-      r="4"
-    />
-  {/each}
-</svg>
+    {#each markers as e (e.index)}
+      <circle
+        class="wedge-you"
+        cx={wedgeX(Math.min(e.gross, wedgeMaxGross))}
+        cy={wedgeY(e.effectivePct)}
+        r="4"
+      />
+    {/each}
+    {#if read}
+      {#each bandsOf(places) as [from, to], i (wedge.points[i].gross)}
+        <rect
+          class="plot-hit"
+          x={from * WEDGE_W}
+          y="0"
+          width={(to - from) * WEDGE_W}
+          height={WEDGE_H}
+        >
+          <title>{money(wedge.points[i].gross)}: {figures(wedge.points[i])}</title>
+        </rect>
+      {/each}
+    {/if}
+  </svg>
+</div>
 <div class="wedge-key">
   <span class="wk e">
     <span class="l-bg">{COPY.wedgeAxisEff.bg}</span><span class="l-en">{COPY.wedgeAxisEff.en}</span>
@@ -211,6 +243,12 @@
     height: auto;
     margin-top: 10px;
     overflow: visible;
+  }
+  /* What the readout is placed against, and no grid: the plot has no axis
+     column of its own, its labels are drawn inside it. */
+  .plot {
+    display: block;
+    position: relative;
   }
   /* One hue, two forms. Both series measure the same thing — what is
      deducted — so they take the palette's one colour for money leaving you

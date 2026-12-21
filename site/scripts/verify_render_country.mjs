@@ -971,7 +971,26 @@ test(
             return { real, fills: [...new Set(bars.map((b) => getComputedStyle(b).fill))] };
           });
           assert.deepEqual(paint.fills, [paint.real], "the columns are not drawn in --real");
-          await chartsRead(page, { main: "main.how", width, charts: 2 });
+          // The inflation years, unemployment, and the two pay curves.
+          await chartsRead(page, { main: "main.how", width, charts: 4 });
+          // The pay curves are read on their own scale (`readout.js#nearest`),
+          // and below the ceiling every sample has the same rates, so the pay
+          // is what says which sample the readout took.
+          for (const plot of await page.locator("main.how .plot:has(svg.wedge, svg.lc)").all()) {
+            const marks = plot.locator("rect.plot-hit");
+            const count = await marks.count();
+            await plot.scrollIntoViewIfNeeded();
+            for (const j of [1, Math.floor(count / 2), count - 2]) {
+              const mark = await marks.nth(j).boundingBox();
+              await page.mouse.move(mark.x + mark.width / 2, mark.y + mark.height / 2);
+              const pay = (await marks.nth(j).locator("title").textContent()).split(": ")[0];
+              const read = await plot.locator("p.readout").innerText();
+              assert.ok(
+                read.startsWith(`${pay} · `),
+                `the pointer is on ${pay}, the readout «${read}»`
+              );
+            }
+          }
           assert.deepEqual(errors, [], errors.join(" | "));
         },
         "/how/",

@@ -615,7 +615,11 @@ same arithmetic this module places the marks with (`pick`, `placeOf`, held to it
 by `verify_plot.mjs`), and nothing it draws is in the served HTML: every figure
 it can show is already a row of the numbers table under the chart. A `row`
 chart, `/evropa/`'s rankings, is read down rather than across, and focus opens
-on the row the page is about (`start`) rather than the newest.
+on the row the page is about (`start`) rather than the newest. A chart on its
+own scale, the two pay curves sampled in euros, passes each point's place
+(`places`) and is read by `nearest`, with hit bands from `bandsOf`; on `/how/`
+those two take a `read` hint and a numbers table, and the calculator, which
+prints no table under them, passes none.
 
 **Every function takes its box**, because `/market/` draws one plot taller than
 the other five. `Market.svelte` binds them to its own 600-by-240 in six lines,
