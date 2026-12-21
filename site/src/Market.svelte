@@ -4834,16 +4834,17 @@
   .key.one::before {
     background: var(--real);
   }
-  /* The token the second line is actually stroked with. A swatch that names a
-     colour nowhere on the plot is worse than no swatch: it sends a reader
-     looking for a stroke that is not there. */
+  /* The colour and the dash the second line is actually stroked with. A swatch
+     that names a stroke nowhere on the plot is worse than no swatch: it sends a
+     reader looking for a line that is not there. */
   .key.two::before {
-    background: var(--series-2);
+    background: var(--key-second);
   }
-  /* The third line on a shared scale is an average, so it takes the quiet ink
-     and a dot pattern the two series above it do not use. */
+  /* The third line on a shared scale is context for the two above it, an EU
+     average or the over-65s beside the working-age, so it takes the quiet ink
+     and a dot pattern they do not use, and so does its key. */
   .key.three::before {
-    background: var(--muted);
+    background: repeating-linear-gradient(90deg, var(--muted) 0 1.5px, transparent 1.5px 5px);
   }
   .plot-line.third {
     stroke: var(--muted);
