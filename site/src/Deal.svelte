@@ -623,7 +623,7 @@
                     всяка община решава между {pct(law.transfer.minPct, "bg")}% и {pct(
                       law.transfer.maxPct,
                       "bg"
-                    )}%; стои най-високият, който е и този в София
+                    )}%; попълнен е най-високият, който е и този в София
                   </span>
                   <span class="l-en">
                     each municipality sets it between {pct(law.transfer.minPct, "en")}% and {pct(
@@ -1159,9 +1159,9 @@
             )}% (ЗМДТ, чл. 47, ал. 2). От {dateShort(law.transfer.sofia.from, "bg")} в София е {pct(
               law.transfer.sofia.pct,
               "bg"
-            )}%. Процентът на другите общини е в наредбата на общинския съвет и сметката стои на
-            най-високия, докато не впишеш друг. Купувачът плаща данъка, освен ако не сте се
-            уговорили друго или купувачът е в чужбина (чл. 45).
+            )}%. Процентът на другите общини е в наредбата на общинския съвет и сметката е с
+            най-високия, докато не впишеш процента на своята община. Купувачът плаща данъка, освен
+            ако не сте се уговорили друго или купувачът е в чужбина (чл. 45).
           </span>
           <span class="l-en">
             Each municipality sets its rate between {pct(law.transfer.minPct, "en")}% and {pct(
@@ -1171,8 +1171,9 @@
               law.transfer.sofia.pct,
               "en"
             )}% from {dateShort(law.transfer.sofia.from, "en")}. Other municipalities' rates are in
-            their council's ordinance, and the sum stays at the highest until you enter another. The
-            buyer pays the tax unless you agreed otherwise or the buyer is abroad (art. 45).
+            their council's ordinance, and the sum uses the highest until you enter your
+            municipality's. The buyer pays the tax unless you agreed otherwise or the buyer is
+            abroad (art. 45).
           </span>
         </p>
         <p>
