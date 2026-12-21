@@ -32,6 +32,7 @@
   import { lang, langHref } from "./lib/stores.js";
   import { cityRoster, cityTable } from "./lib/view/city.js";
   import CityMove from "./lib/CityMove.svelte";
+  import WhenNext from "./lib/WhenNext.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -2806,6 +2807,8 @@
           <caption>
             <span class="l-bg">{t(COPY.mktM2Caption, "bg", { d: dateShort(m2.asOf, "bg") })}</span>
             <span class="l-en">{t(COPY.mktM2Caption, "en", { d: dateShort(m2.asOf, "en") })}</span>
+            <br />
+            <WhenNext />
           </caption>
           <!-- Each figure column names its own period, because four release
                calendars meet in one row: имот.bg's pages, НСИ's wage quarter

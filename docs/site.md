@@ -265,6 +265,8 @@ site/
         │                      # the section links alone on /how/
         ├── TakeAway.svelte    # a figure as a CSV and a citation, the two
         │                      # buttons in its source line
+        ├── WhenNext.svelte    # the link to /kalendar/ from a line that dates
+        │                      # the figures or says one is late
         └── tokens.css · print.css · card.css · result-row.css ·
             disclosure.css · fig-table.css · chart.css
 ```

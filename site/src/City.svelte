@@ -19,6 +19,7 @@
   import DataLate from "./components/DataLate.svelte";
   import LimitsNote from "./lib/LimitsNote.svelte";
   import CityMove from "./lib/CityMove.svelte";
+  import WhenNext from "./lib/WhenNext.svelte";
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
@@ -672,6 +673,8 @@
                 $lang,
                 { d: dateShort(page.price.asOf, $lang) }
               )}
+              <br />
+              <WhenNext lang={$lang} />
             </caption>
             <thead>
               <tr>

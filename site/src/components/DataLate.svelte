@@ -37,6 +37,7 @@
 <script>
   import { COPY, t } from "$lib/content.js";
   import { dateShort } from "$lib/format.js";
+  import WhenNext from "$lib/WhenNext.svelte";
 
   const {
     /**
@@ -131,6 +132,7 @@
             {t(copy, "en", { n: late.length, names: named("en") })}
             {t(COPY.dataLateHint, "en")}
           </span>
+          <WhenNext />
         {/if}
       </span>
     </div>

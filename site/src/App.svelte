@@ -89,7 +89,8 @@
 
   // The tiles: every tool but this one, and the directory last, as the way to
   // everything a tile does not name. The calendar has no figure of its own to
-  // put on a tile, so it is reached from the directory and the footer.
+  // put on a tile; «Числата», the directory, the footer and every line that
+  // dates the figures reach it (`lib/WhenNext.svelte`).
   const tools = [
     ...TOOLS.filter((tool) => tool.id !== "calc" && tool.id !== "calendar"),
     DIRECTORY,

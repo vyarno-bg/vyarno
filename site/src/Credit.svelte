@@ -40,6 +40,7 @@
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import LimitsNote from "./lib/LimitsNote.svelte";
+  import WhenNext from "./lib/WhenNext.svelte";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { lendingLimitsAhead, mortgageInForce } from "./lib/view/home.js";
   import { loanPanel, loanRate, rateIsUsable } from "./lib/view/loan.js";
@@ -973,6 +974,8 @@
                   .map((d) => dateShort(d, $lang))
                   .join($lang === "bg" ? " и " : " and "),
               })}
+              <br />
+              <WhenNext lang={$lang} />
             </caption>
             <thead>
               <tr>
