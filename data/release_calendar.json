@@ -1,0 +1,250 @@
+{
+  "about": "Written by `vyarno-pipeline export-calendar` from pipeline/src/vyarno_pipeline/release_calendar.py. Edit that, not this.",
+  "watched": [
+    {
+      "arm": "hicp",
+      "owns": "hicp",
+      "releases": [
+        {
+          "names": "prc_hicp_minr",
+          "months": [],
+          "days": [1, 2, 3, 15, 16, 17, 18, 19, 20, 26, 27, 28, 29, 30, 31]
+        },
+        {
+          "names": "prc_hicp_iw",
+          "months": [],
+          "days": [15, 16, 17, 18, 19, 20]
+        }
+      ]
+    },
+    {
+      "arm": "unemployment",
+      "owns": "unemployment",
+      "releases": [
+        {
+          "names": "une_rt_m",
+          "months": [],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        }
+      ]
+    },
+    {
+      "arm": "house-market",
+      "owns": "house_market",
+      "releases": [
+        {
+          "names": "prc_hpi_hsnq",
+          "months": [1, 4, 7, 10],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        },
+        {
+          "names": "prc_hpi_hsvq",
+          "months": [1, 4, 7, 10],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        },
+        {
+          "names": "prc_hpi_q",
+          "months": [1, 4, 7, 10],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        },
+        {
+          "names": "tipsho30",
+          "months": [1, 2, 4, 5, 7, 8, 10, 11],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        },
+        {
+          "names": "tipsho60",
+          "months": [11],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        },
+        {
+          "names": "ilc_lvho02",
+          "months": [5, 6],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+        },
+        {
+          "names": "ilc_lvho07a",
+          "months": [5, 6],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+        },
+        {
+          "names": "ilc_lvho05a",
+          "months": [5, 6],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+        },
+        {
+          "names": "ilc_lvps08",
+          "months": [5, 6],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+        },
+        {
+          "names": "demo_r_pjanaggr3",
+          "months": [3, 4],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+        },
+        {
+          "names": "cens_21dwob_r3",
+          "months": [5],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+        }
+      ]
+    },
+    {
+      "arm": "salary-dist",
+      "owns": "salary_dist",
+      "releases": [
+        {
+          "names": "earn_ses_monthly",
+          "months": [2, 3, 4, 5],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+        }
+      ]
+    },
+    {
+      "arm": "eu-compare",
+      "owns": "eu_compare",
+      "releases": [
+        {
+          "names": "prc_hicp_minr",
+          "months": [],
+          "days": [15, 16, 17, 18, 19, 20]
+        },
+        {
+          "names": "une_rt_m",
+          "months": [],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        },
+        {
+          "names": "tec00120",
+          "months": [6, 12],
+          "days": [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        },
+        {
+          "names": "tec00114",
+          "months": [6, 12],
+          "days": [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        },
+        {
+          "names": "earn_nt_net",
+          "months": [11],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        },
+        {
+          "names": "earn_mw_cur",
+          "months": [1, 2, 7, 8],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+        }
+      ]
+    },
+    {
+      "arm": "mortgage",
+      "owns": "mortgage",
+      "releases": [
+        {
+          "names": "M.BG.B.A2C.A.R.A.2250.EUR.N",
+          "months": [],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 26, 27, 28, 29, 30, 31]
+        },
+        {
+          "names": "s_ir_loan_oa_hh_bg.xlsx",
+          "months": [],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 24, 25, 26, 27, 28, 29, 30, 31]
+        }
+      ]
+    },
+    {
+      "arm": "credit",
+      "owns": "credit",
+      "releases": [
+        {
+          "names": "M.BG.B.A2B.A.R.A.2250.EUR.N",
+          "months": [],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 26, 27, 28, 29, 30, 31]
+        },
+        {
+          "names": "M.BG.N.A.A20.A.1.U6.2250.Z01.E",
+          "months": [],
+          "days": [1, 2, 3, 4, 5, 24, 25, 26, 27, 28, 29, 30, 31]
+        },
+        {
+          "names": "Q.BG.W0.67.S1M._Z.A.F.I3632._Z._Z._Z._Z._Z._Z.PC",
+          "months": [],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8]
+        },
+        {
+          "names": "s_ir_ovdr_cc_oa_hh_bg.xlsx",
+          "months": [],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 24, 25, 26, 27, 28, 29, 30, 31]
+        },
+        {
+          "names": "s_ir_loan_nbf_hh_bg.xlsx",
+          "months": [],
+          "days": [1, 2, 3, 4, 5, 6, 7, 8, 24, 25, 26, 27, 28, 29, 30, 31]
+        }
+      ]
+    },
+    {
+      "arm": "region-salary",
+      "owns": "region_salary",
+      "releases": [
+        {
+          "names": "Labour_1.1.2.2_EUR.xlsx",
+          "months": [2, 5, 8, 11],
+          "days": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        },
+        {
+          "names": "Labour_1.1.2.2_EUR_EN.xlsx",
+          "months": [2, 5, 8, 11],
+          "days": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        }
+      ]
+    },
+    {
+      "arm": "sector-salary",
+      "owns": "sector_salary",
+      "releases": [
+        {
+          "names": "Labour_1.1.2.1_EUR.xlsx",
+          "months": [2, 5, 8, 11],
+          "days": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        },
+        {
+          "names": "Labour_1.1.2.1_EUR_EN.xlsx",
+          "months": [2, 5, 8, 11],
+          "days": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        }
+      ]
+    },
+    {
+      "arm": "nsi-housing",
+      "owns": "nsi_housing",
+      "releases": [
+        {
+          "names": "HPI_1.3.xlsx",
+          "months": [3, 6, 9, 12],
+          "days": [18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+        },
+        {
+          "names": "HPI_2.6.xlsx",
+          "months": [3, 6, 9, 12],
+          "days": [18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+        },
+        {
+          "names": "HSI_2.4.5.xlsx",
+          "months": [3, 6, 9, 12],
+          "days": [18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+        }
+      ]
+    }
+  ],
+  "not_watched": [
+    {
+      "arm": "payroll",
+      "owns": "payroll"
+    },
+    {
+      "arm": "city-price",
+      "owns": "city_price"
+    }
+  ]
+}

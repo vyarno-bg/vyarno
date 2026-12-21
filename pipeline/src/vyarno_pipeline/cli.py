@@ -124,6 +124,7 @@ from vyarno_pipeline.refresh_report import (
     step_summary,
 )
 from vyarno_pipeline.regions import PRICED_REGIONS, REGIONS
+from vyarno_pipeline.release_calendar import site_export
 from vyarno_pipeline.sources.bnb import (
     FIXATION_BUCKETS,
     LOAN_PURPOSES,
@@ -271,6 +272,23 @@ REFRESH_SOURCES = [
 @click.group()
 def main() -> None:
     """vyarno.bg data pipeline."""
+
+
+@main.command("export-calendar")
+@click.option(
+    "--out",
+    required=True,
+    type=click.Path(path_type=Path, dir_okay=False),
+    help="Where to write it: ../data/release_calendar.json, run from pipeline/",
+)
+def export_calendar(out: Path) -> None:
+    """Write the release windows `/kalendar/` reads, from release_calendar.py.
+
+    The committed file is a copy, and `test_release_calendar.py` fails while it
+    differs from the table: a widened window reaches the page by running this.
+    """
+    out.write_text(site_export(), encoding="utf-8", newline="\n")
+    click.echo(f"wrote {out}")
 
 
 @main.command("verify-citations")
