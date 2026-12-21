@@ -452,6 +452,26 @@ test("the loan calculator answers at the published rate, line by line", { skip }
   }, "/credit/");
 });
 
+test("a loan too small for whole-euro gridlines still gets its answer", { skip }, async () => {
+  // A year of a 15 € loan is under a euro, so several gridlines round to the
+  // same «0 €». Keyed by its label, the axis threw on the repeat and took the
+  // answer card with it; a reader trying the box with a small number saw none.
+  await withApp(async (page, errors) => {
+    for (const amount of ["1", "15", "150"]) {
+      await page.fill("#crAmount", amount);
+      // A payment, though one of a cent or none: 1 € over 25 years is 0,00 €.
+      assert.ok(
+        Number.isFinite(await answer(page)),
+        `a loan of ${amount} € prints no monthly payment: ${errors.join(" | ")}`
+      );
+      const labels = await page.locator(".split-fig .yaxis .plot-tick").allInnerTexts();
+      assert.ok(labels.length > 1, `the split chart for ${amount} € has no axis`);
+      assert.equal(new Set(labels).size, labels.length, `two gridlines say the same: ${labels}`);
+    }
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/credit/");
+});
+
 test("the two questions invert each other, at either kind of rate", { skip }, async () => {
   // «Колко ще плащам» and «Колко мога да взема» are one formula read both ways,
   // so the payment one prints, typed into the other, comes back as the loan

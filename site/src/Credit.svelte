@@ -2357,8 +2357,10 @@
 {/snippet}
 
 {#snippet yAxis(ticks)}
+  <!-- Keyed by place and each label printed once: on a loan of a few euro
+       several gridlines round to the same «0 €», and a repeated key throws. -->
   <div class="yaxis" aria-hidden="true">
-    {#each ticks as tick (tick.label)}
+    {#each ticks.filter((tick, i) => ticks.findIndex((o) => o.label === tick.label) === i) as tick (tick.at)}
       <span class="plot-tick" style="top:{tick.at.toFixed(2)}%">{tick.label}</span>
     {/each}
   </div>
