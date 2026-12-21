@@ -397,7 +397,7 @@
          caption, which is what starved it of width. -->
     <!-- Gated on the payload being LIVE, not merely on the number being
          non-zero. The offline fallback is a round constant; this card
-         captions it «медиана за {град} от обявите» and cites
+         captions it «средата на обявите за {град}» and cites
          imot.bg/sredni-ceni under it, so rendering it from the sentinel
          attributed a figure имот.bg never published to имот.bg — with «0
          квартала» as the only tell. The strip's own rule is that every card
@@ -464,7 +464,7 @@
         <div class="sv mono" style="color: var(--erode)">
           <span>{money(hP)}</span>
           <span class="sd down mono">
-            {$lang === "bg" ? "70 м² по медиана" : "70 m² at median"}
+            {$lang === "bg" ? "70 м², по обявите" : "70 m², asking prices"}
           </span>
         </div>
         <div class="sl">

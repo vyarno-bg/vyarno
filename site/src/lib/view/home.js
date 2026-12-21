@@ -187,7 +187,7 @@ export function clampTerm(termYears, limits) {
  *
  * The box's `min` stops the spinner and nothing else, so a cleared, zero or
  * negative term reaches the annuity: an infinite payment, or a negative one
- * that sits "under the line and within budget". The box steps in whole years,
+ * that sits "under the line". The box steps in whole years,
  * so anything short of one is a keystroke on the way to a term.
  *
  * @param {number|null} termYears

@@ -152,7 +152,7 @@ test("clampTerm leaves an emptied term empty rather than making it a zero-year l
 test("mortgagePanel quotes nothing over a term it cannot price", () => {
   // The box's `min` does not stop a typed, cleared or restored value. A
   // zero-year annuity is an infinite payment, and a negative term gives a
-  // negative one — which sat "under the line and within budget".
+  // negative one — which sat "under the line".
   const args = { price: 150000, ratePct: 2.43, netSalary: 2500, eurPerM2: 2000, limits: LIMITS };
   for (const termYears of [null, NaN, 0, -5, 0.5]) {
     assert.equal(termIsUsable(termYears), false, `${termYears} passed as a term`);

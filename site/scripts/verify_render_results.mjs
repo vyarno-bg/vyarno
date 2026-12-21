@@ -786,7 +786,7 @@ test("a share printed as the 30% line is stated as on it, in both rows", { skip 
   // Each row prints its share to the whole percent and a side of the line
   // beside it (`view/results.js#lineVerdict`). Judged on the unrounded share,
   // rent at 30.4% of pay reads «30%» beside «над границата», and a mortgage at
-  // 29.6% reads «30%» beside «под границата и се побира в бюджета». The rent's
+  // 29.6% reads «30%» beside «под границата». The rent's
   // «пак не стига» is held to the printed figure the same way.
   const flat = (s) => s.replace(/\s+/g, " ");
   await withApp(async (page, errors) => {
@@ -824,7 +824,7 @@ test("a share printed as the 30% line is stated as on it, in both rows", { skip 
       const text = flat(await home.innerText());
       assert.match(text, /= 30% от нетния доход/, `mortgage at ${pct}%: ${text}`);
       assert.match(text, /Вноската е (точно )?на границата/, `mortgage at ${pct}%: ${text}`);
-      assert.doesNotMatch(text, /се побира в бюджета/, `mortgage at ${pct}%: ${text}`);
+      assert.doesNotMatch(text, /€\/мес под границата/, `mortgage at ${pct}%: ${text}`);
     }
     assert.deepEqual(errors, [], errors.join(" | "));
   });

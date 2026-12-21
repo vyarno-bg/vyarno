@@ -760,7 +760,7 @@ test(
 test("the home row quotes no payment while the term box holds no term", { skip }, async () => {
   // `view/home.js#termIsUsable` decides it; this is that the row was handed the
   // answer. A cleared box used to print an infinite payment, and «-5» a
-  // negative one with «под границата и се побира в бюджета» beside it.
+  // negative one with «под границата» beside it.
   await withApp(async (page, errors) => {
     await page.selectOption("#region-select", "sofiya");
     await page.locator("#inSalary").fill("2500");
@@ -942,7 +942,7 @@ test("a money field reads «1,500» as the thousands the English page writes", {
     assert.match(text, /€1,500\/mo rent/, "the rent was not read as €1,500");
     assert.match(
       text,
-      /The same €1,500 from the end of 2020/,
+      /€1,500 left in cash at the end of 2020/,
       "the savings were not read as €1,500"
     );
     assert.deepEqual(errors, [], errors.join(" | "));

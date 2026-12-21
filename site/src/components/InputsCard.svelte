@@ -19,7 +19,7 @@
   import {
     number,
     integer,
-    period,
+    periodLong,
     decimalText,
     amountText,
     parseAmount,
@@ -365,14 +365,14 @@
                 {@html t(COPY.rateDefaultLive, $lang, {
                   src: rateSourceLabel($lang),
                   pct: fmt(calc.mortgageRateData.pct, 2),
-                  p: period(calc.mortgageRateData.refPeriod),
+                  p: periodLong(calc.mortgageRateData.refPeriod, $lang),
                 })}
               </span>
               <span class="l-en">
                 {@html t(COPY.rateDefaultLive, $lang, {
                   src: rateSourceLabel($lang),
                   pct: fmt(calc.mortgageRateData.pct, 2),
-                  p: period(calc.mortgageRateData.refPeriod),
+                  p: periodLong(calc.mortgageRateData.refPeriod, $lang),
                 })}
               </span>
             {:else}
@@ -403,13 +403,13 @@
               <span class="l-bg">
                 {@html t(COPY.rateAprc, $lang, {
                   pct: fmt(calc.mortgageAprcData.pct, 2),
-                  p: period(calc.mortgageAprcData.refPeriod),
+                  p: periodLong(calc.mortgageAprcData.refPeriod, $lang),
                 })}
               </span>
               <span class="l-en">
                 {@html t(COPY.rateAprc, $lang, {
                   pct: fmt(calc.mortgageAprcData.pct, 2),
-                  p: period(calc.mortgageAprcData.refPeriod),
+                  p: periodLong(calc.mortgageAprcData.refPeriod, $lang),
                 })}
               </span>
             </div>
