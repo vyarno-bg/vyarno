@@ -473,6 +473,85 @@ test("switching off deletes the figures, it does not merely stop writing", async
   }
 });
 
+test("a pay typed on another page goes into the one record, and only while asked", async () => {
+  const halve = ({ amounts }) => amounts.map((n) => n / 2);
+  const typed = { basis: "gross", amount: 2000 };
+
+  // Off is off on every page: the pay pages have no switch of their own.
+  const off = fakeStorage({});
+  const { mod: stores } = await loadStores({ storage: off });
+  stores.keepPay(typed, halve);
+  assert.deepEqual([...off.map.keys()], [], "a pay was kept with the switch off");
+  assert.equal(stores.keptPay(), null);
+
+  // Ticked on a pay page, the record holds the pay and claims nothing else.
+  stores.setRememberInputs(true);
+  stores.keepPay(typed, halve);
+  assert.deepEqual(stores.keptPay(), { basis: "gross", amounts: [2000] });
+  assert.deepEqual(Object.keys(stores.readInputs()).sort(), [
+    "earners",
+    "earnersDirty",
+    "only",
+    "payBasis",
+  ]);
+  stores.setRememberInputs(false);
+  assert.deepEqual([...off.map.keys()], [], "the pay outlived the switch");
+
+  // Over the calculator's own record it moves the reader's pay and no other
+  // field, and a second income follows to the side of the payslip typed on.
+  const earners = [
+    { amount: 1500, raiseText: "3,5" },
+    { amount: 1000, raiseText: "" },
+  ];
+  const storage = fakeStorage(storedInputs({ earners }));
+  const { mod } = await loadStores({ storage });
+  assert.deepEqual(mod.keptPay(), { basis: "net", amounts: [1500, 1000] });
+  mod.keepPay(typed, halve);
+  assert.deepEqual(mod.readInputs(), {
+    ...SAVED,
+    payBasis: "gross",
+    earners: [
+      { amount: 2000, raiseText: "3,5" },
+      { amount: 500, raiseText: "" },
+    ],
+  });
+  // An emptied box is an answer taken back, not the last one kept.
+  mod.keepPay({ basis: "gross", amount: null }, halve);
+  assert.equal(mod.keptPay(), null);
+});
+
+test("a page kept alive hears that the record was changed or deleted", async () => {
+  const heard = {};
+  globalThis.addEventListener = (kind, run) => (heard[kind] = run);
+  globalThis.removeEventListener = (kind) => delete heard[kind];
+  try {
+    const storage = fakeStorage(storedInputs());
+    const { mod } = await loadStores({ storage });
+    const seen = [];
+    const stop = mod.whenInputsChange((saved) => seen.push(mod.keptPay(saved)?.amounts[0] ?? null));
+
+    heard.storage({ key: "vyarno_lang" });
+    heard.pageshow({ persisted: false });
+    assert.deepEqual(seen, [], "it woke for a record nobody touched");
+
+    // Unticked elsewhere: this page must stop writing, or its next keystroke
+    // puts the salary back on the device.
+    storage.removeItem(mod.INPUTS_KEY);
+    heard.pageshow({ persisted: true });
+    assert.equal(get(mod.rememberInputs), false, "the page went on remembering");
+
+    storage.setItem(mod.INPUTS_KEY, storedInputs({ earnersDirty: true }).vyarno_inputs);
+    heard.storage({ key: mod.INPUTS_KEY });
+    assert.equal(get(mod.rememberInputs), true);
+    assert.deepEqual(seen, [null, 1500]);
+    stop();
+    assert.deepEqual(heard, {}, "it went on listening");
+  } finally {
+    delete globalThis.addEventListener;
+    delete globalThis.removeEventListener;
+  }
+});
+
 test("a language switch carries the figures once, and only when nothing keeps them", async () => {
   // The other language is another document, so with remember off the figures
   // ride across in this tab's sessionStorage. Three ways this goes wrong, each

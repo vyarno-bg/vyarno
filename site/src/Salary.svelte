@@ -10,14 +10,23 @@
    * box stays empty (P7), what the reader types is computed only in their tab,
    * and the field is not served at all to a reader without scripts.
    *
-   * The amount lives in this component and nowhere else: not in the URL, where
-   * a salary would be kept in the browser's history and sent on with the link,
-   * and in storage only across a language switch, which the page that opens
-   * deletes as it reads (`stores.js#carryAcrossLanguage`). Which payload state
-   * feeds each figure is decided in `view/salary.js`, never in a `$derived` here.
+   * The amount never goes in the URL, where a salary would be kept in the
+   * browser's history and sent on with the link. It is stored across a language
+   * switch (`stores.js#carryAcrossLanguage`), and past that only for a reader
+   * who ticks the box under it (`stores.js#keepPay`). Which payload state feeds
+   * each figure is decided in `view/salary.js`, never in a `$derived` here.
    */
   import { onMount } from "svelte";
-  import { lang, langHref, offerToLanguageSwitch, takeCarriedPay } from "./lib/stores.js";
+  import {
+    keepPay,
+    keptPay,
+    lang,
+    langHref,
+    offerToLanguageSwitch,
+    rememberInputs,
+    takeCarriedPay,
+    whenInputsChange,
+  } from "./lib/stores.js";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import PayrollNote from "./lib/PayrollNote.svelte";
@@ -26,12 +35,13 @@
   import WageMap from "./components/WageMap.svelte";
   import FieldNote from "./components/FieldNote.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
+  import RememberInputs from "./components/RememberInputs.svelte";
   import { scrollCue } from "./lib/scrollCue.js";
   import { COPY, SECTOR_HINTS, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
-  import { labelFrom, payrollNotice } from "./lib/view/payroll.js";
+  import { convertPay, labelFrom, payrollNotice } from "./lib/view/payroll.js";
   import { nextSort, sortedBy } from "./lib/sort.js";
   import {
     payRules,
@@ -128,6 +138,17 @@
     typed = amountText(carried.amount, $lang);
     months = carried.months;
   }
+
+  /** The pay this device was asked to keep, on the side it was typed on. */
+  function recall(kept) {
+    if (!kept) return;
+    basis = kept.basis;
+    typed = amountText(kept.amounts[0], $lang);
+  }
+  if (!prerender && !carried) recall(keptPay());
+  $effect(() => whenInputsChange((saved) => recall(keptPay(saved))));
+  // What is typed, and neither a published figure put in the box nor a flip.
+  const keep = () => keepPay({ basis, amount }, (pay) => convertPay(pay, payroll));
   $effect(() =>
     offerToLanguageSwitch(() => (amount > 0 ? { basis, amount, months, oldRules } : null), "salary")
   );
@@ -311,12 +332,17 @@
               type="text"
               inputmode="decimal"
               autocomplete="off"
-              bind:value={typed}
+              value={typed}
+              oninput={(e) => {
+                typed = e.currentTarget.value;
+                keep();
+              }}
               aria-invalid={fieldNote ? "true" : undefined}
               aria-describedby={fieldNote ? "salPay-note" : undefined}
             />
           </span>
           <FieldNote id="salPay-note" copy={fieldNote} />
+          {#if typed || $rememberInputs}<RememberInputs onkeep={keep} />{/if}
         </div>
 
         {#if presets.length}

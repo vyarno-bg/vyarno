@@ -953,7 +953,11 @@ Verified against the code on 2026-07-30 and corrected where it did not hold.
   deletes the key in the same action. Notice version 1.4 carries it in its own
   section, per the notice's own rule that anything leaving something in the
   reader's browser changes the version in the same release. Version 1.12 names
-  the switch by where it sits, under the basket, and quotes no heading.
+  the switch by where it sits and quotes no heading, and it names every page
+  that reads the record: the pay in it is read on the pages that ask for one,
+  which write only the pay back. That is the same service on the reader's own
+  request, so the footing does not move, and it is one record, so switching off
+  on any of them deletes the calculator's figures with it.
 - **`vyarno_carry` is the same figures for the length of a language switch**,
   and only while the switch above is off, plus what `/salary/`, `/sdelka/` and
   `/credit/` hold, which is stored nowhere else and so always goes across. The other

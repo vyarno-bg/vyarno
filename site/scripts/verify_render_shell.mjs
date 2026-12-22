@@ -1118,6 +1118,74 @@ test(
   }
 );
 
+test("a pay typed once is read wherever a pay is asked for", { skip }, async () => {
+  // Four pages ask for the same figure. Ticked on any of them it is one record:
+  // the others open on it, on the side of the payslip it was typed on, and
+  // unticking on one empties the device for all.
+  await withApp(async (page, errors) => {
+    const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem("vyarno_inputs")));
+    const open = async (path) => {
+      await page.goto(new URL(path, page.url()).href, { waitUntil: "domcontentloaded" });
+      await page.waitForFunction(READY[path]);
+      await page.waitForTimeout(300);
+    };
+    const pressed = () =>
+      page.locator(".seg .segbtn[aria-pressed=true]", { hasText: /^\s*(на ръка|бруто)/ });
+    const says = async (box, amount, side) => {
+      assert.equal(await page.locator(box).inputValue(), amount, `${box} asks again`);
+      assert.match(await pressed().first().innerText(), side, `${box} reads it on the other side`);
+    };
+
+    // Typed with no tick, it stays where it was typed.
+    assert.equal(await rememberBox(page).count(), 0, "it offers to keep an empty box");
+    await page.locator("#salPay").fill("2000");
+    await open("/obezshteteniya/");
+    assert.equal(await page.locator("#benPay").inputValue(), "");
+    assert.equal(await kept(), null);
+
+    await page.locator("#benPay").fill("1500");
+    await rememberBox(page).check();
+    assert.deepEqual(Object.keys(await kept()).sort(), [
+      "earners",
+      "earnersDirty",
+      "only",
+      "payBasis",
+      "v",
+    ]);
+    await open("/salary/");
+    await says("#salPay", "1500", /на ръка/);
+    // A figure off the page is not the reader's pay.
+    await page.locator(".preset").first().click();
+    assert.equal((await kept()).earners[0].amount, 1500, "a published wage was kept as theirs");
+    await page.locator(".basis .segbtn", { hasText: "бруто" }).click();
+    await page.locator("#salPay").fill("2100");
+
+    await open("/za-decata/");
+    await says("#tbkPay", "2100", /бруто/);
+    await open("/");
+    await says("#inSalary", "2100", /бруто/);
+    const weight = page.locator("#sliders .cat input[type=range]").first();
+    await weight.evaluate((el) => {
+      el.value = "40";
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await page.waitForTimeout(300);
+    assert.equal((await kept()).only, undefined, "the calculator kept the pay alone");
+
+    // Back on a pay page, only the pay in the calculator's record moves.
+    await open("/obezshteteniya/");
+    await page.locator("#benPay").fill("2300");
+    const both = await kept();
+    assert.deepEqual([both.earners[0].amount, both.weights[0]], [2300, 40]);
+
+    await rememberBox(page).uncheck();
+    assert.equal(await kept(), null, "unticked, and the record is still on the device");
+    await open("/salary/");
+    assert.equal(await page.locator("#salPay").inputValue(), "");
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/salary/");
+});
+
 /** The one language control a reader can see, whichever half of the pair it is. */
 const langLink = (page) =>
   page.locator("header.site .controls a.pill[hreflang]").locator("visible=true");

@@ -7,24 +7,36 @@
    * disability, settle the answer for anybody on a full-time pay all year, so
    * the pay is asked for under a fold and only of those it changes anything
    * for. The sums are the act's, so the page is served with them; what a reader
-   * adds about their pay is computed in their tab and goes nowhere.
+   * adds about their pay is computed in their tab, and kept on the device only
+   * by the tick under it (`stores.js#keepPay`).
    *
    * Which year's relief it is, and which road to it is open on the reader's
    * day, are `view/taxback.js`'s. The next year's sums stand under it with the
    * day they start (`docs/math.md` §"The child tax relief").
    */
   import { onMount } from "svelte";
-  import { lang, langHref, offerToLanguageSwitch, takeCarriedFor } from "./lib/stores.js";
+  import {
+    keepPay,
+    keptPay,
+    lang,
+    langHref,
+    offerToLanguageSwitch,
+    rememberInputs,
+    takeCarriedFor,
+    whenInputsChange,
+  } from "./lib/stores.js";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
   import FieldNote from "./components/FieldNote.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
+  import RememberInputs from "./components/RememberInputs.svelte";
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { scrollCue } from "./lib/scrollCue.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
+  import { convertPay } from "./lib/view/payroll.js";
   import {
     reliefAnswer,
     reliefRoads,
@@ -33,6 +45,7 @@
     spendingAnswer,
   } from "./lib/view/taxback.js";
   import {
+    amountText,
     dateLong,
     dateShort,
     euro,
@@ -82,6 +95,23 @@
     months = carried.months;
     exact = Boolean(carried.typed.trim());
   }
+
+  /** The pay this device was asked to keep, on the side it was typed on. */
+  function recall(kept) {
+    if (!kept) return;
+    basis = kept.basis;
+    typed = amountText(kept.amounts[0], $lang);
+    exact = true;
+  }
+  if (!prerender && !carried) recall(keptPay());
+  $effect(() => whenInputsChange((saved) => recall(keptPay(saved))));
+  const keep = () => keepPay(pay, (others) => convertPay(others, data.payroll ?? null));
+  /** Here the switch says what the typed sum is, so it says it of the kept one too. */
+  function setBasis(to) {
+    basis = to;
+    if (typed) keep();
+  }
+
   $effect(() =>
     offerToLanguageSwitch(
       () =>
@@ -222,7 +252,7 @@
                   type="button"
                   class="segbtn"
                   aria-pressed={basis === "net"}
-                  onclick={() => (basis = "net")}
+                  onclick={() => setBasis("net")}
                 >
                   {says(COPY.salBasisNet)}
                 </button>
@@ -230,7 +260,7 @@
                   type="button"
                   class="segbtn"
                   aria-pressed={basis === "gross"}
-                  onclick={() => (basis = "gross")}
+                  onclick={() => setBasis("gross")}
                 >
                   {says(COPY.basisGross)}
                 </button>
@@ -242,7 +272,11 @@
                 type="text"
                 inputmode="decimal"
                 autocomplete="off"
-                bind:value={typed}
+                value={typed}
+                oninput={(e) => {
+                  typed = e.currentTarget.value;
+                  keep();
+                }}
                 aria-invalid={unreadable(typed, parseAmount) ? "true" : undefined}
                 aria-describedby={unreadable(typed, parseAmount) ? "tbkPay-note" : undefined}
               />
@@ -251,6 +285,7 @@
               id="tbkPay-note"
               copy={unreadable(typed, parseAmount) ? COPY.fieldNotNumber : null}
             />
+            {#if typed || $rememberInputs}<RememberInputs onkeep={keep} />{/if}
           </div>
           <div class="field">
             <label for="tbkMonths">

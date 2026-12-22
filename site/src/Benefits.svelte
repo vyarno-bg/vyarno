@@ -9,25 +9,28 @@
    *
    * Nothing is filled in for the reader. Until they type a pay the answer is
    * worked on a round one and says so (`docs/principles.md` P7), which is also
-   * what the build serves. What they type stays in this component: the privacy
-   * notice names the pages that hand their figures to the other language's, and
-   * this is not one of them.
+   * what the build serves. What they type stays in this component, except the
+   * pay of a reader who ticks the box under it (`stores.js#keepPay`): the
+   * privacy notice names the pages that hand their figures to the other
+   * language's, and this is not one of them.
    *
    * Which law and which months feed a sum is `view/benefits.js`; the arithmetic
    * is `lib/benefits.js`; the words are here and in COPY.
    */
   import { onMount } from "svelte";
-  import { lang } from "./lib/stores.js";
+  import { keepPay, keptPay, lang, rememberInputs, whenInputsChange } from "./lib/stores.js";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
   import FieldNote from "./components/FieldNote.svelte";
   import JumpTo from "./components/JumpTo.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
+  import RememberInputs from "./components/RememberInputs.svelte";
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
+  import { convertPay } from "./lib/view/payroll.js";
   import {
     CASES,
     EXAMPLE_PAY,
@@ -118,6 +121,16 @@
     if (!example && paid) typed = amountText(to === "net" ? paid.net : paid.gross, $lang);
     basis = to;
   }
+
+  /** The pay this device was asked to keep, on the side it was typed on. */
+  function recall(kept) {
+    if (!kept) return;
+    basis = kept.basis;
+    typed = amountText(kept.amounts[0], $lang);
+  }
+  if (!prerender) recall(keptPay());
+  $effect(() => whenInputsChange((saved) => recall(keptPay(saved))));
+  const keep = () => keepPay({ basis, amount }, (pay) => convertPay(pay, data.payroll ?? null));
 
   const step = (by) => (days = Math.min(SICK_DAYS_MAX, Math.max(1, (daysFit ? days : 5) + by)));
 
@@ -306,12 +319,17 @@
                 type="text"
                 inputmode="decimal"
                 autocomplete="off"
-                bind:value={typed}
+                value={typed}
+                oninput={(e) => {
+                  typed = e.currentTarget.value;
+                  keep();
+                }}
                 aria-invalid={payNote ? "true" : undefined}
                 aria-describedby={payNote ? "benPay-note" : undefined}
               />
             </span>
             <FieldNote id="benPay-note" copy={payNote} />
+            {#if typed || $rememberInputs}<RememberInputs onkeep={keep} />{/if}
           </div>
         {/if}
       </section>

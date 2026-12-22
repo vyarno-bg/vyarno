@@ -21,6 +21,7 @@
     offerToLanguageSwitch,
     writeInputs,
     forgetInputs,
+    whenInputsChange,
   } from "./lib/stores.js";
   import { Calculator } from "./lib/calculator.svelte.js";
   import { regionOptions } from "./lib/view/region.js";
@@ -151,6 +152,17 @@
     const inputs = calc.snapshot();
     if ($rememberInputs && !saved) writeInputs(inputs);
   });
+
+  // Another page of the site, or another tab, changed or deleted what is kept.
+  $effect(() =>
+    whenInputsChange((kept) => {
+      saved = kept;
+      if (kept && calc.categories.length > 0) {
+        if (!calc.restore(kept)) forgetInputs();
+        saved = null;
+      }
+    })
+  );
 
   // WHICH date is on the €/m² figure. `snapshot_date` is имот.bg's own newest
   // published snapshot, read off that city's own date list — when the SOURCE

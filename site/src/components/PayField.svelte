@@ -20,6 +20,7 @@
   import { COPY, t } from "../lib/content.js";
   import FieldNote from "./FieldNote.svelte";
   import PrivacyLine from "./PrivacyLine.svelte";
+  import RememberInputs from "./RememberInputs.svelte";
   import PayrollNote from "$lib/PayrollNote.svelte";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
@@ -186,6 +187,7 @@
     {/if}
   </div>
   <PrivacyLine />
+  {#if calc.earnersDirty}<RememberInputs />{/if}
 </div>
 
 <style>

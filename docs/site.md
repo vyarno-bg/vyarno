@@ -1044,7 +1044,10 @@ the reader has asked not to be counted, plus `vyarno_carry` in the tab's
 `sessionStorage`: the
 calculator's snapshot a language switch hands to the other document while
 remember is off, or what `/salary/` or `/sdelka/` holds, deleted by the page
-that reads it. `verify_legal.mjs` reads those names, and which storage each is
+that reads it. The calculator writes everything typed into `vyarno_inputs`; a
+page that asks only for a pay reads and writes only that (`keptPay`, `keepPay`),
+and `whenInputsChange` tells a page alive in another tab, or behind the Back
+button, that the record has changed or gone. `verify_legal.mjs` reads those names, and which storage each is
 in, out of this file and fails when the privacy notice does not name one of
 them in both languages.
 
