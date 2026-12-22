@@ -21,6 +21,7 @@
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import PayrollNote from "./lib/PayrollNote.svelte";
+  import JumpTo from "./components/JumpTo.svelte";
   import DataLate from "./components/DataLate.svelte";
   import WageMap from "./components/WageMap.svelte";
   import FieldNote from "./components/FieldNote.svelte";
@@ -381,6 +382,7 @@
                   period: periodMonths(example.refPeriod, $lang),
                 }),
               })}
+              {#if !prerender}<JumpTo to="salPay">{t(COPY.salEgYours, $lang)}</JumpTo>{/if}
             </p>
           {/if}
           <div class="head">

@@ -1118,12 +1118,7 @@ test("every control on every page takes a thumb", { skip }, async () => {
             ...arrows,
           ];
           for (const control of controls) {
-            // The years' rail on `/inflacia/` is the keyboard's and takes no
-            // pointer: a finger lands on the chart over it, so that is measured.
-            const deaf = getComputedStyle(control).pointerEvents === "none";
-            const face = deaf ? control.parentElement.querySelector("svg.pane") : null;
-            const el =
-              face ?? (/checkbox|radio/.test(control.type) ? control.closest("label") : control);
+            const el = /checkbox|radio/.test(control.type) ? control.closest("label") : control;
             if (seen.has(el) || !el.getClientRects().length || el.closest("a.skip")) continue;
             seen.add(el);
             if (!masthead.contains(el)) el.scrollIntoView({ block: "center" });

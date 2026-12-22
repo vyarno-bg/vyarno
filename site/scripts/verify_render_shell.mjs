@@ -1583,9 +1583,9 @@ for (const [route, id, context = {}] of [
   ["/en/salary/", "averages"],
   ["/en/ceni/", "cp07"],
   ["/en/evropa/", "unemployment"],
-  ["/en/inflacia/", "how"],
-  // On a phone, where its second list is far enough down to be lost: a desk
-  // has the two side by side at the top.
+  // On a phone, where the two below have their section far enough down to be
+  // lost: a desk has the calendar's lists side by side at the top.
+  ["/en/inflacia/", "how", { viewport: { width: 390, height: 844 } }],
   ["/en/kalendar/", "cal-latest", { viewport: { width: 390, height: 844 } }],
 ]) {
   test(

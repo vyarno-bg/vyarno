@@ -328,8 +328,8 @@ two months it compared in one sentence under the answer.
   from 2020, the same quarter as the newest so a season is not read as a raise.
   The disclosure names all three. The test holds the years on both sides of a
   change of measure to a step a real year could make.
-- **Bread and fuel are what 1 € has become, never a price.** No publisher has a
-  price for them back to 2000 that we hold, so the row starts from the euro and
+- **Bread and fuel are what 1 € has become, never a price.** We hold no
+  published price of either back to 2000, so the row starts from the euro and
   not from a loaf.
 - **What is sent is worked for a round 100 €.** `view/oldmoney.js#oldMoneyShare`
   has no parameter for the reader's sum.

@@ -83,44 +83,50 @@ test("a sum typed is answered both ways, with its leva", { skip: noData }, async
   }, "/inflacia/");
 });
 
-test("the list, a bar and the arrow keys choose the same year", { skip: noData }, async () => {
-  await withApp(
-    async (page, errors) => {
-      const chosen = async (year, how) => {
-        assert.equal(await page.locator("#omYear").inputValue(), String(year), how);
-        assert.equal(await big(page), answer(ROUND_SUM, year), how);
-        assert.equal(await page.locator("#beside h2").innerText(), `${year} г. и сега`, how);
-        assert.equal(await page.locator("#how tr.mark th").textContent(), String(year), how);
-        assert.equal(await page.locator(".pane .bar.on").count(), 1, how);
-      };
-      await chosen(OPENS, "as it opens");
-      await page.selectOption("#omYear", String(YEARS[0]));
-      await chosen(YEARS[0], "from the list");
+test(
+  "the list, a tap on a bar and a sideways drag choose the same year",
+  { skip: noData },
+  async () => {
+    await withApp(
+      async (page, errors) => {
+        const chosen = async (year, how) => {
+          assert.equal(await page.locator("#omYear").inputValue(), String(year), how);
+          assert.equal(await big(page), answer(ROUND_SUM, year), how);
+          assert.equal(await page.locator("#beside h2").innerText(), `${year} г. и сега`, how);
+          assert.equal(await page.locator("#how tr.mark th").textContent(), String(year), how);
+          assert.equal(await page.locator(".pane .bar.on").count(), 1, how);
+        };
+        await chosen(OPENS, "as it opens");
+        await page.selectOption("#omYear", String(YEARS[0]));
+        await chosen(YEARS[0], "from the list");
 
-      const pane = page.locator(".path .pane");
-      await pane.scrollIntoViewIfNeeded();
-      for (const i of [0, 12, YEARS.length - 1]) {
-        const box = await pane.boundingBox();
-        await page.touchscreen.tap(
-          box.x + (box.width * (i + 0.5)) / YEARS.length,
-          box.y + box.height / 3
-        );
-        await chosen(YEARS[i], `a tap on bar ${i}`);
-      }
+        const pane = page.locator(".path .pane");
+        await pane.scrollIntoViewIfNeeded();
+        for (const i of [0, 12, YEARS.length - 1]) {
+          const box = await pane.boundingBox();
+          await page.touchscreen.tap(
+            box.x + (box.width * (i + 0.5)) / YEARS.length,
+            box.y + box.height / 3
+          );
+          await chosen(YEARS[i], `a tap on bar ${i}`);
+        }
 
-      const slide = page.locator(".path input[type=range]");
-      await slide.focus();
-      await page.keyboard.press("ArrowLeft");
-      await chosen(YEARS.at(-2), "one arrow back");
-      assert.match(await slide.getAttribute("aria-valuetext"), new RegExp(String(YEARS.at(-2))));
-      await page.keyboard.press("Home");
-      await chosen(YEARS[0], "Home");
-      assert.deepEqual(errors, [], errors.join(" | "));
-    },
-    "/inflacia/",
-    PHONE
-  );
-});
+        const { x, y, width, height } = await pane.boundingBox();
+        const at = (i) => x + (width * (i + 0.5)) / YEARS.length;
+        await page.mouse.move(at(20), y + height / 2);
+        await page.mouse.down();
+        await page.mouse.move(at(15), y + height / 2, { steps: 4 });
+        await chosen(YEARS[15], "mid-drag");
+        await page.mouse.up();
+        await page.mouse.move(at(3), y + height / 2);
+        await chosen(YEARS[15], "a pointer passing over after the drag");
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/inflacia/",
+      PHONE
+    );
+  }
+);
 
 test(
   "beside the year stand only the things that year has a figure for",

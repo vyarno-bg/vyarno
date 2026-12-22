@@ -4045,6 +4045,7 @@ export const COPY = {
     bg: "Пример: средната заплата за страната ({source}).",
     en: "Example: the average wage in Bulgaria ({source}).",
   },
+  salEgYours: { bg: "Напиши своята", en: "Type your own" },
   // Which of two printed sets the page works with, in the weeks there are two
   // (`view/salary.js#payRules`). The switch holds the years.
   salRulesK: { bg: "Правила за", en: "Rules for" },
@@ -5385,7 +5386,6 @@ export const COPY = {
     en: "What €{sum} from each year is in today's money",
   },
   omPathHint: { bg: "Натисни година, за да я избереш.", en: "Tap a year to choose it." },
-  omPathAt: { bg: "{y} г.: {v}", en: "{y}: {v}" },
   omTableK: { bg: "Всички години в таблица", en: "Every year in a table" },
   omTableYear: { bg: "Година", en: "Year" },
   omTableNow: { bg: "{sum} € тогава са днес", en: "€{sum} then is today" },
@@ -5398,7 +5398,7 @@ export const COPY = {
   omHomeSub: { bg: "по обяви", en: "at asking prices" },
   omBreadK: { bg: "Хляб и зърнени храни", en: "Bread and cereals" },
   omFuelK: { bg: "Гориво за колата", en: "Car fuel" },
-  // The euro is a measure and never a price: nobody publishes what a loaf cost.
+  // The euro is a measure and never a price: we hold no price of a loaf.
   omPerEuro: { bg: "каквото струваше {v}", en: "what used to cost {v}" },
   omThenK: { bg: "тогава", en: "then" },
   omNowK: { bg: "сега", en: "now" },
