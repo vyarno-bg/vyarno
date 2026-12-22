@@ -19,6 +19,7 @@ were never the source of a figure.
 | НПОПДОО, how sick leave and maternity are worked out | [НОИ's edition](https://www.nssi.bg/wp-content/uploads/NPOPDOO.pdf) |
 | НОИПОБ, how unemployment benefit is worked out | [НОИ's edition](https://www.nssi.bg/wp-content/uploads/NOIPOB.pdf) |
 | КТ чл. 154, the holidays | [НОИ's edition](https://www.nssi.bg/wp-content/uploads/KT-2.pdf) |
+| ЗБДОО 2027, ДВ бр. 115 от 22.12.2026 | [material 248405](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=248405) |
 | ЗБДОО 2026, ДВ бр. 68 от 28.07.2026 | [material 244982](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=244982) |
 | ЗБДОО 2025, ДВ бр. 25 от 25.03.2025 | [material 233617](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=233617) |
 | ЗБДОО 2024, ДВ бр. 106 от 22.12.2023 | [material 202043](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=202043) |
@@ -50,8 +51,10 @@ prints amendments and never the code as it stands.
 | 90% of the average over 24 months, between the minimum daily wage and the average net pay | КСО чл. 49, ал. 1 | 1.01.2015 | «…в размер на 90 на сто … за периода от 24 календарни месеца … не може да бъде по-голямо от среднодневното нетно възнаграждение за периода, от който е изчислено обезщетението, и по-малко от минималната дневна работна заплата, установена за страната» |
 | 410 calendar days, 45 of them before the birth | КСО чл. 50, ал. 1 | 1.01.2009 | «…за срок 410 дни, от които 45 дни преди раждането» |
 | The father, up to 15 days, after 6 months insured | КСО чл. 50, ал. 6 | 1.08.2022 | «…в размера, определен по реда на чл. 49, за срок до 15 дни … когато има 6 месеца осигурителен стаж» |
-| Half, when the mother goes back to work early | КСО чл. 50а, ал. 1 | 1.07.2018 | «…в размер 50 на сто от обезщетението по чл. 49» |
+| Half, when the mother goes back to work early | КСО чл. 50а, ал. 1 and чл. 54, ал. 1 | 1.07.2018 | «…в размер 50 на сто от обезщетението по чл. 49» |
+| Three quarters of it from 2027 | ЗБДОО 2027 § 5, т. 5 and 7 | 1.01.2027 | «В чл. 50а, ал. 1 … думите „50 на сто“ се заменят със „75 на сто“» |
 | Then a fixed monthly amount until the child is two | КСО чл. 53, ал. 1; ЗБДОО 2026 чл. 12 | 1.01.2026 | «…за 2026 г. – 398,81 евро» |
+| The amount for 2027 | ЗБДОО 2027 чл. 12 | 1.01.2027 | «…за 2027 г. – 450 евро» |
 
 **The floor beats the cap.** For pay near the minimum wage the net cap falls
 under the minimum daily wage and ал. 1 names both. A floor that lost there would
@@ -69,6 +72,7 @@ monthly minimum wage and not to a day of it.
 | From the day the insurance ended, if registered in 7 working days and claimed in 3 months | КСО чл. 54а, ал. 4 | 1.01.2011 | «…в тримесечен срок от тази дата; … в срок 7 работни дни от тази дата» |
 | 60% of the average over 24 months, between the year's two limits | КСО чл. 54б, ал. 1 | 1.01.2018 | «…в размер 60 на сто от среднодневното възнаграждение … за последните 24 календарни месеца, предхождащи месеца на прекратяване на осигуряването, и не може да бъде по-малко от минималния и по-голямо от максималния дневен размер» |
 | 9,21 € and 54,78 € a day | ЗБДОО 2026 чл. 11 | 1.01.2026 | «дневен минимален размер … – 9,21 евро; … дневен максимален размер … – 54,78 евро» |
+| 13,00 € and 60,76 € a day | ЗБДОО 2027 чл. 11 | 1.01.2027 | «дневен минимален размер … – 13,00 евро; … дневен максимален размер … – 60,76 евро» |
 | A month is the daily amount times its working days | КСО чл. 54б, ал. 5 | 1.01.2009 | «…се умножи по броя на работните дни в месеца, за който се отнася» |
 | 4, 6, 8, 10 or 12 months, for up to 3, 7, 11, 15 and over 15 years insured since 2002 | КСО чл. 54в, ал. 1 | 1.01.2018 | the table in the article |
 | Resignation, mutual consent, an agreed payment to leave, or dismissal for fault: the minimum, for 4 months | КСО чл. 54б, ал. 3 | 5.01.2024 | «…прекратени по тяхно желание или с тяхно съгласие, или поради виновното им поведение, на основание чл. 325, т. 1 и 2, чл. 326, 330 и 331 от Кодекса на труда … получават минималния размер … за срок 4 месеца» |
@@ -139,10 +143,11 @@ until there is a new entry, the page says which year its amounts are for.
 `test_benefits.py` fails as soon as `BG_PAYROLL_TABLE` has a year this table does
 not, so the two are entered together, in the January entry
 ([`legislative.md`](./legislative.md) §"The January entry"). One new entry in
-`BG_BENEFITS_TABLE`:
+`BG_BENEFITS_TABLE`, as 2027's was read out of the act on the day it was printed:
 
 1. Read the act's closing provisions for amendments to КСО чл. 40–54в. A rate or
-   a day count that moved is a new rules block.
+   a day count that moved is a new rules block, with its words in the test beside
+   `test_going_back_to_work_early_pays_three_quarters_from_2027`.
 2. `effective_from`, `effective_to`, `effective_year`.
 3. `amounts`: `unemployment_day_min_eur` and `unemployment_day_max_eur` (чл. 11),
    `child_care_month_eur` (чл. 12).

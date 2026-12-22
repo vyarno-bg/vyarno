@@ -20,6 +20,7 @@ from vyarno_pipeline.sources import dv
 FIXTURES = Path(__file__).parent / "fixtures"
 PAGES = {
     "244982": "dv_zbdoo_2026_tzpb.html",
+    "248405": "dv_zbdoo_2027_benefits.html",
     "238961": "dv_pms_243_2025_min_wage.html",
     "4611": "dv_zddfl_2007_flat_tax.html",
 }

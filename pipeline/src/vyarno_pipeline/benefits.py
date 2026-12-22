@@ -77,6 +77,11 @@ _KSO_2026: dict[str, dict[str, Any]] = {
     },
 }
 
+# ЗБДОО 2027 § 5, т. 5 and 7: a mother who goes back to work keeps three
+# quarters of the benefit instead of half. Of КСО чл. 40–54в it touches only
+# those two and чл. 53г, the same change for an adoptive mother.
+_KSO_2027 = {**_KSO_2026, "maternity": {**_KSO_2026["maternity"], "return_rate": 0.75}}
+
 # **To add a year: one entry**, with the four amounts below out of the
 # promulgated ЗБДОО, the act's `idMat` and issue, and its own words as `quote`.
 # Read the act's closing provisions for amendments to КСО чл. 40–54в first: a
@@ -106,6 +111,31 @@ BG_BENEFITS_TABLE: list[dict[str, Any]] = [
                 "до 2-годишна възраст по чл. 53 от Кодекса за социално осигуряване и за "
                 "отглеждане на дете до 8-годишна възраст от бащата (осиновителя) по чл. 53ж "
                 "от същия кодекс за 2026 г. – 398,81 евро."
+            ),
+        },
+    },
+    {
+        "effective_from": date(2027, 1, 1),
+        "effective_to": date(2027, 12, 31),
+        "effective_year": 2027,
+        "rules": _KSO_2027,
+        "amounts": {
+            "unemployment_day_min_eur": 13.00,
+            "unemployment_day_max_eur": 60.76,
+            "child_care_month_eur": 450.0,
+        },
+        "act": {
+            "dv_material_id": 248405,
+            "provision": "ЗБДОО 2027 чл. 11, чл. 12 и § 5",
+            "gazette_issue": 115,
+            "gazette_date": date(2026, 12, 22),
+            "quote": (
+                "1. дневен минимален размер на обезщетението за безработица – 13,00 евро; "
+                "2. дневен максимален размер на обезщетението за безработица – 60,76 евро. "
+                "Чл. 12. Определя се размер на паричното обезщетение за отглеждане на дете "
+                "до 2-годишна възраст по чл. 53 от Кодекса за социално осигуряване и за "
+                "отглеждане на дете до 8-годишна възраст от бащата (осиновителя) по чл. 53ж "
+                "от същия кодекс за 2027 г. – 450 евро."
             ),
         },
     },
