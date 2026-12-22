@@ -143,10 +143,14 @@ export function langHref(page, to) {
  * `data-lang` rather than `lang`: it is the attribute `tokens.css` hides a
  * language by and the attribute `prerender.mjs` strips a language by, so a
  * third reader of the same fact would be a third thing that can disagree with
- * the other two.
+ * the other two. The 404 is the one document served under both trees, so on a
+ * mistyped `/en/` address it is the address that says.
  */
 function declaredLang() {
   if (typeof document === "undefined") return null;
+  if (typeof location !== "undefined" && location.pathname?.startsWith(`${EN_PREFIX}/`)) {
+    return "en";
+  }
   const found = document.documentElement?.dataset?.lang;
   return isLang(found) ? found : null;
 }

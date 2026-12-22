@@ -198,6 +198,17 @@ test("the 404 is under no tab, and still has all five", { skip }, async () => {
     "/404.html",
     PHONE
   );
+  // One document answers for both trees, and says it in the tree's language.
+  for (const [url, heading] of [
+    ["/nyama-takava/", "Тази страница я няма"],
+    ["/en/no-such-page/", "This page isn't here"],
+  ]) {
+    await withApp(
+      async (page) => assert.equal((await page.locator("h1").innerText()).trim(), heading, url),
+      url,
+      PHONE
+    );
+  }
 });
 
 test("on a wide screen the bar marks each page, as a filled shape", { skip }, async () => {

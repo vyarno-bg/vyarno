@@ -140,7 +140,8 @@ function serveDist() {
         /* try the next candidate */
       }
     }
-    res.writeHead(404).end("not found");
+    const page = extname(path) ? "not found" : await readFile(join(DIST, "404.html"));
+    res.writeHead(404, { "Content-Type": extname(path) ? "text/plain" : "text/html" }).end(page);
   });
   return new Promise((resolve) => {
     server.listen(0, "127.0.0.1", () => resolve({ server, port: server.address().port }));
