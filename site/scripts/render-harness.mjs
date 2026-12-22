@@ -120,12 +120,14 @@ async function counter(req) {
 /** Serve `dist/` the way a static host does, including the 404 fallback. */
 function serveDist() {
   const server = createServer(async (req, res) => {
-    const path = normalize(decodeURIComponent(req.url.split("?")[0]));
+    const asked = decodeURIComponent(req.url.split("?")[0]);
+    const path = normalize(asked);
     if (path.includes("..")) {
       res.writeHead(400).end();
       return;
     }
-    if (path === API_PATH) {
+    // The address and not the path: `normalize` writes `\` on Windows.
+    if (asked === API_PATH) {
       const said = await counter(req);
       res.writeHead(said.status, Object.fromEntries(said.headers)).end(await said.text());
       return;
