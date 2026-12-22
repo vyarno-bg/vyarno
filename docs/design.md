@@ -419,7 +419,7 @@ reading a word:
 | Token           | Where                                                                                                                        |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `--radius-pill` | the bar's words, the tab bar's current mark, the housing row, the two switches, city chips, `/ceni/`'s divisions under 900px |
-| `--radius-tile` | an icon's badge, a link row on `/vsichko/`, `/ceni/`'s divisions past 900px                                                  |
+| `--radius-tile` | an icon's badge, `/ceni/`'s divisions past 900px                                                  |
 | `--radius-card` | a tool's tile, an open masthead menu                                                                                         |
 
 **The current page is a filled shape and hover is a tint** (`--wash`), so a

@@ -246,7 +246,7 @@ export const PAYLOADS = Object.freeze(
       // Four years plus a day for the same reason `payroll` carries 366: a
       // release landing slightly late is not a skipped release.
       cadenceDays: 1462,
-      name: { bg: "Разпределение на заплатите", en: "Pay distribution" },
+      name: { bg: "Как са разпределени заплатите", en: "How pay is spread" },
       feeds: {
         bg: "подредбата, която показва къде си спрямо останалите",
         en: "the ladder showing where you stand against everyone else",
@@ -353,7 +353,7 @@ export const PAYLOADS = Object.freeze(
       // every refresh and raise the banner over figures no refresh can change.
       // A year plus a day, for the reason `payroll` carries 366.
       cadenceDays: 366,
-      name: { bg: "Жилищен фонд и собственост", en: "Housing stock and tenure" },
+      name: { bg: "Жилищата и хората в тях", en: "Homes and who lives in them" },
       feeds: {
         bg: "кой живее в собствено жилище и кой под наем, колко живеят пренаселено или при родителите си, цените спрямо дохода в ЕС, колко жилища не са ничий дом и колко хора живеят във всяка област",
         en: "who owns their home and who rents, how many live overcrowded or with their parents, prices against income across the EU, how many dwellings are nobody's home, and how many people live in each oblast",

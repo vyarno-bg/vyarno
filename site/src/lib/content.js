@@ -377,13 +377,13 @@ export const COPY = {
   // a search result, where the masthead's «Всичко» explained nothing.
   dirH1: { bg: "Всичко във Вярно", en: "Everything on Vyarno" },
   dirLede: {
-    bg: "Всеки инструмент и всяка страница на сайта, подредени на едно място. Числата до тях идват от последните публикувани данни и закони.",
-    en: "Every tool and page on the site, in one place. The figures beside them come from the latest published data and law.",
+    bg: "Всяка сметка, всеки град и всяко число, на едно място.",
+    en: "Every sum, every city and every figure, in one place.",
   },
-  dirCitiesK: { bg: "Градовете поотделно", en: "Each city on its own" },
-  dirProjectCode: { bg: "Кодът в GitHub", en: "The code on GitHub" },
-  dirProjectFacebook: { bg: "Вярно във Facebook", en: "Vyarno on Facebook" },
-  dirProjectMail: { bg: "Пиши ни", en: "Write to us" },
+  dirCitiesK: {
+    bg: "Колко искат продавачите за квадратен метър в твоя град",
+    en: "What sellers ask for a square metre in your city",
+  },
   // `/kalendar/`. Its days are where a publisher's releases have landed so
   // far, so one line under the two lists says so for all of them.
   calH1: { bg: "Кога излизат новите числа", en: "When the new figures come out" },
@@ -2256,13 +2256,13 @@ export const COPY = {
   // closed. Eurostat's flash is a different state — the all-items rate for a
   // month, published about two weeks ahead of that month's index and its
   // divisions, and replaced by the full reading rather than confirmed by it.
-  // «Експресна оценка» is the term the publisher's own Bulgarian uses for it,
-  // and the site prints both markers on the same screen, so the one thing they
-  // may not do is read as the same claim.
+  // Said as «първа оценка» because the publisher's own «експресна оценка» is a
+  // statistician's term. The site prints both markers on the same screen, so
+  // the one thing they may not do is read as the same claim.
   //
   // Shared by the banner and the strip card for the reason srcPrelim is shared
   // by the two НСИ credit lines: one string cannot drift from itself.
-  srcFlash: { bg: " (експресна оценка)", en: " (flash estimate)" },
+  srcFlash: { bg: " (първа оценка)", en: " (first estimate)" },
   // **The sentence the whole feature turns on.** НСИ publish an average by
   // activity and nobody publishes a distribution by one, so the card can say
   // how far the reader is from an average and cannot say where they rank.
@@ -3269,10 +3269,6 @@ export const COPY = {
   // nouns before the verb that governs them, which English readers parse by
   // backtracking: «жилища са купили домакинствата» is ordinary Bulgarian and
   // the same order in English is a pile. The agent goes after the thing.
-  mktKDeals: {
-    bg: "жилища са купили домакинствата в цялата страна за тримесечието",
-    en: "dwellings bought by households across the country in the quarter",
-  },
   // The figure tables. A row of loose cards is what most of this page was, and
   // it reads as a wall: four boxes of the same size, the same weight and the
   // same colour, with the thing that separates them in the smallest type on the
@@ -3600,24 +3596,6 @@ export const COPY = {
   // The name a screen reader gives a price in that table: the price is a link
   // to where it was asked, and a bare figure says neither.
   mktPriceAt: { bg: "{price} в имот.bg, {city}", en: "{price} on imot.bg, {city}" },
-  // **Both figure columns name the comparison, not just the subject.** Every
-  // cell under them is НСИ's «изменение спрямо съответното тримесечие на
-  // предходната година» — a change on a year earlier — and «Цени на сделките»
-  // and «Брой сделки» are the names of LEVELS. A head naming a level over a
-  // column of changes leaves the correction to the paragraph above the table,
-  // and a table is read without its paragraph. The column head is where a
-  // reader who scrolled straight to their own city meets the figure.
-  //
-  // Long enough to wrap, which the `.fig-table thead th.num` rule already
-  // permits and the cells still refuse.
-  mktColPrice: {
-    bg: "Цени на сделките, спрямо година по-рано",
-    en: "Transaction prices, against a year earlier",
-  },
-  mktColDeals: {
-    bg: "Брой сделки, спрямо година по-рано",
-    en: "Number of sales, against a year earlier",
-  },
 
   // The cross-city affordability table. Every figure in it is a slot: the
   // window's two ends, the counts, the movers and the spread all come out of

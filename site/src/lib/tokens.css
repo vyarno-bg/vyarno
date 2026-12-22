@@ -456,7 +456,6 @@
      max-width, so a page capped at `--col` itself gives the gutter out of the
      figure and draws narrower than a sibling page that is not. */
   --col-box: calc(var(--col) + 2 * var(--gutter));
-  --measure-box: calc(var(--measure) + 2 * var(--gutter));
   --radius: 3px;
   /* The way between pages is round and nothing else is, so a tab or a tile
      reads as "go there" before its word does; `--radius` stays the corner of

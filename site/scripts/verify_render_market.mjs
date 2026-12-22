@@ -869,7 +869,7 @@ test("a payload that never arrived says so too, and names itself", { skip }, asy
       const text = (await note.innerText()).trim();
       // The manifest's own name, so a row renamed there renames this.
       assert.ok(
-        text.includes("Жилищен фонд и собственост"),
+        text.includes("Жилищата и хората в тях"),
         `the warning does not name the payload that failed: "${text}"`
       );
       // And it says the figures are ABSENT rather than old. The two read the
