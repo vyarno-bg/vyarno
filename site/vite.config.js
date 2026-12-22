@@ -116,7 +116,7 @@ function headFirst() {
     apply: "build",
     buildStart() {
       const source = readFileSync(resolve(__dirname, "src/head-first.js"), "utf8");
-      file = this.emitFile({ type: "asset", name: "first.js", source });
+      file = this.emitFile({ type: "asset", name: "theme.js", source });
     },
     generateBundle() {
       file = this.getFileName(file);
