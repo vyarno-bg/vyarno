@@ -381,3 +381,84 @@ export const pathOf = (series, w, h, { n = series.points.length, offset = 0 } = 
         `${plotY(p.value, series, h).toFixed(2)}`
     )
     .join(" ");
+
+/**
+ * The roundest number in `(below, above]`, and the one nearest the middle
+ * where several are equally round.
+ *
+ * @param {number} below
+ * @param {number} above
+ */
+const roundBetween = (below, above) => {
+  const middle = (below + above) / 2;
+  for (let exponent = Math.ceil(Math.log10(above)); exponent > -4; exponent -= 1) {
+    for (const multiple of [5, 2, 1]) {
+      const step = multiple * 10 ** exponent;
+      const near = Math.round(middle / step);
+      const fits = [near, near - 1, near + 1]
+        .map((k) => Number((k * step).toFixed(Math.max(0, -exponent))))
+        .find((v) => v > below && v <= above);
+      if (fits !== undefined) return fits;
+    }
+  }
+  return above;
+};
+
+/**
+ * Where a map's shades change: `groups` runs of values that sit close together,
+ * cut in the gaps between them, on round numbers.
+ *
+ * Equal steps would give one city the whole ramp (the dearest asks double the
+ * next) and equal counts would put two cities a euro apart in two shades. This
+ * is the split with the least spread inside its groups, tried exhaustively,
+ * which twenty-eight values allow.
+ *
+ * @param {(number|null|undefined)[]} values
+ * @param {number} [groups]
+ * @returns {number[]}  one fewer than the groups; a value on a cut is above it
+ */
+export const naturalCuts = (values, groups = 5) => {
+  const sorted = values
+    .filter((v) => Number.isFinite(v))
+    .map(Number)
+    .sort((a, b) => a - b);
+  const distinct = new Set(sorted).size;
+  const n = sorted.length;
+  const k = Math.min(groups, distinct);
+  if (k < 2) return [];
+  const spread = (from, to) => {
+    const run = sorted.slice(from, to);
+    const mean = run.reduce((s, v) => s + v, 0) / run.length;
+    return run.reduce((s, v) => s + (v - mean) ** 2, 0);
+  };
+  // best[g][to]: the least spread of the first `to` values in `g` groups, and
+  // where the last of those groups starts.
+  const best = [[{ cost: 0, from: 0 }]];
+  for (let g = 1; g <= k; g += 1) {
+    best[g] = [];
+    for (let to = g; to <= n; to += 1) {
+      for (let from = g - 1; from < to; from += 1) {
+        const before = best[g - 1][from];
+        if (!before) continue;
+        const cost = before.cost + spread(from, to);
+        if (!best[g][to] || cost < best[g][to].cost) best[g][to] = { cost, from };
+      }
+    }
+  }
+  const cuts = [];
+  for (let g = k, to = n; g > 1; g -= 1) {
+    to = best[g][to].from;
+    cuts.unshift(roundBetween(sorted[to - 1], sorted[to]));
+  }
+  return cuts;
+};
+
+/**
+ * Which shade a value takes: how many cuts it is on or above.
+ *
+ * @param {number|null|undefined} value
+ * @param {number[]} cuts
+ * @returns {number|null}
+ */
+export const shadeOf = (value, cuts) =>
+  Number.isFinite(value) ? cuts.filter((cut) => value >= cut).length : null;

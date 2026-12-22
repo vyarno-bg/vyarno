@@ -71,6 +71,19 @@ These are decisions rather than defaults.
   measures 16.5 normal / 15.8 CVD-worst in the light theme and 16.1 / 14.6 in the
   dark, and the dark step was picked as the passing candidate closest to the green
   in lightness, so the supporting series stops out-weighing the one it supports.
+- **A map is five shades of that blue, `--map-1` to `--map-5`, and every figure is
+  printed on it.** A dear city is good news to a seller and bad to a buyer, so the
+  ramp may not borrow either meaning. It runs away from the ground in both themes
+  and each step is 1.2:1 or more from the last, which is all a reader without
+  colour has. The palest is close to the page on purpose, so dark ink reads on
+  three of the five, and a hairline round the coast is what ends the country
+  there. The shades change at round numbers in the gaps between the figures
+  (`plot.js#naturalCuts`): equal steps spend the ramp on София, which asks a
+  quarter more than the next city, and leave twenty others in one shade.
+- **A fill is an област and a price is a town's.** The words over the price map say
+  «в областния град», each price has its town's dot, and Софийска област, which has
+  no town of its own, is left the colour of paper. Its neighbour's price there would
+  be a figure about nobody.
 - **`.plot-base` is the datum a series is measured against** — the base year on an
   index — and it is drawn as furniture in `--muted`, told apart from the zero axis
   by its dash. In `--erode` it is the loudest mark on every plot, a line carrying

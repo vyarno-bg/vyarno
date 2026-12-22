@@ -23,6 +23,8 @@
   import { onMount } from "svelte";
   import { lang, langHref } from "./lib/stores.js";
   import { cityTable } from "./lib/view/city.js";
+  import { priceMap } from "./lib/view/map.js";
+  import BulgariaMap from "./lib/BulgariaMap.svelte";
   import CityMove from "./lib/CityMove.svelte";
   import WhenNext from "./lib/WhenNext.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
@@ -235,6 +237,7 @@
   const afford = $derived(marketCityAffordability(data.cityPrice, data.regionSalary, data.payroll));
   /** Every city, a row each: the figures each city's own page leads with. */
   const m2 = $derived(cityTable(data));
+  const prices = $derived(priceMap(data));
   /**
    * The order a reader asked for, dearest first until they ask. That is the
    * order the HTML is served in, so a crawler and a reader without script read
@@ -584,6 +587,13 @@
 
   /** Of a hundred people, how many: a share nobody has to translate. */
   const of100 = (x) => fmt0(x);
+
+  /** One town's price as the map says it, with its year where a trend may be said. */
+  const priceSaid = (row) =>
+    t(row.change ? COPY.mapPriceMoved : COPY.mapPriceSaid, $lang, {
+      e: money(row.value),
+      p: row.change ? pct(row.change.pct) : "",
+    });
 
   /** A dataset's code, read off its query: `…/data/prc_hpi_q?…` is prc_hpi_q. */
   const datasetOf = (url) => /\/data\/([^?/]+)/.exec(url ?? "")?.[1] ?? null;
@@ -1342,218 +1352,254 @@
 {/snippet}
 
 <main id="main" class="wrap market">
-  <h1>
-    <span class="l-bg">Цените на имотите в България</span>
-    <span class="l-en">Property prices in Bulgaria</span>
-  </h1>
+  <div class="front">
+    <h1>
+      <span class="l-bg">Цените на имотите в България</span>
+      <span class="l-en">Property prices in Bulgaria</span>
+    </h1>
 
-  <!-- The two figures most asked for, both off the tiles under them, so the
+    <!-- The two figures most asked for, both off the tiles under them, so the
        prose and the tile cannot quote two quarters; `marketFirstScreen` says
        when the sales are at the price's quarter. -->
-  {#if first.prices.value != null}
-    {@const price = way(first.prices.value)}
-    {@const sold =
-      first.sales.changePct.value != null && first.sales.atPriceQuarter
-        ? way(first.sales.changePct.value)
-        : null}
-    <p class="lead">
-      <span class="l-bg">
-        През {monthsOf(first.prices.period)} жилищата струваха {#if price === "flat"}колкото{:else}с
-          {abs1(first.prices.value)}% {price === "up" ? "повече" : "по-малко"}, отколкото{/if}
-        година по-рано.
-        {#if sold}Хората купиха {fmt0(first.sales.value)} жилища, {#if sold === "flat"}колкото
-            тогава{:else}с {abs1(first.sales.changePct.value)}% {sold === "up"
-              ? "повече"
-              : "по-малко"}{/if}.{/if}
-      </span>
-      <span class="l-en">
-        In {periodMonths(first.prices.period, "en")} homes cost {#if price === "flat"}the same as{:else}{abs1(
-            first.prices.value
-          )}% {price === "up" ? "more" : "less"} than{/if} a year earlier.
-        {#if sold}People bought {fmt0(first.sales.value)} homes, {#if sold === "flat"}as many as
-            then{:else}{abs1(first.sales.changePct.value)}% {sold === "up"
-              ? "more"
-              : "fewer"}{/if}.{/if}
-      </span>
-    </p>
-  {/if}
-
-  <!-- The way to a reader's own city, first under the sentence on a phone. A
-       desk has the whole table beside the tiles instead, so there it is gone. -->
-  {#if m2.rows.length > 1}
-    <details class="towns">
-      <summary>
-        <span class="go">{@render both(COPY.mktMovePick)}</span>
-        <span class="what">
-          <span class="l-bg">{t(COPY.mktPickSays, "bg", { n: fmt0(m2.rows.length) })}</span>
-          <span class="l-en">{t(COPY.mktPickSays, "en", { n: fmt0(m2.rows.length) })}</span>
+    {#if first.prices.value != null}
+      {@const price = way(first.prices.value)}
+      {@const sold =
+        first.sales.changePct.value != null && first.sales.atPriceQuarter
+          ? way(first.sales.changePct.value)
+          : null}
+      <p class="lead">
+        <span class="l-bg">
+          През {monthsOf(first.prices.period)} жилищата струваха {#if price === "flat"}колкото{:else}с
+            {abs1(first.prices.value)}% {price === "up" ? "повече" : "по-малко"}, отколкото{/if}
+          година по-рано.
+          {#if sold}Хората купиха {fmt0(first.sales.value)} жилища, {#if sold === "flat"}колкото
+              тогава{:else}с {abs1(first.sales.changePct.value)}% {sold === "up"
+                ? "повече"
+                : "по-малко"}{/if}.{/if}
         </span>
-      </summary>
-      <ul>
-        {#each m2.rows as row (row.code)}
-          <li>
-            <a href={langHref(row.href, $lang)}>
-              <span>{@render both({ bg: row.bgName, en: row.enName })}</span>
-              <span class="mono">{money(row.eurPerM2)}</span>
-            </a>
-          </li>
-        {/each}
-      </ul>
-    </details>
-  {/if}
+        <span class="l-en">
+          In {periodMonths(first.prices.period, "en")} homes cost {#if price === "flat"}the same as{:else}{abs1(
+              first.prices.value
+            )}% {price === "up" ? "more" : "less"} than{/if} a year earlier.
+          {#if sold}People bought {fmt0(first.sales.value)} homes, {#if sold === "flat"}as many as
+              then{:else}{abs1(first.sales.changePct.value)}% {sold === "up"
+                ? "more"
+                : "fewer"}{/if}.{/if}
+        </span>
+      </p>
+    {/if}
+
+    <!-- Where every city is and what it asks, each one the way to its own page:
+       the first thing a reader looks for here is their own town. The price is
+       the town's and the fill is the област's, so the words say whose it is. -->
+    {#if m2.rows.length > 1}
+      {@const dearest = m2.rows[0]}
+      {@const lowest = m2.rows[m2.rows.length - 1]}
+      <div class="where">
+        <BulgariaMap
+          rows={prices.rows}
+          towns
+          label={t(COPY.mapPriceK, $lang)}
+          hint={t(COPY.mapPriceHint, $lang)}
+          of={t(COPY.mapPriceOf, $lang)}
+          cuts={prices.cuts}
+          cut={fmt0}
+          say={priceSaid}
+          short={(row) => fmt0(row.value)}
+          none={(row) => t(row.code === "sofia-oblast" ? COPY.mapNoTown : COPY.mapNoPrice, $lang)}
+        />
+        {@render src(
+          [{ who: COPY.howSrcImot, when: onDay(m2.asOf), href: m2.priceUrl }],
+          COPY.mktOurs
+        )}
+        <p class="ends">
+          <span class="l-bg">
+            Най-висока е {bgIn(dearest.bgName)}
+            {dearest.bgName}, {euro(dearest.eurPerM2, "bg")}, а най-ниска {bgIn(lowest.bgName)}
+            {lowest.bgName}, {euro(lowest.eurPerM2, "bg")}. Това са обявените цени; платените са
+            други.
+          </span>
+          <span class="l-en">
+            Highest in {dearest.enName}, {euro(dearest.eurPerM2, "en")}, and lowest in {lowest.enName},
+            {euro(lowest.eurPerM2, "en")}. These are asking prices; the prices paid are different.
+          </span>
+        </p>
+      </div>
+    {/if}
+
+    <!-- The same cities by name, for a reader who would sooner read a list than
+       find a town on a map. A desk has the names on the map itself and the table
+       under it, so there it is gone. -->
+    {#if m2.rows.length > 1}
+      <details class="towns">
+        <summary>
+          <span class="go">{@render both(COPY.mktMovePick)}</span>
+          <span class="what">
+            <span class="l-bg">{t(COPY.mktPickSays, "bg", { n: fmt0(m2.rows.length) })}</span>
+            <span class="l-en">{t(COPY.mktPickSays, "en", { n: fmt0(m2.rows.length) })}</span>
+          </span>
+        </summary>
+        <ul>
+          {#each m2.rows as row (row.code)}
+            <li>
+              <a href={langHref(row.href, $lang)}>
+                <span>{@render both({ bg: row.bgName, en: row.enName })}</span>
+                <span class="mono">{money(row.eurPerM2)}</span>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      </details>
+    {/if}
+
+    <div class="stats tiles">
+      {#if first.prices.value != null}
+        {@render tile({
+          value: pct(first.prices.value),
+          label: { up: COPY.mktTileUp, down: COPY.mktTileDown, flat: COPY.mktTileFlat }[
+            way(first.prices.value)
+          ],
+          to: "#prices",
+          items: [
+            { who: COPY.srcNsi, when: when(first.prices.period), href: first.prices.sourceUrl },
+          ],
+          ours: OURS[first.prices.ours],
+        })}
+      {/if}
+      {#if first.deal.value != null}
+        {@render tile({
+          value: money(first.deal.value),
+          label: COPY.mktTileDeal,
+          aside: filled(COPY.mktTileDealParts, (lang) => ({
+            new: euro(first.deal.newBuild, lang),
+            old: euro(first.deal.existing, lang),
+          })),
+          to: "#deal",
+          items: [
+            {
+              who: COPY.srcEurostat,
+              when: when(first.deal.refPeriod),
+              href: exact(first.deal),
+            },
+          ],
+          ours: OURS[first.deal.ours],
+        })}
+      {/if}
+      {#if first.years}
+        {@const high = first.years.highest}
+        {@render tile({
+          value: fmt(first.years.value),
+          unit: COPY.mktTileYears,
+          label: filled(COPY.mktTileYearsOf, () => ({ m2: fmt0(first.years.m2) })),
+          aside: high
+            ? filled(COPY.mktTileYearsMost, (lang) => ({
+                in: bgIn(high.bgName),
+                city: lang === "bg" ? high.bgName : high.enName,
+                n: number(high.latest.value, 1, lang),
+              }))
+            : null,
+          to: "#afford",
+          items: [
+            {
+              who: COPY.mktSrcImotNsi,
+              when: when(first.years.refPeriod),
+              href: first.years.priceUrl,
+            },
+          ],
+          ours: OURS[first.years.ours],
+        })}
+      {/if}
+      {#if first.sales.value}
+        {@const sold = first.sales.changePct.value}
+        {@render tile({
+          value: fmt0(first.sales.value),
+          label: COPY.mktTileSales,
+          aside:
+            sold == null
+              ? null
+              : filled(
+                  { up: COPY.mktTileMore, down: COPY.mktTileFewer, flat: COPY.mktTileSame }[
+                    way(sold)
+                  ],
+                  (lang) => ({ p: number(Math.abs(sold), 1, lang) })
+                ),
+          to: "#volume",
+          items: [
+            {
+              who: COPY.srcEurostat,
+              when: when(first.sales.period),
+              href: exact(first.sales),
+            },
+          ],
+          ours: OURS[first.sales.ours],
+        })}
+      {/if}
+      {#if first.rate.value != null}
+        {@render tile({
+          value: `${fmt(first.rate.value, 2)}%`,
+          label: COPY.mktTileRate,
+          aside: first.rate.yearAgo
+            ? filled(COPY.mktTileYearAgo, (lang) => ({
+                v: `${number(first.rate.yearAgo.value, 2, lang)}%`,
+              }))
+            : null,
+          to: "#credit",
+          items: [
+            {
+              who: COPY.mktSrcEcb,
+              when: when(first.rate.refPeriod),
+              href: first.rate.sourceUrl,
+            },
+          ],
+          ours: OURS[first.rate.ours],
+        })}
+      {/if}
+      {#if first.rank}
+        {@render tile({
+          value: ordinalDay(first.rank.rank, $lang),
+          unit: COPY.mktTilePlace,
+          label: filled(COPY.mktTileRank, () => ({ n: fmt0(first.rank.of) })),
+          to: "#eu",
+          items: [
+            {
+              who: COPY.srcEurostat,
+              when: when(first.rank.refPeriod),
+              href: exact(first.rank),
+            },
+          ],
+          ours: OURS[first.rank.ours],
+        })}
+      {/if}
+    </div>
+    <!-- Under the tiles rather than above the page: at 360px a band above them
+           pushes the first row off the screen on exactly the day it matters. -->
+    <DataLate {notice} inset />
+  </div>
 
   <CityMove
     label={t(COPY.mktMoveK, $lang)}
     links={SECTIONS.map((s) => ({ href: s.href, label: t(s.label, $lang) }))}
   />
 
-  <div class="stats tiles">
-    {#if first.prices.value != null}
-      {@render tile({
-        value: pct(first.prices.value),
-        label: { up: COPY.mktTileUp, down: COPY.mktTileDown, flat: COPY.mktTileFlat }[
-          way(first.prices.value)
-        ],
-        to: "#prices",
-        items: [
-          { who: COPY.srcNsi, when: when(first.prices.period), href: first.prices.sourceUrl },
-        ],
-        ours: OURS[first.prices.ours],
-      })}
-    {/if}
-    {#if first.deal.value != null}
-      {@render tile({
-        value: money(first.deal.value),
-        label: COPY.mktTileDeal,
-        aside: filled(COPY.mktTileDealParts, (lang) => ({
-          new: euro(first.deal.newBuild, lang),
-          old: euro(first.deal.existing, lang),
-        })),
-        to: "#deal",
-        items: [
-          {
-            who: COPY.srcEurostat,
-            when: when(first.deal.refPeriod),
-            href: exact(first.deal),
-          },
-        ],
-        ours: OURS[first.deal.ours],
-      })}
-    {/if}
-    {#if first.years}
-      {@const high = first.years.highest}
-      {@render tile({
-        value: fmt(first.years.value),
-        unit: COPY.mktTileYears,
-        label: filled(COPY.mktTileYearsOf, () => ({ m2: fmt0(first.years.m2) })),
-        aside: high
-          ? filled(COPY.mktTileYearsMost, (lang) => ({
-              in: bgIn(high.bgName),
-              city: lang === "bg" ? high.bgName : high.enName,
-              n: number(high.latest.value, 1, lang),
-            }))
-          : null,
-        to: "#afford",
-        items: [
-          {
-            who: COPY.mktSrcImotNsi,
-            when: when(first.years.refPeriod),
-            href: first.years.priceUrl,
-          },
-        ],
-        ours: OURS[first.years.ours],
-      })}
-    {/if}
-    {#if first.sales.value}
-      {@const sold = first.sales.changePct.value}
-      {@render tile({
-        value: fmt0(first.sales.value),
-        label: COPY.mktTileSales,
-        aside:
-          sold == null
-            ? null
-            : filled(
-                { up: COPY.mktTileMore, down: COPY.mktTileFewer, flat: COPY.mktTileSame }[
-                  way(sold)
-                ],
-                (lang) => ({ p: number(Math.abs(sold), 1, lang) })
-              ),
-        to: "#volume",
-        items: [
-          {
-            who: COPY.srcEurostat,
-            when: when(first.sales.period),
-            href: exact(first.sales),
-          },
-        ],
-        ours: OURS[first.sales.ours],
-      })}
-    {/if}
-    {#if first.rate.value != null}
-      {@render tile({
-        value: `${fmt(first.rate.value, 2)}%`,
-        label: COPY.mktTileRate,
-        aside: first.rate.yearAgo
-          ? filled(COPY.mktTileYearAgo, (lang) => ({
-              v: `${number(first.rate.yearAgo.value, 2, lang)}%`,
-            }))
-          : null,
-        to: "#credit",
-        items: [
-          {
-            who: COPY.mktSrcEcb,
-            when: when(first.rate.refPeriod),
-            href: first.rate.sourceUrl,
-          },
-        ],
-        ours: OURS[first.rate.ours],
-      })}
-    {/if}
-    {#if first.rank}
-      {@render tile({
-        value: ordinalDay(first.rank.rank, $lang),
-        unit: COPY.mktTilePlace,
-        label: filled(COPY.mktTileRank, () => ({ n: fmt0(first.rank.of) })),
-        to: "#eu",
-        items: [
-          {
-            who: COPY.srcEurostat,
-            when: when(first.rank.refPeriod),
-            href: exact(first.rank),
-          },
-        ],
-        ours: OURS[first.rank.ours],
-      })}
-    {/if}
-  </div>
-  <!-- Under the tiles rather than above the page: at 360px a band above them
-           pushes the first row off the screen on exactly the day it matters. -->
-  <DataLate {notice} inset />
-
   <!-- Every city in one table, and the index of the city pages a crawler
          follows (docs/seo.md). A row is the figures that city's own page leads
          with, read by `view/city.js#cityTable` through the same functions, so
          the two cannot disagree. -->
   {#if m2.rows.length > 1}
-    {@const dearest = m2.rows[0]}
-    {@const lowest = m2.rows[m2.rows.length - 1]}
     <section id="m2" class="desk">
       <div class="say">
         <h2>
-          <span class="l-bg">Избери своя град: цена на квадратен метър</span>
-          <span class="l-en">Pick your city: price per square metre</span>
+          <span class="l-bg">Всички градове, един под друг</span>
+          <span class="l-en">Every city, one under the other</span>
         </h2>
         <p class="answer">
           <span class="l-bg">
-            Най-висока е {bgIn(dearest.bgName)}
-            {dearest.bgName}, {euro(dearest.eurPerM2, "bg")}, а най-ниска {bgIn(lowest.bgName)}
-            {lowest.bgName}, {euro(lowest.eurPerM2, "bg")}. Това са обявените цени; платените са
-            други. <b>Натисни града си</b>, за да видиш всичко за него.
+            Цената на квадратен метър, колко се е променила за година и колко години заплата струва
+            жилище от {fmt0(m2.m2)} кв. м. <b>Натисни града си</b>, за да видиш всичко за него.
           </span>
           <span class="l-en">
-            Highest in {dearest.enName}, {euro(dearest.eurPerM2, "en")}, and lowest in {lowest.enName},
-            {euro(lowest.eurPerM2, "en")}. These are asking prices; the prices paid are different.
-            <b>Press your city</b> to see everything about it.
+            The price of a square metre, how it moved in a year, and how many years of pay a home of
+            {fmt0(m2.m2)} m² costs. <b>Press your city</b> to see everything about it.
           </span>
         </p>
       </div>
@@ -3590,6 +3636,12 @@
   /* The way to a reader's own city: the one button on a phone, as wide as the
      screen. A desk shows the whole table beside the tiles and has no use for
      it, and neither has paper. */
+  .where {
+    margin-top: 16px;
+  }
+  .where .ends {
+    font-size: var(--fs-meta);
+  }
   .towns {
     margin-top: 16px;
   }
@@ -3654,8 +3706,28 @@
     }
   }
 
-  /* Two across on a phone, three on a tablet; on a desk one row of six, so the
-     cities start on the first screen too. */
+  .front {
+    padding-bottom: 8px;
+  }
+  /* The map beside the words and the figures, so a desk opens on all three. The
+     left column is two tiles wide and never less than the sentence needs. */
+  @media screen and (min-width: 64em) {
+    .front {
+      display: grid;
+      grid-template-columns: minmax(0, 25rem) minmax(0, 1fr);
+      grid-template-rows: auto auto 1fr;
+      column-gap: 3rem;
+    }
+    .front > * {
+      grid-column: 1;
+    }
+    .front > .where {
+      grid-area: 1 / 2 / span 3;
+      margin-top: 0;
+    }
+  }
+
+  /* Two across on a phone and beside the map, three on a tablet. */
   .tiles {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(max(8rem, 40%), 1fr));
@@ -3672,7 +3744,7 @@
   }
   @media screen and (min-width: 64em) {
     .tiles {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       margin-top: 24px;
     }
   }

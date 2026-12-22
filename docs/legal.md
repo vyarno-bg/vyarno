@@ -93,6 +93,28 @@ package. The retraction is recorded here
 rather than quietly reverted, because a correction that hides itself is worth
 less than the claim it replaces.
 
+## The outline of the map
+
+`site/src/lib/bulgaria.js` holds the outlines of the 28 области, drawn by
+`site/scripts/make_map.py` from Natural Earth's "Admin 1 – States, Provinces" at
+1:10m, version 5.1.1. The terms, read at
+<https://www.naturalearthdata.com/about/terms-of-use/> on 22 December 2026:
+
+> All versions of Natural Earth raster + vector map data found on this website
+> are in the public domain. You may use the maps in any manner, including
+> modifying the content and design, electronic dissemination, and offset
+> printing. […] No permission is needed to use Natural Earth. Crediting the
+> authors is unnecessary.
+
+So nothing is owed for them, on a page or in a picture. The source is named here
+and in the file anyway, because somebody will ask where a border came from.
+
+**An outline at 1:10m is a picture of a border and evidence of none.** The points
+are rounded to a box a thousand units wide, about 500 metres to a unit. The map
+is there to be found on, and nothing on the site measures anything against it.
+The positions of the towns are ours, typed by hand and held inside their own
+области by `verify_map.mjs`.
+
 ## Upstream licensing
 
 A source is `VERIFIED` here only if we read the publisher's own terms. Quotes

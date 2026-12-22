@@ -134,6 +134,7 @@ site/
 │   ├── verify_rent_or_buy.mjs     # the two paths, against households worked by hand
 │   ├── verify_mirror_math.mjs     # every formula in mirror.js
 │   ├── verify_plot.mjs            # the geometry every chart is drawn with
+│   ├── verify_map.mjs             # the map: outlines, towns and labels where they belong
 │   ├── verify_sort.mjs            # the order a sortable table shows its rows in
 │   ├── verify_reuse.mjs           # which figures leave as a file, and what travels with them
 │   │                              # one suite per module under src/lib/view/,
@@ -150,6 +151,7 @@ site/
 │   ├── verify_view_home.mjs       # what a home costs the reader buying one
 │   ├── verify_view_country.mjs    # the figures /how/ renders with nobody in them
 │   ├── verify_view_market.mjs     # which published field feeds which market figure
+│   ├── verify_view_map.mjs        # whose figure a map paints on each област
 │   ├── verify_view_credit.mjs     # …and which feeds which borrowing figure
 │   ├── verify_view_loan.mjs       # the reader's own loan, against figures worked by hand
 │   ├── verify_view_city.mjs       # …and which feeds each city's own page
@@ -201,6 +203,7 @@ site/
 │   ├── verify_render_shell.mjs    # it mounts, it logs nothing, both toggles
 │   ├── verify_render_country.mjs  # /how/, live over its own prerender
 │   ├── verify_render_market.mjs   # /market/ — every figure sourced, no input
+│   ├── verify_render_map.mjs      # the map: no script, a thumb, a pointer, the arrow keys
 │   ├── verify_render_strip.mjs    # the national strip and the charts
 │   ├── verify_render_basket.mjs   # the thirteen rows, presets, chips
 │   ├── verify_render_results.mjs  # headline · verdict · ladder · working
@@ -213,6 +216,7 @@ site/
 │   ├── verify_render_payroll.mjs  # payroll and more than one income
 │   ├── verify_render_share.mjs    # the share card and the share text
 │   ├── verify_render_contrast.mjs # painted text ratios · control boundaries
+│   ├── make_map.py                # draws bulgaria.js from Natural Earth (stdlib only)
 │   └── make_og_image.py           # regenerates every page's OG card, the icons
 │                                  # and the two README banners (stdlib only)
 ├── public/             # copied verbatim into dist/ — no build step
@@ -235,6 +239,9 @@ site/
         │                 # each with its act, article and in-force day
         ├── plot.js       # pure PLOT GEOMETRY — a figure to a coordinate,
         │                 # and the two axes. Knows no box; takes one
+        ├── bulgaria.js   # the 28 области as SVG paths, generated
+        ├── map.js        # …the towns and labels over them, and the way an
+        │                 # arrow key goes from one to the next
         ├── readout.js    # a chart's point under the pointer, a finger or
         │                 # the arrow keys, in one line over the plot
         ├── sort.js       # the order a table's rows are shown in, under a
@@ -254,6 +261,7 @@ site/
         │   ├── share.js      # what leaves the page when a reader shares it
         │   ├── market.js     # which published field feeds which figure on /market/
         │   ├── city.js       # …on each /market/<city>/
+        │   ├── map.js        # what a map paints, and whose figure it is
         │   ├── credit.js     # …and on /credit/
         │   ├── loan.js       # what a loan on the reader's own terms costs
         │   ├── salary.js     # …and on /salary/, under which day's law
@@ -303,6 +311,8 @@ site/
         │                      # last year's or one that has not started
         ├── LimitsNote.svelte  # a БНБ lending decision announced and not yet in
         │                      # force, beside the limits it replaces
+        ├── BulgariaMap.svelte  # the country, a figure on each област, each
+        │                      # one a link
         ├── CityMove.svelte    # the city list and the section links, one nav
         │                      # for every /market/<city>/, and the section
         │                      # links alone on /market/ and /how/
@@ -590,9 +600,9 @@ Both compute the verdict in `onMount` and never from the prerender prop, for the
 reason `calculator.svelte.js`'s constructor gives: it is a function of the clock,
 and a page stamped fresh at build time goes on saying so for as long as it is
 served. On `/market/` the band sits under the six tiles rather than above the
-page, which was measured rather than chosen: at 360px the first row of tiles ends
-715px down a 740px screen, so a band of any height above the sentence puts the
-first figures off it.
+page, which was measured rather than chosen: at 360px the map of every city ends
+602px down a 740px screen that a tab bar covers from 680, so a band of any height
+above the sentence puts part of the country off it.
 
 **`pages` is what stops the manifest costing every reader every payload**, and
 the route it names has to be the one the panel is dated from. `view/freshness.js#dataAge`
@@ -670,6 +680,7 @@ wages or inflation, which is the line between the two files.
 | `niceTicks`                | an axis that ends on round numbers, and the values to label along it        |
 | `yearTicks`                | which years to mark on a time axis, and where each sits                     |
 | `sparkY` · `pathOf`        | a value's y in the small box; a series as an SVG path                       |
+| `naturalCuts` · `shadeOf`  | where a map's shades change, on round numbers; which shade a value takes    |
 
 **Not a component, and the rule is why.** A component may keep display-shape
 helpers that cannot produce a wrong number on their own; axis labels are digits
@@ -731,6 +742,7 @@ holds the pairing in both directions, so neither half can be added alone.
 | `share.js`     | What leaves the page when a reader shares it?                                            | `verify_view_share.mjs`     |
 | `market.js`    | Which published field feeds which figure on `/market/`?                                  | `verify_view_market.mjs`    |
 | `city.js`      | Which published field feeds which figure on a city's page, `/market/<city>/`?            | `verify_view_city.mjs`      |
+| `map.js`       | Which figure does a map paint on each област, and whose is it?                           | `verify_view_map.mjs`       |
 | `credit.js`    | Which published field feeds which figure on `/credit/`?                                  | `verify_view_credit.mjs`    |
 | `loan.js`      | What does a loan on the reader's own terms cost them?                                    | `verify_view_loan.mjs`      |
 | `salary.js`    | Which day's law is each figure on `/salary/` under, and which act says so?               | `verify_view_salary.mjs`    |
