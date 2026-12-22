@@ -42,9 +42,7 @@
   import MethodDrawer from "./components/MethodDrawer.svelte";
   import ShareCard from "./components/ShareCard.svelte";
   import CalcWait from "./components/CalcWait.svelte";
-  import ToolTiles from "./lib/ToolTiles.svelte";
-  import { DIRECTORY, TOOLS } from "./lib/nav.js";
-  import { toolFigures } from "./lib/view/nav.js";
+  import OtherQuestions from "./components/OtherQuestions.svelte";
   import { COPY, t } from "./lib/content.js";
   import { CONTACT } from "./lib/legal-nav.js";
   import { dateShort } from "./lib/format.js";
@@ -88,15 +86,6 @@
   // Reading the initial value is the whole intent: `payloads` is set once, at
   // build time or before the mount, and the Calculator holds what it was given.
   const calc = new Calculator(payloads);
-
-  // The tiles: every tool but this one, and the directory last, as the way to
-  // everything a tile does not name. The calendar has no figure of its own to
-  // put on a tile; «Числата», the directory, the footer and every line that
-  // dates the figures reach it (`lib/WhenNext.svelte`).
-  const tools = [
-    ...TOOLS.filter((tool) => tool.id !== "calc" && tool.id !== "calendar"),
-    DIRECTORY,
-  ];
 
   // The freshness verdict still runs here, against the reader's own clock.
   onMount(() => calc.load(payloads));
@@ -240,6 +229,7 @@
            says so. Served, «зареждане» is what a crawler indexes and what a
            reader without scripts is told for ever. -->
       <CalcWait waiting={!prerender} />
+      <OtherQuestions />
     {:else if calc.categories.length === 0}
       <!-- Failure state. Not a debug line: it says what happened, that
            nothing the user typed was lost or transmitted, and offers the
@@ -263,16 +253,20 @@
           <span class="l-en">{t(COPY.errContact, "en", { email: CONTACT.general })}</span>
         </p>
       </div>
+      <OtherQuestions />
     {:else}
-      <!-- Ask, answer, refine: the phone's order, and `card.css` puts the pay
-           field and the basket in one column on a wide screen with the answer
-           staying in view beside them. -->
+      <!-- What the reader changes, and what it changes: two columns on a wide
+           screen. A phone reads ask, answer, the site's other questions, and
+           then the basket (`card.css`). -->
       <div class="m-grid">
         <div class="m-col">
           <PayField {calc} />
           <InputsCard {calc} />
         </div>
-        <ResultsCard {calc} />
+        <div class="m-side">
+          <ResultsCard {calc} />
+          <OtherQuestions />
+        </div>
       </div>
       <MoreAnswers {calc} {regionChoices} {cityPriceDated} />
       <!-- Inside this branch, above everything the build serves: what is drawn
@@ -292,21 +286,6 @@
       />
       <ShareCard share={calc.share} />
     {/if}
-
-    <!-- Every other tool, under the calculator's answer: a reader who has just
-         seen what their own life costs is the one most likely to ask what
-         their pay takes home or what a home costs. Outside the branch above
-         so that the build serves it to a crawler. -->
-    <section class="more" aria-labelledby="more-h">
-      <div class="more-head">
-        <h2 id="more-h">
-          <span class="l-bg">{COPY.navTilesK.bg}</span>
-          <span class="l-en">{COPY.navTilesK.en}</span>
-        </h2>
-        <span class="rule"></span>
-      </div>
-      <ToolTiles {tools} figures={toolFigures(calc.data, calc.today)} />
-    </section>
 
     <!-- The national strip is OUTSIDE the calculator's branch, and that is the whole
          of what the build serves a crawler. Every prop it takes is decided by
@@ -373,32 +352,13 @@
   #main {
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
+  /* On its own while there is no calculator to be beside. */
+  .calc > :global(.m-others) {
+    margin-top: 24px;
+  }
   /* Clear of the strip above it, and of the band's rule below. */
   .calc > :global(details.how) {
     margin: 30px 0 22px;
-  }
-  /* In the national strip's register, which is the section under it. */
-  .more {
-    margin-top: 40px;
-  }
-  .more-head {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    margin-bottom: 14px;
-  }
-  .more-head h2 {
-    margin: 0;
-    font-weight: 700;
-    font-size: var(--fs-body);
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .more-head .rule {
-    flex: 1;
-    height: 1px;
-    background: var(--line);
   }
   /* The data-failed state. Sized and styled like a card rather than a one-line
      error, because it is the whole page for as long as it is up — and set on

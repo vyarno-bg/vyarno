@@ -1,9 +1,9 @@
 /**
  * Which live figure a tool's tile carries, and whether it may carry one.
  *
- * The tiles under the calculator, the rows of `/vsichko/` and the masthead's
- * housing panel each show one published number beside a tool's name: the
- * reason to open it, and the proof that what is behind it is live. A figure on
+ * The tiles of `/vsichko/` and the masthead's housing panel each show one
+ * published number beside the question a tool answers: the reason to open it,
+ * and the proof that what is behind it is live. A figure on
  * a tile is quoted out of the context its page gives it, so each one is the
  * plainest reading of its payload, with its publisher and its period, and a
  * reader who opens the page finds the same digits on its first screen: each
@@ -52,7 +52,7 @@ export { DEAL_EXAMPLE_PRICE };
  * The one block of `eu_compare.json` the tile of `/evropa/` quotes: the price
  * level, the half of the page's opening sentence that needs no arithmetic.
  */
-export const EU_TILE_BLOCK = "price_level";
+const EU_TILE_BLOCK = "price_level";
 
 const both = (fill) => ({ bg: fill("bg"), en: fill("en") });
 

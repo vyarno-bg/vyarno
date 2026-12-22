@@ -202,7 +202,8 @@ site/
 │   ├── verify_render_basket.mjs   # the thirteen rows, presets, chips
 │   ├── verify_render_results.mjs  # headline · verdict · ladder · working
 │   ├── verify_render_layout.mjs   # phone · tablet · wide, the routes, the keyboard journey
-│   ├── verify_render_nav.mjs      # the tab bar, the housing row, the two menus, the tiles
+│   ├── verify_render_nav.mjs      # the tab bar, the housing row, the two menus, the
+│   │                              # calculator's questions, the directory's tiles
 │   ├── verify_render_calendar.mjs # /kalendar/: each figure on its page, late by the reader's clock, the feed parsed
 │   ├── verify_render_visits.mjs   # a visit counted and refused in a browser, /posetiteli/, the footer's line
 │   ├── verify_render_print.mjs    # what a printer receives: light ground, every address on it
@@ -287,7 +288,6 @@ site/
         ├── SiteHeader.svelte  # wordmark + bar or tab bar + housing row +
         │                      # theme + language
         ├── SiteFooter.svelte  # attribution + legal links + build stamp
-        ├── ToolTiles.svelte   # a tool as a tile: icon, name, and its figure or promise
         ├── Icon.svelte        # the one set of icons, drawn on a 24 grid
         ├── WedgeChart.svelte  # the tax wedge as a curve — `/` marks the
         │                      # reader's contracts on it, `/how/` marks nobody
@@ -337,9 +337,13 @@ prop is a page asking for a second header — `site/AGENTS.md`
 §"`components/` is the calculator's" is why.
 
 **Every way between pages reads `src/lib/nav.js`**: the masthead, the phone's
-tab bar, the housing row, the calculator's tiles, `/vsichko/` and the footer. A
-new page is one entry there, and `verify_render_prerender.mjs` fails a page the
-build writes that neither `nav.js` nor `/vsichko/` reaches.
+tab bar, the housing row, the questions beside the calculator's answer,
+`/vsichko/` and the footer. A new page is one entry there, and
+`verify_render_prerender.mjs` fails a page the build writes that neither
+`nav.js` nor `/vsichko/` reaches. **An entry's `asks` is the question the page
+answers, in the asker's voice** («Колко ще взема на ръка?»): it is the one line a
+page is offered with everywhere, so it holds no figure and no term the asker
+would have to know first.
 
 **Every destination is a word, and nothing is folded behind a `☰`.** On a wide
 screen the bar is one sticky row of words, with «Жилище» and «Числата» as
@@ -863,17 +867,22 @@ within-division shares — so an upstream reclassification reaches the page as
 soon as the pipeline publishes it. A literal list would pin the basket's length
 here rather than at Eurostat, and `verify_wiring.mjs` fails on one.
 
-**The ready-made baskets are step one and the thirteen rows are step two, and
-the two numbers are load-bearing.** Thirteen rails are work, and one tap is a
-start, so the tap has to be met first: under the rows it is found by a reader
-who has already given up. What a chip row placed directly beneath «За какво
-отиват парите ти?» does on its own is _answer_ that question. Five options,
-exactly one lit, is a persona picker, and the rows under it then read as what
-the answer produced: they carry a name, a rate, a share and a €/month, the same
-anatomy as the ranked groups in the answer card. A user read them so and
-reported that the calculator could not hold a man who drives to work _and_ feeds
-a family. «1» in front of the chips and «2» in front of the rows say that the
-first is where to begin and the second is the reader's.
+**The ready-made baskets come first, and on a phone they are the whole step.**
+Thirteen rails are work and one tap is a start, so a tap has to be enough: «Кое е
+най-близо до теб?», five chips, and the answer has moved. On one column the rows
+wait behind the button under them (`BasketEditor.svelte`). They open by
+themselves for a basket only they can show, one the reader moved or typed in
+euro, and for anybody sent to a row: `fragment.js#unfold` opens what an address,
+a rank row or `JumpTo` points into, so a new route into the basket needs nothing
+of its own. On a desk they stay open, since they fill a column and the answer is
+beside it.
+
+**The rows are introduced with «Или».** Five options with exactly one lit are a
+persona picker, and rows directly under one read as what the choice produced:
+they carry a name, a rate, a share and a €/month, the same anatomy as the ranked
+groups in the answer card. A user read them so and reported that the calculator
+could not hold a man who drives to work _and_ feeds a family. «Или сметни с
+твоите разходи» says the rows are the other way to answer, and the reader's own.
 
 Three things follow, each with a test in `verify_render_basket.mjs`:
 
@@ -1087,8 +1096,11 @@ passing a method bare hands over a detached function whose `this` is
 in the order a person wants it: over what period, how many euro more a month,
 on whose pay, what rate that is, which groups weigh most. `InputsCard` (with
 `BasketEditor` under it) is where the reader makes it theirs. On a desk the
-answer is sticky beside both, because it is what the reader is changing; on one
-column it sits between them and `BasketReadout` follows the basket instead.
+answer is sticky beside both, because it is what the reader is changing, and
+under it `OtherQuestions` fills the column with what the rest of the site
+answers. On one column the four read ask, answer, other questions, basket.
+Where the answer has left the window, `BasketReadout` follows the basket with
+its figures.
 
 **Every other question is a card of its own**, in `MoreAnswers`: a raise, a
 place on the ladder, savings, deductions, rent, a home. Each holds its own box
@@ -1114,7 +1126,8 @@ code it constrains.
 | `RankedContributions` | Euro a month in the open, and one control for every row's working. The remainder is drawn with the working and never without it, since only there is a sum claimed            |
 | `PercentileRow`       | Ranks nobody who has not typed a salary. See the rule below                                                                                                                    |
 | `PayField`            | The heading is the box's label, so the card asks once. The box opens empty (P7); what the reader typed is repeated back in both readings, net and gross                         |
-| `BasketReadout`       | The answer card's euro and rates, not a live region. One column only: beside the card there is nothing to repeat. One line past a fifth of the window                          |
+| `BasketReadout`       | The answer card's euro and rates, not a live region. Beside the card, drawn only once the card's own figure has left the window. One line past a fifth of the window           |
+| `OtherQuestions`      | Out of `nav.js`, with no figure in it. Served by the build too, below the room held for the calculator, so a crawler and a reader without JavaScript get the links             |
 | `CalcWait`            | What the build serves where the cards will mount: no figure, a window tall, and a first card that opens where `PayField`'s does. `DataBanner` keeps the panel's row to match   |
 | `ResultsSummary`      | The euro runs on НСИ's average wage until a pay is typed, and says so with the amount (`view/payroll.js#payOrExample`). Every sentence in the second person waits for `earnersDirty` |
 | `MoreAnswers`         | Two stacks and not a grid of rows, so a card that opens pushes only what is under it. `.q-*` names a card by its question, for the suites                                       |

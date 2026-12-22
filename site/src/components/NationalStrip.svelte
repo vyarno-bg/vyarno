@@ -519,7 +519,7 @@
   .strip {
     margin-top: 40px;
     border-top: 1px solid var(--line);
-    padding-top: 22px;
+    padding: 22px 0 26px;
   }
   .strip .shead {
     display: flex;
@@ -629,19 +629,10 @@
     flex-wrap: wrap;
   }
   /**
-   * The cell that holds no figure, and it may not be drawn like one that does.
-   *
-   * `—` at `--fs-figure` in `--ink` is 36px of the weight this strip reserves
-   * for «4,1%» — so a card that has nothing to say was the loudest thing in the
-   * row, and the two cards a reader meets before choosing an област are both of
-   * them. Demoted to `--fs-h3` and `--muted` it reads as an empty cell rather
-   * than as a figure that broke, and the label under it becomes the thing the
-   * eye lands on — which is where the sentence a reader can act on is.
-   *
-   * The SPAN shrinks and the box does not. The cards are top-aligned, so a
-   * shorter figure lifts everything under it and the row's five labels stop
-   * sitting on one line; `1em` here is `--fs-figure`, the box a figure occupies
-   * at `line-height: 1`.
+   * The cell that holds no figure, for a place имот.bg gives no price for. At
+   * `--fs-figure` in `--ink` its dash is the loudest thing in the row with the
+   * least to say. The SPAN shrinks and the box does not: the cards are
+   * top-aligned, and a shorter figure lifts its label off the row's line.
    */
   .stat .sv {
     min-height: 1em;
@@ -669,7 +660,7 @@
   .stat .sl {
     font-size: var(--fs-meta);
     color: var(--ink-2);
-    margin-top: 6px;
+    margin: 6px 0 8px;
     line-height: 1.35;
   }
   /* Price history sparkline: a polyline of the median €/m² from the city's

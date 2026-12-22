@@ -27,16 +27,15 @@
     gap: 24px;
   }
 }
-.m-col {
+:is(.m-col, .m-side) {
   display: flex;
   flex-direction: column;
   gap: inherit;
 }
 /* **The answer stays in view while the thing that moves it is dragged.** The
-   basket is a window tall, so scrolled with the page the figure would be gone
-   by the third row. Longer than the window it is cut at the foot, never at the
-   figure. */
-.m-results {
+   column is stuck as one, so the answer holds while there is basket left beside
+   it, and past that `BasketReadout.svelte` carries its figures. */
+.m-side {
   position: sticky;
   top: calc(var(--masthead-h, 0px) + 12px);
 }
@@ -75,12 +74,12 @@
   .m-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* The column dissolves, so its two cards become grid items in their own
-     right and `order` can put the results card between them. Wrapping them in
-     an element the phone has to see through is what lets one DOM order serve
-     both layouts — the alternative is rendering the pay field twice and
-     keeping two inputs bound to one value in step. */
-  .m-col {
+  /* The columns dissolve, so their four cards become grid items in their own
+     right and `order` can interleave them. Wrapping them in elements the phone
+     has to see through is what lets one DOM order serve both layouts: the
+     alternative is rendering the pay field twice and keeping two inputs bound
+     to one value in step. */
+  :is(.m-col, .m-side) {
     display: contents;
   }
   .m-pay {
@@ -88,10 +87,12 @@
   }
   .m-results {
     order: 2;
-    position: static;
+  }
+  .m-others {
+    order: 3;
   }
   .m-inputs {
-    order: 3;
+    order: 4;
   }
 }
 
@@ -171,7 +172,8 @@
    are what a reader scans the page for. */
 .m-stack > .m-card > h3,
 .m-pay > :is(h2, .ask),
-.m-inputs #basket {
+.m-others > h2,
+.m-inputs :is(#basket, .fit-h) {
   margin: 0 0 10px;
   font-family: var(--serif);
   font-size: var(--fs-h3);

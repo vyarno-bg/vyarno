@@ -10,6 +10,7 @@
   makes its sentence true.
 -->
 <script>
+  import { unfold } from "../lib/fragment.js";
   import { lang, langHref } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
   import { euro, number, integer, signed } from "$lib/format.js";
@@ -78,6 +79,7 @@
   function toRow(code) {
     const row = document.getElementById(`cat-${code}`);
     if (!row) return;
+    unfold(row);
     row.querySelector("input")?.focus({ preventScroll: true });
     row.scrollIntoView({ block: "center" });
   }

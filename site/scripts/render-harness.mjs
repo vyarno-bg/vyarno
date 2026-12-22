@@ -504,6 +504,16 @@ export async function searchPrices(page, query) {
   await box.fill(query);
 }
 
+/**
+ * The calculator's thirteen rows, wherever they are folded: on a phone they
+ * wait behind a button, and a walk over what a page draws would skip them
+ * without a word. Nothing on a page or a width that folds none.
+ */
+export async function openRows(page) {
+  const fold = page.locator('button[aria-controls="fit"][aria-expanded="false"]');
+  if (await fold.isVisible()) await fold.click();
+}
+
 export const skip = !built
   ? "no dist/ — run `npm run build` first"
   : !browser

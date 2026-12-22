@@ -228,16 +228,18 @@
       {:else}
         <span class="l-bg">{COPY.officialBasketActive.bg}</span>
         <span class="l-en">{COPY.officialBasketActive.en}</span>
-        <button
-          type="button"
-          class="tap"
-          data-jump="basket"
-          onclick={() => jumpTo("basket", "start")}
-        >
-          <span class="l-bg">{COPY.officialBasketCta.bg}</span>
-          <span class="l-en">{COPY.officialBasketCta.en}</span>
-        </button>
       {/if}
+      <!-- From the average basket to the ready-made ones, and from one of those
+           to the rows it filled in. -->
+      <button
+        type="button"
+        class="tap"
+        data-jump={presetLabel ? "fit" : "basket"}
+        onclick={() => jumpTo(presetLabel ? "fit" : "basket", "start")}
+      >
+        <span class="l-bg">{COPY.officialBasketCta.bg}</span>
+        <span class="l-en">{COPY.officialBasketCta.en}</span>
+      </button>
     </p>
   {/if}
 
