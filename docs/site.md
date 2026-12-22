@@ -544,8 +544,10 @@ Three helpers on the same module:
   reader's date is `view/home.js#mortgageInForce`'s decision, and `offline` is
   the `content.js#HOME.lendingLimits` row `offlineLendingLimits` picked for the
   same date, used when no payload arrived. `lendingLimitsAhead` is the set
-  announced and not yet in force, drawn by `lib/LimitsNote.svelte` on `/` and
-  `/credit/`.
+  announced and not yet in force, drawn by `lib/LimitsNote.svelte`. **A down
+  payment is never printed without the one that replaces it**: every page that
+  states the least own money takes the coming share, sum and first day from
+  `view/home.js#downPaymentAhead`, which returns nothing from that day on.
 
 The wage comparator reads the chosen област's row out of
 `data.regionSalary` through `view/region.js#regionQuarter`, in

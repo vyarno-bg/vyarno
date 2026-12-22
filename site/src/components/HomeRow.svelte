@@ -10,7 +10,8 @@
 <script>
   import { lang, langHref } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
-  import { bgIn, euro, number, integer, safeText, periodMonths } from "$lib/format.js";
+  import { bgIn, dateLong, euro, number, integer, safeText, periodMonths } from "$lib/format.js";
+  import { downPaymentAhead } from "$lib/view/home.js";
   import JumpTo from "./JumpTo.svelte";
 
   const {
@@ -50,6 +51,8 @@
     maxAffordM2 = 0,
     /** БНБ lending limits (DSTI/LTV/maturity) for the same period. */
     limits = {},
+    /** The БНБ decision ahead of its day (`view/home.js#lendingLimitsAhead`). */
+    limitsAhead = null,
     /** The chosen city's €/m² provenance, quoted where the default price
         comes from. */
     cityNDistricts = 0,
@@ -76,6 +79,7 @@
 
   const fmt = (x, d = 1) => number(x, d, $lang);
   const fmt0 = (x) => integer(x, $lang);
+  const ownOf = (price) => (price * downPayPct) / 100;
   const money = (x, d = 0) => euro(x, $lang, d);
   const gapText = $derived(fmt(Math.abs(mortCapGap), capVerdict.gapDigits));
   const gapMoney = $derived(money(Math.abs(mortCapGap), capVerdict.gapDigits));
@@ -86,6 +90,24 @@
   // invented came off имот.bg's districts, and the two differed — €200 000 over
   // 70 m² is €2857, not the €2501 it printed.
 </script>
+
+<!-- The share of their own money a reader is saving towards has a day it
+     changes on, so the new one stands beside today's until then. -->
+{#snippet ownAhead(price)}
+  {@const soon = downPaymentAhead(price, limitsAhead)}
+  {#if soon}
+    {@const said = (l) =>
+      t(COPY.homeOwnAhead, l, {
+        date: dateLong(soon.from, l),
+        d: fmt0(soon.pct),
+        own: fmt0(soon.eur),
+      })}
+    <div class="rr-note own-ahead">
+      <span class="l-bg">{said("bg")}</span>
+      <span class="l-en">{said("en")}</span>
+    </div>
+  {/if}
+{/snippet}
 
 {#if !homeOn && householdNet > 0 && !termMissing && maxAffordPrice > 0}
   <!-- What a pay reaches, before a home is named: the payment on our 30% line
@@ -114,6 +136,7 @@
           r: number(rate, 2, "bg"),
           t: fmt0(term),
           d: fmt0(downPayPct),
+          own: fmt0(ownOf(maxAffordPrice)),
         })}
       </span>
       <span class="l-en">
@@ -121,9 +144,11 @@
           r: number(rate, 2, "en"),
           t: fmt0(term),
           d: fmt0(downPayPct),
+          own: fmt0(ownOf(maxAffordPrice)),
         })}
       </span>
     </div>
+    {@render ownAhead(maxAffordPrice)}
   </div>
 {:else if homeOn && !payTyped}
   <div class="r-row">
@@ -240,6 +265,7 @@
             r: fmt(rate),
             t: fmt0(term),
             d: fmt0(downPayPct),
+            own: fmt0(ownOf(homePrice)),
             pm: fmt0(monthlyMort),
             s: fmt(capVerdict.shown, 0),
           })}
@@ -249,11 +275,13 @@
             r: fmt(rate),
             t: fmt0(term),
             d: fmt0(downPayPct),
+            own: fmt0(ownOf(homePrice)),
             pm: fmt0(monthlyMort),
             s: fmt(capVerdict.shown, 0),
           })}
         </span>
       </div>
+      {@render ownAhead(homePrice)}
       <!-- What the payment above does NOT include, directly under it and above
          the 30% bar it is measured against. `content.js#homeMortExcludes`
          carries the reasoning; the short of it is that the annuity is what a

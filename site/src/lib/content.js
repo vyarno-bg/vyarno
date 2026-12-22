@@ -880,8 +880,13 @@ export const COPY = {
     en: "30 in every 100 of {s} € take-home is <b>{c} €</b> a month. A payment of that size reaches a home of <b>{p} €</b>.",
   },
   homeReachTerms: {
-    bg: "При {r}% лихва, {t} години и {d}% собствени пари.",
-    en: "At {r}% interest over {t} years, with {d}% of your own money.",
+    bg: "При {r}% лихва, {t} години и {d}% собствени пари, {own} €.",
+    en: "At {r}% interest over {t} years, with {d}% of your own money, {own} €.",
+  },
+  // Under whichever of the two sentences states the share, until its day.
+  homeOwnAhead: {
+    bg: "От {date} собствените пари трябва да са поне {d}%, {own} € за същото жилище.",
+    en: "From {date} your own money has to be at least {d}%, {own} € for the same home.",
   },
   // Price source radio, for someone who has already found a home. The
   // default is "from market" — homePrice is the имот.bg median × m². Manual
@@ -2342,8 +2347,8 @@ export const COPY = {
     en: "The price is from <b>{src}</b>",
   },
   homeMort: {
-    bg: "Вноската е <b>{pm} €</b> на месец, или <b>{s}%</b> от парите на ръка ({t} години, {r}% лихва, {d}% собствени пари).",
-    en: "The payment is <b>{pm} €</b> a month, or <b>{s}%</b> of take-home pay ({t} years, {r}% interest, {d}% of your own money).",
+    bg: "Вноската е <b>{pm} €</b> на месец, или <b>{s}%</b> от парите на ръка ({t} години, {r}% лихва, {d}% собствени пари, {own} €).",
+    en: "The payment is <b>{pm} €</b> a month, or <b>{s}%</b> of take-home pay ({t} years, {r}% interest, {d}% of your own money, {own} €).",
   },
   // **What that share is a share OF, said where the share is.** The figure
   // above is the annuity, principal and interest, because that is what an
@@ -2397,22 +2402,28 @@ export const COPY = {
   },
 
   // A БНБ decision that is announced and not yet in force (lib/LimitsNote):
-  // the lead, then one sentence per limit that moves, each with today's figure.
-  limitsAheadLead: {
-    bg: "От {date} границите на БНБ за нов жилищен кредит се променят.",
-    en: "From {date} the BNB limits on a new home loan change.",
-  },
+  // the lead, then one sentence per limit that moves, each with today's figure,
+  // the own money it means for the home on the screen, and what a cap is not.
+  limitsAheadLead: { bg: "Нови правила от {date}", en: "New rules from {date}." },
   limitsAheadDown: {
-    bg: "Самоучастието става поне {v}% (сега {now}%).",
-    en: "The down payment becomes at least {v}% (today {now}%).",
+    bg: "Банка може да даде най-много {v}% от цената (сега {now}%).",
+    en: "A bank may lend at most {v}% of the price (now {now}%).",
   },
   limitsAheadDsti: {
-    bg: "Вноската може да е до {v}% от нетния доход (сега {now}%).",
-    en: "The payment may be up to {v}% of net income (today {now}%).",
+    bg: "Вноската може да взема най-много {v}% от нетния доход (сега {now}%).",
+    en: "The payment may take at most {v}% of net income (now {now}%).",
   },
   limitsAheadTerm: {
-    bg: "Срокът може да е до {v} г. (сега {now} г.).",
-    en: "The term may run to {v} years (today {now}).",
+    bg: "Срокът може да е най-много {v} г. (сега {now} г.).",
+    en: "The term may be at most {v} years (now {now}).",
+  },
+  limitsAheadOwn: {
+    bg: "За жилище от {price} ще ти трябват поне {v} свои пари (сега {now}).",
+    en: "A home of {price} will take at least {v} of your own (now {now}).",
+  },
+  limitsAheadCap: {
+    bg: "Това са горни граници, а не съвет.",
+    en: "These are upper limits, not advice.",
   },
 
   // The two different dates a scraped figure can carry, and the reason they
@@ -3835,6 +3846,9 @@ export const COPY = {
 
   // ---- /credit/ · what the bank asks for ------------------------------------
   // Three rules and one measurement, each said of the reader's own money.
+  // A БНБ rule with a day ahead, beside the figure it replaces.
+  crdSoon: { bg: "става {v} от {date}", en: "becomes {v} from {date}" },
+  crdSoonDown: { bg: "{pct}% ({on100k})", en: "{pct}% ({on100k})" },
   crdKDown: {
     bg: "от цената най-малко са твои пари: {on100k} при жилище за 100 000 €",
     en: "of the price, at least, is your own money: {on100k} on a €100,000 home",
@@ -4441,6 +4455,10 @@ export const COPY = {
     bg: "По правилата на БНБ свои трябва да са поне {pct}% от цената, тук {m}.",
     en: "BNB's rules ask for at least {pct}% of the price as your own money, here {m}.",
   },
+  rbOwnSoon: {
+    bg: "От {date} банка може да даде най-много {ltv}% от цената, а свои трябва да са поне {m}.",
+    en: "From {date} a bank may lend at most {ltv}% of the price, so at least {m} has to be your own.",
+  },
   rbYearsK: { bg: "Години напред", en: "Years ahead" },
   rbRateK: { bg: "Годишна лихва", en: "Annual rate" },
   rbRateSrc: {
@@ -4481,6 +4499,10 @@ export const COPY = {
   rbEgWhence: {
     bg: "В примера цената е за {p}, а своите пари са {own}, най-малкото за банката.",
     en: "In the example the price is for {p}, and your own money is {own}, the least a bank asks for.",
+  },
+  rbEgSoon: {
+    bg: "От {date} най-малкото е {own}.",
+    en: "From {date} the least is {own}.",
   },
   rbEgYours: { bg: "Напиши своите числа", en: "Type your own figures" },
   rbNeed: { bg: "За твоята сметка напиши и:", en: "For your own answer, also type:" },

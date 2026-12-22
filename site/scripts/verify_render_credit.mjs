@@ -356,22 +356,29 @@ test("an announced lending decision is said beside the limits it replaces", { sk
       const stats = await limitStats(page);
       assert.equal(figure(stats[0]), staged.now.min_down_payment_pct, "the limit moved early");
       assert.equal(figure(stats[1]), staged.now.dsti_max_pct);
-      const note = page.locator("#limits .limits-note");
-      const said = (await note.innerText()).replace(/\s+/g, " ");
-      assert.match(said, /От 1\.03\.2031/);
+      // Said with the answer, not five screens under it, and once on the page.
+      const note = page.locator("main.credit .limits-note");
+      assert.equal(await note.count(), 1);
+      const said = (await page.locator(".answer .limits-note").innerText()).replace(/\s+/g, " ");
+      assert.match(said, /от 1 март 2031 г\./);
+      const { now, next } = staged;
       assert.match(
         said,
-        new RegExp(
-          `поне ${staged.next.min_down_payment_pct}% \\(сега ${staged.now.min_down_payment_pct}%\\)`
-        )
+        new RegExp(`най-много ${next.ltv_max_pct}% от цената .*\\(сега ${now.ltv_max_pct}%\\)`)
       );
       assert.match(
         said,
-        new RegExp(`до ${staged.next.dsti_max_pct}% .*\\(сега ${staged.now.dsti_max_pct}%\\)`)
+        new RegExp(`най-много ${next.dsti_max_pct}% .*\\(сега ${now.dsti_max_pct}%\\)`)
       );
       // The term does not move in this decision, so the sentence leaves it out.
       assert.doesNotMatch(said, /Срокът/);
+      assert.match(said, /а не съвет/);
       assert.match(await note.locator(".l-bg a").getAttribute("href"), /bnb\.bg\/staged$/);
+      // Each tile the decision moves carries the coming figure, and no other.
+      const soon = await page.locator("#limits .stat .soon").allInnerTexts();
+      assert.equal(soon.length, 2);
+      assert.ok(soon[0].includes(`${next.min_down_payment_pct}%`), soon[0]);
+      assert.ok(soon[1].includes(`${next.dsti_max_pct}%`), soon[1]);
       assert.deepEqual(errors, [], errors.join(" | "));
     },
     "/credit/",
@@ -388,7 +395,8 @@ test("from its own day in Sofia the announced decision is the limit", { skip }, 
       const stats = await limitStats(page);
       assert.equal(figure(stats[0]), staged.next.min_down_payment_pct);
       assert.equal(figure(stats[1]), staged.next.dsti_max_pct);
-      assert.equal(await page.locator("#limits .limits-note").count(), 0);
+      assert.equal(await page.locator("main.credit .limits-note").count(), 0);
+      assert.equal(await page.locator("#limits .stat .soon").count(), 0);
       const para = (await page.locator("#limits").innerText()).replace(/\s+/g, " ");
       assert.match(para, /в сила от 1\.03\.2031/);
       assert.deepEqual(errors, [], errors.join(" | "));
@@ -398,6 +406,80 @@ test("from its own day in Sofia the announced decision is the limit", { skip }, 
     staged.before
   );
 });
+
+// Every other page that tells a reader how much of their own money a home
+// takes. A share left at today's until somebody edits a page is a couple
+// saving towards the wrong sum, so each is held to both sides of the day.
+const OWN_MONEY = {
+  "/market/varna/": async (page) => {
+    await page.waitForSelector("#app[data-live] #home");
+    const sum = page.locator("#home .sum").nth(1);
+    return {
+      price: figure(await page.locator("#home .sum .v").first().innerText()),
+      now: await sum.innerText(),
+      soon: await sum.locator(".next").allInnerTexts(),
+    };
+  },
+  "/naem-ili-pokupka/": async (page) => {
+    await page.fill("#rbPrice", "100000");
+    const offers = await page.locator(".offer .put").allInnerTexts();
+    const said = await page.locator(".offer .soon").allInnerTexts();
+    return { price: 100000, now: offers[0], soon: said.map((s) => `${s} ${offers[1]}`) };
+  },
+  "/": async (page) => {
+    const row = page.locator(".m-more .q-home .r-row").first();
+    return {
+      price: figure(await row.locator(".l-bg b").nth(1).innerText()),
+      now: await row.locator(".rr-note").first().innerText(),
+      soon: await row.locator(".own-ahead").allInnerTexts(),
+    };
+  },
+};
+
+for (const [path, read] of Object.entries(OWN_MONEY)) {
+  test(
+    `${path} asks for the own money of the reader's day, and says the next`,
+    { skip },
+    async () => {
+      const holds = (text, price, pct) => {
+        assert.ok(text.includes(`${pct}%`), `«${text}» does not say ${pct}%`);
+        const sum = Math.round((price * pct) / 100);
+        const sums =
+          text.match(/\d[\d\s]*(?=\s€)/g)?.map((s) => Number(s.replace(/\D/g, ""))) ?? [];
+        assert.ok(
+          sums.some((s) => Math.abs(s - sum) <= 1),
+          `«${text}» does not say ${sum} €`
+        );
+      };
+      const eve = stagedDecision("2031-02-28T10:00:00Z");
+      await withApp(
+        async (page, errors) => {
+          const { price, now, soon } = await read(page);
+          holds(now, price, eve.now.min_down_payment_pct);
+          assert.equal(soon.length, 1, "the coming share is not said");
+          assert.match(soon[0].replace(/\s+/g, " "), /от 1 март 2031 г\./i);
+          holds(soon[0], price, eve.next.min_down_payment_pct);
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        path,
+        {},
+        eve.before
+      );
+      const day = stagedDecision("2031-02-28T22:30:00Z");
+      await withApp(
+        async (page, errors) => {
+          const { price, now, soon } = await read(page);
+          holds(now, price, day.next.min_down_payment_pct);
+          assert.deepEqual(soon, [], "the decision is still announced on its own day");
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        path,
+        {},
+        day.before
+      );
+    }
+  );
+}
 
 // ---- the loan calculator ---------------------------------------------------
 

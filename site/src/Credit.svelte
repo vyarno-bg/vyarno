@@ -46,7 +46,7 @@
   import LimitsNote from "./lib/LimitsNote.svelte";
   import WhenNext from "./lib/WhenNext.svelte";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
-  import { lendingLimitsAhead, mortgageInForce } from "./lib/view/home.js";
+  import { downPaymentAhead, lendingLimitsAhead, mortgageInForce } from "./lib/view/home.js";
   import { loanExample, loanPanel, loanRate, rateIsUsable } from "./lib/view/loan.js";
   import {
     creditArrears,
@@ -66,6 +66,7 @@
     creditSavings,
   } from "./lib/view/credit.js";
   import {
+    dateLong,
     dateShort,
     decimalText,
     euro,
@@ -239,6 +240,11 @@
   const renegotiation = $derived(creditRenegotiation(mortgage));
   const limits = $derived(creditLimits(mortgageInForce(mortgage, today)));
   const limitsAhead = $derived(lendingLimitsAhead(mortgage, today));
+  /** A limit from its announced day, as its tile prints it, or "". */
+  const soonOf = (limit, show) => {
+    const change = limitsAhead?.changes.find((c) => c.limit === limit);
+    return change ? show(change.next) : "";
+  };
   const products = $derived(creditProducts(data.credit ?? null));
   const glance = $derived(creditGlance(mortgage, data.credit ?? null));
   // The three a home loan is measured against; the table has every rate.
@@ -404,10 +410,15 @@
 
 <!-- A published figure: the number, what it is, and the way out to the page it
      came from. Never one of ours, which has no such page. -->
-{#snippet stat(value, label, publisher, period, href, cls = "")}
+{#snippet stat(value, label, publisher, period, href, cls = "", soon = "")}
   <div class="stat {cls}">
     <strong>{value}</strong>
     <span class="lbl">{label}</span>
+    {#if soon}
+      <a class="soon" href={httpUrl(limitsAhead.sourceUrl)} rel="noopener">
+        {t(COPY.crdSoon, $lang, { date: dateLong(limitsAhead.effectiveFrom, $lang), v: soon })}
+      </a>
+    {/if}
     <a class="src" href={httpUrl(href)} rel="noopener">
       {publisher ? `${t(publisher, $lang)}${period ? " · " : ""}` : ""}{period
         ? periodLong(period, $lang)
@@ -680,6 +691,15 @@
                   </JumpTo>
                 </p>
               {/if}
+              <!-- Beside the answer and before its lines: whoever is saving
+                   needs the day's figure, not the one in force while they
+                   read. With no price typed it is the example's home. -->
+              <div class="soon-note">
+                <LimitsNote
+                  ahead={limitsAhead}
+                  price={asked.price > 0 ? asked.price : example ? example.price : null}
+                />
+              </div>
               {#if loan.termCut}
                 <p class="note">{t(COPY.crdTermCut, $lang, { max: integer(loan.term, $lang) })}</p>
               {/if}
@@ -824,7 +844,6 @@
                     </JumpTo>
                   </p>
                 {/if}
-                <LimitsNote ahead={basis.limitsAhead} />
               </div>
             {:else if asked.netIncome > 0 || asked.price > 0}
               <!-- Pay and a price say nothing of a loan nobody has asked for. -->
@@ -1373,7 +1392,6 @@
             They bind every bank.
           </span>
         </p>
-        <LimitsNote ahead={limitsAhead} />
       </div>
       <div class="show">
         <div class="stats">
@@ -1382,21 +1400,32 @@
             t(COPY.crdKDown, $lang, { on100k: euro(limits.minDownOn100k, $lang) }),
             COPY.crdWhoseBnb,
             null,
-            limits.sourceUrl
+            limits.sourceUrl,
+            "",
+            soonOf("down", (v) =>
+              t(COPY.crdSoonDown, $lang, {
+                pct: integer(v, $lang),
+                on100k: euro(downPaymentAhead(100_000, limitsAhead).eur, $lang),
+              })
+            )
           )}
           {@render stat(
             `${integer(limits.dstiMaxPct, $lang)}%`,
             t(COPY.crdKDsti, $lang),
             COPY.crdWhoseBnb,
             null,
-            limits.sourceUrl
+            limits.sourceUrl,
+            "",
+            soonOf("dsti", (v) => `${integer(v, $lang)}%`)
           )}
           {@render stat(
             t(COPY.crdYears, $lang, { n: integer(limits.maturityMaxYears, $lang) }),
             t(COPY.crdKTerm, $lang),
             COPY.crdWhoseBnb,
             null,
-            limits.sourceUrl
+            limits.sourceUrl,
+            "",
+            soonOf("term", (v) => t(COPY.crdYears, $lang, { n: integer(v, $lang) }))
           )}
           <!-- The one measurement among three legal limits, so it carries a
                period and a source of its own: БНБ's macroprudential review,
@@ -2471,6 +2500,14 @@
   .stat .src {
     grid-column: 1;
   }
+  .stat .soon {
+    grid-column: 1;
+    justify-self: start;
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ink);
+  }
   .stat .qty {
     font-size: var(--fs-small);
     color: var(--muted);
@@ -2899,6 +2936,16 @@
   }
   .bank {
     margin: 10px 0 0;
+  }
+  .soon-note :global(.limits-note) {
+    margin: 14px 0;
+    padding-left: 12px;
+    border-left: 3px solid var(--control-line);
+    font-size: var(--fs-meta);
+    color: var(--ink-2);
+  }
+  .soon-note :global(.limits-note b) {
+    color: var(--ink);
   }
 
   /* The receipt is `/sdelka/`'s, line for line, so a reader who goes on to

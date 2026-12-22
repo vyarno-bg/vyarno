@@ -18,6 +18,7 @@ import {
   changeRange,
   rentBuyBasis,
   rentBuyExample,
+  rentBuyLeast,
   rentBuyPanel,
   rentBuyPast,
 } from "../src/lib/view/rentbuy.js";
@@ -149,18 +150,27 @@ test("own money past the price is no loan, not a negative one", () => {
   assert.equal(panel.loan, 0);
   assert.equal(panel.own, 150000);
   assert.equal(panel.payment, 0);
-  assert.equal(panel.short, null);
 });
 
-test("less than БНБ's least down payment is said, in euro, on the day's limits", () => {
-  const short = at({ own: 15000 }).short;
-  assert.equal(short.pct, basis.limits.minDownPaymentPct);
-  assert.equal(short.eur, (150000 * short.pct) / 100 - 15000);
-  assert.equal(at({ own: (150000 * short.pct) / 100 }).short, null);
-  // 15% until February 2027 and 20% from it: the same 25 000 is short by then.
-  const on = (day) => at({ own: 25000, limits: rentBuyBasis(null, null, day).limits }).short;
-  assert.equal(on("2027-01-31"), null);
-  assert.deepEqual(on("2027-02-01"), { eur: 5000, min: 30000, pct: 20 });
+test("the least own money is offered on the day's limits, and the next one until its day", () => {
+  const next = {
+    ...mortgage.lending_limits,
+    effective_from: "2031-03-01",
+    min_down_payment_pct: 40,
+  };
+  const staged = { ...mortgage, lending_limits: { ...mortgage.lending_limits, next } };
+  const now = { from: null, pct: 15, eur: 22500 };
+  staged.lending_limits.min_down_payment_pct = now.pct;
+  const on = (own, day) => rentBuyLeast(150000, own, rentBuyBasis(staged, null, day));
+  const soon = { from: "2031-03-01", pct: 40, eur: 60000 };
+  assert.deepEqual(on(null, "2031-02-28"), [now, soon]);
+  assert.deepEqual(on(15000, "2031-02-28"), [now, soon]);
+  // Enough for today and short by the day: only what is still to come is said.
+  assert.deepEqual(on(30000, "2031-02-28"), [soon]);
+  assert.deepEqual(on(60000, "2031-02-28"), []);
+  // From the day the coming share is the only one, and it is in force.
+  assert.deepEqual(on(30000, "2031-03-01"), [{ ...soon, from: null }]);
+  assert.deepEqual(rentBuyLeast(null, null, basis), []);
 });
 
 test("the lines are drawn as far as the years asked for, and past where they meet", () => {
@@ -205,7 +215,8 @@ test("the example is the average home, the least down payment and a rent of one 
   same(eg.rent, annuityPayment(eg.price - eg.own, eg.rate.pct, eg.termYears, "effective"), 0.5, "");
   const panel = at({ ...eg, rate: eg.rate });
   assert.deepEqual(panel.missing, []);
-  assert.equal(panel.short, null, "the example would be refused a loan");
+  const today = rentBuyLeast(eg.price, eg.own, basis).filter((row) => row.from === null);
+  assert.deepEqual(today, [], "the example would be refused a loan");
   // The rent stays the payment when the reader moves the rate or the term.
   const mine = rentBuyExample(houseMarket, basis, loanRate(5, null), 80);
   assert.equal(mine.termYears, basis.limits.maturityMaxYears);

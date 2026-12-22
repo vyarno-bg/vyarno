@@ -24,7 +24,7 @@ import {
 import { HOME } from "../content.js";
 import { creditLoanBasis, creditProducts } from "./credit.js";
 import { dealLawInForce } from "./deal.js";
-import { clampTerm, termIsUsable } from "./home.js";
+import { clampTerm, downPaymentAhead, termIsUsable } from "./home.js";
 import { loanRate, rateIsUsable } from "./loan.js";
 import { marketAverageDeal, marketPriceIndexSeries } from "./market.js";
 
@@ -176,8 +176,6 @@ export function rentBuyPanel(a) {
   const crossings = pathsCross(run.months);
   const first = crossings[0] ?? null;
   const drawnTo = first ? Math.min(YEARS_MAX, Math.ceil(first.year * 1.25)) : 0;
-  const minDown = (a.price * a.limits.minDownPaymentPct) / 100;
-  const short = Math.round(minDown - own);
 
   const renterHas = Math.round(end.renterHas);
   const buyerHas = Math.round(end.buyerHas);
@@ -233,8 +231,28 @@ export function rentBuyPanel(a) {
     level: levelAt({ ...asked, years }),
     hasUpkeep: upkeep > 0,
     hasSaving: savePct > 0,
-    short: short > 0 ? { eur: short, min: minDown, pct: a.limits.minDownPaymentPct } : null,
   };
+}
+
+/**
+ * The least of their own money a bank may accept, as the page offers it: under
+ * the limits of the day and, while БНБ have a decision ahead, under those too.
+ * Each is offered while the box is empty or holds less, so once the day comes
+ * the new one is the only one.
+ *
+ * @param {number|null} price
+ * @param {number|null} own  what stands in the box, null while it is empty
+ * @param {Pick<ReturnType<typeof rentBuyBasis>, "limits"|"limitsAhead">} basis
+ * @returns {Array<{from: string|null, pct: number, eur: number}>}  `from` is
+ *   the first day of a share not in force yet
+ */
+export function rentBuyLeast(price, own, { limits, limitsAhead }) {
+  if (!Number.isFinite(price) || price <= 0) return [];
+  const soon = downPaymentAhead(price, limitsAhead);
+  return [{ from: null, pct: limits.minDownPaymentPct }, soon]
+    .filter(Boolean)
+    .map(({ from, pct }) => ({ from, pct, eur: Math.ceil((price * pct) / 100) }))
+    .filter((row) => own === null || Math.round((price * row.pct) / 100 - own) > 0);
 }
 
 /**
