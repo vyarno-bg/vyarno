@@ -474,6 +474,10 @@
 {#snippet stat(value, label, source, href, period, change = null, spark = null)}
   <div class="stat">
     <div class="sv mono">{value}</div>
+    <div class="sl">
+      <span class="l-bg">{label.bg}</span>
+      <span class="l-en">{label.en}</span>
+    </div>
     {#if change}
       <div class="sd mono">
         <span class="l-bg">{change.bg}</span>
@@ -486,10 +490,6 @@
         <path class="plot-line" d={sparkOf(spark)} />
       </svg>
     {/if}
-    <div class="sl">
-      <span class="l-bg">{label.bg}</span>
-      <span class="l-en">{label.en}</span>
-    </div>
     <div class="ss">
       <!-- Two elements, so WHOSE a figure is can be read down the page by its
            weight. The separator sits between them and not in a `::before`,

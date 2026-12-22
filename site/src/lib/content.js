@@ -5453,8 +5453,8 @@ export const COPY = {
   tbkGets: { bg: "За {year} г. ще си върнеш", en: "For {year} you get back" },
   tbkAbout: { bg: "За {year} г. ще си върнеш около", en: "For {year} you get back about" },
   tbkFullFrom: {
-    bg: "Толкова се връща при поне {net} на месец на ръка през цялата година. Който взима под тях, получава колкото е данъкът му.",
-    en: "That is for take-home pay of at least {net} a month, all year. On less, you get back as much as your tax was.",
+    bg: "Толкова се връща при поне {net} на месец на ръка през цялата година. Под тази заплата се връща колкото е данъкът ти.",
+    en: "That is for take-home pay of at least {net} a month, all year. Under that pay you get back as much as your tax was.",
   },
   tbkFullTold: {
     bg: "Данъкът ти за годината е около {tax} и стига за цялата сума.",
