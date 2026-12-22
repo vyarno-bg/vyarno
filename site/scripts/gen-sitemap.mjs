@@ -74,10 +74,11 @@ export function newestAsOf(payloads) {
 
 /**
  * The day a route's figures were last read off something that is not a
- * payload. `/sdelka/` prices by acts transcribed into `deal-law.js`, so the day
- * they were read dates the page as much as a refreshed rate does.
+ * payload. `/sdelka/` prices by acts transcribed into `deal-law.js`, and
+ * `/naem-ili-pokupka/` by the same rows, so the day they were read dates the
+ * page as much as a refreshed rate does.
  */
-const READ_ON = Object.freeze({ deal: DEAL_LAW_READ });
+const READ_ON = Object.freeze({ deal: DEAL_LAW_READ, rentbuy: DEAL_LAW_READ });
 
 /**
  * The `lastmod` of a page that fetches `route`'s payloads: the newest `as_of`
@@ -170,6 +171,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const salary = dataLastmod("salary", byKey);
   const benefits = dataLastmod("benefits", byKey);
   const deal = dataLastmod("deal", byKey);
+  const rentBuy = dataLastmod("rentbuy", byKey);
   const prices = dataLastmod("prices", byKey);
   const europe = dataLastmod("europe", byKey);
   const directory = dataLastmod("directory", byKey);
@@ -182,6 +184,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { loc: "/salary/", lastmod: salary, changefreq: "monthly" },
     { loc: "/obezshteteniya/", lastmod: benefits, changefreq: "monthly" },
     { loc: "/sdelka/", lastmod: deal, changefreq: "monthly" },
+    { loc: "/naem-ili-pokupka/", lastmod: rentBuy, changefreq: "monthly" },
     { loc: "/ceni/", lastmod: prices, changefreq: "monthly" },
     { loc: "/evropa/", lastmod: europe, changefreq: "monthly" },
     { loc: "/legal/", lastmod: LEGAL_LASTMOD, changefreq: "yearly" },
@@ -196,6 +199,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { loc: "/en/salary/", lastmod: salary, changefreq: "monthly" },
     { loc: "/en/obezshteteniya/", lastmod: benefits, changefreq: "monthly" },
     { loc: "/en/sdelka/", lastmod: deal, changefreq: "monthly" },
+    { loc: "/en/naem-ili-pokupka/", lastmod: rentBuy, changefreq: "monthly" },
     { loc: "/en/ceni/", lastmod: prices, changefreq: "monthly" },
     { loc: "/en/evropa/", lastmod: europe, changefreq: "monthly" },
     { loc: "/en/legal/", lastmod: LEGAL_LASTMOD, changefreq: "yearly" },
@@ -210,7 +214,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   console.log(
     `[gen-sitemap] wrote dist/sitemap.xml — ${pages.length} pages, lastmod ` +
       `home ${home ?? "omitted"}, market ${market ?? "omitted"}, credit ${credit ?? "omitted"}, ` +
-      `salary ${salary ?? "omitted"}, benefits ${benefits ?? "omitted"}, deal ${deal ?? "omitted"}, prices ${prices ?? "omitted"}, ` +
+      `salary ${salary ?? "omitted"}, benefits ${benefits ?? "omitted"}, deal ${deal ?? "omitted"}, ` +
+      `rent or buy ${rentBuy ?? "omitted"}, prices ${prices ?? "omitted"}, ` +
       `europe ${europe ?? "omitted"}, directory ${directory ?? "omitted"}, calendar ${calendar ?? "omitted"}`
   );
 }

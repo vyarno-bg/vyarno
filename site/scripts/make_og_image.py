@@ -368,6 +368,20 @@ CARDS = (
         "WHAT A DEAL COSTS",
         "THE FEES AND TAXES, BY THE LAW",
     ),
+    # The question and whose figures answer it, and no figure: every sum on the
+    # page is the reader's own.
+    (
+        "og-rent-or-buy.png",
+        STRAPLINE,
+        "НАЕМ ИЛИ ПОКУПКА",
+        "ПО ТВОИТЕ ЧИСЛА",
+    ),
+    (
+        "og-rent-or-buy.en.png",
+        STRAPLINE_EN,
+        "RENT OR BUY",
+        "ON YOUR OWN NUMBERS",
+    ),
     # NSI first: it collects the prices and compiles the index, and Eurostat
     # publishes what NSI sends (docs/sources/eurostat.md).
     (

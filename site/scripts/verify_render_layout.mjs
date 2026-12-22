@@ -77,6 +77,7 @@ const BAR_ROUTES = [
   "/salary/",
   "/obezshteteniya/",
   "/sdelka/",
+  "/naem-ili-pokupka/",
   "/ceni/",
   "/evropa/",
   "/legal/",
@@ -93,6 +94,7 @@ const BAR_ROUTES = [
   "/en/salary/",
   "/en/obezshteteniya/",
   "/en/sdelka/",
+  "/en/naem-ili-pokupka/",
   "/en/ceni/",
   "/en/evropa/",
   "/en/legal/",
@@ -260,6 +262,7 @@ for (const path of [
   "/salary/",
   "/obezshteteniya/",
   "/sdelka/",
+  "/naem-ili-pokupka/",
   "/ceni/",
   "/evropa/",
   "/kalendar/",
@@ -335,6 +338,7 @@ const CONTENT_ROUTES = [
   "/salary/",
   "/obezshteteniya/",
   "/sdelka/",
+  "/naem-ili-pokupka/",
   "/ceni/",
   "/evropa/",
   "/kalendar/",
@@ -1020,8 +1024,9 @@ test("every control on every page takes a thumb", { skip }, async () => {
   // is opened so that what it draws is measured too. `/sdelka/` is the second
   // calculator, filled so its receipt draws a citation to tap on every line,
   // and `/credit/` the third, filled so its answer and the way back to the
-  // published rate are drawn; `/ceni/` is searched, so its box draws the
-  // button that clears it.
+  // published rate are drawn; `/naem-ili-pokupka/` is given a price and a rate,
+  // for the least own money and the same way back; `/ceni/` is searched, so its
+  // box draws the button that clears it.
   let arrowsMeasured = 0;
   for (const path of BAR_ROUTES) {
     await withApp(
@@ -1031,6 +1036,9 @@ test("every control on every page takes a thumb", { skip }, async () => {
           await page.locator(".ask .homeTog input").check();
         } else if (path.endsWith("/credit/")) {
           await fillLoan(page);
+        } else if (path.endsWith("/naem-ili-pokupka/")) {
+          await page.fill("#rbPrice", "150000");
+          await page.fill("#rbRate", "3");
         } else if (path.endsWith("/ceni/")) {
           await page.fill("#prc-q", "хляб");
         } else if (await page.locator(".homeTog input").count()) {
@@ -1280,6 +1288,7 @@ test("every keyboard stop draws the site's own focus ring, in both themes", { sk
     "/salary/",
     "/obezshteteniya/",
     "/sdelka/",
+    "/naem-ili-pokupka/",
     "/ceni/",
     "/evropa/",
     "/kalendar/",

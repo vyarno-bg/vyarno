@@ -182,6 +182,12 @@
 /sdelka/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
+/naem-ili-pokupka/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/naem-ili-pokupka/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
 /ceni/
   Cache-Control: public, max-age=0, must-revalidate
 
@@ -275,6 +281,12 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /en/sdelka/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/en/naem-ili-pokupka/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/en/naem-ili-pokupka/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
 /en/ceni/

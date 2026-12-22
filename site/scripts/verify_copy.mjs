@@ -495,6 +495,7 @@ function entryShells() {
     "salary",
     "obezshteteniya",
     "sdelka",
+    "naem-ili-pokupka",
     "ceni",
     "evropa",
     "legal",

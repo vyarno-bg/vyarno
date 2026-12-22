@@ -241,7 +241,7 @@ export const COPY = {
   // The route row's accessible name. It is the second `<nav>` a page carries,
   // after the footer's legal landmark, and two unlabelled ones read alike.
   routesNavK: { bg: "страниците на сайта", en: "site pages" },
-  // The housing pages' own row, which sits under the masthead on four pages and
+  // The housing pages' own row, which sits under the masthead on those pages and
   // is a third `<nav>` there.
   housingNavK: { bg: "страниците за жилища", en: "housing pages" },
   // The other landmarks a page names, and the build stamp's tooltip: each is
@@ -265,11 +265,12 @@ export const COPY = {
   navPrices: { bg: "Цени", en: "Prices" },
   navSalary: { bg: "Заплата", en: "Salary" },
   navBenefits: { bg: "Обезщетения", en: "Benefits" },
-  // Both the masthead's entry and the group's heading: the four pages under it
+  // Both the masthead's entry and the group's heading: the pages under it
   // are what a reader buying or renting a home moves between.
   navHousing: { bg: "Жилище", en: "Housing" },
   navMarket: { bg: "Пазар", en: "Market" },
   navCities: { bg: "Градове", en: "Cities" },
+  navRent: { bg: "Наем", en: "Rent" },
   navDeal: { bg: "Сделка", en: "Deal" },
   navCredit: { bg: "Кредит", en: "Loan" },
   // Both the masthead's entry and the group's heading, as «Жилище» is: the
@@ -303,6 +304,10 @@ export const COPY = {
   navCitiesSays: {
     bg: "Цената на квадратен метър в обявите във всеки град",
     en: "The asking price of a square metre in each city",
+  },
+  navRentSays: {
+    bg: "Плащаш наем или купуваш: с колко оставаш",
+    en: "Rent or buy: what each leaves you with",
   },
   navDealSays: {
     bg: "Нотариус, данък и вписване при покупка на жилище",
@@ -4900,6 +4905,200 @@ export const COPY = {
     bg: "Сумите по закон са за {year} г. Тези за {now} г. още не са въведени тук.",
     en: "The amounts set by law are the {year} ones. The {now} ones have not been entered here yet.",
   },
+  // ---- /naem-ili-pokupka/ --------------------------------------------------
+  // The words for up and down stand alone and the figure is set beside them,
+  // so which of the two is said is decided by the sign and never typed into a
+  // sentence. The page states two sums and never which path to take (P6).
+  rbTagline: { bg: "наем или покупка", en: "rent or buy" },
+  rbRentK: { bg: "Наем на месец", en: "Rent a month" },
+  rbPriceK: { bg: "Цена на жилището", en: "Price of the home" },
+  rbOwnK: { bg: "Свои пари", en: "Own money" },
+  rbOwnHint: { bg: "за цената", en: "to put in" },
+  rbOwnLeast: { bg: "Сложи {pct}%: {m}", en: "Use {pct}%: {m}" },
+  rbOwnShort: {
+    bg: "По правилата на БНБ свои трябва да са поне {pct}% от цената, тук {m}.",
+    en: "BNB's rules ask for at least {pct}% of the price as your own money, here {m}.",
+  },
+  rbYearsK: { bg: "Години напред", en: "Years ahead" },
+  rbRateK: { bg: "Годишна лихва", en: "Annual rate" },
+  rbRateSrc: {
+    bg: "Средната лихва за {p} по новите жилищни кредити. Имаш ли оферта, напиши нейната.",
+    en: "The average rate in {p} on new home loans. If you have an offer, type its rate.",
+  },
+  rbTermK: { bg: "Срок на кредита", en: "Loan term" },
+  rbLoanK: { bg: "Кредитът", en: "The loan" },
+  rbMoreK: { bg: "Ако искаш по-точно", en: "To be more exact" },
+  rbUpkeepK: { bg: "Разходи на собственика", en: "The owner's costs" },
+  rbUpkeepHint: {
+    bg: "на година: ремонти, данък, застраховка",
+    en: "a year: repairs, tax, insurance",
+  },
+  rbSaveK: { bg: "Лихва по спестяванията", en: "Interest on savings" },
+  rbSaveHint: { bg: "на година, за парите настрана", en: "a year, on the money set aside" },
+  rbSaveOffer: {
+    bg: "Сложи {pct}%, средната по срочни влогове, {p}",
+    en: "Use {pct}%, the average on term deposits, {p}",
+  },
+  rbSaveSrcK: { bg: "източникът на лихвата по влоговете", en: "the source of the deposit rate" },
+  rbBrokerK: { bg: "Комисиона на брокер", en: "Broker's commission" },
+  rbBrokerHint: { bg: "от цената", en: "of the price" },
+  rbStays: {
+    bg: "Числата остават в браузъра ти.",
+    en: "The figures stay in your browser.",
+  },
+
+  // The example, until the three boxes that decide the answer are filled.
+  // Named above its answer with the rent, which decides the answer and which
+  // nobody publishes: ours equals the loan's payment. The rest is under it, so
+  // that on a phone the answer is still on the first screen.
+  rbEgK: { bg: "Пример:", en: "Example:" },
+  rbEg: {
+    bg: "средното продадено жилище, {price}, и наем колкото вноската, {rent} на месец.",
+    en: "the average home sold, {price}, and a rent equal to the loan payment, {rent} a month.",
+  },
+  rbEgWhence: {
+    bg: "В примера цената е за {p}, а своите пари са {own}, най-малкото за банката.",
+    en: "In the example the price is for {p}, and your own money is {own}, the least a bank asks for.",
+  },
+  rbEgYours: { bg: "Напиши своите числа", en: "Type your own figures" },
+  rbNeed: { bg: "За твоята сметка остава:", en: "Still needed for your own:" },
+  rbNeedRent: { bg: "наемът", en: "the rent" },
+  rbNeedPrice: { bg: "цената на жилището", en: "the price of the home" },
+  rbNeedOwn: { bg: "своите пари", en: "your own money" },
+  rbNeedTerm: { bg: "срокът на кредита", en: "the loan term" },
+  rbNeedRate: { bg: "лихвата", en: "the rate" },
+  rbNeedYears: { bg: "колко години напред", en: "how many years ahead" },
+  rbNoExample: {
+    bg: "Напиши наема, цената и своите пари и тук излиза сметката.",
+    en: "Type the rent, the price and your own money and the sums appear here.",
+  },
+
+  // The answer, in pieces: what the reader assumed, then when the two are even.
+  rbIfBoth: {
+    bg: "Ако цените на жилищата и наемите останат същите,",
+    en: "If home prices and rents stay the same,",
+  },
+  rbIfPrices: { bg: "Ако цените на жилищата", en: "If home prices" },
+  rbAndRents: { bg: "а наемите", en: "and rents" },
+  rbStay: { bg: "останат същите", en: "stay the same" },
+  rbStaying: { bg: "остават същите", en: "stay the same" },
+  rbUp: { bg: "растат", en: "rise" },
+  rbDown: { bg: "падат", en: "fall" },
+  rbBy: { bg: "с", en: "by" },
+  rbByLong: { bg: "със", en: "by" },
+  rbAYear: { bg: "на година", en: "a year" },
+  rbEven: {
+    bg: "наемът и покупката излизат наравно след {n} години.",
+    en: "renting and buying come out even after {n} years.",
+  },
+  rbEvenFirst: {
+    bg: "наемът и покупката излизат наравно още през първата година.",
+    en: "renting and buying come out even within the first year.",
+  },
+  rbEvenNever: {
+    bg: "наемът и покупката не излизат наравно и за {max} години.",
+    en: "renting and buying do not come out even within {max} years.",
+  },
+  rbThen: {
+    bg: "Преди това имаш повече с наем, след това с покупка.",
+    en: "Before that you have more by renting, after that by buying.",
+  },
+  rbThenRent: {
+    bg: "През цялото време имаш повече с наем.",
+    en: "You have more by renting all along.",
+  },
+  rbBackRent: {
+    bg: "След {n} години пак имаш повече с наем.",
+    en: "After {n} years you have more by renting again.",
+  },
+  // The same answer at four prices, each a button that sets the first slider.
+  rbStepsK: {
+    bg: "Наравно излизат, ако всяка година цените на жилищата…",
+    en: "They come out even, if every year home prices…",
+  },
+  rbStepIn: { bg: "след {n} г.", en: "after {n} yrs" },
+  rbStepFirst: { bg: "до 1 г.", en: "within 1 yr" },
+  rbStepNever: { bg: "не и за {max} г.", en: "not in {max} yrs" },
+
+  // The two paths at the end of the years asked for.
+  rbAfter: { bg: "След {n} години", en: "After {n} years" },
+  rbAfterOne: { bg: "След 1 година", en: "After 1 year" },
+  rbRenting: { bg: "Плащаш наем", en: "You rent" },
+  rbBuying: { bg: "Купуваш", en: "You buy" },
+  rbHas: { bg: "Имаш", en: "You have" },
+  rbPaid: { bg: "Платено общо", en: "Paid in total" },
+  rbHome: { bg: "Жилището струва", en: "The home is worth" },
+  rbOwed: { bg: "Още дължиш", en: "Still owed" },
+  rbKeeps: { bg: "Пари настрана", en: "Money set aside" },
+  rbPayment: {
+    bg: "При лихва {rate}% и срок {term} г. вноската е {pay} на месец.",
+    en: "At {rate}% over {term} yrs the payment is {pay} a month.",
+  },
+  rbNoLoan: { bg: "Без кредит.", en: "No loan." },
+  rbLoanEdit: { bg: "Смени кредита", en: "Change the loan" },
+  rbDeal: {
+    bg: "Сделката иска {cash} свои пари, от тях {costs} за данъци и такси. Под наем тези пари остават при теб.",
+    en: "The deal takes {cash} of your own money, {costs} of it taxes and fees. Renting, you keep that money.",
+  },
+  rbNoUpkeep: {
+    bg: "Без ремонтите, данъка и застраховката на собственика.",
+    en: "Without the owner's repairs, tax and insurance.",
+  },
+  rbNoUpkeepAdd: { bg: "Добави ги", en: "Add them" },
+
+  rbChartK: { bg: "Колко имаш след всяка година", en: "What you have after each year" },
+  rbLineRent: { bg: "наем", en: "renting" },
+  rbLineBuy: { bg: "покупка", en: "buying" },
+  rbLineEven: { bg: "наравно", en: "even" },
+  rbReadAt: { bg: "след {n} г.", en: "after {n} yrs" },
+  rbReadNow: { bg: "в деня на сделката", en: "on the day of the deal" },
+  rbChartX: { bg: "години напред", en: "years ahead" },
+  rbTableK: { bg: "Година по година", en: "Year by year" },
+  rbColYear: { bg: "Година", en: "Year" },
+
+  // The assumption, which is the reader's, beside what happened, which is not.
+  rbPickK: {
+    bg: "Никой не знае какво ще стане с цените. Избери ти.",
+    en: "Nobody knows what prices will do. You choose.",
+  },
+  rbPricesK: { bg: "Цените на жилищата", en: "Home prices" },
+  rbRentsK: { bg: "Наемите", en: "Rents" },
+  rbWas: { bg: "Досега, средно на година:", en: "So far, on average a year:" },
+  rbEurostat: { bg: "Евростат", en: "Eurostat" },
+  rbSame: { bg: "същите", en: "the same" },
+  rbPastHead: {
+    bg: "Какво правиха цените и наемите досега",
+    en: "What prices and rents have done so far",
+  },
+
+  // What would leave the two level, one figure at a time. Each heading here is
+  // also the name of the box its table scrolls in.
+  rbFlipHead: { bg: "Какво обръща сметката", en: "What tips the balance" },
+  rbFlipSay: {
+    bg: "След {n} години двете са наравно, ако само един от тези редове е друг.",
+    en: "After {n} years the two are even if just one of these lines is different.",
+  },
+  rbFlipSayOne: {
+    bg: "След 1 година двете са наравно, ако само един от тези редове е друг.",
+    en: "After 1 year the two are even if just one of these lines is different.",
+  },
+  rbColWhat: { bg: "Какво", en: "What" },
+  rbColNow: { bg: "Сега", en: "Now" },
+  rbColEven: { bg: "Наравно при", en: "Even at" },
+  rbNotCounted: { bg: "без тях", en: "left out" },
+  rbNone: { bg: "няма", en: "none" },
+
+  // Where the gap comes from. The rows are `view/rentbuy.js`'s and add up.
+  rbWhyHead: { bg: "Откъде идва разликата", en: "Where the difference comes from" },
+  rbWhyRent: { bg: "Наемът, който собственикът не плаща", en: "The rent an owner does not pay" },
+  rbWhyHome: { bg: "Промяна в цената на жилището", en: "Change in the home's price" },
+  rbWhyInterest: { bg: "Лихва по кредита", en: "Interest on the loan" },
+  rbWhyCosts: { bg: "Данъци и такси при покупката", en: "Taxes and fees on the purchase" },
+  rbWhyEarned: { bg: "Лихва по парите настрана", en: "Interest on the money set aside" },
+  rbWhyBuy: { bg: "С покупка имаш повече с", en: "Buying leaves you with more, by" },
+  rbWhyRentWins: { bg: "С наем имаш повече с", en: "Renting leaves you with more, by" },
+  rbWhyLevel: { bg: "Разлика", en: "Difference" },
+
   // ---- /sdelka/ -----------------------------------------------------------
   // What JavaScript picks on the deal page: the receipt's line labels and
   // their citations by line key, the sentences with a figure in them, and the

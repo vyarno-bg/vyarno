@@ -224,6 +224,15 @@ export const PRERENDERED = Object.freeze(
       ],
     },
     {
+      name: "rentbuy",
+      source: "src/RentOrBuy.svelte",
+      loads: "rentbuy",
+      pages: [
+        ["naem-ili-pokupka", "index.html"],
+        ["en", "naem-ili-pokupka", "index.html"],
+      ],
+    },
+    {
       name: "prices",
       source: "src/Prices.svelte",
       loads: "prices",

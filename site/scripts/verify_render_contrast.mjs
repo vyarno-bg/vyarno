@@ -301,6 +301,7 @@ async function sweep(collect) {
   await sweepSalary((where, probe) => collect(where, probe, { audited: 100, controls: 4 }));
   await sweepBenefits((where, probe) => collect(where, probe, { audited: 60, controls: 10 }));
   await sweepDeal((where, probe) => collect(where, probe, { audited: 100, controls: 10 }));
+  await sweepRentBuy((where, probe) => collect(where, probe, { audited: 100, controls: 10 }));
   await sweepCredit((where, probe) => collect(where, probe, { audited: 100, controls: 10 }));
   await sweepPrices((where, probe) => collect(where, probe, { audited: 100, controls: 6 }));
   await sweepEurope((where, probe) => collect(where, probe, { audited: 100, controls: 12 }));
@@ -455,6 +456,39 @@ async function sweepDeal(collect) {
             await theme.click();
             await settled();
           }
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      route,
+      { reducedMotion: "reduce" }
+    );
+  }
+}
+
+/**
+ * `/naem-ili-pokupka/`, with less own money than БНБ's least and a step
+ * pressed: the note about it, a pressed button and the reader's own answer are
+ * drawn only then. The disclosures open, for the year table and the working.
+ */
+async function sweepRentBuy(collect) {
+  for (const [route, where] of [
+    ["/naem-ili-pokupka/", "bg"],
+    ["/en/naem-ili-pokupka/", "en"],
+  ]) {
+    await withApp(
+      async (page, errors) => {
+        const theme = page.locator("header.site .controls button").first();
+        const settled = () => page.waitForFunction(ON_THE_CLOCK_SETTLED);
+        await page.locator("#rbRent").fill("650");
+        await page.locator("#rbPrice").fill("150000");
+        await page.locator("#rbOwn").fill("20000");
+        await page.locator(".step").first().click();
+        await page.evaluate(OPEN_DETAILS);
+        await settled();
+        for (const inDark of [false, true]) {
+          collect(`rent or buy ${inDark ? "dark" : "light"}/${where}`, await page.evaluate(AUDIT));
+          await theme.click();
+          await settled();
         }
         assert.deepEqual(errors, [], errors.join(" | "));
       },

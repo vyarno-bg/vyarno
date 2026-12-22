@@ -73,6 +73,12 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   article it is computed under, and links the text. The sums are the reader's
   own and are computed in their browser; the method and the notary table are
   in the page itself, under «Как е сметнато».
+- https://vyarno.bg/naem-ili-pokupka/ — renting or buying a home, as two sums on
+  the reader's own numbers: what each leaves after the years they choose, and
+  the year the two come out even. Beside it, in the page itself, what home
+  prices and rents did a year over the last 5, 10 and 15 years by Eurostat, and
+  the deepest fall. The sums are computed in the reader's browser, and the page
+  does not say which to choose.
 - https://vyarno.bg/ceni/ — every good and service Bulgaria's inflation is
   measured on, one row each: its share of the basket and how much its price has
   changed since the euro (December 2025), over twelve months and since December
@@ -106,6 +112,7 @@ hreflang alternate, so quote whichever you read and cite its own URL.
 - https://vyarno.bg/en/obezshteteniya/ — sick pay, maternity and unemployment
   benefit, in English
 - https://vyarno.bg/en/sdelka/ — what a property deal costs, in English
+- https://vyarno.bg/en/naem-ili-pokupka/ — renting or buying, in English
 - https://vyarno.bg/en/ceni/ — every item's price change, in English
 - https://vyarno.bg/en/evropa/ — Bulgaria among the 27, in English
 - https://vyarno.bg/en/legal/ — terms, privacy and the sources, in English

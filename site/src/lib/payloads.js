@@ -145,7 +145,8 @@ export const PAYLOADS = Object.freeze(
       // `/market/` reads one group of it — CP041, rent — beside the housing
       // figures. Cheaper than a second payload carrying the same Eurostat cell,
       // and it cannot disagree with the calculator about what rent did.
-      pages: ["home", "market"],
+      // `/naem-ili-pokupka/` reads the same cell's years for what rents did.
+      pages: ["home", "market", "rentbuy"],
       cadenceDays: 31,
       name: { bg: "Инфлация по групи", en: "Inflation by group" },
       feeds: {
@@ -339,7 +340,8 @@ export const PAYLOADS = Object.freeze(
     {
       key: "houseMarket",
       file: "house_market",
-      pages: ["market"],
+      // `/naem-ili-pokupka/` reads the price index and the average deal.
+      pages: ["market", "rentbuy"],
       // Eurostat publish the quarter about three months after it closes, and
       // the value cube lands about a week behind the count cube. A quarter plus
       // a week, so a refresh that waits for the slower of the two is not
@@ -424,7 +426,8 @@ export const PAYLOADS = Object.freeze(
       // handed over on new home loans, less the part that is a household
       // repricing a loan it already had, against what was paid for dwellings.
       // `/sdelka/` prices a buyer's loan off the same rate and limits.
-      pages: ["home", "credit", "market", "city", "deal", "directory", "menu"],
+      // `/naem-ili-pokupka/` prices the buyer's loan off them too.
+      pages: ["home", "credit", "market", "city", "deal", "directory", "menu", "rentbuy"],
       // ECB MIR and БНБ both publish monthly.
       cadenceDays: 31,
       name: { bg: "Лихва по жилищни кредити", en: "Home loan rate" },
@@ -457,7 +460,8 @@ export const PAYLOADS = Object.freeze(
       file: "credit",
       // `/market/` reads one block of it — the housing loan book, December
       // against December, which is the net money the banks put into buying.
-      pages: ["credit", "market"],
+      // `/naem-ili-pokupka/` offers its term deposit rate for the money kept.
+      pages: ["credit", "market", "rentbuy"],
       // ECB MIR, the same monthly release `mortgage` reads.
       cadenceDays: 31,
       name: { bg: "Лихви по кредити и депозити", en: "Credit and deposit rates" },

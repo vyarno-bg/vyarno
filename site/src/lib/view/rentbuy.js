@@ -93,9 +93,34 @@ function purchaseCosts(price, loan, commissionPct, day) {
 }
 
 /**
+ * `parts` in whole euros that add up to `total`: rounded down, and what is
+ * left over given to the largest remainders. Rounded one by one, a column of
+ * six can miss the sum printed under it by two euros. A part that is nothing
+ * stays nothing.
+ *
+ * @param {number[]} parts
+ * @param {number} total  whole
+ */
+function wholeEuros(parts, total) {
+  const out = parts.map(Math.floor);
+  let left = total - out.reduce((a, b) => a + b, 0);
+  const order = parts
+    .map((x, i) => ({ i, rest: x - out[i], any: x !== 0 }))
+    .filter((p) => p.any)
+    .sort((a, b) => b.rest - a.rest);
+  for (const { i } of left < 0 ? order.reverse() : order) {
+    if (left === 0) break;
+    out[i] += Math.sign(left);
+    left -= Math.sign(left);
+  }
+  return out;
+}
+
+/**
  * Everything the two paths come to, from one call. `missing` lists the boxes
- * the answer still waits for, in the order they stand on the page; the rent,
- * the price and the reader's own money may each be a plain 0.
+ * the answer still waits for, in the order they stand on the page; the rent
+ * and the reader's own money may each be a plain 0. Every sum comes back in
+ * whole euros, and the ones the page prints as a column add up as printed.
  *
  * @param {object} a
  * @param {number|null} a.rent       € a month
@@ -150,8 +175,26 @@ export function rentBuyPanel(a) {
   const end = run.months[years * 12];
   const crossings = pathsCross(run.months);
   const first = crossings[0] ?? null;
+  const drawnTo = first ? Math.min(YEARS_MAX, Math.ceil(first.year * 1.25)) : 0;
   const minDown = (a.price * a.limits.minDownPaymentPct) / 100;
   const short = Math.round(minDown - own);
+
+  const renterHas = Math.round(end.renterHas);
+  const buyerHas = Math.round(end.buyerHas);
+  const gap = buyerHas - renterHas;
+  const [home, owed, keeps] = wholeEuros([end.home, -end.owed, end.buyerKeeps], buyerHas);
+  const lines = [
+    { key: "rent", eur: end.rentPaid },
+    { key: "home", eur: end.home - a.price },
+    { key: "interest", eur: -end.interest },
+    { key: "costs", eur: -costs },
+    { key: "upkeep", eur: -end.upkeepPaid },
+    { key: "earned", eur: end.earned },
+  ];
+  const whole = wholeEuros(
+    lines.map((line) => line.eur),
+    gap
+  );
 
   return {
     missing,
@@ -166,32 +209,23 @@ export function rentBuyPanel(a) {
     payment: run.payment,
     pricePct: asked.pricePct,
     rentPct: asked.rentPct,
-    renting: { paid: end.rentPaid, has: end.renterHas },
+    renting: { paid: Math.round(end.rentPaid), has: renterHas },
     buying: {
-      paid: run.cash + end.loanPaid + end.upkeepPaid,
-      loanPaid: end.loanPaid,
-      upkeepPaid: end.upkeepPaid,
-      home: end.home,
-      owed: end.owed,
-      keeps: end.buyerKeeps,
-      has: end.buyerHas,
+      paid: Math.round(run.cash + end.loanPaid + end.upkeepPaid),
+      home,
+      owed: 0 - owed,
+      keeps,
+      has: buyerHas,
     },
-    // Decided in the whole euros the page prints, so "ahead" never stands
-    // beside two equal figures.
-    gap: end.gap,
-    ahead: Math.round(Math.abs(end.gap)) === 0 ? "level" : end.gap > 0 ? "buying" : "renting",
+    gap,
+    ahead: gap === 0 ? "level" : gap > 0 ? "buying" : "renting",
     crossings,
-    // Far enough to show where the lines meet, when that is past the years the
-    // reader is looking at.
-    months: run.months.slice(0, 12 * Math.max(years, first ? first.year : 0) + 1),
-    lines: [
-      { key: "rent", eur: end.rentPaid },
-      { key: "home", eur: end.home - a.price },
-      { key: "interest", eur: -end.interest },
-      { key: "costs", eur: -costs },
-      { key: "upkeep", eur: -end.upkeepPaid },
-      { key: "earned", eur: end.earned },
-    ].filter((line) => Math.round(line.eur) !== 0 || line.key === "home"),
+    // Past where the lines meet, not up to it: a crossing on the picture's own
+    // edge does not read as one.
+    months: run.months.slice(0, 12 * Math.max(years, drawnTo) + 1),
+    lines: lines
+      .map((line, i) => ({ key: line.key, eur: whole[i] }))
+      .filter((line) => line.eur !== 0 || line.key === "home"),
     steps: PRICE_STEPS.map((pct) => ({
       pct,
       first: pathsCross(rentOrBuy({ ...asked, pricePct: pct, years: YEARS_MAX }).months)[0] ?? null,
@@ -206,22 +240,27 @@ export function rentBuyPanel(a) {
 /**
  * The worked example the page opens on, so the answer is never an empty box:
  * the average home sold, the least of their own money БНБ lets a bank accept,
- * the average rate, and a rent equal to the payment. Equal, because no
- * official source publishes a rent in euros and any other figure would be ours
- * and would decide the answer. Null where a published half is missing.
+ * and a rent equal to the payment. Equal, because no official source publishes
+ * a rent in euros and any other figure would be ours and would decide the
+ * answer. The rate and the term are whatever stands in their boxes, or the
+ * page's own where one cannot be used. Null where a published half is missing.
  *
  * @param {object|null} houseMarket
  * @param {ReturnType<typeof rentBuyBasis>} basis
+ * @param {ReturnType<typeof loanRate>} [asked]  the rate in the box
+ * @param {number|null} [askedTerm]  the term in the box
  */
-export function rentBuyExample(houseMarket, basis) {
+export function rentBuyExample(houseMarket, basis, asked, askedTerm) {
   const { avg, period } = marketAverageDeal(houseMarket);
-  const rate = loanRate(null, basis.rate?.value ?? null);
+  const rate = rateIsUsable(asked?.pct) ? asked : loanRate(null, basis.rate?.value ?? null);
   if (avg.value === null || rate.pct === null) return null;
+  const { minDownPaymentPct, maturityMaxYears } = basis.limits;
+  const wanted = termIsUsable(askedTerm) ? Math.floor(askedTerm) : HOME.termDefaultYears;
+  const termYears = Math.min(wanted, maturityMaxYears);
   const price = Math.round(avg.value);
-  const own = Math.round((price * basis.limits.minDownPaymentPct) / 100);
-  const termYears = Math.min(HOME.termDefaultYears, basis.limits.maturityMaxYears);
+  const own = Math.ceil((price * minDownPaymentPct) / 100);
   const rent = Math.round(annuityPayment(price - own, rate.pct, termYears, rate.basis));
-  return { price, own, rent, rate, termYears, period, minDownPct: basis.limits.minDownPaymentPct };
+  return { price, own, rent, rate, termYears, period };
 }
 
 /**

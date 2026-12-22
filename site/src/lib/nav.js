@@ -21,7 +21,7 @@ export const GROUPS = Object.freeze([
   { id: "money", label: COPY.navGroupMoney },
   // A group the masthead draws as one entry has an address: the entry opens on
   // the group's pages, and with JavaScript off it is this link. Housing's is
-  // the hub, whose row carries the four; the numbers' is their first page,
+  // the hub, whose row carries them all; the numbers' is their first page,
   // whose sections link on to the rest.
   { id: "housing", label: COPY.navHousing, href: "/market/", icon: "house" },
   { id: "numbers", label: COPY.navNumbers, href: "/how/", icon: "bars" },
@@ -88,6 +88,14 @@ export const TOOLS = Object.freeze(
       says: COPY.navCitiesSays,
     },
     {
+      id: "rentbuy",
+      group: "housing",
+      href: "/naem-ili-pokupka/",
+      icon: "fork",
+      label: COPY.navRent,
+      says: COPY.navRentSays,
+    },
+    {
       id: "deal",
       group: "housing",
       href: "/sdelka/",
@@ -143,14 +151,14 @@ export const DIRECTORY = Object.freeze({
 export const toolsIn = (id) =>
   TOOLS.filter((tool) => tool.group === id || tool.id === id || tool.under === id);
 
-/** The four housing pages, which the housing row moves between. */
+/** The housing pages, which the housing row moves between. */
 export const HOUSING = toolsIn("housing");
 
 /**
  * The masthead's entries, which on a phone are the tab bar's five tabs.
  *
  * Each money tool is an entry of its own or sits `under` one, housing is one
- * entry for its four,
+ * entry for all its own,
  * and the fifth differs by width: «Числата» where a desktop bar has room, and
  * «Всичко» on a phone, where five tabs is the most a thumb can tell apart and
  * the directory is the way to everything a tab does not name. One list with a
@@ -189,7 +197,7 @@ export function toolAt(page) {
   return cityCodeFromPath(page) ? TOOLS.find((tool) => tool.id === "cities") : null;
 }
 
-/** Whether a page is one of the four the housing row sits on. */
+/** Whether a page is one of those the housing row sits on. */
 export const isHousing = (page) => toolAt(page)?.group === "housing";
 
 /**

@@ -614,6 +614,41 @@ surcharges for work outside the office (Тарифа т. 23), and the bank's fee
 valuation, the certificates and the loan's insurance. Each is either a different
 rule or a figure no act sets for everybody.
 
+## Renting or buying
+
+`/naem-ili-pokupka/` sets two paths for one household side by side. Both start
+with the cash the purchase takes on the day and pay out the same every month,
+whichever costs more; the cheaper path keeps the difference. Without that the
+two end sums compare two different amounts of money put in. The formulas are
+`mirror.js#rentOrBuy`'s, and `view/rentbuy.js` decides which figures go in.
+
+```
+cash       = price − loan + purchase costs             # both paths hold it on the day
+rent(m)    = rent × (1 + g_r)^⌊(m−1)/12⌋               # moves once a year
+owner(m)   = annuity (0 after the term) + upkeep/12
+renter has = cash + Σ max(0, owner − rent)  + interest on it, if the reader sets a rate
+buyer has  = home(m) − still owed + Σ max(0, rent − owner) + the same interest
+home(m)    = price × (1 + g_h)^(m/12)
+even       = the first whole year that ends with buyer has ≥ renter has
+```
+
+By hand: a €120 000 home, €24 000 own, €4 800 of costs, a 0% loan over 20
+years, so €400 a month, and a rent of €300 that never moves. The renter keeps
+28 800 + 100 × 120 = €40 800 after ten years; the buyer has 120 000 − 48 000 =
+€72 000. The buyer starts €4 800 behind and gains €300 a month, so they are
+level at month 16 and the page says year 2.
+
+**The change in prices and in rents is the reader's, and it starts at none.**
+What Eurostat published over the last 5, 10 and 15 years stands beside each
+slider as a past, with its years on it, and no figure of ours is ever the
+assumption (`principles.md` P5, P7). The loan rate opens at the published AAR,
+as on `/credit/`; upkeep, interest on savings and a broker's commission are left
+out until typed, and the page says beside the answer that upkeep is.
+
+**What the page leaves out, and says so:** the cost of selling, the bank's fees
+and the loan's insurance, tax on interest, furnishing, moving and the landlord's
+deposit. The local transfer tax is the highest a municipality may charge.
+
 ## What households owe — three pieces of arithmetic over БНБ's cells
 
 Every euro amount `/credit/` gives for the country is a cell БНБ published, with
@@ -1629,6 +1664,7 @@ formulas with the article behind each, and the calculations of НОИ's own that
 | a deal's fees and tax are charged on the higher of the price and the tax valuation, and the broker's share on the price | `view/deal.js#buyerPanel` takes both and passes `mirror.js#buyerCosts` the base and the price separately (`verify_view_deal.mjs`) |
 | a deal is priced by the law and the БНБ limits of the day it is signed | `buyerPanel` and `dealMortgage` take the deal's date; `dealLawInForce` switches чл. 47а on by it, and the limits go through `view/home.js#mortgageInForce` |
 | a deal's loan is the calculator's | `buyerPanel` calls `view/home.js#mortgagePanel`, so the AAR, the down payment and the 30% line cannot differ between the two pages |
+| the two paths' loan, costs and limits are the calculator's and the deal page's | `view/rentbuy.js#rentBuyPanel` takes `loanRate`'s rate with its kind, `mirror.js#buyerCosts` under `dealLawInForce`, and the limits in `rentBuyBasis` (`verify_view_rentbuy.mjs`) |
 | a seller's blank purchase price is unanswered, not zero | `view/deal.js#sellerPanel` returns `needsAcquisition` rather than taxing the whole price |
 
 ## Cross-references

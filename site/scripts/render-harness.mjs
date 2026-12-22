@@ -295,9 +295,10 @@ async function newPage(options) {
  *   `#app[data-live]` in the task that swaps it out (`main.js` says why), so
  *   the mark is both facts at once; the element half rules out a page that
  *   mounted something else.
- * - **`/sdelka/` and `/obezshteteniya/`** — the method is prerendered and the
- *   calculator is not, so the box they ask for is the element that proves the
- *   client ran, and the mark rules out reading the build's placeholder.
+ * - **`/sdelka/`, `/obezshteteniya/` and `/naem-ili-pokupka/`** — the method is
+ *   prerendered and the calculator is not, so the box they ask for is the
+ *   element that proves the client ran, and the mark rules out reading the
+ *   build's placeholder.
  * - **`/vsichko/`** — the list and its figures are prerendered, so only the
  *   mark proves the payloads arrived, as on `/how/`.
  * - **`/kalendar/`** — prerendered whole and fetching nothing, so the mark is
@@ -326,6 +327,8 @@ const READY_BY_ROUTE = {
   "/obezshteteniya/": () =>
     document.querySelector("#app[data-live] main.benefits #benPay") !== null,
   "/sdelka/": () => document.querySelector("#app[data-live] main.deal #dealPrice") !== null,
+  "/naem-ili-pokupka/": () =>
+    document.querySelector("#app[data-live] main.rentbuy #rbRent") !== null,
   "/ceni/": () => document.querySelector("#app[data-live] main.prices table.plist") !== null,
   "/evropa/": () => document.querySelector("#app[data-live] main.europe #gdp .plot") !== null,
   "/vsichko/": () => document.querySelector("#app[data-live] main.dir") !== null,
