@@ -23,11 +23,12 @@ from __future__ import annotations
 
 import json
 import subprocess
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
 
+from vyarno_pipeline.mortgage import BNB_LENDING_LIMITS, lending_limits_at
 from vyarno_pipeline.refresh_report import (
     RUN_STAMPED,
     build_report,
@@ -108,6 +109,28 @@ def test_a_publisher_s_own_date_moving_is_a_refresh() -> None:
     published = {"as_of": "2026-08-21", "cities": [{"code": "SOF", "snapshot_date": "20.8.2026"}]}
 
     assert has_real_change(published, committed)
+
+
+def test_a_limit_bnb_moved_is_a_refresh_in_a_month_no_rate_moves() -> None:
+    """The page prices a mortgage by the limits in the payload, so they publish alone.
+
+    БНБ's decision reaches a reader on its own day only from a payload built
+    after it was entered: the page takes `next` by the reader's date, and
+    until a refresh carries it the old down payment stands past that day.
+    """
+    committed = _load(PUBLISHED / "mortgage.json")
+    day = date.fromisoformat(BNB_LENDING_LIMITS[-1]["effective_from"])
+
+    def built(on: date) -> dict:
+        return {**committed, "as_of": on.isoformat(), "lending_limits": lending_limits_at(on)}
+
+    eve, unannounced = built(day - timedelta(days=1)), built(day - timedelta(days=1))
+    assert eve["lending_limits"]["next"]["effective_from"] == day.isoformat()
+    del unannounced["lending_limits"]["next"]
+
+    assert has_real_change(eve, unannounced)
+    assert has_real_change(built(day), eve)
+    assert not has_real_change(built(day + timedelta(days=1)), built(day))
 
 
 def test_no_committed_payload_carries_a_run_stamp_the_comparison_keeps() -> None:
