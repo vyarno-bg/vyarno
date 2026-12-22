@@ -181,12 +181,23 @@
     payment: typed(paymentText),
     rate,
     termYears: term,
-    netIncome: parseAmount(netText),
+    netIncome: typed(netText),
     price: parseAmount(priceText),
     limits: basis.limits,
   });
   const example = $derived(loanExample(averageHome, asked));
   const loan = $derived(example?.loan ?? loanPanel(asked));
+  // The first year and the last, which on a one-year loan are the same row: a
+  // key drawn twice throws, and stops the answer above it at the loan before.
+  const splitEnds = $derived(
+    (loan.years ?? []).filter((_, i, all) => i === 0 || i === all.length - 1)
+  );
+  const splitYear = (y) =>
+    t(COPY.crdSplitYear, $lang, {
+      y: y.year,
+      i: whole(y.interest, $lang),
+      p: whole(y.principal, $lang),
+    });
   // The box each sentence waits on, for `JumpTo`, and the sentence.
   const WAITS_ON = { amount: "crAmount", payment: "crPayment", term: "crYears", rate: "crRate" };
   const WAIT_COPY = {
@@ -658,7 +669,9 @@
               {#if example}
                 <p class="note">
                   {t(COPY.crdEgWhence, $lang, { p: periodMonths(example.period, $lang) })}
-                  <a href={langHref("/market/#deal", $lang)}>{euro(example.price, $lang)}</a>
+                  <a href={langHref("/market/#deal", $lang)}>
+                    {t(COPY.crdEgPrice, $lang, { price: euro(example.price, $lang) })}
+                  </a>
                   {t(COPY.crdEgOurs, $lang, {
                     down: integer(example.minDownPct, $lang),
                   })}
@@ -834,8 +847,10 @@
               <p class="note">
                 {#if fixation.floating.value !== null}
                   {t(COPY.crdRiseShare, $lang)}
-                  <a href="#fixation">{number(fixation.floating.value, 1, $lang)}%</a>
-                  {t(COPY.crdRiseOf, $lang)}
+                  <!-- The words are in the link: «99,8%» alone is announced as a number. -->
+                  <a href="#fixation">
+                    {number(fixation.floating.value, 1, $lang)}% {t(COPY.crdRiseOf, $lang)}
+                  </a>.
                 {/if}
                 {t(COPY.crdRiseNote, $lang)}
               </p>
@@ -884,12 +899,7 @@
                     n,
                     kind: "column",
                     hint: t(COPY.readoutHint, $lang),
-                    text: (i) =>
-                      t(COPY.crdSplitYear, $lang, {
-                        y: loan.years[i].year,
-                        i: whole(loan.years[i].interest, $lang),
-                        p: whole(loan.years[i].principal, $lang),
-                      }),
+                    text: (i) => splitYear(loan.years[i]),
                   }}
                 >
                   {@render yAxis(
@@ -902,13 +912,10 @@
                     class="pane split-pane"
                     viewBox="0 0 {CH_W} {CH_H}"
                     role="img"
-                    aria-label={t(COPY.crdChartSplit, $lang, {
-                      i1: whole(loan.years[0].interest, $lang),
-                      p1: whole(loan.years[0].principal, $lang),
-                      tN: integer(loan.term, $lang),
-                      iN: whole(loan.years.at(-1).interest, $lang),
-                      pN: whole(loan.years.at(-1).principal, $lang),
-                    })}
+                    aria-label={[
+                      t(COPY.crdChartSplit, $lang),
+                      ...splitEnds.map((y) => splitYear(y)),
+                    ].join(" ")}
                   >
                     {#each yearAxis.values as v (v)}
                       <line
@@ -923,13 +930,7 @@
                       {@const top = yOf(y.interest + y.principal, yearAxis)}
                       {@const cut = yOf(y.interest, yearAxis)}
                       <g class="plot-bar yr">
-                        <title>
-                          {t(COPY.crdSplitYear, $lang, {
-                            y: y.year,
-                            i: whole(y.interest, $lang),
-                            p: whole(y.principal, $lang),
-                          })}
-                        </title>
+                        <title>{splitYear(y)}</title>
                         <rect
                           class="i"
                           x={columnX(i, n, CH_W)}
@@ -959,7 +960,7 @@
                    picture without touching it. Hidden from a screen reader,
                    which has both ends in the chart's name already. -->
                   <div class="split-x" aria-hidden="true">
-                    {#each [loan.years[0], loan.years.at(-1)] as y (y.year)}
+                    {#each splitEnds as y (y.year)}
                       <span>
                         {t(COPY.crdYearN, $lang, { y: y.year })}
                         <b>{t(COPY.crdSplitEnd, $lang, { i: whole(y.interest, $lang) })}</b>
@@ -3010,7 +3011,7 @@
     display: flex;
     flex-direction: column;
   }
-  .split-x > span:last-child {
+  .split-x > span:last-child:not(:only-child) {
     text-align: right;
   }
   .split-x b {

@@ -138,7 +138,8 @@ export function loanPanel(a) {
  *   replaced, and the rate, the term and the limits stay the page's
  */
 export function loanExample(home, a) {
-  const answered = a.ask === "borrow" ? a.payment !== null || a.netIncome > 0 : a.amount !== null;
+  const answered =
+    a.ask === "borrow" ? a.payment !== null || a.netIncome !== null : a.amount !== null;
   if (answered || !(home?.price > 0) || !home.period) return null;
   const price = Math.round(home.price);
   const minDownPct = a.limits?.minDownPaymentPct ?? 15;

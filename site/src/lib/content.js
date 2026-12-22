@@ -4063,10 +4063,8 @@ export const COPY = {
     en: "a loan of €{loan} on the average home",
   },
   crdEgBorrow: { bg: "вноска от {pay} на месец", en: "a payment of {pay} a month" },
-  crdEgWhence: {
-    bg: "Жилищата, продадени през {p}, са стрували средно",
-    en: "Homes sold in {p} cost on average",
-  },
+  crdEgWhence: { bg: "Жилищата, продадени през {p},", en: "Homes sold in {p}" },
+  crdEgPrice: { bg: "са стрували средно {price}", en: "cost {price} on average" },
   crdEgOurs: {
     bg: "(наша сметка от данни на Евростат). {down}% от това са свои пари, най-малкото, което БНБ допуска.",
     en: "(our arithmetic from Eurostat data). {down}% of that is your own money, the least BNB allows.",
@@ -4094,7 +4092,7 @@ export const COPY = {
     bg: "Банката може да я промени до година при",
     en: "The bank can change it within a year on",
   },
-  crdRiseOf: { bg: "от парите в новите жилищни кредити.", en: "of the money in new home loans." },
+  crdRiseOf: { bg: "от парите в новите жилищни кредити", en: "of the money in new home loans" },
   crdRiseNow: { bg: "сега", en: "now" },
   crdRiseMore: {
     bg: "+{more} на месец, +{all} за целия срок",
@@ -4123,12 +4121,12 @@ export const COPY = {
   crdRowInterest: { bg: "Лихва за целия срок", en: "Interest over the whole term" },
   crdRowTotal: { bg: "Връщаш общо", en: "You repay in all" },
   crdChartSplit: {
-    bg: "Вноските за всяка година, разделени на лихва и връщане на самия кредит. Година 1: {i1} € лихва и {p1} € от кредита. Година {tN}: {iN} € лихва и {pN} € от кредита.",
-    en: "Each year's payments, split into interest and the loan itself. Year 1: €{i1} interest and €{p1} off the loan. Year {tN}: €{iN} interest and €{pN} off the loan.",
+    bg: "Вноските за всяка година, разделени на лихва и връщане на самия кредит.",
+    en: "Each year's payments, split into interest and the loan itself.",
   },
   crdSplitYear: {
-    bg: "Година {y}: {i} € лихва, {p} € от самия кредит",
-    en: "Year {y}: €{i} interest, €{p} off the loan itself",
+    bg: "Година {y}: {i} € лихва, {p} € от самия кредит.",
+    en: "Year {y}: €{i} interest, €{p} off the loan itself.",
   },
   crdYearN: { bg: "година {y}", en: "year {y}" },
   crdSplitEnd: { bg: "{i} € лихва", en: "€{i} interest" },
