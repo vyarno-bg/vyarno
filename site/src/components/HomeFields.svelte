@@ -266,7 +266,6 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-family: var(--mono);
     font-size: var(--fs-small);
     color: var(--ink-2);
     cursor: pointer;

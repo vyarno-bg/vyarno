@@ -41,6 +41,7 @@
   import FieldNote, { amountNote } from "./components/FieldNote.svelte";
   import JumpTo from "./components/JumpTo.svelte";
   import KeptIncome from "./components/KeptIncome.svelte";
+  import PrivacyLine from "./components/PrivacyLine.svelte";
   import { COPY, HOME, t } from "./lib/content.js";
   import { scrollCue } from "./lib/scrollCue.js";
   import { loadAll } from "./lib/data.js";
@@ -216,12 +217,16 @@
       : Object.fromEntries(
           ["bg", "en"].map((l) => [
             l,
-            t(COPY.crdRowRatePub, l, {
-              p: periodLong(basis.rate.refPeriod, l),
-              nom: pct(rate.contractPct, l),
-            }),
+            t(COPY.crdRowRatePub, l, { p: periodLong(basis.rate.refPeriod, l) }),
           ])
         )
+  );
+  // The published average is an annual rate and a contract states a nominal
+  // one: a line under the row, or its two figures read as a mistake.
+  const rateRowAside = $derived(
+    rate.own || !basis.rate
+      ? ""
+      : t(COPY.crdRowRateNom, $lang, { nom: pct(rate.contractPct, $lang) })
   );
 
   const rateNote = $derived(
@@ -370,7 +375,7 @@
         </span>
       {/if}
     </label>
-    <span class="unit" data-u="€">
+    <span class="unit" class:first={id === "crAmount"} data-u="€">
       <input
         {id}
         type="text"
@@ -393,11 +398,12 @@
   <KeptIncome text={netText} fill={(v) => (netText = v)} />
 {/snippet}
 
-{#snippet row(label, amount, cls = "")}
+{#snippet row(label, amount, cls = "", aside = "")}
   <tr class={cls}>
     <th scope="row">
       <span class="l-bg">{label.bg}</span>
       <span class="l-en">{label.en}</span>
+      {#if aside}<small>{aside}</small>{/if}
     </th>
     <td class="num mono">{amount}</td>
   </tr>
@@ -628,7 +634,7 @@
             {@render netField()}
           {/if}
           {@render amountField("crPrice", COPY.crdPriceK, null, priceText, (v) => (priceText = v))}
-          <p class="rate-src">{t(COPY.crdStays, $lang)}</p>
+          <PrivacyLine />
         </div>
       </div>
 
@@ -659,10 +665,13 @@
                   {ask === "pay"
                     ? t(COPY.crdEgPay, $lang, { loan: whole(loan.loan, $lang) })
                     : t(COPY.crdEgBorrow, $lang, { pay: money(loan.payment, $lang) })}
+                  <JumpTo to={ask === "pay" ? "crAmount" : "crPayment"}>
+                    {t(COPY.crdEgYours, $lang)}
+                  </JumpTo>
                 </p>
               {/if}
               <div class="figure" aria-live="polite" aria-atomic="true">
-                <strong class="mono">
+                <strong>
                   {money(ask === "pay" ? loan.payment : loan.loan, $lang)}
                 </strong>
                 <span class="k">
@@ -674,29 +683,6 @@
                         cap: integer(basis.limits.prudentDstiPct, $lang),
                       })}
                 </span>
-              </div>
-              {#if example}
-                <p class="note">
-                  {t(COPY.crdEgWhence, $lang, { p: periodMonths(example.period, $lang) })}
-                  <a href={langHref("/market/#deal", $lang)}>
-                    {t(COPY.crdEgPrice, $lang, { price: euro(example.price, $lang) })}
-                  </a>
-                  {t(COPY.crdEgOurs, $lang, {
-                    down: integer(example.minDownPct, $lang),
-                  })}
-                  <JumpTo to={ask === "pay" ? "crAmount" : "crPayment"}>
-                    {t(COPY.crdEgYours, $lang)}
-                  </JumpTo>
-                </p>
-              {/if}
-              <!-- Beside the answer and before its lines: whoever is saving
-                   needs the day's figure, not the one in force while they
-                   read. With no price typed it is the example's home. -->
-              <div class="soon-note">
-                <LimitsNote
-                  ahead={limitsAhead}
-                  price={asked.price > 0 ? asked.price : example ? example.price : null}
-                />
               </div>
               {#if loan.termCut}
                 <p class="note">{t(COPY.crdTermCut, $lang, { max: integer(loan.term, $lang) })}</p>
@@ -719,13 +705,32 @@
                     }),
                     "term"
                   )}
-                  {@render row(rateRowLabel, `${pct(loan.ratePct, $lang)}%`)}
+                  {@render row(rateRowLabel, `${pct(loan.ratePct, $lang)}%`, "", rateRowAside)}
                   {@render row(COPY.crdRowPayment, money(loan.payment, $lang), "sum")}
                   {@render row(COPY.crdRowInterest, money(loan.interest, $lang))}
                   {@render row(COPY.crdRowTotal, money(loan.totalPaid, $lang), "sum grand")}
                 </tbody>
               </table>
               <p class="note bank">{t(COPY.crdBankMore, $lang)}</p>
+              {#if example}
+                <p class="note">
+                  {t(COPY.crdEgWhence, $lang, { p: periodMonths(example.period, $lang) })}
+                  <a href={langHref("/market/#deal", $lang)}>
+                    {t(COPY.crdEgPrice, $lang, { price: euro(example.price, $lang) })}
+                  </a>
+                  {t(COPY.crdEgOurs, $lang, {
+                    down: integer(example.minDownPct, $lang),
+                  })}
+                </p>
+              {/if}
+              <!-- Whoever is saving needs the day's figure, not the one in force
+                   while they read. With no price typed it is the example's home. -->
+              <div class="soon-note">
+                <LimitsNote
+                  ahead={limitsAhead}
+                  price={asked.price > 0 ? asked.price : example ? example.price : null}
+                />
+              </div>
             </div>
 
             {#if !example}
@@ -1168,8 +1173,8 @@
   <section id="fixation" class="desk">
     <div class="say">
       <h2>
-        <span class="l-bg">Може ли банката да промени лихвата</span>
-        <span class="l-en">Can the bank change the rate</span>
+        <span class="l-bg">Може ли лихвата да се промени</span>
+        <span class="l-en">Can the rate change</span>
       </h2>
       <div class="stats">
         {@render stat(
@@ -1447,14 +1452,14 @@
             <p>
               <span class="l-bg">
                 Сметката горе гледа по-строго от БНБ: над {integer(limits.prudentDstiPct, "bg")}% от
-                нетния доход вноската вече е над границата. Това е и под последното число, средното
-                при хората, които вече са взели кредит. Тази граница е наша и не се мести.
+                дохода на ръка вноската вече е над границата. Това е и под последното число,
+                средното при хората, които вече са взели кредит. Тази граница е наша и не се мести.
               </span>
               <span class="l-en">
                 The sums above are stricter than BNB: over {integer(limits.prudentDstiPct, "en")}%
-                of net income they say the payment is past the line. That is under the last figure
-                too, the average for people who have already borrowed. The line is ours and it does
-                not move.
+                of take-home income they say the payment is past the line. That is under the last
+                figure too, the average for people who have already borrowed. The line is ours and
+                it does not move.
               </span>
             </p>
           </div>
@@ -2410,22 +2415,6 @@
        `--masthead-h` says is stuck. */
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
-  /* The same lockup `/how/` and `/market/` give their titles — three content
-     pages that a reader arrives at from each other should not each announce
-     themselves in a different voice. */
-  h1 {
-    font-family: var(--serif);
-    font-size: var(--fs-title);
-    line-height: 1.12;
-    letter-spacing: -0.018em;
-    margin: 28px 0 10px;
-  }
-  .lede {
-    font-size: var(--fs-lead);
-    color: var(--ink-2);
-    max-width: var(--measure);
-    margin: 0 0 8px;
-  }
   /* The page's own sections and their headings, and only those: the loan
      tool's cards wear `card.css`'s labels, and a bare `h2` here would outrank
      them by coming later in the cascade. */
@@ -2455,8 +2444,7 @@
     color: inherit;
   }
   .src {
-    font-family: var(--mono);
-    font-size: var(--fs-micro);
+    font-size: var(--fs-fine);
     color: var(--muted);
   }
   /* A figure on a phone is a line: what it is on the left, how much on the
@@ -2501,6 +2489,11 @@
     font-weight: 600;
     line-height: 1.35;
     color: var(--ink);
+  }
+  @media (pointer: coarse) {
+    .stat .soon {
+      margin-bottom: 4px;
+    }
   }
   .stat .qty {
     font-size: var(--fs-small);
@@ -2887,7 +2880,7 @@
     margin-bottom: 14px;
   }
   .figure strong {
-    font-size: var(--fs-figure);
+    font-size: min(var(--fs-hero), 13vw);
     line-height: 1.05;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
@@ -2932,7 +2925,8 @@
   .eg > a {
     color: inherit;
   }
-  .bank {
+  .bank,
+  .bank + .note {
     margin: 10px 0 0;
   }
   .soon-note :global(.limits-note) {
@@ -2977,6 +2971,11 @@
     font-weight: 400;
     text-align: left;
     padding-right: 12px;
+  }
+  .receipt th small {
+    display: block;
+    font-size: var(--fs-small);
+    color: var(--ink-2);
   }
   .receipt .num {
     text-align: right;

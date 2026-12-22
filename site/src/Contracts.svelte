@@ -152,7 +152,7 @@
       {:else}
         <div class="field">
           <label for="ctrCost">{says(COPY.ctrField)}</label>
-          <span class="unit" data-u="€">
+          <span class="unit first" data-u="€">
             <input
               id="ctrCost"
               type="text"
@@ -311,19 +311,6 @@
     padding-bottom: 64px;
     /* The skip link's target, held clear of the stuck masthead. */
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-  }
-  h1 {
-    font-family: var(--serif);
-    font-size: var(--fs-title);
-    line-height: 1.12;
-    letter-spacing: -0.018em;
-    margin: 20px 0 4px;
-  }
-  .lede {
-    font-size: var(--fs-meta);
-    color: var(--ink-2);
-    max-width: var(--measure);
-    margin: 0 0 18px;
   }
   .ask {
     max-width: 30rem;

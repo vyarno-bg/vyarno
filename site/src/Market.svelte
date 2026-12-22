@@ -1993,12 +1993,16 @@
           <span class="l-bg">
             Жилище от {fmt0(afford.m2)} кв. м в София струва
             <b>{fmt(afford.capital.latest.value)} години</b>
-            заплата на ръка. През {afford.baseYear}&nbsp;г. беше {fmt(afford.capital.base.value)}.
+            средна заплата на ръка, ако цялата отива за него. През {afford.baseYear}&nbsp;г. беше {fmt(
+              afford.capital.base.value
+            )}.
           </span>
           <span class="l-en">
             A {fmt0(afford.m2)} m² home in Sofia costs
             <b>{fmt(afford.capital.latest.value)} years</b>
-            of take-home pay. In {afford.baseYear} it was {fmt(afford.capital.base.value)}.
+            of average take-home pay, if all of it goes on the home. In {afford.baseYear} it was {fmt(
+              afford.capital.base.value
+            )}.
           </span>
         </p>
         <p>
@@ -3624,7 +3628,7 @@
 <style>
   main.market {
     /* Block axis only: `How.svelte`'s `main.how` carries why. */
-    padding-block: 30px 10px;
+    padding-block: 20px 10px;
   }
   /* Every place a link lands, the skip link's `#main` included: a bare jump
      parks the heading under whatever the two stuck bars say they cover. */
@@ -3634,10 +3638,6 @@
     scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
   }
   h1 {
-    font-family: var(--serif);
-    font-size: var(--fs-title);
-    line-height: 1.12;
-    letter-spacing: -0.018em;
     margin: 0;
   }
   h2 {
@@ -3875,8 +3875,7 @@
   }
 
   .ss {
-    font-family: var(--mono);
-    font-size: var(--fs-micro);
+    font-size: var(--fs-fine);
     line-height: 1.5;
     color: var(--muted);
   }

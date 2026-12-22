@@ -60,10 +60,6 @@
     padding-block: 8vh;
   }
   h1 {
-    font-family: var(--serif);
-    font-size: var(--fs-title);
-    line-height: 1.1;
-    letter-spacing: -0.02em;
     margin: 0;
   }
   .lead {

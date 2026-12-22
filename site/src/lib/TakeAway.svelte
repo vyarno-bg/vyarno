@@ -84,11 +84,11 @@
   .take:hover {
     color: var(--ink);
   }
-  /* What the buttons' thumb-sized areas reach over is a table's disclosure on
-     `/how/`, right under the line. */
+  /* What the buttons' thumb-sized areas reach over is a source's link on the
+     line above, and on `/how/` a table's disclosure right under. */
   @media (pointer: coarse) {
     .takes {
-      margin-bottom: 14px;
+      margin-block: 8px 14px;
     }
   }
   /* One tap selects the whole line, and its address breaks anywhere rather

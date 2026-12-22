@@ -93,6 +93,13 @@
   }
 </script>
 
+<!-- Whose pay it is, before its figure, as every other calculator says it. -->
+{#if cost && !calc.earnersDirty}
+  <p class="r-eg">
+    <span class="l-bg">{t(COPY.costEg, "bg", { s: fmt0(calc.householdNet) })}</span>
+    <span class="l-en">{t(COPY.costEg, "en", { s: fmt0(calc.householdNet) })}</span>
+  </p>
+{/if}
 <div class="r-cost" aria-live="polite" aria-atomic="true">
   {#if cost}
     {#if cost.dir !== "flat"}
@@ -315,6 +322,11 @@
     font-family: var(--serif);
     font-size: var(--fs-h2);
     font-weight: 700;
+  }
+  .r-eg {
+    margin: 0;
+    font-size: var(--fs-meta);
+    color: var(--ink-2);
   }
   .r-pay {
     margin: 8px 0 0;

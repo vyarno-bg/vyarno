@@ -444,6 +444,21 @@ break, so it stacks once the two no longer fit side by side, and a page that
 copies the markup gets that without copying a rule. The 200% text case in
 `verify_render_nav.mjs` walks every page at 320px for it.
 
+**One dark switch a page.** The pressed half is a tint, a heavier word and an
+edge at 3:1. Full ink is for the switch that says what the page works out
+(`.seg.side`, `.seg.cases`): on every pair it was the darkest thing on the
+screen, up to four times over, beside the answer it was there to refine.
+
+### One box asks and one figure answers
+
+Every calculator opens on the same box (`.first` in `card.css`) and answers at
+`--fs-hero`, the title stands at one height over them and the menu in one place,
+so what a reader learned on the first page holds on the next. `tokens.css`
+carries the title and the sentence under it; a page sets its own only where it
+opens with something else. `/naem-ili-pokupka/` asks three figures of one weight
+and has no such box. `verify_render_layout.mjs` and `verify_render_nav.mjs` hold
+both.
+
 ### A figure is hung from a rule, not drawn in a box
 
 The `.stat` tile is the unit all three of `/market/`, `/credit/` and the

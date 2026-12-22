@@ -896,13 +896,9 @@
 <SiteFooter page="prices" />
 
 <style>
-  /* The lockup every other page gives its title and its section heads. */
-  h1 {
-    font-family: var(--serif);
-    font-size: var(--fs-title);
-    line-height: 1.12;
-    letter-spacing: -0.018em;
-    margin: 20px 0 6px;
+  /* Here the sentence is the answer. */
+  .lede {
+    color: var(--ink);
   }
   h2 {
     font-family: var(--serif);
@@ -910,12 +906,6 @@
     line-height: 1.2;
     letter-spacing: -0.012em;
     margin: 0 0 10px;
-  }
-  .lede {
-    max-width: var(--measure);
-    margin: 0 0 14px;
-    font-size: var(--fs-body);
-    line-height: 1.45;
   }
   .lede b {
     font-variant-numeric: tabular-nums;

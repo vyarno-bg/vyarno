@@ -341,14 +341,11 @@
 <style>
   .visits {
     max-width: var(--maxw);
-    padding-block: 30px 10px;
+    padding-block: 20px 10px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   h1 {
     margin: 0 0 10px;
-    font-family: var(--serif);
-    font-size: var(--fs-title);
-    line-height: 1.15;
   }
   .lede {
     max-width: var(--measure);

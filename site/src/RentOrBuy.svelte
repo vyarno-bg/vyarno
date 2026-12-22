@@ -24,6 +24,7 @@
   import DataLate from "./components/DataLate.svelte";
   import FieldNote, { amountNote } from "./components/FieldNote.svelte";
   import JumpTo from "./components/JumpTo.svelte";
+  import PrivacyLine from "./components/PrivacyLine.svelte";
   import { COPY, HOME, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
@@ -597,7 +598,7 @@
             value: brokerText,
             set: (v) => (brokerText = v),
           })}
-          <p class="src-line">{t(COPY.rbStays, $lang)}</p>
+          <PrivacyLine />
         </div>
       </div>
 
@@ -969,8 +970,10 @@
         <section aria-labelledby="rbWhyHead">
           <h2 id="rbWhyHead">{t(COPY.rbWhyHead, $lang)}</h2>
           <p>
-            <span class="l-bg">Редовете са събрани от страната на собственика.</span>
-            <span class="l-en">The lines are added up from the owner's side.</span>
+            <span class="l-bg">
+              С плюс е каквото печелиш от покупката, с минус каквото ти струва.
+            </span>
+            <span class="l-en">Plus is what buying gains you, minus is what it costs you.</span>
           </p>
           {#snippet why()}
             <table class="fig-table">
@@ -1208,19 +1211,6 @@
     padding-bottom: 64px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
-  h1 {
-    font-family: var(--serif);
-    font-size: var(--fs-title);
-    line-height: 1.12;
-    letter-spacing: -0.018em;
-    margin: 28px 0 10px;
-  }
-  .lede {
-    font-size: var(--fs-lead);
-    color: var(--ink-2);
-    max-width: var(--measure);
-    margin: 0 0 8px;
-  }
   p {
     max-width: var(--measure);
     margin: 0 0 12px;
@@ -1355,7 +1345,7 @@
   .go {
     color: inherit;
     text-decoration: none;
-    padding: 0 4px;
+    padding-inline: 4px;
   }
   /* Alone beside its button it is a target of its own, so it is a thumb wide. */
   .offer .go {

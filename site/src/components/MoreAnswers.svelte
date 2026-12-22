@@ -10,7 +10,9 @@
    * Two columns that each keep their own height (`.m-more` in `card.css`), dealt
    * so the two end together with nothing typed, and read in DOM order on a phone.
    */
-  import { COPY } from "../lib/content.js";
+  import { COPY, t } from "../lib/content.js";
+  import { yearText } from "../lib/format.js";
+  import { SAVINGS_BASE_YEAR } from "../lib/view/results.js";
   import AmountField from "./AmountField.svelte";
   import HomeFields from "./HomeFields.svelte";
   import HomeRow from "./HomeRow.svelte";
@@ -30,6 +32,13 @@
    * }}
    */
   const { calc, regionChoices = [], cityPriceDated = "" } = $props();
+
+  // The box says how long the money has lain there, or a sum saved last month
+  // is told that a third of it is gone.
+  const cashLabel = {
+    bg: t(COPY.cash, "bg", { y: yearText(SAVINGS_BASE_YEAR) }),
+    en: t(COPY.cash, "en", { y: yearText(SAVINGS_BASE_YEAR) }),
+  };
 </script>
 
 {#snippet head(copy, id)}
@@ -66,7 +75,7 @@
 
       <section class="m-card q-cash" aria-labelledby="q-cash-h">
         {@render head(COPY.qCash, "q-cash-h")}
-        <AmountField {calc} field="cash" id="inCash" label={COPY.cash} />
+        <AmountField {calc} field="cash" id="inCash" label={cashLabel} />
         <SavingsRow {calc} />
       </section>
     </div>

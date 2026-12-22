@@ -426,14 +426,7 @@
     padding-top: 26px;
   }
   .calc h1 {
-    font-family: var(--serif);
-    /* The weight every other page's title is set in: at 600 this one heading
-       cost a second 79 kB serif file. */
-    font-weight: 700;
-    font-size: var(--fs-title);
-    letter-spacing: -0.015em;
-    line-height: 1.1;
-    margin: 0 0 8px;
+    margin: 0 0 6px;
   }
   /* The measure: one sentence across the whole frame is a line a reader loses
      their place in. */

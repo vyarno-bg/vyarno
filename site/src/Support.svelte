@@ -123,14 +123,10 @@
   main.support {
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
     /* Block axis only: `How.svelte`'s `main.how` carries why. */
-    padding-block: 28px 10px;
+    padding-block: 20px 10px;
   }
   h1 {
     margin: 0;
-    font-family: var(--serif);
-    font-size: var(--fs-title);
-    line-height: 1.12;
-    letter-spacing: -0.018em;
   }
   h2 {
     margin: 28px 0 0;

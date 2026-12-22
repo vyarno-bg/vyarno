@@ -28,6 +28,7 @@
   import FieldNote, { amountNote } from "./components/FieldNote.svelte";
   import JumpTo from "./components/JumpTo.svelte";
   import KeptIncome from "./components/KeptIncome.svelte";
+  import PrivacyLine from "./components/PrivacyLine.svelte";
   import { scrollCue } from "./lib/scrollCue.js";
   import { typing } from "./lib/typing.js";
   import { COPY, HOME, t } from "./lib/content.js";
@@ -406,7 +407,7 @@
         </span>
       {/if}
     </label>
-    <span class="unit" data-u={unit}>
+    <span class="unit" class:first={id === "dealPrice"} data-u={unit}>
       <input
         {id}
         type="text"
@@ -1113,7 +1114,7 @@
               </select>
             </div>
           {/if}
-          <p class="note">{t(COPY.crdStays, $lang)}</p>
+          <PrivacyLine />
         </div>
       </div>
 
@@ -1139,7 +1140,7 @@
           {/if}
           {#if buyer}
             <div class="figure" aria-live="polite" aria-atomic="true">
-              <strong class="mono">{money(buyer.costsCents, $lang)}</strong>
+              <strong>{money(buyer.costsCents, $lang)}</strong>
               <span class="k">
                 {t(COPY.dealBuyOnTopK, $lang, { pct: number(buyer.costsPct, 1, $lang) })}
               </span>
@@ -1171,7 +1172,7 @@
           {:else if seller}
             {#if seller.ready}
               <div class="figure" aria-live="polite" aria-atomic="true">
-                <strong class="mono">{money(seller.keptCents, $lang)}</strong>
+                <strong>{money(seller.keptCents, $lang)}</strong>
                 <span class="k">{t(COPY.dealSellKeptK, $lang)}</span>
               </div>
             {/if}
@@ -1386,19 +1387,6 @@
   }
   .method details {
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-  }
-  h1 {
-    font-family: var(--serif);
-    font-size: var(--fs-title);
-    line-height: 1.12;
-    letter-spacing: -0.018em;
-    margin: 28px 0 8px;
-  }
-  .lede {
-    font-size: var(--fs-lead);
-    color: var(--ink-2);
-    max-width: var(--measure);
-    margin: 0 0 18px;
   }
   .deal-grid {
     display: grid;
@@ -1626,7 +1614,7 @@
     padding-top: 10px;
   }
   .figure strong {
-    font-size: var(--fs-figure);
+    font-size: min(var(--fs-hero), 13vw);
     line-height: 1.05;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
@@ -1804,7 +1792,6 @@
     color: var(--muted);
   }
   .src {
-    font-family: var(--mono);
     font-size: var(--fs-fine);
     color: var(--muted);
   }

@@ -115,7 +115,7 @@
             {t({ bg: "спестявания плюс кредит", en: "savings plus a loan" }, $lang)}
           </span>
         </label>
-        <span class="unit" data-u="€">
+        <span class="unit first" data-u="€">
           <input
             id="sqrSum"
             type="text"
@@ -337,14 +337,10 @@
 
 <style>
   main.squares {
-    padding-block: 28px 10px;
+    padding-block: 20px 10px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   h1 {
-    font-family: var(--serif);
-    font-size: var(--fs-title);
-    line-height: 1.12;
-    letter-spacing: -0.018em;
     margin: 0;
   }
   h2 {
@@ -376,19 +372,6 @@
   }
   .money label {
     font-size: var(--fs-body);
-  }
-  .money .unit input {
-    min-height: 56px;
-    font-size: var(--fs-h2);
-    font-weight: 600;
-    padding-right: calc(16px + 1.625rem);
-    background: var(--surface);
-  }
-  .money .unit input:not([aria-invalid="true"]) {
-    border-color: var(--ink);
-  }
-  .money .unit::after {
-    font-size: var(--fs-h2);
   }
   .quick {
     display: grid;
@@ -453,8 +436,7 @@
   }
   .ss {
     margin-top: 8px;
-    font-family: var(--mono);
-    font-size: var(--fs-micro);
+    font-size: var(--fs-fine);
     color: var(--muted);
   }
   .ss a {

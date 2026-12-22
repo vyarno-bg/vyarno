@@ -361,7 +361,7 @@
               края на срока, обичайният банков анюитет.
               <code>P = L × m ÷ (1 − (1 + m)<sup>−n</sup>)</code>, където L = {fmt0(
                 100 - downPayPct
-              )}% от цената ({fmt0(downPayPct)}% самоучастие), n = срокът × 12 и
+              )}% от цената ({fmt0(downPayPct)}% свои пари), n = срокът × 12 и
               <code>m = (1 + i)<sup>1/12</sup> − 1</code>, където i е публикуваната годишна лихва,
               така че m е месечната лихва, която за 12 месеца се натрупва до i.
             </span>
@@ -470,7 +470,6 @@
      a paragraph that is answering a question. */
   .ex-body .onward {
     margin-top: 8px;
-    font-family: var(--mono);
     font-size: var(--fs-small);
   }
   .how-more {

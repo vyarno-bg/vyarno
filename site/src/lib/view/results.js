@@ -135,6 +135,9 @@ export function savingsSince2020(cash, headline, categories) {
 /** What the savings card works its example on until a reader types a sum. */
 export const SAVINGS_EXAMPLE_EUR = 1000;
 
+/** The year whose end the savings row counts from: the base of both indexes. */
+export const SAVINGS_BASE_YEAR = 2020;
+
 /**
  * Which basket `off` is at a since-anchor, and Eurostat's all-items change over
  * the same window. Today's weights carried back past the December they are

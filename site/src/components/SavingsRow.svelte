@@ -5,9 +5,9 @@
    * nobody mistakes for a claim about them.
    */
   import { lang } from "../lib/stores.js";
-  import { euro, integer } from "../lib/format.js";
+  import { euro, integer, yearText } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
-  import { SAVINGS_EXAMPLE_EUR } from "../lib/view/results.js";
+  import { SAVINGS_BASE_YEAR, SAVINGS_EXAMPLE_EUR } from "../lib/view/results.js";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
@@ -31,12 +31,14 @@
   <div class="rr-t">
     <span class="l-bg">
       {@html t(COPY.cashTxt, "bg", {
+        y: yearText(SAVINGS_BASE_YEAR),
         c: fmt0(kept),
         t: fmt0(eroded.valueToday),
       })}
     </span>
     <span class="l-en">
       {@html t(COPY.cashTxt, "en", {
+        y: yearText(SAVINGS_BASE_YEAR),
         c: fmt0(kept),
         t: fmt0(eroded.valueToday),
       })}
