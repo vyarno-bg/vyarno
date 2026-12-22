@@ -3698,8 +3698,22 @@ export const COPY = {
   crdAskK: { bg: "Какво да сметнем", en: "What to work out" },
   crdAmountK: { bg: "Сума на кредита", en: "Loan amount" },
   crdPaymentK: { bg: "Вноска, която можеш да плащаш", en: "Payment you can carry" },
-  crdNetK: { bg: "Нетен доход на месец", en: "Net income a month" },
+  // Two or three words each, and the reason a box is worth filling in one line
+  // over them: a label that carries its own reason is read as one long name.
+  crdNetK: { bg: "Доход на ръка", en: "Take-home income" },
   crdPriceK: { bg: "Цена на жилището", en: "Price of the home" },
+  crdMorePay: {
+    bg: "По желание. От дохода излиза каква част от него взема вноската, а от цената колко свои пари иска банката.",
+    en: "Optional. Your income shows how much of it the payment takes, and the price shows how much of your own money the bank wants.",
+  },
+  crdMoreBorrow: {
+    bg: "По желание. От цената излиза колко свои пари иска банката.",
+    en: "Optional. The price shows how much of your own money the bank wants.",
+  },
+  crdNetInstead: {
+    bg: "Не знаеш вноската? Напиши дохода си и смятаме с {cap}% от него.",
+    en: "Don't know the payment? Type your income and we use {cap}% of it.",
+  },
   crdRateSrc: {
     bg: "Средната по новите жилищни кредити за {p}, по данни на ЕЦБ.",
     en: "The average on new home loans for {p}, from ECB data.",
@@ -3707,10 +3721,13 @@ export const COPY = {
   crdRateOwn: { bg: "Сметнато с лихвата, която написа.", en: "Worked out at the rate you typed." },
   // Which of an offer's two numbers belongs in the box. The published average
   // as a contract writes it is on the receipt (`crdRowRatePub`), since the two
-  // kinds are worked differently (`mirror.js#monthlyRate`).
+  // kinds are worked differently (`mirror.js#monthlyRate`). The ГПР is called
+  // the bigger one «обикновено» and not always: it averages every rate the
+  // contract states, so an offer that opens dearer than it goes on can have a
+  // ГПР under its first rate.
   crdRateOffer: {
-    bg: "Имаш оферта? Напиши нейната лихва, а не ГПР.",
-    en: "Have an offer? Type its rate, not the APRC.",
+    bg: "Имаш оферта? В нея има два процента. Тук пиши лихвата. Другият, ГПР, е с таксите по кредита и обикновено е по-голям.",
+    en: "Have an offer? It carries two percentages. Type the interest rate here. The other one, the APRC, counts the loan's fees too and is usually bigger.",
   },
   crdRateNominal: {
     bg: "Смятаме я както банката: годишната лихва, делена на 12 за всеки месец. Планът на банката може леко да се различава, ако тя брои дните.",
@@ -4462,8 +4479,8 @@ export const COPY = {
   rbYearsK: { bg: "Години напред", en: "Years ahead" },
   rbRateK: { bg: "Годишна лихва", en: "Annual rate" },
   rbRateSrc: {
-    bg: "Средната лихва за {p} по новите жилищни кредити. Имаш ли оферта, напиши нейната.",
-    en: "The average rate in {p} on new home loans. If you have an offer, type its rate.",
+    bg: "Средната лихва за {p} по новите жилищни кредити. Имаш ли оферта, напиши лихвата от нея. Другият процент там, ГПР, е с таксите по кредита.",
+    en: "The average rate in {p} on new home loans. If you have an offer, type its interest rate. The other percentage in it, the APRC, counts the loan's fees too.",
   },
   rbTermK: { bg: "Срок на кредита", en: "Loan term" },
   rbLoanK: { bg: "Кредитът", en: "The loan" },

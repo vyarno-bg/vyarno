@@ -352,6 +352,7 @@
     other: COPY.crdBlockOther,
     overdraft: COPY.crdBlockOverdraft,
   };
+  const A_MONTH = { bg: "на месец", en: "a month" };
 </script>
 
 {#snippet amountField(id, label, hint, value, onInput)}
@@ -384,8 +385,8 @@
 
 <!-- One box, asked where it answers: beside the payment when the question is how
      much to borrow, among the optional figures when it is what to pay. -->
-{#snippet netField(hint)}
-  {@render amountField("crNet", COPY.crdNetK, hint, netText, (v) => (netText = v))}
+{#snippet netField()}
+  {@render amountField("crNet", COPY.crdNetK, A_MONTH, netText, (v) => (netText = v))}
 {/snippet}
 
 {#snippet row(label, amount, cls = "")}
@@ -506,16 +507,16 @@
             {@render amountField(
               "crPayment",
               COPY.crdPaymentK,
-              { bg: "на месец", en: "a month" },
+              A_MONTH,
               paymentText,
               (v) => (paymentText = v)
             )}
             <!-- Pay is what somebody asking how much they can borrow knows;
                  the payment is what the loan is worked back from. -->
-            {@render netField({
-              bg: `ако не знаеш вноската: смятаме с ${integer(basis.limits.prudentDstiPct, "bg")}% от него`,
-              en: `if you do not know the payment: we use ${integer(basis.limits.prudentDstiPct, "en")}% of it`,
-            })}
+            <p class="rate-src instead">
+              {t(COPY.crdNetInstead, $lang, { cap: integer(basis.limits.prudentDstiPct, $lang) })}
+            </p>
+            {@render netField()}
           {/if}
 
           <div class="two">
@@ -614,22 +615,13 @@
             <span class="l-bg">Какво значи това за теб</span>
             <span class="l-en">What that means for you</span>
           </h2>
+          <p class="rate-src why">
+            {t(ask === "pay" ? COPY.crdMorePay : COPY.crdMoreBorrow, $lang)}
+          </p>
           {#if ask === "pay"}
-            {@render netField({
-              bg: "по желание: каква част от него е вноската",
-              en: "optional: how much of it the payment takes",
-            })}
+            {@render netField()}
           {/if}
-          {@render amountField(
-            "crPrice",
-            COPY.crdPriceK,
-            {
-              bg: "по желание: колко свои пари иска банката",
-              en: "optional: how much of your own money the bank wants",
-            },
-            priceText,
-            (v) => (priceText = v)
-          )}
+          {@render amountField("crPrice", COPY.crdPriceK, null, priceText, (v) => (priceText = v))}
           <p class="rate-src">{t(COPY.crdStays, $lang)}</p>
         </div>
       </div>
@@ -1021,13 +1013,12 @@
         </h2>
         <p>
           <span class="l-bg">
-            В офертата на банката има две числа. От лихвата излиза вноската. ГПР е лихвата заедно с
-            таксите, без които банката не дава кредита, и по него се сравняват две оферти.
+            От лихвата излиза вноската, а по ГПР се сравняват две оферти: той е с таксите, без които
+            банката не дава кредита.
           </span>
           <span class="l-en">
-            A bank's offer carries two numbers. The payment comes from the rate. The APRC is the
-            rate with the fees the bank will not lend without, and it is the one two offers are
-            compared by.
+            The payment comes from the rate, and two offers are compared by the APRC, which has the
+            fees the bank will not lend without.
           </span>
         </p>
       </div>
@@ -2862,6 +2853,10 @@
   }
   .more > :global(.field:last-child) {
     margin-bottom: 0;
+  }
+  .why,
+  .instead {
+    margin-bottom: 14px;
   }
 
   .answer {
