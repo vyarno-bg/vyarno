@@ -61,18 +61,24 @@ than a component; `verify_render_country.mjs` holds both properties.
 
 `/salary/` is the one subject page with a field, and it is split the way
 `docs/principles.md` P7 splits everything: the rates, the acts they were
-published in and both НСИ tables come from payloads and are prerendered; the
-payslip for the figure a reader types exists only in their tab, after they type
-it. Its `<title>` and `<h1>` carry the payroll year from the
+published in, both НСИ tables and the payslip of НСИ's average gross come from
+payloads and are prerendered; the payslip for the figure a reader types exists
+only in their tab, after they type it. Its `<title>` and `<h1>` carry the payroll year from the
 payload, filled at build by `gen-jsonld.mjs` (`seo.md`). It shares the
 calculator's formulas and none of its state: `view/salary.js` decides which
 day's law each figure is under, and `verify_net_salary.mjs` round-trips the
 page's inverse beside the calculator's. Its first screen is the tool: the box,
-three buttons that fill it with a published gross (`salaryPresets`: the minimum
-wage and the ceiling in force, НСИ's all-activities average), and the answer
-with the cost of the job split four ways under it (`salarySplit`), for a month
-or a year. `verify_render_salary.mjs` holds all of it above the fold of a
-360×740 phone, and nothing in the box until the reader puts it there.
+two buttons that fill it with a published gross (`salaryPresets`: the minimum
+wage in force and НСИ's all-activities average), and the answer with the cost of
+the job split four ways under it (`salarySplit`), for a month or a year. The box
+is empty until the reader puts something in it, and until then the answer is
+НСИ's average, labelled as the example it is (`salaryShown`): a tool that opens
+on blanks says nothing about what it does, and an amount in the box would be a
+guess about the reader. The first digit puts the example away, and the
+comparison with the averages waits for it. `verify_render_salary.mjs` holds the
+box, the buttons and the answer above the tab bar of a 360×740 phone.
+Both НСИ tables open on the best paid and sort by any of their heads; a phone
+opens ten rows of each.
 `/how/#pay` explains the same wedge and computes nobody's; each page links the
 other once, from the section where it is the next question.
 

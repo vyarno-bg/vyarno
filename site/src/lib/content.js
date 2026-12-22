@@ -4473,74 +4473,87 @@ export const COPY = {
     en: "Bulgaria net salary calculator {year}: gross to net and back | Vyarno",
   },
   salLede: {
-    bg: "От бруто към нето и обратно, по закона в сила днес.",
-    en: "Gross to net and back, under the law in force today.",
+    bg: "Колко остава на ръка и къде отива останалото.",
+    en: "What you take home, and where the rest goes.",
   },
-  salFieldGross: { bg: "Брутна заплата на месец", en: "Gross pay a month" },
-  salFieldNet: { bg: "Нетна заплата на месец", en: "Net pay a month" },
-  // Three published figures that fill the box on a tap, each with its source
-  // under it (`view/salary.js#salaryPresets`). Named for what they are.
+  // The switch beside it says which: gross or take-home.
+  salField: { bg: "Заплата на месец", en: "Monthly pay" },
+  // «на ръка» rather than «нето»: it is what people call it, and the page's
+  // title says «нетна» for whoever searched for that.
+  salBasisNet: { bg: "на ръка", en: "take-home" },
+  // Two published figures that fill the box on a tap, each with what it
+  // leaves after deductions (`view/salary.js#salaryPresets`).
   salPresetsK: { bg: "Попълни с публикувана сума", en: "Fill in a published figure" },
   salPresetMinWage: { bg: "Минимална заплата", en: "Minimum wage" },
   // «брутна» because the box beside it may be asking for a net: an average
   // read as take-home pay is the commonest wrong reading of it.
   salPresetAverage: { bg: "Средна брутна заплата", en: "Average gross wage" },
-  salPresetCeiling: { bg: "Осигурителен таван", en: "Insurance ceiling" },
+  salPresetNet: { bg: "на ръка {net}", en: "take-home {net}" },
   salPresetNsi: { bg: "НСИ, {period}", en: "NSI, {period}" },
-  salPrompt: {
-    bg: "Напиши сума или избери една от трите отгоре.",
-    en: "Type an amount, or pick one of the three above.",
-  },
-  // The first button's answer, printed before anyone taps it: the question
-  // the page is most often opened with, and the salary tile's figure.
-  salMinNet: {
-    bg: "Минималната заплата е {gross} бруто, или {net} нето.",
-    en: "The minimum wage is {gross} gross, or {net} net.",
+  // Whose pay the answer is worked out for while the box is empty.
+  salExample: {
+    bg: "Пример: средната заплата за страната ({source}).",
+    en: "Example: the average wage in Bulgaria ({source}).",
   },
   salPeriodK: { bg: "Сумите са за", en: "Amounts for" },
   salPerMonth: { bg: "на месец", en: "a month" },
   salPerYear: { bg: "на година", en: "a year" },
-  // The deductions as a share, said to be of the gross: bare, «22,4%» is read
-  // against the net the reader is looking at.
-  salDeductShare: { bg: "{pct} от брутото", en: "{pct} of gross" },
-  // The bar under the three figures (`Salary.svelte#costBar`). Its shares are
-  // of what the employer pays, and the caption has to say so: a bare share
-  // beside «данък» reads as the tax rate, which is a different figure.
-  salCostHead: {
-    bg: "Работодателят плаща общо {cost} {per} и ето накъде отиват",
-    en: "The employer pays {cost} {per} in all and this is where it goes",
+  // The answer, read into the figure under it: the net of a gross, or the
+  // gross behind a net. No «ти» in it, because it also reads out the example.
+  salSaysNet: {
+    bg: "От {gross} бруто {per} на ръка остават",
+    en: "Out of {gross} gross {per}, take-home pay is",
   },
-  salPartNet: { bg: "нетна заплата", en: "net pay" },
+  salSaysGross: {
+    bg: "За {net} на ръка {per} брутото е",
+    en: "For {net} take-home {per}, the gross is",
+  },
+  // The bar's caption. «Около», because the firm's own work-accident rate
+  // moves it by less than a euro (`view/salary.js#salarySplit`).
+  salOf100: {
+    bg: "От всеки {n}, които работодателят плаща, на ръка стигат около {net}.",
+    en: "Of every {n} the employer pays, about {net} is taken home.",
+  },
+  salPartNet: { bg: "на ръка", en: "taken home" },
+  salPartEmployee: {
+    bg: "осигуровки от заплатата: пенсия, болнични, лекар, безработица",
+    en: "contributions out of the pay: pension, sick pay, doctor, unemployment",
+  },
   salPartTax: { bg: "данък върху дохода", en: "income tax" },
-  salPartEmployee: { bg: "твоите осигуровки", en: "your contributions" },
-  salPartEmployer: { bg: "осигуровки от работодателя", en: "employer's contributions" },
+  salPartEmployer: {
+    bg: "осигуровки, които работодателят плаща отгоре",
+    en: "contributions the employer pays on top",
+  },
+  salPartUpTo: {
+    bg: "до {high} според дейността на фирмата",
+    en: "up to {high}, depending on what the firm does",
+  },
+  salPartTotal: { bg: "плаща работодателят общо", en: "paid by the employer in all" },
   salCostAlt: {
-    bg: "Работодателят плаща общо {cost} {per}: {net} ({netPct}) стигат до теб, {tax} ({taxPct}) са данък, {emp} ({empPct}) са твоите осигуровки и {er} ({erPct}) са осигуровките на работодателя.",
-    en: "The employer pays {cost} {per} in all: {net} ({netPct}) reaches you, {tax} ({taxPct}) is tax, {emp} ({empPct}) is your contributions and {er} ({erPct}) is the employer's.",
+    bg: "Работодателят плаща общо {cost} {per}: {net} ({netPct}) остават на ръка, {emp} ({empPct}) са осигуровки от заплатата, {tax} ({taxPct}) са данък и {er} ({erPct}) са осигуровки отгоре.",
+    en: "The employer pays {cost} {per} in all: {net} ({netPct}) is taken home, {emp} ({empPct}) is contributions out of the pay, {tax} ({taxPct}) is tax and {er} ({erPct}) is contributions on top.",
   },
-  salCostTzpb: {
-    bg: "Сметнато с вноска за трудова злополука {min}; според дейността на фирмата тя стига до {max}, а общата сума до {high}.",
-    en: "Counted with the work-accident contribution at {min}; depending on what the firm does it goes up to {max}, and the total up to {high}.",
-  },
-  // One sentence over each table; the rest is under «Как е сметнато». The
-  // ceiling caps the pay contributions are charged on, and the tax is on the
-  // pay after them: «остатъка» straight after the ceiling reads as the pay
-  // above it.
+  // «първите {cap}» is the ceiling in words. The tax is on the money after the
+  // contributions: «остатъка» here would read as the pay above the ceiling.
   salPayslipIntro: {
-    bg: "Осигуровките се смятат върху заплатата до тавана от {cap} на месец. Данъкът е {tax}% от това, което остане след тях.",
-    en: "Contributions are charged on pay up to the {cap} monthly ceiling. The tax is {tax}% of what is left after them.",
+    bg: "Първо излизат осигуровките: {rate} от брутото, но само върху първите {cap} на месец. После върху парите след осигуровките се плаща {tax}% данък.",
+    en: "Contributions come out first: {rate} of the gross, but only on the first {cap} a month. Then {tax}% tax is paid on the money left after them.",
   },
   salEmployerIntro: {
-    bg: "Отгоре работодателят плаща още {rate} до същия таван и {range} за трудова злополука.",
-    en: "On top, the employer pays another {rate} up to the same ceiling and {range} for work accidents.",
+    bg: "Тези пари са над брутото и не минават през заплатата.",
+    en: "This money is on top of the gross and never passes through the pay.",
   },
   // The caveat before the tables rather than in the fold under them: a reader
   // told they are «22% под» an average hears «under most people», which an
   // average does not say. No share in it: this page loads no distribution to
   // back one (`sectorAverageFlatters` is the sentence that does, on `/`).
+  salAveragesK: {
+    bg: "Средните заплати по области и по дейност",
+    en: "Average pay by oblast and by what the employer does",
+  },
   salAveragesIntro: {
-    bg: "Средната не е типичната заплата и не казва колко души изкарват под нея. Брутото е на НСИ, а нетото до него е наша сметка по ставките за {year} г.",
-    en: "An average is not the typical pay and does not say how many people earn less than it. The gross is NSI's, and the net beside it is our conversion at the {year} rates.",
+    bg: "Средната не е обичайната заплата: малко на брой високи заплати я вдигат. Брутото е на НСИ, а сумата на ръка е наша сметка.",
+    en: "An average is not the usual pay: a small number of high wages pull it up. The gross is NSI's, and the take-home figure is our own sum.",
   },
   salTagline: { bg: "заплатата", en: "pay" },
   // Under the calculator's pay field, and the way back from the page to it.
@@ -4570,40 +4583,72 @@ export const COPY = {
     bg: "Безработицата в другите държави от ЕС",
     en: "Unemployment in the other EU countries",
   },
-  salPayslipK: { bg: "Фишът ред по ред", en: "The payslip, line by line" },
-  salEmployerK: { bg: "Какво плаща работодателят", en: "What the employer pays" },
-  salColItem: { bg: "Перо", en: "Item" },
-  salColRate: { bg: "Ставка", en: "Rate" },
-  salColAmount: { bg: "Сума", en: "Amount" },
-  // The issue and its year, short enough to sit under a row's label; the full
-  // day is in the link's title. "SG" is how English renderings of Bulgarian
-  // law cite it.
-  salCiteDv: { bg: "ДВ, бр. {issue} от {year} г.", en: "SG No. {issue}/{year}" },
+  salPayslipK: { bg: "Какво ти удържат и за какво", en: "What is taken out, and what for" },
+  salEmployerK: { bg: "Какво плаща работодателят отгоре", en: "What the employer pays on top" },
+  salColItem: { bg: "За какво", en: "What for" },
+  salColRate: { bg: "Процент", en: "Percent" },
+  salColAmount: { bg: "На месец", en: "A month" },
+  // Each line says what it buys the person; the statute's own name for it, the
+  // `payslip*` keys the calculator prints, stands small under it, because that
+  // is what a reader finds on the paper in their hand.
+  salLinePension: { bg: "Пенсия от държавата", en: "State pension" },
+  salLinePension2: { bg: "Втора пенсия, на твое име", en: "Second pension, in your name" },
+  salLineSickness: { bg: "Болнични и майчинство", en: "Sick pay and maternity pay" },
+  salLineUnemp: { bg: "Пари, ако останеш без работа", en: "Money if you lose your job" },
+  salLineHealth: { bg: "Лекар и болница по Здравната каса", en: "Doctor and hospital" },
+  salRowGross: { bg: "Бруто", en: "Gross" },
+  salRowInsurance: { bg: "Осигуровки общо", en: "Contributions in all" },
+  salRowTax: { bg: "Данък", en: "Tax" },
+  salRowDeduct: { bg: "Удържано общо", en: "Taken out in all" },
+  salRowNet: { bg: "На ръка", en: "Take-home" },
+  salTaxOn: { bg: "върху {taxable} след осигуровките", en: "on the {taxable} after contributions" },
+  salCapped: {
+    bg: "осигуровките са само върху първите {cap}",
+    en: "contributions are only on the first {cap}",
+  },
+  // The issue and its year; the full day is in the link's title.
+  salCiteDv: {
+    bg: "Държавен вестник, бр. {issue} от {year} г.",
+    en: "State Gazette No. {issue}/{year}",
+  },
+  salSource: { bg: "Източник:", en: "Source:" },
   salEmployerSocial: {
-    bg: "Осигуровки за сметка на работодателя",
-    en: "Employer's social contributions",
+    bg: "Пенсия, болнични, лекар, безработица",
+    en: "Pension, sick pay, doctor, unemployment",
   },
-  salWorkAccident: {
-    bg: "Трудова злополука и професионална болест (ТЗПБ)",
-    en: "Work accident and occupational disease (TZPB)",
+  salEmployerSocialLaw: {
+    bg: "осигуровки за сметка на работодателя",
+    en: "employer's social contributions",
   },
-  salLabourCost: { bg: "Цена на труда", en: "Cost of the job" },
-  salNetShare: { bg: "От нея стига до теб, нето", en: "Of that, reaches you, net" },
-  salRegionK: { bg: "Средна брутна заплата по области", en: "Average gross wage by oblast" },
-  salSectorK: {
-    bg: "Средна брутна заплата по икономически дейности",
-    en: "Average gross wage by economic activity",
+  salWorkAccident: { bg: "Злополуки на работа", en: "Accidents at work" },
+  salWorkAccidentLaw: {
+    bg: "трудова злополука и професионална болест (ТЗПБ)",
+    en: "work accident and occupational disease (TZPB)",
   },
+  salLabourCost: { bg: "Плаща работодателят общо", en: "Paid by the employer in all" },
+  salNetShare: { bg: "От тях остават на ръка", en: "Of that, taken home" },
+  salRegionK: { bg: "По области", en: "By oblast" },
+  // НСИ sort people by what the employer does, not by their own job: a driver
+  // for a hospital is under health.
+  salSectorK: { bg: "По дейност на фирмата", en: "By what the employer does" },
   salColRegion: { bg: "Област", en: "Oblast" },
-  salColSector: { bg: "Икономическа дейност", en: "Economic activity" },
+  salColSector: { bg: "Дейност", en: "Activity" },
   // НСИ publish the gross. The net is our conversion and the header says so,
   // because a column of nets under НСИ's name is a figure they never printed.
   salColGross: { bg: "Бруто, НСИ", en: "Gross, NSI" },
-  salColNet: { bg: "Нето, наша сметка", en: "Net, our conversion" },
-  salColYou: { bg: "Твоето нето спрямо него", en: "Your net against it" },
+  salColNet: { bg: "На ръка, наша сметка", en: "Take-home, our sum" },
+  salColYou: { bg: "Твоята е", en: "Yours is" },
   salGapAbove: { bg: "{n}% над", en: "{n}% above" },
   salGapBelow: { bg: "{n}% под", en: "{n}% below" },
   salGapEqual: { bg: "колкото", en: "about the same" },
+  // НСИ's «Общо», which on its own reads as a sum of the rows under it.
+  salRowCountry: { bg: "Средно за страната", en: "The whole country" },
+  // A phone opens each table on its first rows, and this is the rest of them.
+  salShowAll: { bg: "Покажи всички {n}", en: "Show all {n}" },
+  salPrelim: {
+    bg: "Това са първи данни и НСИ още може да ги поправи.",
+    en: "These are first figures, and NSI may still revise them.",
+  },
   // ---- /sdelka/ -----------------------------------------------------------
   // What JavaScript picks on the deal page: the receipt's line labels and
   // their citations by line key, the sentences with a figure in them, and the
