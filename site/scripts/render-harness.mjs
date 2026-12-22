@@ -335,6 +335,8 @@ const READY_BY_ROUTE = {
   "/ceni/": () => document.querySelector("#app[data-live] main.prices table.plist") !== null,
   "/evropa/": () => document.querySelector("#app[data-live] main.europe #gdp .plot") !== null,
   "/inflacia/": () => document.querySelector("#app[data-live] main.old #omSum") !== null,
+  "/za-decata/": () => document.querySelector("#app[data-live] main.taxback .kids") !== null,
+  "/honorar/": () => document.querySelector("#app[data-live] main.contracts #ctrCost") !== null,
   "/vsichko/": () => document.querySelector("#app[data-live] main.dir") !== null,
   "/kalendar/": () => document.querySelector("#app[data-live] main.cal") !== null,
   "/posetiteli/": () => document.querySelector("#app[data-live] main.visits") !== null,

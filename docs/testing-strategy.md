@@ -45,7 +45,7 @@ to do to count is §"The standard a test has to meet".
 |---|---|---|
 | `pipeline/tests/test_*.py` | pytest | Connectors, transforms, publish gates, the models, the CLI |
 | `pipeline/tests/test_published_contracts.py` | pytest | The JSON committed under `data/published/`, re-checked offline |
-| `site/scripts/verify_mirror_math.mjs` · `verify_net_salary.mjs` · `verify_deal_costs.mjs` · `verify_benefits.mjs` · `verify_rent_or_buy.mjs` | `node:test` | Every formula, against worked examples |
+| `site/scripts/verify_mirror_math.mjs` · `verify_net_salary.mjs` · `verify_deal_costs.mjs` · `verify_benefits.mjs` · `verify_taxback.mjs` · `verify_rent_or_buy.mjs` | `node:test` | Every formula, against worked examples |
 | `site/scripts/verify_plot.mjs` | `node:test` | The geometry every chart is drawn with — axis, ticks, coordinate mapping |
 | `site/scripts/verify_view_*.mjs` | `node:test` | Every derived value — which number feeds which formula, one suite per `src/lib/view/` module (§"Which `view/` module a test belongs to") |
 | `site/scripts/verify_copy.mjs` | `node:test` | Copy invariants, against the imported `COPY` object |
@@ -127,6 +127,7 @@ documentation actually has.
 | A published-JSON field | `test_published_contracts.py`, and `verify_data_contracts.mjs` if the SPA reads it |
 | A formula in `mirror.js` | `verify_mirror_math.mjs` (or `verify_net_salary.mjs` for payroll, `verify_deal_costs.mjs` for a deal's fees and taxes, `verify_rent_or_buy.mjs` for the two paths) |
 | A formula in `benefits.js` | `verify_benefits.mjs`, against what НОИ paid out |
+| A formula in `taxback.js` or `contracts.js` | `verify_taxback.mjs`, against the acts' own sums |
 | An axis, a tick or a coordinate in `plot.js` | `verify_plot.mjs` |
 | An outline, a town or a label on the map | `verify_map.mjs` |
 | A derived value in a `view/` module | `verify_view_<stem>.mjs`, the suite of the same stem — §"Which `view/` module a test belongs to" |
@@ -163,6 +164,8 @@ moves between modules moves its test with it.
 | Under which law and over which months each benefit is worked out | `view/benefits.js` | `verify_view_benefits.mjs` |
 | Which figure a map paints on each област, and whose it is | `view/map.js` | `verify_view_map.mjs` |
 | How many square metres a sum buys in every city, and what the picture of it says | `view/squares.js` | `verify_view_squares.mjs` |
+| Which year's child relief is answered | `view/taxback.js` | `verify_view_taxback.mjs` |
+| Which year's rules the three contracts stand on | `view/contracts.js` | `verify_view_contracts.mjs` |
 | What a property deal costs each side, under the rules of the day it is signed | `view/deal.js` | `verify_view_deal.mjs` |
 | What a household has after so many years of renting, and of buying | `view/rentbuy.js` | `verify_view_rentbuy.mjs` |
 | Which live figure a tool's tile may quote | `view/nav.js` | `verify_view_nav.mjs` |

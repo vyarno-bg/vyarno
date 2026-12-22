@@ -480,6 +480,8 @@ function entryShells() {
     "ceni",
     "evropa",
     "inflacia",
+    "za-decata",
+    "honorar",
     "legal",
     "support",
     "vsichko",

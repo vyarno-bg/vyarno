@@ -394,6 +394,30 @@ CARDS = (
         "WHAT YOUR MONEY BUYS",
         "SQUARE METRES BY CITY, IMOT.BG",
     ),
+    (
+        "og-taxback.png",
+        STRAPLINE,
+        "ДАНЪК ОБРАТНО ЗА ДЕЦАТА",
+        "СУМИТЕ И СРОКОВЕТЕ ПО ЗАКОНА",
+    ),
+    (
+        "og-taxback.en.png",
+        STRAPLINE_EN,
+        "TAX BACK FOR CHILDREN",
+        "THE SUMS AND THE DATES, BY THE LAW",
+    ),
+    (
+        "og-contracts.png",
+        STRAPLINE,
+        "ЗАПЛАТА ИЛИ ХОНОРАР",
+        "ОСИГУРОВКИТЕ И ДАНЪКЪТ ПО ЗАКОНА",
+    ),
+    (
+        "og-contracts.en.png",
+        STRAPLINE_EN,
+        "SALARY OR FEE",
+        "CONTRIBUTIONS AND TAX, BY THE LAW",
+    ),
     # NSI first: it collects the prices and compiles the index, and Eurostat
     # publishes what NSI sends (docs/sources/eurostat.md).
     (

@@ -263,6 +263,8 @@ export const COPY = {
   navPrices: { bg: "Цени", en: "Prices" },
   navOldMoney: { bg: "Тогава и сега", en: "Then and now" },
   navSalary: { bg: "Заплата", en: "Salary" },
+  navContracts: { bg: "Хонорар", en: "Salary or fee" },
+  navTaxback: { bg: "За децата", en: "For children" },
   navBenefits: { bg: "Обезщетения", en: "Benefits" },
   // Both the masthead's entry and the group's heading: the pages under it
   // are what a reader buying or renting a home moves between.
@@ -300,6 +302,14 @@ export const COPY = {
   navBenefitsAsks: {
     bg: "Колко ще взема в болничен или майчинство?",
     en: "How much will I get on sick or maternity leave?",
+  },
+  navContractsAsks: {
+    bg: "Колко ми остава от хонорар?",
+    en: "How much of a fee do I keep?",
+  },
+  navTaxbackAsks: {
+    bg: "Колко данък ми се връща за децата?",
+    en: "How much tax do I get back for my children?",
   },
   navMarketAsks: { bg: "Поскъпват ли жилищата?", en: "Are homes getting dearer?" },
   navCitiesAsks: {
@@ -474,6 +484,8 @@ export const COPY = {
     bg: "на месец за гледане на дете до 2 години, от {from}",
     en: "a month for raising a child to 2, from {from}",
   },
+  calFigOneChild: { bg: "данък обратно за едно дете", en: "tax back for one child" },
+  calFigIncomeOf: { bg: "за доходите от {year} г.", en: "for income of {year}" },
   // What the masthead's wordmark is subtitled with, page by page. A tagline is
   // a prop rather than markup inside the header because the header is shared
   // and this is the one word in it that is about WHICH page you are on — and a
@@ -5542,8 +5554,8 @@ export const COPY = {
     en: "How it is worked out, and under which law",
   },
   tbkWork1: {
-    bg: "Законът намалява дохода, върху който плащаш данък, а данъкът е {rate}%. За {year} г. при теб това са {off}, тоест {back} по-малко данък.",
-    en: "The law lowers the income you pay tax on, and the tax is {rate}%. For {year} in your case that is {off}, which is {back} less tax.",
+    bg: "За {year} г. законът вади {off} от дохода ти, преди да се сметне данъкът. Данъкът е {rate}%, затова се връщат най-много {back}.",
+    en: "For {year} the law takes {off} off your income before the tax is worked out. The tax is {rate}%, so at most {back} comes back.",
   },
   tbkWork2: {
     bg: "Сметката със заплата е наша: една и съща всеки месец, без други доходи и облекчения.",

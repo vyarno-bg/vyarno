@@ -1145,6 +1145,8 @@ test("the language control navigates, and the path survives it", { skip }, async
     ["/ceni/", "/en/ceni/"],
     ["/evropa/", "/en/evropa/"],
     ["/inflacia/", "/en/inflacia/"],
+    ["/za-decata/", "/en/za-decata/"],
+    ["/honorar/", "/en/honorar/"],
     ["/market/varna/", "/en/market/varna/"],
     ["/vsichko/", "/en/vsichko/"],
     ["/kalendar/", "/en/kalendar/"],
@@ -1530,6 +1532,8 @@ test(
       "/en/ceni/",
       "/en/evropa/",
       "/en/inflacia/",
+      "/en/za-decata/",
+      "/en/honorar/",
       "/en/kalendar/",
     ]) {
       await withApp(async (page, errors) => {
@@ -1632,6 +1636,8 @@ const SKIP_LINK_PAGES = [
   "/ceni/",
   "/evropa/",
   "/inflacia/",
+  "/za-decata/",
+  "/honorar/",
   "/legal/",
   "/support/",
   "/vsichko/",
@@ -1808,6 +1814,8 @@ test(
       "/ceni/",
       "/evropa/",
       "/inflacia/",
+      "/za-decata/",
+      "/honorar/",
       "/legal/",
       "/support/",
       "/vsichko/",
@@ -1918,6 +1926,8 @@ test("a chart says in words every figure it draws", { skip }, async () => {
     "/ceni/",
     "/evropa/",
     "/inflacia/",
+    "/za-decata/",
+    "/honorar/",
   ]) {
     for (const prefix of ["", "/en"]) {
       await withApp(async (page, errors) => {
@@ -2009,6 +2019,8 @@ test("nothing a page draws sits outside a landmark", { skip }, async () => {
     "/ceni/",
     "/evropa/",
     "/inflacia/",
+    "/za-decata/",
+    "/honorar/",
     "/legal/",
     "/support/",
     "/vsichko/",
@@ -2058,6 +2070,8 @@ test("a link the mounted page shows stays in the page's language", { skip }, asy
     "/ceni/",
     "/evropa/",
     "/inflacia/",
+    "/za-decata/",
+    "/honorar/",
     "/legal/",
     "/support/",
     "/vsichko/",
@@ -2157,6 +2171,8 @@ test("no page prints a double stop or fuses two sentences", { skip }, async () =
     "/ceni/",
     "/evropa/",
     "/inflacia/",
+    "/za-decata/",
+    "/honorar/",
     "/legal/",
     "/support/",
     "/vsichko/",
@@ -2267,6 +2283,8 @@ test("a page asks for each of its payloads once, from its head", { skip }, async
     "/ceni/",
     "/evropa/",
     "/inflacia/",
+    "/za-decata/",
+    "/honorar/",
     "/vsichko/",
   ]) {
     const asked = [];

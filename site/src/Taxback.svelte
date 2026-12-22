@@ -23,6 +23,7 @@
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
+  import { scrollCue } from "./lib/scrollCue.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { reliefAnswer, reliefRoads, reliefTable, reliefYears } from "./lib/view/taxback.js";
   import {
@@ -68,7 +69,11 @@
   };
   const carried = prerender ? null : takeCarriedFor("taxback", CARRIED);
   if (carried) {
-    ({ children, disability, basis, typed, months } = carried);
+    children = carried.children;
+    disability = carried.disability;
+    basis = carried.basis;
+    typed = carried.typed;
+    months = carried.months;
     exact = Boolean(carried.typed.trim());
   }
   $effect(() =>
@@ -142,6 +147,10 @@
     ["debts", COPY.tbkRuleDebts],
   ];
 </script>
+
+<svelte:head>
+  <title>{says(COPY.tbkTitle)}</title>
+</svelte:head>
 
 <SiteHeader page="/za-decata/" tagline={COPY.tbkTagline} />
 
@@ -338,28 +347,38 @@
         {/if}
       </div>
       <div class="show">
-        <table class="fig-table sums">
-          <caption>{says(COPY.tbkTableK)}</caption>
-          <thead>
-            <tr>
-              <td></td>
-              {#each tables as y (y.year)}<th scope="col" class="num">{yearText(y.year)}</th>{/each}
-            </tr>
-          </thead>
-          <tbody>
-            {#each tables[0].rows as row, i (row.key)}
-              <tr
-                class:mine={!prerender &&
-                  (row.key === `c${children}` || (row.key === "disability" && disability))}
-              >
-                <th scope="row">{says(ROW[row.key])}</th>
-                {#each tables as y (y.year)}
-                  <td class="num">{euro(y.rows[i].back, $lang, 2)}</td>
-                {/each}
+        <div
+          class="scroll"
+          role="region"
+          tabindex="0"
+          aria-label={says(COPY.tbkTableK)}
+          use:scrollCue
+        >
+          <table class="fig-table sums">
+            <caption>{says(COPY.tbkTableK)}</caption>
+            <thead>
+              <tr>
+                <td></td>
+                {#each tables as y (y.year)}<th scope="col" class="num">
+                    {yearText(y.year)}
+                  </th>{/each}
               </tr>
-            {/each}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {#each tables[0].rows as row, i (row.key)}
+                <tr
+                  class:mine={!prerender &&
+                    (row.key === `c${children}` || (row.key === "disability" && disability))}
+                >
+                  <th scope="row">{says(ROW[row.key])}</th>
+                  {#each tables as y (y.year)}
+                    <td class="num">{euro(y.rows[i].back, $lang, 2)}</td>
+                  {/each}
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
         <details class="fold">
           <summary>{says(COPY.tbkWorkK)}</summary>
           <p>
@@ -653,8 +672,9 @@
   .rules .cite {
     font-size: var(--fs-fine);
   }
-  .sums {
+  .scroll {
     max-width: 40rem;
+    overflow-x: auto;
   }
   .sums caption {
     text-align: left;

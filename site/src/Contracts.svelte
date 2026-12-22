@@ -24,6 +24,7 @@
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
+  import { scrollCue } from "./lib/scrollCue.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import {
     contractAnswers,
@@ -126,6 +127,8 @@
     ];
   });
   const receipts = $derived(three.filter((c) => c.receipt));
+  /** Characters in the widest of the three figures, which are drawn in one size. */
+  const longest = $derived(Math.max(1, ...three.map((c) => c.keep?.length ?? 0)));
   const LINES = [
     ["paid", COPY.ctrRowPaid, "sum"],
     ["payer", COPY.ctrRowPayer, "less"],
@@ -135,6 +138,10 @@
     ["keep", COPY.ctrRowKeep, "sum"],
   ];
 </script>
+
+<svelte:head>
+  <title>{says(COPY.ctrTitle)}</title>
+</svelte:head>
 
 <SiteHeader page="/honorar/" tagline={COPY.ctrTagline} />
 
@@ -183,7 +190,7 @@
           </p>
         {/if}
       </div>
-      <ul class="three">
+      <ul class="three" style:--longest={longest}>
         {#each three as c (c.key)}
           <li data-contract={c.key}>
             <h2>{says(c.name)}</h2>
@@ -220,34 +227,42 @@
         {#if receipts.length}
           <details class="fold">
             <summary>{says(COPY.ctrWorkK)}</summary>
-            <table class="fig-table receipt">
-              <thead>
-                <tr>
-                  <td>€</td>
-                  {#each receipts as c (c.key)}
-                    <th scope="col" class="num">{says(c.name)}</th>
-                  {/each}
-                </tr>
-              </thead>
-              <tbody>
-                {#each LINES as [key, copy, kind] (key)}
-                  <tr class={kind}>
-                    <th scope="row">
-                      {says(copy, { rate: number(100 * law.fee.taxRate, 0, $lang) })}
-                    </th>
+            <div
+              class="scroll"
+              role="region"
+              tabindex="0"
+              aria-label={says(COPY.ctrWorkK)}
+              use:scrollCue
+            >
+              <table class="fig-table receipt">
+                <thead>
+                  <tr>
+                    <td>€</td>
                     {#each receipts as c (c.key)}
-                      <td class="num">
-                        {kind === "less" && c.receipt[key] > 0 ? "−" : ""}{number(
-                          c.receipt[key],
-                          2,
-                          $lang
-                        )}
-                      </td>
+                      <th scope="col" class="num">{says(c.name)}</th>
                     {/each}
                   </tr>
-                {/each}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {#each LINES as [key, copy, kind] (key)}
+                    <tr class={kind}>
+                      <th scope="row">
+                        {says(copy, { rate: number(100 * law.fee.taxRate, 0, $lang) })}
+                      </th>
+                      {#each receipts as c (c.key)}
+                        <td class="num">
+                          {kind === "less" && c.receipt[key] > 0 ? "−" : ""}{number(
+                            c.receipt[key],
+                            2,
+                            $lang
+                          )}
+                        </td>
+                      {/each}
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+            </div>
           </details>
         {/if}
         <details class="fold">
@@ -419,6 +434,7 @@
   /* Three columns once each holds its longest line, and their rows level. */
   @media screen and (min-width: 56em) {
     .three {
+      container-type: inline-size;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 16px;
     }
@@ -431,8 +447,10 @@
       row-gap: 4px;
       padding: 18px 20px;
     }
+    /* What a third of the row holds: a salary's «10 505–10 544 €» at the full
+       size is wider than its card. */
     .three strong {
-      font-size: var(--fs-hero);
+      font-size: min(var(--fs-hero), calc(((100cqi - 32px) / 3 - 44px) / (0.58 * var(--longest))));
       line-height: 1.05;
     }
     .stands {
@@ -478,16 +496,19 @@
   .fold[open] > summary::before {
     transform: rotate(90deg) translate(1px, 4px);
   }
-  .receipt {
+  .scroll {
     max-width: 44rem;
     margin: 4px 0 16px;
+    overflow-x: auto;
   }
   .receipt th {
     font-weight: 400;
     text-align: left;
   }
+  /* The names wrap, or three of them alone are wider than a phone. */
   .receipt thead th {
     text-align: right;
+    white-space: normal;
     font-size: var(--fs-fine);
     line-height: 1.25;
     vertical-align: bottom;

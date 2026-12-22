@@ -134,7 +134,7 @@ flowchart LR
     C["connectors"] --> T["transform"] --> G{"validation<br/>gates"}
   end
 
-  J["data/published/*.json<br/>16 payloads, committed"]
+  J["data/published/*.json<br/>17 payloads, committed"]
   S["site/ · Vite + Svelte 5<br/>static build"]
   U["the reader's browser<br/>all personal figures stay here"]
 
@@ -205,7 +205,7 @@ threshold, on purpose.
 | `docs/` | **[Start here](./docs/README.md)** — the engineer entry point: architecture, data sources, math, validation gates, local dev, site structure, and which suite a test belongs in |
 | `pipeline/` | Python 3.11 ingest from Eurostat / БНБ / ЕЦБ / имот.bg / НСИ, plus dated payroll-law and mortgage-limit tables, behind validation gates. CLI: `vyarno-pipeline refresh --source <name>`. Writes seventeen JSONs to `data/published/` |
 | `data/published/` | Versioned JSONs produced by the pipeline. Committed. The site reads these at runtime and never hits an upstream API. **These figures are not ours to license — see [Licence](#licence)** |
-| `site/` | Vite 8 + Svelte 5. Every route in both languages — the calculator, `/how/`, `/market/` with a page per city, `/credit/`, `/salary/`, `/obezshteteniya/`, `/sdelka/`, `/kvadrati/`, `/naem-ili-pokupka/`, `/ceni/`, `/evropa/`, `/inflacia/`, `/legal/`, `/support/`, `/vsichko/`, `/kalendar/`, `/posetiteli/` — plus a 404. Builds to a static directory |
+| `site/` | Vite 8 + Svelte 5. Every route in both languages — the calculator, `/how/`, `/market/` with a page per city, `/credit/`, `/salary/`, `/obezshteteniya/`, `/honorar/`, `/za-decata/`, `/sdelka/`, `/kvadrati/`, `/naem-ili-pokupka/`, `/ceni/`, `/evropa/`, `/inflacia/`, `/legal/`, `/support/`, `/vsichko/`, `/kalendar/`, `/posetiteli/` — plus a 404. Builds to a static directory |
 | `.github/workflows/ci.yml` | Both test suites and the production build, on every push to every branch and on every pull request. Does not refresh data |
 
 For the plain-language version — what Eurostat is and why the numbers are

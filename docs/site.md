@@ -18,6 +18,8 @@ is the list to read this off — a count written here is a count nothing checks)
 | `credit/index.html` → `src/credit-main.js` → `Credit.svelte`                                                                                                                                            | `/credit/`        | what borrowing costs, and how long a mortgage's rate is fixed for    |
 | `salary/index.html` → `src/salary-main.js` → `Salary.svelte`                                                                                                                                            | `/salary/`        | gross to net and back, the payslip and the НСИ averages              |
 | `obezshteteniya/index.html` → `src/benefits-main.js` → `Benefits.svelte`                                                                                                                                | `/obezshteteniya/` | what comes on sick leave, on maternity leave and out of work         |
+| `honorar/index.html` → `src/contracts-main.js` → `Contracts.svelte`                                                                                                                                     | `/honorar/`        | one amount as a salary, a civil contract and a fee                   |
+| `za-decata/index.html` → `src/taxback-main.js` → `Taxback.svelte`                                                                                                                                       | `/za-decata/`      | the tax a parent gets back for the children, and by when             |
 | `sdelka/index.html` → `src/deal-main.js` → `Deal.svelte`                                                                                                                                                | `/sdelka/`        | what a property deal costs the buyer and leaves the seller           |
 | `naem-ili-pokupka/index.html` → `src/rent-or-buy-main.js` → `RentOrBuy.svelte`                                                                                                                          | `/naem-ili-pokupka/` | renting and buying as two sums, and the year they are even           |
 | `kvadrati/index.html` → `src/squares-main.js` → `Squares.svelte`                                                                                                                                        | `/kvadrati/`      | how many square metres a sum buys in every city                      |
@@ -29,7 +31,7 @@ is the list to read this off — a count written here is a count nothing checks)
 | `vsichko/index.html` → `src/directory-main.js` → `Directory.svelte`                                                                                                                                     | `/vsichko/`       | every page, by group, each tool with its live figure and each city with its price |
 | `kalendar/index.html` → `src/calendar-main.js` → `Calendar.svelte`                                                                                                                                      | `/kalendar/`      | the days the next of each figure is due, by month, beside what was refreshed last |
 | `posetiteli/index.html` → `src/visits-main.js` → `Visits.svelte`                                                                                                                                                           | `/posetiteli/`    | how many people use the site, off our own counter (`visits.md`)      |
-| `en/index.html`, `en/how/…`, `en/market/…`, `en/market/_city/…`, `en/credit/…`, `en/salary/…`, `en/obezshteteniya/…`, `en/sdelka/…`, `en/kvadrati/…`, `en/naem-ili-pokupka/…`, `en/ceni/…`, `en/evropa/…`, `en/inflacia/…`, `en/legal/…`, `en/support/…`, `en/vsichko/…`, `en/kalendar/…`, `en/posetiteli/…` | `/en/…`           | every one of those again, declaring `en`                                 |
+| `en/index.html`, `en/how/…`, `en/market/…`, `en/market/_city/…`, `en/credit/…`, `en/salary/…`, `en/obezshteteniya/…`, `en/honorar/…`, `en/za-decata/…`, `en/sdelka/…`, `en/kvadrati/…`, `en/naem-ili-pokupka/…`, `en/ceni/…`, `en/evropa/…`, `en/inflacia/…`, `en/legal/…`, `en/support/…`, `en/vsichko/…`, `en/kalendar/…`, `en/posetiteli/…` | `/en/…`           | every one of those again, declaring `en`                                 |
 | `404.html` → `src/notfound-main.js` → `NotFound.svelte`                                                                                                                                                 | `/404.html`       | served for any unmatched path by name                                |
 
 **The `en/` entries name the same bootstraps and the same components as their
@@ -176,6 +178,8 @@ site/
 │   ├── verify_render_city.mjs     # a city's page in a browser: it draws, fits a phone, compares
 │   ├── verify_render_salary.mjs   # /salary/: every printed figure against mirror.js
 │   ├── verify_render_benefits.mjs # /obezshteteniya/ typed into: each case, both laws, the first screen
+│   ├── verify_render_taxback.mjs  # /za-decata/: the sum, the road open on the day, next year's mark
+│   ├── verify_render_contracts.mjs # /honorar/: three figures, what each insures, the receipt
 │   ├── verify_render_deal.mjs     # /sdelka/ typed into: the receipt sums, prints on a sheet
 │   ├── verify_render_rentbuy.mjs  # /naem-ili-pokupka/ typed into: both sums, the chart, the first screen
 │   ├── verify_render_prices.mjs   # /ceni/ in a browser: the group menu, search, order, a row's story, the CSV
@@ -230,7 +234,8 @@ site/
 │   ├── favicon.svg · og-*.png · fonts/ (self-hosted, vendored unmodified)
 └── src/
     ├── App.svelte · How.svelte · Market.svelte · City.svelte · Credit.svelte
-    │   · Salary.svelte · Benefits.svelte · Deal.svelte · RentOrBuy.svelte · Squares.svelte
+    │   · Salary.svelte · Benefits.svelte · Contracts.svelte · Taxback.svelte · Deal.svelte
+    │   · RentOrBuy.svelte · Squares.svelte
     │   · Prices.svelte · Europe.svelte · OldMoney.svelte · Legal.svelte · Support.svelte
     │   · Directory.svelte · Calendar.svelte · Visits.svelte · NotFound.svelte
     ├── worker/       # the visit counter, the one part that runs on a server
@@ -446,8 +451,8 @@ the rendered text against the payload the page fetched.
    page stays on screen meanwhile; once the payloads resolve, `main.js` empties
    `#app` and mounts `App.svelte` with them in one task, so nothing a reader
    can see moves when the figures arrive. `/how/`, `/market/`, `/credit/`,
-   `/salary/`, `/obezshteteniya/`, `/sdelka/`, `/naem-ili-pokupka/`, `/ceni/`, `/evropa/` and
-   `/inflacia/` boot
+   `/salary/`, `/obezshteteniya/`, `/honorar/`, `/za-decata/`, `/sdelka/`,
+   `/naem-ili-pokupka/`, `/ceni/`, `/evropa/` and `/inflacia/` boot
    the same way. `/kvadrati/` does too, and hands its component what was typed
    into the served box while the bundle loaded.
 3. `App.svelte` constructs a `Calculator` seeded with them, and its `onMount`
@@ -1294,7 +1299,7 @@ every build, and `.gitignore` covers it.
 
 **A page unfurls as itself, or it does not unfurl.** Static 1200×630 PNGs in
 `public/`, one per content route per language (`og-image`, `og-how`,
-`og-market`, `og-credit`, `og-salary`, `og-benefits`, `og-deal`, `og-squares`,
+`og-market`, `og-credit`, `og-salary`, `og-benefits`, `og-contracts`, `og-taxback`, `og-deal`, `og-squares`,
 `og-rent-or-buy`, `og-ceni`, `og-evropa` and `og-inflacia`, each with an `.en` twin), declared
 beside `og:url`, `og:type`, `og:site_name`, `og:locale`, `canonical` and
 `twitter:card`.

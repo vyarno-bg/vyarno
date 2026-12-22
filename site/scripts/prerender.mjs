@@ -269,6 +269,24 @@ export const PRERENDERED = Object.freeze(
       ],
     },
     {
+      name: "taxback",
+      source: "src/Taxback.svelte",
+      loads: "taxback",
+      pages: [
+        ["za-decata", "index.html"],
+        ["en", "za-decata", "index.html"],
+      ],
+    },
+    {
+      name: "contracts",
+      source: "src/Contracts.svelte",
+      loads: "contracts",
+      pages: [
+        ["honorar", "index.html"],
+        ["en", "honorar", "index.html"],
+      ],
+    },
+    {
       name: "legal",
       source: "src/Legal.svelte",
       loads: null,

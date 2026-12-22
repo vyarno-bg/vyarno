@@ -101,6 +101,16 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   every year. Beside it, for the same year and now: the average gross pay, the
   asking price of a square metre by city, and what one euro of bread and
   cereals or of car fuel has become. Past prices only, never a forecast.
+- https://vyarno.bg/za-decata/ — the child tax relief: how much tax a working
+  parent gets back for one, two, three or more children and for a child with a
+  disability, by the year the income was earned in, with the days it is claimed
+  on through an employer and by a yearly return. Every sum and rule links its
+  act in the State Gazette. A reader whose year's tax is less sees the smaller
+  sum; that part runs in their browser.
+- https://vyarno.bg/honorar/ — one monthly amount as a salary, under a civil
+  contract and as a self-employed person's fee: what is left in hand of each
+  after contributions and tax, and which of pension, sick pay, unemployment and
+  paid leave each one brings. It names no better choice.
 - https://vyarno.bg/legal/ — terms of use, privacy, the provider's identity
   under ЗЕТ чл. 4, and each upstream's own licence wording.
 - https://vyarno.bg/support/ — who pays for the project. It is free for
@@ -128,6 +138,8 @@ hreflang alternate, so quote whichever you read and cite its own URL.
 - https://vyarno.bg/en/ceni/ — every item's price change, in English
 - https://vyarno.bg/en/evropa/ — Bulgaria among the 27, in English
 - https://vyarno.bg/en/inflacia/ — what past money is worth today, in English
+- https://vyarno.bg/en/za-decata/ — the child tax relief, in English
+- https://vyarno.bg/en/honorar/ — salary or fee, in English
 - https://vyarno.bg/en/legal/ — terms, privacy and the sources, in English
 - https://vyarno.bg/en/support/ — who pays for the project, in English
 - https://vyarno.bg/en/vsichko/ — every page on one page, in English
@@ -136,7 +148,7 @@ hreflang alternate, so quote whichever you read and cite its own URL.
 
 ## The published figures
 
-Sixteen JSON payloads, refreshed by a pipeline and committed to the repository.
+Seventeen JSON payloads, refreshed by a pipeline and committed to the repository.
 Each carries `as_of`, the reference period, and `source_url` to the publisher's
 own table.
 
@@ -150,6 +162,9 @@ own table.
   split the basket in two: goods and services, energy and the rest,
   administered prices and the rest
 - payroll — the tax and social-contribution table, gross to net
+- payroll_tax_rules — what the tax and insurance acts say beside that table: the
+  child tax relief by income year, with the days it is claimed on, and what a
+  civil contract and a self-employed person's fee pay
 - payroll_benefits — what the law pays in sick leave, maternity and
   unemployment: rates, waiting periods, day counts and the year's amounts, each
   with its article, the insurance ceiling and working days of every month an

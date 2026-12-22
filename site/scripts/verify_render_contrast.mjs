@@ -300,6 +300,7 @@ async function sweep(collect) {
   await sweepMarket((where, probe) => collect(where, probe, { audited: 100, controls: 4 }));
   await sweepSalary((where, probe) => collect(where, probe, { audited: 100, controls: 4 }));
   await sweepBenefits((where, probe) => collect(where, probe, { audited: 60, controls: 10 }));
+  await sweepTax((where, probe) => collect(where, probe, { audited: 60, controls: 8 }));
   await sweepDeal((where, probe) => collect(where, probe, { audited: 100, controls: 10 }));
   await sweepRentBuy((where, probe) => collect(where, probe, { audited: 100, controls: 10 }));
   await sweepSquares((where, probe) => collect(where, probe, { audited: 60, controls: 8 }));
@@ -383,6 +384,34 @@ async function sweepSalary(collect) {
         await settled();
         for (const inDark of [false, true]) {
           collect(`salary ${inDark ? "dark" : "light"}/${where}`, await page.evaluate(AUDIT));
+          await theme.click();
+          await settled();
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      route,
+      { reducedMotion: "reduce" }
+    );
+  }
+}
+
+/** `/za-decata/` and `/honorar/`, answered and with every fold open. */
+async function sweepTax(collect) {
+  for (const [route, where, box] of [
+    ["/za-decata/", "taxback/bg", "#tbkPay"],
+    ["/en/za-decata/", "taxback/en", "#tbkPay"],
+    ["/honorar/", "contracts/bg", "#ctrCost"],
+    ["/en/honorar/", "contracts/en", "#ctrCost"],
+  ]) {
+    await withApp(
+      async (page, errors) => {
+        const theme = page.locator("header.site .controls button").first();
+        const settled = () => page.waitForFunction(ON_THE_CLOCK_SETTLED);
+        await page.evaluate(OPEN_DETAILS);
+        await page.locator(box).fill("900");
+        await settled();
+        for (const inDark of [false, true]) {
+          collect(`${where} ${inDark ? "dark" : "light"}`, await page.evaluate(AUDIT));
           await theme.click();
           await settled();
         }
