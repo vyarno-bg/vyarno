@@ -3769,6 +3769,13 @@ export const COPY = {
   // different statute promulgated in a different issue of the same year.
   howSrcDvIssue: { bg: "бр. {issue} от {date}", en: "issue {issue} of {date}" },
   howSrcDv: { bg: "Държавен вестник", en: "the State Gazette" },
+  // The contribution rates, which no one issue of the gazette prints
+  // (docs/sources/legislative.md): the tile's name for them, and a caption's.
+  howSrcContrib: {
+    bg: "Кодекс за социално осигуряване, Закон за здравното осигуряване",
+    en: "Social Insurance Code, Health Insurance Act",
+  },
+  howSrcContribK: { bg: "КСО, ЗЗО", en: "Social Insurance Code, Health Insurance Act" },
   // The Eurostat disclosure obligation, on the two surfaces that carry the
   // figures it applies to: the modelled ladder, the €/m² median across
   // имот.bg's districts for one city, and the change since that city's baseline

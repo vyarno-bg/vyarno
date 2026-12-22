@@ -493,9 +493,19 @@
         {/each}
         <details class="method" id="opening-how">
           <summary>
-            <span class="l-bg">Точните числа и сметката ({source(first.prices.period, "bg")})</span>
+            <!-- The exact shares are in the open: the tile that led here says the
+                 first of them (`verify_render_nav.mjs`). -->
+            <span class="l-bg">
+              Точно {level("bg")} и {share("bg")} от средното в ЕС: сметката ({source(
+                first.prices.period,
+                "bg"
+              )})
+            </span>
             <span class="l-en">
-              The exact figures and the sum ({source(first.prices.period, "en")})
+              Exactly {level("en")} and {share("en")} of the EU average: the sum ({source(
+                first.prices.period,
+                "en"
+              )})
             </span>
           </summary>
           <p>
@@ -844,6 +854,9 @@
     list-style: none;
     display: grid;
     gap: 5px;
+    /* A printer drops backgrounds, and the bars are nothing else. */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   .bar {
     display: flex;

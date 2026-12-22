@@ -10,9 +10,11 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import {} from "./render-dist.mjs";
+import { COPY } from "./render-dist.mjs";
 import { READY, shutdown, skip, withApp } from "./render-harness.mjs";
 import { chartsRead, filesOffered } from "./render-figures.mjs";
+import { sofiaDay } from "../src/lib/view/freshness.js";
+import { payrollInForce } from "../src/lib/view/payroll.js";
 import { priceGroups, priceRows, startGroup } from "../src/lib/view/prices.js";
 import { published } from "./published-payload.mjs";
 
@@ -552,59 +554,98 @@ test("the country page marks a figure its publisher has not finalised", { skip }
   }, "/how/");
 });
 
-test("the payroll figures name the ДВ issue, not just its year", { skip }, async () => {
-  // The one section on this page whose link cannot reach the instrument:
-  // dv.parliament.bg builds permalinks from a session-side id that the issue
-  // number does not yield, so a constructed one 404s and the landing page is
-  // the honest href. P9 is what that leaves — the caption carries the source
-  // name AND the date, and a year is neither: five figures on this section
-  // hang off one act, and every ЗБДОО is promulgated in a different issue of
-  // whatever year it passes in.
+test("each payroll figure is cited to the act that prints it", { skip }, async () => {
+  // Three acts under four tiles: ЗБДОО's issue holds the ceiling, the minimum
+  // wage is a decree's and the tax is ЗДДФЛ's, so one issue under all four sends
+  // a reader to a document without the figure. The caption carries the issue and
+  // its date, because ДВ's archive is searched by both (P9).
   //
-  // Read off the payload so the assertion is the identity rather than a
-  // constant that goes stale at the next amendment and gets "fixed" by copying
-  // whatever the page shows.
-  const payroll = published("payroll");
-  const issue = payroll?.gazette_issue;
-  assert.ok(issue > 0, "payroll.json carries no ДВ issue for the caption to name");
-  const year = payroll.gazette_date.slice(0, 4);
+  // Read off the payload under the law of the day, like the page, so the
+  // assertion is the identity rather than a constant that goes stale at the
+  // next amendment and gets "fixed" by copying whatever the page shows.
+  const payroll = payrollInForce(published("payroll"), sofiaDay(Date.now()));
+  assert.ok(payroll?.gazette_issue > 0, "payroll.json carries no ДВ issue for the caption to name");
+  // No issue prints the contributions, so the payload names none and the caption
+  // names the two laws, with the gazette's front page for an address.
+  assert.equal(payroll.employee_contrib_rates_source, undefined);
+  const acts = {
+    howKContrib: null,
+    howKTax: payroll.income_tax_rate_source,
+    howKCeiling: payroll.max_insurable_income_source,
+    howKMinWage: payroll.min_wage_gross_source,
+  };
+  const { howKTax: tax, howKCeiling: ceiling } = acts;
 
-  await withApp(async (page, errors) => {
-    await openNotes(page);
-    // The four stats, the 100 €, the wedge table and the labour-cost chart: all
-    // are computed from the act's figures, and citing one less precisely is a
-    // reader asking which of the captions is the instrument.
-    const captions = [
-      ...(await page.locator("#pay .stat .ss").allInnerTexts()),
-      ...(await page.locator("#pay p.cap").allInnerTexts()),
-    ];
-    assert.equal(captions.length, 7, `the payroll section rendered ${captions.length} captions`);
-    for (const caption of captions) {
-      assert.match(
-        caption,
-        new RegExp(`(бр\\.|issue)\\s*${issue}\\b`),
-        `a payroll figure is cited as «${caption}» — ДВ issue ${issue} is what a ` +
-          "reader searches the gazette's archive with, and a year is not it"
+  for (const [path, lang] of [
+    ["/how/", "bg"],
+    ["/en/how/", "en"],
+  ]) {
+    await withApp(async (page, errors) => {
+      await openNotes(page);
+      const read = (sel) =>
+        page.locator(sel).evaluateAll((els) =>
+          els.map((el) => ({
+            label: el.querySelector(".sl")?.innerText.trim() ?? null,
+            links: [...el.querySelectorAll(".ss a, :scope > a, :scope > span > a")].map((a) => ({
+              href: a.href,
+              said: a.innerText.trim(),
+              // The labour-cost caption dates its act after the link.
+              line: a.closest(".ss, .cap").innerText.trim(),
+            })),
+          }))
+        );
+      const statute = (link, name, what) => {
+        assert.equal(link?.href, payroll.source_url, `${what} links another document`);
+        assert.equal(link.said.replace(/\s+/g, " "), `${name[lang]} · ${payroll.effective_year}`);
+      };
+      const cites = (link, act, what) => {
+        assert.equal(link?.href, act.source_url, `${what} links another document`);
+        const [year, month, day] = act.gazette_date.split("-");
+        const date = lang === "bg" ? `${day}\\.${month}\\.${year}` : `${Number(day)} \\w+ ${year}`;
+        assert.match(
+          link.line,
+          new RegExp(`(бр\\.|issue)\\s*${act.gazette_issue}\\D+${date}`),
+          `${what} is cited as «${link.line}», which is not the act that prints it`
+        );
+        assert.doesNotMatch(
+          link.line,
+          /\d{4}-\d{2}/,
+          `«${link.line}» is dated in the payload's key`
+        );
+      };
+
+      const tiles = await read("#pay .stat");
+      assert.deepEqual(
+        tiles.map((t) => t.label),
+        Object.keys(acts).map((key) => COPY[key][lang])
       );
-      assert.ok(
-        caption.includes(year),
-        `«${caption}» names an issue with no year beside it, and ДВ restarts its ` +
-          "numbering every January"
+      for (const [i, act] of Object.values(acts).entries()) {
+        const [link, ...more] = tiles[i].links;
+        assert.equal(more.length, 0);
+        if (act) cites(link, act, `«${tiles[i].label}»`);
+        else statute(link, COPY.howSrcContrib, `«${tiles[i].label}»`);
+      }
+      // The same minimum wage is one of the six at the top.
+      const top = (await read("main.how .tiles .stat")).filter(
+        (t) => t.label === COPY.howKMinWage[lang]
       );
-      // The date is a reader's, never the payload's key. `dateShort` is what
-      // turns 2026-07-28 into «28.07.2026 г.» and «28 Jul 2026», and a caption
-      // reaching the page in ISO is one that skipped it — the same rule
-      // verify_render_market.mjs holds over the market page's periods, on the
-      // page whose citations are the whole point of the section.
-      assert.doesNotMatch(
-        caption,
-        /\d{4}-\d{2}/,
-        `«${caption}» dates a payroll figure in the notation the pipeline keys ` +
-          "it by rather than the one the other captions beside it use"
-      );
-    }
-    assert.deepEqual(errors, [], `the page logged errors: ${errors.join(" | ")}`);
-  }, "/how/");
+      assert.equal(top.length, 1, "the minimum wage is not at the top of the page");
+      cites(top[0].links[0], acts.howKMinWage, "the minimum wage at the top");
+
+      // The 100 € and the wedge table are worked from the contributions, the
+      // ceiling and the tax, so all three are named; the labour cost from the appendix it is read out of.
+      const caps = await read("#pay p.cap");
+      assert.equal(caps.length, 3, `the payroll section rendered ${caps.length} captions`);
+      for (const { links } of caps.slice(0, 2)) {
+        assert.equal(links.length, 3);
+        statute(links[0], COPY.howSrcContribK, "a sum over the rates");
+        cites({ ...links[1], line: links[1].said }, ceiling, "a sum over the rates");
+        cites({ ...links[2], line: links[2].said }, tax, "a sum over the rates");
+      }
+      cites(caps[2].links[0], payroll.work_accident, "the cost of the job");
+      assert.deepEqual(errors, [], `the page logged errors: ${errors.join(" | ")}`);
+    }, path);
+  }
 });
 
 test("the country page answers in the reader's language, both ways", { skip }, async () => {
@@ -1215,6 +1256,36 @@ test("at 320px and 200% text, every note open, nothing scrolls sideways", { skip
       { viewport: { width: 320, height: 740 }, isMobile: true, hasTouch: true }
     );
   }
+});
+
+test("on paper the pictures keep their colour and a row stays a row", { skip }, async () => {
+  // Drawn in backgrounds, which a printer drops unless told; and each group's
+  // «↗» prints its address, which in a column a thumb wide ran 21 lines.
+  await withApp(
+    async (page, errors) => {
+      await page.emulateMedia({ media: "print" });
+      const sheet = await page.evaluate(() => ({
+        dropped: ["#ladder .body", "#pay .bar i", "#basket .track i"].filter(
+          (sel) =>
+            getComputedStyle(document.querySelector(sel)).getPropertyValue(
+              "-webkit-print-color-adjust"
+            ) !== "exact"
+        ),
+        rows: [...document.querySelectorAll("#basket tbody tr")].map((tr) =>
+          Math.round(tr.getBoundingClientRect().height)
+        ),
+      }));
+      assert.deepEqual(sheet.dropped, [], "these print as white on white");
+      assert.equal(sheet.rows.length, 13);
+      assert.ok(
+        Math.max(...sheet.rows) < 110,
+        `a printed row is ${Math.max(...sheet.rows)}px tall`
+      );
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/how/",
+    { viewport: { width: 794, height: 1123 } }
+  );
 });
 
 test.after(shutdown);
