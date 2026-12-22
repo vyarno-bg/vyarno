@@ -1,6 +1,6 @@
 {
   "schema_version": "4.1",
-  "as_of": "2026-12-03",
+  "as_of": "2026-12-22",
   "source": "ecb+bnb",
   "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.R.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
   "notes": "BG mortgage panel. Two tiers: new_business (ECB MIR — what a home loan costs if you sign one now, over the agreements signed in the month, a renegotiated existing loan among them; the rate excluding charges plus the APRC with them) and outstanding_stock (BNB — what a housing loan already on the books averages). Both official and monthly. No scraped offered-rate tier by design.",
@@ -592,7 +592,22 @@
     "observed_dsti_ref_period": "2024-Q1",
     "observed_dsti_source_url": "https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/bs_mpp_overview_en.pdf",
     "min_down_payment_pct": 15.0,
-    "prudent_dsti_pct": 30.0
+    "prudent_dsti_pct": 30.0,
+    "next": {
+      "effective_from": "2027-02-01",
+      "ltv_max_pct": 80.0,
+      "dsti_max_pct": 45.0,
+      "maturity_max_years": 30,
+      "deviation_allowance_pct_of_prior_quarter": 5.0,
+      "dsti_income_basis": "monthly disposable (net) income of the borrower",
+      "source": "bnb",
+      "source_url": "https://www.bnb.bg/AboutUs/PressOffice/POPressReleases/POPRDate/PR_20261207_EN",
+      "observed_weighted_avg_dsti_pct": 38.5,
+      "observed_dsti_ref_period": "2024-Q1",
+      "observed_dsti_source_url": "https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/bs_mpp_overview_en.pdf",
+      "min_down_payment_pct": 20.0,
+      "prudent_dsti_pct": 30.0
+    }
   },
   "fixation": {
     "_role": "the same new lending, split by how long its interest rate is fixed for at signing. The first bucket is variable-rate loans together with one-year fixations — БНБ count them as one and say so — so it may never be read as «fixed for a year»",
