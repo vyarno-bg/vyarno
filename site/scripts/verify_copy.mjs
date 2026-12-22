@@ -381,9 +381,9 @@ const DIRECTION_ALLOWED = {
   payAnswerSinceDown: "state: the down branch of the same",
   payAnswerEuro: "state: costLine's up branch since the euro",
   payAnswerEuroDown: "state: the down branch of the same",
-  // state — view/share.js#sharePayload verdict, which carries a `close` third state
-  shareLineDearer: "state: sharePayload's verdict, dearer/cheaper/close",
-  shareLineCheaper: "state: the cheaper branch of the same",
+  // structural — a question, and the signed figure after it is its answer
+  shareLineMine: "structural: «колко поскъпна» is asked, and {p}% answers it with its own sign",
+  shareLineNoBasket: "structural: the same question, answered for the average basket alone",
   // state — read off the two figures the sentence compares
   statMedianVsMean: "state: rendered only where the published mean sits a euro above the median",
   // structural — the ceiling is in ЗБДОО, not in a series
@@ -1824,6 +1824,8 @@ test("no share surface prints a currency", () => {
     }
   }
   assert.deepEqual(offenders, [], offenders.join("; "));
+  // The picture with no basket on it asks its one question outright, above the
+  // address the other invitation carries.
 });
 
 test("the share card carries its source, its period and the domain", () => {
@@ -1857,9 +1859,8 @@ test("the copy that leaves the device speaks in the first person", () => {
   // the second — and the invitation is checked for doing its own job below
   // rather than merely excused from this one.
   const invitations = ["shareCta", "shareCardCta"];
-  const spoken = [...SHARE_COPY_KEYS, ...SHARE_CARD_COPY_KEYS].filter(
-    (key) => !invitations.includes(key)
-  );
+  const asks = [...invitations, "shareCardVerdictNoBasket"];
+  const spoken = [...SHARE_COPY_KEYS, ...SHARE_CARD_COPY_KEYS].filter((key) => !asks.includes(key));
   assert.ok(spoken.length > 0, "no share copy found — did the keys get renamed?");
   const offenders = [];
   for (const key of spoken) {
@@ -1897,7 +1898,7 @@ test("the share surfaces call the comparison figure a basket", () => {
   // the stem is what is matched.
   const basket = { bg: /кошниц/i, en: /basket/i };
   const offenders = [];
-  for (const key of ["shareLineDearer", "shareLineCheaper", "shareLineClose", "shareCardAverage"]) {
+  for (const key of ["shareLineMine", "shareLineNoBasket", "shareCardAverage"]) {
     for (const lang of ["bg", "en"]) {
       if (!basket[lang].test(COPY[key][lang])) offenders.push(`COPY.${key}.${lang}`);
     }

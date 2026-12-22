@@ -1,6 +1,6 @@
 <script>
   /**
-   * The share block at the foot of the results card.
+   * The share block: the picture and the message, and the ways to send them.
    *
    * ## It shows the picture rather than hiding it behind a button
    *
@@ -256,86 +256,90 @@
 {/snippet}
 
 <section class="share" aria-labelledby="shareHead">
-  <h3 id="shareHead">
+  <h2 id="shareHead">
     <span class="l-bg">{COPY.shareHead.bg}</span>
     <span class="l-en">{COPY.shareHead.en}</span>
-  </h3>
+  </h2>
 
   {#if share}
-    <!-- The label sits on a wrapper rather than on the canvas: a `<canvas>` is
+    <div class="sh-two">
+      <!-- The label sits on a wrapper rather than on the canvas: a `<canvas>` is
          an interactive element as far as ARIA is concerned, so `role="img"` on
          it is a contradiction a screen reader is entitled to resolve either
          way. The canvas itself is hidden, because the picture's whole content
          is repeated as selectable text immediately below. -->
-    <div
-      class="sh-card"
-      role="img"
-      aria-label={t(COPY.shareCardAlt, $lang, {
-        p: number(share.piPct, 1, $lang),
-        o: number(share.officialPct, 1, $lang),
-      })}
-    >
-      <canvas
-        bind:this={canvas}
-        width={SHARE_CARD.width}
-        height={SHARE_CARD.height}
-        aria-hidden="true"
-      ></canvas>
-    </div>
+      <div
+        class="sh-card"
+        role="img"
+        aria-label={t(COPY.shareCardAlt, $lang, {
+          p: number(share.piPct, 1, $lang),
+          o: number(share.officialPct, 1, $lang),
+        })}
+      >
+        <canvas
+          bind:this={canvas}
+          width={SHARE_CARD.width}
+          height={SHARE_CARD.height}
+          aria-hidden="true"
+        ></canvas>
+      </div>
 
-    <p class="sh-msg">{message}</p>
+      <div class="sh-say">
+        <p class="sh-msg">{message}</p>
 
-    <div class="sh-acts">
-      {#if canSendFiles}
-        <button type="button" class="sh-go" onclick={send}>
-          <span class="l-bg">{COPY.shareSend.bg}</span>
-          <span class="l-en">{COPY.shareSend.en}</span>
-        </button>
-      {/if}
-      <button type="button" onclick={copyText}>
-        {#if copied}
-          <span class="l-bg">{COPY.shareCopied.bg}</span>
-          <span class="l-en">{COPY.shareCopied.en}</span>
-        {:else}
-          <span class="l-bg">{COPY.shareCopy.bg}</span>
-          <span class="l-en">{COPY.shareCopy.en}</span>
-        {/if}
-      </button>
-      <button type="button" onclick={download}>
-        <span class="l-bg">{COPY.shareDownload.bg}</span>
-        <span class="l-en">{COPY.shareDownload.en}</span>
-      </button>
-    </div>
+        <div class="sh-acts">
+          {#if canSendFiles}
+            <button type="button" class="sh-go" onclick={send}>
+              <span class="l-bg">{COPY.shareSend.bg}</span>
+              <span class="l-en">{COPY.shareSend.en}</span>
+            </button>
+          {/if}
+          <button type="button" onclick={copyText}>
+            {#if copied}
+              <span class="l-bg">{COPY.shareCopied.bg}</span>
+              <span class="l-en">{COPY.shareCopied.en}</span>
+            {:else}
+              <span class="l-bg">{COPY.shareCopy.bg}</span>
+              <span class="l-en">{COPY.shareCopy.en}</span>
+            {/if}
+          </button>
+          <button type="button" onclick={download}>
+            <span class="l-bg">{COPY.shareDownload.bg}</span>
+            <span class="l-en">{COPY.shareDownload.en}</span>
+          </button>
+        </div>
 
-    {#if !canSendFiles}
-      <!-- The line comes before the links rather than after them, because it is
+        {#if !canSendFiles}
+          <!-- The line comes before the links rather than after them, because it is
            what tells a reader which of the two things above the row these send.
            `aria-labelledby` gives the group the same sentence a sighted reader
            gets from its position. -->
-      <p class="sh-chat-note" id="shareChatNote">
-        <span class="l-bg">{COPY.shareChatNote.bg}</span>
-        <span class="l-en">{COPY.shareChatNote.en}</span>
-      </p>
-      <div class="sh-chat" role="group" aria-labelledby="shareChatNote">
-        {#each chatLinks as link (link.id)}
-          <!-- A new tab, and `noreferrer` on top of `noopener`: following one of
+          <p class="sh-chat-note" id="shareChatNote">
+            <span class="l-bg">{COPY.shareChatNote.bg}</span>
+            <span class="l-en">{COPY.shareChatNote.en}</span>
+          </p>
+          <div class="sh-chat" role="group" aria-labelledby="shareChatNote">
+            {#each chatLinks as link (link.id)}
+              <!-- A new tab, and `noreferrer` on top of `noopener`: following one of
                these in the reader's own tab discards everything they typed,
                which is not persisted unless they turned that on themselves —
                and the Referer header is one more thing a chat service would be
                handed about somebody who has only pressed a button. -->
-          <a class="sh-chat-link" href={link.url} target="_blank" rel="noopener noreferrer">
-            {@render chatIcon(link.id)}
-            <span class="l-bg">{link.label.bg}</span>
-            <span class="l-en">{link.label.en}</span>
-          </a>
-        {/each}
-      </div>
-    {/if}
+              <a class="sh-chat-link" href={link.url} target="_blank" rel="noopener noreferrer">
+                {@render chatIcon(link.id)}
+                <span class="l-bg">{link.label.bg}</span>
+                <span class="l-en">{link.label.en}</span>
+              </a>
+            {/each}
+          </div>
+        {/if}
 
-    <p class="sh-note">
-      <span class="l-bg">{COPY.shareNote.bg}</span>
-      <span class="l-en">{COPY.shareNote.en}</span>
-    </p>
+        <p class="sh-note">
+          <span class="l-bg">{COPY.shareNote.bg}</span>
+          <span class="l-en">{COPY.shareNote.en}</span>
+        </p>
+      </div>
+    </div>
   {:else}
     <p class="sh-note">
       <span class="l-bg">{COPY.shareWait.bg}</span>
@@ -346,16 +350,27 @@
 
 <style>
   .share {
-    margin-top: 18px;
-    padding-top: 14px;
-    border-top: 1px solid var(--line-2);
+    margin-top: 40px;
   }
-  /* No type treatment of its own: `.m-card :is(h2, h3)` in card.css is the results
-     card's section heading, and a serif line here would announce the share
-     block as more important than the rows above it — which are the number the
-     reader came for. */
-  .share h3 {
-    margin-bottom: 10px;
+  .share h2 {
+    margin: 0 0 14px;
+    font-family: var(--serif);
+    font-size: var(--fs-h2);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  /* The picture and everything said about it side by side, so on a desk the
+     whole of what leaves and the buttons that send it are one glance. */
+  @media (min-width: 821px) {
+    .sh-two {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      align-items: center;
+    }
+    .sh-say .sh-msg {
+      margin-top: 0;
+    }
   }
   /* The export is 1200×630 and the element is whatever the column allows; the
      browser downsamples, which is the direction that stays sharp. Height is
@@ -376,14 +391,10 @@
      unavailable — an insecure origin, a denied permission — this is the
      message, and it can be selected by hand. */
   .sh-msg {
-    margin: 12px 0 0;
-    padding: 9px 11px;
-    background: var(--paper-2);
-    border-left: 2px solid var(--line);
-    border-radius: 0 var(--radius) var(--radius) 0;
-    font-size: var(--fs-body);
-    line-height: 1.5;
-    color: var(--ink-2);
+    margin: 14px 0 0;
+    font-size: var(--fs-strong);
+    line-height: 1.45;
+    color: var(--ink);
   }
   .sh-acts {
     display: flex;
