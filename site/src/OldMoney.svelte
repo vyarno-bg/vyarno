@@ -616,7 +616,7 @@
     align-items: start;
   }
   .ask :is(input, select) {
-    min-height: 2.625rem;
+    min-height: max(2.625rem, 44px);
   }
   .aid {
     grid-column: 1 / -1;

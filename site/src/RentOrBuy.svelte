@@ -1028,8 +1028,8 @@
         <p class="fell">
           <span class="l-bg">
             Най-голямото падане на цените: {by(number(Math.abs(past.fall.totalPct), 0, "bg"), "bg")} от
-            <span class="keep">{periodMonths(past.fall.from, "bg")}</span> до
-            <span class="keep">{periodMonths(past.fall.to, "bg")}</span>, средно {by(
+            {periodMonths(past.fall.from, "bg")} до
+            {periodMonths(past.fall.to, "bg")}, средно {by(
               number(Math.abs(past.fall.pct), 0, "bg"),
               "bg"
             )} на година.
@@ -1788,9 +1788,6 @@
   }
   .fell {
     margin: 14px 0 12px;
-  }
-  .keep {
-    white-space: nowrap;
   }
   .note {
     font-size: var(--fs-small);

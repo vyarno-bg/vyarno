@@ -286,6 +286,11 @@
     .housing .tools {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+    /* An odd number of pages: the last takes the whole row, or the sheet has a
+       hole in its corner. */
+    .housing .tools li:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
   }
   /* Housing holds most of the pages and every city, so it takes a wide screen's
      main column and the two short groups stand beside it. */

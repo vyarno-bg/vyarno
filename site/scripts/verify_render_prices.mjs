@@ -698,7 +698,8 @@ test(
     skip: noData,
   },
   async () => {
-    // Under the ranked list, for the row that adds most to the reader's number.
+    // Under the ranked list's «как е сметнато», for the row that adds most to
+    // the reader's number.
     for (const [path, prefix] of [
       ["/", ""],
       ["/en/", "/en"],
@@ -706,6 +707,7 @@ test(
       await withApp(async (page, errors) => {
         const extract = await page.locator(".rank .rankrow .vlink").first().getAttribute("href");
         const code = new URL(extract).searchParams.get("coicop18");
+        await page.locator(".rank .rank-why").click();
         const link = page.locator(".rank .toitems a:visible");
         assert.equal(await link.count(), 1, `${path}: not one link to the heaviest group`);
         assert.equal(await link.getAttribute("href"), `${prefix}/ceni/?g=${code.toLowerCase()}`);

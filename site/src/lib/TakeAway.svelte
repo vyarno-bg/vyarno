@@ -64,7 +64,8 @@
      and a citation are one quiet line under a figure. */
   .takes {
     display: inline-flex;
-    gap: 14px;
+    flex-wrap: wrap;
+    gap: 0 14px;
   }
   /* An em space off the source: at a wrap it hangs on the line above, where a
      margin would indent the buttons. */
