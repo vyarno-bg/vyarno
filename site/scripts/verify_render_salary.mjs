@@ -289,7 +289,7 @@ for (const lang of ["bg", "en"]) {
 
   test(`a net typed on ${route} is paid back by the gross it prints`, { skip }, async () => {
     await withApp(async (page, errors) => {
-      await page.locator("main.salary .segbtn").nth(1).click();
+      await page.locator("main.salary .segbtn").nth(0).click();
       await page.locator("#salPay").fill("805");
       await page.waitForSelector("main.salary .answer");
       const params = inForce();
@@ -301,7 +301,7 @@ for (const lang of ["bg", "en"]) {
 
       // The toggle converts in place: the box now holds that gross, and every
       // figure under it stays where it was.
-      await page.locator("main.salary .segbtn").nth(0).click();
+      await page.locator("main.salary .segbtn").nth(1).click();
       const box = await page.locator("#salPay").inputValue();
       assert.equal(figure(box), b.gross, `the gross toggle wrote ${box}, not ${b.gross}`);
       row(await readTable(page, "#payslip table"), lang, "salRowNet", { amount: 805 });
@@ -365,7 +365,7 @@ for (const lang of ["bg", "en"]) {
         assert.equal(await answered(page), bgPayrollBreakdown(9, params).net);
 
         // Each button is a gross, so a tap from the net side moves the box back.
-        await page.locator("main.salary .basis .segbtn").nth(1).click();
+        await page.locator("main.salary .basis .segbtn").nth(0).click();
         const now = shownLaw();
         for (const [i, gross] of [now.min_wage_gross_eur, average].entries()) {
           const preset = page.locator("main.salary .preset").nth(i);
