@@ -155,12 +155,11 @@
             {@render land(row)}
             {#if row.code === CAPITAL}<path class="reach" d={OUTLINES[row.code]} />{/if}
           </a>
+        {:else if row.value === null}
+          <!-- Said in the key under the map, and it holds no figure to read out. -->
+          <g data-code={row.code} aria-hidden="true">{@render land(row)}</g>
         {:else}
-          <g
-            data-code={row.code}
-            role="img"
-            aria-label="{nameOf(row)}: {row.value === null ? none(row) : say(row)}"
-          >
+          <g data-code={row.code} role="img" aria-label="{nameOf(row)}: {say(row)}">
             {@render land(row)}
           </g>
         {/if}

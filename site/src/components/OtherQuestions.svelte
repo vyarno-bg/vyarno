@@ -62,7 +62,7 @@
     flex: 1;
     align-items: center;
     gap: 12px;
-    min-height: 36px;
+    min-height: 34px;
     padding: 3px 0;
     font-size: var(--fs-body);
     line-height: 1.3;

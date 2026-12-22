@@ -363,6 +363,7 @@
 }
 @media (pointer: coarse) {
   .segbtn {
+    min-width: 44px;
     min-height: 44px;
   }
 }

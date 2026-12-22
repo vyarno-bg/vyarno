@@ -1949,7 +1949,8 @@ test("a chart says in words every figure it draws", { skip }, async () => {
   // drawing that is not hidden is an image with a name, and nothing in one
   // takes a tab stop that would be announced as nothing. A chart labelled in
   // HTML rather than in `<text>` is held to the same: every figure in its text.
-  // Not `/sdelka/`, which draws no chart; `/ceni/` with the all-items row's
+  // Not `/sdelka/`, `/za-decata/` or `/honorar/`, which draw no chart, nor
+  // `/kvadrati/`, whose map is links (`verify_render_map.mjs`); `/ceni/` with the all-items row's
   // story open, whose bars are the one chart there.
   for (const path of [
     "/",
@@ -1963,8 +1964,6 @@ test("a chart says in words every figure it draws", { skip }, async () => {
     "/ceni/",
     "/evropa/",
     "/inflacia/",
-    "/za-decata/",
-    "/honorar/",
   ]) {
     for (const prefix of ["", "/en"]) {
       await withApp(async (page, errors) => {

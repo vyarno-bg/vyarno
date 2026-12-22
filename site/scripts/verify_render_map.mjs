@@ -77,8 +77,10 @@ test(
             assert.ok(link.says.startsWith(`${name}: `), link.says);
             assert.ok(link.says.includes(integer(row.value, lang)), link.says);
           }
-          // The области that open nothing are named too, and say why.
-          const blank = await page.locator(".country svg g[data-code]").getAttribute("aria-label");
+          // The област with no figure says why under the map, once.
+          const shape = page.locator(".country svg g[data-code]");
+          assert.equal(await shape.getAttribute("aria-hidden"), "true");
+          const blank = await page.locator(".country .key .blank").innerText();
           assert.match(blank, lang === "en" ? /^Sofia oblast: has no/ : /^Софийска област: няма/);
         },
         path,

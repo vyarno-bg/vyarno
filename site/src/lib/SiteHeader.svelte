@@ -407,7 +407,7 @@
     bind:this={sub}
   >
     <div class="wrap">
-      <ul class="seg">
+      <ul class="seg" class:pairs={toolsIn(shared.id).length % 3 !== 0}>
         {#each toolsIn(shared.id) as tool (tool.id)}
           {@const now = currentness(tool, page)}
           <li>
@@ -882,8 +882,11 @@
   @media screen and (max-width: 353.98px) {
     .seg {
       display: grid;
-      /* Three to a row, or the whole row for a group of fewer. */
-      grid-template-columns: repeat(auto-fit, minmax(30%, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    /* A group of two or four, where three to a row leave a hole. */
+    .seg.pairs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .part {
       font-size: min(var(--fs-small), 16px);
