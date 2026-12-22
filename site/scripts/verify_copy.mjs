@@ -493,6 +493,7 @@ function entryShells() {
     "market",
     "credit",
     "salary",
+    "obezshteteniya",
     "sdelka",
     "ceni",
     "evropa",

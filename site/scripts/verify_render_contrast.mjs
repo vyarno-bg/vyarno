@@ -299,6 +299,7 @@ async function sweep(collect) {
   await sweepHome((where, probe) => collect(where, probe, { audited: 100, controls: 20 }));
   await sweepMarket((where, probe) => collect(where, probe, { audited: 100, controls: 4 }));
   await sweepSalary((where, probe) => collect(where, probe, { audited: 100, controls: 4 }));
+  await sweepBenefits((where, probe) => collect(where, probe, { audited: 60, controls: 10 }));
   await sweepDeal((where, probe) => collect(where, probe, { audited: 100, controls: 10 }));
   await sweepCredit((where, probe) => collect(where, probe, { audited: 100, controls: 10 }));
   await sweepPrices((where, probe) => collect(where, probe, { audited: 100, controls: 6 }));
@@ -381,6 +382,38 @@ async function sweepSalary(collect) {
           collect(`salary ${inDark ? "dark" : "light"}/${where}`, await page.evaluate(AUDIT));
           await theme.click();
           await settled();
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      route,
+      { reducedMotion: "reduce" }
+    );
+  }
+}
+
+/** `/obezshteteniya/`, with a pay typed: each of the three answers is its own. */
+async function sweepBenefits(collect) {
+  for (const [route, where] of [
+    ["/obezshteteniya/", "bg"],
+    ["/en/obezshteteniya/", "en"],
+  ]) {
+    await withApp(
+      async (page, errors) => {
+        const theme = page.locator("header.site .controls button").first();
+        const settled = () => page.waitForFunction(ON_THE_CLOCK_SETTLED);
+        await page.locator("#benPay").fill("1450");
+        for (const nth of [0, 1, 2]) {
+          await page.locator(".cases button").nth(nth).click();
+          await page.evaluate(OPEN_DETAILS);
+          await settled();
+          for (const inDark of [false, true]) {
+            collect(
+              `benefits ${nth + 1} ${inDark ? "dark" : "light"}/${where}`,
+              await page.evaluate(AUDIT)
+            );
+            await theme.click();
+            await settled();
+          }
         }
         assert.deepEqual(errors, [], errors.join(" | "));
       },

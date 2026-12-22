@@ -44,6 +44,8 @@
       "M8.5 17.5h3",
       "M14 17.5h1.5",
     ],
+    // An umbrella: what is paid when the pay stops.
+    umbrella: ["M3.5 12.5a8.5 8.5 0 0 1 17 0z", "M12 4V2.75", "M12 12.5v6a2.25 2.25 0 0 0 4.5 0"],
     // A house with a door, for the four housing pages together.
     house: [
       "M3.5 10.5 12 3.8l8.5 6.7",

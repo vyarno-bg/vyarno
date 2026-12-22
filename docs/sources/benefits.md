@@ -138,6 +138,19 @@ decision under ал. 3 is a new row there.**
 
 ## The year turns
 
+`build_benefits_payload` publishes a printed year as `next`, and the page takes it
+up by the reader's own date (`view/benefits.js#caseDay`). From two weeks before 1
+January it works by the new amounts, says «от 1 януари» beside them and asks
+whether the case starts this month or the next; from 1 January it says neither.
+The two weeks are `view/payroll.js#SHOWN_AHEAD_DAYS`, the same as for pay.
+
+A case is worked out under the law of the month it begins in, and the page names
+that month, and the year beside each limit on unemployment. **No act read here
+says whether a benefit already being paid moves to the new year's limits, so the
+page claims nothing about it.** Two amounts go by the calendar instead: the month
+until the child is two, which чл. 12 sets for a year, and the share kept on an
+early return, which § 5 moves on 1 January.
+
 `effective_to` is the last day an entry's amounts are the year's. After it, and
 until there is a new entry, the page says which year its amounts are for.
 `test_benefits.py` fails as soon as `BG_PAYROLL_TABLE` has a year this table does

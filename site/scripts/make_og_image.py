@@ -340,6 +340,19 @@ CARDS = (
         "PAY, NET AND GROSS",
         "NSI AND THE STATE GAZETTE",
     ),
+    # The law again, for the reason the next pair gives.
+    (
+        "og-benefits.png",
+        STRAPLINE,
+        "КОГАТО НЕ РАБОТИШ",
+        "ОБЕЗЩЕТЕНИЯТА ПО ЗАКОНА",
+    ),
+    (
+        "og-benefits.en.png",
+        STRAPLINE_EN,
+        "WHEN YOU ARE NOT WORKING",
+        "BENEFITS, BY THE LAW",
+    ),
     # The source line names the law rather than a publisher: no institution
     # publishes these sums, and the acts they are worked out under are the
     # claim that separates the page from a broker's estimate.

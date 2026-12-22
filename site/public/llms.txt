@@ -58,6 +58,14 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   Gazette, what the employer pays on top, and НСИ's average gross wage by
   oblast and by economic activity. The arithmetic on what a reader types runs
   in their browser.
+- https://vyarno.bg/obezshteteniya/ — what an employee is paid when they cannot
+  work: sick leave, maternity until the child is two, and unemployment benefit.
+  For one monthly pay it gives the sum, who pays it, for how many days or
+  months, and how it compares with the take-home pay. The rates, periods and
+  yearly limits are the Social Insurance Code's and the social insurance
+  budget's, each with its article and a link, under «Как е сметнато». It covers
+  full-time employees on an employment contract, and the sum is worked out in
+  the reader's browser.
 - https://vyarno.bg/sdelka/ — what a property deal costs each side: the
   buyer's notary fee, registration, local tax and mortgage deed, the loan the
   БНБ limits allow on the deal's date and its monthly payment, and the
@@ -95,6 +103,8 @@ hreflang alternate, so quote whichever you read and cite its own URL.
 - https://vyarno.bg/en/market/<city>/ — each city's page, in English
 - https://vyarno.bg/en/credit/ — what borrowing costs, in English
 - https://vyarno.bg/en/salary/ — net and gross pay, in English
+- https://vyarno.bg/en/obezshteteniya/ — sick pay, maternity and unemployment
+  benefit, in English
 - https://vyarno.bg/en/sdelka/ — what a property deal costs, in English
 - https://vyarno.bg/en/ceni/ — every item's price change, in English
 - https://vyarno.bg/en/evropa/ — Bulgaria among the 27, in English
@@ -106,7 +116,7 @@ hreflang alternate, so quote whichever you read and cite its own URL.
 
 ## The published figures
 
-Fifteen JSON payloads, refreshed by a pipeline and committed to the repository.
+Sixteen JSON payloads, refreshed by a pipeline and committed to the repository.
 Each carries `as_of`, the reference period, and `source_url` to the publisher's
 own table.
 
@@ -120,6 +130,10 @@ own table.
   split the basket in two: goods and services, energy and the rest,
   administered prices and the rest
 - payroll — the tax and social-contribution table, gross to net
+- payroll_benefits — what the law pays in sick leave, maternity and
+  unemployment: rates, waiting periods, day counts and the year's amounts, each
+  with its article, the insurance ceiling and working days of every month an
+  average reaches, and next year's set once its act is printed
 - region_salary — the НСИ quarterly average wage in each of the 28 области
 - sector_salary — the НСИ quarterly average wage by economic activity, 19 NACE
   Rev 2 sections and the all-activities total. An average, not a median: nobody

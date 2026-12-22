@@ -75,6 +75,7 @@ const BAR_ROUTES = [
   "/market/varna/",
   "/credit/",
   "/salary/",
+  "/obezshteteniya/",
   "/sdelka/",
   "/ceni/",
   "/evropa/",
@@ -90,6 +91,7 @@ const BAR_ROUTES = [
   "/en/market/varna/",
   "/en/credit/",
   "/en/salary/",
+  "/en/obezshteteniya/",
   "/en/sdelka/",
   "/en/ceni/",
   "/en/evropa/",
@@ -256,6 +258,7 @@ for (const path of [
   "/market/",
   "/credit/",
   "/salary/",
+  "/obezshteteniya/",
   "/sdelka/",
   "/ceni/",
   "/evropa/",
@@ -330,6 +333,7 @@ const CONTENT_ROUTES = [
   "/market/",
   "/credit/",
   "/salary/",
+  "/obezshteteniya/",
   "/sdelka/",
   "/ceni/",
   "/evropa/",
@@ -754,6 +758,8 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
     ["/en/", 200],
     ["/salary/", 200],
     ["/en/salary/", 200],
+    ["/obezshteteniya/", 200],
+    ["/en/obezshteteniya/", 200],
     ["/sdelka/", 200],
     ["/en/sdelka/", 200],
     ["/credit/", 200],
@@ -771,6 +777,7 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
     const loan = route.includes("credit");
     const europe = route.includes("evropa");
     const calendar = route.includes("kalendar");
+    const benefits = route.includes("obezshteteniya");
     await withApp(
       async (page, errors) => {
         if (text !== 100) await page.addStyleTag({ content: `html { font-size: ${text}% }` });
@@ -785,7 +792,7 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
           const out = await page.evaluate(() => {
             const escaped = [];
             for (const card of document.querySelectorAll(
-              ".m-card, main.salary > section, main.prices > *, main.europe > *, main.cal > *"
+              ".m-card, main.salary > section, main.prices > *, main.europe > *, main.cal > *, main.benefits > *"
             )) {
               const edge = card.getBoundingClientRect();
               for (const el of card.querySelectorAll("*")) {
@@ -833,6 +840,8 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
           await page.locator("#dealBuyCommission").fill("2");
         } else if (loan) {
           await fillLoan(page);
+        } else if (benefits) {
+          await page.locator("#benPay").fill("5850");
         } else if (!prices && !europe && !calendar) await page.locator("#salPay").fill("5850");
         await openAll();
         await measure(deal ? `${where}, buying` : where);
@@ -840,6 +849,13 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
           await page.locator("#prc-q").fill(route.startsWith("/en/") ? "bread" : "хляб");
           await openAll();
           await measure(`${where}, searched`);
+        }
+        if (benefits) {
+          for (const nth of [1, 2]) {
+            await page.locator(".cases button").nth(nth).click();
+            await openAll();
+            await measure(`${where}, case ${nth + 1}`);
+          }
         }
         if (deal) {
           await page.locator(".side .segbtn").nth(1).click();
@@ -1262,6 +1278,7 @@ test("every keyboard stop draws the site's own focus ring, in both themes", { sk
     "/credit/",
     "/how/",
     "/salary/",
+    "/obezshteteniya/",
     "/sdelka/",
     "/ceni/",
     "/evropa/",

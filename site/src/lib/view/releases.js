@@ -36,6 +36,7 @@ import { divisionRateState, fastestRisingDivision } from "./basket.js";
 import { payrollNotice } from "./payroll.js";
 import { salaryAverages, salaryPresets } from "./salary.js";
 import { SOFIA_CITY_CODE } from "./region.js";
+import { benefitsRules } from "./benefits.js";
 import { marketFirstScreen, marketStructure } from "./market.js";
 import { creditGlance } from "./credit.js";
 import { countryFirstScreen } from "./country.js";
@@ -106,6 +107,25 @@ function minWage({ payroll = null, sectorSalary = null }) {
     what: COPY.howKMinWage,
     // Its first day in place of its year: «2027 г.» alone reads as paid already.
     ...(ahead && { period: both(from) }),
+  };
+}
+
+/**
+ * What НОИ pay a month for raising a child to two, the one amount of the three
+ * benefits that is the same for everybody, with its first day while that has
+ * not come: the row is built once and read on both sides of 1 January.
+ */
+function childCare({ benefits = null }) {
+  const law = benefitsRules({ benefits, today: "" });
+  if (!law) return null;
+  const { childCare: month, before } = law.later;
+  return {
+    value: both((lang) => euro(month, lang, 2)),
+    what: both((lang) =>
+      before
+        ? t(COPY.calFigChildCareFrom, lang, { from: dateLong(before.from, lang) })
+        : COPY.calFigChildCare[lang]
+    ),
   };
 }
 
@@ -199,6 +219,7 @@ export const LEADS = Object.freeze({
   hicpCategories: { href: "/how/#basket", figure: fastestGroup },
   hicpItems: { href: "/ceni/", figure: riser },
   payroll: { href: "/salary/", figure: minWage },
+  benefits: { href: "/obezshteteniya/", figure: childCare },
   regionSalary: { href: "/salary/", figure: sofiaWage },
   sectorSalary: { href: "/salary/", figure: nationalWage },
   salaryDist: { href: "/", figure: null },

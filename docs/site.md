@@ -17,6 +17,7 @@ is the list to read this off — a count written here is a count nothing checks)
 | `market/_city/index.html` → `src/city-main.js` → `City.svelte`                                                                                                                                          | `/market/<city>/` | a city's asking price, a home of any size in it, its years, another city; per city |
 | `credit/index.html` → `src/credit-main.js` → `Credit.svelte`                                                                                                                                            | `/credit/`        | what borrowing costs, and how long a mortgage's rate is fixed for    |
 | `salary/index.html` → `src/salary-main.js` → `Salary.svelte`                                                                                                                                            | `/salary/`        | gross to net and back, the payslip and the НСИ averages              |
+| `obezshteteniya/index.html` → `src/benefits-main.js` → `Benefits.svelte`                                                                                                                                | `/obezshteteniya/` | what comes on sick leave, on maternity leave and out of work         |
 | `sdelka/index.html` → `src/deal-main.js` → `Deal.svelte`                                                                                                                                                | `/sdelka/`        | what a property deal costs the buyer and leaves the seller           |
 | `ceni/index.html` → `src/prices-main.js` → `Prices.svelte`                                                                                                                                              | `/ceni/`          | every good and service in the basket, its share and its price change |
 | `evropa/index.html` → `src/europe-main.js` → `Europe.svelte`                                                                                                                                            | `/evropa/`        | Bulgaria beside one other member, then among the 27, on six measures |
@@ -25,7 +26,7 @@ is the list to read this off — a count written here is a count nothing checks)
 | `vsichko/index.html` → `src/directory-main.js` → `Directory.svelte`                                                                                                                                     | `/vsichko/`       | every page, by group, each tool with its live figure and each city with its price |
 | `kalendar/index.html` → `src/calendar-main.js` → `Calendar.svelte`                                                                                                                                      | `/kalendar/`      | the days the next of each figure is due, by month, beside what was refreshed last |
 | `posetiteli/index.html` → `src/visits-main.js` → `Visits.svelte`                                                                                                                                                           | `/posetiteli/`    | how many people use the site, off our own counter (`visits.md`)      |
-| `en/index.html`, `en/how/…`, `en/market/…`, `en/market/_city/…`, `en/credit/…`, `en/salary/…`, `en/sdelka/…`, `en/ceni/…`, `en/evropa/…`, `en/legal/…`, `en/support/…`, `en/vsichko/…`, `en/kalendar/…`, `en/posetiteli/…` | `/en/…`           | those fourteen again, declaring `en`                                 |
+| `en/index.html`, `en/how/…`, `en/market/…`, `en/market/_city/…`, `en/credit/…`, `en/salary/…`, `en/obezshteteniya/…`, `en/sdelka/…`, `en/ceni/…`, `en/evropa/…`, `en/legal/…`, `en/support/…`, `en/vsichko/…`, `en/kalendar/…`, `en/posetiteli/…` | `/en/…`           | those fourteen again, declaring `en`                                 |
 | `404.html` → `src/notfound-main.js` → `NotFound.svelte`                                                                                                                                                 | `/404.html`       | served for any unmatched path by name                                |
 
 **The `en/` entries name the same bootstraps and the same components as their
@@ -127,6 +128,7 @@ site/
 │   ├── near.mjs               # the float comparator, and the tolerance it carries
 │   ├── verify_net_salary.mjs      # gross ↔ net payroll pair
 │   ├── verify_deal_costs.mjs      # a property deal's fees and taxes, to the cent
+│   ├── verify_benefits.mjs        # sick leave, maternity and unemployment, against what НОИ paid
 │   ├── verify_mirror_math.mjs     # every formula in mirror.js
 │   ├── verify_plot.mjs            # the geometry every chart is drawn with
 │   ├── verify_sort.mjs            # the order a sortable table shows its rows in
@@ -149,6 +151,7 @@ site/
 │   ├── verify_view_loan.mjs       # the reader's own loan, against figures worked by hand
 │   ├── verify_view_city.mjs       # …and which feeds each city's own page
 │   ├── verify_view_salary.mjs     # which day's law each figure on /salary/ is under
+│   ├── verify_view_benefits.mjs   # which law and which months each benefit is worked from
 │   ├── verify_view_deal.mjs       # what a property deal costs each side, on its day
 │   ├── verify_view_prices.mjs     # the price list: windows, one row per bucket, search
 │   ├── verify_view_nav.mjs        # which live figure a tool's tile may quote
@@ -160,6 +163,7 @@ site/
 │   ├── verify_render_credit.mjs   # /credit/ in a browser: the loan answers, the figures arrive
 │   ├── verify_render_city.mjs     # a city's page in a browser: it draws, fits a phone, compares
 │   ├── verify_render_salary.mjs   # /salary/: every printed figure against mirror.js
+│   ├── verify_render_benefits.mjs # /obezshteteniya/ typed into: each case, both laws, the first screen
 │   ├── verify_render_deal.mjs     # /sdelka/ typed into: the receipt sums, prints on a sheet
 │   ├── verify_render_prices.mjs   # /ceni/ in a browser: the group menu, search, order, a row's story, the CSV
 │   ├── verify_render_europe.mjs   # /evropa/: the payload's places, 27 rows on a phone, the unit switch
@@ -208,7 +212,7 @@ site/
 │   ├── favicon.svg · og-*.png · fonts/ (self-hosted, vendored unmodified)
 └── src/
     ├── App.svelte · How.svelte · Market.svelte · City.svelte · Credit.svelte
-    │   · Salary.svelte · Deal.svelte · Prices.svelte · Europe.svelte · Legal.svelte
+    │   · Salary.svelte · Benefits.svelte · Deal.svelte · Prices.svelte · Europe.svelte · Legal.svelte
     │   · Support.svelte · Directory.svelte · Calendar.svelte
     │   · Visits.svelte · NotFound.svelte
     ├── worker/       # the visit counter, the one part that runs on a server
@@ -217,6 +221,8 @@ site/
         ├── payloads.js   # WHICH payloads exist at all (the manifest)
         ├── data.js       # fetch wrappers + the fallback chains
         ├── mirror.js     # pure FORMULAS (the only domain math)
+        ├── benefits.js   # pure FORMULAS of the three benefits, the act's own
+        │                 # rounding in each; payroll stays mirror.js's
         ├── deal-law.js   # the tariffs and tax rules a deal is priced by,
         │                 # each with its act, article and in-force day
         ├── plot.js       # pure PLOT GEOMETRY — a figure to a coordinate,
@@ -243,6 +249,7 @@ site/
         │   ├── credit.js     # …and on /credit/
         │   ├── loan.js       # what a loan on the reader's own terms costs
         │   ├── salary.js     # …and on /salary/, under which day's law
+        │   ├── benefits.js   # …and what comes when the pay stops, by the law of its day
         │   ├── deal.js       # what a property deal costs each side, on its day
         │   ├── prices.js     # …and on /ceni/, the price list
         │   ├── europe.js     # …and on /evropa/, each member's place
@@ -402,7 +409,8 @@ the rendered text against the payload the page fetched.
    page stays on screen meanwhile; once the payloads resolve, `main.js` empties
    `#app` and mounts `App.svelte` with them in one task, so nothing a reader
    can see moves when the figures arrive. `/how/`, `/market/`, `/credit/`,
-   `/salary/`, `/sdelka/`, `/ceni/` and `/evropa/` boot the same way.
+   `/salary/`, `/obezshteteniya/`, `/sdelka/`, `/ceni/` and `/evropa/` boot the
+   same way.
 3. `App.svelte` constructs a `Calculator` seeded with them, and its `onMount`
    calls `calc.load(payloads)`, which dates them against the reader's clock.
 4. `data.js` does `Promise.all` of one `fetch('/data/published/<name>.json',
@@ -711,6 +719,7 @@ holds the pairing in both directions, so neither half can be added alone.
 | `credit.js`    | Which published field feeds which figure on `/credit/`?                                  | `verify_view_credit.mjs`    |
 | `loan.js`      | What does a loan on the reader's own terms cost them?                                    | `verify_view_loan.mjs`      |
 | `salary.js`    | Which day's law is each figure on `/salary/` under, and which act says so?               | `verify_view_salary.mjs`    |
+| `benefits.js`  | Under which law and over which months is each benefit worked out?                        | `verify_view_benefits.mjs`  |
 | `deal.js`      | What does a property deal cost each side, under the law of the day it is signed?         | `verify_view_deal.mjs`      |
 | `prices.js`    | Which published field feeds which figure on `/ceni/`?                                    | `verify_view_prices.mjs`    |
 | `europe.js`    | Where does Bulgaria stand among the 27, and does it agree with the site's own?           | `verify_view_europe.mjs`    |
@@ -1232,8 +1241,8 @@ every build, and `.gitignore` covers it.
 
 **A page unfurls as itself, or it does not unfurl.** Static 1200×630 PNGs in
 `public/`, one per content route per language (`og-image`, `og-how`,
-`og-market`, `og-credit`, `og-salary`, `og-deal`, `og-ceni` and `og-evropa`,
-each with an `.en` twin), declared
+`og-market`, `og-credit`, `og-salary`, `og-benefits`, `og-deal`, `og-ceni` and
+`og-evropa`, each with an `.en` twin), declared
 beside `og:url`, `og:type`, `og:site_name`, `og:locale`, `canonical` and
 `twitter:card`.
 `scripts/make_og_image.py`'s `CARDS` block carries the reasoning; the short
