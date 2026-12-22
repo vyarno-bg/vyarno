@@ -199,24 +199,23 @@ export function junitHollow(text, modules) {
 
 /** THE ONLY TEST COUNTS IN THE REPOSITORY. Read the header before changing one. */
 export const FLOORS = {
-  // Raised with the audit of every published number, in `test_audit.py`.
+  // Raised with the acts on benefits and tax relief, in `test_tax_rules.py`.
   pytest: {
-    floor: 1074,
+    floor: 1251,
     report: join(ROOT, ".report-pytest.xml"),
     count: junitAsserted,
     hollow: (text) => junitHollow(text, pytestModules()),
   },
-  // Raised with the visit counter, in `verify_visits.mjs` and `verify_view_visits.mjs`.
+  // Raised with the seven new pages, a `verify_view_*.mjs` suite each.
   node: {
-    floor: 1054,
+    floor: 1227,
     report: join(SITE, ".report-node.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),
   },
-  // Raised with «Числата» as a menu on the wide bar, and the test that every
-  // page is on that bar or in one of its menus, in `verify_render_nav.mjs`.
+  // Raised with the seven new pages, a `verify_render_*.mjs` suite each.
   render: {
-    floor: 464,
+    floor: 685,
     report: join(SITE, ".report-render.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("test:render")),

@@ -147,6 +147,7 @@
           <button
             type="button"
             aria-pressed={sum === each}
+            aria-label={t({ bg: "Сума {v}", en: "A sum of {v}" }, $lang, { v: eur(each) })}
             onclick={() => (sumText = integer(each, $lang))}
           >
             {eur(each)}

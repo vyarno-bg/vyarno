@@ -405,7 +405,6 @@
     line-height: 1.15;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
   .stands {
     flex: 1 0 100%;

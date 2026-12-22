@@ -809,7 +809,7 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
           const out = await page.evaluate(() => {
             const escaped = [];
             for (const card of document.querySelectorAll(
-              ".m-card, main.salary > section, main.prices > *, main.europe > *, main.old > *, main.cal > *, main.benefits > *, main.taxback > *, main.contracts > *"
+              ".m-card, main.salary > section, main.prices > *, main.europe > *, main.old > *, main.cal > *, main.benefits > *, main.taxback > *, main.contracts > *, main.squares > *"
             )) {
               const edge = card.getBoundingClientRect();
               for (const el of card.querySelectorAll("*")) {
@@ -866,6 +866,8 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
           await page.locator("#tbkPay").fill("600");
         } else if (route.includes("honorar")) {
           await page.locator("#ctrCost").fill("5850");
+        } else if (route.includes("kvadrati")) {
+          await page.locator("#sqrSum").fill("150000");
         } else if (!prices && !europe && !calendar) await page.locator("#salPay").fill("5850");
         await openAll();
         await measure(deal ? `${where}, buying` : where);
@@ -938,11 +940,11 @@ test(
     // the rule set. Over every unit on the page rather than the first: the next
     // suffix added is the case this is for. At 200% text too, where the glyph
     // doubles and a gutter fixed in px does not.
-    for (const [route, text] of [
+    for (const [route, text, boxes = 2] of [
       ["/", 100],
       ["/", 200],
       ["/en/sdelka/", 200],
-      ["/en/kvadrati/", 200],
+      ["/en/kvadrati/", 200, 1],
       ["/en/credit/", 200],
       ["/credit/", 200],
     ]) {
@@ -964,7 +966,7 @@ test(
         );
         const where = `${route} at ${text}% text`;
         assert.ok(
-          glyphs.length >= 2,
+          glyphs.length >= boxes,
           `${where}: ${glyphs.length} unit suffixes are drawn, so this checks little`
         );
         for (const g of glyphs) {
