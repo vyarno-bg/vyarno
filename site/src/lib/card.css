@@ -1,79 +1,77 @@
 /**
- * The three cards, the grid that holds them, and the anatomy of an input field.
+ * The calculator's cards, the grids that hold them, and the anatomy of an input
+ * field.
  *
  * Svelte scopes a component's `<style>` to that component's own markup, and
  * these rules deliberately reach across a component boundary: the grid is in
- * `App.svelte`, each card is the root of `PayField`/`InputsCard`/`ResultsCard`,
- * and the fields are inside the first two. `.m-inputs > .field` cannot be
- * written in any one of the four.
+ * `App.svelte` and each card is the root of a component of its own.
  *
- * The same reasoning as `result-row.css` next door — shared anatomy lives in a
+ * The same reasoning as `result-row.css` next door: shared anatomy lives in a
  * stylesheet, component-specific decoration stays with the component.
  *
  * Loaded once per entry point, next to tokens.css.
  */
 
-/* Three cards, and every rule below names the one it means.
- *
- * They were `:first-child` and `:nth-child(2)` while there were two, which is
- * a selector that keeps matching after a card is inserted between them and
- * silently means something else — the field rhythm and the flex column would
- * have moved to whichever card happened to be first. `.m-pay` / `.m-inputs` /
- * `.m-results` cannot retarget, so the DOM order in App.svelte is free to be
- * the order a phone should read in rather than the order the CSS needs. */
+/* What the reader changes on the left, what it changes on the right. Every
+   rule below names the card it means, so the DOM order in App.svelte is free
+   to be the order a phone reads in. */
 .m-grid {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
   align-items: start;
 }
-/* The left column, and it is a real element rather than two grid rows.
- *
- * Two rows plus a results card spanning both looks equivalent and is not: the
- * spanning card is the tallest thing in the grid, so it sizes both rows, and
- * `align-items: start` then parks each input card at the top of a row far
- * taller than it — a 28px hole opens between two cards that are supposed to
- * read as one. A flex column has no rows to stretch. */
+@media (min-width: 1024px) {
+  .m-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 24px;
+  }
+}
 .m-col {
   display: flex;
   flex-direction: column;
+  gap: inherit;
 }
-/* The seam. `.m-pay` and `.m-inputs` are one card to look at on a wide screen
-   and two boxes to place, so the border and the radius between them are
-   dropped and the join is drawn once. Without this, splitting the card for the
-   phone's sake would be a visible change to a desktop layout that had nothing
-   wrong with it. */
-.m-col > .m-pay {
-  border-bottom: 0;
-  border-radius: 6px 6px 0 0;
-  padding-bottom: 4px;
+/* **The answer stays in view while the thing that moves it is dragged.** The
+   basket is a window tall, so scrolled with the page the figure would be gone
+   by the third row. Longer than the window it is cut at the foot, never at the
+   figure. */
+.m-results {
+  position: sticky;
+  top: calc(var(--masthead-h, 0px) + 12px);
 }
-.m-col > .m-inputs {
-  border-radius: 0 0 6px 6px;
+/* The questions under the calculator: two columns that each keep their own
+   height, because the cards differ too much for shared rows. */
+.m-more {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.m-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+@media (max-width: 820px) {
+  .m-more {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .m-stack {
+    gap: 14px;
+  }
 }
 
 @media (max-width: 820px) {
-  /* One column, and the reading order becomes ask, answer, refine.
-   *
-   * The results card is ordered ahead of the rest of the inputs because the
-   * payoff should not sit under thirteen basket sliders — but the field the
-   * payoff is priced off has to come before both, or the reader scrolls five
-   * screens past their own figures to find where to put their salary. That is
-   * what `.m-pay` is a separate card for.
-   *
-   * 820px rather than 880: an iPad in portrait is 820 CSS px and was getting
-   * the phone stack, which put its salary field 2,465px down a screen with
-   * room for both columns side by side. Two columns hold their shape to about
-   * 800px; below that the basket sliders and their labels start colliding. */
-  /* `minmax(0, 1fr)` for the same reason the two-column rule above takes it,
-     and it matters more here than there. A bare `1fr` track has an automatic
-     minimum of min-content, so ONE wide descendant anywhere in the stack sizes
-     the track — and the track is the whole page on a phone. The method drawer's
-     five-column table needs 446px to lay out; at 360px that widened every card
-     in the grid to 446, so opening the drawer pushed the salary field and the
-     results off-centre and left the reader scrolling the document sideways to
-     read prose that fits. Capping the minimum at 0 keeps the track at the
-     viewport and leaves overflow to the box that has it. */
+  /* One column, and the reading order becomes ask, answer, refine: the payoff
+     does not sit under thirteen sliders, and the box it is worked out from
+     comes before both.
+
+     820px because an iPad in portrait is 820 CSS px and has room for both
+     columns; below about 800px the basket's sliders and their labels collide. */
+  /* `minmax(0, 1fr)`, because a bare `1fr` track takes its least width from its
+     widest descendant, and one wide table then widens every card on a phone. */
   .m-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -87,17 +85,13 @@
   }
   .m-pay {
     order: 1;
-    /* Three separate cards again, so the seam treatment is undone. */
-    border-bottom: 1px solid var(--line);
-    border-radius: 6px;
-    padding-bottom: 20px;
   }
   .m-results {
     order: 2;
+    position: static;
   }
   .m-inputs {
     order: 3;
-    border-radius: 6px;
   }
 }
 
@@ -135,34 +129,71 @@
     grid-template-columns: 1fr;
   }
 }
-/* Vertical rhythm between the stacked .field units the reader types into.
-   14px matches .headrow's margin-bottom, and the rule names the two input cards
-   so the home block's f-row fields, which have their own grid gap, do not
-   double up. */
-.m-pay > .field,
-.m-inputs > .field {
-  margin-bottom: 14px;
-}
-.m-pay > .field:last-child,
-.m-inputs > .field:last-child {
-  margin-bottom: 0;
-}
-/* The place picker is the one field in this card that comes BEFORE its heading
-   (`InputsCard.svelte` says why), so the heading after it needs the space a
-   heading gets rather than the 14px between two fields. At the field rhythm
-   «Ако искаш — още за теб» reads as a caption under the picker instead of as
-   the label on everything below it, which inverts what the move was for. */
-.m-inputs > .field + h2 {
-  margin-top: 24px;
-}
-/* The results card fills the m-grid row so its bottom items (drawer, share
-   button, brand footer) anchor to the bottom instead of floating mid-card
-   when the inputs column is taller. Only the right card is a flex column; the
-   `margin-top: auto` that pushes the footer down lives on `.r-brand` in
-   ShareCard, which renders it. */
-.m-results {
+/* The one question the page asks. Here and not in `PayField.svelte`, because
+   `CalcWait.svelte` keeps its place in the served page and has to be the same
+   height to the pixel. The heading and the net/gross switch share a row: one
+   above the other, the switch costs a phone 42px before the box. */
+.m-pay {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.m-pay > .field {
+  flex: 1 0 100%;
+}
+/* Read across a room: the size of the answer it produces, a step down. */
+.m-pay .first input,
+.m-pay .box {
+  height: 3.375rem;
+}
+.m-pay .first input {
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  background: var(--surface);
+  border-width: 2px;
+}
+.m-pay .earner-add {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 0;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--real);
+}
+.m-pay > .keeps {
+  margin: 2px 0 0;
+}
+/* A question's own heading, in the voice of the page and not of a form: these
+   are what a reader scans the page for. */
+.m-stack > .m-card > h3,
+.m-pay > :is(h2, .ask),
+.m-inputs #basket {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-transform: none;
+  color: var(--ink);
+}
+.m-pay > :is(h2, .ask) {
+  margin: 0;
+}
+/* One card, one row: the rules between receipt rows have nothing to divide. */
+.m-stack .r-row {
+  padding: 0;
+  border-bottom: 0;
+}
+.m-stack .homeTog + .r-row,
+.m-stack .field + .r-row,
+.m-stack > .m-card > .field + .field,
+.m-stack .r-row + .r-row {
+  margin-top: 14px;
 }
 .field label {
   display: block;
@@ -359,9 +390,8 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-family: var(--mono);
-  font-size: var(--fs-small);
-  color: var(--ink-2);
+  font-size: var(--fs-meta);
+  color: var(--ink);
   cursor: pointer;
   user-select: none;
 }

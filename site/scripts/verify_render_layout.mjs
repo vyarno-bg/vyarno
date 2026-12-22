@@ -393,14 +393,14 @@ test("the method drawer fits a phone, and its table scrolls inside it", { skip }
   // country page's box was written to fix.
   await withApp(
     async (page, errors) => {
-      const drawer = page.locator(".m-results details.how").first();
-      assert.ok(await drawer.count(), "the method drawer is missing from the results card");
+      const drawer = page.locator("details.how:not(.explain)");
+      assert.ok(await drawer.count(), "the method drawer is missing from the page");
       await drawer.locator("summary").first().click();
       await page.waitForTimeout(250);
 
       const seen = await page.evaluate(() => {
         const vw = document.documentElement.clientWidth;
-        const box = document.querySelector(".m-results details.how .scroll");
+        const box = document.querySelector("details.how:not(.explain) .scroll");
         return {
           docScroll: document.documentElement.scrollWidth,
           docClient: vw,
@@ -499,10 +499,10 @@ test("the sector picker is laid out like every other control in its card", { ski
 
 test("a phone is asked before it is told", { skip }, async () => {
   // The order below 820px is ask, answer, refine: the pay field, then the
-  // results, then everything the reader can leave alone. Answer-then-everything
-  // is the arrangement that suggests itself — the figures are what the page is
-  // for — and on a 6,670px phone page it puts the one input all of them are
-  // priced off 2,969px down, five screens past the numbers computed from it.
+  // answer, then the basket and everything else the reader can leave alone.
+  // Answer-then-everything is the arrangement that suggests itself, since the
+  // figures are what the page is for, and it puts the one input all of them
+  // are priced off screens past the numbers computed from it.
   //
   // Asserted as an ordering rather than against pixel numbers, which move with
   // every copy edit. What must hold is the sequence, and that the field is
@@ -546,38 +546,21 @@ for (const path of ["/", "/en/"]) {
           field.y + field.height <= 740,
           `the salary field ends at y=${Math.round(field.y + field.height)}, off a 740px screen`
         );
-        // One line of it, which is where the figure is.
-        const answer = await box(".pay-answer");
+        // The card's own euro, and not a second copy of it under the field: two
+        // renderings that agreed for the example and not for a typed pay would
+        // be worse than none.
+        const answer = await box(".r-eur");
         assert.ok(
           answer.y + 24 <= 740,
           `the first answer starts at y=${Math.round(answer.y)}, off a 740px screen`
         );
-
-        // …and it is the results card's own sentence, before and after the
-        // reader types: a second figure under the field that agreed with the
-        // card only for the starting salary would be worse than none. Whole
-        // sentences, because the «barely moved» one carries no <b> to compare.
-        const said = async (sel) =>
-          (await page.locator(sel).first().innerText()).replace(/\s+/g, " ").trim();
-        const figure = async () => {
-          const b = page.locator(".pay-answer b");
-          return (await b.count()) ? (await b.first().innerText()).replace(/[^0-9]/g, "") : "";
-        };
-        const first = await said(".pay-answer");
-        assert.ok(first.length > 0, "the first answer says nothing");
-        assert.equal(first, await said(".m-results .r-money"));
-        const firstFigure = await figure();
+        const figure = async () =>
+          (await page.locator(".r-eur").innerText()).replace(/[^0-9]/g, "");
+        const first = await figure();
+        assert.ok(first, "the first answer says nothing");
         await page.locator("#inSalary").fill("2468");
         await page.waitForTimeout(250);
-        const typed = await said(".pay-answer");
-        assert.equal(typed, await said(".m-results .r-money"));
-        if (firstFigure) {
-          assert.notEqual(
-            await figure(),
-            firstFigure,
-            "typing a salary did not move the answer under it"
-          );
-        }
+        assert.notEqual(await figure(), first, "typing a salary did not move the answer under it");
         assert.deepEqual(errors, [], errors.join(" | "));
       },
       path,
@@ -691,44 +674,32 @@ test("a portrait tablet gets two columns, not the phone stack", { skip }, async 
   });
 });
 
-test("the two input cards read as one on a wide screen", { skip }, async () => {
-  // The pay field is its own card so a phone can put the results between it
-  // and the rest of the inputs. On a desktop that split has no reason to be
-  // visible, so the seam is closed: no gap, and the join drawn once.
-  //
-  // The gap is the assertion that matters. The first attempt placed the two in
-  // separate grid rows with the results card spanning both — the spanning card
-  // sized the rows, `align-items: start` parked each input card at the top of
-  // one far taller than it, and a 28px hole opened between two cards that are
-  // supposed to look like one.
+test("the two input cards stack with no hole between them on a wide screen", { skip }, async () => {
+  // The pay card is its own so a phone can put the results between it and the
+  // basket. Given separate grid rows on a desk, with the results card spanning
+  // both, the spanning card sizes the rows and a hole opens between the two.
+  // So the distance between them is the one the grid leaves everywhere else.
   await withApp(async (page, errors) => {
     const seam = await page.evaluate(() => {
-      const pay = document.querySelector(".m-pay").getBoundingClientRect();
-      const inputs = document.querySelector(".m-inputs").getBoundingClientRect();
+      const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+      const [pay, inputs, results] = [".m-pay", ".m-inputs", ".m-results"].map(box);
       return {
         gap: Math.round(inputs.top - pay.bottom),
+        gutter: Math.round(results.left - pay.right),
         payFirst: pay.top < inputs.top,
-        leftAligned: Math.abs(inputs.left - pay.left) < 1,
+        aligned: Math.abs(inputs.left - pay.left) < 1 && Math.abs(inputs.right - pay.right) < 1,
       };
     });
-    // The order first, because the seam measurement cannot see it. `.m-col`
-    // drawn bottom-up puts the salary field BELOW the thirteen sliders it
-    // prices everything off — the same defect the phone stack above is
-    // arranged to avoid, arriving on the desktop instead — and
-    // `inputs.top - pay.bottom` then reads several hundred pixels NEGATIVE,
-    // which is a hole reported as a seam closed tighter than asked.
+    // The order first, because a column drawn bottom-up reads as a gap several
+    // hundred pixels negative.
     assert.ok(
       seam.payFirst,
-      "the inputs card is drawn above the pay field on a wide screen. The " +
-        "salary is what every figure on the page is priced off, so it is what " +
-        "the column asks for first."
+      "the basket is drawn above the pay field on a wide screen. The salary is what " +
+        "every figure on the page is priced off, so the column asks for it first."
     );
-    assert.ok(
-      Math.abs(seam.gap) <= 1,
-      `the pay card and the inputs card are ${seam.gap}px apart on a desktop, ` +
-        "and the join between them is drawn once because they read as one card"
-    );
-    assert.ok(seam.leftAligned, "the two input cards do not share a left edge");
+    assert.ok(seam.gutter > 0, `the answer does not stand beside the pay: ${seam.gutter}px`);
+    assert.equal(seam.gap, seam.gutter, "the space between the two input cards is not the grid's");
+    assert.ok(seam.aligned, "the two input cards do not share both edges");
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
@@ -884,7 +855,7 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
         assert.ok(under >= 0, `${where}: the rent bar's 30% label is drawn ${-under}px over it`);
         // The payslip's rows are drawn as lines that wrap, and are still a
         // table's rows to a screen reader: a header and a figure each.
-        const tree = await page.locator(".m-pay details.payslip table").first().ariaSnapshot();
+        const tree = await page.locator(".m-more details.payslip table").first().ariaSnapshot();
         const count = (role) => tree.match(new RegExp(`- '?${role}\\b`, "g"))?.length ?? 0;
         assert.ok(
           tree.startsWith("- table") &&
@@ -961,35 +932,44 @@ test(
   }
 );
 
-test("a narrow column folds the ranked table and still adds up", { skip }, async () => {
-  // Eight rows is about a screen and a half of table between the headline and
-  // «в джоба» on a phone. A narrow list draws five and folds the rest, and the
-  // fold is only safe because `rankedSplit` puts what it cut into the
-  // remainder — so the fold is checked together with the remainder that makes
-  // the lead sentence true, never on its own.
+test("the short list of groups adds up as soon as it says it does", { skip }, async () => {
+  // The answer card draws the five groups that weigh most, in euro, and claims
+  // no total for them: a row's euro may never be summed (`docs/math.md`). The
+  // working is where a sum IS claimed, «излизат точно 6,0%», and that is only
+  // true if whatever the list left out is on screen in the same breath.
   await withApp(async (page, errors) => {
-    const rows = () => page.locator(".rank .rankrow").count();
-    const wide = await rows();
-    assert.ok(wide > 5, `a desktop draws ${wide} ranked rows, so the fold cannot be observed`);
+    const rows = page.locator(".rank .rankrow");
+    const rest = page.locator(".rank .rankrest");
+    const folded = await rows.count();
+    assert.equal(await rest.count(), 0, "a remainder in points, under a column in euro");
+    const amounts = await page.locator(".rank .rankhead .rv").allInnerTexts();
+    assert.ok(
+      amounts.every((a) => a.includes("€")),
+      `the column is not in euro: ${amounts}`
+    );
 
-    await page.setViewportSize({ width: 390, height: 664 });
-    await page.waitForTimeout(350);
-    const narrow = await rows();
-    assert.ok(narrow < wide, `a phone draws ${narrow} ranked rows, the same as a desktop`);
-    assert.equal(
-      await page.locator(".rank .rankrest").count(),
-      1,
-      "the folded rows left no remainder line, so the column no longer sums to the number rankLead promises"
+    await page.locator(".rank .rank-why").click();
+    await page.waitForTimeout(300);
+    assert.equal(await rest.count(), 1, "the working promises a sum its rows do not reach");
+    const points = (text) =>
+      Number(/[+−-]?\d+,\d+/.exec(text)[0].replace("−", "-").replace(",", "."));
+    const parts = [
+      ...(await page.locator(".rank .rankwhy .pp").allInnerTexts()),
+      await rest.innerText(),
+    ].map(points);
+    const total = points(await page.locator(".r-big").innerText());
+    assert.ok(
+      Math.abs(parts.reduce((a, b) => a + b, 0) - total) <= 0.05 * parts.length,
+      `${parts.join(" + ")} does not come to ${total}`
     );
 
     // …and the rest are reachable. A cap with no way past it is a table that
     // decided for the reader which of their own groups they may see. Named
     // `.rank-all` rather than `.rank-more`, which the show-why control beside
-    // it also wears: a selector matching both clicks whichever the DOM put
-    // first, and the fold would go untested the day that order changes.
+    // it also wears.
     await page.locator(".rank .rank-all").click();
     await page.waitForTimeout(300);
-    assert.ok((await rows()) > narrow, "the show-all control did not unfold the rest of the table");
+    assert.ok((await rows.count()) > folded, "the show-all control unfolded nothing");
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
@@ -1001,9 +981,10 @@ test("one group left out of the ranked table is counted as one", { skip }, async
     async (page, errors) => {
       await page.locator("#sliders .cat > input[type=range]").first().fill("0");
       await page.locator(".rank .rank-all").click();
+      await page.locator(".rank .rank-why").click();
       await page.waitForTimeout(300);
       const rest = (await page.locator(".rank .rankrest").textContent()).replace(/\s+/g, " ");
-      assert.match(rest, /една група/, `no remainder of one to read: «${rest}»`);
+      assert.match(rest, /последната група/, `no remainder of one to read: «${rest}»`);
       assert.doesNotMatch(
         rest,
         /(?<!\d)1 (групи|groups)/,
@@ -1133,6 +1114,43 @@ test("every control on every page takes a thumb", { skip }, async () => {
     );
   }
   assert.ok(arrowsMeasured > 0, "no page drew a «↗» link alone, so none was measured");
+});
+
+test("every control on the calculator answers a click on its own middle", { skip }, async () => {
+  // The test above is a phone's. On a desk the basket is one line a row, and a
+  // hit area taller than its row lies over the row above: every «+» then opens
+  // the group under the one it is drawn beside, and nothing looks wrong.
+  for (const width of [1024, 1440]) {
+    await withApp(
+      async (page, errors) => {
+        await page.locator(".homeTog input").check();
+        const { measured, lost } = await page.evaluate(() => {
+          const masthead = document.querySelector("header.site");
+          const drawn = [
+            ...document.querySelectorAll("main :is(button, summary, select, input, a)"),
+          ].filter((el) => el.checkVisibility() && !el.closest("p"));
+          const lost = drawn.filter((el) => {
+            el.scrollIntoView({ block: "center" });
+            const b = el.getClientRects()[0];
+            const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+            return !(hit === el || el.contains(hit) || masthead.contains(hit));
+          });
+          return {
+            measured: drawn.length,
+            lost: lost.map(
+              (el) =>
+                `${el.tagName}.${el.className} «${el.ariaLabel || el.textContent.trim().slice(0, 30)}»`
+            ),
+          };
+        });
+        assert.ok(measured > 60, `${width}px drew ${measured} controls, so little was measured`);
+        assert.deepEqual(lost, [], `${width}px: ${lost.length} controls lie under another`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/",
+      { viewport: { width, height: 900 } }
+    );
+  }
 });
 
 test("the two marked links in the footer stay on one row", { skip }, async () => {

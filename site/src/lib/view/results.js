@@ -6,9 +6,8 @@
  * prints a rate no publisher stands behind. `headlineRate` therefore takes
  * only the headline payload: there is no parameter to hand it the categories
  * through. Savings are deflated by the published all-items index rather than
- * by the reader's basket, the ranked column has to add up to what the sentence
- * above it promises with the folded tail included, and the plain answer's
- * verdict is the one the pocket row took rather than a second opinion.
+ * by the reader's basket, and the ranked column has to add up to what the
+ * sentence above it promises with the folded tail included.
  *
  * One of the modules under `src/lib/view/`, paired with
  * `scripts/verify_view_results.mjs`; `docs/site.md` §"`src/lib/view/` — one
@@ -21,8 +20,8 @@ import {
   officialCumulativeSince2020,
   rateFor,
 } from "../mirror.js";
-import { allItemsIndexQuery, anchorKind, divisionRateState } from "./basket.js";
-import { rankRange } from "./payroll.js";
+import { percentSigned } from "../format.js";
+import { allItemsIndexQuery, divisionRateState } from "./basket.js";
 
 /**
  * Eurostat's official all-items 12-month rate, exactly as published.
@@ -133,6 +132,9 @@ export function savingsSince2020(cash, headline, categories) {
   return { ...cashErosion(cash, 0), cumulativePct: 0, basis: "none" };
 }
 
+/** What the savings card works its example on until a reader types a sum. */
+export const SAVINGS_EXAMPLE_EUR = 1000;
+
 /**
  * Which basket `off` is at a since-anchor, and Eurostat's all-items change over
  * the same window. Today's weights carried back past the December they are
@@ -162,8 +164,11 @@ export function averageBasketSince({ headline, categories, anchor }) {
   return { reweighted, allItems: url ? { pct: rateFor(headline, anchor), url } : null };
 }
 
-/** How many contribution rows the ranked view draws before folding the rest. */
-export const RANK_ROWS_SHOWN = 8;
+/**
+ * How many rows the ranked view draws before folding the rest: the ones that
+ * carry most of the figure, in a card that has to fit a laptop window whole.
+ */
+export const RANK_ROWS_SHOWN = 5;
 
 /**
  * Split `mirror.js#contributions` output into the rows the ranked view draws
@@ -171,7 +176,7 @@ export const RANK_ROWS_SHOWN = 8;
  *
  * The lead sentence over that list says the rows add up to exactly the user's
  * number, and `contributions` makes that true of all of them: Σ contributionPp
- * === π, exactly. The list is capped at eight rows for readability, though —
+ * === π, exactly. The list is capped for readability, though —
  * and on the default Bulgarian basket twelve divisions score above the
  * rendering threshold, so the visible column summed to 5.1 points against a
  * stated 5.4. The sentence was false on screen while every formula behind it
@@ -197,13 +202,8 @@ export function rankedSplit(ranked, limit = RANK_ROWS_SHOWN) {
 /**
  * Which of the seven pocket verdicts a raise and a real change land in.
  *
- * The states are decided here rather than in the row that names them because
- * two surfaces read them: `PocketRow`, which has a sentence for each of the
- * seven, and the answer block at the top of the results card, which collapses
- * the three near-zero cases into one. Two ladders of thresholds written a
- * screen apart drift, and the way they drift is silent — the summary at the
- * top saying the raise is ahead while the row below says it is level, over one
- * number that has not moved.
+ * Decided here rather than in `PocketRow`, which has a sentence for each of the
+ * seven, so a unit test can reach the thresholds.
  *
  * The ±1 pp dead zone has three insides on purpose. «Точно» is bound to
  * `pocket === 0` and nothing else: printed beside a figure reading «−0,3%» it
@@ -251,112 +251,34 @@ export function rentVerdict(sharePct) {
   return lineVerdict(sharePct, RENT_LINE_PCT);
 }
 
-/** @returns {'one'|'oneBottom'|'many'|'manyBottom'|'manyFromBottom'} */
-function standState(count, { low, high, bottom }) {
-  if (count < 2) return bottom ? "oneBottom" : "one";
-  if (!bottom) return "many";
-  return low === high ? "manyBottom" : "manyFromBottom";
-}
-
 /**
- * Which sentence states what the same life now costs, and the euro it carries.
+ * What the same life now costs, as an amount and the direction it moved.
  *
- * One sentence per window and per direction, because `extraPerMonth` is signed
- * and a rise word over a falling basket would print «≈ −12 € повече всеки месец».
- * The amount goes out unsigned for the words to carry the sign. Flat inside
- * `divisionRateState`'s band and where the euro rounds to nothing, since
- * «≈ 0 € повече» states a direction no figure on the page has.
+ * `extraPerMonth` is signed, and a rise word over a falling basket would print
+ * «≈ −12 € повече на месец», so the amount goes out unsigned for the words to
+ * carry the sign. Flat inside `divisionRateState`'s band and where the euro
+ * rounds to nothing, since «≈ 0 € повече» states a direction no figure on the
+ * page has.
  *
  * @param {object} args
- * @param {'y1'|number} args.anchor  the window, by `anchorKind`
- * @param {number} args.ratePct      the headline rate over that window
+ * @param {number} args.ratePct      the headline rate over the chosen window
  * @param {number} args.extraEur     `calc.extra`, signed
- * @returns {{key: string, eur: number} | null}  key is e.g. "y1Up", "euroFlat"
+ * @returns {{dir: 'up'|'down'|'flat', eur: number} | null}
  */
-export function costLine({ anchor, ratePct, extraEur }) {
+export function costLine({ ratePct, extraEur }) {
   const state = divisionRateState(ratePct);
   if (state === "unsaid" || !Number.isFinite(extraEur)) return null;
   const eur = Math.abs(extraEur);
-  const dir = state === "flat" || Math.round(eur) === 0 ? "Flat" : state === "up" ? "Up" : "Down";
-  return { key: anchorKind(anchor) + dir, eur };
+  return { dir: state === "flat" || Math.round(eur) === 0 ? "flat" : state, eur };
 }
 
 /**
- * The three things a reader arrives asking, as states rather than sentences.
+ * Whether Eurostat's published rate and the average basket's print differently.
  *
- * They arrive wanting to know whether their pay is keeping up, where that puts
- * them, and what is getting dearer or cheaper. Every figure behind those three
- * is already computed and already on the page — spread over three receipt rows
- * two to three screens down a phone. This decides WHICH of them can honestly
- * be stated and in what state; the component that renders it picks the words.
- *
- * **Two of the three refuse to speak, and that is the whole of what this
- * function is for.** `stand` needs `salaryAnswered`, not merely a rank: the
- * ladder is a claim about the reader in the second person, and a visitor on
- * €2,400 told on arrival that they out-earn a third of Sofia has been told
- * something false about themselves before typing a character — the rule
- * `PercentileRow` already keeps, restated here because a summary that outran
- * it would reintroduce the defect one screen higher up. `pay` needs a raise;
- * with none entered there is no real change to report and the clause asks for
- * one instead of computing over an absent number.
- *
- * `mover` reads the reader's OWN basket rows rather than the published
- * divisions, so a reader who has zeroed a slider is not told that the thing
- * they do not buy is what is rising fastest. Highest and lowest rate, not
- * biggest contribution: the headline block already names the group that adds
- * the most, and "what is getting dearer" is a different question from "what is
- * costing me most" — a small, fast-rising row answers the first and not the
- * second.
- *
- * `stand.state` names the sentence. A pay on the ladder's lowest rung has a
- * bound rather than a position (`view/payroll.js#rankRange`), so `oneBottom`
- * and `manyBottom` say "in the bottom", and `manyFromBottom` runs from that
- * bound to the highest earner's position.
- *
- * @param {object} args
- * @param {number} args.raise          nominal change in take-home, percent
- * @param {number} args.pocket         the same change in real terms, percent
- * @param {boolean} args.salaryAnswered  whether the reader replaced the placeholder
- * @param {Array<{ahead:number, bottom?:boolean}>} args.ranks  one ladder position per earner
- * @param {boolean} [args.ladderLoaded]  whether there is a ladder to rank against
- * @param {Array<{division:object, rate:number, share:number}>} args.ranked  contributions()
- * @returns {{pay:object, stand:object, mover:object}}
+ * The two differ by the December chain link, and on some months by a rounding
+ * no reader can see. A sentence offering to explain the gap is false over two
+ * figures that read the same, so it is asked of the digits on screen.
  */
-export function answerLine({
-  raise = NaN,
-  pocket = NaN,
-  salaryAnswered = false,
-  ranks = [],
-  ladderLoaded = true,
-  ranked = [],
-}) {
-  const positions = salaryAnswered ? (ranks ?? []) : [];
-  const span = rankRange(positions);
-  // Only rows the reader actually spends on. A division at share 0 contributes
-  // nothing to their number, so naming it as what is rising fastest describes
-  // somebody else's basket.
-  const spent = (ranked ?? []).filter((r) => r.share > 0);
-  const dearest = spent.length ? spent.reduce((b, r) => (r.rate > b.rate ? r : b)) : null;
-  const cheapest = spent.length ? spent.reduce((b, r) => (r.rate < b.rate ? r : b)) : null;
-  return {
-    pay: { state: pocketVerdictState(raise, pocket), pocketPct: pocket },
-    // "absent" before anything else: with no ladder there are no ranks either,
-    // and "unsaid" would ask for a salary that no answer could be read off.
-    stand: !ladderLoaded
-      ? { state: "absent", low: 0, high: 0, bottom: false }
-      : span
-        ? { state: standState(positions.length, span), ...span }
-        : { state: "unsaid", low: 0, high: 0, bottom: false },
-    mover: {
-      // Sign-gated in both directions: a basket where nothing has risen must
-      // not be told what rose fastest, and one where nothing has fallen must
-      // not be handed the least-bad row as a saving.
-      up:
-        dearest && dearest.rate > 0 ? { division: dearest.division, ratePct: dearest.rate } : null,
-      down:
-        cheapest && cheapest.rate < 0
-          ? { division: cheapest.division, ratePct: cheapest.rate }
-          : null,
-    },
-  };
+export function ratesPrintApart(headlinePct, averagePct) {
+  return percentSigned(headlinePct, 1, "en") !== percentSigned(averagePct, 1, "en");
 }

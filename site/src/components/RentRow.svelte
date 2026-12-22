@@ -3,6 +3,7 @@
   import { lang } from "../lib/stores.js";
   import { number, integer, ordinalDay } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
+  import JumpTo from "./JumpTo.svelte";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
@@ -17,8 +18,39 @@
   const strained = $derived(line.side !== "under");
 </script>
 
-<!-- RENT -->
-{#if calc.rent > 0}
+<!-- A share of pay needs a pay: against the example wage it would be a verdict
+     about somebody else's rent (P7). -->
+{#if calc.rent > 0 && !calc.earnersDirty}
+  <div class="r-row">
+    <div class="rr-t">
+      <JumpTo to="inSalary">
+        <span class="l-bg">{COPY.rentNoSalary.bg}</span>
+        <span class="l-en">{COPY.rentNoSalary.en}</span>
+      </JumpTo>
+    </div>
+  </div>
+{:else if !(calc.rent > 0)}
+  <!-- The line the answer will be measured against, in money, so the card says
+       something before there is a rent to measure. -->
+  {#if calc.mortCapEur > 0}
+    <div class="r-row">
+      <div class="rr-t">
+        <span class="l-bg">
+          {@html t(COPY.rentLineIs, "bg", {
+            s: fmt0(calc.householdNet),
+            c: fmt0(calc.mortCapEur),
+          })}
+        </span>
+        <span class="l-en">
+          {@html t(COPY.rentLineIs, "en", {
+            s: fmt0(calc.householdNet),
+            c: fmt0(calc.mortCapEur),
+          })}
+        </span>
+      </div>
+    </div>
+  {/if}
+{:else}
   <div class="r-row">
     <div class="rr-top">
       <span class="rr-k">
@@ -26,25 +58,6 @@
       </span>
       <span class="rr-v mono" style="color: {strained ? 'var(--erode)' : 'var(--real-ink)'}">
         {fmt(line.shown, 0)}%
-      </span>
-    </div>
-    <!-- The rent row's "you entered €X" line, mirroring the
-         mortgage row. Wrapped in {@html} because the copy carries
-         <b>...</b> markup. -->
-    <div class="rr-t">
-      <span class="l-bg">
-        {@html t(calc.hasHousehold ? COPY.rentEnteredHousehold : COPY.rentEntered, "bg", {
-          r: fmt0(calc.rent),
-          p: fmt(line.shown, 0),
-          s: fmt0(calc.householdNet),
-        })}
-      </span>
-      <span class="l-en">
-        {@html t(calc.hasHousehold ? COPY.rentEnteredHousehold : COPY.rentEntered, "en", {
-          r: fmt0(calc.rent),
-          p: fmt(line.shown, 0),
-          s: fmt0(calc.householdNet),
-        })}
       </span>
     </div>
     <!-- The burden line: {p}% / {dir} / {drama} are computed here

@@ -35,7 +35,7 @@ grouped into **13 categories** by a standard classification called **ECOICOP**
 (`CP01`…`CP13`): CP01 food, CP04 utilities and rent, CP07 transport and fuel,
 and so on. **The app's 13 sliders are exactly these 13 categories.** Each splits
 again into sub-groups — transport is buying a car, running a car, tickets,
-deliveries — and *"show more detail"* lets you set your own split. That matters:
+deliveries — and the "+" beside a group lets you set your own split. That matters:
 someone who takes the bus daily and someone who fills a tank weekly face very
 different transport inflation, even though the national average lumps them
 together.

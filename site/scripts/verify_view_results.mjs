@@ -7,9 +7,8 @@
  * prints a rate no publisher stands behind. Savings are deflated by Eurostat's
  * own index rather than by the reader's basket, so «what your cash lost» stays
  * a fact about the currency. The ranked column has to add up to what the
- * sentence above it claims, folded tail included. And the plain answer's
- * verdict has to be the same verdict the row beside it took: one state over a
- * ±1pp dead zone prints «точно на нула» beside a figure reading «−0,3%».
+ * sentence above it claims, folded tail included. And the answer in euro keeps
+ * the sign out of the digits, where the words already carry it.
  *
  * One of the `verify_view_*.mjs` suites; `docs/testing-strategy.md` §"Where a
  * test belongs" says which of them a new case goes in.
@@ -26,7 +25,7 @@ import {
   rankedSplit,
   pocketVerdictState,
   costLine,
-  answerLine,
+  ratesPrintApart,
   lineVerdict,
   rentVerdict,
   RANK_ROWS_SHOWN,
@@ -396,153 +395,25 @@ test("pocketVerdictState reads a pay cut and a frozen wage as their own states",
   }
 });
 
-test("costLine gives falling prices their own sentence, and the words the sign", () => {
+test("costLine gives falling prices their own direction, and the words the sign", () => {
   // A basket weighted onto falling groups makes `extra` negative, and a rise
   // sentence over it printed «≈ −12 € повече всеки месец». The amount leaves
   // unsigned, so no sentence can print a minus beside a direction word.
-  assert.deepEqual(costLine({ anchor: "y1", ratePct: 4.2, extraEur: 71.4 }), {
-    key: "y1Up",
-    eur: 71.4,
-  });
-  assert.deepEqual(costLine({ anchor: "y1", ratePct: -0.8, extraEur: -12.3 }), {
-    key: "y1Down",
-    eur: 12.3,
-  });
-  // Each window keeps its own name: «от 2025 насам» calls the months since the
-  // changeover a year (`anchorKind`).
-  assert.equal(costLine({ anchor: 2020, ratePct: 38, extraEur: 520 }).key, "yearUp");
-  assert.equal(costLine({ anchor: 2025, ratePct: -0.3, extraEur: -4 }).key, "euroDown");
+  assert.deepEqual(costLine({ ratePct: 4.2, extraEur: 71.4 }), { dir: "up", eur: 71.4 });
+  assert.deepEqual(costLine({ ratePct: -0.8, extraEur: -12.3 }), { dir: "down", eur: 12.3 });
   // Flat where the rate prints as 0,0% and where the euro rounds to nothing:
   // «≈ 0 € повече» names a direction the page shows no figure for.
-  assert.equal(costLine({ anchor: "y1", ratePct: 0.04, extraEur: 0.7 }).key, "y1Flat");
-  assert.equal(costLine({ anchor: 2020, ratePct: 0.2, extraEur: 0.4 }).key, "yearFlat");
-  assert.equal(costLine({ anchor: 2025, ratePct: -0.2, extraEur: -0.49 }).key, "euroFlat");
-  assert.equal(costLine({ anchor: "y1", ratePct: NaN, extraEur: 10 }), null);
-  assert.equal(costLine({ anchor: "y1", ratePct: 3, extraEur: NaN }), null);
+  assert.equal(costLine({ ratePct: 0.04, extraEur: 0.7 }).dir, "flat");
+  assert.equal(costLine({ ratePct: 0.2, extraEur: 0.4 }).dir, "flat");
+  assert.equal(costLine({ ratePct: -0.2, extraEur: -0.49 }).dir, "flat");
+  assert.equal(costLine({ ratePct: NaN, extraEur: 10 }), null);
+  assert.equal(costLine({ ratePct: 3, extraEur: NaN }), null);
 });
 
-test("the plain answer ranks nobody who has not typed a salary", () => {
-  // The ladder is a claim about the READER, in the second person. A visitor on
-  // €2,400 told on arrival that they out-earn a third of Sofia has been told
-  // something false about themselves before typing a character, and no caveat
-  // rescues it — the rule `PercentileRow` keeps in its corner. The answer block
-  // sits a screen ABOVE that row, so it has to keep the same rule or the defect
-  // simply moves up the page.
-  const ranks = [{ ahead: 34 }];
-  const untouched = answerLine({ salaryAnswered: false, ranks, ranked: [] });
-  assert.equal(untouched.stand.state, "unsaid");
-  assert.equal(untouched.stand.low, 0);
-
-  const answered = answerLine({ salaryAnswered: true, ranks, ranked: [] });
-  assert.equal(answered.stand.state, "one");
-  assert.equal(answered.stand.low, 34);
-});
-
-test("the plain answer has no standing to state without a ladder", () => {
-  // No ladder means no ranks, which is also what an untyped salary looks like.
-  // Told apart here, because the two want opposite things from the reader:
-  // one is answered by typing a salary and the other by nothing they can do.
-  const gone = answerLine({ salaryAnswered: true, ranks: [], ladderLoaded: false, ranked: [] });
-  assert.equal(gone.stand.state, "absent");
-  const idle = answerLine({ salaryAnswered: false, ranks: [], ladderLoaded: false, ranked: [] });
-  assert.equal(idle.stand.state, "absent");
-  const unanswered = answerLine({ salaryAnswered: true, ranks: [], ranked: [] });
-  assert.equal(unanswered.stand.state, "unsaid");
-});
-
-test("the plain answer states a household's position as a range", () => {
-  // The rungs are individual full-time earnings, so there is no single
-  // position for a household to occupy and no non-arbitrary way to pick one
-  // earner to speak for it. «Пред 34-62%» is true about where these people
-  // sit; any single figure in that sentence is not.
-  const many = answerLine({
-    salaryAnswered: true,
-    ranks: [{ ahead: 62 }, { ahead: 34 }, { ahead: 51 }],
-    ranked: [],
-  });
-  assert.equal(many.stand.state, "many");
-  assert.equal(many.stand.low, 34);
-  assert.equal(many.stand.high, 62);
-});
-
-test("the plain answer says «in the bottom» for a pay on the lowest rung", () => {
-  // A pay on the floored rung has a bound, not a position
-  // (`mirror.js#ladderPosition`), and «пред 10%» over it claims a lead over
-  // the people paid the same. Each sentence has its own state.
-  const floor = { ahead: 10, bottom: true };
-  const state = (ranks) => answerLine({ salaryAnswered: true, ranks, ranked: [] }).stand;
-  assert.equal(state([floor]).state, "oneBottom");
-  assert.equal(state([floor, floor]).state, "manyBottom");
-  const from = state([{ ahead: 41, bottom: false }, floor]);
-  assert.deepEqual([from.state, from.low, from.high], ["manyFromBottom", 10, 41]);
-  assert.equal(state([{ ahead: 41, bottom: false }]).state, "one");
-});
-
-test("the plain answer names movers out of the reader's own basket", () => {
-  // A division the reader spends nothing on contributes nothing to their
-  // number, so naming it as what is rising fastest describes somebody else's
-  // life — and the whole card is about theirs.
-  const div = (name) => ({ bg_name: name, en_name: name });
-  const ranked = [
-    { division: div("not mine"), rate: 40, share: 0 },
-    { division: div("transport"), rate: 11, share: 0.2 },
-    { division: div("food"), rate: 4, share: 0.3 },
-    { division: div("phones"), rate: -5, share: 0.1 },
-  ];
-  const answer = answerLine({ salaryAnswered: true, ranked });
-  assert.equal(answer.mover.up.division.bg_name, "transport");
-  assert.equal(answer.mover.up.ratePct, 11);
-  assert.equal(answer.mover.down.division.bg_name, "phones");
-});
-
-test("the plain answer invents no mover where the basket has none", () => {
-  // Both directions are sign-gated. A basket where nothing fell must not be
-  // handed its least-bad row as a saving, and one where nothing rose must not
-  // be told what rose fastest — «поевтинява: транспорт (+4,0%)» is a false
-  // sentence built out of correct arithmetic.
-  const div = (name) => ({ bg_name: name, en_name: name });
-  const allUp = answerLine({
-    ranked: [
-      { division: div("food"), rate: 4, share: 0.5 },
-      { division: div("rent"), rate: 2, share: 0.5 },
-    ],
-  });
-  assert.ok(allUp.mover.up);
-  assert.equal(allUp.mover.down, null);
-
-  const allDown = answerLine({
-    ranked: [
-      { division: div("phones"), rate: -5, share: 0.5 },
-      { division: div("tech"), rate: -7, share: 0.5 },
-    ],
-  });
-  assert.equal(allDown.mover.up, null);
-  assert.equal(allDown.mover.down.division.bg_name, "tech");
-
-  const empty = answerLine({});
-  assert.equal(empty.mover.up, null);
-  assert.equal(empty.mover.down, null);
-  assert.equal(empty.stand.state, "unsaid");
-  assert.equal(empty.pay.state, "unsaid");
-});
-
-test("the plain answer takes its pay verdict from the same states as the row", () => {
-  // Two ladders of thresholds a screen apart drift silently: the summary
-  // calling a raise ahead while the row below calls it level, over a number
-  // neither of them moved. This asserts they are one function rather than two
-  // that happen to agree today.
-  for (const [raise, pocket] of [
-    [6, 2],
-    [2, -2],
-    [5, 0.4],
-    [0, -5],
-    [-3, 1],
-    [NaN, NaN],
-  ]) {
-    assert.equal(
-      answerLine({ raise, pocket }).pay.state,
-      pocketVerdictState(raise, pocket),
-      `the answer block decided ${raise}/${pocket} for itself`
-    );
-  }
+test("the gap to the official rate is explained only where two digits differ", () => {
+  // The link «защо не е колкото официалната» sits under two printed figures.
+  // Over 6,0% and 6,0% it promises an answer to a question nobody can ask.
+  assert.equal(ratesPrintApart(5.97, 6.04), false);
+  assert.equal(ratesPrintApart(5.94, 5.96), true);
+  assert.equal(ratesPrintApart(6, 6.1), true);
 });

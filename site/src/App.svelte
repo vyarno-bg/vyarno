@@ -38,6 +38,9 @@
   import PayField from "./components/PayField.svelte";
   import InputsCard from "./components/InputsCard.svelte";
   import ResultsCard from "./components/ResultsCard.svelte";
+  import MoreAnswers from "./components/MoreAnswers.svelte";
+  import MethodDrawer from "./components/MethodDrawer.svelte";
+  import ShareCard from "./components/ShareCard.svelte";
   import CalcWait from "./components/CalcWait.svelte";
   import ToolTiles from "./lib/ToolTiles.svelte";
   import { DIRECTORY, TOOLS } from "./lib/nav.js";
@@ -58,10 +61,9 @@
    * one build from one set of files.
    *
    * `prerender` turns off the one region that is not the payloads' to decide:
-   * the calculator. Its output follows what the reader typed, and the €900 in
-   * the pay field is a placeholder the copy asks them to replace rather than a
-   * survey figure (docs/principles.md P7) — so a result computed from it is an
-   * answer to a question nobody asked, served to whoever reads the HTML.
+   * the calculator. Its output follows what the reader typed, and until they
+   * type it is an example on НСИ's average wage: served, it would be an answer
+   * to a question nobody asked, in front of whoever reads the HTML.
    * `docs/seo.md` §"The rule" is the whole reasoning.
    */
   const { prerender = false, payloads = null, servedLang = null } = $props();
@@ -150,8 +152,8 @@
    * т. 2, and `stores.js`'s header carries the argument).
    *
    * **A pending restore holds the write off, and that is not an optimisation.**
-   * Until `saved` has been applied, this object is the app's defaults — the €900
-   * placeholder, the official basket — and writing them over the reader's own
+   * Until `saved` has been applied, this object is the app's defaults (no pay,
+   * the official basket) and writing them over the reader's own
    * figures loses those figures to the very state they were kept for: a fetch
    * that failed renders no calculator, so nothing can restore them and nobody
    * can retype them.
@@ -262,35 +264,39 @@
         </p>
       </div>
     {:else}
-      <!-- Three grid children, not two, and the order here is the phone's
-           order: ask, answer, refine. `card.css` puts the pay field and the
-           rest of the inputs back into one column on a wide screen, with the
-           seam between them closed, so the desktop layout is the two cards it
-           has always been. -->
+      <!-- Ask, answer, refine: the phone's order, and `card.css` puts the pay
+           field and the basket in one column on a wide screen with the answer
+           staying in view beside them. -->
       <div class="m-grid">
         <div class="m-col">
           <PayField {calc} />
-          <InputsCard {calc} {regionChoices} />
+          <InputsCard {calc} />
         </div>
-        <ResultsCard {calc} {cityPriceDated} />
+        <ResultsCard {calc} />
       </div>
+      <MoreAnswers {calc} {regionChoices} {cityPriceDated} />
+      <!-- Inside this branch, above everything the build serves: what is drawn
+           under the strip has to be there from the first paint, or it moves
+           whoever is already reading. -->
+      <MethodDrawer
+        bind:open={calc.drawerOpen}
+        anchor={calc.anchor}
+        categories={calc.categories}
+        openDivisions={calc.openDivisions}
+        splitFor={calc.splitFor}
+        divisionSharePct={calc.divisionSharePct}
+        rateForDivision={calc.rateForDivision}
+        downPayPct={calc.downPayPct}
+        cashEroded={calc.cashEroded}
+        estatCatUrl={calc.estatCatUrl}
+      />
+      <ShareCard share={calc.share} />
     {/if}
 
-    <!-- The national strip is OUTSIDE the branch above, and that is the whole
-         of what the build serves a crawler. Every prop it takes is decided by
-         a published payload with no reader input anywhere in the chain, so it
-         renders the same at build time as it does in the reader's tab — and
-         each card carries its own source, its reference period and a verify
-         link, which is what makes a stale one visibly stale (P3, P4).
-
-         Gated on the payloads and not on `prerender`, so the strip appears
-         under exactly one condition rather than under two that can disagree —
-         and moving it inside the branch above would tie a country reference to
-         whether the reader's own region is being rendered. -->
     <!-- Every other tool, under the calculator's answer: a reader who has just
          seen what their own life costs is the one most likely to ask what
          their pay takes home or what a home costs. Outside the branch above
-         for the strip's reason below, so the build serves it to a crawler. -->
+         so that the build serves it to a crawler. -->
     <section class="more" aria-labelledby="more-h">
       <div class="more-head">
         <h2 id="more-h">
@@ -302,6 +308,17 @@
       <ToolTiles {tools} figures={toolFigures(calc.data, calc.today)} />
     </section>
 
+    <!-- The national strip is OUTSIDE the calculator's branch, and that is the whole
+         of what the build serves a crawler. Every prop it takes is decided by
+         a published payload with no reader input anywhere in the chain, so it
+         renders the same at build time as it does in the reader's tab — and
+         each card carries its own source, its reference period and a verify
+         link, which is what makes a stale one visibly stale (P3, P4).
+
+         Gated on the payloads and not on `prerender`, so the strip appears
+         under exactly one condition rather than under two that can disagree —
+         and moving it inside that branch would tie a country reference to
+         whether the reader's own region is being rendered. -->
     {#if calc.dataReady && calc.categories.length > 0}
       <NationalStrip
         categories={calc.categories}
@@ -355,6 +372,10 @@
      is the offset that makes the skip link land the reader on visible content. */
   #main {
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
+  }
+  /* Clear of the strip above it, and of the band's rule below. */
+  .calc > :global(details.how) {
+    margin: 30px 0 22px;
   }
   /* In the national strip's register, which is the section under it. */
   .more {
@@ -442,14 +463,20 @@
     line-height: 1.1;
     margin: 0 0 8px;
   }
-  /* The measure, because the window is 1120px wide above the two cards and one
-     sentence across it is a line a reader loses their place in. */
+  /* The measure: one sentence across the whole frame is a line a reader loses
+     their place in. */
   .lede {
     max-width: var(--measure);
     margin: 0 0 16px;
     font-size: var(--fs-lead);
     line-height: 1.45;
     color: var(--ink-2);
+  }
+  /* Two short sentences here, and the measure broke the second in half. */
+  @media (min-width: 1024px) {
+    .lede {
+      max-width: none;
+    }
   }
   /* A 360x740 phone has to reach the salary field AND the first answer under
      it without a scroll, so the gap above the title is the one to give up. */

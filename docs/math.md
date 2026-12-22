@@ -1002,15 +1002,15 @@ against the median is two published numbers, and "the average sits near the Nth
 rung" is read off modelled ones.
 
 **The card states the skew in words and puts no level on screen.** A reader is
-told that the average sits above the middle and why — half of employees earn
-less than the median — without a second figure beside it to do arithmetic with.
+told that the average is not the middle and why, a few very high salaries
+pulling it up, without a second figure beside it to do arithmetic with.
 The rung is computed and the copy attributes it to us. The median-to-mean ratio makes the same point one
 step further from the evidence, and stating both put two of our own percentages
 in a four-line caveat that a reader has to hold at once. Two published levels
 are easier to check than a ratio between them and easier to read than either.
-`COPY.sectorAverageFlatters` attributes the rung to us and dates the survey, and
-`verify_copy.mjs` §"the calibration states the skew in words and puts no level on
-screen" fails if either goes.
+`verify_copy.mjs` §"the average is said not to be the middle, in words and with no
+level" fails if a level or a digit reaches the sentence, or if it stops being
+gated on the published pair.
 
 What the modelling can and cannot move: a different interpolation between the
 published median and D9 shifts the rung by a few points, and cannot put the mean

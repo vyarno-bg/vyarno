@@ -2,8 +2,7 @@
   The calculator's place, served by the build, which has no reader to compute
   for (`App.svelte`, the `prerender` prop). Without it the country strip sat
   under the heading on first paint and the mount put screens of cards above it.
-  A window tall, so what follows starts below the first screen either way; its
-  first card opens as the pay card does, so the promise is already in place.
+  A window tall, so what follows starts below the first screen either way.
 -->
 <script>
   import { COPY } from "$lib/content.js";
@@ -13,12 +12,26 @@
   const { waiting = false } = $props();
 </script>
 
+<!-- The pay card's own words as grey bars: they wrap where the real ones will
+     at every width and text size, so the promise under them does not move.
+     Drawn by the stylesheet, because text here is text a crawler indexes. -->
+{#snippet bars(copy)}
+  <span class="l-bg bars" data-k={copy.bg}></span>
+  <span class="l-en bars" data-k={copy.en}></span>
+{/snippet}
+
 <div class="m-grid wait">
-  <div class="m-card ask">
-    <span class="shape head" aria-hidden="true"></span>
+  <div class="m-card m-pay">
+    <p class="ask ghost" aria-hidden="true">{@render bars(COPY.netPay)}</p>
+    <div class="seg ghost" aria-hidden="true">
+      <span class="segbtn">{@render bars(COPY.basisNet)}</span>
+      <span class="segbtn">{@render bars(COPY.basisGross)}</span>
+    </div>
+    <div class="field ghost" aria-hidden="true">
+      <div class="box"></div>
+      <span class="earner-add add">{@render bars(COPY.earnerAdd)}</span>
+    </div>
     <PrivacyLine />
-    <span class="shape label" aria-hidden="true"></span>
-    <span class="shape box" aria-hidden="true"></span>
     <!-- Without scripts this page is the heading, this card and the country's
          figures, and the reader is owed the reason at the place the calculator
          is missing from, not under the footer. -->
@@ -29,7 +42,7 @@
       </p>
     </noscript>
   </div>
-  <div class="m-card answer" aria-hidden="true">
+  <div class="m-card answer ghost" aria-hidden="true">
     <span class="shape figure"></span>
     <span class="shape line"></span>
     <span class="shape line short"></span>
@@ -48,40 +61,32 @@
   .wait {
     min-height: 100vh;
     min-height: 100svh;
-    align-items: stretch;
+    align-content: start;
   }
-  /* The pay card's own row rhythm (`PayField.svelte`), so the promise lands on
-     the line it will be drawn on once the card is real. */
-  .ask {
-    display: flex;
-    flex-wrap: wrap;
-    align-content: flex-start;
-    align-items: center;
+  .bars::before {
+    content: attr(data-k);
+    color: transparent;
+    background: var(--line);
+    border-radius: 3px;
+  }
+  .seg.ghost {
+    border-color: var(--line);
+  }
+  .box {
+    border: 2px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .add.add {
+    border-color: transparent;
   }
   .shape {
     display: block;
     border-radius: 3px;
     background: var(--line);
   }
-  .head {
-    width: 7.5rem;
-    height: 0.75rem;
-    /* The net/gross switch sets the real row's height. */
-    margin: 12px calc(100% - 7.5rem) 12px 0;
-  }
-  .label {
-    width: 9rem;
-    height: 0.75rem;
-    margin: 4px calc(100% - 9rem) 10px 0;
-  }
-  .box {
-    flex: 1 0 100%;
-    height: 42px;
-    background: none;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-  }
+  /* After the pay card, which a phone's `order` moves past what has none. */
   .answer {
+    order: 1;
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -99,21 +104,17 @@
   }
   .nojs {
     flex: 1 0 100%;
-    margin: 16px 0 0;
+    margin: 8px 0 0;
     font-size: var(--fs-body);
     line-height: 1.5;
     color: var(--ink);
   }
   .status {
+    order: 1;
     grid-column: 1 / -1;
     margin: 0;
     font-size: var(--fs-small);
     color: var(--muted);
-  }
-  @media (max-width: 820px) {
-    .wait {
-      grid-template-rows: auto 1fr;
-    }
   }
   /* A reader without scripts is not waiting for anything: the outlines of
      cards that will never arrive are a promise, and a window of empty room
@@ -124,8 +125,7 @@
     .wait {
       min-height: 0;
     }
-    .shape,
-    .answer {
+    .ghost {
       display: none;
     }
   }

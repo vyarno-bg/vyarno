@@ -244,6 +244,34 @@ export function taxWedgePanel({ payroll, pay }) {
 }
 
 /**
+ * One pay cut in three, for the sentence and the bar that say it in euro.
+ *
+ * `keepPer100` is what reaches the person out of the next €100 gross: the
+ * marginal rate, which stops being the average one above the ceiling. Null for
+ * a household, whose next €100 depends on whose contract it lands on.
+ *
+ * @param {object} args
+ * @param {ReturnType<typeof payslipPanel>} args.payslip
+ * @param {{capGross:number, marginalBelowPct:number, marginalAbovePct:number}} args.wedge
+ */
+export function paySplit({ payslip, wedge }) {
+  if (!payslip) return null;
+  const { gross, net, insurance, tax, totalDeductions: taken, earners } = payslip;
+  // A raise that crosses the ceiling is insured up to it and only taxed above.
+  const insured = Math.min(100, Math.max(0, wedge.capGross - gross));
+  const taken100 =
+    (insured * wedge.marginalBelowPct + (100 - insured) * wedge.marginalAbovePct) / 100;
+  return {
+    gross,
+    net,
+    insurance,
+    tax,
+    taken,
+    keepPer100: earners.length === 1 ? 100 - taken100 : null,
+  };
+}
+
+/**
  * Every earner's monthly NET take-home, whichever basis they were typed in.
  *
  * **The one place a gross becomes a net**, and therefore the only thing the
@@ -268,6 +296,26 @@ export function netsOf(pay, payroll) {
     if (!Number.isFinite(v) || v <= 0) return null;
     return pay?.basis === "gross" ? bgNetSalary(v, params).net : v;
   });
+}
+
+/**
+ * The pay the page is worked out for: what the reader typed, or until they do,
+ * the country's average wage as a worked example.
+ *
+ * The example is НСИ's published gross, never a round number of ours: a box
+ * left empty (docs/principles.md P7) and an answer that shows what the answer
+ * looks like need the same figure on both sides of the toggle, so it goes out
+ * in the basis it was published in. With no wage published there is no example
+ * and the reader's own empty pay comes back.
+ *
+ * @param {object} args
+ * @param {{basis:'net'|'gross', amounts:Array<number|null|undefined>}} args.pay
+ * @param {boolean} args.answered     whether any pay box holds a figure
+ * @param {number} args.anchorGross   `view/country.js#payLadder`'s average gross
+ */
+export function payOrExample({ pay, answered, anchorGross }) {
+  if (answered || !(anchorGross > 0)) return pay;
+  return { basis: "gross", amounts: [anchorGross] };
 }
 
 /**

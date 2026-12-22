@@ -920,7 +920,8 @@ Verified against the code on 2026-07-30 and corrected where it did not hold.
   «forget everything on this device» button sits beside it, and switching off
   deletes the key in the same action. Notice version 1.4 carries it in its own
   section, per the notice's own rule that anything leaving something in the
-  reader's browser changes the version in the same release.
+  reader's browser changes the version in the same release. Version 1.12 names
+  the switch by where it sits, under the basket, and quotes no heading.
 - **`vyarno_carry` is the same figures for the length of a language switch**,
   and only while the switch above is off, plus what `/salary/`, `/sdelka/` and
   `/credit/` hold, which is stored nowhere else and so always goes across. The other
