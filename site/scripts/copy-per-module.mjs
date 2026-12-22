@@ -10,14 +10,15 @@
  * A use this cannot read stops the build. A name it missed would be a blank
  * line on the page, which nothing else on the way there would notice.
  */
-import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { COPY } from "../src/lib/content.js";
 import { SHARE_CARD_COPY_KEYS } from "../src/lib/share-card.js";
 import { SHARE_COPY_KEYS } from "../src/lib/view/share.js";
 
-const SRC = fileURLToPath(new URL("../src", import.meta.url));
-const CONTENT = resolve(SRC, "lib/content.js");
+// Vite names a module with forward slashes on every system, and a path that
+// never matches one is a build that splits nothing and says so nowhere.
+const SRC = `${fileURLToPath(new URL("../src", import.meta.url)).replaceAll("\\", "/")}/`;
+const CONTENT = `${SRC}lib/content.js`;
 
 /** The modules that hand the object on whole, and every name it is asked for there. */
 const WHOLE = {
@@ -69,7 +70,7 @@ export function copyPerModule() {
       }
       if (!from.length) return null;
       const [{ node, spec }] = from;
-      const file = relative(SRC, id).replaceAll("\\", "/");
+      const file = id.slice(SRC.length);
       const { names, whole } = namesUsed(ast, spec.local.name);
       if (whole && !WHOLE[file]) {
         this.error(`${file} uses COPY other than as COPY.name: name it in copy-per-module.mjs`);
