@@ -659,6 +659,7 @@
                 <th
                   scope="col"
                   class="num"
+                  class:chosen={w === win}
                   data-w={w}
                   aria-sort={w === win && sort === "rise"
                     ? "descending"
@@ -1210,6 +1211,22 @@
   @media screen and (min-width: 640px) {
     .plist :global(td[style]) {
       width: 9rem;
+    }
+  }
+  /* Set from the head, or every row that arrives late widens a column under the
+     rows already read. In em, so that with bigger text the figures set them. */
+  @media screen and (min-width: 40em) {
+    .plist {
+      table-layout: fixed;
+    }
+    .plist thead .num {
+      width: 13%;
+    }
+    .plist thead .num.chosen {
+      width: 9rem;
+    }
+    .plist thead .lnk {
+      width: 44px;
     }
   }
   .plist :global(tr.part th) {

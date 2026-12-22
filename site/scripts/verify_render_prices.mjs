@@ -355,6 +355,36 @@ const tinted = (page) =>
       .map((tr) => tr.id)
   );
 
+test("a row that arrives late moves no column of the long table", { skip }, async () => {
+  // On a slow line the rows come in parts and each part is drawn. With the rest
+  // of them taken away the columns have to stand where they stand with all.
+  for (const path of ["/ceni/", "/en/ceni/"]) {
+    await withApp(
+      async (page) => {
+        for (const width of [768, 1024, 1280]) {
+          await page.setViewportSize({ width, height: 800 });
+          const [all, few] = await page.evaluate(() => {
+            const heads = () =>
+              [...document.querySelectorAll("#list thead th")].map((th) =>
+                Math.round(th.getBoundingClientRect().left)
+              );
+            const table = document.getElementById("list");
+            const whole = table.innerHTML;
+            const at = heads();
+            [...table.tBodies].slice(1).forEach((body) => body.remove());
+            const before = heads();
+            table.innerHTML = whole;
+            return [at, before];
+          });
+          assert.deepEqual(few, all, `${path} at ${width}`);
+        }
+      },
+      path,
+      { javaScriptEnabled: false }
+    );
+  }
+});
+
 // The served page is in the ranked order and the live one may not be, so the
 // browser's own jump to the fragment is lost at the swap; each case loses it
 // on purpose, and what is asserted is that the bootstrap puts the reader back.
