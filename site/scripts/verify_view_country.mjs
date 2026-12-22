@@ -119,6 +119,29 @@ test("the wedge ladder carries the ДВ issue the four figures are cited by", ()
   assert.equal(moved.gazetteDate, "2027-01-09");
 });
 
+test("the ceiling, the tax and the minimum wage each carry the act that prints them", () => {
+  if (!PAYROLL) return;
+  const own = {
+    ceilingGazette: "max_insurable_income_source",
+    incomeTaxGazette: "income_tax_rate_source",
+    minWageGazette: "min_wage_gross_source",
+  };
+  const ladder = systemWedgeLadder({ payroll: PAYROLL });
+  for (const [act, key] of Object.entries(own)) {
+    const source = PAYROLL[key];
+    assert.deepEqual(
+      ladder[act],
+      { issue: source.gazette_issue, date: source.gazette_date, url: source.source_url },
+      `${act} is not ${key}`
+    );
+    // No act, or half of one, and the caption falls back to the set's.
+    for (const broken of [undefined, { ...source, gazette_date: null }]) {
+      const without = systemWedgeLadder({ payroll: { ...PAYROLL, [key]: broken } });
+      assert.equal(without[act], null, `${act} is cited from half a source`);
+    }
+  }
+});
+
 test("the wedge ladder always has a rung ON the ceiling, and it is the peak", () => {
   // The curve's only kink is at the ceiling: below it the effective rate is
   // constant, above it every further euro is taxed at less than the average so
@@ -906,6 +929,9 @@ test("each first-screen tile reads its own payload's field", () => {
   // The decree that sets the figure, which is not the issue the year's set is in.
   assert.equal(first.minWage.gazette.issue, FIRST.payroll.min_wage_gross_source.gazette_issue);
   assert.equal(first.minWage.sourceUrl, FIRST.payroll.min_wage_gross_source.source_url);
+  // And never that issue: ЗБДОО does not print a minimum wage.
+  const bare = { ...FIRST.payroll, min_wage_gross_source: undefined };
+  assert.equal(countryFirstScreen({ ...FIRST, payroll: bare }).minWage.gazette, null);
 
   const u = FIRST.unemployment;
   assert.equal(first.unemployment.value, u.value);

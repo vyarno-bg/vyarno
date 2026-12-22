@@ -113,6 +113,20 @@ export function nationalRow(payload) {
 export const WEDGE_LADDER_LEVELS = Object.freeze([1000, 2000, 3000, 5000]);
 
 /**
+ * The act that prints one payroll figure, or null where the payload names none.
+ * Half a citation is none: ДВ's archive is searched by the issue and its date.
+ *
+ * @typedef {{issue:number, date:string, url:string|null}} Act
+ * @param {object|undefined} source  one of payroll.json's `*_source` blocks
+ * @returns {Act|null}
+ */
+function ownAct(source) {
+  return Number.isInteger(source?.gazette_issue) && source.gazette_date
+    ? { issue: source.gazette_issue, date: source.gazette_date, url: source.source_url || null }
+    : null;
+}
+
+/**
  * What the tax wedge takes at a ladder of gross salaries — the SYSTEM's curve.
  *
  * `taxWedgePanel` above answers the same question about the person at the
@@ -132,13 +146,13 @@ export const WEDGE_LADDER_LEVELS = Object.freeze([1000, 2000, 3000, 5000]);
  * the same constraint as `taxWedgePanel` and `payslipPanel` — a caller who
  * cannot hand over rates cannot hand over last year's.
  *
- * **The ДВ citation travels with the four figures it dates.** `source_url` is
- * the gazette's landing page and can be nothing else — their permalinks are
- * built from a session-side id the issue number does not yield — so under P9
- * the caption carries the instrument instead of reaching it, and «бр. 68 от
- * 28.07.2026» is what a reader searches ДВ's archive with. Both fields are
- * null together where the entry's parameters come from several acts, and the
- * caption falls back to the year the set is in force for.
+ * **Each figure travels with the act that prints it.** ЗБДОО sets the ceiling
+ * and neither the tax nor the minimum wage, so a set's one issue is wrong for
+ * two of the four. `ceilingGazette`, `incomeTaxGazette` and `minWageGazette`
+ * are each figure's own, with the link to the material itself, because ДВ's
+ * permalinks cannot be built from an issue number. `gazetteIssue` stands in for
+ * the ceiling's alone, and is null with its date where the set comes from
+ * several acts; any other figure without an act is dated by its year.
  *
  * @param {object} args
  * @param {object|null} args.payroll  data.payroll (payroll.json), unmodified
@@ -146,7 +160,8 @@ export const WEDGE_LADDER_LEVELS = Object.freeze([1000, 2000, 3000, 5000]);
  * @returns {{effectiveYear:number|null, maxInsurable:number,
  *            contributionRatePct:number, incomeTaxRatePct:number,
  *            minWageGross:number, gazetteIssue:number|null,
- *            gazetteDate:string, minWageGazette:{issue:number, date:string}|null,
+ *            gazetteDate:string, ceilingGazette:Act|null,
+ *            incomeTaxGazette:Act|null, minWageGazette:Act|null,
  *            rungs:Array<{gross:number, net:number, deductions:number,
  *                         effectivePct:number, marginalPct:number,
  *                         atCeiling:boolean, overCeiling:boolean}>}}
@@ -168,16 +183,9 @@ export function systemWedgeLadder({ payroll, grossLevels = WEDGE_LADDER_LEVELS }
     contributionRatePct: 100 * params.totalEmployeeRate,
     incomeTaxRatePct: 100 * params.incomeTaxRate,
     minWageGross: params.minWageGross,
-    // Set only where a decree moved the minimum wage ahead of its year's set
-    // (`payrollInForce`): then the set's issue above is not where it is printed.
-    minWageGazette:
-      Number.isInteger(payroll?.min_wage_gross_source?.gazette_issue) &&
-      payroll.min_wage_gross_source.gazette_date
-        ? {
-            issue: payroll.min_wage_gross_source.gazette_issue,
-            date: payroll.min_wage_gross_source.gazette_date,
-          }
-        : null,
+    ceilingGazette: ownAct(payroll?.max_insurable_income_source),
+    incomeTaxGazette: ownAct(payroll?.income_tax_rate_source),
+    minWageGazette: ownAct(payroll?.min_wage_gross_source),
     rungs: levels.map((gross) => {
       const { net, effectiveRatePct } = bgNetSalary(gross, params);
       return {
@@ -738,9 +746,7 @@ export function countryFirstScreen({
       payroll && wedge.minWageGross > 0
         ? {
             value: wedge.minWageGross,
-            gazette:
-              wedge.minWageGazette ??
-              (wedge.gazetteIssue ? { issue: wedge.gazetteIssue, date: wedge.gazetteDate } : null),
+            gazette: wedge.minWageGazette,
             year: wedge.effectiveYear,
             sourceUrl: payroll.min_wage_gross_source?.source_url || payroll.source_url || null,
           }

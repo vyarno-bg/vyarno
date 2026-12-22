@@ -209,31 +209,7 @@
   const ESTAT_SES_URL =
     "https://ec.europa.eu/eurostat/databrowser/view/earn_ses_monthly/default/table?lang=en";
   const DV_URL = "https://dv.parliament.bg/";
-  // What dates the four payroll figures. `DV_URL` is the gazette's landing
-  // page and cannot be a per-issue permalink, so under P9 the caption has to
-  // carry the instrument: «бр. 68 от 28.07.2026» is what ДВ's own archive is
-  // searched by, and it moves with the next ЗБДОО rather than staying true by
-  // accident. The year is the fallback for a parameter set assembled from
-  // several acts, where no single issue is true of it.
-  const dvWhen = $derived.by(() => {
-    const { gazetteIssue, gazetteDate, effectiveYear } = calc.systemWedge;
-    if (!gazetteIssue) return asIs(effectiveYear);
-    return {
-      bg: t(COPY.howSrcDvIssue, "bg", { issue: gazetteIssue, date: dateShort(gazetteDate, "bg") }),
-      en: t(COPY.howSrcDvIssue, "en", { issue: gazetteIssue, date: dateShort(gazetteDate, "en") }),
-    };
-  });
-  // The minimum wage is the one tile a decree can move ahead of the set, and
-  // then it is dated by that decree's issue and not by the set's.
-  const minWageWhen = $derived.by(() => {
-    const own = calc.systemWedge.minWageGazette;
-    if (!own) return dvWhen;
-    return {
-      bg: t(COPY.howSrcDvIssue, "bg", { issue: own.issue, date: dateShort(own.date, "bg") }),
-      en: t(COPY.howSrcDvIssue, "en", { issue: own.issue, date: dateShort(own.date, "en") }),
-    };
-  });
-  // The same citation for the ТЗПБ appendix, which dates itself off a different
+  // The citation for the ТЗПБ appendix, which dates itself off a different
   // block: `work_accident` carries the gazette pair of the act it was fetched
   // from, and `systemWedge`'s is the entry's own. They agree today because one
   // ЗБДОО sets both, and they are read apart so the day they stop agreeing the
@@ -285,6 +261,27 @@
           t(COPY.howSrcDvIssue, l, { issue: gazette.issue, date: dateShort(gazette.date, l) })
         )
       : asIs(year);
+  /**
+   * Which act prints each payroll figure. ЗБДОО's issue is the set's and holds
+   * the ceiling; the tax and the minimum wage are each printed in another, and
+   * a reader who opens the one named has to find the figure in it. No one issue
+   * prints the contributions, so they carry their two laws and the year.
+   */
+  const acts = $derived.by(() => {
+    const { gazetteIssue, gazetteDate, effectiveYear, ...wedge } = calc.systemWedge;
+    // A figure the payload names no act for says the year and no issue: the
+    // set's own prints the ceiling and nothing else here.
+    const cite = (act) => ({ url: act?.url || DV_URL, when: dvIssue(act, effectiveYear) });
+    return {
+      contrib: cite(null),
+      ceiling: cite(
+        wedge.ceilingGazette ??
+          (gazetteIssue ? { issue: gazetteIssue, date: gazetteDate, url: null } : null)
+      ),
+      tax: cite(wedge.incomeTaxGazette),
+      minWage: cite(wedge.minWageGazette),
+    };
+  });
 
   /** The sparkline box, drawn 1:1 like `/market/`'s. */
   const SP_W = 108,
@@ -514,6 +511,21 @@
   <a href={httpUrl(href)} target="_blank" rel="noopener">
     <span class="l-bg">{t(COPY.howSrc, "bg", { s: source.bg, p: period.bg })}</span>
     <span class="l-en">{t(COPY.howSrc, "en", { s: source.en, p: period.en })}</span>
+  </a>
+{/snippet}
+
+<!-- What a sum over the rates is worked from: the contributions, the act that
+     holds the ceiling and the one that sets the tax. -->
+{#snippet payActs()}
+  {@render cited(COPY.howSrcContribK, acts.contrib.url, acts.contrib.when)}
+  <span class="l-bg">и</span>
+  <span class="l-en">and</span>
+  {@render cited(COPY.howSrcDv, acts.ceiling.url, acts.ceiling.when)}
+  <span class="l-bg">и</span>
+  <span class="l-en">and</span>
+  <a href={httpUrl(acts.tax.url)} target="_blank" rel="noopener">
+    <span class="l-bg">{acts.tax.when.bg}</span>
+    <span class="l-en">{acts.tax.when.en}</span>
   </a>
 {/snippet}
 
@@ -1520,7 +1532,7 @@
         <p class="cap">
           <span class="l-bg">наша сметка:</span>
           <span class="l-en">our arithmetic:</span>
-          {@render cited(COPY.howSrcDv, DV_URL, dvWhen)}
+          {@render payActs()}
         </p>
       {/if}
       <PayrollNote note={calc.payrollNote} announce />
@@ -1536,45 +1548,49 @@
         <p>
           <span class="l-bg">
             Първо се удържат осигуровките за сметка на работника, а данъкът се смята върху остатъка.
-            Процентите са в закона. Осигуровки се плащат само до една граница, затова над нея
-            държавата взима все по-малка част от заплатата. Сметката е наша, от числата в закона:
-            никоя институция не я публикува, защото никой не е длъжен да я направи.
+            Осигуровките са по Кодекса за социално осигуряване (КСО) и Закона за здравното
+            осигуряване (ЗЗО), данъкът е по Закона за данъците върху доходите. Осигуровки се плащат
+            само до една граница, затова над нея държавата взима все по-малка част от заплатата.
+            Сметката е наша, от числата в закона: никоя институция не я публикува, защото никой не е
+            длъжен да я направи.
           </span>
           <span class="l-en">
             The employee's contributions come out first, and the tax is worked out on the rest. The
-            rates are in statute. Contributions are paid only up to a line, so above it the state
-            takes a smaller and smaller share of the pay. The arithmetic is ours, from the figures
-            in the law: no agency publishes it, because nobody is obliged to put it together.
+            contributions are set in the Social Insurance Code and the Health Insurance Act, the tax
+            in the Income Taxes on Natural Persons Act. Contributions are paid only up to a line, so
+            above it the state takes a smaller and smaller share of the pay. The arithmetic is ours,
+            from the figures in the law: no agency publishes it, because nobody is obliged to put it
+            together.
           </span>
         </p>
         <div class="stats">
           {@render stat(
             `${fmt(calc.systemWedge.contributionRatePct, 2)}%`,
             COPY.howKContrib,
-            COPY.howSrcDv,
-            DV_URL,
-            dvWhen
+            COPY.howSrcContrib,
+            acts.contrib.url,
+            acts.contrib.when
           )}
           {@render stat(
             `${fmt(calc.systemWedge.incomeTaxRatePct, 0)}%`,
             COPY.howKTax,
             COPY.howSrcDv,
-            DV_URL,
-            dvWhen
+            acts.tax.url,
+            acts.tax.when
           )}
           {@render stat(
             money(calc.systemWedge.maxInsurable),
             COPY.howKCeiling,
             COPY.howSrcDv,
-            DV_URL,
-            dvWhen
+            acts.ceiling.url,
+            acts.ceiling.when
           )}
           {@render stat(
             money(calc.systemWedge.minWageGross, 2),
             COPY.howKMinWage,
             COPY.howSrcDv,
-            DV_URL,
-            minWageWhen
+            acts.minWage.url,
+            acts.minWage.when
           )}
         </div>
         <div class="pair">
@@ -1634,7 +1650,7 @@
                 </tbody>
               </table>
             </div>
-            <p class="cap">{@render cited(COPY.howSrcDv, DV_URL, dvWhen)}</p>
+            <p class="cap">{@render payActs()}</p>
           </div>
           <div>
             <!-- `$lib/WedgeChart.svelte` with no markers: `systemWedgeCurve` is the
@@ -2175,8 +2191,9 @@
   /* The figures written on a plot: one layer in the plot's own cell, so a share
      of its box is a share of the plot's, and nothing in it takes the pointer
      from the marks under it. */
+  /* The 4px are the newest point's radius, which paper cuts at the sheet. */
   .plot.written {
-    margin-top: 22px;
+    margin: 22px 4px 0 0;
   }
   .plot.written > :global(.yaxis),
   .plot.written > :global(svg.pane) {
@@ -2192,11 +2209,12 @@
     pointer-events: none;
   }
   /* A label near the right edge stops there: `--reach` is how far one of its
-     length runs past its own point, and the 14px are the phone's gutter. */
+     length runs past its own point. The halo keeps it readable over the bar
+     beside its own, where a phone's bars are narrower than the figure. */
   .marks span {
-    --reach: 3ch;
+    --reach: 2.5ch;
     position: absolute;
-    left: min(var(--at), calc(100% + 14px - var(--reach)));
+    left: min(var(--at), calc(100% - var(--reach)));
     transform: translate(-50%, calc(-100% - 5px));
     font-family: var(--mono);
     font-size: var(--fs-fine);
@@ -2204,16 +2222,23 @@
     line-height: 1;
     white-space: nowrap;
     color: var(--real-ink);
+    text-shadow:
+      0 0 2px var(--paper),
+      0 0 2px var(--paper),
+      0 0 3px var(--paper);
   }
   .marks .dated {
-    --reach: 6.5ch;
+    --reach: 6ch;
   }
+  /* The one label longer than a phone at a raised font size: it wraps in what
+     is left of the plot. */
   .marks .after {
-    --reach: 21ch;
+    left: var(--at);
+    white-space: normal;
     transform: translate(0, calc(-100% - 5px));
   }
   .marks .before {
-    --reach: 14px;
+    --reach: 0px;
     transform: translate(-100%, calc(-100% - 8px));
   }
   /* This page's one legend entry: the break rule `chart.css#.plot-break` draws
@@ -2283,6 +2308,11 @@
   .rises .lnk {
     position: relative;
     width: 44px;
+  }
+  /* Its word is wider than the column, and paper has no box to clip it: set
+     back by the difference, it ends at the table's edge. */
+  .rises .lnk .vh {
+    right: calc(100% + 1.5rem);
   }
 
   /* Ten people, each as tall as their pay. */
@@ -2680,5 +2710,26 @@
   }
   .fig-table th a:hover {
     border-bottom-color: var(--real);
+  }
+
+  /* A printer drops backgrounds, and these three pictures are made of them. The
+     basket's last column carries an address on paper, which at a thumb's width
+     printed one letter-pair to a line and a row to a quarter of the sheet. */
+  @media print {
+    .rises,
+    .ten,
+    .hundred {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .rises .rise {
+      width: 28%;
+    }
+    .rises .lnk {
+      width: 40%;
+    }
+    .rises .lnk a {
+      width: auto;
+    }
   }
 </style>
