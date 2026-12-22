@@ -482,13 +482,16 @@
     text-transform: uppercase;
   }
   /* Room for the longest page name, so the menu stands in one place from page
-     to page. */
+     to page. A width and not a least one: the name may still be in a wider
+     stand-in for its font, and then it runs into the gap. */
   @media (min-width: 960px) {
     .brand {
-      min-width: 11.1rem;
+      flex: none;
+      width: 11.1rem;
+      white-space: nowrap;
     }
     :global(html[lang="en"]) .brand {
-      min-width: 12.9rem;
+      width: 12.9rem;
     }
   }
   .routes ul,
