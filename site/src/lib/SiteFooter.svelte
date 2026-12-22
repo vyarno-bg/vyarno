@@ -468,8 +468,9 @@
     color: var(--ink-2);
     text-decoration: none;
     border-bottom: 1px solid var(--line);
-    white-space: nowrap;
+    /* One line, until the label alone is wider than a phone at large text. */
     flex: 0 0 auto;
+    max-width: 100%;
   }
   .marked svg {
     vertical-align: -2px;
