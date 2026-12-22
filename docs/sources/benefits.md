@@ -106,7 +106,7 @@ working days, because НОИ pay 18 working days in one month and 23 in another.
 | Whose calculation | What it shows | Ours |
 |---|---|---|
 | АС София-град, [решение № 37462 от 13.11.2025](https://search-sofia-adms-g.justice.bg/Acts/GetActContent?BlobID=be325608-01d5-41b1-ae0f-e5c59cba210b), quoting НОИ | Unemployment: 29 787,46 лв. over 499 working days, 59,69 a day, 60% is 35,81 | the same, the 499 days included |
-| АС Пловдив, [дело 855 от 2021](https://legalacts.justice.bg/GetActContent/ECLI:BG:AD718:2021:20210700855.001), НОИ's transfers | Fifteen sick-leave payments: 39,852, 40,3696, 40,8735 and 41,7884 a day by the days in each period | the same to the cent, and the same days |
+| АС Пловдив, [дело 855 от 2021](https://legalacts.justice.bg/GetActContent/ECLI:BG:AD718:2021:20210700855.001), НОИ's transfers | Fourteen sick-leave payments: 39,852, 40,3696, 40,8735 and 41,7884 a day by the days in each period | the same to the cent, and the same days |
 | НОИ's handbook for a first job, 16.11.2026 | 1 000 € gross: contributions 137,80, tax 86,22, net 775,98 | the same |
 | The Commission's [guide to social security in Bulgaria](https://ec.europa.eu/social/BlobServlet?docId=13741&langId=en), July 2026 | 1 000 €, 21 working days, five of sick leave: 47,60 a day, the employer 33,30 a day | 47,62 and 33,33: the guide rounds to ten cents |
 
