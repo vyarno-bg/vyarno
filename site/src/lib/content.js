@@ -5219,16 +5219,16 @@ export const COPY = {
   // the method note, which a reader without scripts has too. Only the Bulgarian
   // page prints them.
   prcOurs: {
-    bg: "Няколко имена са наш превод и отвореният ред го казва.",
-    en: "A few of the Bulgarian names are our own translation, and the opened row says so.",
+    bg: "Дългите имена са съкратени, няколко са наш превод. Официалното е в отворения ред.",
+    en: "Long names are shortened, and a few of the Bulgarian ones are our own translation. The official one is in the opened row.",
   },
   prcStoryOurs: {
     bg: "Името на български е наш превод. В Евростат е „{name}“.",
     en: "The Bulgarian name is our own translation. Eurostat's is “{name}”.",
   },
   prcSplitOurs: {
-    bg: "Българските имена в тази таблица са наш превод.",
-    en: "The Bulgarian names in this table are our own translation.",
+    bg: "Имената тук са наш превод.",
+    en: "The Bulgarian names here are our own translation.",
   },
   prcHowOurs: {
     bg: "Където регламентът няма име за реда, сме превели това на Евростат: {names}.",
@@ -5236,8 +5236,8 @@ export const COPY = {
   },
   // The same terms, for a name we shortened (`price-names.js`).
   prcShortened: {
-    bg: "Дългите официални имена сме съкратили. Пълното е в отворения ред.",
-    en: "We have shortened the long official names. The full one is in the opened row.",
+    bg: "Дългите имена са съкратени. Официалното е в отворения ред.",
+    en: "Long names are shortened. The official one is in the opened row.",
   },
   // Parts and never halves: «половина» reads as 50%, and what goes on each is
   // printed under its name.
