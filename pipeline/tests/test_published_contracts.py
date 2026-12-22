@@ -771,6 +771,9 @@ _PAYLOAD_GATES = {
     "eu_compare": lambda p: validate.validate_eu_compare(p("eu_compare")),
     "unemployment": lambda p: validate.validate_unemployment(p("unemployment")),
     "payroll": lambda p: validate.validate_payroll(p("payroll")),
+    "payroll_tax_rules": lambda p: validate.validate_tax_rules(
+        p("payroll_tax_rules"), p("payroll")
+    ),
     "region_salary": lambda p: validate.validate_region_salary(
         p("region_salary")["regions"],
         p("region_salary")["ref_period"],

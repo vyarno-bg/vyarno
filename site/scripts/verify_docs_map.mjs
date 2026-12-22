@@ -212,6 +212,9 @@ const NUMERALS = new Map([
   ["sixteen", 16],
   ["шестнадесет", 16],
   ["шестнадесетте", 16],
+  ["seventeen", 17],
+  ["седемнадесет", 17],
+  ["седемнадесетте", 17],
 ]);
 
 const WORD = [...NUMERALS.keys()].join("|");
@@ -374,7 +377,7 @@ test("no doc or comment counts the published payloads wrong", () => {
  * a count there is only ever an unchecked copy of a directory listing.
  */
 const VIEW_COUNT = new RegExp(
-  `${OPEN}(?:\\d+|two|three|four|${WORD}|sixteen|seventeen|eighteen|nineteen|twenty[-\\w]*)` +
+  `${OPEN}(?:\\d+|two|three|four|${WORD}|eighteen|nineteen|twenty[-\\w]*)` +
     `\\s+(?:view\\s+)?(?:modules|модула)${CLOSE}`,
   "giu"
 );

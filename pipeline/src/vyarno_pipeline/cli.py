@@ -32,7 +32,7 @@ import click
 import httpx
 
 from vyarno_pipeline import audit as figures
-from vyarno_pipeline import clock
+from vyarno_pipeline import clock, tax_rules
 from vyarno_pipeline.benefits import build_benefits_payload, cited_acts
 from vyarno_pipeline.citations import (
     BROKEN,
@@ -114,6 +114,7 @@ from vyarno_pipeline.publish import (
     REGION_SALARY_FILE,
     SALARY_DIST_FILE,
     SECTOR_SALARY_FILE,
+    TAX_RULES_FILE,
     UNEMPLOYMENT_FILE,
     write_credit_payload,
     write_hicp_categories,
@@ -267,6 +268,7 @@ from vyarno_pipeline.validate import (
     validate_reference_month,
     validate_region_salary,
     validate_sector_salary,
+    validate_tax_rules,
     validate_unemployment,
 )
 from vyarno_pipeline.watch import TRANSIENT_STATUSES
@@ -1524,7 +1526,7 @@ def _refresh_salary_dist(out: Path, as_of: date) -> None:
 
 
 def _refresh_payroll(out: Path, as_of: date) -> None:
-    """Build payroll.json and payroll_benefits.json from their dated tables and ДВ.
+    """Build payroll.json and the two law files beside it from their dated tables and ДВ.
 
     Most BG payroll parameters (contribution rates both sides, flat tax, max
     insurable income, minimum wage) are legislative constants with no
@@ -1539,8 +1541,9 @@ def _refresh_payroll(out: Path, as_of: date) -> None:
     complete-looking and short by up to 1,1% of gross. The other ДВ reads check
     a transcription and fetch no figure.
 
-    The benefits file is written here because it is the same act read on the
-    same day, and an arm of its own could leave the two a year apart.
+    The benefits and the tax rules are written here because they are the same
+    budget act read on the same day, and an arm of their own could leave the
+    three a year apart.
     """
     click.echo("→ building payroll.json (BG payroll parameters)...")
 
@@ -1587,7 +1590,7 @@ def _refresh_payroll(out: Path, as_of: date) -> None:
     # Every act a figure cites is opened and its own wording found in it, so a
     # mistyped amount stops here and not on the page.
     verified = {}
-    cited = cited_provisions(entry, as_of) + cited_acts(as_of)
+    cited = cited_provisions(entry, as_of) + cited_acts(as_of) + tax_rules.cited_acts(as_of)
     for cite in cited + (cited_provisions(following, as_of) if following else []):
         click.echo(f"  checking {cite['provision']} against ДВ...")
         verified[cite["dv_material_id"]] = from_dv(
@@ -1603,6 +1606,7 @@ def _refresh_payroll(out: Path, as_of: date) -> None:
     try:
         payload = build_payroll_payload(as_of, tzpb=tzpb, next_tzpb=next_tzpb, verified=verified)
         benefits = build_benefits_payload(as_of, verified=verified)
+        rules = tax_rules.build_tax_rules_payload(as_of, verified=verified)
     except ValueError as e:
         # The appendix parsed and no longer carries a division the section map
         # names: the same changed upstream as a failed parse, so the same code.
@@ -1611,11 +1615,13 @@ def _refresh_payroll(out: Path, as_of: date) -> None:
     try:
         validate_payroll(payload)
         validate_benefits(benefits, payload)
+        validate_tax_rules(rules, payload)
     except ValidationError as e:
         click.echo(f"GATE FAILED: {e}", err=True)
         sys.exit(3)
     write_payload(payload, target_dir=out, filename=PAYROLL_FILE)
     write_payload(benefits, target_dir=out, filename=BENEFITS_FILE)
+    write_payload(rules, target_dir=out, filename=TAX_RULES_FILE)
     r = payload["employee_contrib_rates"]["total"]
     wa = payload["work_accident"]
     click.echo(
@@ -1633,6 +1639,14 @@ def _refresh_payroll(out: Path, as_of: date) -> None:
         f"{out_of_work['day_max_eur']:.2f} a day, child to two "
         f"€{benefits['maternity']['child_care_month_eur']:.2f} a month, to "
         f"{benefits['effective_to']})"
+    )
+    relief = "; ".join(
+        f"{y['income_year']}: {' / '.join(f'{v:,.2f}' for v in y['children_eur'])}"
+        for y in rules["child_relief"]["years"]
+    )
+    click.echo(
+        f"OK: wrote {TAX_RULES_FILE} (child relief off the base, € {relief}; self-employed "
+        f"minimum €{rules['self_employed_min_eur']:.2f}, to {rules['effective_to']})"
     )
 
 

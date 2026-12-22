@@ -2001,6 +2001,134 @@ def validate_benefits(payload: dict, payroll: dict) -> None:
 
 
 # ---------------------------------------------------------------------------
+# The tax rules payload — a relief printed three times, and a fee's shares
+# ---------------------------------------------------------------------------
+
+# The act rounds a monthly and a quarterly sum to the cent, so a year of twelve
+# may be off by twelve of them and a year of four by four.
+_MONTHS_OFF_EUR = 0.12
+_QUARTERS_OFF_EUR = 0.04
+
+
+def _opened(cite: dict, what: str) -> None:
+    if not cite.get("source_url"):
+        raise ValidationError(
+            f"{what} cites {cite.get('provision')}, ДВ бр. {cite.get('gazette_issue')}, and "
+            f"carries no link, so this run did not open the act it is printed in."
+        )
+
+
+def _validate_relief_year(year: dict, rate: float) -> None:
+    """One income year, held to the act's own monthly and quarterly sums."""
+    where = f"child relief for {year['income_year']}"
+    _opened(year["source"], where)
+    sums = year["children_eur"]
+    if len(sums) != 3 or not 0 < sums[0] < sums[1] < sums[2]:
+        raise ValidationError(f"{where}: {sums} for one, two and three or more children.")
+    rows = [
+        (f"{n} child(ren)", *row)
+        for n, row in enumerate(
+            zip(sums, year["month_children_eur"], year["quarter_tax_children_eur"], strict=True), 1
+        )
+    ]
+    rows.append(
+        (
+            "a child with a disability",
+            year["disability_eur"],
+            year["month_disability_eur"],
+            year["quarter_tax_disability_eur"],
+        )
+    )
+    for who, base, month, quarter in rows:
+        if abs(12 * month - base) > _MONTHS_OFF_EUR:
+            raise ValidationError(
+                f"{where}, {who}: {base} € a year and {month} € a month are not the same "
+                f"relief, and the act prints both."
+            )
+        if abs(4 * quarter - base * rate) > _QUARTERS_OFF_EUR:
+            raise ValidationError(
+                f"{where}, {who}: {rate:.0%} of {base} € is not four times the {quarter} € the "
+                f"act takes off a quarter's tax."
+            )
+    days = [year[k] for k in ("employer_from", "employer_until", "return_from", "return_until")]
+    of_year = [d[:4] == str(year["income_year"]) for d in days]
+    if days != sorted(days) or of_year != [True, True, False, False]:
+        raise ValidationError(
+            f"{where}: claimed on {days}. The employer's window closes with the year and the "
+            f"return is filed in the next one."
+        )
+
+
+def _validate_contracts(block: dict, rates: dict, where: str) -> None:
+    """One year's rules for a fee, held to the payroll set in force on its day."""
+    _opened(block["amounts_source"], where)
+    if not block["effective_from"] <= block["effective_to"]:
+        raise ValidationError(
+            f"{where}: in force from {block['effective_from']} to {block['effective_to']}."
+        )
+    if block["effective_from"] != rates["effective_from"]:
+        raise ValidationError(
+            f"{where}: in force from {block['effective_from']}, and the payroll set the page "
+            f"reads beside it from {rates['effective_from']}."
+        )
+    lowest, highest = block["self_employed_min_eur"], rates["max_insurable_income_eur"]
+    if not 0 < lowest < highest:
+        raise ValidationError(
+            f"{where}: a self-employed minimum of {lowest} € under a ceiling of {highest} €. "
+            f"The two rows of чл. 9 are exchanged, or one was not transcribed."
+        )
+    if not 0 < block["expenses_rate"] < 1:
+        raise ValidationError(f"{where}: {block['expenses_rate']} is not a share of a fee.")
+    person, payer = rates["employee_contrib_rates"], rates["employer_contrib_rates"]
+    not_in_a_fee = ("total", "sickness_maternity", "unemployment")
+    due = {
+        "civil_person_rate": sum(v for k, v in person.items() if k not in not_in_a_fee),
+        "civil_payer_rate": sum(v for k, v in payer.items() if k not in not_in_a_fee),
+        "self_employed_sickness_rate": person["sickness_maternity"] + payer["sickness_maternity"],
+    }
+    due["self_employed_rate"] = due["civil_person_rate"] + due["civil_payer_rate"]
+    for key, rate in due.items():
+        if abs(block[key] - rate) > 1e-6:
+            raise ValidationError(
+                f"{where}: {key} is {block[key]}, and payroll.json's contributions add up to "
+                f"{rate:.4f}."
+            )
+
+
+def validate_tax_rules(payload: dict, payroll: dict) -> None:
+    """Gate `payroll_tax_rules.json` before it is written.
+
+    The relief's sums are typed from an act that prints each three times: for the
+    year, as a cut in the monthly base, and as a quarter's tax. A digit out of
+    place in one breaks the other two. A fee's shares are the salary's own
+    contributions, so they are held to the payroll set the page reads beside them.
+    """
+    relief = payload["child_relief"]
+    years = [y["income_year"] for y in relief["years"]]
+    if not years or years != list(range(years[0], years[0] + len(years))):
+        raise ValidationError(f"child relief: income years {years}, not one after another.")
+    if relief["income_tax_rate"] != payroll["income_tax_rate"]:
+        raise ValidationError(
+            f"child relief: worth {relief['income_tax_rate']:.0%} of the base, and payroll.json "
+            f"taxes at {payroll['income_tax_rate']:.0%}."
+        )
+    for year in relief["years"]:
+        _validate_relief_year(year, relief["income_tax_rate"])
+    for key, cite in relief["rules"].items():
+        _opened(cite, f"child relief, «{key}»")
+
+    _validate_contracts(payload, payroll, "contracts")
+    following = payload.get("next")
+    if (following is None) != (payroll.get("next") is None):
+        raise ValidationError(
+            "contracts: payroll.json and this file disagree on whether next year's set is "
+            "printed, so on 1 January one page would move and the other stay."
+        )
+    if following:
+        _validate_contracts(following, payroll["next"], "contracts.next")
+
+
+# ---------------------------------------------------------------------------
 # The unemployment payload — the series and the publisher's own marks on it
 # ---------------------------------------------------------------------------
 

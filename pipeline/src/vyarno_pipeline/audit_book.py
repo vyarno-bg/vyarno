@@ -333,6 +333,7 @@ class Book:
 
 LAW = "set by an act in Държавен вестник (docs/sources/legislative.md)"
 BENEFITS_LAW = "set by КСО, КТ or the year's ЗБДОО (docs/sources/benefits.md)"
+TAX_LAW = "set by ЗДДФЛ, КСО, ЗЗО or a budget act (docs/sources/tax-rules.md)"
 IMOT = "имот.bg refuses a hosted address"
 
 
@@ -1106,6 +1107,34 @@ def payroll_benefits(p: dict[str, Any], book: Book) -> None:
     book.beyond("", BENEFITS_LAW)
 
 
+def payroll_tax_rules(p: dict[str, Any], book: Book) -> None:
+    book.ours("bgn_per_eur", p["bgn_per_eur"], BGN_PER_EUR)
+    for i, year in enumerate(p["child_relief"]["years"]):
+        at = f"child_relief.years.{i}"
+        if year["income_year"] == 2026:
+            # ЗДБРБ 2025, § 3 printed the same relief in lev.
+            for n, lev in enumerate((6000, 12000, 18000)):
+                euro = round(lev / BGN_PER_EUR, 2)
+                book.ours(f"{at}.children_eur.{n}", year["children_eur"][n], euro)
+            book.ours(f"{at}.disability_eur", year["disability_eur"], round(12000 / BGN_PER_EUR, 2))
+        # The act prints the relief again as tax saved a quarter, for the
+        # self-employed, and four of those are a year of it.
+        for n, base in enumerate(year["children_eur"]):
+            book.ours(
+                f"{at}.quarter_tax_children_eur.{n}",
+                year["quarter_tax_children_eur"][n],
+                round(base * p["child_relief"]["income_tax_rate"] / 4, 2),
+            )
+    # НОИ's table for the self-employed: 14,8 + 5 percent, and 18,3 + 5 with
+    # sickness and maternity chosen. ЗБНЗОК чл. 2 adds 8 for health.
+    for at, block in {"": p, "next.": p.get("next", {})}.items():
+        if block:
+            basic, sickness = block["self_employed_rate"], block["self_employed_sickness_rate"]
+            book.ours(f"{at}self_employed_rate", basic, round((14.8 + 5 + 8) / 100, 4))
+            book.ours(f"{at}self_employed_sickness_rate", sickness, round((18.3 - 14.8) / 100, 4))
+    book.beyond("", TAX_LAW)
+
+
 # --- the two banks of workbooks ----------------------------------------------
 
 BNB_FILES = "https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/"
@@ -1157,6 +1186,7 @@ AUDITS: dict[str, Callable[[dict[str, Any], Book], None]] = {
     "nsi_housing": nsi_housing,
     "payroll": payroll,
     "payroll_benefits": payroll_benefits,
+    "payroll_tax_rules": payroll_tax_rules,
     "region_salary": region_salary,
     "salary_dist": salary_dist,
     "sector_salary": sector_salary,

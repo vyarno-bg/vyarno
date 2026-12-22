@@ -153,8 +153,12 @@ UNCHECKABLE: dict[str, str] = {
         "human once a year."
     ),
     "www.nssi.bg": (
-        "НОИ's page on one benefit. The rules it tells are КСО's, named by article "
-        "beside the link, and a person reads them against the code."
+        "НОИ's page on one benefit, or its edition of a code. The rule is КСО's or "
+        "an ordinance's, named by article beside the link, and a person reads it there."
+    ),
+    "www.nhif.bg": (
+        "НЗОК's page of health-insurance acts, where a person opens the act the "
+        "article beside the link is in."
     ),
 }
 

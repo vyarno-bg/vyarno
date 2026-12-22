@@ -180,8 +180,12 @@ owed and nothing has to run.
 5. **Add the same year to `BG_BENEFITS_TABLE`** from the same act, as
    [`benefits.md`](./benefits.md) §"The year turns" lists it.
    `test_benefits.py` is red until both tables have the year.
-6. `make refresh-local SOURCE=payroll` from an ordinary connection, and commit
-   both payloads with the entries.
+6. **Add the same year to `tax_rules.py#BG_CONTRACTS_TABLE`** from чл. 9 of the
+   same act: the gate stops a `payroll.json` with a new set beside a
+   `payroll_tax_rules.json` without one. Then look for a new child relief in the
+   year's ЗДБРБ ([`tax-rules.md`](./tax-rules.md) §"The year turns").
+7. `make refresh-local SOURCE=payroll` from an ordinary connection, and commit
+   the three payloads with the entries.
 
 **The clauses are quoted and the entry is not drafted**, because a draft is a
 number nobody read that already looks finished. ЗБДОО 2026 prints «8,22 на сто»

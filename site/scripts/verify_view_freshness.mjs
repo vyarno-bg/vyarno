@@ -523,10 +523,10 @@ test("the payroll row lapses with its year unless the next year's set is already
   // And the period column names the newest year the file holds a set for.
   assert.equal(rows[0].refPeriod(payroll), String(year));
   assert.equal(rows[0].refPeriod(staged), String(year + 1));
-  // Only the statutes carry the rule, and both lapse with the same act.
+  // Only the statutes carry the rule, and all lapse with the same act.
   assert.deepEqual(
     PAYLOADS.filter((p) => p.lapsesAfter).map((p) => p.key),
-    ["payroll", "benefits"]
+    ["payroll", "benefits", "taxRules"]
   );
 });
 
@@ -539,6 +539,15 @@ test("the benefits law lapses after its own last day, unless the next one is in 
   assert.equal(lapsed(benefits, `${end}-12-31T21:59:00Z`), false);
   assert.equal(lapsed(benefits, `${end}-12-31T22:00:00Z`), true);
   assert.equal(lapsed(following, `${end}-12-31T22:00:00Z`), false);
+});
+
+test("the rules for a fee lapse on the day the payroll set does", () => {
+  const [rules, payroll] = [read("payroll_tax_rules"), read("payroll")];
+  if (!rules || !payroll) return;
+  const after = (key, p) => PAYLOADS.find((row) => row.key === key).lapsesAfter(p);
+  assert.equal(after("taxRules", rules), after("payroll", payroll));
+  const { next: _next, ...thisYear } = rules;
+  assert.equal(after("taxRules", thisYear), `${rules.effective_year}-12-31`);
 });
 
 test("the weekly alert waits out a release that slipped, and still beats the banner", () => {

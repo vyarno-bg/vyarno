@@ -13,19 +13,19 @@ import httpx
 import pytest
 from click.testing import CliRunner
 
-from vyarno_pipeline import benefits, cli, clock
+from vyarno_pipeline import benefits, cli, clock, tax_rules
 from vyarno_pipeline.payroll import BG_PAYROLL_TABLE, NSI_SECTION_DIVISIONS
 from vyarno_pipeline.sources import dv
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PAGES = {
-    "244982": "dv_zbdoo_2026_tzpb.html",
-    "248405": "dv_zbdoo_2027_benefits.html",
-    "238961": "dv_pms_243_2025_min_wage.html",
-    "4611": "dv_zddfl_2007_flat_tax.html",
+    "244982": ("dv_zbdoo_2026_tzpb.html", "dv_tax_244982.html"),
+    "248405": ("dv_zbdoo_2027_benefits.html", "dv_tax_248405.html"),
+    "238961": ("dv_pms_243_2025_min_wage.html",),
+    "4611": ("dv_zddfl_2007_flat_tax.html", "dv_tax_4611.html"),
 }
 
-PUBLISHED = ["payroll.json", "payroll_benefits.json"]
+PUBLISHED = ["payroll.json", "payroll_benefits.json", "payroll_tax_rules.json"]
 
 #: Inside the term of the entry the committed page belongs to, so the citation
 #: the arm verifies the fetch against is that page's own.
@@ -35,9 +35,13 @@ PINNED_TODAY = date(2026, 9, 1)
 @pytest.fixture(autouse=True)
 def _offline_on_the_day_the_page_is_in_force(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(clock, "today", lambda: PINNED_TODAY)
-    monkeypatch.setattr(
-        dv, "_get_page", lambda url: (FIXTURES / PAGES[url.split("=")[1]]).read_text("utf-8")
-    )
+
+    def page(url: str) -> str:
+        material = url.split("=")[1]
+        cuts = PAGES.get(material, (f"dv_tax_{material}.html",))
+        return "".join((FIXTURES / cut).read_text("utf-8") for cut in cuts)
+
+    monkeypatch.setattr(dv, "_get_page", page)
 
 
 def _run(tmp_path: Path):
@@ -88,6 +92,18 @@ def test_a_benefit_the_act_does_not_print_stops_before_either_file(
 
     assert result.exit_code == 2, result.output
     assert "ЗБДОО 2026 чл. 11 и 12" in result.output and "does not contain" in result.output
+
+
+def test_a_relief_the_act_does_not_print_stops_before_either_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The sums are typed, so the act is opened and has to say them."""
+    act = tax_rules.BG_CHILD_RELIEF_TABLE[0]["act"]
+    monkeypatch.setitem(act, "quote", act["quote"].replace("3 067,75", "3 076,75"))
+    result = _run(tmp_path)
+
+    assert result.exit_code == 2, result.output
+    assert "ЗДБРБ 2026" in result.output and "does not contain" in result.output
     assert not list(tmp_path.iterdir())
 
 
