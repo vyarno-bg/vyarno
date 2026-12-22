@@ -1,0 +1,273 @@
+#!/usr/bin/env node
+/**
+ * `src/lib/view/rentbuy.js`: which figure goes into which of the two paths.
+ *
+ * `verify_rent_or_buy.mjs` holds the arithmetic. What is held here is the
+ * wiring no formula can see: that the loan is at the published AAR as an
+ * effective rate and a typed one as a contract's, that the deal costs what
+ * `/sdelka/` says it does, that a blank box is not counted and not guessed,
+ * and that the past is read off both ends of the stretch it names.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  PAST_YEARS,
+  PRICE_STEPS,
+  YEARS_DEFAULT,
+  YEARS_MAX,
+  changeRange,
+  rentBuyBasis,
+  rentBuyExample,
+  rentBuyPanel,
+  rentBuyPast,
+} from "../src/lib/view/rentbuy.js";
+import { loanPanel, loanRate } from "../src/lib/view/loan.js";
+import { buyerPanel } from "../src/lib/view/deal.js";
+import { annuityPayment } from "../src/lib/mirror.js";
+import { near } from "./near.mjs";
+import { published } from "./published-payload.mjs";
+
+const mortgage = published("mortgage");
+const credit = published("credit");
+const houseMarket = published("house_market");
+const hicp = published("hicp_categories");
+
+const DAY = "2026-12-22";
+const basis = rentBuyBasis(mortgage, credit, DAY);
+const same = (got, want, eps, what) =>
+  assert.ok(near(got, want, eps), `${what}: ${got}, expected ${want}`);
+
+/** A household with every box it needs and none of the optional ones. */
+const ASKED = {
+  rent: 600,
+  price: 150000,
+  own: 30000,
+  rate: loanRate(3, null),
+  termYears: 25,
+  years: YEARS_DEFAULT,
+  pricePct: 0,
+  rentPct: 0,
+  upkeep: null,
+  savePct: null,
+  commissionPct: null,
+  limits: basis.limits,
+  day: DAY,
+};
+const at = (over = {}) => rentBuyPanel({ ...ASKED, ...over });
+
+test("the loan inside the comparison is the one /credit/ quotes", () => {
+  for (const rate of [loanRate(null, basis.rate.value), loanRate(3.4, basis.rate.value)]) {
+    const credit = loanPanel({
+      ask: "pay",
+      amount: 120000,
+      payment: null,
+      rate,
+      termYears: 25,
+      netIncome: null,
+      price: null,
+      limits: basis.limits,
+    });
+    const panel = at({ rate });
+    same(panel.payment, credit.payment, 1e-9, "the payment");
+    same(panel.buying.owed, credit.years[YEARS_DEFAULT - 1].owed, 0.01, "still owed");
+  }
+});
+
+test("the purchase costs are /sdelka/'s, to the cent", () => {
+  // The deal page prices the loan with the least down payment БНБ allows, so
+  // that is the household the two pages can be held together on.
+  const price = 150000;
+  const min = (price * basis.limits.minDownPaymentPct) / 100;
+  for (const withLoan of [true, false]) {
+    const deal = buyerPanel({
+      price,
+      taxValuation: null,
+      transferPct: 3,
+      reliefClaimed: false,
+      notaryDrafts: false,
+      commissionPct: 2,
+      withLoan,
+      netSalary: null,
+      termYears: 25,
+      mortgage,
+      day: DAY,
+    });
+    const panel = at({ price, own: withLoan ? min : price, commissionPct: 2 });
+    assert.equal(Math.round(panel.costs * 100), deal.costsCents);
+    assert.equal(Math.round(panel.cash * 100), deal.cashCents);
+  }
+});
+
+test("a blank optional box is not counted and is not filled in", () => {
+  const panel = at();
+  assert.equal(panel.hasUpkeep, false);
+  assert.equal(panel.hasSaving, false);
+  assert.equal(panel.buying.upkeepPaid, 0);
+  assert.ok(!panel.lines.some((l) => l.key === "upkeep" || l.key === "earned"));
+  const full = at({ upkeep: 900, savePct: basis.deposit.value });
+  assert.equal(Math.round(full.buying.upkeepPaid), 9000);
+  assert.ok(full.lines.some((l) => l.key === "upkeep" && Math.round(l.eur) === -9000));
+  assert.ok(full.lines.some((l) => l.key === "earned" && l.eur < 0));
+});
+
+test("the lines on the page add up to the difference on the page", () => {
+  for (const over of [{}, { upkeep: 900, savePct: 1.45 }, { pricePct: -3, rentPct: 5 }]) {
+    const panel = at(over);
+    same(
+      panel.lines.reduce((sum, line) => sum + line.eur, 0),
+      panel.gap,
+      1,
+      JSON.stringify(over)
+    );
+    same(panel.buying.has - panel.renting.has, panel.gap, 1e-6, "the two sums");
+    assert.equal(panel.ahead, panel.gap > 0 ? "buying" : "renting");
+  }
+});
+
+test("each box is waited for by name, and only those that decide the answer", () => {
+  const blank = { rent: null, price: null, own: null, termYears: null, years: null };
+  assert.deepEqual(at({ ...blank, rate: loanRate(null, null) }).missing, [
+    "rent",
+    "price",
+    "own",
+    "term",
+    "rate",
+    "years",
+  ]);
+  // Unreadable is as unanswered as blank, and 0 is an answer.
+  assert.deepEqual(at({ rent: NaN }).missing, ["rent"]);
+  assert.deepEqual(at({ rent: 0, own: 0 }).missing, []);
+  // No loan needs neither a term nor a rate.
+  assert.deepEqual(at({ own: 150000, termYears: null, rate: loanRate(null, null) }).missing, []);
+});
+
+test("own money past the price is no loan, not a negative one", () => {
+  const panel = at({ own: 200000 });
+  assert.equal(panel.loan, 0);
+  assert.equal(panel.own, 150000);
+  assert.equal(panel.payment, 0);
+  assert.equal(panel.short, null);
+});
+
+test("less than БНБ's least down payment is said, in euro, on the day's limits", () => {
+  const short = at({ own: 15000 }).short;
+  assert.equal(short.pct, basis.limits.minDownPaymentPct);
+  assert.equal(short.eur, (150000 * short.pct) / 100 - 15000);
+  assert.equal(at({ own: (150000 * short.pct) / 100 }).short, null);
+  // 15% until February 2027 and 20% from it: the same 25 000 is short by then.
+  const on = (day) => at({ own: 25000, limits: rentBuyBasis(null, null, day).limits }).short;
+  assert.equal(on("2027-01-31"), null);
+  assert.deepEqual(on("2027-02-01"), { eur: 5000, min: 30000, pct: 20 });
+});
+
+test("the lines are drawn as far as the years asked for, or to where they meet", () => {
+  const ten = at();
+  assert.ok(ten.crossings[0].year <= 10);
+  assert.equal(ten.months.length, 121);
+  const late = at({ pricePct: -3, years: 5 });
+  assert.ok(late.crossings[0].year > 5);
+  assert.equal(late.months.length, late.crossings[0].year * 12 + 1);
+  assert.equal(at({ years: 80 }).years, YEARS_MAX);
+});
+
+test("each step is the reader's own household at that change, and nothing else", () => {
+  const steps = at({ rentPct: 2, upkeep: 600 }).steps;
+  assert.deepEqual(
+    steps.map((s) => s.pct),
+    [...PRICE_STEPS]
+  );
+  for (const step of steps) {
+    const own = at({ rentPct: 2, upkeep: 600, pricePct: step.pct });
+    assert.deepEqual(step.first, own.crossings[0] ?? null);
+  }
+});
+
+test("each figure that levels the paths does so at the years being looked at", () => {
+  for (const years of [3, 10, 25]) {
+    const { level, gap } = at({ years });
+    assert.ok(Math.abs(gap) > 1);
+    same(at({ years, rent: level.rent }).gap, 0, 0.01, `the rent over ${years}`);
+    same(at({ years, pricePct: level.pricePct }).gap, 0, 0.01, `the price over ${years}`);
+  }
+});
+
+test("the example is the average home, the least down payment and a rent of one payment", () => {
+  const eg = rentBuyExample(houseMarket, basis);
+  assert.equal(eg.price, Math.round(houseMarket.avg_deal_eur.series_by_period[eg.period].total));
+  same(eg.own / eg.price, basis.limits.minDownPaymentPct / 100, 1e-4, "own money");
+  assert.equal(eg.rate.basis, "effective", "the published rate is an effective one");
+  same(eg.rent, annuityPayment(eg.price - eg.own, eg.rate.pct, eg.termYears, "effective"), 0.5, "");
+  const panel = at({ ...eg, rate: eg.rate });
+  assert.deepEqual(panel.missing, []);
+  assert.equal(panel.short, null, "the example would be refused a loan");
+  assert.equal(rentBuyExample(null, basis), null);
+  assert.equal(rentBuyExample(houseMarket, rentBuyBasis(null, null, DAY)), null);
+});
+
+test("the past is read off both ends it names", () => {
+  const past = rentBuyPast(houseMarket, hicp);
+  assert.deepEqual(
+    past.prices.map((r) => r.years),
+    [...PAST_YEARS]
+  );
+  const index = houseMarket.price_index.series_by_period;
+  for (const row of past.prices) {
+    assert.equal(Number(row.to.slice(0, 4)) - Number(row.from.slice(0, 4)), row.years);
+    assert.equal(row.to.slice(4), row.from.slice(4), "a quarter against another quarter");
+    same(
+      index[row.from].total * (1 + row.pct / 100) ** row.years,
+      index[row.to].total,
+      1e-6,
+      `prices over ${row.years}`
+    );
+  }
+  const rent = hicp.categories.flatMap((c) => c.groups ?? []).find((g) => g.cp_code === "CP041");
+  assert.equal(past.rents.length, PAST_YEARS.length);
+  assert.equal(past.rents[0].to, Object.keys(rent.index_by_year).sort().at(-1), "not the newest");
+  assert.equal(past.prices[0].to, houseMarket.price_index.rate_ref_period, "not the newest");
+  for (const row of past.rents)
+    same(
+      rent.index_by_year[row.from] * (1 + row.pct / 100) ** row.years,
+      rent.index_by_year[row.to],
+      1e-6,
+      `rents over ${row.years}`
+    );
+});
+
+test("the fall beside the rises is the deepest the series holds", () => {
+  const { fall } = rentBuyPast(houseMarket, hicp);
+  const index = Object.entries(houseMarket.price_index.series_by_period).sort();
+  let deepest = 0;
+  for (const [from, a] of index)
+    for (const [to, b] of index) if (to > from) deepest = Math.min(deepest, b.total / a.total - 1);
+  same(fall.totalPct, 100 * deepest, 1e-9, "the fall");
+  same((1 + fall.pct / 100) ** fall.years, 1 + deepest, 1e-9, "a year of it");
+});
+
+test("a stretch the series does not reach is left out", () => {
+  const short = {
+    price_index: { series_by_period: { "2020-Q1": { total: 100 }, "2025-Q1": { total: 110 } } },
+  };
+  const past = rentBuyPast(short, null);
+  assert.deepEqual(
+    past.prices.map((r) => r.years),
+    [5]
+  );
+  assert.deepEqual(past.rents, []);
+  assert.equal(past.fall, null);
+  // Down for two quarters and up again: a dip, and no stretch of years.
+  const dip = { "2020-Q1": { total: 100 }, "2020-Q3": { total: 90 }, "2021-Q1": { total: 120 } };
+  assert.equal(rentBuyPast({ price_index: { series_by_period: dip } }, null).fall, null);
+  assert.deepEqual(rentBuyPast(null, null).prices, []);
+});
+
+test("no slider ends short of what happened", () => {
+  assert.deepEqual(changeRange([{ pct: 14.3 }, { pct: -9.1 }, null], -10, 10), {
+    min: -10,
+    max: 14,
+  });
+  const past = rentBuyPast(houseMarket, hicp);
+  const range = changeRange([...past.prices, past.fall], -5, 5);
+  for (const row of [...past.prices, past.fall])
+    assert.ok(Math.round(row.pct) >= range.min && Math.round(row.pct) <= range.max);
+});
