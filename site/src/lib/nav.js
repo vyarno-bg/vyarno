@@ -168,9 +168,6 @@ export const toolsIn = (id) =>
  */
 export const OTHERS = TOOLS.filter((tool) => tool.id !== "calc" && tool.id !== "calendar");
 
-/** The housing pages, which the housing row moves between. */
-export const HOUSING = toolsIn("housing");
-
 /**
  * The masthead's entries, which on a phone are the tab bar's five tabs.
  *
@@ -214,8 +211,20 @@ export function toolAt(page) {
   return cityCodeFromPath(page) ? TOOLS.find((tool) => tool.id === "cities") : null;
 }
 
-/** Whether a page is one of those the housing row sits on. */
-export const isHousing = (page) => toolAt(page)?.group === "housing";
+/**
+ * The entry a page shares with others, or null: the row under the masthead is
+ * that entry's pages, `toolsIn(entry.id)`. Only an entry a phone has a tab for,
+ * since a tab opens one page and says nothing of the others under it; the
+ * numbers have none, and «Всичко» lists them.
+ *
+ * @param {string|null} page
+ */
+export function rowAt(page) {
+  const at = toolAt(page);
+  return (
+    BAR.find((item) => item.menu && item.on === "both" && toolsIn(item.id).includes(at)) ?? null
+  );
+}
 
 /**
  * How a link is current on a page: `"page"` when it goes to the page itself,

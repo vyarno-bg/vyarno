@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * The way between pages, in a browser: the phone's tab bar, the housing row,
- * the wide screen's two menus and the calculator's tiles.
+ * The way between pages, in a browser: the phone's tab bar, the row of one
+ * tab's pages, the wide screen's menus and the calculator's tiles.
  *
  * `verify_render_prerender.mjs` holds that `nav.js` reaches every page the
  * build writes. This holds that what a reader is handed to get there works:
@@ -13,7 +13,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { shipped } from "./render-dist.mjs";
-import { BAR, DIRECTORY, HOUSING, TOOLS, toolsIn } from "../src/lib/nav.js";
+import { BAR, DIRECTORY, TOOLS, toolsIn } from "../src/lib/nav.js";
 import { payloadsFor } from "../src/lib/payloads.js";
 import { langHref } from "../src/lib/stores.js";
 import { sofiaDay } from "../src/lib/view/freshness.js";
@@ -26,21 +26,21 @@ const PHONE = { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile:
 const WIDE = { viewport: { width: 1280, height: 800 } };
 
 /**
- * Every kind of page: the tab it sits under, its entry in the housing row, and
+ * Every kind of page: the tab it sits under, its entry in that tab's row, and
  * the wide bar's word for it, which differs from the tab where a group has a
  * word on the wide bar and no tab on a phone.
  */
 const PAGES = [
   ["/", "calc", null, "calc"],
-  ["/ceni/", "prices", null, "prices"],
-  ["/salary/", "salary", null, "salary"],
-  ["/obezshteteniya/", "salary", null, "salary"],
+  ["/ceni/", "prices", "prices", "prices"],
+  ["/inflacia/", "prices", "oldmoney", "prices"],
+  ["/salary/", "salary", "salary", "salary"],
+  ["/obezshteteniya/", "salary", "benefits", "salary"],
   ["/market/", "housing", "market", "housing"],
   ["/market/varna/", "housing", "cities", "housing"],
   ["/naem-ili-pokupka/", "housing", "rentbuy", "housing"],
   ["/sdelka/", "housing", "deal", "housing"],
   ["/credit/", "housing", "credit", "housing"],
-  ["/inflacia/", "all", null, null],
   ["/how/", "all", null, "numbers"],
   ["/evropa/", "all", null, "numbers"],
   ["/kalendar/", "all", null, "numbers"],
@@ -147,17 +147,17 @@ for (const [path, tab, part] of PAGES) {
 
             const row = await page.evaluate(drawn, "nav.sub");
             if (!part) {
-              assert.equal(row, null, `${url} draws the housing row and is not a housing page`);
+              assert.equal(row, null, `${url} draws a row of pages and its tab has one`);
             } else {
               assert.deepEqual(
                 row.links.map((l) => l.href),
-                HOUSING.map((tool) => langHref(tool.href, lang)),
-                `${url}: the housing row is not the housing pages`
+                toolsIn(tab).map((tool) => langHref(tool.href, lang)),
+                `${url}: the row is not the pages under «${tab}»`
               );
               assert.deepEqual(
                 row.links.filter((l) => l.current).map((l) => l.href),
-                [hrefOf(HOUSING, part, lang)],
-                `${url}: the wrong housing page is current`
+                [hrefOf(TOOLS, part, lang)],
+                `${url}: the wrong page is current in the row`
               );
             }
             assert.deepEqual(errors, [], errors.join(" | "));
@@ -221,10 +221,10 @@ test("on a wide screen the bar marks each page, as a filled shape", { skip }, as
             );
           }
           const row = await page.evaluate(drawn, "nav.sub");
-          assert.equal(Boolean(row), Boolean(part), `${url}: the housing row is wrong`);
+          assert.equal(Boolean(row), Boolean(part), `${url}: the row of pages is wrong`);
           if (part) {
             const hit = row.links.filter((l) => l.current).map((l) => l.href);
-            assert.deepEqual(hit, [hrefOf(HOUSING, part, lang)], `${url}: wrong housing entry`);
+            assert.deepEqual(hit, [hrefOf(TOOLS, part, lang)], `${url}: wrong entry in the row`);
           }
           assert.deepEqual(errors, [], errors.join(" | "));
         },

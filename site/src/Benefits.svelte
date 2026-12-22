@@ -893,12 +893,13 @@
   .figures {
     display: flex;
     flex-wrap: wrap;
-    gap: 14px 20px;
+    gap: 14px;
   }
   /* Hung from a rule, as every answer on the site is (`docs/site.md` §"A figure
      is hung from a rule, not drawn in a box"). */
+  /* Two abreast from 360px, or the second answer is under the tab bar. */
   .figure {
-    flex: 1 1 8.5rem;
+    flex: 1 1 8rem;
     min-width: 0;
     display: flex;
     flex-direction: column;

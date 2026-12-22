@@ -239,9 +239,9 @@ export const COPY = {
   // The route row's accessible name. It is the second `<nav>` a page carries,
   // after the footer's legal landmark, and two unlabelled ones read alike.
   routesNavK: { bg: "страниците на сайта", en: "site pages" },
-  // The housing pages' own row, which sits under the masthead on those pages and
-  // is a third `<nav>` there.
-  housingNavK: { bg: "страниците за жилища", en: "housing pages" },
+  // The row of the pages under one tab, which sits under the masthead and is a
+  // third `<nav>` there.
+  rowNavK: { bg: "страниците в „{entry}“", en: "pages under “{entry}”" },
   // The other landmarks a page names, and the build stamp's tooltip: each is
   // read out in the page's language, or a Bulgarian screen reader spells an
   // English word letter by letter where a landmark name should be.

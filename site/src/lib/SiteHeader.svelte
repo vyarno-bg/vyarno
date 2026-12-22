@@ -1,7 +1,7 @@
 <!--
   The masthead: the wordmark, the way to every tool, the theme and language
-  controls, the skip link ahead of them, and on the housing pages the row
-  that moves between them.
+  controls, the skip link ahead of them, and the row that moves between the
+  pages under one tab.
 
   Shared by every page because it is a CONTROL BAR, and a control that behaves
   differently on one page than on another is one a reader learns twice. Two
@@ -21,9 +21,9 @@
   a disclosure costs is not the objection; `☰` has to be recognised before it
   can be used and a word does not, and this site is read by people who came for
   one number. The tab bar's icons sit above their words, never instead of them.
-  The disclosures are the two groups on a wide screen, «Жилище» and «Числата»:
-  each a labelled button over its group's pages, and housing's are also
-  the row under the bar on every housing page.
+  The disclosures are the wide screen's entries with several pages: each a
+  labelled button over them, and where a phone has a tab for the entry they are
+  also the row under the bar on each of them.
 
   EVERY TARGET IS AT LEAST 44x44 CSS PX, on both layouts.
 -->
@@ -38,7 +38,7 @@
     toggleTheme,
   } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
-  import { BAR, HOUSING, currentness, isHousing, toolsIn } from "$lib/nav.js";
+  import { BAR, currentness, rowAt, toolsIn } from "$lib/nav.js";
   import { loadAll } from "$lib/data.js";
   import { sofiaDay } from "$lib/view/freshness.js";
   import { toolFigures } from "$lib/view/nav.js";
@@ -77,7 +77,7 @@
    */
   const brandHref = $derived(page === "/" ? "#main" : langHref("/", $lang));
 
-  const housing = $derived(isHousing(page));
+  const shared = $derived(rowAt(page));
 
   /**
    * The section the reader is looking at, or "" near the top of the page.
@@ -149,8 +149,8 @@
    * site reads (`BasketReadout.svelte`, the pages' `scroll-margin-top`). The
    * CSS below states it for a page whose bundle has not run.
    *
-   * A wide screen keeps the bar, and the housing row under it; a phone keeps
-   * only the housing row, because its bar scrolls away and the tab bar is at
+   * A wide screen keeps the bar, and the row of pages under it; a phone keeps
+   * only that row, because its bar scrolls away and the tab bar is at
    * the other edge. **Over a fifth of the window nothing sticks** (200% text, a
    * phone on its side): what was there to be reachable would cover what it is
    * there for. The row goes first, then the bar.
@@ -395,15 +395,20 @@
     </div>
   </div>
 </header>
-{#if housing}
-  <!-- The housing pages, one tap apart: a buyer moves between the market,
+{#if shared}
+  <!-- The pages under one tab, one tap apart: a buyer moves between the market,
        a city, the deal and the loan and back. Not the hub's own section chips,
        which move within `/market/`. A sibling of the header rather than inside
        it, so it sticks on a phone, where the bar above it scrolls away. -->
-  <nav class="sub" class:loose={subLoose} aria-label={t(COPY.housingNavK, $lang)} bind:this={sub}>
+  <nav
+    class="sub"
+    class:loose={subLoose}
+    aria-label={t(COPY.rowNavK, $lang, { entry: t(shared.label, $lang) })}
+    bind:this={sub}
+  >
     <div class="wrap">
       <ul class="seg">
-        {#each HOUSING as tool (tool.id)}
+        {#each toolsIn(shared.id) as tool (tool.id)}
           {@const now = currentness(tool, page)}
           <li>
             {#each ["bg", "en"] as l (l)}
@@ -799,7 +804,7 @@
     }
   }
 
-  /* ---- The housing row ---------------------------------------------------- */
+  /* ---- The row of one tab's pages ----------------------------------------- */
   .sub {
     position: sticky;
     top: 0;
