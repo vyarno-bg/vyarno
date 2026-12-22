@@ -151,10 +151,30 @@ function declaredLang() {
   return isLang(found) ? found : null;
 }
 
+const isRoot = (pathname) => /^\/(?:index\.html)?$/.test(pathname);
+
 /** Whether this address is the site root — the one URL that names no language. */
 function atRoot() {
-  if (typeof location === "undefined") return false;
-  return /^\/(?:index\.html)?$/.test(location.pathname);
+  return typeof location !== "undefined" && isRoot(location.pathname);
+}
+
+/**
+ * The language the root was left in, or the one it was linked from, or `null`.
+ *
+ * Asked before the stored choice, because «EN» pressed by mistake stays stored:
+ * the way back to `/`, and a tap on «Калкулатор» from a Bulgarian page, would
+ * each open in English for a reader who had already undone it.
+ */
+function arrivedIn() {
+  const left = typeof history === "undefined" ? null : history.state?.lang;
+  if (isLang(left)) return left;
+  try {
+    const { origin, pathname } = new URL(document.referrer);
+    const bulgarian = !isRoot(pathname) && !pathname.startsWith(`${EN_PREFIX}/`);
+    return origin === location.origin && bulgarian ? DEFAULT_LANG : null;
+  } catch {
+    return null; // typed, bookmarked, or opened by something that says nothing
+  }
 }
 
 function initialLang() {
@@ -163,7 +183,7 @@ function initialLang() {
   // that is the case a stored choice is allowed to answer instead. Everywhere
   // else the declaration is the reader's own URL.
   if (declared && !atRoot()) return declared;
-  return readPreference(LANG_KEY, isLang) ?? declared ?? DEFAULT_LANG;
+  return arrivedIn() ?? readPreference(LANG_KEY, isLang) ?? declared ?? DEFAULT_LANG;
 }
 
 export const lang = writable(initialLang());
@@ -589,13 +609,17 @@ export const takeCarriedPay = () =>
  * The store is deliberately NOT set: the counterpart document declares its own
  * language and `initialLang()` reads it there. Flipping it here would repaint
  * the page a reader is already leaving, and it would make the DOM disagree with
- * the `<html lang>` that is still on screen while the next document loads.
+ * the `<html lang>` that is still on screen while the next document loads. The
+ * page being left notes its own in its history entry, for the way back to it
+ * (`arrivedIn`).
  *
  * @param {"bg" | "en"} to
  */
 export function chooseLang(to) {
   if (!isLang(to)) return;
   writeLocalStorage(LANG_KEY, to);
+  if (typeof history === "undefined") return;
+  history.replaceState({ ...history.state, lang: get(lang) }, "");
 }
 
 export function toggleTheme() {

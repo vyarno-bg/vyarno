@@ -1055,8 +1055,10 @@ Three constraints, all argued at length in `stores.js` itself:
   `prefers-color-scheme` describes the device rather than guessing who is
   holding it.
 - **The URL outranks the saved preference, and `/` is the exception** — it is
-  the one address that names no language. Switching language is a _navigation_,
-  not a repaint.
+  the one address that names no language. The way there answers before the
+  preference does: back to a page that was left in Bulgarian, or in from a
+  Bulgarian page of the site, `/` is Bulgarian whatever is stored. Switching
+  language is a _navigation_, not a repaint.
 - **Nothing is written until the visitor chooses something**, which is ЗЕТ чл.
   4а, ал. 4, т. 2 rather than taste: the exemption is for storage «изрично
   поискана», and a default nobody asked for is the weakest form of that
