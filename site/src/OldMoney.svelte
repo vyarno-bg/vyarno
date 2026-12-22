@@ -603,6 +603,11 @@
     line-height: 1.4;
     color: var(--muted);
   }
+  @media (pointer: coarse) {
+    .aid {
+      margin-top: 12px;
+    }
+  }
   .aid b {
     color: var(--ink);
   }

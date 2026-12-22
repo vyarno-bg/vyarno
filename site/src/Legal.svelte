@@ -366,6 +366,7 @@
     font-size: var(--fs-small);
   }
   .cards .links a {
+    margin-top: calc(-1 * var(--over-link));
     color: var(--real-ink);
     text-decoration: none;
     border-bottom: 1px solid var(--real-soft);
@@ -375,7 +376,7 @@
   }
   .cards li > a {
     display: inline-block;
-    margin-top: 6px;
+    margin-top: calc(6px - var(--over-link));
     font-family: var(--mono);
     font-size: var(--fs-small);
     color: var(--real-ink);

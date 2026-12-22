@@ -1775,6 +1775,15 @@
   .cited a {
     color: var(--real-ink);
   }
+  @media (pointer: coarse) {
+    .basis .acts li + li,
+    .cited li {
+      margin-top: 6px;
+    }
+    .cited ul {
+      padding-top: 6px;
+    }
+  }
 
   .loan {
     margin-top: 16px;

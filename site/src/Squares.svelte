@@ -521,6 +521,7 @@
     align-items: center;
     gap: 10px;
     min-height: 44px;
+    padding: 0;
     border-bottom: 1px solid var(--rule);
     color: var(--ink);
     font-size: var(--fs-body);

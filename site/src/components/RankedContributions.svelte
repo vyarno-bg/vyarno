@@ -388,7 +388,7 @@
   /* No `display` on the links: they are .l-bg/.l-en (`BasketEditor.svelte`). */
   .toitems {
     margin: 4px 0 0;
-    padding: 10px 0 0;
+    padding: 16px 0 0;
     font-size: var(--fs-small);
   }
 </style>

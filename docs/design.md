@@ -233,10 +233,16 @@ it can point nowhere but out. In a column or beside a name, the column is a
 thumb wide and the link a block that wide (`card.css`'s `.vlink`, `tokens.css`'s
 `td.lnk`), so its hit area is its column and never spills onto the name.
 
-Out of the rule: a link inside running text, which is text, a mark closing a
-paragraph included, and a rail's width, since it is seized along its length.
-`verify_render_layout.mjs` §"every control on every page takes a thumb" measures
-the rest where a finger lands, on every route in both languages.
+**A link in words answers over at least 24px**, which is WCAG 2.5.8. Its letters
+are 14px tall and most of ours stand alone under a figure, so under a finger
+`tokens.css` puts `--over-link` over every link's words: padding on words in a
+line moves nothing. A link that is a small box takes it back in its margin, and
+two of them on lines under each other are pitched 24px apart or they share taps.
+
+Out of the 44px: a link in words, a mark closing a paragraph included, and a
+rail's width, since it is seized along its length. `verify_render_layout.mjs`
+§"every control on every page takes a thumb" measures both where a finger lands,
+on every route in both languages.
 
 ### An answer stays over the keyboard
 

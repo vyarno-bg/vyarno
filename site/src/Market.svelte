@@ -3763,6 +3763,7 @@
     align-items: center;
     gap: 8px;
     min-height: 44px;
+    padding: 0;
     border-bottom: 1px solid var(--rule);
     color: var(--ink);
     text-decoration: none;
@@ -3848,7 +3849,7 @@
     letter-spacing: 0;
   }
   .stat .sl {
-    margin-top: 6px;
+    margin-top: calc(6px - var(--over-link));
     font-size: var(--fs-meta);
     line-height: 1.35;
     color: var(--ink);
@@ -3898,8 +3899,18 @@
     content: none;
   }
   @media (pointer: coarse) {
+    .ss.line {
+      row-gap: 14px;
+    }
     .ss.line :global(.takes) {
       margin-bottom: 4px;
+    }
+    .ss :has(> a ~ a),
+    .ss:has(> a ~ a) {
+      line-height: 2.2;
+    }
+    .onward.last {
+      line-height: 2;
     }
   }
   .ss a {

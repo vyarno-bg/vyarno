@@ -1331,6 +1331,14 @@
   .ss a:hover {
     color: var(--real-ink);
   }
+  @media (pointer: coarse) {
+    .ss:has(> :global(a ~ a)) {
+      line-height: 2.2;
+    }
+    .to {
+      padding-top: 6px;
+    }
+  }
   p a {
     color: var(--ink);
   }

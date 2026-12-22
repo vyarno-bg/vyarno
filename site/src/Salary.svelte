@@ -1570,8 +1570,14 @@
     margin-right: 8px;
   }
   a.cite {
+    margin-top: calc(-1 * var(--over-link));
     text-decoration: none;
     border-bottom: 1px dotted var(--muted);
+  }
+  @media (pointer: coarse) {
+    .src:has(.act ~ :is(.act, .cite)) {
+      line-height: 2;
+    }
   }
   section p a:not(.cite) {
     color: var(--real-ink);
@@ -1593,6 +1599,7 @@
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+    padding: 0;
   }
   .sr {
     position: absolute;

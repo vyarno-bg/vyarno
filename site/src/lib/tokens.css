@@ -676,6 +676,22 @@ summary.disclose::after {
   top: min(0px, 100% - 42px);
   bottom: -2px;
 }
+/* A link's words are 14px tall and a finger wants 24 (WCAG 2.5.8). Padding on
+   words in a line moves nothing, and it goes over them because an underline
+   here is often the link's own border. A link that is a box either sets its own
+   padding or takes this back in its margin, and links on lines under each other
+   are 24px apart. */
+:root {
+  --over-link: 0px;
+}
+@media (pointer: coarse) {
+  :root {
+    --over-link: 10px;
+  }
+  :where(main a:not(.tap, td.lnk a)) {
+    padding-top: var(--over-link);
+  }
+}
 /* A link to a figure's source, where the figure is its only neighbour: a
    chain link, never an arrow, because beside «−3,2%» an arrow pointing up is
    read as the price rising. One shape for every page, in the link's own
