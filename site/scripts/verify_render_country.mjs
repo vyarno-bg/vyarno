@@ -550,17 +550,15 @@ test("the payroll figures name the ДВ issue, not just its year", { skip }, asy
   // dv.parliament.bg builds permalinks from a session-side id that the issue
   // number does not yield, so a constructed one 404s and the landing page is
   // the honest href. P9 is what that leaves — the caption carries the source
-  // name AND the date, and a year is neither: five figures on this section
-  // hang off one act, and every ЗБДОО is promulgated in a different issue of
-  // whatever year it passes in.
+  // name AND the date, and a year is neither: every ЗБДОО is promulgated in a
+  // different issue of whatever year it passes in, and the minimum wage is
+  // printed in a decree of its own.
   //
   // Read off the payload so the assertion is the identity rather than a
   // constant that goes stale at the next amendment and gets "fixed" by copying
   // whatever the page shows.
   const payroll = published("payroll");
-  const issue = payroll?.gazette_issue;
-  assert.ok(issue > 0, "payroll.json carries no ДВ issue for the caption to name");
-  const year = payroll.gazette_date.slice(0, 4);
+  assert.ok(payroll?.gazette_issue > 0, "payroll.json carries no ДВ issue for the caption to name");
 
   await withApp(async (page, errors) => {
     // The stat captions and the wedge table's, because the table is computed
@@ -571,7 +569,10 @@ test("the payroll figures name the ДВ issue, not just its year", { skip }, asy
       ...(await page.locator("#pay p.cap").allInnerTexts()),
     ];
     assert.equal(captions.length, 6, `the payroll section rendered ${captions.length} captions`);
-    for (const caption of captions) {
+    for (const [i, caption] of captions.entries()) {
+      // The minimum wage is the fourth tile, and the one figure with its own act.
+      const act = i === 3 ? payroll.min_wage_gross_source : payroll;
+      const [issue, year] = [act.gazette_issue, act.gazette_date.slice(0, 4)];
       assert.match(
         caption,
         new RegExp(`(бр\\.|issue)\\s*${issue}\\b`),

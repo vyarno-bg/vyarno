@@ -165,7 +165,8 @@ test("a figure's own citation wins over the set's, and moves with the decree", (
   if (!PAYROLL) return;
   const before = salaryCitations(payrollInForce(PAYROLL, "2026-12-20"));
   assert.equal(before.ceiling.provision, PAYROLL.max_insurable_income_source.provision);
-  assert.equal(before.minWage.issue, PAYROLL.gazette_issue);
+  assert.equal(before.minWage.issue, PAYROLL.min_wage_gross_source.gazette_issue);
+  assert.notEqual(before.minWage.issue, before.set.issue, "ЗБДОО does not print the minimum wage");
   const row = PAYROLL.scheduled_changes.find((r) => r.field === "min_wage_gross");
   if (!row) return;
   const after = salaryCitations(payrollInForce(PAYROLL, row.effective_from));

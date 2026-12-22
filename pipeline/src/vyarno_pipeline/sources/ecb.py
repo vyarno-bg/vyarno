@@ -511,6 +511,19 @@ def series_url(series_key: str, start_period: str = "2020-01") -> str:
     return f"{BASE}/{DATAFLOW}/{series_key}?format=jsondata&startPeriod={start_period}"
 
 
+BOTH_CURRENCIES = "BGN+EUR"
+
+
+def spliced_url(series_key: str, start_period: str = "2020-01") -> str:
+    """The link for a series that is the lev key to 2025 and the euro key after.
+
+    The euro key alone answers for the lev years too, with the few loans made in
+    euro then: 4.53% on consumer credit for December 2025, where the lev series
+    and the page say 9.43%. So the link serves both, and SDMX's `+` is the «or».
+    """
+    return series_url(series_key.replace(".EUR.", f".{BOTH_CURRENCIES}."), start_period)
+
+
 def fetch_mir_series(
     series_key: str,
     start_period: str = "2020-01",

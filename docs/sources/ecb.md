@@ -43,6 +43,7 @@ FREQ . REF_AREA . BS_REP_SECTOR . BS_ITEM . MATURITY_NOT_IRATE
 | Outstanding stock (cross-check gate only) | `M.BG.B.A22.A.R.A.2250.EUR.O` |
 | New lending to companies, the mortgage rate's comparator | `M.BG.B.A2A.A.R.A.2240.EUR.N` |
 | Pre-2026 legs of the four above | same keys with `BGN` |
+| What a spliced series links to (`spliced_url`) | same keys with `BGN+EUR`, SDMX's «or» |
 
 ### Where each outstanding-stock series actually begins
 

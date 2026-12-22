@@ -19,7 +19,7 @@ WHY THIS IS FETCHED AND THE RATE SPLITS ARE NOT
 `payroll.py` keeps the contribution splits as a dated table because they are
 not a document anybody publishes: the employer's 8,22% for фонд „Пенсии“ is
 КСО чл. 6, ал. 3, т. 9 (7,1) plus чл. 6, ал. 1, т. 4 (0,56 twice), summed by a
-reader. There is no cell anywhere holding 8,22.
+reader. No act prints it as this insured category's rate.
 
 The ТЗПБ table is the opposite — 87 rows that exist as a table, change every
 year, and would be 87 chances to mistype. So it is fetched, and the rates a

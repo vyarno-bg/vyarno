@@ -68,16 +68,28 @@ pair recorded beside it; a fetch that disagrees stops the run rather than
 shipping a link nothing followed, and no fetch at all publishes no link. Today
 the ceiling and the ТЗПБ table are one act, so that fetch is already happening.
 
-The other three are the same work and are not done: each needs its issue found
-in ДВ's archive, which is JSF postbacks behind a session ViewState rather than
-addressable URLs, so it is a person's search and not a script's. `payroll.py#_gazette` **raises on half a
-citation** (the archive is indexed by both, and a date alone names a day
-several issues were promulgated on) and on a promulgation dated after the entry
-comes into force. Both keys are published as `null` where the set comes from
+The minimum wage and the flat tax carry theirs the same way, as
+`min_wage_gross_source` (ПМС № 243 от 13.11.2025 г., ДВ бр. 98 от 18.11.2025 г.,
+material 238961) and `income_tax_rate_source` (ЗДДФЛ чл. 48, ал. 1, ДВ бр. 113
+от 28.12.2007 г., material 4611). They are an entry's `own_acts`, and
+`dv.fetch_provision` has to find the recorded words in each material before the
+link is published, so `validate.py` refuses either citation without one.
+
+The ten contribution rates have no permalink of their own, because КСО reached
+its present wording through several issues: ДВ бр. 61 от 11.8.2015 г. (material
+96378, § 7) prints the two 1-point rises at 0,56/0,44 and not the 7,1/5,7 they
+were added to. ЗБДОО 2026 § 6, т. 1 does print «8,22 на сто за сметка на
+осигурителя и 6,58 на сто за сметка на осигуреното лице», for державни
+служители from 1 January 2027, which agrees with the sum here and is not its
+source. ЗБНЗОК 2026 чл. 2 (material 244981) prints health's 8 на сто.
+
+`payroll.py#_gazette` **raises on half a citation** (the archive is indexed by
+both, and a date alone names a day several issues were promulgated on) and on a
+promulgation dated after the entry comes into force. Both keys are published as `null` where the set comes from
 several acts — the January entry's ceiling is ЗБДОО's, its flat rate ЗДДФЛ чл.
 48 ал. 1's and its minimum wage a ПМС's, so no single issue is true of it and
-the caption names the year instead. Five figures on `/how/` render off this
-pair.
+the caption names the year instead. The figures on `/how/` with no act
+of their own render off this pair.
 
 **Which currency is authoritative.** Pre-euro figures were legislated in BGN and
 the EUR side is a conversion (1213 BGN → €620.20). From 2026-01-01 Bulgaria
@@ -130,7 +142,8 @@ an act whose own text ended on 31 December.
    a promulgated act and nothing is transcribed from it, or from a bill, a
    ministry page or the press.
 2. **Add one entry effective 1 January** with the year's ceiling (ЗБДОО чл. 9),
-   the ten contribution rates, the flat tax, the minimum wage, the entry's own
+   the ten contribution rates, the flat tax and the minimum wage with the
+   `own_acts` those two are printed in, the entry's own
    `tzpb.dv_material_id` and appendix name, and the gazette pair. A decree
    already carried as a scheduled row becomes the entry's own figure and the
    row goes.
@@ -161,13 +174,13 @@ which changes a parent's monthly net and is outside what this table models.
 ## Държавен вестник — `sources/dv.py`
 
 Two things are read from ДВ on every payroll run: the one figure that is
-fetched rather than transcribed, and the words of each decree a scheduled row
-cites. For the first, the line is whether it exists as a published cell. КСО чл. 6, ал. 1, т. 7 sets only the span — «от 0,4 до 1,1 на
+fetched rather than transcribed, and the words of every act a figure or a
+scheduled row cites. For the first, the line is whether it exists as a published cell. КСО чл. 6, ал. 1, т. 7 sets only the span — «от 0,4 до 1,1 на
 сто» — and delegates the per-activity rates to the year's ЗБДОО; чл. 6, ал. 6
 puts the whole line on the осигурител. That is 87 rows in an appendix, reset
 every year: a table, and 87 chances to mistype. The rate splits above are the
-opposite — no cell anywhere holds 8,22 — so they stay transcribed and this is
-read from the act.
+opposite — no table holds them for this insured category — so they stay
+transcribed and this is read from the act.
 
 ## `showMaterialDV.jsp?idMat=…` — Приложение № 2 / № 2А към чл. 14
 

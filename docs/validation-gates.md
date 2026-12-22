@@ -271,11 +271,13 @@ that reaches is the index history — every `index_by_year` level behind
 every "up X% since ⟨year⟩" the site prints, held at that year's own December,
 under a citation that was already asking Eurostat for all of them.
 
-**The euro splice is the one bound that stays, and the run says what it costs.**
-A spliced series is the BGN leg through 2025 and the EUR leg after it under one
-URL that can only be one of the two, so the pre-changeover months are excluded —
-and then counted, per citation and in the run's last line. A check quietly
-covering less than it claims is the failure this whole file argues against.
+**A spliced series cites both of its currencies in one URL**
+(`ecb.py#spliced_url`). It is the lev key through 2025 and the euro key after
+it, and the euro key answers for the lev years too, with the few loans made in
+euro then: a reader who followed it from «9,43% през декември 2025» would find
+4,53. So the link serves the two series side by side and each month is held to
+the currency of its day. A link that named one of them would have the other's
+months excluded and counted, per citation and in the run's last line.
 
 **A cube of every member is held cell by cell.** `eu_compare.json` and the EU
 blocks of `house_market.json` ask Eurostat for every member in one request, and
@@ -297,6 +299,39 @@ for a value (a Eurostat databrowser page, a БНБ press release) carry none to
 compare, and the `UNCHECKED` ones each carry a sentence saying why —
 `tests/test_citations.py` fails if a citation is neither, so a new `source_url`
 cannot arrive unexamined.
+
+## Not a gate — the figure audit
+
+`audit.py` and `audit_book.py`. The gates and the citation check both start from
+what a connector asked for: a key with the wrong counterparty in it returns a
+plausible rate, passes every gate, and is confirmed by the link the same key was
+written into. **So the audit says a second time, by hand, which cell each
+published number is**, asks the publisher for that cell and reads the answer
+with its own decoder. It shares no code with `sources/`, `transform.py` or
+`citations.py`, and `test_audit.py` holds it to that.
+
+It answers for every number in the tree. One is held to a publisher's cell, or
+worked out again from numbers that are, or counted under a publisher no program
+can ask (имот.bg, Държавен вестник, a БНБ press release). Anything else is
+`UNCLAIMED` and fails, offline too: a new field in a payload is declared in
+`audit_book.py` in the same commit. It holds what the citation check leaves out:
+the weights, the flags, the members of every EU cube, and each cell of БНБ's and
+НСИ's workbooks by its own headings.
+
+**Who has to move is in the verdict.** `WRONG` is a figure that differed from
+the publisher's on the day we wrote it. `LATE` is one the publisher restated
+more than two days ago and no refresh has carried; inside the two days it is
+`MOVED`, and reported without failing. `GONE` is a cell nobody serves. Those
+and `UNCLAIMED` exit 3. A publisher that refused is a count beside the reason,
+and exit 4 is a run in which nobody answered.
+
+`make audit` asks about this checkout and `make audit SITE=https://vyarno.bg`
+about what readers are served, which is the question a stuck deploy gets wrong.
+Both need a network, so neither is in `make check`.
+
+**When one trips:** ask the publisher for the cell the line names. If it says
+what we print, the declaration in `audit_book.py` is wrong. If it does not, the
+connector is, or the refresh that should have carried the change did not run.
 
 ## Gate 7 — flash marker
 

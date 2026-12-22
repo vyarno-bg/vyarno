@@ -511,6 +511,7 @@ rows a connector-shaped change actually forgets.
 | 8 | A `BACKSTOP` cron, firing **after** that arm's window has closed | `test_every_arm_has_a_backstop`, `test_a_backstop_fires_after_its_arm_s_window_has_closed` |
 | 9 | `.github/workflows/refresh-<source>.yml`, its `schedule` equal to `BACKSTOP[source]` | `test_each_arm_carries_the_backstop_the_calendar_gives_it`, and the workflow↔`click.Choice` reconciliation in `test_cli_dispatch.py` |
 | 10 | Run the arm; commit the payload in `data/published/` | the `data` job in `ci.yml` |
+| 10a | The payload in `audit_book.py#AUDITS`: the cell behind every number, written from the publisher's own table and not copied from the connector | `test_audit.py#test_every_published_number_has_a_publisher_or_a_sum_behind_it` for a number left out. A cell copied wrong is `make audit`'s to find |
 | 11 | A row in `site/src/lib/payloads.js` — `key`, `file`, `pages`, `cadenceDays`, `name`, `feeds`, `refPeriod` | `verify_data_contracts.mjs` §"every payload the SPA loads exists in data/published" and §"every payload's refresh fires at least as often as the cadence it is judged by" |
 | 12 | A fallback chain in `data.js` — **only if** the payload needs one. `loadAll` derives from the manifest, so an ordinary payload needs no edit here | nobody |
 | 13 | The `view/` module that reads it, plus `site/scripts/verify_view_<stem>.mjs` named in `package.json` | `verify_suites.mjs` |

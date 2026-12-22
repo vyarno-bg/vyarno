@@ -43,6 +43,11 @@ publishes, and the poll that catches a release (asked for every twenty minutes,
 delivered by GitHub hours apart). They read a timestamp and never a value, and they import **nothing outside the standard
 library** — the poll runs before the pipeline is installed.
 
+`audit_book.py` and `audit.py` stand outside it on purpose: they say again, by
+hand, which publisher's cell each published number is, and import none of the
+modules above. **A new field in a payload is declared there in the same commit**,
+from the publisher's table rather than from the connector.
+
 `docs/architecture.md` §"Pipeline layers" is the long form.
 
 ## Running a refresh

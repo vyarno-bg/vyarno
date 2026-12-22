@@ -25,9 +25,11 @@ from vyarno_pipeline.payroll import (
     build_payroll_payload,
     build_work_accident_block,
     calendar_gap,
+    cited_provisions,
     in_force_entry,
 )
 from vyarno_pipeline.sources import dv
+from vyarno_pipeline.validate import ValidationError, validate_payroll
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -100,8 +102,12 @@ def _fixture_tzpb(as_of: date) -> dict:
     }
 
 
-# The ДВ material each cited scheduled change is checked against, offline.
-SCHEDULED_FIXTURES = {247238: "dv_pms_235_2026_min_wage.html"}
+# The ДВ material each cited figure is checked against, offline.
+ACT_FIXTURES = {
+    247238: "dv_pms_235_2026_min_wage.html",
+    238961: "dv_pms_243_2025_min_wage.html",
+    4611: "dv_zddfl_2007_flat_tax.html",
+}
 
 
 def _fixture_verified(as_of: date, monkeypatch: pytest.MonkeyPatch) -> dict:
@@ -112,11 +118,8 @@ def _fixture_verified(as_of: date, monkeypatch: pytest.MonkeyPatch) -> dict:
     on every run of this suite and not only on the day somebody refreshed.
     """
     out = {}
-    for change in in_force_entry(as_of).get("scheduled_changes", []):
-        cite = change.get("gazette")
-        if cite is None or cite["gazette_date"] > as_of:
-            continue
-        page = (FIXTURES / SCHEDULED_FIXTURES[cite["dv_material_id"]]).read_text(encoding="utf-8")
+    for cite in cited_provisions(in_force_entry(as_of), as_of):
+        page = (FIXTURES / ACT_FIXTURES[cite["dv_material_id"]]).read_text(encoding="utf-8")
         monkeypatch.setattr(dv, "_get_page", lambda url, page=page: page)
         out[cite["dv_material_id"]] = dv.fetch_provision(
             cite["dv_material_id"],
@@ -289,13 +292,12 @@ def test_the_entry_in_force_names_the_gazette_issue_that_promulgated_it() -> Non
 
 
 def test_the_insurable_income_ceiling_carries_a_link_that_reaches_its_act() -> None:
-    """The one payroll figure a reader can follow to the text that sets it.
+    """A reader can follow the ceiling to the text that sets it.
 
     ЗБДОО 2026 чл. 9, т. 2, б. „в“ reads «максимален месечен размер на
-    осигурителния доход – 2 300 евро», and ДВ material 244982 is where. The
-    other figures in this payload stay on the landing page because their acts
-    are КСО, ЗБНЗОК, ЗДДФЛ and a ПМС, and a permalink covering all of them
-    would resolve while answering for one.
+    осигурителния доход – 2 300 евро», and ДВ material 244982 is where. It is
+    per figure because a permalink over the whole set would resolve while
+    answering for one.
     """
     as_of = date(2026, 8, 2)
     cite = build_payroll_payload(as_of, tzpb=_fixture_tzpb(as_of))["max_insurable_income_source"]
@@ -325,6 +327,35 @@ def test_a_ceiling_permalink_this_run_did_not_open_is_refused() -> None:
     # A fetch of the right material under a mis-stated issue.
     with pytest.raises(ValueError, match="nothing here has opened"):
         build_payroll_payload(as_of, tzpb={**good, "gazette_issue": 67})
+
+
+def test_the_minimum_wage_and_the_flat_tax_cite_the_acts_that_print_them(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Neither figure is in the ЗБДОО the entry is dated by, so each names its own act.
+
+    A reader who opens the act cited beside 620,20 € has to find 1213 lv in it.
+    The fixtures are those materials, so a citation moved to an act that does
+    not print the figure fails here rather than on a runner ДВ may refuse.
+    """
+    as_of = date(2026, 12, 20)
+    p = build_payroll_payload(as_of, verified=_fixture_verified(as_of, monkeypatch))
+    wage, tax = p["min_wage_gross_source"], p["income_tax_rate_source"]
+    assert (wage["gazette_issue"], wage["gazette_date"]) == (98, "2025-11-18")
+    assert wage["source_url"].endswith("idMat=238961")
+    assert (tax["gazette_issue"], tax["gazette_date"]) == (113, "2007-12-28")
+    assert tax["source_url"].endswith("idMat=4611")
+    # The quote and the figure are typed separately, so hold one to the other.
+    acts = in_force_entry(as_of)["own_acts"]
+    assert f"{p['min_wage_gross_bgn']:.0f} лв." in acts["min_wage_gross"]["quote"]
+    assert f"{p['income_tax_rate'] * 100:.0f} на сто" in acts["income_tax_rate"]["quote"]
+
+
+def test_a_cited_figure_with_no_link_does_not_publish() -> None:
+    as_of = date(2026, 12, 20)
+    offline = build_payroll_payload(as_of, tzpb=_fixture_tzpb(as_of))
+    with pytest.raises(ValidationError, match="min_wage_gross_source"):
+        validate_payroll(offline)
 
 
 def test_a_parameter_set_from_several_acts_publishes_no_single_issue() -> None:
@@ -404,6 +435,8 @@ def test_a_scheduled_change_links_only_to_an_act_this_run_opened(
     assert "source_url" not in build_payroll_payload(as_of)["scheduled_changes"][0]
 
     verified = _fixture_verified(as_of, monkeypatch)
+    with pytest.raises(ValueError, match="this run verified"):
+        build_payroll_payload(as_of, verified={k: v for k, v in verified.items() if k == 247238})
     (change,) = build_payroll_payload(as_of, verified=verified)["scheduled_changes"]
     assert change["source_url"].endswith("idMat=247238")
 

@@ -1,7 +1,7 @@
-"""`refresh --source payroll` end to end, on the committed ДВ page.
+"""`refresh --source payroll` end to end, on the committed ДВ pages.
 
-The arm's one fetch is the ТЗПБ appendix, and `dv_zbdoo_2026_tzpb.html` is that
-page, so the whole arm runs offline. What is held here is the exit code of each
+The arm opens the ТЗПБ appendix and the act each cited figure is printed in,
+and every one of those pages is a fixture, so the whole arm runs offline. What is held here is the exit code of each
 way it can refuse (2 = the appendix no longer fits the table, 3 = the gate),
 and that a refusal leaves nothing on disk.
 """
@@ -16,7 +16,12 @@ from vyarno_pipeline import cli, clock
 from vyarno_pipeline.payroll import NSI_SECTION_DIVISIONS
 from vyarno_pipeline.sources import dv
 
-PAGE = (Path(__file__).parent / "fixtures" / "dv_zbdoo_2026_tzpb.html").read_text("utf-8")
+FIXTURES = Path(__file__).parent / "fixtures"
+PAGES = {
+    "244982": "dv_zbdoo_2026_tzpb.html",
+    "238961": "dv_pms_243_2025_min_wage.html",
+    "4611": "dv_zddfl_2007_flat_tax.html",
+}
 
 #: Inside the term of the entry the committed page belongs to, so the citation
 #: the arm verifies the fetch against is that page's own.
@@ -26,7 +31,9 @@ PINNED_TODAY = date(2026, 9, 1)
 @pytest.fixture(autouse=True)
 def _offline_on_the_day_the_page_is_in_force(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(clock, "today", lambda: PINNED_TODAY)
-    monkeypatch.setattr(dv, "_get_page", lambda url: PAGE)
+    monkeypatch.setattr(
+        dv, "_get_page", lambda url: (FIXTURES / PAGES[url.split("=")[1]]).read_text("utf-8")
+    )
 
 
 def _run(tmp_path: Path):

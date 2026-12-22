@@ -250,6 +250,27 @@ NSI_SECTION_DIVISIONS: dict[str, tuple[str, ...]] = {
 # `scheduled_changes` is ONE figure whose act is printed while the rest of its
 # year is not — a minimum-wage decree in November, before the December ЗБДОО.
 # ---------------------------------------------------------------------------
+# The acts two figures are printed in, read at those materials on 2026-12-22.
+# Neither is the ЗБДОО an entry is dated by, so without its own citation each
+# would be captioned with a gazette issue that does not contain it. The quote
+# is what `dv.fetch_provision` has to find there before the link is published.
+_OWN_ACTS_2026: dict[str, dict[str, Any]] = {
+    "min_wage_gross": {
+        "dv_material_id": 238961,
+        "provision": "ПМС № 243 от 13.11.2025 г., член единствен, ал. 1",
+        "gazette_issue": 98,
+        "gazette_date": date(2025, 11, 18),
+        "quote": "минималната месечна работна заплата за страната 1213 лв.",
+    },
+    "income_tax_rate": {
+        "dv_material_id": 4611,
+        "provision": "ЗДДФЛ чл. 48, ал. 1",
+        "gazette_issue": 113,
+        "gazette_date": date(2007, 12, 28),
+        "quote": "общата годишна данъчна основа по чл. 17 се умножи по данъчна ставка 10 на сто",
+    },
+}
+
 BG_PAYROLL_TABLE: list[dict[str, Any]] = [
     {
         "effective_from": date(2026, 1, 1),
@@ -293,6 +314,7 @@ BG_PAYROLL_TABLE: list[dict[str, Any]] = [
         "income_tax_rate": 0.10,  # flat PIT, no tax-free allowance
         "max_insurable_income_bgn": 4130.0,
         "min_wage_gross_bgn": 1213.0,
+        "own_acts": _OWN_ACTS_2026,
         # The rise to €2300 is enacted, not forecast: the National Assembly
         # adopted ЗБДОО 2026 on 22.07.2026 and dated it 01.08.2026. It stays a
         # `scheduled_change` on THIS entry because within this entry's window
@@ -400,8 +422,7 @@ BG_PAYROLL_TABLE: list[dict[str, Any]] = [
         # the DERIVED side here, at the same fixed rate, and comes out
         # 4498.41 BGN rather than the round 4500 the press coverage rounds to.
         "max_insurable_income_eur": 2300.0,
-        # THE ONE FIGURE HERE WITH A CITATION A READER CAN FOLLOW, and it is
-        # per-figure rather than on the entry because the entry's `source_url`
+        # Per figure rather than on the entry, because the entry's `source_url`
         # covers ten contribution rates, a flat tax and a minimum wage that
         # THIS ACT DOES NOT SET. Pointing one permalink at all of them would be
         # a link that looks checkable and is not, which is worse than the
@@ -423,6 +444,7 @@ BG_PAYROLL_TABLE: list[dict[str, Any]] = [
             "gazette_date": date(2026, 7, 28),
         },
         "min_wage_gross_bgn": 1213.0,
+        "own_acts": _OWN_ACTS_2026,
         # ПМС № 235 от 29.10.2026 г., обн. ДВ бр. 100 от 3.11.2026 г., read at
         # material 247238 on 2026-12-20. It is a scheduled change and not an
         # entry because an entry is the whole set, and the rest of 2027 is
@@ -461,12 +483,10 @@ BG_PAYROLL_TABLE: list[dict[str, Any]] = [
         # **Still the landing page, and now for a narrower reason than before.**
         # It is not that a permalink is unreachable: `max_insurable_income_source`
         # above carries one. It is that this key sits over the whole parameter
-        # set, and ЗБДОО 2026 sets one figure in it. The rates are КСО чл. 6 and
-        # ЗБНЗОК 2026 чл. 2, the flat tax is ЗДДФЛ чл. 48, ал. 1, the minimum
-        # wage is a ПМС — four instruments in four issues, none of them found
-        # yet. A permalink here would resolve, and would answer for a tenth of
-        # what it appears to. The other three go the way the ceiling did: find
-        # the id, record it, verify it on the fetch.
+        # set, and ЗБДОО 2026 sets one figure in it. The minimum wage and the
+        # flat tax carry theirs in `own_acts`. The five contribution rates have
+        # none: КСО чл. 6 and чл. 157 reached their wording through several
+        # issues, so no one of them prints the rate as it stands.
         "source_url": "https://dv.parliament.bg/",
         "gazette_issue": 68,
         "gazette_date": date(2026, 7, 28),
@@ -656,6 +676,40 @@ def build_work_accident_block(fetched: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _act_citation(
+    cite: dict[str, Any], what: str, verified: dict[int, dict[str, Any]] | None
+) -> dict[str, Any]:
+    """One figure's act as published: the provision, the issue and, once opened, the link.
+
+    **The permalink follows `_ceiling_citation`'s rule**: only for a material
+    this run opened, whose header and wording `dv.fetch_provision` matched. An
+    offline build still carries the issue and its date, which is a citation; a
+    run that verified a different material stops.
+    """
+    want = (cite["dv_material_id"], cite["gazette_issue"], cite["gazette_date"].isoformat())
+    out = {"provision": cite["provision"], "gazette_issue": want[1], "gazette_date": want[2]}
+    if verified is None:
+        return out
+    seen = verified.get(want[0]) or {}
+    got = (seen.get("material_id"), seen.get("gazette_issue"), seen.get("gazette_date"))
+    if got != want:
+        raise ValueError(
+            f"{what} cites ДВ material {want[0]} (бр. {want[1]} от {want[2]}), "
+            f"and this run verified {got}. Open that material with "
+            f"`dv.fetch_provision` or drop the citation."
+        )
+    return {**out, "source_url": seen["source_url"]}
+
+
+def cited_provisions(entry: dict[str, Any], as_of: date) -> list[dict[str, Any]]:
+    """Every act the arm has to open for one entry, beside its ТЗПБ appendix."""
+    ahead = [sc["gazette"] for sc in entry.get("scheduled_changes", []) if "gazette" in sc]
+    return [
+        *entry.get("own_acts", {}).values(),
+        *(cite for cite in ahead if cite["gazette_date"] <= as_of),
+    ]
+
+
 def _scheduled_changes(
     entry: dict[str, Any], as_of: date, verified: dict[int, dict[str, Any]] | None
 ) -> list[dict[str, Any]]:
@@ -665,11 +719,6 @@ def _scheduled_changes(
     before.** A row cites the ДВ issue that printed it, and a payload rebuilt
     for a date before that issue would otherwise announce a decree nobody had
     signed — the table rewriting what it knew on a past day.
-
-    **The permalink follows `_ceiling_citation`'s rule**: only for a material
-    this run opened, whose header and wording `dv.fetch_provision` matched. An
-    offline build still carries the issue and its date, which is a citation; a
-    run that verified a different material stops.
     """
     rows = []
     for sc in entry.get("scheduled_changes", []):
@@ -681,28 +730,16 @@ def _scheduled_changes(
         eur, _ = _pair({**sc, "effective_from": entry["effective_from"]}, "value")
         row: dict[str, Any] = {k: v for k, v in sc.items() if k != "gazette"} | {"value_eur": eur}
         if cite is not None:
-            want = (cite["dv_material_id"], cite["gazette_issue"], cite["gazette_date"].isoformat())
-            row |= {
-                "provision": cite["provision"],
-                "gazette_issue": want[1],
-                "gazette_date": want[2],
-            }
-            if verified is not None:
-                seen = verified.get(want[0]) or {}
-                got = (seen.get("material_id"), seen.get("gazette_issue"), seen.get("gazette_date"))
-                if got != want:
-                    raise ValueError(
-                        f"the scheduled {sc['field']} change cites ДВ material "
-                        f"{want[0]} (бр. {want[1]} от {want[2]}), and this run "
-                        f"verified {got}. Open that material with "
-                        f"`dv.fetch_provision` or drop the citation."
-                    )
-                row["source_url"] = seen["source_url"]
+            row |= _act_citation(cite, f"the scheduled {sc['field']} change", verified)
         rows.append(row)
     return rows
 
 
-def _parameter_block(e: dict[str, Any], tzpb: dict[str, Any] | None) -> dict[str, Any]:
+def _parameter_block(
+    e: dict[str, Any],
+    tzpb: dict[str, Any] | None,
+    verified: dict[int, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """One entry's parameters in published shape.
 
     A function of the entry alone so the set in force and the set that follows
@@ -756,6 +793,12 @@ def _parameter_block(e: dict[str, Any], tzpb: dict[str, Any] | None) -> dict[str
         **({"max_insurable_income_source": ceiling} if ceiling else {}),
         "min_wage_gross_eur": min_wage_eur,
         "min_wage_gross_bgn": min_wage_bgn,
+        # `min_wage_gross_source` and `income_tax_rate_source`, in the shape the
+        # site already reads once a scheduled decree has moved a figure.
+        **{
+            f"{field}_source": _act_citation(cite, f"the {field} in force", verified)
+            for field, cite in e.get("own_acts", {}).items()
+        },
         # NB: no `min_hourly_wage_bgn`. The statutory hourly minimum is a
         # real figure and worth publishing WHEN something renders it — add it
         # with its consumer and its test in the same commit, not ahead of
@@ -784,7 +827,7 @@ def build_payroll_payload(
     is every other ДВ material this run opened, by `idMat`.
     """
     e = in_force_entry(as_of)
-    block = _parameter_block(e, tzpb)
+    block = _parameter_block(e, tzpb, verified)
     following = next_entry(as_of)
 
     return {
@@ -800,7 +843,7 @@ def build_payroll_payload(
         "bgn_per_eur": BGN_PER_EUR,
         **block,
         "scheduled_changes": _scheduled_changes(e, as_of, verified),
-        **({"next": _parameter_block(following, next_tzpb)} if following else {}),
+        **({"next": _parameter_block(following, next_tzpb, verified)} if following else {}),
         "notes": (
             "Bulgarian payroll parameters for employee net-pay math "
             f"(effective {e['effective_year']}). Employee social contributions "

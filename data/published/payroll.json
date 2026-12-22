@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "as_of": "2026-12-20",
+  "as_of": "2026-12-22",
   "source": "legislation",
   "source_url": "https://dv.parliament.bg/",
   "gazette_issue": 68,
@@ -124,6 +124,18 @@
   },
   "min_wage_gross_eur": 620.2,
   "min_wage_gross_bgn": 1213.0,
+  "min_wage_gross_source": {
+    "provision": "ПМС № 243 от 13.11.2025 г., член единствен, ал. 1",
+    "gazette_issue": 98,
+    "gazette_date": "2025-11-18",
+    "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=238961"
+  },
+  "income_tax_rate_source": {
+    "provision": "ЗДДФЛ чл. 48, ал. 1",
+    "gazette_issue": 113,
+    "gazette_date": "2007-12-28",
+    "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=4611"
+  },
   "scheduled_changes": [
     {
       "field": "min_wage_gross",

@@ -836,7 +836,8 @@ def spliced_blocks(node: object, path: str = ""):
 
 def splice_misstatements(payload: dict) -> list[str]:
     """What a payload's spliced blocks fail to say about their join: which key
-    runs to which month in `dataset`, and the step there in `splice`."""
+    runs to which month in `dataset`, the step there in `splice`, and a link that
+    serves both keys, since the euro one answers for the lev years with others."""
     wrong = []
     for where, block in spliced_blocks(payload):
         join = splice_join(block["series_by_period"])
@@ -847,6 +848,8 @@ def splice_misstatements(payload: dict) -> list[str]:
             f"(from {join['first_month_after']})" not in dataset
         ):
             wrong.append(f"{where}: «{dataset}» does not name the months at its join")
+        if ".BGN+EUR." not in block["source_url"]:
+            wrong.append(f"{where}: its link serves one of the two currencies it prints")
     return wrong
 
 

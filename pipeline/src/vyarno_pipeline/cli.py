@@ -29,6 +29,7 @@ from pathlib import Path
 import click
 import httpx
 
+from vyarno_pipeline import audit as figures
 from vyarno_pipeline import clock
 from vyarno_pipeline.citations import (
     BROKEN,
@@ -89,6 +90,7 @@ from vyarno_pipeline.mortgage import (
 from vyarno_pipeline.payroll import (
     BGN_PER_EUR,
     build_payroll_payload,
+    cited_provisions,
     in_force_entry,
     next_entry,
 )
@@ -159,6 +161,7 @@ from vyarno_pipeline.sources.ecb import (
     series_url,
     splice_at_euro_changeover,
     splice_join,
+    spliced_url,
 )
 from vyarno_pipeline.sources.eurostat import (
     CP_DIVISIONS,
@@ -360,6 +363,27 @@ def verify_citations(published: Path, only: str | None, quiet: bool) -> None:
             err=True,
         )
         sys.exit(3)
+
+
+@main.command("audit")
+@click.option("--published", default="data/published", show_default=True, help="Payloads to audit")
+@click.option("--site", default=None, help="Audit what this origin serves instead of a directory")
+@click.option("--only", default=None, help="Audit payloads whose stem contains this")
+def audit(published: str, site: str | None, only: str | None) -> None:
+    """Every published number is still the one its publisher serves.
+
+    Outside `make check`, for the network. `audit.py` has the verdicts and why
+    it asks by a path of its own; `audit_book.py` is what each number is.
+
+    Exits 3 when a figure disagrees with its publisher, 4 when nobody answered.
+    """
+    payloads = figures.payloads(site or published)
+    findings, tallies = figures.audit(
+        {name: p for name, p in payloads.items() if not only or only in name}, log=click.echo
+    )
+    lines, code = figures.report(findings, tallies)
+    click.echo("\n".join(lines))
+    sys.exit(code)
 
 
 @main.command("refresh-report")
@@ -1449,13 +1473,11 @@ def _refresh_payroll(out: Path, as_of: date) -> None:
     following = next_entry(as_of)
     next_tzpb = appendix(following) if following else None
 
-    # Every scheduled change that cites an act has that act opened and its own
-    # wording found in it, so a mistyped amount stops here and not on the page.
+    # Every act a figure cites is opened and its own wording found in it, so a
+    # mistyped amount stops here and not on the page.
     verified = {}
-    for change in entry.get("scheduled_changes", []):
-        cite = change.get("gazette")
-        if cite is None or cite["gazette_date"] > as_of:
-            continue
+    cited = cited_provisions(entry, as_of)
+    for cite in cited + (cited_provisions(following, as_of) if following else []):
         click.echo(f"  checking {cite['provision']} against ДВ...")
         verified[cite["dv_material_id"]] = from_dv(
             cite["provision"],
@@ -1675,7 +1697,7 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
         "dataset": _spliced(
             SERIES_KEYS["new_business_aar_bgn"], SERIES_KEYS["new_business_aar_eur"]
         ),
-        "source_url": series_url(SERIES_KEYS["new_business_aar_eur"]),
+        "source_url": spliced_url(SERIES_KEYS["new_business_aar_eur"]),
         "ref_period": aar_ref,
         "value_pct": aar[aar_ref],
         "series_by_period": aar,
@@ -1718,7 +1740,7 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
             "dataset": _spliced(
                 SERIES_KEYS["new_business_aprc_bgn"], SERIES_KEYS["new_business_aprc_eur"]
             ),
-            "source_url": series_url(SERIES_KEYS["new_business_aprc_eur"]),
+            "source_url": spliced_url(SERIES_KEYS["new_business_aprc_eur"]),
             "ref_period": aprc_ref,
             "value_pct": aprc[aprc_ref],
             "series_by_period": aprc,
@@ -1741,7 +1763,7 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
                 f"{_month_before(EURO_SWITCH_PERIOD)}, converted to euro) spliced with "
                 f"{SERIES_KEYS['new_business_volume_eur']} (from {EURO_SWITCH_PERIOD})"
             ),
-            "source_url": series_url(SERIES_KEYS["new_business_volume_eur"]),
+            "source_url": spliced_url(SERIES_KEYS["new_business_volume_eur"]),
             "unit": "millions of euro",
             "currency": "EUR",
             "bgn_per_eur": BGN_PER_EUR,
@@ -1881,7 +1903,8 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
             f"MIR {SERIES_KEYS['new_business_vol_pure_eur']} and "
             f"{SERIES_KEYS['new_business_vol_reneg_eur']}, spliced from their BGN legs"
         ),
-        "source_url": series_url(SERIES_KEYS["new_business_vol_reneg_eur"]),
+        # The renegotiated amount and the whole it is a share of, side by side.
+        "source_url": spliced_url(f"{SERIES_KEYS['new_business_volume_eur']}+R"),
         "ref_period": split_ref,
         "pure_new_eur_m": split["vol_pure"][split_ref],
         "renegotiated_eur_m": split["vol_reneg"][split_ref],
@@ -2237,7 +2260,7 @@ def _refresh_credit(out: Path, as_of: date) -> None:
             "renovation, anything paid back in instalments",
             spliced["consumer_aar"],
             _spliced(CONSUMER_KEYS["consumer_aar_bgn"], CONSUMER_KEYS["consumer_aar_eur"]),
-            series_url(CONSUMER_KEYS["consumer_aar_eur"]),
+            spliced_url(CONSUMER_KEYS["consumer_aar_eur"]),
             {
                 "splice": splice_join(spliced["consumer_aar"]),
                 "aprc_pct": spliced["consumer_aprc"][consumer_aprc_ref],
@@ -2276,7 +2299,7 @@ def _refresh_credit(out: Path, as_of: date) -> None:
             "revolving credit line costs — the same item to the ЕЦБ",
             spliced["overdraft_aar"],
             _spliced(CONSUMER_KEYS["overdraft_aar_bgn"], CONSUMER_KEYS["overdraft_aar_eur"]),
-            series_url(CONSUMER_KEYS["overdraft_aar_eur"]),
+            spliced_url(CONSUMER_KEYS["overdraft_aar_eur"]),
             {
                 "splice": splice_join(spliced["overdraft_aar"]),
                 "stock_eur_m": overdraft_ex_cards_eur_m,
@@ -2306,7 +2329,7 @@ def _refresh_credit(out: Path, as_of: date) -> None:
             "the card debt that is not repaid in full each month",
             spliced["card_aar"],
             _spliced(CONSUMER_KEYS["card_aar_bgn"], CONSUMER_KEYS["card_aar_eur"]),
-            series_url(CONSUMER_KEYS["card_aar_eur"]),
+            spliced_url(CONSUMER_KEYS["card_aar_eur"]),
             {
                 "splice": splice_join(spliced["card_aar"]),
                 "no_aprc": (
@@ -2406,7 +2429,7 @@ def _refresh_credit(out: Path, as_of: date) -> None:
         ),
         "source": "ecb",
         "dataset": _spliced(BUSINESS_KEYS["business_aar_bgn"], BUSINESS_KEYS["business_aar_eur"]),
-        "source_url": series_url(
+        "source_url": spliced_url(
             BUSINESS_KEYS["business_aar_eur"], start_period=BUSINESS_SERIES_START
         ),
         "ref_period": business_ref,

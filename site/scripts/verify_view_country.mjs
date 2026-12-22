@@ -900,7 +900,9 @@ test("each first-screen tile reads its own payload's field", () => {
   assert.equal(first.medianNet.refPeriod, ladder.anchorPeriod);
 
   assert.equal(first.minWage.value, FIRST.payroll.min_wage_gross_eur);
-  assert.equal(first.minWage.gazette.issue, FIRST.payroll.gazette_issue);
+  // The decree that sets the figure, which is not the issue the year's set is in.
+  assert.equal(first.minWage.gazette.issue, FIRST.payroll.min_wage_gross_source.gazette_issue);
+  assert.equal(first.minWage.sourceUrl, FIRST.payroll.min_wage_gross_source.source_url);
 
   const u = FIRST.unemployment;
   assert.equal(first.unemployment.value, u.value);
