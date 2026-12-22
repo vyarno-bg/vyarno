@@ -733,6 +733,184 @@ export function homeYears(price, salary) {
 }
 
 // ---------------------------------------------------------------------------
+// RENT OR BUY — two paths for one household, month by month
+// ---------------------------------------------------------------------------
+//
+// Both paths start with the cash the purchase takes on the day and pay out the
+// same every month, whichever of the two costs more; the cheaper one keeps the
+// difference. Without that the end sums compare two different amounts of money
+// put in, and the dearer path wins or loses by what the other quietly spent.
+
+/**
+ * What each path has paid and what it is left with, at every month.
+ *
+ * `renterHas` is the cash not spent on the day plus every month's difference;
+ * `buyerHas` is the home less what is still owed plus the same difference the
+ * other way round. The balance owed is what the payments still to come are
+ * worth, `annuityReverse` over the months left, so there is one annuity here.
+ *
+ * @param {object} a
+ * @param {number} a.rent       € a month, in the first year
+ * @param {number} a.rentPct    how the rent moves, once a year, percent
+ * @param {number} a.price
+ * @param {number} a.pricePct   how the home's price moves a year, percent
+ * @param {number} a.loan       0 up to `price`; the rest is the reader's own
+ * @param {number} a.costs      € on top of the price on the day
+ * @param {number} a.ratePct
+ * @param {"effective"|"nominal"} a.basis  as `annuityPayment` takes it
+ * @param {number} a.termYears
+ * @param {number} a.upkeep     € a year only an owner pays
+ * @param {number} a.savePct    what money kept earns a year, effective percent
+ * @param {number} a.years      whole years to run
+ */
+export function rentOrBuy(a) {
+  const term = a.termYears * 12;
+  const payment = a.loan > 0 ? annuityPayment(a.loan, a.ratePct, a.termYears, a.basis) : 0;
+  const save = monthlyRate(a.savePct, "effective");
+  const cash = a.price - a.loan + a.costs;
+  let rentPaid = 0;
+  let loanPaid = 0;
+  let upkeepPaid = 0;
+  let renterKeeps = cash;
+  let buyerKeeps = 0;
+  // Interest on the money kept, the buyer's less the renter's.
+  let earned = 0;
+  const at = (month) => {
+    const home = a.price * Math.pow(1 + a.pricePct / 100, month / 12);
+    const owed =
+      a.loan > 0 && month < term
+        ? annuityReverse(payment, a.ratePct, (term - month) / 12, a.basis)
+        : 0;
+    const buyerHas = home - owed + buyerKeeps;
+    return {
+      month,
+      rentPaid,
+      loanPaid,
+      interest: loanPaid - (a.loan - owed),
+      upkeepPaid,
+      home,
+      owed,
+      renterKeeps,
+      buyerKeeps,
+      earned,
+      renterHas: renterKeeps,
+      buyerHas,
+      gap: buyerHas - renterKeeps,
+    };
+  };
+  const months = [at(0)];
+  for (let month = 1; month <= a.years * 12; month++) {
+    const rent = a.rent * Math.pow(1 + a.rentPct / 100, Math.floor((month - 1) / 12));
+    const pay = month <= term ? payment : 0;
+    earned += (buyerKeeps - renterKeeps) * save;
+    const more = pay + a.upkeep / 12 - rent;
+    renterKeeps += renterKeeps * save + Math.max(0, more);
+    buyerKeeps += buyerKeeps * save + Math.max(0, -more);
+    rentPaid += rent;
+    loanPaid += pay;
+    upkeepPaid += a.upkeep / 12;
+    months.push(at(month));
+  }
+  return { payment, cash, months };
+}
+
+/**
+ * Where the path that is ahead changes, read at each year's end.
+ *
+ * Renting always starts ahead, by the costs of the purchase. The year is the
+ * first whole one that ends with the other path ahead, so «след 4 години» and
+ * the two sums printed for year 4 agree; `month` and `has` are where the lines
+ * meet inside it, for the mark on the chart.
+ *
+ * @param {Array<{month:number, gap:number, renterHas:number}>} months
+ * @returns {Array<{year:number, month:number, has:number, buyerAhead:boolean}>}
+ */
+export function pathsCross(months) {
+  const crossings = [];
+  // Half a cent of slack, or a gap of exactly nothing lands a hair below zero
+  // in floating point and the paths meet a year late.
+  const buyerAt = (i) => months[i].gap >= -0.005;
+  let ahead = buyerAt(0);
+  for (let end = 12; end < months.length; end += 12) {
+    if (buyerAt(end) === ahead) continue;
+    ahead = !ahead;
+    let i = end;
+    while (buyerAt(i - 1) === ahead) i--;
+    const from = months[i - 1];
+    const to = months[i];
+    const part = Math.min(1, from.gap / (from.gap - to.gap));
+    crossings.push({
+      year: end / 12,
+      month: from.month + part,
+      has: from.renterHas + part * (to.renterHas - from.renterHas),
+      buyerAhead: ahead,
+    });
+  }
+  return crossings;
+}
+
+/**
+ * The rent, the yearly upkeep and the yearly change in the home's price that
+ * would each leave the two paths level after `a.years`, the rest unchanged.
+ *
+ * The gap is a straight line in the rent and in the upkeep, so each is read
+ * off a second run at a different value; the home's end value is in the gap
+ * one for one. Null where no figure does it: a rent or an upkeep below zero, a
+ * home worth nothing.
+ *
+ * @param {Parameters<typeof rentOrBuy>[0]} a
+ * @returns {{rent:number|null, upkeep:number|null, pricePct:number|null}}
+ */
+export function levelAt(a) {
+  const end = (over = {}) => rentOrBuy({ ...a, ...over }).months.at(-1);
+  const { gap, home } = end();
+  const STEP = 100;
+  const levelIn = (key) => {
+    const slope = (end({ [key]: a[key] + STEP }).gap - gap) / STEP;
+    const value = a[key] - gap / slope;
+    return Number.isFinite(value) && value >= 0 ? value : null;
+  };
+  const homeLevel = home - gap;
+  return {
+    rent: levelIn("rent"),
+    upkeep: levelIn("upkeep"),
+    pricePct: homeLevel > 0 ? yearlyPacePct(homeLevel, a.price, a.years) : null,
+  };
+}
+
+/**
+ * The steady yearly change that takes `before` to `now` in `years`, percent.
+ * Null where either is missing: a pace over a gap in a series is a guess.
+ *
+ * @param {number|null|undefined} now
+ * @param {number|null|undefined} before
+ * @param {number} years
+ * @returns {number|null}
+ */
+export function yearlyPacePct(now, before, years) {
+  if (!(now > 0) || !(before > 0) || !(years > 0)) return null;
+  return (Math.pow(now / before, 1 / years) - 1) * 100;
+}
+
+/**
+ * The deepest fall in a series: its high point, and the lowest after it.
+ *
+ * @param {Array<[string, number]>} entries  oldest first
+ * @returns {{from:string, to:string, high:number, low:number}|null}
+ */
+export function deepestFall(entries) {
+  let high = null;
+  let fall = null;
+  for (const [period, value] of entries) {
+    if (!(value > 0)) continue;
+    if (!high || value > high[1]) high = [period, value];
+    else if (!fall || value / high[1] < fall.low / fall.high)
+      fall = { from: high[0], to: period, high: high[1], low: value };
+  }
+  return fall;
+}
+
+// ---------------------------------------------------------------------------
 // PROPERTY DEAL — fees and taxes, in whole euro cents
 // ---------------------------------------------------------------------------
 //
