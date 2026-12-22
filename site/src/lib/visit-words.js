@@ -6,7 +6,8 @@
  * anything else. So a query, a fragment, a typed figure or the name of a site a
  * reader came from has no way to be sent, and none to be stored.
  *
- * It imports nothing, because the counter is bundled from it too.
+ * It imports nothing, because the counter is bundled from it too. The window
+ * both halves speak of is at the end.
  */
 
 /** Where the counter answers: `public/_routes.json` names the same one. */
@@ -86,3 +87,10 @@ export function arrivalWord(referrer, own) {
   if (FACEBOOK.test(host)) return "facebook";
   return GOOGLE.test(host) ? "google" : "other";
 }
+
+/** The finished days the counter answers with and `/posetiteli/` draws. */
+export const DAYS_SHOWN = 30;
+
+/** The ISO day `n` days from `day`. */
+export const dayFrom = (day, n) =>
+  new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);

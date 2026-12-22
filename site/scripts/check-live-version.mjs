@@ -16,35 +16,17 @@ import { fileURLToPath } from "node:url";
 import { dirname } from "node:path";
 
 import { ORIGIN } from "./gen-sitemap.mjs";
-import { deployVerdict } from "./live-site.mjs";
+import { deployVerdict, servedJson } from "./live-site.mjs";
 import { published } from "./published-payload.mjs";
 import { PAYLOAD_FILES } from "../src/lib/payloads.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const git = (...args) => execFileSync("git", args, { cwd: HERE, encoding: "utf8" }).trim();
 
-/** `/version.json` as parsed JSON, asked three times before the answer is "no". */
-async function served(origin) {
-  let last;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    if (attempt) await new Promise((done) => setTimeout(done, 10_000));
-    try {
-      const res = await fetch(new URL("/version.json", origin), { cache: "no-store" });
-      if (res.ok) return await res.json();
-      // A challenge is the CDN refusing this asker, which is not an outage.
-      const why = res.headers.get("cf-mitigated");
-      last = new Error(`HTTP ${res.status}${why ? `, the CDN answering with a ${why}` : ""}`);
-    } catch (err) {
-      last = err;
-    }
-  }
-  throw last;
-}
-
 const origin = process.argv[2] ?? ORIGIN;
 let live;
 try {
-  live = await served(origin);
+  live = await servedJson(new URL("/version.json", origin));
 } catch (err) {
   // A check that could not look has not found the site current.
   console.error(`${origin}/version.json did not answer: ${err.message}`);

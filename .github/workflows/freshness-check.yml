@@ -40,9 +40,10 @@
 # leaves the alert two days ahead of the banner at worst, and longer on every
 # other.
 #
-# **Two more jobs ask the live origin**, because neither a failed deploy nor a
-# script the CDN's dashboard adds to the page arrives as a commit: `deployed`
-# daily, `headers` with the weekly run. Their reasons are above each.
+# **Three more jobs ask the live origin**, because neither a failed deploy, nor a
+# script the CDN's dashboard adds to the page, nor a visit counter that stopped
+# arrives as a commit: `deployed` and `visits` daily, `headers` with the weekly
+# run. Their reasons are above each.
 #
 # Failure handling: a non-zero exit surfaces in the GitHub Actions UI
 # and (when configured in repo Notifications) emails the maintainer.
@@ -57,7 +58,7 @@ on:
     # get to it, which in December 2026 was a median 21 hours later, so
     # nothing below may depend on the day or the hour it runs at.
     - cron: "0 9 * * 1"
-    # Daily, and `deployed` is the only job that answers it: a build the host
+    # Daily, and only `deployed` and `visits` answer it: a build the host
     # failed leaves readers on the old figures from that hour on, and a week is
     # too long to learn of it. Each `if:` below compares against this string.
     - cron: "20 3 * * *"
@@ -227,7 +228,7 @@ jobs:
           fi
           exit "$FAIL"
 
-  # The two jobs below ask the live origin, and each is a job of its own with no
+  # The three jobs below ask the live origin, and each is a job of its own with no
   # `needs:`, so one that is red reports beside the others and never instead of
   # them. `main` is checked out by name because the deployed site is built from
   # it, whichever branch a run by hand was started on.
@@ -273,5 +274,26 @@ jobs:
           set -euo pipefail
           npm run check:headers || {
             echo "::error::The live origin differs from what the build wrote. Each finding above names the dashboard switch behind it."
+            exit 1
+          }
+
+  # Counting that stopped breaks no page and shows on none, and a day it missed
+  # cannot be counted later, so it is asked about daily.
+  visits:
+    name: visits · the counter counted somebody yesterday
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Ask the visit counter for yesterday
+        run: |
+          set -euo pipefail
+          node site/scripts/check-live-visits.mjs || {
+            echo "::error::The visit counter is not counting. The lines above say which way, and docs/visits.md what to press."
             exit 1
           }

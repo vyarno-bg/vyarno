@@ -24,7 +24,8 @@ is the list to read this off — a count written here is a count nothing checks)
 | `support/index.html` → `src/support-main.js` → `Support.svelte`                                                                                                                                         | `/support/`       | how the project is paid for                                          |
 | `vsichko/index.html` → `src/directory-main.js` → `Directory.svelte`                                                                                                                                     | `/vsichko/`       | every page, by group, each tool with its live figure and each city with its price |
 | `kalendar/index.html` → `src/calendar-main.js` → `Calendar.svelte`                                                                                                                                      | `/kalendar/`      | the days the next of each figure is due, by month, beside what was refreshed last |
-| `en/index.html`, `en/how/…`, `en/market/…`, `en/market/_city/…`, `en/credit/…`, `en/salary/…`, `en/sdelka/…`, `en/ceni/…`, `en/evropa/…`, `en/legal/…`, `en/support/…`, `en/vsichko/…`, `en/kalendar/…` | `/en/…`           | those thirteen again, declaring `en`                                 |
+| `posetiteli/index.html` → `src/visits-main.js` → `Visits.svelte`                                                                                                                                                           | `/posetiteli/`    | how many people use the site, off our own counter (`visits.md`)      |
+| `en/index.html`, `en/how/…`, `en/market/…`, `en/market/_city/…`, `en/credit/…`, `en/salary/…`, `en/sdelka/…`, `en/ceni/…`, `en/evropa/…`, `en/legal/…`, `en/support/…`, `en/vsichko/…`, `en/kalendar/…`, `en/posetiteli/…` | `/en/…`           | those fourteen again, declaring `en`                                 |
 | `404.html` → `src/notfound-main.js` → `NotFound.svelte`                                                                                                                                                 | `/404.html`       | served for any unmatched path by name                                |
 
 **The `en/` entries name the same bootstraps and the same components as their
@@ -96,7 +97,8 @@ site/
 │   ├── check-live-headers.mjs # the deployed origin against _headers, over HTTP
 │   ├── indexnow.mjs           # after a deploy: which pages' words changed, and telling IndexNow
 │   ├── check-live-version.mjs # the deployed origin against main's head, over HTTP
-│   ├── live-site.mjs          # what those two decide, apart from the fetching
+│   ├── check-live-visits.mjs  # the visit counter counted somebody yesterday
+│   ├── live-site.mjs          # what those three decide, and how two of them ask
 │   ├── hsts.mjs               # the edge's HSTS rule: a year, this host only
 │   ├── release-build.mjs      # build + the release-only guards, one command
 │   ├── prerender.mjs          # post-build: every indexable entry, figures and all
@@ -145,6 +147,7 @@ site/
 │   ├── verify_view_europe.mjs     # Bulgaria's place among the 27, and the site's own figures
 │   ├── verify_view_releases.mjs   # each payload's page, figure, next period and window
 │   ├── verify_view_calendar.mjs   # what /kalendar/ orders, merges, marks late and says
+│   ├── verify_view_visits.mjs     # what /posetiteli/ may say of a day, and of a missing one
 │   ├── verify_view_feed.mjs       # the feed: dated by payloads, stable ids, absolute links
 │   ├── verify_render_credit.mjs   # /credit/ in a browser: the loan answers, the figures arrive
 │   ├── verify_render_city.mjs     # a city's page in a browser: it draws, fits a phone, compares
@@ -185,6 +188,7 @@ site/
 │   ├── verify_render_layout.mjs   # phone · tablet · wide, the routes, the keyboard journey
 │   ├── verify_render_nav.mjs      # the tab bar, the housing row, the two menus, the tiles
 │   ├── verify_render_calendar.mjs # /kalendar/: each figure on its page, late by the reader's clock, the feed parsed
+│   ├── verify_render_visits.mjs   # a visit counted and refused in a browser, /posetiteli/, the footer's line
 │   ├── verify_render_print.mjs    # what a printer receives: light ground, every address on it
 │   ├── verify_render_payroll.mjs  # payroll and more than one income
 │   ├── verify_render_share.mjs    # the share card and the share text
@@ -197,7 +201,8 @@ site/
 └── src/
     ├── App.svelte · How.svelte · Market.svelte · City.svelte · Credit.svelte
     │   · Salary.svelte · Deal.svelte · Prices.svelte · Europe.svelte · Legal.svelte
-    │   · Support.svelte · Directory.svelte · Calendar.svelte · NotFound.svelte
+    │   · Support.svelte · Directory.svelte · Calendar.svelte
+    │   · Visits.svelte · NotFound.svelte
     ├── worker/       # the visit counter, the one part that runs on a server
     ├── components/   # the calculator, one file per part
     └── lib/
@@ -236,6 +241,7 @@ site/
         │   ├── nav.js        # which live figure a tool's tile may quote
         │   ├── releases.js   # /kalendar/'s rows: page, figure, next period, its days
         │   ├── calendar.js   # …and what the page does with them in the reader's tab
+        │   ├── visits.js     # what the counter's answer may be printed as
         │   └── feed.js       # …and what a feed reader is told about each release
         ├── calculator.svelte.js  # the STATE the components read
         ├── content.js    # BG/EN copy + presets + HOME constants
@@ -277,6 +283,7 @@ site/
         │                      # buttons in its source line
         ├── WhenNext.svelte    # the link to /kalendar/ from a line that dates
         │                      # the figures or says one is late
+        ├── VisitsLine.svelte  # yesterday's visitors, the footer's last line
         └── tokens.css · print.css · card.css · result-row.css ·
             disclosure.css · fig-table.css · chart.css · desk.css
 ```
@@ -694,6 +701,7 @@ holds the pairing in both directions, so neither half can be added alone.
 | `nav.js`       | Which live figure may a tool's tile quote, and from which publisher and period?          | `verify_view_nav.mjs`       |
 | `releases.js`  | Which page and figure does each payload lead with, and which window is its next due in?  | `verify_view_releases.mjs`  |
 | `calendar.js`  | Which release comes next on `/kalendar/`, is it expected now or late, and how are its days said? | `verify_view_calendar.mjs`  |
+| `visits.js`    | Which day is the big number, which days are drawn, and what may an incomplete one not claim? | `verify_view_visits.mjs`    |
 | `feed.js`      | What does a feed reader get told about each payload's latest release?                    | `verify_view_feed.mjs`      |
 
 What the pairing buys is not tidiness. It makes _where is the test for this

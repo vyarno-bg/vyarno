@@ -1146,6 +1146,7 @@ test("the language control navigates, and the path survives it", { skip }, async
     ["/market/varna/", "/en/market/varna/"],
     ["/vsichko/", "/en/vsichko/"],
     ["/kalendar/", "/en/kalendar/"],
+    ["/posetiteli/", "/en/posetiteli/"],
   ]) {
     await withApp(async (page, errors) => {
       assert.equal(
@@ -1626,6 +1627,7 @@ const SKIP_LINK_PAGES = [
   "/support/",
   "/vsichko/",
   "/kalendar/",
+  "/posetiteli/",
   "/404.html",
 ];
 
@@ -1797,6 +1799,7 @@ test(
       "/support/",
       "/vsichko/",
       "/kalendar/",
+      "/posetiteli/",
       "/404.html",
     ]) {
       for (const prefix of ["", "/en"]) {
@@ -1990,6 +1993,7 @@ test("nothing a page draws sits outside a landmark", { skip }, async () => {
     "/support/",
     "/vsichko/",
     "/kalendar/",
+    "/posetiteli/",
     "/404.html",
   ]) {
     for (const prefix of ["", "/en"]) {
@@ -2034,6 +2038,7 @@ test("a link the mounted page shows stays in the page's language", { skip }, asy
     "/support/",
     "/vsichko/",
     "/kalendar/",
+    "/posetiteli/",
   ]) {
     for (const prefix of ["", "/en"]) {
       await withApp(async (page) => {
@@ -2128,6 +2133,7 @@ test("no page prints a double stop or fuses two sentences", { skip }, async () =
     "/support/",
     "/vsichko/",
     "/kalendar/",
+    "/posetiteli/",
   ]) {
     for (const prefix of ["", "/en"]) {
       await withApp(async (page, errors) => {

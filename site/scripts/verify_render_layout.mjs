@@ -82,6 +82,7 @@ const BAR_ROUTES = [
   "/support/",
   "/vsichko/",
   "/kalendar/",
+  "/posetiteli/",
   "/404.html",
   "/en/",
   "/en/how/",
@@ -96,6 +97,7 @@ const BAR_ROUTES = [
   "/en/support/",
   "/en/vsichko/",
   "/en/kalendar/",
+  "/en/posetiteli/",
 ];
 
 for (const path of BAR_ROUTES) {
@@ -258,6 +260,7 @@ for (const path of [
   "/ceni/",
   "/evropa/",
   "/kalendar/",
+  "/posetiteli/",
 ]) {
   for (const route of [path, `/en${path}`]) {
     for (const width of [360, 1280]) {
@@ -1263,6 +1266,7 @@ test("every keyboard stop draws the site's own focus ring, in both themes", { sk
     "/ceni/",
     "/evropa/",
     "/kalendar/",
+    "/posetiteli/",
   ]) {
     for (const theme of ["light", "dark"]) {
       await withApp(

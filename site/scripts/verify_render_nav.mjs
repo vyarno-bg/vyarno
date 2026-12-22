@@ -43,6 +43,7 @@ const PAGES = [
   ["/kalendar/", "all", null, "numbers"],
   ["/legal/", "all", null, null],
   ["/support/", "all", null, null],
+  ["/posetiteli/", "all", null, null],
   ["/vsichko/", "all", null, null],
 ];
 

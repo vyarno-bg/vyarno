@@ -462,6 +462,7 @@ test("the generated sitemap carries every indexable page, /how/ included", () =>
       "/support/",
       "/vsichko/",
       "/kalendar/",
+      "/posetiteli/",
       "/en/",
       "/en/how/",
       "/en/market/",
@@ -474,6 +475,7 @@ test("the generated sitemap carries every indexable page, /how/ included", () =>
       "/en/support/",
       "/en/vsichko/",
       "/en/kalendar/",
+      "/en/posetiteli/",
     ],
     `gen-sitemap.mjs writes ${listed.join(", ")}. Every page that is not ` +
       "noindex belongs in it, and nothing robots.txt disallows does. Both " +
@@ -517,6 +519,7 @@ const ENTRIES = [
   { file: ["support", "index.html"], url: "/support/index.html" },
   { file: ["vsichko", "index.html"], url: "/vsichko/index.html" },
   { file: ["kalendar", "index.html"], url: "/kalendar/index.html" },
+  { file: ["posetiteli", "index.html"], url: "/posetiteli/index.html" },
   { file: ["en", "index.html"], url: "/en/index.html" },
   { file: ["en", "how", "index.html"], url: "/en/how/index.html" },
   { file: ["en", "market", "index.html"], url: "/en/market/index.html" },
@@ -529,6 +532,7 @@ const ENTRIES = [
   { file: ["en", "support", "index.html"], url: "/en/support/index.html" },
   { file: ["en", "vsichko", "index.html"], url: "/en/vsichko/index.html" },
   { file: ["en", "kalendar", "index.html"], url: "/en/kalendar/index.html" },
+  { file: ["en", "posetiteli", "index.html"], url: "/en/posetiteli/index.html" },
   { file: ["404.html"], url: "/404.html" },
 ];
 
@@ -823,6 +827,7 @@ const MAINS = {
   europe: "europe-main.js",
   directory: "directory-main.js",
   calendar: "calendar-main.js",
+  visits: "visits-main.js",
   notfound: "notfound-main.js",
 };
 
@@ -1548,6 +1553,7 @@ test("the home page names the site, once, for the line above a search result", (
     "support",
     "vsichko",
     "kalendar",
+    "posetiteli",
   ].flatMap((p) => [
     [p, "index.html"],
     ["en", p, "index.html"],

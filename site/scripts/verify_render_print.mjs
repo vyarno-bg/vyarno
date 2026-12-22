@@ -173,6 +173,7 @@ test("nothing printed is wider than the sheet", { skip }, async () => {
     "/evropa/",
     "/vsichko/",
     "/kalendar/",
+    "/posetiteli/",
   ]) {
     await withApp(
       async (page) => {
@@ -266,6 +267,7 @@ test("nothing on paper only acts, and an unmade choice prints no prompt", { skip
     "/evropa/",
     "/vsichko/",
     "/kalendar/",
+    "/posetiteli/",
   ]) {
     await withApp(
       async (page, errors) => {

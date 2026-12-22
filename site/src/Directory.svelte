@@ -116,6 +116,11 @@
       </section>
     {/each}
   </div>
+
+  <p class="readers">
+    <a class="tap l-bg" href={langHref("/posetiteli/", "bg")}>{COPY.visitsH1.bg}</a>
+    <a class="tap l-en" href={langHref("/posetiteli/", "en")}>{COPY.visitsH1.en}</a>
+  </p>
 </main>
 
 <SiteFooter page="all" />
@@ -154,6 +159,10 @@
     font-size: var(--fs-strong);
     font-weight: 600;
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
+  }
+  .readers {
+    margin: 28px 0 0;
+    font-size: var(--fs-meta);
   }
   ul {
     margin: 0;

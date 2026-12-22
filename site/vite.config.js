@@ -103,6 +103,10 @@ function builtData(name, file, exported, build) {
   };
 }
 
+/** A built file's name, without an extension or a word blockers look for. */
+const unblocked = (name) =>
+  /analytic|visit|track|count/i.test(name) ? "part" : name.replace(/\.\w+$/, "");
+
 export default defineConfig({
   plugins: [
     svelte(),
@@ -180,6 +184,7 @@ export default defineConfig({
         support: resolve(__dirname, "support/index.html"),
         directory: resolve(__dirname, "vsichko/index.html"),
         calendar: resolve(__dirname, "kalendar/index.html"),
+        visits: resolve(__dirname, "posetiteli/index.html"),
         enMain: resolve(__dirname, "en/index.html"),
         enHow: resolve(__dirname, "en/how/index.html"),
         enMarket: resolve(__dirname, "en/market/index.html"),
@@ -193,7 +198,16 @@ export default defineConfig({
         enSupport: resolve(__dirname, "en/support/index.html"),
         enDirectory: resolve(__dirname, "en/vsichko/index.html"),
         enCalendar: resolve(__dirname, "en/kalendar/index.html"),
+        enVisits: resolve(__dirname, "en/posetiteli/index.html"),
         notFound: resolve(__dirname, "404.html"),
+      },
+      // An ad blocker goes by a file's name, and the chunk every page shares is
+      // named after whichever module comes first in it. «analytics» there is one
+      // blocked file and a site that opens blank.
+      output: {
+        entryFileNames: ({ name }) => `assets/${unblocked(name)}-[hash].js`,
+        chunkFileNames: ({ name }) => `assets/${unblocked(name)}-[hash].js`,
+        assetFileNames: ({ names }) => `assets/${unblocked(names[0] ?? "")}-[hash][extname]`,
       },
     },
     // 'hidden', not `true` and not `false`, and the reason is payload size

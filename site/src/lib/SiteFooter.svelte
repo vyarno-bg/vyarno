@@ -41,6 +41,7 @@
   import { SUPPORT_COPY, footerDonateLink } from "./support.js";
   import { BUILD_ID } from "./build.js";
   import { DIRECTORY, GROUPS, toolsIn } from "./nav.js";
+  import VisitsLine from "./VisitsLine.svelte";
 
   /**
    * Which page this footer is on: a tool's id in `nav.js` (`"all"` for
@@ -294,6 +295,7 @@
     </span>
     <span class="build" title={t(COPY.buildK, $lang)}>{BUILD_ID}</span>
   </div>
+  <VisitsLine {page} />
 </footer>
 
 <style>

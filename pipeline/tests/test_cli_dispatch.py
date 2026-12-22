@@ -887,7 +887,8 @@ def test_the_live_site_is_asked_on_a_schedule_and_no_job_hides_another() -> None
     `main` carries the new figures and every check here is green while readers
     keep the old ones, so `freshness-check.yml` asks the origin: `deployed`
     daily, because a week is too long to serve stale figures unnoticed, and
-    `headers` weekly beside the payload ages. Each is its own job with no
+    `headers` weekly beside the payload ages. `visits` is daily too, because a
+    day the counter missed cannot be counted later. Each is its own job with no
     `needs:`, so a dashboard finding that stays red for weeks cannot stand in
     for a failed deploy. The daily cron is told apart by comparing
     `github.event.schedule` with its own text, which breaks in silence when one
@@ -915,7 +916,8 @@ def test_the_live_site_is_asked_on_a_schedule_and_no_job_hides_another() -> None
 
     assert "check-live-version.mjs" in ran["deployed"]
     assert "check:headers" in ran["headers"]
-    for name in ("deployed", "headers"):
+    assert "check-live-visits.mjs" in ran["visits"]
+    for name in ("deployed", "headers", "visits"):
         assert "needs:" not in ran[name], f"{name} waits on another job, which can hide it"
         assert "ref: main" in ran[name], f"{name} must compare the origin with main"
 
@@ -923,7 +925,8 @@ def test_the_live_site_is_asked_on_a_schedule_and_no_job_hides_another() -> None
         name: re.findall(r"^    if: github\.event\.schedule != '([^']+)'\s*$", body, re.M)
         for name, body in ran.items()
     }
-    assert skipped["deployed"] == [], "the deploy check must answer every trigger"
+    for name in ("deployed", "visits"):
+        assert skipped[name] == [], f"{name} must answer every trigger"
     assert skipped["check"] == skipped["headers"], skipped
     assert len(skipped["check"]) == 1, skipped
     assert skipped["check"][0] in crons, (

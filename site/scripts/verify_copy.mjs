@@ -499,6 +499,7 @@ function entryShells() {
     "support",
     "vsichko",
     "kalendar",
+    "posetiteli",
   ])
     shells.push(`${route}/index.html`, `en/${route}/index.html`);
   return shells.map((path) => [path, readFileSync(join(SITE, path), "utf8")]);

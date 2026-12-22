@@ -269,7 +269,8 @@ export const notCounted = writable(readPreference(NOCOUNT_KEY, Boolean) !== null
 export function setNotCounted(on) {
   if (on) writeLocalStorage(NOCOUNT_KEY, "1");
   else removeLocalStorage(NOCOUNT_KEY);
-  notCounted.set(on);
+  // Read back: where a browser keeps nothing, the switch may not say it did.
+  notCounted.set(readPreference(NOCOUNT_KEY, Boolean) !== null);
 }
 
 // ---------------------------------------------------------------------------

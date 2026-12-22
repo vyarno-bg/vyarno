@@ -389,8 +389,9 @@ asks `/version.json` daily and fails once the live commit has trailed `main`'s
 head for an hour, naming the payloads a reader is not getting
 (`live-site.mjs#deployVerdict`). Its `headers` job runs `make headers` weekly,
 because a script the CDN's dashboard adds to the page arrives with no commit
-either. Each is a job of its own, so one staying red does not stand in for
-another.
+either. Its `visits` job asks the visit counter daily whether it counted anybody
+yesterday ([`visits.md`](./visits.md)). Each is a job of its own, so one staying
+red does not stand in for another.
 
 **What is left waiting is reported weekly, by name.** `freshness-check.yml`
 reports and never merges: it takes `pull-requests: read`, and

@@ -186,6 +186,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { loc: "/support/", changefreq: "yearly" },
     { loc: "/vsichko/", lastmod: directory, changefreq: "monthly" },
     { loc: "/kalendar/", lastmod: calendar, changefreq: "weekly" },
+    { loc: "/posetiteli/", changefreq: "daily" },
     { loc: "/en/", lastmod: home, changefreq: "monthly" },
     { loc: "/en/how/", lastmod: home, changefreq: "monthly" },
     { loc: "/en/market/", lastmod: market, changefreq: "monthly" },
@@ -198,6 +199,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { loc: "/en/support/", changefreq: "yearly" },
     { loc: "/en/vsichko/", lastmod: directory, changefreq: "monthly" },
     { loc: "/en/kalendar/", lastmod: calendar, changefreq: "weekly" },
+    { loc: "/en/posetiteli/", changefreq: "daily" },
   ];
 
   pages.push(...citySitemapPages(byKey));

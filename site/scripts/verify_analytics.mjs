@@ -33,6 +33,7 @@ const { MEASURED_HOST, lastDay, startAnalytics } = await import("../src/lib/anal
 const { NOCOUNT_KEY, notCounted, setNotCounted } = await import("../src/lib/stores.js");
 const { API_PATH, ARRIVALS, INSIDE } = await import("../src/lib/visit-words.js");
 const { DOCS } = await import("../src/lib/legal.js");
+const { COPY } = await import("../src/lib/content.js");
 const { blankComments } = await import("./live-copy.mjs");
 
 /** As much of a window as the module asks for, and what it sent. */
@@ -199,7 +200,7 @@ test("no other code on any page sends anything", () => {
   );
   assert.deepEqual(
     found(/\bfetch\(/g),
-    ["lib/analytics.js: fetch(", "lib/data.js: fetch("],
+    ["lib/analytics.js: fetch(", "lib/analytics.js: fetch(", "lib/data.js: fetch("],
     "a new fetch: its address is a second place a figure could be put"
   );
 });
@@ -209,14 +210,21 @@ const privacy = (lang) =>
     .sections.flatMap((s) => [s.h[lang], ...s.p.map((p) => p[lang])])
     .join("\n");
 
-test("the notice names the address, the refusal and every word for where from", () => {
+test("the notice names the page, the switch and every word for where from", () => {
   const words = {
     bg: ["Facebook", "Google", "друг сайт", "направо", "друга страница от този сайт"],
     en: ["Facebook", "Google", "another site", "directly", "another page of this site"],
   };
   for (const lang of ["bg", "en"]) {
     assert.equal(words[lang].length, [...ARRIVALS, INSIDE].length, "a word the notice lacks");
-    for (const claim of [`${MEASURED_HOST}${API_PATH}`, NOCOUNT_KEY, ...words[lang]]) {
+    for (const claim of [
+      `${MEASURED_HOST}${API_PATH}`,
+      NOCOUNT_KEY,
+      // As the page prints them, so a reader sent there finds what they were told.
+      COPY.visitsH1[lang],
+      COPY.visitsNoCount[lang],
+      ...words[lang],
+    ]) {
       assert.ok(privacy(lang).includes(claim), `the ${lang} notice does not say «${claim}»`);
     }
   }

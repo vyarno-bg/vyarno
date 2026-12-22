@@ -268,6 +268,15 @@ export const PRERENDERED = Object.freeze(
         ["en", "kalendar", "index.html"],
       ],
     },
+    {
+      name: "visits",
+      source: "src/Visits.svelte",
+      loads: null,
+      pages: [
+        ["posetiteli", "index.html"],
+        ["en", "posetiteli", "index.html"],
+      ],
+    },
     // One page and not a pair: a path that matched nothing has no counterpart
     // in the other tree, which is the same fact `SiteHeader` reads when it
     // points this page's language control at the other tree's root.
