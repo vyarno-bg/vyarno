@@ -96,7 +96,7 @@ those sit the suites named after an output rather than a module
 
 ## What `data/published/` carries
 
-Sixteen envelopes, all committed.
+Seventeen envelopes, all committed.
 
 **Five fields are on every one of them**: `schema_version`, `as_of`, `source`,
 `source_url`, `notes`. That is the provenance floor — where the figure came
@@ -125,6 +125,7 @@ and `null` everywhere else.
 | `salary_dist.json` | An 11-point gross ladder P1…P99 inside a `shape` block carrying Eurostat SES's own provenance. The НСИ level the ladder is re-set to is **not** copied in here — the SPA reads it from `sector_salary.json`'s all-activities row, so no payload carries a second publisher's figures |
 | `payroll.json` | The BG payroll-law set in force on `as_of`, `scheduled_changes` (single cited figures dated ahead) and, when the table holds one, `next`: the whole set that follows, in the same shape. The site picks between them by the reader's date, two weeks ahead of the second one's day |
 | `payroll_benefits.json` (7 KB) | What НОИ pay for sick leave, maternity and unemployment: КСО's shares, day counts and waiting periods with the year's four amounts, `effective_to`, and `next` once the table holds it. Beside them what an average needs: `pay_steps`, the insurance ceiling month by month since 2024, and `working_days_by_month`. Read by `/obezshteteniya/` |
+| `payroll_tax_rules.json` (7 KB) | What a fee is taxed under for the year in force and, once the table holds it, `next`: recognised expenses, each side's shares, the self-employed minimum. Beside them `child_relief.years`, the relief by the year of the income with the days it is claimed on, which no date moves. Read by `/za-decata/` and `/honorar/` |
 | `region_salary.json` (25 KB) | НСИ's published quarterly gross wage for each of the 28 области, with their own name for it in both languages; each row's headline is their latest quarter. Keyed by `code`, which is the join to `city_price.json` |
 | `sector_salary.json` (19 KB) | НСИ's published quarterly gross wage by economic activity — 19 NACE Rev 2 sections plus the all-activities total, each with `en_name`, `bg_name` (both НСИ's own, from their two language editions), `value_eur` and the full quarterly series. **An average, and the country's**, where `region_salary` is per област: nobody publishes a distribution by activity for BG, so there is no median and no rank in here to read |
 | `city_price.json` | Per-city €/m² for the 27 cities имот.bg cover: each city's district count, summary and its OWN year window, chosen from how far back имот.bg's coverage of it supports a comparison. Keyed by the same `code`. No per-district dict — nothing read it |

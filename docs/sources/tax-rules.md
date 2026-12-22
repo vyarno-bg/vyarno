@@ -1,0 +1,149 @@
+# Child relief and fees: `tax_rules.py`
+
+Two questions a household files under. What a parent gets back for their children,
+by the year the income was earned in; and what is left of the same money paid as a
+salary, under a civil contract, or to somebody self-employed. There is no feed.
+The sums are typed in `tax_rules.py`, and the payroll arm publishes them as
+`payroll_tax_rules.json`. The reader's own sum is worked in their browser by
+`site/src/lib/taxback.js` and `site/src/lib/contracts.js`.
+
+**Every line below was read on 2026-12-22 in the act or in its administrator's own
+edition of it.** Calculators and press articles were never the source of a figure.
+
+## Where each act was read
+
+| Act | Address |
+|---|---|
+| ЗДБРБ 2026, ДВ бр. 69 от 31.07.2026 | [material 245041](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=245041) |
+| ЗИД на ЗДДФЛ, ДВ бр. 110 от 8.12.2026, in force from 1.01.2027 | [material 247995](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=247995) |
+| ЗДБРБ 2025, ДВ бр. 26 от 2025 | [material 233694](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=233694) |
+| ЗДДФЛ as passed, ДВ бр. 95 от 24.11.2006 | [material 2858](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=2858) |
+| ЗБДОО 2026 and 2027 | [244982](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=244982), [248405](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=248405) |
+| КСО, with every amendment to ДВ бр. 68 от 28.07.2026 | [НОИ's edition](https://www.nssi.bg/wp-content/uploads/KCO-7.pdf) |
+| Наредба за обществено осигуряване на самоосигуряващите се лица | [НОИ's edition](https://www.nssi.bg/wp-content/uploads/NOOSLBGIRCHML.pdf) |
+| КТ | [НОИ's edition](https://www.nssi.bg/wp-content/uploads/KT-2.pdf) |
+| ЗЗО | [НЗОК's page of acts](https://www.nhif.bg/bg/regulatory/laws) |
+
+**ЗДДФЛ in one text could not be read.** ДВ prints amendments, and `nra.bg`,
+`minfin.bg` and `lex.bg` refuse automated requests. Each article below was put
+together from the act of 2006 and every act that amended it since, 77 issues,
+listed in the head of the amending act of December 2026. The link beside a rule is
+the amendment that set its present wording.
+
+## Child relief: the sums
+
+The relief comes off the year's taxable base, and the tax is 10% of the base, so
+the money is a tenth of it.
+
+| Income of | One child | Two | Three or more | A child with a disability of 50% or more | Provision |
+|---|---|---|---|---|---|
+| 2026 | 3 067,75 € | 6 135,50 € | 9 203,25 € | 6 135,50 € | ЗДБРБ 2026, § 3, ал. 1 and 2 |
+| 2027 | 5 000 € | 10 000 € | 15 000 € | 12 000 € | ЗДДФЛ чл. 22в, ал. 1 and чл. 22г, ал. 1 |
+
+ЗДБРБ 2026: «При ползване на данъчното облекчение за деца по чл. 22в … за 2026 г.
+сумата, която се приспада от годишните данъчни основи по чл. 17 от същия закон, е
+при: 1. едно ненавършило пълнолетие дете – в размер на 3 067,75 евро …». The act
+prints euro. The sums are the 6 000, 12 000 and 18 000 lev of ЗДБРБ 2025, § 3 at
+the fixed rate, which is the second reading `vyarno-pipeline audit` takes.
+
+ЗИД на ЗДДФЛ: «1. В т. 1 думите „двеста лв.“ се заменят с „5000 евро“ … § 4. В чл.
+22г, ал. 1 думите „2000 лв.“ се заменят с „12 000 евро“» and «§ 25. Законът влиза в
+сила от 1 януари 2027 г.» **The higher sums are for income of 2027.** A proposal to
+back-date them to 1 January 2026 was made on the 2027 budget and refused as
+inadmissible (the budget committee's second-reading report of 8.12.2026).
+
+Each act prints the same relief twice more, and the gate holds the three together:
+
+| | One | Two | Three or more | Disability |
+|---|---|---|---|---|
+| 2026, off the monthly base through an employer (§ 3, ал. 4) | 255,65 | 511,29 | 766,94 | 511,29 |
+| 2026, off a quarter's advance tax (§ 3, ал. 10) | 76,69 | 153,39 | 230,08 | 153,39 |
+| 2027, off the monthly base (чл. 22г¹, ал. 1, т. 1) | 416,66 | 833,33 | 1 250 | 1 000 |
+| 2027, off a quarter's advance tax (чл. 22г¹, ал. 1, т. 2) | 125 | 250 | 375 | 300 |
+
+Four times 76,69 € is 306,76 €, and a tenth of 3 067,75 € is 306,78 €. That is the
+act working its own example, and the page's figures reproduce every row of it.
+
+## Child relief: the rules
+
+| Rule | Article | In this wording since | The act's words |
+|---|---|---|---|
+| Up to the year's taxable base, so never over the year's tax | ЗДДФЛ чл. 22в, ал. 4 | ДВ бр. 98 от 2018 | «Данъчното облекчение се ползва до размера на сумата от годишните данъчни основи по чл. 17» |
+| One parent a year; the other claims what is left over, by a return | the same | the same | «…при условие че другият родител … няма да ползва намалението за съответната данъчна година. Когато размерът на данъчното облекчение е по-висок от сумата на годишните данъчни основи по чл. 17, разликата може да се ползва от другия родител … чрез подаване на годишна данъчна декларация» |
+| Counts for the year a child is born in and the year they turn 18 | чл. 22в, ал. 7 | ДВ бр. 17 от 2022 | «…включително за годината, в която детето е родено, навършило e пълнолетие или е починало» |
+| No public debts under enforcement on the day the return is filed | чл. 23, ал. 2 | ДВ бр. 97 от 2016 | «…при условие че данъчно задълженото лице няма подлежащи на принудително изпълнение публични задължения към датата на подаване на годишната данъчна декларация» |
+| Through the employer: papers from 30 November to 31 December | чл. 49, ал. 4 | ДВ бр. 95 от 2006 | «…в срок от 30 ноември до 31 декември на данъчната година следните документи» |
+| Two declarations: the relief and the debts, or that a return will be filed | чл. 49, ал. 4, т. 6 and 8 | ДВ бр. 105 от 2014, бр. 97 от 2016 | «декларация по чл. 22в, ал. 8»; «писмена декларация, че … няма подлежащи на принудително изпълнение публични задължения или че за данъчната година ще подава годишна данъчна декларация» |
+| The employer pays it by 31 January | чл. 49, ал. 6 | ДВ бр. 95 от 2006 | «работодателят до 31 януари на следващата година възстановява разликата на лицето» |
+| Or by the yearly return, 10 January to 30 April | чл. 53, ал. 1 | ДВ бр. 98 от 2018 | «в ал. 1 думите „до 30 април“ се заменят с „от 10 януари до 30 април“» |
+| Used by both for one child: each owes the tax back | чл. 22в, ал. 9 | ДВ бр. 26 от 2025 | «…всяко от лицата по ал. 3 дължи частта от данъка, съответстваща на размера на ползваното облекчение» |
+| Not taken for an old debt once refunded | чл. 22в, ал. 10 | ДВ бр. 102 от 2022 | «Възстановената сума въз основа на данъчното облекчение не подлежи на принудително изпълнение» |
+
+30 April 2027 is Good Friday and 31 January 2027 a Sunday. The page prints the
+act's own day; the rule that moves a deadline off a holiday is ДОПК's, and it only
+ever gives more time.
+
+## Child relief: left out
+
+- **ЗДДФЛ чл. 22ж, the relief for a child's development**, up to 2 000, 4 000 or
+  6 000 € of spending from 2027. Which spending counts turns on the document and on
+  who issued it, and the first return for it is filed in 2028.
+- **Two or more children with a disability.** Чл. 22г, ал. 1 gives the sum «за
+  отглеждане на дете» and does not say how it adds up.
+- **An adult's own disability relief, donations and pension contributions.** They
+  come off the same base first, so a reader who uses them may have less tax left
+  than the page works out.
+- **Income outside a salary.** The relief covers it, and the page asks for one pay.
+
+## A fee: the rules
+
+| Rule | Article | The act's words |
+|---|---|---|
+| A quarter of the fee is expenses, with nothing to show for it | ЗДДФЛ чл. 29, ал. 1, ДВ бр. 113 от 2007 | «с 25 на сто за доходи от упражняване на свободна професия или възнаграждения по извънтрудови правоотношения» |
+| A civil contract is insured for pension once a month reaches the minimum wage after expenses, with no other insurance that month | КСО чл. 4, ал. 3, т. 5 | «лицата, които полагат труд без трудово правоотношение и получават месечно възнаграждение, равно или над една минимална работна заплата, след намаляването му с разходите за дейността, ако не са осигурени на друго основание през съответния месец» |
+| The contributions are on what is left after expenses | КСО чл. 6, ал. 4 | «…се определя след намаляването му с разходите за дейността» |
+| They are split between the client and the person | КСО чл. 6, ал. 3; ЗЗО чл. 40, ал. 1, т. 3 | «Осигурителните вноски … за лицата по чл. 4, … ал. 3, т. 5 и 6 се разпределят между осигурителите и осигурените» |
+| A salary covers everything, unemployment included | КСО чл. 4, ал. 1 | «Задължително осигурени за общо заболяване и майчинство, инвалидност поради общо заболяване, старост и смърт, трудова злополука и професионална болест и безработица» |
+| A fee covers disability, old age and death | КСО чл. 4, ал. 3 | «Задължително осигурени за инвалидност поради общо заболяване за старост и за смърт са» |
+| The self-employed pay it all, between a minimum and the ceiling | КСО чл. 6, ал. 8 | «…са за сметка на осигурените лица и се дължат авансово: върху месечен осигурителен доход между минималния и максималния месечен размер на дохода» |
+| And settle once a year, on the year's income after expenses | КСО чл. 6, ал. 9 | «Окончателният размер на месечния осигурителен доход … не може да бъде по-малък от минималния месечен осигурителен доход и по-голям от максималния» |
+| Sickness and maternity are their own choice | КСО чл. 4, ал. 4 | «Лицата по ал. 3, т. 1, 2 и 4 по свой избор могат да се осигуряват и за общо заболяване и майчинство» |
+| The minimum: 620,20 € from 1.08.2026, 660 € in 2027 | ЗБДОО 2026 чл. 9, т. 2, б. „б“; ЗБДОО 2027 чл. 9, т. 2 | «минимален месечен размер на осигурителния доход за самоосигуряващите се лица – 660 евро» |
+| Paid leave of 20 working days, for an employee | КТ чл. 155, ал. 1 and 4 | «Всеки работник или служител има право на платен годишен отпуск»; «не по-малко от 20 работни дни» |
+
+The shares are `payroll.py`'s own, added over the funds a fee pays into: pension,
+second pension and health. A civil contract takes 11,98% from the person and 15,82%
+from the client. The self-employed pay 27,8%, or 31,3% with sickness and maternity,
+which is НОИ's printed 14,8 + 5 and 18,3 + 5 with ЗБНЗОК's 8 for health.
+
+## A fee: the arithmetic
+
+One amount, what the client or the employer pays in a month all told, becomes three:
+
+- **Salary.** The gross that costs it, contributions and ТЗПБ included, then
+  `mirror.js#bgNetSalary`. ТЗПБ depends on the employer's activity, so the answer is
+  the span between the act's lowest and highest rate.
+- **Civil contract.** The fee `F` with `F + 15,82% × 75% × F` equal to the amount,
+  then 11,98% of 75% of it and 10% tax on what is left of the 75%.
+- **Self-employed.** The amount is the fee. The contributions are on 75% of it,
+  inside the minimum and the ceiling, and the tax is 10% of what is left of the 75%.
+
+Contributions stop at the ceiling on all three and tax does not.
+
+## A fee: left out
+
+- **A civil contract under the minimum wage after expenses.** The client owes no
+  pension contribution and the person pays their own health contribution on a base
+  of its own (ЗЗО чл. 40, ал. 5), so the page says from which amount it can count.
+- **Somebody insured elsewhere the same month**, a salary beside the fee most often:
+  the threshold falls away and the ceiling is shared.
+- **40% expenses**: authors' fees, crafts, lawyers and notaries. The page counts a
+  quarter, which is everybody else.
+- **People born before 1960**, whose whole pension contribution goes to НОИ.
+- **ДДС**, and an uneven year: the self-employed settle on the year's average month.
+
+## The year turns
+
+Both tables take one entry, with the act's `idMat`, issue and words. The payroll arm
+opens every act cited and refuses a sum that is not printed in it. An income year
+is published until its return can no longer be filed, on the 30th of April after it.

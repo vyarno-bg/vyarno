@@ -175,7 +175,17 @@ export const PAYLOADS = Object.freeze(
       // `/market/` reads the table for the take-home figure in its
       // affordability rows, `/evropa/` for the law's minimum wage beside
       // Eurostat's.
-      pages: ["home", "market", "city", "salary", "directory", "europe", "benefits"],
+      pages: [
+        "home",
+        "market",
+        "city",
+        "salary",
+        "directory",
+        "europe",
+        "benefits",
+        "taxback",
+        "contracts",
+      ],
       // Legislative, not statistical: the table changes on 1 January and when
       // parliament amends it. A year plus a day, so a January refresh landing
       // late is not reported as a skipped one.
@@ -208,6 +218,20 @@ export const PAYLOADS = Object.freeze(
         en: "what sick leave, maternity and unemployment pay",
       },
       refPeriod: (p) => (p?.effective_year ? String(p.effective_year) : null),
+    },
+    {
+      key: "taxRules",
+      file: "payroll_tax_rules",
+      pages: ["taxback", "contracts"],
+      // Written by the payroll refresh and lapsing with the same budget act.
+      cadenceDays: 366,
+      lapsesAfter: (p) => p?.next?.effective_to ?? p?.effective_to ?? null,
+      name: { bg: "Данък за децата и хонорарите", en: "Tax on fees and relief for children" },
+      feeds: {
+        bg: "колко данък ти се връща за децата и какво остава от хонорар",
+        en: "how much tax you get back for children and what is left of a fee",
+      },
+      refPeriod: newestPayrollYear,
     },
     {
       key: "regionSalary",

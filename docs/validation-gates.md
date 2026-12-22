@@ -531,6 +531,15 @@ missing divides by too little and pays too much. The pay step in force is the
 ceiling, share and tax `payroll.json` publishes. And the amounts carry the link
 of an act this run opened, whose words `dv.fetch_provision` matched.
 
+**`validate.py#validate_tax_rules`** gates the arm's third file. The acts print
+each child relief three times, for the year, off a month's base and off a
+quarter's tax, so the three have to agree to the cent each act rounds to. An
+income year is claimed from the employer inside itself and by a return in the
+next one. A fee's shares are held to the contributions `payroll.json` publishes
+for the same day, `next` included, and a set in one file and not in the other
+stops the run: on 1 January one page would move and the other stay. Every rule
+and sum carries the link of an act this run opened.
+
 ## Property-market gates (`--source house-market`)
 
 Two blocks, run before either payload is written.
@@ -808,7 +817,7 @@ admits every cell in the workbook.
 | `region-salary` | all 28 области present, no district row we do not name, София-city the maximum. The connector guards exit 2; the payload gate exits 3 | Three-part regression guard on the row selector — an off-by-one that shifts every reading by one област passes any two of them |
 | `sector-salary` | gate 8 (below) + three connector guards, else exit 2 / exit 3 | Both language editions must agree cell for cell |
 | `salary-dist` | No published-JSON gate. The arm fetches, transforms and writes | **The P1 floor is not here.** It applies after the ladder is re-levelled to today's София average, which happens in the reader's browser (`mirror.js#composeLadder`, minimum wage out of `payroll.json`) — flooring an unlevelled rung would floor a number that is not a wage |
-| `payroll` | the six payroll gates (above) over the assembled payload and the benefits gate over the second, plus `sources/dv.py`'s five refusals on the fetched appendix and its refusal of a decree that does not print the words a scheduled row quotes. `payroll.py` still raises on an entry setting both or neither currency side, and on half a ДВ citation or one dated after the entry is in force | One network call per act: ЗБДОО's ТЗПБ appendix for the set in force, the same for `next` when there is one, each decree a scheduled row cites, and the ЗБДОО passage the benefit amounts are in. None is best-effort: no `work_accident` block, no publish. `test_payroll.py` reads `mirror.js` and rebuilds the shipped payload from a committed ДВ fixture |
+| `payroll` | the six payroll gates (above) over the assembled payload and the benefits and tax-rules gates over the other two, plus `sources/dv.py`'s five refusals on the fetched appendix and its refusal of a decree that does not print the words a scheduled row quotes. `payroll.py` still raises on an entry setting both or neither currency side, and on half a ДВ citation or one dated after the entry is in force | One network call per act: ЗБДОО's ТЗПБ appendix for the set in force, the same for `next` when there is one, each decree a scheduled row cites, the ЗБДОО passage the benefit amounts are in and each act behind a child relief or a fee. None is best-effort: no `work_accident` block, no publish. `test_payroll.py` reads `mirror.js` and rebuilds the shipped payload from a committed ДВ fixture |
 | `unemployment` | gate 9 (above) and no curve skipping a month, over the assembled payload, plus the transform's own refusal on a shape mismatch | The three pinned dimensions have no fallback: each neighbour is a different statistic |
 | `eu-compare` | gate 10 (above) over the six blocks and the pay history, then Bulgaria's inflation and unemployment against the two payloads on disk, then gate 6 over the eight published `api_url`s unless `--skip-link-check` | The connector refuses a relabelled code and a period without Bulgaria and the EU before anything is built |
 | `nsi-housing` | every published figure is a cell НСИ published, and the national price index change reconciles with Eurostat's at the newest shared quarter | The reconciliation reads `house_market.json` off disk and says so when it is absent rather than passing quietly |

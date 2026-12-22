@@ -42,6 +42,7 @@ SALARY_DIST_FILE: str = "salary_dist.json"
 PAYROLL_FILE: str = "payroll.json"
 # `payroll_` because the payroll arm writes it: see HOUSE_MARKET_STRUCTURE_FILE.
 BENEFITS_FILE: str = "payroll_benefits.json"
+TAX_RULES_FILE: str = "payroll_tax_rules.json"
 HOUSE_MARKET_FILE: str = "house_market.json"
 # The stem has to START with `house_market`, and that is a CI contract rather
 # than a naming preference. `refresh_report.owns` decides which payloads an arm

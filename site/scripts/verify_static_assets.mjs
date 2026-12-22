@@ -285,7 +285,7 @@ test("llms.txt lists every published payload, and counts them right", () => {
   // runs well past the current total instead of being extended one payload at
   // a time.
   const said =
-    /\b(five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|\d+)\s+JSON payloads\b/i.exec(
+    /\b(five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|\d+)\s+JSON payloads\b/i.exec(
       LLMS
     );
   assert.ok(said, "llms.txt no longer states how many payloads there are, above the list");
@@ -302,6 +302,7 @@ test("llms.txt lists every published payload, and counts them right", () => {
     fourteen: 14,
     fifteen: 15,
     sixteen: 16,
+    seventeen: 17,
   };
   const n = WORDS[said[1].toLowerCase()] ?? Number(said[1]);
   assert.equal(
