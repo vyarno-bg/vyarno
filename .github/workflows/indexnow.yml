@@ -1,0 +1,90 @@
+# IndexNow: tell Bing, Yandex and the others which pages just changed.
+#
+# `site/scripts/indexnow.mjs` waits until vyarno.bg serves `main`'s head, builds
+# the commit announced last beside it, and sends the sitemap addresses whose
+# words differ. `docs/seo.md` §"Telling the search engines" has the rules it
+# keeps to.
+#
+# **The commit announced last is a cache key.** It is the one thing a run can
+# leave for the next with `contents: read`. A run whose commit is already there
+# ends before it builds anything, so a deploy is sent once. Where GitHub has
+# dropped the entry, the run compares against where `main` was before the push.
+
+name: indexnow
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "data/published/**"]
+  schedule:
+    # A refresh merges itself with the workflow token, and GitHub starts no
+    # `push` run for that, so these two are what sends a new figure: one after
+    # Eurostat's 11:00, one for what merged later. GitHub mails a red one.
+    - cron: "47 11 * * *"
+    - cron: "47 18 * * *"
+  workflow_dispatch:
+
+concurrency:
+  # One at a time, or two runs announce the same deploy.
+  group: indexnow
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    # Ten minutes of waiting for the deploy and two builds.
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - name: Wait until the site serves main's newest commit
+        id: live
+        run: node site/scripts/indexnow.mjs live
+
+      - name: Find the commit announced last
+        id: last
+        if: steps.live.outputs.commit != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: announced
+          key: indexnow-${{ steps.live.outputs.commit }}
+          restore-keys: indexnow-
+
+      - name: Build both and send what changed
+        id: send
+        if: steps.live.outputs.commit != '' && steps.last.outputs.cache-hit != 'true'
+        env:
+          LIVE: ${{ steps.live.outputs.commit }}
+          LAST: ${{ steps.last.outputs.cache-matched-key }}
+          PUSHED: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          last="$LIVE^1"
+          for known in "$PUSHED" "${LAST#indexnow-}"; do
+            if git cat-file -e "$known^{commit}" 2>/dev/null; then last="$known"; fi
+          done
+          for tree in "before $last" "after $LIVE"; do
+            read -r name commit <<< "$tree"
+            git worktree add --quiet --detach "$RUNNER_TEMP/$name" "$commit"
+            (cd "$RUNNER_TEMP/$name/site" && npm ci && npm run build)
+          done
+          echo "$LIVE" > announced
+          node site/scripts/indexnow.mjs send "$RUNNER_TEMP/before/site/dist" "$RUNNER_TEMP/after/site/dist"
+
+      - name: Remember what was announced
+        if: steps.send.outputs.told == 'yes'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: announced
+          key: indexnow-${{ steps.live.outputs.commit }}
