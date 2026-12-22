@@ -558,4 +558,7 @@
   a.cite:hover {
     color: var(--ink);
   }
+  .acts a {
+    margin-top: calc(-1 * var(--over-link));
+  }
 </style>

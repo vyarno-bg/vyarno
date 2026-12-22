@@ -2489,12 +2489,13 @@
     color: var(--ink-2);
     line-height: 1.35;
   }
-  .stat .qty,
-  .stat .src {
+  .stat :is(.qty, .src, .soon) {
     grid-column: 1;
   }
+  .stat :is(.src, .soon) {
+    margin-top: calc(-1 * var(--over-link));
+  }
   .stat .soon {
-    grid-column: 1;
     justify-self: start;
     font-size: var(--fs-meta);
     font-weight: 600;

@@ -1126,6 +1126,52 @@ test("one group left out of the ranked table is counted as one", { skip }, async
   );
 });
 
+/**
+ * Runs in the page. The links that stand alone and answer a finger over less
+ * than `least` px, up and down or across, which is WCAG 2.5.8. Alone is with no
+ * other word in the block around it: a link in a sentence is sized by its line,
+ * and that is the rule's own exception. A map's region is out for another of
+ * its exceptions, since the list under the map holds the same link.
+ */
+function underAFinger(least) {
+  const words = (node) => node.textContent.replace(/[^\p{L}\p{N}]/gu, "").length;
+  const alone = (a) => {
+    let block = a.parentElement;
+    while (getComputedStyle(block).display === "inline") block = block.parentElement;
+    const linked = [...block.querySelectorAll("a")].filter((b) => b.checkVisibility());
+    const shown = [...block.childNodes].filter((n) => n.nodeType === 3 || n.checkVisibility?.());
+    const all = shown.reduce(
+      (sum, n) => sum + (n.innerText ?? n.textContent).replace(/[^\p{L}\p{N}]/gu, "").length,
+      0
+    );
+    return all <= linked.reduce((sum, b) => sum + words({ textContent: b.innerText }), 0);
+  };
+  const reach = (el, x, y, dx, dy) => {
+    let n = 0;
+    while (n < 40) {
+      const hit = document.elementFromPoint(x + dx * (n + 1), y + dy * (n + 1));
+      if (hit !== el && !el.contains(hit)) break;
+      n++;
+    }
+    return n;
+  };
+  return [...document.querySelectorAll("main a")]
+    .filter((a) => a.checkVisibility() && !a.closest("svg") && a.innerText.trim() && alone(a))
+    .flatMap((a) => {
+      a.scrollIntoView({ block: "center" });
+      // Broken over two lines it is as easy to hit as the longer of them.
+      const lines = [...a.getClientRects()].map((line) => {
+        const [x, y] = [line.left + line.width / 2, line.top + line.height / 2];
+        const across = 1 + reach(a, x, y, -1, 0) + reach(a, x, y, 1, 0);
+        const down = 1 + reach(a, x, y, 0, -1) + reach(a, x, y, 0, 1);
+        return [across, down];
+      });
+      if (lines.some((line) => Math.min(...line) >= least)) return [];
+      const at = a.parentElement.className || a.parentElement.tagName;
+      return [`«${a.innerText.trim().slice(0, 30)}» in ${at} answers ${lines[0].join("x")}`];
+    });
+}
+
 test("every control on every page takes a thumb", { skip }, async () => {
   // WCAG 2.5.5, over every control a page draws and not a list of them, and
   // measured where a finger lands: a hit area clipped by its parent or lying
@@ -1233,9 +1279,11 @@ test("every control on every page takes a thumb", { skip }, async () => {
           }
           return { found, measured: seen.size, arrows: arrows.filter((a) => seen.has(a)).length };
         });
+        const thin = await page.evaluate(underAFinger, 24);
         arrowsMeasured += arrows;
         assert.ok(measured > 10, `${path} drew ${measured} controls, so nothing was measured`);
         assert.deepEqual(found, [], `${path}: ${found.length} control(s) under a thumb's width`);
+        assert.deepEqual(thin, [], `${path}: ${thin.length} link(s) alone and under 24px`);
         assert.deepEqual(errors, [], errors.join(" | "));
       },
       path,

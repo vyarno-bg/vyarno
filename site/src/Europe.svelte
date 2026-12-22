@@ -943,6 +943,7 @@
   }
   .tile {
     display: inline-block;
+    margin-top: calc(-1 * var(--over-link));
     font-weight: 600;
     font-size: var(--fs-body);
     line-height: 1.35;
@@ -974,6 +975,11 @@
     color: var(--real-ink);
     text-decoration: none;
     border-bottom: 1px solid var(--real-soft);
+  }
+  @media (pointer: coarse) {
+    .cap:has(> :global(a ~ a)) {
+      line-height: 2.2;
+    }
   }
   .cap a:hover,
   .method a:hover,

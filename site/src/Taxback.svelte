@@ -776,6 +776,7 @@
   @media (pointer: coarse) {
     .cites a {
       min-height: 24px;
+      padding: 0;
     }
   }
 </style>
