@@ -177,8 +177,11 @@ owed and nothing has to run.
    the `BG_2026_*` sentinel in `mirror.js`, the rate prose in `content.js` and
    `How.svelte`, `docs/math.md`, and the payload's `notes`. The year's ЗБНЗОК goes into
    `view/salary.js#CONTRIB_ACTS` every January, whether its rate moved or not.
-5. `make refresh-local SOURCE=payroll` from an ordinary connection, and commit
-   the payload with the entry.
+5. **Add the same year to `BG_BENEFITS_TABLE`** from the same act, as
+   [`benefits.md`](./benefits.md) §"The year turns" lists it.
+   `test_benefits.py` is red until both tables have the year.
+6. `make refresh-local SOURCE=payroll` from an ordinary connection, and commit
+   both payloads with the entries.
 
 **The clauses are quoted and the entry is not drafted**, because a draft is a
 number nobody read that already looks finished. ЗБДОО 2026 prints «8,22 на сто»

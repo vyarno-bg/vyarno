@@ -642,9 +642,9 @@ transforms, connectors, models. What is left is `cli.py`'s `_refresh_*` arms —
 validate, write, print — of which two are driven end to end through `respx`
 against real trimmed cubes (`test_cli.py` for HICP, `test_cli_mortgage.py` for
 the mortgage panel), a third through its two gate outcomes (`test_eu_compare.py`
-for the EU comparison), and the rest are not. Twelve arms write fifteen payloads —
-`_refresh_hicp` publishes the headline, the categories and the item list, `_refresh_house_market`
-the market and its structure — so the file count in `data/published/` counts
+for the EU comparison), and the rest are not. Twelve arms write sixteen payloads —
+`_refresh_hicp` publishes the headline, the categories and the item list, `_refresh_payroll`
+the pay parameters and the benefits, `_refresh_house_market` the market and its structure — so the file count in `data/published/` counts
 files and never arms.
 
 That is the honest gap, and it is deliberate. Covering the rest means a fixture

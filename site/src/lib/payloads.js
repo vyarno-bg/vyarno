@@ -175,7 +175,7 @@ export const PAYLOADS = Object.freeze(
       // `/market/` reads the table for the take-home figure in its
       // affordability rows, `/evropa/` for the law's minimum wage beside
       // Eurostat's.
-      pages: ["home", "market", "city", "salary", "directory", "europe"],
+      pages: ["home", "market", "city", "salary", "directory", "europe", "benefits"],
       // Legislative, not statistical: the table changes on 1 January and when
       // parliament amends it. A year plus a day, so a January refresh landing
       // late is not reported as a skipped one.
@@ -194,6 +194,20 @@ export const PAYLOADS = Object.freeze(
         en: "the gross-to-net conversion and the tax wedge",
       },
       refPeriod: newestPayrollYear,
+    },
+    {
+      key: "benefits",
+      file: "payroll_benefits",
+      pages: ["benefits"],
+      // Written by the payroll refresh and lapsing with the same act.
+      cadenceDays: 366,
+      lapsesAfter: (p) => p?.next?.effective_to ?? p?.effective_to ?? null,
+      name: { bg: "Обезщетения от НОИ", en: "Social insurance benefits" },
+      feeds: {
+        bg: "колко се плаща при болничен, майчинство и безработица",
+        en: "what sick leave, maternity and unemployment pay",
+      },
+      refPeriod: (p) => (p?.effective_year ? String(p.effective_year) : null),
     },
     {
       key: "regionSalary",

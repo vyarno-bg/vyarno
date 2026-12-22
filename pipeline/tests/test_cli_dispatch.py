@@ -78,7 +78,7 @@ ARM_PAYLOADS = {
     "region-salary": ["region_salary.json"],
     "sector-salary": ["sector_salary.json"],
     "salary-dist": ["salary_dist.json"],
-    "payroll": ["payroll.json"],
+    "payroll": ["payroll.json", "payroll_benefits.json"],
     "house-market": ["house_market.json", "house_market_structure.json"],
     "nsi-housing": ["nsi_housing.json"],
     "eu-compare": ["eu_compare.json"],
@@ -143,7 +143,7 @@ ARM_GATES = {
     # No gate of its own: the ladder is one cube reshaped, and the transform
     # refuses a shape it cannot build from.
     "salary-dist": {},
-    "payroll": {"validate_payroll": 1},
+    "payroll": {"validate_payroll": 1, "validate_benefits": 1},
     "house-market": {
         "validate_house_market": 1,
         "validate_house_market_structure": 1,

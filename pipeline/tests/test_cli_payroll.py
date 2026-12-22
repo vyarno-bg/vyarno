@@ -13,7 +13,7 @@ import httpx
 import pytest
 from click.testing import CliRunner
 
-from vyarno_pipeline import cli, clock
+from vyarno_pipeline import benefits, cli, clock
 from vyarno_pipeline.payroll import BG_PAYROLL_TABLE, NSI_SECTION_DIVISIONS
 from vyarno_pipeline.sources import dv
 
@@ -23,6 +23,8 @@ PAGES = {
     "238961": "dv_pms_243_2025_min_wage.html",
     "4611": "dv_zddfl_2007_flat_tax.html",
 }
+
+PUBLISHED = ["payroll.json", "payroll_benefits.json"]
 
 #: Inside the term of the entry the committed page belongs to, so the citation
 #: the arm verifies the fetch against is that page's own.
@@ -56,7 +58,7 @@ def _fetch_then(monkeypatch: pytest.MonkeyPatch, spoil) -> None:
 def test_the_committed_appendix_publishes(tmp_path: Path) -> None:
     result = _run(tmp_path)
     assert result.exit_code == 0, result.output
-    assert (tmp_path / "payroll.json").exists()
+    assert sorted(p.name for p in tmp_path.iterdir()) == PUBLISHED
 
 
 def test_a_rate_outside_the_statutory_span_stops_at_the_gate(
@@ -72,7 +74,20 @@ def test_a_rate_outside_the_statutory_span_stops_at_the_gate(
 
     assert result.exit_code == 3, result.output
     assert "GATE FAILED" in result.output and "ТЗПБ spans" in result.output
-    assert not (tmp_path / "payroll.json").exists()
+    assert not list(tmp_path.iterdir())
+
+
+def test_a_benefit_the_act_does_not_print_stops_before_either_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The amounts are typed, so the act is opened and has to say them."""
+    act = benefits.BG_BENEFITS_TABLE[0]["act"]
+    monkeypatch.setitem(act, "quote", act["quote"].replace("54,78", "54,87"))
+    result = _run(tmp_path)
+
+    assert result.exit_code == 2, result.output
+    assert "ЗБДОО 2026 чл. 11 и 12" in result.output and "does not contain" in result.output
+    assert not list(tmp_path.iterdir())
 
 
 def test_an_appendix_missing_a_mapped_division_exits_2(

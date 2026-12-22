@@ -152,6 +152,10 @@ UNCHECKABLE: dict[str, str] = {
         "from, not a data endpoint, and the figure is read out of its text by a "
         "human once a year."
     ),
+    "www.nssi.bg": (
+        "НОИ's page on one benefit. The rules it tells are КСО's, named by article "
+        "beside the link, and a person reads them against the code."
+    ),
 }
 
 # Which SDMX flow a data-api.ecb.europa.eu URL names, and the dimension tuple

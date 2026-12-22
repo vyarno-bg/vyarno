@@ -509,6 +509,15 @@ permalink in `work_accident.source_url`. Do not fall back to the floor and do
 not default the block to empty — both publish a labour cost that is complete
 and too low.
 
+**`validate.py#validate_benefits`** gates the arm's second file, for the year in
+force and again for `next`. The four amounts are typed from one act, so each has
+to be the right size against the others: a daily minimum under the daily
+maximum, a month of childcare over a day of either. Every month an average can
+reach, next January included, has its working days and a ceiling, because one
+missing divides by too little and pays too much. The pay step in force is the
+ceiling, share and tax `payroll.json` publishes. And the amounts carry the link
+of an act this run opened, whose words `dv.fetch_provision` matched.
+
 ## Property-market gates (`--source house-market`)
 
 Two blocks, run before either payload is written.
@@ -786,7 +795,7 @@ admits every cell in the workbook.
 | `region-salary` | all 28 области present, no district row we do not name, София-city the maximum. The connector guards exit 2; the payload gate exits 3 | Three-part regression guard on the row selector — an off-by-one that shifts every reading by one област passes any two of them |
 | `sector-salary` | gate 8 (below) + three connector guards, else exit 2 / exit 3 | Both language editions must agree cell for cell |
 | `salary-dist` | No published-JSON gate. The arm fetches, transforms and writes | **The P1 floor is not here.** It applies after the ladder is re-levelled to today's София average, which happens in the reader's browser (`mirror.js#composeLadder`, minimum wage out of `payroll.json`) — flooring an unlevelled rung would floor a number that is not a wage |
-| `payroll` | the six payroll gates (above) over the assembled payload, plus `sources/dv.py`'s five refusals on the fetched appendix and its refusal of a decree that does not print the words a scheduled row quotes. `payroll.py` still raises on an entry setting both or neither currency side, and on half a ДВ citation or one dated after the entry is in force | One network call per act: ЗБДОО's ТЗПБ appendix for the set in force, the same for `next` when there is one, and each decree a scheduled row cites. None is best-effort: no `work_accident` block, no publish. `test_payroll.py` reads `mirror.js` and rebuilds the shipped payload from a committed ДВ fixture |
+| `payroll` | the six payroll gates (above) over the assembled payload and the benefits gate over the second, plus `sources/dv.py`'s five refusals on the fetched appendix and its refusal of a decree that does not print the words a scheduled row quotes. `payroll.py` still raises on an entry setting both or neither currency side, and on half a ДВ citation or one dated after the entry is in force | One network call per act: ЗБДОО's ТЗПБ appendix for the set in force, the same for `next` when there is one, each decree a scheduled row cites, and the ЗБДОО passage the benefit amounts are in. None is best-effort: no `work_accident` block, no publish. `test_payroll.py` reads `mirror.js` and rebuilds the shipped payload from a committed ДВ fixture |
 | `unemployment` | gate 9 (above) and no curve skipping a month, over the assembled payload, plus the transform's own refusal on a shape mismatch | The three pinned dimensions have no fallback: each neighbour is a different statistic |
 | `eu-compare` | gate 10 (above) over the six blocks, then Bulgaria's inflation and unemployment against the two payloads on disk, then gate 6 over the six published `api_url`s unless `--skip-link-check` | The connector refuses a relabelled code and a period without Bulgaria and the EU before anything is built |
 | `nsi-housing` | every published figure is a cell НСИ published, and the national price index change reconciles with Eurostat's at the newest shared quarter | The reconciliation reads `house_market.json` off disk and says so when it is absent rather than passing quietly |
