@@ -131,7 +131,6 @@
   let rateText = $state("");
   let rateOwn = $state(false);
   let netText = $state("");
-  let income = $state();
   let priceText = $state("");
 
   // What the other language's page held a moment ago, and nothing unless every
@@ -388,11 +387,8 @@
 <!-- One box, asked where it answers: beside the payment when the question is how
      much to borrow, among the optional figures when it is what to pay. -->
 {#snippet netField()}
-  {@render amountField("crNet", COPY.crdNetK, A_MONTH, netText, (v) => {
-    netText = v;
-    income?.keep(v);
-  })}
-  <KeptIncome bind:this={income} text={netText} fill={(v) => (netText = v)} />
+  {@render amountField("crNet", COPY.crdNetK, A_MONTH, netText, (v) => (netText = v))}
+  <KeptIncome text={netText} fill={(v) => (netText = v)} />
 {/snippet}
 
 {#snippet row(label, amount, cls = "")}

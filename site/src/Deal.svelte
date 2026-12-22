@@ -93,7 +93,6 @@
 
   let withLoan = $state(false);
   let netText = $state("");
-  let income = $state();
   let term = $state(HOME.termDefaultYears);
   let valuationText = $state("");
   let transferText = $state(decimalText(dealLawInForce("").transfer.maxPct));
@@ -885,10 +884,7 @@
                     en: "optional: how much of it the payment takes",
                   },
                   netText,
-                  (v) => {
-                    netText = v;
-                    income?.keep(v);
-                  }
+                  (v) => (netText = v)
                 )}
                 <div class="field">
                   <label for="dealTerm">
@@ -914,7 +910,7 @@
                   </span>
                 </div>
               </div>
-              <KeptIncome bind:this={income} text={netText} fill={(v) => (netText = v)} />
+              <KeptIncome text={netText} fill={(v) => (netText = v)} />
             {/if}
           {:else}
             <fieldset class="field how-got">
