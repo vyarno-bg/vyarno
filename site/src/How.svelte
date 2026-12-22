@@ -832,7 +832,7 @@
     <div class="say">
       <h2>
         <span class="l-bg">Колко поскъпна животът</span>
-        <span class="l-en">How much dearer life got</span>
+        <span class="l-en">How much the cost of living went up</span>
       </h2>
       {#if yearOn}
         <p class="answer">
@@ -959,8 +959,8 @@
             </span>
             <span class="l-en">
               Your own inflation is the same sum with your spending in it. If a third of your money
-              goes on food and a fifth of the average household's does, dearer food weighs more for
-              you.
+              goes on food and a fifth of the average household's does, a rise in food prices weighs
+              more for you.
             </span>
           </p>
           <p>

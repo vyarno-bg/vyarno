@@ -1694,7 +1694,7 @@
               `години данни.`,
             en:
               `Price per m²: imot.bg publish an average asking price for each district, and this ` +
-              `is the price of the middle district: half are dearer, half cheaper. The change over ` +
+              `is the price of the middle district: half cost more, half cost less. The change over ` +
               `a year is the same figure a year earlier, only for cities with at least five years ` +
               `of data in a row.`,
           })}
@@ -1749,14 +1749,15 @@
         {#if reading.realBelowPeakPct != null && reading.realPeakPeriod}
           <p>
             <span class="l-bg">
-              Без общото поскъпване най-скъпо е било през {monthsOf(reading.realPeakPeriod)}, а сега
-              е с {fmt(reading.realBelowPeakPct)}% по-малко.
+              Като извадим общото поскъпване, жилищата бяха най-скъпи през {monthsOf(
+                reading.realPeakPeriod
+              )} Сега са с {fmt(reading.realBelowPeakPct)}% под това.
             </span>
             <span class="l-en">
-              Without the general rise, the most was in {periodMonths(
+              With the general rise taken out, homes cost the most in {periodMonths(
                 reading.realPeakPeriod,
                 "en"
-              )}, and today is {fmt(reading.realBelowPeakPct)}% below it.
+              )}. They are now {fmt(reading.realBelowPeakPct)}% below that.
             </span>
           </p>
         {/if}
@@ -2857,7 +2858,7 @@
             en:
               `Member states are ranked, without the averages. Two with the same rounded figure ` +
               `share a place. Every line on the chart starts from its own €100, so the top one ` +
-              `rose most and is not the dearest.` +
+              `rose most and need not have the highest prices.` +
               (euRank.unpublished.length
                 ? ` Eurostat publish no such figure for ${geoNames(euRank.unpublished, "en")}.`
                 : "") +

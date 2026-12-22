@@ -21,7 +21,7 @@ import {
 } from "../src/lib/view/rentbuy.js";
 import { loanRate } from "../src/lib/view/loan.js";
 import { sofiaDay } from "../src/lib/view/freshness.js";
-import { HOME } from "../src/lib/content.js";
+import { COPY, HOME, t } from "../src/lib/content.js";
 import { euro, percentSigned } from "../src/lib/format.js";
 
 const PATH = { bg: "/naem-ili-pokupka/", en: "/en/naem-ili-pokupka/" };
@@ -83,6 +83,18 @@ for (const lang of ["bg", "en"]) {
       // The rent decides the answer and is ours, so it is said before the answer.
       assert.ok(said.includes(clean(euro(example.rent, lang))), said);
       assert.deepEqual(await cells(page), wanted(panel, lang));
+
+      // A reader who has typed two of the three sees the example's answer in
+      // the biggest type on the page: what is missing is said above it, and
+      // before the word that it is an example.
+      await page.fill("#rbRent", "500");
+      await page.fill("#rbPrice", "100000");
+      await page.waitForTimeout(200);
+      const [need, eg] = await Promise.all(
+        [".need", ".eg"].map((sel) => page.locator(sel).boundingBox())
+      );
+      assert.ok(need && need.y + need.height <= eg.y, `${lang}: what is missing is not said first`);
+      assert.deepEqual(await page.locator(".need a").allInnerTexts(), [t(COPY.rbNeedOwn, lang)]);
       assert.deepEqual(errors, [], errors.join(" | "));
     }, PATH[lang]);
   });

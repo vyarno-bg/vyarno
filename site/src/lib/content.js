@@ -149,7 +149,7 @@ export const COPY = {
   },
   // What the page answers, in the words somebody would ask it in. Not the search
   // title's words: `docs/seo.md` puts the query there and the promise here.
-  h1: { bg: "Колко поскъпна животът ти?", en: "How much dearer has your life got?" },
+  h1: { bg: "Колко поскъпна животът ти?", en: "How much more does your life cost?" },
   // The one thing to do and the one thing it gives back.
   lede: {
     bg: "Напиши заплатата си и виж с колко евро повече на месец ти излиза същият живот.",
@@ -292,7 +292,7 @@ export const COPY = {
   // page's first screen answers, one line of a phone or little over it, and with
   // no figure in it, since the figure is the answer. Every surface that offers
   // a page prints this one string.
-  navCalcAsks: { bg: "Колко поскъпна животът ми?", en: "How much dearer has my life got?" },
+  navCalcAsks: { bg: "Колко поскъпна животът ми?", en: "How much more does my life cost?" },
   navPricesAsks: { bg: "Кое поскъпна най-много?", en: "What went up the most?" },
   navOldMoneyAsks: {
     bg: "Колко са днес парите от едно време?",
@@ -311,7 +311,7 @@ export const COPY = {
     bg: "Колко данък ми се връща за децата?",
     en: "How much tax do I get back for my children?",
   },
-  navMarketAsks: { bg: "Поскъпват ли жилищата?", en: "Are homes getting dearer?" },
+  navMarketAsks: { bg: "Поскъпват ли жилищата?", en: "Are home prices going up?" },
   navCitiesAsks: {
     bg: "Колко струва метърът в моя град?",
     en: "What does a square metre cost in my city?",
@@ -2649,7 +2649,7 @@ export const COPY = {
   // `oursNote` for the price of a home, with the one thing the price is not.
   howHomeNote: {
     bg: "Това е цената в обявите, а не цената при продажба. Наша сметка: половината квартали в София са по-евтини, половината по-скъпи.",
-    en: "This is the price in the listings, not the price at sale. Our arithmetic: half of Sofia's districts are cheaper, half dearer.",
+    en: "This is the price in the listings, not the price at sale. Our arithmetic: half of Sofia's districts are cheaper, half more expensive.",
   },
   // The labels of the one disclosure each section closes on: the question it
   // answers, and the table it holds.
@@ -2765,7 +2765,7 @@ export const COPY = {
   // first and the price says it is the one asked in a listing.
   cityDescription: {
     bg: "Обявена цена на кв. м {in}: {price} (имот.bg, {date}). Място {rank} от {count} града, подредени от най-скъпия, история от {from} г., години заплата и вноска по кредит.",
-    en: "Asking price per m² {in}: {price} (imot.bg, {date}). Rank {rank} of {count} cities, dearest first, history since {from}, years of pay and a mortgage payment.",
+    en: "Asking price per m² {in}: {price} (imot.bg, {date}). Rank {rank} of {count} cities, most expensive first, history since {from}, years of pay and a mortgage payment.",
   },
   citySummary: {
     bg: "Обявената цена на кв. м {in} и историята ѝ по имот.bg, мястото сред градовете, години заплата и вноска по кредит, всяко с източник и дата.",
@@ -2784,7 +2784,7 @@ export const COPY = {
   mktTileDealParts: { bg: "ново {new}, старо {old}", en: "new {new}, resale {old}" },
   mktTileYears: { bg: "години", en: "years" },
   mktTileYearsOf: {
-    bg: "заплата на ръка струва жилище от {m2} кв. м в София",
+    bg: "заплата на ръка за жилище от {m2} кв. м в София",
     en: "of take-home pay for a {m2} m² home in Sofia",
   },
   mktTileYearsMost: { bg: "най-много {in} {city}: {n}", en: "most of all in {city}: {n}" },
@@ -3051,8 +3051,8 @@ export const COPY = {
   // The two controls at the end of a figure's source line, and the head row
   // of its file when a column is ours (`lib/reuse.js` says why only
   // Eurostat's figures are offered as files on this page).
-  mktCsv: { bg: "Изтегли CSV", en: "Download CSV" },
-  // The same button in a source line, for a reader who has never met a CSV.
+  // The button names what comes down and not the format: a reader who needs a
+  // table has not always met a CSV.
   takeTable: { bg: "Свали таблицата", en: "Download the table" },
   mktCite: { bg: "Цитирай", en: "Cite" },
   mktCited: { bg: "Копирано", en: "Copied" },
@@ -3451,14 +3451,14 @@ export const COPY = {
   // FALLING does not print «поскъпна с −1,2%».
   shareLineMine: {
     bg: "Колко поскъпна животът {w}? При мен {p}%, при средната кошница за България {o}%.",
-    en: "How much dearer did life get {w}? For me {p}%, for the average Bulgarian basket {o}%.",
+    en: "How much did the cost of living go up {w}? For me {p}%, for the average Bulgarian basket {o}%.",
   },
   // ONE rate, because before a basket is described the two are the same number
   // and the sentence above would print it twice. The four chips still say «при
   // мен»: clicking one is a claim somebody makes, arriving is not.
   shareLineNoBasket: {
     bg: "Колко поскъпна животът {w}? При средната кошница за България: {o}%.",
-    en: "How much dearer did life get {w}? For the average Bulgarian basket: {o}%.",
+    en: "How much did the cost of living go up {w}? For the average Bulgarian basket: {o}%.",
   },
   // The full address, not the bare domain: this is the one surface that CAN
   // carry a link, and P9 asks a format to scale verifiability down only where
@@ -3770,8 +3770,8 @@ export const COPY = {
     en: "The same loan at a higher rate to the end. Arithmetic, not a forecast.",
   },
   crdRiseShare: {
-    bg: "Банката може да я промени до година при",
-    en: "The bank can change it within a year on",
+    bg: "са с лихва, която банката може да промени до година.",
+    en: "is at a rate the bank can change within a year.",
   },
   crdRiseOf: { bg: "от парите в новите жилищни кредити", en: "of the money in new home loans" },
   crdRiseNow: { bg: "сега", en: "now" },
@@ -3794,8 +3794,8 @@ export const COPY = {
   crdRowTerm: { bg: "Срок", en: "Term" },
   crdRowTermV: { bg: "{t} г., {n} вноски", en: "{t} years, {n} payments" },
   crdRowRatePub: {
-    bg: "Лихва, средната за {p} (в договор: {nom}%)",
-    en: "Rate, the average for {p} (in a contract: {nom}%)",
+    bg: "Лихва, средната за {p}; в договор се пише {nom}%",
+    en: "Rate, the average for {p}; a contract writes it as {nom}%",
   },
   crdRowRateOwn: { bg: "Лихвата по твоя договор", en: "Your contract's rate" },
   crdRowPayment: { bg: "Месечна вноска", en: "Monthly payment" },
@@ -4480,11 +4480,11 @@ export const COPY = {
     en: "In the example the price is for {p}, and your own money is {own}, the least a bank asks for.",
   },
   rbEgYours: { bg: "Напиши своите числа", en: "Type your own figures" },
-  rbNeed: { bg: "За твоята сметка остава:", en: "Still needed for your own:" },
-  rbNeedRent: { bg: "наемът", en: "the rent" },
+  rbNeed: { bg: "За твоята сметка напиши и:", en: "For your own answer, also type:" },
+  rbNeedRent: { bg: "наема", en: "the rent" },
   rbNeedPrice: { bg: "цената на жилището", en: "the price of the home" },
   rbNeedOwn: { bg: "своите пари", en: "your own money" },
-  rbNeedTerm: { bg: "срокът на кредита", en: "the loan term" },
+  rbNeedTerm: { bg: "срока на кредита", en: "the loan term" },
   rbNeedRate: { bg: "лихвата", en: "the rate" },
   rbNeedYears: { bg: "колко години напред", en: "how many years ahead" },
   rbNoExample: {
@@ -5167,7 +5167,7 @@ export const COPY = {
   prcSplitColPart: { bg: "Част от разходите", en: "Part of the spending" },
   prcToCalc: {
     bg: "Колко поскъпна твоят месец, зависи от това за какво харчиш. Калкулаторът го смята с твоите разходи.",
-    en: "How much dearer your own month is depends on what you spend on. The calculator works it out with your own spending.",
+    en: "How much more your own month costs depends on what you spend on. The calculator works it out with your own spending.",
   },
   prcToCalcLink: { bg: "Към калкулатора", en: "To the calculator" },
   // The way in from the calculator's open group and from /how/'s table.
@@ -5228,7 +5228,7 @@ export const COPY = {
     bg: "Цените ги събира всеки месец НСИ, а Евростат публикува промените и процента от разходите. Връзката на всеки ред отваря числата му там.",
     en: "NSI collect the prices every month, and Eurostat publish the changes and the shares of spending. The link on each row opens its own figures there.",
   },
-  // The list as a file (`Prices.svelte#download`); its button is `mktCsv`.
+  // The list as a file (`Prices.svelte#download`); its button is `takeTable`.
   prcCsvWhat: {
     bg: "Промяна на цените в България по стоки и услуги",
     en: "Price changes in Bulgaria, item by item",

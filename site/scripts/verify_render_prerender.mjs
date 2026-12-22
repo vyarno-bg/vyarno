@@ -506,7 +506,7 @@ test("the second page has no input on it at all", { skip: needsBuild }, async ()
 test("the served pages carry one language, not two", { skip: needsBuild }, async () => {
   // The class, counted over the raw file, on all eight entries. A crawler that
   // strips tags reads a `.l-bg` / `.l-en` pair as one run of text — «Колко
-  // поскъпна животът ти? How much dearer has your life got?» is the `<h1>` of
+  // поскъпна животът ти? How much more does your life cost?» is the `<h1>` of
   // `/` and every heading under it doubles the same way. An agent that quotes a
   // page executes nothing and applies no stylesheet, so it is precisely the
   // consumer that reads it that way.
@@ -1068,7 +1068,7 @@ test(
         `${path.join("/")} serves a button only the bundle works`
       );
       assert.ok(
-        !html.includes(COPY.mktCsv[path[0] === "en" ? "en" : "bg"]),
+        !html.includes(COPY.takeTable[path[0] === "en" ? "en" : "bg"]),
         `${path.join("/")} serves a file button only the bundle works`
       );
       assert.match(caption, /20\d\d/, `${path.join("/")}: the list's caption carries no year`);

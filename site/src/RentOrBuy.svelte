@@ -594,20 +594,24 @@
           </p>
         {:else}
           {#if example}
+            <!-- Once a box is typed in, what is still missing comes before the
+                 example it leaves standing: read after it, the big answer
+                 under them passes for the reader's own. -->
+            {#if touched}
+              <p class="need">
+                {t(COPY.rbNeed, $lang)}
+                {#each mine.missing as key, i (key)}
+                  {i ? ", " : ""}<JumpTo to={WAITS[key][0]}>{t(WAITS[key][1], $lang)}</JumpTo>
+                {/each}
+              </p>
+            {/if}
             <p class="eg">
               <b>{t(COPY.rbEgK, $lang)}</b>
               {t(COPY.rbEg, $lang, {
                 price: euro(example.price, $lang),
                 rent: euro(example.rent, $lang),
               })}
-              {#if touched}
-                <span class="need">
-                  {t(COPY.rbNeed, $lang)}
-                  {#each mine.missing as key, i (key)}
-                    {i ? ", " : ""}<JumpTo to={WAITS[key][0]}>{t(WAITS[key][1], $lang)}</JumpTo>
-                  {/each}
-                </span>
-              {:else}
+              {#if !touched}
                 <JumpTo to="rbRent">{t(COPY.rbEgYours, $lang)}</JumpTo>
               {/if}
             </p>
@@ -1376,7 +1380,9 @@
     color: var(--ink);
   }
   .need {
-    color: var(--ink);
+    max-width: none;
+    margin: 0 0 8px;
+    font-weight: 600;
   }
   .empty {
     margin: 0;
