@@ -291,9 +291,11 @@ const YEAR_STEPS = [1, 2, 5, 10, 25];
  *
  * @param {{points: Array<{period: string|number}>}} series
  * @param {number} w  the box the marks are drawn in
+ * @param {number} [most]  how many labels the box holds, where it is drawn
+ *   narrower than a phone's
  * @returns {Array<{year: string, at: number}>}
  */
-export const yearTicks = (series, w) => {
+export const yearTicks = (series, w, most = YEAR_TICKS_MAX) => {
   const n = series.points.length;
   const years = series.points
     .map((p, i) => ({ year: yearOf(p.period), i }))
@@ -304,11 +306,37 @@ export const yearTicks = (series, w) => {
     .filter((y) => y.year !== null)
     .filter((y, k, kept) => k === 0 || y.year !== kept[k - 1].year);
   if (!years.length) return [];
-  const step = YEAR_STEPS.find((s) => Math.ceil(years.length / s) <= YEAR_TICKS_MAX) ?? 50;
+  const step = YEAR_STEPS.find((s) => Math.ceil(years.length / s) <= most) ?? 50;
   const last = years[years.length - 1].year;
   return years
     .filter((y) => (last - y.year) % step === 0)
     .map((y) => ({ year: String(y.year), at: (plotX(y.i, n, w) / w) * 100 }));
+};
+
+/**
+ * The labels at the ends of several lines, moved apart so that no two print
+ * over each other: each at least `gap` under the one above it, in the order the
+ * lines end in, and none past the box.
+ *
+ * Two lines that finish close together are the case a chart is drawn for, and
+ * their two labels at their own heights are one unreadable smear. The distance
+ * a label moves is small beside the plot, and its figure says where it belongs.
+ *
+ * @template {{at: number}} T
+ * @param {T[]} labels  each with its own height, as `tickAt` gives it
+ * @param {number} gap  the least distance between two, in the same percentage
+ * @returns {T[]}  from the top down
+ */
+export const spreadLabels = (labels, gap) => {
+  const placed = [...labels].sort((a, b) => a.at - b.at).map((label) => ({ ...label }));
+  for (let i = 1; i < placed.length; i += 1) {
+    placed[i].at = Math.max(placed[i].at, placed[i - 1].at + gap);
+  }
+  // Pushed past the foot, the stack is moved back up from its last label.
+  for (let i = placed.length - 1, foot = 100; i >= 0; i -= 1, foot -= gap) {
+    placed[i].at = Math.min(placed[i].at, foot);
+  }
+  return placed;
 };
 
 /**

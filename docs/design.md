@@ -17,8 +17,8 @@ scroll box, its focus ring, the table's metrics, the cell padding and rule, the
 row-header weight, the cell colour, the numeric column, the marked row.
 
 A stylesheet rather than a component because Svelte scopes a component's styles
-to it, so a shared LOOK cannot be shared as one — and the fifty-one tables agree
-on the furniture and on nothing else. The cost is global selectors with no
+to it, so a shared LOOK cannot be shared as one — and the tables agree on the
+furniture and on nothing else. The cost is global selectors with no
 unused-selector warning behind them; only the two entries that need it import
 it, and every page-specific rule stays in its own component, one specificity
 step above.
@@ -31,12 +31,23 @@ nothing saying where the head stops. The head takes `--line`, which is the token
 that rules a page, and the body rules are then free to stay as faint as a ledger
 wants them.
 
+**A long table of short rows is `.abreast`, and it never scrolls in a box of its
+own height.** Every city, every member state, every област: a box cut to a
+height shows half a row at its edge and hides the rest behind a second
+scrollbar. One table and one set of rows are laid out for the width the box has,
+by a container query. From 40rem the rows run down two columns under a repeated
+head, so thirty rows take the height of fifteen. Under that the rows the page
+marks `.far` fold behind one button, and the page keeps on screen the first
+few, the last, the averages and the rows its sentence is about. The fold asks
+for `scripting: enabled` and for a screen, so a reader without scripts and a
+sheet of paper get every row. The page hands it `--rows` and `--cols`.
+
 ## `src/lib/chart.css` — the chart frame two pages share
 
 The same argument one section up, for pictures instead of tables. `/market/` and
 `/credit/` both draw inline SVG with the tick labels as HTML in a gutter beside
 the box, and they agree on the frame and on nothing else: columns with a seasonal
-tint and sparklines on one page, nineteen years of crossing levels on the other.
+tint on one page, nineteen years of crossing levels on the other.
 
 What is shared is the grid that makes a percentage `top` land on its own
 gridline, the box that holds marks and no text, the two gutters of HTML text
@@ -48,7 +59,7 @@ take its rule and draw a chart that renders, looks plausible and is not the data
 Page-specific marks — `/market/`'s bars and break rules, `/credit/`'s quiet total
 line — stay in their own component, one specificity step above.
 
-Four things about the marks are decisions rather than defaults.
+These are decisions rather than defaults.
 
 - **A second series is `--series-2`, an ink blue, and it is a third hue because
   the other two mean something.** `--real` says «your number is the good one» and
@@ -61,10 +72,10 @@ Four things about the marks are decisions rather than defaults.
   dark, and the dark step was picked as the passing candidate closest to the green
   in lightness, so the supporting series stops out-weighing the one it supports.
 - **`.plot-base` is the datum a series is measured against** — the base year on an
-  index, zero on a sparkline — and it is drawn as furniture in `--muted`, told
-  apart from the zero axis by its dash. It had been `--erode`, which made the
-  loudest mark on every plot a line carrying no measurement and said, in the one
-  colour reserved for a loss, that a publisher's choice of base year was bad news.
+  index — and it is drawn as furniture in `--muted`, told apart from the zero axis
+  by its dash. In `--erode` it is the loudest mark on every plot, a line carrying
+  no measurement, and says in the one colour reserved for a loss that a
+  publisher's choice of base year is bad news.
   **There is no threshold mark in the shared frame**, and adding one is not this
   rule recoloured: a threshold is a claim about what a figure ought to be, which
   is why the 30%-of-net affordability line in `HomeRow` gets the accent this one
@@ -82,7 +93,13 @@ Four things about the marks are decisions rather than defaults.
   inside an SVG scaled to the viewport an 11px label reaches a phone at 6.2px.
   The column is opt-in (`.plot.labelled`) so a single-series plot gives up no
   width to it, and it closes below 760px, where the key under the figure names
-  the lines on its own.
+  the lines and prints their newest figures (`.key .now`). `.chart.named` writes
+  each line's name at its end as well, and the key goes. Two lines that end close
+  together have their labels moved apart (`plot.js#spreadLabels`).
+- **`.ctitle` says what the axis is in, over the plot.** «В евро, за всеки 100 €
+  от 2015 г.» in a line of its own: an axis of bare numbers says neither the unit
+  nor what is counted. `.side` is the same chart in a desk's 20rem column of
+  words, with fewer years marked.
 
 ## `src/lib/tokens.css` — palette, type, contrast floor
 

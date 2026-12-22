@@ -3346,6 +3346,8 @@ export const COPY = {
   // of its file when a column is ours (`lib/reuse.js` says why only
   // Eurostat's figures are offered as files on this page).
   mktCsv: { bg: "Изтегли CSV", en: "Download CSV" },
+  // The same button in a source line, for a reader who has never met a CSV.
+  takeTable: { bg: "Свали таблицата", en: "Download the table" },
   mktCite: { bg: "Цитирай", en: "Cite" },
   mktCited: { bg: "Копирано", en: "Copied" },
   mktCsvOurs: {
