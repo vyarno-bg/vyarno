@@ -743,6 +743,13 @@ test(
         ],
       ],
       [
+        "rentbuy",
+        [
+          ["naem-ili-pokupka", "index.html"],
+          ["en", "naem-ili-pokupka", "index.html"],
+        ],
+      ],
+      [
         "prices",
         [
           ["ceni", "index.html"],

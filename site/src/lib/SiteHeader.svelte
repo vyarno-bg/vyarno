@@ -1,6 +1,6 @@
 <!--
   The masthead: the wordmark, the way to every tool, the theme and language
-  controls, the skip link ahead of them, and on the four housing pages the row
+  controls, the skip link ahead of them, and on the housing pages the row
   that moves between them.
 
   Shared by every page because it is a CONTROL BAR, and a control that behaves
@@ -22,7 +22,7 @@
   can be used and a word does not, and this site is read by people who came for
   one number. The tab bar's icons sit above their words, never instead of them.
   The disclosures are the two groups on a wide screen, «Жилище» and «Числата»:
-  each a labelled button over its group's pages, and housing's four are also
+  each a labelled button over its group's pages, and housing's are also
   the row under the bar on every housing page.
 
   EVERY TARGET IS AT LEAST 44x44 CSS PX, on both layouts.
@@ -396,7 +396,7 @@
   </div>
 </header>
 {#if housing}
-  <!-- The four housing pages, one tap apart: a buyer moves between the market,
+  <!-- The housing pages, one tap apart: a buyer moves between the market,
        a city, the deal and the loan and back. Not the hub's own section chips,
        which move within `/market/`. A sibling of the header rather than inside
        it, so it sticks on a phone, where the bar above it scrolls away. -->
@@ -813,7 +813,8 @@
   }
   .seg {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: auto;
     gap: 2px;
     padding: 2px;
     background: var(--surface);
@@ -856,11 +857,16 @@
       display: flex;
     }
   }
-  /* At 200% text on 320px «Градове» and its padding were wider than a
-     quarter of the row, and ran into «Сделка». */
-  @media screen and (max-width: 359.98px) {
+  /* At 200% text five names and their padding are wider than a phone, so the
+     padding gives first and the size only under 360px. */
+  @media screen and (max-width: 399.98px) {
     .part {
       padding: 0 4px;
+    }
+  }
+  @media screen and (max-width: 359.98px) {
+    .part {
+      font-size: min(var(--fs-meta), 14px);
     }
   }
   @media screen and (min-width: 960px) {
@@ -869,7 +875,6 @@
     }
     .seg {
       display: inline-grid;
-      grid-template-columns: repeat(4, auto);
     }
     .part {
       padding: 0 18px;

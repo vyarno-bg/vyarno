@@ -37,6 +37,7 @@ const PAGES = [
   ["/obezshteteniya/", "salary", null, "salary"],
   ["/market/", "housing", "market", "housing"],
   ["/market/varna/", "housing", "cities", "housing"],
+  ["/naem-ili-pokupka/", "housing", "rentbuy", "housing"],
   ["/sdelka/", "housing", "deal", "housing"],
   ["/credit/", "housing", "credit", "housing"],
   ["/how/", "all", null, "numbers"],
@@ -150,7 +151,7 @@ for (const [path, tab, part] of PAGES) {
               assert.deepEqual(
                 row.links.map((l) => l.href),
                 HOUSING.map((tool) => langHref(tool.href, lang)),
-                `${url}: the housing row is not the four housing pages`
+                `${url}: the housing row is not the housing pages`
               );
               assert.deepEqual(
                 row.links.filter((l) => l.current).map((l) => l.href),

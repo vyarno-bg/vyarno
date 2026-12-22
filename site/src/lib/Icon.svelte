@@ -46,7 +46,7 @@
     ],
     // An umbrella: what is paid when the pay stops.
     umbrella: ["M3.5 12.5a8.5 8.5 0 0 1 17 0z", "M12 4V2.75", "M12 12.5v6a2.25 2.25 0 0 0 4.5 0"],
-    // A house with a door, for the four housing pages together.
+    // A house with a door, for the housing pages together.
     house: [
       "M3.5 10.5 12 3.8l8.5 6.7",
       "M5.5 9v10a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9",
@@ -56,6 +56,13 @@
     trend: ["M4 4v15a1 1 0 0 0 1 1h15", "m7.5 15 3.5-4 3 2.5 5-6", "M15.5 7.5H19V11"],
     // A map pin.
     pin: ["M12 21s-6.5-5.4-6.5-11a6.5 6.5 0 0 1 13 0c0 5.6-6.5 11-6.5 11z", ring(12, 10, 2.25)],
+    // One road parting in two: renting or buying.
+    fork: [
+      "M12 21v-4.5C12 12 5.5 12.5 5.5 7V4",
+      "M12 16.5c0-4.5 6.5-4 6.5-9.5V4",
+      "M3 6.5 5.5 4 8 6.5",
+      "M16 6.5 18.5 4 21 6.5",
+    ],
     // A key: the deal that hands a home over. Not a receipt, which beside the
     // payslip read as the same sheet of paper.
     key: [ring(8, 16, 4.25), "M11 13 20 4", "m17 7 2.5 2.5", "m14.5 9.5 2 2"],

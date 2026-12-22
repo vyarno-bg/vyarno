@@ -19,6 +19,7 @@ is the list to read this off — a count written here is a count nothing checks)
 | `salary/index.html` → `src/salary-main.js` → `Salary.svelte`                                                                                                                                            | `/salary/`        | gross to net and back, the payslip and the НСИ averages              |
 | `obezshteteniya/index.html` → `src/benefits-main.js` → `Benefits.svelte`                                                                                                                                | `/obezshteteniya/` | what comes on sick leave, on maternity leave and out of work         |
 | `sdelka/index.html` → `src/deal-main.js` → `Deal.svelte`                                                                                                                                                | `/sdelka/`        | what a property deal costs the buyer and leaves the seller           |
+| `naem-ili-pokupka/index.html` → `src/rent-or-buy-main.js` → `RentOrBuy.svelte`                                                                                                                          | `/naem-ili-pokupka/` | renting and buying as two sums, and the year they are even           |
 | `ceni/index.html` → `src/prices-main.js` → `Prices.svelte`                                                                                                                                              | `/ceni/`          | every good and service in the basket, its share and its price change |
 | `evropa/index.html` → `src/europe-main.js` → `Europe.svelte`                                                                                                                                            | `/evropa/`        | Bulgaria beside one other member, then among the 27, on six measures |
 | `legal/index.html` → `src/legal-main.js` → `Legal.svelte`                                                                                                                                               | `/legal/`         | terms, privacy, ЗЕТ чл. 4 identity, sources                          |
@@ -26,7 +27,7 @@ is the list to read this off — a count written here is a count nothing checks)
 | `vsichko/index.html` → `src/directory-main.js` → `Directory.svelte`                                                                                                                                     | `/vsichko/`       | every page, by group, each tool with its live figure and each city with its price |
 | `kalendar/index.html` → `src/calendar-main.js` → `Calendar.svelte`                                                                                                                                      | `/kalendar/`      | the days the next of each figure is due, by month, beside what was refreshed last |
 | `posetiteli/index.html` → `src/visits-main.js` → `Visits.svelte`                                                                                                                                                           | `/posetiteli/`    | how many people use the site, off our own counter (`visits.md`)      |
-| `en/index.html`, `en/how/…`, `en/market/…`, `en/market/_city/…`, `en/credit/…`, `en/salary/…`, `en/obezshteteniya/…`, `en/sdelka/…`, `en/ceni/…`, `en/evropa/…`, `en/legal/…`, `en/support/…`, `en/vsichko/…`, `en/kalendar/…`, `en/posetiteli/…` | `/en/…`           | those fourteen again, declaring `en`                                 |
+| `en/index.html`, `en/how/…`, `en/market/…`, `en/market/_city/…`, `en/credit/…`, `en/salary/…`, `en/obezshteteniya/…`, `en/sdelka/…`, `en/naem-ili-pokupka/…`, `en/ceni/…`, `en/evropa/…`, `en/legal/…`, `en/support/…`, `en/vsichko/…`, `en/kalendar/…`, `en/posetiteli/…` | `/en/…`           | those fourteen again, declaring `en`                                 |
 | `404.html` → `src/notfound-main.js` → `NotFound.svelte`                                                                                                                                                 | `/404.html`       | served for any unmatched path by name                                |
 
 **The `en/` entries name the same bootstraps and the same components as their
@@ -129,6 +130,7 @@ site/
 │   ├── verify_net_salary.mjs      # gross ↔ net payroll pair
 │   ├── verify_deal_costs.mjs      # a property deal's fees and taxes, to the cent
 │   ├── verify_benefits.mjs        # sick leave, maternity and unemployment, against what НОИ paid
+│   ├── verify_rent_or_buy.mjs     # the two paths, against households worked by hand
 │   ├── verify_mirror_math.mjs     # every formula in mirror.js
 │   ├── verify_plot.mjs            # the geometry every chart is drawn with
 │   ├── verify_sort.mjs            # the order a sortable table shows its rows in
@@ -153,6 +155,7 @@ site/
 │   ├── verify_view_salary.mjs     # which day's law each figure on /salary/ is under
 │   ├── verify_view_benefits.mjs   # which law and which months each benefit is worked from
 │   ├── verify_view_deal.mjs       # what a property deal costs each side, on its day
+│   ├── verify_view_rentbuy.mjs    # which loan, costs and past the two paths are given
 │   ├── verify_view_prices.mjs     # the price list: windows, one row per bucket, search
 │   ├── verify_view_nav.mjs        # which live figure a tool's tile may quote
 │   ├── verify_view_europe.mjs     # Bulgaria's place among the 27, and the site's own figures
@@ -165,6 +168,7 @@ site/
 │   ├── verify_render_salary.mjs   # /salary/: every printed figure against mirror.js
 │   ├── verify_render_benefits.mjs # /obezshteteniya/ typed into: each case, both laws, the first screen
 │   ├── verify_render_deal.mjs     # /sdelka/ typed into: the receipt sums, prints on a sheet
+│   ├── verify_render_rentbuy.mjs  # /naem-ili-pokupka/ typed into: both sums, the chart, the first screen
 │   ├── verify_render_prices.mjs   # /ceni/ in a browser: the group menu, search, order, a row's story, the CSV
 │   ├── verify_render_europe.mjs   # /evropa/: the payload's places, 27 rows on a phone, the unit switch
 │   ├── verify_wiring.mjs          # which value the template feeds which function
@@ -212,7 +216,7 @@ site/
 │   ├── favicon.svg · og-*.png · fonts/ (self-hosted, vendored unmodified)
 └── src/
     ├── App.svelte · How.svelte · Market.svelte · City.svelte · Credit.svelte
-    │   · Salary.svelte · Benefits.svelte · Deal.svelte · Prices.svelte · Europe.svelte · Legal.svelte
+    │   · Salary.svelte · Benefits.svelte · Deal.svelte · RentOrBuy.svelte · Prices.svelte · Europe.svelte · Legal.svelte
     │   · Support.svelte · Directory.svelte · Calendar.svelte
     │   · Visits.svelte · NotFound.svelte
     ├── worker/       # the visit counter, the one part that runs on a server
@@ -251,6 +255,7 @@ site/
         │   ├── salary.js     # …and on /salary/, under which day's law
         │   ├── benefits.js   # …and what comes when the pay stops, by the law of its day
         │   ├── deal.js       # what a property deal costs each side, on its day
+        │   ├── rentbuy.js    # what renting and what buying leave after so many years
         │   ├── prices.js     # …and on /ceni/, the price list
         │   ├── europe.js     # …and on /evropa/, each member's place
         │   ├── nav.js        # which live figure a tool's tile may quote
@@ -341,7 +346,7 @@ screen the bar is one sticky row of words, with «Жилище» and «Числ�
 labelled disclosures of their groups' pages, so a page joins the bar by its
 group in `nav.js` and `verify_render_nav.mjs` fails one that is in no group on
 it. Below 960px the same links are a tab bar fixed to the bottom, five icons
-each above its word, and the top bar scrolls away. The four housing pages carry a row that moves between them, sticky on both. The
+each above its word, and the top bar scrolls away. The housing pages carry a row that moves between them, sticky on both. The
 current entry is a filled shape and carries `aria-current`, and every target is
 at least 44×44 CSS px. `--masthead-h` is what stays stuck at the top and
 `--tabbar-h` what the tab bar takes at the bottom; `SiteHeader.svelte` sets the
@@ -409,7 +414,8 @@ the rendered text against the payload the page fetched.
    page stays on screen meanwhile; once the payloads resolve, `main.js` empties
    `#app` and mounts `App.svelte` with them in one task, so nothing a reader
    can see moves when the figures arrive. `/how/`, `/market/`, `/credit/`,
-   `/salary/`, `/obezshteteniya/`, `/sdelka/`, `/ceni/` and `/evropa/` boot the
+   `/salary/`, `/obezshteteniya/`, `/sdelka/`, `/naem-ili-pokupka/`, `/ceni/` and `/evropa/` boot
+   the
    same way.
 3. `App.svelte` constructs a `Calculator` seeded with them, and its `onMount`
    calls `calc.load(payloads)`, which dates them against the reader's clock.
@@ -721,6 +727,7 @@ holds the pairing in both directions, so neither half can be added alone.
 | `salary.js`    | Which day's law is each figure on `/salary/` under, and which act says so?               | `verify_view_salary.mjs`    |
 | `benefits.js`  | Under which law and over which months is each benefit worked out?                        | `verify_view_benefits.mjs`  |
 | `deal.js`      | What does a property deal cost each side, under the law of the day it is signed?         | `verify_view_deal.mjs`      |
+| `rentbuy.js`   | What does a household have after so many years of renting, and of buying?                | `verify_view_rentbuy.mjs`   |
 | `prices.js`    | Which published field feeds which figure on `/ceni/`?                                    | `verify_view_prices.mjs`    |
 | `europe.js`    | Where does Bulgaria stand among the 27, and does it agree with the site's own?           | `verify_view_europe.mjs`    |
 | `nav.js`       | Which live figure may a tool's tile quote, and from which publisher and period?          | `verify_view_nav.mjs`       |
@@ -746,7 +753,8 @@ module and one suite that OWNS it, never that no other suite may call it.
 
 Imports between the modules run one way — `country.js` reads `region.js` and
 `payroll.js`, `spend.js` reads `results.js`, `deal.js`, `credit.js` and `loan.js`
-read `home.js` for the БНБ limits a loan is bound by, `nav.js` reads the
+read `home.js` for the БНБ limits a loan is bound by, `rentbuy.js` reads those
+three and `market.js` for the loan, the costs and the past, `nav.js` reads the
 subjects whose figure it quotes, `releases.js` reads those and `nav.js`, and
 nothing reads `releases.js`. `calendar.js` reads none of them, because it is the
 one `/kalendar/` ships and they are what it leaves at build time. `feed.js`
@@ -1241,7 +1249,7 @@ every build, and `.gitignore` covers it.
 
 **A page unfurls as itself, or it does not unfurl.** Static 1200×630 PNGs in
 `public/`, one per content route per language (`og-image`, `og-how`,
-`og-market`, `og-credit`, `og-salary`, `og-benefits`, `og-deal`, `og-ceni` and
+`og-market`, `og-credit`, `og-salary`, `og-benefits`, `og-deal`, `og-rent-or-buy`, `og-ceni` and
 `og-evropa`, each with an `.en` twin), declared
 beside `og:url`, `og:type`, `og:site_name`, `og:locale`, `canonical` and
 `twitter:card`.

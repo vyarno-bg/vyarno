@@ -413,9 +413,11 @@ test("a page's lastmod is its own payloads' newest as_of, not the site's", () =>
 test("the deal page is dated by the day its acts were read, when that is later", () => {
   // `/sdelka/` takes one payload, for the loan, and prices every fee and tax
   // by the acts in deal-law.js, so a reading of those dates it as much as a
-  // rate refresh does. No other page takes that day.
+  // rate refresh does. `/naem-ili-pokupka/` prices the purchase by the same
+  // acts, and no other page takes that day.
   const old = Object.fromEntries(PAYLOADS.map(({ key }) => [key, { as_of: "2000-01-01" }]));
   assert.equal(dataLastmod("deal", old), DEAL_LAW_READ, "the page is dated by a payload alone");
+  assert.equal(dataLastmod("rentbuy", old), DEAL_LAW_READ, "/naem-ili-pokupka/ prices by them too");
   assert.equal(dataLastmod("credit", old), "2000-01-01", "/credit/ took the law's reading day");
   const fresh = { ...old };
   for (const { key } of payloadsFor("deal")) fresh[key] = { as_of: "2999-01-01" };
@@ -473,6 +475,7 @@ test("the generated sitemap carries every indexable page, /how/ included", () =>
       "/salary/",
       "/obezshteteniya/",
       "/sdelka/",
+      "/naem-ili-pokupka/",
       "/ceni/",
       "/evropa/",
       "/legal/",
@@ -487,6 +490,7 @@ test("the generated sitemap carries every indexable page, /how/ included", () =>
       "/en/salary/",
       "/en/obezshteteniya/",
       "/en/sdelka/",
+      "/en/naem-ili-pokupka/",
       "/en/ceni/",
       "/en/evropa/",
       "/en/legal/",
@@ -532,6 +536,7 @@ const ENTRIES = [
   { file: ["salary", "index.html"], url: "/salary/index.html" },
   { file: ["obezshteteniya", "index.html"], url: "/obezshteteniya/index.html" },
   { file: ["sdelka", "index.html"], url: "/sdelka/index.html" },
+  { file: ["naem-ili-pokupka", "index.html"], url: "/naem-ili-pokupka/index.html" },
   { file: ["ceni", "index.html"], url: "/ceni/index.html" },
   { file: ["evropa", "index.html"], url: "/evropa/index.html" },
   { file: ["legal", "index.html"], url: "/legal/index.html" },
@@ -546,6 +551,7 @@ const ENTRIES = [
   { file: ["en", "salary", "index.html"], url: "/en/salary/index.html" },
   { file: ["en", "obezshteteniya", "index.html"], url: "/en/obezshteteniya/index.html" },
   { file: ["en", "sdelka", "index.html"], url: "/en/sdelka/index.html" },
+  { file: ["en", "naem-ili-pokupka", "index.html"], url: "/en/naem-ili-pokupka/index.html" },
   { file: ["en", "ceni", "index.html"], url: "/en/ceni/index.html" },
   { file: ["en", "evropa", "index.html"], url: "/en/evropa/index.html" },
   { file: ["en", "legal", "index.html"], url: "/en/legal/index.html" },
@@ -660,6 +666,7 @@ test("every page a stranger is sent unfurls as a card, and the card is a file", 
     "/salary/index.html",
     "/obezshteteniya/index.html",
     "/sdelka/index.html",
+    "/naem-ili-pokupka/index.html",
     "/ceni/index.html",
     "/evropa/index.html",
   ];
@@ -845,6 +852,7 @@ const MAINS = {
   salary: "salary-main.js",
   benefits: "benefits-main.js",
   deal: "deal-main.js",
+  rentbuy: "rent-or-buy-main.js",
   prices: "prices-main.js",
   europe: "europe-main.js",
   directory: "directory-main.js",
@@ -1570,6 +1578,7 @@ test("the home page names the site, once, for the line above a search result", (
     "salary",
     "obezshteteniya",
     "sdelka",
+    "naem-ili-pokupka",
     "ceni",
     "evropa",
     "legal",

@@ -69,7 +69,7 @@ test("the loan inside the comparison is the one /credit/ quotes", () => {
     });
     const panel = at({ rate });
     same(panel.payment, credit.payment, 1e-9, "the payment");
-    same(panel.buying.owed, credit.years[YEARS_DEFAULT - 1].owed, 0.01, "still owed");
+    same(panel.buying.owed, credit.years[YEARS_DEFAULT - 1].owed, 1, "still owed");
   }
 });
 
@@ -102,26 +102,29 @@ test("a blank optional box is not counted and is not filled in", () => {
   const panel = at();
   assert.equal(panel.hasUpkeep, false);
   assert.equal(panel.hasSaving, false);
-  assert.equal(panel.buying.upkeepPaid, 0);
   assert.ok(!panel.lines.some((l) => l.key === "upkeep" || l.key === "earned"));
   const full = at({ upkeep: 900, savePct: basis.deposit.value });
-  assert.equal(Math.round(full.buying.upkeepPaid), 9000);
-  assert.ok(full.lines.some((l) => l.key === "upkeep" && Math.round(l.eur) === -9000));
+  assert.equal(full.lines.find((l) => l.key === "upkeep").eur, -9000);
+  assert.equal(full.buying.paid, panel.buying.paid + 9000);
   assert.ok(full.lines.some((l) => l.key === "earned" && l.eur < 0));
 });
 
-test("the lines on the page add up to the difference on the page", () => {
-  for (const over of [{}, { upkeep: 900, savePct: 1.45 }, { pricePct: -3, rentPct: 5 }]) {
-    const panel = at(over);
-    same(
-      panel.lines.reduce((sum, line) => sum + line.eur, 0),
-      panel.gap,
-      1,
-      JSON.stringify(over)
-    );
-    same(panel.buying.has - panel.renting.has, panel.gap, 1e-6, "the two sums");
-    assert.equal(panel.ahead, panel.gap > 0 ? "buying" : "renting");
-  }
+test("every column on the page adds up as printed, to the euro", () => {
+  for (const price of [150000, 84139, 123456.78])
+    for (const over of [{}, { upkeep: 911, savePct: 1.45 }, { pricePct: -3, rentPct: 5 }])
+      for (const years of [1, 7, 30]) {
+        const panel = at({ price, years, ...over });
+        const { renting, buying } = panel;
+        const what = JSON.stringify({ price, years, ...over });
+        assert.equal(buying.home - buying.owed + buying.keeps, buying.has, what);
+        assert.equal(buying.has - renting.has, panel.gap, what);
+        assert.equal(
+          panel.lines.reduce((sum, line) => sum + line.eur, 0),
+          panel.gap,
+          what
+        );
+        assert.equal(panel.ahead, panel.gap > 0 ? "buying" : "renting", what);
+      }
 });
 
 test("each box is waited for by name, and only those that decide the answer", () => {
@@ -160,13 +163,15 @@ test("less than БНБ's least down payment is said, in euro, on the day's limit
   assert.deepEqual(on("2027-02-01"), { eur: 5000, min: 30000, pct: 20 });
 });
 
-test("the lines are drawn as far as the years asked for, or to where they meet", () => {
+test("the lines are drawn as far as the years asked for, and past where they meet", () => {
   const ten = at();
   assert.ok(ten.crossings[0].year <= 10);
   assert.equal(ten.months.length, 121);
   const late = at({ pricePct: -3, years: 5 });
   assert.ok(late.crossings[0].year > 5);
-  assert.equal(late.months.length, late.crossings[0].year * 12 + 1);
+  const drawn = (late.months.length - 1) / 12;
+  assert.ok(Number.isInteger(drawn) && drawn <= YEARS_MAX);
+  assert.ok(drawn >= late.crossings[0].year * 1.25, "the crossing is on the picture's edge");
   assert.equal(at({ years: 80 }).years, YEARS_MAX);
 });
 
@@ -186,8 +191,8 @@ test("each figure that levels the paths does so at the years being looked at", (
   for (const years of [3, 10, 25]) {
     const { level, gap } = at({ years });
     assert.ok(Math.abs(gap) > 1);
-    same(at({ years, rent: level.rent }).gap, 0, 0.01, `the rent over ${years}`);
-    same(at({ years, pricePct: level.pricePct }).gap, 0, 0.01, `the price over ${years}`);
+    assert.equal(at({ years, rent: level.rent }).ahead, "level", `the rent over ${years}`);
+    assert.equal(at({ years, pricePct: level.pricePct }).ahead, "level", `prices over ${years}`);
   }
 });
 
@@ -195,11 +200,16 @@ test("the example is the average home, the least down payment and a rent of one 
   const eg = rentBuyExample(houseMarket, basis);
   assert.equal(eg.price, Math.round(houseMarket.avg_deal_eur.series_by_period[eg.period].total));
   same(eg.own / eg.price, basis.limits.minDownPaymentPct / 100, 1e-4, "own money");
+  assert.equal(eg.termYears, 25);
   assert.equal(eg.rate.basis, "effective", "the published rate is an effective one");
   same(eg.rent, annuityPayment(eg.price - eg.own, eg.rate.pct, eg.termYears, "effective"), 0.5, "");
   const panel = at({ ...eg, rate: eg.rate });
   assert.deepEqual(panel.missing, []);
   assert.equal(panel.short, null, "the example would be refused a loan");
+  // The rent stays the payment when the reader moves the rate or the term.
+  const mine = rentBuyExample(houseMarket, basis, loanRate(5, null), 80);
+  assert.equal(mine.termYears, basis.limits.maturityMaxYears);
+  assert.equal(mine.rent, Math.round(at({ ...mine }).payment));
   assert.equal(rentBuyExample(null, basis), null);
   assert.equal(rentBuyExample(houseMarket, rentBuyBasis(null, null, DAY)), null);
 });
