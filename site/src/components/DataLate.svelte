@@ -110,7 +110,7 @@
        warning strips above the thing the reader came for. The absent ones lead,
        because a figure that is not on the page outranks one that is old. -->
   <div class="late" class:inset>
-    <div class="wrap mono">
+    <div class="wrap">
       <span class="mark" aria-hidden="true">⚠</span>
       <span class="said">
         {#if gone.length}
@@ -181,7 +181,7 @@
      `--maxw`, which is wider than `/market/`'s 760px measure, so the band would
      otherwise start further left than the cards above it. */
   .late.inset {
-    margin-top: 16px;
+    margin: 16px 0;
     border: 1px solid var(--erode);
     border-radius: 6px;
     padding: 8px 12px;
