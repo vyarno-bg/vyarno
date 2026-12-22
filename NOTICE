@@ -95,7 +95,7 @@ THIRD-PARTY COMPONENTS
 --------------------------------------------------------------------------
 
 Two font families are vendored into this repository — they are the only
-third-party files here that are not fetched from a registry — and each
+third-party files copied into it whole — and each
 ships the SIL Open Font Licence 1.1 text alongside it, which is what
 condition 2 of that licence requires. Naming a licence is not including it.
 
@@ -121,6 +121,10 @@ modified, so the names stand. **Do not re-subset these files.** SIL's OFL FAQ
 would save a couple of kilobytes and turn every `font-family` line in
 `tokens.css` into a breach. If a smaller file is ever needed, change to a
 family with no Reserved Font Name.
+
+The outlines of the 28 области in `site/src/lib/bulgaria.js` are drawn from
+Natural Earth 5.1.1 (https://www.naturalearthdata.com), which is in the public
+domain. `site/scripts/make_map.py` is how, and `docs/legal.md` quotes the terms.
 
 Runtime and build dependencies are declared in `pipeline/pyproject.toml`
 and `site/package.json`. All are OSI-licensed and installable from public

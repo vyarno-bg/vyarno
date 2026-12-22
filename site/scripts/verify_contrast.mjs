@@ -63,13 +63,17 @@ const AA_BODY = 4.5;
 
 const SURFACES = ["paper", "paper-2", "surface"];
 
+/** The five shades of `BulgariaMap.svelte`, least to most. */
+const MAP = ["map-1", "map-2", "map-3", "map-4", "map-5"];
+
 /**
  * The tokens that are neither text nor a surface, so the 4.5:1 bar is not
  * theirs. `--line` and `--line-2` rule a page and identify nothing;
  * `--control-line` bounds a control and WCAG 1.4.11 asks 3:1 of it, which it
- * gets its own test for further down.
+ * gets its own test for further down, and so do the map's shades, which text is
+ * painted ON.
  */
-const NOT_TEXT = ["line", "line-2", "control-line"];
+const NOT_TEXT = ["line", "line-2", "control-line", ...MAP];
 
 /**
  * Every opaque colour a theme block declares, in declaration order.
@@ -271,6 +275,29 @@ test("text painted ON the accent fill clears AA too, in both themes", () => {
         `${themeName}: --surface text on a --${fill} fill is ${r.toFixed(2)}:1 ` +
           `(needs ${AA_BODY}:1). That is the label on every primary button.`
       );
+    }
+  }
+});
+
+test("a map's figures are readable on every shade, and no two shades run together", () => {
+  // The component paints `--ink` on the first three and `--paper` on the last
+  // two, in both themes. The gaps are what a reader without colour is left with:
+  // the ramp is one hue, so lightness is all that separates two neighbours.
+  for (const [themeName, block] of [
+    ["light", ":root {"],
+    ["dark", 'html[data-theme="dark"] {'],
+  ]) {
+    for (const [i, name] of MAP.entries()) {
+      const ink = i < 3 ? "ink" : "paper";
+      const r = ratio(token(block, ink), token(block, name));
+      assert.ok(r >= AA_BODY, `${themeName}: --${ink} on --${name} is ${r.toFixed(2)}:1`);
+    }
+    const steps = [token(block, "paper"), ...MAP.map((name) => token(block, name))];
+    for (let i = 1; i < steps.length; i += 1) {
+      const r = ratio(steps[i - 1], steps[i]);
+      assert.ok(r >= 1.2, `${themeName}: shades ${i - 1} and ${i} are ${r.toFixed(2)}:1 apart`);
+      const away = Math.sign(luminance(steps[i]) - luminance(steps[i - 1]));
+      assert.equal(away, themeName === "light" ? -1 : 1, `${themeName}: shade ${i} turns back`);
     }
   }
 });

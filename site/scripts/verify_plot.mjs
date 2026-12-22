@@ -48,6 +48,8 @@ import {
   spreadLabels,
   sparkY,
   pathOf,
+  naturalCuts,
+  shadeOf,
 } from "../src/lib/plot.js";
 import { bandsOf, nearest, pick, placeOf } from "../src/lib/readout.js";
 import { near } from "./near.mjs";
@@ -615,4 +617,49 @@ test("a curve placed by its own scale reads the point whose band the pointer is 
   assert.equal(nearest(0, places), 0);
   assert.equal(nearest(1, places), places.length - 1);
   assert.equal(nearest(0.5, []), -1);
+});
+
+test("a map's shades change in the gaps, on round numbers, and split no equal pair", () => {
+  // Three clumps and one city far above them: equal steps would put the three
+  // clumps in one shade, and equal counts would cut a clump in half.
+  const clumps = [985, 999, 999.5, 1046, 1319, 1324, 1329, 1493, 1518, 2505];
+  const cuts = naturalCuts(clumps, 4);
+  assert.deepEqual(cuts, [1200, 1400, 2000]);
+  assert.deepEqual(
+    clumps.map((v) => shadeOf(v, cuts)),
+    [0, 0, 0, 0, 1, 1, 1, 2, 2, 3]
+  );
+  // On a cut is above it, and nothing published has no shade at all.
+  assert.equal(shadeOf(1400, cuts), 2);
+  assert.equal(shadeOf(null, cuts), null);
+
+  // Whatever arrives, every cut lies between two groups and every group holds
+  // something: an empty shade in the key is a claim about a city nobody has.
+  for (const values of [
+    [1, 1, 1, 2, 3],
+    [0.12, 0.13, 0.9, 0.95],
+    Array.from({ length: 28 }, (_, i) => 1000 + ((i * 7919) % 613)),
+    [5, 5, 5],
+    [7],
+    [],
+    [null, 3, undefined, 9],
+  ]) {
+    const real = values.filter(Number.isFinite);
+    for (const groups of [2, 4, 5]) {
+      const at = naturalCuts(values, groups);
+      assert.equal(at.length, Math.max(0, Math.min(groups, new Set(real).size) - 1));
+      const used = new Set(real.map((v) => shadeOf(v, at)));
+      if (real.length) assert.equal(used.size, at.length + 1, `${values} into ${groups}`);
+      assert.deepEqual(
+        at,
+        [...at].sort((a, b) => a - b)
+      );
+    }
+  }
+});
+
+test("a cut is the roundest number its gap holds", () => {
+  assert.deepEqual(naturalCuts([1131, 1185], 2), [1150]);
+  assert.deepEqual(naturalCuts([1998, 2002], 2), [2000]);
+  assert.deepEqual(naturalCuts([0.61, 0.68], 2), [0.65]);
 });

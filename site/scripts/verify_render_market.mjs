@@ -394,8 +394,8 @@ test(
 );
 
 /**
- * Where the first screen ends, measured in the tab: the sentence, the city
- * list's button and the first row of tiles, each by its bottom edge.
+ * Where the first screen ends, measured in the tab: the sentence and the map of
+ * every city, whole, each by its bottom edge.
  *
  * Self-contained, because `page.evaluate` ships it to the browser as source.
  */
@@ -413,9 +413,16 @@ const firstScreen = () => {
     width: document.documentElement.scrollWidth,
     values: tiles.map((t) => t.querySelector(".sv")?.textContent.trim() ?? ""),
     row: row.length,
-    lead: bottom(main.querySelector(":scope > p.lead")),
-    pick: bottom(main.querySelector(".towns summary")),
-    rowEnds: row.length ? Math.max(...row.map(bottom)) : Infinity,
+    lead: bottom(main.querySelector("p.lead")),
+    map: bottom(main.querySelector(".country svg")),
+    cities: main.querySelectorAll(".country svg a[href]").length,
+    // What the phone's own tab bar leaves of the screen.
+    clear: Math.min(
+      window.innerHeight,
+      ...[...document.querySelectorAll("nav")]
+        .filter((el) => getComputedStyle(el).position === "fixed" && el.checkVisibility())
+        .map((el) => el.getBoundingClientRect().top)
+    ),
     tilesAt: order(main.querySelector(".tiles")),
     chartAt: order(main.querySelector("figure.chart")),
     tableAt: order(main.querySelector("table.fig-table")),
@@ -426,29 +433,29 @@ const firstScreen = () => {
 const assertFirstScreen = (probe, where) => {
   for (const [part, edge] of [
     ["the sentence", probe.lead],
-    ["the city list's button", probe.pick],
-    ["the first row of tiles", probe.rowEnds],
+    ["the map", probe.map],
   ]) {
     assert.ok(
-      edge <= probe.screen,
-      `${where}: ${part} ends ${Math.round(edge)}px down a ${probe.screen}px screen at 360px. ` +
-        "The sentence, the way to a city and the first figures are the first screen; " +
-        "whatever pushed them down costs more than it gives."
+      edge <= probe.clear,
+      `${where}: ${part} ends ${Math.round(edge)}px down, and the screen is clear to ` +
+        `${Math.round(probe.clear)}px at 360px. The sentence and the whole country, a price and a ` +
+        "link on every city, are the first screen; what pushed them down costs more than it gives."
     );
   }
+  assert.ok(probe.cities > 20, `${where}: the map opens ${probe.cities} cities`);
 };
 
 test(
-  "the sentence, the way to a city and the first figures fit the first screen",
+  "the sentence and every city's price, on a map, fit the first screen of a phone",
   { skip },
   async () => {
     // A reader arrives asking how prices moved, what a home costs in euro and in
     // years of pay, how many sell, what a loan costs and where Bulgaria stands.
-    // Six tiles answer, above every chart, and on a phone the sentence,
-    // the city button and the first row are on the screen together. A paragraph
-    // added above the row is the edit that undoes this, and it reads as an
-    // improvement while making it. Coarse pointer, because it pitches the
-    // section links apart and makes the row longest.
+    // Six tiles answer, above every chart, and before them on a phone the
+    // sentence and the map are on the screen together: a price on every city,
+    // each one the way to its page. A paragraph added above the map is the edit
+    // that undoes this, and it reads as an improvement while making it. Coarse
+    // pointer, because the map reaches further round София under one.
     for (const path of ["/market/", "/en/market/"]) {
       await withApp(
         async (page, errors) => {
@@ -480,13 +487,14 @@ test(
 );
 
 test("a desk's first screen has the figures and the cities to pick from", { skip }, async () => {
-  // Wide, the city list's button is gone and the table of every city takes its
-  // place, so the first of its links has to be on the screen the tiles are on.
+  // Wide, the city list's button is gone and the map stands beside the tiles
+  // with a name on every city, so a reader's own is one press from the first
+  // screen without scrolling to the table under it.
   for (const path of ["/market/", "/en/market/"]) {
     await withApp(
       async (page, errors) => {
         const at = await page.locator("main.market").evaluate((main) => {
-          const box = (selector) => main.querySelector(selector).getBoundingClientRect();
+          const links = [...main.querySelectorAll(".country svg a[href]")];
           return {
             button: main.querySelector(".towns").checkVisibility(),
             tiles: Math.max(
@@ -494,12 +502,18 @@ test("a desk's first screen has the figures and the cities to pick from", { skip
                 (t) => t.getBoundingClientRect().bottom
               )
             ),
-            heading: box("#m2 h2").bottom,
-            city: box("#m2 tbody tr:nth-child(3) a").bottom,
+            cities: Math.max(...links.map((a) => a.getBoundingClientRect().bottom)),
+            links: links.length,
+            names: [...main.querySelectorAll(".country .who")].filter((el) => el.checkVisibility())
+              .length,
           };
         });
         assert.equal(at.button, false, `${path}: the list of cities is offered twice`);
-        for (const part of ["tiles", "heading", "city"]) {
+        assert.ok(
+          at.links > 20 && at.names === 28,
+          `${path}: ${at.links} links, ${at.names} names`
+        );
+        for (const part of ["tiles", "cities"]) {
           assert.ok(at[part] <= 900, `${path}: ${part} ends ${Math.round(at[part])}px down of 900`);
         }
         assert.deepEqual(errors, [], errors.join(" | "));

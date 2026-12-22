@@ -2785,6 +2785,24 @@ export const COPY = {
   },
   // The way between the city pages and this page's sections (`CityMove`).
   mktMoveK: { bg: "Градовете и разделите", en: "The cities and the sections" },
+  /* The price map, on /market/ and /kvadrati/. The fill covers an област and the
+     price is its town's, so whose it is comes before anything else. */
+  mapPriceK: {
+    bg: "Карта: обявена цена на квадратен метър във всеки областен град",
+    en: "Map: asking price per square metre in each oblast's main city",
+  },
+  mapPriceHint: {
+    bg: "Обявена цена на кв. м в областния град. Натисни своя, за да видиш всичко за него.",
+    en: "Asking price per m² in each oblast's main city. Press yours to see everything about it.",
+  },
+  mapPriceOf: { bg: "€ на кв. м в града", en: "€ per m² in the city" },
+  mapPriceSaid: { bg: "{e} на кв. м", en: "{e} per m²" },
+  mapPriceMoved: { bg: "{e} на кв. м, {p} за година", en: "{e} per m², {p} in a year" },
+  mapNoTown: {
+    bg: "няма свой областен град",
+    en: "has no main city of its own",
+  },
+  mapNoPrice: { bg: "в момента няма цена", en: "has no price at the moment" },
   mktMovePick: { bg: "Избери град", en: "Pick a city" },
   mktPickSays: { bg: "цена на кв. м в {n} града", en: "price per m² in {n} cities" },
   // The button under a long table on a phone, which shows a few rows until it
