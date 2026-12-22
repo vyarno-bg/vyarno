@@ -594,11 +594,12 @@ export const COPY = {
   },
   visitsLine: { bg: "Вчера във Вярно: {p}", en: "On Vyarno yesterday: {p}" },
 
-  netPay: { bg: "Колко взимаш на ръка на месец?", en: "How much do you take home a month?" },
-  // The same field in the other basis. The label and the hint have to follow
-  // the toggle: a box holding €2,983 under «Нетна заплата» is a wrong number
-  // with a correct one inside it, and the reader has no way to tell which of
-  // the two the page believes.
+  // «На ръка» is the pressed half of the switch under it: said in both, the
+  // question took a second line on a phone and pushed the answer off it.
+  netPay: { bg: "Колко взимаш на месец?", en: "What is your monthly pay?" },
+  // The same field in the other basis. The question has to follow the toggle:
+  // a box holding €2,983 gross under a question about the net is a wrong
+  // number with a right one inside it.
   grossPay: {
     bg: "Колко пише в договора ти, бруто на месец?",
     en: "What does your contract say, gross a month?",
@@ -643,8 +644,8 @@ export const COPY = {
   // short of the contracts they actually signed. Every string below has to keep
   // saying «всеки» / "each", because the numbers depend on it being true.
   earnerAdd: {
-    bg: "+ добави още една заплата в домакинството",
-    en: "+ add another wage in the household",
+    bg: "+ добави още една заплата",
+    en: "+ add another wage",
   },
   earnerLabel: { bg: "Заплата {n}", en: "Wage {n}" },
   earnerRemove: { bg: "Премахни заплата {n}", en: "Remove wage {n}" },
@@ -772,8 +773,8 @@ export const COPY = {
   // The sums are under rules that are printed and have not started. After the
   // day it is a true sentence still, so the served page may carry it.
   payrollAhead: {
-    bg: "Тук са правилата от {from}, а фишът дотогава е по старите.",
-    en: "These are the rules from {from}. Payslips until then follow the old ones.",
+    bg: "По правилата от {from} Дотогава фишът ти е по старите.",
+    en: "Under the rules from {from}. Your payslip follows the old ones until then.",
   },
   // Under a row, and no full stop: the Bulgarian date ends in one.
   payrollAheadShort: { bg: "По правилата от {from}", en: "Under the rules from {from}" },
@@ -867,16 +868,16 @@ export const COPY = {
   },
 
   homeToggle: {
-    bg: "Сметни за едно жилище",
-    en: "Work it out for one home",
+    bg: "Сметни за конкретно жилище",
+    en: "Work it out for a particular home",
   },
   homeNoSalary: {
     bg: "Напиши заплатата си, за да видиш колко години от нея струва жилището.",
     en: "Type your pay to see how many years of it the home costs.",
   },
   homeReach: {
-    bg: "При {s} € на ръка 30 на сто са <b>{c} €</b> вноска на месец. С нея се стига до жилище за <b>{p} €</b>.",
-    en: "On {s} € take-home, 30 in every 100 is a <b>{c} €</b> monthly payment. That reaches a home of <b>{p} €</b>.",
+    bg: "30 на сто от {s} € на ръка са <b>{c} €</b> на месец. С такава вноска стигаш до жилище за <b>{p} €</b>.",
+    en: "30 in every 100 of {s} € take-home is <b>{c} €</b> a month. A payment of that size reaches a home of <b>{p} €</b>.",
   },
   homeReachTerms: {
     bg: "При {r}% лихва, {t} години и {d}% собствени пари.",
@@ -4056,8 +4057,8 @@ export const COPY = {
   // What the next set does to the pay in the answer (`rulesChange`), one
   // sentence whichever it is.
   salChangeSame: {
-    bg: "При {gross} бруто на месец от {from} на ръка остава същото.",
-    en: "On {gross} gross a month, take-home pay stays the same from {from}.",
+    bg: "При {gross} бруто на месец правилата от {from} не променят парите на ръка.",
+    en: "On {gross} gross a month, the rules from {from} do not change the take-home pay.",
   },
   salChangeMore: {
     bg: "При {gross} бруто на месец от {from} на ръка остават {diff} повече.",
@@ -4148,8 +4149,8 @@ export const COPY = {
   // `/how/#pay` explains the wedge and `/salary/` computes it; one line each
   // way, each saying what the other page answers, so the two stop competing.
   salToHowK: {
-    bg: "Защо удръжките са толкова и защо над тавана делът им пада",
-    en: "Why the deductions are what they are, and why their share falls above the ceiling",
+    bg: "Защо удръжките са толкова и защо при високи заплати делът им е по-малък",
+    en: "Why the deductions are what they are, and why their share is smaller on high pay",
   },
   howToSalaryK: { bg: "Сметни своята заплата", en: "Work out your own pay" },
   // `/how/`'s three sections with a counterpart on `/evropa/`, each to its

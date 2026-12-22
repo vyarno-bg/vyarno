@@ -1042,9 +1042,10 @@ test("the ladder's caveat never travels without the rank it qualifies", { skip }
 });
 
 test("the answer is read before what it is made of", { skip }, async () => {
-  // The euro, then the rate behind it, then the groups behind the rate: each
-  // explains the one above it, so out of order the page explains something the
-  // reader has not met. Asserted as an ordering, never as a pixel.
+  // The euro, the window it is measured over, the rate behind it, then the
+  // groups behind the rate: each explains the one above it, so out of order the
+  // page explains something the reader has not met. Asserted as an ordering,
+  // never as a pixel.
   await withApp(async (page, errors) => {
     for (const viewport of [
       { width: 390, height: 844 },
@@ -1053,7 +1054,7 @@ test("the answer is read before what it is made of", { skip }, async () => {
       await page.setViewportSize(viewport);
       await page.waitForTimeout(200);
       const order = await page.evaluate(() =>
-        [".m-window", ".r-eur", ".r-rate", ".rank"].map(
+        [".r-eur", ".m-window", ".r-rate", ".rank"].map(
           (sel) => document.querySelector(sel).getBoundingClientRect().top
         )
       );

@@ -571,6 +571,20 @@ for (const path of ["/", "/en/"]) {
           answer.y + 24 <= 740,
           `the first answer starts at y=${Math.round(answer.y)}, off a 740px screen`
         );
+        // And once the pay is typed, which is when it is looked for: the pay
+        // card has grown by the payslip pair and its rules, and the tab bar is
+        // back over the screen's last lines. A page that shows nothing new for
+        // a pay reads as a page that did nothing with it.
+        await page.locator("#inSalary").fill("1200");
+        await page.locator("#inSalary").blur();
+        await page.waitForTimeout(400);
+        const told = await box(".r-eur");
+        const bar = await box("header.site .routes");
+        assert.ok(
+          told.y + told.height <= bar.y,
+          `the answer to a typed pay ends at y=${Math.round(told.y + told.height)}, ` +
+            `under the tab bar at y=${Math.round(bar.y)}`
+        );
         const figure = async () =>
           (await page.locator(".r-eur").innerText()).replace(/[^0-9]/g, "");
         const first = await figure();
