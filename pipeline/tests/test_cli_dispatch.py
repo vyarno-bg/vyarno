@@ -98,6 +98,7 @@ ARM_GATES = {
         "validate_group_consistency": 1,  # gate 4
         "validate_coverage": 1,  # gate 5
         "validate_reference_month": 1,  # gate 5, the month half
+        "validate_headline_coverage": 1,  # gate 5, over the headline's own index
         "validate_link_status": 1,  # gate 6
         "validate_headline_flash": 1,  # gate 7
         "validate_no_float_noise": 2,  # the categories and the item list
@@ -152,6 +153,7 @@ ARM_GATES = {
     "nsi-housing": {"validate_nsi_housing": 1, "validate_hpi_across_publishers": 1},
     "eu-compare": {  # gate 10
         "validate_eu_compare": 1,
+        "validate_pay_history": 1,
         "validate_eu_compare_against_site": 1,
         "validate_link_status": 1,
     },

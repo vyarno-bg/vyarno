@@ -1,9 +1,9 @@
 {
-  "schema_version": "1.0",
-  "as_of": "2026-12-20",
+  "schema_version": "1.1",
+  "as_of": "2026-12-22",
   "source": "eurostat",
   "source_url": "https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_minr/default/table?lang=en",
-  "notes": "Bulgaria against every EU member on six figures, each read from its own Eurostat cube at the newest period that carries both Bulgaria and the EU aggregate (Bulgaria alone for the minimum wage, which has no EU figure). The EU figure is Eurostat's own EU27_2020 aggregate, never an average of the members. Every value is the published cell, unmodified; a member with no figure at its block's period is listed under `missing`. Ranks and any comparison between figures are computed in the reader's browser.",
+  "notes": "Bulgaria against every EU member on six figures, each read from its own Eurostat cube at the newest period that carries both Bulgaria and the EU aggregate (Bulgaria alone for the minimum wage, which has no EU figure). The EU figure is Eurostat's own EU27_2020 aggregate, never an average of the members. Every value is the published cell, unmodified; a member with no figure at its block's period is listed under `missing`. Ranks and any comparison between figures are computed in the reader's browser. `pay_history` is Bulgaria's average gross pay by year from two more cubes, each span as published.",
   "payload_name": "eu_compare",
   "ref_period": "2026-11",
   "aggregate": "EU27_2020",
@@ -357,5 +357,47 @@
     },
     "missing": [],
     "note": "The volume index of GDP per capita in purchasing power standards (PPS), expressed in relation to the European Union average set to equal 100. GDP includes certain components and transactions that are arguably less relevant to measuring a household's current material well-being. Data are primarily intended for cross-country comparisons rather than for comparisons over time."
+  },
+  "pay_history": {
+    "_role": "BULGARIA THROUGH THE YEARS: average gross pay, euro a year",
+    "unit": "EUR_per_year",
+    "spans": [
+      {
+        "dataset": "earn_gr_nace",
+        "source_url": "https://ec.europa.eu/eurostat/databrowser/view/earn_gr_nace/default/table?lang=en",
+        "api_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/earn_gr_nace?format=JSON&lang=EN&geo=BG&currency=EUR&worktime=TOT_FTE&sex=T&nace_r1=C-O&sinceTimePeriod=2000&untilTimePeriod=2007",
+        "who": "employees in full-time equivalents, every activity but farming and fishing",
+        "by_year": {
+          "2000": 1393.3,
+          "2001": 1493.2,
+          "2002": 1602.7,
+          "2003": 1699.3,
+          "2004": 1812.8,
+          "2005": 2004.8,
+          "2006": 2230.3,
+          "2007": 2663.9
+        }
+      },
+      {
+        "dataset": "earn_nt_net",
+        "source_url": "https://ec.europa.eu/eurostat/databrowser/view/earn_nt_net/default/table?lang=en",
+        "api_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/earn_nt_net?format=JSON&lang=EN&geo=BG&currency=EUR&estruct=GRS&ecase=P1_NCH_AW100&sinceTimePeriod=2008&untilTimePeriod=2019",
+        "who": "the average worker Eurostat's tax model is built on, before tax",
+        "by_year": {
+          "2008": 3328.05,
+          "2009": 3769.24,
+          "2010": 4047.9,
+          "2011": 4332.69,
+          "2012": 4590.38,
+          "2013": 4845.0,
+          "2014": 5145.64,
+          "2015": 5535.25,
+          "2016": 5981.6,
+          "2017": 6580.84,
+          "2018": 7019.53,
+          "2019": 7851.91
+        }
+      }
+    ]
   }
 }

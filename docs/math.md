@@ -74,8 +74,9 @@ fields are exactly as traceable as a division's.
 | `hicp_headline.json.headline_rate_pct` | `prc_hicp_minr` RCH_A (TOTAL) | latest month | none — verbatim |
 | `hicp_headline.json.ref_period` | `prc_hicp_minr` RCH_A (TOTAL) | latest month | none |
 | `hicp_headline.json.is_flash` | which Eurostat release the run fetched | that month | none — a fact about the release, gated against the payload's own two months |
-| `hicp_headline.json.index_by_year` | `prc_hicp_minr` I15 (TOTAL) | Dec of completed years, back to `INDEX_SINCE_YEAR` | none — verbatim |
+| `hicp_headline.json.index_by_year` | `prc_hicp_minr` I15 (TOTAL) | Dec of completed years, back to `HEADLINE_SINCE_YEAR` | none — verbatim |
 | `hicp_headline.json.latest_index` | `prc_hicp_minr` I15 (TOTAL) | freshest monthly reading | none — verbatim |
+| `hicp_headline.json.everyday[*]` | `prc_hicp_minr` I15 (`EVERYDAY_CODES`) | the two rows above, same months | none — verbatim |
 | `categories[*].annual_rate_pct` | `prc_hicp_minr` RCH_A (CPnn) | latest month | none — verbatim |
 | `categories[*].ref_period` | `prc_hicp_minr` RCH_A (CPnn) | latest month | none |
 | `categories[*].weight_pct` | `prc_hicp_iw` (CPnn) | most recent year | per-thousand → percent (÷10) |

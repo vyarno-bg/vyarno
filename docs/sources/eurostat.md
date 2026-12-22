@@ -16,12 +16,12 @@ Every request carries `sources.USER_AGENT`
 | Connector | Query | Notes |
 |---|---|---|
 | `fetch_hicp_rates_bg` | `geo=BG&unit=RCH_A&lastTimePeriod=12` | `RCH_A` is the published annual rate of change. The cube also carries `RCH_M`, `RCH_MV12MAVR`, `I15`, `I25` — ignored. |
-| `fetch_hicp_index_bg` | `geo=BG&unit=INDEX_UNIT&sinceTimePeriod=INDEX_SINCE_YEAR-01` | `INDEX_UNIT` is `I15` (2015=100). Values are unscaled and every site figure is a ratio of two of them, so the unit moves no rendered number — but `INDEX_BASE_YEAR` and `api_url_index` must move with it. |
+| `fetch_hicp_index_bg` | `geo=BG&unit=INDEX_UNIT&sinceTimePeriod=HEADLINE_SINCE_YEAR-01` | `INDEX_UNIT` is `I15` (2015=100). Values are unscaled and every site figure is a ratio of two of them, so the unit moves no rendered number — but `INDEX_BASE_YEAR` and `api_url_index` must move with it. |
 
 - **`coicop18`** is the ver.2 dimension name; the connector normalises
   `TOTAL ↔ CP00`.
-- **The index reaches 1996-12 and we ask for `INDEX_SINCE_YEAR` onwards, and one
-  group sets that.** Probed per code 2026-08-21: TOTAL, all 13 divisions and 43
+- **The index reaches 1996-12, and the basket's rows are kept from
+  `INDEX_SINCE_YEAR`, which one group sets.** Probed per code 2026-08-21: TOTAL, all 13 divisions and 43
   of the 46 groups carry BG from 1996-12; `CP12`, `CP121` and `CP133` start
   1999-12, `CP063` and `CP098` 2000-12, and **`CP122` (banking and financial
   services) 2003-12**. Gate 5 demands every offered year of every code because
@@ -29,6 +29,19 @@ Every request carries `sources.USER_AGENT`
   is the floor. The constant carries the second reason it may not go much
   deeper: Bulgaria's 1996-97 hyperinflation is in this series, and December 1996
   reads 7,28 against 2026-07's 149,73.
+- **`hicp_headline.json` goes back to `HEADLINE_SINCE_YEAR`, 2000, and no
+  further.** It answers what a sum of that year is worth, so what limits it is
+  the money and not the cube. The lev was redenominated on 1999-07-05, a
+  thousand old for one new: a sum remembered from 1999 can be in either, and
+  the wrong guess is wrong by a thousand. 2000 is the first whole year in one
+  lev, the one 1,95583 converts, and it leaves out the hyperinflation, which took
+  the index from 7,28 to 47,15 between the Decembers of 1996 and 1997.
+- **`everyday` is two more rows of the same cube** (`EVERYDAY_CODES`), for the
+  same years: `CP0111` cereals and cereal products, `CP0722` fuels and
+  lubricants for the car. Read per code 2026-12-22: both carry BG from 1996-12.
+  Bread on its own (`CP01113`) starts 2012-12, so the row is the class bread is
+  in and the page names it as that. Both are indices. No Eurostat cube gives a
+  price in money for either, so none may be printed.
 - Rate and index come from the same cube at the same publication, so
   `annual_rate_pct`, `latest_index` and the headline share the latest month.
   `hicp_headline.json` cites its two extracts as `api_url` and `api_url_index`,
@@ -698,6 +711,29 @@ them, and `tec00120`'s 2025 is the December estimate the June release revises.
 
 Gate 10 in [`validation-gates.md`](../validation-gates.md) holds each block; the
 ranks are computed in the reader's browser (`site/src/lib/view/europe.js`).
+
+**`pay_history` is Bulgaria alone: its average gross pay for 2000 to 2019**, the
+years НСИ's quarterly workbooks do not reach (`sector_salary.json` starts at
+2020-Q1). `/inflacia/` reads it. Every code was read off the live API on
+2026-12-22, and no one cube has all twenty years:
+
+| Years | Cube | Pinned | Whose pay |
+|---|---|---|---|
+| 2000–2007 | `earn_gr_nace` | `worktime=TOT_FTE`, `sex=T`, `nace_r1=C-O` | employees in full-time equivalents, every activity but farming and fishing |
+| 2008–2019 | `earn_nt_net` | `estruct=GRS`, `ecase=P1_NCH_AW100` | the average worker of the tax model, gross |
+
+- `earn_gr_nace` is closed: Eurostat stopped it when the classification of
+  activities changed. Its successor `earn_gr_nace2` runs 2008–2011 only, within
+  2,3% of the gross column of `earn_nt_net`, so one cube covers the rest and not
+  two.
+- They meet without a jump of our making: 2 663,90 € in 2007 and 3 328,05 € in
+  2008, the fastest rise in either. 2019 comes to 654,33 € a month and НСИ's first
+  quarter of 2020 is 681 €.
+- `nama_10_fte` has every year and is a different figure. The national accounts
+  add an estimate of pay nobody declared, so its 2005 is 2 681 € against
+  2 004,80 €, and no payslip of that year said it.
+- The values are a year's pay, as published. The month is the browser's
+  division by twelve, stated beside the figure.
 
 ## Salary distribution — `salary_dist.json`
 

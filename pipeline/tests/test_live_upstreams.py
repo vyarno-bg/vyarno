@@ -51,6 +51,8 @@ from vyarno_pipeline.sources.eurostat import (
     CP_DIVISIONS,
     EU_COMPARE,
     EU_MEMBER_STATES,
+    EVERYDAY_CODES,
+    HEADLINE_SINCE_YEAR,
     INDEX_SINCE_YEAR,
     UNEMPLOYMENT_SINCE_PERIOD,
     fetch_eu_compare,
@@ -176,6 +178,12 @@ def test_eurostat_still_serves_the_index_back_to_the_floor():
     by_cp: dict[str, set[str]] = {}
     for r in fetch_hicp_index_bg(geo="BG").rows:
         by_cp.setdefault(r["coicop"], set()).add(str(r["time"]))
+
+    # `HEADLINE_SINCE_YEAR` is a fetch of its own: the call above starts later.
+    link = f"{HEADLINE_SINCE_YEAR}-12"
+    further = fetch_hicp_index_bg(geo="BG", since_year=HEADLINE_SINCE_YEAR).rows
+    reach = {r["coicop"] for r in further if r["time"] == link}
+    assert reach >= {"CP00", *EVERYDAY_CODES}, f"{link} is gone from a row of hicp_headline.json"
 
     link = f"{INDEX_SINCE_YEAR}-12"
     short = [cp for cp in published if link not in by_cp.get(cp, set())]

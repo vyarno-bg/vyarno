@@ -20,6 +20,7 @@ from vyarno_pipeline.sources.ecb import CONSUMER_KEYS, SERIES_KEYS, series_url
 from vyarno_pipeline.sources.eurostat import (
     CLASSIFICATION,
     COICOP_DIM,
+    HEADLINE_SINCE_YEAR,
     INDEX_BASE_YEAR,
     INDEX_SINCE_YEAR,
     IW_DATASET,
@@ -274,6 +275,7 @@ def write_hicp_headline(
     filename: str = HICP_HEADLINE_FILE,
     index_by_year: dict[int, float] | None = None,
     latest_index: dict | None = None,
+    everyday: list[dict] | None = None,
     flash: bool = False,
 ) -> Path:
     """Write the CP00 all-items headline — the 12-month rate AND the index.
@@ -312,6 +314,8 @@ def write_hicp_headline(
     Schema 1.1 adds `dataset`, `api_url` (the rate's query) and
     `api_url_index` (the index's), the links each `hicp_categories.json` row
     already carries, so the most-read figure is checkable from its own file.
+    1.2 starts the index at `HEADLINE_SINCE_YEAR` and adds `everyday`
+    (`transform.py#build_everyday`), the rows `/inflacia/` sets beside it.
     """
     payload = _envelope(
         as_of=as_of,
@@ -332,10 +336,12 @@ def write_hicp_headline(
                 if flash
                 else ""
             )
-            + INDEX_DERIVATION_NOTE
+            + index_derivation_note(HEADLINE_SINCE_YEAR)
+            + " everyday carries the same readings of the same cube for a few "
+            "codes of the basket; they are indices and state no price."
         ),
     )
-    payload["schema_version"] = "1.1"
+    payload["schema_version"] = "1.2"
     payload["dataset"] = MINR_DATASET
     payload["api_url"] = headline_api_urls()[0]
     payload["headline_rate_pct"] = headline_rate_pct
@@ -353,6 +359,8 @@ def write_hicp_headline(
         payload["latest_index"] = latest_index
     if index_by_year or latest_index:
         payload["api_url_index"] = headline_api_urls()[1]
+    if everyday:
+        payload["everyday"] = everyday
     return write_payload(payload, target_dir, filename)
 
 

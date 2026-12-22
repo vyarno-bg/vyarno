@@ -114,6 +114,18 @@ INDEX_BASE_YEAR: int = 2015
 # and describes an economy that ended with the currency board on 1997-07-01.
 INDEX_SINCE_YEAR: int = 2003
 
+# The all-items index and the two series beside it go further back, because no
+# basket divides by them: `/inflacia/` asks what a sum of that year is worth.
+# **2000 is the first whole year in one lev.** On 1999-07-05 a thousand old
+# leva became one, so a sum somebody remembers from 1999 can be in either and
+# would be read wrong by a thousand; 1996-97 is the hyperinflation above.
+HEADLINE_SINCE_YEAR: int = 2000
+
+# What people remember paying for, each with a December reading since 2000:
+# cereals and cereal products (bread, flour, rice, pasta) and fuel for the car.
+# Bread alone (`CP01113`) starts in December 2012, so it answers half the years.
+EVERYDAY_CODES: tuple[str, ...] = ("CP0111", "CP0722")
+
 # A ver.2 GROUP code is a division plus one digit (CP011 "Food", CP072
 # "Operation of personal transport equipment", ...). This is the second level
 # of the hierarchy and the depth the SPA's detailed mode exposes. Which groups
@@ -297,7 +309,7 @@ def fetch_hicp_index_bg(
     recorded.
 
     The cube reaches back to 1996-12 whatever we ask for; `INDEX_SINCE_YEAR`
-    carries why we stop where we do.
+    and `HEADLINE_SINCE_YEAR` carry why we stop where we do.
     """
     cube = _fetch_minr(geo, INDEX_UNIT, {"sinceTimePeriod": f"{since_year}-01"})
     _require_codes(cube, codes if codes is not None else ["CP00", *CP_DIVISIONS])
@@ -1238,7 +1250,7 @@ def _eu_compare_params(indicator: EuIndicator) -> dict[str, Any]:
     return {"format": "JSON", "lang": "EN", **filters, "geo": geos}
 
 
-def _require_labels(payload: dict[str, Any], indicator: EuIndicator) -> None:
+def _require_labels(payload: dict[str, Any], indicator: EuIndicator | PaySpan) -> None:
     """Every pinned code still carries the meaning it was pinned for."""
     for dim, expected in indicator.labels.items():
         got = "|".join(_cube_labels(payload, dim).values()) if dim in payload["id"] else None
@@ -1287,4 +1299,81 @@ def fetch_eu_compare(indicator: EuIndicator) -> CubeFetch:
         indicator.dataset,
         house_api_url(indicator.dataset, params),
         house_dataset_url(indicator.dataset),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Bulgaria's average pay through the years
+# ---------------------------------------------------------------------------
+
+
+class PaySpan(NamedTuple):
+    """A run of years of average gross pay, and the cube that carries them.
+
+    `filters` and `labels` work as `EuIndicator`'s do. `who` is whose pay the
+    average is over, in the payload, because the two spans differ in it.
+    """
+
+    dataset: str
+    filters: dict[str, str]
+    labels: dict[str, str]
+    since: int
+    until: int
+    who: str
+
+
+# НСИ's own series starts in 2020 (`sector_salary.json`), so these are the years
+# before it. No one cube has them all: Eurostat closed `earn_gr_nace` at the
+# change of classification, and `earn_nt_net` has no Bulgarian figure before
+# 2008. `nama_10_fte` has every year and is not this figure: it adds an estimate
+# of pay nobody declared, a third more than anyone was told they earned in 2005.
+PAY_HISTORY: tuple[PaySpan, ...] = (
+    PaySpan(
+        "earn_gr_nace",
+        {"currency": "EUR", "worktime": "TOT_FTE", "sex": "T", "nace_r1": "C-O"},
+        {
+            "currency": "Euro",
+            "worktime": "Total in full-time equivalents",
+            "sex": "Total",
+            "nace_r1": (
+                "All NACE activities (except agriculture; fishing; activities of "
+                "households and extra-territorial organizations)"
+            ),
+        },
+        2000,
+        2007,
+        "employees in full-time equivalents, every activity but farming and fishing",
+    ),
+    PaySpan(
+        "earn_nt_net",
+        {"currency": "EUR", "estruct": "GRS", "ecase": "P1_NCH_AW100"},
+        {
+            "currency": "Euro",
+            "estruct": "Gross earning",
+            "ecase": "Single person without children earning 100% of the average earning",
+        },
+        2008,
+        2019,
+        "the average worker Eurostat's tax model is built on, before tax",
+    ),
+)
+
+
+def fetch_pay_history_bg(span: PaySpan) -> CubeFetch:
+    """One span of Bulgaria's average gross pay, euro a year, as published."""
+    params = {
+        "format": "JSON",
+        "lang": "EN",
+        "geo": "BG",
+        **span.filters,
+        "sinceTimePeriod": str(span.since),
+        "untilTimePeriod": str(span.until),
+    }
+    payload = _get(f"{BASE}/{span.dataset}", params, timeout=60.0)
+    _require_labels(payload, span)
+    return CubeFetch(
+        _cube_to_rows(payload),
+        span.dataset,
+        house_api_url(span.dataset, params),
+        house_dataset_url(span.dataset),
     )

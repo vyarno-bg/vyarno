@@ -36,7 +36,7 @@ from pathlib import Path
 import httpx
 
 from vyarno_pipeline.hicp_items import AGGREGATE_PAIRS, ITEMS_INDEX_SINCE_YEAR
-from vyarno_pipeline.sources.eurostat import INDEX_SINCE_YEAR
+from vyarno_pipeline.sources.eurostat import EVERYDAY_CODES, HEADLINE_SINCE_YEAR
 
 BASE = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data"
 HERE = Path(__file__).parent
@@ -51,11 +51,11 @@ def _months(first: str, last: str) -> list[str]:
     return out
 
 
-# Periods the tests need: every December from `INDEX_SINCE_YEAR` (the earliest
-# anchor, and what gate 5 demands of every code), then EVERY month from the
-# item list's first December to the newest published one, because
-# `validate_item_months` refuses a window with a hole in it.
-INDEX_PERIODS = [f"{y}-12" for y in range(INDEX_SINCE_YEAR, ITEMS_INDEX_SINCE_YEAR)] + _months(
+# Periods the tests need: every December from `HEADLINE_SINCE_YEAR` (the first
+# year `hicp_headline.json` carries), then EVERY month from the item list's
+# first December to the newest published one, because `validate_item_months`
+# refuses a window with a hole in it.
+INDEX_PERIODS = [f"{y}-12" for y in range(HEADLINE_SINCE_YEAR, ITEMS_INDEX_SINCE_YEAR)] + _months(
     f"{ITEMS_INDEX_SINCE_YEAR}-12", "2026-06"
 )
 # The aggregate pairs `hicp_items.json` publishes beside the items.
@@ -198,8 +198,9 @@ def main() -> None:
             _trim(rch, "coicop18", flash_codes, FLASH_RATE_PERIODS),
         )
 
-        i15 = get("prc_hicp_minr", unit="I15", sinceTimePeriod=f"{INDEX_SINCE_YEAR}-01")
-        _write("eurostat_hicp_i15_bg.json", _trim(i15, "coicop18", keep, INDEX_PERIODS))
+        i15 = get("prc_hicp_minr", unit="I15", sinceTimePeriod=f"{HEADLINE_SINCE_YEAR}-01")
+        kept = keep | set(EVERYDAY_CODES)
+        _write("eurostat_hicp_i15_bg.json", _trim(i15, "coicop18", kept, INDEX_PERIODS))
 
         inw = get("prc_hicp_inw", lastTimePeriod=1)
         keep_v1 = {"CP00"} | {

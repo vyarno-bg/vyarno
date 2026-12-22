@@ -2,7 +2,8 @@
 
 Offline, against the six cubes as Eurostat answered on 2026-12-20, each the
 probe (the last few periods) and the query at the period it chose, with every
-dimension left intact.
+dimension left intact, and the two of `pay_history` as they answered on
+2026-12-22.
 
 A ranking has no arithmetic of ours in it, so every test here is about the
 slice: which period, which members, whose EU figure, which unit. Each is a
@@ -26,14 +27,17 @@ from vyarno_pipeline import cli
 from vyarno_pipeline.sources.eurostat import (
     EU_COMPARE,
     EU_MEMBER_STATES,
+    PAY_HISTORY,
     _cube_to_rows,
     fetch_eu_compare,
+    fetch_pay_history_bg,
 )
 from vyarno_pipeline.transform import build_eu_compare_payload
 from vyarno_pipeline.validate import (
     ValidationError,
     validate_eu_compare,
     validate_eu_compare_against_site,
+    validate_pay_history,
 )
 
 EUROSTAT_BASE = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data"
@@ -56,6 +60,10 @@ DATASETS = {
 def _fixture(key: str, probe: bool = False) -> dict:
     name = f"eurostat_eu_compare_{key}{'_probe' if probe else ''}.json"
     return json.loads((FIXTURES / name).read_text("utf-8"))
+
+
+def _pay_fixture(dataset: str) -> dict:
+    return json.loads((FIXTURES / f"eurostat_pay_history_{dataset}.json").read_text("utf-8"))
 
 
 def _encode(template: dict, rows: list[dict]) -> dict:
@@ -85,10 +93,14 @@ def _serve(responses: dict[str, tuple[dict, dict]]) -> dict[str, respx.Route]:
         probe, cube = responses[key]
 
         def reply(request: httpx.Request) -> httpx.Response:
+            # `earn_nt_net` answers for two blocks: the ranking's net and the history's gross.
+            if request.url.params.get("estruct") == "GRS":
+                return httpx.Response(200, json=_pay_fixture("earn_nt_net"))
             return httpx.Response(200, json=cube if "time" in request.url.params else probe)
 
         return reply
 
+    respx.get(f"{EUROSTAT_BASE}/earn_gr_nace").respond(json=_pay_fixture("earn_gr_nace"))
     return {
         key: respx.get(f"{EUROSTAT_BASE}/{DATASETS[key]}").mock(side_effect=answer(key))
         for key in responses
@@ -108,7 +120,8 @@ def payload() -> dict:
     with respx.mock:
         _serve(_live_responses())
         fetches = {i.key: fetch_eu_compare(i) for i in EU_COMPARE}
-    return build_eu_compare_payload(fetches, AS_OF)
+        history = [fetch_pay_history_bg(span) for span in PAY_HISTORY]
+    return build_eu_compare_payload(fetches, history, AS_OF)
 
 
 # --- the connector ----------------------------------------------------------
@@ -301,6 +314,54 @@ def test_an_annual_figure_is_current_until_the_year_after_next_is_out(payload: d
         validate_eu_compare(later)
 
 
+# --- average pay through the years ---------------------------------------------
+
+
+def test_every_year_of_pay_is_a_cell_of_the_cube_its_span_links(payload: dict) -> None:
+    """2005 is what the page opens on: 2,004.80 euro a year, 327 leva a month."""
+    older, newer = payload["pay_history"]["spans"]
+    assert list(older["by_year"]) == [str(y) for y in range(2000, 2008)]
+    assert list(newer["by_year"]) == [str(y) for y in range(2008, 2020)]
+    assert (older["by_year"]["2005"], newer["by_year"]["2019"]) == (2004.8, 7851.91)
+    for span, asked in (
+        (older, ("/earn_gr_nace?", "worktime=TOT_FTE", "nace_r1=C-O", "untilTimePeriod=2007")),
+        (newer, ("/earn_nt_net?", "estruct=GRS", "ecase=P1_NCH_AW100", "sinceTimePeriod=2008")),
+    ):
+        assert all(part in span["api_url"] for part in asked), span["api_url"]
+    assert payload["pay_history"]["unit"] == "EUR_per_year"
+    validate_pay_history(payload)
+
+
+@respx.mock
+def test_a_pay_code_that_changed_its_meaning_fails_before_a_figure_is_read() -> None:
+    cube = _pay_fixture("earn_gr_nace")
+    cube["dimension"]["currency"]["category"]["label"]["EUR"] = "National currency"
+    respx.get(f"{EUROSTAT_BASE}/earn_gr_nace").respond(json=cube)
+    with pytest.raises(ValueError, match="currency reads 'National currency'"):
+        fetch_pay_history_bg(PAY_HISTORY[0])
+
+
+@pytest.mark.parametrize(
+    ("break_it", "says"),
+    [
+        (lambda s: s[0]["by_year"].pop("2003"), "not every year 2000..2007"),
+        (
+            lambda s: s[1]["by_year"].update({"2008": 3328.05 * 1.95583}),
+            r"in 2007 and 6509.* in 2008",
+        ),
+        (lambda s: s[1]["by_year"].update({"2012": 3598.4}), "in 2011 and 3598.4 in 2012"),
+    ],
+    ids=["a-year-short", "lev-at-the-join", "net-for-one-year"],
+)
+def test_the_gate_refuses_a_pay_history_that_changes_slice(
+    payload: dict, break_it, says: str
+) -> None:
+    broken = copy.deepcopy(payload)
+    break_it(broken["pay_history"]["spans"])
+    with pytest.raises(ValidationError, match=says):
+        validate_pay_history(broken)
+
+
 # --- against the rest of the site ---------------------------------------------
 
 
@@ -352,3 +413,4 @@ def test_the_arm_writes_the_file_and_says_what_it_could_not_check(tmp_path: Path
     assert "gate PARTIAL" in result.output
     written = json.loads((tmp_path / "eu_compare.json").read_text("utf-8"))
     assert written["inflation"]["values"]["BG"] == 6.0
+    assert written["pay_history"]["spans"][0]["by_year"]["2005"] == 2004.8
