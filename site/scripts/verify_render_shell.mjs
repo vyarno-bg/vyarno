@@ -18,7 +18,7 @@ import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import { join } from "node:path";
 import { SITE, attribution } from "./render-dist.mjs";
-import { READY, shutdown, skip, withApp } from "./render-harness.mjs";
+import { READY, searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
 import { payrollToday, published } from "./published-payload.mjs";
 import { bgNetSalary, payrollParams, wageGap } from "../src/lib/mirror.js";
 
@@ -1813,7 +1813,7 @@ test(
         if (path === "/404.html" && prefix) continue;
         await withApp(async (page, errors) => {
           // A search, so the button that clears it is drawn.
-          if (path === "/ceni/") await page.locator("#prc-q").fill("хляб");
+          if (path === "/ceni/") await searchPrices(page, "хляб");
           // A price and a loan, so the receipt's rate line and its «↗» are drawn.
           if (path === "/sdelka/") {
             await page.locator("#dealPrice").fill("150000");

@@ -13,7 +13,8 @@
  * `scripts/verify_view_prices.mjs`.
  */
 
-import { number } from "../format.js";
+import { COPY, t } from "../content.js";
+import { euro, number } from "../format.js";
 import { rateFor } from "../mirror.js";
 import { EURO_BASE_YEAR, euroWindow, verifyUrl } from "./basket.js";
 import { statusLettersUsed } from "./market.js";
@@ -576,6 +577,13 @@ export function inGroup(row, group) {
   return !group || row.division === group;
 }
 
+/**
+ * Whether a menu entry is long enough to be searched and put in order: past
+ * what the whole list opens on. A shorter one is read from end to end, and a
+ * box and an order over it only push its first price off a phone's screen.
+ */
+export const longList = (rows, group) => rows.filter((r) => inGroup(r, group)).length > LIST_FIRST;
+
 /** The query that names a menu entry in the address; the everyday items have none. */
 export function groupQuery(group) {
   if (group === EVERYDAY) return "";
@@ -601,6 +609,20 @@ export function servedParts(rows) {
 export function moneyAfter(row, kind) {
   const change = row?.change?.[kind];
   return Number.isFinite(change) ? 100 + change : null;
+}
+
+/**
+ * What of every 100 € households spend goes on a row, the way it is said over a
+ * counter: whole euros from ten up, and cents under one. Eurostat's weight
+ * to its last decimal is in the file (`priceSheet`).
+ *
+ * @param {number} weight  percent of the basket
+ */
+export function ofHundred(weight, lang) {
+  const cents = Math.round(weight * 100);
+  if (cents < 1) return t(COPY.prcUnderCent, lang);
+  if (cents < 100) return t(cents === 1 ? COPY.prcOneCent : COPY.prcCents, lang, { n: cents });
+  return euro(weight, lang, cents < 1000 ? 2 : 0);
 }
 
 /**

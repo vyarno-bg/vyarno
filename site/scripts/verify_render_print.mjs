@@ -14,7 +14,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { shutdown, skip, withApp } from "./render-harness.mjs";
+import { searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
 
 /** Put the page into print media and let the styles settle. */
 async function printing(page) {
@@ -119,7 +119,7 @@ test("every source address prints, once, at the first link to it", { skip }, asy
       if (path === "/salary/") await page.locator("#salPay").fill("1850");
       if (path === "/ceni/") {
         await page.waitForFunction(() => "live" in document.getElementById("app").dataset);
-        await page.locator("#prc-q").fill("хляб");
+        await searchPrices(page, "хляб");
         await page.locator("table.plist tbody.ref button.opens").click();
       }
       await printing(page);
@@ -182,7 +182,7 @@ test("nothing printed is wider than the sheet", { skip }, async () => {
         if (route === "/salary/") await page.locator("#salPay").fill("1850");
         if (route === "/sdelka/") await priceDeal(page);
         if (route === "/credit/") await priceLoan(page);
-        if (route === "/ceni/") await page.locator("#prc-q").fill("хляб");
+        if (route === "/ceni/") await searchPrices(page, "хляб");
         await printing(page);
         const over = await page.evaluate(() => {
           const limit = document.body.getBoundingClientRect().right;

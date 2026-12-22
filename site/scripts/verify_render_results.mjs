@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DIST } from "./render-dist.mjs";
-import { shutdown, skip, withApp } from "./render-harness.mjs";
+import { searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
 import { payrollToday, published } from "./published-payload.mjs";
 import { COPY, PRESETS, t } from "../src/lib/content.js";
 import { integer, number, percentSigned, periodLong } from "../src/lib/format.js";
@@ -574,7 +574,7 @@ test("every sentence that asks for a figure lands on the box it names", { skip }
           `only ${before.count} routes drawn on ${path} before any input`
         );
         if (calc) await page.locator(".homeTog input").check();
-        if (prices) await page.locator("#prc-q").fill("zzzz");
+        if (prices) await searchPrices(page, "zzzz");
         else await page.locator(FIELD[path]).fill("1500");
         await page.waitForTimeout(300);
         const after = await walk();

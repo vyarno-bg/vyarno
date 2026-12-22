@@ -797,14 +797,17 @@ official name in the opened row, and the official name alone in the file a
 reader takes away. A name there covers what the official one does; one that
 would narrow or widen it is a wrong figure rather than a plain word.
 
-**Ours, for the rest, and that half is Eurostat's condition above** («When
-reuse involves translations … this must be stated clearly to the end user»).
-The eight HICP splits below the regulation's subclasses and the aggregates carry
-names we translated from Eurostat's English labels, so those rows say
-`names_ours: true` and the page marks them. `en_name` is Eurostat's label with
-its (ND)/(SD)/(D)/(S) goods-or-service tag removed, which is a change to their
-text in the same sense; `eurostat_label` keeps the original and the page's
-method note says what was taken off.
+**Ours, for the rest, and that half is Eurostat's condition above** («When reuse
+involves translations … this must be stated clearly to the end user»). The eight
+HICP splits below the regulation's subclasses and the aggregates carry names we
+translated from Eurostat's English labels, so those rows say `names_ours: true`
+and the page says it in words: a line under the list, the opened row beside
+Eurostat's own name, a line under the three pairs, and each of them by name in
+the method note, which a reader without scripts has too. The file names those
+rows by code. No symbol on the row: on a shopping list it reads as small print.
+`en_name` is Eurostat's label with its (ND)/(SD)/(D)/(S) goods-or-service tag
+removed, which is a change to their text in the same sense; `eurostat_label`
+keeps the original and the page's method note says what was taken off.
 
 ## The published identity (ЗЕТ чл. 4)
 

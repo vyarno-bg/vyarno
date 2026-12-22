@@ -5476,16 +5476,16 @@ export const COPY = {
   // Under the everyday rows, with the two rows as links after it. The line
   // about small ones is what makes «най-голямата» true (`headlineMovers`).
   prcExtremesEuro: {
-    bg: "Най-големите промени от еврото насам, без дребните разходи (под {w} от всички):",
-    en: "The biggest changes since the euro, leaving out small spending (under {w} of it all):",
+    bg: "Най-големите промени от еврото насам, без дребните разходи (под {w} от всеки 100 €):",
+    en: "The biggest changes since the euro, leaving out small spending (under {w} of every €100):",
   },
   prcExtremesY1: {
-    bg: "Най-големите промени за 12 месеца, без дребните разходи (под {w} от всички):",
-    en: "The biggest changes over 12 months, leaving out small spending (under {w} of it all):",
+    bg: "Най-големите промени за 12 месеца, без дребните разходи (под {w} от всеки 100 €):",
+    en: "The biggest changes over 12 months, leaving out small spending (under {w} of every €100):",
   },
   prcExtremesLong: {
-    bg: "Най-големите промени от {from} насам, без дребните разходи (под {w} от всички):",
-    en: "The biggest changes since {from}, leaving out small spending (under {w} of it all):",
+    bg: "Най-големите промени от {from} насам, без дребните разходи (под {w} от всеки 100 €):",
+    en: "The biggest changes since {from}, leaving out small spending (under {w} of every €100):",
   },
   prcSearchLabel: { bg: "Търси", en: "Search" },
   prcSearchHint: { bg: "хляб, ток, нафта, сирене", en: "bread, electricity, diesel" },
@@ -5547,8 +5547,12 @@ export const COPY = {
   // an arrow, because an arrow between two prices is how a shop draws a sale.
   prcRowMoney: { bg: "от {base} на {v}", en: "from {base} to {v}" },
   // In place of the money when the list is ordered by it, and in the opened
-  // row: a bare «2,16%» under a name reads as a price change.
-  prcShare: { bg: "{w} от разходите на хората", en: "{w} of household spending" },
+  // row: a bare «2,16%» under a name reads as a price change. {w} is
+  // `view/prices.js#ofHundred`, which writes the three under it.
+  prcShare: { bg: "{w} от всеки 100 €", en: "{w} of every €100" },
+  prcCents: { bg: "{n} цента", en: "{n} cents" },
+  prcOneCent: { bg: "1 цент", en: "1 cent" },
+  prcUnderCent: { bg: "под 1 цент", en: "less than 1 cent" },
   // Only on a name the list holds twice (`view/prices.js#priceRows`).
   prcRowIn: { bg: "в групата „{g}“", en: "in the group “{g}”" },
   prcStartsLate: { bg: "от {m}", en: "from {m}" },
@@ -5573,8 +5577,8 @@ export const COPY = {
     en: "Eurostat publish this series from {m}, so there is no chart from {y}.",
   },
   prcStoryShare: {
-    bg: "Хората в България дават за това {w} от разходите си.",
-    en: "Households in Bulgaria spend {w} of their money on this.",
+    bg: "Хората дават за това {w} от всеки 100 €, които харчат.",
+    en: "Households spend {w} of every €100 on this.",
   },
   // Only on a row the page calls by a shorter name (`price-names.js`).
   prcStoryOfficial: { bg: "Официално име: {name}", en: "Official name: {name}" },
@@ -5585,12 +5589,15 @@ export const COPY = {
   },
   prcStoryReading: { bg: "{v} за {m}", en: "{v} for {m}" },
   prcStoryCheck: { bg: "Числата в Евростат", en: "The figures at Eurostat" },
-  prcPartMovers: { bg: "Над {w} от разходите", en: "Over {w} of spending" },
+  prcPartMovers: {
+    bg: "За тях отиват над {w} от всеки 100 €",
+    en: "Over {w} of every €100 goes on these",
+  },
   // The reason given is arithmetic: a share under a tenth of a percent moves
   // the all-items index by under a thousandth of its own change, whatever it is.
   prcPartSmall: {
-    bg: "Под {w} от разходите. Тежат малко в общото поскъпване, затова са отделно.",
-    en: "Under {w} of spending. They weigh little in the overall change, so they stand apart.",
+    bg: "За тях отиват под {w} от всеки 100 €. Почти не променят общото поскъпване, затова са отделно.",
+    en: "Under {w} of every €100 goes on these. They barely move the overall change, so they stand apart.",
   },
   prcPartGroups: {
     bg: "Групи. Всяка обединява няколко от горните.",
@@ -5600,22 +5607,37 @@ export const COPY = {
   prcPartEveryday: { bg: "Всеки ден", en: "Everyday" },
   prcPartRest: { bg: "Всичко останало, по групи", en: "Everything else, by group" },
   // Eurostat's reuse terms ask that a translation say it is one (docs/legal.md
-  // §"The ECOICOP names"). Only the Bulgarian page shows the mark.
+  // §"The ECOICOP names"): under the list, in the opened row beside the name
+  // Eurostat give it, under the table where every name is one, and by name in
+  // the method note, which a reader without scripts has too. Only the Bulgarian
+  // page prints them.
   prcOurs: {
-    bg: "† Името на български е наш превод.",
-    en: "† The Bulgarian name is our own translation.",
+    bg: "Няколко имена са наш превод и отвореният ред го казва.",
+    en: "A few of the Bulgarian names are our own translation, and the opened row says so.",
+  },
+  prcStoryOurs: {
+    bg: "Името на български е наш превод. В Евростат е „{name}“.",
+    en: "The Bulgarian name is our own translation. Eurostat's is “{name}”.",
+  },
+  prcSplitOurs: {
+    bg: "Българските имена в тази таблица са наш превод.",
+    en: "The Bulgarian names in this table are our own translation.",
+  },
+  prcHowOurs: {
+    bg: "Където регламентът няма име за реда, сме превели това на Евростат: {names}.",
+    en: "Where the regulation has no Bulgarian name for a row, we have translated Eurostat's: {names}.",
   },
   // The same terms, for a name we shortened (`price-names.js`).
   prcShortened: {
     bg: "Дългите официални имена сме съкратили. Пълното е в отворения ред.",
     en: "We have shortened the long official names. The full one is in the opened row.",
   },
-  // Pairs and never halves: «половина» reads as 50%, and the shares are
-  // Eurostat's, printed under each name.
+  // Parts and never halves: «половина» reads as 50%, and what goes on each is
+  // printed under its name.
   prcSplitHead: { bg: "Кое поскъпна повече", en: "Which rose more" },
   prcSplitLede: {
-    bg: "Всяка двойка е всичко, за което хората харчат, разделено на две.",
-    en: "Each pair is everything households spend on, split in two.",
+    bg: "Делим всичко, за което хората харчат, на две части и гледаме коя поскъпна повече. Правим го по три начина.",
+    en: "We split everything people spend on into two parts and see which rose more. We do it three ways.",
   },
   prcSplitCaption: {
     bg: "Промяна на цените до {to} (Евростат)",
@@ -5660,8 +5682,8 @@ export const COPY = {
     en: "Since {y}: the price in {to} against {from}. Where Eurostat start later, the cell says when, and nothing is filled in.",
   },
   prcHowWeight: {
-    bg: "Процентът от разходите е каква част от парите си хората дават за стоката или услугата. С толкова Евростат я брои в общата инфлация за {wy} г.",
-    en: "The share of spending is how much of their money households spend on the item. Eurostat count it at that share in overall inflation for {wy}.",
+    bg: "Колко от всеки 100 € отиват за една стока или услуга, е от Евростат. С толкова я брои и в общата инфлация за {wy} г. Тук е закръглено, а точното число е в таблицата за сваляне.",
+    en: "How much of every €100 goes on an item is from Eurostat, who count it at that share in overall inflation for {wy}. It is rounded here, and the exact figure is in the table you can download.",
   },
   prcHowAverage: {
     bg: "Всяка цена е средна за цялата страна и за цял клас стоки или услуги, а не цената в един магазин.",
@@ -5678,7 +5700,7 @@ export const COPY = {
     en: "Where a group holds a single item with the same figures, the two are one row.",
   },
   prcHowNames: {
-    bg: "Официалните имена са от Делегиран регламент (ЕС) 2024/3159, който определя групите. Дългите сме съкратили и пълното е в отворения ред. Където регламентът няма име за реда, името е наш превод на етикета на Евростат и е отбелязано с †.",
+    bg: "Официалните имена са от Делегиран регламент (ЕС) 2024/3159, който определя групите. Дългите сме съкратили и пълното е в отворения ред.",
     en: "The official English names are Eurostat's, without the tag that says whether an item is a good that lasts, one that is used up, or a service. We have shortened the long ones, and the full one is in the opened row. The Bulgarian ones are from Commission Delegated Regulation (EU) 2024/3159, which defines the classification.",
   },
   prcHowLaw: { bg: "Регламентът в EUR-Lex", en: "The regulation on EUR-Lex" },
@@ -5705,6 +5727,11 @@ export const COPY = {
   prcCsvOurs: {
     bg: "Наша сметка от индекса на Евростат, по колони: {cols}. Всяка е промяната между две от колоните с индекса в същия ред, закръглена както на страницата. Другите числа са на Евростат, без промяна.",
     en: "Our arithmetic on Eurostat's index, by column: {cols}. Each is the change between two of the same row's index columns, rounded as the page prints it. Every other figure is Eurostat's, unaltered.",
+  },
+  // The same terms on a translation (`prcOurs`), in the file by code.
+  prcCsvOursNames: {
+    bg: "Имената на български на тези редове са наш превод: {codes}.",
+    en: "The Bulgarian names of these rows are our own translation: {codes}.",
   },
 
   // `/evropa/`, Bulgaria among the 27 (`src/Europe.svelte`).

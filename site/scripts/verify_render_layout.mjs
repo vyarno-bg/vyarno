@@ -12,7 +12,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { shutdown, skip, withApp } from "./render-harness.mjs";
+import { searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
 
 test("the country page is reachable from the masthead and from the footer", { skip }, async () => {
   // `/how/` carries every figure the site runs on, with its publisher and its
@@ -850,7 +850,7 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
         await openAll();
         await measure(deal ? `${where}, buying` : where);
         if (prices) {
-          await page.locator("#prc-q").fill(route.startsWith("/en/") ? "bread" : "хляб");
+          await searchPrices(page, route.startsWith("/en/") ? "bread" : "хляб");
           await openAll();
           await measure(`${where}, searched`);
         }
@@ -1040,7 +1040,7 @@ test("every control on every page takes a thumb", { skip }, async () => {
           await page.fill("#rbPrice", "150000");
           await page.fill("#rbRate", "3");
         } else if (path.endsWith("/ceni/")) {
-          await page.fill("#prc-q", "хляб");
+          await searchPrices(page, "хляб");
         } else if (await page.locator(".homeTog input").count()) {
           await page.locator(".homeTog input").check();
           await page.locator(".remember input").check();

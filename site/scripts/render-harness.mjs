@@ -493,6 +493,17 @@ export async function withApp(fn, path = "/", context = {}, before = null) {
     await page.close();
   }
 }
+/**
+ * Search `/ceni/`, from whichever entry of its menu the address opened. The box
+ * stands over the long lists alone (`view/prices.js#longList`), so from a short
+ * one the way to it is a reader's: «Всички», the second entry.
+ */
+export async function searchPrices(page, query) {
+  const box = page.locator("#prc-q");
+  if (!(await box.count())) await page.locator("main.prices .groups a").nth(1).click();
+  await box.fill(query);
+}
+
 export const skip = !built
   ? "no dist/ — run `npm run build` first"
   : !browser
