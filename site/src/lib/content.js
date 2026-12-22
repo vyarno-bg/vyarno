@@ -5280,6 +5280,17 @@ export const COPY = {
     en: "What exactly this measures, and the numbers as a table",
   },
   euOnwardK: { bg: "Още за числата", en: "More on the numbers" },
+
+  // --- /inflacia/: a sum from an earlier year ------------------------------
+  omSay: {
+    bg: "Каквото струваше {sum} € в края на {y} г., през {m} струва {now} €.",
+    en: "What cost €{sum} at the end of {y} cost €{now} in {m}.",
+  },
+  // Gross and asking are said inside the sentence: it is read without the page.
+  omMetres: {
+    bg: "През {y} г. една средна брутна заплата стигаше за {then} кв. м жилище {where} по цените в обявите, сега за {now} кв. м.",
+    en: "In {y} one month's average gross pay bought {then} sq m of home {where} at asking prices; now it buys {now} sq m.",
+  },
 };
 
 /**

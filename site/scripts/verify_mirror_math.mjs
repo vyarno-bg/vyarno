@@ -49,6 +49,10 @@ import {
   amortisationByYear,
   homeYears,
   cashErosion,
+  worthNow,
+  bgnToEurCents,
+  eurToBgn,
+  metresOfPay,
   monthlySavingsErosion,
   payrollParams,
   bgNetSalary,
@@ -643,6 +647,26 @@ test("cashErosion deflates by the cumulative rate — division, not a percentage
   assert.ok(near(r.valueToday, 10000 / 1.4164, 1e-9), r.valueToday);
   assert.ok(near(r.eaten, 10000 - 10000 / 1.4164, 1e-9));
   assert.ok(r.eaten < 3000, "must not be the naive 41.64% cut");
+});
+
+test("worthNow is cashErosion walked the other way", () => {
+  // Prices up 107.99%: 300 € then are 623.97 € now, never 300 / 1.0799.
+  assert.ok(near(worthNow(300, 107.99), 623.97, 1e-9), worthNow(300, 107.99));
+  for (const pct of [-3, 0, 5.85, 107.99]) {
+    assert.ok(near(cashErosion(worthNow(300, pct), pct).valueToday, 300, 1e-9), String(pct));
+  }
+});
+
+test("eurToBgn is the fixed rate, and the inverse of bgnToEurCents", () => {
+  const rate = { bgn: 195583, eur: 100000 };
+  assert.ok(near(eurToBgn(300, rate), 586.749, 1e-9), eurToBgn(300, rate));
+  assert.equal(bgnToEurCents(Math.round(eurToBgn(1000, rate) * 100), rate), 100000);
+});
+
+test("metresOfPay divides the pay by the price of a metre, or says nothing", () => {
+  assert.ok(near(metresOfPay(1500, 2500), 0.6, 1e-12));
+  assert.equal(metresOfPay(1500, 0), null);
+  assert.equal(metresOfPay(null, 2500), null);
 });
 
 test("cashErosion at 0% inflation eats nothing", () => {
