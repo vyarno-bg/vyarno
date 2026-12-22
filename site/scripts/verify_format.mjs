@@ -20,6 +20,7 @@ import {
   dateShort,
   period,
   periodLong,
+  periodMonths,
   monthShort,
   label,
   spaced,
@@ -394,6 +395,10 @@ test("a monthly reference period is spoken as its own month, in both languages",
   // caught by a string written out rather than derived.
   assert.equal(periodLong("2026-06", "bg"), "юни 2026 г.");
   assert.equal(periodLong("2026-06", "en"), "June 2026");
+  // A quarter as its months, for a reader who does not count in quarters.
+  assert.equal(periodMonths("2026-Q2", "bg"), "април–юни 2026 г.");
+  assert.equal(periodMonths("2026-Q4", "en"), "October–December 2026");
+  assert.equal(periodMonths("2026-06", "bg"), "юни 2026 г.");
   assert.equal(periodLong("2026-01", "bg"), "януари 2026 г.");
   assert.equal(periodLong("2026-01", "en"), "January 2026");
   // December is the month an off-by-one moves into the WRONG YEAR — every other
