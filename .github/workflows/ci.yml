@@ -188,8 +188,9 @@ jobs:
     name: site · lint + types + math + contracts + build
     runs-on: ubuntu-latest
     # Longer than the others on this platform: it drives a browser, which is
-    # the step here that can wait forever rather than fail.
-    timeout-minutes: 12
+    # the step here that can wait forever rather than fail. Eleven minutes of
+    # its twelve go to the pages in that browser.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -293,7 +294,7 @@ jobs:
     runs-on: windows-latest
     # The longest job in the run, and the one with the most to hang on: it
     # installs both toolchains and drives a browser, on the slower runner.
-    timeout-minutes: 20
+    timeout-minutes: 60
     # PowerShell fails a step on its last command's exit code alone, so a pip
     # install ending in ResolutionImpossible passed here and the next step said
     # "ruff is not recognized", and a failing `ruff check` passed outright
