@@ -401,6 +401,28 @@ export function periodLong(value, lang = "bg") {
   });
 }
 
+/** The months a quarter runs over, first and last. */
+const QUARTER_ENDS = [
+  [0, 2],
+  [3, 5],
+  [6, 8],
+  [9, 11],
+];
+
+/**
+ * A reference period by its months: «юли–септември 2026 г.» / "July–September
+ * 2026" for a quarter. For a sentence or a label a reader meets first, where
+ * «III трим.» has to be counted out; anything but a quarter is `periodLong`.
+ */
+export function periodMonths(value, lang = "bg") {
+  const [, year, quarter] = /^(\d{4})-Q([1-4])$/.exec(period(value)) ?? [];
+  if (!quarter) return periodLong(value, lang);
+  const [first, last] = QUARTER_ENDS[quarter - 1].map((month) =>
+    dateIn(new Date(Date.UTC(2000, month, 1)), locale(lang), { month: "long" })
+  );
+  return `${first}–${last} ${year}${lang === "bg" ? " г." : ""}`;
+}
+
 /**
  * A month in the shortest form a reader still reads as one: «10.2025» in the
  * order Bulgarian writes a month, "Oct 2025" in English. For a range inside a
