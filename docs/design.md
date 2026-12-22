@@ -403,6 +403,11 @@ plus the gap rather than by four edges. The row gap goes to 22px in the same
 change: with no box, the gap is the only thing keeping two tiles' labels from
 reading as one paragraph.
 
+**On a phone `/credit/` lays the tile on its side**: what it is on the left, how
+much on the right, a hairline between rows. Hung, five rates are five screens of
+one number each; laid down they are a list a reader compares by eye. The full
+size and the rule come back from `48em`.
+
 **What this may not cost.** The figure, its label and its source line stay in
 that order, the caption keeps its rule and stays the last element, and nothing
 moves behind an interaction — `verify_render_strip.mjs` holds the caption to

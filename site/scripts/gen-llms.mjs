@@ -162,7 +162,7 @@ export function latestFigures(payloads) {
       period: block?.ref_period,
       url: block?.source_url,
       asOf: credit?.as_of,
-      page: "/credit/#other",
+      page: `/credit/#${key === "deposit_term" ? "deposits" : "other"}`,
     });
     if (key === "consumer") {
       add("New consumer loans, APRC (fees included)", block?.aprc_pct, pct(2), {

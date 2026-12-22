@@ -393,6 +393,11 @@ test("a monthly reference period is spoken as its own month, in both languages",
   // all say the month — and the render suites that read those back build their
   // expected string by calling this, which is why a month-index slip has to be
   // caught by a string written out rather than derived.
+  // A quarter as its months, for a sentence; anything else as `periodLong`.
+  assert.equal(periodMonths("2026-Q2", "bg"), "април–юни 2026 г.");
+  assert.equal(periodMonths("2026-Q4", "en"), "October to December 2026");
+  assert.equal(periodMonths("2026-06", "bg"), "юни 2026 г.");
+  assert.equal(periodMonths("<b>", "en"), "—");
   assert.equal(periodLong("2026-06", "bg"), "юни 2026 г.");
   assert.equal(periodLong("2026-06", "en"), "June 2026");
   // A quarter as its months, for a reader who does not count in quarters.

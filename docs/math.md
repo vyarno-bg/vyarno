@@ -432,12 +432,22 @@ repayment plan charges a twelfth of it a month. So `view/loan.js#loanRate` marks
 a typed rate nominal and the published one effective, and
 `mirror.js#monthlyRate` takes r/12 for the first and the twelfth root for the
 second. Compounded as if it were published, a typed 2.43% on €100 000 over 25
-years would quote €443.76 against the €445.10 the bank's plan shows. The page
-names the kind under the box, and gives the published average as the contract
-rate it comes to, 12 × ((1 + x)^(1/12) − 1): 2.40% for 2.43%. A bank that
-counts interest on the days in each month can still differ a little, and the
-page says so. Everywhere else the rate is the published one and stays
+years would quote €443.76 against the €445.10 the bank's plan shows. The
+receipt gives the published average as the contract rate it comes to,
+12 × ((1 + x)^(1/12) − 1): 2.40% for 2.43%, and the line under the box says
+which of an offer's two numbers goes in it. A bank that counts interest on the
+days in each month can still differ a little, and the page says so. Everywhere else the rate is the published one and stays
 compounded: `/sdelka/`, the calculator and the tiles.
+
+**What the calculator on `/credit/` does with one annuity** (`view/loan.js`).
+«Ако лихвата се качи» is the same loan, term and kind of rate priced at 1, 2 and
+3 points more, and what each adds over the term is its monthly difference times
+the number of payments: the higher rate from the first payment to the last,
+which is arithmetic and is labelled so (P5). Asked how much they can borrow, a
+reader who gives their pay and no payment is answered at our 30% line of it,
+never at БНБ's 50%. The loan shown before anything is typed is the average home
+sold in the newest quarter, as `/market/#deal` prints it, less the least down
+payment БНБ allows, and it is gone at the first character in the box.
 
 **Not the APRC.** The APRC (`new_business.aprc.value_pct`) sits above the
 charge-free rate because it folds charges into an annualised figure; feeding it
@@ -600,9 +610,13 @@ rule or a figure no act sets for everybody.
 
 ## What households owe — three pieces of arithmetic over БНБ's cells
 
-Every euro amount on `/credit/` is a cell БНБ published, with three exceptions.
-All three are stated in the payload, which is what
-[`legal.md`](./legal.md) §БНБ requires of a derivation from that publisher.
+Every euro amount `/credit/` gives for the country is a cell БНБ published, with
+three exceptions. All three are stated in the payload, which is what
+[`legal.md`](./legal.md) §БНБ requires of a derivation from that publisher. Two
+more restate a published percentage in euro, in `view/credit.js`: the interest a
+year on €1000 owed, which an effective rate already is, and the least down
+payment on a €100 000 home. A deposit gets no such figure, because the reader
+keeps its interest less the tax on it.
 
 ```
 total_eur_m       = consumer + housing + other + overdraft

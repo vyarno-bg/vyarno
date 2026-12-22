@@ -15,7 +15,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { RATE_STEPS, loanPanel, loanRate } from "../src/lib/view/loan.js";
+import { RATE_STEPS, loanExample, loanPanel, loanRate } from "../src/lib/view/loan.js";
 import { near } from "./near.mjs";
 
 /** БНБ's limits with every figure different, so a swapped field shows. */
@@ -26,18 +26,18 @@ const LIMITS = Object.freeze({
   prudentDstiPct: 30,
 });
 
-const ask = (over) =>
-  loanPanel({
-    ask: "pay",
-    amount: 100000,
-    payment: null,
-    rate: loanRate(null, 2.43),
-    termYears: 25,
-    netIncome: null,
-    price: null,
-    limits: LIMITS,
-    ...over,
-  });
+const typed = (over) => ({
+  ask: "pay",
+  amount: 100000,
+  payment: null,
+  rate: loanRate(null, 2.43),
+  termYears: 25,
+  netIncome: null,
+  price: null,
+  limits: LIMITS,
+  ...over,
+});
+const ask = (over) => loanPanel(typed(over));
 
 test("the reader's own rate is used where it is one, the published one where it is not", () => {
   const own = { own: true, basis: "nominal" };
@@ -114,6 +114,8 @@ test("each step re-prices the same loan over the same term, a point at a time", 
   for (const [i, want] of [494.0635, 546.9317, 602.164].entries()) {
     assert.ok(near(p.steps[i].payment, want, 5e-4), `+${p.steps[i].plus}: ${p.steps[i].payment}`);
     assert.ok(near(p.steps[i].more, want - 443.7648, 5e-4));
+    // Over the whole loan it is the monthly difference three hundred times.
+    assert.ok(near(p.steps[i].moreInAll, (want - 443.7648) * 300, 0.15), `${p.steps[i].moreInAll}`);
   }
   // Asked from the payment, the steps are still that loan's, not a new one.
   const back = ask({ ask: "borrow", amount: null, payment: p.payment });
@@ -124,6 +126,61 @@ test("each step re-prices the same loan over the same term, a point at a time", 
   for (const [i, want] of [496.8772, 551.8667, 609.9142].entries()) {
     assert.ok(near(own.steps[i].payment, want, 5e-4), `own +${i + 1}: ${own.steps[i].payment}`);
   }
+});
+
+test("asked how much, a reader with a pay and no payment is answered at the 30% line", () => {
+  // 30% of 1,500 € is 450 € a month, which at 2.43% over 25 years repays
+  // 450 / 443.7648 × 100,000 = 101,405.07 €. At БНБ's 45% it would be 152,107.
+  const p = ask({ ask: "borrow", amount: null, netIncome: 1500 });
+  assert.equal(p.payment, 450);
+  assert.equal(p.fromNet, true);
+  assert.ok(near(p.loan, 101405.07, 0.02), `loan ${p.loan}`);
+  // A payment typed is the reader's own answer, and theirs is the one used; a
+  // box holding something unreadable is not an empty box, and buys no loan.
+  const own = ask({ ask: "borrow", amount: null, payment: 200, netIncome: 1500 });
+  assert.equal(own.payment, 200);
+  assert.equal(own.fromNet, false);
+  const unread = ask({ ask: "borrow", amount: null, payment: NaN, netIncome: 1500 });
+  assert.deepEqual(unread, { missing: "payment" });
+  assert.equal(ask({ netIncome: 1500 }).fromNet, false, "asked the other way, pay prices nothing");
+});
+
+test("the example is the average home at БНБ's least down payment, to the euro", () => {
+  // 84,138.72 € prints as 84,139 €; 85% of that is 71,518.15, printed and
+  // priced as 71,518 €: 71,518 × 443.7648 / 100,000 = 317.37 € a month.
+  const home = { price: 84138.72, period: "2026-Q2" };
+  const empty = { amount: null, payment: null };
+  const e = loanExample(home, typed(empty));
+  assert.equal(e.price, 84139);
+  assert.equal(e.period, "2026-Q2");
+  assert.equal(e.minDownPct, LIMITS.minDownPaymentPct);
+  assert.equal(e.loan.loan, 71518);
+  assert.ok(near(e.loan.payment, 317.3717, 1e-3), `payment ${e.loan.payment}`);
+  assert.deepEqual(
+    { ...e.loan, price: null },
+    ask({ amount: 71518 }),
+    "typing the example's own sum gives another answer"
+  );
+  // The other question shows the same loan, read from its other end.
+  assert.equal(loanExample(home, typed({ ...empty, ask: "borrow" })).loan.loan, 71518);
+  // It follows the term and the rate, which hold a figure from the start.
+  assert.equal(loanExample(home, typed({ ...empty, termYears: 10 })).loan.months, 120);
+});
+
+test("the example gives way to anything in the box, read or not", () => {
+  const home = { price: 84138.72, period: "2026-Q2" };
+  const shown = (over) => loanExample(home, typed({ amount: null, ...over })) !== null;
+  assert.ok(shown({}));
+  assert.ok(!shown({ amount: 5 }));
+  assert.ok(!shown({ amount: NaN }), "an unreadable amount is answered by the example");
+  assert.ok(!shown({ ask: "borrow", payment: 300 }));
+  assert.ok(!shown({ ask: "borrow", payment: NaN }));
+  assert.ok(!shown({ ask: "borrow", netIncome: 1500 }), "pay answers this question");
+  assert.ok(shown({ netIncome: 1500, price: 90000 }), "neither of these is the loan");
+  // With no home, no quarter to date it by, or no rate, there is no example.
+  assert.equal(loanExample(null, typed({ amount: null })), null);
+  assert.equal(loanExample({ price: 84138.72, period: null }, typed({ amount: null })), null);
+  assert.equal(loanExample(home, typed({ amount: null, rate: loanRate(null, null) })), null);
 });
 
 test("the answer names the box it is waiting for, and quotes nothing until then", () => {

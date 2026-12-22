@@ -84,28 +84,34 @@ function cityPagesInDev() {
 }
 
 /**
- * `virtual:release-rows`: `/kalendar/`'s rows, worked out from the committed
- * data when the page is built (`scripts/release-rows.mjs` says why the page
- * fetches none). The prerender compiles through this file too, so the build's
- * markup and the bundle that replaces it carry the same rows.
+ * A module worked out from the committed data when the page is built, so the
+ * page states a figure from a payload it does not fetch. The prerender compiles
+ * through this file too, so the build's markup and the bundle that replaces it
+ * carry the same one. Each script says why its page fetches none.
  */
-function releaseRowsModule() {
-  const id = "virtual:release-rows";
+function builtData(name, file, exported, build) {
+  const id = `virtual:${name}`;
   return {
-    name: "vyarno-release-rows",
+    name: `vyarno-${name}`,
     resolveId: (source) => (source === id ? `\0${id}` : null),
     async load(resolved) {
       if (resolved !== `\0${id}`) return null;
-      const script = pathToFileURL(resolve(__dirname, "scripts/release-rows.mjs")).href;
-      const { INPUTS, buildReleaseRows } = await import(script);
-      for (const file of INPUTS) this.addWatchFile(file);
-      return `export const rows = ${JSON.stringify(await buildReleaseRows())};\n`;
+      const made = await import(pathToFileURL(resolve(__dirname, "scripts", file)).href);
+      for (const input of made.INPUTS) this.addWatchFile(input);
+      return `export const ${exported} = ${JSON.stringify(await made[build]())};\n`;
     },
   };
 }
 
 export default defineConfig({
-  plugins: [svelte(), dataMiddleware(), cityPagesInDev(), releaseRowsModule()],
+  plugins: [
+    svelte(),
+    dataMiddleware(),
+    cityPagesInDev(),
+    // `/kalendar/`'s rows, and the home `/credit/`'s worked example buys.
+    builtData("release-rows", "release-rows.mjs", "rows", "buildReleaseRows"),
+    builtData("loan-example", "loan-example.mjs", "home", "buildExampleHome"),
+  ],
   root: ".",
   publicDir: "public",
   define: {

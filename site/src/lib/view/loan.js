@@ -62,10 +62,14 @@ export function loanRate(typed, published) {
  * same loan, so the receipt, the split and the steps are one shape whichever
  * way it was asked. `missing` names the first box the answer is waiting for.
  *
+ * Asked how much they can borrow, a reader who gives their pay and no payment
+ * is answered at the payment our 30% line leaves them, and `fromNet` says so.
+ *
  * @param {object} a
  * @param {"pay"|"borrow"} a.ask
  * @param {number|null} a.amount      € the reader wants to borrow
- * @param {number|null} a.payment     € a month the reader can carry
+ * @param {number|null} a.payment     € a month the reader can carry; null for
+ *   an empty box only, NaN for one that holds something else
  * @param {{pct:number|null, basis:"effective"|"nominal"}} a.rate  `loanRate(...)`,
  *   whole, so the rate never reaches the annuity without its kind
  * @param {number|null} a.termYears
@@ -77,7 +81,9 @@ export function loanRate(typed, published) {
 export function loanPanel(a) {
   const clamped = clampTerm(a.termYears, a.limits);
   const term = termIsUsable(clamped) ? Math.floor(clamped) : null;
-  const typed = a.ask === "borrow" ? a.payment : a.amount;
+  const fromNet = a.ask === "borrow" && a.payment === null && a.netIncome > 0;
+  const carried = fromNet ? (a.netIncome * linePctOf(a.limits)) / 100 : a.payment;
+  const typed = a.ask === "borrow" ? carried : a.amount;
   const { pct, basis } = a.rate ?? {};
   const missing = !(typed > 0)
     ? a.ask === "borrow"
@@ -90,11 +96,12 @@ export function loanPanel(a) {
         : null;
   if (missing) return { missing };
 
-  const loan = a.ask === "borrow" ? annuityReverse(a.payment, pct, term, basis) : a.amount;
-  const payment = a.ask === "borrow" ? a.payment : annuityPayment(loan, pct, term, basis);
+  const loan = a.ask === "borrow" ? annuityReverse(carried, pct, term, basis) : a.amount;
+  const payment = a.ask === "borrow" ? carried : annuityPayment(loan, pct, term, basis);
   const months = term * 12;
   return {
     missing: null,
+    fromNet,
     loan,
     payment,
     ratePct: pct,
@@ -109,10 +116,39 @@ export function loanPanel(a) {
     price: againstPrice(loan, a.price, a.limits),
     steps: RATE_STEPS.map((plus) => {
       const pay = annuityPayment(loan, pct + plus, term, basis);
-      return { plus, ratePct: pct + plus, payment: pay, more: pay - payment };
+      const more = pay - payment;
+      return { plus, ratePct: pct + plus, payment: pay, more, moreInAll: more * months };
     }),
   };
 }
+
+/**
+ * The loan the answer shows while the boxes are empty: the average home sold
+ * in the newest published quarter, bought with the least down payment БНБ
+ * lets a bank take. In whole euros, so a reader who types the example's sum is
+ * given the example's answer.
+ *
+ * Null once the reader has answered, and for a box that holds something the
+ * page could not read, which is an answer too: an example under it would look
+ * like that figure priced.
+ *
+ * @param {{price:number|null, period:string|null}|null} home  the average sale,
+ *   as `scripts/loan-example.mjs` reads it at build
+ * @param {object} a  the calculator's own arguments; what it asks for is
+ *   replaced, and the rate, the term and the limits stay the page's
+ */
+export function loanExample(home, a) {
+  const answered = a.ask === "borrow" ? a.payment !== null || a.netIncome > 0 : a.amount !== null;
+  if (answered || !(home?.price > 0) || !home.period) return null;
+  const price = Math.round(home.price);
+  const minDownPct = a.limits?.minDownPaymentPct ?? 15;
+  const amount = Math.round(price * (1 - minDownPct / 100));
+  const loan = loanPanel({ ...a, ask: "pay", amount, netIncome: null, price });
+  return loan.missing ? null : { price, period: home.period, minDownPct, loan };
+}
+
+/** Our line on what a payment may take of net pay, never БНБ's. */
+const linePctOf = (limits) => limits?.prudentDstiPct ?? 30;
 
 /**
  * The payment as a share of net income, against our line and БНБ's ceiling.
@@ -126,7 +162,7 @@ export function loanPanel(a) {
 function shareOfNet(payment, net, limits) {
   if (!(net > 0)) return null;
   const pct = (100 * payment) / net;
-  const linePct = limits?.prudentDstiPct ?? 30;
+  const linePct = linePctOf(limits);
   const ceilingPct = limits?.dstiMaxPct ?? 50;
   const verdict = lineVerdict(pct, linePct);
   return {

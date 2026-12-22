@@ -92,31 +92,39 @@ test("the fixation table adds up to the whole of new lending", { skip }, async (
 });
 
 test(
-  "what money costs is drawn dearest first, with a deposit at the bottom",
+  "what borrowing costs is drawn dearest first, and what the bank pays apart from it",
   { skip },
   async () => {
     // The section's whole argument is the ordering: a card rate means little
     // until it is under one number and over another. A payload arriving in a
     // different order, or a deposit rendered among the borrowing rows, loses it.
+    // Each row also says its rate as euro on a thousand, a tenth of the rate.
     await withApp(async (page, errors) => {
       // `figure` is a Node function and `evaluateAll` runs in the page, so the
       // text crosses the boundary and the parse happens on this side.
-      const drawn = await page.locator("main.credit #other .stat").evaluateAll((els) =>
-        els.map((el) => ({
-          raw: el.querySelector("strong")?.textContent ?? "",
-          pays: el.classList.contains("pays"),
-        }))
-      );
-      const rows = drawn.map((r) => ({ pct: figure(r.raw), pays: r.pays }));
-      assert.equal(rows.length, 5, `the section drew ${rows.length} products, expected 5`);
-      const lending = rows.filter((r) => !r.pays);
-      const deposits = rows.filter((r) => r.pays);
-      assert.equal(deposits.length, 2);
+      const read = (at) =>
+        page.locator(`main.credit ${at} .stat`).evaluateAll((els) =>
+          els.map((el) => ({
+            raw: el.querySelector("strong")?.textContent ?? "",
+            euro: el.querySelector(".qty")?.textContent ?? "",
+            pays: el.classList.contains("pays"),
+          }))
+        );
+      const lending = (await read("#other")).map((r) => ({ ...r, pct: figure(r.raw) }));
+      const deposits = (await read("#deposits")).map((r) => ({ ...r, pct: figure(r.raw) }));
+      assert.equal(lending.length, 3, `the section drew ${lending.length} products, expected 3`);
+      assert.ok(!lending.some((r) => r.pays), "a deposit is drawn among what borrowing costs");
       assert.deepEqual(
         lending.map((r) => r.pct),
         [...lending.map((r) => r.pct)].sort((a, b) => b - a),
         "the borrowing rows are not in descending order"
       );
+      for (const row of lending) {
+        const said = Number(/^\d+/.exec(row.euro.trim())?.[0]);
+        assert.equal(said, Math.round(10 * row.pct), `${row.raw} is said to cost «${row.euro}»`);
+      }
+      assert.equal(deposits.length, 3, "a new deposit, the old ones and the current account");
+      assert.equal(deposits.filter((r) => r.pays).length, 1, "the one a reader can still open");
       assert.ok(
         deposits.every((d) => d.pct < Math.min(...lending.map((r) => r.pct))),
         "a deposit is paying more than the cheapest thing on the page costs"
@@ -200,7 +208,7 @@ test("the fixation curve is drawn against the whole 0-100%", { skip }, async () 
   // The share has never been below 84%. An axis cropped to its own range draws
   // the 2022 dip as the country giving up on floating rates, which is the one
   // reading this section may not produce — and the caption has to keep saying
-  // the share is of VOLUME, since a reader takes it for a count of contracts.
+  // the share is of the MONEY, since a reader takes it for a count of contracts.
   await withApp(async (page, errors) => {
     const labels = await page
       .locator("main.credit #fixation .chart .yaxis .plot-tick")
@@ -210,7 +218,7 @@ test("the fixation curve is drawn against the whole 0-100%", { skip }, async () 
     assert.equal(Math.min(...values), 0, `the fixation axis starts at ${Math.min(...values)}%`);
     assert.equal(Math.max(...values), 100, `the fixation axis ends at ${Math.max(...values)}%`);
     const caption = await page.locator("main.credit #fixation .note").innerText();
-    assert.match(caption, /обема|volume/);
+    assert.match(caption, /дял от сумите, а не от броя/);
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/credit/");
 });
@@ -431,14 +439,16 @@ test("the loan calculator answers at the published rate, line by line", { skip }
       await page.locator(".answer .receipt tbody tr").nth(4).locator("td").innerText()
     );
     assert.ok(Math.abs(interest - (total - 100000)) < 0.011, `the interest line is ${interest}`);
-    // Under the box and on the receipt the rate is named as the effective one
-    // it is, beside the contract rate it comes to: 12 × ((1 + x)^(1/12) − 1).
+    // The receipt names the published rate as the average it is, beside the
+    // rate a contract would state for it: 12 × ((1 + x)^(1/12) − 1). Under the
+    // box stands which of an offer's two numbers belongs in it.
     const contract = 1200 * ((1 + PUBLISHED_RATE / 100) ** (1 / 12) - 1);
+    const named = await rateRow(page);
+    assert.match(named, /^Лихва, средната за/);
+    assert.match(named, new RegExp(`договор: ${contract.toFixed(2).replace(".", ",")}%`));
     const kind = await rateKind(page);
-    assert.match(kind, /ефективна/, `the line under the box: «${kind}»`);
-    assert.ok(kind.includes(`${contract.toFixed(2).replace(".", ",")}% по договор`), kind);
+    assert.match(kind, /а не ГПР/, `the line under the box: «${kind}»`);
     assert.doesNotMatch(kind, /делена на 12/);
-    assert.match(await rateRow(page), /^Ефективна лихва/);
     // The split under it reads year by year from the keyboard, the newest
     // year first, and every column is one year.
     const pane = page.locator(".split-fig svg.pane");
@@ -451,6 +461,93 @@ test("the loan calculator answers at the published rate, line by line", { skip }
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/credit/");
 });
+
+test("the page opens on a worked example that gives way to the first digit", { skip }, async () => {
+  // P7 keeps the box empty and nothing here may fill it for the reader, so
+  // what stands in the answer is labelled, priced from a published figure and
+  // gone the moment there is a sum of theirs to answer.
+  await withApp(async (page, errors) => {
+    assert.equal(await page.inputValue("#crAmount"), "");
+    const eg = page.locator(".answer .eg");
+    const label = await eg.innerText();
+    assert.match(label, /^Пример:/);
+    const loan = Number(label.replace(/\D/g, ""));
+    // Read back off the page rather than off the payload: the price, the least
+    // own money and the loan are three figures on one screen that must agree.
+    const price = figure(await page.locator(".answer .note a[href*='/market/']").innerText());
+    const limits = lendingLimitsOn(published("mortgage"), sofiaDay(Date.now()));
+    assert.equal(loan, Math.round((price * (100 - limits.minDownPaymentPct)) / 100));
+    assert.ok(Math.abs((await answer(page)) - annuity(loan, PUBLISHED_RATE, 25)) < 0.006);
+    // Pay alone says nothing of a loan nobody asked for, and says what does.
+    await page.fill("#crNet", "1500");
+    assert.equal(await page.locator(".answer .meter").count(), 0);
+    assert.equal(await page.locator(".answer .empty [data-jump]").count(), 1);
+    await page.locator(".answer [data-jump]").first().click();
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "crAmount");
+    await page.keyboard.press("5");
+    assert.equal(await eg.count(), 0, "the example is still labelled over the reader's own sum");
+    assert.ok(Math.abs((await answer(page)) - annuity(5, PUBLISHED_RATE, 25)) < 0.006);
+    // Emptied, the box is as it was found; unreadable, it is not answered.
+    await page.fill("#crAmount", "");
+    assert.equal(await eg.count(), 1);
+    await page.fill("#crAmount", "сто хиляди");
+    assert.equal(await eg.count(), 0);
+    assert.equal(await page.locator(".answer .figure").count(), 0);
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/credit/");
+});
+
+test("what a rise costs is on show for one, two and three points", { skip }, async () => {
+  await withApp(async (page, errors) => {
+    await page.fill("#crAmount", "100000");
+    const rows = await page.locator(".answer #rise li").evaluateAll((els) =>
+      els.map((el) => ({
+        rate: el.querySelector(".at").textContent,
+        pay: el.querySelector("b").textContent,
+        extra: el.querySelector(".extra")?.textContent ?? null,
+      }))
+    );
+    assert.equal(rows.length, 4, "today's rate and three above it");
+    const now = annuity(100000, PUBLISHED_RATE, 25);
+    rows.forEach((row, plus) => {
+      const pay = annuity(100000, PUBLISHED_RATE + plus, 25);
+      assert.ok(Math.abs(figure(row.rate) - (PUBLISHED_RATE + plus)) < 0.005, row.rate);
+      assert.ok(Math.abs(figure(row.pay) - pay) < 0.006, `${row.rate}: ${row.pay}, not ${pay}`);
+      if (plus === 0) return assert.equal(row.extra, null);
+      const [monthly, inAll] = row.extra.split("на месец,");
+      assert.ok(Math.abs(figure(monthly) - (pay - now)) < 0.006, row.extra);
+      assert.ok(Math.abs(figure(inAll) - (pay - now) * 300) < 0.51, row.extra);
+    });
+    // P5: nothing here is a forecast, and the reader is told so where it is.
+    assert.match(await page.locator(".answer #rise .note").innerText(), /а не прогноза/);
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/credit/");
+});
+
+test(
+  "asked how much, pay alone answers at the 30% line and passes no verdict",
+  { skip },
+  async () => {
+    const limits = lendingLimitsOn(published("mortgage"), sofiaDay(Date.now()));
+    await withApp(async (page, errors) => {
+      await page.locator(".ask .side .segbtn").nth(1).click();
+      assert.equal(await page.locator(".answer .eg").count(), 1, "neither box is filled yet");
+      await page.fill("#crNet", "1500");
+      const carried = (1500 * limits.prudentDstiPct) / 100;
+      const want = (100000 * carried) / annuity(100000, PUBLISHED_RATE, 25);
+      assert.ok(Math.abs((await answer(page)) - want) < 0.02, `${await answer(page)}, not ${want}`);
+      assert.match(
+        await page.locator(".answer .figure .k").innerText(),
+        new RegExp(`${limits.prudentDstiPct}% от дохода`)
+      );
+      // The payment came from the line, so "at the line" is no finding about it.
+      assert.equal(await page.locator(".answer .said b").count(), 0);
+      await page.fill("#crPayment", "600");
+      assert.equal(await page.locator(".answer .said b.over").count(), 1);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/credit/");
+  }
+);
 
 test("a loan too small for whole-euro gridlines still gets its answer", { skip }, async () => {
   // A year of a 15 € loan is under a euro, so several gridlines round to the
@@ -495,8 +592,7 @@ test("the two questions invert each other, at either kind of rate", { skip }, as
     assert.ok(Math.abs((await answer(page)) - 445.0996) < 0.006, `${await answer(page)}`);
     const kind = await rateKind(page);
     assert.match(kind, /делена на 12/, `the line under the box: «${kind}»`);
-    assert.doesNotMatch(kind, /ефективна/);
-    assert.match(await rateRow(page), /^Лихва по договор/);
+    assert.match(await rateRow(page), /^Лихвата по твоя договор/);
     await inverts(page, "at the reader's own rate");
     await page.fill("#crRate", "3,1");
     assert.ok(Math.abs((await answer(page)) - annuity(100000, 3.1, 25, "nominal")) < 0.006);
@@ -504,7 +600,7 @@ test("the two questions invert each other, at either kind of rate", { skip }, as
     await page.locator(".ask button.back").click();
     assert.equal(figure(await page.inputValue("#crRate")), PUBLISHED_RATE);
     assert.ok(Math.abs((await answer(page)) - annuity(100000, PUBLISHED_RATE, 25)) < 0.006);
-    assert.match(await rateKind(page), /ефективна/);
+    assert.match(await rateRow(page), /^Лихва, средната за/);
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/credit/");
 });

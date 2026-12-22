@@ -262,6 +262,8 @@ export function creditLimits(mortgage) {
   return {
     ltvMaxPct: l.ltv_max_pct ?? null,
     minDownPaymentPct: l.min_down_payment_pct ?? null,
+    // The same limit as money, on a round price a reader can scale to theirs.
+    minDownOn100k: Number.isFinite(l.min_down_payment_pct) ? 1000 * l.min_down_payment_pct : null,
     dstiMaxPct: l.dsti_max_pct ?? null,
     maturityMaxYears: l.maturity_max_years ?? null,
     observedDstiPct: l.observed_weighted_avg_dsti_pct ?? null,
@@ -540,6 +542,13 @@ export function creditProducts(credit) {
         key,
         isDeposit: key.startsWith("deposit"),
         rate: sourced(block.value_pct, block),
+        // What a thousand euro owed for a whole year costs. An effective rate
+        // is that figure as a percentage, so this is ours only in the unit. A
+        // deposit gets none: the reader keeps it less the tax on interest.
+        yearOn1000Eur:
+          Number.isFinite(block.value_pct) && !key.startsWith("deposit")
+            ? 10 * block.value_pct
+            : null,
         aprcPct: Number.isFinite(block.aprc_pct) ? block.aprc_pct : null,
         aprcSourceUrl: block.aprc_source_url ?? null,
         monthlyVolumeEurM: Number.isFinite(block.monthly_volume_eur_m)
