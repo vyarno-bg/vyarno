@@ -51,7 +51,7 @@ function namedBy(script) {
   );
 }
 
-const RUNNERS = ["verify:math", "test:render"];
+const RUNNERS = ["verify:math", "test:render", "verify:dates"];
 const named = new Map();
 for (const runner of RUNNERS) {
   for (const file of namedBy(runner)) named.set(file, runner);
@@ -68,7 +68,8 @@ test("every suite in scripts/ is named by a runner in package.json", () => {
     [],
     `${missing.join(", ")} exists but no npm script runs it — a suite left out of ` +
       `the argument list runs never, and every count downstream still reports green. ` +
-      `Add it to "verify:math", or to "test:render" if it needs a browser.`
+      `Add it to "verify:math", to "test:render" if it needs a browser, or to ` +
+      `"verify:dates" if only the calendar can turn it green.`
   );
 });
 

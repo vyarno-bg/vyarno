@@ -45,8 +45,8 @@
 # CONTRIBUTING.md §"Who a commit is from" is what to do about it.
 #
 # A sixth job, `calendar`, is required by nothing and left out here: it asks what
-# the payroll table owes today's date, which no change under review can answer
-# for. `pytest -m calendar` in `pipeline/` is the same question.
+# the tree owes the date, which no change under review can answer for.
+# `pytest -m calendar` in `pipeline/` and `npm run verify:dates` in `site/`.
 #
 #   make setup     once, after cloning
 #   make check     everything CI runs
