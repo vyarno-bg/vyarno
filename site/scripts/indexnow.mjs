@@ -68,8 +68,7 @@ export function wordsOf(html) {
   const text = html
     .replace(/<(script|style)\b[\s\S]*?<\/\1>/g, " ")
     .replace(/<span class="build\b[^>]*>[^<]*<\/span>/g, " ")
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<[^>]+>/g, " ");
+    .replace(/<!--[\s\S]*?-->|<[^>]+>/g, " ");
   return `${description} ${text}`.replace(/\s+/g, " ").trim();
 }
 

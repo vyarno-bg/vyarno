@@ -15,7 +15,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { get } from "svelte/store";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -179,7 +179,7 @@ function sources(dir = SRC) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) return entry.name === "worker" ? [] : sources(path);
     return /\.(js|svelte)$/.test(entry.name)
-      ? [[path.slice(SRC.length + 1), blankComments(readFileSync(path, "utf8"))]]
+      ? [[relative(SRC, path).replaceAll(sep, "/"), blankComments(readFileSync(path, "utf8"))]]
       : [];
   });
 }

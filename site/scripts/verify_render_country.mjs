@@ -1323,7 +1323,14 @@ test("the 100 € and the basket are drawn to the figures beside them", { skip }
 });
 
 test("at 320px and 200% text, every note open, nothing scrolls sideways", { skip }, async () => {
-  for (const path of ["/how/", "/en/how/"]) {
+  // And with the web font held back, when the page is drawn in the wider spare.
+  const held = (page) => page.route("**/*.woff2", () => {});
+  for (const [path, before] of [
+    ["/how/", null],
+    ["/en/how/", null],
+    ["/how/", held],
+    ["/en/how/", held],
+  ]) {
     await withApp(
       async (page, errors) => {
         await page.addStyleTag({ content: "html { font-size: 200% }" });
@@ -1340,11 +1347,13 @@ test("at 320px and 200% text, every note open, nothing scrolls sideways", { skip
           });
           return at.slice(1).filter((r, i) => r.left < at[i].right - 0.5).length;
         });
-        assert.equal(run, 0, `${path}: ${run} of the ten figures run into the next`);
+        const where = `${path}${before ? " before its font" : ""}`;
+        assert.equal(run, 0, `${where}: ${run} of the ten figures run into the next`);
         assert.deepEqual(errors, [], errors.join(" | "));
       },
       path,
-      { viewport: { width: 320, height: 740 }, isMobile: true, hasTouch: true }
+      { viewport: { width: 320, height: 740 }, isMobile: true, hasTouch: true },
+      before
     );
   }
 });

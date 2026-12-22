@@ -2417,11 +2417,16 @@
     padding-top: 6px;
     /* Ten figures share a phone's width, so a raised font size stops where they
        would run together; the table in the note has them at any size. */
-    font-size: min(var(--fs-fine), 3.4vw);
+    --most: 3.4vw;
+    font-size: min(var(--fs-fine), var(--most));
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     line-height: 1.25;
     color: var(--ink);
+  }
+  /* «2,021» is a comma wider than «2021», more so before the font arrives. */
+  :global(html[data-lang="en"]) .pay {
+    --most: 3.1vw;
   }
   .pay small {
     font-size: min(var(--fs-micro), 3.4vw);
