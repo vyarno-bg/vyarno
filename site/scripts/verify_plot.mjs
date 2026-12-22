@@ -45,6 +45,7 @@ import {
   tickAt,
   niceTicks,
   yearTicks,
+  spreadLabels,
   sparkY,
   pathOf,
 } from "../src/lib/plot.js";
@@ -441,7 +442,32 @@ test("a long series is thinned rather than smeared", () => {
     const ticks = yearTicks(series, 600);
     assert.ok(ticks.length <= 6 || years > 150, `${years} years drew ${ticks.length} labels`);
     assert.ok(ticks.length >= 1, `${years} years drew no label at all`);
+    // A chart in a desk's column of words is narrower than a phone's plot, and
+    // still ends on the newest year.
+    const few = yearTicks(series, 600, 3);
+    assert.ok(few.length <= 3 || years > 60, `${years} years drew ${few.length} labels of 3`);
+    assert.deepEqual(few.at(-1), ticks.at(-1));
   }
+});
+
+test("the labels at the ends of two close lines are moved apart, in the lines' order", () => {
+  // Two lines that finish together are what these charts are drawn to show, and
+  // their labels at their own heights are one smear. Reversed instead of moved,
+  // each figure would stand at the end of the other line.
+  const at = (labels) => labels.map((l) => l.at);
+  const far = [
+    { name: "low", at: 80 },
+    { name: "high", at: 10 },
+  ];
+  assert.deepEqual(
+    spreadLabels(far, 15).map((l) => l.name),
+    ["high", "low"]
+  );
+  assert.deepEqual(at(spreadLabels(far, 15)), [10, 80], "labels with room were moved");
+  assert.deepEqual(at(spreadLabels([{ at: 42 }, { at: 40 }], 15)), [40, 55]);
+  // Near the foot there is no room below, so the stack moves up instead.
+  assert.deepEqual(at(spreadLabels([{ at: 97 }, { at: 95 }, { at: 96 }], 15)), [70, 85, 100]);
+  assert.equal(far[0].at, 80, "the caller's own labels were moved");
 });
 
 test("a series with no readable period gets no axis rather than a wrong one", () => {

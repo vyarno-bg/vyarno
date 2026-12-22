@@ -1,9 +1,10 @@
 <!--
-  The figure as a file and as a line to cite it by, inside the source line it
-  belongs to (`reuse.js` decides which figures may go, and `eurostatFile` there
-  builds the file and the line from the page's description of its table). The citation shows once asked for and stays on the page,
-  since a refused clipboard leaves the reader nothing to paste; it is a live
-  region, so the copy is announced.
+  The figure as a file and as a line to cite it by, at the end of the source line
+  it belongs to (`reuse.js` decides which figures may go, and `eurostatFile`
+  there builds the file and the line from the page's description of its table).
+  The citation shows once asked for and stays on the page, since a refused
+  clipboard leaves the reader nothing to paste; it is a live region, so the copy
+  is announced.
 
   In `lib/` because `/market/` and `/how/` both offer Eurostat's figures this
   way, and one pair of buttons is what a reader learns once.
@@ -40,53 +41,59 @@
 </script>
 
 <span class="takeaway">
-  <button type="button" class="take tap" onclick={save}>
-    <span class="l-bg">{COPY.mktCsv.bg}</span>
-    <span class="l-en">{COPY.mktCsv.en}</span>
-  </button>
-  <button type="button" class="take tap" onclick={copy}>
-    {#if copied === file}
-      <span class="l-bg">{COPY.mktCited.bg}</span>
-      <span class="l-en">{COPY.mktCited.en}</span>
-    {:else}
-      <span class="l-bg">{COPY.mktCite.bg}</span>
-      <span class="l-en">{COPY.mktCite.en}</span>
-    {/if}
-  </button>
+  <span class="takes">
+    <button type="button" class="take tap" onclick={save}>
+      <span class="l-bg">{COPY.takeTable.bg}</span>
+      <span class="l-en">{COPY.takeTable.en}</span>
+    </button>
+    <button type="button" class="take tap" onclick={copy}>
+      {#if copied === file}
+        <span class="l-bg">{COPY.mktCited.bg}</span>
+        <span class="l-en">{COPY.mktCited.en}</span>
+      {:else}
+        <span class="l-bg">{COPY.mktCite.bg}</span>
+        <span class="l-en">{COPY.mktCite.en}</span>
+      {/if}
+    </button>
+  </span>
   <span class="cited" aria-live="polite">{cited === file ? cite($lang) : ""}</span>
 </span>
 
 <style>
-  /* A row of its own under the publisher the file came from, styled as the
-     numbers' disclosure is, since both take the figure further, and grown to
-     a thumb the same way. */
-  .takeaway {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 20px;
-    margin-top: 2px;
+  /* In the line it belongs to rather than in a row under it: a source, a file
+     and a citation are one quiet line under a figure. */
+  .takes {
+    display: inline-flex;
+    gap: 14px;
+  }
+  /* An em space off the source: at a wrap it hangs on the line above, where a
+     margin would indent the buttons. */
+  .takeaway::before {
+    content: "\2003";
   }
   .take {
-    font: inherit;
-    color: var(--real-ink);
-    background: none;
+    padding: 0;
     border: 0;
-    padding: 2px 0;
+    background: none;
+    color: var(--real-ink);
+    font: inherit;
+    white-space: nowrap;
     cursor: pointer;
   }
   .take:hover {
     color: var(--ink);
   }
+  /* What the buttons' thumb-sized areas reach over is a table's disclosure on
+     `/how/`, right under the line. */
   @media (pointer: coarse) {
-    .take {
-      min-height: 44px;
+    .takes {
+      margin-bottom: 14px;
     }
   }
   /* One tap selects the whole line, and its address breaks anywhere rather
      than pushing a phone sideways. */
   .cited {
-    flex-basis: 100%;
+    display: block;
     color: var(--ink-2);
     user-select: all;
     overflow-wrap: anywhere;

@@ -104,3 +104,85 @@
   padding-bottom: 8px;
   color: var(--muted);
 }
+
+/**
+ * A long table of short rows: every city, every member state, every област.
+ *
+ * One table and one set of rows, laid out for the room its box has. Wide, the
+ * rows run down two columns and the head is drawn over both, so thirty rows
+ * take the height of fifteen. Narrow, the rows a page marks `.far` fold behind
+ * one button (`Market.svelte#listTable`). It never scrolls in a box of its own
+ * height: a table cut through the middle of a row reads as broken.
+ *
+ * The page gives `--rows`, half its row count, and `--cols`, the grid each row
+ * is laid on.
+ */
+.fig-table tr.again,
+.abreast .rest {
+  display: none;
+}
+@media screen {
+  .scroll.abreast {
+    container-type: inline-size;
+  }
+  @container (min-width: 40rem) {
+    .abreast .fig-table,
+    .abreast caption {
+      display: block;
+    }
+    .abreast thead,
+    .abreast tbody {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 2.5rem;
+    }
+    .abreast tbody {
+      grid-auto-flow: column;
+      grid-template-rows: repeat(var(--rows), auto);
+    }
+    /* The rule is the row's: on a grid the cells of one row end at different
+       heights, and a rule drawn by each would step. */
+    .abreast .fig-table tr,
+    .abreast .fig-table tr.again {
+      display: grid;
+      grid-template-columns: var(--cols);
+      column-gap: 10px;
+      align-items: baseline;
+      padding-right: 6px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .abreast .fig-table thead tr {
+      align-items: end;
+      border-bottom: 2px solid var(--line);
+    }
+    .scroll.abreast .fig-table th,
+    .scroll.abreast .fig-table td {
+      border-bottom: 0;
+      padding-right: 0;
+    }
+  }
+}
+/* Only where a script can unfold it: a reader without one gets every row. */
+@media screen and (scripting: enabled) {
+  @container (max-width: 39.99rem) {
+    .abreast:not(.whole) tr.far:not(:target) {
+      display: none;
+    }
+    .abreast .rest {
+      display: block;
+    }
+  }
+}
+.abreast .rest {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 16px;
+  border: 1px solid var(--control-line);
+  border-radius: 999px;
+  background: none;
+  color: var(--real-ink);
+  font: inherit;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  cursor: pointer;
+}
