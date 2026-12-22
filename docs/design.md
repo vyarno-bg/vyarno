@@ -225,12 +225,15 @@ desk, the area is cut to the row's own pitch instead, and
 `verify_render_layout.mjs` §"every control on the calculator answers a click on
 its own middle" is what notices one that is not.
 
-**A «↗» standing alone is a control**, in a column or beside a name: the column
-is a thumb wide and the link a block that wide (`card.css`'s `.vlink`,
-`tokens.css`'s `td.lnk`), so its hit area is its column and never spills onto
-the name's «↓» beside it.
+**A source link standing alone is a chain link, never an arrow, and it is a
+control.** `tokens.css`'s `.src-mark` draws it. An arrow pointing up beside
+«−3,2%» says the price rose, and one pointing down after «Транспорт и гориво»
+says fuel got cheaper, so an arrow stands only after a link's own words, where
+it can point nowhere but out. In a column or beside a name, the column is a
+thumb wide and the link a block that wide (`card.css`'s `.vlink`, `tokens.css`'s
+`td.lnk`), so its hit area is its column and never spills onto the name.
 
-Out of the rule: a link inside running text, which is text, a «↗» closing a
+Out of the rule: a link inside running text, which is text, a mark closing a
 paragraph included, and a rail's width, since it is seized along its length.
 `verify_render_layout.mjs` §"every control on every page takes a thumb" measures
 the rest where a finger lands, on every route in both languages.

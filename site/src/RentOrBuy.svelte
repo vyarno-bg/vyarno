@@ -515,7 +515,7 @@
                 rel="noopener"
                 aria-label={t(COPY.dealRateSrcK, $lang)}
               >
-                ↗
+                <span class="src-mark"></span>
               </a>
             {:else}
               {t(COPY.crdRateNone, $lang)}
@@ -565,7 +565,7 @@
                 rel="noopener"
                 aria-label={t(COPY.rbSaveSrcK, $lang)}
               >
-                ↗
+                <span class="src-mark"></span>
               </a>
             </div>
           {/if}

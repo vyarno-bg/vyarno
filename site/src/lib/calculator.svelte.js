@@ -1331,7 +1331,7 @@ export class Calculator {
   ranks = $derived(earnerRanks({ nets: this.nets, ladder: this.ladder }));
   /** The span the row's corner states when there is more than one earner. */
   rankRange = $derived(earnerRankRange(this.ranks));
-  // Provenance for the percentile-card source line (same ↗-link contract as
+  // Provenance for the percentile-card source line (same source-link contract as
   // the basket cards). SHAPE = Eurostat SES; LEVEL = НСИ's national average.
   salaryShapeUrl = $derived(this.data.salaryDist?.shape?.source_url ?? "");
   salaryShapeYear = $derived(this.data.salaryDist?.shape?.ref_year ?? "");
@@ -1502,7 +1502,7 @@ export class Calculator {
   rateForDivision = (i) => divisionRate(this.categories[i], this.splits[i], this.anchor);
 
   /**
-   * Human-facing Eurostat link for a HICP category's ↗.
+   * Human-facing Eurostat link for a HICP category's row.
    *
    * Points at the published JSON-stat dissemination extract for this exact
    * COICOP + BG — the same `api_url`/`api_url_index` the publish-time link

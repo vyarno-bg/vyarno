@@ -259,6 +259,8 @@
     flex: 1 1 8.5rem;
     min-width: 0;
   }
+  /* The figure stands beside the words that say what it counts, under the
+     name: on the name's own line it reads as a figure for all of it. */
   .lead {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -308,8 +310,14 @@
     line-height: 1.4;
     color: var(--ink-2);
   }
-  .lead .sub {
+  .lead b {
     grid-column: 1 / -1;
+  }
+  .lead .sub {
+    grid-area: 2 / 1;
+  }
+  .lead .v {
+    grid-area: 2 / 2;
   }
   .flag,
   .soon {

@@ -62,7 +62,7 @@ const ESTAT_DATASET_FALLBACK =
   "https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_minr/default/table?lang=en";
 
 /**
- * The "↗" verify link for one HICP row, pointing at the extract that actually
+ * The verify link for one HICP row, pointing at the extract that actually
  * contains the number shown beside it.
  *
  * `unit` follows the anchor, not the row: at the "last 12 months" anchor the

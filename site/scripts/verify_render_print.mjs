@@ -105,7 +105,7 @@ test("every source address prints, once, at the first link to it", { skip }, asy
   // stylesheet, over the links the sheet carries, in the order it carries them.
   // Not `/sdelka/` and not `/kalendar/`, which link no address twice.
   // `/ceni/` does once a row's story is open, whose link in words is the
-  // extract its row's «↗» already printed.
+  // extract its row's link already printed.
   for (const [path, floor] of [
     ["/market/", 20],
     ["/", 20],
@@ -115,10 +115,11 @@ test("every source address prints, once, at the first link to it", { skip }, asy
     ["/evropa/", 6],
   ]) {
     await withApp(async (page, errors) => {
+      // The served markup prints too, and mounting under it draws every link again.
+      if (path !== "/") await page.waitForSelector("#app[data-live]", { state: "attached" });
       if (path === "/") await page.locator("#inSalary").fill("1850");
       if (path === "/salary/") await page.locator("#salPay").fill("1850");
       if (path === "/ceni/") {
-        await page.waitForFunction(() => "live" in document.getElementById("app").dataset);
         await searchPrices(page, "хляб");
         await page.locator("table.plist tbody.ref button.opens").click();
       }

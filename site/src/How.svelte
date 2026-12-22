@@ -205,7 +205,7 @@
   const ESTAT_UNEMPLOYMENT_URL =
     "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?geo=BG&s_adj=SA&sex=T&age=TOTAL&unit=PC_ACT&sinceTimePeriod=2000-01";
   // The shares in the basket table's own column. Their cube is not the rates'
-  // — a row's ↗ is a `prc_hicp_minr` query and returns no weight — so this is
+  // — a row's source link is a `prc_hicp_minr` query and returns no weight — so this is
   // the one place on the page `prc_hicp_iw` is reachable from.
   const ESTAT_WEIGHTS_URL =
     "https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_iw/default/table?lang=en";
@@ -1170,7 +1170,7 @@
                         d: $lang === "bg" ? cat.bg_name : cat.en_name,
                       })}
                     >
-                      ↗
+                      <span class="src-mark"></span>
                     </a>
                   </td>
                 </tr>
@@ -1179,7 +1179,7 @@
           </table>
         </div>
         <!-- **The caption is the share column's citation and nothing else is.**
-             The rises are `prc_hicp_minr` and every row carries its own ↗ into
+             The rises are `prc_hicp_minr` and every row carries its own link into
              it; the shares are `prc_hicp_iw`, which no row links because no row
              is a query for it. -->
         <p class="cap">

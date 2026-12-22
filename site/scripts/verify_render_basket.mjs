@@ -721,7 +721,7 @@ test("the basket fits a 360px column, chips and all", { skip }, async () => {
 
   // At 200% text a name beside the figures had 50px and broke inside its
   // words, «лека / рств / а». The figures take a line of their own instead,
-  // and stay a column the thirteen rows are read down, against the «↗»
+  // and stay a column the thirteen rows are read down, against the link
   // column at the row's edge; at the size the page is set in they stay beside
   // the name, where the row is one line shorter.
   for (const lang of ["bg", "en"]) {
@@ -765,7 +765,7 @@ test("the basket fits a 360px column, chips and all", { skip }, async () => {
         assert.deepEqual(
           edges,
           ["0/0"],
-          `${lang}: the figures end short of the «↗», and the «↗» short of the row (${edges.join(", ")})`
+          `${lang}: the figures end short of the link, and the link short of the row (${edges.join(", ")})`
         );
         assert.deepEqual(errors, [], errors.join(" | "));
       },

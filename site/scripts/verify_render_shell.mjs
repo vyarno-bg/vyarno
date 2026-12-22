@@ -1799,7 +1799,7 @@ test(
     // Where a control draws words and is also given a name, the name contains
     // them. A control that draws no word at all needs a name that has one: the
     // basket's thirteen «+» were announced as "plus" and the country page's
-    // thirteen «↗» as an arrow, with nothing saying which group or which row.
+    // thirteen source links as an arrow, with nothing saying which group or which row.
     for (const path of [
       "/",
       "/how/",
@@ -1828,7 +1828,7 @@ test(
         await withApp(async (page, errors) => {
           // A search, so the button that clears it is drawn.
           if (path === "/ceni/") await searchPrices(page, "хляб");
-          // A price and a loan, so the receipt's rate line and its «↗» are drawn.
+          // A price and a loan, so the receipt's rate line and its link are drawn.
           if (path === "/sdelka/") {
             await page.locator("#dealPrice").fill("150000");
             await page
@@ -1838,14 +1838,14 @@ test(
             await page.waitForTimeout(300);
           }
           // A loan, a pay and a price, so the answer, its chart and the
-          // published rate's «↗» are all drawn.
+          // published rate's link are all drawn.
           if (path === "/credit/") {
             await page.locator("#crAmount").fill("100000");
             await page.locator("#crNet").fill("1200");
             await page.locator("#crPrice").fill("110000");
             await page.waitForTimeout(300);
           }
-          const { wrong, unsaid, nameless } = await page.evaluate(() => {
+          const { wrong, unsaid, nameless, arrows } = await page.evaluate(() => {
             const en = document.documentElement.dataset.lang === "en";
             const drawn = [...document.querySelectorAll("[aria-label]")].filter(
               (el) => el.getClientRects().length && !el.closest('[aria-hidden="true"]')
@@ -1880,8 +1880,14 @@ test(
                 .filter((el) => !/\p{L}/u.test(written(el)))
                 .filter((el) => !/\p{L}/u.test(el.getAttribute("aria-label") ?? ""))
                 .map((el) => `<${el.tagName.toLowerCase()}> «${written(el)}»`),
+              // «Прясно мляко −3,2% ↗»: a link that is only an arrow, beside a
+              // figure, is the figure's direction to whoever reads it.
+              arrows: [...document.querySelectorAll("main a[href]")]
+                .filter((el) => el.getClientRects().length && /^[←-⇿]$/.test(written(el)))
+                .map((el) => el.getAttribute("aria-label")),
             };
           });
+          assert.deepEqual(arrows, [], `${prefix}${path}: a link drawn as an arrow alone`);
           assert.deepEqual(
             wrong,
             [],

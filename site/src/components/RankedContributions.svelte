@@ -110,8 +110,9 @@
     {#each shown as r (r.division.cp_code)}
       <div class="rankrow" class:down={r.contributionPp < 0}>
         <div class="rankhead">
-          <!-- Two destinations on one row, told apart by their glyph: ↓ goes
-               down this page, ↗ leaves for Eurostat. -->
+          <!-- Two destinations on one row: the name goes down this page, the
+               link mark leaves for Eurostat. No arrow on either, because an
+               arrow beside a price is read as the price's own direction. -->
           <button
             type="button"
             class="rk-to tap tap-up"
@@ -123,7 +124,7 @@
           >
             <span class="l-bg">{r.division.bg_name}</span><span class="l-en">
               {r.division.en_name}
-            </span><span class="to" aria-hidden="true">&nbsp;↓</span>
+            </span>
           </button>
           <span class="rv mono">{amount(r)}</span>
           <a
@@ -136,7 +137,7 @@
             })}
             title={r.division.eurostat_label ?? ""}
           >
-            ↗
+            <span class="src-mark"></span>
           </a>
         </div>
         <div class="track">
@@ -282,9 +283,9 @@
       min-height: 36px;
     }
   }
-  /* The name, its figure, and the «↗» in a column of its own a thumb wide
-     (`.vlink`), so a long name wraps inside its own track and never pushes
-     the link onto a line of its own or under the name's «↓». */
+  /* The name, its figure, and the source link in a column of its own a thumb
+     wide (`.vlink`), so a long name wraps inside its own track and never
+     pushes the link onto a line of its own. */
   .rankhead {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
@@ -293,10 +294,10 @@
     font-size: var(--fs-body);
     margin-bottom: 3px;
   }
-  /* The name, as a control that does not look like five controls: it carries
-     the affordance on the glyph alone, and the underline arrives on hover and
-     focus. The NAME gives way and never the figure, so the column the rows are
-     read down holds at 200% text. */
+  /* The name, as a control that does not look like five controls: a thin rule
+     under it says it can be pressed, and hover and focus darken it. The NAME
+     gives way and never the figure, so the column the rows are read down holds
+     at 200% text. */
   .rk-to {
     justify-self: start;
     min-width: 0;
@@ -308,15 +309,16 @@
     border: 0;
     /* A button centres its text, which shows once a name wraps. */
     text-align: start;
+    text-decoration: underline;
+    text-decoration-color: var(--control-line);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
     cursor: pointer;
-  }
-  .rk-to .to {
-    color: var(--real-ink);
   }
   .rk-to:hover,
   .rk-to:focus-visible {
     color: var(--ink);
-    text-decoration: underline;
+    text-decoration-color: currentColor;
   }
   .rankhead .rv {
     color: var(--ink);

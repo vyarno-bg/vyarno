@@ -45,6 +45,9 @@
    container is not focusable by itself (`docs/seo.md`). What says it scrolls
    is the fading edge `tokens.css` gives every such box (`docs/design.md`). */
 .scroll {
+  /* Holds a table's own visually hidden words: placed against the page they
+     widen it by the part of the table that is scrolled out of sight. */
+  position: relative;
   overflow-x: auto;
   margin-top: 16px;
 }

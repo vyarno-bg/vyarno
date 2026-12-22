@@ -28,6 +28,7 @@
  */
 import { COPY, t } from "../content.js";
 import { PAYLOADS } from "../payloads.js";
+import { PRICE_NAMES } from "../price-names.js";
 import {
   dateLong,
   euro,
@@ -84,11 +85,16 @@ export const UNWATCHED = Object.freeze({
   "city-price": COPY.calWhyCityPrice,
 });
 
-/** The biggest riser since the euro, as `/ceni/` names it under its first rows. */
+/**
+ * The biggest riser since the euro, as `/ceni/` names it under its first rows.
+ * `of` is the one thing the figure is about: under the payload's own name
+ * alone, piped gas's +49,5% reads as what all prices did.
+ */
 function riser({ hicpItems = null }) {
-  const top = headlineMovers(priceList({ hicpItems }).rows, "euro").riser;
+  const top = headlineMovers(priceList({ hicpItems }, PRICE_NAMES).rows, "euro").riser;
   if (!top) return null;
   return {
+    of: both((lang) => top.name[lang]),
     value: both((lang) => percentSigned(top.change.euro, 1, lang)),
     what: both((lang) => t(COPY.calFigRiser, lang, { name: top.name[lang] })),
   };
@@ -99,6 +105,7 @@ function fastestGroup({ hicpCategories = null }) {
   const top = fastestRisingDivision(hicpCategories?.categories ?? []);
   if (!top || divisionRateState(top.annual_rate_pct) !== "up") return null;
   return {
+    of: both((lang) => top[`${lang}_name`]),
     value: both((lang) => `${number(top.annual_rate_pct, 1, lang)}%`),
     what: both((lang) => t(COPY.calFigFastest, lang, { name: top[`${lang}_name`] })),
   };
@@ -140,13 +147,12 @@ function childCare({ benefits = null }) {
   const law = benefitsRules({ benefits, today: "" });
   if (!law) return null;
   const { childCare: month, before } = law.later;
+  const from = (lang) => t(COPY.payrollFrom, lang, { from: dateLong(before.from, lang) });
   return {
     value: both((lang) => euro(month, lang, 2)),
-    what: both((lang) =>
-      before
-        ? t(COPY.calFigChildCareFrom, lang, { from: dateLong(before.from, lang) })
-        : COPY.calFigChildCare[lang]
-    ),
+    what: COPY.calFigChildCare,
+    // Its first day in place of the row's year, as the minimum wage has.
+    ...(before && { period: both(from) }),
   };
 }
 

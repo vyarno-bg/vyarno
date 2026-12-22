@@ -685,7 +685,7 @@
                     rel="noopener"
                     aria-label={t(COPY.prcCheck, $lang)}
                   >
-                    ↗
+                    <span class="src-mark"></span>
                   </a>
                 </td>
               </tr>
@@ -735,7 +735,7 @@
                       rel="noopener"
                       aria-label={t(COPY.prcCheck, $lang)}
                     >
-                      ↗
+                      <span class="src-mark"></span>
                     </a>
                   </td>
                 </tr>
@@ -843,7 +843,7 @@
                       rel="noopener"
                       aria-label={t(COPY.prcCheck, $lang)}
                     >
-                      ↗
+                      <span class="src-mark"></span>
                     </a>
                   </td>
                 </tr>
@@ -1494,7 +1494,7 @@
 
   /* On paper the list is the one the reader left: the rows the search kept,
      in the order and the window chosen. A row's address goes on a line of its
-     own under it, because its «↗» column is a thumb wide and an address set
+     own under it, because its link column is a thumb wide and an address set
      there is a ribbon over the rows below. A row the search hid keeps
      `hidden`, which a `display` here would undo. */
   @media print {

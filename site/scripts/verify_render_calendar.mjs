@@ -66,6 +66,9 @@ test("each row's figure is on the page its link opens, in both languages", { ski
             "The row's link promises the same figure on the page it opens; choose it " +
             "through that page's own view/ function (view/releases.js#LEADS)."
         );
+        // By the name that page gives it, or the reader looks for another row.
+        const of = row.figure.of?.[lang];
+        if (of) assert.ok(text.includes(plain(of)), `${path} does not name «${of}»`);
       }
       assert.deepEqual(errors, [], errors.join(" | "));
     }, path);

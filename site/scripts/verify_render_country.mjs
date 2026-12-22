@@ -1351,7 +1351,7 @@ test("at 320px and 200% text, every note open, nothing scrolls sideways", { skip
 
 test("on paper the pictures keep their colour and a row stays a row", { skip }, async () => {
   // Drawn in backgrounds, which a printer drops unless told; and each group's
-  // «↗» prints its address, which in a column a thumb wide ran 21 lines.
+  // link prints its address, which in a column a thumb wide ran 21 lines.
   await withApp(
     async (page, errors) => {
       await page.emulateMedia({ media: "print" });

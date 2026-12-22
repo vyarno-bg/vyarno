@@ -1090,12 +1090,12 @@ test("every control on every page takes a thumb", { skip }, async () => {
           };
           const found = [];
           const seen = new Set();
-          // A link drawn as «↗» alone is a target with no word around it, in a
+          // A link drawn as its mark alone is a target with no word around it, in a
           // column or beside a name. A link inside running text is a word of
           // its sentence, sized by the line it sits on (WCAG 2.5.8's inline
-          // exception), and so is a «↗» closing a paragraph: those stay out.
+          // exception), and so is a mark closing a paragraph: those stay out.
           const arrows = [...document.querySelectorAll("main a")].filter(
-            (a) => a.textContent.trim() === "↗" && !a.closest("p")
+            (a) => a.querySelector(".src-mark") && !a.textContent.trim() && !a.closest("p")
           );
           const controls = [
             ...document.querySelectorAll(
@@ -1155,7 +1155,7 @@ test("every control on every page takes a thumb", { skip }, async () => {
       { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
     );
   }
-  assert.ok(arrowsMeasured > 0, "no page drew a «↗» link alone, so none was measured");
+  assert.ok(arrowsMeasured > 0, "no page drew a source link alone, so none was measured");
 });
 
 test("every control on the calculator answers a click on its own middle", { skip }, async () => {

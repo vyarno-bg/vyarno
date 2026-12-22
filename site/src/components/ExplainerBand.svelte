@@ -81,8 +81,8 @@
             и НСИ сглобява от тях българския индекс. Единните европейски правила и проверката дали
             са спазени са на Евростат, който публикува резултата безплатно за всички. Това
             приложение не измисля цени: то копира официалните числа на Евростат и ти ги показва.
-            Затова до всяко число има връзка (иконата ↗) към точната таблица на източника му, за да
-            го провериш и ти.
+            Затова до всяко число има връзка (иконата <span class="src-mark"></span>) към точната
+            таблица на източника му, за да го провериш и ти.
           </span>
           <span class="l-en">
             Eurostat is the official statistics office of the European Union. The prices in Bulgaria
@@ -90,8 +90,9 @@
             Bulgarian statistics office, which builds Bulgaria's index from them. The one common
             European method, and the check that it was followed, are Eurostat's, and Eurostat
             publishes the result free for everyone. This app invents no prices: it copies Eurostat's
-            official numbers and shows them to you. That's why every figure carries a link (the ↗
-            icon) to the exact table at its source, so you can check it yourself.
+            official numbers and shows them to you. That's why every figure carries a link (the
+            <span class="src-mark"></span> icon) to the exact table at its source, so you can check it
+            yourself.
           </span>
         </p>
 
@@ -113,7 +114,7 @@
              with the numbers said in words before any ÷ appears.
 
              The figures here must stay recognisable against the published
-             payload: a reader who follows the ↗ link lands on the same index
+             payload: a reader who follows the row's link lands on the same index
              this paragraph is teaching them to read. -->
         <h3>
           <span class="l-bg">Какво е „индекс“?</span><span class="l-en">What is an “index”?</span>
@@ -122,20 +123,22 @@
           <span class="l-bg">
             Индексът е число, което следи цените на една група. Само по себе си то не значи нищо:
             значение има отношението между две негови стойности. Ако индексът на храната в края на
-            2020 г. е <b>115</b>, а днес е <b>184</b>, храната е с <b>60% по-скъпа</b> (184 ÷ 115 = 1,6).
-            Ако днес беше 150, поскъпването щеше да е 30%. Приложението прави точно това сравнение за
-            избрания от теб период: днешното число срещу числото за твоята година. Откъде тръгва всеки
-            индекс, няма значение: при делението изходната точка се съкращава, затова оставяме числата
-            такива, каквито ги публикува Евростат, и връзката ↗ до реда връща същите цифри.
+            2020 г. е <b>115</b>, а днес е <b>184</b>, храната е с <b>60% по-скъпа</b> (184 ÷ 115 =
+            1,6). Ако днес беше 150, поскъпването щеше да е 30%. Приложението прави точно това
+            сравнение за избрания от теб период: днешното число срещу числото за твоята година.
+            Откъде тръгва всеки индекс, няма значение: при делението изходната точка се съкращава,
+            затова оставяме числата такива, каквито ги публикува Евростат, и връзката
+            <span class="src-mark"></span> до реда връща същите цифри.
           </span>
           <span class="l-en">
             An index is a number that tracks one group's prices. On its own it means nothing: what
             means something is the ratio between two of its readings. If food's index at the end of
-            2020 was <b>115</b> and today it is <b>184</b>, food is <b>60% more expensive</b> (184 ÷ 115
-            = 1.6). Had today's been 150, the rise would be 30%. The app makes exactly that comparison
-            for the period you pick: today's number against the number for your year. Where each index
-            starts does not matter: the starting point cancels in the division, so we leave the numbers
-            exactly as Eurostat publishes them and the ↗ link on the row returns the same digits.
+            2020 was <b>115</b> and today it is <b>184</b>, food is <b>60% more expensive</b> (184 ÷
+            115 = 1.6). Had today's been 150, the rise would be 30%. The app makes exactly that
+            comparison for the period you pick: today's number against the number for your year.
+            Where each index starts does not matter: the starting point cancels in the division, so
+            we leave the numbers exactly as Eurostat publishes them and the
+            <span class="src-mark"></span> link on the row returns the same digits.
           </span>
         </p>
 

@@ -199,7 +199,7 @@ rather than an error payload:
   extracts for each aggregate and for the list's total, whose index extract
   starts at a different year than the headline's.
 
-93 calls at the 2026-11 release, 54 on a flash. Which URLs are covered is load-bearing: the SPA's "↗" resolves to
+93 calls at the 2026-11 release, 54 on a flash. Which URLs are covered is load-bearing: a row's link on the site resolves to
 `api_url_index` whenever the anchor is a year, and every group row carries its
 own pair, so a gate checking division rates alone would not be gating
 provenance. Sampling one group per division is a deliberate cost trade — group
