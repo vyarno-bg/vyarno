@@ -88,8 +88,7 @@ function newestPayrollYear(p) {
  *                 row rather than present with an empty list. `directory` is
  *                 `/vsichko/`, and `menu` is the masthead's two panels,
  *                 which fetch their four on the first open: each carries a
- *                 tool's figure (`view/nav.js`), and so do the calculator's
- *                 tiles, which is why `home` reads `nsiHousing`.
+ *                 tool's figure (`view/nav.js`).
  * - `cadenceDays` how long after a refresh a newer upstream figure is expected.
  *                 Past it the row is "due"; past 1.5× it is "overdue" and the
  *                 page raises the banner. See `view/freshness.js#payloadStatus`.
@@ -407,7 +406,7 @@ export const PAYLOADS = Object.freeze(
     {
       key: "nsiHousing",
       file: "nsi_housing",
-      pages: ["market", "city", "home", "directory", "menu"],
+      pages: ["market", "city", "directory", "menu"],
       // НСИ publish the quarter about three months after it closes and roughly
       // a week ahead of Eurostat's dissemination of the same figures, so this
       // moves on the same clock as `houseMarket` and slightly earlier.
@@ -517,9 +516,9 @@ export const PAYLOADS = Object.freeze(
     {
       key: "euCompare",
       file: "eu_compare",
-      // The calculator's tile, `/vsichko/`'s row and the masthead's «Числата»
-      // quote its price level (`view/nav.js#EU_TILE_BLOCK`).
-      pages: ["europe", "home", "directory", "menu"],
+      // `/vsichko/`'s row and the masthead's «Числата» quote its price level
+      // (`view/nav.js`).
+      pages: ["europe", "directory", "menu"],
       // Six cubes on four clocks, and the inflation rate is monthly: a month
       // without a new figure in any of them is a refresh that did not run.
       cadenceDays: 31,

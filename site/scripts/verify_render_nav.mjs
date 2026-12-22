@@ -694,49 +694,117 @@ for (const menu of MENUS) {
   );
 }
 
-test("no row of tiles stops short of the row above it", { skip }, async () => {
-  // Nine tiles on the calculator and groups of three and four in the directory:
-  // no count of columns divides them all, so the last tile takes what is left.
-  for (const path of ["/", "/vsichko/"]) {
-    await withApp(async (page, errors) => {
-      for (const width of [320, 390, 768, 1024, 1440]) {
-        await page.setViewportSize({ width, height: 900 });
-        const short = await page.evaluate(() =>
-          [...document.querySelectorAll("main ul.tiles")].flatMap((list) => {
-            const box = list.getBoundingClientRect();
-            const rows = new Map();
-            for (const tile of list.children) {
-              const t = tile.getBoundingClientRect();
-              rows.set(Math.round(t.top), Math.max(rows.get(Math.round(t.top)) ?? 0, t.right));
+test(
+  "the calculator asks every other page's question, under its own answer",
+  {
+    skip,
+  },
+  async () => {
+    // A visitor who came for one of the other pages has to see that it is here
+    // before they give up on this one, so the list is within two screens of a
+    // phone, straight after the answer, and beside the basket on a desk. Out of
+    // `nav.js`, so a page added there is on it. The calendar's question is about
+    // our figures, and every line that dates one links to it.
+    const asked = TOOLS.filter((tool) => tool.id !== "calc" && tool.id !== "calendar");
+    const questions = (page) =>
+      page.evaluate(() =>
+        [...document.querySelectorAll(".m-others a")]
+          .filter((a) => a.getClientRects().length)
+          .map((a) => [a.getAttribute("href"), a.innerText.replace(/\s+/g, " ").trim()])
+      );
+    const places = (page) =>
+      page.evaluate(() => {
+        const box = (sel) => {
+          const { left, top, bottom } = document.querySelector(sel).getBoundingClientRect();
+          return { left: Math.round(left), top: Math.round(top), bottom: Math.round(bottom) };
+        };
+        return {
+          tall: Math.min(
+            ...[...document.querySelectorAll(".m-others li")].map((li) => li.offsetHeight)
+          ),
+          answer: box(".m-results"),
+          others: box(".m-others"),
+          basket: box(".m-inputs"),
+        };
+      });
+    for (const lang of ["bg", "en"]) {
+      const url = langHref("/", lang);
+      const want = [
+        ...asked.map((tool) => [langHref(tool.href, lang), tool.asks[lang]]),
+        [langHref(DIRECTORY.href, lang), `${COPY.othersAll[lang]} →`],
+      ];
+      const phone = { ...PHONE, viewport: { width: 390, height: 844 } };
+      for (const context of [phone, WIDE]) {
+        await withApp(
+          async (page, errors) => {
+            assert.deepEqual(await questions(page), want);
+            const { tall, answer, others, basket } = await places(page);
+
+            const gap = others.top - answer.bottom;
+            assert.ok(gap > 0 && gap <= 40, `${url}: the questions are ${gap}px off the answer`);
+            if (context === phone) {
+              assert.ok(others.top < 2 * 844, `${url}: they start at y=${others.top}`);
+              assert.ok(basket.top > others.bottom, `${url}: the basket is before them`);
+              assert.ok(tall >= 44, `${url}: a question is ${tall}px to a thumb`);
+            } else {
+              assert.equal(others.left, answer.left, `${url}: they are not in the answer's column`);
+              // A page or two more may pass the basket's end; a second column's worth
+              // may not.
+              assert.ok(others.bottom < basket.bottom + 150, `${url}: they run past the basket`);
             }
-            return [...rows.values()].filter((right) => Math.abs(right - box.right) > 1);
-          })
+            assert.deepEqual(errors, [], errors.join(" | "));
+          },
+          url,
+          context
         );
-        assert.deepEqual(short, [], `${path} at ${width}px: a row of tiles stops short`);
       }
-      assert.ok((await page.locator("main ul.tiles li").count()) >= 9, `${path} drew no tiles`);
-      assert.deepEqual(errors, [], errors.join(" | "));
-    }, path);
+      // And on the page the build wrote, where a crawler and a reader without
+      // JavaScript meet no calculator at all.
+      await withApp(
+        async (page) => assert.deepEqual(await questions(page), want),
+
+        url,
+        { ...WIDE, javaScriptEnabled: false }
+      );
+    }
   }
+);
+
+test("no row of the directory's tiles stops short of the row above it", { skip }, async () => {
+  await withApp(async (page, errors) => {
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const short = await page.evaluate(() =>
+        [...document.querySelectorAll("main ul.tools")].flatMap((list) => {
+          const box = list.getBoundingClientRect();
+          const rows = new Map();
+          for (const tile of list.children) {
+            const t = tile.getBoundingClientRect();
+            rows.set(Math.round(t.top), Math.max(rows.get(Math.round(t.top)) ?? 0, t.right));
+          }
+          return [...rows.values()].filter((right) => Math.abs(right - box.right) > 2);
+        })
+      );
+      assert.deepEqual(short, [], `at ${width}px a row of tiles stops short`);
+    }
+    assert.equal(await page.locator("main ul.tools li").count(), TOOLS.length, "tiles are missing");
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/vsichko/");
 });
 
 test(
-  "the calculator's tiles quote each tool's figure, and drop one that failed",
-  { skip },
+  "the directory's tiles quote each tool's figure, and drop one that failed",
+  {
+    skip,
+  },
   async () => {
     const today = sofiaDay(Date.now());
     const payloads = {};
-    for (const { key, file } of payloadsFor("home")) payloads[key] = await shipped(file);
+    for (const { key, file } of payloadsFor("directory")) payloads[key] = await shipped(file);
     const figures = toolFigures(payloads, today);
-    // The calendar quotes no figure of its own, so it has no tile (App.svelte).
-    const tiles = [
-      ...TOOLS.filter((tool) => tool.id !== "calc" && tool.id !== "calendar"),
-      DIRECTORY,
-    ];
-
     const read = (page) =>
       page.evaluate(() =>
-        [...document.querySelectorAll("section.more a.tile")]
+        [...document.querySelectorAll("main a.tile")]
           .filter((a) => a.getClientRects().length)
           .map((a) => [a.getAttribute("href"), a.querySelector(".fig b")?.innerText ?? null])
       );
@@ -745,16 +813,16 @@ test(
       async (page, errors) => {
         assert.deepEqual(
           await read(page),
-          tiles.map((tool) => [langHref(tool.href, "en"), figures[tool.id]?.value.en ?? null])
+          TOOLS.map((tool) => [langHref(tool.href, "en"), figures[tool.id]?.value.en ?? null])
         );
         assert.deepEqual(errors, [], errors.join(" | "));
       },
-      "/en/",
+      "/en/vsichko/",
       PHONE
     );
 
     // nsi_housing.json is the market tile's alone, so refusing it costs that one.
-    const refused = payloadsFor("home").find((row) => row.key === "nsiHousing").file;
+    const refused = payloadsFor("directory").find((row) => row.key === "nsiHousing").file;
     await withApp(
       async (page, errors) => {
         const shown = Object.fromEntries(await read(page));
@@ -766,7 +834,7 @@ test(
           errors.join(" | ")
         );
       },
-      "/",
+      "/vsichko/",
       PHONE,
       (page) => page.route(`**/${refused}.json`, (route) => route.fulfill({ status: 404 }))
     );
@@ -783,9 +851,7 @@ test(
     // being printed; a wide screen to its being in the first screen as well.
     const today = sofiaDay(Date.now());
     const payloads = {};
-    for (const { key, file } of [...payloadsFor("home"), ...payloadsFor("directory")]) {
-      payloads[key] ??= await shipped(file);
-    }
+    for (const { key, file } of payloadsFor("directory")) payloads[key] = await shipped(file);
     const figures = toolFigures(payloads, today);
     // Which pages quote a figure is the view's decision: one it gives no key
     // has none to hold, and one it keys must have its figure here.

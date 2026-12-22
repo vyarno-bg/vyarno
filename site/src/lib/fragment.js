@@ -52,6 +52,19 @@ function reveal(fragment, onlyIfOpened = false) {
   const id = sectionId(fragment);
   const target = id ? document.getElementById(id) : null;
   if (!target) return null;
+  const opened = unfold(target);
+  return opened || !onlyIfOpened ? target : null;
+}
+
+/**
+ * Open whatever an element is folded inside, so that sending a reader to it
+ * lands them on something they can see. A `[data-fold]` is a component's own
+ * fold, closed only on some widths: it hears `unfold` and opens itself.
+ *
+ * @param {Element} target
+ * @returns {boolean} whether anything had to open
+ */
+export function unfold(target) {
   let opened = false;
   for (let fold = target.closest("details"); fold; fold = fold.parentElement?.closest("details")) {
     if (!fold.open) {
@@ -59,7 +72,12 @@ function reveal(fragment, onlyIfOpened = false) {
       opened = true;
     }
   }
-  return opened || !onlyIfOpened ? target : null;
+  const own = target.closest("[data-fold]");
+  if (own && own.getClientRects().length === 0) {
+    own.dispatchEvent(new Event("unfold"));
+    opened = true;
+  }
+  return opened;
 }
 
 /**

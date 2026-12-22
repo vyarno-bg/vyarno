@@ -6,9 +6,10 @@ import "./lib/disclosure.css";
 import "./lib/card.css";
 import "./lib/result-row.css";
 import "./lib/print.js";
-import { mount } from "svelte";
+import { flushSync, mount } from "svelte";
 import App from "./App.svelte";
 import { fetchPayloads } from "./lib/calculator.svelte.js";
+import { landOnFragment } from "./lib/fragment.js";
 import { startAnalytics } from "./lib/analytics.js";
 
 const target = document.getElementById("app");
@@ -29,4 +30,7 @@ fetchPayloads().then((payloads) => {
   mount(App, { target, props: { payloads } });
   target.dataset.live = "";
   if (past) scrollTo(0, page.scrollHeight - fromEnd);
+  // What a section lands under measures itself in an effect.
+  flushSync();
+  landOnFragment();
 });

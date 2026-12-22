@@ -283,53 +283,31 @@ export const COPY = {
   navAll: { bg: "Всичко", en: "Everything" },
   navCalendar: { bg: "Календар", en: "Calendar" },
   navGroupMoney: { bg: "Твоите пари", en: "Your money" },
-  // What each tool answers, in one line under its name. A promise the page
-  // keeps on its first screen, never a feature list: the tile is read in the
-  // second it takes to decide whether to tap.
-  navCalcSays: { bg: "Колко е поскъпнал животът ти", en: "How much dearer your own life got" },
-  navPricesSays: { bg: "Какво поскъпна от еврото насам", en: "What got dearer since the euro" },
-  navSalarySays: { bg: "От бруто до нето, ред по ред", en: "From gross to net, line by line" },
-  navBenefitsSays: {
-    bg: "Колко идва при болничен, майчинство и без работа",
-    en: "What comes when you are ill, on maternity or out of work",
+  // The question each page answers, in the asker's own voice: a visitor who has
+  // never thought about a statistic still knows whether this is theirs. One a
+  // page's first screen answers, one line of a phone or little over it, and with
+  // no figure in it, since the figure is the answer. Every surface that offers
+  // a page prints this one string.
+  navCalcAsks: { bg: "Колко поскъпна животът ми?", en: "How much dearer has my life got?" },
+  navPricesAsks: { bg: "Кое поскъпна най-много?", en: "What went up the most?" },
+  navSalaryAsks: { bg: "Колко ще взема на ръка?", en: "How much will I take home?" },
+  navBenefitsAsks: {
+    bg: "Колко ще взема в болничен или майчинство?",
+    en: "How much will I get on sick or maternity leave?",
   },
-  navMarketSays: {
-    bg: "Цените на жилищата у нас и в ЕС",
-    en: "Home prices here and across the EU",
+  navMarketAsks: { bg: "Поскъпват ли жилищата?", en: "Are homes getting dearer?" },
+  navCitiesAsks: {
+    bg: "Колко струва метърът в моя град?",
+    en: "What does a square metre cost in my city?",
   },
-  // «В обявите»: the figure under it is what sellers ask, and a bare «цената»
-  // reads as what a home sells for, which nobody publishes per city.
-  navCitiesSays: {
-    bg: "Цената на квадратен метър в обявите във всеки град",
-    en: "The asking price of a square metre in each city",
-  },
-  navRentSays: {
-    bg: "Плащаш наем или купуваш: с колко оставаш",
-    en: "Rent or buy: what each leaves you with",
-  },
-  navDealSays: {
-    bg: "Нотариус, данък и вписване при покупка на жилище",
-    en: "Notary, tax and registration when you buy a home",
-  },
-  navCreditSays: {
-    bg: "Лихвите и колко струва един кредит",
-    en: "Interest rates and what a loan costs",
-  },
-  navNumbersSays: {
-    bg: "Официалните числа, с които смята калкулаторът",
-    en: "The official figures the calculator works from",
-  },
-  navEuropeSays: {
-    bg: "Къде е България сред 27-те по цени и заплати",
-    en: "Where Bulgaria stands among the 27 on prices and pay",
-  },
-  navAllSays: {
-    bg: "Всички страници на сайта на едно място",
-    en: "Every page of the site in one place",
-  },
-  navCalendarSays: {
-    bg: "Кога излизат следващите числа",
-    en: "When the next figures come out",
+  navRentAsks: { bg: "Да купя или да съм под наем?", en: "Should I buy or rent?" },
+  navDealAsks: { bg: "Колко ще платя на нотариуса?", en: "How much will the notary cost me?" },
+  navCreditAsks: { bg: "Каква ще ми е вноската?", en: "What will my monthly payment be?" },
+  navNumbersAsks: { bg: "Колко е инфлацията сега?", en: "How high is inflation now?" },
+  navEuropeAsks: { bg: "Как сме спрямо Европа?", en: "How do we compare with Europe?" },
+  navCalendarAsks: {
+    bg: "Кога излизат следващите числа?",
+    en: "When do the next figures come out?",
   },
   // The live figure a tile carries, each beside what it counts and over whose
   // it is. `view/nav.js` decides which figure and whether it is fresh enough to
@@ -383,9 +361,9 @@ export const COPY = {
   navWhoNsi: { bg: "НСИ", en: "NSI" },
   navWhoEcb: { bg: "ЕЦБ", en: "ECB" },
   navWhoImot: { bg: "имот.bg", en: "imot.bg" },
-  // The calculator's tiles, under its first result. «Още» because the reader
-  // has just used one of them.
-  navTilesK: { bg: "Още във Вярно", en: "More on Vyarno" },
+  // The list beside the calculator's answer, whose rows are `nav*Asks`.
+  othersHead: { bg: "Отговаряме и на това", en: "Also answered here" },
+  othersAll: { bg: "Всичко във Вярно", en: "Everything on Vyarno" },
   // `/vsichko/`. The lede says what the page is for a reader who arrived from
   // a search result, where the masthead's «Всичко» explained nothing.
   dirH1: { bg: "Всичко във Вярно", en: "Everything on Vyarno" },
@@ -906,7 +884,11 @@ export const COPY = {
   },
 
   // Sliders / basket
-  basketHead: { bg: "За какво отиват парите ти?", en: "Where does your money go?" },
+  basketHead: { bg: "Кое е най-близо до теб?", en: "Which is closest to you?" },
+  // Over the thirteen rows, and on a phone the button that opens them. «Или»,
+  // because a chip above has already answered for whoever stops there.
+  basketFit: { bg: "Или сметни с твоите разходи", en: "Or work it out with your own spending" },
+  basketFitClose: { bg: "Скрий разходите", en: "Hide the spending" },
   // The line has to say whose the rows are before it says how to read them.
   // Thirteen rows carrying a name, a rate, a share and a €/month have the same
   // anatomy as the ranked contributions in the results card — name, code, rate,
@@ -978,7 +960,6 @@ export const COPY = {
   presetFamily: { bg: "със семейство", en: "with a family" },
   presetNoCar: { bg: "без кола", en: "no car" },
   presetPensioner: { bg: "на пенсия", en: "on a pension" },
-  presetsOr: { bg: "или", en: "or" },
   // Names the row for a screen reader, which otherwise meets five unexplained
   // buttons after the thirteen sliders.
   presetsAria: { bg: "готови кошници", en: "ready-made baskets" },
@@ -988,8 +969,8 @@ export const COPY = {
   // the interface's job, not a sentence's - two sentences already tried and
   // lost to a chip row that looked like the answer.
   presetsHint: {
-    bg: "Избери най-близката до теб. Първите четири сме измислили за пример, последната е на Евростат.",
-    en: "Pick the one closest to you. We made up the first four as examples; the last is Eurostat's.",
+    bg: "Първите четири сме измислили за пример, последната е на Евростат.",
+    en: "We made up the first four as examples; the last is Eurostat's.",
   },
   // Shown in the RESULTS card while a hand-made preset is active. The hint
   // above sits by the chips, but the number it produces ends up 400 px away in
@@ -997,8 +978,8 @@ export const COPY = {
   // figure inherits the obligation to say where it came from (docs/principles.md P3), so
   // the caveat travels with it.
   presetActive: {
-    bg: "Сметнато е с готовата кошница „{p}“. Измислихме я за пример. Нагласи я по себе си.",
-    en: "Worked out with the ready-made basket “{p}”. We made it up as an example. Make it yours.",
+    bg: "Сметнато е с готовата кошница „{p}“, която измислихме за пример.",
+    en: "Worked out with the ready-made basket “{p}”, which we made up as an example.",
   },
   // The same caveat for the basket EVERY reader starts on, and it was the one
   // basket without one. `presetActive` covers the four we invented; the
@@ -2425,8 +2406,14 @@ export const COPY = {
   // is the defect this file is meant to prevent.
   // No interior "·": the source list already separates its entries with one,
   // so "NSI · wages" reads as two sources rather than one.
-  srcNsiWages: { bg: "НСИ заплати", en: "NSI wages" },
-  srcEcbMir: { bg: "ЕЦБ MIR", en: "ECB MIR" },
+  // Each by its publisher and what we take from them. The dataset's code is in
+  // the address, for the one reader in a thousand who wants it.
+  srcEuPrices: { bg: "Евростат, цени", en: "Eurostat, prices" },
+  srcEuBasket: { bg: "Евростат, средна кошница", en: "Eurostat, average basket" },
+  srcEuPay: { bg: "Евростат, заплати", en: "Eurostat, pay" },
+  srcEuJobless: { bg: "Евростат, безработица", en: "Eurostat, unemployment" },
+  srcNsiWages: { bg: "НСИ, заплати", en: "NSI, wages" },
+  srcEcbMir: { bg: "ЕЦБ, лихви", en: "ECB, loan rates" },
   srcBnb: { bg: "БНБ", en: "BNB" },
   // The payroll payload's publisher in the data panel's source column: a cell
   // in a list of publishers, so no article (`howSrcDv` reads "the State Gazette").

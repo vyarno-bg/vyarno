@@ -14,7 +14,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
+import { openRows, searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
 
 /** Put the page into print media and let the styles settle. */
 async function printing(page) {
@@ -371,6 +371,7 @@ test("the masthead prints its name and not its controls", { skip }, async () => 
   // takes neither from the screen.
   await withApp(
     async (page, errors) => {
+      await openRows(page);
       await page.locator("#sliders input[type=range]").nth(6).focus();
       await page.mouse.move(180, 500);
       await page.mouse.wheel(0, 200);

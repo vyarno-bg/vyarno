@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DIST } from "./render-dist.mjs";
-import { searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
+import { openRows, searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
 import { payrollToday, published } from "./published-payload.mjs";
 import { COPY, PRESETS, t } from "../src/lib/content.js";
 import { integer, number, percentSigned, periodLong } from "../src/lib/format.js";
@@ -121,8 +121,8 @@ test("the rate says whose basket it is until the reader says otherwise", { skip 
       "the note does not name the basket the figure was computed from"
     );
 
-    // The route lands the reader on the heading that says what the thirteen
-    // rows are, not partway down the list of them. Asserted as "on screen and
+    // The route lands the reader on the question the ready-made baskets answer,
+    // not partway down them. Asserted as "on screen and
     // near the top" rather than at a pixel: the assertion is that the reader
     // arrives able to read the instruction.
     await page.setViewportSize({ width: 360, height: 780 });
@@ -138,6 +138,7 @@ test("the rate says whose basket it is until the reader says otherwise", { skip 
     // And the claim is earned the moment the reader describes anything: the
     // label takes «твоята» back and the note goes, because what it caveats has
     // stopped being true.
+    await openRows(page);
     await page.locator("#sliders .cat > input[type=range]").nth(6).fill("40");
     await page.waitForTimeout(400);
     assert.match(

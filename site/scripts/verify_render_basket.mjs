@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DIST } from "./render-dist.mjs";
-import { shutdown, skip, withApp } from "./render-harness.mjs";
+import { openRows, shutdown, skip, withApp } from "./render-harness.mjs";
 import { periodLong } from "../src/lib/format.js";
 import { COPY } from "../src/lib/content.js";
 
@@ -121,38 +121,172 @@ test("the disclosure chip reads as a control, and not as a verdict", { skip }, a
   });
 });
 
-test("the ready-made baskets are step one, over the rows that are step two", { skip }, async () => {
-  // Thirteen rails are a morning's work and one tap is a start, so a reader has
-  // to meet the tap first: under the rows it is found by somebody who has
-  // already given up. What the chips may not do from there is pass for the
-  // ANSWER to «За какво отиват парите ти?», with the rows as the readout they
-  // produced, because a reader then concludes the page holds five lives and his
-  // is not one of them. The «1» and «2» in front of the two are what says so.
-  await withApp(async (page, errors) => {
-    const geom = await page.evaluate(() => {
-      const top = (el) => el?.getBoundingClientRect().top ?? null;
-      const steps = [...document.querySelectorAll(".m-inputs .step")];
-      return {
-        rows: document.querySelectorAll("#sliders .cat").length,
-        numbers: steps.map((el) => el.querySelector(".n")?.textContent.trim()),
-        tops: [
-          top(steps[0]),
-          top(document.querySelector(".presets")),
-          top(steps[1]),
-          top(document.querySelector("#sliders .cat")),
-        ],
-      };
-    });
-    assert.ok(geom.rows >= 13, `${geom.rows} basket rows: the published list is not being drawn`);
-    assert.deepEqual(geom.numbers, ["1", "2"], "the two steps are not numbered");
-    assert.deepEqual(
-      geom.tops,
-      [...geom.tops].sort((a, b) => a - b),
-      `a step is not over what it is the step for: ${geom.tops.map(Math.round).join(", ")}`
+const rowsShown = (page) =>
+  page.evaluate(
+    () => [...document.querySelectorAll("#sliders .cat")].filter((r) => r.checkVisibility()).length
+  );
+const FOLD = "button[aria-controls='fit']";
+
+test(
+  "on a phone the ready-made baskets are the whole step, the rows behind one button",
+  {
+    skip,
+  },
+  async () => {
+    // Thirteen rails in a row is where a reader who has never thought about their
+    // spending gives up, and one tap on a chip has already answered them. So a
+    // phone opens on the five, and the rows come when they are asked for. Beside
+    // the answer the rows stay: they fill a column, and nobody scrolls past them.
+    for (const lang of ["bg", "en"]) {
+      await withApp(
+        async (page, errors) => {
+          assert.equal(await rowsShown(page), 0, `${lang}: a phone opens on the rows`);
+          const chips = page.locator(".presets .chip");
+          assert.equal(await chips.count(), 5);
+          for (const chip of await chips.all()) assert.ok(await chip.isVisible());
+
+          const answer = () => page.locator(".r-big").innerText();
+          const before = await answer();
+          await page.locator('[data-preset="driver"]').click();
+          await page.waitForTimeout(200);
+          assert.notEqual(await answer(), before, `${lang}: a ready-made basket moved no answer`);
+          assert.equal(await rowsShown(page), 0, `${lang}: a chip opened the rows`);
+
+          const button = page.locator(FOLD);
+          assert.equal((await button.innerText()).split("\n")[0].trim(), COPY.basketFit[lang]);
+          for (const [open, rows] of [
+            ["true", 13],
+            ["false", 0],
+          ]) {
+            await button.click();
+            assert.equal(await button.getAttribute("aria-expanded"), open);
+            assert.equal(await rowsShown(page), rows, `${lang}: ${rows} rows expected`);
+          }
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        lang === "en" ? "/en/" : "/",
+        { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }
+      );
+    }
+    await withApp(
+      async (page, errors) => {
+        assert.equal(await rowsShown(page), 13, "a desk hides the rows");
+        assert.equal(
+          await page.locator(FOLD).isVisible(),
+          false,
+          "a desk offers to open open rows"
+        );
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/",
+      { viewport: { width: 1024, height: 768 } }
     );
-    assert.deepEqual(errors, [], errors.join(" | "));
-  });
-});
+  }
+);
+
+test(
+  "the rows open by themselves for whoever is sent to one or has moved one",
+  {
+    skip,
+  },
+  async () => {
+    const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+    // A target counts as reached when it can be read: drawn, under the strip and
+    // over the tab bar.
+    const lands = async (page, id, how) => {
+      await page.waitForTimeout(400);
+      const at = await page.evaluate((id) => {
+        const el = document.getElementById(id);
+        return {
+          shown: el.checkVisibility(),
+          top: Math.round(el.getBoundingClientRect().top),
+          strip: Math.round(document.querySelector(".readout").getBoundingClientRect().bottom),
+          bar: Math.round(document.querySelector("nav.routes").getBoundingClientRect().top),
+        };
+      }, id);
+      assert.ok(
+        at.shown && at.top >= at.strip - 1 && at.top < at.bar,
+        `${how}: #${id} is at ${at.shown ? `y=${at.top}` : "nothing"}, ` +
+          `under a strip ending at ${at.strip} and over a bar at ${at.bar}`
+      );
+    };
+
+    // A link into the basket, in the address the page is opened at and one
+    // followed from the page itself.
+    for (const id of ["basket", "cat-CP07"]) {
+      await withApp(
+        async (page, errors) => {
+          await lands(page, id, `opened at #${id}`);
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        `/#${id}`,
+        PHONE
+      );
+    }
+    await withApp(
+      async (page, errors) => {
+        await page.evaluate(() => (location.hash = "#sliders"));
+        await lands(page, "sliders", "a link followed on the page");
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/",
+      PHONE
+    );
+
+    // The answer card's own ways in: a row of the ranking, and «Нагласи я по себе
+    // си», which from the average basket goes to the chips and from a chip to the
+    // rows it filled.
+    await withApp(
+      async (page, errors) => {
+        const route = page.locator(".m-preset-note button");
+        await route.click();
+        await lands(page, "basket", "from the average basket");
+        assert.equal(await rowsShown(page), 0, "the way to the chips opened the rows");
+        await page.locator('[data-preset="family"]').click();
+        await route.click();
+        await lands(page, "fit", "from a ready-made basket");
+        assert.equal(await rowsShown(page), 13, "the way to the rows left them folded");
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/",
+      PHONE
+    );
+    await withApp(
+      async (page, errors) => {
+        const row = page.locator(".rankrow button").first();
+        await row.click();
+        await page.waitForTimeout(400);
+        const id = await page.evaluate(() => document.activeElement.closest(".cat")?.id ?? null);
+        assert.match(id ?? "", /^cat-CP/, "a tap on a rank row reached no basket row");
+        await lands(page, id, "from the ranking");
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/",
+      PHONE
+    );
+
+    // A basket only the rows can show: the one a reader left on the device. A
+    // ready-made one left there is a chip, and stays one.
+    for (const [move, rows] of [
+      [(page) => page.locator("#sliders input[type=range]").first().press("ArrowRight"), 13],
+      [(page) => page.locator('[data-preset="family"]').click(), 0],
+    ]) {
+      await withApp(
+        async (page, errors) => {
+          await page.locator(".remember input").check();
+          await openRows(page);
+          await move(page);
+          await page.waitForTimeout(300);
+          await page.reload({ waitUntil: "networkidle" });
+          assert.equal(await rowsShown(page), rows, "the stored basket came back wrong");
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        "/",
+        PHONE
+      );
+    }
+  }
+);
 
 test("a basket the reader described survives an edit somewhere else", { skip }, async () => {
   // The published basket seeds the sliders ONCE. Seeded on every pass of the
@@ -567,7 +701,7 @@ test("the basket fits a 360px column, chips and all", { skip }, async () => {
   // one control nobody scrolls sideways to find.
   await withApp(async (page, errors) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.waitForTimeout(200);
+    await openRows(page);
     const geom = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,
@@ -593,6 +727,7 @@ test("the basket fits a 360px column, chips and all", { skip }, async () => {
   for (const lang of ["bg", "en"]) {
     await withApp(
       async (page, errors) => {
+        await openRows(page);
         const below = await page.evaluate(() =>
           [...document.querySelectorAll("#sliders .cat .top")]
             .filter((row) => {
@@ -872,8 +1007,8 @@ test(
 test("a reader moving a basket row sees the number it moves", { skip }, async () => {
   // On one column the sliders are screens under the answer, so a reader
   // dragging one watched nothing move and could not tell the page was
-  // listening: a strip follows them. Beside the answer card nothing is
-  // repeated, because the card itself stays in the window. Whatever the strip
+  // listening: a strip follows them. Beside the answer card it is drawn only
+  // once the card's own figure has left the window. Whatever the strip
   // states has to be the card's own three figures, since a second rendering
   // that drifted would be worse than the empty screen.
   const shown = (page, sel) =>
@@ -925,6 +1060,7 @@ test("a reader moving a basket row sees the number it moves", { skip }, async ()
 
   await withApp(
     async (page, errors) => {
+      await openRows(page);
       const slider = page.locator("#sliders input[type=range]").first();
       await slider.focus();
       await page.waitForTimeout(300);
@@ -975,6 +1111,7 @@ test("a reader moving a basket row sees the number it moves", { skip }, async ()
     await withApp(
       async (page, errors) => {
         await textAt200(page);
+        await openRows(page);
         const slider = page.locator("#sliders input[type=range]").first();
         await slider.focus();
         for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
@@ -1014,9 +1151,10 @@ test("a reader moving a basket row sees the number it moves", { skip }, async ()
     );
   }
 
-  // Beside the answer card there is no strip, and the card has to do the job:
-  // stuck under the masthead with its euro and its rate in the window from the
-  // first row to the last, on the smallest desk as on the largest.
+  // Beside the answer card there is no strip while the card's euro is in the
+  // window, and there is one once that has left: with the basket under the
+  // masthead one of the two is there, and never both. It hangs over the rows, so its coming
+  // may move none of them, and it is gone before it would hang past the card.
   for (const viewport of [
     { width: 1024, height: 768 },
     { width: 1440, height: 900 },
@@ -1026,23 +1164,44 @@ test("a reader moving a basket row sees the number it moves", { skip }, async ()
         const at = `${viewport.width}px`;
         await page.locator("#sliders input[type=range]").first().focus();
         for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
-        for (const row of [0, 6, 12]) {
-          await page.locator("#sliders .cat").nth(row).scrollIntoViewIfNeeded();
-          await page.waitForTimeout(250);
-          const { answer, rate, bar } = await boxes(page);
-          assert.equal(await shown(page, ".readout"), null, `${at}: the strip is drawn too`);
-          assert.ok(
-            answer.top >= Math.max(0, bar.bottom) && rate.bottom <= viewport.height,
-            `${at}: at row ${row} the answer runs from ${answer.top} to ${rate.bottom}px, ` +
-              `under a masthead ending at ${bar.bottom}px`
-          );
+        const seen = new Set();
+        const height = await page.evaluate(() => document.documentElement.scrollHeight);
+        const [start, end] = await page.evaluate(() => {
+          const { top, bottom } = document.querySelector(".pinzone").getBoundingClientRect();
+          return [top + scrollY, bottom + scrollY];
+        });
+        for (let y = 0; y < end; y += 60) {
+          await page.evaluate((y) => scrollTo(0, y), y);
+          await page.waitForTimeout(60);
+          const { answer, strip, bar } = await boxes(page);
+          const drawn = (await shown(page, ".readout .eur")) !== null;
+          const card = answer.top >= bar.bottom;
+          const left = Math.ceil(end - y);
+          seen.add(drawn ? "strip" : "card");
+          assert.ok(!(drawn && card), `${at}: scrolled ${y}px, the answer is in two places`);
+          if (start - y < bar.bottom && left > bar.bottom + 150) {
+            assert.ok(drawn || answer.bottom > bar.bottom, `${at}: scrolled ${y}px, no answer`);
+          }
+          if (drawn) {
+            assert.equal(strip.top, bar.bottom, `${at}: the strip is off the masthead`);
+            assert.ok(strip.bottom <= left, `${at}: the strip hangs ${strip.bottom - left}px past`);
+            assert.equal(await shown(page, ".readout .eur"), await shown(page, ".r-eur"));
+          }
         }
-        // Tabbing back up parks a control at the top edge, which the masthead has.
+        assert.deepEqual([...seen], ["card", "strip"], `${at}: the answer was never handed over`);
+        assert.equal(
+          await page.evaluate(() => document.documentElement.scrollHeight),
+          height,
+          `${at}: the strip's coming moved the page`
+        );
+        // Tabbing back up parks a control at the top edge, under what is stuck.
+        await page.locator(".spendshare input").focus();
         for (let i = 0; i < 6; i++) {
           await page.keyboard.press("Shift+Tab");
           await page.waitForTimeout(120);
-          const { focus, bar } = await boxes(page);
-          assert.ok(focus.top >= bar.bottom, `${at}: a focused control is under the masthead`);
+          const { focus, bar, strip } = await boxes(page);
+          const under = (await shown(page, ".readout")) === null ? bar.bottom : strip.bottom;
+          assert.ok(focus.top >= under, `${at}: a focused control is under what is stuck`);
         }
         assert.deepEqual(errors, [], errors.join(" | "));
       },

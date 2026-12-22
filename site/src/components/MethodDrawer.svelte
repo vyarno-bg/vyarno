@@ -315,7 +315,7 @@
       target="_blank"
       rel="noopener"
     >
-      prc_hicp_minr
+      {t(COPY.srcEuPrices, $lang)}
     </a>
     ·
     <a
@@ -323,7 +323,7 @@
       target="_blank"
       rel="noopener"
     >
-      prc_hicp_iw
+      {t(COPY.srcEuBasket, $lang)}
     </a>
     ·
     <a
@@ -331,7 +331,7 @@
       target="_blank"
       rel="noopener"
     >
-      earn_ses_monthly
+      {t(COPY.srcEuPay, $lang)}
     </a>
     ·
     <a
@@ -339,15 +339,7 @@
       target="_blank"
       rel="noopener"
     >
-      une_rt_m
-    </a>
-    ·
-    <a
-      href="https://ec.europa.eu/eurostat/databrowser/view/tec00120/default/table?lang=en"
-      target="_blank"
-      rel="noopener"
-    >
-      tec00120
+      {t(COPY.srcEuJobless, $lang)}
     </a>
     ·
     <a href="https://www.nsi.bg/en/statistical-data/179/569" target="_blank" rel="noopener">

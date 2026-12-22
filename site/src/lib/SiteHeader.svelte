@@ -342,7 +342,7 @@
                           <span class="badge"><Icon name={tool.icon} /></span>
                           <span class="text">
                             <span class="name">{t(tool.label, $lang)}</span>
-                            <span class="says">{t(tool.says, $lang)}</span>
+                            <span class="asks">{t(tool.asks, $lang)}</span>
                             {#if FIGURED.has(tool.id)}
                               <span class="fig">
                                 {#if fig}
@@ -772,7 +772,7 @@
       font-size: var(--fs-lead);
       line-height: 1.3;
     }
-    .says {
+    .asks {
       font-size: var(--fs-meta);
       line-height: 1.4;
       color: var(--ink-2);

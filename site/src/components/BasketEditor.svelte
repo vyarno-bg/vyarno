@@ -10,6 +10,7 @@
    * the invariant `verify_wiring.mjs` §"the basket iterates the published
    * categories, not a literal list" exists to hold.
    */
+  import { flushSync } from "svelte";
   import { lang, langHref } from "../lib/stores.js";
   import { euro, integer, percentSigned } from "../lib/format.js";
   import { COPY } from "../lib/content.js";
@@ -20,6 +21,15 @@
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
 
+  // Four we made up, then the one Eurostat publish: `presetsHint` counts them.
+  const PRESET_CHIPS = [
+    ["driver", COPY.presetDriver],
+    ["noCar", COPY.presetNoCar],
+    ["family", COPY.presetFamily],
+    ["pensioner", COPY.presetPensioner],
+    ["official", COPY.presetOfficial],
+  ];
+
   const fmt0 = (x) => integer(x, $lang);
   const money = (x, d = 0) => euro(x, $lang, d);
   // The rate beside a row's code, in the same hand as every other signed
@@ -28,6 +38,24 @@
   // it prints «+0,0%» over a rate of zero, and it takes its minus from
   // `toLocaleString`, which is U+002D where the whole page is U+2212.
   const signedPct = (x) => percentSigned(x, 1, $lang);
+
+  // On a phone the ready-made baskets are the whole question and the rows wait
+  // behind one button: thirteen rails in a row is where a reader who has never
+  // thought about their spending gives up, and one tap on a chip has already
+  // moved the answer. They open by themselves for a basket that only they can
+  // show. `null` until the reader has said either way.
+  let asked = $state(null);
+  const onlyRowsShowIt = $derived(
+    calc.activePreset === null || calc.spendMode === "eur" || calc.spendSharePct !== 100
+  );
+  const open = $derived(asked ?? onlyRowsShowIt);
+
+  // Somebody was sent to a row (`fragment.js#unfold`). At once, because the
+  // sender scrolls to it on its next line.
+  function unfold() {
+    asked = true;
+    flushSync();
+  }
 
   // Which spend-share sentence is true of this reader. `spendable` is the
   // household's net pay minus whatever rent or mortgage they entered, so the
@@ -87,106 +115,76 @@
   <span class="l-en">{COPY.basketHead.en}</span>
 </h2>
 
-<!-- **Two numbered steps, and the numbers are load-bearing.** Chips straight
-     under «За какво отиват парите ти?» read as the ANSWER to it, with the rows
-     below as the readout they produced: a reader concludes the page holds five
-     lives and his is not among them. «1» and «2» say the chips are the start
-     and the rows are the work.
-
-     No "fit to my housing payment" chip: rent and a mortgage are carved out of
+<!-- No "fit to my housing payment" chip: rent and a mortgage are carved out of
      the € figures already, and rescaling hand-tuned percentages on top would
      overwrite what was typed. Nor one combining two of the four: averaging two
      invented baskets yields a third with less basis than either (P3, P7). -->
-<div class="step">
-  <span class="n mono" aria-hidden="true">1</span>
-  <p>
-    <span class="l-bg">{COPY.presetsHint.bg}</span>
-    <span class="l-en">{COPY.presetsHint.en}</span>
-  </p>
-</div>
 <div class="presets" role="group" aria-label={t(COPY.presetsAria, $lang)}>
-  <button
-    class="chip tap"
-    data-preset="driver"
-    aria-pressed={calc.activePreset === "driver"}
-    onclick={() => calc.applyPreset("driver")}
-  >
-    <span class="l-bg">{COPY.presetDriver.bg}</span>
-    <span class="l-en">{COPY.presetDriver.en}</span>
-  </button>
-  <button
-    class="chip tap"
-    data-preset="noCar"
-    aria-pressed={calc.activePreset === "noCar"}
-    onclick={() => calc.applyPreset("noCar")}
-  >
-    <span class="l-bg">{COPY.presetNoCar.bg}</span>
-    <span class="l-en">{COPY.presetNoCar.en}</span>
-  </button>
-  <button
-    class="chip tap"
-    data-preset="family"
-    aria-pressed={calc.activePreset === "family"}
-    onclick={() => calc.applyPreset("family")}
-  >
-    <span class="l-bg">{COPY.presetFamily.bg}</span>
-    <span class="l-en">{COPY.presetFamily.en}</span>
-  </button>
-  <button
-    class="chip tap"
-    data-preset="pensioner"
-    aria-pressed={calc.activePreset === "pensioner"}
-    onclick={() => calc.applyPreset("pensioner")}
-  >
-    <span class="l-bg">{COPY.presetPensioner.bg}</span>
-    <span class="l-en">{COPY.presetPensioner.en}</span>
-  </button>
-  <!-- «или» separates the four illustrations from the one real basket. The
-       official chip is live Eurostat data with a source behind it, so it
-       cannot sit in the same enumeration as four baskets we invented. -->
-  <span class="or">
-    <span class="l-bg">{COPY.presetsOr.bg}</span>
-    <span class="l-en">{COPY.presetsOr.en}</span>
-  </span>
-  <button
-    class="chip tap"
-    data-preset="official"
-    aria-pressed={calc.activePreset === "official"}
-    onclick={() => calc.applyPreset("official")}
-  >
-    <span class="l-bg">{COPY.presetOfficial.bg}</span>
-    <span class="l-en">{COPY.presetOfficial.en}</span>
-  </button>
+  {#each PRESET_CHIPS as [name, label] (name)}
+    {@const chosen = calc.activePreset === name}
+    <button
+      class="chip tap"
+      data-preset={name}
+      data-prints={chosen || undefined}
+      aria-pressed={chosen}
+      onclick={() => calc.applyPreset(name)}
+    >
+      <span class="l-bg">{label.bg}</span>
+      <span class="l-en">{label.en}</span>
+    </button>
+  {/each}
 </div>
 
-<!-- INPUT MODE: percentage shares, or euro a month. Both feed the SAME array
+<p class="leg hint">
+  <span class="l-bg">{COPY.presetsHint.bg}</span>
+  <span class="l-en">{COPY.presetsHint.en}</span>
+</p>
+
+<button
+  type="button"
+  class="fit"
+  aria-expanded={open}
+  aria-controls="fit"
+  onclick={() => (asked = !open)}
+>
+  <span class="l-bg">{open ? COPY.basketFitClose.bg : COPY.basketFit.bg}</span>
+  <span class="l-en">{open ? COPY.basketFitClose.en : COPY.basketFit.en}</span>
+  <span aria-hidden="true">{open ? "−" : "+"}</span>
+</button>
+
+<div id="fit" tabindex="-1" class:shut={!open} data-fold onunfold={unfold}>
+  <h3 class="fit-h">
+    <span class="l-bg">{COPY.basketFit.bg}</span>
+    <span class="l-en">{COPY.basketFit.en}</span>
+  </h3>
+
+  <!-- INPUT MODE: percentage shares, or euro a month. Both feed the SAME array
      (`weights`) and the arithmetic normalises either way, so flipping the
      switch cannot move the reader's figure. -->
-<div class="step">
-  <span class="n mono" aria-hidden="true">2</span>
-  <p>
-    <span class="l-bg">{COPY.basketLegend.bg}</span>
-    <span class="l-en">{COPY.basketLegend.en}</span>
-  </p>
-  <div class="seg" role="group" aria-label={$lang === "bg" ? "Как да въведеш" : "How to enter"}>
-    <button
-      class="segbtn"
-      aria-pressed={calc.spendMode === "pct"}
-      onclick={() => calc.setSpendMode("pct")}
-    >
-      <span class="l-bg">{COPY.modePct.bg}</span><span class="l-en">{COPY.modePct.en}</span>
-    </button>
-    <button
-      class="segbtn"
-      aria-pressed={calc.spendMode === "eur"}
-      onclick={() => calc.setSpendMode("eur")}
-    >
-      <span class="l-bg">{COPY.modeEur.bg}</span><span class="l-en">{COPY.modeEur.en}</span>
-    </button>
+  <div class="step">
+    <p>
+      <span class="l-bg">{COPY.basketLegend.bg}</span>
+      <span class="l-en">{COPY.basketLegend.en}</span>
+    </p>
+    <div class="seg" role="group" aria-label={$lang === "bg" ? "Как да въведеш" : "How to enter"}>
+      <button
+        class="segbtn"
+        aria-pressed={calc.spendMode === "pct"}
+        onclick={() => calc.setSpendMode("pct")}
+      >
+        <span class="l-bg">{COPY.modePct.bg}</span><span class="l-en">{COPY.modePct.en}</span>
+      </button>
+      <button
+        class="segbtn"
+        aria-pressed={calc.spendMode === "eur"}
+        onclick={() => calc.setSpendMode("eur")}
+      >
+        <span class="l-bg">{COPY.modeEur.bg}</span><span class="l-en">{COPY.modeEur.en}</span>
+      </button>
+    </div>
   </div>
-</div>
 
-<!-- The € tally, and the bar under it. Both read `budget`
+  <!-- The € tally, and the bar under it. Both read `budget`
      (view/spend.js#basketBudget) rather than subtracting inline: the
      leftover is stated in three places on this page and they have to
      be one number. The bar deliberately does NOT fill to 100% when
@@ -194,230 +192,236 @@
      bar that only looks finished at the full salary instructs the
      reader to assign every euro, which is the instruction the "not
      placed" row exists to withdraw. -->
-{#if calc.spendMode === "eur" && calc.householdNet > 0}
-  <div class="budgetbar" aria-hidden="true">
-    <div
-      class="fill"
-      class:over={calc.budget.over > 0}
-      style="width:{calc.spendable > 0
-        ? Math.min(100, (100 * calc.budget.entered) / calc.spendable)
-        : 0}%"
-    ></div>
-  </div>
-  <p class="leg tally">
-    <span class="l-bg">
-      {@html t(COPY.modeEurTally, "bg", { a: fmt0(calc.budget.entered), s: fmt0(calc.spendable) })}
-      · {@html calc.budget.over > 0
-        ? t(COPY.modeEurOver, "bg", { r: fmt0(calc.budget.over) })
-        : t(COPY.modeEurLeft, "bg", { r: fmt0(calc.budget.leftover) })}
-    </span>
-    <span class="l-en">
-      {@html t(COPY.modeEurTally, "en", { a: fmt0(calc.budget.entered), s: fmt0(calc.spendable) })}
-      · {@html calc.budget.over > 0
-        ? t(COPY.modeEurOver, "en", { r: fmt0(calc.budget.over) })
-        : t(COPY.modeEurLeft, "en", { r: fmt0(calc.budget.leftover) })}
-    </span>
-  </p>
-{/if}
+  {#if calc.spendMode === "eur" && calc.householdNet > 0}
+    <div class="budgetbar" aria-hidden="true">
+      <div
+        class="fill"
+        class:over={calc.budget.over > 0}
+        style="width:{calc.spendable > 0
+          ? Math.min(100, (100 * calc.budget.entered) / calc.spendable)
+          : 0}%"
+      ></div>
+    </div>
+    <p class="leg tally">
+      <span class="l-bg">
+        {@html t(COPY.modeEurTally, "bg", {
+          a: fmt0(calc.budget.entered),
+          s: fmt0(calc.spendable),
+        })}
+        · {@html calc.budget.over > 0
+          ? t(COPY.modeEurOver, "bg", { r: fmt0(calc.budget.over) })
+          : t(COPY.modeEurLeft, "bg", { r: fmt0(calc.budget.leftover) })}
+      </span>
+      <span class="l-en">
+        {@html t(COPY.modeEurTally, "en", {
+          a: fmt0(calc.budget.entered),
+          s: fmt0(calc.spendable),
+        })}
+        · {@html calc.budget.over > 0
+          ? t(COPY.modeEurOver, "en", { r: fmt0(calc.budget.over) })
+          : t(COPY.modeEurLeft, "en", { r: fmt0(calc.budget.leftover) })}
+      </span>
+    </p>
+  {/if}
 
-<!-- With a rent or a home entered, the € column is what is left after it. ONE
+  <!-- With a rent or a home entered, the € column is what is left after it. ONE
      sentence whichever of the two are on: two, each claiming the figures are
      what is left after its own payment, leave the reader unable to tell which
      base is true. -->
-{#if calc.homeOn && calc.monthlyMort > 0 && calc.rent > 0}
-  <p class="leg carved">
-    <span class="l-bg">{@html t(COPY.housingCarved, "bg", carvedArgs)}</span>
-    <span class="l-en">{@html t(COPY.housingCarved, "en", carvedArgs)}</span>
-  </p>
-{:else if calc.rent > 0}
-  <p class="leg carved">
-    <span class="l-bg">{@html t(COPY.rentCarved, "bg", carvedArgs)}</span>
-    <span class="l-en">{@html t(COPY.rentCarved, "en", carvedArgs)}</span>
-  </p>
-{:else if calc.homeOn && calc.monthlyMort > 0}
-  <p class="leg carved">
-    <span class="l-bg">{@html t(COPY.basketCarved, "bg", carvedArgs)}</span>
-    <span class="l-en">{@html t(COPY.basketCarved, "en", carvedArgs)}</span>
-  </p>
-{/if}
+  {#if calc.homeOn && calc.monthlyMort > 0 && calc.rent > 0}
+    <p class="leg carved">
+      <span class="l-bg">{@html t(COPY.housingCarved, "bg", carvedArgs)}</span>
+      <span class="l-en">{@html t(COPY.housingCarved, "en", carvedArgs)}</span>
+    </p>
+  {:else if calc.rent > 0}
+    <p class="leg carved">
+      <span class="l-bg">{@html t(COPY.rentCarved, "bg", carvedArgs)}</span>
+      <span class="l-en">{@html t(COPY.rentCarved, "en", carvedArgs)}</span>
+    </p>
+  {:else if calc.homeOn && calc.monthlyMort > 0}
+    <p class="leg carved">
+      <span class="l-bg">{@html t(COPY.basketCarved, "bg", carvedArgs)}</span>
+      <span class="l-en">{@html t(COPY.basketCarved, "en", carvedArgs)}</span>
+    </p>
+  {/if}
 
-<div id="sliders">
-  {#each calc.categories as c, i (c.cp_code)}
-    {@const open = calc.openDivisions.has(i)}
-    {@const edited = calc.splits[i] != null}
-    <!-- The id is where a ranked row on the results card sends the reader:
+  <div id="sliders">
+    {#each calc.categories as c, i (c.cp_code)}
+      {@const drilled = calc.openDivisions.has(i)}
+      {@const edited = calc.splits[i] != null}
+      <!-- The id is where a ranked row on the results card sends the reader:
          `RankedContributions.svelte#toRow` says why the receipt is the
          navigation. `cp_code` because it is published, unique and already this
          block's key. -->
-    <div class="cat" id="cat-{c.cp_code}" class:open>
-      <div class="top">
-        <span class="nm">
-          {#if c.groups?.length}
-            <button
-              class="disc tap tap-up"
-              aria-expanded={open}
-              aria-label={t(COPY.detailGroupsK, $lang, {
-                d: $lang === "bg" ? c.bg_name : c.en_name,
-              })}
-              onclick={() => calc.toggleDivision(i)}
-              title={$lang === "bg"
-                ? `${open ? COPY.detailClose.bg : COPY.detailOpen.bg} · ${c.groups.length} подгрупи`
-                : `${open ? COPY.detailClose.en : COPY.detailOpen.en} · ${c.groups.length} sub-groups`}
-            >
-              {open ? "−" : "+"}
-            </button>
-          {/if}
-          <span class="l-bg">{c.bg_name}</span>
-          <span class="l-en">{c.en_name}</span>
-          <span class="yo mono">{signedPct(calc.rateForDivision(i))}</span>
-          {#if edited}
-            <button
-              class="miniundo tap"
-              onclick={() => calc.resetSplit(i)}
-              title={$lang === "bg" ? COPY.detailReset.bg : COPY.detailReset.en}
-            >
-              <span class="l-bg">{COPY.detailEdited.bg} ↺</span>
-              <span class="l-en">{COPY.detailEdited.en} ↺</span>
-            </button>
-          {/if}
-        </span>
-        <span class="pc mono">
-          <span>{fmt0(calc.divisionSharePct(i))}%</span>
-          <!-- €/mo per group, carved out of (salary − housing). The
+      <div class="cat" id="cat-{c.cp_code}" class:open={drilled}>
+        <div class="top">
+          <span class="nm">
+            {#if c.groups?.length}
+              <button
+                class="disc tap tap-up"
+                aria-expanded={drilled}
+                aria-label={t(COPY.detailGroupsK, $lang, {
+                  d: $lang === "bg" ? c.bg_name : c.en_name,
+                })}
+                onclick={() => calc.toggleDivision(i)}
+                title={$lang === "bg"
+                  ? `${drilled ? COPY.detailClose.bg : COPY.detailOpen.bg} · ${c.groups.length} подгрупи`
+                  : `${drilled ? COPY.detailClose.en : COPY.detailOpen.en} · ${c.groups.length} sub-groups`}
+              >
+                {drilled ? "−" : "+"}
+              </button>
+            {/if}
+            <span class="l-bg">{c.bg_name}</span>
+            <span class="l-en">{c.en_name}</span>
+            <span class="yo mono">{signedPct(calc.rateForDivision(i))}</span>
+            {#if edited}
+              <button
+                class="miniundo tap"
+                onclick={() => calc.resetSplit(i)}
+                title={$lang === "bg" ? COPY.detailReset.bg : COPY.detailReset.en}
+              >
+                <span class="l-bg">{COPY.detailEdited.bg} ↺</span>
+                <span class="l-en">{COPY.detailEdited.en} ↺</span>
+              </button>
+            {/if}
+          </span>
+          <span class="pc mono">
+            <span>{fmt0(calc.divisionSharePct(i))}%</span>
+            <!-- €/mo per group, carved out of (salary − housing). The
                carve-out shrinks this column whenever housing eats
                more of the pay; the percentages don't move. We show
                the SHARE (not the rate-inclusive cost) so the column
                reads as "how much of your take-home goes here" —
                the natural budget reading. -->
-          <small>{calc.householdNet > 0 ? `≈ ${money(calc.divisionEur(i))}` : ""}</small>
-        </span>
-        <!-- Up only (`.tap-up`): the rail is directly under this line. -->
-        <a
-          class="vlink tap tap-up"
-          href={calc.estatCatUrl(c)}
-          target="_blank"
-          rel="noopener"
-          aria-label={t(COPY.detailEstatK, $lang, {
-            d: $lang === "bg" ? c.bg_name : c.en_name,
-          })}
-          title={$lang === "bg"
-            ? `${c.eurostat_label ? c.eurostat_label + ": " : ""}официалните данни на Евростат за точно това число`
-            : `${c.eurostat_label ? c.eurostat_label + ": " : ""}Eurostat's own data for exactly this figure`}
-        >
-          ↗
-        </a>
-      </div>
-      {#if calc.spendMode === "eur"}
-        <span class="eurin">
-          <span class="cur">€</span>
-          <!-- The unit stays in the NAME here, where the sliders carry it in an
+            <small>{calc.householdNet > 0 ? `≈ ${money(calc.divisionEur(i))}` : ""}</small>
+          </span>
+          <!-- Up only (`.tap-up`): the rail is directly under this line. -->
+          <a
+            class="vlink tap tap-up"
+            href={calc.estatCatUrl(c)}
+            target="_blank"
+            rel="noopener"
+            aria-label={t(COPY.detailEstatK, $lang, {
+              d: $lang === "bg" ? c.bg_name : c.en_name,
+            })}
+            title={$lang === "bg"
+              ? `${c.eurostat_label ? c.eurostat_label + ": " : ""}официалните данни на Евростат за точно това число`
+              : `${c.eurostat_label ? c.eurostat_label + ": " : ""}Eurostat's own data for exactly this figure`}
+          >
+            ↗
+          </a>
+        </div>
+        {#if calc.spendMode === "eur"}
+          <span class="eurin">
+            <span class="cur">€</span>
+            <!-- The unit stays in the NAME here, where the sliders carry it in an
                `aria-valuetext`, and the asymmetry is the point: this is a field
                the reader types into, and a valuetext replaces the value a
                screen reader echoes back — so the digits somebody is halfway
                through entering come back as a sentence about the previous
                number. A name is fixed while a value is not, which is what makes
                it the safe half of the control to put «евро на месец» in. -->
+            <input
+              type="number"
+              inputmode="numeric"
+              min="0"
+              step="5"
+              value={calc.weights[i]}
+              oninput={(e) => calc.onSliderInput(i, e.currentTarget.value)}
+              aria-label={$lang === "bg"
+                ? `${c.bg_name}, евро на месец`
+                : `${c.en_name}, euros per month`}
+            />
+          </span>
+        {:else}
           <input
-            type="number"
-            inputmode="numeric"
+            type="range"
             min="0"
-            step="5"
+            max="45"
+            step="1"
             value={calc.weights[i]}
             oninput={(e) => calc.onSliderInput(i, e.currentTarget.value)}
-            aria-label={$lang === "bg"
-              ? `${c.bg_name}, евро на месец`
-              : `${c.en_name}, euros per month`}
+            style="--f:{(100 * calc.weights[i]) / 45}%"
+            aria-label={$lang === "bg" ? c.bg_name : c.en_name}
+            aria-valuetext={divisionAnnounced(i)}
           />
-        </span>
-      {:else}
-        <input
-          type="range"
-          min="0"
-          max="45"
-          step="1"
-          value={calc.weights[i]}
-          oninput={(e) => calc.onSliderInput(i, e.currentTarget.value)}
-          style="--f:{(100 * calc.weights[i]) / 45}%"
-          aria-label={$lang === "bg" ? c.bg_name : c.en_name}
-          aria-valuetext={divisionAnnounced(i)}
-        />
-      {/if}
+        {/if}
 
-      <!-- DRILL-DOWN: ECOICOP level 2, pipeline-published. Every
+        <!-- DRILL-DOWN: ECOICOP level 2, pipeline-published. Every
            number here (name, rate, default share, verify link)
            comes from hicp_categories.json → categories[].groups[];
            nothing about the sub-level is hardcoded in the SPA. -->
-      {#if open && c.groups?.length}
-        {@const sp = calc.splitFor(i)}
-        {@const spTotal = sp.reduce((s, x) => s + (x > 0 ? x : 0), 0)}
-        <!-- Hundredths of the division's amount, so one weighing 1 still has a rail. -->
-        {@const railMax = Math.max(1, calc.weights[i])}
-        <div class="subs">
-          {#each c.groups as g, gi (g.cp_code)}
-            <!-- The two figures this row states, worked out once. The column
+        {#if drilled && c.groups?.length}
+          {@const sp = calc.splitFor(i)}
+          {@const spTotal = sp.reduce((s, x) => s + (x > 0 ? x : 0), 0)}
+          <!-- Hundredths of the division's amount, so one weighing 1 still has a rail. -->
+          {@const railMax = Math.max(1, calc.weights[i])}
+          <div class="subs">
+            {#each c.groups as g, gi (g.cp_code)}
+              <!-- The two figures this row states, worked out once. The column
                  and the announcement have to be the same number, and two
                  copies of the expression are two numbers that agree until
                  somebody edits one of them. -->
-            {@const share = spTotal > 0 ? (100 * Math.max(0, sp[gi])) / spTotal : 0}
-            {@const eur =
-              calc.householdNet > 0 && spTotal > 0
-                ? (calc.divisionEur(i) * Math.max(0, sp[gi])) / spTotal
-                : null}
-            {@const railAt = Math.min(Math.max(0, sp[gi]), railMax)}
-            <div class="sub">
-              <div class="top">
-                <span class="nm">
-                  <span class="l-bg">{g.bg_name}</span>
-                  <span class="l-en">{g.en_name}</span>
-                  <span class="yo mono">{signedPct(rateFor(g, calc.anchor))}</span>
-                </span>
-                <span class="pc mono">
-                  <span>{fmt0(share)}%</span>
-                  <small>{eur === null ? "" : `≈ ${money(eur)}`}</small>
-                </span>
-                <a
-                  class="vlink tap tap-up"
-                  href={calc.estatCatUrl(g)}
-                  target="_blank"
-                  rel="noopener"
-                  aria-label={t(COPY.detailEstatK, $lang, {
-                    d: $lang === "bg" ? g.bg_name : g.en_name,
-                  })}
-                  title={g.eurostat_label}
-                >
-                  ↗
-                </a>
+              {@const share = spTotal > 0 ? (100 * Math.max(0, sp[gi])) / spTotal : 0}
+              {@const eur =
+                calc.householdNet > 0 && spTotal > 0
+                  ? (calc.divisionEur(i) * Math.max(0, sp[gi])) / spTotal
+                  : null}
+              {@const railAt = Math.min(Math.max(0, sp[gi]), railMax)}
+              <div class="sub">
+                <div class="top">
+                  <span class="nm">
+                    <span class="l-bg">{g.bg_name}</span>
+                    <span class="l-en">{g.en_name}</span>
+                    <span class="yo mono">{signedPct(rateFor(g, calc.anchor))}</span>
+                  </span>
+                  <span class="pc mono">
+                    <span>{fmt0(share)}%</span>
+                    <small>{eur === null ? "" : `≈ ${money(eur)}`}</small>
+                  </span>
+                  <a
+                    class="vlink tap tap-up"
+                    href={calc.estatCatUrl(g)}
+                    target="_blank"
+                    rel="noopener"
+                    aria-label={t(COPY.detailEstatK, $lang, {
+                      d: $lang === "bg" ? g.bg_name : g.en_name,
+                    })}
+                    title={g.eurostat_label}
+                  >
+                    ↗
+                  </a>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max={railMax}
+                  step={railMax / 100}
+                  value={railAt}
+                  oninput={(e) => calc.onGroupInput(i, gi, e.currentTarget.value)}
+                  style="--f:{(100 * railAt) / railMax}%"
+                  aria-label={$lang === "bg" ? g.bg_name : g.en_name}
+                  aria-valuetext={groupAnnounced(c, share, eur)}
+                />
               </div>
-              <input
-                type="range"
-                min="0"
-                max={railMax}
-                step={railMax / 100}
-                value={railAt}
-                oninput={(e) => calc.onGroupInput(i, gi, e.currentTarget.value)}
-                style="--f:{(100 * railAt) / railMax}%"
-                aria-label={$lang === "bg" ? g.bg_name : g.en_name}
-                aria-valuetext={groupAnnounced(c, share, eur)}
-              />
-            </div>
-          {/each}
-          <!-- The level below these rows is on /ceni/, narrowed to this group
+            {/each}
+            <!-- The level below these rows is on /ceni/, narrowed to this group
                and in Eurostat's order (`view/prices.js#startGroup`). -->
-          <p class="toitems">
-            <a class="l-bg" href={langHref(`/ceni/${groupQuery(c.cp_code)}`, "bg")}>
-              {COPY.prcFromBasket.bg} →
-            </a>
-            <a class="l-en" href={langHref(`/ceni/${groupQuery(c.cp_code)}`, "en")}>
-              {COPY.prcFromBasket.en} →
-            </a>
-          </p>
-        </div>
-      {/if}
-    </div>
-  {/each}
-</div>
+            <p class="toitems">
+              <a class="l-bg" href={langHref(`/ceni/${groupQuery(c.cp_code)}`, "bg")}>
+                {COPY.prcFromBasket.bg} →
+              </a>
+              <a class="l-en" href={langHref(`/ceni/${groupQuery(c.cp_code)}`, "en")}>
+                {COPY.prcFromBasket.en} →
+              </a>
+            </p>
+          </div>
+        {/if}
+      </div>
+    {/each}
+  </div>
 
-<!-- HOW MUCH OF THE PAY IS SPENT AT ALL. Share mode only, and that is the
+  <!-- HOW MUCH OF THE PAY IS SPENT AT ALL. Share mode only, and that is the
      decision this control turns on rather than an omission: the two modes
      answer the same question with different authority. In € mode the
      remainder is MEASURED — thirteen amounts the reader typed, tallied
@@ -431,66 +435,99 @@
      card's other mode had no way to see it, let alone disagree. Stating it as
      a first-person claim with a handle on it is what turns a hidden default
      into an answerable question. -->
-{#if calc.spendMode !== "eur"}
-  <div class="spendshare">
-    <!-- Same two-variant split, and the same ternary form, as LeftoverRow:
+  {#if calc.spendMode !== "eur"}
+    <div class="spendshare">
+      <!-- Same two-variant split, and the same ternary form, as LeftoverRow:
          the base is `spendable`, so naming the net pay alone overstates it by
          the whole housing payment for a reader who entered one. The ternary
          sits INSIDE `t(...)` because the template-safety scanner needs two
          rooted `COPY.<key>.<lang>` leaves — `COPY[key]` fails that check. -->
-    <p class="ss-lab">
-      <span class="l-bg">
-        {@html t(hasHousing ? COPY.spendShareLeadWithHousing : COPY.spendShareLeadNoHousing, "bg", {
-          p: fmt0(calc.spendSharePct),
-          h: fmt0(calc.housingCost),
-        })}
-      </span>
-      <span class="l-en">
-        {@html t(hasHousing ? COPY.spendShareLeadWithHousing : COPY.spendShareLeadNoHousing, "en", {
-          p: fmt0(calc.spendSharePct),
-          h: fmt0(calc.housingCost),
-        })}
-      </span>
-    </p>
-    <input
-      type="range"
-      min="0"
-      max="100"
-      step="5"
-      value={calc.spendSharePct}
-      oninput={(e) => calc.onSpendShareInput(e.currentTarget.value)}
-      style="--f:{calc.spendSharePct}%"
-      aria-label={t(COPY.spendShareAria, $lang)}
-      aria-valuetext={t(
-        hasHousing ? COPY.spendShareValueWithHousing : COPY.spendShareValueNoHousing,
-        $lang,
-        { p: fmt0(calc.spendSharePct), h: fmt0(calc.housingCost) }
-      )}
-    />
-  </div>
-{/if}
+      <p class="ss-lab">
+        <span class="l-bg">
+          {@html t(
+            hasHousing ? COPY.spendShareLeadWithHousing : COPY.spendShareLeadNoHousing,
+            "bg",
+            {
+              p: fmt0(calc.spendSharePct),
+              h: fmt0(calc.housingCost),
+            }
+          )}
+        </span>
+        <span class="l-en">
+          {@html t(
+            hasHousing ? COPY.spendShareLeadWithHousing : COPY.spendShareLeadNoHousing,
+            "en",
+            {
+              p: fmt0(calc.spendSharePct),
+              h: fmt0(calc.housingCost),
+            }
+          )}
+        </span>
+      </p>
+      <input
+        type="range"
+        min="0"
+        max="100"
+        step="5"
+        value={calc.spendSharePct}
+        oninput={(e) => calc.onSpendShareInput(e.currentTarget.value)}
+        style="--f:{calc.spendSharePct}%"
+        aria-label={t(COPY.spendShareAria, $lang)}
+        aria-valuetext={t(
+          hasHousing ? COPY.spendShareValueWithHousing : COPY.spendShareValueNoHousing,
+          $lang,
+          { p: fmt0(calc.spendSharePct), h: fmt0(calc.housingCost) }
+        )}
+      />
+    </div>
+  {/if}
+</div>
 
 <style>
-  /* The number sits in a gutter of its own, so both sentences and everything
-     each one introduces start on one edge. */
+  /* The button is the phone's and the heading the wide screen's: one string,
+     over the rows in both. */
+  .fit {
+    display: none;
+  }
+  .fit-h {
+    padding-top: 14px;
+    border-top: 1px solid var(--line-2);
+  }
+  /* On a screen alone: a sheet is narrower than this too, and what is folded
+     on one is lost. */
+  @media screen and (max-width: 820px) {
+    .fit {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      min-height: 48px;
+      padding: 8px 14px;
+      font-family: var(--sans);
+      font-size: var(--fs-body);
+      font-weight: 600;
+      text-align: left;
+      color: var(--real-ink);
+      background: none;
+      border: 1px solid var(--real);
+      border-radius: var(--radius);
+      cursor: pointer;
+    }
+    .fit-h,
+    .shut {
+      display: none;
+    }
+    #fit {
+      padding-top: 16px;
+    }
+  }
   .step {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 10px;
     margin: 0 0 9px;
-  }
-  .step .n {
-    flex: none;
-    width: 1.7em;
-    height: 1.7em;
-    border-radius: 100px;
-    background: var(--ink);
-    color: var(--paper);
-    font-size: var(--fs-small);
-    font-weight: 600;
-    line-height: 1.7em;
-    text-align: center;
   }
   .step p {
     flex: 1 1 16rem;
@@ -504,7 +541,7 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    margin: 0 0 22px;
+    margin: 0 0 12px;
   }
   /* Each chip takes taps over 44px (`.tap`), so two rows of them need that
      much pitch or the lower chip answers for the upper one's bottom edge. */
@@ -513,9 +550,29 @@
       row-gap: 15px;
     }
   }
-  .presets .or {
-    font-size: var(--fs-small);
-    color: var(--muted);
+  /* On a phone they are the card's whole question, so they take its width: two
+     and two, with the published basket on a row of its own. */
+  @media (max-width: 820px) {
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+      gap: 8px;
+    }
+    .presets .chip {
+      min-height: 48px;
+      padding-inline: 8px;
+      font-size: var(--fs-body);
+    }
+    .presets .chip:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+  /* Paper keeps the chosen chip alone (`print.css`), so the line that counts
+     five has nothing to count. */
+  @media print {
+    .hint {
+      display: none;
+    }
   }
   .chip {
     font-family: var(--sans);
@@ -599,6 +656,13 @@
   #sliders {
     margin: 2px -20px 0;
     border-top: 1px solid var(--line-2);
+  }
+  /* Where somebody sent to the rows, or to one of them, has to land. */
+  :is(#fit, #sliders, .cat) {
+    scroll-margin-top: calc(var(--readout-clear, var(--masthead-h, 0px)) + 14px);
+  }
+  #fit:focus {
+    outline: none;
   }
   .cat {
     margin: 0;

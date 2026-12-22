@@ -7,6 +7,8 @@
   sentence it is.
 -->
 <script module>
+  import { unfold } from "../lib/fragment.js";
+
   /**
    * Take the reader to the control a sentence named, ready to answer it.
    *
@@ -25,6 +27,7 @@
   export function jumpTo(id, block = "center") {
     const target = document.getElementById(id);
     if (!target) return;
+    unfold(target);
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block });
   }

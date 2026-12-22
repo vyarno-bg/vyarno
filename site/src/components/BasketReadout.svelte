@@ -1,10 +1,10 @@
 <!--
-  The answer, stuck to the top of a phone while the basket is under it: on one
+  The answer, stuck to the top of the window while the basket is under it: on one
   column the sliders are screens below the figure they move. Beside the answer
-  card there is nothing to repeat, because the card itself stays in view
-  (`card.css`), so a wide screen draws no strip. Prints the card's own euro and
-  its two rates with the card's formatters. Not a live region, because the
-  card's own already announces the change and two would read every drag twice.
+  card it is drawn only once that card's figure has left the window, over the
+  rows and taking no room, so nothing moves when it comes. Prints the card's own
+  euro and its two rates with the card's formatters. Not a live region, because
+  the card's own already announces the change and two would read every drag twice.
 -->
 <script>
   import { lang } from "$lib/stores.js";
@@ -47,34 +47,36 @@
   // What only a measurement knows. A strip over a fifth of the window (200%
   // text, a phone on its side) covers what it is there for, which is the
   // masthead's own rule: it drops to one line, and failing that it does not
-  // stick. And whether it is stuck: `SiteHeader.svelte` stays off a phone
-  // while it is. Read off the boxes on every scroll, because the line it sticks
-  // to moves with the masthead.
+  // stick. Whether it is stuck: `SiteHeader.svelte` stays off a phone while it
+  // is. And beside the answer card, whether that card's figure is still in the
+  // window. Read off the boxes on every scroll, because the line it sticks to
+  // moves with the masthead.
   $effect(() => {
     const el = zone;
     const bar = strip;
     if (!el || !bar || typeof ResizeObserver === "undefined") return;
     const root = document.documentElement;
+    const oneColumn = matchMedia("(max-width: 820px)");
     const tall = () => bar.getBoundingClientRect().height;
     const fits = () => tall() <= innerHeight / 5;
     let clear = "";
     const place = () => {
-      // Drawn on no wide screen, where the masthead is all there is to clear.
-      if (tall() === 0) {
-        el.style.removeProperty("--readout-clear");
-        root.removeAttribute("data-pinned");
-        clear = "";
-        return;
-      }
-      const line = parseFloat(getComputedStyle(bar).top) || 0;
-      const h = bar.dataset.fit === "loose" ? 0 : tall();
+      const beside = !oneColumn.matches;
+      const line = parseFloat(getComputedStyle(beside ? bar.parentElement : bar).top) || 0;
       const { top, bottom } = el.getBoundingClientRect();
+      const figure = beside && document.querySelector(".r-cost > *")?.getBoundingClientRect();
+      const away = Boolean(figure) && figure.bottom <= line && top <= line;
+      // Hung from the card, so gone before it would hang past the card's end. The
+      // room under it is still asked for there: a control reached from below the
+      // card brings the strip back over itself.
+      bar.toggleAttribute("data-away", away && bottom > line + tall());
+      const h = bar.dataset.fit === "loose" || (beside && !away) ? 0 : tall();
       // The pixel's grace is for a jump to the heading, which lands rounded.
       const stuck = h > 0 && top < line + 1 && bottom > line;
       // Where a control or the basket's heading has to land to be seen.
       const now = `${Math.ceil(line + h)}px`;
       if (clear !== now) el.style.setProperty("--readout-clear", (clear = now));
-      root.toggleAttribute("data-pinned", stuck);
+      root.toggleAttribute("data-pinned", stuck && !beside);
     };
     const measure = () => {
       bar.dataset.fit = "full";
@@ -82,6 +84,8 @@
       if (!fits()) bar.dataset.fit = "loose";
       place();
     };
+    // Now as well as when it changes size: a link into a row lands by this.
+    measure();
     const sizes = new ResizeObserver(measure);
     const moves = new ResizeObserver(place);
     sizes.observe(bar);
@@ -116,52 +120,54 @@
 {/snippet}
 
 <div class="pinzone" bind:this={zone}>
-  <div class="readout" bind:this={strip}>
-    <span class="when">
-      <span class="l-bg">{t(when, "bg", { y: yearText(calc.anchor) })}</span>
-      <span class="l-en">{t(when, "en", { y: yearText(calc.anchor) })}</span>
-    </span>
-    {#if cost && cost.dir !== "flat"}
-      <span class="cell">
-        <span class="fig eur mono">≈ {euro(cost.eur, $lang)}</span>
-        <span class="lab">
-          <span class="l-bg">{cost.dir === "up" ? COPY.readoutUp.bg : COPY.readoutDown.bg}</span>
-          <span class="l-en">{cost.dir === "up" ? COPY.readoutUp.en : COPY.readoutDown.en}</span>
-        </span>
+  <div class="pin">
+    <div class="readout" bind:this={strip}>
+      <span class="when">
+        <span class="l-bg">{t(when, "bg", { y: yearText(calc.anchor) })}</span>
+        <span class="l-en">{t(when, "en", { y: yearText(calc.anchor) })}</span>
       </span>
-    {/if}
-    {#if calc.basketIsOwn}
-      <span class="cell">
-        <span class="fig mine mono" style="color: {mineInk}">{fmt(calc.pi)}%</span>
-        <span class="lab">
-          <span class="l-bg">{COPY.yourBasket.bg}</span>
-          <span class="l-en">{COPY.yourBasket.en}</span>
+      {#if cost && cost.dir !== "flat"}
+        <span class="cell">
+          <span class="fig eur mono">≈ {euro(cost.eur, $lang)}</span>
+          <span class="lab">
+            <span class="l-bg">{cost.dir === "up" ? COPY.readoutUp.bg : COPY.readoutDown.bg}</span>
+            <span class="l-en">{cost.dir === "up" ? COPY.readoutUp.en : COPY.readoutDown.en}</span>
+          </span>
         </span>
-      </span>
-      <span class="cell">
-        <span class="fig average mono">{fmt(calc.off)}%</span>
-        <span class="lab">
-          <span class="l-bg">{averageLine.bg}</span>
-          <span class="l-en">{averageLine.en}</span>
+      {/if}
+      {#if calc.basketIsOwn}
+        <span class="cell">
+          <span class="fig mine mono" style="color: {mineInk}">{fmt(calc.pi)}%</span>
+          <span class="lab">
+            <span class="l-bg">{COPY.yourBasket.bg}</span>
+            <span class="l-en">{COPY.yourBasket.en}</span>
+          </span>
         </span>
-      </span>
-    {:else}
-      <!-- Before the first row moves the answer IS the average basket's, so
+        <span class="cell">
+          <span class="fig average mono">{fmt(calc.off)}%</span>
+          <span class="lab">
+            <span class="l-bg">{averageLine.bg}</span>
+            <span class="l-en">{averageLine.en}</span>
+          </span>
+        </span>
+      {:else}
+        <!-- Before the first row moves the answer IS the average basket's, so
            one rate, under its name. -->
-      <span class="cell">
-        <span class="fig mine mono">{fmt(calc.pi)}%</span>
-        <span class="lab">
-          <span class="l-bg">{averageName.bg}</span>
-          <span class="l-en">{averageName.en}</span>
+        <span class="cell">
+          <span class="fig mine mono">{fmt(calc.pi)}%</span>
+          <span class="lab">
+            <span class="l-bg">{averageName.bg}</span>
+            <span class="l-en">{averageName.en}</span>
+          </span>
         </span>
-      </span>
-    {/if}
-    <!-- The same figures as one line of text, for the text size the strip in
+      {/if}
+      <!-- The same figures as one line of text, for the text size the strip in
          full is too tall at. -->
-    <span class="line">
-      <span class="l-bg">{@render line("bg")}</span>
-      <span class="l-en">{@render line("en")}</span>
-    </span>
+      <span class="line">
+        <span class="l-bg">{@render line("bg")}</span>
+        <span class="l-en">{@render line("en")}</span>
+      </span>
+    </div>
   </div>
   {@render children()}
 </div>
@@ -172,26 +178,46 @@
      masthead's reason: rows slide under this edge. Below the masthead in the
      stack, so a bar brought back by keyboard focus is drawn over it. */
   .readout {
-    display: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0 16px;
+    padding: 7px 20px 8px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--control-line);
+  }
+  /* Beside the answer card the strip is a line of no height with the figures
+     hung from it, so it can come and go over the rows without moving one. */
+  @media (min-width: 821px) {
+    .pin {
+      position: sticky;
+      top: var(--masthead-h, 0px);
+      z-index: 40;
+      height: 0;
+    }
+    .readout {
+      position: absolute;
+      inset: 0 -20px auto;
+      visibility: hidden;
+    }
+    .readout:global([data-away]:not([data-fit="loose"])) {
+      visibility: visible;
+    }
   }
   @media (max-width: 820px) {
+    .pin {
+      display: contents;
+    }
     .readout {
       position: sticky;
       top: 0;
       z-index: 40;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      gap: 0 16px;
       margin: -20px -20px 16px;
-      padding: 7px 20px 8px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--control-line);
       border-radius: 6px 6px 0 0;
     }
-  }
-  .readout:global([data-fit="loose"]) {
-    position: static;
+    .readout:global([data-fit="loose"]) {
+      position: static;
+    }
   }
   .when {
     flex: 1 0 100%;

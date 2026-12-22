@@ -12,7 +12,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
+import { openRows, searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
 
 test("the country page is reachable from the masthead and from the footer", { skip }, async () => {
   // `/how/` carries every figure the site runs on, with its publisher and its
@@ -201,6 +201,7 @@ for (const path of BAR_ROUTES) {
   test(`no line of text on ${path} meets a phone's edge`, { skip }, async () => {
     await withApp(
       async (page, errors) => {
+        await openRows(page);
         const found = await page.evaluate(() => {
           const vw = document.documentElement.clientWidth;
           const probe = document.createElement("div");
@@ -758,6 +759,7 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
         if (text !== 100) await page.addStyleTag({ content: `html { font-size: ${text}% }` });
         const openAll = async () => {
           await page.waitForTimeout(300);
+          await openRows(page);
           await page.evaluate(() => {
             for (const fold of document.querySelectorAll("main details")) fold.open = true;
           });
@@ -979,6 +981,7 @@ test("one group left out of the ranked table is counted as one", { skip }, async
   // zero a division, unfold the table, and the only row not drawn is that one.
   await withApp(
     async (page, errors) => {
+      await openRows(page);
       await page.locator("#sliders .cat > input[type=range]").first().fill("0");
       await page.locator(".rank .rank-all").click();
       await page.locator(".rank .rank-why").click();

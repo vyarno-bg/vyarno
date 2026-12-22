@@ -1,17 +1,17 @@
 /**
  * The site's tools, and the one list of them.
  *
- * The masthead, the phone's tab bar, the housing row, the calculator's tiles,
- * `/vsichko/` and the footer all read this file, so a page is added to every
- * one of them by adding one entry here. Six surfaces with a list each are six
- * chances for a page to be missing from the one a reader uses, and for one
- * page to go by three names.
+ * The masthead, the phone's tab bar, the housing row, the questions beside the
+ * calculator's answer, `/vsichko/` and the footer all read this file, so a page
+ * is added to every one of them by adding one entry here. Six surfaces with a
+ * list each are six chances for a page to be missing from the one a reader
+ * uses, and for one page to go by three names.
  *
  * `verify_render_prerender.mjs` holds it from both ends: every page the build
  * writes is reached from an entry here or from `/vsichko/`, and every entry
  * reaches a page the build writes, or an id on one.
  *
- * Labels and promises are COPY keys, so the copy rules reach them.
+ * Labels and questions are COPY keys, so the copy rules reach them.
  */
 import { COPY } from "./content.js";
 import { cityCodeFromPath } from "./view/city.js";
@@ -29,7 +29,8 @@ export const GROUPS = Object.freeze([
 
 /**
  * Every tool, in its group's order. `href` is the Bulgarian path; every
- * surface writes it through `stores.js#langHref`.
+ * surface writes it through `stores.js#langHref`. `asks` is the question the
+ * page answers, which is how it is offered to somebody who has not met it.
  *
  * «Градове» is an id on the hub rather than a page: the hub's list of cities
  * is where a reader picks one, and each city's page is a child of that list.
@@ -42,7 +43,7 @@ export const TOOLS = Object.freeze(
       href: "/",
       icon: "calc",
       label: COPY.navCalc,
-      says: COPY.navCalcSays,
+      asks: COPY.navCalcAsks,
     },
     {
       id: "prices",
@@ -50,7 +51,7 @@ export const TOOLS = Object.freeze(
       href: "/ceni/",
       icon: "tag",
       label: COPY.navPrices,
-      says: COPY.navPricesSays,
+      asks: COPY.navPricesAsks,
     },
     {
       id: "salary",
@@ -58,7 +59,7 @@ export const TOOLS = Object.freeze(
       href: "/salary/",
       icon: "payslip",
       label: COPY.navSalary,
-      says: COPY.navSalarySays,
+      asks: COPY.navSalaryAsks,
     },
     {
       id: "benefits",
@@ -66,7 +67,7 @@ export const TOOLS = Object.freeze(
       href: "/obezshteteniya/",
       icon: "umbrella",
       label: COPY.navBenefits,
-      says: COPY.navBenefitsSays,
+      asks: COPY.navBenefitsAsks,
       // Five tabs are the most a phone holds and five words the wide bar, so
       // it has no entry of its own: it sits under «Заплата» (`BAR`).
       under: "salary",
@@ -77,7 +78,7 @@ export const TOOLS = Object.freeze(
       href: "/market/",
       icon: "trend",
       label: COPY.navMarket,
-      says: COPY.navMarketSays,
+      asks: COPY.navMarketAsks,
     },
     {
       id: "cities",
@@ -85,7 +86,7 @@ export const TOOLS = Object.freeze(
       href: "/market/#m2",
       icon: "pin",
       label: COPY.navCities,
-      says: COPY.navCitiesSays,
+      asks: COPY.navCitiesAsks,
     },
     {
       id: "rentbuy",
@@ -93,7 +94,7 @@ export const TOOLS = Object.freeze(
       href: "/naem-ili-pokupka/",
       icon: "fork",
       label: COPY.navRent,
-      says: COPY.navRentSays,
+      asks: COPY.navRentAsks,
     },
     {
       id: "deal",
@@ -101,7 +102,7 @@ export const TOOLS = Object.freeze(
       href: "/sdelka/",
       icon: "key",
       label: COPY.navDeal,
-      says: COPY.navDealSays,
+      asks: COPY.navDealAsks,
     },
     {
       id: "credit",
@@ -109,7 +110,7 @@ export const TOOLS = Object.freeze(
       href: "/credit/",
       icon: "percent",
       label: COPY.navCredit,
-      says: COPY.navCreditSays,
+      asks: COPY.navCreditAsks,
     },
     {
       id: "how",
@@ -117,7 +118,7 @@ export const TOOLS = Object.freeze(
       href: "/how/",
       icon: "bars",
       label: COPY.navHow,
-      says: COPY.navNumbersSays,
+      asks: COPY.navNumbersAsks,
     },
     {
       id: "europe",
@@ -125,7 +126,7 @@ export const TOOLS = Object.freeze(
       href: "/evropa/",
       icon: "eu",
       label: COPY.navEurope,
-      says: COPY.navEuropeSays,
+      asks: COPY.navEuropeAsks,
     },
     {
       id: "calendar",
@@ -133,7 +134,7 @@ export const TOOLS = Object.freeze(
       href: "/kalendar/",
       icon: "calendar",
       label: COPY.navCalendar,
-      says: COPY.navCalendarSays,
+      asks: COPY.navCalendarAsks,
     },
   ].map(Object.freeze)
 );
@@ -144,12 +145,18 @@ export const DIRECTORY = Object.freeze({
   href: "/vsichko/",
   icon: "grid",
   label: COPY.navAll,
-  says: COPY.navAllSays,
 });
 
 /** A group's tools, in order. */
 export const toolsIn = (id) =>
   TOOLS.filter((tool) => tool.group === id || tool.id === id || tool.under === id);
+
+/**
+ * What the calculator offers beside its own answer: every page but itself and
+ * the calendar, which answers a question about our figures rather than about
+ * somebody's money and is linked from every line that dates one.
+ */
+export const OTHERS = TOOLS.filter((tool) => tool.id !== "calc" && tool.id !== "calendar");
 
 /** The housing pages, which the housing row moves between. */
 export const HOUSING = toolsIn("housing");
@@ -158,11 +165,11 @@ export const HOUSING = toolsIn("housing");
  * The masthead's entries, which on a phone are the tab bar's five tabs.
  *
  * Each money tool is an entry of its own or sits `under` one, housing is one
- * entry for all its own,
- * and the fifth differs by width: «Числата» where a desktop bar has room, and
- * «Всичко» on a phone, where five tabs is the most a thumb can tell apart and
- * the directory is the way to everything a tab does not name. One list with a
- * width on each entry rather than two lists, so the order cannot fork.
+ * entry for all its own, and the fifth differs by width: «Числата» where a
+ * desktop bar has room, and «Всичко» on a phone, where five tabs is the most a
+ * thumb can tell apart and the directory is the way to everything a tab does
+ * not name. One list with a width on each entry rather than two lists, so the
+ * order cannot fork.
  *
  * `on`: "both", "wide" (the desktop bar only) or "phone" (the tab bar only).
  * `menu`: a group, or a tool with another `under` it, drawn on a wide screen as

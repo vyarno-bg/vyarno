@@ -4,7 +4,7 @@
    *
    * The phone's fifth tab, and the answer to "what is on this site" for a
    * reader the masthead's five words did not answer: every tool by its group
-   * with what it promises and its live figure, and every city's page by name
+   * with the question it answers and its live figure, and every city's page by name
    * with its price. The documents and the project's own addresses are the
    * footer's, which this page ends on, so the body does not say them twice.
    *
@@ -80,7 +80,7 @@
                   <span class="badge"><Icon name={tool.icon} /></span>
                   <span class="text">
                     <span class="name">{tool.label[l]}</span>
-                    <span class="says">{tool.says[l]}</span>
+                    <span class="asks">{tool.asks[l]}</span>
                     {#if fig}
                       <span class="fig">
                         <b class="mono">{fig.value[l]}</b>
@@ -225,7 +225,7 @@
     font-weight: 600;
     line-height: 1.25;
   }
-  .says {
+  .asks {
     margin-top: 2px;
     font-size: var(--fs-body);
     line-height: 1.4;
