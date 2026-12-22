@@ -248,6 +248,15 @@ test(
             assert.equal(box.wide <= 0, true, `${where}: the page scrolls sideways`);
             if (width < 800) {
               assert.ok(box.ask <= box.answer && box.answer < box.more, `${where}: out of order`);
+              // The question the sum turns on is a screen under it, so the
+              // answer is the way there.
+              if (kind !== "maternity") {
+                const to = kind === "sick" ? "benDays" : "benYears";
+                await page.locator(`.answer [data-jump=${to}]`).click();
+                await page.waitForTimeout(100);
+                assert.equal(await page.evaluate(() => document.activeElement?.id), to, where);
+                await page.evaluate(() => scrollTo(0, 0));
+              }
             } else {
               // One card to look at, so nothing may open between its halves.
               assert.ok(

@@ -4262,6 +4262,8 @@ export const COPY = {
   benAhead: { bg: "Важи от {from}", en: "In force from {from}" },
   benExampleGo: { bg: "Напиши своята", en: "Type your own" },
   benDaysK: { bg: "Работни дни в болничния", en: "Working days off sick" },
+  benDaysGo: { bg: "Смени дните", en: "Change the days" },
+  benYearsGo: { bg: "Избери своя стаж", en: "Pick your years insured" },
   benDaysLess: { bg: "Един ден по-малко", en: "One day fewer" },
   benDaysMore: { bg: "Един ден повече", en: "One day more" },
   benDaysNote: {

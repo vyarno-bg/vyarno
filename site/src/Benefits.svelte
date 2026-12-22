@@ -195,6 +195,14 @@
   </div>
 {/snippet}
 
+<!-- On a phone the question a sum turns on is a screen under it, so the sum is
+     the way there. Beside it on a desk, it needs none (`.finer`). -->
+{#snippet finer(id, words)}
+  {#if !prerender}
+    <p class="finer"><JumpTo to={id}>{say(words)}</JumpTo></p>
+  {/if}
+{/snippet}
+
 {#snippet cite(source, l)}
   {@const href = httpUrl(source.source_url)}
   {#if href}
@@ -480,6 +488,7 @@
                 </span>
               {/each}
             </div>
+            {@render finer("benDays", COPY.benDaysGo)}
             <p class="said">
               {#if sick.noiDays}
                 {say(COPY.benSickMonth, { day: cents(sick.daily), month: whole(sick.benefit) })}
@@ -569,6 +578,7 @@
                 <i class={i < out.monthsMin ? "noi" : i < out.monthsMax ? "maybe" : "none"}></i>
               {/each}
             </div>
+            {#if range}{@render finer("benYears", COPY.benYearsGo)}{/if}
             <p class="said">
               {#if out.reduced}
                 {say(COPY.benOutReduced, {
@@ -761,6 +771,9 @@
     }
     .how {
       margin-top: 14px;
+    }
+    .finer {
+      display: none;
     }
   }
 
@@ -998,6 +1011,10 @@
     margin: 0 0 14px;
     font-size: var(--fs-fine);
     color: var(--ink-2);
+  }
+  .finer {
+    margin: -4px 0 14px;
+    font-size: var(--fs-meta);
   }
   .said,
   .need,

@@ -111,18 +111,22 @@ function fastestGroup({ hicpCategories = null }) {
   };
 }
 
+/**
+ * A figure of a printed set, by the day it starts in place of its year: «2027 г.»
+ * alone reads as paid already, and a day beside a year is two periods.
+ */
+const startsOn = (from) =>
+  from ? { period: both((lang) => t(COPY.payrollFrom, lang, { from: dateLong(from, lang) })) } : {};
+
 /** The minimum wage, the first of the amounts `/salary/` offers to start from. */
 function minWage({ payroll = null, sectorSalary = null }) {
   const found = salaryPresets({ payroll, sectorSalary }).find((p) => p.key === "minWage");
   if (!found) return null;
   const places = Number.isInteger(found.gross) ? 0 : 2;
-  const { ahead } = payrollNotice(payroll, "");
-  const from = (lang) => t(COPY.payrollFrom, lang, { from: dateLong(ahead.from, lang) });
   return {
     value: both((lang) => euro(found.gross, lang, places)),
     what: COPY.howKMinWage,
-    // Its first day in place of its year: «2027 г.» alone reads as paid already.
-    ...(ahead && { period: both(from) }),
+    ...startsOn(payrollNotice(payroll, "").ahead?.from),
   };
 }
 
@@ -147,12 +151,10 @@ function childCare({ benefits = null }) {
   const law = benefitsRules({ benefits, today: "" });
   if (!law) return null;
   const { childCare: month, before } = law.later;
-  const from = (lang) => t(COPY.payrollFrom, lang, { from: dateLong(before.from, lang) });
   return {
     value: both((lang) => euro(month, lang, 2)),
     what: COPY.calFigChildCare,
-    // Its first day in place of the row's year, as the minimum wage has.
-    ...(before && { period: both(from) }),
+    ...startsOn(before?.from),
   };
 }
 
