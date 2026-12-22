@@ -443,6 +443,43 @@ test("the privacy notice states what is stored and what the host sees", () => {
   }
 });
 
+test("the notice names every page that keeps or hands over what was typed", () => {
+  // The two paragraphs on the figures list pages by name, so a page that starts
+  // offering its figures to the other language, or reading the kept pay, makes
+  // them untrue in silence. The list of pages comes off the components.
+  const NAMED = {
+    "App.svelte": ["калкулатор", "calculator"],
+    "Benefits.svelte": ["обезщетенията", "benefits page"],
+    "Contracts.svelte": ["за хонорара", "page on fees"],
+    "Credit.svelte": ["за кредита", "loan page"],
+    "Deal.svelte": ["за сделката с имот", "property deal page"],
+    "OldMoney.svelte": ["за парите от едно време", "old money page"],
+    "Salary.svelte": ["за нетната заплата", "net pay page"],
+    "Taxback.svelte": ["за данъка за децата", "tax back for children"],
+  };
+  const paragraphs = docById("privacy").sections.flatMap((s) => s.p);
+  const about = (words) => paragraphs.find((p) => p.bg.includes(words));
+  const places = [
+    [/offerToLanguageSwitch\(\s*\(/, about("vyarno_carry")],
+    [/keptPay\(|readInputs\(/, about("под ключа vyarno_inputs")],
+  ];
+  for (const [does, paragraph] of places) {
+    const pages = readdirSync(join(HERE, "..", "src")).filter(
+      (f) => f.endsWith(".svelte") && does.test(blankComments(read("src", f)))
+    );
+    assert.ok(pages.length > 2, `${does} finds ${pages.length} pages`);
+    for (const page of pages) {
+      assert.ok(NAMED[page], `${page} keeps or hands over figures and has no name here`);
+      LANGS.forEach((lang, i) =>
+        assert.ok(
+          paragraph[lang].includes(NAMED[page][i]),
+          `the ${lang} notice does not name ${page}: ${paragraph[lang].slice(0, 60)}…`
+        )
+      );
+    }
+  }
+});
+
 test("no shipped document denies that the source is published", () => {
   // This existed as a real defect, not a hypothetical one. The terms of use
   // were rewritten to point bulk users at the repository when the project went

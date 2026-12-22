@@ -19,5 +19,6 @@
     <BasketEditor {calc} />
   </BasketReadout>
 
-  <RememberInputs />
+  <!-- Beside the pay once there is one (`PayField.svelte`). -->
+  {#if !calc.earnersDirty}<RememberInputs ruled />{/if}
 </div>

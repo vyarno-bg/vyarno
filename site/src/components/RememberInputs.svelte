@@ -1,22 +1,34 @@
 <!--
   Whether this device keeps the reader's figures, and the way to wipe them,
   side by side so "stopped writing" can never leave yesterday's on the disk.
-  It closes the inputs card: above the salary field it cost a phone 120px
-  before the page's one question. Off is drawn as off (P7), and the delete
-  control is drawn only while something is kept, never as a dead button.
+  A page draws it under the pay box once there is a pay to keep: over an empty
+  one it costs a phone 80px of the screen the answer opens on. Off is drawn as
+  off (P7), and the delete control only while something is kept.
 -->
 <script>
   import { rememberInputs, setRememberInputs, forgetInputs } from "$lib/stores.js";
   import { COPY } from "$lib/content.js";
+
+  /**
+   * `onkeep` writes the pay on a page that has no write-through of its own.
+   *
+   * @type {{ ruled?: boolean, onkeep?: () => void }}
+   */
+  const { ruled = false, onkeep } = $props();
+
+  function set(on) {
+    setRememberInputs(on);
+    if (on) onkeep?.();
+  }
 </script>
 
-<div class="remember">
+<div class="remember" class:ruled>
   <div class="row">
     <label class="tog">
       <input
         type="checkbox"
         checked={$rememberInputs}
-        onchange={(e) => setRememberInputs(e.currentTarget.checked)}
+        onchange={(e) => set(e.currentTarget.checked)}
       />
       <span class="l-bg">{COPY.rememberToggle.bg}</span>
       <span class="l-en">{COPY.rememberToggle.en}</span>
@@ -28,27 +40,35 @@
       </button>
     {/if}
   </div>
-  <p class="hint">
-    <span class="l-bg">{COPY.rememberHint.bg}</span>
-    <span class="l-en">{COPY.rememberHint.en}</span>
-  </p>
+  <!-- What saying yes costs, for as long as it is a question. -->
+  {#if !$rememberInputs}
+    <p class="hint">
+      <span class="l-bg">{COPY.rememberHint.bg}</span>
+      <span class="l-en">{COPY.rememberHint.en}</span>
+    </p>
+  {/if}
 </div>
 
 <style>
+  .remember {
+    margin: 10px 0 0;
+  }
   /* Ruled off from the basket above it: the thirteen rows describe spending
      and this describes the device. */
-  .remember {
-    margin: 22px 0 0;
+  .ruled {
+    margin-top: 22px;
     padding-top: 16px;
     border-top: 1px solid var(--line);
   }
   .row {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 4px 12px;
     flex-wrap: wrap;
   }
   .tog {
+    margin: 0;
+    font-weight: 400;
     display: inline-flex;
     align-items: center;
     gap: 7px;
@@ -89,6 +109,6 @@
     line-height: 1.5;
     color: var(--muted);
     max-width: 62ch;
-    margin: 6px 0 0;
+    margin: 2px 0 0;
   }
 </style>

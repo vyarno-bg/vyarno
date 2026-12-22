@@ -327,6 +327,11 @@ export function setNotCounted(on) {
 // is a second thing that can disagree with it, and the disagreement that
 // matters is the one where the switch reads off and yesterday's salary is still
 // there — the worst state this feature has, and the one it cannot reach.
+//
+// **The pay in it is every page's.** The calculator keeps all it is told; a
+// page that asks only for a pay reads that one figure and writes only it
+// (`keptPay`, `keepPay`), so nobody types their salary four times and there is
+// still one record to delete.
 // ---------------------------------------------------------------------------
 
 export const INPUTS_KEY = "vyarno_inputs";
@@ -400,7 +405,17 @@ const INPUT_FIELDS = {
   sectorKey: isText,
 };
 
-/** The saved fields `INPUT_FIELDS` accepts in full, or `null`. */
+/**
+ * What the pages that only ask for a pay leave: the calculator's own three
+ * fields for one, marked `only: "pay"`, so a reader who ticks the box on
+ * `/salary/` is not recorded as having a basket, a rent and a home.
+ */
+const PAY_ONLY = "pay";
+const PAY_FIELDS = Object.fromEntries(
+  ["earners", "earnersDirty", "payBasis"].map((field) => [field, INPUT_FIELDS[field]])
+);
+
+/** The saved fields accepted in full, or `null`. */
 function parseInputs(raw) {
   let blob;
   try {
@@ -409,8 +424,9 @@ function parseInputs(raw) {
     return null;
   }
   if (!blob || typeof blob !== "object" || blob.v !== INPUTS_VERSION) return null;
-  const saved = {};
-  for (const [field, isValid] of Object.entries(INPUT_FIELDS)) {
+  const payOnly = blob.only === PAY_ONLY;
+  const saved = payOnly ? { only: PAY_ONLY } : {};
+  for (const [field, isValid] of Object.entries(payOnly ? PAY_FIELDS : INPUT_FIELDS)) {
     if (!isValid(blob[field])) return null;
     // Rebuilt field by field rather than handed back as parsed, so anything
     // else the blob carries stops at this line instead of reaching the state
@@ -467,15 +483,76 @@ export function forgetInputs() {
 /**
  * The switch itself.
  *
- * Turning it ON writes nothing here: `App.svelte`'s effect has the reader's
- * current state and persists it as soon as this flips, which keeps one writer
- * rather than two that can disagree about what is on the device.
+ * Turning it ON writes nothing here: the page has the reader's figures, so
+ * `App.svelte`'s effect or the pay page's `keepPay` writes them as this flips.
  *
  * @param {boolean} on
  */
 export function setRememberInputs(on) {
   if (on) rememberInputs.set(true);
   else forgetInputs();
+}
+
+/**
+ * The pay this device was asked to keep, as it was typed, or `null`. One entry
+ * an income, in the calculator's order; the first is the reader's own.
+ *
+ * @returns {{basis: "net" | "gross", amounts: Array<number | null>} | null}
+ */
+export function keptPay(saved = readInputs()) {
+  if (!saved?.earnersDirty || !(saved.earners[0]?.amount > 0)) return null;
+  return { basis: saved.payBasis, amounts: saved.earners.map((e) => e.amount) };
+}
+
+/**
+ * A pay typed on a page other than the calculator, into the same record. Only
+ * while the switch is on, and only the pay: whatever else the calculator left
+ * there stays. Other incomes follow the reader to the side of the payslip they
+ * typed on, by `convert`, because one record holds one basis.
+ *
+ * @param {{basis: "net" | "gross", amount: number | null}} pay
+ * @param {(pay: {basis: string, amounts: Array<number | null>}) => Array<number | null>} convert
+ */
+export function keepPay({ basis, amount }, convert) {
+  if (!get(rememberInputs)) return;
+  const saved = readInputs() ?? { only: PAY_ONLY, earners: [], payBasis: basis };
+  const [first = { raiseText: "" }, ...rest] = saved.earners;
+  const others = rest.map((e) => e.amount);
+  const amounts = [
+    Number.isFinite(amount) ? amount : null,
+    ...(saved.payBasis === basis ? others : convert({ basis: saved.payBasis, amounts: others })),
+  ];
+  writeInputs({
+    ...saved,
+    earners: [first, ...rest].map((e, i) => ({ ...e, amount: amounts[i] })),
+    earnersDirty: amounts.some((n) => n !== null),
+    payBasis: basis,
+  });
+}
+
+/**
+ * Calls back with what the device holds once something else has changed it:
+ * another tab, or the page the reader has just come Back from. Without it a
+ * page kept alive in the background goes on writing a pay the reader changed
+ * or deleted on the next one.
+ *
+ * @param {(saved: Record<string, any> | null) => void} changed
+ * @returns {() => void}  stops listening
+ */
+export function whenInputsChange(changed) {
+  const look = () => {
+    const saved = readInputs();
+    rememberInputs.set(saved !== null);
+    changed(saved);
+  };
+  const stored = (e) => (e.key === INPUTS_KEY || e.key === null) && look();
+  const shown = (e) => e.persisted && look();
+  addEventListener("storage", stored);
+  addEventListener("pageshow", shown);
+  return () => {
+    removeEventListener("storage", stored);
+    removeEventListener("pageshow", shown);
+  };
 }
 
 // ---------------------------------------------------------------------------

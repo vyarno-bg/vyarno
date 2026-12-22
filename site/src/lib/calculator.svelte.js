@@ -567,6 +567,10 @@ export class Calculator {
   restore = (saved) => {
     const divisions = this.categories;
     if (saved.earners.length < 1 || saved.earners.length > MAX_EARNERS) return false;
+    if (saved.only) {
+      this.#restorePay(saved);
+      return true;
+    }
     if (saved.weights.length !== divisions.length) return false;
     if (saved.splits.length !== divisions.length) return false;
     const splitsFit = saved.splits.every(
@@ -574,21 +578,8 @@ export class Calculator {
     );
     if (!splitsFit) return false;
 
-    // A figure nobody typed is not a figure: a snapshot written before the
-    // reader answered comes back as an empty box, whatever it holds.
-    // `amountText` is left empty rather than rebuilt here, and the component
-    // fills it: writing the separator is picking a language, and this class
-    // does not. The re-seed in PayField runs before the first paint.
-    this.earners = saved.earners.map((e) => ({
-      amount: saved.earnersDirty ? e.amount : null,
-      amountText: "",
-      stashed: null,
-      raise: parsePercent(e.raiseText),
-      raiseText: e.raiseText,
-    }));
-    this.earnersDirty = saved.earnersDirty;
+    this.#restorePay(saved);
     this.raiseDirty = saved.raiseDirty;
-    this.payBasis = saved.payBasis;
     this.anchor = saved.anchor;
     this.rent = saved.rent;
     this.cash = saved.cash;
@@ -612,6 +603,24 @@ export class Calculator {
     this.sectorKey = saved.sectorKey;
     return true;
   };
+
+  /** The incomes alone, which is all a page that asks only for a pay leaves. */
+  #restorePay(saved) {
+    // A figure nobody typed is not a figure: a snapshot written before the
+    // reader answered comes back as an empty box, whatever it holds.
+    // `amountText` is left empty rather than rebuilt here, and the component
+    // fills it: writing the separator is picking a language, and this class
+    // does not. The re-seed in PayField runs before the first paint.
+    this.earners = saved.earners.map((e) => ({
+      amount: saved.earnersDirty ? e.amount : null,
+      amountText: "",
+      stashed: null,
+      raise: parsePercent(e.raiseText),
+      raiseText: e.raiseText,
+    }));
+    this.earnersDirty = saved.earnersDirty;
+    this.payBasis = saved.payBasis;
+  }
 
   // ---------------------------------------------------------------------
   // Derived: the published payloads, unpacked
