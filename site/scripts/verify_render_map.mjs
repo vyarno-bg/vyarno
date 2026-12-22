@@ -11,8 +11,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
-import { priceMap } from "../src/lib/view/map.js";
-import { integer } from "../src/lib/format.js";
+import { priceMap, wageMap } from "../src/lib/view/map.js";
+import { euro, integer } from "../src/lib/format.js";
 import { published } from "./published-payload.mjs";
 
 const PAYLOADS = {
@@ -21,6 +21,7 @@ const PAYLOADS = {
   payroll: published("payroll"),
 };
 const PRICES = priceMap(PAYLOADS);
+const WAGES = wageMap(PAYLOADS.regionSalary);
 
 test.after(shutdown);
 
@@ -88,6 +89,32 @@ test(
 );
 
 test(
+  "/salary/ paints all 28 области, and a tap opens the row its hint promises",
+  { skip },
+  async () => {
+    await withApp(
+      async (page) => {
+        const says = await page
+          .locator(".country svg [data-code]")
+          .evaluateAll((all) => all.map((el) => [el.dataset.code, el.getAttribute("aria-label")]));
+        assert.equal(says.length, 28);
+        for (const row of WAGES.rows) {
+          const mine = says.find(([code]) => code === row.code)?.[1] ?? "";
+          assert.ok(mine.includes(euro(row.value, "bg")), `${row.code}: ${mine}`);
+        }
+        await page.locator('.country a[data-code="ruse"]').click();
+        await page.waitForURL("**/market/#m2-ruse");
+        const row = page.locator("#m2-ruse");
+        await row.waitFor();
+        assert.match(await row.innerText(), /Русе/);
+      },
+      "/salary/",
+      { viewport: { width: 1440, height: 900 } }
+    );
+  }
+);
+
+test(
   "on a phone every figure is on its own област, and a thumb near it lands there",
   { skip },
   async () => {
@@ -109,10 +136,13 @@ test(
 );
 
 test("no figure covers another, at any width the map is drawn at", { skip }, async () => {
-  // In English too: a thousands comma is a character too many beside София.
+  // The price and the wage are printed on different области, and a comma an
+  // English figure carried was a digit too many beside София.
   const drawn = [
     ...[320, 360, 390, 768, 1024, 1100, 1440].map((width) => ["/market/", width]),
     ...[360, 1100].map((width) => ["/en/market/", width]),
+    ...[360, 768, 1440].map((width) => ["/salary/", width]),
+    ["/en/salary/", 360],
   ];
   for (const [path, width] of drawn) {
     await withApp(

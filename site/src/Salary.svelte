@@ -22,6 +22,7 @@
   import SiteHeader from "./lib/SiteHeader.svelte";
   import PayrollNote from "./lib/PayrollNote.svelte";
   import DataLate from "./components/DataLate.svelte";
+  import WageMap from "./components/WageMap.svelte";
   import FieldNote from "./components/FieldNote.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
   import { scrollCue } from "./lib/scrollCue.js";
@@ -654,6 +655,7 @@
     <div class="pair">
       <div>
         <h3 id="regions">{t(COPY.salRegionK, $lang)}</h3>
+        <WageMap regionSalary={data.regionSalary} />
         {@render averageTable(averages.regions, COPY.salRegionK, COPY.salColRegion, "region")}
         {@render nsiLine(averages.regions)}
       </div>
