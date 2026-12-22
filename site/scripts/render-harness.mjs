@@ -242,6 +242,15 @@ let shared = null;
 function sharedContext() {
   shared ??= browser.newContext({ viewport: VIEWPORT }).then(async (context) => {
     await context.addInitScript(FRESH_DEVICE);
+    // Playwright keeps one clock per context and no call sets it back, so a
+    // test that moves it takes the context along and the next page gets a new one.
+    const { clock } = context;
+    const set = clock.setFixedTime.bind(clock);
+    if (held) await set(Date.now());
+    clock.setFixedTime = (time) => {
+      shared = null;
+      return set(time);
+    };
     return context;
   });
   return shared;
@@ -253,8 +262,10 @@ async function newPage(options) {
   const page = alone
     ? await browser.newPage({ viewport: VIEWPORT, ...options })
     : await (await sharedContext()).newPage();
-  if (held) await page.clock.setFixedTime(Date.now());
-  if (alone) return page;
+  if (alone) {
+    if (held) await page.clock.setFixedTime(Date.now());
+    return page;
+  }
   // Before the navigation, so the first render is the one the test asked for:
   // a component measuring the viewport at mount reads it once.
   for (const [option, apply] of Object.entries(PER_PAGE)) {
