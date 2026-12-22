@@ -15,9 +15,9 @@
 })();
 
 /* Around a release a page can be of one build and its files of another, and the
-   one missing is the calculator or its style. The page is asked for again, unless
-   it stopped coming too or already works for somebody typing in it. Once only,
-   since a file held back by a blocker is missing the next time as well. */
+   one missing is the calculator or its style. The page is asked for again, once,
+   where the host said a file is not there: with the line down, the page already
+   here beats the browser's error. Some browsers do not tell the two apart. */
 addEventListener(
   "error",
   function lost({ target }) {
@@ -25,12 +25,14 @@ addEventListener(
     if (document.readyState === "complete" || !/\/assets\/[^/]+\.(js|css)$/.test(file)) return;
     removeEventListener("error", lost, true);
     if (performance.getEntriesByType("navigation")[0].type === "reload") return;
-    setTimeout(async () => {
+    setTimeout(() => {
       const works = document.querySelector("#app[data-live]");
       const busy = document.activeElement !== document.body;
       if (works && (busy || target.localName === "script")) return;
-      const page = await fetch(location.href, { cache: "no-store" }).catch(() => null);
-      if (page && page.ok) location.reload();
+      const files = performance.getEntriesByType("resource");
+      const told = files.some((f) => f.responseStatus !== undefined);
+      const gone = files.some((f) => f.responseStatus >= 400);
+      if (navigator.onLine && (gone || !told)) location.reload();
     }, 2000);
   },
   true
