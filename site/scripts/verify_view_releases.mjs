@@ -23,6 +23,7 @@ import {
   OFFICIAL_CALENDARS,
   UNWATCHED,
   armsOf,
+  landingDays,
   nextPeriod,
   releaseOf,
   releaseRows,
@@ -84,7 +85,14 @@ test("every watched payload is dated by the one release its source names", () =>
     if (!arm.releases) continue;
     const release = releaseOf(arm, SHIPPED[row.key].source_url);
     assert.ok(release, `${row.key}: ${SHIPPED[row.key].source_url} names no release of ${arm.arm}`);
-    assert.deepEqual(row.next.window, { months: release.months, days: release.days });
+    // A survey of several years apart is dated by none: it is out years later.
+    assert.equal(row.next.days.length > 0, row.next.step === 1, row.key);
+    for (const day of row.next.days.flatMap(({ from, to }) => [from, to])) {
+      assert.ok(release.days.includes(Number(day.slice(8))), `${row.key}: ${day}`);
+      const months = release.months.length ? release.months : [Number(day.slice(5, 7))];
+      assert.ok(months.includes(Number(day.slice(5, 7))), `${row.key}: ${day}`);
+      assert.ok(day >= row.asOf, `${row.key}: ${day} was over when the row was last read`);
+    }
     assert.equal(row.next.why, null, `${row.key} is watched and still says why it is not`);
   }
 });
@@ -100,7 +108,6 @@ test("every arm the pipeline names has a row on the page, or says why it has no 
     const why = UNWATCHED[arm.arm];
     assert.ok(why?.bg && why?.en, `${arm.arm} is not watched and UNWATCHED does not say why`);
     for (const row of ROWS.filter((r) => r.arm === arm.arm)) {
-      assert.equal(row.next.window, null, `${row.key} shows a window nobody watches`);
       assert.deepEqual(row.next.why, why);
     }
   }
@@ -128,13 +135,62 @@ test("the next period is one cadence on", () => {
   assert.equal(nextPeriod(null, 31), null);
 });
 
+/** `landingDays` as «from..to» strings, for a release on `days` of `months`. */
+const lands = (days, period, asOf, lag, months = []) =>
+  landingDays({ months, days }, period, asOf, lag).map(({ from, to }) => `${from}..${to}`);
+const upTo = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+test("a period's figure is looked for once the period is over, on the release's own days", () => {
+  assert.deepEqual(lands(upTo(18, 28), "2026-Q3", "2026-09-23", {}, [3, 6, 9, 12]), [
+    "2026-12-18..2026-12-28",
+  ]);
+  // Across a month's end the two halves are one stretch, and the one already
+  // under way when November ends is October's.
+  const overTheEnd = [...upTo(1, 8), ...upTo(26, 31)];
+  assert.deepEqual(lands(overTheEnd, "2026-11", "2026-12-03"), ["2026-12-26..2027-01-08"]);
+  assert.deepEqual(lands(overTheEnd, "2027-01", "2027-02-03"), ["2027-02-26..2027-03-08"]);
+  assert.deepEqual(lands(upTo(1, 31), "2026", "2026-12-20", {}, [5, 6]), [
+    "2027-05-01..2027-06-30",
+  ]);
+});
+
+test("a payload read again inside its window keeps the window, and past it takes the next", () => {
+  // БНБ's sheet moves days before the ЕЦБ's rate, so the row is re-read with
+  // the old month still on it; the new one is due these days and not in a month.
+  const overTheEnd = [...upTo(1, 8), ...upTo(26, 31)];
+  assert.deepEqual(lands(overTheEnd, "2026-11", "2026-12-28"), ["2026-12-26..2027-01-08"]);
+  assert.deepEqual(lands(overTheEnd, "2026-11", "2027-01-09"), ["2027-01-26..2027-02-08"]);
+});
+
+test("a figure that is early or two months behind is looked for on its own days", () => {
+  const twice = [...upTo(1, 3), ...upTo(15, 20), ...upTo(26, 31)];
+  assert.deepEqual(lands(twice, "2026-12", "2026-12-20", { opens: -6, spans: 2 }), [
+    "2026-12-26..2027-01-03",
+    "2027-01-15..2027-01-20",
+  ]);
+  assert.deepEqual(lands(twice, "2026-12", "2026-12-20"), ["2027-01-15..2027-01-20"]);
+  assert.deepEqual(lands(upTo(1, 20), "2026-11", "2026-12-03", { opens: 20 }), [
+    "2027-01-01..2027-01-20",
+  ]);
+});
+
 /** One payload of each kind a window can apply to, and the table that watches them. */
 const FIXTURE_WINDOWS = {
   watched: [
     {
       arm: "hicp",
       owns: "hicp",
-      releases: [{ names: "prc_hicp_minr", months: [], days: [15, 16] }],
+      releases: [{ names: "prc_hicp_minr", months: [], days: [2, 15, 16, 30, 31, 1] }],
+    },
+    {
+      arm: "unemployment",
+      owns: "unemployment",
+      releases: [{ names: "une_rt_m", months: [], days: [1, 2, 3, 4, 5] }],
+    },
+    {
+      arm: "house-market",
+      owns: "house_market",
+      releases: [{ names: "prc_hpi_hsnq", months: [1, 4, 7, 10], days: [1, 2, 3, 4, 5] }],
     },
   ],
   not_watched: [{ arm: "payroll", owns: "payroll" }],
@@ -148,6 +204,18 @@ const FIXTURE = {
     source_url: "https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_minr/default/table",
   },
   payroll: { as_of: "2026-12-20", effective_year: 2026, source: "legislative" },
+  unemployment: {
+    as_of: "2026-12-02",
+    ref_period: "2026-10",
+    source: "eurostat",
+    source_url: "https://ec.europa.eu/eurostat/databrowser/view/une_rt_m/default/table",
+  },
+  houseMarket: {
+    as_of: "2026-10-02",
+    ref_period: "2026-Q2",
+    source: "eurostat",
+    source_url: "https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_hsnq/default/table",
+  },
 };
 const row = (key, payloads = FIXTURE) =>
   releaseRows(payloads, FIXTURE_WINDOWS).find((r) => r.key === key);
@@ -157,15 +225,26 @@ test("a row is late a week past its cadence, the line the weekly alert uses", ()
   // 20 December, 31 days, 7 more: on time through 27 January.
   assert.equal(hicp.due, "2027-01-20");
   assert.equal(hicp.lateAfter, "2027-01-27");
-  assert.deepEqual(hicp.next.window, { months: [], days: [15, 16] });
   assert.equal(hicp.next.period, "2026-12");
+});
+
+test("a row waits for the window that carries its next period", () => {
+  // October's jobless rate and the second quarter's sales each came in a
+  // window that opened after the NEXT period had already ended.
+  assert.deepEqual(row("unemployment").next.days, [{ from: "2027-01-01", to: "2027-01-05" }]);
+  assert.deepEqual(row("houseMarket").next.days, [{ from: "2027-01-01", to: "2027-01-05" }]);
+  // Inflation alone is counted twice, and first before its month is out.
+  assert.deepEqual(row("hicpHeadline").next.days, [
+    { from: "2026-12-30", to: "2027-01-02" },
+    { from: "2027-01-15", to: "2027-01-16" },
+  ]);
 });
 
 test("a statute is due the day after its last, however recently it was read", () => {
   const payroll = row("payroll");
   assert.equal(payroll.lateAfter, "2026-12-31");
   assert.equal(payroll.due, "2027-01-01");
-  assert.equal(payroll.next.window, null);
+  assert.deepEqual(payroll.next.days, [{ from: "2027-01-01", to: "2027-01-01" }]);
   assert.deepEqual(payroll.next.why, UNWATCHED.payroll);
 });
 

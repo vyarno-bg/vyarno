@@ -20,9 +20,8 @@ import { join } from "node:path";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { DIST, servedText } from "./render-dist.mjs";
 import { buildReleaseRows } from "./release-rows.mjs";
-import { FEED, comingUp, releaseIsLate } from "../src/lib/view/calendar.js";
+import { FEED, comingUp, dayWords, releaseIsLate } from "../src/lib/view/calendar.js";
 import { atomFeed } from "../src/lib/view/feed.js";
-import { dateShort } from "../src/lib/format.js";
 import { langHref } from "../src/lib/stores.js";
 
 test.after(shutdown);
@@ -73,20 +72,20 @@ test("each row's figure is on the page its link opens, in both languages", { ski
   }
 });
 
-test("the served page dates every row and calls nothing late", { skip }, async () => {
+test("the served page dates every row and leaves the clock to the reader", { skip }, async () => {
   for (const lang of ["bg", "en"]) {
     const html = plain(
       await servedText(...(lang === "bg" ? [] : ["en"]), "kalendar", "index.html")
     );
-    const figures = [...html.matchAll(/<p class="fig[^"]*">([\s\S]*?)<\/p>/g)].map(([, p]) =>
-      words(p)
+    const lines = [...html.matchAll(/<a class="lead[^>]*>([\s\S]*?)<\/a>/g)].map(([, a]) =>
+      words(a)
     );
     for (const row of ROWS) {
       assert.ok(html.includes(row.name[lang]), `${lang}: ${row.key} is not on the served page`);
-      if (row.asOf) assert.ok(html.includes(dateShort(row.asOf, lang)), `${lang}: ${row.key}`);
+      if (row.asOf) assert.ok(html.includes(dayWords(row.asOf, lang, true)), `${lang}: ${row.key}`);
       if (!row.figure) continue;
       const value = plain(row.figure.value[lang]);
-      const line = figures.find((p) => p.includes(value));
+      const line = lines.find((p) => p.includes(value));
       assert.ok(line, `${lang}: ${row.key}`);
       // /evropa/'s price level is a year behind the row's month, and read
       // without its year it would pass for that month's.
@@ -95,7 +94,7 @@ test("the served page dates every row and calls nothing late", { skip }, async (
     }
     // A verdict frozen into the build goes on saying it for as long as the
     // file is served, which is the failure this page is built to avoid.
-    assert.doesNotMatch(html, /class="flag[\s"]/, `the ${lang} build froze a late mark in`);
+    assert.doesNotMatch(html, /class="(flag|soon)[\s"]/, `the ${lang} build froze a mark in`);
   }
 });
 
@@ -155,7 +154,7 @@ test("a line that dates the figures is one tap from /kalendar/", { skip }, async
   const LINES = [
     ["/", ".datapanel .note"],
     ["/market/", "table.m2 caption"],
-    ["/market/varna/", "table.near caption"],
+    ["/market/varna/", "#now .more .ss"],
     ["/credit/", "table.glance caption"],
     ["/evropa/", "main.europe section p.cap:not(.note)"],
   ];

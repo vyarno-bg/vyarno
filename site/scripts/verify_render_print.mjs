@@ -103,8 +103,8 @@ test("every source address prints, once, at the first link to it", { skip }, asy
   //
   // Asserted through the rendered pseudo-element rather than through the
   // stylesheet, over the links the sheet carries, in the order it carries them.
-  // Not `/sdelka/`, whose addresses print from its own list and links none
-  // twice. `/ceni/` does once a row's story is open, whose link in words is the
+  // Not `/sdelka/` and not `/kalendar/`, which link no address twice.
+  // `/ceni/` does once a row's story is open, whose link in words is the
   // extract its row's «↗» already printed.
   for (const [path, floor] of [
     ["/market/", 20],
@@ -113,7 +113,6 @@ test("every source address prints, once, at the first link to it", { skip }, asy
     ["/salary/", 3],
     ["/ceni/", 2],
     ["/evropa/", 6],
-    ["/kalendar/", 1],
   ]) {
     await withApp(async (page, errors) => {
       if (path === "/") await page.locator("#inSalary").fill("1850");

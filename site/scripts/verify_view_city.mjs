@@ -16,8 +16,10 @@ import assert from "node:assert/strict";
 
 import {
   CITY_CODE,
+  HOME_SIZES,
   cityCodeFromPath,
   cityCompare,
+  cityGap,
   cityHistory,
   cityHref,
   cityIn,
@@ -26,6 +28,7 @@ import {
   cityPage,
   cityPay,
   cityPeople,
+  cityPriceNow,
   cityRoster,
   cityStanding,
   cityTable,
@@ -38,6 +41,7 @@ import {
   marketRegionPopulation,
 } from "../src/lib/view/market.js";
 import { regionDisplayName, regionRow } from "../src/lib/view/region.js";
+import { HOME } from "../src/lib/content.js";
 import { bgIn } from "../src/lib/format.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
@@ -100,7 +104,7 @@ test("every payload city is said «в» or «във» by the rule, in both langu
   assert.equal(say("Пловдив"), "в Пловдив");
 });
 
-test("the rank is /market/#m2's row order, and the median is of every city", () => {
+test("the rank is /market/#m2's row order", () => {
   const roster = cityRoster(PAYLOADS.cityPrice);
   const table = marketCityPrices(PAYLOADS.cityPrice).rows;
   assert.deepEqual(
@@ -109,13 +113,9 @@ test("the rank is /market/#m2's row order, and the median is of every city", () 
     "a city page would name a different rank from the table that links to it"
   );
   roster.rows.forEach((r, i) => assert.equal(r.rank, i + 1));
-  const sorted = table.map((r) => r.eurPerM2).sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  const expected = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-  assert.equal(roster.medianEurPerM2, expected);
 });
 
-test("each city stands against the dearest, the cheapest, the median and its neighbours", () => {
+test("each city stands among every other, dearer and cheaper counted apart", () => {
   for (const code of CODES) {
     const s = cityStanding(PAYLOADS.cityPrice, code);
     assert.ok(s, code);
@@ -123,24 +123,95 @@ test("each city stands against the dearest, the cheapest, the median and its nei
     assert.equal(s.dearest.rank, 1);
     assert.equal(s.cheapest.rank, s.count);
     assert.equal(s.rows[s.rank - 1].code, code);
-    assert.equal(s.neighbours.length, Math.min(5, s.count));
-    const self = s.neighbours.find((n) => n.code === code);
-    assert.ok(self, `${code} is missing from its own neighbours`);
-    assert.equal(self.vsPct, null, "a city compared with itself");
-    for (const n of s.neighbours.filter((x) => x.code !== code)) {
-      // The neighbour against this city: Sofia's row on Varna's page reads
-      // how much dearer Sofia is.
-      assert.ok(near(n.vsPct, (n.eurPerM2 / s.eurPerM2 - 1) * 100), `${code} vs ${n.code}`);
+    assert.equal(s.nearest.length, 4);
+    // Nobody left out is closer than anybody named.
+    const apart = (row) => Math.abs(row.eurPerM2 - s.eurPerM2);
+    const named = new Set([code, ...s.nearest.map((n) => n.code)]);
+    assert.equal(named.size, 5, `${code} is among its own nearest`);
+    const farthest = Math.max(...s.nearest.map(apart));
+    for (const row of s.rows.filter((r) => !named.has(r.code))) {
+      assert.ok(apart(row) >= farthest, `${code}: ${row.code} is nearer than a city it names`);
     }
-    assert.ok(near(s.vsMedianPct, (s.eurPerM2 / s.medianEurPerM2 - 1) * 100));
-    if (code === "sofiya") {
-      assert.equal(s.capital, null, "the capital compared with itself");
-      assert.equal(s.vsCapitalPct, null);
-    } else {
-      assert.equal(s.capital.code, "sofiya");
-    }
+    const prices = PAYLOADS.cityPrice.cities.map((c) => c.eur_per_m2_median);
+    assert.equal(s.above, prices.filter((p) => p > s.eurPerM2).length, `${code}: dearer`);
+    assert.equal(s.below, prices.filter((p) => p < s.eurPerM2).length, `${code}: cheaper`);
   }
   assert.equal(cityStanding(PAYLOADS.cityPrice, "atlantis"), null);
+
+  // Two cities at one price: each is dearer than the third and than no other.
+  const tie = {
+    cities: [
+      { code: "aa", eur_per_m2_median: 1000 },
+      { code: "bb", eur_per_m2_median: 1000 },
+      { code: "cc", eur_per_m2_median: 900 },
+    ],
+  };
+  for (const code of ["aa", "bb"]) {
+    const { above, below } = cityStanding(tie, code);
+    assert.deepEqual([above, below], [0, 1], `${code} counts its equal as dearer or cheaper`);
+  }
+});
+
+test("a price resting on few districts says so, and the rest do not", () => {
+  // Read off the payload: ten or fewer is where a year's move strays from the
+  // year's usual one about twice as far. Both kinds have to be there, or this
+  // proves nothing about where the line sits.
+  const few = CODES.filter((code) => cityPriceNow(PAYLOADS.cityPrice, code).few);
+  const thin = PAYLOADS.cityPrice.cities.filter((c) => c.n_districts <= 10).map((c) => c.code);
+  assert.deepEqual(few, thin);
+  assert.ok(few.length > 0 && few.length < CODES.length, `${few.length} cities rest on few`);
+  const bare = { cities: [{ code: "x", eur_per_m2_median: 1000 }] };
+  assert.equal(cityPriceNow(bare, "x").few, false, "a count nobody has is not a small one");
+});
+
+test("the year's move is the difference of the two prices as they are printed", () => {
+  const seen = new Set();
+  for (const code of CODES) {
+    const { move, years, lastChange } = cityHistory(PAYLOADS.cityPrice, code);
+    if (!lastChange) {
+      assert.equal(move, null, `${code} has no trend to print and states a move`);
+      continue;
+    }
+    const [before, now] = years.slice(-2);
+    assert.equal(move.year, now.year - 1);
+    assert.equal(move.pct, lastChange.pct);
+    assert.equal(move.eur, Math.round(now.eurPerM2) - Math.round(before.eurPerM2), code);
+    assert.equal(move.state, move.pct > 0 ? "up" : "down", `${code} ${move.pct}`);
+    seen.add(move.state);
+  }
+  assert.ok(seen.has("up") && seen.has("down"), `only ${[...seen]} on the committed payload`);
+});
+
+test("one size of home runs through every sum on the page, and only through sums", () => {
+  assert.ok(
+    HOME_SIZES.min < HOME.m2Default &&
+      HOME.m2Default < HOME_SIZES.max &&
+      (HOME.m2Default - HOME_SIZES.min) % HOME_SIZES.step === 0,
+    "the slider cannot stand at the size every other page prices"
+  );
+  for (const code of ["pernik", "sofiya", "smolyan"]) {
+    const usual = cityPage(PAYLOADS, code);
+    assert.deepEqual(usual, cityPage(PAYLOADS, code, "", HOME.m2Default));
+    const big = cityPage(PAYLOADS, code, "", 2 * HOME.m2Default);
+    const doubled = {
+      price: [usual.price.homePrice, big.price.homePrice],
+      cheapest: [usual.price.homeMin, big.price.homeMin],
+      dearest: [usual.price.homeMax, big.price.homeMax],
+      "loan's price": [usual.loan.price, big.loan.price],
+      "down payment": [usual.loan.downPayment, big.loan.downPayment],
+      payment: [usual.loan.payment, big.loan.payment],
+      "share of pay": [usual.loan.afford.sharePct, big.loan.afford.sharePct],
+      "years of pay": [usual.pay.years, big.pay.years],
+      "years of pay at first": [usual.pay.first.years, big.pay.first.years],
+    };
+    for (const [what, [one, two]] of Object.entries(doubled)) {
+      assert.ok(near(two, 2 * one), `${code}: twice the home is not twice the ${what}`);
+    }
+    // What a home is not part of stays where it is.
+    assert.equal(big.price.eurPerM2, usual.price.eurPerM2);
+    assert.equal(big.pay.net, usual.pay.net);
+    assert.ok(near(big.loan.afford.maxM2, usual.loan.afford.maxM2), `${code}: the size that fits`);
+  }
 });
 
 test("a change is printed only where the payload says a trend may be", () => {
@@ -204,7 +275,11 @@ test("years of pay are the cross-city figure for every city it carries", () => {
   for (const row of afford.rows) {
     const pay = cityPay(PAYLOADS.cityPrice, PAYLOADS.regionSalary, PAYLOADS.payroll, row.code);
     assert.equal(pay.years, row.latest.value, `${row.code}'s page and the table disagree`);
-    assert.equal(pay.changePct, row.changePct);
+    assert.deepEqual(
+      pay.first,
+      { year: afford.baseYear, years: row.base.value },
+      `${row.code}'s first year is not the table's`
+    );
   }
   // A city whose archive starts after the table's base year is out of the table
   // and still on its own page: the newest years need no base.
@@ -213,8 +288,10 @@ test("years of pay are the cross-city figure for every city it carries", () => {
   for (const code of late) {
     const pay = cityPay(PAYLOADS.cityPrice, PAYLOADS.regionSalary, PAYLOADS.payroll, code);
     assert.ok(pay && Number.isFinite(pay.years), `${code} lost its years of pay`);
-    assert.equal(pay.changePct, null);
-    assert.equal(pay.rank, null);
+    assert.ok(
+      pay.first === null || pay.first.year > afford.baseYear,
+      `${code} has the table's base year and is not in the table`
+    );
   }
   assert.equal(cityPay(PAYLOADS.cityPrice, null, PAYLOADS.payroll, "varna"), null);
 });
@@ -402,7 +479,7 @@ test("a field the payload lacks costs its row, never a blank or a zero", () => {
   const rows = cityCompare(full, page);
   assert.deepEqual(
     rows.map((r) => r.key),
-    ["eurPerM2", "homePrice", "rank"]
+    ["eurPerM2", "homePrice"]
   );
   assert.deepEqual(cityCompare(full, null), []);
 });
@@ -418,6 +495,15 @@ test("two cities compare figure for figure, and across windows nowhere", () => {
   assert.equal(byKey.payment.b, sofia.loan.payment);
   assert.ok(!("sinceBaseline" in byKey), "two baselines decades apart, side by side");
   for (const r of rows) assert.ok(Number.isFinite(r.a) && Number.isFinite(r.b), r.key);
+
+  // The sentence over the table is about the second city: Sofia is the dearer.
+  const gap = cityGap(varna, sofia);
+  assert.equal(gap.state, "more");
+  assert.equal(gap.eur, Math.round(sofia.price.homePrice) - Math.round(varna.price.homePrice));
+  assert.deepEqual(cityGap(sofia, varna), { eur: gap.eur, state: "less" });
+  const at = (homePrice) => ({ price: { homePrice } });
+  assert.deepEqual(cityGap(at(70000.2), at(70000.4)), { eur: 0, state: "same" });
+  assert.equal(cityGap(varna, null), null);
 
   const roster = cityRoster(PAYLOADS.cityPrice);
   assert.equal(compareDefault(roster, "varna"), "sofiya");

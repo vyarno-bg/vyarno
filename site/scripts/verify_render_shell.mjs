@@ -1536,14 +1536,16 @@ test(
   }
 );
 
-for (const [route, id] of [
+for (const [route, id, context = {}] of [
   ["/en/how/", "pay"],
   ["/en/market/", "afford"],
   ["/en/credit/", "owed"],
   ["/en/salary/", "averages"],
   ["/en/ceni/", "cp07"],
   ["/en/evropa/", "unemployment"],
-  ["/en/kalendar/", "cal-next"],
+  // On a phone, where its second list is far enough down to be lost: a desk
+  // has the two side by side at the top.
+  ["/en/kalendar/", "cal-latest", { viewport: { width: 390, height: 844 } }],
 ]) {
   test(
     `an arrival at ${route}#${id} is on that section once the live page is in`,
@@ -1587,7 +1589,7 @@ for (const [route, id] of [
           assert.deepEqual(errors, [], errors.join(" | "));
         },
         `${route}#${id}`,
-        {},
+        context,
         loseItAtTheSwap
       );
     }

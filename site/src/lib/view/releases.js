@@ -12,8 +12,9 @@
  *   - **which page that is**, also `LEADS`;
  *   - **when the next one is due**: the window `release_calendar.py` watches
  *     the cube, series or file named in the payload's `source_url`, exported to
- *     `data/release_calendar.json`. A window is where releases have landed so
- *     far, so every word built from one says "usually" and none names a date.
+ *     `data/release_calendar.json`, read forward to its next opening
+ *     (`landingDays`). A window is where releases have landed so far, so the
+ *     page says beside the list that the days are the usual ones.
  *
  * **Nothing here reads a clock.** The rows are built once, at build time, into
  * the page. `lateAfter` is the last day a row is on time by the line the
@@ -30,7 +31,7 @@ import { PAYLOADS } from "../payloads.js";
 import { euro, integer, number, percentShare, percentSigned } from "../format.js";
 import { alertAfterDays } from "./freshness.js";
 import { toolFigures } from "./nav.js";
-import { MOVER_MIN_WEIGHT_PCT, headlineMovers, priceList } from "./prices.js";
+import { headlineMovers, priceList } from "./prices.js";
 import { divisionRateState, fastestRisingDivision } from "./basket.js";
 import { salaryAverages, salaryPresets } from "./salary.js";
 import { SOFIA_CITY_CODE } from "./region.js";
@@ -64,7 +65,7 @@ export const OFFICIAL_CALENDARS = Object.freeze({
 });
 
 /**
- * Why an arm `release_calendar.py` does not watch has no window, by arm.
+ * What moves the figures of an arm `release_calendar.py` does not watch.
  * `verify_view_releases.mjs` fails an unwatched arm with no sentence here.
  */
 export const UNWATCHED = Object.freeze({
@@ -76,11 +77,9 @@ export const UNWATCHED = Object.freeze({
 function riser({ hicpItems = null }) {
   const top = headlineMovers(priceList({ hicpItems }).rows, "euro").riser;
   if (!top) return null;
-  // `/ceni/`'s own `share`: three places under a tenth of a percent.
-  const w = (lang) => `${number(MOVER_MIN_WEIGHT_PCT, MOVER_MIN_WEIGHT_PCT < 0.1 ? 3 : 2, lang)}%`;
   return {
     value: both((lang) => percentSigned(top.change.euro, 1, lang)),
-    what: both((lang) => t(COPY.calFigRiser, lang, { name: top.name[lang], w: w(lang) })),
+    what: both((lang) => t(COPY.calFigRiser, lang, { name: top.name[lang] })),
   };
 }
 
@@ -134,7 +133,7 @@ function nationalWage(payloads) {
 function deals(payloads) {
   const { sales } = marketFirstScreen(payloads);
   if (!(sales.value > 0)) return null;
-  return { value: both((lang) => integer(sales.value, lang)), what: COPY.mktKDeals };
+  return { value: both((lang) => integer(sales.value, lang)), what: COPY.calFigDeals };
 }
 
 /** The share of people in a home they own: the sentence `/market/#tenure` opens on. */
@@ -157,7 +156,7 @@ function jobless(payloads) {
   if (!unemployment) return null;
   return {
     value: both((lang) => `${number(unemployment.value, 1, lang)}%`),
-    what: COPY.howKUnemp,
+    what: COPY.howKUnempShare,
   };
 }
 
@@ -246,6 +245,69 @@ function addDays(iso, days) {
   return Number.isFinite(t0) ? new Date(t0 + days * 86400000).toISOString().slice(0, 10) : null;
 }
 
+/** The last day of a month, a quarter or a year. */
+function lastDay(period) {
+  for (const { shape, per } of UNITS) {
+    const found = shape.exec(String(period ?? ""));
+    if (!found) continue;
+    const month = per === 1 ? 12 : (Number(found[2]) * 12) / per;
+    return new Date(Date.UTC(Number(found[1]), month, 0)).toISOString().slice(0, 10);
+  }
+  return null;
+}
+
+/**
+ * Where a period's figure does not wait for the first window to open once the
+ * period is over. `opens` is in days from its last one; `spans` is how many
+ * openings carry it.
+ */
+const LANDS = Object.freeze({
+  // A first count in the month's own last days, then the full one.
+  hicpHeadline: { opens: -6, spans: 2 },
+  // The window right after the period still carries the one before it.
+  unemployment: { opens: 20 },
+  houseMarket: { opens: 30 },
+});
+
+/** The table's longest gap between two windows of one release is a year's. */
+const WALK_DAYS = 800;
+
+/**
+ * The days on which the figure for `period` usually lands: the first stretch
+ * of the release's own days to open once it can carry that period, passing
+ * over any that had closed by `asOf`, when we last looked.
+ *
+ * @param {{months: number[], days: number[]}} release
+ * @returns {Array<{from: string, to: string}>} ISO days, both ends included
+ */
+export function landingDays(release, period, asOf, { opens = 1, spans = 1 } = {}) {
+  const end = lastDay(period);
+  if (!release || !end || !asOf) return [];
+  const open = (iso) =>
+    (!release.months.length || release.months.includes(Number(iso.slice(5, 7)))) &&
+    release.days.includes(Number(iso.slice(8)));
+  const found = [];
+  let run = null;
+  // A stretch already under way when the period can first appear belongs to
+  // the period before, so the walk starts a day early to see it.
+  let passed = open(addDays(end, opens - 1));
+  for (let i = opens; i < WALK_DAYS && found.length < spans; i += 1) {
+    const day = addDays(end, i);
+    if (!open(day)) {
+      if (run && run.to >= asOf) found.push(run);
+      run = null;
+      passed = false;
+    } else if (!passed) run = { from: run?.from ?? day, to: day };
+  }
+  return found;
+}
+
+/** The whole month `iso` falls in, for a figure due about then and on no day. */
+function monthOf(iso) {
+  const month = iso.slice(0, 7);
+  return { from: `${month}-01`, to: lastDay(month) };
+}
+
 /**
  * The arm that owns a published file: `release_calendar.payload_stems`'s rule,
  * a file whose stem starts with the arm's name.
@@ -291,6 +353,23 @@ export function releaseRows(payloads, windows) {
     const lapse = payload ? (entry.lapsesAfter?.(payload) ?? null) : null;
     const byAge = asOf ? addDays(asOf, alertAfterDays(entry.cadenceDays)) : null;
     const next = entry.refPeriodIsDayDate ? null : nextPeriod(period, entry.cadenceDays);
+    // A statute is due the day after its last, however recently we read it.
+    const due =
+      [asOf && addDays(asOf, entry.cadenceDays), lapse && addDays(lapse, 1)]
+        .filter(Boolean)
+        .sort()[0] ?? null;
+    // A survey taken every few years is out years after the year it is about,
+    // and nothing here says how many, so it gets no month.
+    const days =
+      next?.step > 1
+        ? []
+        : release
+          ? landingDays(release, next?.period, asOf, LANDS[entry.key])
+          : lapse
+            ? [{ from: due, to: due }]
+            : due
+              ? [monthOf(due)]
+              : [];
     return {
       key: entry.key,
       file: entry.file,
@@ -302,17 +381,13 @@ export function releaseRows(payloads, windows) {
       asOf,
       figure: (payload && lead?.figure?.(payloads, tiles)) || null,
       lateAfter: [byAge, lapse].filter(Boolean).sort()[0] ?? null,
-      // A statute is due the day after its last, however recently we read it.
-      due:
-        [asOf && addDays(asOf, entry.cadenceDays), lapse && addDays(lapse, 1)]
-          .filter(Boolean)
-          .sort()[0] ?? null,
+      due,
       arm: arm?.arm ?? null,
       next: {
         period: next?.period ?? null,
         step: next?.step ?? null,
         unit: next?.unit ?? null,
-        window: release ? { months: release.months, days: release.days } : null,
+        days,
         unwatched: arm && !arm.releases ? arm.arm : null,
         why: (arm && !arm.releases && UNWATCHED[arm.arm]) || null,
         calendar: OFFICIAL_CALENDARS[String(payload?.source ?? "").split("+")[0]] ?? null,

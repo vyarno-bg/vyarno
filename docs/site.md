@@ -14,7 +14,7 @@ is the list to read this off — a count written here is a count nothing checks)
 | `index.html` → `src/main.js` → `App.svelte`                                                                                                                                                             | `/`               | the calculator                                                       |
 | `how/index.html` → `src/how-main.js` → `How.svelte`                                                                                                                                                     | `/how/`           | the country's figures, with their sources                            |
 | `market/index.html` → `src/market-main.js` → `Market.svelte`                                                                                                                                            | `/market/`        | the residential property market, with every figure sourced           |
-| `market/_city/index.html` → `src/city-main.js` → `City.svelte`                                                                                                                                          | `/market/<city>/` | a city's prices, rank, pay, loan and its област's people; per city   |
+| `market/_city/index.html` → `src/city-main.js` → `City.svelte`                                                                                                                                          | `/market/<city>/` | a city's asking price, a home of any size in it, its years, another city; per city |
 | `credit/index.html` → `src/credit-main.js` → `Credit.svelte`                                                                                                                                            | `/credit/`        | what borrowing costs, and how long a mortgage's rate is fixed for    |
 | `salary/index.html` → `src/salary-main.js` → `Salary.svelte`                                                                                                                                            | `/salary/`        | gross to net and back, the payslip and the НСИ averages              |
 | `sdelka/index.html` → `src/deal-main.js` → `Deal.svelte`                                                                                                                                                | `/sdelka/`        | what a property deal costs the buyer and leaves the seller           |
@@ -23,7 +23,7 @@ is the list to read this off — a count written here is a count nothing checks)
 | `legal/index.html` → `src/legal-main.js` → `Legal.svelte`                                                                                                                                               | `/legal/`         | terms, privacy, ЗЕТ чл. 4 identity, sources                          |
 | `support/index.html` → `src/support-main.js` → `Support.svelte`                                                                                                                                         | `/support/`       | how the project is paid for                                          |
 | `vsichko/index.html` → `src/directory-main.js` → `Directory.svelte`                                                                                                                                     | `/vsichko/`       | every page, by group, each tool with its live figure                 |
-| `kalendar/index.html` → `src/calendar-main.js` → `Calendar.svelte`                                                                                                                                      | `/kalendar/`      | what was refreshed last, and when the next of each is due            |
+| `kalendar/index.html` → `src/calendar-main.js` → `Calendar.svelte`                                                                                                                                      | `/kalendar/`      | the days the next of each figure is due, by month, beside what was refreshed last |
 | `en/index.html`, `en/how/…`, `en/market/…`, `en/market/_city/…`, `en/credit/…`, `en/salary/…`, `en/sdelka/…`, `en/ceni/…`, `en/evropa/…`, `en/legal/…`, `en/support/…`, `en/vsichko/…`, `en/kalendar/…` | `/en/…`           | those thirteen again, declaring `en`                                 |
 | `404.html` → `src/notfound-main.js` → `NotFound.svelte`                                                                                                                                                 | `/404.html`       | served for any unmatched path by name                                |
 
@@ -229,7 +229,7 @@ site/
         │   ├── prices.js     # …and on /ceni/, the price list
         │   ├── europe.js     # …and on /evropa/, each member's place
         │   ├── nav.js        # which live figure a tool's tile may quote
-        │   ├── releases.js   # /kalendar/'s rows: page, figure, next period, window
+        │   ├── releases.js   # /kalendar/'s rows: page, figure, next period, its days
         │   ├── calendar.js   # …and what the page does with them in the reader's tab
         │   └── feed.js       # …and what a feed reader is told about each release
         ├── calculator.svelte.js  # the STATE the components read
@@ -686,7 +686,7 @@ holds the pairing in both directions, so neither half can be added alone.
 | `europe.js`    | Where does Bulgaria stand among the 27, and does it agree with the site's own?           | `verify_view_europe.mjs`    |
 | `nav.js`       | Which live figure may a tool's tile quote, and from which publisher and period?          | `verify_view_nav.mjs`       |
 | `releases.js`  | Which page and figure does each payload lead with, and which window is its next due in?  | `verify_view_releases.mjs`  |
-| `calendar.js`  | In what order does `/kalendar/` list its rows, which are late, and how is a window said? | `verify_view_calendar.mjs`  |
+| `calendar.js`  | Which release comes next on `/kalendar/`, is it expected now or late, and how are its days said? | `verify_view_calendar.mjs`  |
 | `feed.js`      | What does a feed reader get told about each payload's latest release?                    | `verify_view_feed.mjs`      |
 
 What the pairing buys is not tidiness. It makes _where is the test for this
