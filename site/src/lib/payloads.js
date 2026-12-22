@@ -45,6 +45,21 @@ function isoDay(value) {
 }
 
 /**
+ * The day имот.bg's prices are for: their oldest page's own date, not the day
+ * we read it. The fetch day stands in only where no page printed one.
+ *
+ * @param {object | null | undefined} cityPrice  city_price.json
+ * @returns {string | null}
+ */
+export function imotDay(cityPrice) {
+  const days = (cityPrice?.cities ?? [])
+    .map((c) => isoDay(c?.snapshot_date))
+    .filter(Boolean)
+    .sort();
+  return days[0] ?? cityPrice?.as_of ?? null;
+}
+
+/**
  * `refPeriodsBeside` for a payload whose blocks each carry a `ref_period`:
  * every one that differs from the envelope's, once, labelled with every block
  * on it. Two blocks on one period get one entry, because the panel would
@@ -351,13 +366,7 @@ export const PAYLOADS = Object.freeze(
       // имот.bg recompute them on their own schedule, so the newest of them
       // would date the file by whichever city happened to be freshest and hide
       // the one that was not.
-      refPeriod: (p) => {
-        const days = (p?.cities ?? [])
-          .map((c) => isoDay(c?.snapshot_date))
-          .filter(Boolean)
-          .sort();
-        return days[0] ?? p?.as_of ?? null;
-      },
+      refPeriod: imotDay,
       refPeriodIsDayDate: true,
     },
     {

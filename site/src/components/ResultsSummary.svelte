@@ -114,7 +114,8 @@
     <span class="l-bg">
       {t(COPY.costExample, "bg", {
         s: fmt0(calc.householdNet),
-        p: periodMonths(calc.salaryAnchorPeriod, "bg"),
+        // A «г.» alone on the next line is no longer part of its year.
+        p: periodMonths(calc.salaryAnchorPeriod, "bg").replace(/ (?=г\.)/, "\u00a0"),
       })}
     </span>
     <span class="l-en">

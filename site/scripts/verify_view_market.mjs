@@ -1305,7 +1305,19 @@ test("marketCityPrices puts every published city in one table, dearest first", (
     assert.equal(row.pageDate, city.snapshot_date, `${row.code} is dated by another page`);
     assert.equal(row.sourceUrl, city.source_url, `${row.code} links another page`);
   }
-  assert.equal(m2.asOf, cityPrice.as_of);
+  // имот.bg's own day, and the oldest of them: the day we read the pages is
+  // ours, and `/market/`, the map and its card print this one as theirs.
+  const dated = {
+    ...cityPrice,
+    as_of: "2026-12-09",
+    cities: cityPrice.cities.map((c, i) => ({
+      ...c,
+      snapshot_date: i === 3 ? "28.11.2026" : "3.12.2026",
+    })),
+  };
+  assert.equal(marketCityPrices(dated).asOf, "2026-11-28");
+  const undated = { ...dated, cities: dated.cities.map((c) => ({ ...c, snapshot_date: null })) };
+  assert.equal(marketCityPrices(undated).asOf, "2026-12-09");
 
   // A city with no median is left out rather than printed as «0 €».
   const holed = {
