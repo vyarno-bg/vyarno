@@ -205,7 +205,7 @@ site/
 │   ├── verify_render_basket.mjs   # the thirteen rows, presets, chips
 │   ├── verify_render_results.mjs  # headline · verdict · ladder · working
 │   ├── verify_render_layout.mjs   # phone · tablet · wide, the routes, the keyboard journey
-│   ├── verify_render_nav.mjs      # the tab bar, the housing row, the two menus, the
+│   ├── verify_render_nav.mjs      # the tab bar, the row of a tab's pages, the menus, the
 │   │                              # calculator's questions, the directory's tiles
 │   ├── verify_render_calendar.mjs # /kalendar/: each figure on its page, late by the reader's clock, the feed parsed
 │   ├── verify_render_visits.mjs   # a visit counted and refused in a browser, /posetiteli/, the footer's line
