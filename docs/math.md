@@ -1569,6 +1569,13 @@ sector comparison.
 `api_url`, for the renters' sentence. Everything else is the calculator's
 basket.
 
+## Benefits: sick leave, maternity, unemployment
+
+`src/lib/benefits.js`, a sibling of `mirror.js` that only one page loads.
+[`sources/benefits.md`](./sources/benefits.md) §"The arithmetic" has the
+formulas with the article behind each, and the calculations of НОИ's own that
+`verify_benefits.mjs` reproduces.
+
 ## What we deliberately do not do
 
 | Idea | Why not |
