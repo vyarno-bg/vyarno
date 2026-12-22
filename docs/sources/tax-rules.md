@@ -116,6 +116,8 @@ The shares are `payroll.py`'s own, added over the funds a fee pays into: pension
 second pension and health. A civil contract takes 11,98% from the person and 15,82%
 from the client. The self-employed pay 27,8%, or 31,3% with sickness and maternity,
 which is НОИ's printed 14,8 + 5 and 18,3 + 5 with ЗБНЗОК's 8 for health.
+Somebody born before 1960 pays the same total in one fund instead of two: КСО чл. 6
+prints 11,02 and 8,78 for them, which is 8,22 + 2,8 and 6,58 + 2,2.
 
 ## A fee: the arithmetic
 
@@ -140,7 +142,6 @@ Contributions stop at the ceiling on all three and tax does not.
   the threshold falls away and the ceiling is shared.
 - **40% expenses**: authors' fees, crafts, lawyers and notaries. The page counts a
   quarter, which is everybody else.
-- **People born before 1960**, whose whole pension contribution goes to НОИ.
 - **ДДС**, and an uneven year: the self-employed settle on the year's average month.
 
 ## The year turns

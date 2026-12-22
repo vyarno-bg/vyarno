@@ -5417,6 +5417,235 @@ export const COPY = {
   },
   omCardSource: { bg: "Евростат, цени до {m}", en: "Eurostat, prices to {m}" },
   omHowK: { bg: "Как е сметнато", en: "How it is worked out" },
+
+  // ---- /za-decata/: the child tax relief -----------------------------------
+  // The words people search with. No year: the page answers for two of them.
+  tbkTitle: {
+    bg: "Данъчно облекчение за деца: колко ти се връща и докога | Вярно",
+    en: "Child tax relief in Bulgaria: how much you get back and by when | Vyarno",
+  },
+  tbkTagline: { bg: "парите за децата", en: "money for children" },
+  tbkH: { bg: "Колко данък ти се връща за децата", en: "How much tax you get back for children" },
+  tbkLede: {
+    bg: "Работещ родител може да си върне част от данъка. Иска се веднъж за всяка година.",
+    en: "A working parent can get part of their tax back. It is claimed once for each year.",
+  },
+  tbkKidsK: { bg: "Колко деца под 18 години имаш?", en: "How many children under 18 do you have?" },
+  tbkKid1: { bg: "дете", en: "child" },
+  tbkKid2: { bg: "деца", en: "children" },
+  tbkKid3: { bg: "или повече", en: "or more" },
+  tbkDisK: {
+    bg: "Има ли сред тях дете с увреждане 50% или повече?",
+    en: "Does one of them have a disability of 50% or more?",
+  },
+  tbkNo: { bg: "Не", en: "No" },
+  tbkYes: { bg: "Да", en: "Yes" },
+  tbkUpTo: { bg: "За {year} г. ще си върнеш до", en: "For {year} you get back up to" },
+  tbkGets: { bg: "За {year} г. ще си върнеш", en: "For {year} you get back" },
+  tbkAbout: { bg: "За {year} г. ще си върнеш около", en: "For {year} you get back about" },
+  tbkFullFrom: {
+    bg: "Толкова се връща при поне {net} на месец на ръка през цялата година. Който взима под тях, получава колкото е данъкът му.",
+    en: "That is for take-home pay of at least {net} a month, all year. On less, you get back as much as your tax was.",
+  },
+  tbkFullTold: {
+    bg: "Данъкът ти за годината е около {tax} и стига за цялата сума.",
+    en: "Your tax for the year is about {tax}, which covers the full sum.",
+  },
+  tbkLimited: {
+    bg: "Толкова е данъкът ти за годината, а повече от него не се връща. Останалите {left} може да поиска другият родител.",
+    en: "That is all your tax for the year, and no more than your tax comes back. The other parent can claim the remaining {left}.",
+  },
+  tbkNone: {
+    bg: "Без заплата няма данък, който да ти се върне. Другият родител може да поиска {most}.",
+    en: "With no pay there is no tax to give back. The other parent can claim {most}.",
+  },
+  tbkExactK: {
+    bg: "Взимаш по-малко или не работиш цялата година?",
+    en: "You earn less, or did not work all year?",
+  },
+  tbkPay: { bg: "Заплатата ти на месец", en: "Your pay a month" },
+  tbkMonths: { bg: "Колко месеца от {year} г. работиш", en: "Months you work in {year}" },
+  tbkHowK: { bg: "Как да си вземеш парите", en: "How to claim the money" },
+  tbkBy: { bg: "до {until}", en: "by {until}" },
+  tbkSpan: { bg: "от {from} до {until}", en: "from {from} to {until}" },
+  tbkOpen: { bg: "сега", en: "now" },
+  tbkEmployerK: { bg: "През работодателя", en: "Through your employer" },
+  tbkEmployer1: {
+    bg: "Дай му декларация за децата.",
+    en: "Give them a declaration for your children.",
+  },
+  tbkEmployer1Dis: {
+    bg: "Дай му декларация за децата и още една за детето с увреждане, с копие от решението на ТЕЛК.",
+    en: "Give them a declaration for your children and another for the child with a disability, with a copy of the medical board's decision.",
+  },
+  tbkEmployer2: {
+    bg: "Напиши и че нямаш просрочени данъци, осигуровки или глоби.",
+    en: "Add in writing that you have no overdue taxes, contributions or fines.",
+  },
+  // A Bulgarian date closes on «г.», which is the full stop of a sentence that
+  // ends in one: here, in `tbkEmployerWho` and in `tbkClosed`.
+  tbkEmployer3: { bg: "Парите идват до {paidBy}", en: "The money arrives by {paidBy}." },
+  tbkEmployerWho: {
+    bg: "Това е работодателят, при когото е основният ти договор на {until} Ако през годината има и друг, носиш служебна бележка от него.",
+    en: "This is the employer on your main contract on {until}. If there was another one that year, bring their certificate of what they paid you.",
+  },
+  tbkFilingK: { bg: "През НАП", en: "Through the tax office" },
+  tbkFiling1: {
+    bg: "Подай годишна данъчна декларация за {year} г. и добави децата в нея.",
+    en: "File a yearly tax return for {year} and add your children to it.",
+  },
+  tbkFiling2: {
+    bg: "Това е пътят и когато срокът при работодателя е минал.",
+    en: "This is also the way once the employer's deadline has passed.",
+  },
+  tbkClosed: {
+    bg: "Срокът при работодателя мина на {until}",
+    en: "The employer's deadline passed on {until}.",
+  },
+  tbkRulesK: { bg: "Кой може да ги поиска", en: "Who can claim it" },
+  tbkRuleLimit: {
+    bg: "Единият от двамата родители. Ако данъкът му не стига, другият иска остатъка с годишна декларация.",
+    en: "One of the two parents. If their tax is not enough, the other claims the rest with a yearly return.",
+  },
+  tbkRuleApart: {
+    bg: "Важи и след развод или без брак: родителят без родителски права може да ги поиска, ако другият не ги ползва.",
+    en: "It holds after a divorce or without a marriage too: the parent without custody can claim it if the other one does not.",
+  },
+  tbkRuleAges: {
+    bg: "Детето се брои и за годината, в която се ражда, и за годината, в която става на 18.",
+    en: "A child counts for the year they are born in and for the year they turn 18.",
+  },
+  tbkRuleDebts: {
+    bg: "Когато подаваш годишна декларация, не трябва да имаш просрочени данъци, осигуровки или глоби, които могат да се съберат принудително.",
+    en: "When you file a yearly return you must have no overdue taxes, contributions or fines that can be collected by force.",
+  },
+  tbkRuleMonthly: {
+    bg: "Ако вече ползваш облекчението всеки месец през работодателя, то е част от тази сума и не идва втори път.",
+    en: "If you already use the relief every month through your employer, it is part of this sum and does not come twice.",
+  },
+  tbkNextK: { bg: "За {year} г.: до {sum}", en: "For {year}: up to {sum}" },
+  tbkNextFrom: { bg: "по закона от {from}", en: "under the law from {from}" },
+  tbkNextMonth: {
+    bg: "Не е нужно да чакаш края на годината: с една декларация при работодателя получаваш до {month} повече на ръка всеки месец.",
+    en: "You need not wait for the end of the year: with one declaration to your employer you take home up to {month} more every month.",
+  },
+  tbkTableK: { bg: "Колко се връща за година", en: "What comes back for a year" },
+  tbkRow1: { bg: "1 дете", en: "1 child" },
+  tbkRow2: { bg: "2 деца", en: "2 children" },
+  tbkRow3: { bg: "3 или повече деца", en: "3 or more children" },
+  tbkRowDis: {
+    bg: "и още за дете с увреждане 50% или повече",
+    en: "and on top for a child with a disability of 50% or more",
+  },
+  tbkWorkK: {
+    bg: "Как е сметнато и по кой закон",
+    en: "How it is worked out, and under which law",
+  },
+  tbkWork1: {
+    bg: "Законът намалява дохода, върху който плащаш данък, а данъкът е {rate}%. За {year} г. при теб това са {off}, тоест {back} по-малко данък.",
+    en: "The law lowers the income you pay tax on, and the tax is {rate}%. For {year} in your case that is {off}, which is {back} less tax.",
+  },
+  tbkWork2: {
+    bg: "Сметката със заплата е наша: една и съща всеки месец, без други доходи и облекчения.",
+    en: "The sum from a pay is ours: the same every month, with no other income or relief.",
+  },
+  tbkWork3: {
+    bg: "Не сме включили второ дете с увреждане, нито новото облекчение по чл. 22ж за платени разходи за детето, защото там решават документите.",
+    en: "Left out: a second child with a disability, and the new relief under article 22zh for money spent on the child, where the papers decide.",
+  },
+  tbkActs: { bg: "Закони", en: "The acts, in Bulgarian" },
+  tbkOnwardK: { bg: "Още за парите ти", en: "More about your money" },
+  tbkToSalary: { bg: "Колко остава от заплатата", en: "What is left of a salary" },
+
+  // ---- /honorar/: one amount under three contracts ---------------------------
+  ctrTitle: {
+    bg: "Заплата, граждански договор или свободна практика: колко остава | Вярно",
+    en: "Salary, civil contract or self-employed in Bulgaria: what you keep | Vyarno",
+  },
+  ctrTagline: { bg: "заплата или хонорар", en: "salary or fee" },
+  ctrH: {
+    bg: "Заплата или хонорар: колко остава на ръка",
+    en: "Salary or fee: what is left in hand",
+  },
+  ctrLede: {
+    bg: "Едни и същи пари за един месец работа, по три вида договор.",
+    en: "The same money for a month of work, under three kinds of contract.",
+  },
+  ctrField: {
+    bg: "Колко плащат за работата ти на месец",
+    en: "What they pay for your work a month",
+  },
+  ctrHint: {
+    bg: "Целият разход на работодателя или клиента, с осигуровките.",
+    en: "The whole cost to the employer or client, contributions included.",
+  },
+  ctrExample: {
+    bg: "Пример: от {cost} на месец остават",
+    en: "Example: of {cost} a month you keep",
+  },
+  ctrYours: { bg: "От {cost} на месец ти остават", en: "Of {cost} a month you keep" },
+  ctrRulesFrom: { bg: "По правилата от {from}", en: "Under the rules from {from}" },
+  ctrSalaryK: { bg: "Трудов договор", en: "Employment contract" },
+  ctrCivilK: { bg: "Граждански договор", en: "Civil contract" },
+  ctrSelfK: { bg: "Свободна практика", en: "Self-employed" },
+  ctrSalaryFrom: {
+    bg: "Минималната заплата на пълен работен ден струва {from} на месец.",
+    en: "The minimum wage for a full working day costs {from} a month.",
+  },
+  ctrCivilFrom: {
+    bg: "Можем да го сметнем от {from} нагоре. При по-малко зависи дали се осигуряваш и другаде.",
+    en: "We can work it out from {from} up. On less, it depends on whether you are insured elsewhere.",
+  },
+  ctrSelfOwed: {
+    bg: "Не стига за най-малките осигуровки, {owed} на месец.",
+    en: "It does not cover the smallest contributions, {owed} a month.",
+  },
+  ctrLeaveK: { bg: "Платен отпуск", en: "Paid leave" },
+  ctrLeaveYes: { bg: "поне 20 работни дни в годината", en: "at least 20 working days a year" },
+  ctrLeaveNo: { bg: "няма", en: "none" },
+  ctrSickK: { bg: "Болнични и майчинство", en: "Sick pay and maternity" },
+  ctrPensionK: { bg: "Доход, който се брои за пенсия", en: "Income that counts for a pension" },
+  ctrPensionOn: { bg: "{base} на месец", en: "{base} a month" },
+  ctrJoblessK: { bg: "Ако останеш без работа", en: "If you lose the work" },
+  ctrInsured: { bg: "има осигуровка", en: "covered" },
+  ctrNotInsured: { bg: "няма осигуровка", en: "not covered" },
+  ctrSickChoice: { bg: "по избор, тогава остават {net}", en: "your choice, then you keep {net}" },
+  ctrWorkK: { bg: "Къде отиват парите", en: "Where the money goes" },
+  ctrRowPaid: { bg: "Плащат за теб", en: "They pay for you" },
+  ctrRowPayer: { bg: "осигуровки от тях", en: "contributions from them" },
+  ctrRowGross: { bg: "Брутна заплата или хонорар", en: "Gross salary or fee" },
+  ctrRowOwn: { bg: "твоите осигуровки", en: "your contributions" },
+  ctrRowTax: { bg: "данък {rate}%", en: "tax at {rate}%" },
+  ctrRowKeep: { bg: "Остава на ръка", en: "Left in hand" },
+  ctrAssumeK: { bg: "Какво приемаме и по кой закон", en: "What we assume, and under which law" },
+  ctrAssumeSpan: {
+    bg: "Заплатата е от–до, защото работодателят плаща и осигуровка за трудова злополука, а тя зависи от дейността му.",
+    en: "The salary is a range because the employer also pays accident insurance, which depends on what they do.",
+  },
+  ctrAssumeOnly: {
+    bg: "Нямаш друга осигуровка през месеца. С втори договор сметката е различна.",
+    en: "You have no other insurance that month. With a second contract the sum is different.",
+  },
+  ctrAssumeSteady: {
+    bg: "Сумата е една и съща всеки месец. На свободна практика осигуровките се изравняват веднъж в годината според истинския доход, но не под {min} на месец.",
+    en: "The amount is the same every month. The self-employed settle their contributions once a year on the real income, but on no less than {min} a month.",
+  },
+  ctrAssumeExpenses: {
+    bg: "Законът приема {rate}% от хонорара за разходи, без документи. За авторски хонорари, занаяти, адвокати и нотариуси процентът е друг и сметката тук не важи.",
+    en: "The law takes {rate}% of a fee as expenses, with nothing to show for it. For authors' fees, crafts, lawyers and notaries the share is different and this sum does not hold.",
+  },
+  ctrAssumeChoice: {
+    bg: "Осигуровката за болнични на свободна практика се избира до 7 дни след началото или през януари.",
+    en: "The self-employed choose sick pay cover within 7 days of starting, or in January.",
+  },
+  ctrAssumeCosts: {
+    bg: "Без ДДС и без това, което харчиш за работата: техника, наем, счетоводител.",
+    en: "Without VAT and without what you spend on the work: equipment, rent, an accountant.",
+  },
+  ctrToSalary: {
+    bg: "Осигуровките и данъкът върху заплатата, ред по ред",
+    en: "The contributions and tax on a salary, line by line",
+  },
 };
 
 /**

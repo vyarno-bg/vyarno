@@ -86,6 +86,17 @@ test("nothing typed is the most the act gives, and no pay at all is nothing", ()
   assert.deepEqual([none.told, none.back, none.left], [true, 0, none.most]);
 });
 
+test("the pay named for the whole sum is the first that brings it", () => {
+  for (const year of RULES.child_relief.years) {
+    for (const family of [ONE, { children: 3, disability: false }]) {
+      const { fullFrom } = answer(year, family);
+      const on = (amount) => answer(year, family, { basis: "net", amount, months: 12 });
+      assert.equal(on(fullFrom).limited, false, `${year.income_year}: ${fullFrom}`);
+      assert.equal(on(fullFrom - 1).limited, true, `${year.income_year}: ${fullFrom - 1}`);
+    }
+  }
+});
+
 test("a road is open on the act's first and last day, and on neither side", () => {
   if (!YEAR[2026]) return;
   const at = (day) => {
