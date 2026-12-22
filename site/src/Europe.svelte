@@ -312,7 +312,7 @@
         </b>
         при средните цени в ЕС. Така са сметнати числата за всяка държава.
       {:else if r.key === "minimum_wage"}
-        <b>{v("bg")}</b> на месец преди данъка и осигуровките, от {when(r, "bg")}
+        <b>{v("bg")}</b> на месец преди данъка и осигуровките, към {when(r, "bg")}
         {law ? `По закон е ${euro(law.law, "bg", 2)}, Евростат закръгля.` : ""}
       {:else if r.key === "inflation"}
         За 12 месеца, до {when(r, "bg")}, животът в България поскъпна с <b>{v("bg")}</b>. Средно в
@@ -344,7 +344,7 @@
         Bulgaria's minimum wage buys as much as <b>{euro(r.bg.value, "en")}</b> would at average EU prices.
         Every country here is worked out that way.
       {:else if r.key === "minimum_wage"}
-        <b>{v("en")}</b> a month before tax and contributions, from {when(r, "en")}.
+        <b>{v("en")}</b> a month before tax and contributions, as of {when(r, "en")}.
         {law ? `The law sets ${euro(law.law, "en", 2)}; Eurostat round it.` : ""}
       {:else if r.key === "inflation"}
         In the 12 months to {when(r, "en")} prices in Bulgaria rose by <b>{v("en")}</b>. The EU
@@ -664,15 +664,15 @@
                     Образецът е сам човек без деца на средната заплата в своята държава, след данъка
                     и осигуровките, които плаща. Затова числото е друго от средната заплата на НСИ
                     на
-                    <a href="{langHref('/how/', $lang)}#pay">страницата с числата</a>. Евростат го
-                    дава и според цените, но там за България излиза по-малко, отколкото в евро,
+                    <a href="{langHref('/how/', $lang)}#ladder">страницата с числата</a>. Евростат
+                    го дава и според цените, но там за България излиза по-малко, отколкото в евро,
                     обратното на всяка друга държава с ниски цени, затова тук е само в евро.
                   </span>
                   <span class="l-en">
                     The model is a single person without children on their country's average wage,
                     after the tax and contributions they pay. That is why it differs from NSI's
                     average wage on
-                    <a href="{langHref('/how/', $lang)}#pay">the numbers page</a>. Eurostat also
+                    <a href="{langHref('/how/', $lang)}#ladder">the numbers page</a>. Eurostat also
                     give it adjusted for prices, but there Bulgaria's comes out lower than in euro,
                     the opposite of every other country with low prices, so it is shown in euro
                     only.

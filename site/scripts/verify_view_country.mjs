@@ -34,6 +34,9 @@ import {
   pricesSinceEuro,
   countryFirstScreen,
   datasetIds,
+  hundredAYearOn,
+  hundredOfPay,
+  tenPeople,
 } from "../src/lib/view/country.js";
 import { EURO_BASE_YEAR } from "../src/lib/view/basket.js";
 import { sectorOptions, SECTOR_TOTAL_KEY, taxWedgePanel } from "../src/lib/view/payroll.js";
@@ -1029,4 +1032,98 @@ test("prices since the euro are the calculator's own window over the all-items i
     pricesSinceEuro({ ...payload, latest_index: { time: `${EURO_BASE_YEAR}-12`, value: 1 } }),
     null
   );
+});
+
+// ---------------------------------------------------------------------------
+// THE FIGURES SAID AS PEOPLE AND AS 100 €
+//
+// The page's own pictures. Each restates a published figure in units a reader
+// holds, so what goes wrong is the restatement: 100 € that do not add up to
+// 100 €, a year-ago month that is the wrong month, one person too many put
+// under the average, and a last person drawn with a pay nobody published.
+// ---------------------------------------------------------------------------
+
+test("100 € a year on is the headline rate, with the month it is counted from", () => {
+  const at = (headline_rate_pct, ref_period = "2026-11") =>
+    hundredAYearOn({ headline_rate_pct, ref_period });
+  assert.deepEqual(at(6), { now: 106, from: "2025-11", to: "2026-11" });
+  // Cents, never a float's tail, and a fall is a smaller amount.
+  assert.equal(at(5.9).now, 105.9);
+  assert.equal(at(-1.3).now, 98.7);
+  assert.equal(at(null), null);
+  assert.equal(at(6, null), null);
+});
+
+test("the row of ten stands on the ladder's own rungs, in order", () => {
+  if (!PAYROLL || !FIRST.salaryDist || !FIRST.sectorSalary) return;
+  const ladder = payLadder(FIRST);
+  const ten = tenPeople({ ladder, payroll: PAYROLL });
+  const rung = (cut) => ladder.rungs.find((r) => r.cut === cut);
+  assert.equal(ten.people.length, 10);
+  for (const person of ten.people.slice(0, 9)) {
+    assert.equal(person.net, rung(person.nth * 10).net, `person ${person.nth}`);
+    assert.equal(person.open, false);
+  }
+  for (const [i, person] of ten.people.slice(1).entries()) {
+    assert.ok(person.height >= ten.people[i].height, `person ${person.nth} is out of order`);
+  }
+  // Half of the ten are the half the middle divides.
+  assert.deepEqual(
+    ten.people.filter((p) => p.lower).map((p) => p.nth),
+    [1, 2, 3, 4, 5]
+  );
+  assert.equal(ten.middleNet, rung(50).net);
+  // The last tenth has a floor and no ceiling, so that person is the only one
+  // without a pay of their own and the only one reaching the top.
+  const last = ten.people.at(-1);
+  assert.deepEqual([last.open, last.net, last.height], [true, rung(90).net, 100]);
+  assert.ok(ten.people[8].height < 100);
+  assert.ok(near(ten.people[4].height / ten.people[0].height, rung(50).net / rung(10).net, 1e-9));
+});
+
+test("nobody is counted under the average whose tenth reaches over it", () => {
+  // «Поне шестима от десет» is a claim about people. A rung over the average
+  // means some of its tenth earn more, so that tenth is not counted, and the
+  // comparison is gross with gross: a net rung is under any gross average.
+  const ladderAt = (anchorGross) => ({
+    anchorGross,
+    rungs: [10, 20, 30, 40, 50, 60, 70, 80, 90].map((cut) => ({
+      cut,
+      gross: cut * 20,
+      net: cut * 15,
+    })),
+  });
+  const under = (anchor) => tenPeople({ ladder: ladderAt(anchor), payroll: PAYROLL }).underAverage;
+  assert.equal(under(1399), 6);
+  assert.equal(under(1400), 7);
+  assert.equal(under(1401), 7);
+  // The line across the row is the same average, after tax like the people.
+  const { average } = tenPeople({ ladder: ladderAt(1400), payroll: PAYROLL });
+  assert.equal(average.gross, 1400);
+  assert.equal(average.net, bgNetSalary(1400, payrollParams(PAYROLL)).net);
+  // A ladder with no anchor or a missing rung is no row, not a short one.
+  assert.equal(tenPeople({ ladder: ladderAt(0), payroll: PAYROLL }), null);
+  assert.equal(tenPeople({ ladder: { anchorGross: 1400, rungs: [] }, payroll: PAYROLL }), null);
+  assert.equal(tenPeople({ ladder: null, payroll: PAYROLL }), null);
+});
+
+test("100 € of pay are split into cents that add up to 100 €", () => {
+  if (!PAYROLL) return;
+  const params = payrollParams(PAYROLL);
+  const split = hundredOfPay(PAYROLL);
+  assert.equal(Math.round(100 * (split.net + split.contributions + split.tax)), 10000);
+  assert.ok(near(split.contributions, 100 * params.totalEmployeeRate, 0.005));
+  assert.ok(near(split.net, bgNetSalary(100, params).net, 0.011));
+  // The page says «до {upTo} на месец», so it has to hold right up to there
+  // and stop holding right after.
+  const share = (gross) => (100 * bgNetSalary(gross, params).net) / gross;
+  assert.equal(split.upTo, params.maxInsurable);
+  assert.ok(near(share(split.upTo), split.net, 0.011));
+  assert.ok(share(split.upTo + 100) > split.net + 0.011);
+  // The employer's part is on top of the 100 €, over the act's whole span.
+  assert.ok(split.employer.min < split.employer.max);
+  assert.ok(near(split.employer.min, 100 * (params.totalEmployerRate + 0.004), 0.005));
+  assert.ok(split.employerAbout >= Math.floor(split.employer.min));
+  assert.ok(split.employerAbout <= Math.ceil(split.employer.max));
+  assert.equal(hundredOfPay(null), null);
 });

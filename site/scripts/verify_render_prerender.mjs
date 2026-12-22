@@ -315,8 +315,11 @@ test(
 
     // The figures, each read out of the payload the same build shipped.
     const bgInt = (x) => Math.round(x).toLocaleString("bg-BG", { maximumFractionDigits: 0 });
+    const bgRate = (c) => Math.abs(c.annual_rate_pct).toFixed(1).replace(".", ",");
     for (const [what, text] of [
-      ["a division's official weight", `${categories.categories[0].weight_pct}`.replace(".", ",")],
+      // A rate and not a weight: the page prints the weight as whole euros out
+      // of 100, and a bare «22» is somewhere in any page of this length.
+      ["a division's rate over the year", `${bgRate(categories.categories[0])}%`],
       ["the insurance ceiling", bgInt(payroll.max_insurable_income_eur)],
       ["the Sofia €/m² median", bgInt(cityRow(price, SOFIA_CITY_CODE).eur_per_m2_median)],
       ["the new-business mortgage rate", `${mortgage.new_business.value_pct}`.replace(".", ",")],
@@ -625,7 +628,10 @@ test(
       ["the wedge table's heading", COPY.howColEffective.en],
       ["the ladder's modelled marker", COPY.howModelled.en],
       ["the Eurostat derivation disclosure", COPY.oursNote.en],
-      ["a division's official weight", `${categories.categories[0].weight_pct}`],
+      [
+        "a division's rate over the year",
+        `${enDecimal(Math.abs(categories.categories[0].annual_rate_pct))}%`,
+      ],
     ]) {
       assert.ok(text && country.includes(text), `${what} is not in the served HTML of /en/how/`);
     }

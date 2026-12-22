@@ -130,6 +130,15 @@ test(
             `#${spec.anchor} never names ${code}`
           );
         }
+        // The day Eurostat read the minimum wages on, which is not the day ours
+        // came into force: «от» / "from" it would be a date no law sets.
+        if (spec.key === "minimum_wage") {
+          const day = euPeriodText(r.period, lang);
+          assert.ok(
+            text.includes(flat(lang === "bg" ? `, към ${day}` : `, as of ${day}`)),
+            `#${spec.anchor} does not say the wage is as of ${day}`
+          );
+        }
         // Eurostat's code for a table is for the link and the file, not a line
         // a reader has to read past.
         assert.ok(!text.includes(eu[spec.key].dataset), `#${spec.anchor} prints a dataset code`);
@@ -164,7 +173,7 @@ test(
         from,
         [
           ["inflation", "#inflation"],
-          ["pay", "#pay"],
+          ["ladder", "#pay"],
           ["work", "#unemployment"],
         ],
         `${lang}: /how/ links the wrong rankings`
