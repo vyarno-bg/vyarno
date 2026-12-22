@@ -268,10 +268,7 @@
     )}
   </h1>
   <p class="lede">
-    {@render both(
-      "Колко пари идват, от кого и докога.",
-      "How much comes, from whom and for how long."
-    )}
+    {@render both("Колко пари идват, от кого и докога.", "How much, from whom and for how long.")}
   </p>
 
   <DataLate {notice} inset />
@@ -995,6 +992,21 @@
     display: flex;
     flex-wrap: wrap;
     gap: 14px;
+  }
+  /* On a phone the sums first and then the day they start from, or that line
+     sends the end of them under the tab bar. */
+  @media screen and (max-width: 51.99em) {
+    .answer {
+      display: flex;
+      flex-direction: column;
+    }
+    .answer > :is(.example, .figures) {
+      order: -2;
+    }
+    .answer > .ahead {
+      order: -1;
+      margin: 10px 0 0;
+    }
   }
   /* Hung from a rule, as every answer on the site is (`docs/site.md` §"A figure
      is hung from a rule, not drawn in a box"). */
