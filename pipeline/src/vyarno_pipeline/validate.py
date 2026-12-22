@@ -1954,6 +1954,9 @@ def validate_benefits(payload: dict, payroll: dict) -> None:
     force must be the parameter set that file publishes.
     """
     _validate_benefits_block(payload, "benefits")
+    for case, rows in payload["sources"].items():
+        for row in rows:
+            _opened(row, f"benefits, {case}")
 
     as_of = date.fromisoformat(payload["as_of"])
     days, steps = payload["working_days_by_month"], payload["pay_steps"]

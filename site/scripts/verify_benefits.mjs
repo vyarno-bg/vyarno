@@ -44,6 +44,9 @@ test("an unemployment benefit НОИ worked out themselves comes back to the cen
   assert.deepEqual(day, { daily: 35.81, limit: null });
 });
 
+/** What is taken from a month of late 2026. */
+const TAKEN = { employeeRate: 0.1378, ceiling: 2300 };
+
 test("the sick-leave payments НОИ transferred come back to the cent", () => {
   // АС Пловдив, дело 855/2021: a daily amount to four decimals, times the
   // working days of each period, is the sum on the transfer.
@@ -71,6 +74,7 @@ test("the sick-leave payments НОИ transferred come back to the cent", () => {
       daysOff: days,
       employerDays: 0,
       employerRate: 0.7,
+      ...TAKEN,
     });
     assert.equal(leave.noiPay, sum, `${daily} × ${days}`);
   }
@@ -91,9 +95,40 @@ test("the Commission's example, with the cap its own next sentence states", () =
       daysOff: 5,
       employerDays: 2,
       employerRate: 0.7,
+      ...TAKEN,
     }),
-    { employerDays: 2, employerPay: 66.67, noiDays: 3, noiPay: 110.85 }
+    // 13,78% comes off the employer's 66,67 and nothing else does.
+    {
+      employerDays: 2,
+      employerGross: 66.67,
+      employerPay: 57.48,
+      noiDays: 3,
+      noiPay: 110.85,
+      total: 168.33,
+    }
   );
+});
+
+test("the employer's days owe contributions up to the month's ceiling, and no tax", () => {
+  // НЕВДПОВ чл. 3, ал. 1: the pay for these days is insured income, and with
+  // the pay for the days worked it may not pass the month's 2 300 €.
+  const leave = (gross, daysOff = 5) =>
+    sickLeave({
+      gross,
+      monthDays: 20,
+      daily: 0,
+      daysOff,
+      employerDays: 2,
+      employerRate: 0.7,
+      ...TAKEN,
+    }).employerPay;
+  // Fifteen days of 3 000 € are 2 250, so 50 of the 210 are insured.
+  assert.equal(leave(3000), 203.11);
+  // Fifteen of 4 000 € are past the ceiling already.
+  assert.equal(leave(4000), 280);
+  // A whole month off leaves nothing worked beside them.
+  assert.equal(leave(4000, 20), 241.42);
+  assert.equal(leave(1000), 60.35);
 });
 
 test("a note shorter than the employer's days owes НОИ nothing", () => {
@@ -104,8 +139,10 @@ test("a note shorter than the employer's days owes НОИ nothing", () => {
     daysOff: 1,
     employerDays: 2,
     employerRate: 0.7,
+    ...TAKEN,
   });
-  assert.deepEqual(one, { employerDays: 1, employerPay: 35, noiDays: 0, noiPay: 0 });
+  assert.deepEqual([one.employerDays, one.noiDays, one.noiPay], [1, 0, 0]);
+  assert.deepEqual([one.employerPay, one.total], [30.18, 30.18]);
 });
 
 test("the share of gross takes over from the net only above the ceiling", () => {

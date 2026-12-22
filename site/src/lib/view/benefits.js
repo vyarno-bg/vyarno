@@ -161,11 +161,14 @@ function against(benefit, net) {
   return { net, benefit, gap: Math.abs(gap), direction, sharePct: (100 * benefit) / net };
 }
 
+/** The ceiling, the personal share and the tax a month is paid under. */
+const payStep = (law, month) => law.pay_steps.filter((s) => s.from <= month).at(-1);
+
 /**
  * A sick note of `daysOff` working days.
  *
- * @returns {null|object} the two payers' days and sums, НОИ's day and an
- *   average month of it against the pay
+ * @returns {null|object} the two payers' days and sums on hand and the total,
+ *   НОИ's day and an average month of it against the pay
  */
 export function sickPanel({ daysOff, ...args }) {
   const paid = benefitsPay(args);
@@ -175,6 +178,7 @@ export function sickPanel({ daysOff, ...args }) {
   const monthDays = law.working_days_by_month[month];
   if (!basis || !monthDays) return null;
   const daily = dailyFromPay(basis, law.sick.rate);
+  const step = payStep(law, month);
   const parts = sickLeave({
     gross: caseGross,
     monthDays,
@@ -182,6 +186,8 @@ export function sickPanel({ daysOff, ...args }) {
     daysOff: Math.min(Math.round(daysOff), SICK_DAYS_MAX),
     employerDays: law.sick.employer_days,
     employerRate: law.sick.employer_rate,
+    employeeRate: step.employee_rate,
+    ceiling: step.max_insurable_income_eur,
   });
   return { month, daily, ...parts, ...against(averageMonth(daily, basis), net) };
 }
@@ -293,7 +299,7 @@ export function benefitsRules(args) {
   const law = benefitsInForce(args.benefits, day);
   if (!law) return null;
   const month = day.slice(0, 7);
-  const step = law.pay_steps.filter((s) => s.from <= month).at(-1);
+  const step = payStep(law, month);
   return {
     ...law,
     month,
@@ -301,6 +307,7 @@ export function benefitsRules(args) {
     later: byCalendar(args),
     laterSource: benefitsInForce(args.benefits, shown).amounts_source,
     ceiling: step.max_insurable_income_eur,
+    employeePct: 100 * step.employee_rate,
     netSharePct: 100 * (1 - step.employee_rate) * (1 - step.income_tax_rate),
   };
 }
@@ -308,8 +315,11 @@ export function benefitsRules(args) {
 const ENGLISH = [
   [/ЗБДОО (\d{4})/g, "Social Insurance Budget Act $1"],
   [/КСО/g, "Social Insurance Code"],
+  [/ЗДДФЛ/g, "Personal Income Tax Act"],
+  [/НЕВДПОВ/g, "Ordinance on Insurable Income"],
   [/чл\. /g, "art. "],
   [/ал\. /g, "para. "],
+  [/т\. /g, "item "],
   [/ и /g, " and "],
   [/(\d)а/g, "$1a"],
   [/(\d)б/g, "$1b"],

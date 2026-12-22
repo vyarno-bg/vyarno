@@ -38,6 +38,12 @@ const figures = (page) =>
     .locator(".answer .figure strong")
     .allTextContents()
     .then((all) => all.map(flat));
+/** What the total of a sick note is made of. */
+const parts = (page) =>
+  page
+    .locator(".answer .parts b")
+    .allTextContents()
+    .then((all) => all.map(flat));
 const answer = (page) => page.locator(".answer").textContent().then(flat);
 const pick = (page, kind) => page.locator(".cases button").nth(CASES.indexOf(kind)).click();
 
@@ -51,7 +57,8 @@ function expected(pay, lang, over = {}) {
   const out = unemploymentPanel({ ...args, ownWill: false, repeat: false, band: null });
   const months = { min: out.monthsMin, max: out.monthsMax };
   return {
-    sick: [cents(sick.employerPay), cents(sick.noiPay)],
+    sick: [cents(sick.total)],
+    parts: [cents(sick.employerPay), cents(sick.noiPay)],
     maternity: [about(mother.benefit), cents(mother.later.childCare)],
     unemployment: [about(out.benefit), say(COPY.benOutRange, lang, months)],
   };
@@ -84,7 +91,9 @@ for (const lang of ["bg", "en"]) {
 
         await pick(page, "sick");
         await page.fill("#benDays", "20");
-        assert.deepEqual(await figures(page), expected(typed, lang, { daysOff: 20 }).sick);
+        const long = expected(typed, lang, { daysOff: 20 });
+        assert.deepEqual(await figures(page), long.sick);
+        assert.deepEqual(await parts(page), long.parts, "the total and its parts differ");
         assert.equal(await page.locator(".days i").count(), 20);
         assert.deepEqual(errors, []);
       }, ROUTE[lang]);

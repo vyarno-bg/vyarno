@@ -22,6 +22,7 @@ from typing import Any
 from vyarno_pipeline.payroll import BG_PAYROLL_TABLE, BGN_PER_EUR, _act_citation, _pair
 
 NOI = "https://www.nssi.bg/fizicheski-lica/po-bg-zakonodatelstvo"
+_NEVDPOV = "https://www.nssi.bg/wp-content/uploads/NEVDPOV.pdf"
 
 # Which article each figure stands on, and НОИ's own page on that benefit. The
 # consolidated КСО is not on ДВ, which prints amendments, so the link is the
@@ -30,12 +31,26 @@ _SOURCES = {
     "sick": (
         ("КСО чл. 40, ал. 1 и 5", f"{NOI}/vremenna-nerabotosposobnost/"),
         ("КСО чл. 41, ал. 1 и 4", f"{NOI}/vremenna-nerabotosposobnost/"),
+        ("НЕВДПОВ чл. 3, ал. 1", _NEVDPOV),
     ),
     "maternity": (
         ("КСО чл. 48а, чл. 49, ал. 1 и чл. 50", f"{NOI}/bremennost-i-rajdane/"),
         ("КСО чл. 52а, чл. 53 и чл. 54", f"{NOI}/dete-do-2-godinshna-vyzrast/"),
     ),
     "unemployment": (("КСО чл. 54а, чл. 54б и чл. 54в", f"{NOI}/pri-bezrabotitsa/"),),
+}
+
+# Why no tax comes off the employer's days, where contributions do: КСО чл. 40,
+# ал. 5 was ал. 4 until ДВ бр. 100 от 2010, whose § 54 renumbered it here too.
+_EMPLOYER_DAYS_ACT = {
+    "dv_material_id": 4611,
+    "provision": "ЗДДФЛ чл. 24, ал. 2, т. 14",
+    "gazette_issue": 113,
+    "gazette_date": date(2007, 12, 28),
+    "quote": (
+        "4. В т. 14 накрая се добавя “включително изплатените на основание чл. 40, ал. 4 "
+        "от същия кодекс”."
+    ),
 }
 
 # КСО as amended up to ДВ бр. 68 от 28.07.2026, read in НОИ's edition.
@@ -247,8 +262,9 @@ def next_entry(as_of: date) -> dict[str, Any] | None:
 
 
 def cited_acts(as_of: date) -> list[dict[str, Any]]:
-    """The acts the arm has to open for the amounts it is about to publish."""
-    return [e["act"] for e in (in_force_entry(as_of), next_entry(as_of)) if e]
+    """The acts the arm has to open for what it is about to publish."""
+    amounts = [e["act"] for e in (in_force_entry(as_of), next_entry(as_of)) if e]
+    return [*amounts, _EMPLOYER_DAYS_ACT]
 
 
 def _block(entry: dict[str, Any], verified: dict[int, dict[str, Any]] | None) -> dict[str, Any]:
@@ -311,6 +327,11 @@ def build_benefits_payload(
     entry = in_force_entry(as_of)
     following = next_entry(as_of)
     months = [(y, m) for y in range(as_of.year - 2, as_of.year + 2) for m in range(1, 13)]
+    sources: dict[str, list[dict[str, Any]]] = {
+        case: [{"provision": p, "source_url": url} for p, url in rows]
+        for case, rows in _SOURCES.items()
+    }
+    sources["sick"].append(_act_citation(_EMPLOYER_DAYS_ACT, "the employer's days", verified))
     return {
         "schema_version": "1.0",
         "as_of": as_of.isoformat(),
@@ -320,10 +341,7 @@ def build_benefits_payload(
         "bgn_per_eur": BGN_PER_EUR,
         **_block(entry, verified),
         **({"next": _block(following, verified)} if following else {}),
-        "sources": {
-            case: [{"provision": p, "source_url": url} for p, url in rows]
-            for case, rows in _SOURCES.items()
-        },
+        "sources": sources,
         "pay_steps": _pay_steps(),
         "working_days_by_month": {f"{y}-{m:02d}": working_days(y, m) for y, m in months},
         "notes": (

@@ -4319,21 +4319,29 @@ export const COPY = {
   // Beside each sum: who pays it, for which days, and whether tax and
   // contributions still come off it. «Преди удръжките» because the employer's
   // days are pay and НОИ's are not (docs/sources/benefits.md).
-  benSickEmployerOne: {
-    bg: "от работодателя за първия ден, преди удръжките",
-    en: "from the employer for the first day, before deductions",
+  benSickTotal: {
+    bg: "на ръка за {n} работни дни в болничен",
+    en: "take-home for {n} working days off sick",
+  },
+  benSickAloneOne: {
+    bg: "на ръка от работодателя за първия ден",
+    en: "take-home from the employer for the first day",
+  },
+  benSickAlone: {
+    bg: "на ръка от работодателя за първите {n} дни",
+    en: "take-home from the employer for the first {n} days",
   },
   benSickEmployer: {
-    bg: "от работодателя за първите {n} дни, преди удръжките",
-    en: "from the employer for the first {n} days, before deductions",
+    bg: "от работодателя за първите {n} дни",
+    en: "from the employer for the first {n} days",
   },
   benSickNoiOne: {
-    bg: "от НОИ за следващия ден, на ръка",
-    en: "from the state (NOI) for the next day, nothing deducted",
+    bg: "от НОИ за следващия ден",
+    en: "from the state (NOI) for the next day",
   },
   benSickNoi: {
-    bg: "от НОИ за следващите {n} дни, на ръка",
-    en: "from the state (NOI) for the next {n} days, nothing deducted",
+    bg: "от НОИ за следващите {n} дни",
+    en: "from the state (NOI) for the next {n} days",
   },
   benSickNoiNone: {
     bg: "НОИ плаща след първите {n} работни дни.",
