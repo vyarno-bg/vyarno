@@ -1145,7 +1145,7 @@ on whose pay, what rate that is, which groups weigh most. `InputsCard` (with
 `BasketEditor` under it) is where the reader makes it theirs. On a desk the
 answer is sticky beside both, because it is what the reader is changing, and
 under it `OtherQuestions` fills the column with what the rest of the site
-answers. On one column the four read ask, answer, other questions, basket.
+answers. On one column the four read ask, answer, basket, other questions.
 Where the answer has left the window, `BasketReadout` follows the basket with
 its figures.
 

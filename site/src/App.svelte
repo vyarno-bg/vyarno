@@ -268,8 +268,8 @@
       <OtherQuestions />
     {:else}
       <!-- What the reader changes, and what it changes: two columns on a wide
-           screen. A phone reads ask, answer, the site's other questions, and
-           then the basket (`card.css`). -->
+           screen. A phone reads ask, answer, the basket, and then the site's
+           other questions (`card.css`). -->
       <div class="m-grid">
         <div class="m-col">
           <PayField {calc} />
