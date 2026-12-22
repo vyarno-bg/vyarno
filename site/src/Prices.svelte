@@ -776,12 +776,6 @@
             </button>
           </p>
         {/if}
-        <p class="note">
-          {t(COPY.prcShortened, $lang)}
-          {#if $lang === "bg" && ours.length}
-            {t(COPY.prcOurs, $lang)}
-          {/if}
-        </p>
         {#if flags.length}
           <p class="note">
             {t(COPY.mktFlagsLead, $lang)}
@@ -794,6 +788,11 @@
             <button type="button" class="tap" onclick={download}>{t(COPY.takeTable, $lang)}</button>
           </p>
         {/if}
+        <!-- Whose the names are, last: a condition of reusing them, and nothing a
+             reader came for. -->
+        <p class="note">
+          {t($lang === "bg" && ours.length ? COPY.prcOurs : COPY.prcShortened, $lang)}
+        </p>
       {/if}
     </div>
   </div>
