@@ -83,6 +83,10 @@ were added to. ЗБДОО 2026 § 6, т. 1 does print «8,22 на сто за с
 служители from 1 January 2027, which agrees with the sum here and is not its
 source. ЗБНЗОК 2026 чл. 2 (material 244981) prints health's 8 на сто.
 
+`/salary/` names the articles all the same, with no link where there is none:
+`site/src/lib/view/salary.js#CONTRIB_ACTS` holds each beside the two rates it was
+read for, and an article whose rate has moved is not printed.
+
 `payroll.py#_gazette` **raises on half a citation** (the archive is indexed by
 both, and a date alone names a day several issues were promulgated on) and on a
 promulgation dated after the entry comes into force. Both keys are published as `null` where the set comes from
@@ -103,14 +107,15 @@ both or neither is set**, so the two can never disagree in the output.
 one — and re-run `--source payroll`.** The future reaches the payload two ways,
 and which one depends on how much of the next set is promulgated.
 
-- **A whole set dated ahead is `next`.** `build_payroll_payload(as_of)` publishes
-  the entry in force and, beside it, the first entry whose `effective_from` is
-  after `as_of`, in the same shape and held to every gate the first one is. The
-  site reads the payload by the reader's date in Sofia
-  (`view/payroll.js#payrollInForce`) and moves onto `next` on its day, so the
-  boundary does not wait for a refresh to run. That matters because ДВ refuses
-  GitHub's runners for weeks at a time (below): a 1 January that depended on a
-  cron would be a 1 January on last year's law.
+- **A whole set dated ahead is `next`.** `build_payroll_payload(as_of)`
+  publishes the entry in force and, beside it, the first entry whose
+  `effective_from` is after `as_of`, in the same shape and held to every gate
+  the first one is. The site reads the payload by the reader's date in Sofia and
+  moves onto `next` two weeks before its day, saying from when it applies
+  (`view/payroll.js#payrollShown`), so the boundary does not wait for a refresh
+  to run. That matters because ДВ refuses GitHub's runners for weeks at a time
+  (below): a 1 January that depended on a cron would be a 1 January on last
+  year's law.
 - **One figure dated ahead is a row in `scheduled_changes`.** An entry is the
   whole set, so a decree that sets one figure while the rest of the year is
   unprinted cannot be one. The row names the field, the euro value, an ISO
@@ -140,8 +145,9 @@ a parliament and on a person; inflation, unemployment and a fix to the site wait
 on neither. As a required check the same assertion holds every other figure back
 until it is stale too, over the one that already says it is late.
 
-An entry added in December reaches the payload as `next` and applies on its own
-day, so on 1 January nothing is owed and nothing has to run.
+An entry added in December reaches the payload as `next`, is what the pages show
+from two weeks before its day, and applies on it, so on 1 January nothing is
+owed and nothing has to run.
 
 1. **Find the acts in ДВ, and read only what is printed.** An issue's contents
    are at `https://dv.parliament.bg/DVWeb/materiali.faces?idObj=<n>`, with `n`
@@ -169,7 +175,8 @@ day, so on 1 January nothing is owed and nothing has to run.
    for the whole table and has to become the entry's own before the sums check
    passes, and the figures restated outside the table move in the same commit:
    the `BG_2026_*` sentinel in `mirror.js`, the rate prose in `content.js` and
-   `How.svelte`, `docs/math.md`, and the payload's `notes`.
+   `How.svelte`, `docs/math.md`, and the payload's `notes`. The year's ЗБНЗОК goes into
+   `view/salary.js#CONTRIB_ACTS` every January, whether its rate moved or not.
 5. `make refresh-local SOURCE=payroll` from an ordinary connection, and commit
    the payload with the entry.
 

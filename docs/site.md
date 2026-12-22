@@ -63,24 +63,26 @@ than a component; `verify_render_country.mjs` holds both properties.
 `docs/principles.md` P7 splits everything: the rates, the acts they were
 published in, both НСИ tables and the payslip of НСИ's average gross come from
 payloads and are prerendered; the payslip for the figure a reader types exists
-only in their tab, after they type it. Its `<title>` and `<h1>` carry the payroll year from the
-payload, filled at build by `gen-jsonld.mjs` (`seo.md`). It shares the
-calculator's formulas and none of its state: `view/salary.js` decides which
-day's law each figure is under, and `verify_net_salary.mjs` round-trips the
-page's inverse beside the calculator's. Its first screen is the tool: the box,
-two buttons that fill it with a published gross (`salaryPresets`: the minimum
-wage in force and НСИ's all-activities average), and the answer with the cost of
-the job split four ways under it (`salarySplit`), for a month or a year. The box
-is empty until the reader puts something in it, and until then the answer is
-НСИ's average, labelled as the example it is (`salaryShown`): a tool that opens
-on blanks says nothing about what it does, and an amount in the box would be a
-guess about the reader. The first digit puts the example away, and the
-comparison with the averages waits for it. `verify_render_salary.mjs` holds the
-box, the buttons and the answer above the tab bar of a 360×740 phone.
-Both НСИ tables open on the best paid and sort by any of their heads; a phone
-opens ten rows of each.
-`/how/#pay` explains the same wedge and computes nobody's; each page links the
-other once, from the section where it is the next question.
+only in their tab, after they type it. Its `<title>` and `<h1>` carry the
+payroll year from the payload, filled at build by `gen-jsonld.mjs` (`seo.md`).
+While two sets are printed `payRules` hands the whole page one of them, by a
+switch that goes on the new set's day, and `rulesChange` says what the day does
+to the pay in the answer. It shares the calculator's formulas and none of its
+state: `view/salary.js` decides which day's law each figure is under, and
+`verify_net_salary.mjs` round-trips the page's inverse beside the calculator's.
+Its first screen is the tool: the box, two buttons that fill it with a published
+gross (`salaryPresets`: the minimum wage in force and НСИ's all-activities
+average), and the answer with the cost of the job split four ways under it
+(`salarySplit`), for a month or a year. The box is empty until the reader puts
+something in it, and until then the answer is НСИ's average, labelled as the
+example it is (`salaryShown`): a tool that opens on blanks says nothing about
+what it does, and an amount in the box would be a guess about the reader. The
+first digit puts the example away, and the comparison with the averages waits
+for it. `verify_render_salary.mjs` holds the box, the buttons and the answer
+above the tab bar of a 360×740 phone. Both НСИ tables open on the best paid and
+sort by any of their heads; a phone opens ten rows of each. `/how/#pay` explains
+the same wedge and computes nobody's; each page links the other once, from the
+section where it is the next question.
 
 `/support/` is a page rather than a section of `/legal/` because it is not a
 legal document: it carries no obligation, it is not versioned with the four,
@@ -280,8 +282,8 @@ site/
         ├── LabourCostChart.svelte  # the same wedge over TOTAL LABOUR COST,
         │                      # stacked. A second component and never a mode
         │                      # on the one above: different denominator
-        ├── PayrollNote.svelte  # which year's payroll law the sums use, when it
-        │                      # is not this year's
+        ├── PayrollNote.svelte  # which payroll law the sums use, when it is
+        │                      # last year's or one that has not started
         ├── LimitsNote.svelte  # a БНБ lending decision announced and not yet in
         │                      # force, beside the limits it replaces
         ├── CityMove.svelte    # the city list and the section links, one nav
@@ -606,16 +608,22 @@ constants are an offline sentinel for first paint only — **a law change is a
 pipeline table edit and a re-run, with no SPA code change.**
 
 **Which of the payload's sets applies is decided by the reader's date, once.**
-`view/payroll.js#payrollInForce(payload, today)` returns the set in force on
-`today`, promoting `next` and applying a `scheduled_changes` row from its day,
-and `Calculator#payrollNow` is the only payroll object a formula is handed;
+`view/payroll.js#payrollShown(payload, today)` is the set the pages compute
+with: the one in force, and from `SHOWN_AHEAD_DAYS` before its day the printed
+`next`, because after the budget act is out the pay people ask about is
+January's. `payrollInForce` under it goes by the calendar to the day, applies a
+`scheduled_changes` row, and is asked alone only about a dated question: what a
+December payslip follows, and the wage beside Eurostat's July row on `/evropa/`.
+`Calculator#payrollNow` is the only payroll object a formula is handed;
 `verify_wiring.mjs` holds that no `$derived` reads `data.payroll` past it.
-`today` is `view/freshness.js#sofiaDay(Date.now())`, set in `load()` and empty
-at build, so the prerendered page carries the payload's own set and no note.
-`payrollNotice` is the other half: the lag when the newest set is for an
-earlier year than the calendar's, drawn by `lib/PayrollNote.svelte` under the
-payslip, the wedge and the percentile. A change dated ahead is applied on its
-day and not announced before it.
+`today` is `view/freshness.js#sofiaDay(Date.now())`, and empty at build, which
+reads the payload on its own `as_of`: one commit builds one page.
+`payrollNotice` is the other half, drawn by `lib/PayrollNote.svelte` under the
+payslip, the wedge and the percentile: `lag`, when the newest set is for an
+earlier year than the calendar's, and `ahead`, the shown set's first day while it
+has not come. **A figure of a set that has not started is printed with that day**,
+on the served page too, where «от 1 януари 2027 г.» stays true for a reader who
+opens it later; `labelFrom` puts the day after a bare label.
 `/market/` converts НСИ's published quarter with the payload's own set and
 does not move on the reader's date, because that wage is a past quarter's.
 

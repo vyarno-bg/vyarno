@@ -28,6 +28,9 @@ import { published } from "./published-payload.mjs";
 import { PAYLOADS, payloadsFor } from "../src/lib/payloads.js";
 import { DEAL_LAW_READ } from "../src/lib/deal-law.js";
 import { COPY } from "../src/lib/content.js";
+import { integer, number } from "../src/lib/format.js";
+import { payrollShown } from "../src/lib/view/payroll.js";
+import { minimumWageNet } from "../src/lib/view/salary.js";
 import { langHref } from "../src/lib/stores.js";
 import { FEED } from "../src/lib/view/calendar.js";
 import { feedUrl } from "../src/lib/view/feed.js";
@@ -234,11 +237,24 @@ test("llms.txt types no figure: the build writes every one, dated and sourced", 
   );
   // The net is ours over the payroll set's own minimum wage. Read through
   // `payrollParams` instead, a missing one is its fallback, or a net of €0.
-  const noMin = { ...payloads, payroll: { ...payloads.payroll, min_wage_gross_eur: undefined } };
+  const { next: _next, ...inForce } = payloads.payroll;
+  const noMin = { ...payloads, payroll: { ...inForce, min_wage_gross_eur: undefined } };
   assert.ok(
     !figuresBlock(noMin).includes("minimum wage"),
     "a net of the minimum wage reached llms.txt with no minimum wage in the payload"
   );
+  // The payroll figures are the ones the pages open on, each saying its day.
+  const law = payrollShown(payloads.payroll, "");
+  const net = minimumWageNet({ payroll: payloads.payroll }).net;
+  for (const [label, value] of [
+    ["Minimum monthly gross wage", number(law.min_wage_gross_eur, 2, "en")],
+    ["Net monthly pay on the minimum wage", number(net, 2, "en")],
+    ["Insurance ceiling", integer(law.max_insurable_income_eur, "en")],
+  ]) {
+    const line = lines.find((l) => l.startsWith(`- ${label}`));
+    assert.ok(line?.includes(`€${value}, ${law.effective_year}`), `${label}: ${line}`);
+    assert.ok(line.includes(`in force from ${law.effective_from}`), `no day: ${line}`);
+  }
   assert.throws(() => fillFigures("no slot here", "- x"), /no __LATEST_FIGURES__/);
 });
 

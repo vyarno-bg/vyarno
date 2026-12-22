@@ -4,10 +4,10 @@
  *
  * Every formula is `mirror.js`'s and most of the wiring is `payroll.js`'s and
  * `employer.js`'s. What this module decides is which payload STATE each figure
- * is computed from: the law in force on the reader's day in Sofia
- * (`payrollInForce`), for the payslip, the employer's side and the net column of
- * the averages, because a figure computed from the payload as published is off
- * by a rate from 1 January and looks right.
+ * is computed from: the set the whole site shows on the reader's day in Sofia
+ * (`payrollShown`), or, while its first day has not come and the reader asks for
+ * it, the one a payslip still follows (`payRules`). A figure computed from the
+ * payload as published is off by a rate from 1 January and looks right.
  *
  * Paired with `scripts/verify_view_salary.mjs`; `docs/site.md` §"`src/lib/view/`
  * — one module per subject" says which module a new derived value goes in.
@@ -15,7 +15,14 @@
 
 import { bgNetSalary, BG_CONTRIB_LINES, payrollParams, wageGap } from "../mirror.js";
 import { employerCostPanel } from "./employer.js";
-import { netsOf, payrollInForce, payslipPanel, SECTOR_TOTAL_KEY } from "./payroll.js";
+import {
+  netsOf,
+  payrollInForce,
+  payrollNotice,
+  payrollShown,
+  payslipPanel,
+  SECTOR_TOTAL_KEY,
+} from "./payroll.js";
 import { regionOptions, regionQuarter } from "./region.js";
 
 const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -39,50 +46,197 @@ function cited(issue, date, url, provision) {
 }
 
 /**
- * Which act each rate on the page is printed in, from the payload in force.
+ * The acts the contribution rates stand in, each beside the worker's and the
+ * employer's rate it was read for (`docs/sources/legislative.md`). The payload
+ * carries no act for them: КСО reached its wording over several issues, so its
+ * articles have no one address, and ЗБНЗОК sets health's 8% for its year alone.
+ * A rate that moves has left its act, and is then cited to nothing.
+ */
+const HEALTH = { health: [0.032, 0.048] };
+const CONTRIB_ACTS = Object.freeze([
+  {
+    act: "kso6",
+    of: "social",
+    rates: {
+      pension: [0.0658, 0.0822],
+      sicknessMaternity: [0.014, 0.021],
+      unemployment: [0.004, 0.006],
+    },
+  },
+  { act: "kso157", of: "social", rates: { pension2: [0.022, 0.028] } },
+  { act: "zzo40", of: "health", rates: HEALTH },
+  {
+    act: "nzok2",
+    of: "health",
+    rates: HEALTH,
+    urls: {
+      2026: "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=244981",
+      2027: "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=248406",
+    },
+  },
+]);
+
+/** The acts above that still set the rates in force, under what they are of. */
+function contributionActs(payroll) {
+  if (!payroll) return { social: [], health: [] };
+  const { rates, employerRates } = payrollParams(payroll);
+  const same = (a, b) => Math.abs((a ?? NaN) - b) < 1e-9;
+  const year = payroll.effective_year;
+  const holds = ({ urls, rates: read }) =>
+    (!urls || urls[year]) &&
+    Object.entries(read).every(
+      ([line, [worker, employer]]) =>
+        same(rates[line], worker) && same(employerRates[line], employer)
+    );
+  const of = (what) =>
+    CONTRIB_ACTS.filter((a) => a.of === what && holds(a)).map(({ act, urls }) => ({
+      act,
+      year: urls ? year : null,
+      url: urls?.[year] ?? "",
+    }));
+  return { social: of("social"), health: of("health") };
+}
+
+/**
+ * Which act each figure on the page is printed in, from the payload in force.
  *
- * **A figure's own citation wins over the set's.** The payload carries one for
- * the insurance ceiling and, once a decree has moved it ahead of its year, for
- * the minimum wage; every other rate is cited to the act that published the
- * set, which is how `/how/` cites the same four figures. ТЗПБ is the one
- * figure read out of the gazette rather than transcribed, so it carries its
+ * **A figure is cited to its own act or to none.** The entry's gazette pair is
+ * the one ЗБДОО came out in, which prints the insurance ceiling and not the tax
+ * or the minimum wage: a reader who opened it for either would find the page
+ * wrong about its own source. So only the ceiling falls back to it. ТЗПБ is the
+ * one figure read out of the gazette rather than transcribed, so it carries its
  * appendix and its own permalink, or no citation at all.
  *
  * @param {object|null} payroll  a payroll payload, already resolved to a day
- * @returns {{set: object|null, ceiling: object|null, minWage: object|null,
- *            workAccident: object|null}}
+ * @returns {{ceiling: object|null, minWage: object|null, incomeTax: object|null,
+ *   workAccident: object|null, social: Array<object>, health: Array<object>}}
  */
 export function salaryCitations(payroll) {
   const p = payroll ?? {};
-  const set = cited(p.gazette_issue, p.gazette_date, p.source_url, "");
   const own = (src) =>
     cited(src?.gazette_issue, src?.gazette_date, src?.source_url, src?.provision);
   const wa = p.work_accident ?? {};
   return {
-    set,
-    ceiling: own(p.max_insurable_income_source) ?? set,
-    minWage: own(p.min_wage_gross_source) ?? set,
+    ceiling:
+      own(p.max_insurable_income_source) ??
+      cited(p.gazette_issue, p.gazette_date, p.source_url, ""),
+    minWage: own(p.min_wage_gross_source),
+    incomeTax: own(p.income_tax_rate_source),
     workAccident:
       wa.appendix && wa.source_url
         ? cited(wa.gazette_issue, wa.gazette_date, wa.source_url, wa.appendix)
         : null,
+    ...contributionActs(payroll),
   };
+}
+
+/**
+ * The source line under each table: what is cited, with the acts it is in.
+ * Said figure by figure, because three acts under one table and no word on
+ * which is whose is how a figure ends up beside an act that never set it.
+ *
+ * @param {ReturnType<typeof salaryCitations>} cites
+ */
+export function salarySources(cites) {
+  const { social, health } = cites;
+  const line = (entries) =>
+    Object.entries(entries)
+      .map(([of, acts]) => ({ of, acts: acts.filter(Boolean) }))
+      .filter((e) => e.acts.length);
+  return {
+    payslip: line({ social, health, ceiling: [cites.ceiling], tax: [cites.incomeTax] }),
+    employer: line({ social, health, accident: [cites.workAccident] }),
+  };
+}
+
+/** The day before `day`, as "YYYY-MM-DD". */
+const eveOf = (day) => new Date(Date.parse(day) - 86400000).toISOString().slice(0, 10);
+
+/** The set a payslip still follows today, with nothing dated ahead left in it. */
+function setInForce(payroll, today) {
+  const { next: _next, ...now } = payrollInForce(payroll, today);
+  return now;
+}
+
+/**
+ * Which of two printed sets the page works with, while there are two: the next
+ * one, which the whole site shows, or the one a payslip still follows.
+ *
+ * **The choice is made here once, by handing the page a payload.** Every
+ * function below takes that `payroll` with the same `today`, so no table can be
+ * left on the other year. `rules` is null from the set's first day on, and the
+ * switch and its sentence go with it.
+ *
+ * @param {object} args
+ * @param {object|null} args.payroll  data.payroll (payroll.json), unmodified
+ * @param {string} [args.today]  `view/freshness.js#sofiaDay`, "" at build
+ * @param {boolean} [args.old]  the reader asked for the set still in force
+ * @returns {{payroll: object|null, rules: null | {from: string, until: string,
+ *   years: {next: number, now: number}, old: boolean}}}
+ */
+export function payRules({ payroll, today = "", old = false }) {
+  const { ahead } = payrollNotice(payroll, today);
+  if (!ahead || !payroll.next) return { payroll, rules: null };
+  const now = setInForce(payroll, today);
+  return {
+    payroll: old ? now : payroll,
+    rules: {
+      from: ahead.from,
+      until: eveOf(ahead.from),
+      years: { next: payroll.next.effective_year, now: now.effective_year },
+      old,
+    },
+  };
+}
+
+/**
+ * What the next set changes for one contract: its take-home under both, as the
+ * page prints each, and why where the ceiling alone is the reason.
+ *
+ * **The same gross under both sets, and never the same net**: the contract is
+ * what stays as it is over 1 January. A pay between the two minimum wages is
+ * the exception, because no full-time contract can stay there, so it is
+ * answered with the minimum wage itself.
+ *
+ * @param {object} args
+ * @param {object|null} args.payroll  data.payroll (payroll.json), unmodified
+ * @param {string} [args.today]  `view/freshness.js#sofiaDay`, "" at build
+ * @param {number|null|undefined} args.gross  the contract, EUR a month
+ * @returns {null | {kind: 'same'|'more'|'less'|'cap'|'minWage', gross: number,
+ *   diff: number, from: string, caps: {now: number, next: number}}}
+ */
+export function rulesChange({ payroll, today = "", gross }) {
+  const { rules } = payRules({ payroll, today });
+  if (!rules || !(gross > 0)) return null;
+  const [now, next] = [setInForce(payroll, today), payrollShown(payroll, today)];
+  const net = (set, amount) => slipOf(set, { basis: "gross", amounts: [amount] }).net;
+  const [was, will] = [payrollParams(now), payrollParams(next)];
+  const said = { from: rules.from, caps: { now: was.maxInsurable, next: will.maxInsurable } };
+
+  const [low, high] = [was.minWageGross, will.minWageGross];
+  if (low < high && gross >= low && gross <= high) {
+    return { ...said, kind: "minWage", gross: high, diff: round2(net(next, high) - net(now, low)) };
+  }
+  const diff = round2(net(next, gross) - net(now, gross));
+  const ratesHold =
+    was.totalEmployeeRate === will.totalEmployeeRate && was.incomeTaxRate === will.incomeTaxRate;
+  const kind = !diff ? "same" : diff > 0 ? "more" : ratesHold ? "cap" : "less";
+  return { ...said, kind, gross, diff: Math.abs(diff) };
 }
 
 /**
  * The rates themselves, with nobody's pay in them: what the page serves before
  * a figure is typed and what a crawler reads.
  *
- * `today` is "" at build, which leaves the payload as published; the reader's
- * own day moves it onto `next` or a dated decree from midnight on, the way
- * `/how/` prints the same rates.
+ * `today` is "" at build, which reads the payload on its own date
+ * (`payrollShown`), the way `/how/` prints the same rates.
  *
  * @param {object} args
  * @param {object|null} args.payroll  data.payroll (payroll.json), unmodified
  * @param {string} [args.today]  `view/freshness.js#sofiaDay`, "" at build
  */
 export function salaryRates({ payroll, today = "" }) {
-  const now = payrollInForce(payroll, today);
+  const now = payrollShown(payroll, today);
   const params = payrollParams(now);
   return {
     year: Number.isInteger(now?.effective_year) ? now.effective_year : null,
@@ -127,7 +281,7 @@ export function salaryRates({ payroll, today = "" }) {
  * @returns {null | object} null until a positive amount is typed
  */
 export function salaryPayslip({ payroll, today = "", pay }) {
-  return slipOf(payrollInForce(payroll, today), pay);
+  return slipOf(payrollShown(payroll, today), pay);
 }
 
 /** `salaryPayslip` over a payload already resolved to a day. */
@@ -215,7 +369,7 @@ export function salaryFlip({ payroll, today = "", pay }) {
  *   sourceUrlBg:string}>}
  */
 export function salaryPresets({ payroll, sectorSalary, today = "" }) {
-  const now = payrollInForce(payroll, today);
+  const now = payrollShown(payroll, today);
   const cites = salaryCitations(now);
   const year = Number.isInteger(now?.effective_year) ? now.effective_year : null;
   const total = (Array.isArray(sectorSalary?.sectors) ? sectorSalary.sectors : []).find(
@@ -273,24 +427,6 @@ export function salaryShown({ payroll, sectorSalary, today = "", pay }) {
     ? salaryPayslip({ payroll, today, pay: { basis: "gross", amounts: [average.gross] } })
     : null;
   return { slip, example: slip ? average : null };
-}
-
-/**
- * The acts behind a set of figures, each named once.
- *
- * Two citations of one issue are one act: the set's own points at the gazette's
- * front page and the ceiling's at the act inside the issue, so the line under a
- * table takes the address that opens the act.
- *
- * @param {Array<object|null>} cites  from `salaryCitations`
- */
-export function actsOf(cites) {
-  const acts = new Map();
-  for (const c of cites.filter(Boolean)) {
-    const issue = `${c.issue}/${c.date}`;
-    if (!acts.has(issue) || (c.provision && !acts.get(issue).provision)) acts.set(issue, c);
-  }
-  return [...acts.values()];
 }
 
 /**
@@ -413,7 +549,7 @@ export function salaryAverages({
   pay = null,
   lang,
 }) {
-  const now = payrollInForce(payroll, today);
+  const now = payrollShown(payroll, today);
   const params = payrollParams(now);
   const own = pay ? netsOf({ basis: pay.basis, amounts: [pay.amounts?.[0]] }, now)[0] : null;
   const row = (gross) => {

@@ -337,6 +337,11 @@ export const COPY = {
     bg: "на ръка от минималната заплата {gross} бруто",
     en: "take-home from the {gross} gross minimum wage",
   },
+  // While that minimum wage's first day has not come (`payrollNotice`).
+  navFigSalaryFrom: {
+    bg: "на ръка при минималната заплата от {from}, {gross} бруто",
+    en: "take-home at the minimum wage from {from}, {gross} gross",
+  },
   navFigMarket: {
     bg: "цените на жилищата в страната за година",
     en: "home prices across the country, over a year",
@@ -808,6 +813,16 @@ export const COPY = {
     bg: "Минималната заплата вече е тази за {now} г.",
     en: "The minimum wage is already the {now} one.",
   },
+  // The sums are under rules that are printed and have not started. After the
+  // day it is a true sentence still, so the served page may carry it.
+  payrollAhead: {
+    bg: "Тук са правилата от {from}, а фишът дотогава е по старите.",
+    en: "These are the rules from {from}. Payslips until then follow the old ones.",
+  },
+  // Under a row, and no full stop: the Bulgarian date ends in one.
+  payrollAheadShort: { bg: "По правилата от {from}", en: "Under the rules from {from}" },
+  // After the name of a figure that starts on that day (`labelFrom`).
+  payrollFrom: { bg: "от {from}", en: "from {from}" },
   raiseLabel: { bg: "Увеличение за 12 месеца", en: "Raise over 12 months" },
   raiseSince: { bg: "Увеличение от {y} г. насам", en: "Raise since {y}" },
   // «в %» because a reader who got «€100 отгоре» reads the box as money, and
@@ -4495,6 +4510,35 @@ export const COPY = {
     bg: "Пример: средната заплата за страната ({source}).",
     en: "Example: the average wage in Bulgaria ({source}).",
   },
+  // Which of two printed sets the page works with, in the weeks there are two
+  // (`view/salary.js#payRules`). The switch holds the years.
+  salRulesK: { bg: "Правила за", en: "Rules for" },
+  salRulesNow: {
+    bg: "По правилата, които важат до {until}",
+    en: "Under the rules that apply until {until}",
+  },
+  // What the next set does to the pay in the answer (`rulesChange`), one
+  // sentence whichever it is.
+  salChangeSame: {
+    bg: "При {gross} бруто на месец от {from} на ръка остава същото.",
+    en: "On {gross} gross a month, take-home pay stays the same from {from}.",
+  },
+  salChangeMore: {
+    bg: "При {gross} бруто на месец от {from} на ръка остават {diff} повече.",
+    en: "On {gross} gross a month, take-home pay is {diff} more from {from}.",
+  },
+  salChangeLess: {
+    bg: "При {gross} бруто на месец от {from} на ръка остават {diff} по-малко.",
+    en: "On {gross} gross a month, take-home pay is {diff} less from {from}.",
+  },
+  salChangeCap: {
+    bg: "При {gross} бруто на месец от {from} на ръка остават {diff} по-малко, защото осигуровки ще се плащат върху първите {next}, а не върху {now}.",
+    en: "On {gross} gross a month, take-home pay is {diff} less from {from}, because contributions will be paid on the first {next} instead of {now}.",
+  },
+  salChangeMinWage: {
+    bg: "От {from} минималната заплата става {gross} бруто и на ръка е с {diff} повече.",
+    en: "From {from} the minimum wage is {gross} gross, which is {diff} more in hand.",
+  },
   salPeriodK: { bg: "Сумите са за", en: "Amounts for" },
   salPerMonth: { bg: "на месец", en: "a month" },
   salPerYear: { bg: "на година", en: "a year" },
@@ -4612,6 +4656,17 @@ export const COPY = {
     en: "State Gazette No. {issue}/{year}",
   },
   salSource: { bg: "Източник:", en: "Source:" },
+  // What each act in a table's source line is cited for, then the acts whose
+  // figure the payload carries no citation of (`view/salary.js#CONTRIB_ACTS`).
+  salOfSocial: { bg: "осигуровки", en: "contributions" },
+  salOfHealth: { bg: "лекар и болница", en: "doctor and hospital" },
+  salOfCeiling: { bg: "границата от {cap}", en: "the {cap} limit" },
+  salOfTax: { bg: "данък", en: "tax" },
+  salOfAccident: { bg: "злополуки на работа", en: "accidents at work" },
+  salActKso6: { bg: "КСО, чл. 6", en: "Social Insurance Code, art. 6" },
+  salActKso157: { bg: "КСО, чл. 157", en: "Social Insurance Code, art. 157" },
+  salActZzo40: { bg: "ЗЗО, чл. 40", en: "Health Insurance Act, art. 40" },
+  salActNzok2: { bg: "ЗБНЗОК {year}, чл. 2", en: "NHIF Budget Act {year}, art. 2" },
   salEmployerSocial: {
     bg: "Пенсия, болнични, лекар, безработица",
     en: "Pension, sick pay, doctor, unemployment",

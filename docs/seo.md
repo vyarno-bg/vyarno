@@ -438,12 +438,14 @@ One link, because a second to the same page is navigation noise.
 «Нетна заплата», «от бруто към нето» and «осигурителен таван» are questions
 whose answer changes with the year, so the `<title>`, the description and the
 `<h1>` carry the year the page computes for, and none of them is typed. The
-entries hold `__PAYROLL_YEAR__`, which `gen-jsonld.mjs` fills from
-`payroll.json`'s `effective_year`; `COPY.salTitle` holds `{year}` in the same
-place and the component fills it from the same field, so the title is held to
-COPY like every other page's. A title naming last year beside this year's rates
-is the failure; a slot the payload fills cannot produce it, and
-`verify_render_prerender.mjs` refuses any slot left in a served page.
+entries hold `__PAYROLL_YEAR__`, which `gen-jsonld.mjs` fills with the year of
+the set a build shows (`view/payroll.js#payrollShown`), so a budget act printed
+in December puts January's year on the result page before January;
+`COPY.salTitle` holds `{year}` in the same place and the component fills it from
+the same set, so the title is held to COPY like every other page's. A title
+naming last year beside this year's rates is the failure; a slot the payload
+fills cannot produce it, and `verify_render_prerender.mjs` refuses any slot left
+in a served page.
 
 The rates, the acts they were published in and both НСИ tables are prerendered;
 the payslip is not, by §"The rule" above. `llms.txt` gains the net of the

@@ -11,9 +11,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve, join } from "node:path";
 
 import { integer, number, periodLong } from "../src/lib/format.js";
-import { bgNetSalary, payrollParams } from "../src/lib/mirror.js";
 import { ORIGIN } from "./gen-sitemap.mjs";
 import { CITY_CODE, cityHref } from "../src/lib/view/city.js";
+import { payrollShown } from "../src/lib/view/payroll.js";
+import { minimumWageNet } from "../src/lib/view/salary.js";
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -36,16 +37,15 @@ const pct = (digits) => (v) => `${number(v, digits, "en")}%`;
  * @param {Record<string, any>} payloads
  */
 export function latestFigures(payloads) {
-  const {
-    hicpHeadline,
-    unemployment,
-    sectorSalary,
-    payroll,
-    mortgage,
-    credit,
-    houseMarket,
-    euCompare,
-  } = payloads;
+  const { hicpHeadline, unemployment, sectorSalary, mortgage, credit, houseMarket, euCompare } =
+    payloads;
+  // The set the pages open on, each of its figures under its own act and with
+  // the day it starts: an agent quoting it has no page round the number.
+  const payroll = payrollShown(payloads.payroll, "");
+  const since = (act) =>
+    [act?.provision, payroll?.effective_from && `in force from ${payroll.effective_from}`]
+      .filter(Boolean)
+      .join(", ") || null;
   const out = [];
   const add = (label, value, show, { period, url, asOf, page, note = null }) => {
     if (!Number.isFinite(value) || !period || !/^https:\/\//.test(String(url ?? ""))) return;
@@ -83,28 +83,28 @@ export function latestFigures(payloads) {
       note: sectorSalary?.is_preliminary ? "preliminary" : null,
     }
   );
+  const decree = payroll?.min_wage_gross_source;
   add("Minimum monthly gross wage", payroll?.min_wage_gross_eur, (v) => `€${number(v, 2, "en")}`, {
     period: payroll?.effective_year ? String(payroll.effective_year) : null,
-    url: payroll?.source_url,
+    url: decree?.source_url || payroll?.source_url,
     asOf: payroll?.as_of,
     page: "/how/#pay",
-    note: payroll?.gazette_issue
-      ? `Държавен вестник issue ${payroll.gazette_issue}, in force from ${payroll.effective_from}`
-      : null,
+    note: since(decree),
   });
-  // Ours, at the set as published: a build has no reader's day. Guarded on the
-  // payload's own figure, because a missing one comes out as a net of €0.
-  const minWage = payroll?.min_wage_gross_eur;
+  // Ours, and the one `/salary/` prints on its button: worked out here without
+  // the payslip's own rounding it came out a cent away from the page it names.
   add(
     "Net monthly pay on the minimum wage",
-    Number.isFinite(minWage) ? bgNetSalary(minWage, payrollParams(payroll)).net : null,
+    minimumWageNet({ payroll })?.net,
     (v) => `€${number(v, 2, "en")}`,
     {
       period: payroll?.effective_year ? String(payroll.effective_year) : null,
       url: payroll?.source_url,
       asOf: payroll?.as_of,
       page: "/salary/",
-      note: "our arithmetic: the gross less the worker's contributions and income tax",
+      note: ["our arithmetic: the gross less the worker's contributions and income tax", since()]
+        .filter(Boolean)
+        .join(", "),
     }
   );
   const ceiling = payroll?.max_insurable_income_source;
@@ -117,7 +117,7 @@ export function latestFigures(payloads) {
       url: ceiling?.source_url ?? payroll?.source_url,
       asOf: payroll?.as_of,
       page: "/salary/#payslip",
-      note: ceiling?.provision || null,
+      note: since(ceiling),
     }
   );
 

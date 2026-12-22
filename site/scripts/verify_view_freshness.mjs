@@ -500,8 +500,8 @@ test("a statute past its own last day is overdue however recently it was fetched
 });
 
 test("the payroll row lapses with its year unless the next year's set is already in it", () => {
-  const payroll = read("payroll");
-  if (!payroll) return;
+  const { next: _next, ...payroll } = read("payroll") ?? {};
+  if (!payroll.effective_year) return;
   const rows = PAYLOADS.filter((p) => p.key === "payroll");
   const year = payroll.effective_year;
   const at = (parts, iso) => dataAge(parts, rows, Date.parse(iso));
@@ -513,13 +513,16 @@ test("the payroll row lapses with its year unless the next year's set is already
   assert.equal(newYear.overdue[0].lapsedOn, `${year}-12-31`);
   assert.equal(dataNotice({ age: newYear, ready: true }).late[0].key, "payroll");
   // `next` for the coming year is that year's law already published; the page
-  // moves onto it by date (view/payroll.js#payrollInForce), so nothing lapsed.
+  // moves onto it by date (view/payroll.js#payrollShown), so nothing lapsed.
   const staged = {
     ...payroll,
     next: { effective_year: year + 1, effective_from: `${year + 1}-01-01` },
   };
   assert.equal(at({ payroll: staged }, `${year}-12-31T22:00:00Z`).stale, false);
   assert.equal(at({ payroll: staged }, `${year + 1}-12-31T22:00:00Z`).stale, true);
+  // And the period column names the newest year the file holds a set for.
+  assert.equal(rows[0].refPeriod(payroll), String(year));
+  assert.equal(rows[0].refPeriod(staged), String(year + 1));
   // Only the statute carries the rule.
   assert.deepEqual(
     PAYLOADS.filter((p) => p.lapsesAfter).map((p) => p.key),

@@ -29,6 +29,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { sofiaDay } from "../src/lib/view/freshness.js";
+import { payrollShown } from "../src/lib/view/payroll.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -51,3 +53,10 @@ export function published(name, dir = PUBLISHED_DIR) {
   const path = join(dir, `${name}.json`);
   return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null;
 }
+
+/**
+ * The payroll set the pages compute with today. A render suite that works its
+ * expectation from the file as published is a year behind the page for the two
+ * weeks before 1 January (`view/payroll.js#payrollShown`).
+ */
+export const payrollToday = () => payrollShown(published("payroll"), sofiaDay(Date.now()));

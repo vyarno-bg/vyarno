@@ -10,9 +10,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
-import { published } from "./published-payload.mjs";
-import { parseDecimal } from "../src/lib/format.js";
-import { bgPayrollBreakdown, buildLadder, payrollParams } from "../src/lib/mirror.js";
+import { payrollToday, published } from "./published-payload.mjs";
+import { dateLong, parseDecimal } from "../src/lib/format.js";
+import { COPY, t } from "./render-dist.mjs";
+import {
+  bgPayrollBreakdown,
+  bgPayslipFromNet,
+  buildLadder,
+  payrollParams,
+} from "../src/lib/mirror.js";
 import { nationalQuarter } from "../src/lib/view/country.js";
 import { earnerRanks } from "../src/lib/view/payroll.js";
 
@@ -296,7 +302,7 @@ test("the ladder ranks each earner, and marks each of them", { skip }, async () 
   const ladder = buildLadder(
     published("salary_dist"),
     nationalQuarter(published("sector_salary")).value,
-    payrollParams(published("payroll"))
+    payrollParams(payrollToday())
   );
   const [one] = earnerRanks({ nets: [900, 900], ladder });
   const [together] = earnerRanks({ nets: [1800], ladder });
@@ -339,7 +345,7 @@ test("the minimum wage reads as a bound, whichever box it is typed into", { skip
   // position, the minimum wage typed as a gross ranks 1 and its own payslip's
   // net, a cent above the unrounded rung, ranks 10: one pay, two answers. Both
   // boxes have to give one, and it is a bound.
-  const params = payrollParams(published("payroll"));
+  const params = payrollParams(payrollToday());
   const ladder = buildLadder(
     published("salary_dist"),
     nationalQuarter(published("sector_salary")).value,
@@ -525,6 +531,55 @@ const stagedYearEnd = (sofiaWallClockUtc) => {
     },
   };
 };
+
+test("sums under rules that have not started say so, until the day", { skip }, async () => {
+  const { next: _next, ...now } = published("payroll");
+  const year = now.effective_year;
+  const next = {
+    ...now,
+    effective_year: year + 1,
+    effective_from: `${year + 1}-01-01`,
+    max_insurable_income_eur: now.max_insurable_income_eur + 100,
+  };
+  const body = JSON.stringify({ ...now, scheduled_changes: [], next });
+  const gross = Math.round(bgPayslipFromNet(2400, payrollParams(next)).gross);
+  assert.notEqual(gross, Math.round(bgPayslipFromNet(2400, payrollParams(now)).gross));
+
+  // Late on 31 December in Sofia, then half past midnight.
+  for (const [clock, ahead] of [
+    [`${year}-12-31T21:30:00Z`, true],
+    [`${year}-12-31T22:30:00Z`, false],
+  ]) {
+    await withApp(
+      async (page, errors) => {
+        await page.locator("#inSalary").fill("2400");
+        await page.waitForTimeout(400);
+        const pay = (await page.locator(".m-pay").innerText()).replace(/\s/g, "");
+        assert.ok(pay.includes(`${gross}`), `${clock}: 2400 net is not a ${gross} contract`);
+        const full = page.locator(".m-pay .payroll-note.ahead");
+        const short = page.locator(".payroll-note.ahead:not(.full)");
+        if (ahead) {
+          const from = dateLong(next.effective_from, "bg");
+          const said = (s) => s.replace(/\s+/g, " ").trim();
+          assert.equal(said(await full.innerText()), said(t(COPY.payrollAhead, "bg", { from })));
+          assert.ok((await short.count()) >= 1, "no result row says which rules it is under");
+          assert.ok(said(await short.first().innerText()).includes(said(from)));
+        } else {
+          assert.equal(await page.locator(".payroll-note").count(), 0);
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/",
+      {},
+      async (page) => {
+        await page.clock.setFixedTime(new Date(clock));
+        await page.route("**/data/published/payroll.json", (route) =>
+          route.fulfill({ contentType: "application/json", body })
+        );
+      }
+    );
+  }
+});
 
 test(
   "from midnight in Sofia on 1 January the sums say which year they are on",

@@ -36,6 +36,9 @@ import {
   scheduledMaxInsurableFrom,
   payrollInForce,
   payrollNotice,
+  payrollShown,
+  SHOWN_AHEAD_DAYS,
+  labelFrom,
 } from "../src/lib/view/payroll.js";
 import { regionQuarter, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
 import { SECTOR_HINTS } from "../src/lib/content.js";
@@ -53,7 +56,11 @@ import { near } from "./near.mjs";
 const read = published;
 
 /** The published payroll payload, which every panel below is fed. */
-const PAYROLL = read("payroll");
+/** The set in force alone: what follows it is staged below, on years nobody has. */
+const PAYROLL = (() => {
+  const { next: _next, ...one } = read("payroll") ?? {};
+  return one.effective_year ? one : null;
+})();
 
 // ---------------------------------------------------------------------------
 // Percentile — position from the bottom
@@ -1080,6 +1087,58 @@ test("the set dated ahead replaces every parameter on its own day and not before
   assert.equal(resolved.as_of, "2030-12-28");
 });
 
+test("a printed set is the one shown from two weeks before its day", () => {
+  if (!PAYROLL) return;
+  const year = (payload, today) => payrollShown(payload, today)?.effective_year;
+  const old = PAYROLL.effective_year;
+  assert.equal(SHOWN_AHEAD_DAYS, 14);
+  for (const [day, shown] of [
+    ["2030-12-17", old], // 15 days before
+    ["2030-12-18", 2031], // 14
+    ["2030-12-19", 2031], // 13
+    ["2030-12-31", 2031],
+    ["2031-01-01", 2031],
+    ["2031-01-02", 2031],
+  ]) {
+    assert.equal(year(WITH_NEXT, day), shown, day);
+    // Whole, and never the old set with a figure or two laid over it.
+    const { maxInsurable, minWageGross } = payrollParams(payrollShown(WITH_NEXT, day));
+    const [max, min] =
+      shown === old ? [PAYROLL.max_insurable_income_eur, PAYROLL.min_wage_gross_eur] : [3000, 900];
+    assert.deepEqual([maxInsurable, minWageGross], [max, min], day);
+  }
+  // Nothing printed, or nothing that says when: the calendar decides alone.
+  assert.deepEqual(payrollShown(PAYROLL, "2030-12-20"), payrollInForce(PAYROLL, "2030-12-20"));
+  for (const effective_from of [undefined, null, "", "2031", "1 януари 2031"]) {
+    const undated = { ...WITH_NEXT, next: { ...NEXT, effective_from } };
+    assert.equal(year(undated, "2030-12-20"), old, `next from ${effective_from}`);
+  }
+  // A build has no reader's day and reads the payload on its own.
+  assert.equal(year({ ...WITH_NEXT, as_of: "2030-12-22" }, ""), 2031);
+  assert.equal(year({ ...WITH_NEXT, as_of: "2030-12-10" }, ""), old);
+  assert.equal(payrollShown(null, "2030-12-20"), null);
+});
+
+test("rules that have not started say from which day, and stop saying it on it", () => {
+  if (!PAYROLL) return;
+  const ahead = (today, payload = WITH_NEXT) => payrollNotice(payload, today).ahead;
+  assert.equal(ahead("2030-12-17"), null, "the set still in force was dated ahead");
+  assert.deepEqual(ahead("2030-12-18"), { from: "2031-01-01" });
+  assert.deepEqual(ahead("2030-12-31"), { from: "2031-01-01" });
+  assert.equal(ahead("2031-01-01"), null);
+  // The served page says it too: its figures are the next set's as well.
+  assert.deepEqual(ahead("", { ...WITH_NEXT, as_of: "2030-12-22" }), { from: "2031-01-01" });
+  assert.equal(ahead("", { ...WITH_NEXT, as_of: "2030-12-10" }), null);
+  assert.equal(payrollNotice(WITH_NEXT, "2030-12-31").lag, null);
+
+  const label = { bg: "Минимална заплата", en: "Minimum wage" };
+  assert.deepEqual(labelFrom(label, payrollNotice(WITH_NEXT, "2030-12-31")), {
+    bg: "Минимална заплата, от 1 януари 2031\u00a0г.",
+    en: "Minimum wage, from 1 January 2031",
+  });
+  assert.equal(labelFrom(label, payrollNotice(WITH_NEXT, "2031-01-01")), label);
+});
+
 test("a scheduled figure is applied from its day, with its own citation", () => {
   if (!PAYROLL) return;
   // The row that ships: ПМС № 235, the minimum wage from 1 January 2027.
@@ -1139,8 +1198,8 @@ test("the reader is told the sums are a year behind, and the note clears itself"
   const year = PAYROLL.effective_year;
   // Nothing to say inside the year, and nothing at build.
   assert.equal(payrollNotice(PAYROLL, `${year}-12-31`).lag, null);
-  assert.deepEqual(payrollNotice(PAYROLL, ""), { lag: null });
-  assert.deepEqual(payrollNotice(null, `${year + 1}-01-01`), { lag: null });
+  assert.deepEqual(payrollNotice(PAYROLL, ""), { lag: null, ahead: null });
+  assert.deepEqual(payrollNotice(null, `${year + 1}-01-01`), { lag: null, ahead: null });
 
   // From the first day of the next year, on a payload nobody refreshed.
   const lag = payrollNotice(PAYROLL, `${year + 1}-01-01`).lag;

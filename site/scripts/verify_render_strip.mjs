@@ -9,7 +9,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
-import { published } from "./published-payload.mjs";
+import { payrollToday, published } from "./published-payload.mjs";
 import { bgNetSalary, payrollParams } from "../src/lib/mirror.js";
 import { regionQuarter, regionRow, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
 import { periodLong } from "../src/lib/format.js";
@@ -307,7 +307,7 @@ test("the Sofia card carries НСИ's own gross, not only our net", { skip }, as
   // em dash would have passed it, which is precisely the case its own comment
   // says it exists for.
   const quarter = regionQuarter(published("region_salary"), SOFIA_CITY_CODE).refPeriod;
-  const payroll = published("payroll");
+  const payroll = payrollToday();
   const gross = Math.round(wage.value_eur);
   assert.ok(gross > 0, "region_salary.json carries no value to render for Sofia-city");
   // Our conversion, through the same function the page runs it through, so the

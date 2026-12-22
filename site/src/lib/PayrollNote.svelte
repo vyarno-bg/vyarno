@@ -1,20 +1,19 @@
 <!--
-  The payroll year, said beside the sums it governs.
-
-  Drawn only when the sums run on an earlier year's law than the calendar's
-  (`view/payroll.js#payrollNotice`, from the reader's date in Sofia), so the
-  build, which has no reader, renders nothing.
+  The payroll year, said beside the sums it governs, when it is not simply the
+  calendar's (`view/payroll.js#payrollNotice`): the sums run on an earlier
+  year's law, or on a printed one whose first day has not come. The build has no
+  reader's date and can only be ahead, by the payload's own.
 
   In `lib/` because `/`, `/how/` and `/salary/` all print payroll figures and
   owe the same sentence under them.
 -->
 <script>
   import { COPY, t } from "$lib/content.js";
-  import { yearText } from "$lib/format.js";
+  import { dateLong, yearText } from "$lib/format.js";
 
   const {
     /** The whole verdict from `view/payroll.js#payrollNotice`. */
-    note = { lag: null },
+    note = { lag: null, ahead: null },
     /**
      * The page's one full statement, or the short line under a result row.
      * The lag belongs under every payroll figure, because each one is wrong in
@@ -34,6 +33,18 @@
   {/if}
 {/snippet}
 
+{#snippet from(lang)}
+  {t(announce ? COPY.payrollAhead : COPY.payrollAheadShort, lang, {
+    from: dateLong(note.ahead.from, lang),
+  })}
+{/snippet}
+
+{#if note?.ahead}
+  <p class="payroll-note ahead" class:full={announce}>
+    <span class="l-bg">{@render from("bg")}</span>
+    <span class="l-en">{@render from("en")}</span>
+  </p>
+{/if}
 {#if note?.lag}
   <p class="payroll-note lag" class:full={announce}>
     <span class="l-bg">{@render said("bg")}</span>
@@ -48,10 +59,10 @@
     line-height: 1.5;
     color: var(--muted);
   }
-  /* The full lag statement qualifies every figure on the page, so it is read
-     in body ink. Not the stale band's red: that band is already up over the
+  /* The full statement qualifies every figure on the page, so it is read in
+     body ink. Not the stale band's red: that band is already up over the
      same fact, and three red paragraphs make a caveat look like a fault. */
-  .payroll-note.lag.full {
+  .payroll-note.full {
     color: var(--ink);
   }
 </style>

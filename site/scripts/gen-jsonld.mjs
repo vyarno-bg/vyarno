@@ -52,6 +52,7 @@ import { dirname, resolve, join } from "node:path";
 import { LEGAL_LASTMOD, dataLastmod } from "./gen-sitemap.mjs";
 import { readPayloads } from "./prerender.mjs";
 import { cityPagePaths } from "./city-pages.mjs";
+import { payrollShown } from "../src/lib/view/payroll.js";
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -134,9 +135,9 @@ export function fillDate(html, slot, value) {
 /**
  * The entries whose title names the payroll year, and the token marking it.
  *
- * The same rule as the date: the year a search result reads is the payroll
- * set's own `effective_year`, a payload's decision, and never the build's
- * clock, which on 2 January would name rates the payload does not yet hold.
+ * The same rule as the date: the year a search result reads is that of the
+ * payroll set the page opens on (`view/payroll.js#payrollShown`), a payload's
+ * decision and never the build's clock, or one commit builds two titles.
  */
 export const PAYROLL_YEAR_SLOT = "__PAYROLL_YEAR__";
 export const YEARED = Object.freeze(
@@ -197,7 +198,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   console.log(`[gen-jsonld] ${cities.length} city pages — dateModified ${cityDate}`);
   for (const page of YEARED) {
     const file = join(SITE, "dist", ...page);
-    const year = payloads.payroll?.effective_year;
+    const year = payrollShown(payloads.payroll, "")?.effective_year;
     await writeFile(file, fillYear(await readFile(file, "utf8"), PAYROLL_YEAR_SLOT, year), "utf8");
     console.log(`[gen-jsonld] dist/${page.join("/")} — payroll year ${year}`);
   }

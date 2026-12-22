@@ -671,7 +671,7 @@ const yearBefore = (period) => {
  * alike. A year-ago month on the far side of a break Eurostat declared in
  * their own series is no comparison, and is left out.
  *
- * `payroll` is the set in force on the reader's day (`payrollInForce`), the
+ * `payroll` is the set shown on the reader's day (`payrollShown`), the
  * one every other payroll figure on the page is computed under.
  *
  * @param {{hicpHeadline?: object|null, sectorSalary?: object|null,

@@ -26,11 +26,19 @@
  */
 import { COPY, t } from "../content.js";
 import { PAYLOADS } from "../payloads.js";
-import { dateShort, decimalText, euro, number, percentSigned, periodLong } from "../format.js";
+import {
+  dateLong,
+  dateShort,
+  decimalText,
+  euro,
+  number,
+  percentSigned,
+  periodLong,
+} from "../format.js";
 import { payloadStatus } from "./freshness.js";
 import { marketHeadlinePrice } from "./market.js";
 import { creditRates } from "./credit.js";
-import { payrollInForce } from "./payroll.js";
+import { payrollNotice, payrollShown } from "./payroll.js";
 import { sinceEuro } from "./prices.js";
 import { minimumWageNet } from "./salary.js";
 import { SOFIA_CITY_CODE } from "./region.js";
@@ -103,19 +111,28 @@ function pricesFigure(headline) {
   };
 }
 
-/** The minimum wage's net under the table in force on `today`, as `/salary/` opens. */
+/**
+ * The minimum wage's net under the rules `/salary/` opens on, cited to the
+ * decree that sets it: the year's own issue prints the ceiling and not this.
+ */
 function salaryFigure(payroll, today) {
-  const inForce = payrollInForce(payroll, today);
-  if (!inForce || !Number.isInteger(inForce.gazette_issue) || !inForce.gazette_date) return null;
+  const act = payrollShown(payroll, today)?.min_wage_gross_source;
+  if (!Number.isInteger(act?.gazette_issue) || !act.gazette_date) return null;
   const min = minimumWageNet({ payroll, today });
   if (!min) return null;
+  const { ahead } = payrollNotice(payroll, today);
   return {
     value: both((lang) => euro(min.net, lang, 2)),
-    what: both((lang) => t(COPY.navFigSalary, lang, { gross: euro(min.gross, lang, 2) })),
+    what: both((lang) =>
+      t(ahead ? COPY.navFigSalaryFrom : COPY.navFigSalary, lang, {
+        gross: euro(min.gross, lang, 2),
+        from: dateLong(ahead?.from, lang),
+      })
+    ),
     source: both((lang) =>
       t(COPY.navFigGazette, lang, {
-        issue: inForce.gazette_issue,
-        date: dateShort(inForce.gazette_date, lang),
+        issue: act.gazette_issue,
+        date: dateShort(act.gazette_date, lang),
       })
     ),
   };

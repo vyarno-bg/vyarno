@@ -16,7 +16,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  actsOf,
+  payRules,
+  rulesChange,
   salaryAverages,
   salaryCitations,
   salaryFlip,
@@ -24,6 +25,7 @@ import {
   salaryPresets,
   salaryRates,
   salaryShown,
+  salarySources,
   salarySplit,
 } from "../src/lib/view/salary.js";
 import { payrollInForce } from "../src/lib/view/payroll.js";
@@ -38,7 +40,11 @@ import {
 } from "../src/lib/mirror.js";
 import { published } from "./published-payload.mjs";
 
-const PAYROLL = published("payroll");
+/** The set in force alone. Where a second one matters, `withNext` stages it. */
+const PAYROLL = (() => {
+  const { next: _next, ...one } = published("payroll") ?? {};
+  return one.effective_year ? one : null;
+})();
 const REGIONS = published("region_salary");
 const SECTORS = published("sector_salary");
 
@@ -46,7 +52,7 @@ const r2 = (x) => Math.round(x * 100) / 100;
 const gross = (amount) => ({ basis: "gross", amounts: [amount] });
 const net = (amount) => ({ basis: "net", amounts: [amount] });
 
-/** The published payload with a whole following set whose employee rate is higher. */
+/** The set in force, read a month early, and a following one whose employee rate is higher. */
 function withNext(payload, over = {}) {
   const bump = 0.01;
   const rates = { ...payload.employee_contrib_rates };
@@ -54,6 +60,7 @@ function withNext(payload, over = {}) {
   rates.total += bump;
   return {
     ...payload,
+    as_of: "2026-12-01",
     next: {
       gazette_issue: 110,
       gazette_date: "2026-12-22",
@@ -76,7 +83,7 @@ function withNext(payload, over = {}) {
 // The payslip and the employer's side
 // ---------------------------------------------------------------------------
 
-test("the payslip is the law on the reader's day, and the build's is the payload's", () => {
+test("the payslip is the set shown on the reader's day, and at build on the payload's", () => {
   if (!PAYROLL) return;
   const payload = withNext(PAYROLL);
   const build = salaryPayslip({ payroll: payload, today: "", pay: gross(1500) });
@@ -85,6 +92,13 @@ test("the payslip is the law on the reader's day, and the build's is the payload
   assert.equal(january.net, bgPayrollBreakdown(1500, payrollParams(payload.next)).net);
   assert.ok(january.net < build.net, "a higher rate from 1 January has to reach the payslip on it");
   assert.equal(january.year, 2027);
+  // Two weeks ahead it is January's payslip a reader is asking about, and the
+  // page a build serves in that time opens on it too.
+  const at = (over, today) =>
+    salaryPayslip({ payroll: { ...payload, ...over }, today, pay: gross(1500) }).year;
+  assert.equal(at({}, "2026-12-18"), 2027);
+  assert.equal(at({}, "2026-12-17"), 2026);
+  assert.equal(at({ as_of: "2026-12-22" }, ""), 2027);
 });
 
 test("one contract: a second amount does not reach the payslip", () => {
@@ -163,22 +177,89 @@ test("the share that reaches the worker runs the other way to ТЗПБ", () => {
 // Which act each rate is printed in
 // ---------------------------------------------------------------------------
 
-test("a figure's own citation wins over the set's, and moves with the decree", () => {
+test("each figure is cited to the act that prints it, and moves with the decree", () => {
   if (!PAYROLL) return;
   const before = salaryCitations(payrollInForce(PAYROLL, "2026-12-20"));
-  assert.equal(before.ceiling.provision, PAYROLL.max_insurable_income_source.provision);
-  assert.equal(before.minWage.issue, PAYROLL.min_wage_gross_source.gazette_issue);
-  assert.notEqual(before.minWage.issue, before.set.issue, "ЗБДОО does not print the minimum wage");
+  for (const [figure, field] of [
+    ["ceiling", "max_insurable_income_source"],
+    ["minWage", "min_wage_gross_source"],
+    ["incomeTax", "income_tax_rate_source"],
+  ]) {
+    assert.equal(before[figure].provision, PAYROLL[field].provision, figure);
+    assert.equal(before[figure].issue, PAYROLL[field].gazette_issue, figure);
+    assert.equal(before[figure].url, PAYROLL[field].source_url, figure);
+  }
+  // The entry's own issue is ЗБДОО's, which prints the ceiling and neither of
+  // the other two. Without its act a figure is cited to nothing, never to that.
+  const bare = salaryCitations({
+    ...PAYROLL,
+    max_insurable_income_source: undefined,
+    min_wage_gross_source: undefined,
+    income_tax_rate_source: undefined,
+  });
+  assert.equal(bare.ceiling.issue, PAYROLL.gazette_issue);
+  assert.equal(bare.incomeTax, null, "the tax is cited to an act that does not set it");
+  assert.equal(bare.minWage, null, "the minimum wage is cited to an act that does not set it");
+
   const row = PAYROLL.scheduled_changes.find((r) => r.field === "min_wage_gross");
   if (!row) return;
   const after = salaryCitations(payrollInForce(PAYROLL, row.effective_from));
-  assert.equal(
-    after.minWage.issue,
-    row.gazette_issue,
-    "the decree prints the new minimum, not the set"
-  );
+  assert.equal(after.minWage.issue, row.gazette_issue);
   assert.equal(after.minWage.url, row.source_url);
-  assert.equal(after.set.issue, PAYROLL.gazette_issue);
+  assert.equal(after.incomeTax.issue, PAYROLL.income_tax_rate_source.gazette_issue);
+});
+
+test("a contribution is cited to its article only at the rate the article sets", () => {
+  if (!PAYROLL) return;
+  const acts = (payload) => {
+    const { social, health } = salaryCitations(payload);
+    return { social: social.map((a) => a.act), health: health.map((a) => a.act) };
+  };
+  const now = { social: ["kso6", "kso157"], health: ["zzo40", "nzok2"] };
+  const in2026 = { ...PAYROLL, effective_year: 2026 };
+  assert.deepEqual(acts(in2026), now);
+  const [, nzok] = salaryCitations(in2026).health;
+  assert.match(nzok.url, /^https:\/\/dv\.parliament\.bg\/.*idMat=244981$/);
+  assert.equal(nzok.year, 2026);
+
+  // Either side of a line moving takes that line's acts with it and no other's.
+  for (const [line, left] of [
+    ["pension", { ...now, social: ["kso157"] }],
+    ["sickness_maternity", { ...now, social: ["kso157"] }],
+    ["unemployment", { ...now, social: ["kso157"] }],
+    ["pension2", { ...now, social: ["kso6"] }],
+    ["health", { ...now, health: [] }],
+  ]) {
+    for (const side of ["employee_contrib_rates", "employer_contrib_rates"]) {
+      const moved = { ...PAYROLL[side], [line]: PAYROLL[side][line] + 0.001 };
+      assert.deepEqual(acts({ ...in2026, [side]: moved }), left, `${side}.${line}`);
+    }
+  }
+  // ЗБНЗОК sets one year's rate and each has its own address; a year nobody has
+  // read one for keeps ЗЗО's split, which stands until somebody changes it.
+  const in2027 = { ...PAYROLL, effective_year: 2027 };
+  assert.deepEqual(acts(in2027), now);
+  assert.match(salaryCitations(in2027).health[1].url, /idMat=248406$/);
+  assert.deepEqual(acts({ ...PAYROLL, effective_year: 2028 }), { ...now, health: ["zzo40"] });
+  assert.deepEqual(acts(null), { social: [], health: [] }, "no payload was read, so no act was");
+});
+
+test("a source line says which figure each act is for, and drops one that has none", () => {
+  if (!PAYROLL) return;
+  const cites = salaryCitations(PAYROLL);
+  const { payslip, employer } = salarySources(cites);
+  assert.deepEqual(
+    payslip.map((e) => e.of),
+    ["social", "health", "ceiling", "tax"]
+  );
+  assert.deepEqual(payslip.at(-1).acts, [cites.incomeTax]);
+  assert.deepEqual(payslip.at(-2).acts, [cites.ceiling]);
+  assert.deepEqual(
+    employer.map((e) => e.of),
+    ["social", "health", "accident"]
+  );
+  assert.deepEqual(employer.at(-1).acts, [cites.workAccident]);
+  assert.deepEqual(salarySources(salaryCitations(null)), { payslip: [], employer: [] });
 });
 
 test("half a citation is none", () => {
@@ -187,9 +268,92 @@ test("half a citation is none", () => {
     gazette_date: "",
     work_accident: { appendix: "x" },
   });
-  assert.equal(out.set, null);
   assert.equal(out.ceiling, null);
   assert.equal(out.workAccident, null);
+});
+
+// ---------------------------------------------------------------------------
+// The weeks two sets are printed: the switch, and what changes
+// ---------------------------------------------------------------------------
+
+/** The two sets as the acts of December 2026 print them, whatever has shipped since. */
+const twoSets = (over = {}) => {
+  const rates = PAYROLL.employee_contrib_rates;
+  return {
+    ...withNext(PAYROLL, { employee_contrib_rates: rates, ...over }),
+    effective_year: 2026,
+    effective_from: "2026-08-01",
+    max_insurable_income_eur: 2300,
+    min_wage_gross_eur: 620.2,
+    scheduled_changes: [],
+  };
+};
+
+test("while two sets are printed the reader can have either, and not after", () => {
+  if (!PAYROLL) return;
+  const payroll = twoSets();
+  const today = "2026-12-22";
+  const next = payRules({ payroll, today });
+  assert.deepEqual(next.rules, {
+    from: "2027-01-01",
+    until: "2026-12-31",
+    years: { next: 2027, now: 2026 },
+    old: false,
+  });
+  // Every figure on the page is computed from the payload the choice hands it.
+  const old = payRules({ payroll, today, old: true });
+  assert.equal(old.rules.old, true);
+  for (const [law, year, ceiling, floor] of [
+    [next.payroll, 2027, 2400, 660],
+    [old.payroll, 2026, 2300, 620.2],
+  ]) {
+    const rates = salaryRates({ payroll: law, today });
+    assert.deepEqual([rates.year, rates.maxInsurable, rates.minWage], [year, ceiling, floor]);
+    assert.equal(salaryPayslip({ payroll: law, today, pay: gross(3000) }).year, year);
+    assert.equal(salaryPresets({ payroll: law, sectorSalary: null, today })[0].gross, floor);
+    const { year: table } = salaryAverages({ payroll: law, today, lang: "bg" });
+    assert.equal(table, year);
+  }
+  // From the day itself there is one set, and a choice left over changes nothing.
+  for (const day of ["2027-01-01", "2027-01-02"]) {
+    const law = payRules({ payroll, today: day, old: true });
+    assert.equal(law.rules, null, `${day}: the switch outlived the old rules`);
+    assert.equal(salaryRates({ payroll: law.payroll, today: day }).year, 2027);
+  }
+  assert.equal(payRules({ payroll, today: "2026-12-17" }).rules, null);
+  assert.equal(payRules({ payroll: PAYROLL, today }).rules, null, "a switch with one set to show");
+  assert.equal(payRules({ payroll: null, today }).payroll, null);
+});
+
+test("what changes is the same contract's take-home under both sets, with its reason", () => {
+  if (!PAYROLL) return;
+  const today = "2026-12-22";
+  const change = (amount, payroll = twoSets(), day = today) => {
+    const found = rulesChange({ payroll, today: day, gross: amount });
+    return found && [found.kind, found.diff];
+  };
+  // 100 € more under the ceiling: 13.78% of it, less the 10% tax it no longer pays.
+  assert.deepEqual(change(3000), ["cap", 12.4]);
+  assert.deepEqual(change(1438), ["same", 0]);
+  assert.deepEqual(change(2300), ["same", 0]);
+  assert.equal(change(2350)[0], "cap");
+  // A full-time pay between the two minimum wages has to rise to the new one.
+  const [was, will] = [620.2, 660].map((g) => bgPayrollBreakdown(g, payrollParams(PAYROLL)).net);
+  for (const amount of [620.2, 650, 660]) {
+    assert.deepEqual(change(amount), ["minWage", r2(will - was)], `${amount}`);
+  }
+  const min = rulesChange({ payroll: twoSets(), today, gross: 620.2 });
+  assert.equal(min.gross, 660);
+  assert.equal(change(620.19)[0], "same", "a part-time pay was told it is the minimum wage");
+  assert.equal(change(660.01)[0], "same");
+
+  // A rate that moves is not the ceiling's doing, whichever way it goes.
+  const dearer = withNext(PAYROLL).next.employee_contrib_rates;
+  assert.equal(change(3000, twoSets({ employee_contrib_rates: dearer }))[0], "less");
+  assert.equal(change(1500, twoSets({ income_tax_rate: 0.08 }))[0], "more");
+
+  assert.equal(change(3000, twoSets(), "2027-01-01"), null);
+  assert.equal(change(null), null);
 });
 
 test("the rates served before a pay is typed are the payload's at build", () => {
@@ -260,15 +424,6 @@ test("an empty box works out НСИ's average and says so, and an amount puts it
   }
   // No published average, no example: the figure left to show would be ours.
   assert.deepEqual(at(gross(null), null), { slip: null, example: null });
-});
-
-test("a source line names an act once, by the address that opens the act itself", () => {
-  if (!PAYROLL) return;
-  const { set, ceiling, workAccident } = salaryCitations(PAYROLL);
-  assert.deepEqual(actsOf([ceiling, set]), [ceiling]);
-  assert.deepEqual(actsOf([set, workAccident]), [workAccident]);
-  const decree = { ...set, issue: set.issue + 1 };
-  assert.deepEqual(actsOf([decree, set, null]), [decree, set]);
 });
 
 test("the bar's four parts are the payslip's cents and add up to the cost of the job", () => {

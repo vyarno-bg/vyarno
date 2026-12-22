@@ -40,6 +40,7 @@ const PAYROLL = {
   gazette_date: "2026-07-28",
   effective_year: 2026,
   effective_from: "2026-08-01",
+  min_wage_gross_source: { gazette_issue: 98, gazette_date: "2025-11-18" },
   employee_contrib_rates: {
     pension: 0.0658,
     pension2: 0.022,
@@ -140,7 +141,7 @@ test("every figure names its publisher and the period it describes", () => {
   assert.equal(f.europe.source.bg, "Евростат, 2025 г.");
   assert.equal(f.europe.source.en, "Eurostat, 2025");
   assert.equal(f.cities.source.bg, "имот.bg, 3.12.2026 г.");
-  assert.equal(f.salary.source.bg, "ДВ бр. 68 от 28.07.2026 г.");
+  assert.equal(f.salary.source.bg, "ДВ бр. 98 от 18.11.2025 г.");
   assert.equal(
     toolFigures({ hicpHeadline: { ...HEADLINE, is_flash: true } }, TODAY).calc.source.bg,
     "Евростат, ноември 2026 г. (първа оценка)"
@@ -164,12 +165,14 @@ test("the market tile is the figure /market/ opens on, not Eurostat's copy of it
   }
 });
 
-test("the salary tile is the minimum wage's net under the table in force that day", () => {
+test("the salary tile is the minimum wage's net under the rules shown that day", () => {
   const f = toolFigures(ALL, TODAY);
   // 620.20 less 13.78% contributions, less 10% tax on the rest.
   assert.equal(f.salary.value.bg, `481,27${NBSP}€`);
   assert.equal(f.salary.value.en, "€481.27");
   assert.equal(f.salary.what.en, "take-home from the €620.20 gross minimum wage");
+  // The decree that sets it, and not the issue the year's ceiling is in.
+  assert.match(f.salary.source.en, /no\. 98/);
 
   const next = {
     ...PAYROLL,
@@ -178,13 +181,20 @@ test("the salary tile is the minimum wage's net under the table in force that da
       effective_year: 2027,
       effective_from: "2027-01-01",
       gazette_issue: 101,
+      min_wage_gross_source: { gazette_issue: 100, gazette_date: "2026-11-03" },
       income_tax_rate: 0.2,
     },
   };
-  assert.equal(toolFigures({ payroll: next }, "2026-12-31").salary.value.en, "€481.27");
-  const after = toolFigures({ payroll: next }, "2027-01-02").salary;
+  const on = (day) => toolFigures({ payroll: next }, day).salary;
+  assert.equal(on("2026-12-17").value.en, "€481.27");
+  const ahead = on("2026-12-31");
+  assert.equal(ahead.value.en, "€427.79");
+  assert.match(ahead.what.en, /from 1 January 2027/, "a wage nobody is paid yet, with no day");
+  assert.match(ahead.what.bg, /от 1 януари 2027\sг\./);
+  const after = on("2027-01-02");
   assert.equal(after.value.en, "€427.79", "the 2027 set did not replace the 2026 one on its day");
-  assert.match(after.source.en, /no\. 101/);
+  assert.equal(after.what.en, f.salary.what.en);
+  assert.match(after.source.en, /no\. 100/);
 });
 
 test("the deal tile is the receipt at a round price, by the law in force that day", () => {
