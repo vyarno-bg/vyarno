@@ -202,6 +202,21 @@ def test_an_act_s_payroll_clauses_come_out_whole_and_alone() -> None:
     assert dv.payroll_clauses(f"Чл. 1. Определя {MIN_WAGE}.") == [f"Чл. 1. Определя {MIN_WAGE}."]
 
 
+def test_a_reworded_clause_is_still_quoted_and_a_lost_one_is_named() -> None:
+    """Чл. 14 was not printed on the morning ЗБДОО 2027 came out: «фонд», not «Фонд».
+
+    Nothing said so. A person copying the entry off that list keeps 2026's
+    accident-insurance table for eight activities that moved.
+    """
+    year = (FIXTURES / "dv_zbdoo_2027_clauses.html").read_text(encoding="utf-8")
+    clauses = dv.payroll_clauses(year)
+    assert [clause[:8] for clause in clauses] == ["Чл. 9. О", "Чл. 14. ", "Чл. 15. ", "2. В чл."]
+    assert clauses[0].endswith("– 2 400 евро.")
+    health = "Чл. 2. Размерът на задължителната здравноосигурителна вноска за 2027 г. е 8 на сто."
+    assert dv.clauses_missing([*clauses, health]) == []
+    assert dv.clauses_missing([clauses[0]]) == ["the ТЗПБ appendix", "the health contribution"]
+
+
 def test_an_act_listed_without_its_text_is_not_promulgated() -> None:
     """ДВ served ЗБДОО 2027 like this, title and issue number, before it was out.
 

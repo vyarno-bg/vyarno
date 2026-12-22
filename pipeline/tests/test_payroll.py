@@ -27,6 +27,7 @@ from vyarno_pipeline.payroll import (
     calendar_gap,
     cited_provisions,
     in_force_entry,
+    next_entry,
 )
 from vyarno_pipeline.sources import dv
 from vyarno_pipeline.validate import ValidationError, validate_payroll
@@ -82,6 +83,9 @@ def _mirror_rate_lines() -> dict[str, float]:
     return {k: float(v) for k, v in re.findall(r"(\w+):\s*([0-9.]+),", block.group(1))}
 
 
+TZPB_FIXTURES = {244982: "dv_zbdoo_2026_tzpb.html", 248405: "dv_zbdoo_2027_tzpb.html"}
+
+
 def _fixture_tzpb(as_of: date) -> dict:
     """The ТЗПБ appendix the entry in force on `as_of` cites, off the fixture.
 
@@ -91,7 +95,7 @@ def _fixture_tzpb(as_of: date) -> dict:
     test fail on a ДВ outage.
     """
     citation = in_force_entry(as_of)["tzpb"]
-    page = (FIXTURES / "dv_zbdoo_2026_tzpb.html").read_text(encoding="utf-8")
+    page = (FIXTURES / TZPB_FIXTURES[citation["dv_material_id"]]).read_text(encoding="utf-8")
     return {
         "appendix": citation["appendix"],
         "material_id": citation["dv_material_id"],
@@ -118,7 +122,11 @@ def _fixture_verified(as_of: date, monkeypatch: pytest.MonkeyPatch) -> dict:
     on every run of this suite and not only on the day somebody refreshed.
     """
     out = {}
-    for cite in cited_provisions(in_force_entry(as_of), as_of):
+    following = next_entry(as_of)
+    for cite in [
+        *cited_provisions(in_force_entry(as_of), as_of),
+        *(cited_provisions(following, as_of) if following else []),
+    ]:
         page = (FIXTURES / ACT_FIXTURES[cite["dv_material_id"]]).read_text(encoding="utf-8")
         monkeypatch.setattr(dv, "_get_page", lambda url, page=page: page)
         out[cite["dv_material_id"]] = dv.fetch_provision(
@@ -474,7 +482,7 @@ def test_the_set_that_follows_is_published_beside_the_one_in_force(
         tzpb=_fixture_tzpb(date(2030, 12, 31)),
         next_tzpb=_fixture_tzpb(date(2031, 1, 1)),
     )
-    assert before["max_insurable_income_eur"] == 2300.0
+    assert before["max_insurable_income_eur"] == BG_PAYROLL_TABLE[-1]["max_insurable_income_eur"]
     after = build_payroll_payload(date(2031, 1, 1), tzpb=_fixture_tzpb(date(2031, 1, 1)))
     # Everything the site reads off the top level, and nothing it does not.
     assert before["next"] == {k: after[k] for k in before["next"]}
@@ -489,6 +497,30 @@ def test_the_set_that_follows_is_published_beside_the_one_in_force(
         "min_wage_gross_eur",
         "gazette_issue",
     }
+
+
+def test_the_2027_set_is_what_its_acts_print_and_unknown_before_they_did() -> None:
+    """ЗБДОО 2027 чл. 9, т. 3 and приложение № 2; ПМС № 235; no rate moved.
+
+    A payload rebuilt for 21 December must not hold an act printed on the 22nd.
+    """
+    assert "next" not in build_payroll_payload(date(2026, 12, 21))
+
+    now = build_payroll_payload(date(2026, 12, 31), tzpb=_fixture_tzpb(date(2026, 12, 31)))
+    new = build_payroll_payload(date(2027, 1, 1), tzpb=_fixture_tzpb(date(2027, 1, 1)))
+    assert build_payroll_payload(date(2026, 12, 22))["next"]["effective_from"] == "2027-01-01"
+    assert (new["max_insurable_income_eur"], new["min_wage_gross_eur"]) == (2400.0, 660.0)
+    assert new["max_insurable_income_source"]["source_url"].endswith("idMat=248405")
+    for side in ("employee_contrib_rates", "employer_contrib_rates", "income_tax_rate"):
+        assert new[side] == now[side], f"{side} moved, and neither budget act moves it"
+
+    old = dv.parse_tzpb_table(
+        (FIXTURES / "dv_zbdoo_2026_tzpb.html").read_text("utf-8"),
+        in_force_entry(date(2026, 12, 31))["tzpb"]["appendix"],
+    )
+    fresh = _fixture_tzpb(date(2027, 1, 1))["activities"]
+    assert len(fresh) == 87
+    assert sum(old[c]["rate_pct"] != fresh[c]["rate_pct"] for c in fresh) == 8
 
 
 def test_the_spa_sentinel_matches_the_payroll_json_actually_shipped() -> None:
@@ -588,8 +620,12 @@ def test_the_published_payroll_is_a_pipeline_output_and_never_behind_the_law(
     p = _published_payroll()
 
     stamped = date.fromisoformat(p["as_of"])
+    following = next_entry(stamped)
     rebuilt = build_payroll_payload(
-        stamped, tzpb=_fixture_tzpb(stamped), verified=_fixture_verified(stamped, monkeypatch)
+        stamped,
+        tzpb=_fixture_tzpb(stamped),
+        next_tzpb=_fixture_tzpb(following["effective_from"]) if following else None,
+        verified=_fixture_verified(stamped, monkeypatch),
     )
     assert p == rebuilt, (
         "data/published/payroll.json is not what `build_payroll_payload` emits "

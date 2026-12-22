@@ -151,14 +151,16 @@ day, so on 1 January nothing is owed and nothing has to run.
    ministry page or the press. Then, from `pipeline/`:
    `.venv/bin/vyarno-pipeline read-act <ЗБДОО's idMat> <ЗБНЗОК's idMat>`. It
    prints the newest entry's figures and, under them, every clause of the acts
-   that sets the ceiling, a contribution or a ТЗПБ appendix, whole and quoted,
-   and exits 2 on a material that has no text yet.
+   that sets the ceiling, a contribution or a ТЗПБ appendix, whole and quoted.
+   It exits 2 on a material that has no text yet, and names what it did not
+   find: the acts are reworded from year to year, and a clause missing from the
+   list reads exactly like a figure that did not move.
 2. **Add one entry effective 1 January** with the year's ceiling (ЗБДОО чл. 9),
    the ten contribution rates, the flat tax and the minimum wage with the
    `own_acts` those two are printed in, the entry's own
    `tzpb.dv_material_id` and appendix name, and the gazette pair. A decree
-   already carried as a scheduled row becomes the entry's own figure and the
-   row goes.
+   already carried as a scheduled row becomes the entry's own figure too; the
+   row stays on the older entry, for a payload rebuilt between the two acts.
 3. **If no budget act is printed**, the entry cites the act that extends the
    old one and carries the old figures under that citation. An entry that cites
    nothing is the one thing not to add: it turns the check green over a year
@@ -179,15 +181,27 @@ in the act at all, so its absence has to be read too. A pull request opened with
 such an entry would turn the `calendar` job green before anybody had opened the
 act, and it would have to be opened by a runner ДВ refuse for days at a time.
 
-**Where 2027 stands, read 2026-12-20.** The minimum wage is promulgated: ПМС №
-235 от 29.10.2026 г., обн. ДВ бр. 100 от 3.11.2026 г., [material
-247238](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=247238), член
-единствен, ал. 1 — «минималната месечна работна заплата за страната 660 евро»
-from 1 January 2027 — and it is the table's one scheduled row. ЗБДОО 2027 and
-ЗБНЗОК 2027 are listed for бр. 115 от 22.12.2026 as materials 248405 and 248406
-and served no text on the morning of 22 December, so the ceiling, the rates and the ТЗПБ appendix
-for 2027 are in nobody's table yet. ЗИД на ЗДДФЛ, обн. ДВ бр. 110 от 8.12.2026
-г. (material 247995), does not amend чл. 48, so the flat rate stands at 10%. It
+**2027 is in the table, read 2026-12-22.** ЗБДОО 2027 and ЗБНЗОК 2027 came out
+that day in бр. 115. ЗБДОО
+([material 248405](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=248405))
+sets the ceiling, чл. 9, т. 3: «максимален месечен размер на осигурителния доход
+– 2 400 евро», and one ТЗПБ table for the whole year, «Приложение № 2 към чл.
+14», 87 activities with eight rates moved since August. ЗБНЗОК
+([material 248406](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=248406)),
+чл. 2: «Размерът на задължителната здравноосигурителна вноска за 2027 г. е 8 на
+сто». The minimum wage is ПМС № 235 от 29.10.2026 г., обн. ДВ бр. 100 от
+3.11.2026 г.
+([material 247238](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=247238)):
+«минималната месечна работна заплата за страната 660 евро».
+
+**No contribution of a salaried worker moves, and that took three readings**,
+because an act says nothing about a rate it leaves alone. ЗБДОО 2027 § 5 touches
+КСО чл. 6 in ал. 5а alone, which covers the people in чл. 4, ал. 1, т. 2, 3 and
+10. КСО чл. 6, ал. 1, т. 4, in the consolidated text НОИ publish, holds no step
+dated later than 2018; that copy stops at ДВ бр. 79 от 2024 г. And ЗБДОО 2026,
+the newer act, dated the state employees' split for 2027 at 8,22 and 6,58, which
+is this table's own pair. ЗИД на ЗДДФЛ, обн. ДВ бр. 110 от 8.12.2026 г.
+(material 247995), does not amend чл. 48, so the flat rate stands at 10%. It
 does add an advance use of the child reliefs through the employer (чл. 22г1),
 which changes a parent's monthly net and is outside what this table models.
 

@@ -160,11 +160,12 @@ EMPLOYER_RATE_DERIVATION: dict[str, dict[str, Any]] = {
         "statute": "КСО чл. 6, ал. 1, т. 6; разпределение чл. 6, ал. 3, т. 7",
     },
     "health": {
-        # ЗБНЗОК 2026 чл. 2 — 8 на сто, 60:40. The rate is the NHIF budget
-        # act's and not ЗЗО's: ЗЗО чл. 29, ал. 3 delegates it a year at a time.
+        # ЗБНЗОК чл. 2 of 2026 and of 2027 — 8 на сто, 60:40. The rate is the
+        # NHIF budget act's and not ЗЗО's: ЗЗО чл. 29, ал. 3 delegates it a
+        # year at a time.
         "employer_parts": (4.8,),
         "employee_parts": (3.2,),
-        "statute": "ЗБНЗОК 2026 чл. 2; разпределение ЗЗО чл. 40, ал. 1, т. 1",
+        "statute": "ЗБНЗОК чл. 2 за годината; разпределение ЗЗО чл. 40, ал. 1, т. 1",
     },
 }
 
@@ -254,6 +255,13 @@ NSI_SECTION_DIVISIONS: dict[str, tuple[str, ...]] = {
 # Neither is the ЗБДОО an entry is dated by, so without its own citation each
 # would be captioned with a gazette issue that does not contain it. The quote
 # is what `dv.fetch_provision` has to find there before the link is published.
+_FLAT_TAX_ACT: dict[str, Any] = {
+    "dv_material_id": 4611,
+    "provision": "ЗДДФЛ чл. 48, ал. 1",
+    "gazette_issue": 113,
+    "gazette_date": date(2007, 12, 28),
+    "quote": "общата годишна данъчна основа по чл. 17 се умножи по данъчна ставка 10 на сто",
+}
 _OWN_ACTS_2026: dict[str, dict[str, Any]] = {
     "min_wage_gross": {
         "dv_material_id": 238961,
@@ -262,13 +270,7 @@ _OWN_ACTS_2026: dict[str, dict[str, Any]] = {
         "gazette_date": date(2025, 11, 18),
         "quote": "минималната месечна работна заплата за страната 1213 лв.",
     },
-    "income_tax_rate": {
-        "dv_material_id": 4611,
-        "provision": "ЗДДФЛ чл. 48, ал. 1",
-        "gazette_issue": 113,
-        "gazette_date": date(2007, 12, 28),
-        "quote": "общата годишна данъчна основа по чл. 17 се умножи по данъчна ставка 10 на сто",
-    },
+    "income_tax_rate": _FLAT_TAX_ACT,
 }
 
 BG_PAYROLL_TABLE: list[dict[str, Any]] = [
@@ -447,9 +449,9 @@ BG_PAYROLL_TABLE: list[dict[str, Any]] = [
         "own_acts": _OWN_ACTS_2026,
         # ПМС № 235 от 29.10.2026 г., обн. ДВ бр. 100 от 3.11.2026 г., read at
         # material 247238 on 2026-12-20. It is a scheduled change and not an
-        # entry because an entry is the whole set, and the rest of 2027 is
-        # ЗБДОО 2027's: ДВ list that act for бр. 115 от 22.12.2026 (material
-        # 248405) and on 2026-12-20 served no text under it.
+        # entry because an entry is the whole set, and the rest of 2027 came out
+        # seven weeks later. The row stays beside the 2027 entry: a payload
+        # rebuilt for a day between the two has to know this and not that.
         "scheduled_changes": [
             {
                 "field": "min_wage_gross",
@@ -497,6 +499,74 @@ BG_PAYROLL_TABLE: list[dict[str, Any]] = [
             "rises to €2300 for all insured persons. The five employee "
             "contribution rates, the 10% flat tax and the €620.20 minimum wage "
             "are unchanged from 2026-01-01."
+        ),
+    },
+    {
+        # ЗБДОО 2027, обн. ДВ бр. 115 от 22.12.2026, read whole at material
+        # 248405 that day. The ceiling and the minimum wage move; the ten rates
+        # do not, and an act is silent about a rate it leaves alone, so that
+        # silence was read too. Its § 5 touches КСО чл. 6 in ал. 5а only, which
+        # is държавни служители and the military. ЗБДОО 2026 had dated their
+        # split for 2027 at 8,22/6,58, this table's own pair, so no rise for
+        # salaried workers was waiting in the code either.
+        "effective_from": date(2027, 1, 1),
+        "effective_year": 2027,
+        "employee_contrib_rates": {
+            "pension": 0.0658,
+            "pension2": 0.0220,
+            "sickness_maternity": 0.0140,
+            "unemployment": 0.0040,
+            "health": 0.0320,
+        },
+        "employer_contrib_rates": {
+            "pension": 0.0822,
+            "pension2": 0.0280,
+            "sickness_maternity": 0.0210,
+            "unemployment": 0.0060,
+            "health": 0.0480,
+        },
+        # One table for the whole year this time, with no № 2А beside it.
+        "tzpb": {
+            "dv_material_id": 248405,
+            "appendix": "Приложение № 2 към чл. 14",
+            "gazette_issue": 115,
+            "gazette_date": date(2026, 12, 22),
+        },
+        "income_tax_rate": 0.10,
+        # «Чл. 9. Определят се следните размери на месечния осигурителен доход
+        # за 2027 г.: … 3. максимален месечен размер на осигурителния доход –
+        # 2 400 евро.»
+        "max_insurable_income_eur": 2400.0,
+        "max_insurable_income_gazette": {
+            "dv_material_id": 248405,
+            "provision": "ЗБДОО 2027 чл. 9, т. 3",
+            "gazette_issue": 115,
+            "gazette_date": date(2026, 12, 22),
+        },
+        "min_wage_gross_eur": 660.0,
+        "own_acts": {
+            "min_wage_gross": {
+                "dv_material_id": 247238,
+                "provision": "ПМС № 235 от 29.10.2026 г., член единствен, ал. 1",
+                "gazette_issue": 100,
+                "gazette_date": date(2026, 11, 3),
+                "quote": "минималната месечна работна заплата за страната 660 евро",
+            },
+            "income_tax_rate": _FLAT_TAX_ACT,
+        },
+        "scheduled_changes": [],
+        "source_url": "https://dv.parliament.bg/",
+        "gazette_issue": 115,
+        "gazette_date": date(2026, 12, 22),
+        "note": (
+            "State Social Insurance Budget Act 2027 (ЗБДОО 2027), adopted by "
+            "the National Assembly on 2026-12-09, promulgated in ДВ бр. 115 of "
+            "2026-12-22 and in force 2027-01-01: the maximum insurable income "
+            "rises to €2400. The minimum wage rises to €660 under Council of "
+            "Ministers Decree No 235 of 2026-10-29. The five employee "
+            "contribution rates and the 10% flat tax are unchanged; the 8% "
+            "health contribution is restated by ЗБНЗОК 2027, чл. 2, in the same "
+            "issue."
         ),
     },
 ]
@@ -566,10 +636,10 @@ def in_force_entry(as_of: date) -> dict[str, Any]:
 
 
 def next_entry(as_of: date) -> dict[str, Any] | None:
-    """The first parameter set that comes into force AFTER `as_of`, if the
-    table already holds one."""
+    """The first parameter set that comes into force AFTER `as_of`, if its act
+    was printed by then: a payload rebuilt for an earlier day must not know it."""
     later = [e for e in BG_PAYROLL_TABLE if e["effective_from"] > as_of]
-    return later[0] if later else None
+    return later[0] if later and later[0].get("gazette_date", as_of) <= as_of else None
 
 
 # The day in December from which a table with no entry for the coming year is
