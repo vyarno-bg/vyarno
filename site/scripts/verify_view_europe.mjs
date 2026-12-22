@@ -302,9 +302,9 @@ test("a half-year is the day its minimum wage is in force", () => {
   assert.equal(euPeriodText("2026-S2", "bg"), "1 юли 2026 г.");
   assert.equal(euPeriodText("2026-S1", "en"), "1 January 2026");
   // A year is said with its «г.», which `periodLong` leaves to the caller.
-  assert.equal(euPeriodText("2025", "bg"), "2025 г.");
+  assert.equal(euPeriodText("2025", "bg"), "2025\u00a0г.");
   assert.equal(euPeriodText("2025", "en"), "2025");
-  assert.equal(euPeriodText("2026-11", "bg"), "ноември 2026 г.");
+  assert.equal(euPeriodText("2026-11", "bg"), "ноември 2026\u00a0г.");
 });
 
 test("Eurostat's minimum wage and the law's are one figure only within a euro", () => {

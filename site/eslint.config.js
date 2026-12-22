@@ -38,6 +38,22 @@ export default [
     },
   },
 
+  // Copying array methods are from 2022 and 2023, and a phone that stopped at
+  // iOS 15 is still in use: one of these on a page is a blank page there. The
+  // build lowers syntax and never adds a method.
+  {
+    files: ["src/**/*.js", "src/**/*.svelte"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        ...["toReversed", "toSorted", "toSpliced"].map((property) => ({
+          property,
+          message: "Blank page before Safari 16: copy with [...list] and change the copy.",
+        })),
+      ],
+    },
+  },
+
   {
     files: ["**/*.svelte", "**/*.svelte.js"],
     languageOptions: {

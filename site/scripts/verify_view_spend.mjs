@@ -24,6 +24,7 @@ import {
   clampSpendShare,
   exposedSpend,
   leftoverIfHeldAsCash,
+  wholeParts,
 } from "../src/lib/view/spend.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
@@ -226,6 +227,22 @@ test("a leftover under €1 is rounding, and says nothing", () => {
   const b = basketBudget({ spendMode: "eur", amounts: [1249.4], spendable: 1250 });
   assert.equal(b.hasLeftover, false);
   assert.ok(b.leftover < 1);
+});
+
+test("a preset in euros spends the money there is and not a euro more", () => {
+  // Thirteen shares rounded one by one came to more than the budget, and the
+  // page told a reader who had only pressed a preset that they overspend.
+  const shares = published("hicp_categories").categories.map((c) => c.weight_pct);
+  for (let spendable = 500; spendable <= 3000; spendable += 1.25) {
+    const exact = shares.map((pct) => (spendable * pct) / 100);
+    const euros = wholeParts(exact);
+    const { over, leftover } = basketBudget({ spendMode: "eur", amounts: euros, spendable });
+    assert.equal(over, 0, `${spendable} € is overspent by ${over}`);
+    assert.ok(leftover < 1.01, `${spendable} € leaves ${leftover} nobody left out`);
+    euros.forEach((v, i) => assert.ok(Math.abs(v - exact[i]) < 1, `row ${i} moved a euro`));
+  }
+  assert.deepEqual(wholeParts([33.4, 33.3, 33.3]), [34, 33, 33]);
+  assert.deepEqual(wholeParts([0, -5, NaN]), [0, 0, 0]);
 });
 
 test("basketBudget survives an empty basket and a salary nobody typed", () => {

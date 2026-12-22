@@ -143,6 +143,7 @@ import {
   clampSpendShare,
   exposedSpend,
   leftoverIfHeldAsCash,
+  wholeParts,
 } from "./view/spend.js";
 
 /**
@@ -1678,7 +1679,7 @@ export class Calculator {
     // In € mode a preset means "spread my actual money this way", so the
     // percentages are converted to euros against what's left after housing.
     this.weights =
-      this.spendMode === "eur" ? pct.map((p) => Math.round((this.spendable * p) / 100)) : [...pct];
+      this.spendMode === "eur" ? wholeParts(pct.map((p) => (this.spendable * p) / 100)) : [...pct];
     this.splits = pct.map(() => null);
     this.activePreset = name;
     this.basketStash = null;
@@ -1747,8 +1748,8 @@ export class Calculator {
       if (total > 0) {
         const next =
           mode === "eur"
-            ? this.weights.map((w) => Math.round((this.budget.spendBase * Math.max(0, w)) / total))
-            : this.weights.map((w) => Math.round((100 * Math.max(0, w)) / total));
+            ? wholeParts(this.weights.map((w) => (this.budget.spendBase * Math.max(0, w)) / total))
+            : wholeParts(this.weights.map((w) => (100 * Math.max(0, w)) / total));
         if (mode === "pct") {
           this.spendSharePct = clampSpendShare(
             this.spendable > 0 ? (100 * this.budget.spendBase) / this.spendable : 100

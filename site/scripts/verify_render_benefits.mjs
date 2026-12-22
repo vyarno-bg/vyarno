@@ -117,6 +117,31 @@ test("a pay the page cannot use is refused in words", { skip }, async () => {
   }, ROUTE.bg);
 });
 
+test("a sum that assumes a layoff says so, and what leaving would pay", { skip }, async () => {
+  // The reason is asked a screen under the sum on a phone, and somebody who
+  // resigned was reading a sum three times theirs with nothing beside it.
+  for (const lang of ["bg", "en"]) {
+    await withApp(
+      async (page) => {
+        await pick(page, "unemployment");
+        const assumed = await answer(page);
+        await page.locator('.answer [data-jump="benEnd"]').click();
+        assert.equal(await page.evaluate(() => document.activeElement?.id), "benEnd");
+        await page.locator('input[name="benEnd"][value="mine"]').check();
+        const [sum, months] = await figures(page);
+        const said = say(COPY.benOutIfLeft, lang, {
+          sum: sum.replace(`${say(COPY.benAbout, lang)} `, ""),
+          n: /\d+/.exec(months)[0],
+        });
+        assert.ok(assumed.includes(said), `${lang}: «${said}» is not in «${assumed}»`);
+        assert.ok(!(await answer(page)).includes(said), "said after the reason was picked");
+      },
+      ROUTE[lang],
+      { viewport: { width: 360, height: 740 } }
+    );
+  }
+});
+
 test("a question that no longer moves the sum is not asked", { skip }, async () => {
   await withApp(async (page) => {
     await pick(page, "unemployment");

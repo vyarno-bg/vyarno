@@ -203,6 +203,8 @@ test("a figure measured since the euro names both of its months", { skip }, asyn
     ["/", "bg"],
     ["/en/", "en"],
   ]) {
+    // The page's text is read with its spaces made plain, so the month's is too.
+    const month = (period) => periodLong(period, lang).replace(/\s+/g, " ");
     await withApp(async (page, errors) => {
       await page.locator("#inAnchor").selectOption(String(EURO_BASE_YEAR));
       await page.waitForTimeout(400);
@@ -210,15 +212,15 @@ test("a figure measured since the euro names both of its months", { skip }, asyn
       const label = await said(page.locator(".m-window .when"));
       for (const end of [months.from, months.to]) {
         assert.ok(
-          label.includes(periodLong(end, lang)),
-          `${path}: the window reads "${label}" and never says ${periodLong(end, lang)}`
+          label.includes(month(end)),
+          `${path}: the window reads "${label}" and never says ${month(end)}`
         );
       }
       // The sentence a reader sends on is the one place the window leaves the
       // page, with no select beside it to say how long it is.
       const sent = (await page.locator("section.share").innerText()).replace(/\s+/g, " ");
       assert.ok(
-        sent.includes(periodLong(months.from, lang)) && sent.includes(periodLong(months.to, lang)),
+        sent.includes(month(months.from)) && sent.includes(month(months.to)),
         `${path}: the share block does not carry the window's months: "${sent.slice(0, 160)}"`
       );
       // The one-column layout repeats the window over the basket, and there

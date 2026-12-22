@@ -261,13 +261,9 @@
           y2={r.rows.length}
         />
         {#if r.eu}
-          <line
-            class="plot-eu"
-            x1={xOf(r.eu.value, r.scale)}
-            y1="0"
-            x2={xOf(r.eu.value, r.scale)}
-            y2={r.rows.length}
-          />
+          {@const x = xOf(r.eu.value, r.scale)}
+          <line class="plot-eu bed" x1={x} y1="0" x2={x} y2={r.rows.length} />
+          <line class="plot-eu" x1={x} y1="0" x2={x} y2={r.rows.length} />
         {/if}
       </svg>
       <ol class="vals mono" aria-hidden="true">
@@ -1129,6 +1125,12 @@
   }
   .plot-eu {
     stroke-dasharray: 4 3;
+  }
+  /* A strip of paper under it, or it is lost across the grey bars. */
+  .plot-eu.bed {
+    stroke: var(--paper);
+    stroke-width: 3;
+    stroke-dasharray: none;
   }
   .euk::before {
     content: "";

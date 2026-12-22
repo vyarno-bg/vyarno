@@ -1211,4 +1211,33 @@ test("a reader moving a basket row sees the number it moves", { skip }, async ()
   }
 });
 
+test("a rail is long enough to drag where the browser's text is enlarged", { skip }, async () => {
+  // The browser's own text size, which `font-size: 200%` on the page does not
+  // reach: a rule in `rem` and a breakpoint in `px` then disagree, and the
+  // rails were 4px long at one step up and nothing at two.
+  for (const width of [1024, 1280, 1440]) {
+    for (const standard of [16, 20, 24, 32]) {
+      await withApp(
+        async (page) => {
+          const browser = await page.context().newCDPSession(page);
+          await browser.send("Page.setFontSizes", { fontSizes: { standard } });
+          await page.waitForTimeout(200);
+          const rails = await page.evaluate(() =>
+            [...document.querySelectorAll("#sliders .cat > input[type=range]")].map((rail) =>
+              Math.round(rail.getBoundingClientRect().width)
+            )
+          );
+          assert.equal(rails.length, 13, "the rows are not drawn as rails");
+          assert.ok(
+            Math.min(...rails) >= 80,
+            `at ${width}px and ${standard}px text a rail is ${Math.min(...rails)}px long`
+          );
+        },
+        "/",
+        { viewport: { width, height: 900 } }
+      );
+    }
+  }
+});
+
 test.after(shutdown);

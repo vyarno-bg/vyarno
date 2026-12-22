@@ -137,7 +137,7 @@
   const money = (x, d = 0) => euro(x, $lang, d);
 
   /** A period's months in Bulgarian, with its «г.» held to its year in a narrow tile. */
-  const monthsOf = (p) => periodMonths(p, "bg").replace(/ г\.$/, "\u00a0г.");
+  const monthsOf = (p) => periodMonths(p, "bg");
   /**
    * A period as a `{bg, en}` pair, never picked by `$lang`.
    *

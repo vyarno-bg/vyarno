@@ -16,7 +16,7 @@
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
-  import FieldNote from "./components/FieldNote.svelte";
+  import FieldNote, { amountNote } from "./components/FieldNote.svelte";
   import JumpTo from "./components/JumpTo.svelte";
   import OldMoneyShare from "./components/OldMoneyShare.svelte";
   import { COPY, t } from "./lib/content.js";
@@ -45,7 +45,6 @@
     parseAmount,
     periodLong,
     periodMonths,
-    unreadable,
     yearText,
   } from "./lib/format.js";
   import { columnW, columnX, niceTicks, plotY, tickAt } from "./lib/plot.js";
@@ -82,6 +81,8 @@
 
   const headline = $derived(data.hicpHeadline ?? null);
   const years = $derived(oldMoneyYears(headline));
+  // `toReversed` is newer than phones still in use, and there the page is blank.
+  const newestFirst = $derived([...years].reverse());
   const linked = $derived(prerender ? null : yearOf(location.hash, years));
   const year = $derived(years.includes(picked) ? picked : (linked ?? openingYear(years)));
 
@@ -89,7 +90,7 @@
   const typed = $derived(sumText.trim() ? parseAmount(sumText) : null);
   const mine = $derived(oldMoney(headline, typed, year));
   const shown = $derived(mine ?? oldMoney(headline, ROUND_SUM, year));
-  const note = $derived(unreadable(sumText, parseAmount) ? COPY.fieldNotNumber : null);
+  const note = $derived(amountNote(sumText, true));
 
   const money = (x, l) => euro(x, l, moneyDigits(x));
   /** The other way round, with the leva of a year that paid in them. */
@@ -245,7 +246,7 @@
               value={year}
               onchange={(e) => (picked = Number(e.currentTarget.value))}
             >
-              {#each years.toReversed() as y (y)}
+              {#each newestFirst as y (y)}
                 <option value={y}>{t(COPY.omYear, $lang, { y: yearText(y) })}</option>
               {/each}
             </select>
@@ -451,7 +452,7 @@
               </tr>
             </thead>
             <tbody>
-              {#each years.toReversed() as y (y)}
+              {#each newestFirst as y (y)}
                 {@const row = oldMoney(headline, ROUND_SUM, y)}
                 <tr class:mark={y === year}>
                   <th scope="row">{yearText(y)}</th>

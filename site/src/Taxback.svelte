@@ -28,7 +28,7 @@
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
-  import FieldNote from "./components/FieldNote.svelte";
+  import FieldNote, { amountNote } from "./components/FieldNote.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
   import RememberInputs from "./components/RememberInputs.svelte";
   import { COPY, t } from "./lib/content.js";
@@ -53,7 +53,6 @@
     integer,
     number,
     parseAmount,
-    unreadable,
     yearText,
   } from "./lib/format.js";
 
@@ -277,14 +276,11 @@
                   typed = e.currentTarget.value;
                   keep();
                 }}
-                aria-invalid={unreadable(typed, parseAmount) ? "true" : undefined}
-                aria-describedby={unreadable(typed, parseAmount) ? "tbkPay-note" : undefined}
+                aria-invalid={amountNote(typed) ? "true" : undefined}
+                aria-describedby={amountNote(typed) ? "tbkPay-note" : undefined}
               />
             </span>
-            <FieldNote
-              id="tbkPay-note"
-              copy={unreadable(typed, parseAmount) ? COPY.fieldNotNumber : null}
-            />
+            <FieldNote id="tbkPay-note" copy={amountNote(typed)} />
             {#if typed || $rememberInputs}<RememberInputs onkeep={keep} />{/if}
           </div>
           <div class="field">

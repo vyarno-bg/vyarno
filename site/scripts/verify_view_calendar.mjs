@@ -143,8 +143,8 @@ test("an entry's days read as days, in both languages", () => {
 });
 
 test("a period is said by its months, and a bare year as a year", () => {
-  assert.equal(forPeriod("2026-Q3", "bg"), "юли–септември 2026 г.");
-  assert.equal(forPeriod("2026", "bg"), "2026 г.");
+  assert.equal(forPeriod("2026-Q3", "bg"), "юли–септември 2026\u00a0г.");
+  assert.equal(forPeriod("2026", "bg"), "2026\u00a0г.");
   assert.equal(forPeriod("2026", "en"), "2026");
 });
 

@@ -236,6 +236,8 @@
   stroke: var(--real);
   stroke-width: 2;
   stroke-linejoin: round;
+  /* Two pixels on a phone too, where the drawing is scaled down. */
+  vector-effect: non-scaling-stroke;
 }
 
 /* The second series on a shared scale: the ink blue, dashed. Neither the real

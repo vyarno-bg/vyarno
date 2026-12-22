@@ -38,7 +38,7 @@
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
-  import FieldNote from "./components/FieldNote.svelte";
+  import FieldNote, { amountNote } from "./components/FieldNote.svelte";
   import JumpTo from "./components/JumpTo.svelte";
   import KeptIncome from "./components/KeptIncome.svelte";
   import { COPY, HOME, t } from "./lib/content.js";
@@ -224,7 +224,6 @@
         )
   );
 
-  const amountNote = (value) => (unreadable(value, parseAmount) ? COPY.fieldNotNumber : null);
   const rateNote = $derived(
     rateOwn && unreadable(rateText, (x) => (rateIsUsable(parsePercent(x)) ? 1 : null))
       ? basis.rate
@@ -359,6 +358,7 @@
 </script>
 
 {#snippet amountField(id, label, hint, value, onInput)}
+  {@const note = amountNote(value, id === "crAmount")}
   <div class="field">
     <label for={id}>
       <span class="l-bg">{label.bg}</span>
@@ -378,11 +378,11 @@
         autocomplete="off"
         {value}
         oninput={(e) => onInput(e.currentTarget.value)}
-        aria-invalid={amountNote(value) ? "true" : undefined}
-        aria-describedby={amountNote(value) ? `${id}-note` : undefined}
+        aria-invalid={note ? "true" : undefined}
+        aria-describedby={note ? `${id}-note` : undefined}
       />
     </span>
-    <FieldNote id="{id}-note" copy={amountNote(value)} />
+    <FieldNote id="{id}-note" copy={note} />
   </div>
 {/snippet}
 

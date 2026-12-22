@@ -119,6 +119,12 @@
       : null
   );
 
+  /** The same person if they leave of their own will: said under the sum that
+      assumes they did not, for as long as nobody has said which it is. */
+  const resigned = $derived(
+    out && !out.reduced ? unemploymentPanel({ ...now, ownWill: true, repeat, band: null }) : null
+  );
+
   /** The switch converts in place, so the answer beside it does not move. */
   function setBasis(to) {
     if (to === basis) return;
@@ -391,11 +397,11 @@
             <fieldset class="field">
               <legend>{@render both("Защо свърши договорът", "Why the contract ended")}</legend>
               <label class="pick tap">
-                <input type="radio" name="benEnd" value="not-mine" bind:group={ended} />
+                <input id="benEnd" type="radio" name="benEnd" value="not-mine" bind:group={ended} />
                 <span>
                   {@render both(
-                    "Съкращение, изтекъл срок или друга причина",
-                    "Redundancy, a fixed term that ran out, or another reason"
+                    "Съкратиха ме, договорът изтече или друга причина",
+                    "I was laid off, the contract ran out, or another reason"
                   )}
                 </span>
               </label>
@@ -403,8 +409,8 @@
                 <input type="radio" name="benEnd" value="mine" bind:group={ended} />
                 <span>
                   {@render both(
-                    "Предизвестие от мен, взаимно съгласие, договорено обезщетение или дисциплинарно уволнение",
-                    "I gave notice, we agreed to end it, I was paid to leave, or a dismissal for misconduct"
+                    "Аз напуснах, разделихме се по взаимно съгласие или срещу обезщетение, или ме уволниха дисциплинарно",
+                    "I resigned, we agreed to end it, I was paid to leave, or I was dismissed for misconduct"
                   )}
                 </span>
               </label>
@@ -415,8 +421,8 @@
                 <input type="checkbox" bind:checked={repeat} />
                 <span>
                   {@render both(
-                    "Това обезщетение ми е отпускано и през последните 3 години",
-                    "I was granted this benefit in the last 3 years too"
+                    "Взимах такова обезщетение и през последните 3 години",
+                    "I got this benefit in the last 3 years too"
                   )}
                 </span>
               </label>
@@ -611,6 +617,15 @@
                 <i class={i < out.monthsMin ? "noi" : i < out.monthsMax ? "maybe" : "none"}></i>
               {/each}
             </div>
+            {#if resigned}
+              <p class="said">
+                {say(COPY.benOutIfLeft, {
+                  sum: whole(resigned.benefit),
+                  n: resigned.monthsMin,
+                })}
+              </p>
+              {@render finer("benEnd", COPY.benOutWhy)}
+            {/if}
             {#if range}{@render finer("benYears", COPY.benYearsGo)}{/if}
             <p class="said">
               {#if out.reduced}

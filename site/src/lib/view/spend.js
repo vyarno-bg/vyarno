@@ -59,6 +59,28 @@ export function clampSpendShare(pct) {
 }
 
 /**
+ * Parts of one sum as whole numbers that still add up to it.
+ *
+ * Thirteen shares rounded one by one can come to a euro or two more than the
+ * money they divide, and the page then tells a reader who only pressed a preset
+ * that they spend more than they have. So all are rounded down and the euros
+ * short go one each to the parts that lost the most.
+ *
+ * @param {number[]} parts
+ * @returns {number[]}
+ */
+export function wholeParts(parts) {
+  const real = parts.map((part) => (part > 0 ? part : 0));
+  const whole = real.map(Math.floor);
+  const sum = (list) => list.reduce((a, b) => a + b, 0);
+  // The hair over: 0.1 + 0.2 is a sum of parts too.
+  const short = Math.floor(sum(real) + 1e-6) - sum(whole);
+  const byLoss = real.map((_, i) => i).sort((a, b) => real[b] - whole[b] - (real[a] - whole[a]));
+  for (const i of byLoss.slice(0, short)) whole[i] += 1;
+  return whole;
+}
+
+/**
  * What the € column is measured against, and what the reader has left over.
  *
  * **The two modes measure the remainder differently, and that is the point.**

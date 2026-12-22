@@ -292,16 +292,18 @@
     }
   }
   /* Housing holds most of the pages and every city, so it takes a wide screen's
-     main column and the two short groups stand beside it. */
+     main column, and the numbers close the page across both. */
   @media (min-width: 64em) {
     .groups {
       display: grid;
       grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
-      grid-template-rows: auto 1fr;
       column-gap: 3rem;
     }
-    .housing {
-      grid-area: 1 / 2 / span 2;
+    .numbers {
+      grid-column: 1 / -1;
+    }
+    .numbers .tools {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
     .cities {
       grid-template-columns: repeat(3, minmax(0, 1fr));

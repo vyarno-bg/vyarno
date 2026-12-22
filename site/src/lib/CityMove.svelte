@@ -164,7 +164,7 @@
     font-size: var(--fs-small);
     line-height: 1.4;
     padding: 4px 11px;
-    border: 1px solid var(--line-2);
+    border: 1px solid var(--control-line);
     border-radius: var(--radius-pill);
     color: var(--ink);
     text-decoration: none;
