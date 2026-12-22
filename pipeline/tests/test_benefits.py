@@ -34,6 +34,7 @@ PAGES = {
     "244982": "dv_zbdoo_2026_tzpb.html",
     "233617": "dv_zbdoo_2025_ceiling.html",
     "202043": "dv_zbdoo_2024_ceiling.html",
+    "4611": "dv_tax_4611.html",
 }
 TODAY = date(2026, 12, 22)
 
@@ -211,6 +212,10 @@ def _swap_articles(p: dict) -> None:
 
 SPOILS = {
     "no link to the act": (lambda p: p["amounts_source"].pop("source_url"), "carry no link"),
+    "a rule whose act was not opened": (
+        lambda p: p["sources"]["sick"][-1].pop("source_url"),
+        "did not open the act",
+    ),
     "limits exchanged": (_swap_limits, "exchanged"),
     "чл. 11 and чл. 12 exchanged": (_swap_articles, "each other's place"),
     "a percentage left as 80": (lambda p: p["sick"].update(rate=80), "not a share"),

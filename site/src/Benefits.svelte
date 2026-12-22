@@ -51,6 +51,7 @@
     euro,
     httpUrl,
     integer,
+    number,
     parseAmount,
     periodLong,
     unreadable,
@@ -475,25 +476,14 @@
               {say(COPY.benLow, { gross: cents(paid.minWageNow), net: cents(paid.minWageNowNet) })}
             </p>
           {:else if sick}
+            {@const alone = sick.employerDays === 1 ? COPY.benSickAloneOne : COPY.benSickAlone}
             <div class="figures">
               {@render figure(
-                cents(sick.employerPay),
-                sick.employerDays === 1
-                  ? say(COPY.benSickEmployerOne)
-                  : say(COPY.benSickEmployer, { n: sick.employerDays }),
-                false,
-                "boss"
+                cents(sick.total),
+                sick.noiDays
+                  ? say(COPY.benSickTotal, { n: sick.employerDays + sick.noiDays })
+                  : say(alone, { n: sick.employerDays })
               )}
-              {#if sick.noiDays}
-                {@render figure(
-                  cents(sick.noiPay),
-                  sick.noiDays === 1
-                    ? say(COPY.benSickNoiOne)
-                    : say(COPY.benSickNoi, { n: sick.noiDays }),
-                  false,
-                  "noi"
-                )}
-              {/if}
             </div>
             <div
               class="days"
@@ -506,6 +496,25 @@
                 </span>
               {/each}
             </div>
+            <!-- The strip's key, and what each of the two sums it. -->
+            {#if sick.noiDays}
+              <ul class="parts">
+                <li>
+                  <i class="swatch boss" aria-hidden="true"></i>
+                  <b>{cents(sick.employerPay)}</b>
+                  <span>{say(COPY.benSickEmployer, { n: sick.employerDays })}</span>
+                </li>
+                <li>
+                  <i class="swatch noi" aria-hidden="true"></i>
+                  <b>{cents(sick.noiPay)}</b>
+                  <span>
+                    {say(sick.noiDays === 1 ? COPY.benSickNoiOne : COPY.benSickNoi, {
+                      n: sick.noiDays,
+                    })}
+                  </span>
+                </li>
+              </ul>
+            {/if}
             {@render finer("benDays", COPY.benDaysGo)}
             <p class="said">
               {#if sick.noiDays}
@@ -683,8 +692,8 @@
 
 {#snippet methodSick()}
   {@render both(
-    `Първите ${law.sick.employer_days} работни дни плаща работодателят: ${integer(100 * law.sick.employer_rate, "bg")}% от брутната заплата за един работен ден в този месец. След това НОИ взема последните ${law.sick.average_months} месеца, всеки до тавана за осигуровки (${euro(law.ceiling, "bg")} бруто през ${periodLong(law.month, "bg")}), и дели сбора на работните дни в тях. Плаща ${integer(100 * law.sick.rate, "bg")}% от този ден, но не повече от заплатата на ръка за него. На ръка остават около ${integer(law.netSharePct, "bg")}% от брутото, затова за повечето заплати излиза точно колкото на ръка. От парите на НОИ не се удържа нищо.`,
-    `The employer pays the first ${law.sick.employer_days} working days: ${integer(100 * law.sick.employer_rate, "en")}% of the gross pay for one working day of that month. Then NOI take the last ${law.sick.average_months} months, each up to the insurance ceiling (${euro(law.ceiling, "en")} gross in ${periodLong(law.month, "en")}), and divide the total by the working days in them. They pay ${integer(100 * law.sick.rate, "en")}% of that day, but never more than its take-home pay. About ${integer(law.netSharePct, "en")}% of gross is taken home, so for most wages it comes to exactly the take-home pay. Nothing is deducted from what NOI pay.`
+    `Първите ${law.sick.employer_days} работни дни плаща работодателят: ${integer(100 * law.sick.employer_rate, "bg")}% от брутната заплата за един работен ден в този месец. От тях се удържат осигуровките (${number(law.employeePct, 2, "bg")}%, до тавана за месеца), а данък не се дължи. След това НОИ взема последните ${law.sick.average_months} месеца, всеки до тавана за осигуровки (${euro(law.ceiling, "bg")} бруто през ${periodLong(law.month, "bg")}), и дели сбора на работните дни в тях. Плаща ${integer(100 * law.sick.rate, "bg")}% от този ден, но не повече от заплатата на ръка за него. На ръка остават около ${integer(law.netSharePct, "bg")}% от брутото, затова за повечето заплати излиза точно колкото на ръка. От парите на НОИ не се удържа нищо.`,
+    `The employer pays the first ${law.sick.employer_days} working days: ${integer(100 * law.sick.employer_rate, "en")}% of the gross pay for one working day of that month. Contributions come off it (${number(law.employeePct, 2, "en")}%, up to the month's ceiling) and no tax is due. Then NOI take the last ${law.sick.average_months} months, each up to the insurance ceiling (${euro(law.ceiling, "en")} gross in ${periodLong(law.month, "en")}), and divide the total by the working days in them. They pay ${integer(100 * law.sick.rate, "en")}% of that day, but never more than its take-home pay. About ${integer(law.netSharePct, "en")}% of gross is taken home, so for most wages it comes to exactly the take-home pay. Nothing is deducted from what NOI pay.`
   )}
 {/snippet}
 
@@ -1007,6 +1016,31 @@
   }
   .days.months i {
     width: auto;
+  }
+  .parts {
+    list-style: none;
+    margin: 0 0 14px;
+    padding: 0;
+    font-size: var(--fs-meta);
+    line-height: 1.4;
+  }
+  .parts li {
+    display: grid;
+    grid-template-columns: 12px minmax(4.75rem, max-content) minmax(0, 1fr);
+    column-gap: 8px;
+    align-items: baseline;
+    padding: 4px 0;
+  }
+  .parts .swatch {
+    margin: 0;
+  }
+  .parts b {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .parts span {
+    color: var(--ink-2);
   }
   .span {
     display: flex;

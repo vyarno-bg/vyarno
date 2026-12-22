@@ -182,7 +182,7 @@ test("a minimum-wage pay of December is worked out for a case in January", () =>
   assert.deepEqual([paid.low, paid.minWage, paid.minWageNow], [false, 660, 620.2]);
   assert.equal(maternityPanel(ask(gross(620.2), now)).benefit, 660);
   // The employer's two days are of January's pay, over its 20 working days.
-  near(sickPanel(ask(gross(620.2), { ...now, daysOff: 5 })).employerPay, (2 * 0.7 * 660) / 20);
+  near(sickPanel(ask(gross(620.2), { ...now, daysOff: 5 })).employerGross, (2 * 0.7 * 660) / 20);
   assert.equal(benefitsPay(ask(gross(500), now)).low, true);
 });
 
@@ -210,8 +210,17 @@ test("a sick note is averaged over the 18 months before this one", () => {
   near(got.noiPay, 3 * daily, "НОИ's three days");
   // The employer's day is this month's, which has 20 working days.
   assert.equal(LAW.working_days_by_month["2026-12"], 20);
-  near(got.employerPay, (2 * 0.7 * 1000) / 20, "the employer's two days");
+  near(got.employerPay, ((2 * 0.7 * 1000) / 20) * (1 - 0.1378), "the employer's two days");
+  near(got.total, got.employerPay + got.noiPay, "the two sums on hand");
   assert.equal(got.direction, "same");
+});
+
+test("the employer's days are held to the ceiling of the month they fall in", () => {
+  // 15 days worked of 3 000 € are 2 250: under December's 2 300 there is room
+  // for 50 of the employer's 210, and under January's 2 400 for 150.
+  const from = (over) => sickPanel(ask(gross(3000), { daysOff: 5, ...over })).employerPay;
+  near(from({}), 210 - 0.1378 * 50, "December");
+  near(from({ today: "2026-12-20" }), 210 - 0.1378 * 150, "January");
 });
 
 test("a sick note is held to the longest the page works out", () => {

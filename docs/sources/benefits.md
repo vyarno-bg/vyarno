@@ -82,10 +82,21 @@ monthly minimum wage and not to a day of it.
 
 НОИ's money comes without deductions: ЗДДФЛ чл. 13, ал. 1, т. 6 and 15 leave it
 out of the taxable income, and MISSOC's table for 1.1.2026 has no tax and no
-contributions on any of the three. **The employer's two
-days are printed before deductions and nothing is claimed about their net.**
-Personal contributions are due on them; whether income tax is was not settled in
-a primary source, and НАП's site refuses automated requests.
+contributions on any of the three.
+
+**The employer's two days owe contributions and no tax**, so the page can print
+both payers' sums on hand and add them.
+
+| Rule | Article | The act's words |
+|---|---|---|
+| No income tax | ЗДДФЛ чл. 24, ал. 2, т. 14 | «обезщетенията и помощите по част първа от Кодекса за социално осигуряване» ([ДВ бр. 95 от 2006](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=2858)), «включително изплатените на основание чл. 40, ал. 4 от същия кодекс» ([бр. 113 от 2007](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=4611), § 14); that ал. 4 has been ал. 5 since [бр. 100 от 2010](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=41853), § 54 |
+| Contributions, up to the month's ceiling | НЕВДПОВ чл. 3, ал. 1, [НОИ's edition](https://www.nssi.bg/wp-content/uploads/NEVDPOV.pdf); ЗЗО чл. 40, ал. 1, т. 5 for health | «Осигурителният доход включва всички доходи и възнаграждения, включително възнагражденията по чл. 40, ал. 5 от Кодекса за социално осигуряване» |
+
+No later act in ДВ touches т. 14. For pay under the ceiling the sum is exact. Over
+it, what is insured of the two days is what the days worked leave under the
+ceiling, and the note is taken to end in the month it began. **Not counted**: those
+contributions also lower the tax on the rest of the month's pay, by a tenth of
+them, about a euro on 1 000 €.
 
 ## The arithmetic
 
@@ -93,7 +104,8 @@ For each month of the average, `pay_steps` gives the ceiling, the personal share
 and the tax, and `working_days_by_month` the days. With `D` their sum:
 
 - sick: `min(80% × Σ min(pay, ceiling) ÷ D, Σ min(net, ceiling) ÷ D)`, four
-  decimals, times the working days after the second, to the cent;
+  decimals, times the working days after the second, to the cent, beside the
+  employer's two at 70% less the personal contributions on them;
 - maternity: the same with 90% and 24 months, then not under the minimum wage;
 - unemployment: `Σ min(pay, ceiling) ÷ D` to the cent, 60% of it to the cent,
   held between the year's limits, times the month's working days.

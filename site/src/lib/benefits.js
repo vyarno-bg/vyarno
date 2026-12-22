@@ -80,7 +80,10 @@ export function dailyFromPay({ income, net, days }, rate) {
  * A sick note of `daysOff` working days: the employer's first days, then НОИ's.
  *
  * The employer's day is a share of the month's own average day, with no ceiling
- * on it; НОИ's is `daily`.
+ * on it; НОИ's is `daily`. Both come back as they reach the account. НОИ's has
+ * nothing taken from it. The employer's owes the person's contributions and no
+ * income tax (ЗДДФЛ чл. 24, ал. 2, т. 14), on what still fits under the month's
+ * ceiling beside the days worked, the note taken to end in the month it began.
  *
  * @param {object} args
  * @param {number} args.gross      the month's pay
@@ -89,16 +92,34 @@ export function dailyFromPay({ income, net, days }, rate) {
  * @param {number} args.daysOff    working days on the note
  * @param {number} args.employerDays
  * @param {number} args.employerRate
+ * @param {number} args.employeeRate  the person's contributions that month
+ * @param {number} args.ceiling       that month's on insurable income
  */
-export function sickLeave({ gross, monthDays, daily, daysOff, employerDays, employerRate }) {
+export function sickLeave({
+  gross,
+  monthDays,
+  daily,
+  daysOff,
+  employerDays,
+  employerRate,
+  employeeRate,
+  ceiling,
+}) {
   const theirs = Math.min(daysOff, employerDays);
   const nois = daysOff - theirs;
   const day = gross / monthDays;
+  const due = day * employerRate * theirs;
+  const worked = day * Math.max(0, monthDays - daysOff);
+  const insured = Math.min(ceiling, worked + due) - Math.min(ceiling, worked);
+  const employerPay = roundTo(due - employeeRate * insured, 2);
+  const noiPay = roundTo(daily * nois, 2);
   return {
     employerDays: theirs,
-    employerPay: roundTo(day * employerRate * theirs, 2),
+    employerGross: roundTo(due, 2),
+    employerPay,
     noiDays: nois,
-    noiPay: roundTo(daily * nois, 2),
+    noiPay,
+    total: roundTo(employerPay + noiPay, 2),
   };
 }
 

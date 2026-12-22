@@ -138,6 +138,16 @@
       {
         "provision": "КСО чл. 41, ал. 1 и 4",
         "source_url": "https://www.nssi.bg/fizicheski-lica/po-bg-zakonodatelstvo/vremenna-nerabotosposobnost/"
+      },
+      {
+        "provision": "НЕВДПОВ чл. 3, ал. 1",
+        "source_url": "https://www.nssi.bg/wp-content/uploads/NEVDPOV.pdf"
+      },
+      {
+        "provision": "ЗДДФЛ чл. 24, ал. 2, т. 14",
+        "gazette_issue": 113,
+        "gazette_date": "2007-12-28",
+        "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=4611"
       }
     ],
     "maternity": [
