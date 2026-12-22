@@ -2547,13 +2547,27 @@ test("a page whose files are not there yet asks for itself again, once", { skip 
     assert.match(await page.locator("#app").innerText(), /€/);
     never.done();
 
-    // With the line down as well, the page already here beats the browser's
-    // own error in its place.
-    const down = await open("**/assets/credit-main-*.js", Infinity);
-    await page.route(url, (route) => route.abort());
+    // With the line down, the page already here beats the browser's own error in
+    // its place: whether the file was lost with it, or was missing just before.
+    const cut = await open("**/assets/credit-main-*.js", 0);
+    await page.unrouteAll();
+    await page.route("**/assets/credit-main-*.js", (route) => route.abort());
+    await page.goto(url, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(3000);
-    assert.equal(down.opened(), 1, "a reader who went offline lost the page they had");
+    assert.equal(cut.opened(), 2, "a reader whose line dropped lost the page they had");
     assert.match(await page.locator("#app").innerText(), /€/);
+    cut.done();
+
+    const down = await open("**/assets/credit-main-*.js", Infinity);
+    await page.context().setOffline(true);
+    try {
+      await page.waitForTimeout(3000);
+      assert.equal(down.opened(), 1, "a reader who went offline lost the page they had");
+      assert.match(await page.locator("#app").innerText(), /€/);
+    } finally {
+      await page.context().setOffline(false);
+      down.done();
+    }
   }, "/legal/");
 });
 
