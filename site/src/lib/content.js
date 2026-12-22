@@ -3814,51 +3814,31 @@ export const COPY = {
   shareWindowSince: { bg: "от {y} г. насам", en: "since {y}" },
   // THE SECOND FIGURE IS A BASKET, AND EVERY SURFACE HAS TO CALL IT ONE.
   //
-  // It is `officialInflation` — the thirteen published divisions under
-  // Eurostat's own weights, Σ(w·r) — and it is NOT the all-items rate Eurostat
-  // publishes. The two differ, because a 12-month window straddles the December
-  // chain link and because the divisions and the headline can be a month apart
-  // during the flash: 5,4% against 4,1% at the time of writing.
+  // It is `officialInflation`, the thirteen published divisions under
+  // Eurostat's own weights, and NOT the all-items rate Eurostat publishes: the
+  // two part by whole points around the December chain link and during a flash.
+  // «средната за България» alone reads as the headline rate, and in a chat
+  // there is no link beside it to check against.
   //
-  // Its one name, «средната кошница за България», keeps the noun on every
-  // surface: «средната за България» alone reads as the headline rate, and here
-  // there is no link to check it against. A stranger reading this in a chat is
-  // told what the 5,4% is a rate OVER.
-  //
-  // The sentence names the measure, inflation, because the recipient has no
-  // label to read it off: «Моята кошница: 6,2%» left them to guess 6,2% of
-  // what. And it compares rates, «по-висока», never «по-скъпо»: the figure is a
-  // rate, and a comparative of rates holds at either sign.
-  shareLineDearer: {
-    bg: "Инфлацията на моята кошница {w}: {p}%. На средната кошница за България: {o}%. При мен е по-висока.",
-    en: "Inflation on my basket {w}: {p}%. On the average Bulgarian basket: {o}%. Mine is higher.",
+  // A question and two figures, because it is a message to a friend. The verb
+  // is in the question and never beside a figure, so a basket whose groups are
+  // FALLING does not print «поскъпна с −1,2%».
+  shareLineMine: {
+    bg: "Колко поскъпна животът {w}? При мен {p}%, при средната кошница за България {o}%.",
+    en: "How much dearer did life get {w}? For me {p}%, for the average Bulgarian basket {o}%.",
   },
-  shareLineCheaper: {
-    bg: "Инфлацията на моята кошница {w}: {p}%. На средната кошница за България: {o}%. При мен е по-ниска.",
-    en: "Inflation on my basket {w}: {p}%. On the average Bulgarian basket: {o}%. Mine is lower.",
-  },
-  shareLineClose: {
-    bg: "Инфлацията на моята кошница {w}: {p}%. На средната кошница за България: {o}%. Почти еднакви са.",
-    en: "Inflation on my basket {w}: {p}%. On the average Bulgarian basket: {o}%. Much the same.",
-  },
-  // ONE rate, because before a basket is described the three lines above
-  // print the same figure twice and close with a clause reporting their
-  // sameness as a finding. The four chips still say «моята кошница»: clicking
-  // one is a claim somebody makes, arriving is not.
-  //
-  // **Passive because a participle here agrees with the sender.** «Още не съм
-  // описал» is masculine and nothing knows who is sending it; every other
-  // first-person string on these surfaces is ungendered by carrying no
-  // participle at all.
+  // ONE rate, because before a basket is described the two are the same number
+  // and the sentence above would print it twice. The four chips still say «при
+  // мен»: clicking one is a claim somebody makes, arriving is not.
   shareLineNoBasket: {
-    bg: "Инфлацията на средната кошница за България {w}: {o}%. Моята кошница още не е описана.",
-    en: "Inflation on the average Bulgarian basket {w}: {o}%. I haven't described my own basket yet.",
+    bg: "Колко поскъпна животът {w}? При средната кошница за България: {o}%.",
+    en: "How much dearer did life get {w}? For the average Bulgarian basket: {o}%.",
   },
   // The full address, not the bare domain: this is the one surface that CAN
   // carry a link, and P9 asks a format to scale verifiability down only where
   // it physically cannot. The image, which cannot, falls back to `shareCardCta`
   // below and the domain in plain text.
-  shareCta: { bg: "Сметни своята: {u}", en: "Work out yours: {u}" },
+  shareCta: { bg: "А при теб? {u}", en: "What about you? {u}" },
 
   // --- The generated image -------------------------------------------------
   //
@@ -3882,58 +3862,33 @@ export const COPY = {
   // person changes; keeping the wording otherwise identical is what stops the
   // image and the screen it came from reading as two different judgements.
   shareCardVerdictDearer: {
-    bg: "Инфлацията ми е по-висока от тази на средната кошница за България.",
-    en: "My inflation is higher than the average Bulgarian basket's.",
+    bg: "При мен поскъпването е над средното.",
+    en: "For me prices rose by more than the average.",
   },
   shareCardVerdictCheaper: {
-    bg: "Инфлацията ми е по-ниска от тази на средната кошница за България.",
-    en: "My inflation is lower than the average Bulgarian basket's.",
+    bg: "При мен поскъпването е под средното.",
+    en: "For me prices rose by less than the average.",
   },
   shareCardVerdictClose: {
-    bg: "Инфлацията ми е почти колкото тази на средната кошница за България.",
-    en: "My inflation is about the same as the average Bulgarian basket's.",
+    bg: "При мен поскъпването е почти колкото средното.",
+    en: "For me prices rose about as much as the average.",
   },
-  // The fourth state, and the one that is not a verdict: with no basket
-  // described there are not two things to compare, so the line says which
-  // question is still open instead of answering it. It replaces the three above
-  // rather than joining them — a picture cannot carry both «Кошницата ми е
-  // близо до средната» and «още не съм я описал» without one of them being the
-  // reader's basket and the other not.
+  // The fourth state, and not a verdict: with no basket described there are not
+  // two things to compare, so the line is the invitation instead. No em dash
+  // on the card, for the reason `shareCardTop` gives below.
+  shareCardVerdictNoBasket: { bg: "А при теб колко е?", en: "What is yours?" },
+  // One group's name, and no figure: a share of the total is a second number to
+  // work out, on a picture read at a glance.
   //
-  // No em dash, for the reason the block below `shareCardTop` gives: «—» is the
-  // glyph `format.js` emits for a value it could not render, and the check that
-  // finds an unfilled slot on a card already in somebody's chat looks for it.
-  // Ungendered for the reason `shareLineNoBasket` above gives at length: a
-  // past participle here agrees with whoever is sending the picture, and the
-  // app has never been told.
-  shareCardVerdictNoBasket: {
-    bg: "Кошницата ми още не е описана.",
-    en: "I haven't described my own basket yet.",
-  },
-  // {pp} of {p} points, never a euro amount and never a sum the reader is
-  // invited to add up: this is one row's share of the total, which is exactly
-  // what the ranked list beneath the results already says.
-  //
-  // **No string drawn onto the card may contain an em dash**, which is why this
-  // one puts its figures in brackets where a sentence would take a dash. «—» is
-  // what `format.js` returns for a value it cannot render, and the card is the
-  // one surface that leaves the device: a reader finds out the period was
-  // unparseable when the picture is already in somebody else's chat. So the
-  // dash the card cannot use is the dash the check looks for
+  // **No string drawn onto the card may contain an em dash.** «—» is what
+  // `format.js` returns for a value it cannot render, and the card leaves the
+  // device, so the dash the card cannot use is the dash the check looks for
   // (`verify_copy.mjs` §"every line on the share card is filled in"). The colon
-  // after the verb spares {c}, a group's name, from agreeing with it.
-  shareCardTop: {
-    bg: "Най-тежко удря: {c} ({pp} от {p} пункта)",
-    en: "The biggest bite: {c} ({pp} of {p} points)",
-  },
-  // The same row where its contribution is negative. `ranked[0]` is the largest
-  // contribution, and where every division has fallen that is the least
-  // negative one: «най-тежко удря» over a minus sign is the picture saying the
-  // opposite of its own figure, on the one surface that leaves the device.
-  shareCardTopDown: {
-    bg: "Най-много смъква: {c} ({pp} от {p} пункта)",
-    en: "The biggest saving: {c} ({pp} of {p} points)",
-  },
+  // spares {c}, a group's name, from agreeing with the verb.
+  shareCardTop: { bg: "Най-много го вдигна: {c}", en: "What pushed it up most: {c}" },
+  // The same row where its contribution is negative: `ranked[0]` is the largest,
+  // and where every division has fallen that is the least negative one.
+  shareCardTopDown: { bg: "Най-много го смъкна: {c}", en: "What pulled it down most: {c}" },
   // THE PICTURE HAS TO NAME WHAT ITS BIGGEST OBJECT COUNTS. The card is read by
   // a stranger in a chat window with nothing else on screen, and the largest
   // thing on it is a numeral: «6,5» over a kicker naming a basket, two bars and
@@ -3946,8 +3901,8 @@ export const COPY = {
   // number — the same rule the sentences above this block are written under.
   // «Инфлация» survives either sign, which is why it and not «поскъпване».
   shareCardSource: {
-    bg: "Инфлация по данни на Евростат (HICP), {d}",
-    en: "Inflation from Eurostat (HICP) data, {d}",
+    bg: "Инфлация по данни на Евростат, {d}",
+    en: "Inflation from Eurostat data, {d}",
   },
   shareCardCta: { bg: "сметни своята на {u}", en: "work out yours at {u}" },
 
@@ -3960,8 +3915,8 @@ export const COPY = {
   // why: a product whose claim is that a reader's figures stay on their device
   // should show the whole of what leaves it, not put it behind a button.
   shareNote: {
-    bg: "Това е всичко, което напуска устройството ти. Заплата, наем и спестявания не влизат в картинката: от процент не се вади сума.",
-    en: "This is everything that leaves your device. Salary, rent and savings are not in the picture: a percentage yields no amount.",
+    bg: "Тръгват само тези думи и картинката. Заплата, наем и спестявания не са в тях.",
+    en: "Only these words and the picture go. Salary, rent and savings are not in them.",
   },
   shareWait: {
     bg: "Картинката ще е готова, щом числата се заредят.",
@@ -3992,12 +3947,12 @@ export const COPY = {
   // requests. Each of these three opens its app on a chat picker, so one named
   // recipient is exactly what the reader is about to choose.
   shareChatNote: {
-    bg: "Връзките отдолу пращат само изречението. Картинката не тръгва с тях: свали я и я прикачи, ако искаш да пътува и тя.",
-    en: "The links below send the sentence only. The picture does not travel with them: download it and attach it yourself if you want it to go too.",
+    bg: "Прати само изречението, без картинката:",
+    en: "Send the sentence alone, without the picture:",
   },
-  shareChatViber: { bg: "Изпрати във Viber", en: "Send to Viber" },
-  shareChatTelegram: { bg: "Изпрати в Telegram", en: "Send to Telegram" },
-  shareChatWhatsApp: { bg: "Изпрати в WhatsApp", en: "Send to WhatsApp" },
+  shareChatViber: { bg: "във Viber", en: "Viber" },
+  shareChatTelegram: { bg: "в Telegram", en: "Telegram" },
+  shareChatWhatsApp: { bg: "в WhatsApp", en: "WhatsApp" },
   // The alt text describes the picture, so it names the second figure the way
   // the picture does. A screen-reader user is the one reader who gets this
   // sentence INSTEAD of the bars, not alongside them.

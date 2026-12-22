@@ -200,8 +200,6 @@ export function shareCardText({ share, copy, lang = "bg" }) {
     detail: Number.isFinite(share.topPp)
       ? t(copy[share.topPp < 0 ? CARD_COPY.topDown : CARD_COPY.top], lang, {
           c: (lang === "bg" ? share.topBgName : share.topEnName).toLowerCase(),
-          pp: number(share.topPp, 1, lang),
-          p: piText,
         })
       : "",
     source: t(copy[CARD_COPY.source], lang, { d: periodLong(share.refPeriod, lang) }),
@@ -378,7 +376,7 @@ export function drawShareCard(canvas, { share, copy, lang = "bg", palette }) {
   ctx.textBaseline = "alphabetic";
 
   // The wordmark at the proportions of the 22×22 mark in
-  // `ResultsWordmark.svelte` — the short muted bar, the tall accented one, and
+  // `SiteHeader.svelte`: the short muted bar, the tall accented one, and
   // the rule joining their feet. **The rule is part of the mark**: `favicon.svg`,
   // `SiteHeader.svelte` and the bitmaps `scripts/make_og_image.py` draws all
   // carry it, and this is the copy that travels furthest from the site, into

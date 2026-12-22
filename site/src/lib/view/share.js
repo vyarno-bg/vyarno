@@ -160,20 +160,6 @@ export function sharePayload({
 }
 
 /**
- * Which sentence each verdict gets.
- *
- * The key names are written out as strings so `verify_copy.mjs`'s dead-key
- * scan can see them: it reads the sources as text, and `copy[k]` behind a
- * variable is invisible to it. Same device as `ResultsSummary`'s preset
- * labels.
- */
-const SHARE_LINE_KEY = Object.freeze({
-  dearer: "shareLineDearer",
-  cheaper: "shareLineCheaper",
-  close: "shareLineClose",
-});
-
-/**
  * Every `COPY` key the share text is assembled from.
  *
  * A share surface is the one place where a missing string is not merely a
@@ -182,7 +168,7 @@ const SHARE_LINE_KEY = Object.freeze({
  * the finished sentence has no unsubstituted brace left in either language.
  */
 export const SHARE_COPY_KEYS = Object.freeze([
-  ...Object.values(SHARE_LINE_KEY),
+  "shareLineMine",
   "shareLineNoBasket",
   "shareWindowY1",
   "shareWindowSince",
@@ -235,10 +221,11 @@ export function shareWindowLabel({ share, copy, lang = "bg", short = false }) {
 export function shareSentence({ share, copy, lang = "bg" }) {
   if (!share) return "";
   const windowLabel = shareWindowLabel({ share, copy, lang });
-  // With no basket described the two rates are one number. `shareLineNoBasket`
-  // carries it once and has no `{p}` slot at all.
+  // With no basket described the two rates are one number, so that sentence
+  // carries it once and has no `{p}` slot. The verdict is left to the picture:
+  // beside each other the two figures say which is larger.
   const body = share.ownBasket
-    ? t(copy[SHARE_LINE_KEY[share.verdict]], lang, {
+    ? t(copy.shareLineMine, lang, {
         p: number(share.piPct, 1, lang),
         o: number(share.officialPct, 1, lang),
         w: windowLabel,
