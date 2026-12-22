@@ -82,8 +82,8 @@ function blocksBeside(p, blocks) {
   return [...beside].map(([period, label]) => ({ period, label }));
 }
 
-/** The newest year the payroll payload holds a set for, `next` included. */
-function newestPayrollYear(p) {
+/** The newest year a law's payload holds a set for, `next` included. */
+function newestSetYear(p) {
   const years = [p?.effective_year, p?.next?.effective_year].filter(Number.isInteger);
   return years.length ? String(Math.max(...years)) : null;
 }
@@ -210,7 +210,7 @@ export const PAYLOADS = Object.freeze(
       // carries a parameter set for is the last one it can speak about. `next`
       // counts: a set already published for January is not a lapse.
       lapsesAfter: (p) => {
-        const year = newestPayrollYear(p);
+        const year = newestSetYear(p);
         return year ? `${year}-12-31` : null;
       },
       name: { bg: "Данъци и осигуровки", en: "Tax and contributions" },
@@ -218,7 +218,7 @@ export const PAYLOADS = Object.freeze(
         bg: "превръщането на брутна в нетна заплата и данъчната тежест",
         en: "the gross-to-net conversion and the tax wedge",
       },
-      refPeriod: newestPayrollYear,
+      refPeriod: newestSetYear,
     },
     {
       key: "benefits",
@@ -232,7 +232,7 @@ export const PAYLOADS = Object.freeze(
         bg: "колко се плаща при болничен, майчинство и безработица",
         en: "what sick leave, maternity and unemployment pay",
       },
-      refPeriod: (p) => (p?.effective_year ? String(p.effective_year) : null),
+      refPeriod: newestSetYear,
     },
     {
       key: "taxRules",
@@ -246,7 +246,7 @@ export const PAYLOADS = Object.freeze(
         bg: "колко данък ти се връща за децата и какво остава от хонорар",
         en: "how much tax you get back for children and what is left of a fee",
       },
-      refPeriod: newestPayrollYear,
+      refPeriod: newestSetYear,
     },
     {
       key: "regionSalary",

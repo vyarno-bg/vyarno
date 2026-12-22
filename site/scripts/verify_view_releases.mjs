@@ -280,6 +280,19 @@ test("a printed set is dated by its first day, and the next one is due after its
   assert.deepEqual(at("2026-12-22").next.days, [{ from: "2028-01-01", to: "2028-01-01" }]);
 });
 
+test("no figure's words carry a year, because its period stands right after them", () => {
+  // «от 1 януари 2027 г., 2026 г.» is what the page drew where a label had one.
+  for (const { key, figure } of ROWS.filter((r) => r.figure)) {
+    for (const lang of ["bg", "en"]) assert.doesNotMatch(figure.what[lang], /\b20\d\d\b/, key);
+  }
+  const { benefits } = SHIPPED;
+  if (benefits?.next && benefits.as_of < benefits.next.effective_from) {
+    const from = String(benefits.next.effective_year);
+    assert.match(row("benefits", SHIPPED).figure.period.bg, new RegExp(`^от 1 януари ${from}`));
+    assert.equal(row("benefits", SHIPPED).period, from);
+  }
+});
+
 test("a payload that is not there is a row with nothing dated, not a throw", () => {
   const rows = releaseRows({}, WINDOWS);
   assert.equal(rows.length, PAYLOADS.length);

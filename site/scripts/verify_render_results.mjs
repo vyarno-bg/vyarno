@@ -495,7 +495,7 @@ test("the answer is worked out before anybody types, and says on whose pay", { s
     const before = await said(example);
     assert.match(before, /средната заплата в България/, `whose pay is it? ${before}`);
     assert.match(before, /НСИ/, `the example names no publisher: ${before}`);
-    const net = bgNetSalary(gross, payrollParams(published("payroll"))).net;
+    const net = bgNetSalary(gross, payrollParams(payrollToday())).net;
     assert.ok(before.includes(`${integer(net, "bg")} €`), `the example hides its pay: ${before}`);
     const euros = await said(page.locator(".r-eur"));
     assert.match(euros, /\d/, "the page opens on no answer");
@@ -525,14 +525,13 @@ test("every sentence that asks for a figure lands on the box it names", { skip }
   // Assert the focus, never the distance: a check gated on a minimum gap turns
   // itself off the moment the page gets shorter. The home row is ticked with
   // no област, which is its own ask, and every route is walked in each state.
-  // `/salary/` asks once, under its presets, until there is an amount, and
-  // `/sdelka/` once, where its receipt will be, until there is a price.
-  // `/ceni/` asks only once a search has found nothing, for another word.
-  const FIELD = { "/": "#inSalary", "/salary/": "#salPay", "/sdelka/": "#dealPrice" };
+  // `/sdelka/` asks once, where its receipt will be, until there is a price,
+  // and `/ceni/` only once a search has found nothing, for another word.
+  // `/salary/` opens on an example and asks for nothing, so it has none to walk.
+  const FIELD = { "/": "#inSalary", "/sdelka/": "#dealPrice" };
   for (const [path, viewport] of [
     ["/", { width: 360, height: 740 }],
     ["/", { width: 1440, height: 900 }],
-    ["/salary/", { width: 360, height: 740 }],
     ["/sdelka/", { width: 360, height: 740 }],
     ["/ceni/", { width: 360, height: 740 }],
   ]) {
@@ -939,7 +938,7 @@ test("the deductions are an example's until there is a pay, and say so", { skip 
     await page.waitForTimeout(400);
     const answered = await said(wedge);
     assert.doesNotMatch(answered, /Пример/, `the example outlived a pay: ${answered}`);
-    const gross = Math.round(bgGrossFromNet(2400, payrollParams(published("payroll"))));
+    const gross = Math.round(bgGrossFromNet(2400, payrollParams(payrollToday())));
     assert.ok(answered.includes(`${integer(gross, "bg")} € бруто`), `not this pay's: ${answered}`);
     // The three parts are the whole: what the bar draws adds up on screen.
     const parts = (await wedge.locator(".split-key b:visible").allInnerTexts()).map((x) =>
