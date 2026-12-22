@@ -19,6 +19,7 @@ import { COPY, HOME, t } from "../content.js";
 import { mortgageLendingLimits } from "../data.js";
 import { bgIn, dateShort, euro } from "../format.js";
 import { payrollParams } from "../mirror.js";
+import { imotDay } from "../payloads.js";
 import { divisionRateState } from "./basket.js";
 import { creditRates } from "./credit.js";
 import {
@@ -592,6 +593,7 @@ export function cityTable(payloads) {
   const changeYears = [...new Set(rows.map((r) => r.lastChange?.year).filter(Number.isInteger))];
   return {
     rows,
+    asOf: imotDay(cityPrice),
     m2: afford.m2,
     // The newest year both publishers carry, which can trail НСИ's own
     // quarter: `marketCityAffordability` says why the window is the overlap.

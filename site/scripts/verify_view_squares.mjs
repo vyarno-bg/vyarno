@@ -19,6 +19,8 @@ import {
   squaresPage,
 } from "../src/lib/view/squares.js";
 import { squaresCardText } from "../src/lib/squares-card.js";
+import { dateShort } from "../src/lib/format.js";
+import { imotDay } from "../src/lib/payloads.js";
 import { published } from "./published-payload.mjs";
 
 const PAYLOADS = {
@@ -104,8 +106,11 @@ test("the picture is drawn for the example, and there is nowhere to pass a sum",
 
 test("the picture says what its figures are for, from where, and how to check them", () => {
   const picture = pictureRows(PAYLOADS);
-  const day = "9.12.2026";
-  picture.asOf = "2026-12-09";
+  // имот.bg's own day, on the picture and under the map alike.
+  const dated = imotDay(PAYLOADS.cityPrice);
+  assert.match(dated, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(picture.asOf, dated);
+  assert.equal(squaresPage(PAYLOADS, null).asOf, dated);
   for (const [lang, sum, way] of [
     ["bg", "100 000 €", "vyarno.bg/kvadrati/"],
     ["en", "€100,000", "vyarno.bg/en/kvadrati/"],
@@ -115,7 +120,7 @@ test("the picture says what its figures are for, from where, and how to check th
     assert.equal(plain(text.sum), sum);
     assert.equal(text.way, way);
     assert.match(text.source, lang === "bg" ? /^имот\.bg, / : /^imot\.bg, /);
-    assert.ok(text.source.includes(lang === "bg" ? day : "2026"), text.source);
+    assert.ok(text.source.includes(dateShort(dated, lang)), text.source);
     // Asking prices, on the picture itself: it travels without the page.
     assert.match(text.says, /обявените цени|asking prices/);
     assert.equal(text.figures.length, PAYLOADS.cityPrice.cities.length);
