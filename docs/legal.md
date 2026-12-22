@@ -207,7 +207,9 @@ than a figure, but it is still not the number their cube returns. And
 whether a figure engages the condition is whether we did arithmetic on their
 cube, not whether the result looks like one of their numbers.
 `price_index_real` does **not** engage it: `tipsho30` is Eurostat's own deflated
-index, published as it stands.
+index, published as it stands. The price of everything else that `/market/` draws
+beside homes does: it is one of their indices divided by the other, and its
+source line and its file say so.
 
 The shipped sources document carries its own section, «Уговорка за
 преизчислените числа» / "Disclaimer on the figures we recompute", which names

@@ -46,6 +46,7 @@
     marketPriceIndexSeries,
     marketAverageDealSeries,
     marketOverburdenSeries,
+    marketOtherPricesSeries,
     marketPriceIndexRealSeries,
     marketIndexReading,
     marketDealInYearsOfPay,
@@ -433,6 +434,7 @@
    */
   const indexSeries = $derived(marketPriceIndexSeries(data.houseMarket));
   const indexRealSeries = $derived(marketPriceIndexRealSeries(data.houseMarket));
+  const otherPrices = $derived(marketOtherPricesSeries(data.houseMarket));
   /** The base year, and where the line without the general rise stands under its peak. */
   const reading = $derived(marketIndexReading(data.houseMarket));
   /** A level of an index whose base year is 100, as what 100 € of then is now. */
@@ -638,8 +640,15 @@
       read: readMarket,
       source: indexSeries.sourceUrl,
       datasets: datasetsOf([indexSeries, indexRealSeries]),
-      columns: [PERIOD, ...[COPY.mktColIndex, COPY.mktColIndexReal].map(ofBase)],
-      rows: () => periodRows(indexSeries, [indexRealSeries]),
+      columns: [PERIOD, ...[COPY.mktColIndex, COPY.mktColIndexReal, COPY.mktColOther].map(ofBase)],
+      rows: () =>
+        periodRows(indexSeries, [indexRealSeries, otherPrices]).map(([p, paid, real, other]) => [
+          p,
+          paid,
+          real,
+          round1(other),
+        ]),
+      ours: [ofBase(COPY.mktColOther)],
     })
   );
   const takeEu = $derived(
@@ -1046,7 +1055,6 @@
   h = CH_H,
   named = false,
   side = false,
-  peak = null,
 })}
   {@const main = lines[0].series}
   {@const others = lines.slice(1)}
@@ -1082,15 +1090,6 @@
           <path class="plot-line {l.cls}" d={path({ ...l.series, ...axis }, h, l.grid)} />
         {/each}
         <path class="plot-line" d={path({ ...main, ...axis }, h)} />
-        {#if peak && peak !== others[0]?.series.points.at(-1)}
-          {@const on = others[0].series}
-          <circle
-            class="plot-peak"
-            cx={lineX(on.points.indexOf(peak), on.points.length)}
-            cy={yOf(peak.value, axis, h)}
-            aria-hidden="true"
-          />
-        {/if}
         <!-- The newest reading, marked: on a plot eighty quarters wide it is a
              seven-pixel stub, and it is the one the sentence quotes. -->
         {#each lines.filter((l) => !l.cls?.includes("third")).reverse() as l (l.key.bg)}
@@ -1126,7 +1125,6 @@
           <b class="now">{tick(l.series.points.at(-1).value)}</b>
         </span>
       {/each}
-      {#if peak}<span class="key peak">{@render both(COPY.mktKeyPeak)}</span>{/if}
       {#if Object.values(main.flags ?? {}).some((f) => f.includes("b"))}
         <span class="key brk">{@render both(COPY.mktKeyBreak)}</span>
       {/if}
@@ -1736,25 +1734,25 @@
         <p class="answer">
           <span class="l-bg">
             Жилище, което през {reading.baseYear}&nbsp;г. струваше 100&nbsp;€, днес струва
-            <b>{per100(indexSeries.latest.value)}</b>. Без общото поскъпване щеше да струва
-            <b>{per100(indexRealSeries.latest.value)}</b>.
+            <b>{per100(indexSeries.latest.value)}</b>. За същото време всичко останало, което
+            домакинствата купуват, поскъпна от 100&nbsp;€ на
+            <b>{per100(otherPrices.latest?.value)}</b>.
           </span>
           <span class="l-en">
             A home that cost €100 in {reading.baseYear} costs
             <b>{per100(indexSeries.latest.value)}</b>
-            today. Without the general rise in prices it would cost
-            <b>{per100(indexRealSeries.latest.value)}</b>.
+            today. Over the same time everything else households buy went from €100 to
+            <b>{per100(otherPrices.latest?.value)}</b>.
           </span>
         </p>
         {#if reading.realBelowPeakPct != null && reading.realPeakPeriod}
           <p>
             <span class="l-bg">
-              Като извадим общото поскъпване, жилищата бяха най-скъпи през {monthsOf(
-                reading.realPeakPeriod
-              )} Сега са с {fmt(reading.realBelowPeakPct)}% под това.
+              Спрямо всичко останало жилищата бяха най-скъпи през {monthsOf(reading.realPeakPeriod)} Сега
+              са с {fmt(reading.realBelowPeakPct)}% под това.
             </span>
             <span class="l-en">
-              With the general rise taken out, homes cost the most in {periodMonths(
+              Against everything else, homes were dearest in {periodMonths(
                 reading.realPeakPeriod,
                 "en"
               )}. They are now {fmt(reading.realBelowPeakPct)}% below that.
@@ -1768,16 +1766,14 @@
         {@render lineChart({
           title: filled(COPY.mktTitlePer100, () => ({ year: reading.baseYear })),
           lines: [
-            { series: indexSeries, key: COPY.mktKeyNominal },
-            { series: indexRealSeries, key: COPY.mktKeyReal, cls: "second" },
+            { series: indexSeries, key: COPY.mktKeyHomes },
+            { series: otherPrices, key: COPY.mktKeyOther, cls: "second" },
           ],
-          axis: niceTicks(0, Math.max(indexSeries.max, indexRealSeries.max), 6),
+          axis: niceTicks(0, Math.max(indexSeries.max, otherPrices.max), 6),
           show: per100,
           base: 100,
           h: CH_TALL,
           named: true,
-          peak:
-            indexRealSeries.peak === indexRealSeries.points.at(-1) ? null : indexRealSeries.peak,
           aria: t(COPY.mktChartIndex, $lang, {
             from: at(indexSeries.from),
             to: at(indexSeries.to),
@@ -1785,14 +1781,13 @@
             low: per100(indexSeries.trough?.value),
             lowAt: at(indexSeries.trough?.period),
             last: per100(indexSeries.latest?.value),
-            realPeak: per100(indexRealSeries.peak?.value),
-            realPeakAt: at(indexRealSeries.peak?.period),
-            realLast: per100(indexRealSeries.latest?.value),
+            otherFrom: per100(otherPrices.first?.value),
+            otherTo: per100(otherPrices.latest?.value),
           }),
         })}
         {@render src(
           [{ who: COPY.srcEurostat, when: spanned(indexSeries), href: exact(indexSeries) }],
-          null,
+          COPY.mktOursOther,
           takePrices
         )}
       {/if}
@@ -1888,15 +1883,25 @@
           bg:
             `На графиката 100 € е средното за ${reading.baseYear}\u00a0г. Тази година е ` +
             `мерилото, а не началото: вляво има тримесечия под 100 €, защото тогава жилищата са стрували ` +
-            `по-малко. При пунктираната линия Евростат е извадил поскъпването на всичко, което ` +
-            `домакинствата купуват: число, близко до инфлацията на този сайт, но не същото.`,
+            `по-малко.`,
           en:
             `On the chart €100 is the average for ${reading.baseYear}. That year is ` +
             `the yardstick rather than the start: to its left there are quarters ` +
-            `below €100, because homes cost less then. In the dashed line Eurostat have taken out ` +
-            `the rise in everything households buy, a figure close to the inflation on this ` +
-            `site and not the same one.`,
+            `below €100, because homes cost less then.`,
         })}
+        {@render ourSum(
+          {
+            bg:
+              `Евростат публикува цените на жилищата веднъж както са платени и веднъж без ` +
+              `поскъпването на всичко, което домакинствата купуват. Първото, делено на второто, ` +
+              `дава пунктираната линия. Тя е близо до инфлацията на този сайт, но не е същата.`,
+            en:
+              `Eurostat publish home prices once as paid and once without the rise in everything ` +
+              `households buy. The first divided by the second gives the dashed line. It is close ` +
+              `to the inflation on this site and not the same.`,
+          },
+          otherPrices.derivedFrom
+        )}
         {#if volume.changePct.value != null}
           {@render ourSum(
             {
@@ -1913,8 +1918,8 @@
         {@render numbersTable({
           open: countLabel(COPY.mktOpenQuarters, indexSeries.points.length),
           name: COPY.mktTblIndexNumbers,
-          cols: [COPY.mktKeyNominal, COPY.mktKeyReal],
-          rows: rowsOf(indexSeries, [indexRealSeries]),
+          cols: [COPY.mktKeyHomes, COPY.mktKeyOther, COPY.mktKeyHomesReal],
+          rows: rowsOf(indexSeries, [otherPrices, indexRealSeries]),
           format: (v) => money(v, 2),
           flagged: true,
           from: [{ who: COPY.srcEurostat, when: spanned(indexSeries), href: exact(indexSeries) }],
@@ -1967,8 +1972,8 @@
           })}
         {/if}
         {@render tables([
-          { what: COPY.mktKeyNominal, href: indexSeries.sourceUrl },
-          { what: COPY.mktKeyReal, href: indexRealSeries.sourceUrl },
+          { what: COPY.mktKeyHomes, href: indexSeries.sourceUrl },
+          { what: COPY.mktKeyHomesReal, href: indexRealSeries.sourceUrl },
         ])}
       </details>
     </div>
@@ -4044,34 +4049,17 @@
     stroke: var(--muted);
     stroke-dasharray: 1.5 3.5;
   }
-  /* A record rather than a value: open where the newest point is filled. */
-  .plot-peak {
-    r: 4.2;
-    fill: none;
-    stroke: var(--series-2);
-    stroke-width: 2;
-  }
   /* The box is drawn at half its size on a phone and in a desk's column of
      words, and a dot has to be a dot in both. */
   @media (max-width: 40em) {
     .plot-last {
       r: 7;
     }
-    .plot-peak {
-      r: 8;
-    }
   }
   @media screen and (min-width: 64em) {
     .side .plot-last {
       r: 7;
     }
-  }
-  .key.peak::before {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    border: 2px solid var(--series-2);
-    vertical-align: -1px;
   }
   .key.brk::before {
     width: 0;
