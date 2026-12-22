@@ -1146,6 +1146,46 @@ test(
 );
 
 test(
+  "a figure written on the yearly columns names its year and lies on none",
+  { skip },
+  async () => {
+    // Over a phone's columns a figure is as wide as three of them, so one that
+    // stands on another year's column is read as that year's.
+    for (const width of [360, 390, 1440]) {
+      await withApp(
+        async (page, errors) => {
+          const seen = await page.evaluate(() => {
+            const figure = document.querySelector("main.how svg.pane .plot-bar").closest("figure");
+            const bars = [...figure.querySelectorAll(".plot-bar")].map((el) => ({
+              year: el.querySelector("title").textContent.slice(0, 4),
+              box: el.getBoundingClientRect(),
+            }));
+            const over = (a, b) =>
+              a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+            const labels = [...figure.querySelectorAll(".marks span")].map((el) => ({
+              text: el.textContent.trim(),
+              on: bars.filter((b) => over(el.getBoundingClientRect(), b.box)).map((b) => b.year),
+            }));
+            return { labels, newest: bars.at(-1).year };
+          });
+          assert.ok(
+            seen.labels.some((l) => l.text.startsWith(`${seen.newest}: `)),
+            JSON.stringify(seen)
+          );
+          for (const { text, on } of seen.labels) {
+            assert.match(text, /^\d{4}: [+−-]/, `«${text}» names no year`);
+            assert.deepEqual(on, [], `at ${width}px «${text}» lies on the column of ${on}`);
+          }
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        "/how/",
+        { viewport: { width, height: 844 } }
+      );
+    }
+  }
+);
+
+test(
   "the country page offers Eurostat's tables as files, and nobody else's",
   { skip },
   async () => {

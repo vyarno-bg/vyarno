@@ -335,6 +335,10 @@
   // middle of its column, or at its month on the line.
   const overColumn = (i, n) => columnX(i, n, 100) + columnW(n, 100) / 2;
   const onLine = (i, n) => plotX(i, n, 100);
+  // Whether the newest column's figure can stand under the zero line: over it, on
+  // a phone, it lies on the columns of the years before and reads as theirs.
+  const clearUnder = (series, axis) =>
+    axis.values[0] < 0 && series.points.slice(-5).every((p) => p.value >= 0);
   const placeOf = (series, period) => series.points.findIndex((p) => p.period === period);
 
   /** Each year's inflation, December on December (`view/country.js#inflationByYear`). */
@@ -869,6 +873,7 @@
         {@const axis = niceTicks(years.min, years.max, 4)}
         {@const n = years.points.length}
         {@const peakAt = placeOf(years, years.peak.period)}
+        {@const said = (p) => `${p.period}: ${percentSigned(p.value, 1, $lang)}`}
         {@render axisLine(
           both(
             (l) =>
@@ -916,14 +921,16 @@
                 at: overColumn(peakAt, n),
                 top: tickAt(years.peak.value, axis),
                 side: "dated",
-                text: `${years.peak.period}: ${percentSigned(years.peak.value, 1, $lang)}`,
+                text: said(years.peak),
               },
               ...(years.latest.value > 0 && years.latest.period !== years.peak.period
                 ? [
                     {
                       at: overColumn(placeOf(years, years.latest.period), n),
-                      top: tickAt(years.latest.value, axis),
-                      text: percentSigned(years.latest.value, 1, $lang),
+                      ...(clearUnder(years, axis)
+                        ? { top: tickAt(0, axis), side: "dated under" }
+                        : { top: tickAt(years.latest.value, axis), side: "dated" }),
+                      text: said(years.latest),
                     },
                   ]
                 : []),
@@ -2277,6 +2284,9 @@
   }
   .marks .dated {
     --reach: 6ch;
+  }
+  .marks .under {
+    transform: translate(-50%, 7px);
   }
   /* The one label longer than a phone at a raised font size: it wraps in what
      is left of the plot. */
