@@ -33,6 +33,7 @@
   import { convertPay } from "./lib/view/payroll.js";
   import {
     CASES,
+    EXAMPLE_DAYS,
     EXAMPLE_PAY,
     SICK_DAYS_MAX,
     benefitsLag,
@@ -75,7 +76,7 @@
   let kind = $state("sick");
   let basis = $state("net");
   let typed = $state("");
-  let days = $state(5);
+  let days = $state(EXAMPLE_DAYS);
   let start = $state("next");
   let ended = $state("not-mine");
   let repeat = $state(false);

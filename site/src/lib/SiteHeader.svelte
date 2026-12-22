@@ -204,8 +204,8 @@
    * loses one click and nothing else. Both are drawn the same size, so the
    * swap moves nothing.
    *
-   * The panels' figures are fetched on the first open and not before: four
-   * payloads nobody needs until they ask, and a fetch that fails costs a line
+   * The panels' figures are fetched on the first open and not before: some
+   * 30 KB nobody needs until they ask, and a fetch that fails costs a line
    * of figures rather than the menu. The deal's reads none, so it is drawn
    * with the panel rather than growing the entry when the others arrive.
    */

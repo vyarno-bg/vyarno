@@ -196,6 +196,7 @@ export const PAYLOADS = Object.freeze(
         "city",
         "salary",
         "directory",
+        "menu",
         "europe",
         "benefits",
         "taxback",
@@ -223,7 +224,7 @@ export const PAYLOADS = Object.freeze(
     {
       key: "benefits",
       file: "payroll_benefits",
-      pages: ["benefits"],
+      pages: ["benefits", "directory", "menu"],
       // Written by the payroll refresh and lapsing with the same act.
       cadenceDays: 366,
       lapsesAfter: (p) => p?.next?.effective_to ?? p?.effective_to ?? null,
@@ -237,7 +238,7 @@ export const PAYLOADS = Object.freeze(
     {
       key: "taxRules",
       file: "payroll_tax_rules",
-      pages: ["salary", "taxback", "contracts"],
+      pages: ["salary", "taxback", "contracts", "directory", "menu"],
       // Written by the payroll refresh and lapsing with the same budget act.
       cadenceDays: 366,
       lapsesAfter: (p) => p?.next?.effective_to ?? p?.effective_to ?? null,

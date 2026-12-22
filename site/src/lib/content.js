@@ -293,7 +293,7 @@ export const COPY = {
   // no figure in it, since the figure is the answer. Every surface that offers
   // a page prints this one string.
   navCalcAsks: { bg: "Колко поскъпна животът ми?", en: "How much more does my life cost?" },
-  navPricesAsks: { bg: "Кое поскъпна най-много?", en: "What went up the most?" },
+  navPricesAsks: { bg: "Кое с колко поскъпна?", en: "What went up, and by how much?" },
   navOldMoneyAsks: {
     bg: "Колко са днес парите от едно време?",
     en: "What is money from years ago worth today?",
@@ -340,8 +340,8 @@ export const COPY = {
   // whose: a bare «6,0%» reads as this year's, a bare «2505 €» as a sale price.
   navFigCalc: { bg: "официална инфлация за 12 месеца", en: "official inflation over 12 months" },
   navFigPrices: {
-    bg: "цените средно, от еврото насам",
-    en: "prices on average, since the euro",
+    bg: "средно за всичко, от еврото насам",
+    en: "on average for everything, since the euro",
   },
   navFigSalary: {
     bg: "на ръка от минималната заплата {gross} бруто",
@@ -351,6 +351,23 @@ export const COPY = {
   navFigSalaryFrom: {
     bg: "на ръка при минималната заплата от {from}, {gross} бруто",
     en: "take-home at the minimum wage from {from}, {gross} gross",
+  },
+  navFigBenefits: {
+    bg: "за {n} работни дни в болничен при заплата {pay} на ръка",
+    en: "for {n} working days off sick on {pay} take-home pay",
+  },
+  // While the law it is worked under has not started (`caseDay`).
+  navFigBenefitsFrom: {
+    bg: "за {n} работни дни в болничен от {from}, при заплата {pay} на ръка",
+    en: "for {n} working days off sick from {from}, on {pay} take-home pay",
+  },
+  navFigBenefitsSource: {
+    bg: "КСО, чл. 40 и 41",
+    en: "Social Insurance Code, art. 40 and 41",
+  },
+  navFigTaxback: {
+    bg: "данък обратно за едно дете, за доходите от {year} г.",
+    en: "tax back for one child, for income of {year}",
   },
   navFigMarket: {
     bg: "цените на жилищата в страната за година",
