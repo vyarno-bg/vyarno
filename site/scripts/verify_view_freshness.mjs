@@ -29,6 +29,7 @@ import {
 import { PAYLOADS } from "../src/lib/payloads.js";
 import { alertAfterDays } from "./payload-cadence.mjs";
 import { published } from "./published-payload.mjs";
+import { suiteInstant } from "./render-clock.mjs";
 
 const read = published;
 
@@ -526,24 +527,6 @@ test("the payroll row lapses with its year unless the next year's set is already
   );
 });
 
-test("the shipped payloads are all fresh against their own cadences as committed", () => {
-  const parts = Object.fromEntries(PAYLOADS.map((p) => [p.key, read(p.file)]));
-  if (!parts.hicpHeadline) return;
-  // Measured against the newest as_of in the repo rather than wall-clock: a
-  // checkout is reviewed at an unknown time, so this asserts the payloads were
-  // refreshed TOGETHER, not that they are current today. Judging each row on its
-  // own cadence is what makes a committed partial refresh visible here.
-  const newest = Date.parse(dataAge(parts, PAYLOADS).newestAsOf);
-  const { overdue, rows } = dataAge(parts, PAYLOADS, newest);
-  assert.deepEqual(
-    overdue.map((r) => `${r.file} (${r.daysOld}d, cadence ${r.cadenceDays}d)`),
-    [],
-    "a partial refresh is committed — these payloads lag the newest one by more " +
-      "than their own cadence allows"
-  );
-  assert.equal(rows.length, PAYLOADS.length, "every manifest payload must have a row");
-});
-
 test("the weekly alert waits out a release that slipped, and still beats the banner", () => {
   // 2026-11-02: `mortgage` was 32 days old on a 31-day cadence, hours after the
   // ЕЦБ published. And December's release follows November's by 36 days.
@@ -563,6 +546,43 @@ test("the weekly alert waits out a release that slipped, and still beats the ban
       "due",
       `${file}: the alert can arrive on day ${named}, after the page has called it overdue`
     );
+  }
+});
+
+test("the browser suites run on a day no committed payload is late", () => {
+  // `npm run test:render` is a required check. On the wall clock it went red
+  // for every pull request the day one payload lapsed, inflation's refresh and
+  // the fix for the lapsed one among them.
+  const readOn = (asOf) => Object.fromEntries(PAYLOADS.map(({ file }) => [file, { as_of: asOf }]));
+  const at = (iso) => Date.parse(iso);
+
+  // Nothing late: the wall clock, to the millisecond.
+  const now = at("2026-12-22T21:59:30Z");
+  assert.equal(suiteInstant(readOn("2026-12-20"), now), now);
+
+  // The act lapses at midnight in Sofia, 22:00 UTC in winter.
+  const year = { ...readOn("2026-12-20"), payroll: { as_of: "2026-12-20", effective_year: 2026 } };
+  const eve = at("2026-12-31T21:59:00Z");
+  assert.equal(suiteInstant(year, eve), eve);
+  assert.equal(suiteInstant(year, at("2026-12-31T22:01:00Z")), at("2026-12-31T10:00:00Z"));
+  year.payroll.next = { effective_year: 2027 };
+  assert.equal(suiteInstant(year, at("2027-01-10T09:00:00Z")), at("2027-01-10T09:00:00Z"));
+
+  // A publisher that is down: the last day the calendar page called it on time.
+  const { file, cadenceDays } = PAYLOADS.find((entry) => entry.key === "nsiHousing");
+  const down = { ...readOn("2027-01-05"), [file]: { as_of: "2026-09-23" } };
+  const held = suiteInstant(down, at("2027-01-20T09:00:00Z"));
+  assert.equal(held, at("2026-09-23T10:00:00Z") + alertAfterDays(cadenceDays) * DAY);
+
+  // The committed files themselves, on any day of the next two years.
+  const tree = Object.fromEntries(PAYLOADS.map((entry) => [entry.file, read(entry.file)]));
+  for (let day = 0; day < 730; day += 5) {
+    const instant = suiteInstant(tree, now + day * DAY);
+    for (const entry of PAYLOADS) {
+      const lapse = entry.lapsesAfter?.(tree[entry.file]) ?? null;
+      const { status } = payloadStatus(tree[entry.file], entry.cadenceDays, instant, lapse);
+      assert.notEqual(status, "overdue", `${entry.file} on ${new Date(instant).toISOString()}`);
+    }
   }
 });
 

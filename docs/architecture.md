@@ -207,8 +207,12 @@ run on `windows-latest`, so the Makefile-free path stays true), `authorship`
 payload is committed and parses). Those five are the required checks, and
 `pipeline` and `site` each hold their suite counts to a floor. A sixth,
 `calendar`, asks whether the payroll table has an entry for the year on the
-clock, and is red without stopping anything
-([`sources/legislative.md`](./sources/legislative.md) §"The January entry").
+clock and whether any payload is past its own dates, and is red without stopping
+anything: a required check that waits on one publisher or one act holds back
+every figure that does not
+([`sources/legislative.md`](./sources/legislative.md) §"The January entry"). The
+browser suites follow the same rule from the other side, running on the last day
+every payload was on time (`site/scripts/render-clock.mjs`).
 
 The two triggers cover different things. A push gates a branch before the merge
 and re-checks `main` after it. A pull request is what reaches a **fork** at

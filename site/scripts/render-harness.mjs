@@ -76,8 +76,10 @@
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { join, normalize, extname } from "node:path";
+import { PAYLOADS } from "../src/lib/payloads.js";
 import { launchChromium } from "./find-chromium.mjs";
-import { DIST, built } from "./render-dist.mjs";
+import { moveClock, suiteInstant } from "./render-clock.mjs";
+import { DIST, built, shipped } from "./render-dist.mjs";
 
 const CONTENT_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -128,6 +130,19 @@ async function launch() {
 const browser = built ? await launch() : null;
 const site = browser ? await serveDist() : null;
 const origin = site ? `http://127.0.0.1:${site.port}` : "";
+
+// `render-clock.mjs` says why a late payload stops the clock here.
+const now = Date.now();
+const instant = built
+  ? suiteInstant(
+      Object.fromEntries(
+        await Promise.all(PAYLOADS.map(async ({ file }) => [file, await shipped(file)]))
+      ),
+      now
+    )
+  : now;
+const held = instant !== now;
+if (held) moveClock(instant);
 
 /** The page every test gets unless it asks for another size. */
 const VIEWPORT = { width: 1280, height: 1200 };
@@ -202,10 +217,12 @@ function sharedContext() {
 
 /** A page in the shared context, or in one of its own where it has to be. */
 async function newPage(options) {
-  if (Object.keys(options).some((option) => !(option in PER_PAGE))) {
-    return browser.newPage({ viewport: VIEWPORT, ...options });
-  }
-  const page = await (await sharedContext()).newPage();
+  const alone = Object.keys(options).some((option) => !(option in PER_PAGE));
+  const page = alone
+    ? await browser.newPage({ viewport: VIEWPORT, ...options })
+    : await (await sharedContext()).newPage();
+  if (held) await page.clock.setFixedTime(Date.now());
+  if (alone) return page;
   // Before the navigation, so the first render is the one the test asked for:
   // a component measuring the viewport at mount reads it once.
   for (const [option, apply] of Object.entries(PER_PAGE)) {

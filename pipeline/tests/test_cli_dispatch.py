@@ -959,7 +959,8 @@ def test_the_weekly_check_asks_the_payroll_table_about_the_calendar() -> None:
     )
     job = ci.split("\n  calendar:\n")[1].split("\n  data:\n")[0]
     assert "pytest -q -m calendar" in job and "continue-on-error: true" in job
-    assert ci.count("-m calendar") == 1
+    assert "npm run verify:dates" in job
+    assert ci.count("-m calendar") == 1 and ci.count("verify:dates") == 1
     name = re.search(r"name: (.+)", job)[1]
     required = ci.split("THESE FIVE `name:` VALUES")[1].split("# A renamed job")[0]
     assert name not in required and required.count(" · ") == 5
