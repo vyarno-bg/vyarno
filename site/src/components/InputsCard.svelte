@@ -19,6 +19,7 @@
     <BasketEditor {calc} />
   </BasketReadout>
 
-  <!-- Beside the pay once there is one (`PayField.svelte`). -->
-  {#if !calc.earnersDirty}<RememberInputs ruled />{/if}
+  <!-- Here and not under the pay box as on the other pages: there it pushed a
+       phone's first answer behind the tab bar once a pay was typed. -->
+  <RememberInputs ruled />
 </div>
