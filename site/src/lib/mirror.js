@@ -1351,6 +1351,7 @@ export function payrollParams(payload) {
     incomeTaxRate: num(payload.income_tax_rate, BG_PAYROLL_DEFAULT.incomeTaxRate),
     maxInsurable: num(payload.max_insurable_income_eur, BG_PAYROLL_DEFAULT.maxInsurable),
     minWageGross: num(payload.min_wage_gross_eur, BG_PAYROLL_DEFAULT.minWageGross),
+    taxRelief: num(payload.tax_relief_month_eur, 0),
   };
 }
 
@@ -1370,7 +1371,9 @@ export function payrollParams(payload) {
  *                     social-contribution purposes only
  *   insurance        insurableBase × 13.78%
  *   taxable          gross − insurance (income tax base; NOT capped)
- *   tax              taxable × 10%
+ *   tax              (taxable − taxRelief) × 10%, never below zero; the
+ *                     relief is nought for everybody but a reader who says it
+ *                     is theirs (`view/salary.js#payrollWithRelief`)
  *   net              gross − insurance − tax
  *   effectiveRatePct (gross − net) / gross × 100
  *   insuranceCapped   true if the input exceeded the max-insurable cap
@@ -1408,7 +1411,7 @@ export function bgNetSalary(gross, params = BG_PAYROLL_DEFAULT) {
   const insuranceCapped = g > params.maxInsurable;
   const insurance = insurableBase * params.totalEmployeeRate;
   const taxable = g - insurance;
-  const tax = taxable * params.incomeTaxRate;
+  const tax = Math.max(0, taxable - (params.taxRelief ?? 0)) * params.incomeTaxRate;
   const net = g - insurance - tax;
   const effectiveRatePct = g > 0 ? (100 * (g - net)) / g : 0;
   return {
@@ -1448,8 +1451,11 @@ export function bgNetSalary(gross, params = BG_PAYROLL_DEFAULT) {
  * base — so Branch 2 inverts with the (1 − R_tax) factor, NOT the
  * simpler (1 + R_tax) a casual reader would expect.
  *
- * Both candidates are computed; the one whose `bgNetSalary(gross).net`
- * round-trips closer to the input wins. Tiebreak: branch 1.
+ * A tax relief of D a month puts `R_tax × D` back into the net on both, and
+ * adds a third: pay so low that it owes no tax at all, gross = net / (1 − R).
+ *
+ * Every candidate is computed; the one whose `bgNetSalary(gross).net`
+ * round-trips closest to the input wins. Tiebreak: branch 1.
  *
  * @param {number} net  target net monthly salary in EUR
  * @returns {number}    gross monthly salary that produces this net
@@ -1463,16 +1469,15 @@ export function bgGrossFromNet(net, params = BG_PAYROLL_DEFAULT) {
   const cap = params.maxInsurable;
   const capInsurance = cap * R;
 
+  const relief = params.taxRelief ?? 0;
+  const taxed = n - Rtax * relief;
+
   const denom = 1 - R - Rtax * (1 - R);
-  const candidateB1 = n / denom;
+  const candidates = [taxed / denom, (taxed + capInsurance * (1 - Rtax)) / (1 - Rtax)];
+  if (relief > 0) candidates.push(n / (1 - R));
 
-  const candidateB2 = (n + capInsurance * (1 - Rtax)) / (1 - Rtax);
-
-  const roundB1 = bgNetSalary(candidateB1, params);
-  const roundB2 = bgNetSalary(candidateB2, params);
-  const errB1 = Math.abs(roundB1.net - n);
-  const errB2 = Math.abs(roundB2.net - n);
-  return errB1 <= errB2 ? roundB1.gross : roundB2.gross;
+  const off = (gross) => Math.abs(bgNetSalary(gross, params).net - n);
+  return candidates.reduce((best, g) => (off(g) < off(best) ? g : best));
 }
 
 // ---------------------------------------------------------------------------
@@ -1536,9 +1541,10 @@ function allocateToCents(total, weights) {
  * @param {{rates:object, totalEmployeeRate:number, incomeTaxRate:number, maxInsurable:number}} [params]
  * @returns {{gross:number, insurableBase:number, insuranceCapped:boolean,
  *            lines:Array<{key:string, ratePct:number, amount:number}>,
- *            insurance:number, taxable:number, incomeTaxRatePct:number,
- *            tax:number, totalDeductions:number, net:number,
- *            effectiveRatePct:number}}
+ *            insurance:number, taxable:number, relief:number,
+ *            incomeTaxRatePct:number, tax:number, totalDeductions:number,
+ *            net:number, effectiveRatePct:number}}  `relief` is what came off
+ *            `taxable` before the tax, never more than all of it
  */
 export function bgPayrollBreakdown(gross, params = BG_PAYROLL_DEFAULT) {
   const exact = bgNetSalary(gross, params);
@@ -1562,7 +1568,8 @@ export function bgPayrollBreakdown(gross, params = BG_PAYROLL_DEFAULT) {
   }));
 
   const taxable = round2(g - insurance);
-  const tax = round2(taxable * params.incomeTaxRate);
+  const relief = Math.min(taxable, params.taxRelief ?? 0);
+  const tax = round2((taxable - relief) * params.incomeTaxRate);
   const totalDeductions = round2(insurance + tax);
   const net = round2(g - totalDeductions);
 
@@ -1573,6 +1580,7 @@ export function bgPayrollBreakdown(gross, params = BG_PAYROLL_DEFAULT) {
     lines,
     insurance,
     taxable,
+    relief,
     incomeTaxRatePct: 100 * params.incomeTaxRate,
     tax,
     totalDeductions,

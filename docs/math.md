@@ -816,6 +816,11 @@ tax       = taxable × T            ← and NOT here: the tax base is uncapped
 net       = G − insurance − tax
 ```
 
+A reader of `/salary/` with a ТЕЛК decision of 50% or more has a relief *D* off
+`taxable` every month (ЗДДФЛ чл. 18, ал. 2), so the tax is `max(0, taxable − D) × T`.
+`view/salary.js#payrollWithRelief` puts *D* on the payroll of whoever ticks it, each
+printed set with its own year's, and it is nought everywhere else.
+
 ### The inverse is piecewise, and that is where calculators go wrong
 
 Because the ceiling caps insurance but not tax, the inverse has two branches:
@@ -825,7 +830,10 @@ G ≤ C:   G = net / (1 − R − T(1 − R))
 G > C:   G = (net + C·R·(1 − T)) / (1 − T)
 ```
 
-`bgGrossFromNet` computes both and keeps the one that **round-trips**: feed it
+With a relief, `net − T·D` stands for `net` in both, and pay too low to be taxed
+at all is a third: `G = net / (1 − R)`.
+
+`bgGrossFromNet` computes each and keeps the one that **round-trips**: feed it
 back through `bgNetSalary` and it must return the net that was asked for. That
 check is the whole safeguard, and it is cheap.
 

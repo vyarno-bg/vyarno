@@ -1131,6 +1131,16 @@ def payroll_tax_rules(p: dict[str, Any], book: Book) -> None:
             for n, euro in enumerate((2000, 4000, 6000)):
                 at_n = f"{at}.spending.children_eur.{n}"
                 book.ours(at_n, year["spending"]["children_eur"][n], euro)
+    # чл. 18 the other way round: the lev sums of 2007 at the fixed rate, and from
+    # 2027 twelve of the month beside each year.
+    for i, row in enumerate(p["disability_relief"]):
+        at = f"disability_relief.{i}"
+        lev = {2008: (7920, 660)}.get(row["from_income_year"])
+        if lev:
+            book.ours(f"{at}.year_eur", row["year_eur"], round(lev[0] / BGN_PER_EUR, 2))
+            book.ours(f"{at}.month_eur", row["month_eur"], round(lev[1] / BGN_PER_EUR, 2))
+        else:
+            book.ours(f"{at}.year_eur", row["year_eur"], 12 * row["month_eur"])
     # НОИ's table for the self-employed: 14,8 + 5 percent, and 18,3 + 5 with
     # sickness and maternity chosen. ЗБНЗОК чл. 2 adds 8 for health.
     for at, block in {"": p, "next.": p.get("next", {})}.items():

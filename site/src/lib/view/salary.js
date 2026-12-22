@@ -109,7 +109,7 @@ function contributionActs(payroll) {
  *
  * @param {object|null} payroll  a payroll payload, already resolved to a day
  * @returns {{ceiling: object|null, minWage: object|null, incomeTax: object|null,
- *   workAccident: object|null, social: Array<object>, health: Array<object>}}
+ *   relief: object|null, workAccident: object|null, social: Array<object>, health: Array<object>}}
  */
 export function salaryCitations(payroll) {
   const p = payroll ?? {};
@@ -122,6 +122,7 @@ export function salaryCitations(payroll) {
       cited(p.gazette_issue, p.gazette_date, p.source_url, ""),
     minWage: own(p.min_wage_gross_source),
     incomeTax: own(p.income_tax_rate_source),
+    relief: own(p.tax_relief_source),
     workAccident:
       wa.appendix && wa.source_url
         ? cited(wa.gazette_issue, wa.gazette_date, wa.source_url, wa.appendix)
@@ -144,9 +145,40 @@ export function salarySources(cites) {
       .map(([of, acts]) => ({ of, acts: acts.filter(Boolean) }))
       .filter((e) => e.acts.length);
   return {
-    payslip: line({ social, health, ceiling: [cites.ceiling], tax: [cites.incomeTax] }),
+    payslip: line({
+      social,
+      health,
+      ceiling: [cites.ceiling],
+      tax: [cites.incomeTax],
+      relief: [cites.relief],
+    }),
     employer: line({ social, health, accident: [cites.workAccident] }),
   };
+}
+
+/**
+ * The payroll of a reader who has lost 50% or more of their working capacity by
+ * a decision in force (ЗДДФЛ чл. 18): each printed set, with what comes off its
+ * own year's taxable base every month. Without `on` it is the payload untouched.
+ *
+ * **On the payload, so every figure of the reader's follows it at once**, the
+ * payslip, the flip and what January changes. The published averages are other
+ * people's pay and are never handed this one.
+ *
+ * @param {object} args
+ * @param {object|null} args.payroll  data.payroll (payroll.json), unmodified
+ * @param {Array<object>|undefined} args.relief  data.taxRules.disability_relief
+ * @param {boolean} args.on  the reader says it is theirs
+ */
+export function payrollWithRelief({ payroll, relief, on }) {
+  if (!on || !payroll) return payroll;
+  const withIt = (set) => {
+    const row = (relief ?? []).filter((r) => r.from_income_year <= set.effective_year).at(-1);
+    return row
+      ? { ...set, tax_relief_month_eur: row.month_eur, tax_relief_source: row.source }
+      : set;
+  };
+  return { ...withIt(payroll), ...(payroll.next ? { next: withIt(payroll.next) } : {}) };
 }
 
 /** The day before `day`, as "YYYY-MM-DD". */
@@ -307,6 +339,8 @@ function slipOf(now, pay) {
     insurance: slip.insurance,
     employeeRatePct: pct(payrollParams(now).totalEmployeeRate),
     taxable: slip.taxable,
+    relief: slip.relief,
+    reliefTax: round2(round2((slip.taxable * slip.incomeTaxRatePct) / 100) - slip.tax),
     incomeTaxRatePct: slip.incomeTaxRatePct,
     tax: slip.tax,
     totalDeductions: slip.totalDeductions,
@@ -526,7 +560,9 @@ export function salarySplit(slip, months = 1) {
  * averaged.
  *
  * **Net against net**, as the calculator compares (`payroll.js#regionGap`):
- * the reader's figure goes through `netsOf`, which takes either basis.
+ * the reader's figure goes through `netsOf`, which takes either basis. A reader
+ * with a tax relief is compared at what their contract pays without it, because
+ * the average beside them has none.
  *
  * Областите alphabetically in the reader's language, as the calculator's
  * picker lists them, and the activities in НСИ's own order with their
@@ -537,6 +573,7 @@ export function salarySplit(slip, months = 1) {
  * @param {object|null} args.regionSalary  data.regionSalary (region_salary.json)
  * @param {object|null} args.sectorSalary  data.sectorSalary (sector_salary.json)
  * @param {object|null} args.payroll  data.payroll (payroll.json), unmodified
+ * @param {object|null} [args.own]  the reader's own payroll (`payrollWithRelief`)
  * @param {string} [args.today]  `view/freshness.js#sofiaDay`, "" at build
  * @param {{basis:'net'|'gross', amounts:Array<number|null|undefined>}} [args.pay]
  * @param {'bg'|'en'} args.lang  which language the областите are sorted in
@@ -545,16 +582,22 @@ export function salaryAverages({
   regionSalary,
   sectorSalary,
   payroll,
+  own = payroll,
   today = "",
   pay = null,
   lang,
 }) {
   const now = payrollShown(payroll, today);
   const params = payrollParams(now);
-  const own = pay ? netsOf({ basis: pay.basis, amounts: [pay.amounts?.[0]] }, now)[0] : null;
+  const typed = { basis: pay?.basis, amounts: [pay?.amounts?.[0]] };
+  const contract =
+    own === payroll
+      ? typed
+      : { basis: "gross", amounts: [salaryPayslip({ payroll: own, today, pay })?.gross] };
+  const mine = pay ? netsOf(contract, now)[0] : null;
   const row = (gross) => {
     const net = bgNetSalary(gross, params).net;
-    return { gross, net, gap: own ? wageGap(own, net) : null };
+    return { gross, net, gap: mine ? wageGap(mine, net) : null };
   };
 
   const regions = regionOptions(regionSalary, null, lang)

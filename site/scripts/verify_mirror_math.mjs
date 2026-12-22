@@ -723,6 +723,8 @@ test("payrollParams maps the published payroll.json into the math params", () =>
     incomeTaxRate: 0.1,
     maxInsurable: 2111.64,
     minWageGross: 620.2,
+    // Nobody's until a reader of /salary/ says it is theirs.
+    taxRelief: 0,
   });
 });
 

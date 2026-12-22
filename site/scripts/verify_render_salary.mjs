@@ -617,6 +617,49 @@ test(
   }
 );
 
+test(
+  "a tick for a TELK decision lowers the tax, says by how much, and is kept nowhere",
+  { skip },
+  async () => {
+    const taxRules = await shipped("payroll_tax_rules");
+    const law = shownLaw();
+    const row = taxRules.disability_relief
+      .filter((r) => r.from_income_year <= law.effective_year)
+      .at(-1);
+    const plain = bgPayrollBreakdown(1500, payrollParams(law));
+    const eased = bgPayrollBreakdown(1500, { ...payrollParams(law), taxRelief: row.month_eur });
+    const saved = round2(plain.tax - eased.tax);
+    for (const [route, lang] of [
+      ["/salary/", "bg"],
+      ["/en/salary/", "en"],
+    ]) {
+      await withApp(async (page, errors) => {
+        await page.locator("#salPay").fill("1500");
+        const before = flat(await page.locator("#payslip").innerText());
+        assert.equal(await answered(page), plain.net);
+        assert.equal(await page.locator("#payslip [data-of='relief']").count(), 0);
+
+        const tick = page.getByRole("checkbox", { name: t(COPY.salTelk, lang) });
+        await tick.check();
+        assert.equal(await answered(page), eased.net);
+        const said = t(COPY.salTelkTax, lang, {
+          less: euro(saved, lang, Number.isInteger(saved) ? 0 : 2),
+          per: t(COPY.salPerMonth, lang),
+        });
+        assert.ok(flat(await page.locator("#calc .show").innerText()).includes(flat(said)));
+        const act = page.locator("#payslip [data-of='relief'] a");
+        assert.equal(await act.getAttribute("href"), row.source.source_url);
+        const kept = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+        assert.doesNotMatch(kept, /telk|relief/i, "a tick about health was stored");
+
+        await tick.uncheck();
+        assert.equal(flat(await page.locator("#payslip").innerText()), before);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      }, route);
+    }
+  }
+);
+
 test("each source line opens, for each figure, the act that prints it", { skip }, async () => {
   // Three acts stand under one table. Beside the wrong figure a real issue of
   // the gazette is a citation nobody can confirm.

@@ -17,6 +17,7 @@ import assert from "node:assert/strict";
 
 import {
   payRules,
+  payrollWithRelief,
   rulesChange,
   salaryAverages,
   salaryCitations,
@@ -47,6 +48,7 @@ const PAYROLL = (() => {
 })();
 const REGIONS = published("region_salary");
 const SECTORS = published("sector_salary");
+const RELIEF = published("payroll_tax_rules")?.disability_relief;
 
 const r2 = (x) => Math.round(x * 100) / 100;
 const gross = (amount) => ({ basis: "gross", amounts: [amount] });
@@ -354,6 +356,45 @@ test("what changes is the same contract's take-home under both sets, with its re
 
   assert.equal(change(3000, twoSets(), "2027-01-01"), null);
   assert.equal(change(null), null);
+});
+
+test("a relief for lost working capacity is each set's own year's, and only when asked for", () => {
+  if (!PAYROLL || !RELIEF) return;
+  const today = "2026-12-22";
+  const own = payrollWithRelief({ payroll: twoSets(), relief: RELIEF, on: true });
+  const off = payrollWithRelief({ payroll: twoSets(), relief: RELIEF, on: false });
+  const slip = (payroll, old) =>
+    salaryPayslip({ payroll: payRules({ payroll, today, old }).payroll, today, pay: gross(1500) });
+
+  assert.deepEqual(off, twoSets(), "nobody asked for it");
+  // 660 лв. of the act of 2007 until New Year, and the 440 € of the one of 2026.
+  assert.deepEqual([slip(own, true).relief, slip(own, true).reliefTax], [337.45, 33.74]);
+  assert.deepEqual([slip(own, false).relief, slip(own, false).reliefTax], [440, 44]);
+  assert.equal(slip(own, false).net, r2(slip(off, false).net + 44));
+  // Each cited to its own act, and nobody else's table has the line.
+  const sources = (payroll) => salarySources(salaryCitations(payroll)).payslip.map((e) => e.of);
+  assert.ok(sources(payRules({ payroll: own, today, old: true }).payroll).includes("relief"));
+  assert.ok(!sources(off).includes("relief"));
+  // The same contract gains the difference of the two years on 1 January.
+  assert.equal(rulesChange({ payroll: own, today, gross: 1500 }).diff, 10.26);
+});
+
+test("a reader with the relief is held against an average by their contract", () => {
+  if (!PAYROLL || !RELIEF || !REGIONS || !SECTORS) return;
+  const own = payrollWithRelief({ payroll: PAYROLL, relief: RELIEF, on: true });
+  const against = (payroll, over, pay) =>
+    salaryAverages({
+      regionSalary: REGIONS,
+      sectorSalary: SECTORS,
+      payroll,
+      pay,
+      lang: "bg",
+      ...over,
+    }).sectors.rows;
+  const plain = against(PAYROLL, {}, gross(1500));
+  assert.deepEqual(against(PAYROLL, { own }, gross(1500)), plain);
+  const take = salaryPayslip({ payroll: own, pay: gross(1500) }).net;
+  assert.deepEqual(against(PAYROLL, { own }, net(take)), plain);
 });
 
 test("the rates served before a pay is typed are the payload's at build", () => {

@@ -20,6 +20,7 @@ from vyarno_pipeline.sources import dv
 from vyarno_pipeline.tax_rules import (
     BG_CHILD_RELIEF_TABLE,
     BG_CONTRACTS_TABLE,
+    BG_DISABILITY_RELIEF_TABLE,
     build_tax_rules_payload,
     cited_acts,
 )
@@ -88,6 +89,36 @@ def test_the_relief_for_money_paid_is_the_quoted_sums_and_starts_with_its_act() 
     published = {y["income_year"]: y for y in _payload()["child_relief"]["years"]}
     assert "spending" not in published[2026]
     assert published[2027]["spending"]["children_eur"] == [2000.0, 4000.0, 6000.0]
+
+
+def test_the_relief_for_lost_capacity_is_the_sums_the_two_acts_print() -> None:
+    """Both quotes print the year's sums first and the month's after them."""
+    lev, *euro = BG_DISABILITY_RELIEF_TABLE
+    assert re.findall(r"(\d+) лв\.", lev["act"]["quote"]) == [
+        str(int(lev[k])) for k in ("year_bgn", "month_bgn")
+    ]
+    printed = _euros(euro[0]["act"]["quote"])
+    assert printed == [e["year_eur"] for e in euro] + [e["month_eur"] for e in euro]
+    # Each sum beside its own year, and the last of them open-ended.
+    years = re.findall(r"(?:за|от) (20\d\d) г", euro[0]["act"]["quote"])
+    assert years == 2 * [str(e["from_income_year"]) for e in euro]
+
+
+@pytest.mark.parametrize(
+    ("as_of", "rows"),
+    [
+        # Before the act was printed nothing may know the higher sums.
+        (date(2026, 9, 1), [(2008, 337.45)]),
+        (TODAY, [(2008, 337.45), (2027, 440.0), (2028, 555.0), (2029, 675.0)]),
+        (date(2028, 3, 1), [(2028, 555.0), (2029, 675.0)]),
+        (date(2031, 3, 1), [(2029, 675.0)]),
+    ],
+)
+def test_the_relief_in_force_leads_and_the_printed_ones_follow(
+    as_of: date, rows: list[tuple[int, float]]
+) -> None:
+    published = build_tax_rules_payload(as_of)["disability_relief"]
+    assert [(r["from_income_year"], r["month_eur"]) for r in published] == rows
 
 
 @pytest.mark.parametrize("entry", BG_CONTRACTS_TABLE, ids=lambda e: str(e["effective_year"]))
@@ -209,6 +240,21 @@ SPOILED = {
     ),
     "a rule on money paid whose act was not opened": (
         lambda p: _year(p, 1)["spending"]["rules"]["mixed"].pop("source_url"),
+        "did not open the act",
+    ),
+    "a digit out of place in the relief for lost capacity": (
+        lambda p: p["disability_relief"][1].__setitem__("month_eur", 404.0),
+        "are not the same relief",
+    ),
+    "two years of that relief exchanged": (
+        lambda p: (
+            p["disability_relief"][1].update(year_eur=6660.0, month_eur=555.0)
+            or p["disability_relief"][2].update(year_eur=5280.0, month_eur=440.0)
+        ),
+        "two years are exchanged",
+    ),
+    "a relief for lost capacity whose act was not opened": (
+        lambda p: p["disability_relief"][0]["source"].pop("source_url"),
         "did not open the act",
     ),
     "a missing income year": (

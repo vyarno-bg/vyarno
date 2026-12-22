@@ -2082,6 +2082,32 @@ def _validate_spending(year: dict) -> None:
         )
 
 
+def _validate_disability_relief(rows: list[dict]) -> None:
+    """The relief of чл. 18, whose year and month the act prints side by side.
+
+    Every act since 2007 has it for a year and for a month, and twelve of the
+    one are the other: a digit out of place in either breaks the pair, and two
+    years in each other's place break the order.
+    """
+    where = "relief for lost working capacity"
+    starts = [r["from_income_year"] for r in rows]
+    if not rows or starts != sorted(set(starts)):
+        raise ValidationError(f"{where}: rows from {starts}, not one after another.")
+    for row in rows:
+        _opened(row["source"], f"{where} from {row['from_income_year']}")
+        if abs(12 * row["month_eur"] - row["year_eur"]) > _MONTHS_OFF_EUR:
+            raise ValidationError(
+                f"{where} from {row['from_income_year']}: {row['year_eur']} € a year and "
+                f"{row['month_eur']} € a month are not the same relief, and the act prints both."
+            )
+    months = [r["month_eur"] for r in rows]
+    if months[0] <= 0 or months != sorted(months):
+        raise ValidationError(
+            f"{where}: {months} € a month. No act has lowered it, so two years are exchanged "
+            f"or чл. 18 has to be read again."
+        )
+
+
 def _validate_contracts(block: dict, rates: dict, where: str) -> None:
     """One year's rules for a fee, held to the payroll set in force on its day."""
     _opened(block["amounts_source"], where)
@@ -2141,6 +2167,7 @@ def validate_tax_rules(payload: dict, payroll: dict) -> None:
             _validate_spending(year)
     for key, cite in relief["rules"].items():
         _opened(cite, f"child relief, «{key}»")
+    _validate_disability_relief(payload["disability_relief"])
 
     _validate_contracts(payload, payroll, "contracts")
     following = payload.get("next")

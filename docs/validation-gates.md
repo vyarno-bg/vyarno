@@ -537,7 +537,9 @@ quarter's tax, so the three have to agree to the cent each act rounds to. An
 income year is claimed from the employer inside itself and by a return in the
 next one. The relief for money paid is printed once, so it is held to its own
 shape: the same amount for each child, and less than the relief that needs no
-paper. A fee's shares are held to the contributions `payroll.json` publishes
+paper. The relief for lost working capacity is printed for a year and for a month,
+so twelve of the one are the other, and no later year may be under an earlier one.
+A fee's shares are held to the contributions `payroll.json` publishes
 for the same day, `next` included, and a set in one file and not in the other
 stops the run: on 1 January one page would move and the other stay. Every rule
 and sum carries the link of an act this run opened.

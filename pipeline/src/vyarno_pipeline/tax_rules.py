@@ -1,8 +1,9 @@
-"""Two sets of tax rules a household files under: child relief and three contracts.
+"""The tax rules a household files under: two reliefs and three contracts.
 
 What a parent takes off the year's tax for their children, by the year the income
-was earned in, and what the acts take out of a fee paid under a civil contract or
-to somebody self-employed. No feed publishes any of it, so this is a dated table
+was earned in; what comes off a salary's taxable base for somebody with half or
+more of their working capacity gone; and what the acts take out of a fee paid
+under a civil contract or to somebody self-employed. No feed publishes any of it, so this is a dated table
 like `payroll.py`'s, written to `payroll_tax_rules.json` by the payroll arm.
 
 `docs/sources/tax-rules.md` holds every rule with its article and its words, and
@@ -190,6 +191,44 @@ CHILD_RELIEF_RULES: dict[str, dict[str, Any]] = {
     },
 }
 
+# What comes off the taxable base of somebody who has lost 50% or more of their
+# working capacity by a decision in force, from the year given until the next row's. The
+# act prints a year and a month of it, and the month is what an employer takes off
+# every payslip. **To add a year: one entry**, where an act amends чл. 18.
+_ZDDFL_18 = {
+    **_ZDDFL_2026,
+    "provision": "ЗДДФЛ чл. 18, изм. от 1.01.2027 г.",
+    "quote": (
+        "„съответно с 5280 евро – за 2027 г., с 6660 евро – за 2028 г. и с 8100 евро – от "
+        "2029 г.“. 2. В ал. 2 думите „с 660 лв.“ се заменят със „съответно с 440 евро – за "
+        "2027 г., с 555 евро – за 2028 г. и с 675 евро – от 2029 г.“."
+    ),
+}
+BG_DISABILITY_RELIEF_TABLE: list[dict[str, Any]] = [
+    {
+        "from_income_year": 2008,
+        "year_bgn": 7920.0,
+        "month_bgn": 660.0,
+        "act": {
+            "dv_material_id": 4611,
+            "provision": "ЗДДФЛ чл. 18",
+            "gazette_issue": 113,
+            "gazette_date": date(2007, 12, 28),
+            "quote": (
+                "с 50 и с над 50 на сто намалена работоспособност, определена с влязло в сила "
+                "решение на компетентен орган, се намалява със 7920 лв., включително за годината "
+                "на настъпване на неработоспособността и за годината на изтичане срока на "
+                "валидност на решението. (2) Месечната данъчна основа по чл. 42, ал. 2 за доходи "
+                "от трудови правоотношения на лица с 50 и с над 50 на сто намалена "
+                "работоспособност се намалява с 660 лв."
+            ),
+        },
+    },
+    {"from_income_year": 2027, "year_eur": 5280.0, "month_eur": 440.0, "act": _ZDDFL_18},
+    {"from_income_year": 2028, "year_eur": 6660.0, "month_eur": 555.0, "act": _ZDDFL_18},
+    {"from_income_year": 2029, "year_eur": 8100.0, "month_eur": 675.0, "act": _ZDDFL_18},
+]
+
 # **To add a year: one entry**, from чл. 9 of the promulgated ЗБДОО. Read its
 # closing provisions for a change to КСО чл. 4, 6 or 157 first.
 BG_CONTRACTS_TABLE: list[dict[str, Any]] = [
@@ -267,6 +306,13 @@ def child_relief_years(as_of: date) -> list[dict[str, Any]]:
     return still_open or printed[-1:]
 
 
+def disability_relief_rows(as_of: date) -> list[dict[str, Any]]:
+    """The row in force on `as_of` and every printed one after it."""
+    printed = [e for e in BG_DISABILITY_RELIEF_TABLE if e["act"]["gazette_date"] <= as_of]
+    begun = [e for e in printed if e["from_income_year"] <= as_of.year]
+    return printed[len(begun) - 1 :]
+
+
 def _windows(income_year: int) -> tuple[date, date, date, date, date]:
     """The act's days for one income year: чл. 49, ал. 4 and 6, and чл. 53, ал. 1."""
     after = income_year + 1
@@ -300,6 +346,7 @@ def cited_acts(as_of: date) -> list[dict[str, Any]]:
         *(e["act"] for e in years),
         *(cite for s in spending for cite in (s["act"], *s["rules"].values())),
         *CHILD_RELIEF_RULES.values(),
+        *(e["act"] for e in disability_relief_rows(as_of)),
         *contracts,
         _EXPENSES_ACT,
     ]
@@ -338,6 +385,23 @@ def _relief(entry: dict[str, Any], verified: dict[int, dict[str, Any]] | None) -
     }
 
 
+def _disability(
+    entry: dict[str, Any], verified: dict[int, dict[str, Any]] | None
+) -> dict[str, Any]:
+    """What comes off the base from one income year on, in euro, as the act rounds it."""
+
+    def eur(period: str) -> float:
+        lev = entry.get(f"{period}_bgn")
+        return entry[f"{period}_eur"] if lev is None else round(lev / BGN_PER_EUR, 2)
+
+    return {
+        "from_income_year": entry["from_income_year"],
+        "year_eur": eur("year"),
+        "month_eur": eur("month"),
+        "source": _act_citation(entry["act"], "the relief for lost working capacity", verified),
+    }
+
+
 def _contracts(entry: dict[str, Any], verified: dict[int, dict[str, Any]] | None) -> dict[str, Any]:
     """One year's rules for a fee, the same shape for `next`.
 
@@ -369,8 +433,8 @@ def build_tax_rules_payload(
     """Assemble `payroll_tax_rules.json` for the rules in force on `as_of`.
 
     `next` is the following contracts entry in the same shape, once the table
-    holds one, so the page changes over on the reader's own date. Child relief is
-    outside both: see the module docstring.
+    holds one, so the page changes over on the reader's own date. The two reliefs
+    are outside both: see the module docstring.
     """
     following = next_entry(as_of)
     return {
@@ -390,6 +454,7 @@ def build_tax_rules_payload(
                 for key, cite in CHILD_RELIEF_RULES.items()
             },
         },
+        "disability_relief": [_disability(e, verified) for e in disability_relief_rows(as_of)],
         "sources": [
             _act_citation(_EXPENSES_ACT, "the recognised expenses", verified),
             *({"provision": p, "source_url": url} for p, url in _CONTRACT_PAGES),
@@ -398,7 +463,9 @@ def build_tax_rules_payload(
             "Child relief under ЗДДФЛ чл. 22в and 22г, taken off the year's taxable "
             "base and worth 10% of it, by the year the income was earned in, with "
             "the days it is claimed on, and under чл. 22ж the most that comes off "
-            "for money paid for the child; and what a fee pays under a civil contract "
+            "for money paid for the child; what comes off the base under чл. 18 for "
+            "somebody with 50% or more of their working capacity gone, by the year it "
+            "starts from; and what a fee pays under a civil contract "
             "or to somebody self-employed: recognised expenses of 25%, each side's "
             "contributions and the self-employed minimum. The ceiling, the minimum "
             "wage and the tax are payroll.json's. Transcribed from the acts in "

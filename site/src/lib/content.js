@@ -4114,6 +4114,14 @@ export const COPY = {
     bg: "От {from} минималната заплата става {gross} бруто и на ръка е с {diff} повече.",
     en: "From {from} the minimum wage is {gross} gross, which is {diff} more in hand.",
   },
+  salTelk: {
+    bg: "Имам решение от ТЕЛК с 50% или повече",
+    en: "I have a TELK disability decision of 50% or more",
+  },
+  salTelkTax: {
+    bg: "Решението от ТЕЛК сваля данъка с {less} {per}. Ако работодателят още не го смята така, дай му копие.",
+    en: "The TELK decision takes {less} off the tax {per}. If your employer does not work it out this way yet, give them a copy.",
+  },
   salPeriodK: { bg: "Сумите са за", en: "Amounts for" },
   salPerMonth: { bg: "на месец", en: "a month" },
   salPerYear: { bg: "на година", en: "a year" },
@@ -4221,6 +4229,10 @@ export const COPY = {
   salRowDeduct: { bg: "Удържано общо", en: "Taken out in all" },
   salRowNet: { bg: "На ръка", en: "Take-home" },
   salTaxOn: { bg: "върху {taxable} след осигуровките", en: "on the {taxable} after contributions" },
+  salTaxOnRelief: {
+    bg: "върху {taxed}: {taxable} след осигуровките минус {relief} облекчение",
+    en: "on {taxed}: the {taxable} after contributions less {relief} of relief",
+  },
   salCapped: {
     bg: "осигуровките са само върху първите {cap}",
     en: "contributions are only on the first {cap}",
@@ -4237,6 +4249,7 @@ export const COPY = {
   salOfHealth: { bg: "лекар и болница", en: "doctor and hospital" },
   salOfCeiling: { bg: "границата от {cap}", en: "the {cap} limit" },
   salOfTax: { bg: "данък", en: "tax" },
+  salOfRelief: { bg: "облекчение", en: "relief" },
   salOfAccident: { bg: "злополуки на работа", en: "accidents at work" },
   salActKso6: { bg: "КСО, чл. 6", en: "Social Insurance Code, art. 6" },
   salActKso157: { bg: "КСО, чл. 157", en: "Social Insurance Code, art. 157" },

@@ -237,14 +237,14 @@ export const PAYLOADS = Object.freeze(
     {
       key: "taxRules",
       file: "payroll_tax_rules",
-      pages: ["taxback", "contracts"],
+      pages: ["salary", "taxback", "contracts"],
       // Written by the payroll refresh and lapsing with the same budget act.
       cadenceDays: 366,
       lapsesAfter: (p) => p?.next?.effective_to ?? p?.effective_to ?? null,
       name: { bg: "Данък за децата и хонорарите", en: "Tax on fees and relief for children" },
       feeds: {
-        bg: "колко данък ти се връща за децата и какво остава от хонорар",
-        en: "how much tax you get back for children and what is left of a fee",
+        bg: "колко данък ти се връща за децата, какво остава от хонорар и облекчението с решение от ТЕЛК",
+        en: "how much tax you get back for children, what is left of a fee and the relief with a TELK decision",
       },
       refPeriod: newestSetYear,
     },
