@@ -129,11 +129,19 @@ and which one depends on how much of the next set is promulgated.
 ЗБДОО and ЗБНЗОК are re-enacted every year and are promulgated in the second
 half of December, so every 1 January is the same job on the same deadline.
 `payroll.py#calendar_gap` says when it is owed: `freshness-check.yml` prints it
-every Monday from 15 December while the table has no entry for the coming year,
-and from 1 January `test_payroll.py` fails the required pipeline check on every
-pull request, the data refreshes included, until one exists. That red is the
-design. The alternative is a table that quietly computes this year's pay under
-an act whose own text ended on 31 December.
+every Monday from 15 December while the table has no entry for the coming year.
+From 1 January three things say it. The site marks every payroll figure as out
+of date (`payloads.js#lapsesAfter`), so no reader is quietly given this year's
+pay under an act whose own text ended on 31 December. The Monday check stays
+red. And CI's `calendar` job, `pytest -m calendar`, is red on every pull request.
+
+**None of the three stops a merge, and that is deliberate.** The entry waits on
+a parliament and on a person; inflation, unemployment and a fix to the site wait
+on neither. As a required check the same assertion holds every other figure back
+until it is stale too, over the one that already says it is late.
+
+An entry added in December reaches the payload as `next` and applies on its own
+day, so on 1 January nothing is owed and nothing has to run.
 
 1. **Find the acts in ДВ, and read only what is printed.** An issue's contents
    are at `https://dv.parliament.bg/DVWeb/materiali.faces?idObj=<n>`, with `n`
@@ -214,10 +222,12 @@ and conclude the pipeline is broken; the two are different faults with the
 same symptom.
 
 So the fetch retries once (`_get_page` in `sources/dv.py`), and the arm exits
-**4** on a network failure rather than 1. Exit 4 is the code `refresh.yml`
-documents as network/HTTP, and it is what tells the operator to wait for the
-schedule rather than to open the code, or to run `make refresh-local
-SOURCE=payroll` from an ordinary connection, which ДВ answers. The payroll arm was the only one of
+**4** on a network failure rather than 1: wait for the schedule rather than open
+the code, or run `make refresh-local SOURCE=payroll` from an ordinary
+connection, which ДВ answers. On a schedule that refusal ends as exit 5 and a
+green run with a warning, and the watcher says so once no run has read ДВ for
+longer than the schedule's own longest gap
+([`architecture.md`](../architecture.md) §"What starts a refresh"). The payroll arm was the only one of
 the eleven without that handler, so on 2026-10-29 a refusal surfaced as an
 unhandled traceback and exit 1 — the one code that says "the code is broken".
 `pipeline/tests/test_refresh_reliability.py` holds both: the exit code, and
@@ -228,8 +238,8 @@ carries a 366-day cadence because the table is legislative, so a refused fetch
 leaves the last good payload in place and the freshness check silent. The arm
 is due on the last four days of a month and again twice a day on the first
 three of the next, because the boundary is statutory and a single refused run
-on the 31st would otherwise wait four weeks for its retry. It fails loudly
-rather than publishing a half-verified rate.
+on the 31st would otherwise wait four weeks for its retry. A run that reached ДВ
+and could not verify a rate is red and publishes nothing.
 
 The cadence has one exception, and it is the year. A payload whose newest
 parameter set is for a year that has ended is overdue from 1 January in Sofia

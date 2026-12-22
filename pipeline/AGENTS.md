@@ -40,8 +40,9 @@ written into a workflow is executed by nothing in this repository.
 `release_calendar.py` and
 `watch.py` are beside all of it rather than in it: when each upstream
 publishes, and the poll that catches a release (asked for every twenty minutes,
-delivered by GitHub hours apart). They read a timestamp and never a value, and they import **nothing outside the standard
-library** — the poll runs before the pipeline is installed.
+delivered by GitHub hours apart, and staying once it lands near a window). They
+read a timestamp and never a value, and they import **nothing outside the
+standard library** — the poll runs before the pipeline is installed.
 
 `audit_book.py` and `audit.py` stand outside it on purpose: they say again, by
 hand, which publisher's cell each published number is, and import none of the
@@ -120,9 +121,13 @@ correct data is a wrong formula, not a tight number.
 | `2` | input / transform error — wrong shape, missing data |
 | `3` | a validation gate failed |
 | `4` | network / HTTP error — upstream down, timeout, rate limit, БНБ TLS chain |
+| `5` | `--retry-network` only: the publisher answered none of three attempts |
 
 `refresh.yml` passes `--retry-network`, which runs an arm that exited 4 twice
-more, minutes apart. A run by hand does not: it meets the failure once.
+more, minutes apart. A run by hand does not: it meets the failure once, as 4.
+With the flag, 4 is left for what no later attempt cures (a 404, a certificate)
+and an outage is 5, which the workflow ends green on
+(`docs/architecture.md` §"What starts a refresh").
 
 ## Dated tables
 

@@ -12,6 +12,10 @@ reading the wall clock finds the morning's window closed and probes nothing.
 `sweep` takes `since` instead and does whatever came due after it: the windows
 `release_calendar.py` opened, and everything once a sweep instant has passed.
 
+**And a tick that lands near a window stays for it.** The next one may be ten
+hours away, so `stay` asks again every twenty minutes until the release it is
+waiting for has come or the window has closed, and starts the arm from here.
+
 **Nothing here decides anything about the data.** A probe reads a timestamp,
 never a value; the pipeline re-fetches from scratch and every gate runs as it
 always did. The worst a wrong probe can do is dispatch a refresh that finds
@@ -23,9 +27,11 @@ tick short enough to ask for every twenty minutes. stdlib only, and
 `test_release_calendar.py` holds it to that.
 
     python3 -m vyarno_pipeline.watch [--all] [--ticks JSON] [--repo PATH] [--cadence JSON]
+                                     [--last-run JSON] [--dispatch] [--stay]
 
-`--all` probes every upstream whatever is due, which is what a hand dispatch
-wants. `--ticks` is the watcher's own run history, which is where `since` comes
+`--dispatch` starts the arms, with the token in `GH_TOKEN`; without it they are
+only printed. `--all` probes every upstream whatever is due, which is what a
+hand dispatch wants. `--ticks` is the watcher's own run history, which is where `since` comes
 from. `--cadence` is `site/scripts/payload-cadence.mjs`'s table, which decides
 whose transient failures may be a warning (`backed`).
 """
@@ -35,23 +41,28 @@ from __future__ import annotations
 import argparse
 import http.client
 import json
+import os
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
+from typing import Any
 
 from vyarno_pipeline.release_calendar import (
     BACKSTOP,
     EUROSTAT_UPDATED,
     HTTP_LAST_MODIFIED,
+    LOCAL_SOURCES,
     WATCHED,
     Release,
     backstop_gap,
+    closing,
     payload_stems,
     releases_due,
     sweep_due,
@@ -87,6 +98,15 @@ HOST_REFUSALS = 2
 # get through. Six hours is one run early in НСИ's four-hour band and one
 # after it closes, where a day apart reads a morning's release a day late.
 BLIND_EVERY = timedelta(hours=6)
+
+# How a tick waits for a release: when a window is open or opens this soon, how
+# often it looks again, and when it leaves, inside GitHub's six hours for a job.
+# Over the ticks GitHub delivered on 1-21 December 2026 an 11:00 release is
+# found a median 6 hours late without this and 20 minutes with it, for about
+# two hours a day of a runner that is asleep.
+STAY_LEAD = timedelta(hours=3)
+STAY_EVERY = timedelta(minutes=20)
+STAY_MAX = timedelta(hours=5, minutes=15)
 
 # Statuses that say the upstream would not answer THIS request now, not that
 # the address is wrong: on 2026-11-18 НСИ sent one runner 403 for all seven
@@ -229,17 +249,48 @@ UNREAD_CONCLUSIONS = frozenset({"startup_failure", "cancelled", "skipped"})
 FAILED_RUN_RETRIES = 3
 
 
+# An arm whose publisher did not answer is started again this long after it last
+# ran, once every probe of it gets through: НСИ can answer a HEAD and refuse the
+# connector, and its own 503 asks to be left alone for five minutes.
+OWED_EVERY = timedelta(hours=1)
+
+
 def _instant(stamp: str) -> datetime:
     return datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(UTC)
 
 
-def clock_of(runs: list[dict[str, str]]) -> str | None:
+def _read(run: dict[str, Any]) -> bool:
+    """Did this run read its upstream? A red one did: it read what it died on.
+
+    `unanswered` is a green run of `refresh.yml` whose publisher gave it
+    nothing, so its hour says when we asked and never when we last looked.
+    """
+    return run.get("conclusion") not in UNREAD_CONCLUSIONS and not run.get("unanswered")
+
+
+def silent_since(runs: list[dict[str, Any]]) -> datetime | None:
+    """When the publisher stopped answering this arm, None where it has not.
+
+    The oldest of the unanswered runs at the head of the list. A run queued or
+    running ends the streak: it is the next attempt, and it is already asking.
+    """
+    first = None
+    for run in runs:
+        if run.get("conclusion") in UNREAD_CONCLUSIONS:
+            continue
+        if not run.get("unanswered"):
+            break
+        first = _instant(run["created_at"])
+    return first
+
+
+def clock_of(runs: list[dict[str, Any]]) -> str | None:
     """Which of an arm's runs counts as the last time it read its upstream.
 
     `runs` is newest first, as `watch.yml` reads them off the API. Returns that
     run's `created_at`, or None where nothing has read this upstream yet.
     """
-    read = [run for run in runs if run.get("conclusion") not in UNREAD_CONCLUSIONS]
+    read = [run for run in runs if _read(run)]
     if not read:
         return None
     # No conclusion yet: queued or running, so it is reading the upstream now.
@@ -261,38 +312,75 @@ RED_GRACE = timedelta(hours=24)
 # December 2026), so an arm is overdue only this long past its longest gap.
 BACKSTOP_GRACE = timedelta(days=3)
 
+# An outage is said once, when it has cost a release, and then weekly: it ends
+# when the publisher ends it, and a daily red nobody can act on is one muted.
+OUTAGE_REMIND = timedelta(days=7)
+
 # A standing alarm fails one tick a day, the first after 05:40 UTC, and the
 # tick after anything new. The hicp arm is red for weeks every winter while
 # Eurostat's weights lag its rates, and an alert on every tick is one muted.
 REMIND_HOURS = (5,)
 
 
-def _said(run: dict[str, str]) -> str:
+def _said(run: dict[str, Any]) -> str:
     """What `watch.yml` read off the run's log, as one line no runner parses."""
     said = " ".join(str(run.get("error") or "").split()).replace("::", ": :")
     where = run.get("html_url") or ""
     return "".join((f" Last error: {said}." if said else "", f" {where}" if where else ""))
 
 
+def _outage(source: str, runs: list[dict[str, Any]], now: datetime) -> tuple[datetime, str] | None:
+    """The publisher has stopped answering this arm and the release is late.
+
+    Late is the arm's window running out with nothing read since the silence
+    began, or its backstop's longest gap where nothing is watched. Until then
+    an outage is a warning in a green tick: no figure is late, nothing here is
+    broken, and the watcher is already asking on every tick.
+    """
+    silent = silent_since(runs)
+    if silent is None:
+        return None
+    shut = [release.ran_out(silent, now) for release in WATCHED.get(source, ())]
+    late = [at for at in shut if at]
+    green = next((run for run in runs if run.get("conclusion") == "success" and _read(run)), None)
+    if green and source in BACKSTOP:
+        late.append(_instant(green["created_at"]) + backstop_gap(source, now.year) + BACKSTOP_GRACE)
+    since = max(min(late), silent + RED_GRACE) if late else now + RED_GRACE
+    if since > now:
+        return None
+    newest = next(run for run in runs if run.get("unanswered"))
+    at_home = (
+        f" If their site opens in your browser it is GitHub's machines they refuse, and "
+        f"`make refresh-local SOURCE={source}` asks from yours."
+        if source in LOCAL_SOURCES
+        else ""
+    )
+    return (
+        since + (now - since) // OUTAGE_REMIND * OUTAGE_REMIND,
+        f"refresh-{source}: its publisher has not answered since {silent.isoformat()} and the "
+        f"release due by now is late. Nothing here needs mending: the arm starts on the first "
+        f"tick that gets an answer.{at_home}{_said(newest)}",
+    )
+
+
 def arm_alarms(
-    last_runs: dict[str, list[dict[str, str]]], now: datetime, since: datetime | None
+    last_runs: dict[str, list[dict[str, Any]]], now: datetime, since: datetime | None
 ) -> dict[str, list[str]]:
     """Which arms need a person, split by whether this tick is the one that says so.
 
-    Three conditions, each naming the arm: its newest runs are red as many
-    times as `clock_of` retries; its newest run has been red for `RED_GRACE`
-    with nothing turning it green; or it has no green run inside the longest
-    gap its backstop leaves. `raise` fails the tick, `standing` is a warning.
+    Three conditions on the runs that read their upstream, each naming the arm:
+    the newest are red as many times as `clock_of` retries; the newest has been
+    red for `RED_GRACE` with nothing turning it green; or none is green inside
+    the longest gap the backstop leaves. An arm whose publisher is silent is
+    judged by `_outage` in place of the third. `raise` fails the tick,
+    `standing` is a warning.
     """
     remind = since is None or sweep_due(since, now, REMIND_HOURS)
     alarms: dict[str, list[str]] = {"raise": [], "standing": []}
     for source, runs in sorted(last_runs.items()):
-        done = [
-            run
-            for run in runs or []
-            if run.get("conclusion") is not None and run.get("conclusion") not in UNREAD_CONCLUSIONS
-        ]
-        greens = [run for run in runs or [] if run.get("conclusion") == "success"]
+        runs = runs or []
+        done = [run for run in runs if run.get("conclusion") is not None and _read(run)]
+        greens = [run for run in done if run.get("conclusion") == "success"]
         reds = next(
             (i for i, run in enumerate(done) if run.get("conclusion") == "success"), len(done)
         )
@@ -311,7 +399,10 @@ def arm_alarms(
                     f"refresh-{source}: red since {first.isoformat()} and nothing has "
                     f"turned it green.{_said(done[0])}",
                 )
-        if found is None and greens and source in BACKSTOP:
+        daily = remind
+        if found is None and silent_since(runs):
+            found, daily = _outage(source, runs, now), since is None
+        elif found is None and greens and source in BACKSTOP:
             limit = backstop_gap(source, now.year) + BACKSTOP_GRACE
             green = _instant(greens[0]["created_at"])
             if now - green > limit:
@@ -322,11 +413,11 @@ def arm_alarms(
                 )
         if found:
             fresh = since is not None and since < found[0] <= now
-            alarms["raise" if remind or fresh else "standing"].append(found[1])
+            alarms["raise" if daily or fresh else "standing"].append(found[1])
     return alarms
 
 
-def last_attempt(last_runs: dict[str, list[dict[str, str]]], source: str) -> datetime:
+def last_attempt(last_runs: dict[str, list[dict[str, Any]]], source: str) -> datetime:
     """When this arm last started at all, red, green or still running."""
     for run in last_runs.get(source) or []:
         if run.get("conclusion") not in UNREAD_CONCLUSIONS and run.get("created_at"):
@@ -335,7 +426,7 @@ def last_attempt(last_runs: dict[str, list[dict[str, str]]], source: str) -> dat
 
 
 def last_read(
-    repo: Path, source: str, last_runs: dict[str, list[dict[str, str]]] | None
+    repo: Path, source: str, last_runs: dict[str, list[dict[str, Any]]] | None
 ) -> datetime:
     """When this arm last fetched its upstream — which is what a marker beats.
 
@@ -386,52 +477,78 @@ def last_read(
 LOOKED_CONCLUSIONS = frozenset({"success", "failure"})
 
 
-def previous_tick(ticks: list[dict[str, str]]) -> datetime:
-    """When the watcher last looked, from its own runs, newest first.
+def _staying(tick: dict[str, str]) -> bool:
+    """Is this scheduled tick still running? Then it looked, and it is waiting for a window."""
+    return tick.get("conclusion") is None and tick.get("event") == "schedule"
 
-    The epoch where none of them finished: nothing has looked, so everything
-    is due.
+
+def previous_tick(ticks: list[dict[str, str]]) -> datetime:
+    """When the watcher last looked, from the runs before this one, newest first.
+
+    The epoch where none of them did: nothing has looked, so everything is due.
     """
     for tick in ticks:
-        if tick.get("conclusion") in LOOKED_CONCLUSIONS and tick.get("created_at"):
+        looked = tick.get("conclusion") in LOOKED_CONCLUSIONS or _staying(tick)
+        if looked and tick.get("created_at"):
             return _instant(tick["created_at"])
     return EPOCH
+
+
+def stay_from(ticks: list[dict[str, str]], now: datetime) -> datetime:
+    """When this tick may start waiting: at once, or once the tick that is waiting must stop."""
+    others = [_instant(tick["created_at"]) + STAY_MAX for tick in ticks if _staying(tick)]
+    return max([now, *others])
 
 
 def sweep(
     repo: Path,
     now: datetime,
     watch_all: bool,
-    last_runs: dict[str, str] | None,
+    last_runs: dict[str, list[dict[str, Any]]] | None,
     cadence: dict[str, int] | None = None,
     since: datetime | None = None,
-) -> dict[str, object]:
+    lead: timedelta = timedelta(0),
+) -> dict[str, Any]:
     """Probe every upstream that came due and report which arms the release moved past.
 
     `since` is the last tick that looked: every window open after it is probed,
     and every upstream once a sweep instant has passed. Without one, only the
-    windows open at `now` are, which is a hand run with no history.
+    windows open at `now` are, which is a hand run with no history. `lead`
+    counts a window that opens this soon as open, for a tick about to wait for it.
 
-    `failed` fails the tick; `refused` is a transient failure of an arm that
-    `backed` says freshness-check covers, and is a warning. Either way an arm
-    refused inside its own window is started unseen, `BLIND_EVERY` apart.
+    `failed` fails the tick; `refused` is a warning, for a transient failure of
+    an arm `backed` says freshness-check covers or of a host that is refusing
+    everyone else too. Either way an arm refused inside its own window is
+    started unseen, `BLIND_EVERY` apart.
+
+    An arm whose publisher did not answer its last run is owed one: it is
+    probed on every tick, window or not, and started when every probe gets
+    through, whatever the markers say.
     """
     everything = watch_all or (since is not None and sweep_due(since, now))
-    watching = WATCHED if everything else releases_due(now, since)
-    refresh: list[dict[str, str]] = []
+    owed = {source for source in WATCHED if silent_since((last_runs or {}).get(source) or [])}
+    watching = (
+        WATCHED
+        if everything
+        else releases_due(now + lead, since) | {source: WATCHED[source] for source in owed}
+    )
+    refresh: list[dict[str, Any]] = []
     failed: list[str] = []
     refused: list[str] = []
     refusals: dict[str, int] = {}
+    markers: dict[str, str] = {}
     probed = 0
 
     for source, releases in sorted(watching.items()):
         ours = last_read(repo, source, last_runs)
         newest: tuple[datetime, Release] | None = None
         unseen: list[Release] = []
+        answered = 0
         for release in releases:
             host = _host(release.url)
+            down = refusals.get(host, 0) >= HOST_REFUSALS
             try:
-                if refusals.get(host, 0) >= HOST_REFUSALS:
+                if down:
                     raise ProbeError(
                         f"{release.label}: not asked, {host} refused the "
                         f"{HOST_REFUSALS} requests before it",
@@ -443,7 +560,7 @@ def sweep(
                 if err.transient:
                     refusals[host] = refusals.get(host, 0) + 1
                     unseen.append(release)
-                if err.transient and backed(source, cadence):
+                if err.transient and (down or backed(source, cadence)):
                     print(f"  REFUSED {err}", file=sys.stderr)
                     refused.append(release.label)
                 else:
@@ -451,6 +568,8 @@ def sweep(
                     failed.append(release.label)
                 continue
             refusals[host] = 0
+            markers[release.label] = marker.isoformat()
+            answered += 1
             ahead = marker > ours
             print(
                 f"  {source}: {release.label} — upstream {marker.isoformat()}, "
@@ -459,15 +578,28 @@ def sweep(
             )
             if ahead and (newest is None or marker > newest[0]):
                 newest = (marker, release)
-        if newest:
+        attempt = last_attempt(last_runs or {}, source)
+        all_answered = answered == len(releases)
+        if source in owed and now - attempt < OWED_EVERY:
+            print(
+                f"  {source}: did not answer at {attempt.isoformat()}, left alone", file=sys.stderr
+            )
+        elif newest and (all_answered or source not in owed):
             refresh.append(
                 {
                     "source": source,
                     "detected": f"{newest[1].label} published {newest[0].isoformat()}",
                 }
             )
+        elif source in owed and all_answered:
+            refresh.append(
+                {
+                    "source": source,
+                    "detected": f"{releases[0].label}: the publisher answers again, and did "
+                    f"not at {attempt.isoformat()}",
+                }
+            )
         elif unseen and last_runs is not None:
-            attempt = last_attempt(last_runs, source)
             blind = [release for release in unseen if release.due_between(attempt, now)]
             if blind and now - attempt >= BLIND_EVERY:
                 print(f"  {source}: refused inside its window — started unseen", file=sys.stderr)
@@ -476,6 +608,7 @@ def sweep(
                         "source": source,
                         "detected": f"{blind[0].label}: probe refused inside its release "
                         "window, so the arm reads without one",
+                        "unseen": True,
                     }
                 )
 
@@ -484,12 +617,136 @@ def sweep(
         "probed": probed,
         "failed": failed,
         "refused": refused,
+        "markers": markers,
         "since": since.isoformat() if since else None,
         "everything": everything,
     }
 
 
-def main(argv: list[str] | None = None, now: datetime | None = None) -> int:
+def start_arm(source: str, detected: str) -> None:
+    """Dispatch `refresh-<source>.yml` on the branch this runs from."""
+    api = os.environ.get("GITHUB_API_URL", "https://api.github.com")
+    request = urllib.request.Request(
+        f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/"
+        f"refresh-{source}.yml/dispatches",
+        data=json.dumps(
+            {"ref": os.environ["GITHUB_REF_NAME"], "inputs": {"detected": detected}}
+        ).encode("utf-8"),
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json",
+        },
+    )
+    for attempt in range(RETRIES + 1):
+        try:
+            urllib.request.urlopen(request, timeout=TIMEOUT).close()
+            return
+        except OSError:
+            if attempt == RETRIES:
+                raise
+            time.sleep(RETRY_WAIT)
+
+
+def start_arms(
+    refresh: list[dict[str, Any]],
+    last_runs: dict[str, list[dict[str, Any]]],
+    now: datetime,
+    start: Callable[[str, str], None],
+) -> list[str]:
+    """Start each arm and record the run. Returns those GitHub would not start.
+
+    One refused call must not take the arms after it down: their releases would
+    wait for the next tick GitHub deliver, which has been hours. An arm started
+    unseen is taken to have been refused as the probe was, so a publisher that
+    answers later in the same tick is read then.
+    """
+    refused = []
+    for entry in refresh:
+        try:
+            start(entry["source"], entry["detected"])
+        except OSError as err:
+            refused.append(entry["source"])
+            print(f"::error::refresh-{entry['source']} was not started: {err}", file=sys.stderr)
+            continue
+        print(f"::notice::started refresh-{entry['source']}: {entry['detected']}", file=sys.stderr)
+        run: dict[str, Any] = {"conclusion": None, "created_at": now.isoformat()}
+        if entry.get("unseen"):
+            run |= {"conclusion": "success", "unanswered": True}
+        last_runs[entry["source"]] = [run, *(last_runs.get(entry["source"]) or [])]
+    return refused
+
+
+def awaited(now: datetime, until: datetime, markers: dict[str, str]) -> list[Release]:
+    """The releases with a window open before `until` that nobody has seen out yet.
+
+    One whose marker moved inside its own window has come, and the rest of that
+    window is the four-hourly sweeps'. One that would not answer is still
+    awaited: that is how an outage ending mid-morning is noticed.
+    """
+    return [
+        release
+        for releases in WATCHED.values()
+        for release in releases
+        if release.due_between(now, until)
+        and (
+            release.label not in markers
+            or datetime.fromisoformat(markers[release.label]) < release.opened(until)
+        )
+    ]
+
+
+def _sleep_until(moment: datetime) -> datetime:
+    time.sleep(max(0.0, (moment - datetime.now(UTC)).total_seconds()))
+    return datetime.now(UTC)
+
+
+def stay(
+    repo: Path,
+    now: datetime,
+    begin: datetime,
+    last_runs: dict[str, list[dict[str, Any]]],
+    cadence: dict[str, int] | None,
+    first: dict[str, Any],
+    failing: list[str],
+    start: Callable[[str, str], None],
+    wait: Callable[[datetime], datetime] = _sleep_until,
+) -> list[str]:
+    """Look again every `STAY_EVERY` while a release is awaited. Returns what still fails.
+
+    Each look is a tick of its own, covering the time since the look before it.
+    `begin` is `stay_from`: two ticks waiting at once would ask everything twice.
+    `first` is what this tick already found, and a probe or a start it lost is
+    forgotten once a later look gets it: fifteen looks must not mail fifteen
+    times as often as one.
+    """
+    closes = closing(begin, STAY_LEAD)
+    if closes is None:
+        return failing
+    until = min(closes, now + STAY_MAX)
+    markers = dict(first["markers"])
+    looked, moment = now, begin + STAY_EVERY
+    while moment <= until and (waiting := awaited(looked, until, markers)):
+        names = ", ".join(sorted({release.label.split(" — ")[0] for release in waiting}))
+        print(f"waiting for {names} until {until.isoformat()}", file=sys.stderr)
+        now = wait(moment)
+        result = sweep(repo, now, False, last_runs, cadence, looked)
+        looked, moment = now, now + STAY_EVERY
+        markers |= result["markers"]
+        unstarted = start_arms(result["refresh"], last_runs, now, start)
+        settled = {*result["markers"], *(entry["source"] for entry in result["refresh"])}
+        failing = [name for name in failing if name not in settled]
+        failing = sorted({*failing, *result["failed"], *unstarted})
+    return failing
+
+
+def main(
+    argv: list[str] | None = None,
+    now: datetime | None = None,
+    start: Callable[[str, str], None] = start_arm,
+    wait: Callable[[datetime], datetime] = _sleep_until,
+) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default=".", help="repository root (default: cwd)")
     parser.add_argument(
@@ -500,8 +757,8 @@ def main(argv: list[str] | None = None, now: datetime | None = None) -> int:
     parser.add_argument(
         "--ticks",
         help=(
-            "JSON of [{conclusion, created_at}, ...] newest first — the watcher's "
-            "own earlier runs. See `previous_tick`."
+            "JSON of [{conclusion, created_at, event}, ...] newest first — the "
+            "watcher's own earlier runs. See `previous_tick` and `stay_from`."
         ),
     )
     parser.add_argument(
@@ -518,6 +775,16 @@ def main(argv: list[str] | None = None, now: datetime | None = None) -> int:
             "Without it no arm is `backed` and every failed probe fails the tick."
         ),
     )
+    parser.add_argument(
+        "--dispatch",
+        action="store_true",
+        help="start the arms on GitHub, with GH_TOKEN; without it they are only printed",
+    )
+    parser.add_argument(
+        "--stay",
+        action="store_true",
+        help="with --dispatch: wait for a window that is open or about to be. See `stay`.",
+    )
     args = parser.parse_args(argv)
 
     last_runs = json.loads(Path(args.last_run).read_text("utf-8")) if args.last_run else None
@@ -525,10 +792,17 @@ def main(argv: list[str] | None = None, now: datetime | None = None) -> int:
     ticks = json.loads(Path(args.ticks).read_text("utf-8")) if args.ticks else None
     since = previous_tick(ticks) if ticks is not None else None
     now = now or datetime.now(UTC)
-    result = sweep(Path(args.repo).resolve(), now, args.all, last_runs, cadence, since)
+    repo = Path(args.repo).resolve()
+    lead = STAY_LEAD if args.stay else timedelta(0)
+    result = sweep(repo, now, args.all, last_runs, cadence, since, lead)
     alarms = arm_alarms(last_runs or {}, now, None if args.all else since)
     result["alarms"] = alarms["raise"]
     print(json.dumps(result))
+
+    # Before anything below can end the tick: what failed to answer is no
+    # reason to sit on the release of an upstream that did.
+    runs = last_runs or {}
+    unstarted = start_arms(result["refresh"], runs, now, start) if args.dispatch else []
 
     for standing in alarms["standing"]:
         print(f"::warning::{standing}", file=sys.stderr)
@@ -542,9 +816,12 @@ def main(argv: list[str] | None = None, now: datetime | None = None) -> int:
             f"a lasting outage: {', '.join(refused)}",
             file=sys.stderr,
         )
-    failed = result["failed"]
+    failed = [*result["failed"], *unstarted]
+    if args.dispatch and args.stay:
+        begin = stay_from(ticks or [], now)
+        failed = stay(repo, now, begin, runs, cadence, result, failed, start, wait)
     if failed:
-        print(f"::error::{len(failed)} probe(s) failed: {', '.join(failed)}", file=sys.stderr)
+        print(f"::error::{len(failed)} failed: {', '.join(failed)}", file=sys.stderr)
     return 1 if failed or alarms["raise"] else 0
 
 

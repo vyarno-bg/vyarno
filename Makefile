@@ -32,7 +32,7 @@
 # if the two disagree, CI is right.
 #
 # That is a statement about the jobs this reproduces, and it reproduces three of
-# CI's five. `pipeline` and `site` are the two it runs command for command.
+# the five branch protection waits for. `pipeline` and `site` are the two it runs command for command.
 # `data` it covers without running: that job re-asserts what `pytest` and
 # `verify:math` already assert, install-free, so it still answers on a run where
 # a toolchain failed to install — remove a payload here and both go red.
@@ -43,6 +43,10 @@
 # not a property of the tree in front of you — green here and a red branch there
 # is the ordinary outcome of committing under an agent's git identity, and
 # CONTRIBUTING.md §"Who a commit is from" is what to do about it.
+#
+# A sixth job, `calendar`, is required by nothing and left out here: it asks what
+# the payroll table owes today's date, which no change under review can answer
+# for. `pytest -m calendar` in `pipeline/` is the same question.
 #
 #   make setup     once, after cloning
 #   make check     everything CI runs
@@ -170,10 +174,11 @@ audit: ## Hold every published number to its publisher, by a path the refresh do
 
 SOURCE ?= city-price
 refresh-local: $(PYTEST) ## Refresh an arm no hosted runner can reach, and push it for review (SOURCE=payroll)
-	@# The two arms that need a person's own connection: имот.bg 403s every
-	@# datacenter address and ДВ times out from GitHub's. The module docstring
-	@# says what it touches (a scratch worktree at origin/main, never your
-	@# checkout) and the Windows spelling of the same command.
+	@# The arms a person's own connection may have to run: имот.bg 403s every
+	@# datacenter address, ДВ times out from GitHub's and НСИ refuse it for days
+	@# (release_calendar.py#LOCAL_SOURCES). The module docstring says what it
+	@# touches (a scratch worktree at origin/main, never your checkout) and the
+	@# Windows spelling of the same command.
 	@$(PY) -m vyarno_pipeline.local_refresh --source $(SOURCE)
 
 lock: ## Regenerate pipeline/requirements*.txt from pyproject.toml

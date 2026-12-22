@@ -419,7 +419,7 @@ still resolve, and those links are the "↗" the reader clicks.
 **`--source mortgage` needs the БНБ TLS fix on a fresh machine** — see
 [`data-sources.md`](./sources/bnb.md) §"TLS setup". Never disable verification.
 
-### `make refresh-local` — the two arms a runner cannot reach
+### `make refresh-local` — the arms a runner may not reach
 
 `city-price` reads имот.bg, which answer every datacenter IP with a **403**, so
 it cannot run in CI, on a build box or from a cloud session; it needs an
@@ -427,11 +427,14 @@ ordinary Bulgarian connection and must **never be routed through a proxy**
 ([`legal.md`](./legal.md), and `sources/imot.py` builds its client with
 `trust_env=False` so it cannot be). `payroll` reads Държавен вестник, which
 times out from GitHub's runners. Both are one command, run **once a quarter**
-for `city-price` and after any payroll change in ДВ:
+for `city-price` and after any payroll change in ДВ. НСИ's three arms run on
+schedule and take the same command when the watcher reports that НСИ have not
+answered a runner and their site opens in your browser:
 
 ```bash
 make refresh-local                  # SOURCE=city-price
 make refresh-local SOURCE=payroll
+make refresh-local SOURCE=nsi-housing    # or region-salary, sector-salary
 ```
 
 On Windows without Git Bash, from the repository root:

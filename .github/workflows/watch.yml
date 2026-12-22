@@ -8,7 +8,7 @@
 # safe is days behind figures that lead the Bulgarian news the morning they
 # land; a cron set on the release reads an unmoved upstream and then publishes
 # nothing for a whole period. HICP is the sharpest case — the flash estimate the
-# papers run lands on the reference month's own last working day, so a mid-month
+# papers run lands within a week of the reference month's end, so a mid-month
 # shot reaches it only after the full release has replaced it.
 #
 # So this job asks rather than guesses. It probes each upstream whose window in
@@ -18,11 +18,11 @@
 # `watch.py` is stdlib-only and runs on the runner's own Python.
 #
 # **GitHub deliver about one tick in eight, hours after the minute it names**
-# (70 of 574 over 1-20 December 2026), so a release is caught hours after it
-# lands, not minutes. No tick reads its cron line or the wall clock to decide
-# what to probe: `watch.py#sweep` covers the time since the tick before it.
-# docs/architecture.md §"What starts a refresh" has what a prompter trigger
-# would take.
+# (70 of 574 over 1-20 December 2026). So no tick reads its cron line or the
+# wall clock to decide what to probe: `watch.py#sweep` covers the time since the
+# tick before it, and one that lands near a window waits in it for the release
+# (`watch.py#stay`). docs/architecture.md §"What starts a refresh" has the
+# measurements and what a prompter trigger would take.
 #
 # **Nothing here decides anything about a number.** The refresh it dispatches
 # fetches from scratch and every gate runs as it always did; the worst a wrong
@@ -45,17 +45,19 @@ on:
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # A tick that waits for a window leaves it after `watch.py#STAY_MAX`, under
+    # GitHub's own six hours. Every other tick is over in two minutes.
+    timeout-minutes: 345
     permissions:
       contents: read
       # Read the arms' run history, and start the ones whose upstream moved.
       # It never writes to the repository: a refresh does that, under its own
       # permissions, after its own gates.
       actions: write
-    concurrency:
-      # A tick that overran must not race the next one into a double dispatch.
-      group: watch
-      cancel-in-progress: false
+    # No concurrency group. A tick can wait for hours, and GitHub cancel all but
+    # one of what queues behind it, so a hand run would wait with it. The next
+    # tick reads that one is waiting off the run list (`watch.py#stay_from`), and
+    # an arm two ticks start at once runs twice in turn, which costs three minutes.
 
     steps:
       - name: Checkout
@@ -83,6 +85,7 @@ jobs:
         # long enough to fail this tick is `watch.py#arm_alarms`, each beside
         # the argument for the answer and under a test.
         with:
+          retries: 3
           script: |
             const fs = require('fs');
             const { data } = await github.rest.actions.listRepoWorkflows({
@@ -93,18 +96,34 @@ jobs:
             const arms = data.workflows.filter((w) =>
               /\/refresh-[a-z-]+\.yml$/.test(w.path)
             );
-            // Why a red run died, for the alarm `watch.py#arm_alarms` raises:
-            // the failed step and the log's last error lines. Best-effort, as
-            // an arm is named whether or not its log can still be read.
-            const lastError = async (run_id) => {
+            // The step `refresh.yml` runs when the publisher did not answer. That
+            // run is green and read nothing, so `watch.py` has to be told.
+            const UNANSWERED = 'Say that the publisher did not answer';
+            // Whether a finished run was that, and why one that published nothing
+            // did: the failed step and the log's last error lines, for the alarm
+            // `watch.py#arm_alarms` raises. A run whose steps cannot be read counts
+            // as unanswered, which costs one refresh that finds nothing new; read
+            // as green it would cost the release.
+            const look = async (run, why) => {
               try {
                 const { data } = await github.rest.actions.listJobsForWorkflowRun({
                   owner: context.repo.owner,
                   repo: context.repo.repo,
-                  run_id,
+                  run_id: run.id,
                 });
-                const job = data.jobs.find((j) => j.conclusion === 'failure');
-                if (!job) return '';
+                const ran = (j) => (j.steps || []).find((s) => s.name === UNANSWERED && s.conclusion === 'success');
+                const unanswered = data.jobs.some(ran);
+                const job = data.jobs.find((j) => j.conclusion === 'failure' || ran(j));
+                if (!why || !job) return { unanswered };
+                return { unanswered, error: await lastError(job) };
+              } catch (err) {
+                core.warning(`could not read the steps of run ${run.id}: ${err.message}`);
+                return { unanswered: true };
+              }
+            };
+            // Best-effort: an arm is named whether or not its log can be read.
+            const lastError = async (job) => {
+              try {
                 const step = (job.steps || []).find((s) => s.conclusion === 'failure');
                 const { data: log } = await github.rest.actions.downloadJobLogsForWorkflowRun({
                   owner: context.repo.owner,
@@ -121,7 +140,7 @@ jobs:
                   .join(' / ')
                   .slice(0, 400);
               } catch (err) {
-                core.info(`could not read why run ${run_id} failed: ${err.message}`);
+                core.info(`could not read the log of job ${job.id}: ${err.message}`);
                 return '';
               }
             };
@@ -133,16 +152,22 @@ jobs:
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 workflow_id: arm.path.replace(/.*\//, ''),
-                per_page: 10,
+                // Six hours apart, an outage leaves four runs a day.
+                per_page: 30,
               });
               lastRun[source] = runs.workflow_runs.map((r) => ({
                 conclusion: r.conclusion,
                 created_at: r.created_at,
                 html_url: r.html_url,
               }));
-              const newest = runs.workflow_runs.find((r) => r.conclusion !== null);
-              if (newest && newest.conclusion === 'failure') {
-                lastRun[source][runs.workflow_runs.indexOf(newest)].error = await lastError(newest.id);
+              // Newest first, as far back as the first run that read its upstream
+              // and passed: `watch.py` asks nothing of the runs behind that one.
+              let newest = true;
+              for (const [i, run] of runs.workflow_runs.entries()) {
+                if (run.conclusion !== 'success' && run.conclusion !== 'failure') continue;
+                Object.assign(lastRun[source][i], await look(run, newest));
+                newest = false;
+                if (run.conclusion === 'success' && !lastRun[source][i].unanswered) break;
               }
             }
             fs.writeFileSync('/tmp/last-run.json', JSON.stringify(lastRun));
@@ -156,68 +181,26 @@ jobs:
               workflow_id: 'watch.yml',
               per_page: 20,
             });
+            // Older only: one queued before this and started after it has the
+            // time before itself to cover, and must not find it covered.
             const earlier = ticks.workflow_runs
-              .filter((r) => r.id !== context.runId)
-              .map((r) => ({ conclusion: r.conclusion, created_at: r.created_at }));
+              .filter((r) => r.id < context.runId)
+              .map((r) => ({ conclusion: r.conclusion, created_at: r.created_at, event: r.event }));
             fs.writeFileSync('/tmp/ticks.json', JSON.stringify(earlier));
             core.info(`earlier ticks: ${JSON.stringify(earlier.slice(0, 3))}`);
 
-      - name: Probe the upstreams
-        id: probe
+      - name: Probe the upstreams, start the arms that moved, wait for a window
         # `PYTHONPATH` rather than an install: both modules this reaches are
         # stdlib-only, so a tick needs no venv, no pip and no cache. What is
         # due comes from `--ticks`, never from which cron line fired; a hand
-        # dispatch probes everything. The cadence table is what lets a refused
-        # probe be a warning (`watch.py#backed`).
+        # dispatch probes everything and does not wait. The cadence table is
+        # what lets a refused probe be a warning (`watch.py#backed`).
         env:
-          EVERYTHING: ${{ github.event_name == 'workflow_dispatch' }}
+          BY_HAND: ${{ github.event_name == 'workflow_dispatch' }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           node site/scripts/payload-cadence.mjs > /tmp/cadence.json
           ARGS=(--repo . --last-run /tmp/last-run.json --ticks /tmp/ticks.json --cadence /tmp/cadence.json)
-          if [[ "${EVERYTHING}" == "true" ]]; then ARGS+=(--all); fi
-          PYTHONPATH=pipeline/src python3 -m vyarno_pipeline.watch "${ARGS[@]}" > /tmp/watch.json
-          cat /tmp/watch.json
-
-      - name: Dispatch the arms whose upstream moved
-        # Always: a failed probe or an arm that has stayed red exits non-zero
-        # above, and the arms that DID answer still have a release to publish.
-        # The red tick is the alert, and the only one that reaches a person; it
-        # is not a reason to sit on the upstreams that answered.
-        if: always()
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        with:
-          # One arm per call, and a call the API refuses must not take the arms
-          # after it down too: those releases would wait for the next tick that
-          # GitHub delivers, which has been hours. Retries cover a 5xx; the
-          # catch covers the rest and names the arm.
-          retries: 3
-          script: |
-            const fs = require('fs');
-            if (!fs.existsSync('/tmp/watch.json')) {
-              core.warning('the probe wrote nothing — no arm can be dispatched from this tick');
-              return;
-            }
-            const { refresh = [] } = JSON.parse(fs.readFileSync('/tmp/watch.json', 'utf8'));
-            const refused = [];
-            for (const { source, detected } of refresh) {
-              try {
-                await github.rest.actions.createWorkflowDispatch({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  workflow_id: `refresh-${source}.yml`,
-                  ref: context.ref.replace('refs/heads/', ''),
-                  inputs: { detected },
-                });
-                core.notice(`dispatched refresh-${source}: ${detected}`);
-              } catch (err) {
-                refused.push(source);
-                core.error(`refresh-${source} was not dispatched: ${err.message}`);
-              }
-            }
-            if (refresh.length === 0) {
-              core.info('no upstream has published since its arm last ran');
-            }
-            if (refused.length) {
-              core.setFailed(`${refused.length} arm(s) not dispatched: ${refused.join(', ')}`);
-            }
+          if [[ "${BY_HAND}" == "true" ]]; then ARGS+=(--all); else ARGS+=(--stay); fi
+          PYTHONPATH=pipeline/src python3 -u -m vyarno_pipeline.watch --dispatch "${ARGS[@]}"

@@ -28,8 +28,10 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from functools import cache
 from itertools import pairwise
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
@@ -108,6 +110,17 @@ class Release:
         clock = local.time()
         return any(start <= clock < end for start, end in self.bands)
 
+    def _in_window(self, day: date) -> bool:
+        return (not self.months or day.month in self.months) and day.day in self.days
+
+    def _window_days(self, since: datetime, now: datetime) -> Iterator[date]:
+        """The window's days from `since` to `now`, in the publisher's own zone."""
+        day = max(since, now - LOOKBACK).astimezone(ZoneInfo(self.tz)).date()
+        while day <= now.astimezone(ZoneInfo(self.tz)).date():
+            if self._in_window(day):
+                yield day
+            day += timedelta(days=1)
+
     def due_between(self, since: datetime, now: datetime) -> bool:
         """Was this release's window open at any instant after `since`, up to `now`?
 
@@ -116,17 +129,37 @@ class Release:
         runs at finds the morning's window closed and probes nothing.
         """
         zone = ZoneInfo(self.tz)
-        day = max(since, now - LOOKBACK).astimezone(zone).date()
-        last = now.astimezone(zone).date()
-        while day <= last:
-            if (not self.months or day.month in self.months) and day.day in self.days:
-                for start, end in self.bands:
-                    opens = datetime.combine(day, start, tzinfo=zone)
-                    closes = datetime.combine(day, end, tzinfo=zone)
-                    if opens <= now and closes > since:
-                        return True
-            day += timedelta(days=1)
-        return False
+        return any(
+            datetime.combine(day, start, tzinfo=zone) <= now
+            and datetime.combine(day, end, tzinfo=zone) > since
+            for day in self._window_days(since, now)
+            for start, end in self.bands
+        )
+
+    def opened(self, now: datetime) -> datetime:
+        """When the window `now` falls in began, its days taken as one stretch.
+
+        A single day left out does not end one: two windows skip the day their
+        arm's backstop reads the upstream anyway.
+        """
+        day = now.astimezone(ZoneInfo(self.tz)).date()
+        while any(self._in_window(day - timedelta(days=back)) for back in (1, 2)):
+            day -= timedelta(days=1)
+        return datetime.combine(day, self.bands[0][0], tzinfo=ZoneInfo(self.tz)).astimezone(UTC)
+
+    def ran_out(self, since: datetime, now: datetime) -> datetime | None:
+        """The first time this window closed for good after `since`, up to `now`.
+
+        For good is the last band before two days the window leaves out
+        (`opened` says why two): a release nobody has read by then is late.
+        """
+        for day in self._window_days(since, now):
+            if not any(self._in_window(day + timedelta(days=on)) for on in (1, 2)):
+                closes = max(end for _, end in self.bands)
+                shut = datetime.combine(day, closes, tzinfo=ZoneInfo(self.tz)).astimezone(UTC)
+                if since < shut <= now:
+                    return shut
+        return None
 
 
 def _estat(dataset: str) -> str:
@@ -158,15 +191,19 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             marker=EUROSTAT_UPDATED,
             tz=CET,
             # Two releases a month reach this one cube, so the window is two
-            # spans. The flash lands on the month's own last working day and
-            # carries BG's all-items rate ahead of the rest — the figure every
-            # newsroom runs, published alone under `is_flash` by
-            # `cli.py#_refresh_hicp`. The full release fills in the index and
-            # the divisions around the middle of the following month. Watch
-            # only the second span and no flash headline is ever published:
-            # the full release replaces it before that shot fires.
+            # spans. The flash carries BG's all-items rate ahead of the rest —
+            # the figure every newsroom runs, published alone under `is_flash`
+            # by `cli.py#_refresh_hicp`. The full release fills in the index
+            # and the divisions two weeks later. Watch only the second span and
+            # no flash headline is ever published: the full release replaces it
+            # before that shot fires.
+            #
+            # Eurostat's own calendar, all of 2026 and to March 2027: the flash
+            # from the 30th to the 4th, and December's on 7 and 6 January; the
+            # full release from the 16th to the 20th, and January's on 25 and
+            # 24 February, when the weights are new.
             months=(),
-            days=(15, 16, 17, 18, 19, 20, 26, 27, 28, 29, 30, 31, 1, 2, 3),
+            days=(*range(15, 21), *range(24, 32), *range(1, 8)),
             bands=ESTAT_BANDS,
             observed="2026-07-31 11:00 Brussels — July flash, the rate only",
         ),
@@ -176,7 +213,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             marker=EUROSTAT_UPDATED,
             tz=CET,
             months=(),
-            days=(15, 16, 17, 18, 19, 20),
+            days=(*range(15, 21), 24, 25),
             bands=ESTAT_BANDS,
             # The vintage that matters arrives about late February, but the
             # cube is re-loaded through the year and a weight change moves
@@ -192,7 +229,9 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             marker=EUROSTAT_UPDATED,
             tz=CET,
             months=(),
-            days=tuple(range(1, 21)),
+            # Eurostat dated four of 2026's twelve releases the 30th, and the
+            # cube is loaded again as members report, to the middle of a month.
+            days=(29, 30, 31, *range(1, 21)),
             bands=ESTAT_BANDS,
             observed="2026-08-12 23:00 Brussels — July rate",
         ),
@@ -369,7 +408,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             # Only the full release: the flash carries no EU figure, and the
             # arm keeps to periods that have one.
             months=(),
-            days=(15, 16, 17, 18, 19, 20),
+            days=(*range(15, 21), 24, 25),
             bands=ESTAT_BANDS,
             observed="2026-12-17 11:00 Brussels — November, every member",
         ),
@@ -379,7 +418,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             marker=EUROSTAT_UPDATED,
             tz=CET,
             months=(),
-            days=tuple(range(1, 21)),
+            days=(29, 30, 31, *range(1, 21)),
             bands=ESTAT_BANDS,
             observed="2026-12-18 23:00 Brussels — a re-load, three members' November",
         ),
@@ -621,13 +660,20 @@ NOT_WATCHED: dict[str, str] = {
     ),
 }
 
+# What `make refresh-local` runs from a person's own machine. имот.bg refuse a
+# datacenter address and ДВ time out from GitHub's; НСИ refused runners in
+# November and December 2026, so its three arms have the same way out. No other
+# arm does: a second pull request for a payload its own workflow refreshes is a
+# race with that workflow.
+LOCAL_SOURCES = ("city-price", "payroll", "nsi-housing", "region-salary", "sector-salary")
+
 # The cron each `refresh-<source>.yml` carries: what runs if the watcher is
 # broken, asked for on a day after the arm's window has closed. 12:xx UTC is
 # outside both watch lines, but GitHub start a backstop 5 to 15 hours late,
 # so what keeps two runs off one arm is `refresh.yml`'s concurrency group.
 BACKSTOP: dict[str, tuple[str, ...]] = {
     # Two windows, two backstops: the flash the papers run, then the full cube.
-    "hicp": ("20 12 4 * *", "20 12 21 * *"),
+    "hicp": ("20 12 8 * *", "20 12 21 * *"),
     "unemployment": ("30 12 21 * *",),
     "house-market": ("40 12 15 1,4,7,10 *",),
     "salary-dist": ("50 12 1 6 *",),
@@ -685,6 +731,7 @@ def _cron_values(field: str, low: int, high: int) -> set[int]:
     return values
 
 
+@cache
 def backstop_gap(source: str, year: int) -> timedelta:
     """The longest this arm's backstop leaves between two fires, around `year`.
 
@@ -715,6 +762,24 @@ def releases_due(now: datetime, since: datetime | None = None) -> dict[str, tupl
 
     due = {source: tuple(r for r in releases if _due(r)) for source, releases in WATCHED.items()}
     return {source: releases for source, releases in due.items() if releases}
+
+
+def closing(now: datetime, lead: timedelta) -> datetime | None:
+    """When every daytime window open now, or opening within `lead`, has closed.
+
+    Daytime, because this is what a tick waits for: a 23:00 batch found by the
+    next tick is on the site before anybody is up to read it.
+    """
+    closes = [
+        datetime.combine(day, end, tzinfo=ZoneInfo(release.tz)).astimezone(UTC)
+        for releases in WATCHED.values()
+        for release in releases
+        for day in release._window_days(now, now + lead)
+        for start, end in release.bands
+        if (start, end) not in ESTAT_NIGHT_BAND
+        and datetime.combine(day, start, tzinfo=ZoneInfo(release.tz)) <= now + lead
+    ]
+    return max((at for at in closes if at > now), default=None)
 
 
 def utc_hours(year: int) -> set[int]:

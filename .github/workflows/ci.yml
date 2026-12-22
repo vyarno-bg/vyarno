@@ -443,6 +443,31 @@ jobs:
           # nothing to check and passes. Every commit HEAD reaches today passes.
           bash .githooks/authorship.sh range HEAD
 
+  # **Not one of the five, and it must not become one.** From 1 January it is
+  # red until the payroll table has the new year's entry, which only a person
+  # adds. Required, it held inflation, wages and every fix to the site back for
+  # one missing act; here it is a red mark on every pull request and stops none.
+  # `continue-on-error` keeps the run green, so a push mails nobody about it:
+  # `freshness-check.yml` does that weekly, from 15 December.
+  calendar:
+    name: calendar · the payroll table has an entry for this year
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: What the tables owe today's date
+        working-directory: pipeline
+        run: |
+          pip install -q -r requirements-dev.txt
+          pip install -q -e . --no-deps
+          pytest -q -m calendar
+
   data:
     name: data · published JSON is committed and parses
     runs-on: ubuntu-latest

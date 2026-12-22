@@ -19,8 +19,9 @@ import io
 import json
 import re
 import urllib.error
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from email.message import Message
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -268,7 +269,7 @@ def test_an_arm_never_run_is_dispatched_however_recent_the_commits_are(
 
     monkeypatch.setattr(watch, "marker_of", _markers(PUBLISHED))
     told = watch.sweep(
-        tmp_path, IN_WINDOW, watch_all=False, last_runs={"hicp": "2026-08-01T00:00:00Z"}
+        tmp_path, IN_WINDOW, watch_all=False, last_runs={"hicp": _ran_at("2026-08-01")["hicp"]}
     )
     assert "region-salary" in _sources(told), (
         "an arm absent from the run history has never read its upstream, and was not dispatched"
@@ -337,17 +338,228 @@ def test_a_tick_delivered_late_probes_the_window_it_missed(monkeypatch, tmp_path
     assert silent["probed"] == everything
 
 
-def test_the_last_tick_that_looked_is_the_one_that_finished() -> None:
-    """A tick still running or cancelled read nothing a later one can lean on."""
+def test_the_last_tick_that_looked_is_the_one_that_finished_or_is_waiting() -> None:
+    """A tick that was cancelled, or a hand run still going, is nothing to lean on.
+
+    A scheduled one still going has looked and is waiting for a window. Read as
+    nothing, it would turn every tick beside it into a full sweep.
+    """
+    waiting = {"conclusion": None, "created_at": "2026-12-20T07:00:00Z", "event": "schedule"}
     ticks = [
-        {"conclusion": None, "created_at": "2026-12-20T07:00:00Z"},
+        {**waiting, "event": "workflow_dispatch"},
         {"conclusion": "cancelled", "created_at": "2026-12-20T03:10:00Z"},
         {"conclusion": "failure", "created_at": "2026-12-19T23:58:00Z"},
         {"conclusion": "success", "created_at": "2026-12-19T20:28:00Z"},
     ]
     assert watch.previous_tick(ticks) == datetime(2026, 12, 19, 23, 58, tzinfo=UTC)
+    assert watch.previous_tick([waiting, *ticks]) == datetime(2026, 12, 20, 7, 0, tzinfo=UTC)
     assert watch.previous_tick(ticks[:2]) == watch.EPOCH
     assert watch.previous_tick([]) == watch.EPOCH
+
+
+def _tick(monkeypatch, tmp_path, at: str, publishes, down=(), before=(), unstarted=0):
+    """One scheduled tick as `watch.yml` runs it: its exit code, its looks, what it started.
+
+    `publishes` is when each upstream moves, by a part of its label; every other
+    one last moved three weeks before. `down` answers nothing until the instant
+    given, and GitHub refuse the first `unstarted` starts.
+    """
+    clock = [datetime.fromisoformat(at)]
+    ago = {days: clock[0] - timedelta(days=days) for days in (1, 21)}
+    looks, started, refused = [clock[0]], [], []
+
+    def _marker(release):
+        for part, until in dict(down).items():
+            if part in release.label and clock[0] < datetime.fromisoformat(until):
+                raise watch.ProbeError(f"{release.label}: HTTP Error 503", transient=True)
+        moves = [datetime.fromisoformat(v) for k, v in publishes.items() if k in release.label]
+        return next((m for m in moves if m <= clock[0]), ago[21])
+
+    def _start(source: str, _detected: str) -> None:
+        if len(refused) < unstarted:
+            refused.append(source)
+            raise urllib.error.URLError("503")
+        started.append((clock[0], source))
+
+    def _wait(moment: datetime) -> datetime:
+        assert moment > clock[0], "waited for an instant already gone"
+        clock[0] = moment
+        looks.append(moment)
+        return moment
+
+    monkeypatch.setattr(watch, "marker_of", _marker)
+    slept = (clock[0] - timedelta(hours=2)).isoformat()
+    earlier = {"conclusion": "success", "created_at": slept, "event": "schedule"}
+    for name, value in {
+        "ticks": [*before, earlier],
+        "runs": _ran_at(ago[1].isoformat()),
+        "cadence": _manifest_cadence(),
+    }.items():
+        (tmp_path / f"{name}.json").write_text(json.dumps(value), "utf-8")
+    code = watch.main(
+        [
+            *("--repo", str(tmp_path), "--ticks", str(tmp_path / "ticks.json")),
+            *("--last-run", str(tmp_path / "runs.json")),
+            *("--cadence", str(tmp_path / "cadence.json"), "--dispatch", "--stay"),
+        ],
+        now=clock[0],
+        start=_start,
+        wait=_wait,
+    )
+    return code, looks, started
+
+
+# 17 December 2026, 11:00 in Brussels: November's prices and the PPP round.
+ELEVEN = "2026-12-17T10:00:00+00:00"
+FULL_HICP = {"prc_hicp_minr": ELEVEN, "tec00": ELEVEN}
+
+
+def test_a_tick_that_lands_before_a_release_waits_and_reads_it(monkeypatch, tmp_path) -> None:
+    """The next tick may be ten hours away; this one is already here.
+
+    Inside twenty minutes of the release, once per arm, and gone by the time
+    the window closes at 11:45 in Brussels.
+    """
+    for at in ("2026-12-17T05:30:00+00:00", "2026-12-17T07:12:00+00:00"):
+        code, looks, started = _tick(monkeypatch, tmp_path, at, FULL_HICP)
+        assert code == 0
+        assert sorted(source for _, source in started) == ["eu-compare", "hicp"]
+        late = {when - datetime.fromisoformat(ELEVEN) for when, _ in started}
+        assert late and all(timedelta(0) <= lag <= watch.STAY_EVERY for lag in late)
+        assert all(b - a == watch.STAY_EVERY for a, b in pairwise(looks))
+        assert looks[-1] <= datetime(2026, 12, 17, 10, 45, tzinfo=UTC)
+
+
+def test_a_tick_waits_for_the_last_window_of_the_morning(monkeypatch, tmp_path) -> None:
+    """1 December: ЕЦБ's closes at 10:45 in Frankfurt, and the flash is out at 11:00."""
+    flash = {"prc_hicp_minr — rate": "2026-12-01T10:00:00+00:00"}
+    _, _, started = _tick(monkeypatch, tmp_path, "2026-12-01T06:50:00+00:00", flash)
+    assert started == [(datetime(2026, 12, 1, 10, 10, tzinfo=UTC), "hicp")]
+
+
+def test_an_arm_github_refused_to_start_is_started_at_the_next_look(monkeypatch, tmp_path) -> None:
+    """And where there is no next look the tick is red: the release is still unread."""
+    at, flash = "2026-12-01T06:50:00+00:00", {"prc_hicp_minr — rate": "2026-12-01T10:00:00+00:00"}
+    code, _, started = _tick(monkeypatch, tmp_path, at, flash, unstarted=1)
+    assert (code, started) == (0, [(datetime(2026, 12, 1, 10, 30, tzinfo=UTC), "hicp")])
+    assert _tick(monkeypatch, tmp_path, at, flash, unstarted=99)[::2] == (1, [])
+
+
+def test_a_tick_waits_for_nothing_it_has_seen_and_for_no_night_batch(monkeypatch, tmp_path) -> None:
+    """A runner asleep for a release that has come is asleep for nothing."""
+    # Everything with a window that day is out: weights and unemployment too.
+    out = {**FULL_HICP, "prc_hicp_iw": ELEVEN, "une_rt_m": "2026-12-02T10:00:00+00:00"}
+    _, looks, _ = _tick(monkeypatch, tmp_path, "2026-12-17T09:50:00+00:00", out)
+    assert looks[-1] == datetime(2026, 12, 17, 10, 10, tzinfo=UTC)
+
+    # 21:00 in Brussels, two hours before the batch; and 05:50 in Sofia, over
+    # three hours before the first window of the day.
+    for at in ("2026-12-17T20:00:00+00:00", "2026-12-18T03:50:00+00:00"):
+        _, looks, _ = _tick(monkeypatch, tmp_path, at, {})
+        assert len(looks) == 1, f"the tick at {at} waited"
+
+
+def test_two_ticks_do_not_wait_side_by_side(monkeypatch, tmp_path) -> None:
+    """The second looks once and takes over when the first has to leave."""
+    first = {"conclusion": None, "created_at": "2026-12-17T04:00:00Z", "event": "schedule"}
+    _, looks, _ = _tick(monkeypatch, tmp_path, "2026-12-17T07:12:00+00:00", {}, before=[first])
+    assert looks[1] == datetime(2026, 12, 17, 4, 0, tzinfo=UTC) + watch.STAY_MAX + watch.STAY_EVERY
+
+
+def test_a_probe_lost_and_found_while_waiting_does_not_fail_the_tick(monkeypatch, tmp_path) -> None:
+    """Fifteen looks would otherwise mail fifteen times as often as one.
+
+    SES is the one probe no other check covers, so a lost one fails the tick
+    (`backed`), and the four-hourly sweep at 09:40 is what asks it again.
+    """
+    at = "2026-12-17T05:41:00+00:00"
+    for until, code in (("2026-12-17T06:00:00+00:00", 0), ("2026-12-18T00:00:00+00:00", 1)):
+        down = {"earn_ses_monthly": until}
+        assert _tick(monkeypatch, tmp_path, at, FULL_HICP, down)[0] == code
+
+
+def test_a_publisher_back_while_a_tick_waits_is_read_within_the_hour(monkeypatch, tmp_path) -> None:
+    """НСИ down at the first look, up at 09:30: the same tick starts the arm twice.
+
+    Unseen at first, which is the run a refused probe has earned, and again once
+    the files answer. Recorded as an ordinary run, the first would have been
+    the clock, and the release behind the outage older than it.
+    """
+    code, _, started = _tick(
+        monkeypatch,
+        tmp_path,
+        "2026-12-22T06:30:00+00:00",
+        {"HPI": "2026-12-22T05:00:00+00:00", "HSI": "2026-12-22T05:00:00+00:00"},
+        {"НСИ": "2026-12-22T09:30:00+00:00"},
+    )
+    housing = [when for when, source in started if source == "nsi-housing"]
+    back = datetime(2026, 12, 22, 9, 30, tzinfo=UTC)
+    assert code == 0
+    assert len(housing) == 2
+    assert back <= housing[1] <= back + watch.OWED_EVERY
+
+
+def test_an_arm_github_would_not_start_fails_the_tick_and_not_the_others(
+    monkeypatch, tmp_path
+) -> None:
+    refresh = [{"source": "credit", "detected": "x"}, {"source": "mortgage", "detected": "y"}]
+    runs: dict[str, list] = {"mortgage": []}
+    sent = []
+
+    def _start(source: str, detected: str) -> None:
+        if source == "credit":
+            raise urllib.error.URLError("503")
+        sent.append((source, detected))
+
+    assert watch.start_arms(refresh, runs, IN_WINDOW, _start) == ["credit"]
+    assert sent == [("mortgage", "y")]
+    # Running, so the next look does not start it again; and credit is not.
+    assert runs["mortgage"][0] == {"conclusion": None, "created_at": IN_WINDOW.isoformat()}
+    assert "credit" not in runs
+
+
+def test_an_arm_is_started_by_the_call_github_documents(monkeypatch) -> None:
+    """Nothing but this reaches GitHub, and a wrong address is a 404 every tick."""
+    for name, value in {
+        "GITHUB_REPOSITORY": "vyarno-bg/vyarno",
+        "GITHUB_REF_NAME": "main",
+        "GH_TOKEN": "t",
+    }.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.delenv("GITHUB_API_URL", raising=False)
+    monkeypatch.setattr(watch.time, "sleep", lambda _s: None)
+    calls = []
+
+    def _open(request, timeout):
+        calls.append(request)
+        if len(calls) == 1:
+            raise _status(502)
+        return io.BytesIO()
+
+    monkeypatch.setattr(watch.urllib.request, "urlopen", _open)
+    watch.start_arm("hicp", "prc_hicp_minr published")
+    assert len(calls) == 2, "a 502 was not asked again"
+    assert calls[1].full_url == (
+        "https://api.github.com/repos/vyarno-bg/vyarno/actions/workflows/refresh-hicp.yml/dispatches"
+    )
+    assert calls[1].get_method() == "POST"
+    assert calls[1].get_header("Authorization") == "Bearer t"
+    assert json.loads(calls[1].data) == {
+        "ref": "main",
+        "inputs": {"detected": "prc_hicp_minr published"},
+    }
+
+
+def test_github_gives_a_waiting_tick_the_time_it_takes() -> None:
+    """A job killed at its timeout is a red run, for a tick that did its work."""
+    workflow = (
+        Path(__file__).resolve().parents[2] / ".github" / "workflows" / "watch.yml"
+    ).read_text("utf-8")
+    minutes = timedelta(minutes=int(re.search(r"timeout-minutes: (\d+)", workflow)[1]))
+    assert watch.STAY_MAX + watch.STAY_EVERY <= minutes < timedelta(hours=6)
+    # One tick waiting must not hold the next, or a hand run, in a queue.
+    assert "concurrency:" not in workflow
+    assert "ARGS+=(--all); else ARGS+=(--stay)" in workflow
 
 
 def test_a_first_tick_with_no_history_probes_everything(monkeypatch, tmp_path, capsys) -> None:
@@ -577,6 +789,177 @@ def test_an_arm_refused_inside_its_own_window_is_started_unseen(monkeypatch, tmp
     assert _blind(after, datetime(2026, 12, 30, 15, 7, tzinfo=UTC)) == {}
     by_hand = watch.sweep(tmp_path, now, True, None, _manifest_cadence())
     assert not any("refused" in entry["detected"] for entry in by_hand["refresh"])
+
+
+# НСИ's outage of December 2026, played forward. The housing files are uploaded
+# behind the 503 page, before the arm's last attempts at them: the marker is
+# older than every one of those runs, and that is the case that lost a release.
+OUTAGE_BEGAN = datetime(2026, 12, 19, 14, 0, tzinfo=UTC)
+UPLOADED = datetime(2026, 12, 22, 9, 5, tzinfo=UTC)
+# Hours between the ticks GitHub delivered from 17 to 22 December 2026.
+TICK_GAPS = (4.7, 2.1, 7.4, 6.7, 4.9, 6.6, 0.9, 5.3, 10.0, 3.2, 2.5, 8.8)
+
+
+def _play_outage(monkeypatch, tmp_path, back: datetime) -> tuple[list, list, list]:
+    """Tick after tick to a fortnight past `back`: the ticks, the runs, the alarms."""
+    runs = _ran_at("2026-12-19T12:00:00Z") | {
+        "nsi-housing": _runs(("success", "2026-09-29T18:07:00Z")),
+        "region-salary": _runs(("success", "2026-11-21T19:44:00Z")),
+        "sector-salary": _runs(("success", "2026-11-21T19:44:00Z")),
+    }
+    at, ticks, started, raised = OUTAGE_BEGAN, [], [], []
+
+    def _marker(release):
+        if "НСИ" not in release.label:
+            return datetime(2026, 12, 1, tzinfo=UTC)
+        if at < back:
+            raise watch.ProbeError(f"{release.label}: HTTP Error 503", transient=True)
+        housing = "HPI" in release.label or "HSI" in release.label
+        return UPLOADED if housing else datetime(2026, 11, 12, tzinfo=UTC)
+
+    monkeypatch.setattr(watch, "marker_of", _marker)
+    while at < back + timedelta(days=14):
+        since, at = at, at + timedelta(hours=TICK_GAPS[len(ticks) % len(TICK_GAPS)])
+        ticks.append(at)
+        result = watch.sweep(tmp_path, at, False, runs, _manifest_cadence(), since)
+        assert result["failed"] == [], "an outage at the publisher failed the tick"
+        # The alarm reads the runs as they stood when the tick began, and only
+        # НСИ's: no other arm's backstop fires in here to keep it green.
+        housing = {"nsi-housing": runs["nsi-housing"]}
+        raised += [(at, alarm) for alarm in watch.arm_alarms(housing, at, since)["raise"]]
+        for entry in result["refresh"]:
+            started.append((at, entry["source"]))
+            run = {"conclusion": "success", "created_at": at.isoformat(), "unanswered": at < back}
+            runs[entry["source"]] = [run, *runs[entry["source"]]]
+    return ticks, started, raised
+
+
+@pytest.mark.parametrize(
+    "back",
+    [
+        datetime(2026, 12, 23, 6, 0, tzinfo=UTC),  # the morning after the upload
+        datetime(2026, 12, 27, 23, 30, tzinfo=UTC),  # a Sunday night
+        datetime(2026, 12, 28, 12, 0, tzinfo=UTC),  # an hour after the window closed
+        datetime(2026, 12, 31, 22, 10, tzinfo=UTC),  # ten minutes into the new year
+        datetime(2027, 1, 9, 3, 0, tzinfo=UTC),
+        datetime(2027, 2, 2, 17, 0, tzinfo=UTC),
+    ],
+    ids=str,
+)
+def test_the_first_tick_after_an_outage_reads_the_release_behind_it(
+    monkeypatch, tmp_path, back: datetime
+) -> None:
+    """Any day, any hour, window or not: one tick, one run, and the release is read."""
+    ticks, started, _ = _play_outage(monkeypatch, tmp_path, back)
+    first = next(tick for tick in ticks if tick >= back)
+    housing = [at for at, source in started if source == "nsi-housing"]
+    assert [at for at in housing if at >= back] == [first], (
+        "the arm did not run once, on the first tick that got an answer"
+    )
+    # Six hours apart while the window was open, and not at all after it.
+    asked = [at for at in housing if at < back]
+    assert all(b - a >= watch.BLIND_EVERY for a, b in pairwise(asked))
+    assert not [at for at in asked if at > datetime(2026, 12, 29, tzinfo=UTC)]
+
+
+def test_a_backstop_lost_to_an_outage_is_run_again_whatever_the_markers_say(
+    monkeypatch, tmp_path
+) -> None:
+    """The run reads more than the probes do, so no marker need have moved for it.
+
+    29 December's backstop met НСИ down with the release read a week before.
+    The tick is one no window and no sweep instant calls for, and the arm goes
+    first thing it can: an hour after it last asked, once all three files answer.
+    """
+    runs = {
+        "nsi-housing": [
+            {"conclusion": "success", "created_at": "2026-12-30T05:30:00Z", "unanswered": True},
+            {"conclusion": "success", "created_at": "2026-12-23T09:00:00Z"},
+        ]
+    }
+
+    def _at(hour: int, minute: int) -> dict[str, object]:
+        now = datetime(2026, 12, 30, hour, minute, tzinfo=UTC)
+        since = datetime(2026, 12, 30, 5, 45, tzinfo=UTC)
+        return watch.sweep(tmp_path, now, False, runs, _manifest_cadence(), since)
+
+    monkeypatch.setattr(watch, "marker_of", _markers(UPLOADED))
+    assert _at(6, 20)["refresh"] == [], "started again fifty minutes after it was refused"
+    due = _at(6, 50)
+    assert not due["everything"]
+    assert _sources(due) == {"nsi-housing"}
+    assert "answers again" in due["refresh"][0]["detected"]
+
+    # One file still refused, and another newer than anything the arm has read:
+    # the run needs all three, so it would only meet the same refusal.
+    monkeypatch.setattr(watch, "marker_of", _refusing("HPI_2.6"))
+    runs["nsi-housing"][1]["created_at"] = "2026-08-01T00:00:00Z"
+    assert _at(6, 50)["refresh"] == []
+
+
+def test_an_outage_is_quiet_until_the_release_is_late_and_then_said_once_a_week(
+    monkeypatch, tmp_path
+) -> None:
+    """«Some action failed. Investigate and fix», for a site showing its own 503 page.
+
+    НСИ's window closes on 28 December at 13:00 in Sofia. Before that nothing
+    is late and there is nothing to do; after it a person is told, with the one
+    command that may get past a refusal aimed at GitHub's machines.
+    """
+    closes = datetime(2026, 12, 28, 11, 0, tzinfo=UTC)
+    ticks, _, quiet = _play_outage(monkeypatch, tmp_path, datetime(2026, 12, 28, 6, 0, tzinfo=UTC))
+    assert quiet == [], "an outage that ended inside the window reached a person"
+
+    ticks, _, raised = _play_outage(monkeypatch, tmp_path, datetime(2027, 1, 13, tzinfo=UTC))
+    assert [at for at, _ in raised] == [
+        next(tick for tick in ticks if tick >= closes + timedelta(days=7 * week))
+        for week in range(3)
+    ]
+    said = raised[0][1]
+    assert said.startswith("refresh-nsi-housing: its publisher has not answered since 2026-12-1")
+    assert "make refresh-local SOURCE=nsi-housing" in said
+
+
+def test_an_unanswered_run_is_never_the_clock_and_never_the_last_green() -> None:
+    """`refresh.yml` ends green on an outage, and a green run is what the clock trusts."""
+    silent = {"conclusion": "success", "created_at": "2026-12-22T07:49:00Z", "unanswered": True}
+    read = {"conclusion": "success", "created_at": "2026-09-29T18:07:00Z", "unanswered": False}
+    red = {"conclusion": "failure", "created_at": "2026-12-20T11:45:00Z"}
+    assert watch.clock_of([silent, read]) == read["created_at"]
+    assert watch.clock_of([silent]) is None
+    assert watch.silent_since([silent, red, read]) == watch._instant(silent["created_at"])
+    assert watch.silent_since([red, silent, read]) is None
+    running = {"conclusion": None, "created_at": "2026-12-22T09:00:00Z"}
+    assert watch.silent_since([running, silent, read]) is None, "the next attempt is under way"
+
+    # An arm that is broken stays an alarm of its own with an outage on top.
+    broken = {"credit": [silent, *CREDIT_OCTOBER[:3]]}
+    raised = watch.arm_alarms(broken, datetime(2026, 12, 22, 9, 0, tzinfo=UTC), None)["raise"]
+    assert raised and "its last 3 runs failed" in raised[0]
+
+    # Payroll is polled by nothing: its schedule's longest gap is what is late.
+    payroll = {"payroll": [silent | {"created_at": "2027-01-01T16:59:00Z"}, read]}
+    late = watch.arm_alarms(payroll, datetime(2027, 1, 3, 9, 0, tzinfo=UTC), None)["raise"]
+    assert late and "SOURCE=payroll" in late[0]
+
+
+def test_a_host_that_is_down_does_not_fail_the_tick_over_one_cube(monkeypatch, tmp_path) -> None:
+    """Every Eurostat probe refused is Eurostat's outage, `salary-dist`'s included.
+
+    That arm's four-yearly cadence reports nothing for years, so its refusal
+    alone is red; behind two others on the same host it says nothing of its own.
+    """
+
+    def _down(release):
+        if "ec.europa.eu" in release.url:
+            raise watch.ProbeError(f"{release.label}: HTTP Error 503", transient=True)
+        return PUBLISHED
+
+    monkeypatch.setattr(watch, "marker_of", _down)
+    runs = _ran_at("2026-08-11T09:00:00Z")
+    result = watch.sweep(tmp_path, IN_WINDOW, True, runs, _manifest_cadence())
+    assert result["failed"] == []
+    assert any("earn_ses_monthly" in label for label in result["refused"])
 
 
 def test_freshness_reports_every_arm_s_outage_within_a_quarter_but_ses() -> None:
