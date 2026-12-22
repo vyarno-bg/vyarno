@@ -56,6 +56,7 @@
   import { hitW, hitX, niceTicks, pathOf, plotY, tickAt } from "./lib/plot.js";
   import { readout } from "./lib/readout.js";
   import { scrollCue } from "./lib/scrollCue.js";
+  import { typing } from "./lib/typing.js";
 
   const { prerender = false, payloads = null, servedLang = null } = $props();
 
@@ -422,7 +423,7 @@
       </div>
     </div>
   {:else}
-    <div class="rb-grid" id="paths">
+    <div class="rb-grid" id="paths" use:typing={".answer"}>
       <div class="rb-col">
         <!-- ASK: the figures the answer turns on. -->
         <div class="m-card ask">

@@ -22,6 +22,7 @@
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
+  import { typing } from "./lib/typing.js";
   import { dataAge, dataNotice } from "./lib/view/freshness.js";
   import {
     QUICK_SUMS,
@@ -117,7 +118,7 @@
         )}
       </h1>
 
-      <div class="field money">
+      <div class="field money" use:typing>
         <label for="sqrSum">
           {t({ bg: "Колко пари имаш", en: "The money you have" }, $lang)}
           <span class="hint">

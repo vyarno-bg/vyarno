@@ -92,6 +92,7 @@
     yearTicks,
   } from "./lib/plot.js";
   import { readout } from "./lib/readout.js";
+  import { typing } from "./lib/typing.js";
 
   const { prerender = false, payloads = null, servedLang = null } = $props();
 
@@ -473,7 +474,7 @@
       </div>
     </div>
   {:else}
-    <div class="loan-grid" id="loan">
+    <div class="loan-grid" id="loan" use:typing={".answer"}>
       <div class="loan-col">
         <!-- ASK: which way round, the one figure that decides it, and the two
              that price it. -->

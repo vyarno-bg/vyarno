@@ -18,6 +18,7 @@
   import { lang } from "../lib/stores.js";
   import { integer, amountText, parseAmount, unreadable } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
+  import { typing } from "../lib/typing.js";
   import FieldNote from "./FieldNote.svelte";
   import PrivacyLine from "./PrivacyLine.svelte";
   import PayrollNote from "$lib/PayrollNote.svelte";
@@ -63,7 +64,7 @@
   <span class="l-en">{payLabel.en}</span>
 {/snippet}
 
-<div class="m-card m-pay">
+<div class="m-card m-pay" use:typing>
   <!-- The heading is the question and the question is the box's label, so the
        card asks once. With a second income each box is named for its own. -->
   <h2>

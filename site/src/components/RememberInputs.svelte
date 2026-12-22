@@ -105,7 +105,7 @@
     }
   }
   .hint {
-    font-size: var(--fs-micro);
+    font-size: var(--fs-small);
     line-height: 1.5;
     color: var(--muted);
     max-width: 62ch;

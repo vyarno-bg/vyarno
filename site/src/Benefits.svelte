@@ -30,6 +30,7 @@
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
+  import { typing } from "./lib/typing.js";
   import { convertPay } from "./lib/view/payroll.js";
   import {
     CASES,
@@ -260,7 +261,7 @@
 
   <div class="ben-grid">
     <div class="left">
-      <section class="m-card ask" aria-label={t(COPY.benCaseK, $lang)}>
+      <section class="m-card ask" aria-label={t(COPY.benCaseK, $lang)} use:typing>
         {#if prerender}
           <!-- The controls' place, held by the build at their height: an answer
              to somebody has nobody to be about yet. -->
@@ -331,10 +332,13 @@
               />
             </span>
             <FieldNote id="benPay-note" copy={payNote} />
-            {#if typed || $rememberInputs}<RememberInputs onkeep={keep} />{/if}
           </div>
         {/if}
       </section>
+
+      {#if !prerender && (typed || $rememberInputs)}
+        <div class="m-card kept"><RememberInputs onkeep={keep} /></div>
+      {/if}
 
       <section class="m-card more" class:bare={!asksMore}>
         {#if !prerender}
@@ -756,9 +760,13 @@
     /* Holds in the margin of the line it may open on. */
     display: flow-root;
   }
-  .how {
+  .kept {
     order: 4;
   }
+  .how {
+    order: 5;
+  }
+  .kept,
   .more.bare {
     padding-block: 0;
     background: none;
@@ -769,6 +777,9 @@
   }
   .ask .field {
     margin-bottom: 0;
+  }
+  .kept :global(.remember) {
+    margin: 0;
   }
   /* In `em`, as `desk.css` breaks: a reader who raised the font keeps the one
      column for longer. */
@@ -796,6 +807,14 @@
       border-color: var(--line);
       border-top: 0;
       border-radius: 0 0 6px 6px;
+    }
+    .kept {
+      margin-top: -4px;
+      padding: 0 20px 14px;
+      background: var(--surface);
+      border-color: var(--line);
+      border-block: 0;
+      border-radius: 0;
     }
     .how {
       margin-top: 14px;

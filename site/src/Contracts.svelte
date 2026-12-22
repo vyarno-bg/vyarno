@@ -25,6 +25,7 @@
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { scrollCue } from "./lib/scrollCue.js";
+  import { typing } from "./lib/typing.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import {
     contractAnswers,
@@ -151,8 +152,8 @@
 
   <DataLate {notice} inset />
 
-  <section aria-labelledby="ctr-h">
-    <div class="ask" class:hold={prerender}>
+  <section class="tool" aria-labelledby="ctr-h">
+    <div class="ask" class:hold={prerender} use:typing>
       {#if prerender}
         <noscript><p class="note">{says(COPY.noScript)}</p></noscript>
       {:else}
@@ -175,7 +176,6 @@
           />
           <p class="note" id="ctrCost-hint">{says(COPY.ctrHint)}</p>
         </div>
-        <PrivacyLine />
       {/if}
     </div>
 
@@ -222,7 +222,11 @@
           </li>
         {/each}
       </ul>
+    {/if}
 
+    {#if !prerender}<div class="promise"><PrivacyLine /></div>{/if}
+
+    {#if answers}
       <div class="folds">
         {#if receipts.length}
           <details class="fold">
@@ -431,8 +435,19 @@
     margin: 0;
     font-size: var(--fs-meta);
   }
-  /* Three columns once each holds its longest line, and their rows level. */
+  /* Three columns once each holds its longest line, and their rows level. The
+     promise is back beside the box: only a phone needs its room for the answer. */
   @media screen and (min-width: 56em) {
+    .tool {
+      display: flex;
+      flex-direction: column;
+    }
+    .tool > :is(.ask, .promise) {
+      order: -1;
+    }
+    .promise :global(.keeps) {
+      margin-bottom: 4px;
+    }
     .three {
       container-type: inline-size;
       grid-template-columns: repeat(3, minmax(0, 1fr));
