@@ -239,7 +239,8 @@ site/
     │   · RentOrBuy.svelte · Squares.svelte
     │   · Prices.svelte · Europe.svelte · OldMoney.svelte · Legal.svelte · Support.svelte
     │   · Directory.svelte · Calendar.svelte · Visits.svelte · NotFound.svelte
-    ├── theme-first.js # the reader's dark or light, before the first paint
+    ├── head-first.js # before the first paint: dark or light, and a page asked for
+    │                 # once more when a release left it without its files
     ├── worker/       # the visit counter, the one part that runs on a server
     ├── components/   # the calculator, one file per part
     └── lib/
