@@ -16,6 +16,7 @@ from pathlib import Path
 from vyarno_pipeline.ecoicop_bg import REGULATION, REGULATION_ELI
 from vyarno_pipeline.hicp_items import ITEMS_INDEX_SINCE_YEAR
 from vyarno_pipeline.models import CategoryObservation, TimeSeriesObservation
+from vyarno_pipeline.sources.ecb import CONSUMER_KEYS, SERIES_KEYS, series_url
 from vyarno_pipeline.sources.eurostat import (
     CLASSIFICATION,
     COICOP_DIM,
@@ -521,7 +522,8 @@ def write_mortgage_payload(
     payload = _envelope(
         as_of=as_of,
         source="ecb+bnb",
-        source_url=new_business["source_url"],
+        # The one key that is still released, which `/kalendar/` dates the file by.
+        source_url=series_url(SERIES_KEYS["new_business_aar_eur"]),
         notes=(
             "BG mortgage panel. Two tiers: new_business (ECB MIR — what a "
             "home loan costs if you sign one now, over the agreements signed "
@@ -592,7 +594,7 @@ def write_credit_payload(
     payload = _envelope(
         as_of=as_of,
         source="ecb",
-        source_url=products["consumer"]["source_url"],
+        source_url=series_url(CONSUMER_KEYS["consumer_aar_eur"]),
         notes=(
             "BG household credit other than housing, from ECB MIR: loans for "
             "consumption (rate and APRC), overdrafts and revolving credit, and "

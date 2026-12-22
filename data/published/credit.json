@@ -8,7 +8,7 @@
     "_role": "what a loan for something other than a home costs — a car, a renovation, anything paid back in instalments",
     "source": "ecb",
     "dataset": "MIR M.BG.B.A2B.A.R.A.2250.BGN.N (to 2025-12) spliced with M.BG.B.A2B.A.R.A.2250.EUR.N (from 2026-01)",
-    "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2B.A.R.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
+    "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2B.A.R.A.2250.BGN+EUR.N?format=jsondata&startPeriod=2020-01",
     "ref_period": "2026-10",
     "value_pct": 8.65,
     "series_by_period": {
@@ -115,7 +115,7 @@
     "_role": "what going past zero on a current account costs, and what a revolving credit line costs — the same item to the ЕЦБ",
     "source": "ecb",
     "dataset": "MIR M.BG.B.A2Z1.A.R.A.2250.BGN.N (to 2025-12) spliced with M.BG.B.A2Z1.A.R.A.2250.EUR.N (from 2026-01)",
-    "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2Z1.A.R.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
+    "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2Z1.A.R.A.2250.BGN+EUR.N?format=jsondata&startPeriod=2020-01",
     "ref_period": "2026-10",
     "value_pct": 6.6,
     "series_by_period": {
@@ -229,7 +229,7 @@
     "_role": "what a credit-card balance costs once it is carried past the interest-free period — «extended credit card credit», which is the card debt that is not repaid in full each month",
     "source": "ecb",
     "dataset": "MIR M.BG.B.A2Z3.A.R.A.2250.BGN.N (to 2025-12) spliced with M.BG.B.A2Z3.A.R.A.2250.EUR.N (from 2026-01)",
-    "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2Z3.A.R.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
+    "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2Z3.A.R.A.2250.BGN+EUR.N?format=jsondata&startPeriod=2020-01",
     "ref_period": "2026-10",
     "value_pct": 21.46,
     "series_by_period": {
@@ -392,7 +392,7 @@
     "_role": "what a Bulgarian company is charged on a new term loan, over the agreements signed in the reference month — the corporate twin of the mortgage rate beside it, so the two can be read against each other",
     "source": "ecb",
     "dataset": "MIR M.BG.B.A2A.A.R.A.2240.BGN.N (to 2025-12) spliced with M.BG.B.A2A.A.R.A.2240.EUR.N (from 2026-01)",
-    "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2A.A.R.A.2240.EUR.N?format=jsondata&startPeriod=2017-08",
+    "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2A.A.R.A.2240.BGN+EUR.N?format=jsondata&startPeriod=2017-08",
     "ref_period": "2026-10",
     "value_pct": 4.37,
     "series_by_period": {

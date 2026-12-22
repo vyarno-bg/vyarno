@@ -1747,6 +1747,14 @@ def _validate_payroll_block(payload: dict, where: str) -> None:
             f"disagreeing with the code it is set under, not a wide year."
         )
 
+    for key, cite in payload.items():
+        if key.endswith("_source") and not cite.get("source_url"):
+            raise ValidationError(
+                f"{where}: `{key}` cites ДВ бр. {cite.get('gazette_issue')} and "
+                f"carries no link, so this run did not open the act the figure "
+                f"is said to be printed in."
+            )
+
     sections = wa.get("by_nsi_section") or {}
     for name, band in sections.items():
         s_lo, s_hi = band.get("min"), band.get("max")

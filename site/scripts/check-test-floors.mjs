@@ -199,10 +199,9 @@ export function junitHollow(text, modules) {
 
 /** THE ONLY TEST COUNTS IN THE REPOSITORY. Read the header before changing one. */
 export const FLOORS = {
-  // Raised with the EU comparison's connector, gate and arm in
-  // `test_eu_compare.py`.
+  // Raised with the audit of every published number, in `test_audit.py`.
   pytest: {
-    floor: 1023,
+    floor: 1074,
     report: join(ROOT, ".report-pytest.xml"),
     count: junitAsserted,
     hollow: (text) => junitHollow(text, pytestModules()),

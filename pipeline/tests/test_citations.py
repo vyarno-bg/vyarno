@@ -32,6 +32,7 @@ from vyarno_pipeline.citations import (
     _compare,
     _derived,
     _spliced,
+    check_ecb,
     extract,
     tolerance_for,
     verify,
@@ -259,6 +260,67 @@ def test_a_spliced_series_stops_at_the_changeover_and_says_how_much_it_left():
         "the pre-changeover months were dropped without being reported, so the "
         "run cannot say it covered half of what the payload publishes"
     )
+
+
+def _both_currencies(kind: str, lev: list[float], euro: list[float]) -> dict:
+    """MIR's answer to a key naming both currencies, over the changeover."""
+    dims = [
+        ("FREQ", ["M"]),
+        ("REF_AREA", ["BG"]),
+        ("BS_REP_SECTOR", ["B"]),
+        ("BS_ITEM", ["A2B"]),
+        ("MATURITY_NOT_IRATE", ["A"]),
+        ("DATA_TYPE_MIR", [kind]),
+        ("AMOUNT_CAT", ["A"]),
+        ("BS_COUNT_SECTOR", ["2250"]),
+        ("CURRENCY_TRANS", ["BGN", "EUR"]),
+        ("IR_BUS_COV", ["N"]),
+    ]
+    months = ["2025-11", "2025-12", "2026-01"]
+    return {
+        "structure": {
+            "dimensions": {
+                "series": [{"id": d, "values": [{"id": c} for c in cs]} for d, cs in dims],
+                "observation": [{"id": "TIME_PERIOD", "values": [{"id": m} for m in months]}],
+            }
+        },
+        "dataSets": [
+            {
+                "series": {
+                    f"0:0:0:0:0:0:0:0:{at}:0": {
+                        "observations": {str(i): [v] for i, v in enumerate(leg)}
+                    }
+                    for at, leg in enumerate((lev, euro))
+                }
+            }
+        ],
+    }
+
+
+@respx.mock
+def test_a_link_to_both_currencies_answers_for_every_month_it_prints():
+    """The euro key has its own figure for December 2025, and it is not ours."""
+    url = "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2B.A.{}.A.2250.BGN+EUR.N"
+    node = {
+        "dataset": "MIR …BGN.N spliced with …EUR.N",
+        "ref_period": "2026-01",
+        "series_by_period": {"2025-11": 9.41, "2025-12": 9.43, "2026-01": 8.9},
+        "source_url": url.format("R"),
+    }
+    ((_, _, want, excluded),) = extract(node)
+    assert want == node["series_by_period"] and excluded == []
+
+    rates = _both_currencies("R", [9.41, 9.43], [4.6, 4.53, 8.9])
+    amounts = _both_currencies("B", [908.0, 1389.0], [14.8, 119.6, 600.0])
+    respx.get(url.format("R")).mock(return_value=httpx.Response(200, json=rates))
+    respx.get(url.format("B")).mock(return_value=httpx.Response(200, json=amounts))
+    with httpx.Client() as client:
+        assert check_ecb(url.format("R"), want, client) == (OK, "", 3)
+        # Published in euro, so the lev months are divided by the fixed rate.
+        euro = {"2025-11": 464.25, "2025-12": 710.18, "2026-01": 600.0}
+        assert check_ecb(url.format("B"), euro, client) == (OK, "", 3)
+        verdict, detail, _ = check_ecb(url.format("R"), {**want, "2025-12": 4.53}, client)
+    assert verdict == REVISED and "upstream 9.43" in detail
 
 
 def test_the_index_history_is_held_at_each_years_december():

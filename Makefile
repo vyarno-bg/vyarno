@@ -86,7 +86,7 @@ PYTEST := pipeline/.venv/bin/pytest
 RUFF := pipeline/.venv/bin/ruff
 
 .DEFAULT_GOAL := help
-.PHONY: help setup lock check fmt lint test build render headers citations coverage clean refresh-local
+.PHONY: help setup lock check fmt lint test build render headers citations audit coverage clean refresh-local
 
 help: ## Show this list
 	@echo "Вярно — make targets:"
@@ -160,6 +160,13 @@ citations: ## Ask every upstream whether it still serves the figure we print bes
 	@# ONLY=credit to check one stem.
 	@pipeline/.venv/bin/vyarno-pipeline verify-citations --published data/published \
 		$(if $(ONLY),--only $(ONLY),) --quiet
+
+audit: ## Hold every published number to its publisher, by a path the refresh does not use
+	@# Outside `check` for the network. `citations` follows the link beside a
+	@# figure; this names the cell again by hand and reads it with its own
+	@# decoder. SITE=https://vyarno.bg for what readers are served.
+	@pipeline/.venv/bin/vyarno-pipeline audit --published data/published \
+		$(if $(SITE),--site $(SITE),) $(if $(ONLY),--only $(ONLY),)
 
 SOURCE ?= city-price
 refresh-local: $(PYTEST) ## Refresh an arm no hosted runner can reach, and push it for review (SOURCE=payroll)

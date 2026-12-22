@@ -82,8 +82,11 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 
+from vyarno_pipeline.mortgage import in_euro
+from vyarno_pipeline.payroll import BGN_PER_EUR
 from vyarno_pipeline.sources.bnb import is_firewall_page
 from vyarno_pipeline.sources.ecb import (
+    BOTH_CURRENCIES,
     BSI_SERIES_KEY_DIMS,
     CBD2_KEY_DIMS,
     EURO_SWITCH_PERIOD,
@@ -227,10 +230,37 @@ def check_ecb(url: str, want: dict[str, float], client: httpx.Client) -> tuple[s
         # rather than reading the JSON here: it refuses a response whose decoded
         # key is not the one requested, which is the failure a status code and a
         # non-empty body both pass.
-        live = _parse_sdmx_series(response.json(), dims, key, flow)
+        if BOTH_CURRENCIES in key:
+            live = _both_legs(response.json(), dims, key, flow)
+        else:
+            live = _parse_sdmx_series(response.json(), dims, key, flow)
     except ValueError as exc:
         return BROKEN, str(exc).splitlines()[0], 0
     return _compare(live, want)
+
+
+def _both_legs(
+    message: dict[str, Any], dims: tuple[str, ...], key: str, flow: str
+) -> dict[str, float]:
+    """A link serving both currencies, read as the payload splices them.
+
+    Each month comes from the currency of its day, and an amount in lev is
+    converted at the fixed rate, which is what the payload prints.
+    """
+    at = dims.index("CURRENCY_TRANS")
+    currencies = message["structure"]["dimensions"]["series"][at]["values"]
+    months: dict[str, float] = {}
+    for place, series in message["dataSets"][0]["series"].items():
+        currency = currencies[int(place.split(":")[at])]["id"]
+        one = {**message, "dataSets": [{"series": {place: series}}]}
+        # A key asking for two kinds of loan as well has no one series to hold a
+        # figure to, and the block that cites it publishes a share of the two.
+        leg = key.replace(BOTH_CURRENCIES, currency)
+        served = _parse_sdmx_series(one, dims, None if "+" in leg else leg, flow)
+        lev = currency == "BGN"
+        months.update({p: v for p, v in served.items() if (p < EURO_SWITCH_PERIOD) == lev})
+    amount = key.split(".")[dims.index("DATA_TYPE_MIR")] == "B"
+    return in_euro(months, EURO_SWITCH_PERIOD, BGN_PER_EUR) if amount else months
 
 
 def check_eurostat(url: str, want: dict[str, float], client: httpx.Client) -> tuple[str, str, int]:
@@ -434,8 +464,8 @@ def _compare(live: dict[str, float], want: dict[str, float]) -> tuple[str, str, 
     return OK, "", len(overlap)
 
 
-# **A citation is held to every period the payload publishes under it**, and the
-# only thing that narrows that is the euro splice below.
+# **A citation is held to every period the payload publishes under it**, unless
+# its URL serves one currency of a spliced series.
 #
 # The newest twelve would do for a hand run after a refresh — a shifted column
 # or a swapped key moves the recent months too — and not for the only standing
@@ -452,19 +482,17 @@ def _compare(live: dict[str, float], want: dict[str, float]) -> tuple[str, str, 
 # whole history needs the search underneath it to do more than the coverage
 # above it.
 #
-# **The splice is the one real bound and it stays.** `credit.json#consumer` is
-# the BGN leg through 2025 and the EUR leg after it, under one URL that can only
-# ever be one of the two. The euro leg does answer for the earlier months — with
-# euro-denominated lending, a niche beside the lev market — so reaching across
-# the seam finds real numbers that are the wrong ones, and reports six years of
-# revisions on a payload that is correct. Those periods are excluded and then
-# SAID: `_coverage_note` puts the count and the reason on the finding, and the
-# report totals them. A check that quietly covers less than it claims is the
-# failure this whole module exists against.
-def _covered_periods(node: dict[str, Any], series: dict[str, Any]) -> tuple[list[str], list[str]]:
+# **A link to one leg of a spliced series is held to that leg.** The blocks that
+# splice cite both currencies in one URL, so every month they print is there. A
+# link naming the euro key alone finds real numbers for the lev years and the
+# wrong ones, so those months are left out and `_coverage_note` SAYS so, with the
+# count. A check that covers less than it claims is what this module is against.
+def _covered_periods(
+    node: dict[str, Any], series: dict[str, Any], url: str
+) -> tuple[list[str], list[str]]:
     """`(checked, excluded)` — the periods this citation can answer for, and the rest."""
     periods = sorted(series)
-    if not _spliced(node):
+    if not _spliced(node) or BOTH_CURRENCIES in url:
         return periods, []
     return (
         [p for p in periods if p >= EURO_SWITCH_PERIOD],
@@ -529,15 +557,7 @@ def _prefix_of(key: str) -> str:
 
 
 def _spliced(node: dict[str, Any]) -> bool:
-    """The block's series changes currency partway, so one URL cannot serve it.
-
-    `credit.json#consumer` is `…BGN.N` through 2025 and `…EUR.N` after it, and
-    the payload cites the euro leg because that is the live one. The euro leg
-    DOES answer for the earlier months — with the niche of euro-denominated
-    lending that existed before adoption, tens of millions a month against the
-    BGN series' billion — so comparing across the seam finds real numbers that
-    are the wrong ones. Only the euro era is this citation's to answer for.
-    """
+    """The block's series changes currency partway, so no single key serves it."""
     # Three fields declare it and no block uses all three: `dataset` says
     # «spliced with», `unit` says «currency of the period», `_role` calls it the
     # evidence for the splice. Reading one of them only would hold a spliced
@@ -628,7 +648,7 @@ def _wanted(node: dict[str, Any], prefix: str, url: str = "") -> tuple[dict[str,
     if len(series_keys) == 1:
         series = node[series_keys[0]]
         if isinstance(series, dict):
-            periods, excluded = _covered_periods(node, series)
+            periods, excluded = _covered_periods(node, series, url)
             for period in periods:
                 if isinstance(series[period], (int, float)):
                     want[period] = float(series[period])

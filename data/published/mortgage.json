@@ -9,7 +9,7 @@
     "_role": "what a home loan costs if you sign one now — the average across every bank in Bulgaria, weighted by what each of them lent, over the agreements signed in the reference month; a renegotiation of an existing loan is one of those agreements",
     "source": "ecb",
     "dataset": "MIR M.BG.B.A2C.A.R.A.2250.BGN.N (to 2025-12) spliced with M.BG.B.A2C.A.R.A.2250.EUR.N (from 2026-01)",
-    "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.R.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
+    "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.R.A.2250.BGN+EUR.N?format=jsondata&startPeriod=2020-01",
     "ref_period": "2026-10",
     "value_pct": 2.43,
     "series_by_period": {
@@ -110,7 +110,7 @@
     "aprc": {
       "_role": "the same agreements' total cost of credit (ГПР in Bulgarian) — interest plus the charges the bank requires in order to lend. The notary and the fee for registering the transfer of ownership are outside it by the Directives that define it",
       "dataset": "MIR M.BG.B.A2C.A.C.A.2250.BGN.N (to 2025-12) spliced with M.BG.B.A2C.A.C.A.2250.EUR.N (from 2026-01)",
-      "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.C.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
+      "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.C.A.2250.BGN+EUR.N?format=jsondata&startPeriod=2020-01",
       "ref_period": "2026-10",
       "value_pct": 2.8,
       "series_by_period": {
@@ -212,7 +212,7 @@
     "monthly_volume": {
       "_role": "how much was lent in the reference month, in millions of euro",
       "dataset": "MIR M.BG.B.A2C.A.B.A.2250.BGN.N (to 2025-12, converted to euro) spliced with M.BG.B.A2C.A.B.A.2250.EUR.N (from 2026-01)",
-      "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.B.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
+      "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.B.A.2250.BGN+EUR.N?format=jsondata&startPeriod=2020-01",
       "unit": "millions of euro",
       "currency": "EUR",
       "bgn_per_eur": 1.95583,
@@ -877,7 +877,7 @@
     "_role": "how much of the new business above is a household repricing a loan it already had, rather than borrowing for a home it is buying now — the two are one figure in every headline",
     "source": "ecb",
     "dataset": "MIR M.BG.B.A2C.A.B.A.2250.EUR.P and M.BG.B.A2C.A.B.A.2250.EUR.R, spliced from their BGN legs",
-    "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.B.A.2250.EUR.R?format=jsondata&startPeriod=2020-01",
+    "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.B.A.2250.BGN+EUR.N+R?format=jsondata&startPeriod=2020-01",
     "ref_period": "2026-10",
     "pure_new_eur_m": 538.2,
     "renegotiated_eur_m": 137.12,
