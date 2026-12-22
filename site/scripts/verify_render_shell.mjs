@@ -2198,6 +2198,7 @@ test("no page prints a double stop or fuses two sentences", { skip }, async () =
     "/",
     "/how/",
     "/market/",
+    "/market/varna/",
     "/credit/",
     "/salary/",
     "/obezshteteniya/",
