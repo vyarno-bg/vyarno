@@ -1,11 +1,13 @@
-# Child relief and fees: `tax_rules.py`
+# Child relief, lost working capacity and fees: `tax_rules.py`
 
-Two questions a household files under. What a parent gets back for their children,
-by the year the income was earned in; and what is left of the same money paid as a
+Three questions a household files under. What a parent gets back for their children,
+by the year the income was earned in; what comes off the tax on a salary with a
+ТЕЛК decision of 50% or more; and what is left of the same money paid as a
 salary, under a civil contract, or to somebody self-employed. There is no feed.
 The sums are typed in `tax_rules.py`, and the payroll arm publishes them as
 `payroll_tax_rules.json`. The reader's own sum is worked in their browser by
-`site/src/lib/taxback.js` and `site/src/lib/contracts.js`.
+`site/src/lib/taxback.js`, `site/src/lib/contracts.js` and, for the salary,
+`mirror.js#bgNetSalary`.
 
 **Every line below was read on 2026-12-22 in the act or in its administrator's own
 edition of it.** Calculators and press articles were never the source of a figure.
@@ -123,10 +125,33 @@ lessons bring nothing back.
   in ДОПК, which was not opened.
 - **Two or more children with a disability.** Чл. 22г, ал. 1 gives the sum «за
   отглеждане на дете» and does not say how it adds up.
-- **An adult's own disability relief, donations and pension contributions.** They
+- **An adult's own relief for lost working capacity, donations and pension
+  contributions.** They
   come off the same base first, so a reader who uses them may have less tax left
   than the page works out.
 - **Income outside a salary.** The relief covers it, and the page asks for one pay.
+
+## Lost working capacity: ЗДДФЛ чл. 18
+
+| Income of | Off the year's base, ал. 1 | Off the month's, ал. 2 | Worth a month | Act |
+|---|---|---|---|---|
+| 2008 to 2026 | 7 920 лв. (4 049,43 €) | 660 лв. (337,45 €) | 33,75 € | ДВ бр. 113 от 2007, § 8 |
+| 2027 | 5 280 € | 440 € | 44 € | ДВ бр. 110 от 2026, § 1 |
+| 2028 | 6 660 € | 555 € | 55,50 € | the same |
+| 2029 and after | 8 100 € | 675 € | 67,50 € | the same |
+
+**Who**: «лица с 50 и с над 50 на сто намалена работоспособност, определена с влязло
+в сила решение на компетентен орган», the month the capacity was lost and the month
+the decision runs out included. **How**: the employer takes it off each month's base
+(чл. 42, ал. 2, т. 2) and again when closing the year, on a copy of the decision
+(чл. 49, ал. 4, т. 1). `/salary/` works out the month, and its year is twelve of them.
+
+The lev sums are converted at the fixed rate and rounded to the cent. The act prints
+euro only from 2027.
+
+**Left out**: a decision in force for part of a year. Ал. 1 gives the whole year's sum
+to somebody whose decision began or ended in it, so the return may bring back more
+than the months took off.
 
 ## A fee: the rules
 
@@ -178,6 +203,6 @@ Contributions stop at the ceiling on all three and tax does not.
 
 ## The year turns
 
-Both tables take one entry, with the act's `idMat`, issue and words. The payroll arm
+Each table takes one entry, with the act's `idMat`, issue and words. The payroll arm
 opens every act cited and refuses a sum that is not printed in it. An income year
 is published until its return can no longer be filed, on the 30th of April after it.

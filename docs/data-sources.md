@@ -31,7 +31,7 @@ what comes back.
 | `sources/imot.py` | [imot.md](./sources/imot.md) | €/m² per city |
 | `sources/dv.py`, `payroll.py`, `mortgage.py` | [legislative.md](./sources/legislative.md) | the payroll table, the ТЗПБ appendix, the БНБ lending limits |
 | `sources/dv.py`, `benefits.py` | [benefits.md](./sources/benefits.md) | sick leave, maternity and unemployment benefit |
-| `sources/dv.py`, `tax_rules.py` | [tax-rules.md](./sources/tax-rules.md) | child relief, and what a fee is taxed under |
+| `sources/dv.py`, `tax_rules.py` | [tax-rules.md](./sources/tax-rules.md) | child relief, the relief for lost working capacity, and what a fee is taxed under |
 
 ## What the pipeline pulls
 
@@ -57,7 +57,7 @@ what comes back.
 | **BG payroll parameters** — dated table in `payroll.py` | VERIFIED | `payroll.json`. Contribution rates BOTH sides, the flat tax, the insurance ceiling and the minimum wage. Legislative constants, not scraped. |
 | **Benefits law** — dated table in `benefits.py` | VERIFIED | `payroll_benefits.json`. КСО's rules on sick leave, maternity and unemployment, ЗБДОО's four amounts a year, and the working days of КТ чл. 154. Transcribed; the arm opens ЗБДОО and finds the amounts in it. |
 | **ТЗПБ by economic activity** — ДВ `showMaterialDV.jsp?idMat=…` | VERIFIED | `payroll.json → work_accident`. ЗБДОО's Приложение № 2/2А — the accident contribution the employer pays alone, 87 КИД-2025 divisions, published as a range per НСИ section. The only payroll figure that is a table rather than a reading. |
-| **Child relief and fees** — dated tables in `tax_rules.py` | VERIFIED | `payroll_tax_rules.json`. ЗДБРБ's and ЗДДФЛ's relief by income year with the days it is claimed on, and ЗДДФЛ, КСО and ЗЗО on a civil contract and on the self-employed. Transcribed; the arm opens every act cited and finds the sum in it. |
+| **Child relief, the relief for lost working capacity and fees** — dated tables in `tax_rules.py` | VERIFIED | `payroll_tax_rules.json`. ЗДБРБ's and ЗДДФЛ's relief by income year with the days it is claimed on, ЗДДФЛ чл. 18 by the year each sum starts from, and ЗДДФЛ, КСО and ЗЗО on a civil contract and on the self-employed. Transcribed; the arm opens every act cited and finds the sum in it. |
 | **Individual earnings distribution** — `earn_ses_monthly` | VERIFIED | The percentile ladder's **shape** (D1 / median / mean / D9 gross, 4-yearly). |
 | **Average gross wage by област** — НСИ `Labour_1.1.2.2_EUR_EN.xlsx` + `_EUR.xlsx` | VERIFIED | `region_salary.json`. All 28 области, both language editions, НСИ's published quarters from 2020-Q1. |
 | **€/m² by city** — `imot.bg/sredni-ceni` | VERIFIED | `city_price.json`. 27 cities, each with its own district count and its own year window. |

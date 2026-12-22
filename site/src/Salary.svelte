@@ -45,6 +45,7 @@
   import { nextSort, sortedBy } from "./lib/sort.js";
   import {
     payRules,
+    payrollWithRelief,
     rulesChange,
     salaryAverages,
     salaryFlip,
@@ -96,8 +97,18 @@
   // While next year's set is printed and has not started, a reader can still ask
   // for the one their payslip follows. Everything below works from this one.
   let oldRules = $state(false);
-  const law = $derived(payRules({ payroll: data.payroll ?? null, today, old: oldRules }));
+  // Whether the relief for lost working capacity is theirs. It says something
+  // about their health, so it is stored nowhere, not even for the other language.
+  let telk = $state(false);
+  const reliefRows = $derived(data.taxRules?.disability_relief ?? []);
+  const own = $derived(
+    payrollWithRelief({ payroll: data.payroll ?? null, relief: reliefRows, on: telk })
+  );
+  const law = $derived(payRules({ payroll: own, today, old: oldRules }));
   const payroll = $derived(law.payroll);
+  const everyones = $derived(
+    telk ? payRules({ payroll: data.payroll ?? null, today, old: oldRules }).payroll : payroll
+  );
   const rules = $derived(law.rules);
   const rates = $derived(salaryRates({ payroll, today }));
   const sources = $derived(salarySources(rates.cites));
@@ -112,16 +123,15 @@
     salaryAverages({
       regionSalary: data.regionSalary ?? null,
       sectorSalary: data.sectorSalary ?? null,
-      payroll,
+      payroll: everyones,
+      own: payroll,
       today,
       pay,
       lang: $lang,
     })
   );
   const note = $derived(payrollNotice(payroll, today));
-  const change = $derived(
-    rulesChange({ payroll: data.payroll ?? null, today, gross: slip?.gross })
-  );
+  const change = $derived(rulesChange({ payroll: own, today, gross: slip?.gross }));
   const presets = $derived(
     salaryPresets({ payroll, sectorSalary: data.sectorSalary ?? null, today })
   );
@@ -148,7 +158,7 @@
   if (!prerender && !carried) recall(keptPay());
   $effect(() => whenInputsChange((saved) => recall(keptPay(saved))));
   // What is typed, and neither a published figure put in the box nor a flip.
-  const keep = () => keepPay({ basis, amount }, (pay) => convertPay(pay, payroll));
+  const keep = () => keepPay({ basis, amount }, (pay) => convertPay(pay, everyones));
   $effect(() =>
     offerToLanguageSwitch(() => (amount > 0 ? { basis, amount, months, oldRules } : null), "salary")
   );
@@ -239,6 +249,7 @@
     health: COPY.salOfHealth,
     ceiling: COPY.salOfCeiling,
     tax: COPY.salOfTax,
+    relief: COPY.salOfRelief,
     accident: COPY.salOfAccident,
   };
   const ACT = {
@@ -450,6 +461,24 @@
             </p>
           {/if}
           {@render costBar(split)}
+          <!-- Under the sums it moves: the phone's first screen is the answer's. -->
+          {#if reliefRows.length && !prerender}
+            <div class="telk">
+              <label>
+                <input type="checkbox" bind:checked={telk} />
+                <span class="l-bg">{COPY.salTelk.bg}</span>
+                <span class="l-en">{COPY.salTelk.en}</span>
+              </label>
+              {#if slip.relief}
+                <p>
+                  {t(COPY.salTelkTax, $lang, {
+                    less: sum(slip.reliefTax * months),
+                    per: t(months === 12 ? COPY.salPerYear : COPY.salPerMonth, $lang),
+                  })}
+                </p>
+              {/if}
+            </div>
+          {/if}
           <!-- The year ahead is said over the answer, with its switch. -->
           <PayrollNote note={{ lag: note.lag }} />
         </div>
@@ -517,7 +546,11 @@
                 {t(COPY.salRowTax, $lang)}
                 {#if slip}
                   <span class="aside">
-                    {t(COPY.salTaxOn, $lang, { taxable: cents(slip.taxable) })}
+                    {t(slip.relief ? COPY.salTaxOnRelief : COPY.salTaxOn, $lang, {
+                      taxable: cents(slip.taxable),
+                      taxed: cents(slip.taxable - slip.relief),
+                      relief: cents(slip.relief),
+                    })}
                   </span>
                 {/if}
               </th>
@@ -548,9 +581,9 @@
         <p class="note">
           <span class="l-bg">
             Сметнато е по ставките за {yearText(rates.year)} г. за хора, родени след 1959 г., на работа
-            от трета категория труд. Данъчни облекчения, болнични и извънреден труд не са сметнати. Закръглен
-            е общият сбор, а редовете са нагласени да дават точно него. Затова някой ред може да се различава
-            от своя процент с по-малко от цент.
+            от трета категория труд. {telk ? "Други данъчни" : "Данъчни"} облекчения, болнични и извънреден
+            труд не са сметнати. Закръглен е общият сбор, а редовете са нагласени да дават точно него.
+            Затова някой ред може да се различава от своя процент с по-малко от цент.
             {#if rates.cites.ceiling?.provision}Границата от {euro(rates.maxInsurable, "bg")} е в {rates
                 .cites.ceiling.provision}.{/if}
             КСО е Кодексът за социално осигуряване, ЗЗО е Законът за здравното осигуряване, а ЗБНЗОК е
@@ -558,9 +591,9 @@
           </span>
           <span class="l-en">
             Worked out at the {yearText(rates.year)} rates for people born after 1959 in third-category
-            work. Tax reliefs, sick leave and overtime are not counted. The total is what is rounded,
-            and its lines are fitted to add up to it exactly, so a line can be off its own percentage
-            by less than a cent.
+            work. {telk ? "Other tax" : "Tax"} reliefs, sick leave and overtime are not counted. The total
+            is what is rounded, and its lines are fitted to add up to it exactly, so a line can be off
+            its own percentage by less than a cent.
             {#if rates.cites.ceiling?.provision}The {euro(rates.maxInsurable, "en")} limit is set in {rates
                 .cites.ceiling.provision}.{/if}
           </span>
@@ -1048,6 +1081,44 @@
   }
   .ask .seg {
     flex: none;
+  }
+  .telk {
+    margin-top: 14px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    font-size: var(--fs-meta);
+    color: var(--ink-2);
+  }
+  .telk label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+    font-size: inherit;
+    font-weight: 400;
+    cursor: pointer;
+  }
+  .telk input {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: var(--real);
+    cursor: pointer;
+  }
+  .telk p {
+    margin: 4px 0 0;
+  }
+  @media (pointer: coarse) {
+    .telk {
+      padding-top: 0;
+    }
+    .telk label {
+      min-height: 44px;
+    }
+    .telk p {
+      margin-top: 0;
+    }
   }
   /* Two to a row, and one under the other at 200% text on a phone, where two
      would push the page sideways. */

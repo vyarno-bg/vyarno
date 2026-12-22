@@ -606,6 +606,31 @@ test("bgPayslipFromNet lands on the typed net exactly, not a cent away", () => {
   }
 });
 
+test("a tax relief lowers the base and never the tax past nought, both ways", () => {
+  // ЗДДФЛ чл. 18, ал. 2 for 2027: 440 € off the month's taxable base.
+  const relieved = { ...payrollParams(null), taxRelief: 440 };
+  const slip = (gross) => {
+    const { relief, tax, net } = bgPayrollBreakdown(gross, relieved);
+    return { relief, tax, net };
+  };
+  // 862,20 taxable less 440 is 422,20, a tenth of which is 42,22.
+  assert.deepEqual(slip(1000), { relief: 440, tax: 42.22, net: 819.98 });
+  // 431,10 taxable is less than the relief, so there is no tax to pay.
+  assert.deepEqual(slip(500), { relief: 431.1, tax: 0, net: 431.1 });
+
+  // No tax, the boundary at 510,32 gross, taxed, and the insurance ceiling.
+  for (const [from, to] of [
+    [30000, 50000],
+    [175000, 195000],
+    [300000, 305000],
+  ]) {
+    for (let cents = from; cents <= to; cents += 1) {
+      const got = bgPayslipFromNet(cents / 100, relieved);
+      assert.ok(Math.abs(got.net - cents / 100) < 0.005, `${cents / 100} came back ${got.net}`);
+    }
+  }
+});
+
 test("bgPayslipFromNet(2100) reproduces the whole column", () => {
   // Every cell, not just the bottom line: a column that balances can still be
   // built from the wrong insurable base, and €2100 net is above the ceiling
