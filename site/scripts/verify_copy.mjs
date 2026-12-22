@@ -375,6 +375,8 @@ const DIRECTION_ALLOWED = {
   // state — view/results.js#costLine, which also carries a flat third state
   payAnswerY1: "state: costLine's up branch over the 12-month window",
   payAnswerY1Down: "state: the down branch of the same",
+  statFastK: "state: picked only where the fastest group's rate is above zero",
+  statFastKDown: "state: the branch where every group fell",
   payAnswerSince: "state: costLine's up branch since a year's end",
   payAnswerSinceDown: "state: the down branch of the same",
   payAnswerEuro: "state: costLine's up branch since the euro",
@@ -1358,14 +1360,6 @@ test("the €/m² caption says which date it is showing", () => {
     "the €/m² caption prints whichever date it has, unqualified"
   );
   assert.ok(LIVE_SOURCES.includes("cityPriceDated"), "the qualified date derivation is gone");
-});
-
-test("the modelled pay band says it is modelled", () => {
-  // The middle-60% band is interpolated from the ladder; the median beside it
-  // is surveyed. Presenting them in one voice makes an interpolation look like
-  // a measurement.
-  const [bg, en] = pair("statMedianSubModelled");
-  assert.ok(bg.length > 3 && en.length > 3, "the modelled caveat is empty");
 });
 
 test("no strip source caption is pinned to English", () => {

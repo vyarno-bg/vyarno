@@ -209,7 +209,6 @@
 
 <DataBanner
   dataReady={calc.dataReady}
-  holdPanel={prerender}
   asOfDisplay={calc.asOfDisplay}
   headline={calc.headline}
   headlineRefPeriod={calc.headlineRefPeriod}

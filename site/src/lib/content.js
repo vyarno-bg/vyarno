@@ -2131,29 +2131,15 @@ export const COPY = {
 
   // National strip
   stripHead: { bg: "Страната накратко", en: "The country at a glance" },
-  // Alongside the "Data as of {date}" banner: the verbatim official
-  // all-items HICP annual rate (prc_hicp_minr, TOTAL, RCH_A) and the month
-  // it covers — the same latest month the calculator's default (y1) uses.
-  // Plain language, no dataset code. "инфлация" is the everyday word for
-  // how much prices went up; "ставка" sounds like a bank rate.
-  // The flash marker lands at the END, next to the period it qualifies rather
-  // than next to the publisher's name — the estimate is a property of this
-  // month's reading, not of Eurostat. Which is also why the Bulgarian carries
-  // the attribution up front: two parentheticals in a row read as an aside
-  // about an aside, and the marker is the one a reader has to see.
-  //
-  // Three pieces rather than one string, for the reason `dataAsOfLead` carries:
-  // the rate, its month and whether that month is a flash are all the payload's,
-  // and the words between them are copy. `DataBanner.svelte` marks each figure
-  // and leaves these words bare. The rendered sentence is unchanged.
-  // «годишна» because the month follows the figure: «6,0% за ноември» alone
+  // The row above the page: Eurostat's all-items annual rate and its month, the
+  // one figure here a reader can check word for word against the publisher.
+  // «за година» because the month follows the figure: «6,0%, ноември» alone
   // reads as prices rising 6% in one month.
   headlineRateLead: {
-    bg: "официална годишна инфлация по данни на Евростат:",
-    en: "official annual Eurostat inflation:",
+    bg: "Инфлация за година:",
+    en: "Inflation over a year:",
   },
-  headlineRateFor: { bg: "за", en: "for" },
-  statInfK: { bg: "инфлация за година", en: "annual inflation" },
+  statInfK: { bg: "инфлация за година", en: "inflation over a year" },
   // Always-on "typical pay" card. The MEDIAN (half earn less, half more) is
   // the honest "what people actually earn" number — unlike the average, it
   // isn't pulled up by a few very high earners. {lo}/{hi} are the middle-60%
@@ -2167,38 +2153,21 @@ export const COPY = {
   // Said by its definition, because «медианна» is a word most readers do not
   // have and the card's figure is exactly «half take home less than this».
   statMedianK: {
-    bg: "нетна заплата по средата: половината взимат по-малко · страната",
-    en: "middle NET pay: half take home less · nationwide",
-  },
-  statMedianSub: {
-    bg: "средните 60% взимат €{lo}–€{hi}/мес",
-    en: "the middle 60% take €{lo}–€{hi}/mo",
-  },
-  // The band is the most modelled number on the strip and it was reading in
-  // the same voice as the median beside it. Only P10, P50 and P90 are survey
-  // anchors: P20 and P80 — the two ends of this range — are interpolated
-  // between them, so the card has to say so on the band itself rather than
-  // relying on the general "worked out from a {shapeYear} survey" line below.
-  statMedianSubModelled: {
-    bg: "(двата края са пресметнати между измерените стойности)",
-    en: "(both ends are worked out between the surveyed points)",
+    bg: "на ръка взима човекът по средата: половината взимат по-малко",
+    en: "a month is the middle take-home pay: half take home less",
   },
   // The mean-vs-median insight — most people don't know the average is
   // skewed upward. Shown as the card's source/foot line.
   statMedianVsMean: {
-    bg: "средната (€{mean}) е по-висока, защото я дърпат нагоре най-високите заплати",
-    en: "the average (€{mean}) sits higher because a few top salaries pull it up",
+    bg: "Средната е {mean} €: вдигат я най-високите заплати.",
+    en: "The average is {mean} €: the highest wages pull it up.",
   },
   // Carries BOTH dates: the shape's survey year and the level's quarter.
   // The card was the only figure on the page with no date on it, while the
   // percentile row beside it cited both (docs/principles.md P3).
   statMedianSrc: {
-    bg: "Евростат {shapeYear} + НСИ {anchorPeriod}",
-    en: "Eurostat {shapeYear} + NSI {anchorPeriod}",
-  },
-  statMedianModelled: {
-    bg: "кой колко изкарва е изчислено по изследване от {shapeYear} г.",
-    en: "who earns what is worked out from a {shapeYear} survey",
+    bg: "Наша сметка по Евростат, {shapeYear} г., и НСИ, {anchorPeriod}",
+    en: "Our figure from Eurostat, {shapeYear}, and NSI, {anchorPeriod}",
   },
   // **Every one of these names the област, and none of them hardcodes which.**
   // НСИ publish the wage by област and the reader picks theirs, so a label
@@ -2206,36 +2175,7 @@ export const COPY = {
   // setting exists to end — and it is invisible, because both are plausible
   // Bulgarian wages. `{region}` is НСИ's own name for it in the reader's
   // language, out of the payload, never a transliteration.
-  statRegionK: {
-    bg: "средна нетна заплата · {region}",
-    en: "average NET pay · {region}",
-  },
-  // What the card says before a reader has picked. There is no default (P7):
-  // Sofia-by-default would hand a Бургас reader Sofia's average wearing the
-  // appearance of a choice they made, which is the same defect the blank raise
-  // field exists to avoid.
-  //
-  // **It asks for a place, not for an «област».** The control above it asks
-  // «Къде живееш?» and the two empty states are the only other place the reader
-  // is told what is missing — a prompt naming an administrative unit sends them
-  // looking for a control that is not there.
-  statRegionUnset: {
-    bg: "средна нетна заплата · избери къде живееш",
-    en: "average NET pay · choose where you live",
-  },
-  statRegionUnsetHint: {
-    bg: "кажи по-горе къде живееш, за да сравним заплатата ти със средната там.",
-    en: "say above where you live, to compare your pay with the average there.",
-  },
-  // The control that answers the two prompts above, and it says «отвори», not
-  // «избери»: the sentence beside it has already asked for the choice, and a
-  // second imperative reads as a second request rather than as the way to
-  // answer the first. The picker is ~3,000px up the page, which is what makes
-  // this a route and not a repetition (`JumpTo.svelte#jumpTo`).
-  statPickRegion: { bg: "отвори списъка", en: "open the list" },
-  // One coherent clause rather than spliced fragments: the {delta}
-  // placeholder carries the whole "+28% над" / "-28% под" / "≈ на" phrase,
-  // built in the template, which is what keeps the Bulgarian grammatical.
+  statRegionK: { bg: "средна заплата на ръка · {region}", en: "average take-home pay · {region}" },
   statRegionDiff: {
     bg: "твоята нетна заплата е <b>{delta}</b> средната за {region}",
     en: "your net pay is <b>{delta}</b> the {region} net average",
@@ -2492,21 +2432,29 @@ export const COPY = {
   // reader in Девня is getting a correct wage and somebody else's town's price,
   // and the difference has to be stated somewhere they will actually be looking.
   //
-  // The word stays away from the name — «за областта · {region}» rather than «в
-  // област {region}» — because «в област София» reads as a nesting that does
-  // not exist. It states the scope; the slot states the place.
+  // The name is on the label and not here: «за цялата област София» reads as a
+  // nesting that does not exist.
   statRegionSrc: {
-    bg: "НСИ · средна брутна заплата за цялата област · {region} · {gross} € · ≈ {net} € нето по наша сметка · {period}{prelim}",
-    en: "NSI · average GROSS pay for the whole oblast · {region} · {gross} € · ≈ {net} € net, our conversion · {period}{prelim}",
+    bg: "НСИ, {period}{prelim}: {gross} € бруто за цялата област, по наша сметка {net} € на ръка.",
+    en: "NSI, {period}{prelim}: {gross} € gross for the whole oblast, {net} € in hand by our conversion.",
   },
   // The card shows the highest of the thirteen rates, and the highest rate in a
   // broad price fall is still a negative one — `fastestRisingDivision` takes a
   // maximum and promises nothing about its sign. So the label follows the sign
   // (`view/basket.js#divisionRateState`) rather than asserting a rise over a
   // figure the card has already drawn with a minus in front of it.
-  statFastK: { bg: ", най-бързо поскъпващата група", en: ", the fastest-rising group" },
-  statFastKDown: { bg: ", групата с най-малко поевтиняване", en: ", the group that fell least" },
-  statFastKFlat: { bg: ", групата с най-голяма промяна", en: ", the group that moved most" },
+  statFastK: {
+    bg: "най-голямото поскъпване за година: {d}",
+    en: "the biggest rise over a year: {d}",
+  },
+  statFastKDown: {
+    bg: "най-малкото поевтиняване за година: {d}",
+    en: "the smallest fall over a year: {d}",
+  },
+  statFastKFlat: {
+    bg: "най-голямата промяна за година: {d}",
+    en: "the biggest change over a year: {d}",
+  },
   // The housing card's label, and it needs one: every card in the strip has
   // the same anatomy — value, label, chart, source. Folding the place name
   // into the value slot as "София · €175 070" and pushing the rest into the
@@ -2517,13 +2465,6 @@ export const COPY = {
   // Велико Търново. A rule rather than four names written down: the cities are
   // data, and a list goes stale on a refresh nobody connects to it.
   statHomeK: { bg: "жилище {v} {city}", en: "a home in {city}" },
-  // What the housing card says before an област is picked. Two different
-  // absences, and the copy has to tell them apart: nobody chose yet, against
-  // имот.bg publishing no price for the one област whose towns are not among
-  // their 27 cities. The second is P11 — a figure nobody publishes is
-  // uncomputed rather than concealed, and saying which is which is the
-  // difference between the two.
-  statHomeUnset: { bg: "жилище · избери къде живееш", en: "a home · choose where you live" },
   // The €/m² caption under the housing card, and the sparkline's accessible
   // name. Both once said «за София» beside a figure that follows the reader's
   // own град — true for one city in twenty-seven, and the screen-reader one is
@@ -2607,7 +2548,10 @@ export const COPY = {
   // Which statistic it is lives in the caption under it, «по обявите».
   statHomeDelta: { bg: "{pct} от {y} г. насам", en: "{pct} since {y}" },
   // «15–74 г.» alone reads as a span of years the rate covers.
-  statUnempK: { bg: "безработица · хората на 15–74 г.", en: "unemployment · age 15–74" },
+  statUnempK: {
+    bg: "безработица сред хората на 15–74 г.",
+    en: "unemployment among people aged 15–74",
+  },
 
   // As-of banner. The period it names is the REFERENCE PERIOD of the headline
   // inflation figure — the month the prices are from, not the day we downloaded
@@ -2625,7 +2569,7 @@ export const COPY = {
   // The strip's name as a landmark, for a reader moving through the page by
   // region rather than by eye.
   dataStripLabel: { bg: "Към кога са числата", en: "How current the figures are" },
-  dataPanelToggle: { bg: "всички данни и източници", en: "all data and sources" },
+  dataPanelToggle: { bg: "източници", en: "sources" },
   dataPanelTitle: { bg: "Данните на тази страница", en: "The data on this page" },
   // Why the panel has two date columns, said once, in the reader's words.
   dataPanelNote: {
@@ -2913,10 +2857,6 @@ export const COPY = {
   // The payroll payload's publisher in the data panel's source column: a cell
   // in a list of publishers, so no article (`howSrcDv` reads "the State Gazette").
   srcGazette: { bg: "Държавен вестник", en: "State Gazette" },
-  // Period qualifier on the strip sub-line ("за 1 г. · Евростат" / "in 1 yr ·
-  // Eurostat"). Spelled out, because "YoY" does not read as a 12-month
-  // comparison to a non-specialist.
-  yoyLabel: { bg: "за 1 г.", en: "in 1 yr" },
 
   // --- /how/ — the country's figures, on a page of their own ---------------
   //

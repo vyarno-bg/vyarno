@@ -287,7 +287,7 @@ site/
         ├── SiteHeader.svelte  # wordmark + bar or tab bar + housing row +
         │                      # theme + language
         ├── SiteFooter.svelte  # attribution + legal links + build stamp
-        ├── ToolTiles.svelte   # a tool as a tile: icon, name, promise, figure
+        ├── ToolTiles.svelte   # a tool as a tile: icon, name, and its figure or promise
         ├── Icon.svelte        # the one set of icons, drawn on a 24 grid
         ├── WedgeChart.svelte  # the tax wedge as a curve — `/` marks the
         │                      # reader's contracts on it, `/how/` marks nobody

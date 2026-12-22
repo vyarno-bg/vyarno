@@ -26,6 +26,8 @@
   let {
     /** Rows from `view/freshness.js#dataAge`. One per manifest payload, in panel order. */
     rows = [],
+    /** What the page is dated by, drawn on the control's own row. */
+    lead,
     /** Bound: the panel's own open state, which App persists like the drawer's. */
     open = $bindable(false),
   } = $props();
@@ -78,11 +80,12 @@
 
 <details class="datapanel" bind:open>
   <summary class="tap">
-    <span>
+    {@render lead?.()}
+    <span class="opens">
       <span class="l-bg">{COPY.dataPanelToggle.bg}</span>
       <span class="l-en">{COPY.dataPanelToggle.en}</span>
+      <span class="plus" aria-hidden="true">+</span>
     </span>
-    <span class="plus mono">+</span>
   </summary>
 
   <h2 class="mono">
@@ -196,27 +199,32 @@
 </details>
 
 <style>
-  .datapanel {
-    border-top: 1px solid var(--line-2);
-    padding: 8px 0 14px;
-    /* The strip this sits inside is uppercase, letter-spaced small caps. That
-       is right for one line of chrome and wrong for a table of prose, so the
-       panel resets both and re-applies uppercase only to the labels that want
-       it (the summary, the headings, the row names). Without the reset the
-       note at the bottom rendered as three lines of shouting. */
-    text-transform: none;
-    letter-spacing: 0;
+  .datapanel[open] {
+    padding-bottom: 14px;
   }
   .datapanel summary {
     cursor: pointer;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 10px;
-    font-size: var(--fs-fine);
-    letter-spacing: 0.045em;
-    text-transform: uppercase;
-    color: var(--muted);
+    gap: 14px;
+    padding: 7px 0;
+    line-height: 1.4;
+  }
+  /* The masthead lies over whatever a hit area would add above this row, so
+     under a thumb the row is that tall itself. */
+  @media (pointer: coarse) {
+    .datapanel summary {
+      min-height: 44px;
+    }
+  }
+  .opens {
+    flex: none;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .datapanel summary:hover .opens {
+    color: var(--real-ink);
   }
   .datapanel summary::-webkit-details-marker {
     display: none;
@@ -225,6 +233,7 @@
     transform: rotate(45deg);
   }
   .plus {
+    display: inline-block;
     transition: transform 0.15s ease;
   }
   h2 {

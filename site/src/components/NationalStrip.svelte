@@ -1,6 +1,7 @@
 <!--
-  The national strip: five or six stat cards under the calculator, describing
-  the country rather than the visitor.
+  The national strip: four stat cards under the calculator, describing the
+  country rather than the visitor, and two more about the place a reader has
+  picked, drawn only once there is one.
 
   Everything here is read-only — published figures and the links that prove
   them. The one piece of state it owns is the measured width of the housing
@@ -16,6 +17,7 @@
     integer,
     percentSigned,
     periodLong,
+    periodMonths,
     safeText,
     yearText,
   } from "$lib/format.js";
@@ -32,7 +34,6 @@
     unsaid: COPY.statFastKFlat,
   };
   import { CITY_PRICED, CITY_UNREAD, CITY_NO_PAGE, CITY_UNKNOWN } from "$lib/view/region.js";
-  import { jumpTo } from "./JumpTo.svelte";
 
   const {
     /** Published HICP divisions, for the fastest-rising card. */
@@ -129,10 +130,9 @@
   // «(предварителни данни)» inside the English sentence for every Bulgarian
   // reader — invisible to them, and to a suite reading only what is on screen.
   const regionSrcArgs = (lang) => ({
-    region: regionName(lang),
     gross: regionMeanGross > 0 ? fmt0(regionMeanGross) : "—",
     net: regionNet > 0 ? fmt0(regionNet) : "—",
-    period: periodLong(regionWagePeriod, lang),
+    period: periodMonths(regionWagePeriod, lang),
     // Empty for a settled quarter, so the marker is absent rather than negated.
     prelim: regionWageIsPreliminary ? t(COPY.srcPrelim, lang) : "",
   });
@@ -161,31 +161,15 @@
       <span class="l-en">{COPY.stripHead.en}</span>
     </h2>
     <span class="rule"></span>
-    <!-- No "next data" line here: the page header already shows it, and
-         the same string twice on first paint competes with the strip's
-         actual job (five stat cards). -->
   </div>
-  <!-- The strip is a flex row, not an auto-fit grid, and the order runs
-       tiles-then-feature on purpose.
-
-       The grid produced a 5-up row plus a lone sixth card sitting in an
-       otherwise empty row — the count is 5 or 6 depending on whether a
-       salary has been typed, and no fixed column count divides both. In
-       a wrapping flex row every item grows, so a row is always full: the
-       tail cards widen instead of leaving a hole, at every width and
-       either count. The housing card carries a multi-year sparkline,
-       so it takes a wider basis and a heavier grow — and it goes LAST,
-       because the one card that may end up alone on a row is then the
-       one that reads well at full width. -->
-  <div class="stats">
+  <!-- A flex row and not an auto-fit grid: every item grows, so the last row is
+       always full, whether a place is picked or not. The housing card goes last
+       and takes a row, because it carries a chart of two decades. -->
+  <div class="stats" class:placed={regionChosen}>
     {#if headline > 0}
       <div class="stat">
         <div class="sv mono">
           <span>{fmt(headline)}%</span>
-          <span class="sd up mono">
-            {COPY.yoyLabel[$lang] ?? COPY.yoyLabel.en} · {COPY.srcEurostat[$lang] ??
-              COPY.srcEurostat.en}
-          </span>
         </div>
         <div class="sl">
           <span class="l-bg">{COPY.statInfK.bg}</span><span class="l-en">{COPY.statInfK.en}</span>
@@ -215,44 +199,17 @@
           <span class="l-bg">{COPY.statMedianK.bg}</span>
           <span class="l-en">{COPY.statMedianK.en}</span>
         </div>
-        <!-- ONE footer block, three lines. These were three sibling
-             `.ss` blocks, each with its own rule and 10px of padding —
-             which made this card twice the height of its neighbours and
-             read as a wall of grey. Every fact stays; only the borders
-             between them go. The card was once the one figure on the
-             page carrying no date and no caveat, so the modelled-spread
-             line and the mean-vs-median line are load-bearing (P3). -->
         <div class="ss">
-          <div>
-            <!-- The band's own caveat, on the band. ladder[2] (P20) and
-                 ladder[8] (P80) are interpolated between the SES survey's
-                 P10/P50/P90 anchors — more modelled than the median beside
-                 them, so they may not be spoken in the same voice as it. -->
-            <span class="l-bg">
-              {t(COPY.statMedianSub, "bg", { lo: fmt0(ladder[2]), hi: fmt0(ladder[8]) })}
-              {COPY.statMedianSubModelled.bg}
-            </span>
-            <span class="l-en">
-              {t(COPY.statMedianSub, "en", { lo: fmt0(ladder[2]), hi: fmt0(ladder[8]) })}
-              {COPY.statMedianSubModelled.en}
-            </span>
-            {#if salaryShapeUrl}
-              · <a href={salaryShapeUrl} target="_blank" rel="noopener">
+          <!-- «Наша сметка» over both sources: the spread is a survey's, the
+               level is НСИ's, and the figure is in neither. -->
+          {#if salaryShapeUrl}
+            <div>
+              <a href={salaryShapeUrl} target="_blank" rel="noopener">
                 {t(COPY.statMedianSrc, $lang, {
                   shapeYear: salaryShapeYear,
-                  anchorPeriod: periodLong(salaryAnchorPeriod, $lang),
+                  anchorPeriod: periodMonths(salaryAnchorPeriod, $lang),
                 })}
               </a>
-            {/if}
-          </div>
-          {#if salaryShapeYear}
-            <div>
-              <span class="l-bg">
-                {t(COPY.statMedianModelled, "bg", { shapeYear: salaryShapeYear })}
-              </span>
-              <span class="l-en">
-                {t(COPY.statMedianModelled, "en", { shapeYear: salaryShapeYear })}
-              </span>
             </div>
           {/if}
           <!-- Gated on the two figures the sentence compares, not on the mean
@@ -273,68 +230,6 @@
         </div>
       </div>
     {/if}
-    <!-- The област comparator card: net vs net. The same bgNetSalary
-         formula is applied to both sides, so the comparison is
-         apples-to-apples. No personal verdict here — this is a reference
-         card, and the verdict lives under the salary input,
-         next to the number it compares against. -->
-    <!-- Always on, like every other card here. Gating it on a typed
-         salary makes "the country at a glance" change shape with what
-         the reader entered, and leaves the strip with a card count no
-         column layout divides. Nothing on this card is personal:
-         `regionNet` comes from region_salary.json alone. The personal
-         verdict against it lives under the salary input, where the
-         number it compares to is. -->
-    <!-- Three states, and they are three different claims. A wage, which is
-         НСИ's for the област the reader picked; nobody has picked yet, which
-         is a prompt and not a missing figure; and a chosen област whose wage
-         did not load, which is the payload being absent and is what the
-         `regionNet > 0` branch is gated on. Collapsing the first two would
-         either show a number about somewhere the reader may not live or show
-         nothing with no way to fix it. -->
-    <!-- The two cards that ask for an област sit ~3,000px below the control
-         that sets one, and P7 leaves it unset, so this is the state every
-         reader meets first. Each carries the way to the picker, because
-         telling somebody to choose and giving them nothing to choose with is
-         the whole of the defect. -->
-    {#if !regionChosen}
-      <div class="stat">
-        <div class="sv mono none"><span>—</span></div>
-        <div class="sl">
-          <span class="l-bg">{COPY.statRegionUnset.bg}</span>
-          <span class="l-en">{COPY.statRegionUnset.en}</span>
-        </div>
-        <div class="ss">
-          <span class="l-bg">{COPY.statRegionUnsetHint.bg}</span>
-          <span class="l-en">{COPY.statRegionUnsetHint.en}</span>
-          <button
-            type="button"
-            class="pick tap"
-            data-jump="region-select"
-            onclick={() => jumpTo("region-select")}
-          >
-            <span class="l-bg">{COPY.statPickRegion.bg}</span>
-            <span class="l-en">{COPY.statPickRegion.en}</span>
-          </button>
-        </div>
-      </div>
-    {:else if regionNet > 0}
-      <div class="stat">
-        <div class="sv mono">
-          <span>{money(regionNet)}</span>
-        </div>
-        <div class="sl">
-          <span class="l-bg">{t(COPY.statRegionK, "bg", { region: regionName("bg") })}</span>
-          <span class="l-en">{t(COPY.statRegionK, "en", { region: regionName("en") })}</span>
-        </div>
-        <div class="ss">
-          <a href={regionMeanGrossUrl} target="_blank" rel="noopener">
-            <span class="l-bg">{t(COPY.statRegionSrc, "bg", regionSrcArgs("bg"))}</span>
-            <span class="l-en">{t(COPY.statRegionSrc, "en", regionSrcArgs("en"))}</span>
-          </a>
-        </div>
-      </div>
-    {/if}
     {#if categories.length > 0}
       {@const fastest = fastestRisingDivision(categories)}
       {@const fastK = FAST_K[divisionRateState(fastest.annual_rate_pct)]}
@@ -344,18 +239,10 @@
                there is, which in a broad price fall is still a negative
                one. Nothing guarantees the maximum is above zero. -->
           <span>{signedPct(fastest.annual_rate_pct)}</span>
-          <span class="sd down mono">
-            {COPY.yoyLabel[$lang] ?? COPY.yoyLabel.en} · {COPY.srcEurostat[$lang] ??
-              COPY.srcEurostat.en}
-          </span>
         </div>
-        <!-- One span per language, name and caption together: the caption
-             opens with its own comma, and markup between the two prints a
-             space before it. -->
         <div class="sl">
-          <span class="l-bg">{fastest.bg_name}{fastK.bg}</span><span class="l-en">
-            {fastest.en_name}{fastK.en}
-          </span>
+          <span class="l-bg">{t(fastK, "bg", { d: fastest.bg_name.toLowerCase() })}</span>
+          <span class="l-en">{t(fastK, "en", { d: fastest.en_name.toLowerCase() })}</span>
         </div>
         <div class="ss">
           <a href={estatCatUrl(fastest)} target="_blank" rel="noopener">
@@ -365,14 +252,7 @@
         </div>
       </div>
     {/if}
-    <!-- No `.sd` beside the value. The badge slot says what KIND of number the
-         card carries — «за 1 г. · Евростат» on the two rates, nothing on the
-         two pay levels, because a level is not a change over a period. An
-         unemployment rate is a level too, and the string this card put there
-         was its reference month, which the source line under it already
-         states: one month, printed twice, 199px apart in the same card. The
-         rule the strip keeps is that a card names each of its facts once and
-         its period in the source line, where every other card's period is. -->
+    <!-- A card names each of its facts once, and its period in the source line. -->
     {#if data.unemployment}
       <div class="stat">
         <div class="sv mono">
@@ -387,6 +267,29 @@
             {COPY.srcEurostat[$lang] ?? COPY.srcEurostat.en}
           </a>
           · {periodLong(data.unemployment.ref_period, $lang)}
+        </div>
+      </div>
+    {/if}
+    <!-- Drawn once an област is picked (P7), and never as a dash asking for one:
+         the picker is in the card that compares a reader's pay, and a prompt
+         here is a hole in a section about the country. Nothing on it is
+         personal: `regionNet` is region_salary.json's alone. Last of the tiles,
+         so that on a phone, where the country's four are two pairs, the two
+         cards about one place stand together at full width. -->
+    {#if regionChosen && regionNet > 0}
+      <div class="stat">
+        <div class="sv mono">
+          <span>{money(regionNet)}</span>
+        </div>
+        <div class="sl">
+          <span class="l-bg">{t(COPY.statRegionK, "bg", { region: regionName("bg") })}</span>
+          <span class="l-en">{t(COPY.statRegionK, "en", { region: regionName("en") })}</span>
+        </div>
+        <div class="ss">
+          <a href={regionMeanGrossUrl} target="_blank" rel="noopener">
+            <span class="l-bg">{t(COPY.statRegionSrc, "bg", regionSrcArgs("bg"))}</span>
+            <span class="l-en">{t(COPY.statRegionSrc, "en", regionSrcArgs("en"))}</span>
+          </a>
         </div>
       </div>
     {/if}
@@ -417,26 +320,9 @@
          name goes to all twenty-eight. `view/region.js#CITY_UNKNOWN` is where
          that is told apart. -->
 
-    {#if categories.length > 0 && !regionChosen}
-      <div class="stat">
-        <div class="sv mono none"><span>—</span></div>
-        <div class="sl">
-          <span class="l-bg">{COPY.statHomeUnset.bg}</span>
-          <span class="l-en">{COPY.statHomeUnset.en}</span>
-        </div>
-        <div class="ss">
-          <button
-            type="button"
-            class="pick tap"
-            data-jump="region-select"
-            onclick={() => jumpTo("region-select")}
-          >
-            <span class="l-bg">{COPY.statPickRegion.bg}</span>
-            <span class="l-en">{COPY.statPickRegion.en}</span>
-          </button>
-        </div>
-      </div>
-    {:else if categories.length > 0 && cityCoverage === CITY_NO_PAGE}
+    {#if !regionChosen || categories.length === 0}
+      <!-- Nothing: no place, no card. -->
+    {:else if cityCoverage === CITY_NO_PAGE}
       <div class="stat">
         <div class="sv mono none"><span>—</span></div>
         <div class="sl">
@@ -444,7 +330,7 @@
           <span class="l-en">{COPY.statHomeNoCity.en}</span>
         </div>
       </div>
-    {:else if categories.length > 0 && (cityCoverage === CITY_UNREAD || cityCoverage === CITY_UNKNOWN)}
+    {:else if cityCoverage === CITY_UNREAD || cityCoverage === CITY_UNKNOWN}
       <!-- Two states, one sentence, and the sentence is what they have in
            common: there is no €/m² here yet. «Очакваме данни от имот.bg» claims
            nothing about their coverage, so it stays true whether they serve
@@ -458,7 +344,7 @@
           <span class="l-en">{t(COPY.statHomeAwaited, "en", { city: regionName("en") })}</span>
         </div>
       </div>
-    {:else if categories.length > 0 && cityPriceIsLive && cityEurPerM2 > 0}
+    {:else if cityPriceIsLive && cityEurPerM2 > 0}
       {@const hP = cityEurPerM2 * HOME.m2Default}
       <div class="stat wide">
         <div class="sv mono" style="color: var(--erode)">
@@ -655,13 +541,8 @@
     height: 1px;
     background: var(--line);
   }
-  /* A wrapping flex row, not a grid. `auto-fit` columns hold their width, so
-     a card count that does not divide by the column count leaves a hole — five
-     up and a lone sixth stranded on its own row. Here every card grows, so the
-     tail of a row widens to fill it and there is never an empty cell, at any
-     width and whether the strip carries five cards or six. And never more than
-     three to a row, which `.stat`'s basis holds: at five a row the sixth grew
-     to the strip's full width, and in the default state the sixth is «—». */
+  /* Four cards are a row of four or two pairs. With a place picked they are
+     five: three and two on a desk, and on a phone two pairs and the place's. */
   .stats {
     display: flex;
     flex-wrap: wrap;
@@ -679,12 +560,20 @@
      is hung from a rule, not drawn in a box" argues for all three pages that
      carry these. */
   .stat {
-    flex: 1 1 max(11.25rem, (100% - 2 * 22px) / 3 - 1px);
+    flex: 1 1 max(9rem, (100% - 22px) / 2 - 1px);
     min-width: 0;
     border-top: 2px solid var(--ink);
     padding-top: 11px;
     display: flex;
     flex-direction: column;
+  }
+  @media (min-width: 1000px) {
+    .stat {
+      flex-basis: calc((100% - 3 * 22px) / 4 - 1px);
+    }
+    .placed .stat {
+      flex-basis: calc((100% - 2 * 22px) / 3 - 1px);
+    }
   }
   /* The one card with a chart in it takes a row of its own. Two reasons, and
      the second is the one that bites: the sparkline needs the width — the
@@ -692,7 +581,7 @@
      (at a tile's 180px it was a scribble), and a card twice its neighbours'
      height sharing their row would stretch each of them to match it, which is
      how you get a stat tile with 120px of nothing under its label. */
-  .stat.wide {
+  .stats .stat.wide {
     flex: 1 1 100%;
   }
   /* The caption follows its own card's label, and is NOT pushed to the foot of
@@ -764,38 +653,13 @@
   .stat .sv.none span {
     font-size: var(--fs-h3);
   }
-  /* The route to the picker. `ResultsSummary`'s inline underlined control, at
-     this strip's own footnote size: it sits in the `.ss` slot beside source
-     captions, and a filled button there would out-rank the figures in the
-     cards either side of it. */
-  .stat .ss .pick {
-    display: inline;
-    margin: 0;
-    padding: 0;
-    font-family: inherit;
-    font-size: inherit;
-    line-height: inherit;
-    color: var(--real-ink);
-    background: none;
-    border: 0;
-    border-bottom: 1px solid var(--real);
-    cursor: pointer;
-  }
-  .stat .ss .pick:hover {
-    color: var(--ink);
-    border-bottom-color: var(--ink);
-  }
   .stat .sd {
     font-size: var(--fs-fine);
     font-weight: 500;
     padding: 2px 7px;
     border-radius: 2px;
   }
-  .stat .sd.up {
-    color: var(--real-ink);
-    background: var(--real-soft);
-  }
-  /* `--erode-ink` on the band, mirroring `.up` above: the soft fill is
+  /* `--erode-ink` on the band: the soft fill is
      translucent, so writing `--erode` on it renders at 3.90:1 in the dark
      theme even though `--erode` on the bare surface is 4.86:1. */
   .stat .sd.down {

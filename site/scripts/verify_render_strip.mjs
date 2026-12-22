@@ -12,7 +12,7 @@ import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { payrollToday, published } from "./published-payload.mjs";
 import { bgNetSalary, payrollParams } from "../src/lib/mirror.js";
 import { regionQuarter, regionRow, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
-import { periodLong } from "../src/lib/format.js";
+import { periodMonths } from "../src/lib/format.js";
 
 /**
  * A period as the strip writes it, from the one implementation the site shares.
@@ -21,7 +21,7 @@ import { periodLong } from "../src/lib/format.js";
  * card carries the period a reader is shown, and a second copy of the rule in
  * the test would go on passing over a card that had stopped using the first.
  */
-const said = (value) => periodLong(value, "bg");
+const said = (value) => periodMonths(value, "bg");
 
 test("the housing card says which of its figures are ours", { skip }, async () => {
   // имот.bg publish one average per district and nothing for Sofia as a whole,
@@ -103,23 +103,22 @@ test("a strip card's source caption sits under its own content", { skip }, async
 });
 
 test("the national strip leaves no orphaned cell on its last row", { skip }, async () => {
-  // The strip renders five one-number tiles plus one card carrying a chart. A
-  // fixed-column grid held its column width, so the tail of the last row was an
-  // empty cell — a 5-up row and a lone sixth card. The cards must fill their
-  // row instead, and the wide chart card takes a row of its own, because a card
-  // twice its neighbours' height stretches every tile beside it to match.
+  // Four tiles about the country, and with an област picked a fifth and a card
+  // carrying a chart. A fixed-column grid holds its column width, so the tail
+  // of its last row is an empty cell. The cards must fill their row instead,
+  // and the wide chart card takes a row of its own, because a card twice its
+  // neighbours' height stretches every tile beside it to match.
   //
-  // Nor may a tile sit alone under a row of several. Before an област is picked
-  // the strip is six plain tiles, and at five a row the sixth, a «—» waiting on
-  // that choice, grew across the strip's whole width. Both states, at the two
-  // widths that put four and five a row.
-  for (const width of [1024, 1280]) {
+  // Nor may a tile sit alone under a row of several, grown across the strip's
+  // whole width: one of the country's there reads as the important one. The
+  // place's two cards on a phone are the exception, because the wage stands
+  // over the housing card at the same width and the two are one subject.
+  for (const width of [390, 1024, 1280]) {
     for (const region of [null, "sofiya"]) {
       await withApp(
         async (page, errors) => {
           // The strip's city-scoped cards need an област picked: there is no
-          // default (P7), so before a reader chooses they render what they are
-          // waiting for rather than somebody else's figures.
+          // default (P7), so before a reader chooses they are not there.
           if (region) await page.selectOption("#region-select", region);
           const boxes = await page.locator(".strip .stat").evaluateAll((els) =>
             els.map((el) => {
@@ -128,10 +127,12 @@ test("the national strip leaves no orphaned cell on its last row", { skip }, asy
                 top: Math.round(r.top),
                 right: Math.round(r.right),
                 wide: el.classList.contains("wide"),
+                place: /на ръка · /.test(el.innerText),
               };
             })
           );
-          assert.ok(boxes.length >= 5, `the strip rendered ${boxes.length} cards`);
+          const least = region ? 6 : 4;
+          assert.ok(boxes.length >= least, `the strip rendered ${boxes.length} cards`);
 
           // Group into rows by their top edge, then assert each row is flush to
           // the rightmost edge any row reaches. A row that stops short is the
@@ -151,6 +152,7 @@ test("the national strip leaves no orphaned cell on its last row", { skip }, asy
             );
           }
           const plain = [...rows.values()]
+            .filter((row) => !(width < 700 && row.length === 1 && row[0].place))
             .map((row) => row.filter((b) => !b.wide).length)
             .filter((n) => n > 0);
           const most = Math.max(...plain);
@@ -293,8 +295,8 @@ test("the Sofia card carries НСИ's own gross, not only our net", { skip }, as
   //
   // **Both slots, and the period.** A caption with three placeholders has three
   // ways to carry the wrong figure, and asserting one of them proves the other
-  // two nothing: feeding the NET slot the gross renders «1 915 € · ≈ 1 915 €
-  // нето по наша сметка», which still shows НСИ's own cell and still attributes
+  // two nothing: feeding the NET slot the gross renders «1 915 € бруто …
+  // по наша сметка 1 915 € на ръка», which still shows НСИ's own cell and still attributes
   // the conversion, so a check on those two alone passes a card claiming their
   // Sofia average takes home every lev of it. The period is the same shape —
   // blanked to an em dash it leaves an undated wage under a dated credit.
@@ -331,7 +333,7 @@ test("the Sofia card carries НСИ's own gross, not only our net", { skip }, as
     // claim about what НСИ printed.
     const stat = page
       .locator(".strip .stat", {
-        hasText: /средна нетна заплата · София|average NET pay · Sofia/,
+        hasText: /средна заплата на ръка · София|average take-home pay · Sofia/,
       })
       .first();
     // **The caption, not the card.** The card LEADS with the net, so a figure
@@ -362,8 +364,8 @@ test("the Sofia card carries НСИ's own gross, not only our net", { skip }, as
     );
     // The quarter the two figures describe, written the way a reader says it.
     // Both are averages over one of НСИ's reporting periods and neither means
-    // anything without it — «1 915 € · ≈ 1 486 € нето» dates a Q1 average to
-    // nothing at all. Asserted in the READ form rather than the payload's own
+    // anything without it — two amounts alone date a Q1 average to nothing
+    // at all. Asserted in the READ form rather than the payload's own
     // key, because the strip sits directly under a bar that writes «числата са
     // към юни 2026 г.»: the same month in two notations on one screen is a
     // difference a reader has to convert before they can see it is not one.
@@ -647,55 +649,21 @@ test("the wedge's right-edge labels belong to the series they sit on", { skip },
 });
 
 test(
-  "a card with no figure is quieter than one with, and offers the way to fill it",
+  "the strip draws no card for a place nobody has named, and one when they name it",
   { skip },
   async () => {
-    // The state every reader meets FIRST, because P7 leaves the област unset:
-    // two of the strip's cards have no figure until somebody chooses. Both drew
-    // `—` at `--fs-figure` in `--ink` — 36px of the weight reserved for «4,1%» —
-    // so the two cards with nothing to say were the loudest things in the row,
-    // and the sentence telling the reader to choose pointed at a control 3,000px
-    // up the page with no way to reach it.
-    //
-    // Both halves asserted: the dash is set below the figures beside it, and the
-    // route both raises the picker and lands the reader on it.
+    // P7 leaves the област unset, so two of the strip's cards have no figure
+    // until somebody chooses. Drawn anyway they are two dashes in a section
+    // about the country, and the first thing every reader meets there.
     await withApp(async (page, errors) => {
-      const sizes = await page.evaluate(() => {
-        const dash = document.querySelector(".strip .stat .sv.none span");
-        const figure = [...document.querySelectorAll(".strip .stat .sv")].find(
-          (v) => !v.classList.contains("none")
-        );
-        return dash && figure
-          ? {
-              dash: parseFloat(getComputedStyle(dash).fontSize),
-              figure: parseFloat(getComputedStyle(figure).fontSize),
-              // The BOX, not the label under it. The cards are top-aligned, so a
-              // box that shrinks lifts everything beneath it out of line with
-              // the row — and it is a FLOOR rather than an equality, because a
-              // figure and its unit are allowed to wrap onto a second line.
-              empty: Math.round(
-                document.querySelector(".strip .stat > .sv.none").getBoundingClientRect().height
-              ),
-              drawn: [...document.querySelectorAll(".strip .stat > .sv:not(.none)")].map((v) =>
-                Math.round(v.getBoundingClientRect().height)
-              ),
-            }
-          : null;
-      });
-      assert.ok(sizes, "the strip drew no empty card before an област was chosen");
-      assert.ok(
-        sizes.dash < sizes.figure,
-        `the empty cell is set at ${sizes.dash}px against a figure's ${sizes.figure}px`
-      );
-      assert.ok(
-        sizes.empty >= Math.min(...sizes.drawn),
-        `the empty card reserves ${sizes.empty}px where a one-line figure takes ` +
-          `${Math.min(...sizes.drawn)}px, so its label rides up out of the row`
-      );
+      const cards = page.locator(".strip .stat");
+      const before = await cards.count();
+      const said = await page.locator(".strip").innerText();
+      assert.doesNotMatch(said, /—/, `the strip opens on a card with no figure:\n${said}`);
 
-      await page.locator(".strip .stat .pick").first().click();
-      const landed = await page.evaluate(() => document.activeElement?.id ?? "");
-      assert.equal(landed, "region-select", `the route left focus on "${landed}"`);
+      await page.selectOption("#region-select", "sofiya");
+      await page.locator(".strip .stat.wide").waitFor();
+      assert.equal(await cards.count(), before + 2, "the choice did not add its two cards");
       assert.deepEqual(errors, [], errors.join(" | "));
     });
   }
@@ -737,6 +705,17 @@ test(
           /(очакваме данни|waiting on)/,
           `the card names no reason for the missing €/m²:\n${text}`
         );
+        // And the dash holding the figure's place is quieter than the figures
+        // beside it: a card with nothing to say may not be the loudest thing
+        // in its row.
+        const size = (sel) =>
+          page
+            .locator(sel)
+            .first()
+            .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+        const dash = await size(".strip .stat .sv.none span");
+        const figure = await size(".strip .stat .sv:not(.none)");
+        assert.ok(dash < figure, `the dash is set at ${dash}px against a figure's ${figure}px`);
         // The 404 this test serves is one the browser reports, so the empty-list
         // assertion the other tests make would fail on the scenario itself.
         // Everything OTHER than that is still held: a component that threw on
