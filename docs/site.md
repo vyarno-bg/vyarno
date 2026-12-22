@@ -107,6 +107,7 @@ site/
 │   ├── gen-llms.mjs           # post-build: llms.txt's figures, dated and sourced
 │   ├── gen-feed.mjs           # post-build: feed.xml, /kalendar/'s «Последно обновени» as Atom
 │   ├── gen-version.mjs        # dist/version.json — commit + build time + as_of
+│   ├── gen-worker.mjs         # dist/_worker.js: the visit counter, bundled for the host
 │   ├── strip-sourcemaps.mjs   # moves maps OUT of dist/; fails if source survives
 │   ├── check-identity.mjs     # release guard on the ЗЕТ чл. 4 identity
 │   ├── published-payload.mjs  # the suites' reader for data/published/*.json
@@ -164,7 +165,9 @@ site/
 │   ├── verify_template_safety.mjs # the {@html} invariants, both directions
 │   ├── verify_static_assets.mjs   # robots · llms · security.txt · sitemap · CSP
 │   ├── verify_indexnow.mjs        # which pages IndexNow is told of, and what its answers mean
-│   ├── verify_analytics.mjs       # the one third-party request, and its section in the notice
+│   ├── verify_analytics.mjs       # the one request a page posts, and its section in the notice
+│   ├── verify_visits.mjs          # the counter itself: who is one person, what is kept
+│   ├── d1-stand-in.mjs            # …and the database it is run over, SQLite in memory
 │   ├── verify_suites.mjs          # every suite on disk is named by a runner
 │   ├── verify_docs_map.mjs        # this tree names the files that are there
 │   ├── verify_tree_dates.mjs      # no committed payload is past its dates; run apart, required by nothing
@@ -189,12 +192,13 @@ site/
 │   └── make_og_image.py           # regenerates every page's OG card, the icons
 │                                  # and the two README banners (stdlib only)
 ├── public/             # copied verbatim into dist/ — no build step
-│   ├── _headers · _redirects · robots.txt · llms.txt · .well-known/security.txt
+│   ├── _headers · _redirects · _routes.json · robots.txt · llms.txt · .well-known/security.txt
 │   ├── favicon.svg · og-*.png · fonts/ (self-hosted, vendored unmodified)
 └── src/
     ├── App.svelte · How.svelte · Market.svelte · City.svelte · Credit.svelte
     │   · Salary.svelte · Deal.svelte · Prices.svelte · Europe.svelte · Legal.svelte
     │   · Support.svelte · Directory.svelte · Calendar.svelte · NotFound.svelte
+    ├── worker/       # the visit counter, the one part that runs on a server
     ├── components/   # the calculator, one file per part
     └── lib/
         ├── payloads.js   # WHICH payloads exist at all (the manifest)
@@ -243,10 +247,11 @@ site/
         ├── legal.js      # the four legal documents + the ЗЕТ чл. 4 identity
         ├── legal-nav.js  # contact addresses + document names (every page)
         ├── support.js    # the donation rules — what may be offered
-        ├── analytics.js  # the visit counter — the only third-party request,
-        │                 # and the only place a consumer figure could leave
-        ├── share-links.js  # the chat addresses a share opens, which the
-        │                   # counter drops a click on before sending it
+        ├── analytics.js  # the visit counter's half in the browser: the one
+        │                 # request a page posts, and when it posts none
+        ├── visit-words.js  # the page and the source a visit is told in, for
+        │                   # the browser that sends them and the counter
+        ├── share-links.js  # the chat addresses a share opens
         ├── stores.js     # lang · theme · област · the opt-in memory
         ├── build.js      # the build stamp (__BUILD_ID__, or "dev")
         ├── nav.js        # the site's tools and their groups: the ONE list
@@ -952,9 +957,11 @@ Eurostat reclassifies, the pipeline republishes and the UI follows.
 
 ## `src/lib/stores.js` — everything this device is allowed to keep
 
-Four `writable` stores over `localStorage`: `lang`, `theme`, `region` and
-`rememberInputs`. Keys are `vyarno_lang` / `vyarno_theme` / `vyarno_region` /
-`vyarno_inputs`, plus `vyarno_carry` in the tab's `sessionStorage`: the
+Five `writable` stores over `localStorage`: `lang`, `theme`, `region`,
+`rememberInputs` and `notCounted`. Keys are `vyarno_lang` / `vyarno_theme` /
+`vyarno_region` / `vyarno_inputs` / `vyarno_nocount`, which is there only while
+the reader has asked not to be counted, plus `vyarno_carry` in the tab's
+`sessionStorage`: the
 calculator's snapshot a language switch hands to the other document while
 remember is off, or what `/salary/` or `/sdelka/` holds, deleted by the page
 that reads it. `verify_legal.mjs` reads those names, and which storage each is
@@ -1110,9 +1117,8 @@ rules over the whole card rather than per row.
 
 The tax wedge is **inline SVG with no library**; the comparison bars are plain
 divs with a width, because a bar needs no SVG. **No chart library**, and that is
-a standing answer rather than a default: the CSP's origin list is closed at two
-and neither of them serves one (`AGENTS.md` §Boundaries), so a chart library
-would be the third. `plot.js` holds the axis, the ticks and the coordinate mapping — the
+a standing answer rather than a default: the CSP's origin list is our own origin
+and nothing else (`AGENTS.md` §Boundaries), and `package.json` ships none. `plot.js` holds the axis, the ticks and the coordinate mapping — the
 arithmetic a component may not keep, because a tick value is digits a reader
 reads off an axis. `verify_plot.mjs` is its suite; `WedgeChart.svelte` carries
 why each mark is placed where it is.
@@ -1156,10 +1162,8 @@ Every directive is what the app already does rather than a wish, and
 would pass for `connect-src 'self' https://api.example.com`, which is the
 precise widening the test refuses.
 
-- **CSP** — `script-src 'self' https://plausible.io` with no `'unsafe-inline'`
-  (the counter's init snippet lives in `analytics.js` so that stays shut);
-  `connect-src 'self' https://plausible.io` (our JSON and the counter's event
-  endpoint, nothing else); `font-src 'self'`;
+- **CSP** — `script-src 'self'` with no `'unsafe-inline'`; `connect-src 'self'`
+  (our JSON and our own visit counter, nothing else); `font-src 'self'`;
   `img-src 'self' data:`; `frame-ancestors 'none'`; `object-src 'none'`;
   `form-action 'none'`; `base-uri 'self'`. The one relaxation is
   `style-src 'unsafe-inline'`, required because Svelte writes `style="..."`
@@ -1174,6 +1178,11 @@ precise widening the test refuses.
 - **`X-Robots-Tag: noindex` on `/data/published/*`** — belt and braces on
   `robots.txt`'s `Disallow`, which stops a fetch but not indexing from a link.
 - **`Permissions-Policy`** denies camera, mic, geolocation, payment and the rest.
+
+**`_headers` reaches files and not the counter's answers**, so
+`src/worker/visits.js` sets its own three on every one. `_routes.json` is what
+keeps every other address a file: `/api/posetiteli` runs the counter, and
+nothing else does ([`visits.md`](./visits.md)).
 
 When the embed cards land, `/embed/*` gets its **own** block with
 `frame-ancestors *`. Do not loosen the site-wide rule to make an embed work.
@@ -1278,9 +1287,9 @@ down payment.
   filled COPY sentence. Fill a template through `t()`, never `.replace()`.
 - **No new packages without justification.** `package.json` is `svelte` +
   `@sveltejs/vite-plugin-svelte` + `vite`.
-- **No third-party scripts or CDN fetches beyond the visit counter.** The CSP's
-  origin list is closed at two and pinned as literals by
-  `verify_static_assets.mjs`; assets are self-hosted.
+- **No third-party scripts or CDN fetches.** The CSP's origin list is our own
+  origin, pinned as a literal by `verify_static_assets.mjs`; assets are
+  self-hosted.
 
 ## Cross-references
 

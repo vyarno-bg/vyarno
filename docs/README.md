@@ -52,6 +52,7 @@ the code looks. [`math.md`](./math.md) and
 | [`testing-strategy.md`](./testing-strategy.md) | You are writing a test and want to know which suite it belongs in, and why the answer is what it is |
 | [`principles.md`](./principles.md) | You are proposing a feature, or want to know whether an idea is already ruled out. P1–P11, the closed list, and what the code owes its readers |
 | [`legal.md`](./legal.md) | Licences, upstream terms, the published identity, the regulatory perimeter, and the standing commitments somebody has to keep true |
+| [`visits.md`](./visits.md) | You are touching the visit counter, switching it on, or its daily check went red. What a counted person is, the free plan's limits worked out, and the owner's clicks |
 | [`writing-style.md`](./writing-style.md) | You are writing a commit message, a PR body, a code comment or a doc. The house voice, the machine-written tells to avoid, and what a cleanup pass must not strip |
 
 The instruction files for coding agents are separate and deliberately short:

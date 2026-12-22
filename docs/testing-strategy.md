@@ -55,6 +55,7 @@ to do to count is §"The standard a test has to meet".
 | `site/scripts/verify_wiring.mjs` | `node:test` | Template wiring — which value the markup passes to which function |
 | `site/scripts/verify_static_assets.mjs` | `node:test` | `robots.txt`, `llms.txt`, `security.txt`, the sitemap, the CSP, `_headers` |
 | `site/scripts/verify_indexnow.mjs` | `node:test` | Which addresses IndexNow is sent and what each of its answers means, against a server on this machine |
+| `site/scripts/verify_visits.mjs` | `node:test` | The visit counter over SQLite in memory: who counts as one person, what is kept and for how long, when a day is called incomplete |
 | `site/scripts/verify_suites.mjs` | `node:test` | That `package.json` names every suite on disk — an omitted one runs never |
 | `site/scripts/verify_docs_map.mjs` | `node:test` | That `docs/site.md`'s directory tree names the files that are there, both directions |
 | `site/scripts/verify_render_*.mjs` | `node:test` + Playwright | The built page, in a browser, over one harness. `verify_render_prerender.mjs` is the exception the glob catches: it opens no browser, reading `dist/` off disk, because what a crawler is served is decided before any script runs |

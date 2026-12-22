@@ -181,8 +181,8 @@
 
       Both marks are inline SVG in `currentColor` — GitHub's own Octicon and
       Facebook's own "f". Not an <img>, not a webfont, not a CDN sprite: the CSP
-      admits script and images from our own origin and the visit counter and
-      nothing else, and an icon is not a reason to spend that. Each is used to
+      admits script and images from our own origin and nothing else, and an
+      icon is not a reason to spend that. Each is used to
       point at our own page on that service, which is what a brand mark is for;
       nothing here is co-branded and no endorsement is implied.
 

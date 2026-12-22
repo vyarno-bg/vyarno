@@ -34,15 +34,14 @@ point somebody would edit it. Everything else is here.
 | The English tree | `site/en/*/index.html` | each of the twelve routes at a second address, declaring `en`, so a document exists for an English query to rank — below |
 | `hreflang`, reciprocal | each `.html` entry and each city page | `bg`, `en` and `x-default` on all twenty-four and on every city page, each set naming itself; `x-default` is the Bulgarian page. `verify_static_assets.mjs` checks the whole collection, because a one-sided set is discarded silently |
 
-Core Web Vitals need nothing: a static bundle, one third-party request that is
-`async` and blocks no paint (the CSP in `_headers` is what keeps the list at
-one), and self-hosted subsetted fonts.
+Core Web Vitals need nothing: a static bundle, no third-party request (the CSP
+in `_headers` is what keeps it so), a visit counted only once the page has
+loaded, and self-hosted subsetted fonts.
 
-Measurement is Search Console, Bing Webmaster Tools and the visit counter in
-`site/src/lib/analytics.js`. **Verification by DNS TXT or a `<meta>` tag only.**
-A verification `<script>` is a second third-party script, which the CSP blocks
-and which `principles.md` §"What is closed" refuses as a class — the counter was
-admitted on its properties, and a verification tag has none of them to offer.
+Measurement is Search Console, Bing Webmaster Tools and our own visit counter
+([`visits.md`](./visits.md)). **Verification by DNS TXT or a `<meta>` tag only.**
+A verification `<script>` is a third-party script, which the CSP blocks and
+which `principles.md` §"What is closed" refuses as a class.
 
 ## One cluster, one page — and what `/how/#loan` cost
 

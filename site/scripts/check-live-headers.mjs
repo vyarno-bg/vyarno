@@ -43,10 +43,9 @@
  * ## A mismatch is not always a config that drifted
  *
  * **A CDN that cached a response keeps the HEADERS it stored with it, and a
- * revalidation does not refresh them.** `/robots.txt` has been failing on a CSP
- * with no `https://plausible.io` in `script-src` or `connect-src` — which is
- * this project's own CSP as it read before the visit counter was admitted. The
- * origin is correct and serves the declared header; one edge object is old.
+ * revalidation does not refresh them.** So one route can fail on a CSP this
+ * project declared in an earlier deploy while every other passes: the origin is
+ * correct and serves the declared header; one edge object is old.
  *
  * The two requests that tell those apart, and the reason the diagnosis is worth
  * writing down rather than re-deriving:
@@ -66,7 +65,6 @@ import { dirname, join } from "node:path";
 
 import { ORIGIN } from "./gen-sitemap.mjs";
 import { hstsProblems } from "./hsts.mjs";
-import { PLAUSIBLE_SCRIPT } from "../src/lib/analytics.js";
 import { edgeSwitch, foreignMarkup } from "./live-site.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -396,7 +394,7 @@ async function checkCanonicalHost(origin) {
   return bad;
 }
 
-/** The pages' markup, and the one third-party script they load, as served. */
+/** The pages' markup, as served. */
 async function checkServedMarkup(origin) {
   const bad = [];
   const where = new Map();
@@ -419,18 +417,6 @@ async function checkServedMarkup(origin) {
     bad[bad.length - 1] +=
       "\n   Each of those is an edge feature rewriting the page, switched off in the\n" +
       "   CDN's dashboard rather than here. Admitting one is a privacy-notice edit first.";
-  }
-  // A filename the counter's dashboard no longer recognises 404s, the page still
-  // renders, and the audience figure stops without anything going red.
-  const counter = await fetch(PLAUSIBLE_SCRIPT, { method: "HEAD" }).catch((err) => err);
-  if (counter instanceof Error || !counter.ok) {
-    bad.push(
-      `   ${PLAUSIBLE_SCRIPT} — ${counter.message ?? `HTTP ${counter.status}`}\n` +
-        "     The visit counter loads nothing. The filename is issued per site by the\n" +
-        "     counter's dashboard: check the site is still there and still on it."
-    );
-  } else {
-    console.log(`ok the visit counter's script answers ${counter.status}`);
   }
   return bad;
 }

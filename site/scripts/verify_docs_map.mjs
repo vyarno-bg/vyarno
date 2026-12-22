@@ -67,7 +67,7 @@ const SITE_MD = join(REPO, "docs", "site.md");
  */
 
 /** Extensions the tree spells out. A directory entry carries none of them. */
-const NAMED = /[A-Za-z0-9_.-]+\.(?:mjs|js|py|svelte|css|json|txt|svg|png|xml|yml)/g;
+const NAMED = /[A-Za-z0-9_.-]+\.(?:mjs|json|js|py|svelte|css|txt|svg|png|xml|yml)/g;
 
 /** Directories that are build output or vendored, and belong in no map. */
 const SKIP = new Set(["node_modules", "dist", ".sourcemaps", "fonts", ".vite"]);

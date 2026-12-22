@@ -169,15 +169,16 @@ The interesting entries are the ones that are not there:
   type-check it or drive a browser. What ships is Svelte's compiled output.
 - **The site has no test framework.** Its suite runs on `node:test`, built into
   Node. The pipeline uses pytest, Python's standard.
-- **The page loads one third-party file, and the list is closed.** A visit
-  counter that sets no cookie, writes nothing to the browser and keeps no
-  identifier past 24 hours — described in the privacy notice's own section. No
-  CDN script, no hosted font, no pixel beside it. Fonts are self-hosted — IBM's
+- **The page loads nothing from anyone else's address.** No CDN script, no
+  hosted font, no pixel, no analytics service. Visits are counted by our own
+  counter at our own address: it sets no cookie, writes nothing to the browser,
+  keeps totals and no identity, and its numbers are public on `/posetiteli/`
+  ([`docs/visits.md`](./docs/visits.md)). Fonts are self-hosted — IBM's
   and Adobe's own builds, vendored byte for byte and never re-subset here,
   because both families carry a Reserved Font Name and OFL 1.1 counts
   subsetting a webfont as modification (`NOTICE`). The CSP in
-  `site/public/_headers` names the two origins as literals, and
-  `verify_static_assets.mjs` fails on a third — which is what makes the closed
+  `site/public/_headers` names our own origin and no other, and
+  `verify_static_assets.mjs` fails on a second — which is what makes the closed
   list checkable rather than merely intended.
 
 What is verified, and by what:
@@ -213,8 +214,9 @@ trustworthy — see [`docs/how-it-works.md`](./docs/how-it-works.md).
 ## Running it, and hosting it
 
 Вярно is two things: a static build, and a pipeline. `npm run build` produces
-`site/dist/`, a directory with no server-side component that any static host
-will serve. `site/public/_headers` is the security and cache policy that
+`site/dist/`, a directory any static host will serve. One file in it,
+`_worker.js`, is the visit counter, which Cloudflare Pages runs and any other
+host may ignore: every page works without it. `site/public/_headers` is the security and cache policy that
 deployment should apply, whether the host reads that format natively or you
 translate it into your server's own syntax.
 

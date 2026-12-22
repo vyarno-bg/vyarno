@@ -211,9 +211,9 @@
     <meta name="theme-color" id="metaTheme" content="#E8ECEF" />
     <!--
     Self-hosted fonts. No third-party CSS / no Google Fonts: `font-src 'self'`
-    admits nothing, and the CSP's origin list is closed at two — our own and
-    the visit counter's (docs/principles.md §"Identity"). A hosted font would
-    be a third, for a file we already ship. Only IBM's Cyrillic and Latin1
+    admits nothing else, and the CSP's origin list is our own origin alone
+    (docs/principles.md §"Identity"). A hosted font would be a second, for a
+    file we already ship. Only IBM's Cyrillic and Latin1
     splits are shipped, and a browser fetches only the faces a page draws.
     Preloaded: the body and title faces, which are `optional` and so dropped
     for a first view that has to wait for them (tokens.css), and the SemiBold

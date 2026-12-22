@@ -1207,33 +1207,27 @@ test("the CSP still forbids everything the privacy notice says it forbids", () =
   );
 
   const required = {
-    // The two origin lists are written out as literals rather than built from
-    // `analytics.js`, and that is the whole guard. Derived from the module,
-    // they would agree with it by construction — a second origin added to both
-    // in one commit would pass, which is the exact change that has to be
-    // argued. `verify_analytics.mjs` checks the other direction, that the
-    // counter is not pointed somewhere these lines would block.
+    // Both lists are literals, so an origin added here and in the module that
+    // wants it still has to be argued against this file.
     "connect-src": [
-      "'self' https://plausible.io",
+      "'self'",
       "the browser could call an origin the privacy notice does not name. It " +
-        "names two, and this directive is the only thing keeping the list " +
-        "closed. Anything served at request time would live on our own origin " +
-        "precisely so this line never has to grow a third.",
+        "names one, ours, and this directive is the only thing keeping the " +
+        "list closed. Whatever answers at request time lives on our own " +
+        "origin, as the visit counter does, so this line never has to grow.",
     ],
     "script-src": [
-      "'self' https://plausible.io",
-      "another third-party script could load — a pixel, a tag manager, a " +
-        "second measurer. The visit counter is the one the notice describes " +
-        "and this is what makes it the only one. Widening it is a decision, " +
-        "not a typo, and the notice section it would falsify has to change in " +
-        "the same release.",
+      "'self'",
+      "a script from somebody else's address could load — a pixel, a tag " +
+        "manager, a measurer. Widening it is a decision, not a typo, and the " +
+        "notice section it would falsify has to change in the same release.",
     ],
     "frame-ancestors": [
       "'none'",
       "the calculator becomes embeddable by anyone. When the embed cards land " +
         "they get their OWN /embed/* block; this one stays restrictive.",
     ],
-    "form-action": ["'none'", "there is no form and no endpoint to post to."],
+    "form-action": ["'none'", "there is no form, and a count is sent by `fetch`."],
     "object-src": ["'none'", "plugin content becomes loadable."],
     "default-src": ["'self'", "anything not covered above falls back to open."],
     "font-src": [
@@ -1248,8 +1242,8 @@ test("the CSP still forbids everything the privacy notice says it forbids", () =
       "'self' data:",
       "images could be loaded from anywhere, which is a tracking pixel with " +
         "extra steps — and a pixel is how a measurer nobody declared would " +
-        "arrive now that one is declared. The counter posts with `fetch` and " +
-        "needs nothing here. `data:` is for the inline SVG.",
+        "arrive. The visit counter posts with `fetch` and needs nothing here. " +
+        "`data:` is for the inline SVG.",
     ],
     "style-src": [
       "'self' 'unsafe-inline'",
