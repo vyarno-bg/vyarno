@@ -34,7 +34,9 @@
     headlineMovers,
     inGroup,
     listCut,
+    longList,
     moneyAfter,
+    ofHundred,
     priceGroups,
     priceList,
     priceSheet,
@@ -103,13 +105,12 @@
   let whole = $state(false);
 
   const terms = $derived(queryTerms(priceQuery));
-  // The everyday items are a way in and not a division, so a search from them
-  // is over everything: nobody looks for apples among nineteen things.
-  const everyday = $derived(group === EVERYDAY && !terms.length);
-  const division = $derived(group === EVERYDAY ? null : group);
-  const scope = $derived(
-    list.rows.filter((r) => prerender || inGroup(r, everyday ? EVERYDAY : division))
-  );
+  const everyday = $derived(group === EVERYDAY);
+  const division = $derived(everyday ? null : group);
+  const entry = $derived(list.rows.filter((r) => inGroup(r, group)));
+  const scope = $derived(prerender ? list.rows : entry);
+  // Whether this list has a search and an order (`view/prices.js#longList`).
+  const tools = $derived(longList(list.rows, group));
   const ordered = $derived(sortedRows(list.rows, sort, win));
   const parts = $derived(
     prerender
@@ -135,15 +136,15 @@
   const scale = $derived(barScale(list.rows, win));
   const flags = $derived(statusLettersUsed(list.rows.map((r) => ({ f: r.flags.join("") }))));
   const law = $derived(httpUrl(list.law));
+  // The rows whose Bulgarian name is our translation, the all-items one first.
+  const ours = $derived([total, ...list.rows].filter((r) => r?.ours));
   const weightYear = $derived(String(list.weightYear ?? ""));
 
   const pct = (x) => percentSigned(x, 1, $lang);
   const MONEY_BASE = 100;
-  const share = (w) => `${number(w, w < 0.1 ? 3 : 2, $lang)}%`;
+  const share = (w) => ofHundred(w, $lang);
   const month = (m) => monthShort(m, $lang);
-  const line = $derived(
-    `${number(MOVER_MIN_WEIGHT_PCT, MOVER_MIN_WEIGHT_PCT < 0.1 ? 3 : 1, $lang)}%`
-  );
+  const line = $derived(share(MOVER_MIN_WEIGHT_PCT));
 
   const WINDOW_NAME = { euro: COPY.prcWinEuro, y1: COPY.prcWinY1, long: COPY.prcWinLong };
   const SORT_NAME = {
@@ -242,7 +243,7 @@
   const under = (row) => {
     const v = moneyAfter(row, win);
     const said =
-      sort === "weight" || v === null
+      (sort === "weight" && row.weight < 100) || v === null
         ? t(COPY.prcShare, $lang, { w: share(row.weight) })
         : t(COPY.prcRowMoney, $lang, { base: euro(MONEY_BASE, $lang), v: euro(v, $lang, 2) });
     return row.within?.[$lang]
@@ -257,6 +258,8 @@
    */
   function choose(code) {
     group = code;
+    // A short list draws no box, and a search nobody can see hides its rows.
+    if (!longList(list.rows, code)) forget();
     sort = code === null ? "rise" : "tree";
     mark = "";
     history.replaceState(history.state, "", `${location.pathname}${groupQuery(code)}`);
@@ -364,12 +367,21 @@
       t(COPY.prcCsvChange, to, {
         w: t(WINDOW_NAME[w], to, { y: list.windows.long?.year ?? "" }),
       });
-    const ours = (to) =>
+    const sums = (to) =>
       t(COPY.prcCsvOurs, to, {
         cols: sheet.ours
           .map((w) => (to === "bg" ? `„${change(w, to)}“` : `“${change(w, to)}”`))
           .join(", "),
       });
+    // The file carries the names of the language it is taken in.
+    const codes = l === "bg" ? rows.filter((r) => r.ours).map((r) => r.code) : [];
+    const changed = (to) =>
+      [
+        sheet.ours.length && sums(to),
+        codes.length && t(COPY.prcCsvOursNames, to, { codes: codes.join(", ") }),
+      ]
+        .filter(Boolean)
+        .join(" ");
     const cite = citation(
       {
         what: cited ? t(COPY.prcCsvWhatIn, l, { g: cited.official[l] }) : t(COPY.prcCsvWhat, l),
@@ -388,7 +400,7 @@
         read: list.read,
         source: list.source,
         cite,
-        changed: sheet.ours.length ? { bg: ours("bg"), en: ours("en") } : null,
+        changed: changed(l) ? { bg: changed("bg"), en: changed("en") } : null,
         columns: [
           t(COPY.prcCsvCode, l),
           t(COPY.prcColItem, l),
@@ -406,14 +418,11 @@
   }
 </script>
 
-<!-- The † on a Bulgarian name that is our translation (`prcOurs` says what it means). -->
-{#snippet named(row)}{row.name[$lang]}{#if row.ours && $lang === "bg"}<sup>†</sup>{/if}{/snippet}
-
 <!-- A row's name and its share, and with the bundle the button that opens
      its story: the served page has nothing to open it with. -->
 {#snippet heading(row, meta)}
   {#if prerender}
-    <span class="nm">{@render named(row)}</span>
+    <span class="nm">{row.name[$lang]}</span>
     <span class="meta">{meta}</span>
   {:else}
     <button
@@ -423,7 +432,7 @@
       aria-controls={open === row.code ? `story-${rowId(row.code)}` : undefined}
       onclick={() => (open = open === row.code ? null : row.code)}
     >
-      <span class="nm">{@render named(row)}<span class="chev" aria-hidden="true"></span></span>
+      <span class="nm">{row.name[$lang]}<span class="chev" aria-hidden="true"></span></span>
       <span class="meta">{meta}</span>
     </button>
   {/if}
@@ -469,7 +478,9 @@
     {#if Number.isFinite(row.weight) && row.weight < 100}
       <p>{t(COPY.prcStoryShare, $lang, { w: share(row.weight) })}</p>
     {/if}
-    {#if row.official[$lang] !== row.name[$lang]}
+    {#if row.ours && $lang === "bg"}
+      <p>{t(COPY.prcStoryOurs, $lang, { name: row.official.en })}</p>
+    {:else if row.official[$lang] !== row.name[$lang]}
       <p>{t(COPY.prcStoryOfficial, $lang, { name: row.official[$lang] })}</p>
     {/if}
     <p class="inputs">
@@ -553,38 +564,41 @@
             </button>
           {/each}
         </div>
-        <!-- `blank` takes the box off paper: an empty one prints its hint, which
+        {#if tools}
+          <!-- `blank` takes the box off paper: an empty one prints its hint, which
              is a prompt and not what the sheet was filtered by. -->
-        <div class="finder" class:blank={!terms.length}>
-          <label for="prc-q">{t(COPY.prcSearchLabel, $lang)}</label>
-          <span class="box">
-            <input
-              id="prc-q"
-              type="search"
-              bind:this={field}
-              bind:value={priceQuery}
-              placeholder={t(COPY.prcSearchHint, $lang)}
-              autocomplete="off"
-              spellcheck="false"
-              enterkeyhint="search"
-            />
-            <!-- Ours rather than the browser's: that «×» is a few pixels wide and
+          <div class="finder" class:blank={!terms.length}>
+            <label for="prc-q">{t(COPY.prcSearchLabel, $lang)}</label>
+            <span class="box">
+              <input
+                id="prc-q"
+                type="search"
+                bind:this={field}
+                bind:value={priceQuery}
+                placeholder={t(COPY.prcSearchHint, $lang)}
+                autocomplete="off"
+                spellcheck="false"
+                enterkeyhint="search"
+              />
+              <!-- Ours rather than the browser's: that «×» is a few pixels wide and
                  a screen reader is given no name for it. -->
-            {#if terms.length}
-              <button
-                type="button"
-                class="clear"
-                aria-label={t(COPY.prcClear, $lang)}
-                onclick={() => ((priceQuery = ""), field.focus())}
-              >
-                ×
-              </button>
-            {/if}
-          </span>
-        </div>
-        <p class="count" aria-live="polite">
+              {#if terms.length}
+                <button
+                  type="button"
+                  class="clear"
+                  aria-label={t(COPY.prcClear, $lang)}
+                  onclick={() => ((priceQuery = ""), field.focus())}
+                >
+                  ×
+                </button>
+              {/if}
+            </span>
+          </div>
+        {/if}
+        <!-- Said and not drawn over a short list, which is counted at a glance. -->
+        <p class={tools ? "count" : "sr"} aria-live="polite">
           {#if everyday}
-            {t(COPY.prcCountEveryday, $lang, { n: integer(scope.length, $lang) })}
+            {t(COPY.prcCountEveryday, $lang, { n: integer(entry.length, $lang) })}
           {:else if !terms.length && division}
             {t(COPY.prcCountGroup, $lang, {
               n: integer(scope.length, $lang),
@@ -615,14 +629,16 @@
         </p>
         <!-- A list rather than four buttons: the order is one choice of four, and
              on a phone four buttons are a row of the first screen the list needs. -->
-        <label class="sorter">
-          {t(COPY.prcSortLabel, $lang)}
-          <select bind:value={sort}>
-            {#each Object.keys(SORT_NAME) as s (s)}
-              <option value={s}>{t(SORT_NAME[s], $lang)}</option>
-            {/each}
-          </select>
-        </label>
+        {#if tools}
+          <label class="sorter">
+            {t(COPY.prcSortLabel, $lang)}
+            <select bind:value={sort}>
+              {#each Object.keys(SORT_NAME) as s (s)}
+                <option value={s}>{t(SORT_NAME[s], $lang)}</option>
+              {/each}
+            </select>
+          </label>
+        {/if}
       </div>
 
       {#if list.rows.length}
@@ -762,7 +778,7 @@
         {/if}
         <p class="note">
           {t(COPY.prcShortened, $lang)}
-          {#if $lang === "bg" && [total, ...list.rows].some((r) => r?.ours)}
+          {#if $lang === "bg" && ours.length}
             {t(COPY.prcOurs, $lang)}
           {/if}
         </p>
@@ -807,7 +823,7 @@
               {#each [pair.left, pair.right] as half (half.code)}
                 <tr>
                   <th scope="row">
-                    <span class="nm">{@render named(half)}</span>
+                    <span class="nm">{half.name[$lang]}</span>
                     <span class="meta">{t(COPY.prcShare, $lang, { w: share(half.weight) })}</span>
                   </th>
                   {#each windows as w (w)}
@@ -836,7 +852,7 @@
           {/each}
         </table>
         {#if $lang === "bg" && list.splits.pairs.some((p) => p.left.ours || p.right.ours)}
-          <p class="note">{t(COPY.prcOurs, $lang)}</p>
+          <p class="note">{t(COPY.prcSplitOurs, $lang)}</p>
         {/if}
       </div>
     </section>
@@ -868,6 +884,11 @@
       <li>{t(COPY.prcHowAp, $lang)}</li>
       <li>
         {t(COPY.prcHowNames, $lang)}
+        {#if $lang === "bg" && ours.length}
+          {t(COPY.prcHowOurs, $lang, {
+            names: ours.map((r) => `„${r.name[$lang]}“`).join(", "),
+          })}
+        {/if}
         {#if law}<a href={law} rel="noopener">{t(COPY.prcHowLaw, $lang)}</a>{/if}
       </li>
       <li>{t(COPY.prcHowSource, $lang)}</li>
@@ -1151,11 +1172,6 @@
   }
   .figs :global(.nm) {
     display: block;
-  }
-  /* Out of the line's height, or a row with a † stands taller than its
-     neighbours. */
-  .figs :global(.nm sup) {
-    line-height: 0;
   }
   /* The answer to the section's question, in each pair. */
   .split .most {

@@ -34,6 +34,7 @@ import {
   number,
   percentSigned,
   periodLong,
+  periodMonths,
 } from "../format.js";
 import { payloadStatus } from "./freshness.js";
 import { marketHeadlinePrice } from "./market.js";
@@ -145,7 +146,7 @@ function marketFigure(nsiHousing) {
   return {
     value: both((lang) => percentSigned(value, 1, lang)),
     what: COPY.navFigMarket,
-    source: source(COPY.navWhoNsi, (lang) => periodLong(period, lang)),
+    source: source(COPY.navWhoNsi, (lang) => periodMonths(period, lang)),
   };
 }
 

@@ -11,14 +11,17 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { shutdown, skip, withApp } from "./render-harness.mjs";
+import { searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
+import { servedText } from "./render-dist.mjs";
 import { published } from "./published-payload.mjs";
 import {
   EVERYDAY,
   LIST_FIRST,
   headlineMovers,
   inGroup,
+  longList,
   moneyAfter,
+  ofHundred,
   priceList,
   priceRows,
   rowParts,
@@ -71,7 +74,6 @@ test(
       await withApp(async (page, errors) => {
         await live(page);
         assert.deepEqual(await visibleRows(page), DAILY);
-        assert.equal(await page.locator("main.prices select").inputValue(), "tree");
         assert.equal(
           await page.locator("table.plist tbody:not(.ref) tr.part").count(),
           0,
@@ -92,13 +94,6 @@ test(
             assert.ok(said.includes(euro(moneyAfter(row, w), l, 2)), `${id}, ${w}: ${said}`);
           }
         }
-        // By what weighs most the figure under a name is that weight, in words:
-        // a bare percentage beside a change reads as another change.
-        await page.locator("main.prices select").selectOption("weight");
-        assert.match(
-          await page.locator("tr#cp04510 .meta").innerText(),
-          l === "bg" ? /% от разходите на хората/ : /% of household spending/
-        );
         assert.deepEqual(errors, [], errors.join(" | "));
       }, route);
     }
@@ -106,43 +101,146 @@ test(
 );
 
 test(
-  "search looks through every row from the everyday ones, and says how many it found",
+  "a share of the spending is money out of 100 €, wherever it is said",
   { skip: noData },
   async () => {
+    // A percentage under a name, beside a change in percent, reads as another
+    // change, and «67,93%» of anything is not how a neighbour says two thirds.
+    for (const [route, l, of] of [
+      ["/ceni/?g=all", "bg", "от всеки 100"],
+      ["/en/ceni/?g=all", "en", "of every €100"],
+    ]) {
+      await withApp(async (page, errors) => {
+        await live(page);
+        await page.locator("main.prices select").selectOption("weight");
+        const row = ROWS.find((r) => r.code === "CP04510");
+        const wanted = `${ofHundred(row.weight, l)} ${of}`;
+        const said = (sel) => page.locator(sel).innerText();
+        assert.ok(
+          (await said("tr#cp04510 .meta")).includes(wanted),
+          await said("tr#cp04510 .meta")
+        );
+        await page.locator("tr#cp04510 button.opens").click();
+        assert.ok((await said("tr.story")).includes(wanted), await said("tr.story"));
+        const halves = await page.locator("main.prices table.split .meta").allInnerTexts();
+        assert.deepEqual(
+          halves.map((x) => x.split(" ")[0]),
+          SPLITS.pairs
+            .flatMap((p) => [p.left, p.right])
+            .map((h) => `${ofHundred(h.weight, l)} ${of}`.split(" ")[0])
+        );
+        for (const half of halves) assert.ok(half.includes(of) && !half.includes("%"), half);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      }, route);
+    }
+  }
+);
+
+test(
+  "only a long list has a search and an order over it, and a short one keeps no search",
+  { skip: noData },
+  async () => {
+    // Nineteen rows need neither, and on a phone the two pushed the first price
+    // to the foot of the screen.
+    const short = [...new Set(ROWS.map((r) => r.division))].filter((d) => !longList(ROWS, d));
+    assert.ok(short.length > 0, "every division is long");
+    const tools = "main.prices .finder, main.prices .sorter";
+    for (const query of ["", ...short.map((d) => `?g=${d.toLowerCase()}`)]) {
+      await withApp(async (page, errors) => {
+        await live(page);
+        assert.equal(await page.locator(tools).count(), 0, `/ceni/${query}`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      }, `/ceni/${query}`);
+    }
+    // Out of a search and into a short list: what the box held cannot stay
+    // behind to hide rows with nothing on the page to clear it.
     await withApp(async (page, errors) => {
-      const count = page.locator("main.prices .count");
-      assert.equal(await count.getAttribute("aria-live"), "polite");
-      assert.equal(await count.innerText(), `${DAILY.length} стоки и сметки`);
-      // A code is for the anchor and the link; nobody searches by one they
-      // cannot remember, so the page never shows one (decimals here are commas).
-      assert.doesNotMatch(await page.locator("main.prices").innerText(), /\b\d{2}(\.\d)+\b/);
-      assert.doesNotMatch(await page.locator("#prc-q").getAttribute("placeholder"), /\d/);
+      await live(page);
+      assert.equal(await page.locator(tools).count(), 2);
+      await page.fill("#prc-q", "ябълки");
+      const entry = (name) => page.locator("main.prices .groups a", { hasText: name });
+      await entry("Всеки ден").click();
+      assert.deepEqual(await visibleRows(page), DAILY);
+      await entry("Всички").click();
+      assert.equal(await page.inputValue("#prc-q"), "");
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/ceni/?g=all");
+  }
+);
 
-      // Cyrillic, the Latin a phone keyboard types it in, and a code. Apples
-      // are in no everyday row, so finding them is finding the whole list.
-      for (const query of ["хляб", "hlyab", "07.2.2", "кафе", "ябълки"]) {
-        await page.fill("#prc-q", query);
-        const shown = await visibleRows(page);
-        assert.deepEqual(new Set(shown), expected(query), `«${query}» shows the wrong rows`);
-        assert.ok(shown.length > 0, `«${query}» finds nothing`);
-        assert.equal(await count.innerText(), `${shown.length} от ${ROWS.length}`);
-      }
-
-      await page.fill("#prc-q", "zzzz");
-      assert.deepEqual(await visibleRows(page), []);
-      assert.match(await count.innerText(), /^Нищо не отговаря/);
-      await page.selectOption("main.prices select", "rise");
-      const heads = await page
-        .locator("table.plist tr.part")
-        .evaluateAll((trs) => trs.filter((tr) => tr.getClientRects().length));
-      assert.equal(heads.length, 0, "a part heading stands over no rows");
-
-      await page.fill("#prc-q", "");
-      assert.equal((await visibleRows(page)).length, DAILY.length);
+test(
+  "a name we translated is said to be ours in words, and no row carries a mark",
+  { skip: noData },
+  async () => {
+    // Eurostat's terms ask for it (docs/legal.md). A symbol on the first row
+    // of a shopping list asks a reader to look a footnote up.
+    for (const [path, l] of [
+      [["ceni", "index.html"], "bg"],
+      [["en", "ceni", "index.html"], "en"],
+    ]) {
+      const html = await servedText(...path);
+      assert.doesNotMatch(html, /[†‡*]/, `${path.join("/")} marks something with a symbol`);
+      // With no script no row opens, so the method note names every one.
+      const named = ROWS.filter((r) => r.ours).map((r) => `„${r.name.bg}“`);
+      assert.ok(named.length > 0, "no name is ours");
+      for (const name of named) assert.equal(html.includes(name), l === "bg", name);
+    }
+    await withApp(async (page, errors) => {
+      await live(page);
+      const story = async (id) => {
+        await page.locator(`tr#${id} button.opens`).click();
+        return page.locator("tr.story").innerText();
+      };
+      const bread = ROWS.find((r) => r.code === "CP011131");
+      const said = await story("cp011131");
+      assert.ok(said.includes("е наш превод"), said);
+      assert.ok(said.includes(`„${bread.official.en}“`), "nothing names it at Eurostat");
+      // Our own translation of a name is not its official one.
+      assert.ok(!(await story("cp011222")).includes("Официално име"));
+      const published = await story("cp04411");
+      assert.ok(published.includes("Официално име") && !published.includes("превод"), published);
+      assert.doesNotMatch(await page.locator("main.prices").innerText(), /[†‡*]/);
+      const notes = await page.locator("main.prices .note").allInnerTexts();
+      assert.equal(notes.filter((x) => x.includes("наш превод")).length, 2, notes.join(" | "));
       assert.deepEqual(errors, [], errors.join(" | "));
     }, "/ceni/");
   }
 );
+
+test("search looks through every row, and says how many it found", { skip: noData }, async () => {
+  await withApp(async (page, errors) => {
+    const count = page.locator("main.prices .count");
+    assert.equal(await count.getAttribute("aria-live"), "polite");
+    assert.match(await count.innerText(), new RegExp(`${ROWS.length} реда`));
+    // A code is for the anchor and the link; nobody searches by one they
+    // cannot remember, so the page never shows one (decimals here are commas).
+    assert.doesNotMatch(await page.locator("main.prices").innerText(), /\b\d{2}(\.\d)+\b/);
+    assert.doesNotMatch(await page.locator("#prc-q").getAttribute("placeholder"), /\d/);
+
+    // Cyrillic, the Latin a phone keyboard types it in, and a code. Apples
+    // are past the first rows, so finding them is finding the whole list.
+    for (const query of ["хляб", "hlyab", "07.2.2", "кафе", "ябълки"]) {
+      await page.fill("#prc-q", query);
+      const shown = await visibleRows(page);
+      assert.deepEqual(new Set(shown), expected(query), `«${query}» shows the wrong rows`);
+      assert.ok(shown.length > 0, `«${query}» finds nothing`);
+      assert.equal(await count.innerText(), `${shown.length} от ${ROWS.length}`);
+    }
+
+    await page.fill("#prc-q", "zzzz");
+    assert.deepEqual(await visibleRows(page), []);
+    assert.match(await count.innerText(), /^Нищо не отговаря/);
+    await page.selectOption("main.prices select", "rise");
+    const heads = await page
+      .locator("table.plist tr.part")
+      .evaluateAll((trs) => trs.filter((tr) => tr.getClientRects().length));
+    assert.equal(heads.length, 0, "a part heading stands over no rows");
+
+    await page.fill("#prc-q", "");
+    assert.equal((await visibleRows(page)).length, LIST_FIRST);
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/ceni/?g=all");
+});
 
 test(
   "the whole list opens on its first rows, and the rest is one press away by keyboard",
@@ -361,6 +459,7 @@ test("the search clears with a named button and gives the box back", { skip: noD
   // The browser's own «×» is a few pixels wide and has no name.
   await withApp(
     async (page, errors) => {
+      const all = await visibleRows(page);
       const clear = page.locator(".finder button.clear");
       assert.equal(await clear.count(), 0, "an empty box offers to clear itself");
       await page.fill("#prc-q", "хляб");
@@ -373,10 +472,10 @@ test("the search clears with a named button and gives the box back", { skip: noD
       await clear.click();
       assert.equal(await page.inputValue("#prc-q"), "");
       assert.equal(await page.evaluate(() => document.activeElement?.id), "prc-q");
-      assert.deepEqual(await visibleRows(page), DAILY);
+      assert.deepEqual(await visibleRows(page), all);
       assert.deepEqual(errors, [], errors.join(" | "));
     },
-    "/ceni/",
+    "/ceni/?g=all",
     { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
   );
 });
@@ -386,7 +485,7 @@ test("each row's «↗» and each entry of the menu takes a thumb", { skip: noDa
   // table and a chip in the menu are this page's own.
   await withApp(
     async (page, errors) => {
-      await page.fill("#prc-q", "мляко");
+      await searchPrices(page, "мляко");
       const short = await page.evaluate(() => {
         const found = [];
         const links = document.querySelectorAll("main.prices td.lnk a, main.prices .groups a");
@@ -434,7 +533,7 @@ test(
     // The address goes under its row, out of the «↗» column a thumb wide.
     await withApp(
       async (page, errors) => {
-        await page.fill("#prc-q", "хляб");
+        await searchPrices(page, "хляб");
         // A story the reader opened is part of what they left on screen.
         await page
           .locator("table.plist tbody:not(.ref) tr:not([hidden]) button.opens")
@@ -508,6 +607,7 @@ test(
             .click();
           const line = page.locator("main.prices .extremes");
           const said = await line.innerText();
+          assert.match(said, /под 10 цента от всеки 100/, `${w}: ${said}`);
           for (const row of [riser, faller].filter(Boolean)) {
             assert.ok(said.includes(row.name.bg), `${w}: ${said}`);
             assert.ok(said.includes(percentSigned(row.change[w], 1, "bg")), `${w}: ${said}`);
@@ -540,11 +640,12 @@ test(
   async () => {
     // A pasted link changes the fragment without a load, so nothing rebuilds the
     // list around the row it names.
-    for (const route of ["/ceni/", "/ceni/#cp04510", "/ceni/?g=cp12"]) {
+    for (const route of ["/ceni/", "/ceni/#cp04510", "/ceni/?g=cp07", "/ceni/?g=cp12"]) {
       await withApp(
         async (page, errors) => {
           await live(page);
-          await page.fill("#prc-q", "zzzz");
+          // A short list has no search to be hidden by, and is one itself.
+          if (await page.locator("#prc-q").count()) await page.fill("#prc-q", "zzzz");
           await page.evaluate(() => (location.hash = "#cp05312"));
           await page.waitForTimeout(250);
           const top = await page.evaluate(
@@ -559,7 +660,7 @@ test(
             "the menu's entry that hid the row stayed"
           );
           assert.equal(new URL(page.url()).hash, "#cp05312");
-          assert.notEqual(new URL(page.url()).search, "?g=cp12", "the address names the division");
+          assert.doesNotMatch(new URL(page.url()).search, /cp/, "the address names the division");
           assert.deepEqual(errors, [], errors.join(" | "));
         },
         route,
@@ -943,6 +1044,8 @@ test(
       const changed = file.head["Променено"];
       assert.ok(changed.includes("„Промяна, от еврото насам, %“"), changed);
       assert.ok(!changed.includes("12 месеца"), changed);
+      // And the rows whose name is our translation, by code: no row opens in a file.
+      assert.match(changed, /наш превод: CP00\.$/);
       assert.equal(file.head["Уговорка"], REUSE.eurostat.disclaimer.bg);
 
       // A search narrows the file as it narrows the screen.
@@ -957,9 +1060,6 @@ test(
       assert.equal(daily.name, "vyarno-prices-everyday.csv");
       assert.deepEqual(daily.codes, ["cp00", ...DAILY]);
       assert.ok(daily.head["Цитиране"].endsWith("https://vyarno.bg/ceni/#list"));
-      // A search from there is over every row, so the file is not the everyday one.
-      await page.fill("#prc-q", "ябълки");
-      assert.equal((await take(page)).name, "vyarno-prices.csv");
       assert.deepEqual(errors, [], errors.join(" | "));
     }, "/ceni/");
 
@@ -971,6 +1071,7 @@ test(
       assert.equal(file.head.Publisher, "Eurostat");
       assert.ok(file.head.Attribution.endsWith("https://vyarno.bg/en/ceni/?g=all#list"));
       assert.equal(file.head.Disclaimer, REUSE.eurostat.disclaimer.en);
+      assert.doesNotMatch(Object.values(file.head).join(" "), /translation/);
       assert.deepEqual(errors, [], errors.join(" | "));
     }, "/en/ceni/?g=all");
   }

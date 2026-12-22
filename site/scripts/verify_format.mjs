@@ -427,6 +427,17 @@ test("a monthly reference period is spoken as its own month, in both languages",
   }
 });
 
+test("a quarter in a sentence is said by its months", () => {
+  assert.equal(periodMonths("2026-Q3", "bg"), "юли–септември 2026 г.");
+  assert.equal(periodMonths("2026-Q3", "en"), "July–September 2026");
+  assert.equal(periodMonths("2026-Q1", "bg"), "януари–март 2026 г.");
+  assert.equal(periodMonths("2026-Q4", "en"), "October–December 2026");
+  // Everything else is the long form, the refusal of a bad period included.
+  for (const value of ["2026-06", "2026-S1", "2026", "2026-Q5", null]) {
+    assert.equal(periodMonths(value, "bg"), periodLong(value, "bg"), String(value));
+  }
+});
+
 test("a month in a narrow control, and имот.bg's own date, read the language's way", () => {
   // The anchor select printed «2025.10 → 2026.10» and its hint «до 2026-10»:
   // neither is how Bulgarian or English writes a month. The range keeps the

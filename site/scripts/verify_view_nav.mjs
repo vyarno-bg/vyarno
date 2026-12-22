@@ -17,7 +17,7 @@ import { DEAL_EXAMPLE_PRICE, quotable, toolFigures } from "../src/lib/view/nav.j
 import { dealLawInForce } from "../src/lib/view/deal.js";
 import { TRANSFER_TAX } from "../src/lib/deal-law.js";
 import { buyerCosts } from "../src/lib/mirror.js";
-import { decimalText, euro, percentSigned, periodLong } from "../src/lib/format.js";
+import { decimalText, euro, percentSigned, periodMonths } from "../src/lib/format.js";
 import { marketFirstScreen } from "../src/lib/view/market.js";
 import { PAYLOADS } from "../src/lib/payloads.js";
 
@@ -135,8 +135,8 @@ test("every figure names its publisher and the period it describes", () => {
   assert.equal(f.calc.source.bg, "Евростат, ноември 2026 г.");
   assert.equal(f.calc.source.en, "Eurostat, November 2026");
   assert.equal(f.prices.source.bg, "Евростат, ноември 2026 г.");
-  assert.equal(f.market.source.bg, "НСИ, II трим. 2026 г.");
-  assert.equal(f.market.source.en, "NSI, Q2 2026");
+  assert.equal(f.market.source.bg, "НСИ, април–юни 2026 г.");
+  assert.equal(f.market.source.en, "NSI, April–June 2026");
   assert.equal(f.credit.source.en, "ECB, October 2026");
   assert.equal(f.europe.source.bg, "Евростат, 2025 г.");
   assert.equal(f.europe.source.en, "Eurostat, 2025");
@@ -161,7 +161,7 @@ test("the market tile is the figure /market/ opens on, not Eurostat's copy of it
   const first = marketFirstScreen(payloads).prices;
   for (const lang of ["bg", "en"]) {
     assert.equal(tile.value[lang], percentSigned(first.value, 1, lang), lang);
-    assert.ok(tile.source[lang].endsWith(periodLong(first.period, lang)), tile.source[lang]);
+    assert.ok(tile.source[lang].endsWith(periodMonths(first.period, lang)), tile.source[lang]);
   }
 });
 

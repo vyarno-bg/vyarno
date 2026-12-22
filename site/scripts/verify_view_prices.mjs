@@ -20,6 +20,8 @@ import {
   EVERYDAY_ITEMS,
   LIST_FIRST,
   listCut,
+  longList,
+  ofHundred,
   EVERYDAY_WORDS,
   MOVER_MIN_WEIGHT_PCT,
   SECTIONS,
@@ -226,7 +228,7 @@ test("a name of ours stands on a published code, in both languages, beside the o
     const it = published.get(r.code);
     assert.deepEqual(r.official, { bg: it.bg_name, en: it.en_name }, r.code);
     assert.deepEqual(r.name, PRICE_NAMES[r.code] ?? r.official, r.code);
-    // The † says the published Bulgarian is a translation, whatever we call it.
+    // Says the published Bulgarian is a translation, whatever we call the row.
     assert.equal(r.ours, Boolean(it.names_ours), r.code);
   }
   // What a reader can see is what they can search for.
@@ -639,6 +641,33 @@ test("the whole list draws its first rows in the order on screen, and on to a na
   assert.equal(listCut(parts, { ...open, whole: true }), null);
   assert.equal(listCut(parts, { ...open, mark: "cp39" }), null);
   assert.equal(listCut([{ key: "tree", rows: rows.slice(0, LIST_FIRST) }], open), null);
+});
+
+test("a list is searched and ordered where it is longer than what the whole one opens on", () => {
+  const rows = [
+    ...Array.from({ length: LIST_FIRST }, (_, i) => ({ code: `A${i}`, division: "CP01" })),
+    ...Array.from({ length: LIST_FIRST + 1 }, (_, i) => ({ code: `B${i}`, division: "CP02" })),
+  ];
+  assert.equal(longList(rows, "CP01"), false);
+  assert.equal(longList(rows, "CP02"), true);
+  assert.equal(longList(rows, null), true);
+  assert.equal(longList(rows, EVERYDAY), false);
+  assert.ok(EVERYDAY_ITEMS.length <= LIST_FIRST, "the page opens on a list with a search over it");
+});
+
+test("a share of the spending is said in euro and cents out of 100 €", () => {
+  for (const [weight, bg, en] of [
+    [67.929, "68\u00a0€", "€68"],
+    [9.996, "10\u00a0€", "€10"],
+    [2.158, "2,16\u00a0€", "€2.16"],
+    [0.998, "1,00\u00a0€", "€1.00"],
+    [0.111, "11 цента", "11 cents"],
+    [MOVER_MIN_WEIGHT_PCT, "10 цента", "10 cents"],
+    [0.012, "1 цент", "1 cent"],
+    [0.004, "под 1 цент", "less than 1 cent"],
+  ]) {
+    assert.deepEqual([ofHundred(weight, "bg"), ofHundred(weight, "en")], [bg, en], `${weight}`);
+  }
 });
 
 // ---------------------------------------------------------------------------
