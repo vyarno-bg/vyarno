@@ -265,8 +265,8 @@ site/
         ├── LimitsNote.svelte  # a БНБ lending decision announced and not yet in
         │                      # force, beside the limits it replaces
         ├── CityMove.svelte    # the city list and the section links, one nav
-        │                      # for /market/ and every /market/<city>/, and
-        │                      # the section links alone on /how/
+        │                      # for every /market/<city>/, and the section
+        │                      # links alone on /market/ and /how/
         ├── TakeAway.svelte    # a figure as a CSV and a citation, the two
         │                      # buttons in its source line
         ├── WhenNext.svelte    # the link to /kalendar/ from a line that dates
@@ -544,8 +544,8 @@ reason `calculator.svelte.js`'s constructor gives: it is a function of the clock
 and a page stamped fresh at build time goes on saying so for as long as it is
 served. On `/market/` the band sits under the six tiles rather than above the
 page, which was measured rather than chosen: at 360px the first row of tiles ends
-691px down a 740px screen, and the band above the sentence pushes it to 842px with
-one payload late.
+715px down a 740px screen, so a band of any height above the sentence puts the
+first figures off it.
 
 **`pages` is what stops the manifest costing every reader every payload**, and
 the route it names has to be the one the panel is dated from. `view/freshness.js#dataAge`
@@ -635,9 +635,10 @@ own scale, the two pay curves sampled in euros, passes each point's place
 those two take a `read` hint and a numbers table, and the calculator, which
 prints no table under them, passes none.
 
-**Every function takes its box**, because `/market/` draws one plot taller than
-the other five. `Market.svelte` binds them to its own 600-by-240 in six lines,
-so no call site spells the box out. The module's header carries the rest.
+**Every function takes its box**, because `/market/` draws plots of three
+heights: the long comparisons tall, a rate that barely moves low. `Market.svelte`
+binds them to its own width and usual height in six lines, so a call site names
+a height only where it differs. The module's header carries the rest.
 
 ## `src/lib/view/` — the derived values
 

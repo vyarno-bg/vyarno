@@ -68,7 +68,6 @@ import {
   dealsAtQuarter,
   unoccupiedSharePct,
   dealInYearsOfPay,
-  indexTimesBase,
   shortfallPct,
   changePoints,
   completeYearTotals,
@@ -1499,29 +1498,6 @@ test("dealsAtQuarter compares a quarter with the SAME quarter a year earlier", (
     yearAgo: null,
     changePct: null,
   });
-});
-
-test("indexTimesBase divides by the base it is given, never by a literal 100", () => {
-  // The whole point of the parameter. `I15_Q` writes 2015 as 100 and today as
-  // 272.63; `I25_Q` is the SAME measurement on a later base, putting today at
-  // about 109. A `/100` written into the function would turn that second series
-  // into «×1,1 spрямо 2015» — arithmetically clean, internally consistent, and
-  // off by a factor of two and a half, with nothing about the output to say so.
-  assert.ok(near(indexTimesBase(272.63, 100), 2.7263, 1e-12));
-  assert.ok(near(indexTimesBase(272.63, 250), 1.09052, 1e-12));
-  // The base year's own reading is ×1 by construction, whatever the base is.
-  for (const base of [100, 250, 1000]) assert.equal(indexTimesBase(base, base), 1);
-
-  for (const [level, base] of [
-    [null, 100],
-    [272.63, null],
-    [272.63, 0],
-    [272.63, -100],
-    [NaN, 100],
-    [undefined, undefined],
-  ]) {
-    assert.equal(indexTimesBase(level, base), null, `indexTimesBase(${level}, ${base})`);
-  }
 });
 
 test("shortfallPct says nothing at all about a reading that is not below", () => {

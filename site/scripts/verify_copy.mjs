@@ -2979,7 +2979,7 @@ test("the index's base year is never called the start of the series", () => {
   // and publish it from a decade before that, so a sentence calling the base
   // "the year taken as the starting point" contradicts the chart beside it:
   // the line runs ten years to the left of the year the words call the
-  // beginning, and its early quarters are drawn UNDER the ×1 rule. Every digit
+  // beginning, and its early quarters are drawn UNDER the €100 rule. Every digit
   // stays correct while the page tells a reader it has no data before the base
   // and gives them no way to read a point below the reference line.
   //
@@ -3019,7 +3019,7 @@ test("the index's base year is never called the start of the series", () => {
     [],
     `the market page calls the index's base year the start of the record:\n  ` +
       `${offenders.join("\n  ")}\n\nIt is the year Eurostat SET TO 100. The series is ` +
-      "published from long before it and its early quarters are below ×1, which is what " +
+      "published from long before it and its early quarters are below €100, which is what " +
       "the sentence has to leave a reader able to read."
   );
 
@@ -3030,7 +3030,7 @@ test("the index's base year is never called the start of the series", () => {
   // says it and any of them serves a reader who lands there.
   //
   // The SECOND has a single home and is the one worth pinning: why points sit
-  // below the ×1 rule. It reads as spare prose next to a chart that looks
+  // below the €100 rule. It reads as spare prose next to a chart that looks
   // self-explanatory, so it is the sentence an editor cuts — and cutting it
   // leaves the left third of the plot unreadable, because a reading under the
   // reference line means nothing to somebody who thinks the line is the origin.
@@ -3047,14 +3047,14 @@ test("the index's base year is never called the start of the series", () => {
     );
   }
 
-  const explainsBelowOne = MARKET_FLAT.split(/(?<=[.!?])\s+/).filter(
-    (line) => /под\s*×1|below\s*×1/iu.test(line) && /струвал|cost less|по-малко/iu.test(line)
+  const explainsBelow = MARKET_FLAT.split(/(?<=[.!?])\s+/).filter(
+    (line) => /под\s*100\s*€|below\s*€100/iu.test(line) && /струвал|cost less|по-малко/iu.test(line)
   );
   assert.equal(
-    explainsBelowOne.length >= 2,
+    explainsBelow.length >= 2,
     true,
-    "the page draws quarters below the ×1 rule and does not say in both languages why " +
-      `they are there (found ${explainsBelowOne.length} such sentences). A point under the ` +
+    "the page draws quarters below the €100 rule and does not say in both languages why " +
+      `they are there (found ${explainsBelow.length} such sentences). A point under the ` +
       "reference line reads as an error to anybody who takes that line for the start of " +
       "the record — which is exactly what the base year invites them to think."
   );

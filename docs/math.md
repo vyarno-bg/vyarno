@@ -985,15 +985,15 @@ we computed says so, states the arithmetic in words, and links the query that
 returns its inputs.** The page's readers are the ones most likely to disbelieve
 it, which is exactly why nothing there rests on being trusted.
 
-**Every figure carries two links, and the second one is not a convenience.**
-Eurostat's databrowser opens a dataset with all of its units at once —
-`prc_hpi_hsnq` carries a count, two indices and three rates — so a reader
-following the table link under the dwellings-sold figure lands on a view whose
-default cell is that dataset's quarter-on-quarter rate for the same country and
-quarter. One click from the page's argument to a figure that appears to
-contradict it. Deep-linking the unit would mean pinning a URL shape Eurostat do
-not document, so the answer is the `api_url` the payload already carries: it
-returns that figure and nothing else.
+**The one link under a figure is the query that returns it.** Eurostat's
+databrowser opens a dataset with all of its units at once — `prc_hpi_hsnq`
+carries a count, two indices and three rates — so a reader following a table
+link under the dwellings-sold figure lands on a view whose default cell is that
+dataset's quarter-on-quarter rate for the same country and quarter. One click
+from the page's argument to a figure that appears to contradict it. Deep-linking
+the unit would mean pinning a URL shape Eurostat do not document, so the line
+under the figure carries the `api_url` the payload already has, and the
+publisher's whole table is linked once in the section's disclosure.
 
 ### The average dwelling transaction
 
@@ -1084,10 +1084,9 @@ rebasing factor.
 `tipsho30` has no `purchase` dimension. Eurostat deflate the total only, so
 there is no new-build/existing split to be had and nothing may imply one.
 
-### The index said out loud
+### The index in euro
 
 ```
-times      = level / base_level                     (indexTimesBase)
 below_peak = (peak − latest) / peak × 100           (shortfallPct, null if not below)
 ```
 
@@ -1095,15 +1094,12 @@ below_peak = (peak − latest) / peak × 100           (shortfallPct, null if no
 A raw level printed «при 100 за базовата година» asks a reader to hold three
 conventions at once — that an index carries no unit, that its anchor is a year
 somebody picked, and that the level is a ratio written as though it were a
-quantity. Divided by the base it is defined against it becomes «×N спрямо
-базовата година», which is a sentence. The chart's axis, its text alternative
-and the paragraph beside it are all in multiples; **the numbers table under it
-keeps the published index**, because that is the figure a sceptic checks against
-Eurostat's own table.
-
-`indexTimesBase` takes the base as a parameter and has no default. `/100` would
-be right for `I15_Q` and wrong for `I25_Q` — the same measurement on a later
-base — and the failure would be a plausible number rather than an error.
+quantity. Eurostat write the base year as 100, so the level IS what a home that
+cost 100 € that year costs now: «струваше 100 €, днес струва N €». No
+arithmetic of ours stands between the published cell and the sentence, and the
+axis, the chart's text alternative and the numbers table print the same euro.
+The construction-cost chart and the EU one are read the same way, each from its
+own base year.
 
 `shortfallPct` returns **null at or above the reference**, and that is the guard
 rather than a nicety. It feeds the one comparison this page can make that
@@ -1235,8 +1231,9 @@ net[y]       = book[y-12] − book[(y−1)-12]
 borrowed[y]  = Σ lending[m] × (1 − renegotiated[m] / 100)   over the twelve months of y
 ```
 
-Two shares of `paid[y]`, drawn on one axis: `net[y] / paid[y]` and
-`borrowed[y] / paid[y]`.
+Two shares of `paid[y]`, `net[y] / paid[y]` and `borrowed[y] / paid[y]`, printed
+as one range at the newest year both have (`marketBorrowedShare#between`), in
+euro of every 100 € paid.
 
 **Nobody publishes this and both sides of it are published**, which is P11's
 case rather than a gap: Eurostat carry what households paid for dwellings,
@@ -1249,7 +1246,10 @@ share is a difference of stocks, so everything repaid and written off during the
 year is already out of it and it reaches back to the first year the value cube
 covers whole. The gross share counts every euro handed over, less the part ЕЦБ
 mark as a household repricing a loan it already had, and starts where the split
-series starts. The two bracket the answer and both are drawn.
+series starts. The two bracket the answer, so the sentence and the bar are the
+range and the years are the numbers table. Drawn as two lines, one of them dips
+under zero when people repay more than they borrow, and a reader needs the
+disclosure to read the picture.
 
 **The numerator can fund what the denominator does not count.** Eurostat count
 dwellings bought by households at market prices; a housing loan can also pay for
@@ -1428,17 +1428,17 @@ or feed the staleness banner, and are not listed per block below.
 | Field | Where it goes |
 |---|---|
 | `deals.series_by_period.total` | the volume chart and its numbers table |
-| `deals.series_by_period.{new,existing}` | the volume table's two rows, at `ref_period` |
+| `deals.series_by_period.{new,existing}` | the sales column of §prices' table, as a change on a year earlier, and the new homes in §volume's sentence, at `ref_period` |
 | `value.series_by_period.total` | the average-deal table's «Платено общо» at `ref_period`, and the denominator of both borrowed shares, summed over each whole year |
 | `value.series_by_period.{new,existing}` | the average-deal table's other two «Платено общо» cells, at `ref_period` |
-| `price_index.series_by_period.total` | the index chart as a multiple, and the numbers table as the published level |
-| `price_index.annual_rate_pct.{total,new,existing}` | the rate table, all three at `rate_ref_period`, as the check on НСИ's copy |
+| `price_index.series_by_period.total` | the index chart and its numbers table, the published level read as euro per 100 € of the base year |
+| `price_index.annual_rate_pct.{total,new,existing}` | the total, in §prices' disclosure, as the check on НСИ's copy; the split is НСИ's in the table |
 | `price_index.status_by_period` | the break rules on the INDEX chart, its flag column, and the key. Never the rate: this is `I15_Q`'s map and the rate is `RCH_A`, flagged separately |
-| `price_index.base_year` | «×1 = колкото през {year} г.», the disclosure and the chart's text alternative |
+| `price_index.base_year` | «жилище, което през {year} г. струваше 100 €», the disclosure and the chart's text alternative |
 | `price_index_real.series_by_period` | the second index line and its column |
 | `price_index_real.status_by_period` | the flag key |
 | `avg_deal_eur.series_by_period.{new,existing}` | the average-deal chart and its numbers table |
-| `avg_deal_eur.series_by_period.total` | the average-deal table and the years-of-pay card |
+| `avg_deal_eur.series_by_period.total` | the average-deal tile, sentence and table, and the years of gross pay in §deal's disclosure |
 | `avg_deal_eur.derived_from_api_urls` | the two disclosure links, twice |
 | `ref_period`, `rate_ref_period` | every period caption in the section |
 | `price_index_eu.annual_rate_pct`, `rate_ref_period` | the EU ranking over a year in money, read as published |
@@ -1446,35 +1446,35 @@ or feed the staleness banner, and are not listed per block below.
 | `price_index_real_eu.series_by_geo` | the same ranking and lines deflated, behind the section's switch |
 | `price_index_eu.not_published`, `price_index_real_eu.not_published` | the note's sentence naming the members with no index, beside the members a span has no figure for |
 | `price_index_eu.base_year` | the «от {year} г.» switch, the chart's 100 and its text alternative |
-| `building_permits.annual_rate_pct`, `ref_period` | the permits tile, and the quarter's change in §supply's sentence |
-| `building_permits.series_by_period` | the permits tile's sparkline |
+| `building_permits.annual_rate_pct`, `ref_period` | the quarter's change in §supply's sentence |
 | `building_permits.annual.dwellings_thousands_by_year` | §supply's permits chart, its numbers table and the sentence above it |
-| `construction_cost.series_by_period`, `base_year` | §supply's cost line from the base year's first quarter, its numbers table, and the change in the sentence |
+| `construction_cost.series_by_period`, `base_year` | §cost's line from the base year's first quarter, its numbers table, and the sentence above it |
 | `construction_cost.status_by_period` | the cost numbers table's note column and its key |
-| `price_index.series_by_period.new` | rebased to `construction_cost.base_year`, §supply's new-dwelling line, which is ours and says so |
+| `price_index.series_by_period.new` | rebased to `construction_cost.base_year`, §cost's new-dwelling line, which is ours and says so |
 
-Not drawn, and why. **`price_index.annual_rate_pct` as a series**: its
-columns are the index chart's own movement told a second time, a year apart,
-and the page draws each quarter once; the newest rate is the table's three
-cells. **`value`'s forty-five quarters of total turnover, as a
-line of its own**: it is the count times the average and both of those are
+Not drawn, and why. **`price_index.annual_rate_pct` as a series**: its columns
+are the index chart's own movement told a second time, a year apart, and the
+page draws each quarter once. **`value`'s forty-five quarters of total turnover,
+as a line of its own**: it is the count times the average and both of those are
 already plotted, so a third chart would restate two the page has. Its annual
 sums are the denominator §borrowed divides into. **The index and the rate split
 by purchase type as SERIES**: `tipsho30` has no purchase dimension, so a split
 nominal line would have no deflated twin beside it and the pair is the point of
-that chart;
-the split is on the page as the tables' three rows. **`avg_deal_eur` as a total
-LINE**: a mean over whatever sold that quarter moves with the mix, and a line
-invites the reading the mix will not support. **`avg_deal_eur.latest`**: the
-same cell as `series_by_period[ref_period]`, which is the one the payload dates.
-**`price_index_eu.status_by_geo`, `.rate_status` and their deflated twin**:
-the ranking has no flag column, because the newest quarter is provisional for
-most members at once and thirty rows would carry one letter that says so; the
-query under the table returns them. **`building_permits.annual.index_by_year`**:
-the level the annual count is checked against. **`construction_cost.annual_rate_pct`**:
-the newest quarter on a year earlier, which the view reads; the section compares
-the two lines since the base year, and a third change beside them would be a
-second window on one of them.
+that chart; the split is on the page as the tables' three rows. **`avg_deal_eur`
+as a total LINE**: a mean over whatever sold that quarter moves with the mix,
+and a line invites the reading the mix will not support.
+**`avg_deal_eur.latest`**: the same cell as `series_by_period[ref_period]`,
+which is the one the payload dates. **`price_index_eu.status_by_geo`,
+`.rate_status` and their deflated twin**: the ranking has no flag column,
+because the newest quarter is provisional for most members at once and thirty
+rows would carry one letter that says so; the query under the table returns
+them. **`building_permits.series_by_period`**: a quarterly index on a base year
+of its own, where the chart is the annual count in homes.
+**`building_permits.annual.index_by_year`**: the level the annual count is
+checked against. **`construction_cost.annual_rate_pct`**: the newest quarter on
+a year earlier, which the view reads; the section compares the two lines since
+the base year, and a third change beside them would be a second window on one of
+them.
 
 **`house_market_structure.json`**
 
@@ -1483,11 +1483,11 @@ second window on one of them.
 | `tenure.{owner,owner_with_mortgage,owner_no_mortgage,rent,rent_market_price,rent_reduced_or_free}_pct` | all six, the tenure table |
 | `census_dwellings.{total,occupied,unoccupied}` | the census sentence and bar; the unoccupied share is derived from two of them |
 | `housing_cost_overburden.series_by_period`, `value_pct`, `ref_period` | the overburden chart, its numbers table, and the sentence above it |
-| `price_to_income.series_by_geo`, `ref_period` | §afford's ranking of the 27 with both averages, the Bulgaria and EU lines and their numbers table, and the sentence above them |
-| `price_to_income.status_by_geo` | the ranking's note column and Bulgaria's in the numbers table, each with Eurostat's key |
-| `overcrowding.series_by_geo`, `with_parents.series_by_geo`, each `ref_period` | §living's sortable table, a row per member with both averages, and Bulgaria's two shares, ranks and the EU's in the sentence above it |
-| `overcrowding.status_by_geo`, `with_parents.status_by_geo` at `ref_period` | the table's note column, both cubes' letters once each, with Eurostat's key |
-| `overcrowding.bg_halves`, `with_parents.bg_halves` | the sentence, below and above the poverty line and men and women, at the headline's year only |
+| `price_to_income.series_by_geo`, `ref_period` | §pti's ranking of the 27 with both averages, the Bulgaria and EU lines and their numbers table, and the sentence above them |
+| `price_to_income.status_by_geo` | in words in §pti's disclosure, naming the members each letter marks, and Bulgaria's in the numbers table |
+| `overcrowding.series_by_geo`, `with_parents.series_by_geo`, each `ref_period` | §living's sortable table, a row per member with both averages, and Bulgaria's two shares beside the EU's in the sentence above it |
+| `overcrowding.status_by_geo`, `with_parents.status_by_geo` at `ref_period` | in words in §living's disclosure, naming the members each letter marks |
+| `overcrowding.bg_halves`, `with_parents.bg_halves` | §living's disclosure, below and above the poverty line and men and women, at the headline's year only |
 | `population.national`, `series_by_region`, `ref_period` | §people's sortable table, a row per област and one for the country, the sentence above it, and the chart of the place a reader picked with its numbers table |
 | `population.national_status`, `status_by_region` | the note column of that numbers table, where Eurostat flag a year of the line of everybody |
 
@@ -1508,17 +1508,18 @@ Eurostat's code for each област, which the query under the table carries.
 
 | Field | Where it goes |
 |---|---|
-| `national_price_index_yoy.value_pct.{total,new,existing}` | the НСИ column of the rate table; the total also as the first tile, the opening sentence and the market tool's tile, all through `view/market.js#marketHeadlinePrice` |
-| `city_price_index_yoy.cities[].{value_pct, ref_period}` | the cross-city table's НСИ price column, each cell dated by its own city |
-| `city_price_index_yoy.cities[].series_by_period` | the city price numbers table under it |
-| `city_deals_yoy.cities[].{value_pct, ref_period}` | the cross-city table's НСИ sales column |
-| `city_deals_yoy.cities[].series_by_period` | the city sales numbers table under it |
+| `national_price_index_yoy.value_pct.{total,new,existing}` | the price column of §prices' table; the total also as the first tile, the opening sentence and the market tool's tile, all through `view/market.js#marketHeadlinePrice` |
+| `city_price_index_yoy.cities[].{value_pct, ref_period}` | the same column, a row per city, a cell carrying its own quarter where that is not the table's |
+| `city_price_index_yoy.cities[].series_by_period` | the city price numbers table in §prices' disclosure |
+| `city_deals_yoy.cities[].{value_pct, ref_period}` | the sales column beside it |
+| `city_deals_yoy.cities[].series_by_period` | the city sales numbers table in the same disclosure |
 
 Not drawn: **`national_price_index_yoy.series_by_period`**. It is the same
 statistic as Eurostat's `annual_rate_pct`, from the body that compiles it rather
 than the body that disseminates it, and the pipeline gates the two against each
-other; neither is drawn as a series, for the reason under `house_market.json`. The cross-publisher claim is made
-where it is checkable — one table, two columns, same quarter.
+other; neither is drawn as a series, for the reason under `house_market.json`.
+The cross-publisher claim is one sentence in §prices' disclosure, Eurostat's
+figure at its own quarter.
 
 The two histories are **two numbers tables rather than one**: `HSI_2.4.5` starts
 years after the price workbook, so one table would invite a comparison across
@@ -1528,18 +1529,21 @@ two windows, and each has room to state where it begins.
 readings, for the net borrowed share, and `outstanding.source_url` to cite it.
 Everything else in that file belongs to `/credit/`.
 
-**`mortgage.json`** — `new_business.monthly_volume.series_by_period` and
-`new_business_split.renegotiated_share_by_period`, with the `source_url` of each,
-for the gross cross-check. Everything else belongs to `/credit/` and to the
-calculator's mortgage panel.
+**`mortgage.json`** — `new_business.value_pct`, `series_by_period` and `splice`
+for the loan rate's tile, its sentence and its chart, and
+`new_business.monthly_volume.series_by_period` with
+`new_business_split.renegotiated_share_by_period`, and the `source_url` of each,
+for the gross half of the borrowed share. Everything else belongs to `/credit/`
+and to the calculator's mortgage panel.
 
 **`payroll.json`** — the table `payrollParams` reads, for the take-home figure
 behind every city's years of pay.
 
 **`sector_salary.json`** — the `Total` row's `series_by_period` cell for the
 average deal's own quarter (its `value_eur` and the payload's `ref_period` only
-where НСИ carry no such cell) and `source_url`, for the years-of-pay card.
-Everything else in that file belongs to the calculator's sector comparison.
+where НСИ carry no such cell) and `source_url`, for the years of gross pay in
+§deal's disclosure. Everything else in that file belongs to the calculator's
+sector comparison.
 
 **`hicp_categories.json`** — `CP041`'s `annual_rate_pct`, `ref_period` and
 `api_url`, for the renters' sentence. Everything else is the calculator's

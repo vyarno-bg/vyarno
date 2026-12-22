@@ -28,8 +28,8 @@ import { dirname, join } from "node:path";
 
 import { withApp, shutdown, skip } from "./render-harness.mjs";
 import { chartsRead, filesOffered } from "./render-figures.mjs";
-import { marketBorrowedShare, marketSupply } from "../src/lib/view/market.js";
-import { percentSigned } from "../src/lib/format.js";
+import { marketSupply } from "../src/lib/view/market.js";
+import { percentSigned, periodMonths } from "../src/lib/format.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = join(HERE, "..", "..", "data", "published");
@@ -127,28 +127,14 @@ test("every figure on the market page carries a source under it", { skip }, asyn
               return null;
             }
 
-            const box = el.closest(".scroll") ?? el;
-            // A numbers table publishes the series of the figure above it and
-            // is cited by that figure's own source line, which sits above the
-            // disclosure it lives in. Sibling disclosures are stepped over:
-            // where one figure publishes two series — the six cities' prices
-            // and their sales counts — the second `<details>` follows the
-            // first, and its citation is the same line above both. Everything
-            // that is not a disclosure cites after itself.
-            let near = box.closest("details.numbers") ?? box;
-            const upwards = near !== box;
-            do {
-              near = upwards ? near.previousElementSibling : near.nextElementSibling;
-            } while (near && upwards && near.matches("details.numbers"));
+            // A numbers table too: it opens in the section's disclosure, away
+            // from the line under the chart it belongs to.
+            const near = (el.closest(".scroll") ?? el).nextElementSibling;
             // **The neighbour has to BE a source line, not merely hold a
-            // link.** Stepping over sibling disclosures widened what this rule
-            // will accept, and what it accepted was any element with an
-            // outbound `<a>` in it — a paragraph linking Eurostat's methodology
-            // reads as a citation to this walk while the table beside it cites
-            // nobody. `.ss` and `.cap` are the two classes the page writes a
-            // source line as, and both are checked for the link as well.
-            const cites =
-              near?.matches(".ss, .cap") && near.querySelector("a[href^='http']") !== null;
+            // link.** A paragraph linking Eurostat's methodology reads as a
+            // citation to a walk that asks for an outbound `<a>` alone, while
+            // the table beside it cites nobody.
+            const cites = near?.matches(".ss") && near.querySelector("a[href^='http']") !== null;
             return cites ? null : `table ${i} beside "${near?.className ?? "nothing"}"`;
           })
           .filter(Boolean)
@@ -184,48 +170,82 @@ test("every figure on the market page carries a source under it", { skip }, asyn
   );
 });
 
-test("every figure whose table shows more than it links the query too", { skip }, async () => {
-  // Eurostat's databrowser opens a dataset with every unit it carries at once,
-  // so a reader following «16 227 · Евростат» lands on a table reading −19.8
-  // for the same country and quarter — the quarter-on-quarter rate, and one
-  // click from the page's own argument to a figure that appears to contradict
-  // it. The second link returns this number and nothing else.
-  //
-  // The rule is per source line rather than a count, because a count passes
-  // while any one figure is missing its query: **every line citing a Eurostat
-  // databrowser page carries one.** НСИ's do not and need not — their source
-  // link is the workbook itself, which holds the cell and nothing beside it.
+test(
+  "the one link under a figure opens the figure, and the table is in the fold",
+  { skip },
+  async () => {
+    // Eurostat's databrowser opens a dataset with every unit it carries at once,
+    // so a reader following «16 227 · Евростат» lands on a table reading −19.8
+    // for the same country and quarter — the quarter-on-quarter rate, and one
+    // click from the page's own argument to a figure that appears to contradict
+    // it. The line under a figure has one link, and it is the query that returns
+    // this number and nothing else. НСИ's is the workbook itself, which holds the
+    // cell and nothing beside it.
+    await withApp(
+      async (page, errors) => {
+        const { eurostat, wholes } = await page.locator("main.market").evaluate((main) => ({
+          eurostat: [...main.querySelectorAll('.ss a[href*="ec.europa.eu"]')].map((a) => a.href),
+          // …and whoever wants the whole table is one press away from it.
+          wholes: [...main.querySelectorAll("section")]
+            .filter((s) => s.querySelector('.ss a[href*="ec.europa.eu"]'))
+            .filter((s) => s.querySelector("details.method details.numbers"))
+            .map((s) => [s.id, s.querySelectorAll('details.method a[href*="databrowser"]').length]),
+        }));
+        assert.ok(eurostat.length >= 20, `only ${eurostat.length} links to check`);
+        assert.deepEqual(
+          eurostat.filter((href) => !/\/api\/.*\/data\//.test(href)),
+          [],
+          "these lines link a page that shows every unit in the dataset at once, so the link can " +
+            "land a reader on a different number for the same quarter"
+        );
+        assert.ok(wholes.length >= 8, `only ${wholes.length} sections checked for their table`);
+        assert.deepEqual(
+          wholes.filter(([, n]) => n === 0),
+          [],
+          "these sections open no table of the publisher's a reader can browse"
+        );
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/market/",
+      {}
+    );
+  }
+);
+
+test("a figure has one line under it, and a section one thing to open", { skip }, async () => {
+  // Source, date, file and citation in one line, and everything else in one
+  // disclosure. Each addition under a figure is reasonable alone, and five of
+  // them stacked are an interface a reader has to be taught.
   await withApp(
     async (page, errors) => {
-      const missing = await page.locator("main.market .ss").evaluateAll((lines) =>
-        lines
-          .map((line) => {
-            const first = line.querySelector("a:not(.q-link)");
-            const href = first?.getAttribute("href") ?? "";
-            if (!/databrowser/.test(href)) return null;
-            return line.querySelector("a.q-link") ? null : href;
-          })
-          .filter(Boolean)
+      const seen = await page.locator("main.market").evaluate((main) => ({
+        charts: [...main.querySelectorAll("figure.chart")].map((fig) => {
+          const [first, second] = [
+            fig.nextElementSibling,
+            fig.nextElementSibling?.nextElementSibling,
+          ];
+          return {
+            at: fig.closest("section").id,
+            line: Boolean(first?.matches("p.ss")),
+            stacked: Boolean(second?.matches(".ss, .cap, .ours")),
+          };
+        }),
+        sections: [...main.querySelectorAll("section[id]")].map((section) => ({
+          id: section.id,
+          folds: [...section.querySelectorAll("details")].filter(
+            (d) => d.closest("section") === section && !d.parentElement.closest("details")
+          ).length,
+        })),
+      }));
+      assert.ok(seen.charts.length >= 5 && seen.sections.length >= 10);
+      assert.deepEqual(
+        seen.charts.filter((c) => !c.line || c.stacked),
+        []
       );
       assert.deepEqual(
-        missing,
-        [],
-        `these figures cite a Eurostat table and link no query:\n  ${missing.join("\n  ")}\n\n` +
-          "That table shows every unit in the dataset at once, so the link alone " +
-          "can land a reader on a different number for the same quarter."
+        seen.sections.filter((s) => s.folds > 1),
+        []
       );
-
-      const queries = page.locator("main.market .ss a.q-link");
-      const n = await queries.count();
-      assert.ok(n >= 6, `only ${n} query links on the page — the rule above matched nothing`);
-      for (let i = 0; i < n; i += 1) {
-        const href = await queries.nth(i).getAttribute("href");
-        assert.match(
-          href ?? "",
-          /\/api\/|format=JSON/i,
-          `query link ${i} points at ${href} — that is not a query returning the figure`
-        );
-      }
       assert.deepEqual(errors, [], errors.join(" | "));
     },
     "/market/",
@@ -261,14 +281,14 @@ test(
       return Math.min(...drawn) / Math.max(...drawn);
     };
 
-    const borrowed = marketBorrowedShare(market, payload("credit"), payload("mortgage"));
+    const mortgage = payload("mortgage");
     const supply = marketSupply(market);
     const costLine = supply.costAgainstPrice.lines.find((l) => l.key === "cost");
 
-    // **In the order the page draws them**, which is the order a reader meets
-    // them in: what a home costs, against the EU, what one changed hands for,
-    // how many did, against income, how many are permitted and what building
-    // costs, what was borrowed, the burden, and how many people there are.
+    // **In the order the page draws them**, which is the order a reader asks
+    // in: what homes cost, how many sell and for how much, what a loan costs,
+    // how many are permitted and what building them costs, the EU, against
+    // income, the burden, and how many people there are.
     const expected = [
       // Both index lines share one scale, so the nominal line's extremes are
       // drawn against whichever of the two maxima is larger.
@@ -279,15 +299,13 @@ test(
           Math.max(100, ...Object.values(market.price_index_real.series_by_period))
         ),
       ],
-      // Bulgaria's line, in money, as the section opens: the neighbour and
-      // the EU are drawn on the same scale as `.second` lines.
-      ["Bulgaria against the EU", ratioOf(Object.values(market.price_index_eu.series_by_geo.BG))],
+      ["dwellings sold", ratioOf(col(market.deals.series_by_period, "total"))],
       // The two deal lines share one scale, and the chart's marks are the hit
       // boxes over the NEW line — that is the series whose extremes are drawn.
       ["average deal", ratioOf(col(market.avg_deal_eur.series_by_period, "new"))],
-      ["dwellings sold", ratioOf(col(market.deals.series_by_period, "total"))],
-      // Bulgaria's line; the EU's is a `.second` on the same scale.
-      ["price to income", ratioOf(Object.values(structure.price_to_income.series_by_geo.BG))],
+      // A line that moves by half a point in seven years: cropped, it is the
+      // cliff this test is named for.
+      ["loan rate", ratioOf(Object.values(mortgage.new_business.series_by_period))],
       [
         "dwellings permitted",
         ratioOf(Object.values(market.building_permits.annual.dwellings_thousands_by_year)),
@@ -295,22 +313,11 @@ test(
       // The cost line over the window both indices share, which the view cuts;
       // the payload's cost series runs on past it and starts years before.
       ["building cost", ratioOf(costLine.points.map((p) => p.value))],
-      // The one chart here whose drawn values are in no payload: each line is
-      // one publisher's lending over another's turnover, and recomputing the
-      // join a third time would duplicate what `verify_view_market.mjs` pins
-      // figure by figure. What is asked here is the other half — that the plot
-      // is drawn to the series it was handed, uncropped.
-      //
-      // Its extremes rather than its readings, and the gross line's ceiling as
-      // the reference: the marks measured in the browser are the NET line's
-      // path box, whose ends are that line's own highest and lowest values, on
-      // a scale both lines share. `ratioOf` over its readings would answer with
-      // its smallest reading instead, which on a line that crosses zero is a
-      // different number.
-      [
-        "the share that came from lending",
-        ratioOf([borrowed.net.min, borrowed.net.max], borrowed.gross.max),
-      ],
+      // Bulgaria's line, in money, as the section opens: the neighbour and
+      // the EU are drawn on the same scale as `.second` lines.
+      ["Bulgaria against the EU", ratioOf(Object.values(market.price_index_eu.series_by_geo.BG))],
+      // Bulgaria's line; the EU's is a `.second` on the same scale.
+      ["price to income", ratioOf(Object.values(structure.price_to_income.series_by_geo.BG))],
       ["housing cost overburden", ratioOf(col(structure.housing_cost_overburden.series_by_period))],
       // The country's line of everybody, which the section draws until a
       // reader presses a name; the two age groups share its scale.
@@ -396,7 +403,9 @@ const firstScreen = () => {
   const main = document.querySelector("main.market");
   const tiles = [...main.querySelectorAll(".tiles .stat")];
   const order = (el) => (el ? [...main.querySelectorAll("*")].indexOf(el) : Infinity);
-  const bottom = (el) => (el ? el.getBoundingClientRect().bottom : Infinity);
+  // A hidden part ends nowhere: its box is all zeros, which would pass for the
+  // top of the screen.
+  const bottom = (el) => (el?.checkVisibility() ? el.getBoundingClientRect().bottom : Infinity);
   const top = tiles.length ? tiles[0].getBoundingClientRect().top : Infinity;
   const row = tiles.filter((t) => Math.abs(t.getBoundingClientRect().top - top) < 1);
   return {
@@ -405,7 +414,7 @@ const firstScreen = () => {
     values: tiles.map((t) => t.querySelector(".sv")?.textContent.trim() ?? ""),
     row: row.length,
     lead: bottom(main.querySelector(":scope > p.lead")),
-    pick: bottom(main.querySelector("nav.move summary")),
+    pick: bottom(main.querySelector(".towns summary")),
     rowEnds: row.length ? Math.max(...row.map(bottom)) : Infinity,
     tilesAt: order(main.querySelector(".tiles")),
     chartAt: order(main.querySelector("figure.chart")),
@@ -433,9 +442,9 @@ test(
   "the sentence, the way to a city and the first figures fit the first screen",
   { skip },
   async () => {
-    // A reader arrives asking how prices moved, how many sell, what a home costs
-    // in pay, what a loan costs, whether anyone is building and where Bulgaria
-    // stands. Six tiles answer, above every chart, and on a phone the sentence,
+    // A reader arrives asking how prices moved, what a home costs in euro and in
+    // years of pay, how many sell, what a loan costs and where Bulgaria stands.
+    // Six tiles answer, above every chart, and on a phone the sentence,
     // the city button and the first row are on the screen together. A paragraph
     // added above the row is the edit that undoes this, and it reads as an
     // improvement while making it. Coarse pointer, because it pitches the
@@ -470,21 +479,139 @@ test(
   }
 );
 
+test("a desk's first screen has the figures and the cities to pick from", { skip }, async () => {
+  // Wide, the city list's button is gone and the table of every city takes its
+  // place, so the first of its links has to be on the screen the tiles are on.
+  for (const path of ["/market/", "/en/market/"]) {
+    await withApp(
+      async (page, errors) => {
+        const at = await page.locator("main.market").evaluate((main) => {
+          const box = (selector) => main.querySelector(selector).getBoundingClientRect();
+          return {
+            button: main.querySelector(".towns").checkVisibility(),
+            tiles: Math.max(
+              ...[...main.querySelectorAll(".tiles .stat")].map(
+                (t) => t.getBoundingClientRect().bottom
+              )
+            ),
+            heading: box("#m2 h2").bottom,
+            city: box("#m2 tbody tr:nth-child(3) a").bottom,
+          };
+        });
+        assert.equal(at.button, false, `${path}: the list of cities is offered twice`);
+        for (const part of ["tiles", "heading", "city"]) {
+          assert.ok(at[part] <= 900, `${path}: ${part} ends ${Math.round(at[part])}px down of 900`);
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      path,
+      { viewport: { width: 1440, height: 900 } }
+    );
+  }
+});
+
+test(
+  "a long table folds on a phone, opens on a press and is whole everywhere else",
+  { skip },
+  async () => {
+    // Every row is in the page, and which of them a reader sees is CSS. So the
+    // failures are silent: a button that opens nothing, a desk reading eight
+    // cities of twenty-seven, a printed table with rows missing, or a page served
+    // without scripts whose button nothing answers.
+    const table = (page) =>
+      page.locator("main.market .abreast").evaluateAll((boxes) =>
+        boxes.map((box) => {
+          const rows = [...box.querySelectorAll("tbody tr")];
+          const shown = rows.filter((row) => row.checkVisibility());
+          return {
+            name: box.className.match(/t-(\S+)/)[1],
+            rows: rows.length,
+            shown: shown.length,
+            columns: new Set(shown.map((row) => Math.round(row.getBoundingClientRect().left))).size,
+            button: box.querySelector("button.rest").checkVisibility(),
+            marked: rows.filter((r) => r.matches(".mark")).every((r) => shown.includes(r)),
+          };
+        })
+      );
+    const whole = (t) => t.shown === t.rows;
+
+    await withApp(
+      async (page, errors) => {
+        const folded = await table(page);
+        assert.ok(folded.length >= 5, `${folded.length} long tables`);
+        for (const t of folded) {
+          assert.ok(t.button && t.shown >= 5 && t.shown <= 10, `${t.name} shows ${t.shown}`);
+          assert.ok(t.marked, `${t.name} folds the row its section is about`);
+        }
+        for (const button of await page.locator("main.market button.rest").all()) {
+          assert.equal(await button.getAttribute("aria-expanded"), "false");
+          await button.click();
+          assert.equal(await button.getAttribute("aria-expanded"), "true");
+        }
+        assert.deepEqual(
+          (await table(page)).filter((t) => !whole(t)),
+          []
+        );
+        await page.emulateMedia({ media: "print" });
+        assert.deepEqual(
+          (await table(page)).filter((t) => t.button),
+          [],
+          "the button prints"
+        );
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/market/",
+      { viewport: { width: 360, height: 800 } }
+    );
+
+    // A link to a city's own row lands on it, folded or not.
+    await withApp(
+      async (page) => {
+        const row = page.locator("#m2-vidin");
+        assert.ok(await row.isVisible(), "/market/#m2-vidin lands on a row that is folded away");
+      },
+      "/market/#m2-vidin",
+      { viewport: { width: 360, height: 800 } }
+    );
+
+    for (const [what, context] of [
+      ["a desk", { viewport: { width: 1440, height: 900 } }],
+      [
+        "a phone with no scripts",
+        { viewport: { width: 360, height: 800 }, javaScriptEnabled: false },
+      ],
+    ]) {
+      await withApp(
+        async (page) => {
+          for (const t of await table(page)) {
+            assert.ok(whole(t) && !t.button, `${what}: ${t.name} shows ${t.shown} of ${t.rows}`);
+            assert.equal(t.columns, what === "a desk" ? 2 : 1, `${what}: ${t.name}`);
+          }
+        },
+        "/market/",
+        context
+      );
+    }
+  }
+);
+
 test(
   "the city list, the section links and every switch or sort take a thumb",
   { skip },
   async () => {
-    // The same walk as the calculator's (`verify_render_layout.mjs`), over the one
-    // nav the hub and every city page share, with the list of cities open so its
-    // rows are measured too, and over the switches above a table and the heads
-    // that sort one: a chip's hit area lying under the next row of chips is as
-    // small as the chip.
+    // The same walk as the calculator's (`verify_render_layout.mjs`), over the
+    // section links the hub and every city page share, with the list of cities
+    // open so its rows are measured too, and over every other button a table
+    // has: a chip's hit area lying under the next row of chips is as small as
+    // the chip.
     for (const path of ["/market/", "/en/market/", "/market/varna/"]) {
       await withApp(
         async (page, errors) => {
           const { found, measured } = await page.evaluate(async () => {
             const nav = document.querySelector("nav.move");
-            nav.querySelector("details").open = true;
+            const cities = document.querySelector("main .towns, nav.move details");
+            cities.open = true;
+            for (const rest of document.querySelectorAll("main button.rest")) rest.click();
             await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
             const box = (el) => {
               const r = el.getBoundingClientRect();
@@ -497,8 +624,13 @@ test(
             };
             const found = [];
             const controls = [
-              ...nav.querySelectorAll("summary, a"),
-              ...document.querySelectorAll("main .switches button, main th button.sort"),
+              ...new Set([
+                ...cities.querySelectorAll("summary, a"),
+                ...nav.querySelectorAll("summary, a"),
+              ]),
+              ...document.querySelectorAll(
+                "main .switches button, main th button.sort, main button.pick, main button.rest"
+              ),
             ];
             for (const el of controls) {
               el.scrollIntoView({ block: "center" });
@@ -559,7 +691,7 @@ test(
       [["real", "five"], change(market.price_index_real_eu, 5)],
       [["nominal", "base"], change(market.price_index_eu, null)],
     ];
-    const at = { nominal: 0, real: 1, year: 2, five: 3, base: 4 };
+    const at = { year: 0, five: 1, base: 2, nominal: 3, real: 4 };
 
     await withApp(
       async (page, errors) => {
@@ -632,7 +764,7 @@ test("the note under the EU table names every member the count leaves out", { sk
         sentence.includes(`от ${ranked} държави`),
         `the count is not ${ranked}: «${sentence}»`
       );
-      const note = section.locator("details.method p.cap");
+      const note = section.locator("details.method p.cap").first();
       for (const lang of ["bg", "en"]) {
         const text = await note.locator(`.l-${lang}`).textContent();
         assert.ok(text.includes(late[lang]), `${lang}: the late member is not named: «${text}»`);
@@ -1023,15 +1155,14 @@ test("every chart publishes its own numbers, and every mark names itself", { ski
   // cannot give it to them — and a `<title>` answers that for a pointer only,
   // which leaves out touch, the keyboard and every screen reader.
   //
-  // So each chart is also published as a real table. That is the WCAG text
-  // alternative, the way to read an exact figure off eighty-five quarters, and
-  // what makes the page quotable. A `<details>` is a disclosure and not an
-  // input: the rule that this page takes nothing from the reader is untouched,
-  // which the input test next door asserts from the other side.
+  // So each chart is also published as a real table, in its section's
+  // disclosure. That is the WCAG text alternative, the way to read an exact
+  // figure off eighty-five quarters, and what makes the page quotable.
   await withApp(
     async (page, errors) => {
       const charts = page.locator("main.market figure.chart svg");
       const n = await charts.count();
+      assert.ok(n >= 5, `${n} charts`);
       for (let i = 0; i < n; i += 1) {
         const marks = charts.nth(i).locator("rect.plot-bar, rect.plot-hit");
         const titled = await marks.locator("title").count();
@@ -1045,21 +1176,22 @@ test("every chart publishes its own numbers, and every mark names itself", { ski
         );
       }
 
-      const tables = page.locator("main.market details.numbers");
-      const count = await tables.count();
-      assert.ok(
-        count >= n,
-        `${n} charts and ${count} numbers tables. Every plot carries its own, because a ` +
-          "`<title>` is unreachable by touch, by keyboard and by a screen reader."
+      const own = await page.locator("main.market figure.chart").evaluateAll((figs) =>
+        figs.map((fig) => {
+          const section = fig.closest("section");
+          const marks = fig.querySelectorAll("svg :is(rect.plot-bar, rect.plot-hit)").length;
+          const table = [...section.querySelectorAll("details.numbers")].find(
+            (d) => d.querySelectorAll("tbody tr").length === marks
+          );
+          // `textContent`, because the summary is inside a closed disclosure.
+          return { at: section.id, marks, says: table?.querySelector("summary").textContent ?? "" };
+        })
       );
-      for (let i = 0; i < count; i += 1) {
-        const rows = await tables.nth(i).locator("tbody tr").count();
-        assert.ok(rows > 4, `numbers table ${i} publishes ${rows} rows`);
-        const summary = (await tables.nth(i).locator("summary").innerText()).trim();
-        assert.match(
-          summary,
-          /\d/,
-          `numbers table ${i} is headed "${summary}" and does not say how much is in it`
+      for (const { at, marks, says } of own) {
+        assert.ok(
+          says.includes(String(marks)),
+          `#${at} draws ${marks} points, and no table in it is headed with that many: «${says}». ` +
+            "A `<title>` is unreachable by touch, by keyboard and by a screen reader."
         );
       }
       assert.deepEqual(errors, [], errors.join(" | "));
@@ -1162,24 +1294,32 @@ test("every figure of ours says so, and links what reproduces it", { skip }, asy
   // user. That is the licence half. The other half is the point of the page: a
   // reader who thinks a number is invented can open the query behind it and get
   // the same digits back, and a disclosure with no link discharges the first
-  // obligation while failing the second.
+  // obligation while failing the second. The note is folded away, so the line
+  // under the figure says it too: a reader who opens nothing has been told.
   await withApp(
     async (page, errors) => {
-      const ours = page.locator("main.market p.ours");
-      const n = await ours.count();
-      assert.ok(n >= 3, `only ${n} derived figures on the page disclose themselves`);
-
-      for (let i = 0; i < n; i += 1) {
-        const block = ours.nth(i);
-        const text = (await block.innerText()).trim();
+      const notes = await page.locator("main.market p.ours").evaluateAll((els) =>
+        els.map((el) => ({
+          at: el.closest("section").id,
+          text: el.textContent.replace(/\s+/g, " ").trim(),
+          queries: el.querySelectorAll('a[href*="ec.europa.eu"]').length,
+          // The words beside the figure, on the screen with nothing opened.
+          beside: [...el.closest("section").querySelectorAll(".ss .mine")]
+            .filter((mine) => mine.checkVisibility() && !mine.closest("details"))
+            .map((mine) => mine.innerText.trim()),
+        }))
+      );
+      assert.ok(notes.length >= 6, `only ${notes.length} derived figures disclose themselves`);
+      for (const { at, text, queries, beside } of notes) {
+        assert.match(text, /наша сметка/i, `#${at}: the note does not say the figure is ours`);
+        assert.match(text, /Евростат не отговаря/, `#${at}: no word on who is not answerable`);
         assert.ok(
-          /наша сметка|our arithmetic/i.test(text),
-          `a derivation note does not say the figure is ours: ${text.slice(0, 80)}`
+          queries >= 1,
+          `#${at}: links nothing a reader could re-run: ${text.slice(0, 80)}`
         );
-        const checks = block.locator('a[href*="ec.europa.eu"]');
         assert.ok(
-          (await checks.count()) >= 1,
-          `a derivation note links nothing a reader could re-run: ${text.slice(0, 80)}`
+          beside.some((words) => /наша сметка/i.test(words)),
+          `#${at}: only the closed disclosure says a figure of the section is ours`
         );
       }
       assert.deepEqual(errors, [], errors.join(" | "));
@@ -1189,103 +1329,113 @@ test("every figure of ours says so, and links what reproduces it", { skip }, asy
   );
 });
 
-test(
-  "the city table dates each НСИ column, and draws a fall as a real minus",
-  { skip },
-  async () => {
-    // Two things a reader takes off this table without being told, and both are
-    // claims the markup has to actually make.
-    //
-    // The period: HPI_2.6 and HSI_2.4.5 are separate files on НСИ's portal and
-    // either can be republished first, and the wage quarter is a third release,
-    // so one caption over the three columns says something about the data
-    // rather than describing it. Every one of their heads carries its quarter.
-    //
-    // The sign: a fall is what these columns exist to show, and a
-    // hand-rolled `x > 0 ? "+" : ""` renders it with `toLocaleString`'s hyphen
-    // — narrower than the U+2212 the rest of the site draws, and read as a dash
-    // rather than as a minus at 12px in a column of percentages.
-    //
-    // Gated on the payload rather than on the table being there: a selector
-    // that matches nothing is a deleted table and an unpublished one at once,
-    // and a `return` on it passes both.
-    const nsi = payload("nsi_housing");
-    if (!nsi) return; // no НСИ figures published in this checkout
-    await withApp(
-      async (page, errors) => {
-        const table = page.locator("main.market #m2 table.fig-table.m2");
+test("the two city tables are dated, and draw a fall as a real minus", { skip }, async () => {
+  // Two things a reader takes off these tables without being told, and both are
+  // claims the markup has to actually make.
+  //
+  // The period: имот.bg's day, the wage quarter and НСИ's two city files are
+  // four releases, and any of them can fall behind. The caption and the line
+  // under the table date the columns, and a cell of another quarter carries its
+  // own. One of НСИ's cities is served a quarter late here, because the
+  // committed files agree and would pass a table that dated nothing.
+  //
+  // The sign: a hand-rolled `x > 0 ? "+" : ""` renders a fall with
+  // `toLocaleString`'s hyphen — narrower than the U+2212 the rest of the site
+  // draws, and read as a dash rather than as a minus in a column of percentages.
+  const nsi = payload("nsi_housing");
+  const cityPrice = payload("city_price");
+  const pay = payload("region_salary");
+  if (!nsi || !cityPrice || !pay) return; // no refresh in this checkout
+  const [year, month, day] = cityPrice.as_of.slice(0, 10).split("-").map(Number);
+  const block = nsi.city_deals_yoy;
+  const [behind, ...others] = block.cities;
+  const served = {
+    ...nsi,
+    city_deals_yoy: { ...block, cities: [{ ...behind, ref_period: "2019-Q1" }, ...others] },
+  };
+
+  await withApp(
+    async (page, errors) => {
+      const m2 = page.locator("main.market #m2");
+      const table = m2.locator("table.fig-table.m2");
+      const caption = await table.locator("caption").innerText();
+      assert.ok(caption.includes(`${day}.${month}.${year}`), `the prices are undated: ${caption}`);
+      const line = await m2.locator(".show > .ss").innerText();
+      assert.ok(
+        line.includes(periodMonths(pay.ref_period, "bg").replace(/ г\.$/, "")),
+        `the wage quarter is not under the table: ${line}`
+      );
+      const cells = await table.locator("tbody td").allInnerTexts();
+      assert.equal(cells.length, cityPrice.cities.length * 3, "a city or a column is missing");
+
+      const six = page.locator("main.market #prices table.fig-table.year");
+      const dated = await page.locator("main.market #prices .more > .ss").innerText();
+      assert.ok(
+        dated.includes(
+          periodMonths(nsi.national_price_index_yoy.ref_period, "bg").replace(/ г\.$/, "")
+        ),
+        `НСИ's quarter is not under their table: ${dated}`
+      );
+      const late = six.locator("tbody tr").nth(3);
+      assert.match(
+        (await late.locator("td").last().innerText()).trim(),
+        /януари–март 2019/,
+        "a cell of an older quarter reads as the table's own"
+      );
+      assert.equal(
+        await six.locator("small.q").count(),
+        1,
+        "a cell of the table's quarter is dated"
+      );
+
+      const changes = [...cells, ...(await six.locator("tbody td").allInnerTexts())];
+      const ascii = changes.filter((c) => /(^|\s)-\d/.test(c));
+      assert.deepEqual(
+        ascii,
+        [],
+        `these cells draw a fall with U+002D: ${ascii.join(", ")}. format.js#percentSigned ` +
+          "uses U+2212, which is what every other figure on the site is drawn with."
+      );
+      // …and a sign is actually being drawn, so the rule above is not passing
+      // on tables of unsigned numbers.
+      assert.ok(
+        changes.some((c) => c.includes("\u2212")),
+        "no cell carries a minus at all"
+      );
+
+      // Both histories reach the page: НСИ publish a sales series per city as
+      // well as a price series, over a shorter window. The two are told apart by
+      // the counts in their own summaries, which come from the series' lengths.
+      const lengths = ["city_price_index_yoy", "city_deals_yoy"].map(
+        (b) => Object.keys(nsi[b]?.cities?.[0]?.series_by_period ?? {}).length
+      );
+      assert.ok(lengths[0] > 2 && lengths[1] > 2, `city series lengths: ${lengths.join(", ")}`);
+      const summaries = await page
+        .locator("main.market #prices details.numbers summary")
+        .allTextContents();
+      for (const [i, n] of lengths.entries()) {
         assert.ok(
-          await table.count(),
-          "the city table is not on the page, though nsi_housing.json publishes " +
-            "the figures it draws"
+          summaries.some((text) => new RegExp(`\\b${n}\\b`).test(text)),
+          `no disclosure publishes the ${n}-quarter city series ` +
+            `(${["prices", "sales counts"][i]}): the page shows only its newest cell`
         );
-
-        // Found by name rather than by position, so a column moved is not a
-        // column checked for the wrong thing.
-        const heads = (await table.locator("thead th").allInnerTexts()).filter((head) =>
-          /сделки|години заплата/iu.test(head)
-        );
-        assert.equal(heads.length, 3, `the city table has ${heads.length} quarterly columns`);
-        for (const head of heads) {
-          assert.match(
-            head.trim(),
-            /(?:Q[1-4]|[IV]+ трим\.)\s*\d{4}/i,
-            `a figure column of the city table is headed "${head.trim()}" with no period in ` +
-              "it — three releases meet in the row and any of them can be a quarter behind"
-          );
-        }
-
-        const cells = await table.locator("tbody td").allInnerTexts();
-        assert.ok(cells.length >= 27 * 6, `the city table draws ${cells.length} cells`);
-        const ascii = cells.filter((c) => /(^|\s)-\d/.test(c));
-        assert.deepEqual(
-          ascii,
-          [],
-          `these cells draw a fall with U+002D: ${ascii.join(", ")}. format.js#percentSigned ` +
-            "uses U+2212, which is what every other figure on the site is drawn with."
-        );
-        // …and a sign is actually being drawn, so the rule above is not passing
-        // on a table of unsigned numbers.
-        assert.ok(
-          cells.some((c) => c.includes("\u2212")),
-          "no cell in the city table carries a minus at all — every НСИ city " +
-            "figure is a change, and falls are what those columns exist to show"
-        );
-
-        // Both histories reach the page, not only the priced one: НСИ publish a
-        // sales series per city as well as a price series, over a shorter
-        // window. The two disclosures are told apart by the counts in their own
-        // summaries, which come from the two series' own lengths — so this goes
-        // red if either stops being published as well as if either stops being
-        // drawn.
-        const lengths = ["city_price_index_yoy", "city_deals_yoy"].map(
-          (block) => Object.keys(nsi[block]?.cities?.[0]?.series_by_period ?? {}).length
-        );
-        assert.ok(lengths[0] > 2 && lengths[1] > 2, `city series lengths: ${lengths.join(", ")}`);
-        const summaries = (
-          await page.locator("main.market details.numbers summary").allInnerTexts()
-        ).map((text) => text.replace(/[\s .,]/g, ""));
-        for (const [i, n] of lengths.entries()) {
-          assert.ok(
-            summaries.some((text) => text.includes(String(n))),
-            `no disclosure on the page publishes the ${n}-quarter city series ` +
-              `(${["prices", "sales counts"][i]}). НСИ publish it per city and the page would ` +
-              "be showing only its newest cell, which is a number where the payload carries a " +
-              "history."
-          );
-        }
-        assert.deepEqual(errors, [], errors.join(" | "));
-      },
-      "/market/",
-      {}
-    );
-  }
-);
+      }
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/market/",
+    {},
+    async (page) => {
+      await page.route("**/data/published/nsi_housing.json", (route) =>
+        route.fulfill({ contentType: "application/json", body: JSON.stringify(served) })
+      );
+    }
+  );
+});
 
 test("the city table sorts by the head a reader presses, and says which", { skip }, async () => {
   // Read off the cells a reader sees, not off the view: a head whose button
-  // re-sorts nothing, a sort that floats the cities НСИ do not publish to the
-  // top, and a `th` that never says which way the rows run are three tables
+  // re-sorts nothing, a sort that floats a city with no figure to the top, and
+  // a `th` that never says which way the rows run are three tables
   // that look sorted to whoever wrote them.
   const figure = (text) => {
     const t = text.split("\n")[0].trim();
@@ -1338,10 +1488,11 @@ test("the city table sorts by the head a reader presses, and says which", { skip
       assert.equal((await sortedOn())[3], "ascending", "a second press does not turn it round");
       ordered(await column(3), "asc");
 
-      // НСИ's price change: the six it publishes on top either way.
-      await press(4);
-      const nsi = ordered(await column(4), "desc");
-      assert.ok(nsi >= 6 && nsi < 27, `${nsi} cities carry НСИ's figure`);
+      // The year's change: a city with none stays at the foot either way.
+      await press(2);
+      ordered(await column(2), "desc");
+      await press(2);
+      ordered(await column(2), "asc");
 
       // A name sorts A to Я on its first press, in the reader's alphabet.
       await press(0);
@@ -1941,6 +2092,9 @@ test("no figure in a table touches the text of the row or column beside it", { s
           for (let i = 0; i + 1 < grid.length; i += 1) {
             for (let c = 0; c < Math.min(grid[i].length, grid[i + 1].length); c += 1) {
               if (!grid[i][c] || !grid[i + 1][c]) continue;
+              // The first row of a long table's second column is beside the
+              // last row of its first, not under it.
+              if (grid[i + 1][c].left > grid[i][c].right) continue;
               pairs += 1;
               const gap = grid[i + 1][c].top - grid[i][c].bottom;
               if (rows === null || gap < rows) rows = gap;

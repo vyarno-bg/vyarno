@@ -26,7 +26,6 @@ import {
   dealInYearsOfPay,
   dealsAtQuarter,
   homeYears,
-  indexTimesBase,
   lessSharePct,
   payrollParams,
   quarterYearAgo,
@@ -583,24 +582,15 @@ export function marketPriceIndexRealSeries(houseMarket) {
 }
 
 /**
- * The index said out loud: how many times the base year, and where the deflated
- * line sits against its own highest reading.
+ * What the sentence over the index chart needs besides the two levels: the base
+ * year, and where the deflated line sits against its own highest reading.
  *
- * **The level was the least readable thing on the page and the data was never
- * the problem.** «Индекс на цените на жилищата, 272,63, при 100 за 2015 г.»
- * asks a reader to hold three conventions at once — that an index has no unit,
- * that its anchor is a year somebody chose, and that 272,63 is a ratio written
- * as if it were a quantity. «×2,7 спрямо 2015 г.» asks nothing and says the
- * same thing, from the same cell.
- *
- * The second half is the reading this page can make that nobody else in
- * Bulgaria makes with sources attached: nominally the index is at its own
- * highest, and deflated it is below where it stood before the 2008 fall. Both
- * come out of the two series' own extremes, so **no year and no level is named
- * anywhere but by the data** — `realPeakPeriod` is read off the deflated series
- * rather than typed, and `shortfallPct` returns null where the latest reading
- * IS the peak, which is the case that would otherwise print «0,0% под него»
- * beside two identical numbers.
+ * Nominally the index is at its own highest, and deflated it is below where it
+ * stood before the 2008 fall. Both come out of the two series' own extremes, so
+ * **no year and no level is named anywhere but by the data**: `realPeakPeriod`
+ * is read off the deflated series rather than typed, and `shortfallPct` returns
+ * null where the latest reading IS the peak, which is the case that would
+ * otherwise print «0,0% под него» beside two identical numbers.
  *
  * @param {object|null} houseMarket
  */
@@ -610,8 +600,6 @@ export function marketIndexReading(houseMarket) {
   return {
     period: nominal.to,
     baseYear: nominal.baseYear,
-    times: indexTimesBase(nominal.latest?.value, nominal.reference),
-    realTimes: indexTimesBase(real.latest?.value, real.reference),
     nominalPeakPeriod: nominal.peak?.period ?? null,
     realPeakPeriod: real.peak?.period ?? null,
     realBelowPeakPct: shortfallPct(real.latest?.value, real.peak?.value),
@@ -754,8 +742,15 @@ export function marketBorrowedShare(houseMarket, credit, mortgage) {
     return { ...series, span: axis.length, offset: axis.indexOf(series.from ?? "") };
   };
 
+  // The newest year BOTH counts have, as the two ends of one answer. A year only
+  // one of them reaches is in the numbers table and not in the sentence: "between
+  // 56 and 78" over two different years is a range nobody measured.
+  const both = axis.filter((y) => Number.isFinite(net[y]) && Number.isFinite(gross[y])).at(-1);
+  const ends = both ? [net[both], gross[both]].sort((a, b) => a - b) : null;
+
   return {
     axis,
+    between: ends ? { period: both, low: ends[0], high: ends[1] } : null,
     // Attributed to the VALUE cube, which is the denominator of both lines and
     // the only block among the four carrying a page a reader can browse. Each
     // lender's own file is cited beside it rather than folded in: the claim is
@@ -1699,40 +1694,39 @@ export function marketRegionPopulationLines(structure, code) {
 /**
  * What the first screen of `/market/` quotes: the sentence and the six tiles.
  *
- * Each tile is one publisher's figure at its own period, with the series its
- * sparkline is drawn from. Which figure is which tile is decided here, so the
- * sentence and the tile under it cannot quote two different quarters.
+ * Each tile is one figure at its own period. Which figure is which tile is
+ * decided here, so the sentence and the tile under it cannot quote two
+ * different quarters, and so is what in it is OURS, `"all"` of the figure or the
+ * `"change"` beside it: Eurostat permit a derivation that is stated to the
+ * reader, and a tile takes the words from `ours` rather than from whoever next
+ * edits the template. The queries behind each are in the section it links to.
  *
- * The price tile is the exception: `marketHeadlinePrice`, НСИ's, drawn over
- * Eurostat's dissemination of the same index.
- *
- * The deflated change is ours (`tipsho30` a year apart, from the EU ranking's
- * own reading of Bulgaria), as are the change in sales and the years of pay;
- * `derivedFrom` is the queries of all three, for the one disclosure under the
- * tiles. The permits tile is Eurostat's own rate on the quarterly index, drawn
- * over that index. The loan rate a year earlier is the published month, read,
- * and only where no currency splice lies between the two months: across one,
- * the earlier month describes the lev loans alone (`mortgage.json` `splice`).
+ * The price tile is `marketHeadlinePrice`, НСИ's. The years of pay are the
+ * capital's, from the same table every city's figure is in, so the page prints
+ * one measure of "years of pay" and not two that disagree. The loan rate a year
+ * earlier is the published month, read, and only where no currency splice lies
+ * between the two months: across one, the earlier month describes the lev loans
+ * alone (`mortgage.json` `splice`).
  *
  * @param {{houseMarket?: object|null, nsiHousing?: object|null,
- *          mortgage?: object|null, sectorSalary?: object|null}} payloads
+ *          mortgage?: object|null, cityPrice?: object|null,
+ *          regionSalary?: object|null, payroll?: object|null}} payloads
  */
 export function marketFirstScreen({
   houseMarket = null,
   nsiHousing = null,
   mortgage = null,
-  sectorSalary = null,
+  cityPrice = null,
+  regionSalary = null,
+  payroll = null,
 } = {}) {
   const headline = marketHeadlinePrice(nsiHousing);
-  const index = marketPriceIndexSeries(houseMarket);
-  const eu = marketEuComparison(houseMarket, EU_NEIGHBOUR);
-  const nominal = eu.nominal.rankings.year;
-  const real = eu.real.rankings.year;
+  const nominal = marketEuComparison(houseMarket, EU_NEIGHBOUR).nominal.rankings.year;
   const volume = marketVolume(houseMarket);
-  const supply = marketSupply(houseMarket);
+  const deal = marketAverageDeal(houseMarket);
+  const afford = marketCityAffordability(cityPrice, regionSalary, payroll);
   const { aar } = creditRates(mortgage);
   const aarByMonth = mortgage?.new_business?.series_by_period ?? {};
-  const aarSeries = plotSeries(aarByMonth);
   const [year, month] = String(aar.refPeriod ?? "").split("-");
   const splice = mortgage?.new_business?.splice ?? null;
   const crossesSplice = (from) =>
@@ -1740,53 +1734,44 @@ export function marketFirstScreen({
     from <= splice.last_month_before &&
     aar.refPeriod >= splice.first_month_after;
   const yearAgoMonth = year && month ? `${Number(year) - 1}-${month}` : null;
-  const years = marketDealInYearsOfPay(houseMarket, sectorSalary);
-  const realYear = real.bg
-    ? {
-        value: real.bg.value,
-        refPeriod: real.to,
-        sourceUrl: real.sourceUrl,
-        apiUrl: real.apiUrl,
-        method: real.method,
-        derivedFrom: real.derivedFrom,
-      }
-    : null;
-  // Eurostat's deflated change, index and sales beside НСИ's figure only at
-  // its quarter: in the week НСИ are ahead, each would date the tile or the
-  // sentence a quarter it does not print.
-  const realAtHeadline = realYear?.refPeriod === headline.period ? realYear : null;
-  const derivedFrom = [
-    ...new Set(
-      [realAtHeadline?.derivedFrom, volume.changePct.derivedFrom, years.derivedFrom].flatMap(
-        (urls) => urls ?? []
-      )
-    ),
-  ];
+  const highest = afford.rows[0] ?? null;
   return {
-    prices: {
-      ...headline,
-      real: realAtHeadline,
-      spark: index.to === headline.period ? index : null,
-    },
+    prices: { ...headline, ours: null },
+    deal: { ...deal.avg, newBuild: deal.newBuild, existing: deal.existing, ours: "all" },
+    years: afford.capital
+      ? {
+          value: afford.capital.latest.value,
+          capital: afford.capital,
+          // Where a home takes more years than in the capital, and nothing
+          // where the capital leads: the tile then has no second line.
+          highest: highest && highest.code !== afford.capital.code ? highest : null,
+          m2: afford.m2,
+          refPeriod: afford.latestYear ? `${afford.latestYear}-${afford.quarter}` : null,
+          priceUrl: afford.priceUrl,
+          ours: "all",
+        }
+      : null,
     sales: {
       ...volume.deals,
       period: volume.period,
       changePct: volume.changePct,
       atPriceQuarter: volume.period !== null && volume.period === headline.period,
-      spark: marketVolumeSeries(houseMarket),
+      // The count is Eurostat's and the change under it is not.
+      ours: volume.changePct.value === null ? null : "change",
     },
-    years,
     rate: {
       ...aar,
       yearAgo:
         Number.isFinite(aarByMonth[yearAgoMonth ?? ""]) && !crossesSplice(yearAgoMonth)
           ? { value: aarByMonth[yearAgoMonth], refPeriod: yearAgoMonth }
           : null,
-      spark: aarSeries.points.length > 2 ? aarSeries : null,
-    },
-    permits: {
-      ...supply.permits.changePct,
-      spark: plotSeries(houseMarket?.building_permits?.series_by_period),
+      // Every month the ЕЦБ publish, with the splice marked where a chart draws
+      // a break: either side of it the figure covers different loans.
+      series: {
+        ...plotSeries(aarByMonth),
+        flags: splice ? { [splice.first_month_after]: "b" } : {},
+      },
+      ours: null,
     },
     rank: nominal.bg
       ? {
@@ -1796,8 +1781,8 @@ export function marketFirstScreen({
           refPeriod: nominal.to,
           sourceUrl: nominal.sourceUrl,
           apiUrl: nominal.apiUrl,
+          ours: null,
         }
       : null,
-    derivedFrom: derivedFrom.length ? derivedFrom : null,
   };
 }
