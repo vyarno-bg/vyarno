@@ -816,18 +816,20 @@
   .sub.loose {
     position: static;
   }
+  /* Each segment as wide as its word, so six fit a 360px phone, and a second
+     line where enlarged text leaves them no room on one. */
   .seg {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: auto;
+    display: flex;
+    flex-wrap: wrap;
     gap: 2px;
     padding: 2px;
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: var(--radius-pill);
+    border-radius: 23px;
   }
   .seg li {
     display: flex;
+    flex: 1 1 auto;
   }
   .part {
     display: flex;
@@ -835,8 +837,9 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
+    min-width: 44px;
     min-height: 40px;
-    padding: 0 8px;
+    padding: 0 4px;
     border-radius: var(--radius-pill);
     color: var(--ink-2);
     font-size: min(var(--fs-meta), 16px);
@@ -862,16 +865,27 @@
       display: flex;
     }
   }
-  /* At 200% text five names and their padding are wider than a phone, so the
-     padding gives first and the size only under 360px. */
-  @media screen and (max-width: 399.98px) {
+  /* Six words at 14px are wider than a 390px phone, and at 13px than a 360px
+     one. Each step is the largest that keeps the row one line, and under them
+     the row is two lines of three rather than five words and a stray. */
+  @media screen and (max-width: 411.98px) {
     .part {
-      padding: 0 4px;
+      padding: 0 3px;
+      font-size: min(var(--fs-small), 16px);
     }
   }
-  @media screen and (max-width: 359.98px) {
+  @media screen and (max-width: 371.98px) {
     .part {
-      font-size: min(var(--fs-meta), 14px);
+      font-size: min(var(--fs-fine), 16px);
+    }
+  }
+  @media screen and (max-width: 353.98px) {
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .part {
+      font-size: min(var(--fs-small), 16px);
     }
   }
   @media screen and (min-width: 960px) {
@@ -879,7 +893,7 @@
       top: 65px;
     }
     .seg {
-      display: inline-grid;
+      display: inline-flex;
     }
     .part {
       padding: 0 18px;

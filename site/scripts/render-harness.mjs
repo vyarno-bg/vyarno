@@ -331,6 +331,7 @@ const READY_BY_ROUTE = {
   "/sdelka/": () => document.querySelector("#app[data-live] main.deal #dealPrice") !== null,
   "/naem-ili-pokupka/": () =>
     document.querySelector("#app[data-live] main.rentbuy #rbRent") !== null,
+  "/kvadrati/": () => document.querySelector("#app[data-live] main.squares #sqrSum") !== null,
   "/ceni/": () => document.querySelector("#app[data-live] main.prices table.plist") !== null,
   "/evropa/": () => document.querySelector("#app[data-live] main.europe #gdp .plot") !== null,
   "/inflacia/": () => document.querySelector("#app[data-live] main.old #omSum") !== null,

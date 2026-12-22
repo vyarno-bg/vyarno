@@ -19,7 +19,9 @@ import { TRANSFER_TAX } from "../src/lib/deal-law.js";
 import { buyerCosts } from "../src/lib/mirror.js";
 import { decimalText, euro, percentSigned, periodMonths } from "../src/lib/format.js";
 import { marketFirstScreen } from "../src/lib/view/market.js";
+import { printedM2, squaresPage } from "../src/lib/view/squares.js";
 import { PAYLOADS } from "../src/lib/payloads.js";
+import { published } from "./published-payload.mjs";
 
 const NBSP = "\u00a0";
 
@@ -134,6 +136,16 @@ test("each tool's figure is the plainest reading of its own field", () => {
   assert.equal(f.europe.value.en, "63.2%");
 });
 
+test("the squares tile is a figure /kvadrati/ opens on", () => {
+  const PAGE = { cityPrice: published("city_price"), regionSalary: published("region_salary") };
+  const tile = toolFigures(PAGE, "").squares;
+  const sofia = squaresPage(PAGE, null, "sofiya").mine.row;
+  assert.equal(tile.value.bg, `${printedM2(sofia.value)}${NBSP}кв.${NBSP}м`);
+  assert.equal(tile.value.en, `${printedM2(sofia.value)}${NBSP}m²`);
+  assert.equal(tile.what.bg.replaceAll(NBSP, " "), "за 100 000 € в обявите, София");
+  assert.equal(tile.source.bg, toolFigures(PAGE, "").cities.source.bg);
+});
+
 test("every figure names its publisher and the period it describes", () => {
   const f = toolFigures(ALL, TODAY);
   assert.equal(f.calc.source.bg, "Евростат, ноември 2026 г.");
@@ -240,7 +252,7 @@ test("a missing payload gives no figure, and takes no other tile with it", () =>
     hicpHeadline: ["calc", "prices", "oldmoney"],
     payroll: ["salary"],
     nsiHousing: ["market"],
-    cityPrice: ["cities"],
+    cityPrice: ["cities", "squares"],
     mortgage: ["credit"],
     euCompare: ["europe"],
   };
@@ -286,7 +298,7 @@ test("with no reader's day, only a payload with no date is refused", () => {
   const old = Object.fromEntries(
     Object.entries(ALL).map(([k, p]) => [k, { ...p, as_of: "2020-01-01" }])
   );
-  assert.equal(Object.values(toolFigures(old, "")).filter(Boolean).length, 9);
+  assert.equal(Object.values(toolFigures(old, "")).filter(Boolean).length, 10);
   const undated = Object.fromEntries(
     Object.entries(ALL).map(([k, p]) => [k, { ...p, as_of: undefined }])
   );

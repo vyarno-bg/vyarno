@@ -1073,6 +1073,22 @@ multiply a sector average by the national median-to-mean ratio to produce a
 sector median: sector dispersions differ from the national one and nothing
 published says by how much.
 
+## What a sum buys, city by city
+
+`/kvadrati/` is one division a city: `square metres = sum ÷ price per m²`, where
+the price is the median of имот.bg's district averages, the figure `/market/`
+and the city's own page print. Nothing is added to the sum or taken from it. The
+tax, the notary and the commission depend on the deal and are `/sdelka/`'s, and
+the page says beside the answer that they are on top.
+
+A figure is printed whole, and to one decimal under ten square metres, where a
+whole number would round a half away. The counts beside a reader's own city, «в
+18 града е повече», compare the figures as printed: two cities at 74 кв. м are
+equal to the person reading them, whatever the next decimal says.
+
+With nothing typed the page works for an example of 100 000 € and calls it one.
+Past 5 000 000 € it asks for a smaller sum instead of printing five-digit areas.
+
 ## The property market
 
 Four figures on `/market/`, and the provenance rule they exist under: **a figure
@@ -1702,6 +1718,8 @@ formulas with the article behind each, and the calculations of НОИ's own that
 | an област's population is named as the picker names it | `view/market.js#marketRegionPopulation` reads the names through `view/region.js#regionDisplayName`, and carries none without `region_salary.json` |
 | a city's page counts its област's people, never the city's, and Sofia's are Sofia-city's | `view/city.js#cityPeople` reads `marketRegionPopulation`'s row under the city's own code and returns nothing without the област's name; `verify_view_city.mjs` walks every payload city through it |
 | the sector card can never become a sector rank | `mirror.js#meanRungPosition` takes no anchor, so there is no parameter to hand it a sector average through |
+| a sum's square metres are at the price the city's own page prints | `view/squares.js#squaresPage` reads its prices through `view/map.js#priceMap`; `verify_view_squares.mjs` multiplies every figure back |
+| the picture of `/kvadrati/` cannot carry the reader's sum | `view/squares.js#pictureRows` takes the payloads and nothing else |
 | a deal's fees and tax are charged on the higher of the price and the tax valuation, and the broker's share on the price | `view/deal.js#buyerPanel` takes both and passes `mirror.js#buyerCosts` the base and the price separately (`verify_view_deal.mjs`) |
 | a deal is priced by the law and the БНБ limits of the day it is signed | `buyerPanel` and `dealMortgage` take the deal's date; `dealLawInForce` switches чл. 47а on by it, and the limits go through `view/home.js#mortgageInForce` |
 | a deal's loan is the calculator's | `buyerPanel` calls `view/home.js#mortgagePanel`, so the AAR, the down payment and the 30% line cannot differ between the two pages |

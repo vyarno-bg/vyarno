@@ -80,6 +80,9 @@ These are decisions rather than defaults.
   there. The shades change at round numbers in the gaps between the figures
   (`plot.js#naturalCuts`): equal steps spend the ramp on София, which asks a
   quarter more than the next city, and leave twenty others in one shade.
+- **`/kvadrati/`'s shades do not follow the sum typed.** Twice the money is twice
+  the metres everywhere, so the map keeps the shades of its example and its key
+  reads «по-малко» and «повече» where `/market/`'s has figures.
 - **A fill is an област and a price is a town's.** The words over the price map say
   «в областния град», each price has its town's dot, and Софийска област, which has
   no town of its own, is left the colour of paper. Its neighbour's price there would

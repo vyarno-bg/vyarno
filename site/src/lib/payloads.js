@@ -216,7 +216,7 @@ export const PAYLOADS = Object.freeze(
       // the cross-city table divides имот.bg's median by each област's wage at
       // one quarter of every year, and neither published file may carry the
       // other's number (docs/legal.md §НСИ). `/salary/` prints all 28 rows.
-      pages: ["home", "market", "city", "salary"],
+      pages: ["home", "market", "city", "salary", "squares"],
       // НСИ publishes the regional wage series quarterly.
       cadenceDays: 92,
       name: { bg: "Средна заплата по области", en: "Average wage by oblast" },
@@ -303,7 +303,7 @@ export const PAYLOADS = Object.freeze(
       // `/market/` reads the `historical` blocks the calculator never opens:
       // one median per year per city, which is the price half of the cross-city
       // years-of-pay table.
-      pages: ["home", "market", "city", "directory", "menu", "oldmoney"],
+      pages: ["home", "market", "city", "directory", "menu", "oldmoney", "squares"],
       // imot.bg publishes no release calendar, so this is our own refresh
       // expectation rather than a schedule anyone promised us. A quarter,
       // because a €/m² average moves slowly enough that a month's lag is not a

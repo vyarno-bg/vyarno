@@ -162,6 +162,7 @@ moves between modules moves its test with it.
 | Which published field feeds which figure on `/market/` | `view/market.js` | `verify_view_market.mjs` |
 | Under which law and over which months each benefit is worked out | `view/benefits.js` | `verify_view_benefits.mjs` |
 | Which figure a map paints on each област, and whose it is | `view/map.js` | `verify_view_map.mjs` |
+| How many square metres a sum buys in every city, and what the picture of it says | `view/squares.js` | `verify_view_squares.mjs` |
 | What a property deal costs each side, under the rules of the day it is signed | `view/deal.js` | `verify_view_deal.mjs` |
 | What a household has after so many years of renting, and of buying | `view/rentbuy.js` | `verify_view_rentbuy.mjs` |
 | Which live figure a tool's tile may quote | `view/nav.js` | `verify_view_nav.mjs` |

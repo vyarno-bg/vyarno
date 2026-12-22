@@ -302,6 +302,7 @@ async function sweep(collect) {
   await sweepBenefits((where, probe) => collect(where, probe, { audited: 60, controls: 10 }));
   await sweepDeal((where, probe) => collect(where, probe, { audited: 100, controls: 10 }));
   await sweepRentBuy((where, probe) => collect(where, probe, { audited: 100, controls: 10 }));
+  await sweepSquares((where, probe) => collect(where, probe, { audited: 60, controls: 8 }));
   await sweepCredit((where, probe) => collect(where, probe, { audited: 100, controls: 10 }));
   await sweepPrices((where, probe) => collect(where, probe, { audited: 100, controls: 6 }));
   await sweepEurope((where, probe) => collect(where, probe, { audited: 100, controls: 12 }));
@@ -416,6 +417,36 @@ async function sweepBenefits(collect) {
             await theme.click();
             await settled();
           }
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      route,
+      { reducedMotion: "reduce" }
+    );
+  }
+}
+
+/**
+ * `/kvadrati/`, with a sum pressed and a city picked: the pressed sum, the
+ * city's line and its row in the list are drawn only then, and the figures on
+ * the map are read against the shade each of them is printed on.
+ */
+async function sweepSquares(collect) {
+  for (const [route, where] of [
+    ["/kvadrati/", "bg"],
+    ["/en/kvadrati/", "en"],
+  ]) {
+    await withApp(
+      async (page, errors) => {
+        const theme = page.locator("header.site .controls button").first();
+        const settled = () => page.waitForFunction(ON_THE_CLOCK_SETTLED);
+        await page.evaluate(OPEN_DETAILS);
+        await page.locator(".quick button").nth(2).click();
+        await page.locator("#sqrTown").selectOption("ruse");
+        for (const inDark of [false, true]) {
+          collect(`squares ${inDark ? "dark" : "light"}/${where}`, await page.evaluate(AUDIT));
+          await theme.click();
+          await settled();
         }
         assert.deepEqual(errors, [], errors.join(" | "));
       },

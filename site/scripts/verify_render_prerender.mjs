@@ -751,6 +751,13 @@ test(
         ],
       ],
       [
+        "squares",
+        [
+          ["kvadrati", "index.html"],
+          ["en", "kvadrati", "index.html"],
+        ],
+      ],
+      [
         "prices",
         [
           ["ceni", "index.html"],

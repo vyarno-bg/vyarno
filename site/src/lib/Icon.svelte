@@ -65,6 +65,16 @@
       "M3 6.5 5.5 4 8 6.5",
       "M16 6.5 18.5 4 21 6.5",
     ],
+    // A square with its two sides measured: what a sum buys.
+    square: [
+      "M9 4h11v11H9z",
+      "M4.5 4v11",
+      "M3 4h3",
+      "M3 15h3",
+      "M9 19.5h11",
+      "M9 18v3",
+      "M20 18v3",
+    ],
     // A key: the deal that hands a home over. Not a receipt, which beside the
     // payslip read as the same sheet of paper.
     key: [ring(8, 16, 4.25), "M11 13 20 4", "m17 7 2.5 2.5", "m14.5 9.5 2 2"],

@@ -54,6 +54,12 @@ export const CITY_CODE = /^[a-z][a-z-]{1,30}$/;
 export const HOME_SIZES = Object.freeze({ min: 30, max: 150, step: 5 });
 
 /**
+ * The sum `/kvadrati/` opens on, in euro. Here and not in `view/squares.js`,
+ * which brings the map's outlines: the masthead's tile prints it on every page.
+ */
+export const SQUARES_EXAMPLE = 100_000;
+
+/**
  * Up to this many districts, the city's price is said to rest on few.
  *
  * Read off the payload: in a year with ten or fewer, a city's price strayed

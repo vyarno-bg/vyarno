@@ -1,0 +1,151 @@
+#!/usr/bin/env node
+/**
+ * What a sum buys, city by city, and that a reader's sum stays theirs.
+ *
+ * One division a city, so the arithmetic is the small half. The rest is what
+ * would mislead with the division right: an example read as somebody's answer, a
+ * map that recolours when nothing about the country changed, a count that calls
+ * two equal figures different, and a sum that finds its way onto a picture.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { SQUARES_EXAMPLE, cityPage } from "../src/lib/view/city.js";
+import {
+  QUICK_SUMS,
+  SQUARES_MAX,
+  m2Digits,
+  pictureRows,
+  printedM2,
+  squaresPage,
+} from "../src/lib/view/squares.js";
+import { squaresCardText } from "../src/lib/squares-card.js";
+import { published } from "./published-payload.mjs";
+
+const PAYLOADS = {
+  cityPrice: published("city_price"),
+  regionSalary: published("region_salary"),
+};
+
+test("the metres in every city cost the sum, at the price that city's page prints", () => {
+  for (const sum of [900, 85_000, 123_456.78, SQUARES_MAX]) {
+    const page = squaresPage(PAYLOADS, sum);
+    assert.equal(page.count, PAYLOADS.cityPrice.cities.length);
+    for (const row of page.list) {
+      const price = cityPage(PAYLOADS, row.code, "").price.eurPerM2;
+      assert.ok(Math.abs(row.value * price - sum) < 0.01, `${row.code} at ${sum}`);
+    }
+  }
+});
+
+test("the list runs from the most metres to the fewest, and names both ends", () => {
+  const { list, most, least } = squaresPage(PAYLOADS, 85_000);
+  for (const [i, row] of list.entries()) {
+    if (i) assert.ok(row.value <= list[i - 1].value, `${row.code} is out of order`);
+    assert.ok(row.width > 0 && row.width <= 1);
+  }
+  assert.equal(list[0].width, 1);
+  assert.equal(most.code, list[0].code);
+  assert.equal(least.code, list.at(-1).code);
+});
+
+test("nothing typed, and anything the page cannot use, is an example that says so", () => {
+  for (const sum of [null, 0, -5, NaN, SQUARES_MAX + 1]) {
+    const page = squaresPage(PAYLOADS, sum);
+    assert.deepEqual([page.example, page.amount], [true, SQUARES_EXAMPLE], `for ${sum}`);
+  }
+  for (const sum of [...QUICK_SUMS, 1, SQUARES_MAX]) {
+    const page = squaresPage(PAYLOADS, sum);
+    assert.deepEqual([page.example, page.amount], [false, sum]);
+  }
+});
+
+test("a different sum changes every figure and no shade", () => {
+  const shades = (sum) => squaresPage(PAYLOADS, sum).rows.map((row) => [row.code, row.shade]);
+  const told = shades(SQUARES_EXAMPLE);
+  for (const sum of [1, 85_000, SQUARES_MAX]) assert.deepEqual(shades(sum), told, `at ${sum}`);
+  // More metres is never the paler shade, and the ramp is used from end to end.
+  const { list } = squaresPage(PAYLOADS, null);
+  for (const [i, row] of list.entries()) if (i) assert.ok(row.shade <= list[i - 1].shade);
+  assert.deepEqual([list[0].shade, list.at(-1).shade], [4, 0]);
+});
+
+test("the reader's own city is counted against the figures they can see", () => {
+  for (const { code } of PAYLOADS.cityPrice.cities) {
+    const { mine, list } = squaresPage(PAYLOADS, 100_000, code);
+    const seen = list.map((row) => printedM2(row.value));
+    const own = printedM2(mine.row.value);
+    assert.equal(mine.row.code, code);
+    assert.equal(mine.more, seen.filter((m2) => m2 > own).length, code);
+    assert.equal(mine.less, seen.filter((m2) => m2 < own).length, code);
+  }
+  // The област with no town of its own, and a code nothing publishes.
+  for (const code of ["", "sofia-oblast", "nowhere"])
+    assert.equal(squaresPage(PAYLOADS, 100_000, code).mine, null, code);
+});
+
+test("a figure is whole from ten square metres up and keeps a decimal under it", () => {
+  const said = (m2) => [printedM2(m2), m2Digits(m2)];
+  assert.deepEqual(said(39.92), [40, 0]);
+  assert.deepEqual(said(10.4), [10, 0]);
+  // «10,0» would be the only figure on the map with a nought after its comma.
+  assert.deepEqual(said(9.97), [10, 0]);
+  assert.deepEqual(said(3.99), [4, 1]);
+  assert.deepEqual(said(0.42), [0.4, 1]);
+});
+
+test("the picture is drawn for the example, and there is nowhere to pass a sum", () => {
+  assert.equal(pictureRows.length, 1);
+  const own = squaresPage(PAYLOADS, 85_000);
+  // Called the way a slip would call it, with the reader's sum beside the data.
+  const picture = pictureRows(PAYLOADS, own.amount);
+  assert.equal(picture.amount, SQUARES_EXAMPLE);
+  assert.deepEqual(picture.rows, squaresPage(PAYLOADS, null).rows);
+});
+
+test("the picture says what its figures are for, from where, and how to check them", () => {
+  const picture = pictureRows(PAYLOADS);
+  const day = "9.12.2026";
+  picture.asOf = "2026-12-09";
+  for (const [lang, sum, way] of [
+    ["bg", "100 000 €", "vyarno.bg/kvadrati/"],
+    ["en", "€100,000", "vyarno.bg/en/kvadrati/"],
+  ]) {
+    const text = squaresCardText(picture, lang);
+    const plain = (s) => s.replace(/\s/g, " ");
+    assert.equal(plain(text.sum), sum);
+    assert.equal(text.way, way);
+    assert.match(text.source, lang === "bg" ? /^имот\.bg, / : /^imot\.bg, /);
+    assert.ok(text.source.includes(lang === "bg" ? day : "2026"), text.source);
+    // Asking prices, on the picture itself: it travels without the page.
+    assert.match(text.says, /обявените цени|asking prices/);
+    assert.equal(text.figures.length, PAYLOADS.cityPrice.cities.length);
+    const words = [
+      text.title,
+      text.says,
+      text.ends,
+      text.source,
+      ...text.figures.map((f) => f.text),
+    ];
+    for (const word of words) {
+      assert.ok(word.length, "a blank line on the picture");
+      assert.doesNotMatch(word, /[{}]|undefined|NaN/, word);
+    }
+  }
+});
+
+test("a town a refresh did not read is blank on the map and absent from the list", () => {
+  const less = {
+    ...PAYLOADS,
+    cityPrice: {
+      ...PAYLOADS.cityPrice,
+      cities: PAYLOADS.cityPrice.cities.filter((city) => city.code !== "vidin"),
+    },
+  };
+  const page = squaresPage(less, 85_000, "vidin");
+  assert.equal(page.rows.length, 28);
+  assert.equal(page.rows.find((row) => row.code === "vidin").value, null);
+  assert.ok(!page.list.some((row) => row.code === "vidin"));
+  assert.equal(page.mine, null);
+  const none = squaresPage({}, 85_000);
+  assert.deepEqual([none.list.length, none.most, none.least], [0, null, null]);
+});
