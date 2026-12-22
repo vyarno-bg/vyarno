@@ -21,6 +21,7 @@ import {
   officialBasketWeights,
   restoredBasket,
   verifyUrl,
+  basketByRise,
   basketSumQuery,
   allItemsIndexQuery,
   fastestRisingDivision,
@@ -267,6 +268,41 @@ test("fastestRisingDivision does not mutate the caller's array", () => {
     cats.map((c) => c.annual_rate_pct),
     before
   );
+});
+
+test("basketByRise puts the biggest rise first and draws a fall the other way", () => {
+  const cats = [
+    { cp_code: "A", annual_rate_pct: 3, weight_pct: 9.936 },
+    { cp_code: "B", annual_rate_pct: -1, weight_pct: 22.323 },
+    { cp_code: "C", annual_rate_pct: 9, weight_pct: 1.484 },
+    { cp_code: "D", weight_pct: 5 },
+  ];
+  const { zero, rows } = basketByRise(cats);
+  // A group with no rate is left out: at the end of the list it would read as
+  // the one that rose least.
+  assert.deepEqual(
+    rows.map((r) => r.cp_code),
+    ["C", "A", "B"]
+  );
+  assert.deepEqual(
+    rows.map((r) => r.ofHundred),
+    [1, 10, 22]
+  );
+  // One scale over the 10 points from -1 to 9, the fall ending where rises start.
+  assert.equal(zero, 10);
+  assert.deepEqual(
+    rows.map((r) => [r.left, r.width]),
+    [
+      [10, 90],
+      [10, 30],
+      [0, 10],
+    ]
+  );
+  assert.equal(cats[0].cp_code, "A", "the caller's own list was reordered");
+  assert.deepEqual(basketByRise([]), { zero: 0, rows: [] });
+  assert.deepEqual(basketByRise(null), { zero: 0, rows: [] });
+  // Nothing moved at all: bars of no length, never NaN.
+  assert.equal(basketByRise([{ annual_rate_pct: 0, weight_pct: 1 }]).rows[0].width, 0);
 });
 
 test("divisionRateState follows the sign, including where every division fell", () => {

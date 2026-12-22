@@ -352,15 +352,29 @@ calculator in them, asked by people who will never type a salary into anything.
 contributor; `/how/` is it written for a reader, in both languages, with every
 figure rendered from a payload and dated.
 
-Seven sections, in the order the row under the opening sentence lists them:
-inflation year by year and why a personal rate differs, the 13 divisions as a
-table with their weights and rates, gross-to-net and the system wedge at four
-gross levels, НСИ's quarterly wage cells and the SES pay ladder with each rung
-marked surveyed or modelled, and unemployment as a monthly series; then two
-stops, `#loan` and `#home`, below. Each section opens on one sentence over its
-figure, and how the figure was made sits in a `<details>` under it. The note is
-in the served HTML, so a crawler reads it closed, and a fragment naming one
-opens it (`lib/fragment.js`), so a deep link to a method still lands on it.
+Five questions, in the order the row under the opening sentence lists them: what
+100 € of last year costs now, which of the 13 divisions rose most, what people
+are paid, what is left of 100 € of pay, and how many are out of work; then two
+stops, `#loan` and `#home`, below. The heading is the question, the sentence
+under it is the answer with its figure, and one picture draws it: a bar a year,
+a bar in each row of the division table, ten people in a row, 100 € cut into its
+parts, a line. Everything else about the section is in ONE closed `<details>`:
+НСИ's quarterly cells and the SES ladder with each rung marked surveyed or
+modelled, the system wedge at five gross levels and what a worker costs. The
+note is in the served HTML, so a crawler reads it closed, and a fragment naming
+one opens it (`lib/fragment.js`), so a deep link to a method still lands on it.
+
+**The basket prints whole euros out of 100 €, and Eurostat's three decimals are
+in the file.** «22,323%» is Eurostat's cell and a figure nobody can hold; «22 €
+от всеки 100 €» is what it means. The column rounds, so it does not add up to
+100 €, and the note says so. The CSV beside it carries the published share.
+
+**Ten people in a row, and nobody in it is the reader.** The row draws nine
+published cuts of the ladder and a tenth person with no top pay, so it asks for
+no salary and marks no place in the line, which is what keeps it on the right
+side of P2. `view/country.js#tenPeople` counts who is under the average on
+GROSS pay, against НСИ's gross average, and says «поне», because the seventh
+person is only known to earn up to a figure above it.
 
 Three properties hold it in place, and each has a test:
 
@@ -398,8 +412,8 @@ against the months the same `dist/` shipped.
 The page is also read by keyboard and at 360px, which is not an SEO property but
 is decided in the same markup: each table sits in an `overflow-x: auto` box so
 the page body never scrolls sideways, and each box is a named `role="region"`
-tab stop, because a scroll container is not focusable on its own and two of the
-four hold no link to tab to. What says a table scrolls is its edge fading out
+tab stop, because a scroll container is not focusable on its own and most of
+them hold no link to tab to. What says a table scrolls is its edge fading out
 where columns are hidden behind it, and the focus ring; `docs/design.md` §"A
 scroll box fades at the edge it hides columns behind" is why that is a mask.
 

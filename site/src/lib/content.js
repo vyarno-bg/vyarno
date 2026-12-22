@@ -2936,8 +2936,8 @@ export const COPY = {
   // Stat labels. Each one says what the number IS, so the figure above it can
   // be a bare number and the caption under it can be a source and a date.
   howKHeadline: {
-    bg: "официална инфлация за 12 месеца",
-    en: "official inflation over 12 months",
+    bg: "инфлация: с колко се промениха цените за 12 месеца",
+    en: "inflation: how much prices changed in 12 months",
   },
   howKBasket: {
     bg: "сборът на 13-те групи, всяка според дела си",
@@ -2959,8 +2959,8 @@ export const COPY = {
   },
   howKMinWage: { bg: "минимална брутна заплата", en: "minimum gross wage" },
   howKNationalWage: {
-    bg: "средна брутна заплата на месец в страната",
-    en: "average gross wage a month, nationwide",
+    bg: "средна заплата на месец, преди данъка и осигуровките",
+    en: "average monthly pay, before tax and contributions",
   },
   // «Средна», as /credit/ and the tiles say it: a bare rate beside a loan reads
   // as the one a bank would offer the reader.
@@ -2986,8 +2986,8 @@ export const COPY = {
   // second average.
   howKSinceEuro: { bg: "цените от еврото насам", en: "prices since the euro" },
   howKMiddleNet: {
-    bg: "приблизително толкова взима на ръка на месец човекът по средата: половината взимат по-малко",
-    en: "roughly what the person in the middle takes home a month: half earn less",
+    bg: "взима на ръка човекът по средата, приблизително: половината взимат по-малко",
+    en: "taken home by the person in the middle, roughly: half earn less",
   },
   howSrcOurEstat: {
     bg: "наша сметка от числата на Евростат",
@@ -3000,13 +3000,13 @@ export const COPY = {
   // `oursNote` speaks of one figure under one publisher; under a row of tiles
   // it has to say which of them it means.
   howOursTiles: {
-    bg: "Числата с „наша сметка“ под тях не са на институцията: сметнати са от публикуваните ѝ данни.",
-    en: "The figures marked “our arithmetic” are not the publisher's: they are worked out from its published data.",
+    bg: "„Наша сметка“ значи число, сметнато от нас по публикуваните данни.",
+    en: "“Our arithmetic” marks a figure we worked out from the published data.",
   },
   // «От еврото насам» is a time, never a cause (docs/math.md §"since the euro").
   howSinceEuroCause: {
-    bg: "Промяната на цените от еврото насам не казва колко от нея се дължи на еврото.",
-    en: "The change in prices since the euro does not say how much of it is down to the euro.",
+    bg: "Промяната от еврото насам не казва колко от нея е заради еврото.",
+    en: "The change since the euro does not say how much of it is because of the euro.",
   },
   // The yearly columns in §инфлацията, said in words with every figure the
   // picture is read for. Years only: «{peakAt} г.» is the copy's, so the
@@ -3016,8 +3016,8 @@ export const COPY = {
     en: "Inflation for every year from {from} to {to}, December on December: highest {peakPct} in {peakAt}, lowest {troughPct} in {troughAt}, and {toPct} in {to}.",
   },
   howOursYears: {
-    bg: "Годишните проценти са наши: сметнати са от индекса, който Евростат публикува.",
-    en: "The yearly rates are ours: they are worked out from the index Eurostat publishes.",
+    bg: "Процентите по години са наша сметка от индекса, който Евростат публикува.",
+    en: "The yearly rates are our arithmetic on the index Eurostat publishes.",
   },
   // The columns of the tables under the two charts, and what a downloaded file
   // calls itself in the line it is cited by.
@@ -3048,25 +3048,69 @@ export const COPY = {
     bg: "Безработица в България, сезонно изгладена, % от работната сила",
     en: "Unemployment in Bulgaria, seasonally adjusted, % of the labour force",
   },
-  // The labels of the disclosures each section closes on. «Как е сметнато»
-  // (`mktHowMade`) is for a figure that was worked out; these two are for one
-  // that has to be read a certain way, and for the question a reader of the
-  // calculator brings here.
-  howHowToRead: { bg: "Как се чете", en: "How to read this" },
+  // The country page's own pictures: ten people in a row for the pay, 100 €
+  // for the tax. Each line over a picture says what one mark in it stands for.
+  howAxisYears: {
+    bg: "С колко са се променили цените всяка година, от декември до декември.",
+    en: "How much prices changed each year, from December to December.",
+  },
+  // While the newest month belongs to a year with no December yet.
+  howYearOpen: { bg: "{y} г. още тече.", en: "{y} is not over yet." },
+  howAxisTen: {
+    bg: "Всички на заплата в България като десет души, от най-ниско до най-високо платения: до колко евро взима всеки на ръка на месец.",
+    en: "Everyone on a salary in Bulgaria as ten people, from the lowest paid to the highest, and how many euro each takes home a month at most.",
+  },
+  howAxisWork: {
+    bg: "Безработицата месец по месец от {y} г. насам.",
+    en: "Unemployment month by month since {y}.",
+  },
+  howTenUpTo: { bg: "до", en: "up to" },
+  howTenOver: { bg: "над", en: "over" },
+  howTenAverage: { bg: "средната: {v} на ръка", en: "the average: {v} take-home" },
+  howTenLower: { bg: "петима взимат под {v}", en: "five take home under {v}" },
+  howTenUpper: { bg: "петима взимат над {v}", en: "five take home over {v}" },
+  howAxisHundred: {
+    bg: "100 € от заплатата, както е по договор",
+    en: "€100 of pay, as the contract states it",
+  },
+  howPartNet: { bg: "стигат до теб", en: "reach you" },
+  howPartContrib: {
+    bg: "осигуровки: пенсия, здраве, болнични, безработица",
+    en: "contributions: pension, health, sick pay, unemployment",
+  },
+  howPartTax: { bg: "данък", en: "income tax" },
+  howPartEmployer: {
+    bg: "плаща работодателят отделно, върху тези 100 €",
+    en: "paid by the employer separately, on top of the €100",
+  },
+  howPartAbout: { bg: "около {v}", en: "about {v}" },
+  // The basket's two columns as a file names them, at Eurostat's own precision.
+  howColShare: { bg: "дял в кошницата, %", en: "share of the basket, %" },
+  howColRate: { bg: "промяна за 12 месеца, %", en: "change over 12 months, %" },
+  // `oursNote` for the price of a home, with the one thing the price is not.
+  howHomeNote: {
+    bg: "Това е цената в обявите, а не цената при продажба. Наша сметка: половината квартали в София са по-евтини, половината по-скъпи.",
+    en: "This is the price in the listings, not the price at sale. Our arithmetic: half of Sofia's districts are cheaper, half dearer.",
+  },
+  // The labels of the one disclosure each section closes on: the question it
+  // answers, and the table it holds.
+  howMoreBasket: { bg: "Как е разделена кошницата", en: "How the basket is divided" },
+  howMoreNumbers: {
+    bg: "Как е сметнато и числата в таблица",
+    en: "How it is worked out, and the numbers as a table",
+  },
+  howMoreWork: {
+    bg: "Кой се брои за безработен и числата по месеци",
+    en: "Who counts as unemployed, and the figures by month",
+  },
   howWhyYours: {
-    bg: "Защо твоята инфлация е различна",
-    en: "Why your own inflation is different",
+    bg: "Защо твоята инфлация е различна и числата по години",
+    en: "Why your own inflation is different, and the figures by year",
   },
   // The two sections that are stops rather than subjects: each says what the
   // page it sends to answers, as `howToSalaryK` does.
-  howToCreditK: {
-    bg: "Сметни вноската си по жилищен кредит, с трите лихви и лимитите на БНБ",
-    en: "Work out your home-loan payment, with the three rates and BNB's limits",
-  },
-  howToMarketM2K: {
-    bg: "Цената на кв. м във всеки град и цените по сделки",
-    en: "The price per m² in every city, and prices from sales",
-  },
+  howToCreditK: { bg: "Сметни вноската си по кредит", en: "Work out your own loan payment" },
+  howToMarketM2K: { bg: "Цената на кв. м във всеки град", en: "The price per m² in every city" },
   howChartUnemp: {
     bg: "Безработица от {from} до {to}: тръгва от {fromPct}%, най-високо {peakPct}% през {peakAt}, най-ниско {troughPct}% през {troughAt}, а последното измерване е {toPct}%.",
     en: "Unemployment from {from} to {to}: starts at {fromPct}%, highest {peakPct}% in {peakAt}, lowest {troughPct}% in {troughAt}, and the latest reading is {toPct}%.",
@@ -3074,8 +3118,8 @@ export const COPY = {
 
   // Table column headings.
   howColGroup: { bg: "група", en: "group" },
-  howColWeight: { bg: "дял в кошницата", en: "share of the basket" },
-  howColYoy: { bg: "промяна за 12 месеца", en: "change over 12 months" },
+  howColWeight: { bg: "от 100 €", en: "out of €100" },
+  howColYoy: { bg: "цените за 12 месеца", en: "prices over 12 months" },
   howColGross: { bg: "бруто", en: "gross" },
   howColNet: { bg: "нето", en: "net" },
   howColTaken: { bg: "удържано", en: "withheld" },
@@ -3751,19 +3795,17 @@ export const COPY = {
   // destinations answer different questions — one puts the reader's own numbers
   // against these, the other carries the same country at a different subject.
   howToCalculatorK: { bg: "Сметни своята инфлация", en: "Work out your own inflation" },
-  // «кошницата и заплатата си», not «своя кошница и своята заплата»: a
+  // «разходите и заплатата си», not «своите разходи и своята заплата»: a
   // possessive standing before the noun is the English shape carried across,
-  // and the two it coordinated did not even agree — an indefinite «своя
-  // кошница» beside a definite «своята заплата». One clitic covers both nouns,
-  // which is what the sentence would be said as out loud.
+  // and one clitic covers both nouns, as it would be said out loud.
   howToCalculatorSub: {
-    bg: "с кошницата и заплатата си, тук в браузъра",
-    en: "with your own basket and pay, here in the browser",
+    bg: "с разходите и заплатата си, тук в браузъра",
+    en: "with your own spending and pay, here in the browser",
   },
   howToMarketK: { bg: "Пазарът на жилища", en: "The property market" },
   howToMarketSub: {
-    bg: "колко жилища се купуват, колко се плаща за тях и как се движи официалният индекс",
-    en: "how many dwellings are bought, what is paid for them and how the official index moves",
+    bg: "колко жилища се продават и на какви цени",
+    en: "how many homes are sold and for how much",
   },
 
   // --- Sharing -------------------------------------------------------------
@@ -4509,23 +4551,17 @@ export const COPY = {
     bg: "Защо удръжките са толкова и защо над тавана делът им пада",
     en: "Why the deductions are what they are, and why their share falls above the ceiling",
   },
-  howToSalaryK: {
-    bg: "Сметни своята заплата от бруто към нето и обратно, ред по ред",
-    en: "Work out your own pay, gross to net and back, line by line",
-  },
+  howToSalaryK: { bg: "Сметни своята заплата", en: "Work out your own pay" },
   // `/how/`'s three sections with a counterpart on `/evropa/`, each to its
   // own ranking.
   howToEuInflation: {
-    bg: "Инфлацията в държавите от ЕС и мястото на България сред тях",
-    en: "Inflation across the EU's members, and where Bulgaria stands",
+    bg: "Инфлацията в другите държави от ЕС",
+    en: "Inflation in the other EU countries",
   },
-  howToEuPay: {
-    bg: "Заплатата на ръка в държавите от ЕС и мястото на България сред тях",
-    en: "Take-home pay across the EU's members, and where Bulgaria stands",
-  },
+  howToEuPay: { bg: "Заплатите в другите държави от ЕС", en: "Pay in the other EU countries" },
   howToEuWork: {
-    bg: "Безработицата в държавите от ЕС и мястото на България сред тях",
-    en: "Unemployment across the EU's members, and where Bulgaria stands",
+    bg: "Безработицата в другите държави от ЕС",
+    en: "Unemployment in the other EU countries",
   },
   salPayslipK: { bg: "Фишът ред по ред", en: "The payslip, line by line" },
   salEmployerK: { bg: "Какво плаща работодателят", en: "What the employer pays" },

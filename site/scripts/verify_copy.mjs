@@ -2032,10 +2032,13 @@ test("no page writes a live figure into its prose", () => {
     ["the Sofia €/m² median", String(price.eur_per_m2_median)],
     ["the Sofia average wage", String(wage.value_eur)],
   ];
+  // Down to the stylesheet, which says no sentence: a rate that lands on a whole
+  // number is «6%», and so is the end of `width: 36%`.
+  const said = HOW.slice(0, HOW.indexOf("<style>"));
   for (const [what, literal] of live) {
     for (const form of [literal, literal.replace(".", ",")]) {
       assert.ok(
-        !HOW.includes(form),
+        !said.includes(form),
         `How.svelte writes ${form} into its markup — that is ${what} as ` +
           "published today, and the copy will keep asserting it after the next " +
           "refresh moves it. Render the figure beside the prose instead."

@@ -33,6 +33,13 @@ const servedStale = (stem) => async (page) => {
   );
 };
 
+/** Opens every note, for a check on what is drawn inside them: a closed
+    `<details>` has no text, no boxes and nothing a pointer can reach. */
+const openNotes = (page) =>
+  page.evaluate(() => {
+    for (const note of document.querySelectorAll("main.how details.method")) note.open = true;
+  });
+
 test("a payload that stopped refreshing says so on the country page", { skip }, async () => {
   // `/how/` is the page that argues its numbers are checkable, and it could not
   // tell a reader one of them was late. A payload whose workflow stops firing
@@ -319,10 +326,10 @@ test(
   "the wedge curve is drawn on the country page, with nobody standing on it",
   { skip },
   async () => {
-    // The section's finding is a shape — flat to the insurance ceiling, falling
-    // above it — and five table rows state it only to a reader willing to hold
-    // five effective rates in their head. The table is still the exact figures
-    // and still open, because a picture is not its own text alternative.
+    // The section says what is left of 100 €, and its note draws the shape
+    // behind «до {таван}»: flat to the insurance ceiling, falling above it. The
+    // table beside it is the exact figures, because a picture is not its own
+    // text alternative.
     //
     // **And the marker count is the assertion that matters.** `WedgeChart` draws
     // whatever markers it is handed and cannot tell whose gross they are, so the
@@ -550,29 +557,29 @@ test("the payroll figures name the ДВ issue, not just its year", { skip }, asy
   // dv.parliament.bg builds permalinks from a session-side id that the issue
   // number does not yield, so a constructed one 404s and the landing page is
   // the honest href. P9 is what that leaves — the caption carries the source
-  // name AND the date, and a year is neither: every ЗБДОО is promulgated in a
-  // different issue of whatever year it passes in, and the minimum wage is
-  // printed in a decree of its own.
+  // name AND the date, and a year is neither: five figures on this section
+  // hang off one act, and every ЗБДОО is promulgated in a different issue of
+  // whatever year it passes in.
   //
   // Read off the payload so the assertion is the identity rather than a
   // constant that goes stale at the next amendment and gets "fixed" by copying
   // whatever the page shows.
   const payroll = published("payroll");
-  assert.ok(payroll?.gazette_issue > 0, "payroll.json carries no ДВ issue for the caption to name");
+  const issue = payroll?.gazette_issue;
+  assert.ok(issue > 0, "payroll.json carries no ДВ issue for the caption to name");
+  const year = payroll.gazette_date.slice(0, 4);
 
   await withApp(async (page, errors) => {
-    // The stat captions and the wedge table's, because the table is computed
-    // from those four figures and citing it one act less precisely is the same
-    // reader asking which of the two captions is the instrument.
+    await openNotes(page);
+    // The four stats, the 100 €, the wedge table and the labour-cost chart: all
+    // are computed from the act's figures, and citing one less precisely is a
+    // reader asking which of the captions is the instrument.
     const captions = [
       ...(await page.locator("#pay .stat .ss").allInnerTexts()),
       ...(await page.locator("#pay p.cap").allInnerTexts()),
     ];
-    assert.equal(captions.length, 6, `the payroll section rendered ${captions.length} captions`);
-    for (const [i, caption] of captions.entries()) {
-      // The minimum wage is the fourth tile, and the one figure with its own act.
-      const act = i === 3 ? payroll.min_wage_gross_source : payroll;
-      const [issue, year] = [act.gazette_issue, act.gazette_date.slice(0, 4)];
+    assert.equal(captions.length, 7, `the payroll section rendered ${captions.length} captions`);
+    for (const caption of captions) {
       assert.match(
         caption,
         new RegExp(`(бр\\.|issue)\\s*${issue}\\b`),
@@ -651,6 +658,7 @@ test("the country page fits a phone, and its wide tables scroll inside it", { sk
   for (const width of [360, 390]) {
     await withApp(
       async (page, errors) => {
+        await openNotes(page);
         const seen = await page.evaluate(() => ({
           docScroll: document.documentElement.scrollWidth,
           docClient: document.documentElement.clientWidth,
@@ -683,13 +691,13 @@ test("the country page fits a phone, and its wide tables scroll inside it", { sk
 });
 
 test("a keyboard reader can reach every column of every table", { skip }, async () => {
-  // A scroll container is not focusable on its own, and two of the four on
-  // `/how/` contain no link either — so at a phone width the wedge table's last
-  // two columns were unreachable by any keyboard means at all, on a page whose
-  // whole content is tables. The box is a tab stop AND carries a name, because
-  // a tab stop that announces nothing is its own defect.
+  // A scroll container is not focusable on its own, and most of these contain
+  // no link either, so at a phone width the wedge table's last two columns are
+  // unreachable by any keyboard means at all. The box is a tab stop AND carries
+  // a name, because a tab stop that announces nothing is its own defect.
   await withApp(
     async (page, errors) => {
+      await openNotes(page);
       const boxes = await page.locator("main.how .scroll").evaluateAll((els) =>
         els.map((el) => ({
           tabIndex: el.tabIndex,
@@ -714,8 +722,8 @@ test("a keyboard reader can reach every column of every table", { skip }, async 
       );
 
       // And it actually scrolls once focused, which is the whole point of the
-      // attribute rather than a property of having it. One in the open: a box
-      // in a closed `<details>` takes focus once the reader opens it.
+      // attribute rather than a property of having it. One a reader can reach:
+      // a chart's own table is in a second `<details>`, still closed.
       const moved = await page.evaluate(async () => {
         const box = [...document.querySelectorAll("main.how .scroll")].find(
           (el) => el.scrollWidth > el.clientWidth && !el.closest("details:not([open])")
@@ -784,6 +792,7 @@ test("the country page's stat rows leave no orphaned cell", { skip }, async () =
   for (const width of [1280, 768, 390]) {
     await withApp(
       async (page, errors) => {
+        await openNotes(page);
         const groups = await page.locator("main.how .stats").evaluateAll((els) =>
           els.map((el) =>
             [...el.children].map((k) => {
@@ -833,6 +842,7 @@ test("the labour-cost chart draws a partition rather than three washes", { skip 
   //    part a reader has never seen, so a stack that stopped short would drop
   //    exactly the series this chart was added for.
   await withApp(async (page, errors) => {
+    await openNotes(page);
     const svg = page.locator("svg.lc").first();
     assert.ok(await svg.count(), "the labour-cost chart is not on /how/ at all");
 
@@ -887,6 +897,7 @@ test("the two wedge charts state different denominators and share no axis", { sk
   // same euros: 22.4% of gross and 34.7% of labour cost. Drawn on one axis, or
   // captioned without their bases, a reader cannot say which they are reading.
   await withApp(async (page, errors) => {
+    await openNotes(page);
     assert.ok(await page.locator("svg.wedge").count(), "the gross-side chart is missing");
     assert.ok(await page.locator("svg.lc").count(), "the labour-cost chart is missing");
 
@@ -953,6 +964,7 @@ test(
     for (const width of [1280, 360]) {
       await withApp(
         async (page, errors) => {
+          await openNotes(page);
           const plots = await page.locator("main.how figure.chart .plot").count();
           const tables = page.locator("main.how details.numbers");
           assert.equal(await tables.count(), plots, `${plots} charts and their tables`);
@@ -1012,6 +1024,7 @@ test(
     for (const lang of ["bg", "en"]) {
       await withApp(
         async (page, errors) => {
+          await openNotes(page);
           const anchors = await filesOffered(page, { main: "main.how", route: "/how/", lang });
           assert.deepEqual(anchors, ["inflation", "basket", "work"]);
           assert.deepEqual(errors, [], errors.join(" | "));
@@ -1046,6 +1059,160 @@ test("each basket group opens its own list on /ceni/", { skip }, async () => {
         assert.deepEqual(errors, [], errors.join(" | "));
       },
       lang === "en" ? "/en/how/" : "/how/"
+    );
+  }
+});
+
+test("every section says its answer in a sentence with the figure in it", { skip }, async () => {
+  // The page's own order: a question, the answer, then the picture of it. A
+  // section that opens on its chart, or on a sentence with no figure, leaves a
+  // reader to work the answer out, which is what the notes under it are for.
+  for (const path of ["/how/", "/en/how/"]) {
+    await withApp(async (page, errors) => {
+      const said = await page.locator("main.how section.desk").evaluateAll((els) =>
+        els.map((el) => ({
+          id: el.id,
+          answer: el.querySelector(".say > h2 + .answer")?.innerText.trim() ?? "",
+          drawn: Boolean(el.querySelector(".show :is(.chart, table, .ten, .hundred)")),
+          open: el.querySelectorAll("details[open]").length,
+        }))
+      );
+      assert.deepEqual(
+        said.map((s) => s.id),
+        ["inflation", "basket", "ladder", "pay", "work"]
+      );
+      for (const { id, answer, drawn, open } of said) {
+        assert.match(answer, /\d/, `${path}#${id} answers «${answer}»`);
+        assert.ok(drawn, `${path}#${id} draws nothing beside its answer`);
+        assert.equal(open, 0, `${path}#${id} opens on its working`);
+      }
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, path);
+  }
+});
+
+test(
+  "the row of ten is drawn to the pay under it, with the average across it",
+  { skip },
+  async () => {
+    // The picture carries two claims: the people grow with their pay, and
+    // whoever stands under the line earns less than the average. Both are read
+    // off the drawing, because the sentence beside it is right either way.
+    for (const width of [1280, 360]) {
+      await withApp(
+        async (page, errors) => {
+          const seen = await page.evaluate(() => {
+            const box = (el) => el.getBoundingClientRect();
+            const row = document.querySelector("#ladder .ten");
+            return {
+              line: box(row.querySelector(".line")).bottom,
+              people: [...row.querySelectorAll("li")].map((li) => ({
+                top: box(li.querySelector(".body")).top,
+                tall: box(li.querySelector(".body")).height,
+                pay: Number(li.querySelector(".pay").innerText.replace(/\D/g, "")),
+                said: box(li.querySelector(".pay")),
+              })),
+              sentence: document.querySelector("#ladder .say").innerText,
+            };
+          });
+          assert.equal(seen.people.length, 10);
+          const [first] = seen.people;
+          for (const [i, person] of seen.people.slice(0, 9).entries()) {
+            const scale = person.tall / person.pay / (first.tall / first.pay);
+            assert.ok(
+              Math.abs(scale - 1) < 0.03,
+              `person ${i + 1} is drawn at ${scale} of the scale`
+            );
+          }
+          // The last tenth has no top pay: the same figure as the ninth, said as
+          // «над», and taller than everybody.
+          assert.equal(seen.people[9].pay, seen.people[8].pay);
+          assert.ok(seen.people[9].tall > seen.people[8].tall);
+          const under = seen.people.filter((p) => p.top >= seen.line).length;
+          assert.match(
+            seen.sentence,
+            new RegExp(`Поне ${under} от всеки 10`),
+            `${under} are under it`
+          );
+          // Ten figures of four digits on a phone, none running into the next.
+          for (const [i, person] of seen.people.slice(1).entries()) {
+            assert.ok(
+              person.said.left >= seen.people[i].said.right - 0.5,
+              `labels ${i + 1} and next`
+            );
+          }
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        "/how/",
+        { viewport: { width, height: 900 } }
+      );
+    }
+  }
+);
+
+test("the 100 € and the basket are drawn to the figures beside them", { skip }, async () => {
+  await withApp(async (page, errors) => {
+    const drawn = await page.evaluate(() => {
+      const wide = (el) => el.getBoundingClientRect().width;
+      const figure = (el) => Number(el.innerText.replace(",", ".").replace(/[^\d.]/g, ""));
+      return {
+        parts: ["net", "contrib", "tax"].map((c) => ({
+          wide: wide(document.querySelector(`#pay .bar .${c}`)),
+          euro: figure(document.querySelector(`#pay li.${c} b`)),
+        })),
+        rows: [...document.querySelectorAll("#basket tbody tr")].map((tr) => ({
+          bar: wide(tr.querySelector(".track i")),
+          fell: tr.querySelector(".track i").classList.contains("fell"),
+          said: tr.querySelector(".rise .mono").innerText.trim(),
+          rate: figure(tr.querySelector(".rise .mono")),
+        })),
+      };
+    });
+    const whole = drawn.parts.reduce((s, p) => s + p.euro, 0);
+    assert.equal(Math.round(100 * whole), 10000, "the parts of 100 € do not add up to 100 €");
+    const per = drawn.parts[0].wide / drawn.parts[0].euro;
+    for (const part of drawn.parts) {
+      assert.ok(Math.abs(part.wide - per * part.euro) < 1.5, `${part.euro} € is ${part.wide}px`);
+    }
+    // The biggest rise first, and a fall under every rise.
+    const rates = drawn.rows.map((r) => (r.fell ? -r.rate : r.rate));
+    assert.deepEqual(
+      rates,
+      [...rates].sort((a, b) => b - a),
+      "the rises are out of order"
+    );
+    for (const row of drawn.rows) {
+      assert.equal(row.fell, /^[−-]/.test(row.said), `«${row.said}» is drawn the other way`);
+      const share = row.bar / row.rate / (drawn.rows[0].bar / drawn.rows[0].rate);
+      if (row.rate >= 1) assert.ok(Math.abs(share - 1) < 0.08, `«${row.said}» is off the scale`);
+    }
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/how/");
+});
+
+test("at 320px and 200% text, every note open, nothing scrolls sideways", { skip }, async () => {
+  for (const path of ["/how/", "/en/how/"]) {
+    await withApp(
+      async (page, errors) => {
+        await page.addStyleTag({ content: "html { font-size: 200% }" });
+        await openNotes(page);
+        await page.waitForTimeout(300);
+        const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+        assert.equal(wide, 320, `${path} is ${wide}px wide at 320px`);
+        // Ten figures on one line, at the size a reader with weak eyesight set.
+        const run = await page.evaluate(() => {
+          const at = [...document.querySelectorAll("#ladder .pay")].map((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el.lastChild.nodeType === 3 ? el.lastChild : el);
+            return range.getBoundingClientRect();
+          });
+          return at.slice(1).filter((r, i) => r.left < at[i].right - 0.5).length;
+        });
+        assert.equal(run, 0, `${path}: ${run} of the ten figures run into the next`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      path,
+      { viewport: { width: 320, height: 740 }, isMobile: true, hasTouch: true }
     );
   }
 });

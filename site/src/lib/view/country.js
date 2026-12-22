@@ -760,3 +760,98 @@ export function countryFirstScreen({
         : null,
   };
 }
+
+/**
+ * What 100 € bought a year ago costs now: the headline rate as an amount, for a
+ * reader to whom a percentage of a price level says nothing.
+ *
+ * @param {object|null} hicpHeadline  data.hicpHeadline (hicp_headline.json)
+ * @returns {{now:number, from:string, to:string}|null}
+ */
+export function hundredAYearOn(hicpHeadline) {
+  const rate = hicpHeadline?.headline_rate_pct;
+  const from = yearBefore(hicpHeadline?.ref_period);
+  return Number.isFinite(rate) && from
+    ? { now: cents(100 + rate), from, to: hicpHeadline.ref_period }
+    : null;
+}
+
+const cents = (x) => Math.round(x * 100) / 100;
+
+/** The row of ten is drawn this much taller than the last pay it can name. */
+const HEADROOM = 1.12;
+
+/**
+ * Ten people standing in a row from the lowest pay to the highest, one for each
+ * tenth of everyone in work.
+ *
+ * Each of the first nine is said by the pay their tenth ends at, a rung of
+ * `payLadder`. **The last tenth ends nowhere**, so that person has no pay of
+ * their own, only the one they are over, and is drawn to the top of the plot.
+ *
+ * Heights are percent of the plot.
+ *
+ * **`underAverage` counts only the people the rungs put wholly under the
+ * average**, so it is an «at least»: the average falls somewhere inside the next
+ * tenth and nothing published says where. It compares gross with gross, the
+ * basis НСИ print the average in.
+ *
+ * @param {object} args
+ * @param {object} args.ladder    `payLadder`'s result
+ * @param {object|null} args.payroll  data.payroll (payroll.json)
+ * @returns {{people:Array<{nth:number, net:number, open:boolean, lower:boolean,
+ *            height:number}>, middleNet:number, underAverage:number,
+ *            average:{gross:number, net:number, height:number}}|null}
+ */
+export function tenPeople({ ladder, payroll }) {
+  const ends = [10, 20, 30, 40, 50, 60, 70, 80, 90].map((cut) =>
+    (ladder?.rungs ?? []).find((r) => r.cut === cut)
+  );
+  if (!(ladder?.anchorGross > 0) || ends.some((r) => !(r?.net > 0))) return null;
+  const tall = ends[8].net * HEADROOM;
+  const net = bgNetSalary(ladder.anchorGross, payrollParams(payroll)).net;
+  return {
+    people: [...ends, ends[8]].map((r, i) => ({
+      nth: i + 1,
+      net: r.net,
+      open: i === 9,
+      lower: i < 5,
+      height: i === 9 ? 100 : (100 * r.net) / tall,
+    })),
+    middleNet: ends[4].net,
+    underAverage: ends.filter((r) => r.gross <= ladder.anchorGross).length,
+    average: { gross: ladder.anchorGross, net, height: (100 * net) / tall },
+  };
+}
+
+/**
+ * Where 100 € of gross pay goes, in whole cents that add up to 100 €: what is
+ * left takes the rounding.
+ *
+ * True of every 100 € up to `upTo` and of none above it, where contributions
+ * stop. `employer` is what the job costs on top of those 100 €, a range because
+ * the work-accident rate is one, and `employerAbout` its middle in whole euros.
+ *
+ * @param {object|null} payroll  data.payroll (payroll.json)
+ * @returns {{net:number, contributions:number, tax:number, upTo:number,
+ *            employer:{min:number, max:number}, employerAbout:number}|null}
+ */
+export function hundredOfPay(payroll) {
+  if (!payroll) return null;
+  const params = payrollParams(payroll);
+  const { insurance, tax } = bgNetSalary(100, params);
+  const contributions = cents(insurance);
+  const taken = cents(tax);
+  const employer = {
+    min: cents(100 * (params.totalEmployerRate + params.workAccident.min)),
+    max: cents(100 * (params.totalEmployerRate + params.workAccident.max)),
+  };
+  return {
+    net: cents(100 - contributions - taken),
+    contributions,
+    tax: taken,
+    upTo: params.maxInsurable,
+    employer,
+    employerAbout: Math.round((employer.min + employer.max) / 2),
+  };
+}

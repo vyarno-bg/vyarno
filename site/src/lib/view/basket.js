@@ -198,6 +198,36 @@ export function heaviestDivision(categories) {
   return rows.reduce((best, c) => (c.weight_pct > best.weight_pct ? c : best));
 }
 
+/**
+ * The basket from the group that rose most to the one that rose least, each
+ * with the bar that draws its rise and what of 100 € goes on it.
+ *
+ * One scale for every bar, from a zero that leaves room for the largest fall, so
+ * a group that got cheaper grows the other way instead of looking like a small
+ * rise. `ofHundred` is whole euros: Eurostat's third decimal is in the file.
+ *
+ * @param {Array<{annual_rate_pct:number, weight_pct:number}>} categories
+ * @returns {{zero:number, rows:Array<object>}}  `zero`, `left` and `width` are
+ *          shares of the bar's box, in percent
+ */
+export function basketByRise(categories) {
+  const rows = (categories ?? [])
+    .filter((c) => Number.isFinite(c?.annual_rate_pct))
+    .sort((a, b) => b.annual_rate_pct - a.annual_rate_pct);
+  const top = Math.max(0, rows[0]?.annual_rate_pct ?? 0);
+  const fall = Math.max(0, -(rows.at(-1)?.annual_rate_pct ?? 0));
+  const share = (x) => (top + fall > 0 ? (100 * x) / (top + fall) : 0);
+  return {
+    zero: share(fall),
+    rows: rows.map((c) => ({
+      ...c,
+      left: share(fall + Math.min(0, c.annual_rate_pct)),
+      width: share(Math.abs(c.annual_rate_pct)),
+      ofHundred: Math.round(c.weight_pct),
+    })),
+  };
+}
+
 // Bulgaria changed over on 1 January 2026, so this year's December reading is
 // the last price level before the euro (docs/math.md §"Since the euro").
 export const EURO_BASE_YEAR = 2025;
