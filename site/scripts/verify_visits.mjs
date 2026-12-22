@@ -18,6 +18,7 @@ import {
 } from "../src/lib/visit-words.js";
 import { CEILING, PER_PERSON, SAMPLE, network, per100 } from "../src/worker/visits.js";
 import { d1 } from "./d1-stand-in.mjs";
+import { DATABASE_DUE, countingVerdict, servedJson } from "./live-site.mjs";
 
 const URL_ = `https://vyarno.bg${API_PATH}`;
 const PHONE = "Mozilla/5.0 (Linux; Android 10; K) Chrome/143.0.0.0 Mobile Safari/537.36";
@@ -357,4 +358,42 @@ test("a referrer becomes one of the words, and its address goes no further", () 
     assert.equal(from(address), "other", address);
   }
   assert.ok(!ARRIVALS.includes("inside"));
+});
+
+test("the daily check goes red when counting stops, and on no working day", async () => {
+  const said = [];
+  const asked = (body) => {
+    const { ok, lines } = countingVerdict(body, DATABASE_DUE);
+    said.push(lines.join("\n"));
+    return ok;
+  };
+  assert.equal(asked({ counting: false }), false);
+  assert.match(said.at(-1), /VISITS/, "a missing database is not named");
+  const early = countingVerdict({ counting: false }, "2026-12-31");
+  assert.equal(early.ok, true, "red before anybody could have made the database");
+  assert.match(early.lines.join("\n"), /VISITS/, "the missing database goes unsaid while it waits");
+
+  const { post, get } = await counter();
+  const morning = at("2026-12-23T05:20:00Z");
+  assert.equal(asked((await get()).body), true, "red on the day counting began");
+  await post();
+  assert.equal(asked((await get(morning)).body), true, "red after a day with a reader");
+  assert.match(said.at(-1), /2026-12-22: people 1, .*not counted in full/);
+
+  // The database is up and the check itself keeps closing days: nobody is sent.
+  assert.equal(asked((await get(morning + DAY)).body), false, "a day of nobody passed");
+  assert.match(said.at(-1), /Nobody was counted on 2026-12-23/);
+  assert.equal(asked((await get(morning + 5 * DAY)).body), false, "days with no row passed");
+});
+
+test("the daily check asks three times, then says why it could not look", async () => {
+  let asks = 0;
+  const down = async () => {
+    asks += 1;
+    return new Response("{}", { status: 503, headers: { "cf-mitigated": "challenge" } });
+  };
+  await assert.rejects(servedJson(URL_, { fetch: down, wait: 0 }), /HTTP 503.*challenge/);
+  assert.equal(asks, 3);
+  const back = async () => (asks++ < 4 ? down() : new Response('{"counting":true}'));
+  assert.deepEqual(await servedJson(URL_, { fetch: back, wait: 0 }), { counting: true });
 });

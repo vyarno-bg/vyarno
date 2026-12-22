@@ -38,7 +38,7 @@ secret: the counter makes its own tables and its own salt.
    `vyarno-visits`. Save.
 3. In the same project open **Deployments**, and on the newest production
    deployment choose **Retry deployment**. The next push to `main` does the
-   same.
+   same, so with the first two steps done before a merge this one is not needed.
 
 Then <https://vyarno.bg/api/posetiteli> answers `"counting": true`. The first
 day is marked as not counted from its start.
@@ -96,9 +96,16 @@ project's account can restore one. The privacy notice says so.
 
 ## When its check goes red
 
-`freshness-check.yml` asks the live address once a day, which is also what
-closes a day nobody visits after. Red means one of three things, and the message
-says which: the counter answers no database (repeat steps 2 and 3), it answers
-an error (Cloudflare's status page, then the D1 page in the dashboard), or
-yesterday has nobody in it. For the last one open the site, then
-`/api/posetiteli`: if `today` does not grow, the browser is not sending.
+The `visits` job of `freshness-check.yml` asks the live address once a day
+(`npm run check:visits` in `site/`), which is also what closes a day nobody
+visits after. Until 5 January 2027 a missing database is printed and not red,
+which is the time to do the steps above in; from that day it is red, because a
+database never bound and one that was unbound answer alike. Its message says
+which of three things happened:
+
+- **no database**: repeat steps 2 and 3;
+- **no answer**: Cloudflare's status page, then the database's own page in the
+  dashboard;
+- **nobody was counted yesterday**: open a page of the site, then
+  `/api/posetiteli` half an hour later, which is how often today's number is
+  read again. If `today` has nobody in it, the browser is not sending.

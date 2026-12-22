@@ -481,6 +481,88 @@ export const COPY = {
   taglineSupport: { bg: "подкрепа", en: "support" },
   taglineAll: { bg: "всичко на едно място", en: "everything in one place" },
   taglineCalendar: { bg: "кога излизат числата", en: "release calendar" },
+  taglineVisits: { bg: "посетители", en: "visitors" },
+
+  // `/posetiteli/` and the footer's line (`view/visits.js` picks which). The
+  // privacy notice quotes the heading and the switch, so new words for either
+  // are a new notice version.
+  visitsH1: { bg: "Колко души ползват Вярно", en: "How many people use Vyarno" },
+  visitsLede: {
+    bg: "Броим всеки по веднъж на ден, без да знаем кой е. Това са същите числа, които виждаме и ние.",
+    en: "We count each person once a day, without knowing who they are. These are the same numbers we see.",
+  },
+  visitsWait: { bg: "Зареждаме числата…", en: "Loading the numbers…" },
+  visitsOff: { bg: "Броенето още не е започнало.", en: "Counting has not started yet." },
+  visitsNew: {
+    bg: "Броенето започна днес. Числото за деня ще е тук утре.",
+    en: "Counting started today. The day's number will be here tomorrow.",
+  },
+  visitsFailed: {
+    bg: "Числата не се отвориха. Опитай пак след малко.",
+    en: "The numbers did not open. Try again in a moment.",
+  },
+  visitsPerson: { bg: "човек", en: "person" },
+  visitsPeople: { bg: "души", en: "people" },
+  visitsAtLeast: { bg: "поне", en: "at least" },
+  visitsYesterday: { bg: "вчера, {d}", en: "yesterday, {d}" },
+  visitsOn: { bg: "на {d}", en: "on {d}" },
+  visitsOpened: { bg: "Отворени страници: {n}", en: "Pages opened: {n}" },
+  visitsToday: {
+    bg: "Днес до {time}: {p}. Денят още не е свършил.",
+    en: "Today until {time}: {p}. The day is not over yet.",
+  },
+  visitsChartH: { bg: "Хора на ден", en: "People a day" },
+  visitsChartSays: {
+    bg: "Колко души са ползвали Вярно всеки ден от {a} до {b}. Най-много: {p} на {d}.",
+    en: "How many people used Vyarno each day from {a} to {b}. The most: {p} on {d}.",
+  },
+  visitsKeyToday: { bg: "днес, още не е свършил", en: "today, not over yet" },
+  visitsKeyShort: { bg: "непреброен докрай ден", en: "a day not counted in full" },
+  visitsGap: { bg: "не е броено", en: "not counted" },
+  visitsTodayShort: { bg: "днес", en: "today" },
+  visitsAvg: { bg: "Средно на ден", en: "On an average day" },
+  visitsBest: { bg: "Най-много за един ден", en: "Busiest day" },
+  visitsTotal: {
+    bg: "Отворени страници от {a} до {b}",
+    en: "Pages opened from {a} to {b}",
+  },
+  visitsTable: { bg: "Числата по дни", en: "The numbers by day" },
+  visitsColDay: { bg: "Ден", en: "Day" },
+  visitsColPeople: { bg: "Хора", en: "People" },
+  visitsColOpened: { bg: "Отворени страници", en: "Pages opened" },
+  visitsPagesH: { bg: "Какво отварят", en: "What they open" },
+  visitsFromH: { bg: "Откъде идват", en: "Where they come from" },
+  visitsPer100: { bg: "От всеки 100 души на ден", en: "Out of every 100 people a day" },
+  visitsUnder1: { bg: "под 1", en: "under 1" },
+  visitsPageLegal: { bg: "Правна информация", en: "Legal information" },
+  visitsPageSupport: { bg: "Подкрепа", en: "Support" },
+  visitsFromFacebook: { bg: "От Facebook", en: "From Facebook" },
+  visitsFromGoogle: { bg: "От Google", en: "From Google" },
+  visitsFromOther: { bg: "От друг сайт", en: "From another site" },
+  visitsFromDirect: { bg: "Направо", en: "Directly" },
+  visitsFromDirectSays: {
+    bg: "отметка, приложение или изписан адрес",
+    en: "a bookmark, an app or a typed address",
+  },
+  visitsHowH: { bg: "Защо няма число за месеца", en: "Why there is no number for the month" },
+  visitsHow: {
+    bg: "След полунощ изтриваме всичко освен сборовете, затова броячът не познава вчерашния човек, когато дойде пак. Ако съберем дните, който влиза всеки ден, ще излезе трийсет души.",
+    en: "After midnight we delete everything but the totals, so the counter does not recognise yesterday's person when they come back. If we added the days up, somebody who comes every day would turn into thirty people.",
+  },
+  visitsRough: {
+    bg: "Числото е приблизително. Телефонът и компютърът на един човек се броят за двама, а хора с еднакви телефони в една мрежа може да се броят за един.",
+    en: "The number is approximate. One person's phone and computer count as two, and people with the same model of phone on one network may count as one.",
+  },
+  visitsNotice: { bg: "Какво точно прави броячът", en: "Exactly what the counter does" },
+  visitsNoCount: {
+    bg: "Не ме брой на това устройство",
+    en: "Don't count me on this device",
+  },
+  visitsNoCountSays: {
+    bg: "Докато е отметнато, посещенията от този браузър не се броят.",
+    en: "While this is ticked, visits from this browser are not counted.",
+  },
+  visitsLine: { bg: "Вчера във Вярно: {p}", en: "On Vyarno yesterday: {p}" },
 
   // Inputs card
   yourNumbers: { bg: "Твоите числа", en: "Your numbers" },

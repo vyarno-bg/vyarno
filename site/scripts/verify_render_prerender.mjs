@@ -779,11 +779,14 @@ test(
 
     // /support/ is left undated on purpose: its content changes when a channel
     // opens or the copy is edited, and neither is a date this build can read.
+    // /posetiteli/ prints the counter's numbers, which no build has.
     // The failure is somebody filling the gap with the clock, which would then
     // report the page as edited on every deploy.
     for (const page of [
       ["support", "index.html"],
       ["en", "support", "index.html"],
+      ["posetiteli", "index.html"],
+      ["en", "posetiteli", "index.html"],
     ]) {
       assert.equal(
         await dated(...page),
@@ -1031,6 +1034,15 @@ test(
     }
   }
 );
+
+test("no built file is named like something a blocker removes", { skip: needsBuild }, async () => {
+  // Every page needs the chunk they share, so one name on a blocker's list is
+  // the whole site blank for everyone who runs one (`vite.config.js`).
+  const named = (await readdir(join(DIST, "assets"))).filter((file) =>
+    /analytic|visit|track|count|pixel|beacon/i.test(file)
+  );
+  assert.deepEqual(named, []);
+});
 
 test("no page the build writes is hidden from the navigation", { skip: needsBuild }, async () => {
   // A page reached only from a sentence inside another page is a page most

@@ -206,9 +206,9 @@ export const FLOORS = {
     count: junitAsserted,
     hollow: (text) => junitHollow(text, pytestModules()),
   },
-  // Raised with Bulgaria's place among the 27, in `verify_view_europe.mjs`.
+  // Raised with the visit counter, in `verify_visits.mjs` and `verify_view_visits.mjs`.
   node: {
-    floor: 977,
+    floor: 1054,
     report: join(SITE, ".report-node.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),

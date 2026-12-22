@@ -590,7 +590,8 @@ weekly for that reason, and each finding prints the dashboard switch behind it.
 `npm run check:version` in `site/` asks the same origin which commit it is
 serving and compares that with the checkout's HEAD, so it means something on
 `main` and reports any working branch as not deployed. The same workflow runs it
-daily.
+daily, and beside it `npm run check:visits`, which asks the visit counter
+whether anybody was counted yesterday ([`visits.md`](./visits.md)).
 
 ## Pre-commit checklist
 

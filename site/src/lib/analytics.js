@@ -63,6 +63,27 @@ async function sendCount(win) {
 }
 
 /**
+ * What `/posetiteli/` prints, as the counter answers it, or null where it did
+ * not answer in time. The page is mounted once this settles.
+ *
+ * @returns {Promise<object|null>}
+ */
+export async function readNumbers() {
+  try {
+    const answer = await fetch(API_PATH, {
+      cache: "no-store",
+      referrerPolicy: "origin",
+      credentials: "omit",
+      // Safari before 16 has none, and waits as long as the network does.
+      signal: AbortSignal.timeout?.(8000),
+    });
+    return answer.ok ? await answer.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Count this visit once the page has loaded, unless it is not one to count.
  *
  * @param {Window} [win]

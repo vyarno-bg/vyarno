@@ -23,7 +23,14 @@
  * while there is still a write left to mark the day incomplete.
  * `docs/visits.md` has the sums.
  */
-import { API_PATH, ARRIVALS, COUNTED_PAGES, INSIDE } from "../lib/visit-words.js";
+import {
+  API_PATH,
+  ARRIVALS,
+  COUNTED_PAGES,
+  DAYS_SHOWN,
+  INSIDE,
+  dayFrom,
+} from "../lib/visit-words.js";
 import { sofiaDay } from "../lib/view/freshness.js";
 
 const SITE_ORIGIN = "https://vyarno.bg";
@@ -34,8 +41,6 @@ export const CEILING = 90_000;
 export const SAMPLE = 50;
 /** How long today's running count is quoted before the rows are read again. */
 export const RECOUNT_MS = 30 * 60_000;
-/** The days the page draws. */
-export const WINDOW = 30;
 /** The most opened pages one person adds to a day: a stuck tab is not a reader. */
 export const PER_PERSON = 200;
 
@@ -86,10 +91,6 @@ const HEADERS = {
 };
 const reply = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: HEADERS });
-
-const DAY_MS = 86_400_000;
-/** The ISO day `n` days from `day`. */
-const dayFrom = (day, n) => new Date(Date.parse(day) + n * DAY_MS).toISOString().slice(0, 10);
 
 const hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 
@@ -288,7 +289,7 @@ async function numbers(db, now) {
   }
   const { results: closed } = await db
     .prepare("SELECT * FROM closed WHERE day >= ?1 ORDER BY day")
-    .bind(dayFrom(day, -WINDOW))
+    .bind(dayFrom(day, -DAYS_SHOWN))
     .all();
   const first = await db.prepare("SELECT min(day) AS day FROM closed").first();
   return {

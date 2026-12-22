@@ -76,10 +76,12 @@
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { join, normalize, extname } from "node:path";
+import { pathToFileURL } from "node:url";
 import { PAYLOADS } from "../src/lib/payloads.js";
 import { launchChromium } from "./find-chromium.mjs";
 import { moveClock, suiteInstant } from "./render-clock.mjs";
 import { DIST, built, shipped } from "./render-dist.mjs";
+import { API_PATH } from "../src/lib/visit-words.js";
 
 const CONTENT_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -91,12 +93,41 @@ const CONTENT_TYPES = {
   ".png": "image/png",
 };
 
+let counting = { env: {}, copy: 0 };
+/**
+ * Give `/api/posetiteli` a database, or none, which is how every suite starts.
+ * A fresh copy of the counter with it: one copy remembers the day it has open.
+ */
+export function countIn(db) {
+  counting = { env: db ? { VISITS: db } : {}, copy: counting.copy + 1 };
+}
+
+/** `dist/_worker.js` over one request, as the host runs it for its own path. */
+async function counter(req) {
+  const file = pathToFileURL(join(DIST, "_worker.js")).href;
+  const { default: worker } = await import(`${file}?copy=${counting.copy}`);
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const headers = new Headers({ "CF-Connecting-IP": "203.0.113.7" });
+  for (const [name, value] of Object.entries(req.headers)) headers.set(name, String(value));
+  const body = req.method === "POST" ? Buffer.concat(chunks) : undefined;
+  return worker.fetch(
+    new Request(`https://vyarno.bg${req.url}`, { method: req.method, headers, body }),
+    counting.env
+  );
+}
+
 /** Serve `dist/` the way a static host does, including the 404 fallback. */
 function serveDist() {
   const server = createServer(async (req, res) => {
     const path = normalize(decodeURIComponent(req.url.split("?")[0]));
     if (path.includes("..")) {
       res.writeHead(400).end();
+      return;
+    }
+    if (path === API_PATH) {
+      const said = await counter(req);
+      res.writeHead(said.status, Object.fromEntries(said.headers)).end(await said.text());
       return;
     }
     for (const candidate of [join(DIST, path), join(DIST, path, "index.html")]) {
@@ -271,6 +302,8 @@ async function newPage(options) {
  *   mark proves the payloads arrived, as on `/how/`.
  * - **`/kalendar/`** — prerendered whole and fetching nothing, so the mark is
  *   what proves the bundle ran and replaced the frozen copy.
+ * - **`/posetiteli/`** — mounted once the counter has answered, so the mark is
+ *   both facts, as on `/how/`.
  * - **`/legal/` and `/support/`** — prerendered for the same reason and waited
  *   for the same way. Their prose is assembled from in-repo constants rather
  *   than from a payload, which changes nothing about what a predicate has to
@@ -295,6 +328,7 @@ const READY_BY_ROUTE = {
   "/evropa/": () => document.querySelector("#app[data-live] main.europe #gdp .plot") !== null,
   "/vsichko/": () => document.querySelector("#app[data-live] main.dir") !== null,
   "/kalendar/": () => document.querySelector("#app[data-live] main.cal") !== null,
+  "/posetiteli/": () => document.querySelector("#app[data-live] main.visits") !== null,
   "/legal/": () =>
     document.readyState === "complete" && document.querySelector("main.legal article") !== null,
   "/support/": () =>

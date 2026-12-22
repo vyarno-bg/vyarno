@@ -212,6 +212,12 @@
 /kalendar/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
+/posetiteli/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/posetiteli/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
 # The English tree. A document per page above rather than a rendering of it:
 # each is a separate entry with its own canonical, and `/en/`, `/en/how/`,
 # `/en/market/`, `/en/credit/`, `/en/salary/`, `/en/ceni/`, `/en/evropa/`, `/en/vsichko/` and `/en/kalendar/` carry the published figures in their markup
@@ -293,6 +299,12 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /en/kalendar/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/en/posetiteli/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/en/posetiteli/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
 /404.html
