@@ -28,6 +28,7 @@
   import JumpTo from "./components/JumpTo.svelte";
   import KeptIncome from "./components/KeptIncome.svelte";
   import { scrollCue } from "./lib/scrollCue.js";
+  import { typing } from "./lib/typing.js";
   import { COPY, HOME, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
@@ -829,7 +830,7 @@
     {@render method()}
   {:else}
     <DataLate {notice} inset />
-    <div class="deal-grid">
+    <div class="deal-grid" use:typing={".answer"}>
       <div class="deal-col">
         <!-- ASK: the side, the price and the day, and what decides the rest. -->
         <div class="m-card ask">

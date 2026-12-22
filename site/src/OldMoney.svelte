@@ -49,6 +49,7 @@
   } from "./lib/format.js";
   import { columnW, columnX, niceTicks, plotY, tickAt } from "./lib/plot.js";
   import { pick, placeOf } from "./lib/readout.js";
+  import { typing } from "./lib/typing.js";
 
   const { prerender = false, payloads = null, servedLang = null } = $props();
 
@@ -205,7 +206,7 @@
 
   {#if shown && chart}
     <section class="m-card tool" aria-labelledby="omSaid">
-      <div class="ask">
+      <div class="ask" use:typing>
         {#if prerender}
           <!-- The boxes' places: what goes in them is the reader's. -->
           <div class="waits" aria-hidden="true">

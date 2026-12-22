@@ -146,6 +146,14 @@
 .m-pay > .field {
   flex: 1 0 100%;
 }
+/* What a thumb brings to the top of the window (`typing.js`): the box with its
+   name over it, and on `/` with the switch that says which pay it holds. */
+:is(.field, .earner, .answer) {
+  scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
+}
+.m-pay > .field {
+  scroll-margin-top: calc(var(--masthead-h, 0px) + 0.5rem + 52px);
+}
 /* Read across a room: the size of the answer it produces, a step down. */
 .m-pay .first input,
 .m-pay .box {

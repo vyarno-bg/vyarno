@@ -600,6 +600,82 @@ for (const path of ["/", "/en/"]) {
   });
 }
 
+/** A phone under a thumb, and where its on-screen keyboard starts. */
+const THUMB = { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true };
+const KEYBOARD_TOP = THUMB.viewport.height - 290;
+
+/** Every calculator: what is typed into it, the answer to that, and how many boxes it takes. */
+const TYPED = [
+  ["/", { "#inSalary": "1800" }, [".r-eur", ".r-said"]],
+  ["/salary/", { "#salPay": "1800" }, ["main.salary .says"]],
+  ["/obezshteteniya/", { "#benPay": "1800" }, ["main.benefits .answer .figures"]],
+  ["/honorar/", { "#ctrCost": "2000" }, ["main.contracts .lead", "main.contracts [data-answer]"]],
+  ["/inflacia/", { "#omSum": "500" }, ["#omSaid", "main.old .big"]],
+  ["/kvadrati/", { "#sqrSum": "150000" }, ["main.squares .said"]],
+  ["/sdelka/", { "#dealPrice": "150000" }, ["main.deal .answer .head"], "several"],
+  [
+    "/credit/",
+    { "#crAmount": "120000", "#crYears": "20", "#crRate": "3" },
+    ["main.credit .answer .figure"],
+    "several",
+  ],
+  [
+    "/naem-ili-pokupka/",
+    { "#rbRent": "400", "#rbPrice": "250000", "#rbOwn": "60000" },
+    ["#rbAnswerLine"],
+    "several",
+  ],
+];
+
+for (const [route, typed, answer, several] of TYPED) {
+  for (const path of [route, `/en${route}`]) {
+    test(`a phone's keyboard does not hide the answer on ${path}`, { skip }, async () => {
+      // Two fifths of the window is keyboard while a number is typed, and an
+      // answer under it is a page that did nothing. Where several boxes stand
+      // before the answer it cannot be over the keyboard as well, so there the
+      // Enter that puts the keyboard away is what shows it.
+      await withApp(
+        async (page, errors) => {
+          const said = () =>
+            page.evaluate((sels) => sels.map((s) => document.querySelector(s).innerText), answer);
+          const seen = async (floor, when) => {
+            await page.waitForTimeout(300);
+            for (const sel of answer) {
+              const { y, height } = await page.locator(sel).first().boundingBox();
+              assert.ok(
+                y >= 0 && y + height <= floor,
+                `${path}: ${sel} is at y=${Math.round(y)}–${Math.round(y + height)} ${when}, ` +
+                  `where ${Math.round(floor)}px show`
+              );
+            }
+          };
+          const example = await said();
+          for (const [box, value] of Object.entries(typed)) {
+            await page.tap(box);
+            await page.fill(box, "");
+            await page.keyboard.type(value);
+          }
+          assert.notDeepEqual(await said(), example, "what was typed did not reach the answer");
+          if (!several) await seen(KEYBOARD_TOP, "while it is typed for");
+
+          await page.keyboard.press("Enter");
+          await page.waitForTimeout(300);
+          assert.equal(
+            await page.evaluate(() => document.activeElement.tagName),
+            "BODY",
+            "Enter left the keyboard up"
+          );
+          const bar = await page.locator("header.site nav.routes").boundingBox();
+          await seen(bar.y, "after Enter");
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        path,
+        THUMB
+      );
+    });
+  }
+}
+
 /** Where the masthead is drawn in the window, once it has finished moving. */
 async function mastheadBox(page) {
   await page.waitForTimeout(350);

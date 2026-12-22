@@ -37,6 +37,7 @@
   import PrivacyLine from "./components/PrivacyLine.svelte";
   import RememberInputs from "./components/RememberInputs.svelte";
   import { scrollCue } from "./lib/scrollCue.js";
+  import { typing } from "./lib/typing.js";
   import { COPY, SECTOR_HINTS, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
@@ -308,7 +309,7 @@
        fill it, then the answer, beside them on a desk. The served page holds
        the box's height, so the bundle does not push the answer down. -->
   <section id="calc" class="desk" aria-labelledby="salary-h">
-    <div class="say" class:hold={prerender}>
+    <div class="say" class:hold={prerender} use:typing>
       {#if prerender}
         <noscript>
           <p class="nojs">
@@ -357,36 +358,7 @@
             />
           </span>
           <FieldNote id="salPay-note" copy={fieldNote} />
-          {#if typed || $rememberInputs}<RememberInputs onkeep={keep} />{/if}
         </div>
-
-        {#if presets.length}
-          <ul class="presets" aria-label={t(COPY.salPresetsK, $lang)}>
-            {#each presets as p (p.key)}
-              <li>
-                <button
-                  type="button"
-                  class="preset"
-                  data-prints
-                  class:on={basis === "gross" && amount === p.gross}
-                  onclick={() => usePreset(p)}
-                >
-                  <span class="pl">
-                    {(p.key === "minWage"
-                      ? labelFrom(PRESET_LABEL[p.key], note)
-                      : PRESET_LABEL[p.key])[$lang]}
-                  </span>
-                  <span class="pv">{sum(p.gross)}</span>
-                  <span class="pn">{t(COPY.salPresetNet, $lang, { net: cents(p.net) })}</span>
-                </button>
-              </li>
-            {/each}
-          </ul>
-          {@render source(
-            [{ of: null, acts: presets.map((p) => p.cite).filter(Boolean) }],
-            presets.find((p) => p.refPeriod)
-          )}
-        {/if}
       {/if}
     </div>
 
@@ -487,7 +459,40 @@
         </div>
       {/if}
     </div>
-    <div class="more"><PrivacyLine /></div>
+    <!-- What fills the box, once what it says is answered. -->
+    <div class="more" class:hold={prerender}>
+      {#if !prerender}
+        {#if typed || $rememberInputs}<RememberInputs onkeep={keep} />{/if}
+        {#if presets.length}
+          <ul class="presets" aria-label={t(COPY.salPresetsK, $lang)}>
+            {#each presets as p (p.key)}
+              <li>
+                <button
+                  type="button"
+                  class="preset"
+                  data-prints
+                  class:on={basis === "gross" && amount === p.gross}
+                  onclick={() => usePreset(p)}
+                >
+                  <span class="pl">
+                    {(p.key === "minWage"
+                      ? labelFrom(PRESET_LABEL[p.key], note)
+                      : PRESET_LABEL[p.key])[$lang]}
+                  </span>
+                  <span class="pv">{sum(p.gross)}</span>
+                  <span class="pn">{t(COPY.salPresetNet, $lang, { net: cents(p.net) })}</span>
+                </button>
+              </li>
+            {/each}
+          </ul>
+          {@render source(
+            [{ of: null, acts: presets.map((p) => p.cite).filter(Boolean) }],
+            presets.find((p) => p.refPeriod)
+          )}
+        {/if}
+      {/if}
+      <PrivacyLine />
+    </div>
   </section>
 
   <div class="pair">
@@ -1074,10 +1079,13 @@
     font-size: var(--fs-small);
     color: var(--ink-2);
   }
-  /* What the box, the two buttons and their source lines come to, so the
-     answer is served where the bundle leaves it. */
-  .hold {
-    min-height: 11.75rem;
+  /* What the box comes to, and the two buttons with their source lines, so what
+     is under each is served where the bundle leaves it. */
+  .say.hold {
+    min-height: 6.5rem;
+  }
+  .more.hold {
+    min-height: 11rem;
   }
   /* The box and what fills it, at the calculator's own width rather than the
      page's: a box 760px wide puts the digits a desk away from their label. */
@@ -1198,6 +1206,12 @@
   .preset .pn {
     letter-spacing: -0.01em;
   }
+  .more :global(.remember) {
+    margin: 0 0 10px;
+  }
+  .more .src {
+    margin-bottom: 22px;
+  }
   .src {
     margin: 0 0 12px;
     font-size: var(--fs-fine);
@@ -1277,6 +1291,56 @@
   .period {
     flex: 0 1 auto;
     flex-wrap: wrap;
+  }
+  /* On a phone the figure is the line after the box, over the keyboard, and
+     what qualifies it or fills the box comes under it. The wrappers dissolve so
+     `order` can reach past them (`card.css` §".m-col"), and the two switches,
+     which change the same figure, share a row. */
+  @media screen and (max-width: 63.99em) {
+    #calc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 12px;
+    }
+    .show,
+    .result,
+    .head,
+    .rules {
+      display: contents;
+    }
+    #calc > :is(.say, .more),
+    .result > :global(*),
+    .says,
+    .rules p {
+      flex: 1 0 100%;
+    }
+    .example .whose,
+    .answer .says {
+      border-top: 2px solid var(--ink);
+      padding-top: 10px;
+    }
+    .example .whose {
+      border-color: var(--line);
+    }
+    .period,
+    .rules .seg {
+      flex: 0 1 auto;
+      margin-top: 8px;
+    }
+    .rules .seg {
+      order: 1;
+    }
+    .rules p {
+      order: 2;
+      margin: 8px 0 10px;
+    }
+    .more {
+      order: 3;
+      margin-top: 4px;
+    }
+    .result > :global(:not(.whose, .head, .rules)) {
+      order: 4;
+    }
   }
   /* The cost of the job as one bar. Green is what stays with the worker and
      red what leaves, as on every figure on the site; the employer's share is

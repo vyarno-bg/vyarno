@@ -238,6 +238,22 @@ paragraph included, and a rail's width, since it is seized along its length.
 `verify_render_layout.mjs` §"every control on every page takes a thumb" measures
 the rest where a finger lands, on every route in both languages.
 
+### An answer stays over the keyboard
+
+A phone's keyboard takes two fifths of the window, so on a page that asks for
+one number the answer is the next thing under the box, and what fills the box,
+qualifies the figure or keeps it on the device comes after that. `typing.js`
+brings the box to the top of the window with its name over it, which leaves the
+answer in the part that shows. `/`'s pay card is kept whole between the two:
+the second salary and the promise belong to the box.
+
+Where several boxes decide the answer it cannot be over the keyboard with all of
+them, so Enter puts the keyboard away and brings the answer. Nothing is pinned
+and nothing watches the keyboard: a strip pinned over it covers the box on a
+short phone, and the browsers do not agree on when one is up.
+`verify_render_layout.mjs` §"a phone's keyboard does not hide the answer" types
+into every calculator.
+
 ### `--line` rules a page; `--control-line` bounds something you operate
 
 Two tokens because WCAG 1.4.11 asks 3:1 of one of them and nothing of the
