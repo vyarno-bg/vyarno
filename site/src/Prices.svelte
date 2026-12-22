@@ -3,10 +3,10 @@
    * `/ceni/`, the price list: every item Bulgaria's basket weights, and what
    * its price did since the euro, over twelve months and since 2020.
    *
-   * The menu of divisions, the search box and the list are the page, on the
-   * first screen of a phone. Every row is in the served HTML in the default
-   * order, so a crawler and a reader without JavaScript get the whole list; the
-   * bundle adds the menu's narrowing, the search, the other orders and each
+   * It opens on the everyday items, a fixed choice (`view/prices.js`), and the
+   * menu of divisions is the way into the other three hundred. Every row is in
+   * the served HTML, so a crawler and a reader without JavaScript get the whole
+   * list; the bundle adds the menu's narrowing, the search, the orders and each
    * row's story in money. The wiring is `view/prices.js`.
    */
   import { onMount, tick } from "svelte";
@@ -16,6 +16,7 @@
   import DataLate from "./components/DataLate.svelte";
   import JumpTo from "./components/JumpTo.svelte";
   import { COPY, PRICE_GROUP_NAMES, t } from "./lib/content.js";
+  import { PRICE_NAMES } from "./lib/price-names.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { REUSE, citation, csvText, downloadCsv } from "./lib/reuse.js";
@@ -23,6 +24,8 @@
   import { dataAge, dataNotice } from "./lib/view/freshness.js";
   import { statusLettersUsed } from "./lib/view/market.js";
   import {
+    EVERYDAY,
+    EVERYDAY_ITEMS,
     MOVER_MIN_WEIGHT_PCT,
     WINDOWS,
     barLength,
@@ -31,6 +34,7 @@
     headlineMovers,
     inGroup,
     listCut,
+    moneyAfter,
     priceGroups,
     priceList,
     priceSheet,
@@ -40,6 +44,7 @@
     rowMatches,
     rowParts,
     rowUrl,
+    servedParts,
     sortedRows,
     startGroup,
     startSort,
@@ -77,14 +82,14 @@
       menu.scrollLeft = chosen.offsetLeft - (menu.clientWidth - chosen.offsetWidth) / 2;
   });
 
-  const list = $derived(priceList(data));
+  const list = $derived(priceList(data, PRICE_NAMES));
   const total = $derived(list.splits.total);
   const groups = $derived(priceGroups(list.rows));
-  // The division, the window and the order are the reader's; the page opens
-  // on whatever the address asked for (`view/prices.js#startGroup`,
+  // The menu's entry, the window and the order are the reader's; the page
+  // opens on whatever the address asked for (`view/prices.js#startGroup`,
   // `#startSort`) and on the first window.
-  const served = priceList(payloads ?? {}).rows;
-  let group = $state(startGroup(served, asked));
+  const served = priceList(payloads ?? {}, PRICE_NAMES).rows;
+  let group = $state(startGroup(served, asked, fragment));
   let win = $state("euro");
   let sort = $state(startSort(served, fragment, group));
   let priceQuery = $state("");
@@ -97,20 +102,34 @@
   // Whether the reader opened the whole list past its first rows.
   let whole = $state(false);
 
-  const ordered = $derived(sortedRows(list.rows, sort, win));
-  const parts = $derived(rowParts(ordered, sort));
-  const windows = $derived(WINDOWS.filter((w) => list.windows[w]));
   const terms = $derived(queryTerms(priceQuery));
-  const scope = $derived(list.rows.filter((r) => inGroup(r, group)));
+  // The everyday items are a way in and not a division, so a search from them
+  // is over everything: nobody looks for apples among nineteen things.
+  const everyday = $derived(group === EVERYDAY && !terms.length);
+  const division = $derived(group === EVERYDAY ? null : group);
+  const scope = $derived(
+    list.rows.filter((r) => prerender || inGroup(r, everyday ? EVERYDAY : division))
+  );
+  const ordered = $derived(sortedRows(list.rows, sort, win));
+  const parts = $derived(
+    prerender
+      ? servedParts(list.rows)
+      : everyday
+        ? [{ key: "everyday", rows: sortedRows(scope, sort, win) }]
+        : rowParts(ordered, sort)
+  );
+  const windows = $derived(WINDOWS.filter((w) => list.windows[w]));
   const shown = $derived(new Set(scope.filter((r) => rowMatches(r, terms)).map((r) => r.code)));
   // The served page draws every row: a crawler and a link have only that one.
   const cut = $derived(
-    prerender ? null : listCut(parts, { narrowed: Boolean(group) || terms.length > 0, whole, mark })
+    prerender
+      ? null
+      : listCut(parts, { narrowed: everyday || Boolean(division) || terms.length > 0, whole, mark })
   );
   const cutAway = (row) => cut !== null && !cut.has(row.code);
   // What the search finds in the other divisions, offered when this one has none.
   const elsewhere = $derived(
-    group && terms.length ? list.rows.filter((r) => rowMatches(r, terms)).length : 0
+    division && terms.length ? list.rows.filter((r) => rowMatches(r, terms)).length : 0
   );
   const top = $derived(headlineMovers(list.rows, win));
   const scale = $derived(barScale(list.rows, win));
@@ -119,9 +138,12 @@
   const weightYear = $derived(String(list.weightYear ?? ""));
 
   const pct = (x) => percentSigned(x, 1, $lang);
+  const MONEY_BASE = 100;
   const share = (w) => `${number(w, w < 0.1 ? 3 : 2, $lang)}%`;
   const month = (m) => monthShort(m, $lang);
-  const line = $derived(share(MOVER_MIN_WEIGHT_PCT));
+  const line = $derived(
+    `${number(MOVER_MIN_WEIGHT_PCT, MOVER_MIN_WEIGHT_PCT < 0.1 ? 3 : 1, $lang)}%`
+  );
 
   const WINDOW_NAME = { euro: COPY.prcWinEuro, y1: COPY.prcWinY1, long: COPY.prcWinLong };
   const SORT_NAME = {
@@ -131,11 +153,17 @@
     tree: COPY.prcSortTree,
   };
   const PART_HEAD = {
+    everyday: COPY.prcPartEveryday,
+    rest: COPY.prcPartRest,
     movers: COPY.prcPartMovers,
     small: COPY.prcPartSmall,
     groups: COPY.prcPartGroups,
   };
-  const TOP_LEAD = { euro: COPY.prcTopEuro, y1: COPY.prcTopY1, long: COPY.prcTopLong };
+  const EXTREMES = {
+    euro: COPY.prcExtremesEuro,
+    y1: COPY.prcExtremesY1,
+    long: COPY.prcExtremesLong,
+  };
   const FLAG = { b: COPY.mktFlagB, e: COPY.mktFlagE, p: COPY.mktFlagP, d: COPY.mktFlagD };
   const MONEY = { euro: COPY.prcMoneyEuro, long: COPY.prcMoneyLong };
 
@@ -143,6 +171,10 @@
   // stroke, round ends and no fill. Here rather than there because no other
   // page draws a division.
   const ICON = {
+    everyday: [
+      "M5.6 8.5h12.8l1 9.9a1.5 1.5 0 0 1-1.5 1.6H6.1a1.5 1.5 0 0 1-1.5-1.6z",
+      "M8.5 11.5V7.5a3.5 3.5 0 0 1 7 0v4",
+    ],
     all: [
       "M5.5 4h3A1.5 1.5 0 0 1 10 5.5v3A1.5 1.5 0 0 1 8.5 10h-3A1.5 1.5 0 0 1 4 8.5v-3A1.5 1.5 0 0 1 5.5 4z",
       "M15.5 4h3A1.5 1.5 0 0 1 20 5.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 14 8.5v-3A1.5 1.5 0 0 1 15.5 4z",
@@ -190,25 +222,42 @@
     ],
   };
 
+  /** Eurostat's order stands each row under what holds it; a search leaves gaps. */
+  const nested = (part) => part.key === "rest" || (part.key === "tree" && !terms.length);
+
   const windowName = (w) => t(WINDOW_NAME[w], $lang, { y: list.windows.long?.year ?? "" });
   const span = (w) => {
     const at = list.windows[w];
     return { from: at?.from ? month(at.from) : "", to: at?.to ? month(at.to) : "" };
   };
-  /** A division by the calculator's name for it, or Eurostat's where it has none. */
-  const groupName = (code) =>
-    PRICE_GROUP_NAMES[code]
+  /** A menu entry's name; a division by the calculator's, or Eurostat's where it has none. */
+  const groupName = (code) => {
+    if (code === null) return t(COPY.prcGroupAll, $lang);
+    if (code === EVERYDAY) return t(COPY.prcGroupEveryday, $lang);
+    return PRICE_GROUP_NAMES[code]
       ? t(PRICE_GROUP_NAMES[code], $lang)
       : (list.rows.find((r) => r.depth === 0 && r.division === code)?.name[$lang] ?? "");
+  };
+  /** What stands under a name: the change in money, or the share it is sorted by. */
+  const under = (row) => {
+    const v = moneyAfter(row, win);
+    const said =
+      sort === "weight" || v === null
+        ? t(COPY.prcShare, $lang, { w: share(row.weight) })
+        : t(COPY.prcRowMoney, $lang, { base: euro(MONEY_BASE, $lang), v: euro(v, $lang, 2) });
+    return row.within?.[$lang]
+      ? `${said} · ${t(COPY.prcRowIn, $lang, { g: row.within[$lang] })}`
+      : said;
+  };
 
   /**
-   * Narrow the list to one division, or open it whole. The address follows,
-   * replaced rather than pushed: a reader trying the menu out is not making
-   * history, and a pushed address would count each tap as a visit.
+   * Open one entry of the menu. The address follows, replaced rather than
+   * pushed: a reader trying the menu out is not making history, and a pushed
+   * address would count each tap as a visit.
    */
   function choose(code) {
     group = code;
-    sort = code ? "tree" : "rise";
+    sort = code === null ? "rise" : "tree";
     mark = "";
     history.replaceState(history.state, "", `${location.pathname}${groupQuery(code)}`);
   }
@@ -219,9 +268,26 @@
     }
     event.preventDefault();
     choose(code);
+    toTop();
   }
   /**
-   * A tile names a row the reader has to see, so whatever hid it goes. Marked
+   * Back to the head of the list where the reader is past it: the menu stays
+   * beside a list on a desk, and the button to the whole list is under its last
+   * row, so either would leave them in the middle of rows they never saw.
+   */
+  async function toTop() {
+    await tick();
+    const at = document.getElementById("list");
+    if (at && at.getBoundingClientRect().top < 0) at.scrollIntoView();
+  }
+  /** The whole list from the foot of the everyday one, and the keyboard with it. */
+  async function seeAll() {
+    choose(null);
+    await toTop();
+    menu?.querySelector("[aria-current]")?.focus({ preventScroll: true });
+  }
+  /**
+   * A sentence that names a row has to show it, so whatever hid it goes. Marked
    * before the browser follows the link, so `listCut` has drawn it by then.
    */
   function reveal(row) {
@@ -230,6 +296,18 @@
       forget();
     }
     mark = rowId(row.code);
+  }
+  /** A row named in the address of an open page: the list may not be drawing it. */
+  async function follow() {
+    const id = location.hash.slice(1).toLowerCase();
+    const row = list.rows.find((r) => r.ids.includes(id));
+    if (row && (!shown.has(row.code) || cutAway(row))) {
+      reveal(row);
+      history.replaceState(history.state, "", `#${id}`);
+      await tick();
+      document.getElementById(id)?.scrollIntoView();
+    }
+    mark = id;
   }
   /** The rest of the list, and the keyboard on the first row it adds. */
   async function openWhole() {
@@ -247,7 +325,12 @@
     if (w === "y1") return t(COPY.prcNoRate, $lang);
     return row.firstDecember ? t(COPY.prcStartsLate, $lang, { m: month(row.firstDecember) }) : "—";
   }
-  const tone = (v) => (!Number.isFinite(v) ? "gap" : v > 0 ? "up" : v < 0 ? "down" : "");
+  /** By the figure as printed: «0,0%» in the colour of a fall says two things. */
+  function tone(v) {
+    if (!Number.isFinite(v)) return "gap";
+    const printed = Number(v.toFixed(1));
+    return printed > 0 ? "up" : printed < 0 ? "down" : "";
+  }
   const bar = (row, w) =>
     w === win ? (barLength(row.change[w], scale)?.toFixed(3) ?? null) : null;
 
@@ -272,10 +355,11 @@
    */
   function download() {
     const l = $lang;
-    const rows = [total, ...ordered.filter((r) => shown.has(r.code))].filter(Boolean);
+    const drawn = parts.flatMap((part) => part.rows).filter((r) => shown.has(r.code));
+    const rows = [total, ...drawn].filter(Boolean);
     const sheet = priceSheet(rows, list.windows, l);
-    // Cited by Eurostat's name for it, the one a reader checking will find.
-    const division = group ? list.rows.find((r) => r.depth === 0 && r.division === group) : null;
+    // Cited by its official name, the one a reader checking will find.
+    const cited = division ? list.rows.find((r) => r.depth === 0 && r.division === division) : null;
     const change = (w, to) =>
       t(COPY.prcCsvChange, to, {
         w: t(WINDOW_NAME[w], to, { y: list.windows.long?.year ?? "" }),
@@ -288,7 +372,7 @@
       });
     const cite = citation(
       {
-        what: division ? t(COPY.prcCsvWhatIn, l, { g: division.name[l] }) : t(COPY.prcCsvWhat, l),
+        what: cited ? t(COPY.prcCsvWhatIn, l, { g: cited.official[l] }) : t(COPY.prcCsvWhat, l),
         period: periodLong(list.refPeriod, l),
         publisher: REUSE.eurostat.name[l],
         dataset: list.datasets,
@@ -317,7 +401,8 @@
       },
       l
     );
-    if (text) downloadCsv(`vyarno-prices${group ? `-${rowId(group)}` : ""}`, text);
+    const narrowed = everyday ? EVERYDAY : division && rowId(division);
+    if (text) downloadCsv(["vyarno-prices", narrowed].filter(Boolean).join("-"), text);
   }
 </script>
 
@@ -381,6 +466,12 @@
         {t(COPY.prcHistLate, $lang, { m: month(story.late), y: list.windows.long.year })}
       </p>
     {/if}
+    {#if Number.isFinite(row.weight) && row.weight < 100}
+      <p>{t(COPY.prcStoryShare, $lang, { w: share(row.weight) })}</p>
+    {/if}
+    {#if row.official[$lang] !== row.name[$lang]}
+      <p>{t(COPY.prcStoryOfficial, $lang, { name: row.official[$lang] })}</p>
+    {/if}
     <p class="inputs">
       {t(COPY.prcStoryInputs, $lang, {
         b: month(row.readings.base),
@@ -395,312 +486,186 @@
   </div>
 {/snippet}
 
-<svelte:window onhashchange={() => (mark = location.hash.slice(1).toLowerCase())} />
+<svelte:window onhashchange={follow} />
 
 <SiteHeader page="/ceni/" tagline={COPY.prcTagline} query={groupQuery(group)} />
 
 <main id="main" class="prices wrap">
   <h1>{t(COPY.prcH1, $lang)}</h1>
+  {#if moneyAfter(total, win) !== null && list.windows[win]}
+    {@const said = around(win === "euro" ? COPY.prcLedeEuro : COPY.prcLede, {
+      from: periodLong(list.windows[win].from, $lang),
+      to: periodLong(list.windows[win].to, $lang),
+    })}
+    <p class="lede" aria-live="polite">
+      {said.before}<b>{euro(moneyAfter(total, win), $lang, 2)}</b>{said.after}
+      <span>{t(COPY.prcLedeNote, $lang)}</span>
+    </p>
+  {/if}
 
   <DataLate {notice} inset />
 
-  {#if top.riser || top.faller}
-    <div class="top">
-      <p>{t(TOP_LEAD[win], $lang, { ...span(win), w: line })}</p>
-      <ul>
-        {#each [top.riser, top.faller].filter(Boolean) as row (row.code)}
-          <li>
-            <a
-              class="mover {tone(row.change[win])}"
-              href="#{rowId(row.code)}"
-              onclick={() => reveal(row)}
-            >
-              <span class="sr">
-                {t(row.change[win] > 0 ? COPY.prcRose : COPY.prcFell, $lang)}
-              </span>
-              <b class="mono">{pct(row.change[win])}</b>
-              <span class="nm">{row.name[$lang]}</span>
-            </a>
-          </li>
-        {/each}
-      </ul>
-    </div>
-  {/if}
-
-  <!-- Links rather than buttons: each division is an address, which opens in
-       a new tab and can be sent. One row that scrolls on a phone, where
-       fourteen tiles wrapped would push the list off the first screen. -->
-  {#if groups.length}
-    <div
-      class="groups scroll"
-      role="region"
-      aria-label={t(COPY.prcGroupsLabel, $lang)}
-      tabindex="0"
-      bind:this={menu}
-      use:scrollCue
-    >
-      <ul>
-        {#each [null, ...groups.map((g) => g.code)] as code (code ?? "all")}
-          <li>
-            <a
-              href={langHref(`/ceni/${groupQuery(code)}`, $lang)}
-              aria-current={group === code ? "page" : undefined}
-              onclick={(event) => pick(event, code)}
-            >
-              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
-                {#each ICON[code ?? "all"] ?? [] as d (d)}<path {d} />{/each}
-              </svg>
-              <span>{code ? groupName(code) : t(COPY.prcGroupAll, $lang)}</span>
-            </a>
-          </li>
-        {/each}
-      </ul>
-    </div>
-  {/if}
-
-  <!-- `blank` takes the box off paper: an empty one prints its hint, which
-       is a prompt and not what the sheet was filtered by. -->
-  <div class="finder" class:blank={!terms.length}>
-    <label for="prc-q">{t(COPY.prcSearchLabel, $lang)}</label>
-    <span class="box">
-      <input
-        id="prc-q"
-        type="search"
-        bind:this={field}
-        bind:value={priceQuery}
-        placeholder={t(COPY.prcSearchHint, $lang)}
-        autocomplete="off"
-        spellcheck="false"
-        enterkeyhint="search"
-      />
-      <!-- Ours rather than the browser's: that «×» is a few pixels wide and
-           a screen reader is given no name for it. -->
-      {#if terms.length}
-        <button
-          type="button"
-          class="clear"
-          aria-label={t(COPY.prcClear, $lang)}
-          onclick={() => ((priceQuery = ""), field.focus())}
-        >
-          ×
-        </button>
-      {/if}
-    </span>
-  </div>
-  <div class="bar">
-    <p class="count" aria-live="polite">
-      {#if !terms.length && group}
-        {t(COPY.prcCountGroup, $lang, { n: integer(scope.length, $lang), g: groupName(group) })}
-      {:else if !terms.length}
-        {t(COPY.prcCountAll, $lang, { n: integer(list.rows.length, $lang) })}
-      {:else if shown.size && group}
-        {t(COPY.prcCountIn, $lang, {
-          k: integer(shown.size, $lang),
-          n: integer(scope.length, $lang),
-          g: groupName(group),
-        })}
-      {:else if shown.size}
-        {t(COPY.prcCount, $lang, {
-          k: integer(shown.size, $lang),
-          n: integer(list.rows.length, $lang),
-        })}
-      {:else if elsewhere}
-        {t(COPY.prcNoneIn, $lang, { g: groupName(group) })}
-        <button type="button" class="more tap" onclick={() => choose(null)}>
-          {t(COPY.prcNoneAll, $lang)}
-        </button>
-      {:else}
-        {t(COPY.prcNone, $lang)}
-        <JumpTo to="prc-q">{t(COPY.prcNoneTry, $lang)}</JumpTo>
-      {/if}
-    </p>
-    <!-- A list rather than four buttons: the order is one choice of four, and
-         on a phone four buttons are a row of the first screen the list needs. -->
-    <label class="sorter">
-      {t(COPY.prcSortLabel, $lang)}
-      <select bind:value={sort}>
-        {#each Object.keys(SORT_NAME) as s (s)}
-          <option value={s}>{t(SORT_NAME[s], $lang)}</option>
-        {/each}
-      </select>
-    </label>
-    <div class="seg" role="group" aria-label={t(COPY.prcWinLabel, $lang)}>
-      {#each windows as w (w)}
-        <button type="button" aria-pressed={win === w} onclick={() => (win = w)}>
-          {windowName(w)}
-        </button>
-      {/each}
-    </div>
-  </div>
-
-  {#if list.rows.length}
-    <table class="fig-table figs plist" id="list" data-w={win} data-sort={sort}>
-      <caption>
-        {group
-          ? t(COPY.prcCaptionIn, $lang, { g: groupName(group), to: month(list.refPeriod) })
-          : t(COPY.prcCaption, $lang, { to: month(list.refPeriod) })}
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">{t(COPY.prcColItem, $lang)}</th>
-          {#each windows as w (w)}
-            <th
-              scope="col"
-              class="num"
-              data-w={w}
-              aria-sort={w === win && sort === "rise"
-                ? "descending"
-                : w === win && sort === "fall"
-                  ? "ascending"
-                  : undefined}
-            >
-              {windowName(w)}
-            </th>
-          {/each}
-          <th scope="col" class="lnk"><span class="sr">{t(COPY.prcColCheck, $lang)}</span></th>
-        </tr>
-      </thead>
-      {#if total}
-        <tbody class="ref">
-          <tr id="cp00" class:mark={mark === "cp00"}>
-            <th scope="row">{@render heading(total, t(COPY.prcTotalMeta, $lang))}</th>
-            {#each windows as w (w)}
-              <td class="num {tone(total.change[w])}" data-w={w}>{pct(total.change[w])}</td>
-            {/each}
-            <td class="lnk">
+  <div class="browse">
+    <!-- Links rather than buttons: each entry is an address, which opens in a
+         new tab and can be sent. One row that scrolls on a phone, where fifteen
+         wrapped would push the list off the first screen; on a desk a column
+         that stays beside the list. -->
+    {#if groups.length}
+      <div
+        class="groups scroll"
+        role="region"
+        aria-label={t(COPY.prcGroupsLabel, $lang)}
+        tabindex="0"
+        bind:this={menu}
+        use:scrollCue
+      >
+        <ul>
+          {#each [EVERYDAY, null, ...groups.map((g) => g.code)] as code (code ?? "all")}
+            <li>
               <a
-                class="tap"
-                href={rowUrl(total, win)}
-                rel="noopener"
-                aria-label={t(COPY.prcCheck, $lang)}
+                href={langHref(`/ceni/${groupQuery(code)}`, $lang)}
+                aria-current={group === code ? "page" : undefined}
+                onclick={(event) => pick(event, code)}
               >
-                ↗
-              </a>
-            </td>
-          </tr>
-          {#if open === total.code}
-            <tr class="story" id="story-{rowId(total.code)}">
-              <td colspan={windows.length + 2}>{@render tale(total)}</td>
-            </tr>
-          {/if}
-        </tbody>
-      {/if}
-      {#each parts as part (part.key)}
-        <tbody>
-          {#if part.key !== "tree"}
-            <tr
-              class="part"
-              class:cut={part.rows.every((r) => !shown.has(r.code) || cutAway(r))}
-              hidden={!part.rows.some((r) => shown.has(r.code))}
-            >
-              <th colspan={windows.length + 2} scope="colgroup">
-                {t(PART_HEAD[part.key], $lang, { w: line })}
-              </th>
-            </tr>
-          {/if}
-          {#each part.rows as row (row.code)}
-            <tr
-              id={rowId(row.code)}
-              hidden={!shown.has(row.code)}
-              class:cut={cutAway(row)}
-              class:mark={row.ids.includes(mark)}
-              style:--d={sort === "tree" ? row.depth : null}
-            >
-              <th scope="row">
-                {#each row.ids.filter((id) => id !== rowId(row.code)) as id (id)}<span {id}
-                  ></span>{/each}{@render heading(
-                  row,
-                  row.within[$lang]
-                    ? t(COPY.prcShareIn, $lang, { w: share(row.weight), g: row.within[$lang] })
-                    : t(COPY.prcShare, $lang, { w: share(row.weight) })
-                )}
-              </th>
-              {#each windows as w (w)}
-                <td class="num {tone(row.change[w])}" data-w={w} style:--m={bar(row, w)}>
-                  {cell(row, w)}{#if row.flags.length && w === win}<sup class="flag">
-                      {row.flags.join("")}
-                    </sup>{/if}
-                </td>
-              {/each}
-              <td class="lnk">
-                <a
-                  class="tap"
-                  href={rowUrl(row, win) ?? rowUrl(row, "euro")}
-                  rel="noopener"
-                  aria-label={t(COPY.prcCheck, $lang)}
+                <svg
+                  viewBox="0 0 24 24"
+                  width="24"
+                  height="24"
+                  aria-hidden="true"
+                  focusable="false"
                 >
-                  ↗
-                </a>
-              </td>
-            </tr>
-            {#if open === row.code}
-              <tr
-                class="story"
-                id="story-{rowId(row.code)}"
-                hidden={!shown.has(row.code)}
-                style:--d={sort === "tree" ? row.depth : null}
-              >
-                <td colspan={windows.length + 2}>{@render tale(row)}</td>
-              </tr>
-            {/if}
+                  {#each ICON[code ?? "all"] ?? [] as d (d)}<path {d} />{/each}
+                </svg>
+                <span>{groupName(code)}</span>
+              </a>
+            </li>
           {/each}
-        </tbody>
-      {/each}
-    </table>
-    {#if cut}
-      <p class="whole">
-        <button type="button" class="tap" onclick={openWhole}>
-          {t(COPY.prcShowAll, $lang, { n: integer(list.rows.length, $lang) })}
-        </button>
-      </p>
+        </ul>
+      </div>
     {/if}
-    {#if $lang === "bg" && [total, ...list.rows].some((r) => r?.ours)}
-      <p class="note">{t(COPY.prcOurs, $lang)}</p>
-    {/if}
-    {#if flags.length}
-      <p class="note">
-        {t(COPY.mktFlagsLead, $lang)}
-        {flags.map((letter) => t(FLAG[letter], $lang)).join("; ")}.
-      </p>
-    {/if}
-    <!-- Not served: without the bundle nothing builds the file. -->
-    {#if !prerender}
-      <p class="take">
-        <button type="button" class="tap" onclick={download}>{t(COPY.mktCsv, $lang)}</button>
-      </p>
-    {/if}
-  {/if}
 
-  {#if list.splits.pairs.length}
-    <section id="split">
-      <h2>{t(COPY.prcSplitHead, $lang)}</h2>
-      <p>{t(COPY.prcSplitLede, $lang)} {t(COPY.prcSplitAp, $lang)}</p>
-      <table class="fig-table figs split" data-w={win}>
-        <caption>{t(COPY.prcSplitCaption, $lang, { to: month(list.refPeriod) })}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t(COPY.prcSplitColPart, $lang)}</th>
-            {#each windows as w (w)}
-              <th scope="col" class="num" data-w={w}>{windowName(w)}</th>
+    <div class="list">
+      <div class="bar">
+        <div class="seg" role="group" aria-label={t(COPY.prcWinLabel, $lang)}>
+          {#each windows as w (w)}
+            <button type="button" aria-pressed={win === w} onclick={() => (win = w)}>
+              {windowName(w)}
+            </button>
+          {/each}
+        </div>
+        <!-- `blank` takes the box off paper: an empty one prints its hint, which
+             is a prompt and not what the sheet was filtered by. -->
+        <div class="finder" class:blank={!terms.length}>
+          <label for="prc-q">{t(COPY.prcSearchLabel, $lang)}</label>
+          <span class="box">
+            <input
+              id="prc-q"
+              type="search"
+              bind:this={field}
+              bind:value={priceQuery}
+              placeholder={t(COPY.prcSearchHint, $lang)}
+              autocomplete="off"
+              spellcheck="false"
+              enterkeyhint="search"
+            />
+            <!-- Ours rather than the browser's: that «×» is a few pixels wide and
+                 a screen reader is given no name for it. -->
+            {#if terms.length}
+              <button
+                type="button"
+                class="clear"
+                aria-label={t(COPY.prcClear, $lang)}
+                onclick={() => ((priceQuery = ""), field.focus())}
+              >
+                ×
+              </button>
+            {/if}
+          </span>
+        </div>
+        <p class="count" aria-live="polite">
+          {#if everyday}
+            {t(COPY.prcCountEveryday, $lang, { n: integer(scope.length, $lang) })}
+          {:else if !terms.length && division}
+            {t(COPY.prcCountGroup, $lang, {
+              n: integer(scope.length, $lang),
+              g: groupName(division),
+            })}
+          {:else if !terms.length}
+            {t(COPY.prcCountAll, $lang, { n: integer(list.rows.length, $lang) })}
+          {:else if shown.size && division}
+            {t(COPY.prcCountIn, $lang, {
+              k: integer(shown.size, $lang),
+              n: integer(scope.length, $lang),
+              g: groupName(division),
+            })}
+          {:else if shown.size}
+            {t(COPY.prcCount, $lang, {
+              k: integer(shown.size, $lang),
+              n: integer(list.rows.length, $lang),
+            })}
+          {:else if elsewhere}
+            {t(COPY.prcNoneIn, $lang, { g: groupName(division) })}
+            <button type="button" class="more tap" onclick={() => choose(null)}>
+              {t(COPY.prcNoneAll, $lang)}
+            </button>
+          {:else}
+            {t(COPY.prcNone, $lang)}
+            <JumpTo to="prc-q">{t(COPY.prcNoneTry, $lang)}</JumpTo>
+          {/if}
+        </p>
+        <!-- A list rather than four buttons: the order is one choice of four, and
+             on a phone four buttons are a row of the first screen the list needs. -->
+        <label class="sorter">
+          {t(COPY.prcSortLabel, $lang)}
+          <select bind:value={sort}>
+            {#each Object.keys(SORT_NAME) as s (s)}
+              <option value={s}>{t(SORT_NAME[s], $lang)}</option>
             {/each}
-            <th scope="col" class="lnk"><span class="sr">{t(COPY.prcColCheck, $lang)}</span></th>
-          </tr>
-        </thead>
-        {#each list.splits.pairs as pair (pair.left.code)}
-          <tbody>
-            {#each [pair.left, pair.right] as half (half.code)}
-              <tr>
-                <th scope="row">
-                  <span class="nm">{@render named(half)}</span>
-                  <span class="meta">{t(COPY.prcShare, $lang, { w: share(half.weight) })}</span>
+          </select>
+        </label>
+      </div>
+
+      {#if list.rows.length}
+        <table class="fig-table figs plist" id="list" data-w={win} data-sort={sort}>
+          <caption>
+            {division
+              ? t(COPY.prcCaptionIn, $lang, {
+                  g: groupName(division),
+                  to: periodLong(list.refPeriod, $lang),
+                })
+              : t(COPY.prcCaption, $lang, { to: periodLong(list.refPeriod, $lang) })}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">{t(COPY.prcColItem, $lang)}</th>
+              {#each windows as w (w)}
+                <th
+                  scope="col"
+                  class="num"
+                  data-w={w}
+                  aria-sort={w === win && sort === "rise"
+                    ? "descending"
+                    : w === win && sort === "fall"
+                      ? "ascending"
+                      : undefined}
+                >
+                  {windowName(w)}
                 </th>
+              {/each}
+              <th scope="col" class="lnk"><span class="sr">{t(COPY.prcColCheck, $lang)}</span></th>
+            </tr>
+          </thead>
+          {#if total}
+            <tbody class="ref">
+              <tr id="cp00" class:mark={mark === "cp00"}>
+                <th scope="row">{@render heading(total, under(total))}</th>
                 {#each windows as w (w)}
-                  <td class="num {tone(half.change[w])}" data-w={w}>{cell(half, w)}</td>
+                  <td class="num {tone(total.change[w])}" data-w={w}>{pct(total.change[w])}</td>
                 {/each}
                 <td class="lnk">
                   <a
                     class="tap"
-                    href={rowUrl(half, win)}
+                    href={rowUrl(total, win)}
                     rel="noopener"
                     aria-label={t(COPY.prcCheck, $lang)}
                   >
@@ -708,13 +673,172 @@
                   </a>
                 </td>
               </tr>
-            {/each}
-          </tbody>
-        {/each}
-      </table>
-      {#if $lang === "bg" && list.splits.pairs.some((p) => p.left.ours || p.right.ours)}
-        <p class="note">{t(COPY.prcOurs, $lang)}</p>
+              {#if open === total.code}
+                <tr class="story" id="story-{rowId(total.code)}">
+                  <td colspan={windows.length + 2}>{@render tale(total)}</td>
+                </tr>
+              {/if}
+            </tbody>
+          {/if}
+          {#each parts as part (part.key)}
+            <tbody>
+              {#if part.key !== "tree" && (prerender || part.key !== "everyday")}
+                <tr
+                  class="part"
+                  class:cut={part.rows.every((r) => !shown.has(r.code) || cutAway(r))}
+                  hidden={!part.rows.some((r) => shown.has(r.code))}
+                >
+                  <th colspan={windows.length + 2} scope="colgroup">
+                    {t(PART_HEAD[part.key], $lang, { w: line })}
+                  </th>
+                </tr>
+              {/if}
+              {#each part.rows as row (row.code)}
+                <tr
+                  id={rowId(row.code)}
+                  hidden={!shown.has(row.code)}
+                  class:cut={cutAway(row)}
+                  class:mark={row.ids.includes(mark)}
+                  style:--d={nested(part) ? row.depth : null}
+                >
+                  <th scope="row">
+                    {#each row.ids.filter((id) => id !== rowId(row.code)) as id (id)}<span {id}
+                      ></span>{/each}{@render heading(row, under(row))}
+                  </th>
+                  {#each windows as w (w)}
+                    <td class="num {tone(row.change[w])}" data-w={w} style:--m={bar(row, w)}>
+                      {cell(row, w)}{#if row.flags.length && w === win}<sup class="flag">
+                          {row.flags.join("")}
+                        </sup>{/if}
+                    </td>
+                  {/each}
+                  <td class="lnk">
+                    <a
+                      class="tap"
+                      href={rowUrl(row, win) ?? rowUrl(row, "euro")}
+                      rel="noopener"
+                      aria-label={t(COPY.prcCheck, $lang)}
+                    >
+                      ↗
+                    </a>
+                  </td>
+                </tr>
+                {#if open === row.code}
+                  <tr
+                    class="story"
+                    id="story-{rowId(row.code)}"
+                    hidden={!shown.has(row.code)}
+                    style:--d={nested(part) ? row.depth : null}
+                  >
+                    <td colspan={windows.length + 2}>{@render tale(row)}</td>
+                  </tr>
+                {/if}
+              {/each}
+            </tbody>
+          {/each}
+        </table>
+        {#if everyday && !prerender}
+          {#if top.riser || top.faller}
+            <p class="extremes">
+              {t(EXTREMES[win], $lang, { ...span(win), w: line })}
+              {#each [top.riser, top.faller].filter(Boolean) as row, i (row.code)}
+                {i ? ", " : ""}<a href="#{rowId(row.code)}" onclick={() => reveal(row)}>
+                  {row.name[$lang]}
+                </a>
+                <b class={tone(row.change[win])}>{pct(row.change[win])}</b>{/each}.
+            </p>
+          {/if}
+          <p class="whole">
+            <button type="button" class="tap" onclick={seeAll}>
+              {t(COPY.prcSeeAll, $lang, { n: integer(list.rows.length, $lang) })}
+            </button>
+          </p>
+        {:else if cut}
+          <p class="whole">
+            <button type="button" class="tap" onclick={openWhole}>
+              {t(COPY.prcShowAll, $lang, { n: integer(list.rows.length, $lang) })}
+            </button>
+          </p>
+        {/if}
+        <p class="note">
+          {t(COPY.prcShortened, $lang)}
+          {#if $lang === "bg" && [total, ...list.rows].some((r) => r?.ours)}
+            {t(COPY.prcOurs, $lang)}
+          {/if}
+        </p>
+        {#if flags.length}
+          <p class="note">
+            {t(COPY.mktFlagsLead, $lang)}
+            {flags.map((letter) => t(FLAG[letter], $lang)).join("; ")}.
+          </p>
+        {/if}
+        <!-- Not served: without the bundle nothing builds the file. -->
+        {#if !prerender}
+          <p class="take">
+            <button type="button" class="tap" onclick={download}>{t(COPY.mktCsv, $lang)}</button>
+          </p>
+        {/if}
       {/if}
+    </div>
+  </div>
+
+  {#if list.splits.pairs.length}
+    <section id="split" class="desk">
+      <div class="say">
+        <h2>{t(COPY.prcSplitHead, $lang)}</h2>
+        <p>{t(COPY.prcSplitLede, $lang)}</p>
+      </div>
+      <div class="show">
+        <table class="fig-table figs split" data-w={win}>
+          <caption>
+            {t(COPY.prcSplitCaption, $lang, { to: periodLong(list.refPeriod, $lang) })}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">{t(COPY.prcSplitColPart, $lang)}</th>
+              {#each windows as w (w)}
+                <th scope="col" class="num" data-w={w}>{windowName(w)}</th>
+              {/each}
+              <th scope="col" class="lnk"><span class="sr">{t(COPY.prcColCheck, $lang)}</span></th>
+            </tr>
+          </thead>
+          {#each list.splits.pairs as pair (pair.left.code)}
+            <tbody>
+              {#each [pair.left, pair.right] as half (half.code)}
+                <tr>
+                  <th scope="row">
+                    <span class="nm">{@render named(half)}</span>
+                    <span class="meta">{t(COPY.prcShare, $lang, { w: share(half.weight) })}</span>
+                  </th>
+                  {#each windows as w (w)}
+                    <td
+                      class="num {tone(half.change[w])}"
+                      class:most={half.change[w] >
+                        Math.min(pair.left.change[w], pair.right.change[w])}
+                      data-w={w}
+                    >
+                      {cell(half, w)}
+                    </td>
+                  {/each}
+                  <td class="lnk">
+                    <a
+                      class="tap"
+                      href={rowUrl(half, win)}
+                      rel="noopener"
+                      aria-label={t(COPY.prcCheck, $lang)}
+                    >
+                      ↗
+                    </a>
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          {/each}
+        </table>
+        {#if $lang === "bg" && list.splits.pairs.some((p) => p.left.ours || p.right.ours)}
+          <p class="note">{t(COPY.prcOurs, $lang)}</p>
+        {/if}
+      </div>
     </section>
   {/if}
 
@@ -728,6 +852,9 @@
       {t(COPY.prcHowHead, $lang)}<span class="plus" aria-hidden="true">+</span>
     </summary>
     <ol>
+      <li>
+        {t(COPY.prcHowEveryday, $lang, { n: integer(EVERYDAY_ITEMS.length, $lang) })}
+      </li>
       {#if list.windows.euro}
         <li>{t(COPY.prcHowEuro, $lang, span("euro"))}</li>
       {/if}
@@ -738,6 +865,7 @@
       <li>{t(COPY.prcHowWeight, $lang, { wy: weightYear })}</li>
       <li>{t(COPY.prcHowAverage, $lang)}</li>
       <li>{t(COPY.prcHowOne, $lang)}</li>
+      <li>{t(COPY.prcHowAp, $lang)}</li>
       <li>
         {t(COPY.prcHowNames, $lang)}
         {#if law}<a href={law} rel="noopener">{t(COPY.prcHowLaw, $lang)}</a>{/if}
@@ -750,70 +878,38 @@
 <SiteFooter page="prices" />
 
 <style>
-  .top p {
-    margin: 0 0 6px;
-    font-size: var(--fs-small);
+  /* The lockup every other page gives its title and its section heads. */
+  h1 {
+    font-family: var(--serif);
+    font-size: var(--fs-title);
+    line-height: 1.12;
+    letter-spacing: -0.018em;
+    margin: 20px 0 6px;
+  }
+  h2 {
+    font-family: var(--serif);
+    font-size: var(--fs-h2);
+    line-height: 1.2;
+    letter-spacing: -0.012em;
+    margin: 0 0 10px;
+  }
+  .lede {
+    max-width: var(--measure);
+    margin: 0 0 14px;
+    font-size: var(--fs-body);
+    line-height: 1.45;
+  }
+  .lede b {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .lede span {
     color: var(--muted);
   }
-  .top ul {
-    list-style: none;
-    margin: 0 0 12px;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  /* Side by side while each is nine of its own letters wide, one under the
-     other past that: at 200% text a phone's half is narrower than
-     «Пътнически», and a clamped name cut that word in two. */
-  .top li {
-    flex: 1 1 9em;
-    min-width: 0;
-  }
-  .mover {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    min-height: 44px;
-    box-sizing: border-box;
-    padding: 8px 12px;
-    border-radius: var(--radius);
-    text-decoration: none;
-    color: var(--ink);
-    font-size: var(--fs-small);
-    line-height: 1.3;
-  }
-  .mover b {
-    font-size: var(--fs-lead);
-    line-height: 1.2;
-  }
-  /* Two lines of the name at most: the tile is a way into the row, which
-     carries the whole of it. */
-  .mover .nm {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .mover.up {
-    background: var(--erode-soft);
-  }
-  .mover.down {
-    background: var(--real-soft);
-  }
-  .mover.up b {
-    color: var(--erode-ink);
-  }
-  .mover.down b {
-    color: var(--real-ink);
-  }
-  /* The divisions as pills, an icon beside a name of two lines at most. On a
+  /* The entries as pills, an icon beside a name of two lines at most. On a
      phone one row of them, 44px tall, that scrolls under a thumb and fades at
-     the edge it hides pills behind (`scrollCue.js`); fourteen wrapped there
-     are a screen of menu with the list under it. Wider, they wrap, and past
-     900px stand as seven tiles to a row, the icon over the name. Round, with
-     the current one filled and hover a tint, because they are a way to go
+     the edge it hides pills behind (`scrollCue.js`); wider, they wrap. Round,
+     with the current one filled and hover a tint, because they are a way to go
      (`docs/design.md` §"Two corners"): the housing row's family. */
   .groups {
     margin: 0 0 12px;
@@ -879,25 +975,47 @@
       width: auto;
     }
   }
-  @media (min-width: 900px) {
-    .groups ul {
+  /* A desk has room for the menu beside what it opens, so it stands as a
+     column that stays put while the list goes by. At `desk.css`'s own width,
+     and narrower than its 20rem: names, not sentences. The `vw` holds at 200%
+     text, where 15rem is half of a small desk. */
+  @media screen and (min-width: 64em) {
+    .browse {
       display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-columns: min(15rem, 24vw) minmax(0, 1fr);
+      column-gap: min(3rem, 4vw);
+      align-items: start;
+    }
+    .groups {
+      position: sticky;
+      top: calc(var(--masthead-h, 0px) + 12px);
+      max-height: calc(100vh - var(--masthead-h, 0px) - 24px);
+      overflow: hidden auto;
+      margin: 0;
+    }
+    .groups ul {
+      flex-flow: column;
+      gap: 2px;
     }
     .groups a {
       flex: 1;
-      flex-direction: column;
-      gap: 5px;
       max-width: none;
-      padding: 10px 6px 9px;
+      min-height: 40px;
+      padding: 4px 10px;
+      background: none;
+      border-color: transparent;
       border-radius: var(--radius-tile);
-      text-align: center;
+      font-size: var(--fs-small);
+    }
+    .groups a[aria-current] {
+      background: var(--ink);
     }
   }
   .finder {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    font-size: var(--fs-small);
   }
   .finder label {
     font-weight: 600;
@@ -940,30 +1058,35 @@
   .clear:hover {
     color: var(--ink);
   }
-  /* A phone reads the count and the order on one row and the windows on the
-     next; a wide screen puts all three on one. A row that does not fit, as at
-     200% text, wraps rather than widen the page. */
+  /* The windows, the box, then what is on the list and its order. A phone
+     gives each pair a row; a wide screen the first pair one row and the second
+     another. What does not fit, as at 200% text, wraps rather than widen the
+     page. */
   .bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 12px;
-    margin: 6px 0;
+    margin: 0 0 6px;
+  }
+  .bar .seg,
+  .bar .finder {
+    flex: 1 1 100%;
+    min-width: 0;
   }
   .bar .count {
     flex: 1 1 8em;
   }
-  .bar .seg {
-    order: 1;
-    flex-basis: 100%;
-  }
   @media (min-width: 640px) {
     .bar .seg {
-      order: 0;
-      flex-basis: auto;
+      flex: 1 1 auto;
     }
-    .bar .sorter {
-      order: 1;
+    .bar .finder {
+      flex: 0 1 19rem;
+    }
+    /* Too wide for the row above, so the count and the order take the next. */
+    .bar .count {
+      flex-basis: calc(100% - 16rem);
     }
   }
   .count {
@@ -1029,6 +1152,18 @@
   .figs :global(.nm) {
     display: block;
   }
+  /* Out of the line's height, or a row with a † stands taller than its
+     neighbours. */
+  .figs :global(.nm sup) {
+    line-height: 0;
+  }
+  /* The answer to the section's question, in each pair. */
+  .split .most {
+    font-weight: 700;
+  }
+  .split tbody + tbody :global(tr:first-child > *) {
+    border-top: 1px solid var(--control-line);
+  }
   /* A word longer than its column breaks rather than push the figure off a
      phone at 200% text: the figure is what the row is for. */
   .figs :global(.nm),
@@ -1093,6 +1228,7 @@
      masthead, as it measures itself. Until it has, and with no JavaScript,
      as if it were a phone's two rows: low on a desktop, never under the bar. */
   main.prices,
+  .plist,
   .plist :global(tr),
   .plist :global(th > span[id]) {
     scroll-margin-top: calc(var(--masthead-h, 100px) + 8px);
@@ -1132,17 +1268,25 @@
     text-decoration-thickness: 1px;
     text-underline-offset: 2px;
   }
+  /* Padding with the mark over it rather than a box in the line, which could
+     break onto a line of its own after the last word. */
   .plist :global(.chev) {
-    display: inline-block;
+    position: relative;
+    padding-right: 1.05em;
+  }
+  .plist :global(.chev::after) {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0.45em;
     width: 0.4em;
     height: 0.4em;
-    margin-left: 0.45em;
     border-right: 1.5px solid var(--muted);
     border-bottom: 1.5px solid var(--muted);
-    transform: translateY(-0.22em) rotate(45deg);
+    transform: translateY(-75%) rotate(45deg);
   }
-  .plist :global([aria-expanded="true"] .chev) {
-    transform: translateY(0.05em) rotate(-135deg);
+  .plist :global([aria-expanded="true"] .chev::after) {
+    transform: translateY(-25%) rotate(-135deg);
   }
   .plist :global(tr:has(> th > [aria-expanded="true"]) > *) {
     border-bottom-color: transparent;
@@ -1187,6 +1331,7 @@
   }
   .bars .bar {
     display: block;
+    margin: 0;
     width: calc(var(--v) * 100%);
     height: 10px;
     background: var(--control-line);
@@ -1259,6 +1404,9 @@
       display: none;
     }
   }
+  .figs th.num {
+    vertical-align: bottom;
+  }
   @media (max-width: 639.98px) {
     /* One column of figures, named by the pressed button right above it; the
        header row stays for a screen reader. */
@@ -1279,11 +1427,37 @@
     white-space: nowrap;
   }
   .note {
+    max-width: var(--measure);
     font-size: var(--fs-fine);
     color: var(--muted);
   }
+  .extremes {
+    max-width: var(--measure);
+    margin: 14px 0 0;
+    font-size: var(--fs-small);
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .extremes a {
+    color: var(--ink);
+  }
+  .extremes b {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .extremes b.up {
+    color: var(--erode-ink);
+  }
+  .extremes b.down {
+    color: var(--real-ink);
+  }
   #split {
-    margin-top: 36px;
+    margin-top: 40px;
+  }
+  #split p {
+    max-width: var(--measure);
+    margin: 0 0 12px;
+    color: var(--ink-2);
   }
   .to-calc {
     margin-top: 28px;

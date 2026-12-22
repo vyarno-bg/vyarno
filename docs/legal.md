@@ -789,6 +789,14 @@ Bulgarian Official Journal text. EUR-Lex's copyright notice, read 2026-12-20 at
 The act specifies nothing otherwise. What is left is provenance: the payload's
 `names` block names the act and its ELI, and `/ceni/` names it to the reader.
 
+**`/ceni/` calls some two hundred of them by a shorter name of ours**
+(`site/src/lib/price-names.js`), because «Водоснабдяване чрез мрежови системи»
+is the water bill and few readers would know it. That is a modification under
+both publishers' terms, so three things say so: a line under the list, the
+official name in the opened row, and the official name alone in the file a
+reader takes away. A name there covers what the official one does; one that
+would narrow or widen it is a wrong figure rather than a plain word.
+
 **Ours, for the rest, and that half is Eurostat's condition above** («When
 reuse involves translations … this must be stated clearly to the end user»).
 The eight HICP splits below the regulation's subclasses and the aggregates carry

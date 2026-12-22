@@ -34,6 +34,7 @@ import * as legalModule from "../src/lib/legal.js";
 import * as supportModule from "../src/lib/support.js";
 import { COPY } from "../src/lib/content.js";
 import { PAYLOADS } from "../src/lib/payloads.js";
+import { PRICE_NAMES } from "../src/lib/price-names.js";
 import { regionRow, cityRow, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
 import { SHARE_COPY_KEYS, SHARE_DOMAIN, SHARE_ORIGIN } from "../src/lib/view/share.js";
 import { EURO_BASE_YEAR } from "../src/lib/view/basket.js";
@@ -583,6 +584,7 @@ test("no em-dash reaches a reader, in either language", () => {
     ["content.js", contentModule],
     ["legal.js", legalModule],
     ["support.js", supportModule],
+    ["price-names.js", { PRICE_NAMES }],
     ["payloads.js", { PAYLOADS }],
   ]) {
     for (const [path, value] of reachableStrings(module, name)) {
@@ -612,6 +614,7 @@ const COPY_MODULES = [
   ["content.js", contentModule],
   ["legal.js", legalModule],
   ["support.js", supportModule],
+  ["price-names.js", { PRICE_NAMES }],
   ["payloads.js", { PAYLOADS }],
 ];
 

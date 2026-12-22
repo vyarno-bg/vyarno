@@ -73,7 +73,7 @@ export const UNWATCHED = Object.freeze({
   "city-price": COPY.calWhyCityPrice,
 });
 
-/** The biggest riser since the euro, as `/ceni/` opens on it. */
+/** The biggest riser since the euro, as `/ceni/` names it under its first rows. */
 function riser({ hicpItems = null }) {
   const top = headlineMovers(priceList({ hicpItems }).rows, "euro").riser;
   if (!top) return null;

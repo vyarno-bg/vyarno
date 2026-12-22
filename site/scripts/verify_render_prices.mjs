@@ -14,7 +14,11 @@ import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { published } from "./published-payload.mjs";
 import {
+  EVERYDAY,
   LIST_FIRST,
+  headlineMovers,
+  inGroup,
+  moneyAfter,
   priceList,
   priceRows,
   rowParts,
@@ -23,12 +27,15 @@ import {
   rowMatches,
   sortedRows,
 } from "../src/lib/view/prices.js";
-import { euro } from "../src/lib/format.js";
+import { PRICE_NAMES } from "../src/lib/price-names.js";
+import { euro, percentSigned } from "../src/lib/format.js";
 import { REUSE } from "../src/lib/reuse.js";
 
 const ITEMS = published("hicp_items");
-const ROWS = ITEMS ? priceRows(ITEMS) : [];
-const WINDOWS = ITEMS ? priceList({ hicpItems: ITEMS }).windows : {};
+const ROWS = ITEMS ? priceRows(ITEMS, PRICE_NAMES) : [];
+const { windows: WINDOWS, splits: SPLITS } = priceList({ hicpItems: ITEMS }, PRICE_NAMES);
+/** The rows the page opens on, as its ids. */
+const DAILY = ROWS.filter((r) => inGroup(r, EVERYDAY)).map((r) => r.code.toLowerCase());
 const noData = skip || (!ITEMS && "no hicp_items.json");
 
 /** The ids of the item rows a reader can see, in the order they stand. */
@@ -52,42 +59,86 @@ const live = async (page) => {
 };
 
 test(
-  "search narrows the list to what the view matches, and says how many",
+  "the page opens on what a household buys, each change in money and called a change",
+  { skip: noData },
+  async () => {
+    // Led by whatever moved most, the page showed gas and plane tickets to
+    // somebody looking for bread.
+    for (const [route, l, note] of [
+      ["/ceni/", "bg", "не цени от магазина"],
+      ["/en/ceni/", "en", "not prices in a shop"],
+    ]) {
+      await withApp(async (page, errors) => {
+        await live(page);
+        assert.deepEqual(await visibleRows(page), DAILY);
+        assert.equal(await page.locator("main.prices select").inputValue(), "tree");
+        assert.equal(
+          await page.locator("table.plist tbody:not(.ref) tr.part").count(),
+          0,
+          "one list under a heading for one part of it"
+        );
+        for (const w of ["euro", "y1", "long"]) {
+          await page
+            .locator("main.prices .seg button")
+            .nth(["euro", "y1", "long"].indexOf(w))
+            .click();
+          const lede = await page.locator("main.prices .lede").innerText();
+          assert.ok(lede.includes(euro(moneyAfter(SPLITS.total, w), l, 2)), `${w}: ${lede}`);
+          assert.ok(lede.includes(note), `${w}: nothing says it is not a shelf price`);
+          for (const id of ["cp01141", "cp07221"]) {
+            const row = ROWS.find((r) => r.ids.includes(id));
+            const said = await page.locator(`tr#${id} .meta`).innerText();
+            assert.ok(said.includes(euro(100, l)), `${id} names no hundred: ${said}`);
+            assert.ok(said.includes(euro(moneyAfter(row, w), l, 2)), `${id}, ${w}: ${said}`);
+          }
+        }
+        // By what weighs most the figure under a name is that weight, in words:
+        // a bare percentage beside a change reads as another change.
+        await page.locator("main.prices select").selectOption("weight");
+        assert.match(
+          await page.locator("tr#cp04510 .meta").innerText(),
+          l === "bg" ? /% от разходите на хората/ : /% of household spending/
+        );
+        assert.deepEqual(errors, [], errors.join(" | "));
+      }, route);
+    }
+  }
+);
+
+test(
+  "search looks through every row from the everyday ones, and says how many it found",
   { skip: noData },
   async () => {
     await withApp(async (page, errors) => {
-      assert.equal(
-        (await visibleRows(page)).length,
-        LIST_FIRST,
-        "the list opens past its first rows"
-      );
       const count = page.locator("main.prices .count");
       assert.equal(await count.getAttribute("aria-live"), "polite");
+      assert.equal(await count.innerText(), `${DAILY.length} стоки и сметки`);
       // A code is for the anchor and the link; nobody searches by one they
       // cannot remember, so the page never shows one (decimals here are commas).
       assert.doesNotMatch(await page.locator("main.prices").innerText(), /\b\d{2}(\.\d)+\b/);
       assert.doesNotMatch(await page.locator("#prc-q").getAttribute("placeholder"), /\d/);
 
-      // Cyrillic, the Latin a phone keyboard types it in, and a code.
-      for (const query of ["хляб", "hlyab", "07.2.2", "кафе"]) {
+      // Cyrillic, the Latin a phone keyboard types it in, and a code. Apples
+      // are in no everyday row, so finding them is finding the whole list.
+      for (const query of ["хляб", "hlyab", "07.2.2", "кафе", "ябълки"]) {
         await page.fill("#prc-q", query);
         const shown = await visibleRows(page);
         assert.deepEqual(new Set(shown), expected(query), `«${query}» shows the wrong rows`);
         assert.ok(shown.length > 0, `«${query}» finds nothing`);
         assert.equal(await count.innerText(), `${shown.length} от ${ROWS.length}`);
       }
-      assert.ok((await visibleRows(page)).includes("cp01220"), "«кафе» misses coffee");
 
       await page.fill("#prc-q", "zzzz");
       assert.deepEqual(await visibleRows(page), []);
       assert.match(await count.innerText(), /^Нищо не отговаря/);
+      await page.selectOption("main.prices select", "rise");
       const heads = await page
         .locator("table.plist tr.part")
         .evaluateAll((trs) => trs.filter((tr) => tr.getClientRects().length));
       assert.equal(heads.length, 0, "a part heading stands over no rows");
 
       await page.fill("#prc-q", "");
-      assert.equal((await visibleRows(page)).length, LIST_FIRST);
+      assert.equal((await visibleRows(page)).length, DAILY.length);
       assert.deepEqual(errors, [], errors.join(" | "));
     }, "/ceni/");
   }
@@ -108,6 +159,8 @@ test(
       assert.deepEqual(await visibleRows(page), order().slice(0, LIST_FIRST));
       const more = page.locator("main.prices .whole button");
       assert.equal(await more.innerText(), `Покажи всичките ${ROWS.length} реда`);
+      // The groups the menu leads to say what they are, and only a ranking has them.
+      assert.ok((await page.locator("table.plist tr.part").count()) > 1);
       await page.selectOption("main.prices select", "tree");
       assert.deepEqual(await visibleRows(page), order("tree").slice(0, LIST_FIRST));
       await more.focus();
@@ -119,6 +172,26 @@ test(
         order("tree")[LIST_FIRST],
         "the keyboard was not handed the first row it opened"
       );
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/ceni/?g=all");
+
+    // From the foot of the everyday rows, by keyboard: the list it opens starts
+    // at its head, and the focus is on what the menu now says is open.
+    await withApp(async (page, errors) => {
+      await live(page);
+      const all = page.locator("main.prices .whole button");
+      assert.equal(await all.innerText(), `Виж всички ${ROWS.length} стоки, услуги и групи`);
+      await all.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(150);
+      assert.deepEqual(await visibleRows(page), order().slice(0, LIST_FIRST));
+      assert.equal(new URL(page.url()).search, "?g=all");
+      const at = await page.evaluate(() => ({
+        focus: document.activeElement?.innerText.trim(),
+        list: document.getElementById("list").getBoundingClientRect().top,
+      }));
+      assert.equal(at.focus, "Всички");
+      assert.ok(at.list >= 0 && at.list < 740, `the list starts at ${at.list}px`);
       assert.deepEqual(errors, [], errors.join(" | "));
     }, "/ceni/");
 
@@ -170,7 +243,7 @@ test(
       await page.selectOption("main.prices select", "tree");
       assert.equal(await first(), ROWS[0].code.toLowerCase());
       assert.deepEqual(errors, [], errors.join(" | "));
-    }, "/ceni/");
+    }, "/ceni/?g=all");
   }
 );
 
@@ -300,7 +373,7 @@ test("the search clears with a named button and gives the box back", { skip: noD
       await clear.click();
       assert.equal(await page.inputValue("#prc-q"), "");
       assert.equal(await page.evaluate(() => document.activeElement?.id), "prc-q");
-      assert.equal((await visibleRows(page)).length, LIST_FIRST);
+      assert.deepEqual(await visibleRows(page), DAILY);
       assert.deepEqual(errors, [], errors.join(" | "));
     },
     "/ceni/",
@@ -308,55 +381,49 @@ test("the search clears with a named button and gives the box back", { skip: noD
   );
 });
 
-test(
-  "each row's «↗», each top tile and each division takes a thumb",
-  { skip: noData },
-  async () => {
-    // The layout suite's walk measures the controls every page has; a link in a
-    // table, a tile and a chip in the menu are this page's own.
-    await withApp(
-      async (page, errors) => {
-        await page.fill("#prc-q", "мляко");
-        const short = await page.evaluate(() => {
-          const found = [];
-          const links = document.querySelectorAll(
-            "main.prices .top a, main.prices td.lnk a, main.prices .groups a"
-          );
-          for (const el of links) {
-            if (!el.getClientRects().length) continue;
-            el.scrollIntoView({ block: "center" });
-            const r = el.getBoundingClientRect();
-            const after = getComputedStyle(el, "::after");
-            const tall = after.position === "absolute" ? parseFloat(after.height) : r.height;
-            const wide = after.position === "absolute" ? parseFloat(after.width) : r.width;
-            const name = `${el.closest("tr")?.id ?? el.textContent.trim()}`;
-            if (wide < 43.5 || tall < 43.5) found.push(`${name} is ${wide}x${tall}`);
-            const cx = r.left + r.width / 2;
-            const cy = r.top + r.height / 2;
-            for (const [dx, dy] of [
-              [0, -21],
-              [0, 21],
-              [-21, 0],
-              [21, 0],
-            ]) {
-              const hit = document.elementFromPoint(cx + dx, cy + dy);
-              if (hit !== el && !el.contains(hit)) {
-                found.push(`${name} loses the tap ${dx || dy}px off its centre`);
-                break;
-              }
+test("each row's «↗» and each entry of the menu takes a thumb", { skip: noData }, async () => {
+  // The layout suite's walk measures the controls every page has; a link in a
+  // table and a chip in the menu are this page's own.
+  await withApp(
+    async (page, errors) => {
+      await page.fill("#prc-q", "мляко");
+      const short = await page.evaluate(() => {
+        const found = [];
+        const links = document.querySelectorAll("main.prices td.lnk a, main.prices .groups a");
+        for (const el of links) {
+          if (!el.getClientRects().length) continue;
+          el.scrollIntoView({ block: "center" });
+          const r = el.getBoundingClientRect();
+          const after = getComputedStyle(el, "::after");
+          const tall = after.position === "absolute" ? parseFloat(after.height) : r.height;
+          const wide = after.position === "absolute" ? parseFloat(after.width) : r.width;
+          const name = `${el.closest("tr")?.id ?? el.textContent.trim()}`;
+          if (wide < 43.5 || tall < 43.5) found.push(`${name} is ${wide}x${tall}`);
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          for (const [dx, dy] of [
+            [0, -21],
+            [0, 21],
+            [-21, 0],
+            [21, 0],
+          ]) {
+            const hit = document.elementFromPoint(cx + dx, cy + dy);
+            if (hit !== el && !el.contains(hit)) {
+              found.push(`${name} loses the tap ${dx || dy}px off its centre`);
+              break;
             }
           }
-          return { found, seen: links.length };
-        });
-        assert.ok(short.seen > 18, `only ${short.seen} links measured`);
-        assert.deepEqual(short.found, [], short.found.join(" | "));
-        assert.deepEqual(errors, [], errors.join(" | "));
-      },
-      "/ceni/",
-      { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
-    );
-  }
-);
+        }
+        return { found, seen: links.length };
+      });
+      assert.ok(short.seen > 18, `only ${short.seen} links measured`);
+      assert.deepEqual(short.found, [], short.found.join(" | "));
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/ceni/",
+    { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
+  );
+});
 
 test(
   "on paper the list is the one on screen, each row with its address",
@@ -424,67 +491,75 @@ test(
   }
 );
 
-test("a top tile breaks its name between words, even at 200% text", { skip: noData }, async () => {
-  // The name is held to two lines; a tile narrower than one of its words
-  // cut that word in two («Пътничес / ки…») rather than move it down.
-  for (const route of ["/ceni/", "/en/ceni/"]) {
-    for (const text of [100, 200]) {
-      await withApp(
-        async (page, errors) => {
-          await page.addStyleTag({ content: `html { font-size: ${text}% }` });
-          await page.waitForTimeout(200);
-          const cut = await page.evaluate(() => {
-            const out = [];
-            for (const name of document.querySelectorAll("main.prices .top .nm")) {
-              const probe = document.createElement("span");
-              probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap";
-              name.append(probe);
-              for (const word of name.firstChild.textContent.split(/\s+/).filter(Boolean)) {
-                probe.textContent = word;
-                if (probe.getBoundingClientRect().width > name.clientWidth + 0.5) out.push(word);
-              }
-              probe.remove();
-            }
-            return out;
-          });
-          assert.deepEqual(cut, [], `${route} at ${text}% text: a tile is narrower than a word`);
-          assert.deepEqual(errors, [], errors.join(" | "));
-        },
-        route,
-        { viewport: { width: 360, height: 740 } }
-      );
-    }
-  }
-});
-
 test(
-  "a top tile leads to its row, even past a search or a division that hid it",
+  "the biggest rise and fall are named under the everyday rows, and lead to theirs",
   { skip: noData },
   async () => {
-    // Arriving on another row first: the tint has to move with the reader. And
-    // narrowed to insurance, which neither of the tiles' rows is in.
-    for (const route of ["/ceni/#cp04510", "/ceni/?g=cp12"]) {
+    // Past the everyday rows the two are in a list that is not drawn yet, so
+    // the link has to open it, and the tint has to move with the reader.
+    for (const w of ["euro", "y1", "long"]) {
+      const { riser, faller } = headlineMovers(ROWS, w);
       await withApp(
         async (page, errors) => {
           await live(page);
-          const tile = page.locator("main.prices .top a").first();
-          const id = (await tile.getAttribute("href")).slice(1);
-          await page.fill("#prc-q", "zzzz");
-          await tile.click();
+          await page
+            .locator("main.prices .seg button")
+            .nth(["euro", "y1", "long"].indexOf(w))
+            .click();
+          const line = page.locator("main.prices .extremes");
+          const said = await line.innerText();
+          for (const row of [riser, faller].filter(Boolean)) {
+            assert.ok(said.includes(row.name.bg), `${w}: ${said}`);
+            assert.ok(said.includes(percentSigned(row.change[w], 1, "bg")), `${w}: ${said}`);
+          }
+          const link = line.locator("a").last();
+          const id = (await link.getAttribute("href")).slice(1);
+          await link.click();
           await page.waitForTimeout(150);
           const top = await page.evaluate(
             (target) => document.getElementById(target)?.getBoundingClientRect().top ?? null,
             id
           );
-          assert.ok(top !== null && top >= 0 && top < 400, `the tile's row #${id} is at ${top}px`);
-          assert.deepEqual(await tinted(page), [id], "the tile's row is not the one tinted");
+          assert.ok(top !== null && top >= 0 && top < 400, `the row #${id} is at ${top}px`);
+          assert.deepEqual(await tinted(page), [id], "the row named is not the one tinted");
+          const now = new URL(page.url());
+          assert.equal(now.hash, `#${id}`);
+          if (!DAILY.includes(id)) assert.equal(now.search, "?g=all");
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        "/ceni/",
+        { viewport: { width: 360, height: 740 } }
+      );
+    }
+  }
+);
+
+test(
+  "a row named in the address of an open page shows, past a search or a division that hid it",
+  { skip: noData },
+  async () => {
+    // A pasted link changes the fragment without a load, so nothing rebuilds the
+    // list around the row it names.
+    for (const route of ["/ceni/", "/ceni/#cp04510", "/ceni/?g=cp12"]) {
+      await withApp(
+        async (page, errors) => {
+          await live(page);
+          await page.fill("#prc-q", "zzzz");
+          await page.evaluate(() => (location.hash = "#cp05312"));
+          await page.waitForTimeout(250);
+          const top = await page.evaluate(
+            () => document.getElementById("cp05312")?.getBoundingClientRect().top ?? null
+          );
+          assert.ok(top !== null && top >= 0 && top < 400, `${route}: the row is at ${top}px`);
+          assert.deepEqual(await tinted(page), ["cp05312"], "the row is not the one tinted");
           assert.equal(await page.inputValue("#prc-q"), "", "the search that hid the row stayed");
           assert.equal(
             await page.locator('main.prices .groups a[aria-current="page"]').innerText(),
             "Всички",
-            "the division that hid the row stayed"
+            "the menu's entry that hid the row stayed"
           );
-          assert.equal(new URL(page.url()).search, "", "the address still names the division");
+          assert.equal(new URL(page.url()).hash, "#cp05312");
+          assert.notEqual(new URL(page.url()).search, "?g=cp12", "the address names the division");
           assert.deepEqual(errors, [], errors.join(" | "));
         },
         route,
@@ -552,9 +627,14 @@ test(
         assert.equal(await menu.getAttribute("role"), "region");
         assert.equal(await menu.getAttribute("aria-label"), "Групи");
         const chips = menu.locator("a");
-        assert.equal(await chips.count(), inDivision("CP07").length ? 14 : 0);
-        assert.equal(await chips.first().innerText(), "Всички");
+        const divisions = new Set(ROWS.map((r) => r.division));
+        assert.equal(await chips.count(), 2 + divisions.size);
+        assert.equal(await chips.first().innerText(), "Всеки ден");
         assert.equal(await chips.first().getAttribute("aria-current"), "page");
+        const drawn = await chips.evaluateAll((as) =>
+          as.filter((a) => !a.querySelector("path")).map((a) => a.innerText)
+        );
+        assert.deepEqual(drawn, [], "an entry of the menu has no drawing");
 
         const transport = chips.filter({ hasText: "Транспорт и гориво" });
         await transport.click();
@@ -587,9 +667,9 @@ test(
         await page.emulateMedia({ media: "screen" });
 
         await count.locator("button").click();
-        assert.equal(await chips.first().getAttribute("aria-current"), "page");
+        assert.equal(await chips.nth(1).getAttribute("aria-current"), "page");
         assert.deepEqual(new Set(await visibleRows(page)), expected("хляб"));
-        assert.equal(new URL(page.url()).search, "");
+        assert.equal(new URL(page.url()).search, "?g=all");
         assert.deepEqual(errors, [], errors.join(" | "));
       },
       "/ceni/",
@@ -617,6 +697,8 @@ test(
         assert.equal(await toEn.getAttribute("href"), "/en/ceni/?g=cp12");
         await page.locator("main.prices .groups a", { hasText: "Транспорт и гориво" }).click();
         assert.equal(await toEn.getAttribute("href"), "/en/ceni/?g=cp07");
+        await page.locator("main.prices .groups a").nth(1).click();
+        assert.equal(await toEn.getAttribute("href"), "/en/ceni/?g=all");
         await page.locator("main.prices .groups a").first().click();
         assert.equal(await toEn.getAttribute("href"), "/en/ceni/");
         await page.locator("main.prices .groups a", { hasText: "Застраховки и банки" }).click();
@@ -638,7 +720,7 @@ test(
 );
 
 test(
-  "a phone's first screen holds the tiles, the menu and the first rows",
+  "a phone's first screen holds the answer, the menu and the first rows",
   { skip: noData },
   async () => {
     // Browsing by tap only works if what it browses is in sight: the menu over a
@@ -660,16 +742,15 @@ test(
               fold: Math.round(
                 document.querySelector("header.site nav.routes").getBoundingClientRect().top
               ),
-              tiles: [...document.querySelectorAll("main.prices .top li")].map(bottom),
+              lede: bottom(document.querySelector("main.prices .lede")),
               menu: bottom(document.querySelector("main.prices .groups")),
               rows: [bottom(document.querySelector("table.plist tbody.ref tr")), bottom(first)],
               oneRow: new Set(chips).size === 1,
             };
           });
-          assert.equal(at.tiles.length, 2, `${route}: not two tiles`);
           assert.ok(at.oneRow, `${route}: the menu wraps on a phone`);
           for (const [what, y] of [
-            ["a tile", Math.max(...at.tiles)],
+            ["the answer", at.lede],
             ["the menu", at.menu],
             ["the all-items row", at.rows[0]],
             ["the first item", at.rows[1]],
@@ -685,6 +766,49 @@ test(
         { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
       );
     }
+  }
+);
+
+test(
+  "on a desk the menu stands beside the list, and stays while the list goes by",
+  { skip: noData },
+  async () => {
+    await withApp(
+      async (page, errors) => {
+        await live(page);
+        const box = (q) =>
+          page.locator(q).evaluate((el) => {
+            const { left, right, top, bottom } = el.getBoundingClientRect();
+            return { left, right, top, bottom };
+          });
+        const menu = "main.prices .groups";
+        assert.ok(
+          (await box(menu)).right < (await box("table.plist")).left,
+          "the menu is not beside the list"
+        );
+        const bread = (await box("tr#cp011131")).bottom;
+        assert.ok(bread <= 900, `the first item ends at ${bread}px`);
+
+        await page.locator("tr#cp01148").evaluate((tr) => tr.scrollIntoView());
+        await page.waitForTimeout(100);
+        assert.ok((await box("table.plist")).top < 0, "the list did not scroll");
+        const { top, bottom } = await box(menu);
+        const header = await page.evaluate(() =>
+          parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--masthead-h"))
+        );
+        assert.ok(top >= header && bottom <= 900, `the menu is at ${top}–${bottom}px`);
+
+        // From the middle of one list, an entry opens the next at its head.
+        await page.locator(`${menu} a`, { hasText: "Транспорт и гориво" }).click();
+        await page.waitForTimeout(150);
+        assert.deepEqual(await visibleRows(page), inDivision("CP07"));
+        const next = (await box("table.plist")).top;
+        assert.ok(next >= 0 && next < 900, `the next list opens at ${next}px`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/ceni/",
+      { viewport: { width: 1440, height: 900 } }
+    );
   }
 );
 
@@ -748,7 +872,7 @@ test(
         assert.match(await short.innerText(), /Евростат публикува този ред от/);
       }
       assert.deepEqual(errors, [], errors.join(" | "));
-    }, "/ceni/");
+    }, "/ceni/?g=all");
   }
 );
 
@@ -809,7 +933,9 @@ test(
       assert.equal(file.head["Прочетено на"], ITEMS.as_of);
       assert.equal(file.head["Източник"], ITEMS.source_url);
       assert.equal(file.head["Условия"], REUSE.eurostat.terms);
-      const cp07 = ROWS.find((r) => r.code === "CP07").name.bg;
+      // Its official name, and not the menu's: a citation is looked up.
+      const cp07 = ROWS.find((r) => r.code === "CP07").official.bg;
+      assert.notEqual(cp07, PRICE_NAMES.CP07.bg);
       assert.ok(file.head["Цитиране"].startsWith(`Промяна на цените в България, „${cp07}“`));
       assert.ok(file.head["Цитиране"].endsWith("https://vyarno.bg/ceni/?g=cp07#list"));
       assert.equal(await page.locator("#list").evaluate((el) => el.tagName), "TABLE");
@@ -827,14 +953,26 @@ test(
 
     await withApp(async (page, errors) => {
       await live(page);
+      const daily = await take(page);
+      assert.equal(daily.name, "vyarno-prices-everyday.csv");
+      assert.deepEqual(daily.codes, ["cp00", ...DAILY]);
+      assert.ok(daily.head["Цитиране"].endsWith("https://vyarno.bg/ceni/#list"));
+      // A search from there is over every row, so the file is not the everyday one.
+      await page.fill("#prc-q", "ябълки");
+      assert.equal((await take(page)).name, "vyarno-prices.csv");
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/ceni/");
+
+    await withApp(async (page, errors) => {
+      await live(page);
       const file = await take(page);
       assert.equal(file.name, "vyarno-prices.csv");
       assert.equal(file.codes.length, 1 + ROWS.length);
       assert.equal(file.head.Publisher, "Eurostat");
-      assert.ok(file.head.Attribution.endsWith("https://vyarno.bg/en/ceni/#list"));
+      assert.ok(file.head.Attribution.endsWith("https://vyarno.bg/en/ceni/?g=all#list"));
       assert.equal(file.head.Disclaimer, REUSE.eurostat.disclaimer.en);
       assert.deepEqual(errors, [], errors.join(" | "));
-    }, "/en/ceni/");
+    }, "/en/ceni/?g=all");
   }
 );
 
