@@ -478,6 +478,10 @@ test("the page opens on a worked example that gives way to the first digit", { s
     const limits = lendingLimitsOn(published("mortgage"), sofiaDay(Date.now()));
     assert.equal(loan, Math.round((price * (100 - limits.minDownPaymentPct)) / 100));
     assert.ok(Math.abs((await answer(page)) - annuity(loan, PUBLISHED_RATE, 25)) < 0.006);
+    // A link of digits alone is announced as a number that goes nowhere, and
+    // `verify_render_shell` reads the page with a loan typed, past these.
+    for (const said of await page.locator(".answer a").allInnerTexts())
+      assert.match(said, /\p{L}{3}/u, `a link in the example says only «${said}»`);
     // Pay alone says nothing of a loan nobody asked for, and says what does.
     await page.fill("#crNet", "1500");
     assert.equal(await page.locator(".answer .meter").count(), 0);
@@ -565,6 +569,60 @@ test("a loan too small for whole-euro gridlines still gets its answer", { skip }
       assert.ok(labels.length > 1, `the split chart for ${amount} € has no axis`);
       assert.equal(new Set(labels).size, labels.length, `two gridlines say the same: ${labels}`);
     }
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/credit/");
+});
+
+test("at the edge of every box the answer is one loan, top to bottom", { skip }, async () => {
+  // Typed one after another into one page: a year of a one-year loan is its
+  // first and its last, and drawn as two rows of one key it threw and left the
+  // loan before it standing over the new receipt.
+  await withApp(async (page, errors) => {
+    const cells = page.locator(".answer .receipt tbody td");
+    const agrees = async (years, where) => {
+      const [loan, , , payment] = (await cells.allInnerTexts()).map(figure);
+      const borrow = (await page.locator("#crPayment").count()) > 0;
+      const head = await answer(page);
+      assert.equal(head, borrow ? loan : payment, `${where}: the figure is another loan's`);
+      assert.match(await page.locator(".answer .figure").innerText(), new RegExp(`${years} г`));
+      assert.equal(await page.locator(".split-fig .plot-bar").count(), years, where);
+      const ends = await page.locator(".split-x > span").allInnerTexts();
+      assert.equal(ends.length, Math.min(years, 2), `${where}: ${ends.join(" / ")}`);
+      assert.match(ends.at(-1), new RegExp(`година ${years}\\n`), where);
+      assert.deepEqual(errors, [], `${where}: ${errors.join(" | ")}`);
+    };
+    const type = async (box, value) => page.fill(`#${box}`, value);
+
+    await type("crAmount", "10000");
+    await type("crYears", "2");
+    await agrees(2, "2 years");
+    await type("crYears", "1");
+    await agrees(1, "1 year");
+    // By hand: 10 000 € at 2.43% effective over twelve months.
+    assert.ok(Math.abs((await answer(page)) - annuity(10000, PUBLISHED_RATE, 1)) < 0.006);
+    await type("crRate", "0");
+    await agrees(1, "1 year at 0%");
+    assert.equal(await answer(page), 833.33);
+    await type("crAmount", "0,01");
+    await agrees(1, "a cent");
+    await type("crAmount", "999999999");
+    await agrees(1, "a billion");
+    await type("crYears", "31");
+    await agrees(30, "past the longest term");
+    await type("crYears", "");
+    assert.equal(await page.locator(".answer .figure").count(), 0, "no term, and an answer");
+    await type("crYears", "1");
+    await type("crAmount", "");
+    await agrees(1, "the example over 1 year");
+
+    await page.locator(".ask .side .segbtn").nth(1).click();
+    await agrees(1, "the example, asked how much");
+    await type("crPayment", "300");
+    await agrees(1, "300 € for 1 year at 0%");
+    assert.equal(await answer(page), 3600);
+    await type("crPayment", "");
+    await type("crNet", "0");
+    assert.equal(await page.locator(".answer .figure").count(), 0, "pay of 0 is an example");
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/credit/");
 });

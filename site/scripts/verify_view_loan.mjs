@@ -175,7 +175,8 @@ test("the example gives way to anything in the box, read or not", () => {
   assert.ok(!shown({ amount: NaN }), "an unreadable amount is answered by the example");
   assert.ok(!shown({ ask: "borrow", payment: 300 }));
   assert.ok(!shown({ ask: "borrow", payment: NaN }));
-  assert.ok(!shown({ ask: "borrow", netIncome: 1500 }), "pay answers this question");
+  for (const net of [1500, 0, NaN])
+    assert.ok(!shown({ ask: "borrow", netIncome: net }), `pay of ${net} answers this question`);
   assert.ok(shown({ netIncome: 1500, price: 90000 }), "neither of these is the loan");
   // With no home, no quarter to date it by, or no rate, there is no example.
   assert.equal(loanExample(null, typed({ amount: null })), null);
