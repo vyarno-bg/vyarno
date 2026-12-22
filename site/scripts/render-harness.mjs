@@ -299,6 +299,8 @@ async function newPage(options) {
  *   prerendered and the calculator is not, so the box they ask for is the
  *   element that proves the client ran, and the mark rules out reading the
  *   build's placeholder.
+ * - **`/inflacia/`** — the round sum's answer is prerendered and the box is not,
+ *   so the box is what proves the client ran.
  * - **`/vsichko/`** — the list and its figures are prerendered, so only the
  *   mark proves the payloads arrived, as on `/how/`.
  * - **`/kalendar/`** — prerendered whole and fetching nothing, so the mark is
@@ -331,6 +333,7 @@ const READY_BY_ROUTE = {
     document.querySelector("#app[data-live] main.rentbuy #rbRent") !== null,
   "/ceni/": () => document.querySelector("#app[data-live] main.prices table.plist") !== null,
   "/evropa/": () => document.querySelector("#app[data-live] main.europe #gdp .plot") !== null,
+  "/inflacia/": () => document.querySelector("#app[data-live] main.old #omSum") !== null,
   "/vsichko/": () => document.querySelector("#app[data-live] main.dir") !== null,
   "/kalendar/": () => document.querySelector("#app[data-live] main.cal") !== null,
   "/posetiteli/": () => document.querySelector("#app[data-live] main.visits") !== null,

@@ -30,7 +30,8 @@ point somebody would edit it. Everything else is here.
 | A sixth content page | `site/sdelka/index.html` → `src/Deal.svelte` | the deal-cost cluster: «нотариални такси», «данък при покупка на имот», «данък при продажба на имот». The answer is the reader's, so what is served is a sentence with the costs at €150 000 and the working: each rule with its article, the notary tariff converted to euro row by row, and what the page does not price |
 | A seventh content page | `site/ceni/index.html` → `src/Prices.svelte` | the price-of-one-thing cluster: «колко е поскъпнал хлябът», «цена на тока». Every item Eurostat weights for Bulgaria is a row of one captioned `<table>` in the served HTML, at its own anchor (`#cp01113`) and linking its own Eurostat series; the search and the other orders are the bundle's |
 | An eighth content page | `site/evropa/index.html` → `src/Europe.svelte` | the comparison cluster, «България в ЕС», «минимална заплата в ЕС», «цени в ЕС»: six of Eurostat's measures with every member ranked in the served HTML, each ranking an `<svg role="img">` named with its top, its bottom and Bulgaria's place, and a table at its own anchor (`#prices`, `#min-wage`). `/how/` keeps Bulgaria's own figures and links on to the place each earns |
-| A ninth content page | `site/naem-ili-pokupka/index.html` → `src/RentOrBuy.svelte` | the choice itself, «наем или покупка», «да купя ли жилище или да плащам наем». Both sums are the reader's own, so what is served is what prices and rents did over the last 5, 10 and 15 years, what is counted and what is not |
+| The rent-or-buy page | `site/naem-ili-pokupka/index.html` → `src/RentOrBuy.svelte` | the choice itself, «наем или покупка», «да купя ли жилище или да плащам наем». Both sums are the reader's own, so what is served is what prices and rents did over the last 5, 10 and 15 years, what is counted and what is not |
+| The old-money page | `site/inflacia/index.html` → `src/OldMoney.svelte` | «калкулатор за инфлация», «колко са днес 100 лева от 2005»: what a sum from an earlier year is worth. The answer for a round 100 €, both ways, and a captioned table of every year since 2000 are in the served HTML; the reader's own sum is the bundle's |
 | The directory | `site/vsichko/index.html` → `src/Directory.svelte` | every page in one served list, each city's page included with its price, one tap from every page on a phone. A crawler following links from `/` reaches each city in two hops rather than through the hub's table, and `verify_render_prerender.mjs` fails a built page that neither this list nor `nav.js` reaches |
 | The release calendar | `site/kalendar/index.html` → `src/Calendar.svelte` | «кога излиза инфлацията»: when each figure was last read, its value and the days of a named month the next one usually comes out on, every date the payload's own or a window read off past releases. Served whole, so a crawler gets both lists; whether an entry is late is the one thing left to the reader's clock, and the build never writes it |
 | The visitors page | `site/posetiteli/index.html` → `src/Visits.svelte` | how many people use the site, from the counter when the page opens, so a crawler gets the heading and how it counts and no number. Listed for a reader looking for who is behind the site and whether anyone uses it, and for no query of ours |
@@ -63,6 +64,13 @@ about loans, which is the obligation. What they stop landing on is eight hundred
 words of it. §`#home` is the same stop for the price of a home: Sofia's €/m²
 median with its asking-price caveat, and the link on to `/market/#m2`, which is
 the cross-city table and ranks for it.
+
+**`/` and `/inflacia/` are split the same way.** «Лична инфлация» is the home
+page's, one household's basket against the official figure, and it stays in that
+title. «Калкулатор за инфлация» asks for one sum moved from one year to
+another, which is `/inflacia/` and nothing else, so the phrase stands in that
+page's title alone. It links to `/` for the reader whose question was their own
+basket.
 
 ## A page per city
 

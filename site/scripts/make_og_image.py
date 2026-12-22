@@ -410,6 +410,18 @@ CARDS = (
         "BULGARIA AMONG THE 27",
         "EUROSTAT",
     ),
+    (
+        "og-inflacia.png",
+        STRAPLINE,
+        "КОЛКО СТРУВАТ ОНЕЗИ ПАРИ",
+        "ПО ИНФЛАЦИЯТА НА ЕВРОСТАТ",
+    ),
+    (
+        "og-inflacia.en.png",
+        STRAPLINE_EN,
+        "WHAT PAST MONEY BUYS NOW",
+        "BY EUROSTAT INFLATION",
+    ),
 )
 
 MARGIN = 96

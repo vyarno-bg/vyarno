@@ -478,6 +478,7 @@ function entryShells() {
     "naem-ili-pokupka",
     "ceni",
     "evropa",
+    "inflacia",
     "legal",
     "support",
     "vsichko",

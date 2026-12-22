@@ -90,6 +90,12 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   minimum wage, inflation, unemployment and GDP per head. Each is Bulgaria's
   figure beside Eurostat's own EU figure, with every member ranked from highest
   to lowest and the ones with no figure named. The ranks are ours.
+- https://vyarno.bg/inflacia/ — an inflation calculator for a sum of money: what
+  cost it at the end of any year since 2000 and what that costs in the latest
+  month, both ways, by Eurostat's all-items index for Bulgaria, with a table of
+  every year. Beside it, for the same year and now: the average gross pay, the
+  asking price of a square metre by city, and what one euro of bread and
+  cereals or of car fuel has become. Past prices only, never a forecast.
 - https://vyarno.bg/legal/ — terms of use, privacy, the provider's identity
   under ЗЕТ чл. 4, and each upstream's own licence wording.
 - https://vyarno.bg/support/ — who pays for the project. It is free for
@@ -115,6 +121,7 @@ hreflang alternate, so quote whichever you read and cite its own URL.
 - https://vyarno.bg/en/naem-ili-pokupka/ — renting or buying, in English
 - https://vyarno.bg/en/ceni/ — every item's price change, in English
 - https://vyarno.bg/en/evropa/ — Bulgaria among the 27, in English
+- https://vyarno.bg/en/inflacia/ — what past money is worth today, in English
 - https://vyarno.bg/en/legal/ — terms, privacy and the sources, in English
 - https://vyarno.bg/en/support/ — who pays for the project, in English
 - https://vyarno.bg/en/vsichko/ — every page on one page, in English

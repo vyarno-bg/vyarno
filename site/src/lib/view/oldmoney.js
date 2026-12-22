@@ -13,7 +13,7 @@
 import { BGN_PER_EUR } from "../deal-law.js";
 import { number, periodLong, yearText } from "../format.js";
 import { cashErosion, eurToBgn, metresOfPay, rateFor, worthNow } from "../mirror.js";
-import { t } from "../content.js";
+import { COPY, t } from "../content.js";
 import { cityIn } from "./city.js";
 import { nationalQuarter, nationalRow } from "./country.js";
 import { SOFIA_CITY_CODE } from "./region.js";
@@ -246,27 +246,27 @@ export function oldMoneyShare(headline, year) {
  * The line that goes with it: the round sum, the pay in square metres where
  * both ends are published, and the address that opens on the same year.
  *
- * @param {{share: object, remembered: object, copy: object, lang: "bg"|"en"}} args
+ * @param {{share: object, remembered: object, lang: "bg"|"en"}} args
  */
-export function oldMoneyMessage({ share, remembered, copy, lang }) {
+export function oldMoneyMessage({ share, remembered, lang }) {
   const lines = [
-    t(copy.omSay, lang, {
+    t(COPY.omSay, lang, {
       sum: share.sum,
       y: yearText(share.year),
       now: number(share.now, 0, lang),
       m: periodLong(share.month, lang),
     }),
   ];
-  const metres = metresLine({ remembered, year: share.year, copy, lang });
+  const metres = metresLine({ remembered, year: share.year, lang });
   if (metres) lines.push(metres);
   return `${lines.join(" ")} ${yearLink(share.year, lang)}`;
 }
 
 /** «През 2005 г. с една средна заплата се купуваше …», or "" with an end missing. */
-export function metresLine({ remembered, year, copy, lang }) {
+export function metresLine({ remembered, year, lang }) {
   const { metres, home } = remembered;
   if (!positive(metres?.then) || !positive(metres?.now)) return "";
-  return t(copy.omMetres, lang, {
+  return t(COPY.omMetres, lang, {
     y: yearText(year),
     then: number(metres.then, 2, lang),
     now: number(metres.now, 2, lang),

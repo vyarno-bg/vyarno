@@ -295,6 +295,45 @@ Three limits, and each is a sentence the page must not grow:
   over the same twelve months, which invariant 2 says can differ in the last
   digit. Each still matches its own verify link.
 
+## What a sum from an earlier year is worth
+
+`/inflacia/` takes a sum and a year and answers both ways:
+
+```
+now  = sum × (1 + r/100)                                  ← mirror.js#worthNow
+then = sum / (1 + r/100)                                  ← mirror.js#cashErosion
+r    = latest_index / index_by_year[year] − 1, as a %     ← mirror.js#rateFor
+```
+
+**`r` is the savings card's figure and not a second one.** Both read
+`hicp_headline.json`'s TOTAL index through `rateFor`, a December against the
+newest month, so 2020 reads the same change on the two pages
+(`verify_view_oldmoney.mjs`). That is also why a year here is its December and
+never its yearly average: the average would answer "what did the year's prices
+come to", and would put another number under the same year. The page says which
+two months it compared in one sentence under the answer.
+
+- **The first year is 2000.** The index reaches back to 1996, and
+  `HEADLINE_SINCE_YEAR` (`docs/sources/eurostat.md`) stops it at the first
+  whole year after 5 July 1999, when 1,000 leva became one. Before that date the
+  reader's own memory of the sum is in another unit, and the 1997 inflation
+  would turn a wrong guess about it into an answer a thousand times off.
+- **The last year is the December before the newest month's year.** That year's
+  own December is "now" when it exists, and a sum from now to now is no answer.
+- **Leva stand beside a sum from 2025 or earlier**, at the fixed 1.95583
+  (`mirror.js#eurToBgn`), as what a reader remembers the sum in. Nothing is
+  worked out in them, and a year paid in euro prints none.
+- **Pay then is on two measures of Eurostat's before НСИ's.** `earn_gr_nace` to
+  2007 and `earn_nt_net` to 2019, a year over twelve, then НСИ's own quarter
+  from 2020, the same quarter as the newest so a season is not read as a raise.
+  The disclosure names all three. The test holds the years on both sides of a
+  change of measure to a step a real year could make.
+- **Bread and fuel are what 1 € has become, never a price.** No publisher has a
+  price for them back to 2000 that we hold, so the row starts from the euro and
+  not from a loaf.
+- **What is sent is worked for a round 100 €.** `view/oldmoney.js#oldMoneyShare`
+  has no parameter for the reader's sum.
+
 ## The user's own basket
 
 The personal number is the same weighted average with two refinements
@@ -1638,6 +1677,7 @@ formulas with the article behind each, and the calculations of НОИ's own that
 | a typed rate is worked as a contract's, the published one as effective | `view/loan.js#loanRate` returns the rate with its kind and `loanPanel` takes the two whole, so no annuity call gets one without the other (`verify_view_loan.mjs`) |
 | savings erosion is since-2020, not the user's rate | `view/results.js#savingsSince2020` takes the payloads, not a rate |
 | the savings card deflates by Eurostat's own all-items index | `view/results.js#savingsSince2020` prefers `hicp_headline.json`'s TOTAL index and returns `basis` |
+| a sum from an earlier year moves by the savings card's rate | `view/oldmoney.js#oldMoney` goes through `mirror.js#rateFor` on the same payload; `verify_view_oldmoney.mjs` holds the two to one figure at 2020 |
 | a since-anchor's average basket is named by its weights, beside Eurostat's own figure for the window | `view/results.js#averageBasketSince` returns `reweighted` and the all-items change with its link, or no figure where the link could not return it |
 | the loan is bounded by regulation | `mortgagePanel` reads `lending_limits`; it does not accept a down payment |
 | the side of the line is read off the share as printed | `view/results.js#lineVerdict` returns the shown percent with its side; `mortgagePanel`'s `capVerdict` and `rentVerdict` are the only verdicts either row reads |

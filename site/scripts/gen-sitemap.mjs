@@ -174,6 +174,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const rentBuy = dataLastmod("rentbuy", byKey);
   const prices = dataLastmod("prices", byKey);
   const europe = dataLastmod("europe", byKey);
+  const oldmoney = dataLastmod("oldmoney", byKey);
   const directory = dataLastmod("directory", byKey);
   const calendar = dataLastmod("calendar", byKey);
   const pages = [
@@ -187,6 +188,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { loc: "/naem-ili-pokupka/", lastmod: rentBuy, changefreq: "monthly" },
     { loc: "/ceni/", lastmod: prices, changefreq: "monthly" },
     { loc: "/evropa/", lastmod: europe, changefreq: "monthly" },
+    { loc: "/inflacia/", lastmod: oldmoney, changefreq: "monthly" },
     { loc: "/legal/", lastmod: LEGAL_LASTMOD, changefreq: "yearly" },
     { loc: "/support/", changefreq: "yearly" },
     { loc: "/vsichko/", lastmod: directory, changefreq: "monthly" },
@@ -202,6 +204,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { loc: "/en/naem-ili-pokupka/", lastmod: rentBuy, changefreq: "monthly" },
     { loc: "/en/ceni/", lastmod: prices, changefreq: "monthly" },
     { loc: "/en/evropa/", lastmod: europe, changefreq: "monthly" },
+    { loc: "/en/inflacia/", lastmod: oldmoney, changefreq: "monthly" },
     { loc: "/en/legal/", lastmod: LEGAL_LASTMOD, changefreq: "yearly" },
     { loc: "/en/support/", changefreq: "yearly" },
     { loc: "/en/vsichko/", lastmod: directory, changefreq: "monthly" },
@@ -216,6 +219,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       `home ${home ?? "omitted"}, market ${market ?? "omitted"}, credit ${credit ?? "omitted"}, ` +
       `salary ${salary ?? "omitted"}, benefits ${benefits ?? "omitted"}, deal ${deal ?? "omitted"}, ` +
       `rent or buy ${rentBuy ?? "omitted"}, prices ${prices ?? "omitted"}, ` +
-      `europe ${europe ?? "omitted"}, directory ${directory ?? "omitted"}, calendar ${calendar ?? "omitted"}`
+      `europe ${europe ?? "omitted"}, oldmoney ${oldmoney ?? "omitted"}, directory ${directory ?? "omitted"}, calendar ${calendar ?? "omitted"}`
   );
 }

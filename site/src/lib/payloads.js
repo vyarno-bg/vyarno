@@ -86,8 +86,8 @@ function newestPayrollYear(p) {
  *                 nobody sees. `/legal/` and `/support/` name no payload at all
  *                 and fetch nothing, which is why they are absent from every
  *                 row rather than present with an empty list. `directory` is
- *                 `/vsichko/`, and `menu` is the masthead's two panels,
- *                 which fetch their four on the first open: each carries a
+ *                 `/vsichko/`, and `menu` is the masthead's panels,
+ *                 which fetch theirs on the first open: each carries a
  *                 tool's figure (`view/nav.js`).
  * - `cadenceDays` how long after a refresh a newer upstream figure is expected.
  *                 Past it the row is "due"; past 1.5× it is "overdue" and the
@@ -125,7 +125,7 @@ export const PAYLOADS = Object.freeze(
       // «Цени»'s tile reads its index since the euro, the figure `/ceni/` prints
       // first, rather than fetch that page's payload for one row
       // (`view/prices.js#sinceEuro`).
-      pages: ["home", "directory"],
+      pages: ["home", "directory", "menu", "oldmoney"],
       // Eurostat's HICP release is monthly, mid-month, not pinned to a date.
       cadenceDays: 31,
       name: { bg: "Официална инфлация", en: "Official inflation" },
@@ -233,7 +233,7 @@ export const PAYLOADS = Object.freeze(
       // dwelling transaction expressed in years of pay is Eurostat's figure over
       // НСИ's, joined in the browser because neither published file may carry
       // the other's number. `/salary/` prints every row.
-      pages: ["home", "market", "salary"],
+      pages: ["home", "market", "salary", "oldmoney"],
       // The same НСИ quarterly release as `regionSalary` — one publisher, two
       // cuts of the same labour statistic, so they go stale together.
       cadenceDays: 92,
@@ -303,7 +303,7 @@ export const PAYLOADS = Object.freeze(
       // `/market/` reads the `historical` blocks the calculator never opens:
       // one median per year per city, which is the price half of the cross-city
       // years-of-pay table.
-      pages: ["home", "market", "city", "directory", "menu"],
+      pages: ["home", "market", "city", "directory", "menu", "oldmoney"],
       // imot.bg publishes no release calendar, so this is our own refresh
       // expectation rather than a schedule anyone promised us. A quarter,
       // because a €/m² average moves slowly enough that a month's lag is not a
@@ -518,7 +518,7 @@ export const PAYLOADS = Object.freeze(
       file: "eu_compare",
       // `/vsichko/`'s row and the masthead's «Числата» quote its price level
       // (`view/nav.js`).
-      pages: ["europe", "directory", "menu"],
+      pages: ["europe", "directory", "menu", "oldmoney"],
       // Six cubes on four clocks, and the inflation rate is monthly: a month
       // without a new figure in any of them is a refresh that did not run.
       cadenceDays: 31,

@@ -40,6 +40,7 @@ const PAGES = [
   ["/naem-ili-pokupka/", "housing", "rentbuy", "housing"],
   ["/sdelka/", "housing", "deal", "housing"],
   ["/credit/", "housing", "credit", "housing"],
+  ["/inflacia/", "all", null, null],
   ["/how/", "all", null, "numbers"],
   ["/evropa/", "all", null, "numbers"],
   ["/kalendar/", "all", null, "numbers"],
