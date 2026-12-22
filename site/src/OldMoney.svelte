@@ -132,6 +132,7 @@
   /**
    * A tap or a sideways drag on the picture picks the year under it. Not on the
    * way down: a thumb that starts a scroll on the bars would change the answer.
+   * The list above is the same choice by keyboard, so the picture is no tab stop.
    */
   function picks(node) {
     let from = null;
@@ -291,24 +292,6 @@
               <span class="plot-tick" style="top:{tickAt(v, chart.axis)}%">{euro(v, $lang)}</span>
             {/each}
           </div>
-          {#if !prerender}
-            <!-- The picture is this control's face: the arrows move the year for
-                 a reader with no pointer, and `picks` below is the pointer's half. -->
-            <input
-              class="slide"
-              type="range"
-              min="0"
-              max={chart.n - 1}
-              step="1"
-              value={chart.at}
-              oninput={(e) => (picked = chart.bars[e.currentTarget.valueAsNumber].year)}
-              aria-label={t(COPY.omYearK, $lang)}
-              aria-valuetext={t(COPY.omPathAt, $lang, {
-                y: yearText(year),
-                v: euro(chart.value, $lang),
-              })}
-            />
-          {/if}
           <svg class="pane" viewBox="0 0 {W} {H}" role="img" aria-labelledby="omPath" use:picks>
             {#each chart.axis.values as v (v)}
               <line
@@ -487,7 +470,7 @@
           <li>
             <span class="l-bg">
               <b>Цените.</b> Евростат следи всеки месец колко струва това, което купуват
-              домакинствата в България. За декември {yearText(year)} г. числото им е {index(
+              домакинствата в България. За декември {yearText(year)} г. числото му е {index(
                 headline.index_by_year[year],
                 "bg"
               )}, за {periodLong(shown.month, "bg")} е {index(headline.latest_index.value, "bg")}.
@@ -497,7 +480,7 @@
             </span>
             <span class="l-en">
               <b>Prices.</b> Every month Eurostat follows the cost of what households in Bulgaria
-              buy. Their figure for December {yearText(year)} is {index(
+              buy. Its figure for December {yearText(year)} is {index(
                 headline.index_by_year[year],
                 "en"
               )}, and for {periodLong(shown.month, "en")} it is {index(
@@ -543,13 +526,12 @@
           </li>
           <li>
             <span class="l-bg">
-              <b>Хлябът и горивото.</b> Никой не публикува колко е струвал един хляб през {yearText(
-                year
-              )} г. Знае се само колко е поскъпнал, затова тръгваме от 1&nbsp;€.
+              <b>Хлябът и горивото.</b> Официална цена на един хляб за {yearText(year)} г. нямаме. Знаем
+              колко е поскъпнал, затова тръгваме от 1&nbsp;€.
             </span>
             <span class="l-en">
-              <b>Bread and fuel.</b> Nobody publishes what a loaf cost in {yearText(year)}. What is
-              known is how much more it costs now, so we start from €1.
+              <b>Bread and fuel.</b> We have no official price of a loaf for {yearText(year)}. We
+              know how much more it costs now, so we start from €1.
             </span>
           </li>
         </ul>
@@ -683,18 +665,6 @@
   .stem {
     stroke: var(--ink);
     vector-effect: non-scaling-stroke;
-  }
-  .slide {
-    grid-area: 1 / 2;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .slide:focus-visible + .pane {
-    outline: 2px solid var(--real);
-    outline-offset: 4px;
   }
   .over {
     grid-area: 1 / 2;
@@ -914,7 +884,7 @@
     margin: 3px 0 6px;
   }
   .box {
-    height: 42px;
+    height: 44px;
   }
   .nojs {
     grid-column: 1 / -1;

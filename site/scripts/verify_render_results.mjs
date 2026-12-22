@@ -525,13 +525,14 @@ test("every sentence that asks for a figure lands on the box it names", { skip }
   // Assert the focus, never the distance: a check gated on a minimum gap turns
   // itself off the moment the page gets shorter. The home row is ticked with
   // no област, which is its own ask, and every route is walked in each state.
-  // `/sdelka/` asks once, where its receipt will be, until there is a price,
-  // and `/ceni/` only once a search has found nothing, for another word.
-  // `/salary/` opens on an example and asks for nothing, so it has none to walk.
-  const FIELD = { "/": "#inSalary", "/sdelka/": "#dealPrice" };
+  // `/salary/` and `/sdelka/` ask once, beside the example each opens on, until
+  // there is a figure of the reader's.
+  // `/ceni/` asks only once a search has found nothing, for another word.
+  const FIELD = { "/": "#inSalary", "/salary/": "#salPay", "/sdelka/": "#dealPrice" };
   for (const [path, viewport] of [
     ["/", { width: 360, height: 740 }],
     ["/", { width: 1440, height: 900 }],
+    ["/salary/", { width: 360, height: 740 }],
     ["/sdelka/", { width: 360, height: 740 }],
     ["/ceni/", { width: 360, height: 740 }],
   ]) {
