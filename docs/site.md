@@ -304,6 +304,7 @@ site/
         ├── fragment.js   # the section a URL names, kept across the swap
         ├── scrollCue.js  # a table's edge fade where there is no scroll timeline
         ├── typing.js     # the answer kept over a phone's keyboard
+        ├── keep-served.js  # the served page back, if ours cannot be drawn
         ├── print.js      # print.css, and which link prints a repeated address
         ├── legal.js      # the four legal documents + the ЗЕТ чл. 4 identity
         ├── legal-nav.js  # contact addresses + document names (every page)

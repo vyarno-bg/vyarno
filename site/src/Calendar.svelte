@@ -324,8 +324,8 @@
     display: inline-block;
     margin-top: 6px;
     padding: 2px 10px;
-    border: 1px solid var(--real);
-    border-radius: var(--radius-pill);
+    /* No edge and square corners: a pill with one is the filter above, pressed. */
+    border-radius: var(--radius);
     background: var(--real-soft);
     color: var(--real-ink);
     font-size: var(--fs-small);
@@ -334,7 +334,6 @@
   /* `DataLate`'s colours, so a late entry reads as the same news the pages
      raise for a late figure. */
   .flag {
-    border-color: var(--erode);
     background: var(--erode-soft);
     color: var(--erode-ink);
   }

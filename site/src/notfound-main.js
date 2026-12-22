@@ -14,6 +14,7 @@
  */
 import "./lib/tokens.css";
 import "./lib/print.js";
+import "./lib/keep-served.js";
 import { mount } from "svelte";
 import NotFound from "./NotFound.svelte";
 import { startAnalytics } from "./lib/analytics.js";

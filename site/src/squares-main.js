@@ -13,6 +13,7 @@ import "./lib/card.css";
 import "./lib/desk.css";
 import "./lib/disclosure.css";
 import "./lib/print.js";
+import "./lib/keep-served.js";
 import { mount } from "svelte";
 import Squares from "./Squares.svelte";
 import { loadAll } from "./lib/data.js";

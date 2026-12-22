@@ -389,6 +389,7 @@
             max={HOME_SIZES.max}
             step={HOME_SIZES.step}
             value={m2}
+            aria-label={t(COPY.cityM2Name, $lang)}
             aria-valuetext={size(m2)}
             style="--f:{((m2 - HOME_SIZES.min) / (HOME_SIZES.max - HOME_SIZES.min)) * 100}%"
             oninput={(e) => (m2 = Number(e.currentTarget.value))}

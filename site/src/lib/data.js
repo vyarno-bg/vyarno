@@ -32,8 +32,34 @@ export const payloadUrl = (name) => `${BASE}/${name}.json`;
  */
 export const FETCH_TIMEOUT_MS = 15_000;
 
+/** Before a server that answered with its own error is asked again. */
+const RETRY_AFTER_MS = 600;
+
+/**
+ * One payload, asked for twice at most, or null.
+ *
+ * A file that never arrived is taken from the browser's own copy, whatever its
+ * age: the figures carry their dates, so an older one says so, and a missing
+ * one costs the reader the card. A server's own error passes in a moment. A
+ * 404 and a file that is not JSON are the same the second time.
+ */
 async function fetchJson(name, timeoutMs) {
-  const url = payloadUrl(name);
+  const first = await ask(name, timeoutMs, { cache: "no-cache" });
+  if (first.body !== undefined) return first.body;
+  let again = null;
+  if (first.status >= 500) {
+    await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
+    again = await ask(name, timeoutMs, { cache: "no-cache" });
+  } else if (first.lost) {
+    again = await ask(name, timeoutMs, { cache: "only-if-cached", mode: "same-origin" });
+  }
+  if (again?.body !== undefined) return again.body;
+  console.warn(`[vyarno] ${name}.json: ${first.why}`);
+  return null;
+}
+
+/** @returns {Promise<{body?: object, status?: number, lost?: boolean, why?: string}>} */
+async function ask(name, timeoutMs, how) {
   // A controller and a timer rather than `AbortSignal.timeout`, which Safari
   // before 16 lacks: there it would throw inside the `try` and every payload
   // would come back null.
@@ -44,16 +70,12 @@ async function fetchJson(name, timeoutMs) {
     // for (`payloadUrl`). The default mode and credentials are what the
     // preload's `crossorigin` gives it; changing either here makes them two
     // requests, and every payload downloads twice.
-    const res = await fetch(url, { cache: "no-cache", signal: abort.signal });
-    if (!res.ok) {
-      console.warn(`[vyarno] ${name}.json: HTTP ${res.status}`);
-      return null;
-    }
-    return await res.json();
+    const res = await fetch(payloadUrl(name), { ...how, signal: abort.signal });
+    if (!res.ok) return { status: res.status, why: `HTTP ${res.status}` };
+    return { body: await res.json() };
   } catch (e) {
-    const why = abort.signal.aborted ? `no answer within ${timeoutMs / 1000} s` : e.message;
-    console.warn(`[vyarno] ${name}.json: ${why}`);
-    return null;
+    if (abort.signal.aborted) return { lost: true, why: `no answer within ${timeoutMs / 1000} s` };
+    return { lost: !(e instanceof SyntaxError), why: e.message };
   } finally {
     clearTimeout(timer);
   }

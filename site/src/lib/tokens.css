@@ -645,6 +645,9 @@ a {
 :focus-visible {
   outline: 2px solid var(--real);
   outline-offset: 2px;
+  /* Tabbing backwards parks a control at the window's top edge, under the bars
+     stuck there. A page's own landing margin, being more specific, stands. */
+  scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
 }
 
 /* Reduced motion */

@@ -159,6 +159,8 @@
   a[href^="http"]::after {
     content: attr(href);
     display: block;
+    /* On a screen this pseudo-element is `.tap`'s hit area, laid over the link. */
+    position: static !important;
     font-family: var(--mono);
     font-size: var(--fs-micro);
     font-weight: 400;
@@ -167,6 +169,15 @@
     text-transform: none;
     color: var(--muted);
     word-break: break-all;
+  }
+  /* A glyph a thumb wide holds no address, and the method's table links the
+     same query in a column that does. */
+  .vlink {
+    display: none !important;
+  }
+  table td.lnk,
+  table td.lnk > a {
+    width: auto !important;
   }
   /* Printed once, the first time the sheet carries it (`print.js`). */
   a[data-cited]::after {

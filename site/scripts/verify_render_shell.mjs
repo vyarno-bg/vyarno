@@ -2459,6 +2459,68 @@ test("a page asks for each of its payloads once, from its head", { skip }, async
   }
 });
 
+test("a page that cannot be drawn over leaves the served one standing", { skip }, async () => {
+  // Every entry empties `#app` and then mounts, so a browser without one method
+  // the page calls was shown a blank page in place of a whole one. The method
+  // taken away here is the one every component starts with.
+  const paths = [...new Set(Object.keys(READY).filter((path) => !path.startsWith("/en/")))];
+  await withApp(async (page) => {
+    await page.addInitScript(() => {
+      Node.prototype.cloneNode = document.importNode = () => {
+        throw new TypeError("not in this browser");
+      };
+    });
+    for (const path of paths) {
+      const threw = page.waitForEvent("pageerror");
+      await page.goto(new URL(path, page.url()).href, { waitUntil: "domcontentloaded" });
+      await threw;
+      const said = (await page.locator("#app").innerText()).trim();
+      assert.ok(said.length > 200, `${path} went blank: «${said}»`);
+    }
+  }, "/legal/");
+});
+
+test("a city's page without its prices keeps the served ones", { skip }, async () => {
+  // Drawn without the file it said there is no such city, over a page that had
+  // the city's figures and the day they are from.
+  await withApp(async (page) => {
+    await page.route("**/city_price.json*", (route) => route.abort());
+    const lost = page.waitForEvent("console", (m) => m.text().includes("city_price"));
+    await page.goto(new URL("/market/varna/", page.url()).href, { waitUntil: "domcontentloaded" });
+    await lost;
+    await page.waitForLoadState("networkidle");
+    assert.match(await page.locator("h1").innerText(), /Варна/);
+    assert.match(await page.locator("#app").innerText(), /€/);
+  }, "/legal/");
+});
+
+test("a control reached backwards is not left under the masthead", { skip }, async () => {
+  // Tabbing back up, the browser parks each control at the window's top edge,
+  // where the bars that stay stuck cover it: the ring is drawn and nobody sees it.
+  for (const path of ["/credit/", "/market/varna/", "/ceni/"]) {
+    await withApp(
+      async (page) => {
+        await page.waitForSelector("#app[data-live]", { state: "attached" });
+        await page.locator("footer a").first().focus();
+        for (let i = 0; i < 25; i++) {
+          await page.keyboard.press("Shift+Tab");
+          const under = await page.evaluate(() => {
+            const el = document.activeElement;
+            if (!el || el === document.body || el.closest("header.site, nav")) return null;
+            const box = el.getClientRects()[0];
+            const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+            const over = document.elementFromPoint(x, y);
+            return over?.closest("header.site") ? el.innerText || el.id : null;
+          });
+          assert.equal(under, null, `${path}: focus is under the masthead`);
+        }
+      },
+      path,
+      { reducedMotion: "reduce" }
+    );
+  }
+});
+
 test.after(shutdown);
 
 test(

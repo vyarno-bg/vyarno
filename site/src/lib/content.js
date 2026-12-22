@@ -2807,6 +2807,10 @@ export const COPY = {
   // titles. `{in}` is «във Варна» / "in Varna"; the year and the figures are the
   // payload's, filled at build, so the description is dated by the same snapshot.
   // `{year}` brings its own leading space and is empty for a page with no date.
+  cityM2Name: {
+    bg: "Жилище от колко квадратни метра",
+    en: "A home of how many square metres",
+  },
   cityTitle: {
     bg: "Цени на имоти {in}{year}: цена на кв. м | Вярно",
     en: "Property prices {in}{year}: price per m² | Vyarno",

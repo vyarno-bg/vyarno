@@ -8,6 +8,7 @@
 import "./lib/tokens.css";
 import "./lib/desk.css";
 import "./lib/print.js";
+import "./lib/keep-served.js";
 import { mount } from "svelte";
 import Calendar from "./Calendar.svelte";
 import { startAnalytics } from "./lib/analytics.js";
