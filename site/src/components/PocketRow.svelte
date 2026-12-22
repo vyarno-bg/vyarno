@@ -5,7 +5,7 @@
    * is in".
    */
   import { lang } from "../lib/stores.js";
-  import { integer, percentSigned } from "../lib/format.js";
+  import { integer, number, percentSigned } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
   import { pocketVerdictState } from "../lib/view/results.js";
   import JumpTo, { raiseFieldId } from "./JumpTo.svelte";
@@ -13,6 +13,7 @@
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
 
+  const fmt = (x, d = 1) => number(x, d, $lang);
   const fmt0 = (x) => integer(x, $lang);
   const signedPct = (x, d = 1) => percentSigned(x, d, $lang);
 
@@ -55,23 +56,11 @@
       .join(" · ");
   }
 
-  // Which sentence the row tells. The STATE is decided in `view/results.js`,
-  // where a
-  // unit test can reach it and where the answer block at the top of the card
-  // reads the same one — two ladders of thresholds a screen apart drift, and
-  // they drift silently, the summary calling a raise ahead while the row calls
-  // it level over a number that has not moved. Choosing the WORDS stays here,
-  // because the calculator layer does not import COPY.
-  //
-  // All seven states get their own sentence, and the three insides of the ±1 pp
-  // dead zone are three of them: one verdict calling all three «точно» is false
-  // precision beside a signed figure the reader can read.
-  // The table holds the COPY entries themselves rather than their names. A
-  // table of key strings looks equivalent and is not: `verify_copy.mjs` finds
-  // a rendered sentence by looking for `COPY.<key>` in the source, so a
-  // sentence reached only through a string literal reads to it as one nothing
-  // renders — and the check that every one of the seven states still has a
-  // sentence goes green over a row that has lost them all.
+  // The STATE is decided in `view/results.js`, where a unit test reaches it;
+  // the words are picked here. The three insides of the ±1 pp dead zone get a
+  // sentence each: one verdict calling all three «точно» is false precision
+  // beside a signed figure. The table holds the COPY entries and not their
+  // names, because `verify_copy.mjs` finds a rendered sentence by `COPY.<key>`.
   const VERDICT = {
     ahead: COPY.pocketOk,
     behind: COPY.pocketBad,
@@ -86,12 +75,13 @@
   };
   const pocketVerdict = $derived(VERDICT[pocketVerdictState(calc.raise, calc.pocket)]);
 
-  // The ask speaks only when all three hold: the reader replaced the €900
-  // placeholder, they said what they were given, and the shortfall rounds to at
-  // least a euro on the contract. The first is P7 — «€2 738 бруто вместо
-  // €2 706» is a claim about somebody's own contract, and about our
-  // placeholder's until they type. The third is `hasLeftover`'s rule: a row
-  // announcing a €0 ask is noise on every pay packet that happens to keep up.
+  // A euro amount here is about the reader's own pay, so it waits for one (P7);
+  // the per cent stands on the raise alone.
+  const money = $derived(calc.earnersDirty && calc.pocketEur !== 0);
+
+  // The ask speaks only when all three hold: there is a pay of theirs, they
+  // said what they were given, and the shortfall rounds to at least a euro on
+  // the contract: «€0 повече» is noise on every pay packet that keeps up.
   const standStillAsk = $derived(
     calc.earnersDirty && calc.raiseDirty && (calc.standStill?.grossGap ?? 0) >= 1
   );
@@ -103,77 +93,72 @@
   });
 </script>
 
-<!-- POCKET -->
+<!-- Nothing typed is not nothing to say: the raise that would have kept up is
+     the reader's own rate, and it is what a raise gets compared with. No label
+     and no «—» over it, since there is no figure of theirs yet. -->
 <div class="r-row">
-  <div class="rr-top">
-    <span class="rr-k">
-      <span class="l-bg">{COPY.pocket.bg}</span><span class="l-en">{COPY.pocket.en}</span>
-    </span>
-    <span
-      class="rr-v mono"
-      style="color: {!calc.raiseDirty || !Number.isFinite(calc.raise)
-        ? 'var(--ink-2)'
-        : calc.pocket >= 1
-          ? 'var(--real-ink)'
-          : calc.pocket <= -1
-            ? 'var(--erode)'
-            : 'var(--ink)'}"
-    >
-      {signedPct(calc.pocket)}
-    </span>
-  </div>
-  <div class="rr-t">
-    {#if !Number.isFinite(calc.raise)}
-      <!-- With several incomes the row names WHICH one is still missing. A
-           percentage computed over the earners who happen to have answered,
-           printed beside a prompt asking the rest to answer, is a figure about
-           part of a household presented as the household's — so the row waits
-           and says who it is waiting for. -->
-      {#if calc.hasHousehold && calc.missingRaises.length}
+  {#if !Number.isFinite(calc.raise)}
+    <div class="rr-t">
+      <span class="l-bg">{@html t(COPY.pocketNeed, "bg", { r: fmt(Math.max(0, calc.pi)) })}</span>
+      <span class="l-en">{@html t(COPY.pocketNeed, "en", { r: fmt(Math.max(0, calc.pi)) })}</span>
+      <!-- With several incomes the row says WHOSE raise is still missing: a
+           figure over the earners who happen to have answered is about part of
+           a household and reads as all of it. -->
+      {#if calc.hasHousehold && calc.missingRaises.length && calc.raiseDirty}
         <JumpTo to={raiseFieldId(calc.missingRaises[0].index)}>
           <span class="l-bg">{missingSentence("bg")}</span>
           <span class="l-en">{missingSentence("en")}</span>
         </JumpTo>
-      {:else}
-        <JumpTo to={raiseFieldId(0)}>
-          <span class="l-bg">
-            Въведи колко ти вдигнаха заплатата. Без това число не може да се сметне дали изпреварваш
-            цените си.
-          </span>
-          <span class="l-en">
-            Enter your pay raise. Without it there is no way to tell whether you are outrunning your
-            prices.
-          </span>
-        </JumpTo>
       {/if}
-    {:else}
+    </div>
+  {:else}
+    <div class="rr-top">
+      <span class="rr-k">
+        <span class="l-bg">{COPY.pocket.bg}</span><span class="l-en">{COPY.pocket.en}</span>
+      </span>
+      <span
+        class="rr-v mono"
+        style="color: {calc.pocket >= 1
+          ? 'var(--real-ink)'
+          : calc.pocket <= -1
+            ? 'var(--erode)'
+            : 'var(--ink)'}"
+      >
+        {signedPct(calc.pocket)}
+      </span>
+    </div>
+    <div class="rr-t">
       <span class="l-bg">
-        {COPY.pocketTakeHome.bg}{calc.hasHousehold ? ` (${COPY.pocketCombined.bg})` : ""}:
-        <span class="b">{signedPct(calc.raise)}</span>{contractNote("bg")} · цените ти:
-        <span class="b">{signedPct(calc.pi)}</span>.<br
-        />{pocketVerdict.bg}{#if calc.pocketEur !== 0}&nbsp;{@html t(
+        {pocketVerdict.bg}{#if money}&nbsp;{@html t(
             calc.pocketEur > 0 ? COPY.pocketMoneyUp : COPY.pocketMoneyDn,
             "bg",
             { m: fmt0(Math.abs(calc.pocketEur)) }
           )}{/if}
       </span>
       <span class="l-en">
-        {COPY.pocketTakeHome.en}{calc.hasHousehold ? ` (${COPY.pocketCombined.en})` : ""}:
-        <span class="b">{signedPct(calc.raise)}</span>{contractNote("en")} · your prices:
-        <span class="b">{signedPct(calc.pi)}</span>.<br
-        />{pocketVerdict.en}{#if calc.pocketEur !== 0}&nbsp;{@html t(
+        {pocketVerdict.en}{#if money}&nbsp;{@html t(
             calc.pocketEur > 0 ? COPY.pocketMoneyUp : COPY.pocketMoneyDn,
             "en",
             { m: fmt0(Math.abs(calc.pocketEur)) }
           )}{/if}
       </span>
-    {/if}
-  </div>
-  <!-- The combined figure is not one of the numbers the reader typed — it is
-       weighted by what each earner was paid BEFORE, so it does not equal the
-       average of the fields either. Showing the parts is what makes it
-       checkable rather than merely stated, so it stays where the figure is
-       rather than going behind the disclosure below. -->
+    </div>
+    <div class="rr-t">
+      <span class="l-bg">
+        {COPY.pocketTakeHome.bg}{calc.hasHousehold ? ` (${COPY.pocketCombined.bg})` : ""}:
+        <span class="b">{signedPct(calc.raise)}</span>{contractNote("bg")} · {COPY.pocketPrices.bg}:
+        <span class="b">{signedPct(calc.pi)}</span>
+      </span>
+      <span class="l-en">
+        {COPY.pocketTakeHome.en}{calc.hasHousehold ? ` (${COPY.pocketCombined.en})` : ""}:
+        <span class="b">{signedPct(calc.raise)}</span>{contractNote("en")} · {COPY.pocketPrices.en}:
+        <span class="b">{signedPct(calc.pi)}</span>
+      </span>
+    </div>
+  {/if}
+  <!-- The combined figure is weighted by what each earner was paid BEFORE, so
+       it is not the average of the boxes. The parts are what make it
+       checkable, so they stay where the figure is. -->
   {#if calc.hasHousehold && Number.isFinite(calc.raise)}
     <div class="rr-note">
       <span class="l-bg">{parts("bg")}</span>
@@ -181,17 +166,8 @@
     </div>
   {/if}
   {#if standStillAsk}
-    <!-- What it would have taken, and it is a second finding rather than the
-         working behind the first: the row above says the reader is €56 short,
-         this says what closing that costs on the contract. Folded, because
-         "what would it have taken" is a question a reader asks after the
-         verdict rather than instead of it.
-
-         It appears only where there is an ask to state — the reader replaced
-         the placeholder, gave a raise, and is behind by at least a euro. Ahead
-         or level, «за да не изоставаш» is answered by the row above, and a
-         chip promising an answer that turns out to be «нищо» is a tap spent on
-         nothing. -->
+    <!-- What closing the shortfall costs on the CONTRACT, folded: a reader asks
+         it after the verdict and not instead of it. -->
     <details class="rr-more">
       <summary class="disclose">
         <span class="dc-caret" aria-hidden="true">›</span>

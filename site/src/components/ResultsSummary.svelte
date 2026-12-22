@@ -1,115 +1,91 @@
 <script>
   /**
-   * The card's headline: the reader's own inflation, what it costs them a
-   * month, the biggest single bite, and the bars that put their basket next to
-   * the average one.
+   * The answer: what the same life costs a month more, the rate behind it, and
+   * whose basket and whose pay the two stand on.
    *
-   * **Half of what this block says is gated on `calc.basketIsOwn`, and the
-   * arithmetic is why.** The basket every visitor arrives on IS the official
-   * one, so `pi` and `off` are the same number until a slider moves or a chip
-   * is picked — and a headline calling that number «твоята», two bars of
-   * identical width, and a verdict pronouncing them close are three claims
-   * about a comparison nobody has made. What the card may honestly say before
-   * the reader describes anything is what the country's basket did, whose it
-   * is, and where to go to make it theirs; the second bar and the verdict are
-   * what arrives when there is a second thing to compare.
+   * **The euro leads and the per cent follows.** A reader can hold «63 € на
+   * месец»; «6,0%» is what it is worked out from. Each is said once.
    *
-   * `aria-live` is scoped to the headline block, NOT to the whole card:
-   * announcing all ~50 numbers on every slider tick makes the calculator
-   * unusable with a screen reader.
+   * **The comparison is gated on `calc.basketIsOwn`, and the arithmetic is
+   * why.** Every visitor arrives on the official basket, so until a row moves
+   * `pi` and `off` are one number: two bars of identical width and a verdict
+   * over them would be claims about a comparison nobody has made.
+   *
+   * `aria-live` is scoped to the amount and NOT to the card: announcing every
+   * number in it on every slider tick makes the calculator unusable with a
+   * screen reader.
    */
   import { lang } from "../lib/stores.js";
-  import { euro, httpUrl, number, integer, monthShort, periodLong } from "../lib/format.js";
+  import {
+    euro,
+    httpUrl,
+    number,
+    integer,
+    periodLong,
+    periodMonths,
+    yearText,
+  } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
   import { barCeiling } from "../lib/view/share.js";
+  import { costLine, ratesPrintApart } from "../lib/view/results.js";
   import { EURO_BASE_YEAR } from "../lib/view/basket.js";
-  import CostLine from "./CostLine.svelte";
   import { jumpTo } from "./JumpTo.svelte";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
 
-  // The value both bars are drawn against, from `view/share.js` rather than
-  // written
-  // into the two `style=` expressions below. The share image draws the same
-  // pair, and a scale computed in a template is a scale no test can reach — so
-  // the two would drift with nothing to notice, and the picture a reader sends
-  // would show a different comparison from the one they are looking at.
+  // The value both bars are drawn against, from `view/share.js` and not written
+  // into the two `style=` expressions: the share image draws the same pair, and
+  // a scale computed in a template is a scale no test can reach.
   const ceiling = $derived(
     barCeiling({ piPct: calc.pi, officialPct: calc.off, anchor: calc.anchor })
   );
 
   const fmt = (x, d = 1) => number(x, d, $lang);
   const fmt0 = (x) => integer(x, $lang);
-  // The y1 option's window in the reader's own month notation, and short: the
-  // select has 288px at a 360px phone and the end month is what it would lose.
-  const yoyWindowLabel = $derived(
-    calc.basketPrevPeriod && calc.basketRefPeriod
-      ? `${monthShort(calc.basketPrevPeriod, $lang)} → ${monthShort(calc.basketRefPeriod, $lang)}`
-      : ""
-  );
-  const money = (x, d = 0) => euro(x, $lang, d);
 
-  // What a since-anchor is called in a sentence: a year by its number, the
-  // changeover by name, because «от 2025 насам» calls eleven months a year.
-  const since = (l) =>
-    calc.anchorKind === "euro"
-      ? COPY.sinceEuro[l]
-      : l === "bg"
-        ? `от ${calc.anchor} г. насам`
-        : `since ${calc.anchor}`;
-  // The since-the-euro window's two months, both off the payload.
-  const euroMonths = (l) => ({
-    from: periodLong(calc.euroWindow?.from, l),
-    to: periodLong(calc.euroWindow?.to, l),
-  });
-  // Its option's window, short for the reason `yoyWindowLabel` is.
-  const euroWindowLabel = $derived(
-    calc.euroWindow
-      ? `${monthShort(calc.euroWindow.from, $lang)} → ${monthShort(calc.euroWindow.to, $lang)}`
-      : ""
+  const cost = $derived(
+    calc.householdNet > 0 ? costLine({ ratePct: calc.pi, extraEur: calc.extra }) : null
   );
-  // Under the headline the months are spelled out: a reader who screenshots
-  // the figure takes this label with it, and the select stays behind.
-  const sinceInFull = (l) =>
-    calc.anchorKind === "euro" && calc.euroWindow
-      ? t(COPY.sinceEuroWindow, l, euroMonths(l))
-      : since(l);
+  const COST_WORDS = { up: COPY.costUp, down: COPY.costDown, flat: COPY.costFlat };
 
-  // The four non-official chips are hand-made illustrations, not survey data:
-  // there is no BG household-budget microdata at the resolution a data-driven
-  // version would need. The hint by the chips says so; this carries
-  // it to where the NUMBER is read, because a derived figure inherits the
-  // obligation to name its source (docs/principles.md P3).
-  const PRESET_LABEL_KEY = {
-    driver: "presetDriver",
-    family: "presetFamily",
-    noCar: "presetNoCar",
-    pensioner: "presetPensioner",
+  // The two months the figure lies between, off the payload in every window: a
+  // reader who screenshots the figure takes them with it (P3).
+  const windowEnds = $derived(
+    calc.anchor === "y1"
+      ? { from: calc.basketPrevPeriod, to: calc.basketRefPeriod }
+      : calc.anchorKind === "euro" && calc.euroWindow
+        ? calc.euroWindow
+        : { from: `${calc.anchor}-12`, to: calc.idxLatestYearLabel }
+  );
+
+  // The colour follows the basket-vs-average GAP, not the level: a high but
+  // typical basket is not painted as a loss. The bar's fill takes the same.
+  const mineInk = $derived(
+    calc.nearOfficial ? "var(--ink)" : calc.dpi > 0 ? "var(--erode)" : "var(--real-ink)"
+  );
+  const averageName = $derived(
+    calc.averageSince?.reweighted ? COPY.averageBasketToday : COPY.averageBasket
+  );
+  const verdict = $derived(
+    calc.nearOfficial ? COPY.verdictSame : calc.dpi > 0 ? COPY.verdictDearer : COPY.verdictCheaper
+  );
+
+  // The four non-official chips are hand-made illustrations, not survey data,
+  // and a derived figure inherits the obligation to name its source where the
+  // NUMBER is read (docs/principles.md P3).
+  const PRESET_LABEL = {
+    driver: COPY.presetDriver,
+    family: COPY.presetFamily,
+    noCar: COPY.presetNoCar,
+    pensioner: COPY.presetPensioner,
   };
-  const activePresetLabel = $derived(
-    PRESET_LABEL_KEY[calc.activePreset] ? t(COPY[PRESET_LABEL_KEY[calc.activePreset]], $lang) : ""
-  );
+  const presetLabel = $derived(PRESET_LABEL[calc.activePreset] ?? null);
 
-  // The routes back to the inputs, by id across the component boundary the
-  // way the skip link reaches `#main`; why they focus and how they scroll is
-  // `JumpTo.svelte#jumpTo`. The one to the basket is the longest on the page,
-  // y=1,007 to y=4,675 at 360px, and lands on the heading from its top: the
-  // reader has to arrive at «За какво отиват парите ти?» and its legend, and
-  // landing among the sliders puts the instruction above the viewport.
-
-  // A route of another kind, and it exists because the two rates it is about
-  // share a screen while the paragraph reconciling them does not. The
-  // explainer band is one closed `<details>` at the foot of the page; opening
-  // it and landing on the right heading is two steps, and a bare `href="#…"`
-  // does only the second — the browsers that expand a closed `<details>` for a
-  // fragment inside it are not all of them, and the ones that do not scroll the
-  // reader to a collapsed block with nothing in it.
-  //
-  // No focus() here, unlike the routes above. Those take the reader somewhere
-  // to answer; this one takes them somewhere to read, and moving focus to a
-  // heading would announce it mid-sentence to a screen reader already reading
-  // the results.
+  // The route from the average basket's rate to the paragraph reconciling it
+  // with the official one. Two steps, because the destination is inside a
+  // closed `<details>` and not every browser opens one for a fragment. No
+  // focus(): this takes the reader somewhere to read, not to answer.
   function openReconciliation() {
     const band = document.querySelector(".explain-band details.explain");
     if (band) band.open = true;
@@ -117,501 +93,274 @@
   }
 </script>
 
-<!-- **The window stays within a screen of the figure it governs.** It is the
-     one control here that is not a fact about the reader, and the headline, its
-     € line, both bars and the ranked column are all different numbers under a
-     different one. Among the household's own fields it sits 3,113px below what
-     it decides at 360px, and a reader who never reaches it never learns the big
-     figure has a window at all. -->
-<div class="headrow">
-  <h2>
-    <span class="l-bg">{COPY.yourReal.bg}</span>
-    <span class="l-en">{COPY.yourReal.en}</span>
-  </h2>
-  <div class="m-window">
-    <!-- The option text is the visible label, so the accessible name is the
-         question it answers: a screen reader otherwise meets bare years. -->
-    <select
-      id="inAnchor"
-      aria-label={t(COPY.anchor, $lang)}
-      value={calc.anchor === "y1" ? "y1" : String(calc.anchor)}
-      onchange={calc.onAnchorChange}
-    >
-      <option value="y1">
-        {COPY.anchorY1[$lang] ?? COPY.anchorY1.bg}{yoyWindowLabel ? ` · ${yoyWindowLabel}` : ""}
-      </option>
-      <!-- Second, and outside the decades: it is the window a reader arrives
-           asking about, and filed under «2020-те» it is a year among years. -->
-      {#if euroWindowLabel}
-        <option value={String(EURO_BASE_YEAR)}>{COPY.sinceEuro[$lang]} · {euroWindowLabel}</option>
-      {/if}
-      <!-- Grouped by decade, because the list is two dozen long and the control
-           a phone opens shows five rows at a time. A heading every ten rungs is
-           what turns the spin into navigation; which decade a year falls in is
-           arithmetic, so no label here can go stale against the data.
-           `view/basket.js#anchorYearDecades` does the placing. -->
-      {#each calc.anchorDecades as group (group.decade)}
-        <optgroup label={t(COPY.anchorDecade, $lang, { decade: group.decade })}>
-          {#each group.years as y (y)}
-            <!-- The end-point range lives in a title rather than the option text:
-                 inline it is wider than the field and the dropdown breaks. -->
-            <option
-              value={String(y)}
-              title={calc.idxLatestYearLabel && calc.idxLatestYearLabel !== String(y)
-                ? $lang === "bg"
-                  ? `от края на ${y} до ${periodLong(calc.idxLatestYearLabel, "bg")}`
-                  : `end of ${y} → ${periodLong(calc.idxLatestYearLabel, "en")}`
-                : ""}
-            >
-              {y}
-            </option>
-          {/each}
-        </optgroup>
-      {/each}
-    </select>
-    <div class="hint">
-      <span class="l-bg">
-        {calc.anchor === "y1"
-          ? t(COPY.anchorY1Hint, "bg", { latest_month: periodLong(calc.basketRefPeriod, "bg") })
-          : calc.anchorKind === "euro"
-            ? t(COPY.anchorEuroHint, "bg", euroMonths("bg"))
-            : t(COPY.anchorSinceHint, "bg")}
-      </span>
-      <span class="l-en">
-        {calc.anchor === "y1"
-          ? t(COPY.anchorY1Hint, "en", { latest_month: periodLong(calc.basketRefPeriod, "en") })
-          : calc.anchorKind === "euro"
-            ? t(COPY.anchorEuroHint, "en", euroMonths("en"))
-            : t(COPY.anchorSinceHint, "en")}
-      </span>
-    </div>
-  </div>
-</div>
-
-<div aria-live="polite" aria-atomic="true">
-  <!-- The colour follows the basket-vs-average GAP, not the level: the question
-       this card answers is "is your basket dearer than the average Bulgarian's?",
-       so a high-but-typical basket is not painted as a loss. The same triple
-       paints the bar fill below, which is drawn against the same comparison. -->
-  <div
-    class="r-big mono"
-    style="color: {calc.nearOfficial
-      ? 'var(--ink)'
-      : calc.dpi > 0
-        ? 'var(--erode)'
-        : 'var(--real-ink)'}"
+<!-- **The window stays beside the figure it governs**, and opens its sentence:
+     every figure on this card is a different number under a different one. -->
+<div class="m-window">
+  <!-- The option text is the visible label, so the accessible name is the
+       question it answers. -->
+  <select
+    id="inAnchor"
+    aria-label={t(COPY.anchor, $lang)}
+    value={calc.anchor === "y1" ? "y1" : String(calc.anchor)}
+    onchange={calc.onAnchorChange}
   >
-    {fmt(calc.pi)}<span class="pct">%</span>
-  </div>
-  <!-- «Твоята» is earned, not assumed, and the noun is the bar's own so a
-       reader meets one name for one number. -->
-  <div class="r-lbl">
-    {#if calc.basketIsOwn}
-      {#if calc.anchor === "y1"}
-        <span class="l-bg">твоята инфлация за последните 12 месеца</span>
-        <span class="l-en">your inflation over the past 12 months</span>
-      {:else}
-        <span class="l-bg">поскъпването на твоята кошница {sinceInFull("bg")}</span>
-        <span class="l-en">your basket's rise {sinceInFull("en")}</span>
-      {/if}
-    {:else if calc.anchor === "y1"}
-      <span class="l-bg">инфлацията за последните 12 месеца в средната кошница за България</span>
-      <span class="l-en">the average Bulgarian basket's inflation over the past 12 months</span>
-    {:else if calc.averageSince?.reweighted}
-      <span class="l-bg">поскъпването на {COPY.averageBasketToday.bg} {sinceInFull("bg")}</span>
-      <span class="l-en">the rise in {COPY.averageBasketToday.en} {sinceInFull("en")}</span>
-    {:else}
-      <span class="l-bg">поскъпването на средната кошница за България {sinceInFull("bg")}</span>
-      <span class="l-en">the average Bulgarian basket's rise {sinceInFull("en")}</span>
+    <option value="y1">{t(COPY.winY1, $lang)}</option>
+    <!-- Second, and outside the decades: it is the window a reader arrives
+         asking about, and filed under «2020-те» it is a year among years. -->
+    {#if calc.euroWindow}
+      <option value={String(EURO_BASE_YEAR)}>{t(COPY.winEuro, $lang)}</option>
     {/if}
-  </div>
-  {#if calc.householdNet > 0}
-    <div class="r-money"><CostLine {calc} /></div>
-  {/if}
-  {#if calc.bite.category && calc.householdNet > 0 && calc.weights.reduce((s, x) => s + x, 0) > 0}
-    <div class="r-money">
-      <!-- «най-голямата хапка» is the English metaphor carried over word for
-           word: in Bulgarian «хапка» is a mouthful of food and nothing takes
-           one out of a salary. «най-тежко те удря» is how the same thing is
-           said out loud, and it names the group that adds the most. -->
-      <span class="l-bg">най-тежко те удря: </span>
-      <span class="l-en">the biggest bite: </span>
-      <span class="b">
-        {$lang === "bg"
-          ? calc.bite.category.bg_name.toLowerCase()
-          : calc.bite.category.en_name.toLowerCase()}
-      </span>
-      <!-- The slash and the unit share a source line because the newline
-           between them was rendering as a space: «≈ €13/ мес», against «€/мес»
-           closed up in every other rate on the page. Splitting the amount from
-           its unit across two lines is what puts whitespace inside a unit. -->
-      ≈ <span class="b">{money(calc.bite.eurPerMonth)}/</span><span class="l-bg">мес</span><span
-        class="l-en"
-      >
-        mo
-      </span>
-    </div>
-  {/if}
+    <!-- Grouped by decade, because the list is two dozen long and a phone's
+         picker shows five rows of it. `view/basket.js#anchorYearDecades`. -->
+    {#each calc.anchorDecades as group (group.decade)}
+      <optgroup label={t(COPY.anchorDecade, $lang, { decade: group.decade })}>
+        {#each group.years as y (y)}
+          <option value={String(y)}>{t(COPY.winYear, $lang, { y: yearText(y) })}</option>
+        {/each}
+      </optgroup>
+    {/each}
+  </select>
+  <p class="when">
+    <span class="l-bg">
+      {periodLong(windowEnds.from, "bg")} – {periodLong(windowEnds.to, "bg")}
+    </span>
+    <span class="l-en">
+      {periodLong(windowEnds.from, "en")} – {periodLong(windowEnds.to, "en")}
+    </span>
+  </p>
 </div>
 
-<!-- What the figures above are standing on, in the order the figures are:
-     this note governs the percentage, the €900 one below it governs the euro.
-     Both sit above the bars — a caveat under them is 250px past its claim.
-     Only the official basket gets a route: a reader on «с кола всеки ден» has
-     already found the chips, and one who has touched nothing has met no
-     evidence that the thirteen rows exist. -->
-{#if activePresetLabel}
-  <p class="m-preset-note">
-    <span class="l-bg">{t(COPY.presetActive, "bg", { p: activePresetLabel })}</span>
-    <span class="l-en">{t(COPY.presetActive, "en", { p: activePresetLabel })}</span>
+<div class="r-cost" aria-live="polite" aria-atomic="true">
+  {#if cost}
+    {#if cost.dir !== "flat"}
+      <b class="r-eur mono">≈ {euro(cost.eur, $lang)}</b>
+    {/if}
+    <p class="r-said" class:alone={cost.dir === "flat"}>
+      <span class="l-bg">{COST_WORDS[cost.dir].bg}</span>
+      <span class="l-en">{COST_WORDS[cost.dir].en}</span>
+    </p>
+  {/if}
+</div>
+{#if cost && calc.earnersDirty}
+  <p class="r-pay">
+    <span class="l-bg">{t(COPY.costOnPay, "bg", { s: fmt0(calc.householdNet) })}</span>
+    <span class="l-en">{t(COPY.costOnPay, "en", { s: fmt0(calc.householdNet) })}</span>
   </p>
-{:else if !calc.basketIsOwn}
-  <p class="m-preset-note">
-    <span class="l-bg">{COPY.officialBasketActive.bg}</span>
-    <span class="l-en">{COPY.officialBasketActive.en}</span>
-    <button type="button" class="tap" data-jump="basket" onclick={() => jumpTo("basket", "start")}>
-      <span class="l-bg">{COPY.officialBasketCta.bg} →</span>
-      <span class="l-en">{COPY.officialBasketCta.en} →</span>
-    </button>
-  </p>
-{/if}
-
-<!-- Outside the aria-live block above, deliberately. Inside it, the note and
-     its button would be re-announced on every slider tick along with the ~50
-     figures the live region already re-reads; and it is not a result, it is a
-     standing statement about the ones above it. -->
-{#if !calc.earnersDirty && calc.householdNet > 0}
-  <div class="placeholder">
-    <span class="l-bg">{t(COPY.startingSalary, "bg", { s: fmt0(calc.householdNet) })}</span>
-    <span class="l-en">{t(COPY.startingSalary, "en", { s: fmt0(calc.householdNet) })}</span>
+{:else if cost}
+  <p class="r-pay example">
+    <span class="l-bg">
+      {t(COPY.costExample, "bg", {
+        s: fmt0(calc.householdNet),
+        p: periodMonths(calc.salaryAnchorPeriod, "bg"),
+      })}
+    </span>
+    <span class="l-en">
+      {t(COPY.costExample, "en", {
+        s: fmt0(calc.householdNet),
+        p: periodMonths(calc.salaryAnchorPeriod, "en"),
+      })}
+    </span>
     <button type="button" class="tap" data-jump="inSalary" onclick={() => jumpTo("inSalary")}>
       <span class="l-bg">{COPY.startingSalaryCta.bg}</span>
       <span class="l-en">{COPY.startingSalaryCta.en}</span>
     </button>
-  </div>
+  </p>
 {/if}
 
-<div class="bars-cap mono">
-  {#if calc.anchor === "y1"}
-    <span class="l-bg">инфлация за последните 12 месеца</span>
-    <span class="l-en">inflation over the past 12 months</span>
-  {:else}
-    <span class="l-bg">поскъпване {since("bg")}</span>
-    <span class="l-en">price change {since("en")}</span>
-  {/if}
-</div>
-<div class="vbars">
-  <!-- On the official weights `pi` and `off` are one number, so this row and
-       the one below are one figure under two labels at identical widths —
-       measured at 191px and 191px. Two equal bars are the strongest "these were
-       compared" signal the card has. -->
-  {#if calc.basketIsOwn}
+<div class="r-rate">
+  <h2>
+    <span class="l-bg">{COPY.rateCap.bg}</span>
+    <span class="l-en">{COPY.rateCap.en}</span>
+  </h2>
+  <div class="vbars">
+    {#if calc.basketIsOwn}
+      <div>
+        <div class="gm">
+          <span class="lab r-lbl">
+            <span class="l-bg">{COPY.yourBasket.bg}</span>
+            <span class="l-en">{COPY.yourBasket.en}</span>
+          </span>
+          <span class="num r-big mono" style="color: {mineInk}">{fmt(calc.pi)}%</span>
+        </div>
+        <div class="track">
+          <div
+            class="fill"
+            style="width:{Math.max(
+              2,
+              (100 * calc.pi) / ceiling
+            )}%;background: {!calc.nearOfficial && calc.dpi > 0 ? 'var(--erode)' : 'var(--real)'}"
+          ></div>
+        </div>
+      </div>
+    {/if}
     <div>
       <div class="gm">
-        <span class="lab">
-          <span class="l-bg">{COPY.yourBasket.bg}</span><span class="l-en">
-            {COPY.yourBasket.en}
-          </span>
+        <span class="lab" class:r-lbl={!calc.basketIsOwn}>
+          <span class="l-bg">{averageName.bg}</span>
+          <span class="l-en">{averageName.en}</span>
         </span>
-        <span
-          class="num mono"
-          style="color: {calc.nearOfficial
-            ? 'var(--ink)'
-            : calc.dpi > 0
-              ? 'var(--erode)'
-              : 'var(--real-ink)'}"
-        >
-          {fmt(calc.pi)}%
-        </span>
+        <span class="num mono" class:r-big={!calc.basketIsOwn}>{fmt(calc.off)}%</span>
       </div>
-      <div class="track">
-        <div
-          class="fill"
-          style="width:{Math.max(2, (100 * calc.pi) / ceiling)}%;background: {calc.nearOfficial
-            ? 'var(--real)'
-            : calc.dpi > 0
-              ? 'var(--erode)'
-              : 'var(--real)'}"
-        ></div>
-      </div>
-    </div>
-  {/if}
-  <div>
-    <div class="gm">
-      <span class="lab">
-        {#if calc.averageSince?.reweighted}
-          <span class="l-bg">{COPY.averageBasketToday.bg}</span><span class="l-en">
-            {COPY.averageBasketToday.en}
-          </span>
-        {:else}
-          <span class="l-bg">{COPY.averageBasket.bg}</span><span class="l-en">
-            {COPY.averageBasket.en}
-          </span>
-        {/if}
-      </span>
-      <span class="num mono">{fmt(calc.off)}%</span>
-    </div>
-    <div class="track">
-      <div class="fill" style="width:{(100 * calc.off) / ceiling}%;background: var(--muted)"></div>
+      <!-- One bar alone is a length with nothing to compare it to. -->
+      {#if calc.basketIsOwn}
+        <div class="track">
+          <div
+            class="fill"
+            style="width:{(100 * calc.off) / ceiling}%;background: var(--muted)"
+          ></div>
+        </div>
+      {/if}
     </div>
   </div>
+  <!-- What the bars cannot say: which is bigger, and whether the gap is worth
+       calling one. No figure in it, since both are a line above. -->
+  {#if calc.basketIsOwn}
+    <p class="m-verdict">
+      <span class="l-bg">{verdict.bg}</span>
+      <span class="l-en">{verdict.en}</span>
+    </p>
+  {/if}
+  {#if presetLabel || !calc.basketIsOwn}
+    <p class="m-preset-note">
+      {#if presetLabel}
+        <span class="l-bg">{t(COPY.presetActive, "bg", { p: presetLabel.bg })}</span>
+        <span class="l-en">{t(COPY.presetActive, "en", { p: presetLabel.en })}</span>
+      {:else}
+        <span class="l-bg">{COPY.officialBasketActive.bg}</span>
+        <span class="l-en">{COPY.officialBasketActive.en}</span>
+        <button
+          type="button"
+          class="tap"
+          data-jump="basket"
+          onclick={() => jumpTo("basket", "start")}
+        >
+          <span class="l-bg">{COPY.officialBasketCta.bg}</span>
+          <span class="l-en">{COPY.officialBasketCta.en}</span>
+        </button>
+      {/if}
+    </p>
+  {/if}
+
+  <!-- The bridge to Eurostat's own rate. At a since-anchor no figure on the
+       page is theirs for this window, so the sentence prints it, with the link
+       that returns its two readings. Over the 12 months theirs is in the strip
+       up top, so this carries a route and no third rate, and only while the
+       two print differently: an offer to explain a gap nobody can see is a
+       false sentence over two equal figures. -->
+  {#if calc.averageSince?.allItems}
+    {@const allItems = calc.averageSince.allItems}
+    <p class="m-gap-note">
+      <span class="l-bg">
+        {#if calc.averageSince.reweighted}
+          {@html t(COPY.allItemsSinceApart, "bg", { p: fmt(allItems.pct) })}
+        {:else}
+          {@html t(COPY.allItemsSinceSame, "bg", { p: fmt(allItems.pct) })}
+        {/if}
+        <a href={httpUrl(allItems.url)} target="_blank" rel="noopener">{COPY.allItemsCheck.bg}</a>
+        {#if calc.anchorKind === "euro"}{COPY.anchorEuroHint.bg}{/if}
+      </span>
+      <span class="l-en">
+        {#if calc.averageSince.reweighted}
+          {@html t(COPY.allItemsSinceApart, "en", { p: fmt(allItems.pct) })}
+        {:else}
+          {@html t(COPY.allItemsSinceSame, "en", { p: fmt(allItems.pct) })}
+        {/if}
+        <a href={httpUrl(allItems.url)} target="_blank" rel="noopener">{COPY.allItemsCheck.en}</a>
+        {#if calc.anchorKind === "euro"}{COPY.anchorEuroHint.en}{/if}
+      </span>
+    </p>
+  {:else if calc.anchor === "y1" && ratesPrintApart(calc.headline, calc.off)}
+    <p class="m-gap-route">
+      <button type="button" class="tap" onclick={openReconciliation}>
+        <span class="l-bg">{COPY.explainGapRoute.bg}</span>
+        <span class="l-en">{COPY.explainGapRoute.en}</span>
+      </button>
+    </p>
+  {/if}
 </div>
 
-<!-- The verdict says what the two bars above it MEAN, and carries no figure of
-     its own. Both rates are already stated three lines up — labelled, to one
-     decimal, over the period the caption names — so a paragraph that reprints
-     them puts the same pair of numbers on screen twice, 20px apart, and the
-     reader reads the second copy looking for the difference from the first.
-     What the bars cannot say is which of the two is bigger and whether the gap
-     is worth calling one: that is a sentence, and this is it.
-
-     Nothing folds and nothing leaves the default view — the figures stay where
-     a reader can compare their lengths, which is the one thing the bars are for.
-     `the verdict names the comparison in words, over bars that keep both
-     figures` in verify_render.mjs holds both halves of that. -->
-{#if calc.basketIsOwn}
-  <p class="m-verdict">
-    {#if calc.nearOfficial}
-      <span class="l-bg">Инфлацията ти е почти колкото тази на средната кошница за България.</span>
-      <span class="l-en">Your inflation is about the same as the average Bulgarian basket's.</span>
-    {:else if calc.dpi > 0}
-      <span class="l-bg">Инфлацията ти е по-висока от тази на средната кошница за България.</span>
-      <span class="l-en">Your inflation is higher than the average Bulgarian basket's.</span>
-    {:else}
-      <span class="l-bg">Инфлацията ти е по-ниска от тази на средната кошница за България.</span>
-      <span class="l-en">Your inflation is lower than the average Bulgarian basket's.</span>
-    {/if}
-  </p>
-{/if}
-
-<!-- The bridge between the two official rates, and deliberately a route
-     rather than a sentence. The banner's figure and the average-basket bar are
-     on screen together and differ for two compounding reasons; the explainer
-     answers that in full, three screens down and folded away. Restating the
-     answer here would put a third rate beside the bars, which is the second
-     headline number `docs/principles.md` closes — and the verdict above is
-     figure-free on the same grounds. So this carries the question and nothing
-     else.
-
-     At a since-anchor the banner's rate is another window and no figure on the
-     card is Eurostat's for this one, so the sentence prints theirs, with the
-     link that returns its two readings, in place of the route. -->
-{#if calc.averageSince?.allItems}
-  {@const allItems = calc.averageSince.allItems}
-  <p class="m-gap-note">
-    <span class="l-bg">
-      {#if calc.averageSince.reweighted}
-        {@html t(COPY.allItemsSinceApart, "bg", { p: fmt(allItems.pct) })}
-      {:else}
-        {@html t(COPY.allItemsSinceSame, "bg", { p: fmt(allItems.pct) })}
-      {/if}
-      <a href={httpUrl(allItems.url)} target="_blank" rel="noopener">{COPY.allItemsCheck.bg}</a>
-    </span>
-    <span class="l-en">
-      {#if calc.averageSince.reweighted}
-        {@html t(COPY.allItemsSinceApart, "en", { p: fmt(allItems.pct) })}
-      {:else}
-        {@html t(COPY.allItemsSinceSame, "en", { p: fmt(allItems.pct) })}
-      {/if}
-      <a href={httpUrl(allItems.url)} target="_blank" rel="noopener">{COPY.allItemsCheck.en}</a>
-    </span>
-  </p>
-{:else}
-  <p class="m-gap-route">
-    <button type="button" class="tap" onclick={openReconciliation}>
-      <span class="l-bg">{COPY.explainGapRoute.bg} →</span>
-      <span class="l-en">{COPY.explainGapRoute.en} →</span>
-    </button>
-  </p>
-{/if}
-
 <style>
-  /* Layout / shell */
-  /* One treatment, because the two are the same kind of sentence: a figure
-     above is standing on something the reader did not choose — a hand-made
-     preset, or the €900 placeholder — and the note says which. Giving the
-     newer one its own box would make the page look like it carries two grades
-     of caveat when it carries one. */
-  .m-preset-note,
-  .placeholder {
-    margin: 8px 0 0;
-    padding: 7px 9px;
-    font-size: var(--fs-small);
-    line-height: 1.45;
-    color: var(--ink-2);
-    background: var(--paper-2);
-    border-left: 2px solid var(--muted);
-    border-radius: 0 var(--radius) var(--radius) 0;
-  }
-  /* The measurement window. `card.css` draws the control itself, so what is
-     here is only its size and where it sits.
-
-     **Its own line at every width, and that is a decision rather than an
-     outcome.** Left to wrap, the row is a heading with a control beside it
-     between 820px and 1000px and a heading above one everywhere else, so a
-     reader meeting the page on a tablet and on a laptop learns it twice. The
-     `rem` cap and not `ch`: `ch` is the font's own `0` advance and the select
-     falls back to a different face per platform, so a rule that decides this by
-     measuring text answers differently on somebody else's machine.
-
-     Two steps under the shared control size, and one more below 430px:
-     «от еврото насам · 12.2025 → 11.2026» is 296px of mono at `--fs-meta`
-     against a 288px card interior at 360px wide, and the tail it loses is the
-     end month. A `<select>` is exempt from the 16px floor that stops iOS
-     zooming a focused text field, which is what makes the step available. */
-  .m-window {
-    flex: 1 0 100%;
-    min-width: 0;
-  }
+  /* `card.css` draws the control; here it is the first words of the answer, so
+     it is the card's own line and not a field in a form. */
   .m-window select {
-    max-width: 22rem;
-    font-size: var(--fs-meta);
-    padding: 5px 8px;
+    font-family: var(--sans);
+    font-weight: 600;
   }
-  @media (max-width: 430px) {
-    .m-window select {
-      font-size: var(--fs-fine);
-      padding: 6px 4px;
-    }
-  }
-  /* Which months the figure covers, and the half of the control that dates it
-     (P3). A note under a control rather than a claim about the figure, and the
-     copy is worded so it cannot be read as one. */
-  .m-window .hint {
-    margin-top: 4px;
-    font-family: var(--mono);
-    font-size: var(--fs-fine);
-    line-height: 1.4;
+  .when {
+    margin: 5px 0 0;
+    font-size: var(--fs-small);
     color: var(--muted);
   }
-  /* The route to the field reads as a link, not as a call to action. A filled
-     button here would out-shout the figure it sits under, which is the number
-     the reader came for — the same reasoning that keeps the footer's donate
-     ask one quiet line. The basket route in `.m-preset-note` is the same kind
-     of control pointing at a different card, so it takes the same treatment
-     rather than a second one a reader would have to learn. */
-  .m-preset-note button,
-  .placeholder button {
-    display: inline;
-    margin: 0;
-    padding: 0;
-    font-family: inherit;
-    font-size: inherit;
-    line-height: inherit;
-    color: var(--real-ink);
-    background: none;
-    border: 0;
-    border-bottom: 1px solid var(--real);
-    cursor: pointer;
-  }
-  .m-preset-note button:hover,
-  .placeholder button:hover {
-    color: var(--ink);
-    border-bottom-color: var(--ink);
-  }
-  /* The route to the reconciliation, quieter still than the one to the salary
-     field. That one is the page asking for the reader's number; this one is an
-     offer to explain a gap they may not have noticed, and a control that
-     competes with the verdict above it has made the gap look like a problem
-     before saying anything about it. Same underline treatment, one step down
-     in size, so it reads as an aside to the bars rather than a third claim.
 
-     The underline is `--muted` and not `--line`: it is the only thing on this
-     control saying it IS one, so WCAG 1.4.11 asks 3:1 of it against the paper
-     and `--line` is 1.4:1. Quiet is the brief, invisible is not. */
-  .m-gap-route,
-  .m-gap-note {
+  /* The loudest thing on the page, at both sizes. */
+  .r-cost {
+    margin-top: 14px;
+  }
+  .r-eur {
+    display: block;
+    font-size: var(--fs-hero);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    word-spacing: -0.22em;
+    line-height: 1;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .r-said {
+    margin: 6px 0 0;
+    font-size: var(--fs-h3);
+    line-height: 1.25;
+    color: var(--ink);
+  }
+  .r-said.alone {
+    font-family: var(--serif);
+    font-size: var(--fs-h2);
+    font-weight: 700;
+  }
+  .r-pay {
     margin: 8px 0 0;
     font-size: var(--fs-small);
     line-height: 1.45;
-  }
-  .m-gap-note {
     color: var(--ink-2);
-  }
-  .m-gap-route button {
-    display: inline;
-    margin: 0;
-    padding: 0;
-    font-family: inherit;
-    font-size: inherit;
-    line-height: inherit;
-    color: var(--ink-2);
-    background: none;
-    border: 0;
-    border-bottom: 1px solid var(--muted);
-    cursor: pointer;
-  }
-  .m-gap-route button:hover {
-    color: var(--ink);
-    border-bottom-color: var(--ink);
   }
 
-  /* Results */
-  .r-big {
-    font-size: var(--fs-hero);
-    font-weight: 600;
-    letter-spacing: -0.03em;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
+  .r-rate {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
   }
-  /* The size is what subordinates the sign — 0.42em of the figure beside it,
-     raised off the baseline. **No `opacity` on top of that.** The `%` inherits
-     the verdict colour set on `.r-big`, and the branch that fires whenever the
-     reader's basket is dearer than the average is `--erode`: 0.62 composites to
-     2.83:1 light and 2.65:1 dark, and clearing 4.5:1 over that token would take
-     0.87 light and 0.96 dark, which is not a fade. 0.42em of the clamp is
-     16.8px at the narrow end, under both large-text thresholds (18.66px bold,
-     24px), so 4.5:1 is the bar at every viewport width. */
-  .r-big .pct {
-    font-size: 0.42em;
-    font-weight: 600;
-    vertical-align: 0.95em;
-    margin-left: 0.06em;
-    letter-spacing: 0;
-  }
-  .r-lbl {
-    font-size: var(--fs-body);
-    color: var(--ink-2);
-  }
-  .r-money {
-    font-size: var(--fs-body);
-    color: var(--ink-2);
-    margin-top: 6px;
-  }
-  .r-money .b,
-  .r-money :global(b) {
-    color: var(--ink);
-    font-weight: 600;
+  .r-rate h2 {
+    margin: 0 0 8px;
   }
   .vbars {
     display: flex;
     flex-direction: column;
-    gap: 11px;
-    margin: 8px 0 6px;
+    gap: 10px;
   }
   .vbars .gm {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 14px;
-    /* The figure drops under its label rather than out of the card. At 200%
-       text «средната кошница за България» alone fills a 390px phone, and a
-       flex row that does not wrap pushes its second item past the edge and
-       scrolls the document. Nothing wraps at a size the row fits at. */
+    gap: 2px 14px;
+    /* The figure drops under its label rather than out of the card: at 200%
+       text the label alone fills a 390px phone. */
     flex-wrap: wrap;
   }
-  .vbars .gm .lab {
-    font-size: var(--fs-meta);
+  .vbars .lab {
+    font-size: var(--fs-body);
     color: var(--ink-2);
-    /* A flex item's minimum is its min-content, its longest word, and at 200%
-       text one long word is wider than the card it sits in. Zeroed, the line is
-       the card's and `overflow-wrap` in tokens.css breaks the word inside it. */
+    /* A flex item's minimum is its longest word, which at 200% text is wider
+       than the card. */
     min-width: 0;
   }
-  .vbars .gm .num {
-    font-family: var(--mono);
+  .vbars .num {
+    margin-left: auto;
     font-weight: 600;
     letter-spacing: -0.02em;
+  }
+  .vbars .r-big {
+    font-size: var(--fs-h2);
+    line-height: 1.1;
   }
   .vbars .track {
     position: relative;
@@ -628,21 +377,39 @@
     border-radius: 2px;
     transition: width 0.25s;
   }
-  .bars-cap {
-    font-size: var(--fs-fine);
-    color: var(--muted);
-    margin-top: 14px;
-  }
   .m-verdict {
-    font-family: var(--serif);
-    font-weight: 500;
-    /* A rem term in the middle, and the ceiling is a scale step rather than the
-       literal `1.375rem` it had been — which was `--fs-h2`'s old value frozen
-       into a second file, so the two would have parted the moment either moved. */
-    font-size: clamp(var(--fs-strong), 0.95rem + 0.55vw, var(--fs-h3));
-    line-height: 1.3;
-    letter-spacing: -0.01em;
-    margin: 12px 0 0;
-    max-width: 46ch;
+    margin: 10px 0 0;
+    font-size: var(--fs-lead);
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .m-preset-note,
+  .m-gap-route,
+  .m-gap-note {
+    margin: 8px 0 0;
+    font-size: var(--fs-small);
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  /* The routes read as links in the sentence and not as calls to action: a
+     filled button here would out-shout the figure above it. */
+  .m-preset-note button,
+  .m-gap-route button,
+  .r-pay button {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    color: var(--real-ink);
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--real);
+    cursor: pointer;
+  }
+  .m-preset-note button:hover,
+  .m-gap-route button:hover,
+  .r-pay button:hover {
+    color: var(--ink);
+    border-bottom-color: var(--ink);
   }
 </style>

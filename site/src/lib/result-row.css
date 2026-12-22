@@ -19,6 +19,24 @@
   padding: 13px 0;
   border-bottom: 1px solid var(--line-2);
 }
+/* A row whose heading already asked the question opens on the answer. */
+.lead-money {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  margin: 0;
+  font-size: var(--fs-body);
+  color: var(--ink-2);
+}
+.lead-money b {
+  font-size: var(--fs-figure);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  word-spacing: -0.2em;
+  line-height: 1.15;
+  color: var(--ink);
+}
 /* The figure drops under its label when the two cannot share a line, and
    breaks inside itself only past the card's own width. Without the floor on
    the label a fourteen-digit balance squeezes it to nothing and is printed

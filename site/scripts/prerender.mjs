@@ -33,10 +33,10 @@
  * Two things stay out, and both are things the build cannot know:
  *
  *   - **the calculator region.** Its output is a function of what the reader
- *     typed, and the defaults are not survey figures — the €900 in the pay
- *     field is a placeholder the copy asks people to replace
- *     (docs/principles.md P7). Freezing a result computed from it into served
- *     HTML publishes an answer to a question nobody asked. `App.svelte`
+ *     typed, and until they do it is an example on an average wage, named as
+ *     one beside the figure. Freezing that into served HTML publishes an
+ *     answer to a question nobody asked, to be quoted without the sentence
+ *     that says whose pay it is. `App.svelte`
  *     renders that region empty under `prerender`;
  *   - **the freshness verdict.** `view/freshness.js#dataAge` compares each payload's
  *     `as_of` against its cadence and the current time, and the build's clock
@@ -52,8 +52,8 @@
  * `<span class="l-en">` — and the rule in `tokens.css` hides whichever one
  * `html[data-lang]` does not name. That rule is CSS, so it reaches a browser
  * and Googlebot and nothing else. An agent that fetches the HTML and strips the
- * tags gets both halves run together: «Твоите числа. Твоята реалност. Your
- * numbers. Your reality.» is one `<h1>`, and every heading and sentence under
+ * tags gets both halves run together: «Колко поскъпна животът ти? How much
+ * dearer has your life got?» is one `<h1>`, and every heading and sentence under
  * it reads the same way. An agent that quotes a page is exactly that kind of
  * consumer, and doubled prose is the worst input it could be handed.
  *

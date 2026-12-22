@@ -52,8 +52,7 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    font-family: var(--mono);
-    font-size: var(--fs-small);
+    font-size: var(--fs-meta);
     color: var(--ink-2);
     cursor: pointer;
     user-select: none;
@@ -66,7 +65,6 @@
     cursor: pointer;
   }
   .forget {
-    font-family: var(--mono);
     font-size: var(--fs-small);
     color: var(--ink-2);
     background: var(--surface);
@@ -87,7 +85,6 @@
     }
   }
   .hint {
-    font-family: var(--mono);
     font-size: var(--fs-micro);
     line-height: 1.5;
     color: var(--muted);

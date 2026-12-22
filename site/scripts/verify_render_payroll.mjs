@@ -22,70 +22,46 @@ import {
 import { nationalQuarter } from "../src/lib/view/country.js";
 import { earnerRanks } from "../src/lib/view/payroll.js";
 
-test("the placeholder's payslip and comparator wait for a salary", { skip }, async () => {
-  // The gross, the deductions and the Sofia comparison are facts about
-  // whoever earns the €900 placeholder until the reader replaces it — the same
-  // reasoning that keeps the ladder row silent. Withholding them also keeps
-  // the first paint short enough that the headline figure stays on the first
-  // screen of a phone with the pay field above it.
+test("no payslip and no comparison is drawn before there is a pay", { skip }, async () => {
+  // The box opens empty, and the answer beside it runs on НСИ's average wage as
+  // a named example. A payslip, or a distance from Sofia's average, worked out
+  // on that example is a document about nobody, so both wait.
   await withApp(async (page, errors) => {
     const pay = page.locator(".m-pay");
-    const idle = await pay.innerText();
-    // Matched on the payslip's own sentences, not on the word «бруто» alone:
-    // the net/gross toggle is a CONTROL labelled with it, and it is drawn
-    // whether or not anybody has typed. What must wait is the figures.
+    const place = page.locator(".m-more .q-place");
+    const flat = async (box) => (await box.innerText()).replace(/\s+/g, " ");
+    assert.equal(await page.locator("#inSalary").inputValue(), "", "the pay box opens filled in");
+    assert.equal(await pay.locator(".pair").count(), 0, "the pay card states somebody's pay");
+    await page.selectOption("#region-select", "sofiya");
     assert.doesNotMatch(
-      idle,
-      /по договор|на ръка|осигуровки и|под средната|над средната/i,
-      `the pay card describes a placeholder's payslip: ${idle.replace(/\s+/g, " ")}`
+      await flat(place),
+      /по-(ниска|висока)/i,
+      "an example was measured against Sofia's average"
     );
     assert.equal(
-      await pay.locator("details.payslip").count(),
+      await page.locator("details.payslip").count(),
       0,
-      "a payslip was itemised for whoever earns the placeholder"
-    );
-
-    // The hint under the field describes the €900, so it belongs to the same
-    // state as the figures above: present while the placeholder is what is in
-    // the box, gone the moment it is not. Left standing it tells a reader that
-    // the pay they just typed «е просто начална стойност».
-    assert.match(
-      idle,
-      /просто начална стойност/i,
-      `the placeholder is in the box with nothing saying so: ${idle.replace(/\s+/g, " ")}`
+      "a payslip was itemised for whoever earns the average wage"
     );
 
     await page.locator("#inSalary").fill("2400");
     await page.waitForTimeout(400);
-    const answered = await pay.innerText();
-    assert.match(
-      answered,
-      /по договор/i,
-      "the payslip summary never appeared after a salary was typed"
-    );
-    assert.doesNotMatch(
-      answered,
-      /просто начална стойност/i,
-      `the reader's own pay is still called a starting value: ${answered.replace(/\s+/g, " ")}`
-    );
+    assert.match(await flat(pay), /2400 € на ръка/i, "the pay card repeats no pay back");
+    assert.match(await flat(place), /по-(ниска|висока)/i, "no comparison after a pay was typed");
+    assert.equal(await page.locator(".m-more .q-wedge details.payslip").count(), 1);
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
 
-test("typing into the untouched pay field replaces the placeholder", { skip }, async () => {
-  // The €900 is real text in the box, so a reader who taps it and types their
-  // pay got «1850900» — or «9001850», by where the tap put the caret — and
-  // every figure on the page was then priced off that. A click and keystrokes
-  // rather than `fill()`, which replaces the value and cannot see this.
+test("the pay field takes what is typed into it, twice", { skip }, async () => {
+  // A click and keystrokes rather than `fill()`, which replaces the value and
+  // cannot see a box that opened with a figure in it, nor one that selects
+  // itself on every visit and turns fixing a digit into retyping the number.
   await withApp(async (page, errors) => {
     const field = page.locator("#inSalary");
     await field.click();
     await page.keyboard.type("1850");
-    assert.equal(await field.inputValue(), "1850", "the placeholder was typed into, not over");
-
-    // Once the figure is the reader's own, entering the box must leave it
-    // alone: a field that selects itself on every focus turns fixing one digit
-    // into retyping the number.
+    assert.equal(await field.inputValue(), "1850", "the box held something under the digits");
     await page.locator("#inRent").click();
     await field.click();
     await page.keyboard.type("5");
@@ -102,11 +78,11 @@ test("neither pay comparison is painted as a verdict", { skip }, async () => {
   // mean does not have one. Both Sofia's mean and the country's sit above
   // their medians, so «41% над средната» painted green tells a reader they are
   // doing well by a measure that is not the middle, which is what the card's
-  // own flattery caveat denies and what `mirror.js#meanRungPosition` exists to
+  // own caveat denies and what `mirror.js#meanRungPosition` exists to
   // correct. P6: we describe, we do not advise.
   //
   // Both directions, because the failure that matters is half a fix — a
-  // neutral «над» beside a red «под» still reads the gap as a verdict, and it
+  // neutral «по-висока» beside a red «по-ниска» still reads the gap as a verdict, and it
   // is the reading a reader below the average is likeliest to take personally.
   await withApp(async (page, errors) => {
     // The wage comparison is one of the two lines this counts, and it does not
@@ -137,7 +113,7 @@ test("neither pay comparison is painted as a verdict", { skip }, async () => {
       await page.waitForTimeout(300);
 
       const lines = await page
-        .locator(".m-pay .gap")
+        .locator(".m-more .q-place .gap")
         .evaluateAll((els) =>
           els.map((el) => ({ text: el.innerText, color: getComputedStyle(el).color }))
         );
@@ -155,14 +131,14 @@ test("neither pay comparison is painted as a verdict", { skip }, async () => {
         // [A-Za-z0-9_], so it never fires beside Cyrillic and `\bнад\b`
         // matches nothing at all — an assertion that passes whatever the page
         // says.
-        const word = line.text.match(/(?:^|\s)(над|под)(?:\s|$)/);
+        const word = line.text.match(/(?:^|\s)по-(висока|ниска)(?=[\s.,]|$)/);
         assert.ok(word, `«${line.text.slice(0, 48)}» states no direction at €${pay}`);
         seen.add(word[1]);
       }
     }
     assert.deepEqual(
       [...seen].sort(),
-      ["над", "под"],
+      ["висока", "ниска"],
       "only one direction was exercised, so a half-neutralised pair would pass"
     );
     assert.deepEqual(errors, [], errors.join(" | "));
@@ -170,12 +146,10 @@ test("neither pay comparison is painted as a verdict", { skip }, async () => {
 });
 
 test("the card's own answer outranks the sentences around it", { skip }, async () => {
-  // «2150 € нето · 2706 € бруто» is what this card was asked for — a gross
-  // recovered through the reader's own insurance ceiling — and it sat at
-  // `--muted` 13px under four hints in the same grey, so a reader scanning for
-  // their number met five interchangeable lines and could not tell which one
-  // the card produced rather than asked for. Same lever `.gap` pulls, and the
-  // same restraint after it: prominence, never a hue.
+  // «2150 € на ръка · 2706 € бруто» is what this card was asked for: a gross
+  // recovered through the reader's own insurance ceiling. At the colour and the
+  // size of the lines around it, a reader scanning for their number cannot tell
+  // which one the card produced rather than asked for. Prominence, never a hue.
   await withApp(async (page, errors) => {
     await page.locator("#inSalary").fill("2150");
     await page.waitForTimeout(400);
@@ -191,22 +165,22 @@ test("the card's own answer outranks the sentences around it", { skip }, async (
         return value;
       };
       const pair = document.querySelector(".m-pay .pair");
-      const hints = [...document.querySelectorAll(".m-pay .field > .hint")];
+      const around = [...document.querySelectorAll(".m-pay :is(.keeps, .earner-add)")];
       return {
         pairSize: px(pair),
         pairColor: getComputedStyle(pair).color,
         pairWeight: Number(getComputedStyle(pair).fontWeight),
-        hintSize: Math.max(...hints.map(px)),
+        aroundSize: Math.max(...around.map(px)),
         ink: probe("--ink"),
         verdicts: ["--real", "--real-ink", "--erode", "--erode-ink"].map(probe),
       };
     });
 
     assert.ok(
-      seen.pairSize > seen.hintSize,
-      `the net/gross pair is set at ${seen.pairSize}px, the hints around it at ${seen.hintSize}px`
+      seen.pairSize > seen.aroundSize,
+      `the net/gross pair is set at ${seen.pairSize}px, what is around it at ${seen.aroundSize}px`
     );
-    assert.equal(seen.pairColor, seen.ink, "the answer is painted at a hint's colour");
+    assert.equal(seen.pairColor, seen.ink, "the answer is painted as quietly as a hint");
     assert.ok(seen.pairWeight >= 600, `the answer carries weight ${seen.pairWeight}`);
     assert.ok(
       !seen.verdicts.includes(seen.pairColor),
@@ -217,8 +191,8 @@ test("the card's own answer outranks the sentences around it", { skip }, async (
 });
 
 test("adding an income changes nothing until it is answered", { skip }, async () => {
-  // A second field seeded with the €900 placeholder would add €900 to the rent
-  // burden, the mortgage cap and the basket the moment it appeared — a figure
+  // A second field seeded with a starting wage would add it to the rent burden,
+  // the mortgage cap and the basket the moment it appeared: a figure
   // the reader never typed, moving every number on the page in the flattering
   // direction. So the row arrives empty and contributes nothing.
   await withApp(async (page, errors) => {
@@ -228,13 +202,14 @@ test("adding an income changes nothing until it is answered", { skip }, async ()
     // screen. The SENTENCE is expected to change — with two incomes it has to
     // say which one it is about — and the FIGURE is expected not to.
     const grossNow = async () =>
-      /бруто\)[^\d]*([\d\s\u00a0\u202f]+)/.exec(await page.locator(".m-pay").innerText())?.[1];
+      /([\d\s]+)€\s*бруто/.exec(await page.locator(".m-pay .pair").innerText())?.[1].trim();
 
     const before = await page.locator(".r-big").innerText();
+    const euros = await page.locator(".r-eur").innerText();
     const grossBefore = await grossNow();
     assert.ok(grossBefore, "no gross was rendered for a typed salary");
 
-    await page.getByRole("button", { name: /добави още един доход/i }).click();
+    await page.getByRole("button", { name: /добави още една заплата/i }).click();
     await page.waitForTimeout(400);
 
     assert.equal(await page.locator("#inEarner1").count(), 1, "no second field appeared");
@@ -244,12 +219,17 @@ test("adding an income changes nothing until it is answered", { skip }, async ()
       "an empty second income moved the reader's inflation figure"
     );
     assert.equal(
+      await page.locator(".r-eur").innerText(),
+      euros,
+      "an empty second income moved what the household pays"
+    );
+    assert.equal(
       await grossNow(),
       grossBefore,
       "an empty second income moved the household's gross"
     );
     assert.equal(
-      await page.locator(".m-pay details.payslip").count(),
+      await page.locator("details.payslip").count(),
       1,
       "an empty second income drew a payslip for a person nobody described"
     );
@@ -266,22 +246,20 @@ test("two incomes are taxed as two contracts, not as one salary", { skip }, asyn
   // way no other test on this page can see.
   await withApp(async (page, errors) => {
     await page.locator("#inSalary").fill("2000");
-    await page.getByRole("button", { name: /добави още един доход/i }).click();
+    await page.getByRole("button", { name: /добави още една заплата/i }).click();
     await page.locator("#inEarner1").fill("2000");
     await page.waitForTimeout(400);
 
-    const pay = await page.locator(".m-pay").innerText();
-    const gross = Number(
-      (/по договорите \(бруто\) заедно ≈ ([\d\s ]+)/.exec(pay)?.[1] ?? "0").replace(/\D/g, "")
-    );
+    const pay = await page.locator(".m-pay .pair").innerText();
+    const gross = Number((/([\d\s]+)€\s*бруто/.exec(pay)?.[1] ?? "0").replace(/\D/g, ""));
     assert.ok(
       gross >= 5000,
       `the household's gross rendered as ${gross}, which is the single-salary ` +
         "inversion rather than the sum of two contracts"
     );
     // One payslip per person, because a payslip is a document one person gets.
-    assert.equal(await page.locator(".m-pay details.payslip").count(), 2, "not one payslip each");
-    assert.match(pay, /общо в домакинството/i, "the household total is not stated");
+    assert.equal(await page.locator("details.payslip").count(), 2, "not one payslip each");
+    assert.match(pay, /общо/i, "the pair does not say it is the two together");
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
@@ -311,11 +289,11 @@ test("the ladder ranks each earner, and marks each of them", { skip }, async () 
 
   await withApp(async (page, errors) => {
     await page.locator("#inSalary").fill("900");
-    await page.getByRole("button", { name: /добави още един доход/i }).click();
+    await page.getByRole("button", { name: /добави още една заплата/i }).click();
     await page.locator("#inEarner1").fill("900");
     await page.waitForTimeout(400);
 
-    const row = page.locator(".r-row").filter({ hasText: "къде си по заплата" });
+    const row = page.locator(".m-more .q-place");
     assert.equal(await row.locator(".pctbar .me").count(), 2, "not one marker per earner");
     // The per-income lines are the working behind the corner's range and sit
     // one tap in. Opened here rather than asserted through the closed
@@ -324,11 +302,11 @@ test("the ladder ranks each earner, and marks each of them", { skip }, async () 
     await row.locator("details.rr-more summary").first().click();
     await page.waitForTimeout(200);
     const text = await row.innerText();
-    assert.match(text, /доход 1/i, "the first income has no line of its own");
-    assert.match(text, /доход 2/i, "the second income has no line of its own");
+    assert.match(text, /заплата 1/i, "the first income has no line of its own");
+    assert.match(text, /заплата 2/i, "the second income has no line of its own");
     // Two equal earners sit at the same rung, so the corner states one figure
     // rather than a range — and it is each of theirs, not their sum's.
-    const alone = /доход 1[^\n]*изпреварва[^\d]*(\d+)%/i.exec(text)?.[1];
+    const alone = /заплата 1[^\n]*пред (\d+) от 100/i.exec(text)?.[1];
     assert.ok(alone, `no rank was rendered for the first income: ${text.replace(/\s+/g, " ")}`);
     assert.equal(
       Number(alone),
@@ -356,22 +334,20 @@ test("the minimum wage reads as a bound, whichever box it is typed into", { skip
   assert.ok(r?.bottom, "the shipped ladder no longer puts the minimum wage on its lowest rung");
 
   for (const [basis, amount] of [
-    ["нето", slip],
+    ["на ръка", slip],
     ["бруто", params.minWageGross],
   ]) {
     await withApp(async (page, errors) => {
       await page.getByRole("button", { name: new RegExp(`^${basis}$`, "i") }).click();
       await page.locator("#inSalary").fill(String(amount).replace(".", ","));
       await page.waitForTimeout(400);
-      const row = await page
-        .locator(".r-row")
-        .filter({ hasText: "къде си по заплата" })
-        .innerText();
-      const answer = await page.locator(".ans").innerText();
-      for (const text of [row, answer]) {
-        assert.match(text, new RegExp(`в долните ${r.ahead}%`), `${basis}: ${text}`);
-        assert.doesNotMatch(text, /(изпреварваш|си пред) \d/, `${basis} claims a lead: ${text}`);
-      }
+      const text = (await page.locator(".m-more .q-place").innerText()).replace(/\s+/g, " ");
+      assert.match(
+        text,
+        new RegExp(`сред най-ниско платените ${r.ahead} от 100`),
+        `${basis}: ${text}`
+      );
+      assert.doesNotMatch(text, /(^|\s)пред \d/i, `${basis} claims a lead: ${text}`);
       assert.deepEqual(errors, [], errors.join(" | "));
     });
   }
@@ -413,7 +389,7 @@ test("switching to gross moves the field and nothing else", { skip }, async () =
 
     // Back again restores exactly what was typed, rather than a rounded
     // conversion of a rounded conversion.
-    await page.getByRole("button", { name: /^нето$/i }).click();
+    await page.getByRole("button", { name: /^на ръка$/i }).click();
     await page.waitForTimeout(400);
     assert.equal(
       await page.locator("#inSalary").inputValue(),
@@ -424,8 +400,8 @@ test("switching to gross moves the field and nothing else", { skip }, async () =
   });
 });
 
-test("the pocket row names its raise for the pocket it reaches", { skip }, async () => {
-  // The row's raise is the take-home one in either mode. Above the insurable
+test("the raise card names its raise for the pocket it reaches", { skip }, async () => {
+  // The card's raise is the take-home one in either mode. Above the insurable
   // ceiling a contract's +5% is more than +5% in hand, because contributions
   // stop and the pay does not, so a label promising the payslip's figure
   // printed one the reader never typed. The take-home figure is the
@@ -437,13 +413,13 @@ test("the pocket row names its raise for the pocket it reaches", { skip }, async
     await page.locator("#inRaise").fill("5");
     await page.waitForTimeout(400);
     const row = async () =>
-      (await page.locator(".r-row", { hasText: /В джоба/i }).innerText()).replace(/\s+/g, " ");
-    assert.match(await row(), /Нето: \+5,[1-9]% \(бруто \+5,0%\)/i, await row());
+      (await page.locator(".m-more .q-raise .r-row").innerText()).replace(/\s+/g, " ");
+    assert.match(await row(), /заплатата ти: \+5,[1-9]% \(бруто \+5,0%\)/i, await row());
 
     // Net mode: what was typed is what reaches the pocket, and nothing is beside it.
-    await page.getByRole("button", { name: /^нето$/i }).click();
+    await page.getByRole("button", { name: /^на ръка$/i }).click();
     await page.waitForTimeout(400);
-    assert.match(await row(), /Нето: \+5,0% · /i, await row());
+    assert.match(await row(), /заплатата ти: \+5,0% · /i, await row());
     assert.doesNotMatch(await row(), /бруто/i, "net mode named a contract figure");
     assert.deepEqual(errors, [], errors.join(" | "));
   });
@@ -454,11 +430,11 @@ test(
   { skip },
   async () => {
     // A household's rise is not one number people share, and a blank read as 0%
-    // is an invented figure that drags the combined answer down. So the pocket
-    // row names the income still missing rather than answering around it.
+    // is an invented figure that drags the combined answer down. So the raise
+    // card names the income still missing rather than answering around it.
     await withApp(async (page, errors) => {
       await page.locator("#inSalary").fill("1000");
-      await page.getByRole("button", { name: /добави още един доход/i }).click();
+      await page.getByRole("button", { name: /добави още една заплата/i }).click();
       await page.locator("#inEarner1").fill("1000");
       await page.waitForTimeout(400);
 
@@ -470,12 +446,12 @@ test(
 
       await page.locator("#inRaise").fill("20");
       await page.waitForTimeout(400);
-      const row = page.locator(".r-row").filter({ hasText: "джоб" }).first();
+      const row = page.locator(".m-more .q-raise .r-row");
       const waiting = await row.innerText();
       assert.match(
         waiting,
-        /доход 2/i,
-        `the row did not name the income it is waiting for: ${waiting.replace(/\s+/g, " ")}`
+        /заплата 2/i,
+        `the card did not name the income it is waiting for: ${waiting.replace(/\s+/g, " ")}`
       );
 
       await page.locator("#inRaise1").fill("0");
@@ -490,7 +466,7 @@ test(
       );
       assert.match(
         answered,
-        /доход 1: \+20/i,
+        /заплата 1: \+20/i,
         "the parts the combined figure was built from are not shown"
       );
       assert.deepEqual(errors, [], errors.join(" | "));
@@ -597,9 +573,9 @@ test(
         assert.match(said, new RegExp(`за ${staged.year + 1} г\\. още не са въведени`));
         // The one figure that WAS promulgated is in force, and said to be.
         assert.match(said, new RegExp(`Минималната заплата вече е тази за ${staged.year + 1}`));
-        // Under the result rows too, at the length a row can carry.
+        // Under the answers a payroll rate feeds too, at the length one can carry.
         const short = page.locator(".payroll-note.lag:not(.full)");
-        assert.ok((await short.count()) >= 1, "no result row says which year it is on");
+        assert.ok((await short.count()) >= 1, "no other answer says which year it is on");
         assert.match(
           await short.first().innerText(),
           new RegExp(`ставките за ${staged.year} г\\.`)

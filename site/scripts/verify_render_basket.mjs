@@ -14,7 +14,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DIST } from "./render-dist.mjs";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
-import { monthShort, periodLong } from "../src/lib/format.js";
+import { periodLong } from "../src/lib/format.js";
 import { COPY } from "../src/lib/content.js";
 
 test("the basket's 12-month window names the divisions' month", { skip }, async () => {
@@ -32,26 +32,18 @@ test("the basket's 12-month window names the divisions' month", { skip }, async 
   );
   const month = String(cats.categories[0].ref_period);
   await withApp(async (page, errors) => {
-    const label = await page.locator("#inAnchor option[value='y1']").innerText();
+    const window = await page.locator(".m-window .when").innerText();
     assert.ok(
-      label.includes(monthShort(month, "bg")),
-      `the 12-month option reads "${label}" but the divisions describe ${month}`
+      window.trim().endsWith(periodLong(month, "bg")),
+      `the 12 months read "${window}" but the divisions describe ${month}`
     );
     if (head.ref_period !== month) {
       assert.ok(
-        !label.includes(monthShort(String(head.ref_period), "bg")),
-        `the 12-month option reads "${label}" — that is the headline's month, and the ` +
-          `divisions under it are at ${month}`
+        !window.includes(periodLong(String(head.ref_period), "bg")),
+        `the 12 months read "${window}": that is the headline's month, and the divisions ` +
+          `under it are at ${month}`
       );
     }
-    // The hint under the same dropdown has always read the categories. It is
-    // in the assertion so the two cannot drift apart again: a label and a hint
-    // naming different months is the visible form of this bug.
-    const hint = await page.locator("#inAnchor ~ .hint").first().innerText();
-    assert.ok(
-      hint.includes(periodLong(month, "bg")),
-      `the anchor hint reads "${hint}" but the divisions describe ${month}`
-    );
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
@@ -129,30 +121,34 @@ test("the disclosure chip reads as a control, and not as a verdict", { skip }, a
   });
 });
 
-test("the ready-made baskets sit under the rows they fill", { skip }, async () => {
-  // Where the chips sit is the whole of what they claim to be. Directly under
-  // «За какво отиват парите ти?» five mutually-cancelling buttons ARE the
-  // answer to that question, and the thirteen rows below them read as the
-  // readout it produced — which is how a reader arrives at "I can't pick 'I
-  // drive daily' and 'feeding a family' at the same time", having seen the
-  // sliders and classified them as output. Under the list the same chips are
-  // somewhere to start, found after the instrument, and no sentence has to
-  // say so. Two already do and both lost to this ordering.
+test("the ready-made baskets are step one, over the rows that are step two", { skip }, async () => {
+  // Thirteen rails are a morning's work and one tap is a start, so a reader has
+  // to meet the tap first: under the rows it is found by somebody who has
+  // already given up. What the chips may not do from there is pass for the
+  // ANSWER to «За какво отиват парите ти?», with the rows as the readout they
+  // produced, because a reader then concludes the page holds five lives and his
+  // is not one of them. The «1» and «2» in front of the two are what says so.
   await withApp(async (page, errors) => {
-    assert.ok(await page.locator(".presets").count(), "the ready-made basket row is gone");
     const geom = await page.evaluate(() => {
-      const rows = [...document.querySelectorAll("#sliders .cat")];
+      const top = (el) => el?.getBoundingClientRect().top ?? null;
+      const steps = [...document.querySelectorAll(".m-inputs .step")];
       return {
-        rows: rows.length,
-        lastRowBottom: rows.at(-1)?.getBoundingClientRect().bottom ?? null,
-        presetsTop: document.querySelector(".presets").getBoundingClientRect().top,
+        rows: document.querySelectorAll("#sliders .cat").length,
+        numbers: steps.map((el) => el.querySelector(".n")?.textContent.trim()),
+        tops: [
+          top(steps[0]),
+          top(document.querySelector(".presets")),
+          top(steps[1]),
+          top(document.querySelector("#sliders .cat")),
+        ],
       };
     });
-    assert.ok(geom.rows >= 13, `${geom.rows} basket rows — the published list is not being drawn`);
-    assert.ok(
-      geom.presetsTop >= geom.lastRowBottom,
-      `the ready-made baskets start at ${geom.presetsTop}px, above the last row's bottom edge ` +
-        `at ${geom.lastRowBottom}px — they are answering the heading again`
+    assert.ok(geom.rows >= 13, `${geom.rows} basket rows: the published list is not being drawn`);
+    assert.deepEqual(geom.numbers, ["1", "2"], "the two steps are not numbered");
+    assert.deepEqual(
+      geom.tops,
+      [...geom.tops].sort((a, b) => a - b),
+      `a step is not over what it is the step for: ${geom.tops.map(Math.round).join(", ")}`
     );
     assert.deepEqual(errors, [], errors.join(" | "));
   });
@@ -168,7 +164,7 @@ test("a basket the reader described survives an edit somewhere else", { skip }, 
   await withApp(async (page, errors) => {
     const firstWeight = page.locator("#sliders .cat input[type=range]").first();
     await firstWeight.fill("40");
-    await page.locator(".m-inputs .homeTog input").first().check();
+    await page.locator(".homeTog input").check();
     await page.locator("#inTerm").fill("22");
     await page.waitForTimeout(300);
     assert.equal(await firstWeight.inputValue(), "40", "editing the term re-seeded the basket");
@@ -187,7 +183,7 @@ test("clearing the term to retype it moves nothing in the basket", { skip }, asy
   // basket to zero. Backspaces, because that is how a box gets emptied.
   await withApp(async (page, errors) => {
     await page.locator("#inSalary").fill("2000");
-    await page.locator(".m-inputs .homeTog input").first().check();
+    await page.locator(".homeTog input").check();
     await page.waitForTimeout(300);
     const firstEur = () => page.locator("#sliders .cat").first().innerText();
     const before = await firstEur();
@@ -364,7 +360,7 @@ test(
       // The base is `spendable`, so with no housing entered it IS the net pay
       // and the label may say so plainly. The housing branch is asserted at the
       // end, after a rent has been typed.
-      assert.match(await page.locator(".ss-lab").innerText(), /нетния си доход/);
+      assert.match(await page.locator(".ss-lab").innerText(), /от парите, които взимам/);
       assert.equal(
         await control.inputValue(),
         "100",
@@ -372,7 +368,7 @@ test(
           "the reader's headline € figure without their having claimed anything (P7)"
       );
       assert.equal(
-        await page.locator(".r-row", { hasText: /Неразпределени|Not placed/ }).count(),
+        await page.locator(".m-more .q-left").count(),
         0,
         "money is reported unplaced before the reader has said any of it is"
       );
@@ -423,9 +419,9 @@ test(
 
       // …and the remainder now has a row to itself, which in share mode never
       // rendered at all before there was a way to state one.
-      const leftover = page.locator(".r-row", { hasText: /Неразпределени|Not placed/ });
+      const leftover = page.locator(".m-more .q-left");
       assert.equal(await leftover.count(), 1, "the unplaced money is not reported anywhere");
-      assert.match(await leftover.innerText(), /600/, "the unplaced row does not name the €600");
+      assert.match(await leftover.innerText(), /600/, "the unplaced card does not name the €600");
 
       // Housing changes what the claim is a claim ABOUT. €450 of rent puts the
       // base at €1,050, and a label still naming the net pay alone would say
@@ -454,13 +450,10 @@ test("rent and a mortgage together get one carve-out sentence", { skip }, async 
   await withApp(async (page, errors) => {
     await page.locator("#inSalary").fill("2200");
     await page.locator("#inRent").fill("650");
-    await page.locator("input[type=checkbox]").first().check();
+    await page.locator(".homeTog input").check();
     await page.waitForTimeout(400);
 
-    // The carve-out lines, by what they claim rather than by position: they
-    // are `p.leg` like the basket's own legend, and matching the whole card
-    // would pick that up too.
-    const carved = page.locator("p.leg", { hasText: /остатъка след|carved out of/ });
+    const carved = page.locator(".m-inputs p.carved");
     assert.equal(
       await carved.count(),
       1,
@@ -496,10 +489,10 @@ test("the euro mode's measured remainder is the only one on screen there", { ski
     await page.waitForTimeout(300);
     assert.equal(await page.locator(".spendshare").count(), 1);
 
-    // Scoped to the basket's own toolbar: `.seg .segbtn` also matches the pay
+    // Scoped to the basket's own card: `.seg .segbtn` also matches the pay
     // card's net/gross toggle, and clicking that one changes the salary basis
     // while every assertion below still passes.
-    const [pct, eur] = [0, 1].map((i) => page.locator(".basketbar .seg .segbtn").nth(i));
+    const [pct, eur] = [0, 1].map((i) => page.locator(".m-inputs .seg .segbtn").nth(i));
     await eur.click();
     await page.waitForTimeout(300);
     assert.equal(
@@ -526,7 +519,7 @@ test("a typed euro basket survives a trip through the % mode", { skip }, async (
   await withApp(async (page, errors) => {
     await page.locator("#inSalary").fill("2150");
     await page.waitForTimeout(300);
-    const [pct, eur] = [0, 1].map((i) => page.locator(".basketbar .seg .segbtn").nth(i));
+    const [pct, eur] = [0, 1].map((i) => page.locator(".m-inputs .seg .segbtn").nth(i));
     await eur.click();
     await page.waitForTimeout(300);
 
@@ -660,11 +653,11 @@ test("a Bulgarian reader's basket table is in Bulgarian only", { skip }, async (
   // stays checkable and the table stays in one language.
   await withApp(
     async (page, errors) => {
-      await page.locator(".m-results details.how summary").first().click();
+      await page.locator("details.how:not(.explain) summary").first().click();
       await page.waitForTimeout(250);
 
       const rows = await page.evaluate(() =>
-        [...document.querySelectorAll(".m-results details.how tbody tr")].map((tr) => ({
+        [...document.querySelectorAll("details.how:not(.explain) tbody tr")].map((tr) => ({
           name: tr.querySelector("td")?.innerText.trim() ?? "",
           title: tr.querySelector("td a")?.getAttribute("title") ?? "",
         }))
@@ -785,7 +778,7 @@ test(
     // its fill may end up to 1.1 points from the thumb, under it.
     await withApp(async (page, errors) => {
       for (const mode of ["%", "€"]) {
-        if (mode === "€") await page.locator(".seg:not(.basis) .segbtn").nth(1).click();
+        if (mode === "€") await page.locator(".m-inputs .seg .segbtn").nth(1).click();
         const shut = page.locator("#sliders .cat .disc:not([aria-expanded=true])");
         while (await shut.count()) await shut.first().click();
         await page.waitForTimeout(300);
@@ -850,10 +843,10 @@ test(
         `the rail still announces "${before}" ten steps along — the announcement is a constant`
       );
 
-      // Scoped to the basket's own toolbar: `.seg .segbtn` also matches the pay
+      // Scoped to the basket's own card: `.seg .segbtn` also matches the pay
       // card's net/gross toggle, which changes the salary basis and leaves every
       // assertion below passing.
-      await page.locator(".basketbar .seg .segbtn").nth(1).click();
+      await page.locator(".m-inputs .seg .segbtn").nth(1).click();
       await page.waitForTimeout(300);
       assert.equal(
         await page.locator("#sliders .cat > input[type=range]").count(),
@@ -877,11 +870,12 @@ test(
 );
 
 test("a reader moving a basket row sees the number it moves", { skip }, async () => {
-  // On one column the sliders are five screens under the headline, and beside
-  // the results the headline has scrolled away above them, so a reader
-  // dragging one watched nothing answer and could not tell the page was
-  // listening. The strip has to state the headline's own two figures: a second
-  // rendering that drifted from the card would be worse than the empty screen.
+  // On one column the sliders are screens under the answer, so a reader
+  // dragging one watched nothing move and could not tell the page was
+  // listening: a strip follows them. Beside the answer card nothing is
+  // repeated, because the card itself stays in the window. Whatever the strip
+  // states has to be the card's own three figures, since a second rendering
+  // that drifted would be worse than the empty screen.
   const shown = (page, sel) =>
     page.evaluate((s) => {
       const el = [...document.querySelectorAll(s)].find((e) =>
@@ -899,7 +893,8 @@ test("a reader moving a basket row sees the number it moves", { skip }, async ()
         strip: box(document.querySelector(".readout")),
         bar: box(document.querySelector("header.site")),
         focus: box(document.activeElement),
-        headline: box(document.querySelector(".r-big")),
+        answer: box(document.querySelector(".r-eur")),
+        rate: box(document.querySelector(".r-big")),
         live: Boolean(document.querySelector(".readout").closest("[aria-live]")),
         pinned: document.documentElement.hasAttribute("data-pinned"),
       };
@@ -945,7 +940,12 @@ test("a reader moving a basket row sees the number it moves", { skip }, async ()
       await page.waitForTimeout(300);
       const mine = await shown(page, ".readout .mine");
       assert.notEqual(mine, before, "six steps of the first row moved nothing on screen");
-      assert.equal(mine, await shown(page, ".r-big"), "the strip and the headline disagree");
+      assert.equal(mine, await shown(page, ".r-big"), "the strip and the card disagree");
+      assert.equal(
+        await shown(page, ".readout .eur"),
+        await shown(page, ".r-eur"),
+        "the strip's euro is not the answer's"
+      );
       assert.equal(
         await shown(page, ".readout .average"),
         await shown(page, ".vbars > div:last-child .num"),
@@ -960,7 +960,7 @@ test("a reader moving a basket row sees the number it moves", { skip }, async ()
       assert.ok(stuck.bar.bottom <= 0, "the masthead came back on top of the strip");
       assert.ok(stuck.strip.bottom <= 740 / 5, `the strip is ${stuck.strip.bottom}px of 740`);
       await tabBackUnder(page, 0);
-      // The headline's own region announces the change; a second would read
+      // The card's own region announces the change; a second would read
       // every drag twice.
       assert.equal(stuck.live, false, "the strip is inside a live region");
       assert.deepEqual(errors, [], errors.join(" | "));
@@ -990,7 +990,7 @@ test("a reader moving a basket row sees the number it moves", { skip }, async ()
         assert.ok(
           line?.includes(await shown(page, ".r-big")) &&
             line.includes(await shown(page, ".vbars > div:last-child .num")),
-          `${lang}: the strip's line «${line}» does not carry both of the headline's figures`
+          `${lang}: the strip's line «${line}» does not carry both of the card's rates`
         );
         // The window is what makes «62,4%» since 2015 more than a year's rise.
         assert.ok(
@@ -1014,42 +1014,42 @@ test("a reader moving a basket row sees the number it moves", { skip }, async ()
     );
   }
 
-  // Beside the results it would be the headline twice while the headline is
-  // in the window, and it never is once the basket reaches the masthead: from
-  // there the strip is drawn under it, and only there.
-  await withApp(
-    async (page, errors) => {
-      assert.equal(
-        await shown(page, ".readout .when"),
-        null,
-        "the strip is drawn over the page's top"
-      );
-      await page.locator("#sliders input[type=range]").first().focus();
-      for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
-      await intoBasket(page, 400, 500);
-      const wide = await boxes(page);
-      assert.ok(wide.headline.bottom <= 0, "the headline is in the window beside the basket");
-      assert.equal(wide.strip.top, wide.bar.bottom, "the strip is not under the masthead");
-      assert.equal(wide.pinned, false, "a wide screen's strip holds the masthead away");
-      assert.equal(
-        await shown(page, ".readout .mine"),
-        await page.evaluate(() => document.querySelector(".r-big").textContent.replace(/\s+/g, "")),
-        "the strip and the headline disagree"
-      );
-      assert.ok(
-        wide.strip.bottom <= wide.bar.bottom + 900 / 5,
-        `the strip ends at ${wide.strip.bottom}px`
-      );
-      await tabBackUnder(page, wide.bar.bottom);
-
-      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-      await page.waitForTimeout(250);
-      assert.equal(await shown(page, ".readout .when"), null, "the strip is drawn past the basket");
-      assert.deepEqual(errors, [], errors.join(" | "));
-    },
-    "/",
-    { viewport: { width: 1440, height: 900 } }
-  );
+  // Beside the answer card there is no strip, and the card has to do the job:
+  // stuck under the masthead with its euro and its rate in the window from the
+  // first row to the last, on the smallest desk as on the largest.
+  for (const viewport of [
+    { width: 1024, height: 768 },
+    { width: 1440, height: 900 },
+  ]) {
+    await withApp(
+      async (page, errors) => {
+        const at = `${viewport.width}px`;
+        await page.locator("#sliders input[type=range]").first().focus();
+        for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
+        for (const row of [0, 6, 12]) {
+          await page.locator("#sliders .cat").nth(row).scrollIntoViewIfNeeded();
+          await page.waitForTimeout(250);
+          const { answer, rate, bar } = await boxes(page);
+          assert.equal(await shown(page, ".readout"), null, `${at}: the strip is drawn too`);
+          assert.ok(
+            answer.top >= Math.max(0, bar.bottom) && rate.bottom <= viewport.height,
+            `${at}: at row ${row} the answer runs from ${answer.top} to ${rate.bottom}px, ` +
+              `under a masthead ending at ${bar.bottom}px`
+          );
+        }
+        // Tabbing back up parks a control at the top edge, which the masthead has.
+        for (let i = 0; i < 6; i++) {
+          await page.keyboard.press("Shift+Tab");
+          await page.waitForTimeout(120);
+          const { focus, bar } = await boxes(page);
+          assert.ok(focus.top >= bar.bottom, `${at}: a focused control is under the masthead`);
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/",
+      { viewport }
+    );
+  }
 });
 
 test.after(shutdown);

@@ -690,10 +690,10 @@ test("typing a salary moves the euro figures", { skip }, async () => {
     const salary = page.locator("#inSalary");
     await salary.fill("1200");
     await page.waitForTimeout(300);
-    const low = await page.locator(".r-money").first().innerText();
+    const low = await page.locator(".r-eur").innerText();
     await salary.fill("4000");
     await page.waitForTimeout(300);
-    const high = await page.locator(".r-money").first().innerText();
+    const high = await page.locator(".r-eur").innerText();
     assert.notEqual(low, high, "the euro figure did not follow the salary input");
     assert.deepEqual(errors, [], errors.join(" | "));
   });
@@ -720,7 +720,7 @@ test("the home block draws its mortgage bar and the wedge chart", { skip }, asyn
 // The euro is computed from the rate and the term; the sentence beside it is
 // written from two more props, and nothing made them the same two numbers. A
 // call site that forgets them leaves `HomeRow`'s own `= 0` defaults in the
-// slots, so the row reads «вноска при 0,0% за 0 г.» over a payment that moves
+// slots, so the row reads «0 години, 0,0% лихва» beside a payment that moves
 // correctly whenever the reader edits either field — every figure right, the
 // sentence describing them wrong, and no gate upstream able to see it because
 // nothing published is at fault (docs/site.md §"A correct formula fed the wrong
@@ -749,9 +749,9 @@ test(
       await page.locator("#inTerm").fill("20");
       await page.waitForTimeout(300);
 
-      const row = await page.locator(".r-row", { hasText: "вноска при" }).first().innerText();
-      assert.match(row, /вноска при\s*3,5%/, `the rate is not in the sentence: ${row}`);
-      assert.match(row, /за\s*20\s*г\./, `the term is not in the sentence: ${row}`);
+      const row = await page.locator(".m-more .q-home .r-row").innerText();
+      assert.match(row, /3,5% лихва/, `the rate is not in the sentence: ${row}`);
+      assert.match(row, /20 години/, `the term is not in the sentence: ${row}`);
       assert.deepEqual(errors, [], errors.join(" | "));
     });
   }
@@ -767,15 +767,15 @@ test("the home row quotes no payment while the term box holds no term", { skip }
     const homeToggle = page.locator(".homeTog input[type=checkbox]").first();
     if (await homeToggle.count()) await homeToggle.check();
     await page.waitForTimeout(300);
-    const row = page.locator(".r-row", { hasText: "колкото изкарваш" }).first();
-    assert.match(await row.innerText(), /вноска при/, "the scenario never priced a payment");
+    const row = page.locator(".m-more .q-home .r-row");
+    assert.match(await row.innerText(), /Вноската е/, "the scenario never priced a payment");
 
     for (const typed of ["", "0", "-5"]) {
       await page.locator("#inTerm").fill(typed);
       await page.waitForTimeout(300);
       const text = await row.innerText();
       assert.match(text, /Въведи срок на кредита/, `term «${typed}»: the row does not ask for one`);
-      assert.doesNotMatch(text, /вноска при|границата|∞|Infinity|NaN/, `term «${typed}»: ${text}`);
+      assert.doesNotMatch(text, /вноската|граница|∞|Infinity|NaN/i, `term «${typed}»: ${text}`);
     }
     assert.deepEqual(errors, [], errors.join(" | "));
   });
@@ -785,8 +785,8 @@ test("the home block prices nothing before a €/m² has a source", { skip }, as
   // **The state this is for looks exactly like a working one.** With no place
   // chosen, `cityEurPerM2` falls back to
   // `HOME.eurPerM2_offlineFallback` — a round constant имот.bg never published
-  // — and the row printed «70 м² в  ≈ €175 000», a €661/month payment and a
-  // "44% of net income" verdict off it, with an empty <b> where the city goes.
+  // — and the row printed «70 м² в  ≈ 175 000 €», a 661 € payment and a "44%
+  // of take-home" verdict off it, with an empty <b> where the city goes.
   // Every figure was internally consistent, which is why nothing else here
   // caught it.
   //
@@ -801,9 +801,7 @@ test("the home block prices nothing before a €/m² has a source", { skip }, as
     await homeToggle.check();
     await page.waitForTimeout(400);
 
-    const row = page
-      .locator(".r-row", { has: page.locator(".rr-k", { hasText: "жилището" }) })
-      .first();
+    const row = page.locator(".m-more .q-home .r-row");
     assert.ok(await row.count(), "the home row is not on the card");
     const text = (await row.innerText()).replace(/\s+/g, " ");
     assert.doesNotMatch(
@@ -816,7 +814,7 @@ test("the home block prices nothing before a €/m² has a source", { skip }, as
 
     // The basket's € column is computed from take-home less housing. A
     // mortgage that does not exist may not be carved out of it.
-    const basket = (await page.locator(".m-card").first().innerText()).replace(/\s+/g, " ");
+    const basket = (await page.locator(".m-inputs").innerText()).replace(/\s+/g, " ");
     assert.doesNotMatch(
       basket,
       /вноската|the payment/i,
@@ -841,7 +839,7 @@ test("every decimal field takes the separator this page writes", { skip }, async
   // number, and the comma is not part of one. A reader typing «2,75» into the
   // mortgage rate — the notation of the hint directly under that field, and of
   // every figure on the page — got 275, `validity.valid` true, and the row
-  // below stating «вноска при 275,0% за 25 г.: €34 102/мес» as their answer.
+  // below stating a 34 102 € payment at 275,0% as their answer.
   // The raise field turned «3,5» into 35 the same way. Neither showed a reader
   // anything was wrong, and a bg-BG browser locale did not change it.
   //
@@ -938,11 +936,11 @@ test("a money field reads «1,500» as the thousands the English page writes", {
       assert.equal(await field.inputValue(), "1,500", `${id} was rewritten as it was typed`);
     }
     const text = await page.locator("main").innerText();
-    assert.match(text, /€1,500 net/, "the salary was not read as €1,500");
-    assert.match(text, /€1,500\/mo rent/, "the rent was not read as €1,500");
+    assert.match(text, /€1,500 take-home/, "the salary was not read as €1,500");
+    assert.match(text, /€1,500 a month in rent/, "the rent was not read as €1,500");
     assert.match(
       text,
-      /€1,500 left in cash at the end of 2020/,
+      /€1,500 put aside at the end of 2020/,
       "the savings were not read as €1,500"
     );
     assert.deepEqual(errors, [], errors.join(" | "));
@@ -1196,8 +1194,7 @@ test("the language control navigates, and the path survives it", { skip }, async
 test("the figures go with the reader to the other language, and no further", { skip }, async () => {
   // The language control is a navigation, so with remember off the figures a
   // reader typed would stay on the page they left and the other language would
-  // open on the €900 placeholder, or on `/salary/`'s or `/sdelka/`'s empty
-  // box. They ride across in this tab's sessionStorage
+  // open on empty boxes. They ride across in this tab's sessionStorage
   // (`stores.js#carryAcrossLanguage`), which the arriving page empties as it
   // reads, and nothing reaches localStorage. Both ways, because the two
   // documents are two builds of the entry. The amount on `/salary/` goes across
@@ -1322,7 +1319,7 @@ test(
     });
 
     // Remember off: the copy is the tab's, so a tab opened beside it, or by a
-    // modified click on the control itself, starts from the placeholder.
+    // modified click on the control itself, starts empty.
     await withApp(async (page, errors) => {
       await page.locator("#inSalary").fill("1234");
       await page.waitForTimeout(300);
@@ -2310,25 +2307,28 @@ test(
       );
 
       // Nothing is asserted about anybody's industry until they name one.
-      assert.equal(await page.locator(".m-pay .caveat").count(), 0);
+      const place = page.locator(".m-more .q-place");
+      assert.equal(await place.locator(".caveat").count(), 0);
+      assert.equal(await place.locator(".gap").count(), 0);
 
       await picker.selectOption("Information and communication");
       await page.waitForTimeout(300);
 
-      const card = await page.locator(".m-pay").innerText();
-      // The credit line on its own. The claims about what «НСИ ·» spans are
-      // claims about this line, and a figure matched against the whole card can
-      // be satisfied by one of the reader's own numbers a few rows up.
-      const credit = await page.locator(".m-pay .src").innerText();
+      const card = await place.innerText();
+      // The credit line and the claim on their own: a figure matched against
+      // the whole card can be satisfied by one of the reader's own numbers a
+      // few rows up.
+      const credit = await place.locator(".src").innerText();
+      const claim = await place.locator(".gap").innerText();
       // НСИ's own Bulgarian name for section J, INSIDE the claim rather than
       // anywhere on the card. The picker's own option carries that name too —
       // it leads with «ИТ и софтуер…» and ends with НСИ's label — so a match
       // against the whole card is satisfied by the control the reader just
       // used, and would stay green if the sentence itself started saying «ИТ».
-      // The quoted slot in «средната за „…“» is the claim.
+      // The quoted slot is the claim.
       assert.match(
-        card,
-        /средната за „[^„“]*далекосъобщения/,
+        claim,
+        /„[^„“]*далекосъобщения[^„“]*“ в цялата страна: средната/,
         "the sector claim does not name the section in НСИ's own words"
       );
       // Every figure below comes out of the payload through the page's own
@@ -2341,19 +2341,17 @@ test(
       const sectorNet = Math.round(bgNetSalary(sectorGross, payrollParams(payrollToday())).net);
       const spaced = (n) => new RegExp(String(n).replace(/^(\d)(\d{3})$/, "$1\\s?$2"));
 
-      // The lookbehind is load-bearing: the card carries the reader's own
-      // deduction rate a few rows up, so a bare `8%` matches inside `20,8%` and
-      // the assertion passes on a card showing no gap at all.
+      // The lookbehind, so that `8%` cannot be found inside a `20,8%`.
       const gapPct = wageGap(2100, sectorNet).magnitudePct;
       assert.match(
-        card,
+        claim,
         new RegExp(`(?<![\\d,])${gapPct}%`),
         `€2,100 net against a sector net of ${sectorNet} is ${gapPct}%, ` +
           `and the card shows something else`
       );
       // **НСИ's own figure, on screen, beside the one we derived from it.** The
       // gross is the cell in their workbook; the net is our payroll conversion.
-      // Showing only the net under an «НСИ ·» credit puts their name over our
+      // Showing only the net over an «НСИ» credit puts their name over our
       // arithmetic and leaves a reader who opens the file with nothing to match
       // the row against.
       assert.match(
@@ -2363,18 +2361,18 @@ test(
       );
       // **The net slot, by value.** The gross above and the attribution below
       // are both satisfied by a template that renders the gross into both
-      // slots, and the card then claims НСИ's section average takes home every
-      // lev of itself — a reference net a fifth too high, which tells a reader
+      // slots, and the card then claims НСИ's section average takes home all of
+      // itself — a reference net a fifth too high, which tells a reader
       // they are twice as far behind their industry as they are.
       assert.match(
-        credit,
+        claim,
         spaced(sectorNet),
-        `our conversion of НСИ's ${sectorGross} gross is ${sectorNet} net and the credit line ` +
-          `shows neither — its net slot is carrying something else: ${credit}`
+        `our conversion of НСИ's ${sectorGross} gross is ${sectorNet} net and the sentence ` +
+          `shows neither — its net slot is carrying something else: ${claim}`
       );
       assert.match(
         credit,
-        /(по наша сметка|our conversion)/,
+        /(сметнахме ние|our conversion)/,
         "the gross-to-net step is not attributed to us"
       );
       assert.match(
@@ -2383,52 +2381,28 @@ test(
         "2026 is preliminary at НСИ and the card shows the figure as settled"
       );
 
-      // **The number never renders alone, and these two never fold.** A gap
-      // shown without them reads as a rank, and no pay distribution by sector
-      // is published for BG to rank against. `innerText` returns what a reader
-      // sees, so a sentence moved inside a closed `<details>` fails here —
-      // which is the point: these say what the figure IS.
-      assert.match(
-        card,
-        /как са разпределени заплатите/,
-        "the missing-distribution line is absent, or has been folded behind the chip"
-      );
-      // The scope of the figure, on the card, in the reader's language. The
-      // Sofia comparison renders a few lines above this one and Sofia pay is
-      // structurally higher, so a gap to a national sector average that does
-      // not say it is national charges the city to the reader's industry.
-      assert.match(
-        card,
-        /за цялата страна/,
-        "the card does not say the activity figure covers the whole country"
-      );
+      // **The number never renders alone, and this one never folds.** Most
+      // people are paid under an average, so «с 28% по-ниска» without it tells a
+      // reader they are behind their whole trade. `innerText` returns what a
+      // reader sees, so a sentence moved inside a closed `<details>` fails here,
+      // and the scope with it: a gap to a national figure that does not say it
+      // is national charges Sofia's pay to the reader's industry.
+      assert.match(card, /Средната не е средата/, "the average's own caveat is folded or gone");
 
-      // **The other two are one tap down, and the tap is on the page.** Four
-      // caveats under one number is past the length a reader finishes, so the
-      // two qualifying how to READ the gap sit behind the chip — but behind it
-      // and gone are different things, and only one of them is a shorter card.
-      const more = page.locator(".m-pay details.caveat-more");
-      assert.ok(await more.count(), "the folded caveats have no control to open them");
-      assert.doesNotMatch(
-        card,
-        /под средата|трудово и служебно правоотношение/,
-        "a folded caveat is rendering in the open — the block is four sentences again"
-      );
-      // The chip's own words carry the claim, so a reader who never opens it
-      // has still been told the average has more to it than its level.
-      assert.match(
-        await more.locator("summary").innerText(),
-        /(средна|average)/i,
-        "the chip does not say what is behind it, only that something is"
-      );
+      // **The other two are one tap down, and the tap is on the page.** Why
+      // there is no rank, and who НСИ count, are method: behind the chip and
+      // gone are different things, and only one of them is a shorter card.
+      const more = place.locator("details.rr-more").last();
+      assert.ok(await more.count(), "the method has no control to open it");
+      assert.doesNotMatch(card, /как са разпределени|на трудов договор/, "the method is unfolded");
       await more.locator("summary").click();
       const opened = await more.innerText();
       assert.match(
         opened,
-        /под средната за сектора.{0,20}под средата/,
-        "the correction for how much an average flatters is absent"
+        /как са разпределени заплатите в един сектор/,
+        "nothing says why there is a comparison here and not a rank"
       );
-      assert.match(opened, /трудово и служебно правоотношение/, "the coverage line is absent");
+      assert.match(opened, /на трудов договор и на държавна служба/, "the coverage line is absent");
       // Both languages inside the disclosure too. A missing string renders as a
       // blank line rather than a fallback, and a folded one is a blank line
       // nobody meets in review.
@@ -2437,14 +2411,11 @@ test(
       );
       assert.equal(blank, 0, "a language span inside the sector disclosure is empty");
 
-      // **And the colour agrees with the two sentences above.** The card says
-      // the figure is a comparison rather than a rank, and that «под средната
-      // за сектора» does not mean «под средата» — while the gap itself was
-      // drawn in `--erode`, the red that paints «инфлацията изяде €285» and
-      // «над границата от 30%». Colour is a claim (P6) and it is read before
-      // either sentence, so a reader met the verdict first and the denial
-      // after. Asserted as "not the erode red" in both directions rather than
-      // as one hex, so a palette change moves with it.
+      // **And the colour agrees with the sentence above.** Colour is a claim
+      // (P6) and it is read before any sentence: a gap in `--erode`, the red of
+      // «изядено от цените», gives a verdict the caveat then denies. Asserted
+      // as "not the erode red" in both directions rather than as one hex, so a
+      // palette change moves with it.
       // Resolved through a probe element rather than read off the custom
       // property: `getComputedStyle().color` answers in `rgb(...)` and the
       // token is a hex, so comparing the two directly is an assertion that can
@@ -2457,16 +2428,8 @@ test(
         probe.remove();
         return c;
       });
-      // Selected by `.gap`, the class that names what the line IS. It carried
-      // `.hint` too, which is the class the caveats under it carry — and a
-      // selector matching both would go on passing if the claim were ever
-      // restyled into one of them.
-      const gapColour = () =>
-        page
-          .locator(".m-pay .gap")
-          .filter({ hasText: "средната за „" })
-          .first()
-          .evaluate((el) => getComputedStyle(el).color);
+      // Selected by `.gap`, the class that names what the line IS.
+      const gapColour = () => place.locator(".gap").evaluate((el) => getComputedStyle(el).color);
       const below = await gapColour();
       await page.locator("#inSalary").fill("4200");
       await page.waitForTimeout(300);
@@ -2487,7 +2450,9 @@ test(
       // English one the Bulgarian name is a one-character edit that leaves the
       // Bulgarian card word-perfect. `format.js#label` admits any letter,
       // Cyrillic included, so nothing below this catches it either.
-      const english = (await page.locator(".m-pay .l-en").allTextContents()).join(" ");
+      const english = (
+        await place.locator(".gap .l-en, .src.l-en, .src .l-en").allTextContents()
+      ).join(" ");
       assert.match(
         english,
         /Information and communication/,
@@ -2496,7 +2461,7 @@ test(
       assert.doesNotMatch(
         english,
         /[Ѐ-ӿ]/,
-        `a Bulgarian string reaches the English pay card: ${english.replace(/\s+/g, " ")}`
+        `a Bulgarian string reaches the English card: ${english.replace(/\s+/g, " ")}`
       );
 
       assert.deepEqual(errors, [], errors.join(" | "));

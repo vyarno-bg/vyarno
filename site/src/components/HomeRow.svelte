@@ -10,12 +10,15 @@
 <script>
   import { lang, langHref } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
-  import { bgIn, euro, number, integer, safeText, periodLong } from "$lib/format.js";
+  import { bgIn, euro, number, integer, safeText, periodMonths } from "$lib/format.js";
   import JumpTo from "./JumpTo.svelte";
 
   const {
     /** The row renders only when the home block is switched on. */
     homeOn = false,
+    /** Whether a pay is the reader's own. Years of somebody's pay and a share
+        of it are about them, so the row asks for one before it says either. */
+    payTyped = false,
     /** Monthly take-home for the WHOLE household, the denominator for every
      * share below. A joint application is assessed on the incomes that service
      * the loan, and the 30% line is drawn against the money that arrives. */
@@ -49,7 +52,6 @@
     limits = {},
     /** The chosen city's €/m² provenance, quoted where the default price
         comes from. */
-    cityEurPerM2 = 0,
     cityNDistricts = 0,
     /** True when the €/m² came from city_price.json, not the offline constant. */
     cityPriceIsLive = false,
@@ -85,30 +87,61 @@
   // 70 m² is €2857, not the €2501 it printed.
 </script>
 
-<!-- HOME -->
-{#if homeOn && householdNet > 0 && !priceIsSourced}
-  <!-- **Nothing here is priced until a €/m² comes from somewhere.** With no
-       median for the reader's own град the block ran on
-       `HOME.eurPerM2_offlineFallback` — a round constant имот.bg never
-       published — and printed a €175,000 home, a €661/month payment and a
-       "44% of your pay" verdict off it. It did not stop at this row either:
-       `monthlyMort` is carved out of the money the basket's € column is
-       computed from, so an invented mortgage moved thirteen category figures
-       the reader would never have connected to it.
-
-       One sentence for all three ways to get here — nobody has chosen an
-       област, имот.bg publish no city for the one they chose, or this refresh
-       has not read theirs. WHICH of them it is is on the housing card in the
-       strip, in имот.bg's name or in ours as the case may be; what this row
-       owes the reader is what to do about it. -->
+{#if !homeOn && householdNet > 0 && !termMissing && maxAffordPrice > 0}
+  <!-- What a pay reaches, before a home is named: the payment on our 30% line
+       run back to a price, at the rate, term and deposit the fields open on.
+       The pay is printed, so on the example wage it is the example's. -->
   <div class="r-row">
-    <div class="rr-top">
-      <span class="rr-k">
-        <span class="l-bg">{COPY.homeK.bg}</span><span class="l-en">{COPY.homeK.en}</span>
+    <div class="rr-t">
+      <span class="l-bg">
+        {@html t(COPY.homeReach, "bg", {
+          s: fmt0(householdNet),
+          c: fmt0(mortCapEur),
+          p: fmt0(maxAffordPrice),
+        })}
       </span>
-      <span class="rr-v mono">—</span>
+      <span class="l-en">
+        {@html t(COPY.homeReach, "en", {
+          s: fmt0(householdNet),
+          c: fmt0(mortCapEur),
+          p: fmt0(maxAffordPrice),
+        })}
+      </span>
     </div>
     <div class="rr-note">
+      <span class="l-bg">
+        {t(COPY.homeReachTerms, "bg", {
+          r: number(rate, 2, "bg"),
+          t: fmt0(term),
+          d: fmt0(downPayPct),
+        })}
+      </span>
+      <span class="l-en">
+        {t(COPY.homeReachTerms, "en", {
+          r: number(rate, 2, "en"),
+          t: fmt0(term),
+          d: fmt0(downPayPct),
+        })}
+      </span>
+    </div>
+  </div>
+{:else if homeOn && !payTyped}
+  <div class="r-row">
+    <div class="rr-t">
+      <JumpTo to="inSalary">
+        <span class="l-bg">{COPY.homeNoSalary.bg}</span>
+        <span class="l-en">{COPY.homeNoSalary.en}</span>
+      </JumpTo>
+    </div>
+  </div>
+{:else if homeOn && householdNet > 0 && !priceIsSourced}
+  <!-- **Nothing is priced until a €/m² comes from somewhere.** The offline
+       constant is a round number имот.bg never published, and `monthlyMort` is
+       carved out of the basket's € column, so an invented home would move
+       thirteen figures too. One sentence for every way to get here: which one
+       it is belongs to the housing card in the strip. -->
+  <div class="r-row">
+    <div class="rr-t">
       <JumpTo to="region-select">
         <span class="l-bg">{COPY.homeNoPrice.bg}</span>
         <span class="l-en">{COPY.homeNoPrice.en}</span>
@@ -172,28 +205,24 @@
     {#if !basisIsOwn}
       <div class="rr-note">
         <span class="l-bg">
-          {@html COPY.homeYearsSrc.bg
-            .replace("{pm2}", fmt0(cityEurPerM2))
-            .replace(
-              "{src}",
-              $lang === "bg"
-                ? cityNDistricts
-                  ? `имот.bg · ${cityNDistricts} квартала · ${cityPriceDated}`
-                  : "очакваме данни"
-                : ""
-            )}
+          {@html COPY.homeYearsSrc.bg.replace(
+            "{src}",
+            $lang === "bg"
+              ? cityNDistricts
+                ? `имот.bg · ${cityNDistricts} квартала · ${cityPriceDated}`
+                : "очакваме данни"
+              : ""
+          )}
         </span>
         <span class="l-en">
-          {@html COPY.homeYearsSrc.en
-            .replace("{pm2}", fmt0(cityEurPerM2))
-            .replace(
-              "{src}",
-              $lang === "bg"
-                ? ""
-                : cityNDistricts
-                  ? `imot.bg · ${cityNDistricts} districts · ${cityPriceDated}`
-                  : "loading"
-            )}
+          {@html COPY.homeYearsSrc.en.replace(
+            "{src}",
+            $lang === "bg"
+              ? ""
+              : cityNDistricts
+                ? `imot.bg · ${cityNDistricts} districts · ${cityPriceDated}`
+                : "loading"
+          )}
         </span>
       </div>
     {/if}
@@ -273,30 +302,29 @@
           <span class="l-en" style="margin-left:auto">100%</span>
         </div>
         <span class="l-bg">
-          граница {prudentDstiPct}% от нетния доход =
-          <b>{fmt0(mortCapEur)} €/мес</b>.
+          Границата от {prudentDstiPct}% е <b>{fmt0(mortCapEur)} € на месец</b>.
           {#if capVerdict.side === "over"}
-            Вноската е с <b style="color:var(--erode)">{gapText} €/мес над</b> границата.
+            Вноската е с <b style="color:var(--erode)">{gapText} € над</b> нея.
           {:else if capVerdict.side === "under"}
-            Вноската е с <b style="color:var(--real)">{gapText} €/мес под</b> границата.
+            Вноската е с <b style="color:var(--real)">{gapText} € под</b> нея.
           {:else if capVerdict.onLine}
-            Вноската е <b style="color:var(--erode)">точно на границата</b>.
+            Вноската е <b style="color:var(--erode)">точно на нея</b>.
           {:else}
-            Вноската е <b style="color:var(--erode)">на границата</b>, с {gapText} €/мес
-            {mortCapGap > 0 ? "над" : "под"} нея.
+            Вноската е <b style="color:var(--erode)">на нея</b>, с {gapText} €
+            {mortCapGap > 0 ? "отгоре" : "отдолу"}.
           {/if}
         </span>
         <span class="l-en">
-          the {prudentDstiPct}%-of-net line = <b>{money(mortCapEur)}/mo</b>.
+          The {prudentDstiPct}% line is <b>{money(mortCapEur)} a month</b>.
           {#if capVerdict.side === "over"}
-            The payment is <b style="color:var(--erode)">{gapMoney}/mo over</b> the line.
+            The payment is <b style="color:var(--erode)">{gapMoney} over</b> it.
           {:else if capVerdict.side === "under"}
-            The payment is <b style="color:var(--real)">{gapMoney}/mo under</b> the line.
+            The payment is <b style="color:var(--real)">{gapMoney} under</b> it.
           {:else if capVerdict.onLine}
-            The payment is <b style="color:var(--erode)">right on the line</b>.
+            The payment is <b style="color:var(--erode)">right on it</b>.
           {:else}
-            The payment is <b style="color:var(--erode)">at the line</b>, {gapMoney}/mo
-            {mortCapGap > 0 ? "over" : "under"} it.
+            The payment is <b style="color:var(--erode)">at it</b>, {gapMoney}
+            {mortCapGap > 0 ? "over" : "under"}.
           {/if}
         </span>
         <!-- Reverse: "what can I afford?" — given salary, rate, term,
@@ -318,18 +346,15 @@
           {#if capVerdict.side !== "under"}
             <div class="mort-reverse over">
               <span class="l-bg">
-                при този доход, лихва и срок вноска до {prudentDstiPct}% от нетния доход стига за
-                жилище до
-                <b>
-                  {fmt0(maxAffordPrice)} €
-                </b>
+                С вноска на границата, при тази лихва и този срок, се стига до жилище за
+                <b>{fmt0(maxAffordPrice)} €</b>
                 · <b>{fmt(maxAffordM2, 0)} м²</b>{cityNameBg
                   ? " " + t(COPY.affordWhere, "bg", { v: bgIn(cityNameBg), city: cityNameBg })
                   : "."}
               </span>
               <span class="l-en">
-                at this income, rate and term, a payment of up to {prudentDstiPct}% of net income
-                covers a home of up to <b>{money(maxAffordPrice)}</b>
+                A payment at the line, at this rate and term, reaches a home of
+                <b>{money(maxAffordPrice)}</b>
                 · <b>{fmt(maxAffordM2, 0)} m²</b>{cityNameEn
                   ? " " + t(COPY.affordWhere, "en", { city: cityNameEn })
                   : "."}
@@ -338,18 +363,12 @@
           {:else if monthlyMort > 0}
             <div class="mort-reverse">
               <span class="l-bg">
-                вноска до {prudentDstiPct}% от нетния доход стига за жилище до
-                <b>
-                  {fmt0(maxAffordPrice)} €
-                </b>
-                · <b>{fmt(maxAffordM2, 0)} м²</b>. Избраното ({fmt0(homePrice)} €) е под границата.
+                С вноска на границата се стига до жилище за <b>{fmt0(maxAffordPrice)} €</b>
+                · <b>{fmt(maxAffordM2, 0)} м²</b>. Избраното ({fmt0(homePrice)} €) е под нея.
               </span>
               <span class="l-en">
-                a payment of up to {prudentDstiPct}% of net income covers a home of up to
-                <b>
-                  {money(maxAffordPrice)}
-                </b>
-                · <b>{fmt(maxAffordM2, 0)} m²</b>. Your pick ({money(homePrice)}) is under the line.
+                A payment at the line reaches a home of <b>{money(maxAffordPrice)}</b>
+                · <b>{fmt(maxAffordM2, 0)} m²</b>. Your pick ({money(homePrice)}) is under it.
               </span>
             </div>
           {/if}
@@ -362,8 +381,8 @@
           <span class="l-bg">
             Границата от {prudentDstiPct}% е наша, не на закона: БНБ допуска вноски до
             <b>{fmt0(limits.dstiMaxPct)}%</b>
-            от нетния доход. {#if limits.observedDstiPct && limits.observedDstiPeriod}При новите
-              кредити от {periodLong(limits.observedDstiPeriod, "bg")} вноската е средно ~{fmt(
+            от дохода на ръка. {#if limits.observedDstiPct && limits.observedDstiPeriod}При новите
+              кредити от {periodMonths(limits.observedDstiPeriod, "bg")} вноската е средно ~{fmt(
                 limits.observedDstiPct,
                 0
               )}% от дохода.{/if}
@@ -371,10 +390,11 @@
           <span class="l-en">
             The {prudentDstiPct}% line is ours, not the law's: BNB allows payments up to
             <b>{fmt0(limits.dstiMaxPct)}%</b>
-            of net income. {#if limits.observedDstiPct && limits.observedDstiPeriod}On new loans in {periodLong(
-                limits.observedDstiPeriod,
-                "en"
-              )} the payment averaged ~{fmt(limits.observedDstiPct, 0)}% of income.{/if}
+            of take-home income. {#if limits.observedDstiPct && limits.observedDstiPeriod}On new
+              loans in {periodMonths(limits.observedDstiPeriod, "en")} the payment averaged ~{fmt(
+                limits.observedDstiPct,
+                0
+              )}% of income.{/if}
           </span>
         </div>
       </div>
@@ -382,24 +402,13 @@
   </div>
 {/if}
 
-<!--
-  The route to `/market/`, at the foot of the row that priced a home.
-
-  This is the entry point that converts, and it is here rather than in the
-  header for that reason: a reader who has just been shown how many years of
-  their own pay a home costs is the one reader on the site already asking what
-  the market is doing. The header pill serves everyone; this one serves them.
-
-  Drawn as `ExplainerBand`'s `.how-more` link rather than as a card. A new
-  treatment at the end of a results row reads as an advertisement, and the
-  thing being linked to is a page of national statistics.
--->
+<!-- Where the reader's next two questions are answered: what the market is
+     doing, and what the day itself costs. Links and not cards: at the end of a
+     row a card reads as an advertisement. -->
 <p class="market-more">
   <a class="how-more l-bg" href="/market/">{COPY.marketMoreK.bg} →</a>
   <a class="how-more l-en" href={langHref("/market/", "en")}>{COPY.marketMoreK.en} →</a>
 </p>
-<!-- The same reader's next question once a home is priced: the notary, the
-     taxes and the cash on the day, which the row above leaves out. -->
 <p class="market-more">
   <a class="how-more l-bg" href="/sdelka/">{COPY.dealMoreK.bg} →</a>
   <a class="how-more l-en" href={langHref("/sdelka/", "en")}>{COPY.dealMoreK.en} →</a>

@@ -30,30 +30,12 @@
   const cashState = $derived(divisionRateState(calc.leftoverCash.ratePct));
 </script>
 
-<!-- NOT PLACED — the money the basket was never told about.
-     A basket that rescales up to the full budget cannot represent
-     unplaced money at all: it asserts, silently, that every euro of
-     take-home belongs to one of thirteen divisions. This row is what
-     keeps that assertion out of the calculator — it says what the
-     unplaced money is (a size, a year's worth) and what prices do to
-     it if it is held as cash.
+<!-- NOT PLACED: money the basket was never told about. A basket that rescales
+     up to the whole budget asserts, silently, that every euro of take-home
+     belongs to one of thirteen groups, and this card is what withdraws that.
 
-     It renders off `budget.leftover` and asks nothing about where
-     that came from, which is why «Неразпределени» still reads right
-     when the remainder is one number the reader stated rather than
-     thirteen amounts that fell short. Both mean the same thing to
-     this row: money the basket has not been told about. A second
-     wording per source would be two sentences drifting apart over
-     one figure that has not moved.
-
-     It stops there. "Save it" or "invest it" is advice, and
-     docs/principles.md P6 and the closed list shut that door — the
-     honest form is a comparison plus a number, the last sentence of
-     COPY.leftCash. The one-year figure is a projection and carries
-     its assumption on the line below (P5). It sits immediately
-     above the savings row on purpose: the two answer the same
-     question about money that is not being spent, one forward on
-     an assumption, one backward on published indices. -->
+     It says a size and what prices do to it held as cash, and stops: "save it"
+     is advice (docs/principles.md P6). -->
 {#if calc.budget.hasLeftover}
   <div class="r-row">
     <div class="rr-top">
@@ -82,14 +64,9 @@
         })}
       </span>
     </div>
-    <!-- The year's worth and what prices do to it held as cash are a
-         projection run forward off the amount above, and the reader has to
-         want the question before the answer is worth reading. Its assumption
-         travels INTO the fold with it and not out of it: P5 binds the caveat
-         to the claim it qualifies, and both are behind the same summary, so
-         neither can be met without the other. Folding the assumption while
-         the projection stayed on screen is the arrangement that rule
-         forbids — this is the opposite one. -->
+    <!-- A projection run forward off the amount above, folded with its
+         assumption: P5 binds the two, and behind one summary neither is met
+         without the other. -->
     <details class="rr-more">
       <summary class="disclose">
         <span class="dc-caret" aria-hidden="true">›</span>

@@ -1,12 +1,11 @@
 /**
- * The results card — the headline, the verdict, the ladder and the working
- * under them.
+ * The answer card, and the cards under it that each ask one more question.
  *
  * This is where the reader's own number is placed against the country's, so
  * these are mostly about what may be said and when: a rank that waits for a
  * salary, a caveat that never travels without the figure it qualifies, a
  * disclosure that opens onto both languages, and a live region scoped to the
- * headline rather than to fifty numbers.
+ * answer rather than to fifty numbers.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -18,6 +17,7 @@ import { payrollToday, published } from "./published-payload.mjs";
 import { COPY, PRESETS, t } from "../src/lib/content.js";
 import { integer, number, percentSigned, periodLong } from "../src/lib/format.js";
 import {
+  bgGrossFromNet,
   bgNetSalary,
   homeYears,
   officialInflation,
@@ -30,6 +30,11 @@ import {
 import { allItemsIndexQuery, EURO_BASE_YEAR, euroWindow } from "../src/lib/view/basket.js";
 import { householdRaise, standStillPay } from "../src/lib/view/payroll.js";
 import { basketBudget, leftoverIfHeldAsCash } from "../src/lib/view/spend.js";
+
+/** One of the question cards under the calculator, by what it asks. */
+const card = (page, name) => page.locator(`.m-more .q-${name}`);
+/** What a reader sees of a card, on one line. */
+const said = async (locator) => (await locator.innerText()).replace(/\s+/g, " ").trim();
 
 test("the results card announces the headline, not fifty numbers", { skip }, async () => {
   // The whole `.m-card` was a polite live region, so a screen-reader user
@@ -52,51 +57,48 @@ test("the results card announces the headline, not fifty numbers", { skip }, asy
   });
 });
 
-test(
-  "the headline figure is drawn in a box that holds the type it is set in",
-  { skip },
-  async () => {
-    // `.r-big` is the largest thing on the site — a `clamp()` running to 56px at
-    // this viewport — and every other assertion about it reads its TEXT or its
-    // position, both of which survive the figure being drawn into a line box with
-    // no height. A `line-height: 0` renders 5,4% as a band of overlapping glyphs
-    // on top of the label above it, and the suite goes green: `innerText` is
-    // unchanged, the ordering against `.ans` is unchanged, and the live region is
-    // still announcing it.
-    //
-    // Asserted against the figure's own computed `font-size` rather than a pixel
-    // count, because the size is a `clamp()` on the viewport and the bound has to
-    // mean the same thing at 360px as at 1280. The `.pct` sign rides above the
-    // baseline, so the box is a little taller than the type — never shorter.
-    await withApp(async (page, errors) => {
-      const big = await page.locator(".r-big").evaluate((el) => {
-        const s = getComputedStyle(el);
-        return {
-          fontSize: parseFloat(s.fontSize),
-          height: el.getBoundingClientRect().height,
-          width: el.getBoundingClientRect().width,
-        };
-      });
-      assert.ok(big.fontSize >= 30, `the headline figure is set at ${big.fontSize}px`);
-      assert.ok(
-        big.height >= big.fontSize,
-        `the headline figure is ${big.height}px tall in ${big.fontSize}px type, so the ` +
-          "glyphs are drawn outside the box that is supposed to carry them and land " +
-          "on whatever is above"
-      );
-      assert.ok(big.width > 0, "the headline figure occupies no width");
-      assert.deepEqual(errors, [], errors.join(" | "));
+test("the answer is drawn in a box that holds the type it is set in", { skip }, async () => {
+  // `.r-eur` is the largest thing on the page, and every other assertion about
+  // it reads its TEXT or its position, both of which survive the figure being
+  // drawn into a line box with no height: a `line-height: 0` renders it as a
+  // band of overlapping glyphs on the line above, and the suite goes green.
+  //
+  // Asserted against the figure's own computed `font-size` rather than a pixel
+  // count, because the size is a `clamp()` on the viewport and the bound has to
+  // mean the same thing at 360px as at 1280.
+  await withApp(async (page, errors) => {
+    const big = await page.locator(".r-eur").evaluate((el) => {
+      const s = getComputedStyle(el);
+      const { height, width } = el.getBoundingClientRect();
+      return { fontSize: parseFloat(s.fontSize), height, width };
     });
-  }
-);
+    assert.ok(big.fontSize >= 40, `the answer is set at ${big.fontSize}px`);
+    assert.ok(
+      big.height >= big.fontSize,
+      `the answer is ${big.height}px tall in ${big.fontSize}px type, so its glyphs are ` +
+        "drawn outside the box that is supposed to carry them"
+    );
+    assert.ok(big.width > 0, "the answer occupies no width");
 
-test("the headline says whose basket it is until the reader says otherwise", { skip }, async () => {
-  // Every visitor arrives on Eurostat's weights, so the biggest figure on the
-  // page is the country's until they move something. Three things have to hold
-  // at once for that to be honest, and each fails differently: the label must
-  // not call it theirs, a note must say whose it is, and the note must carry
-  // the route — the basket heading is 3,668px below this figure at 360px, and a
-  // caveat naming a control four screens away has no second half.
+    // And nothing on the page is louder than it, in either half of the answer.
+    const louder = await page.evaluate(() => {
+      const size = parseFloat(getComputedStyle(document.querySelector(".r-eur")).fontSize);
+      return [...document.querySelectorAll("main *")]
+        .filter((el) => el.childElementCount === 0 && el.getClientRects().length)
+        .filter((el) => parseFloat(getComputedStyle(el).fontSize) > size)
+        .map((el) => el.textContent.trim().slice(0, 40));
+    });
+    assert.deepEqual(louder, [], `set larger than the answer: ${louder.join(" | ")}`);
+    assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
+
+test("the rate says whose basket it is until the reader says otherwise", { skip }, async () => {
+  // Every visitor arrives on Eurostat's weights, so the rate is the country's
+  // until they move something. Three things have to hold at once for that to be
+  // honest, and each fails differently: the label must not call it theirs, a
+  // note must say whose it is, and the note must carry the route, because on a
+  // phone the basket is a screen further down.
   await withApp(async (page, errors) => {
     const label = page.locator(".r-lbl");
     const note = page.locator(".m-card .m-preset-note");
@@ -150,8 +152,8 @@ test("the headline says whose basket it is until the reader says otherwise", { s
 
 test("the window the figure is measured over is a control beside it", { skip }, async () => {
   // The anchor decides which two dates the published index is read at, and the
-  // headline, its € line, both bars and the ranked column are all different
-  // numbers under a different one. A reader who never finds it never learns the
+  // answer, both rates and the ranked column are all different numbers under a
+  // different one. A reader who never finds it never learns the
   // figure has a window — so the constraint is the DISTANCE, and the assertion
   // is that both fit one phone screen together rather than that the select sits
   // in a named element.
@@ -161,24 +163,24 @@ test("the window the figure is measured over is a control beside it", { skip }, 
 
     const [select, figure] = await Promise.all([
       page.locator("#inAnchor").boundingBox(),
-      page.locator(".r-big").boundingBox(),
+      page.locator(".r-eur").boundingBox(),
     ]);
-    assert.ok(select && figure, "the anchor control or the headline figure is gone");
+    assert.ok(select && figure, "the window's control or the answer is gone");
     assert.ok(
       Math.abs(select.y - figure.y) < 780,
       `the window control is ${Math.round(Math.abs(select.y - figure.y))}px from the figure it ` +
         `governs, on a 780px screen`
     );
 
-    // Changing it changes the headline. Without this the control could be moved
+    // Changing it changes the answer. Without this the control could be moved
     // anywhere and left wired to nothing.
-    const before = await page.locator(".r-big").innerText();
+    const before = await page.locator(".r-eur").innerText();
     await page.locator("#inAnchor").selectOption("2020");
     await page.waitForTimeout(400);
     assert.notEqual(
-      (await page.locator(".r-big").innerText()).trim(),
+      (await page.locator(".r-eur").innerText()).trim(),
       before.trim(),
-      "the headline ignored the window it is measured over"
+      "the answer ignored the window it is measured over"
     );
     assert.deepEqual(errors, [], errors.join(" | "));
   });
@@ -188,7 +190,7 @@ test("a figure measured since the euro names both of its months", { skip }, asyn
   // «от еврото насам» is an event, and the figure under it covers however many
   // months Eurostat has published since: eleven is not a year, and a reader
   // who takes it for one compares it with the 12-month rate in the strip. So
-  // the headline's own label carries both ends, in the language of the page,
+  // the line under the window carries both ends, in the language of the page,
   // read against the payload the page fetched rather than a month typed here.
   const { categories } = JSON.parse(
     await readFile(join(DIST, "data", "published", "hicp_categories.json"), "utf8")
@@ -204,11 +206,11 @@ test("a figure measured since the euro names both of its months", { skip }, asyn
       await page.locator("#inAnchor").selectOption(String(EURO_BASE_YEAR));
       await page.waitForTimeout(400);
 
-      const label = (await page.locator(".r-lbl").innerText()).replace(/\s+/g, " ");
+      const label = await said(page.locator(".m-window .when"));
       for (const end of [months.from, months.to]) {
         assert.ok(
           label.includes(periodLong(end, lang)),
-          `${path}: the headline reads "${label}" and never says ${periodLong(end, lang)}`
+          `${path}: the window reads "${label}" and never says ${periodLong(end, lang)}`
         );
       }
       // The sentence a reader sends on is the one place the window leaves the
@@ -218,18 +220,18 @@ test("a figure measured since the euro names both of its months", { skip }, asyn
         sent.includes(periodLong(months.from, lang)) && sent.includes(periodLong(months.to, lang)),
         `${path}: the share block does not carry the window's months: "${sent.slice(0, 160)}"`
       );
-      // The one-column layout repeats the window under the pay field and over
-      // the basket, and there "since 2025" calls these months a year.
-      for (const repeat of [".pay-answer", ".readout .when", ".readout .line"]) {
-        const said = (await page.locator(repeat).textContent()).replace(/\s+/g, " ");
+      // The one-column layout repeats the window over the basket, and there
+      // "since 2025" calls these months a year.
+      for (const repeat of [".readout .when", ".readout .line"]) {
+        const text = (await page.locator(repeat).textContent()).replace(/\s+/g, " ");
         assert.ok(
-          said.toLowerCase().includes(COPY.sinceEuro[lang]) &&
-            !said.includes(String(EURO_BASE_YEAR)),
-          `${path}: ${repeat} words the since-the-euro window as a year: "${said.trim()}"`
+          text.toLowerCase().includes(COPY.sinceEuro[lang]) &&
+            !text.includes(String(EURO_BASE_YEAR)),
+          `${path}: ${repeat} words the since-the-euro window as a year: "${text.trim()}"`
         );
       }
       // And it is that window's figure: the default basket is the official
-      // one, so the headline is Σ(w·r) at the December before the changeover.
+      // one, so the rate is Σ(w·r) at the December before the changeover.
       assert.equal(
         (await page.locator(".r-big").innerText()).replace(/\s+/g, ""),
         `${number(officialInflation(categories, EURO_BASE_YEAR), 1, lang)}%`,
@@ -247,8 +249,8 @@ test(
     // Since 2020 the average basket is today's weights carried back five years,
     // 2 pp above Eurostat's index over the same months. The bar has to say whose
     // weights it holds and the card has to print theirs, with a link returning
-    // the two index readings it divides; at «последните 12 месеца» the route to
-    // the explainer stays, because the banner already is that window's figure.
+    // the two index readings it divides; over the last 12 months the strip at
+    // the top already is that window's figure.
     const read = async (name) =>
       JSON.parse(await readFile(join(DIST, "data", "published", `${name}.json`), "utf8"));
     const { categories } = await read("hicp_categories");
@@ -263,7 +265,7 @@ test(
       await withApp(async (page, errors) => {
         // The sentence as the reader sees it, figure included: the browser's
         // own reading of the markup, which is what `innerText` is compared to.
-        const said = async (key, y) => {
+        const line = async (key, y) => {
           const html = t(key, lang, { p: number(since(y), 1, lang) });
           const text = await page.evaluate((h) => {
             const box = document.createElement("div");
@@ -279,7 +281,6 @@ test(
           0,
           `${path}: the 12-month view carries a since-anchor note`
         );
-        assert.equal(await page.locator(".m-gap-route button").count(), 1);
 
         // The basket's strip repeats the bar's figure, in full and on one line,
         // so it carries the bar's name, cut short where a cell is narrow.
@@ -287,11 +288,11 @@ test(
           page
             .locator(`.readout .l-${lang}`)
             .evaluateAll((els) => els.map((e) => e.textContent.replace(/\s+/g, " ")).join("|"));
-        const stripNames = async (full, line) => {
-          const said = await strip();
+        const stripNames = async (full, short) => {
+          const text = await strip();
           assert.ok(
-            said.includes(full[lang]) && said.includes(`${line[lang]} `),
-            `${path}: the basket's strip names the bar's figure otherwise: «${said}»`
+            text.includes(full[lang]) && text.includes(`${short[lang]} `),
+            `${path}: the basket's strip names the bar's figure otherwise: «${text}»`
           );
         };
 
@@ -300,10 +301,10 @@ test(
         assert.equal(flat(await bar.innerText()), COPY.averageBasketToday[lang]);
         assert.ok(
           flat(await page.locator(".r-lbl").innerText()).includes(COPY.averageBasketToday[lang]),
-          `${path}: the headline over the bar calls the same figure something else`
+          `${path}: the rate is labelled with other weights than its own`
         );
-        await stripNames(COPY.averageBasketToday, COPY.readoutAverageToday);
-        assert.equal(flat(await note.innerText()), await said(COPY.allItemsSinceApart, 2020));
+        await stripNames(COPY.readoutAverageToday, COPY.readoutAverageToday);
+        assert.equal(flat(await note.innerText()), await line(COPY.allItemsSinceApart, 2020));
         assert.deepEqual(
           await note.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href"))),
           [allItemsIndexQuery(categories), allItemsIndexQuery(categories)],
@@ -321,9 +322,9 @@ test(
         assert.equal(flat(await bar.innerText()), COPY.averageBasket[lang]);
         assert.equal(
           flat(await note.innerText()),
-          await said(COPY.allItemsSinceSame, EURO_BASE_YEAR)
+          `${await line(COPY.allItemsSinceSame, EURO_BASE_YEAR)} ${COPY.anchorEuroHint[lang]}`
         );
-        await stripNames(COPY.averageBasket, COPY.readoutLineAverage);
+        await stripNames(COPY.readoutAverage, COPY.readoutLineAverage);
 
         // With a row moved the strip holds two figures, and the second is still the bar's.
         await page.locator("#inAnchor").selectOption("2020");
@@ -415,12 +416,12 @@ test(
         "the two bars state the same rate after the basket moved"
       );
 
-      const said = (await verdict.innerText()).replace(/\s+/g, " ").trim();
-      assert.match(said, /по-висока|по-ниска/, `the verdict states no direction: "${said}"`);
+      const words = await said(verdict);
+      assert.match(words, /повече|по-малко/, `the verdict states no direction: "${words}"`);
       assert.doesNotMatch(
-        said,
+        words,
         /\d/,
-        `the verdict reprints a figure the bars above it already carry: "${said}"`
+        `the verdict reprints a figure the bars above it already carry: "${words}"`
       );
       assert.deepEqual(errors, [], errors.join(" | "));
     });
@@ -481,42 +482,36 @@ test("the explainer causes no horizontal overflow on a 360px viewport", { skip }
   });
 });
 
-test(
-  "an untouched salary is named where its figures are, and clears on typing",
-  { skip },
-  async () => {
-    // The €900 default is a worked example, and the hint that says so is bound
-    // to the input. On a phone the results card is ordered first (card.css) and
-    // that input lands ~3,100px below the figures it qualifies, so the caveat
-    // has to be repeated where the numbers are or it reaches the reader four
-    // screens late. The amount is interpolated, not written into the copy, so
-    // the note cannot drift from `Calculator#salary`.
-    await withApp(async (page, errors) => {
-      const note = page.locator(".m-card .placeholder");
-      assert.equal(
-        await note.count(),
-        1,
-        "the results card names no starting salary on first paint"
-      );
-      assert.match(
-        await note.innerText(),
-        /900/,
-        "the note does not carry the amount it is a caveat about"
-      );
+test("the answer is worked out before anybody types, and says on whose pay", { skip }, async () => {
+  // The box opens empty (P7), and a page that answers nothing until it is
+  // filled is one a stranger leaves. So the answer runs on НСИ's average wage,
+  // named with its amount and its quarter beside the figure it produced, and
+  // both go the moment there is a pay of the reader's.
+  await withApp(async (page, errors) => {
+    assert.equal(await page.locator("#inSalary").inputValue(), "", "the pay box opens filled in");
+    const gross = published("sector_salary").sectors.find((s) => s.en_name === "Total").value_eur;
+    const example = page.locator(".r-pay.example");
+    const before = await said(example);
+    assert.match(before, /средната заплата в България/, `whose pay is it? ${before}`);
+    assert.match(before, /НСИ/, `the example names no publisher: ${before}`);
+    const net = bgNetSalary(gross, payrollParams(published("payroll"))).net;
+    assert.ok(before.includes(`${integer(net, "bg")} €`), `the example hides its pay: ${before}`);
+    const euros = await said(page.locator(".r-eur"));
+    assert.match(euros, /\d/, "the page opens on no answer");
 
-      // …and it goes the moment the figures become the reader's own. A caveat
-      // that outlives its cause teaches the reader to read past it.
-      await page.locator("#inSalary").fill("2400");
-      await page.waitForTimeout(300);
-      assert.equal(
-        await note.count(),
-        0,
-        "the starting-salary note survived the reader typing their own pay"
-      );
-      assert.deepEqual(errors, [], errors.join(" | "));
-    });
-  }
-);
+    await page.locator("#inSalary").fill("2400");
+    await page.waitForTimeout(300);
+    assert.equal(await example.count(), 0, "the example outlived the reader's own pay");
+    assert.notEqual(await said(page.locator(".r-eur")), euros, "the answer ignored the pay typed");
+    assert.ok((await said(page.locator(".r-pay"))).includes("2400 €"), "the answer names no pay");
+
+    // And a cleared box is an unanswered one again.
+    await page.locator("#inSalary").fill("");
+    await page.waitForTimeout(300);
+    assert.equal(await said(page.locator(".r-eur")), euros, "a cleared box kept somebody's answer");
+    assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
 
 test("every sentence that asks for a figure lands on the box it names", { skip }, async () => {
   // A row that says «въведи колко ти вдигнаха заплатата» is three screens from
@@ -570,16 +565,25 @@ test("every sentence that asks for a figure lands on the box it names", { skip }
         const prices = path === "/ceni/";
         const before = await walk();
         assert.ok(
-          before.count >= (calc ? 5 : prices ? 0 : 1),
+          before.count >= (calc ? 3 : prices ? 0 : 1),
           `only ${before.count} routes drawn on ${path} before any input`
         );
-        if (calc) await page.locator(".homeTog input").check();
+        if (calc) {
+          await page.locator(".homeTog input").check();
+          await page.locator("#inRent").fill("500");
+          await page.waitForTimeout(300);
+          // Each card that needs a pay asks for it, once there is a rent and a
+          // home to set against one.
+          const asks = await walk();
+          assert.ok(asks.count >= 5, `only ${asks.count} routes drawn with a rent and a home`);
+          before.missed.push(...asks.missed);
+        }
         if (prices) await searchPrices(page, "zzzz");
         else await page.locator(FIELD[path]).fill("1500");
         await page.waitForTimeout(300);
         const after = await walk();
         if (calc)
-          assert.ok(after.count >= 3, `only ${after.count} routes drawn with a salary typed`);
+          assert.ok(after.count >= 2, `only ${after.count} routes drawn with a salary typed`);
         if (prices) assert.equal(after.count, 1, "a search that found nothing asks for no word");
         const missed = [...before.missed, ...after.missed];
         assert.deepEqual(missed, [], `${path} at ${viewport.width}px: ${missed.join(" | ")}`);
@@ -662,113 +666,98 @@ test("a ranked name keeps its «↓» on its last word and its «↗» in a colu
   }
 });
 
-test("the two official rates have a route between them, on one screen", { skip }, async () => {
-  // The banner's official rate and the average-basket bar are visible together
-  // on a 1100x1000 screen and differ for two compounding reasons — a flash
-  // month against the divisions' month, and Σ(w·r) against the chain-linked
-  // all-items. The explainer reconciles them well, three screens down inside a
-  // closed disclosure that a reader who has already decided one figure is
-  // wrong will not open. A route is what closes that, and it has to be a route
-  // rather than a repeat: a third rate beside the bars is the second headline
-  // number docs/principles.md closes.
-  await withApp(async (page, errors) => {
-    await page.setViewportSize({ width: 1100, height: 1000 });
-    await page.waitForTimeout(300);
+test("two official rates that print apart have a route between them", { skip }, async () => {
+  // The strip's official rate and the average basket's are on screen together
+  // and can differ for two compounding reasons: a flash month against the
+  // divisions' month, and Σ(w·r) against the chain-linked all-items. The
+  // explainer reconciles them inside a closed disclosure at the foot of the
+  // page, so a reader who has decided one figure is wrong needs a way there,
+  // and a route rather than a third rate beside the two.
+  //
+  // The pair is served four tenths apart rather than waited for: in most months
+  // they round to one figure, and then there is nothing to explain.
+  const path = "**/data/published/hicp_headline.json";
+  const head = published("hicp_headline");
+  const apart = { ...head, headline_rate_pct: head.headline_rate_pct + 0.4 };
+  await withApp(
+    async (page, errors) => {
+      const route = page.locator(".m-gap-route button");
+      assert.equal(
+        await route.count(),
+        1,
+        "the two rates share a screen with nothing between them"
+      );
+      assert.ok(await page.locator(".data-strip-inner .off-fig").isVisible());
+      const box = await route.boundingBox();
+      assert.ok(box.y + box.height <= 1000, `the route sits at y=${Math.round(box.y)}`);
+      assert.doesNotMatch(await said(route), /\d/, "the route carries a third rate");
 
-    const route = page.locator(".m-gap-route button");
-    assert.equal(await route.count(), 1, "the two rates share a screen with nothing between them");
-
-    // On screen WITH the figures it is about — a route below the fold answers
-    // a question the reader has already stopped asking.
-    const banner = await page.locator(".data-strip-inner .off-fig").boundingBox();
-    const box = await route.boundingBox();
-    assert.ok(banner && box, "the banner or the route did not render a box");
-    assert.ok(
-      box.y + box.height <= 1000,
-      `the route sits at y=${Math.round(box.y)} on a 1000px screen showing the ` +
-        `banner at y=${Math.round(banner.y)} — the reader has to scroll to find it`
-    );
-
-    // It states no rate. Restating the reconciliation beside the bars is the
-    // arrangement this replaces, and the verdict a few lines up is figure-free
-    // for the same reason.
-    const text = await route.innerText();
-    assert.doesNotMatch(
-      text,
-      /\d/,
-      `the route carries a figure — «${text}» — which is a third rate next to the two bars`
-    );
-
-    // And it arrives. Two steps, because the destination is inside a closed
-    // `<details>`: a bare fragment link scrolls some browsers to a collapsed
-    // block with nothing in it.
-    const band = page.locator(".explain-band details.explain");
-    assert.equal(await band.evaluate((el) => el.open), false, "the band starts open");
-    await route.click();
-    await page.waitForTimeout(400);
-    assert.equal(
-      await band.evaluate((el) => el.open),
-      true,
-      "the route left the explainer closed, so it scrolled to a folded block"
-    );
-    const heading = await page.locator("#two-official").boundingBox();
-    assert.ok(heading, "the reconciliation heading is not on the page — the route lands nowhere");
-    assert.ok(
-      heading.y >= 0 && heading.y <= 1000,
-      `the route opened the band but left the answer at y=${Math.round(heading.y)}`
-    );
-    assert.deepEqual(errors, [], errors.join(" | "));
-  });
+      // Two steps, because the destination is inside a closed `<details>`: a
+      // bare fragment scrolls some browsers to a collapsed block.
+      const band = page.locator(".explain-band details.explain");
+      assert.equal(await band.evaluate((el) => el.open), false, "the band starts open");
+      await route.click();
+      await page.waitForTimeout(400);
+      assert.equal(await band.evaluate((el) => el.open), true, "the route left the band closed");
+      const heading = await page.locator("#two-official").boundingBox();
+      assert.ok(heading, "the reconciliation heading is not on the page");
+      assert.ok(
+        heading.y >= 0 && heading.y <= 1000,
+        `the route opened the band but left the answer at y=${Math.round(heading.y)}`
+      );
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/",
+    { viewport: { width: 1100, height: 1000 } },
+    (page) => page.route(path, (route) => route.fulfill({ json: apart }))
+  );
+  // Over two equal figures the offer is a false sentence.
+  const { categories } = published("hicp_categories");
+  const level = { ...head, headline_rate_pct: officialInflation(categories, "y1") };
+  await withApp(
+    async (page) => {
+      await page.locator(".r-eur").waitFor();
+      assert.equal(await page.locator(".m-gap-route").count(), 0, "it explains a gap of nothing");
+    },
+    "/",
+    {},
+    (page) => page.route(path, (route) => route.fulfill({ json: level }))
+  );
 });
 
-test("the ladder row ranks nobody who has not typed a salary", { skip }, async () => {
-  // «Изпреварваш 34% от работещите в страната» is a claim about the READER, in
-  // the second person, and on first paint it is a claim about whoever earns
-  // the €900 placeholder. Unlike the euro figures above it, no caveat makes
-  // an unasked ranking land well, so the row waits — the same thing PocketRow
-  // does with an empty raise.
-  //
-  // Both halves are gated: the corner figure as well as the sentence. A bare
-  // «пред 34%» above a prompt asking for a salary is the claim with its
-  // caveat removed.
+test("the ladder ranks nobody who has not typed a salary", { skip }, async () => {
+  // «Пред 34 от 100 работещи» is a claim about the READER, and until there is a
+  // pay of theirs it is a claim about whoever earns the example wage. The euro
+  // answers can stand on an example that says it is one; a rank cannot, so the
+  // card says the country's middle and asks.
   await withApp(async (page, errors) => {
-    const row = page.locator(".r-row").filter({ hasText: "къде си по заплата" });
-    assert.equal(await row.count(), 1, "the ladder row is missing from the results card");
-    const idle = await row.innerText();
-    assert.doesNotMatch(
-      idle,
-      /изпреварваш|пред \d/i,
-      `the ladder ranked an untouched placeholder: ${idle.replace(/\s+/g, " ")}`
-    );
+    const place = card(page, "place");
+    const idle = await said(place);
+    assert.doesNotMatch(idle, /пред \d|сред най-ниско/i, `an example was ranked: ${idle}`);
+    assert.equal(await place.locator(".pctbar").count(), 0, "the ladder drew an example's marker");
+    assert.match(idle, /Половината взимат под/i, `the card says nothing yet: ${idle}`);
 
     await page.locator("#inSalary").fill("2400");
     await page.waitForTimeout(400);
-    const answered = await row.innerText();
-    assert.match(
-      answered,
-      /изпреварваш/i,
-      `the ladder stayed silent after a salary was typed: ${answered.replace(/\s+/g, " ")}`
-    );
+    const answered = await said(place);
+    assert.match(answered, /пред \d+ от 100/i, `silent after a salary was typed: ${answered}`);
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
 
-test("the ladder row with no ladder says so, and asks for nothing", { skip }, async () => {
-  // With `salary_dist.json` failing, the row's only other state was the prompt
+test("the ladder with no ladder says so, and asks for nothing", { skip }, async () => {
+  // With `salary_dist.json` failing, the card's only other state is the prompt
   // for a salary, so a reader who had typed 1850 was asked to enter their pay
-  // by a row that could not have used it.
+  // by a card that could not have used it.
   await withApp(
     async (page, errors) => {
       await page.locator("#inSalary").fill("1850");
       await page.waitForTimeout(400);
-      const row = page.locator(".r-row").filter({ hasText: "къде си по заплата" });
-      const text = (await row.innerText()).replace(/\s+/g, " ");
-      assert.match(text, /не се зареди/i, `the row does not say its dataset is missing: ${text}`);
-      // The whole card, because the plain answer above the row asks the same
-      // question in its own words.
-      const card = (await page.locator(".m-results").innerText()).replace(/\s+/g, " ");
-      const asks = card.match(/[^.]*въведи своята заплата[^.]*\./gi) ?? [];
-      assert.deepEqual(asks, [], `the card asks for a salary it already has: ${asks}`);
+      const text = await said(card(page, "place"));
+      assert.match(text, /не се зареди/i, `the card does not say its dataset is missing: ${text}`);
+      const main = await said(page.locator("main"));
+      const asks = main.match(/[^.]*напиши (своята заплата|заплатата си,)[^.]*\./gi) ?? [];
+      assert.deepEqual(asks, [], `the page asks for a salary it already has: ${asks}`);
       // The 404 is the scenario; anything else the page logged is still held.
       const unexpected = errors.filter((e) => !/salary_dist\.json|404/.test(e));
       assert.deepEqual(unexpected, [], unexpected.join(" | "));
@@ -782,102 +771,91 @@ test("the ladder row with no ladder says so, and asks for nothing", { skip }, as
   );
 });
 
-test("a share printed as the 30% line is stated as on it, in both rows", { skip }, async () => {
-  // Each row prints its share to the whole percent and a side of the line
-  // beside it (`view/results.js#lineVerdict`). Judged on the unrounded share,
-  // rent at 30.4% of pay reads «30%» beside «над границата», and a mortgage at
-  // 29.6% reads «30%» beside «под границата». The rent's
-  // «пак не стига» is held to the printed figure the same way.
-  const flat = (s) => s.replace(/\s+/g, " ");
-  await withApp(async (page, errors) => {
-    await page.getByRole("button", { name: /^нето$/i }).click();
-    await page.locator("#inSalary").fill("1000");
-    const rent = page.locator(".r-row").filter({ hasText: "наемът" });
-    for (const [typed, shown, side, short] of [
-      ["304", "30%", /на границата от 30%/, false],
-      ["296", "30%", /на границата от 30%/, false],
-      ["310", "31%", /над границата от 30%/, false],
-      ["290", "29%", /под границата от 30%/, false],
-      ["1002", "100%", /над границата от 30%/, false],
-      ["1006", "101%", /над границата от 30%/, true],
-    ]) {
-      await page.locator("#inRent").fill(typed);
-      await page.waitForTimeout(300);
-      const text = flat(await rent.innerText());
-      assert.ok(text.includes(`${shown} от дохода ти`), `rent €${typed} of €1000: ${text}`);
-      assert.match(text, side, `rent €${typed} of €1000: ${text}`);
-      assert.equal(/пак не стига/.test(text), short, `rent €${typed} of €1000: ${text}`);
-    }
-    await page.locator("#inRent").fill("0");
+test(
+  "a share printed as the 30% line is stated as on it, for rent and for a home",
+  { skip },
+  async () => {
+    // Each card prints its share to the whole percent and a side of the line
+    // beside it (`view/results.js#lineVerdict`). Judged on the unrounded share,
+    // rent at 30.4% of pay reads «30%» beside «над границата», and a mortgage at
+    // 29.6% reads «30%» beside «под границата». The rent's «пак не стига» is
+    // held to the printed figure the same way.
+    await withApp(async (page, errors) => {
+      await page.locator("#inSalary").fill("1000");
+      const rent = card(page, "rent");
+      for (const [typed, shown, side, short] of [
+        ["304", "30%", /точно на нашата граница/, false],
+        ["296", "30%", /точно на нашата граница/, false],
+        ["310", "31%", /над нашата граница/, false],
+        ["290", "29%", /под нашата граница/, false],
+        ["1002", "100%", /над нашата граница/, false],
+        ["1006", "101%", /над нашата граница/, true],
+      ]) {
+        await page.locator("#inRent").fill(typed);
+        await page.waitForTimeout(300);
+        const text = await said(rent);
+        assert.equal(await said(rent.locator(".rr-v")), shown, `rent €${typed} of €1000: ${text}`);
+        assert.match(text, side, `rent €${typed} of €1000: ${text}`);
+        assert.equal(/пак не стига/.test(text), short, `rent €${typed} of €1000: ${text}`);
+      }
+      await page.locator("#inRent").fill("");
 
-    await page.selectOption("#region-select", "sofiya");
-    const homeToggle = page.locator(".homeTog input[type=checkbox]").first();
-    if (await homeToggle.count()) await homeToggle.check();
-    await page.waitForTimeout(300);
-    const home = page.locator(".r-row", { hasText: "вноска при" }).first();
-    const quoted = /вноска при[^\n]*?(\d[\d\s]*)\s€\/мес/.exec(await home.innerText());
-    assert.ok(quoted, "the scenario never priced a payment");
-    const pm = Number(quoted[1].replace(/\D/g, ""));
-    const UNDER_THE_LINE = /€\/мес под границата/;
-    for (const pct of [29.6, 30.4]) {
-      await page.locator("#inSalary").fill(String(Math.round((100 * pm) / pct)));
+      await page.selectOption("#region-select", "sofiya");
+      await page.locator(".homeTog input[type=checkbox]").check();
       await page.waitForTimeout(300);
-      const text = flat(await home.innerText());
-      assert.match(text, /= 30% от нетния доход/, `mortgage at ${pct}%: ${text}`);
-      assert.match(text, /Вноската е (точно )?на границата/, `mortgage at ${pct}%: ${text}`);
-      assert.doesNotMatch(text, UNDER_THE_LINE, `mortgage at ${pct}%: ${text}`);
-    }
-    // Well under the line the sentence is there, so the pattern above is one
-    // the page can print and the refusal at the line is not vacuous.
-    await page.locator("#inSalary").fill(String(Math.round((100 * pm) / 20)));
-    await page.waitForTimeout(300);
-    assert.match(flat(await home.innerText()), UNDER_THE_LINE, "a payment at 20% of net pay");
-    assert.deepEqual(errors, [], errors.join(" | "));
-  });
-});
+      const home = card(page, "home");
+      const quoted = /Вноската е (\d[\d\s]*)\s€ на месец/.exec(await said(home));
+      assert.ok(quoted, "the scenario never priced a payment");
+      const pm = Number(quoted[1].replace(/\D/g, ""));
+      const UNDER = /Вноската е с [\d\s]+ € под нея/;
+      for (const pct of [29.6, 30.4]) {
+        await page.locator("#inSalary").fill(String(Math.round((100 * pm) / pct)));
+        await page.waitForTimeout(300);
+        const text = await said(home);
+        assert.match(text, /или 30% от парите на ръка/, `mortgage at ${pct}%: ${text}`);
+        assert.match(text, /Вноската е (точно )?на нея/, `mortgage at ${pct}%: ${text}`);
+        assert.doesNotMatch(text, UNDER, `mortgage at ${pct}%: ${text}`);
+      }
+      // Well under the line the sentence is there, so the pattern above is one
+      // the page can print and the refusal at the line is not vacuous.
+      await page.locator("#inSalary").fill(String(Math.round((100 * pm) / 20)));
+      await page.waitForTimeout(300);
+      assert.match(await said(home), UNDER, "a payment at 20% of net pay");
+      assert.deepEqual(errors, [], errors.join(" | "));
+    });
+  }
+);
 
-test("a row built on an optional figure waits until there is one", { skip }, async () => {
-  // The rent and the savings balance are the two amounts the calculator can
-  // answer without, and their rows are the two that state a second-person
-  // result off them: «това е 40% от €1500 нетно», «инфлацията изяде €285».
-  // Neither has a caveat available to it the way the €900 pay placeholder
-  // does — that note sits on the figure it produced and says whose salary it
-  // is — so a stand-in balance renders as a finding about a visitor who has
-  // typed nothing. The rule both rows keep is `payslipPanel`'s: there is no
-  // receipt for a number nobody entered (view/payroll.js).
-  //
-  // Over both rows rather than over the one that broke it. A check naming
-  // «спестеното» stays green when the rent field acquires a friendly default
-  // next, and the two rows are one rule, not two.
+test("a card with an empty box says what it would say, and never whose", { skip }, async () => {
+  // Rent, savings and a raise are the reader's or nobody's: «това е 40% от
+  // заплатата ти» over a stand-in is a finding about a visitor who has typed
+  // nothing (P7). So the boxes open EMPTY rather than on a zero, no card
+  // carries a figure in a result's place, and what stands there instead is
+  // general and says so. The rule is over all three, because a check naming one
+  // stays green when the next acquires a friendly default.
   await withApp(async (page, errors) => {
-    const rows = { "#inRent": "наемът", "#inCash": "спестеното" };
-    for (const [input, heading] of Object.entries(rows)) {
-      const row = page.locator(".r-rows > .r-row").filter({ hasText: heading });
-      assert.equal(
-        await row.count(),
-        0,
-        `«${heading}» is on the card before anything was typed into ${input}, so ` +
-          "it is stating a result off a figure the reader never gave"
-      );
-      const field = page.locator(input);
-      assert.equal(await field.inputValue(), "0", `${input} does not start empty`);
+    const boxes = { rent: "#inRent", cash: "#inCash", raise: "#inRaise" };
+    for (const [name, input] of Object.entries(boxes)) {
+      assert.equal(await page.locator(input).inputValue(), "", `${input} does not start empty`);
+      const q = card(page, name);
+      assert.equal(await q.locator(".rr-v").count(), 0, `«${name}» states a result about nobody`);
+      const text = await said(q.locator(".r-row"));
+      assert.match(text, /\d/, `«${name}» opens on nothing: ${text}`);
+      assert.doesNotMatch(text, /(?<!\p{L})(ти|твоята|твоите)(?!\p{L})/iu, `whose? ${text}`);
     }
     await page.locator("#inSalary").fill("1500");
     await page.locator("#inRent").fill("600");
     await page.locator("#inCash").fill("1000");
+    await page.locator("#inRaise").fill("4");
     await page.waitForTimeout(400);
-    for (const heading of Object.values(rows)) {
-      assert.equal(
-        await page.locator(".r-rows > .r-row").filter({ hasText: heading }).count(),
-        1,
-        `«${heading}» stayed away after a figure was typed for it`
-      );
+    for (const name of Object.keys(boxes)) {
+      assert.equal(await card(page, name).locator(".rr-v").count(), 1, `«${name}» stayed away`);
     }
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
 
-test("no amount on the results card is separated from its unit", { skip }, async () => {
+test("no amount in the calculator is separated from its unit", { skip }, async () => {
   // «≈ €13/ мес», because the slash closed a <span> and the unit opened the
   // next one on the following source line, and Svelte renders that newline as
   // a space. Every other rate on the page is «€/мес» closed up.
@@ -885,18 +863,21 @@ test("no amount on the results card is separated from its unit", { skip }, async
   // Read off the DOM rather than out of the template: the seam is whitespace,
   // and a source assertion on whitespace is one Prettier can fail without any
   // behaviour changing — the mistake verify_wiring.mjs's header records paying
-  // for once already. A rule over the whole card rather than over this one
+  // for once already. A rule over every card rather than over this one
   // line, because the defect is the amount/unit seam and there are a dozen of
   // them.
   await withApp(async (page, errors) => {
     await page.locator("#inSalary").fill("2100");
+    await page.locator("#inRent").fill("600");
+    await page.selectOption("#region-select", "sofiya");
+    await page.locator(".homeTog input").check();
     await page.waitForTimeout(400);
-    const card = await page.locator(".m-results").innerText();
+    const text = (await page.locator(".calc .m-card").allInnerTexts()).join("\n");
     // No `\b` after the unit: JS word boundaries are defined on [A-Za-z0-9_],
     // so there is never one at the end of «мес» and the pattern matched
     // nothing at all on the Bulgarian page. Caught by breaking the template on
     // purpose and watching this stay green.
-    const split = [...card.matchAll(/\S*\/[ \t\n]+(?:мес|mo|м²|г\.)/g)].map((m) => m[0]);
+    const split = [...text.matchAll(/\S*\/[ \t\n]+(?:мес|mo|м²|г\.)/g)].map((m) => m[0]);
     assert.deepEqual(split, [], `an amount is separated from its unit: ${split.join(" | ")}`);
     assert.deepEqual(errors, [], errors.join(" | "));
   });
@@ -936,51 +917,43 @@ test("no row's figure is printed over its own label", { skip }, async () => {
   );
 });
 
-test("the wedge row states no gross for anyone who has not typed a salary", { skip }, async () => {
-  // Same rule as the ladder row above, on the row that was breaking it.
-  // «Заплатата ти преди удръжките (бруто) е ≈ €1160. От нея 22,4% отиват за
-  // осигуровки и данък» is a claim about the reader's own contract, and on
-  // first paint it was a claim about whoever earns the €900 placeholder — with
-  // the pocket row and the ladder row both declining to answer beside it (P7).
-  //
-  // What the row must NOT lose is the system curve. `wedgeNone` states the
-  // peak and the ceiling, the chart still draws, and both are built from
-  // payroll.json with no reader in them — so the assertions run in both
-  // directions: no personal gross before, the personal sentence after, and the
-  // chart throughout.
+test("the deductions are an example's until there is a pay, and say so", { skip }, async () => {
+  // The card opens on НСИ's average wage cut in three, because the question
+  // «колко не стига до теб» has an answer worth seeing before anybody types.
+  // What it may not do is put that on the reader (P7): the example is named,
+  // and the curve marks nobody.
   await withApp(async (page, errors) => {
-    const row = page.locator(".r-row").filter({ hasText: "колко не стига до теб" });
-    assert.equal(await row.count(), 1, "the wedge row is missing from the results card");
-
-    const idle = await row.innerText();
-    assert.doesNotMatch(
-      idle,
-      /Заплатата ти преди удръжките/i,
-      `the wedge stated a placeholder's gross: ${idle.replace(/\s+/g, " ")}`
-    );
-    assert.match(
-      idle,
-      /Въведи заплата, за да видиш къде си/i,
-      `the wedge row lost the sentence written for this state: ${idle.replace(/\s+/g, " ")}`
-    );
-    assert.ok(await page.locator("svg.wedge").count(), "the system curve stopped being drawn");
+    const wedge = card(page, "wedge");
+    const idle = await said(wedge);
+    assert.match(idle, /Пример със средната заплата в България/i, `whose pay is it? ${idle}`);
+    assert.equal(await wedge.locator("svg.wedge").count(), 1, "the system curve is not drawn");
+    assert.equal(await wedge.locator(".wedge-earners").count(), 0);
+    const markers = () => wedge.locator("svg.wedge .wedge-you").count();
+    const none = await markers();
 
     await page.locator("#inSalary").fill("2400");
     await page.waitForTimeout(400);
-    const answered = await row.innerText();
-    assert.match(
-      answered,
-      /Заплатата ти преди удръжките/i,
-      `the wedge stayed silent after a salary was typed: ${answered.replace(/\s+/g, " ")}`
+    const answered = await said(wedge);
+    assert.doesNotMatch(answered, /Пример/, `the example outlived a pay: ${answered}`);
+    const gross = Math.round(bgGrossFromNet(2400, payrollParams(published("payroll"))));
+    assert.ok(answered.includes(`${integer(gross, "bg")} € бруто`), `not this pay's: ${answered}`);
+    // The three parts are the whole: what the bar draws adds up on screen.
+    const parts = (await wedge.locator(".split-key b:visible").allInnerTexts()).map((x) =>
+      Number(x.replace(/\D/g, ""))
     );
-    assert.ok(await page.locator("svg.wedge").count(), "the chart went away once a salary arrived");
+    assert.equal(parts.length, 3);
+    assert.ok(
+      Math.abs(parts.reduce((a, b) => a + b, 0) - gross) <= 1,
+      `${parts.join(" + ")} is not ${gross}`
+    );
+    assert.ok((await markers()) > none, "the curve does not mark the reader once there is one");
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
 
 test("nothing that makes a figure checkable is folded out of view", { skip }, async () => {
-  // The results card tiers what it shows: the figure, one plain sentence and
-  // its caveat stay put, and the working goes one tap in. Three things may
+  // Every card tiers what it shows: the figure, one plain sentence and its
+  // caveat stay put, and the working goes one tap in. Three things may
   // never take that trip, and they are the three a density pass reaches for
   // first because they are small and grey — a source caption, a verify link,
   // and the reference period beside them.
@@ -1027,125 +1000,70 @@ test("nothing that makes a figure checkable is folded out of view", { skip }, as
 });
 
 test("the ladder's caveat never travels without the rank it qualifies", { skip }, async () => {
-  // The rule the whole tiering runs on: prose may move down a tier, a caveat
-  // attached to a claim still on screen may not. This is the instance that
-  // matters most, because the ladder's caveat is the longest paragraph on the
-  // card and therefore the most tempting thing on it to fold — and the claim
-  // it qualifies is a second-person ranking of the reader against their
-  // neighbours, read off a national survey re-levelled onto Sofia.
+  // Prose may move down a tier; a caveat attached to a claim still on screen
+  // may not. This is the instance that matters most, because the claim it
+  // qualifies places the reader among their neighbours, off a national survey
+  // brought to today's level.
   await withApp(async (page, errors) => {
     await page.locator("#inSalary").fill("2400");
     await page.waitForTimeout(400);
 
-    const row = page.locator(".r-row").filter({ hasText: "къде си по заплата" });
-    const shown = await row.innerText();
-    assert.match(shown, /изпреварваш/i, "the ladder states no rank to qualify");
+    const place = card(page, "place");
     // `innerText` skips a closed `<details>`, which is the whole point: this
     // fails if the caveat is folded even though the string is still in the DOM.
-    assert.match(
-      shown,
-      /приблизително къде си, а не точно/i,
-      `the rank is on screen and its caveat is not: ${shown.replace(/\s+/g, " ").slice(0, 300)}`
-    );
-
-    // The other half, and the one the picker three cards up makes necessary: a
+    const shown = await said(place);
+    assert.match(shown, /пред \d+ от 100/i, "the ladder states no rank to qualify");
+    assert.match(shown, /Приблизително/, `the rank is on screen and its caveat is not: ${shown}`);
+    // The other half, and the one the picker under it makes necessary: a
     // reader who has just named their област reads the rank as local, and in
     // Благоевград that is out by tens of percentile points.
-    assert.match(
-      shown,
-      /не за твоята област/i,
-      `the rank does not say it is the country's: ${shown.replace(/\s+/g, " ").slice(0, 300)}`
-    );
+    assert.match(shown, /за цялата страна/i, `the rank does not say it is the country's: ${shown}`);
 
-    // And the split runs the other way too. METHOD — which survey, which
-    // exclusions, whose average the ladder is levelled onto — is what a reader
-    // can skip without misreading the figure, so it is folded. Left beside the
-    // caveat the two are one paragraph, and the caveat is the half a reader
-    // gives up on, because it is the second sentence in.
+    // And the split runs the other way too. METHOD, which survey and which
+    // exclusions, is what a reader can skip without misreading the figure.
     assert.doesNotMatch(
       shown,
       /изследване на Евростат за заплатите/i,
       "the method is unfolded beside the caveat, which is the paragraph nobody finishes"
     );
-    await row.locator("details.rr-more summary").first().click();
+    await place.locator("details.rr-more summary").first().click();
     await page.waitForTimeout(250);
     assert.match(
-      await row.innerText(),
+      await said(place),
       /само хора на пълен работен ден/i,
-      "the survey's exclusions are not behind the disclosure either, so nothing on " +
-        "the card says which wages the rank is measured on"
-    );
-
-    // The answer block restates the same rank a screen higher, so it carries
-    // the short form of the same admission rather than the bare figure.
-    const answer = await page.locator(".ans").innerText();
-    assert.match(
-      answer,
-      /приблизително/i,
-      `the answer block ranks the reader with nothing attached: ${answer.replace(/\s+/g, " ")}`
+      "nothing on the card says which wages the rank is measured on"
     );
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
 
-test("the plain answer sits between the headline and the working", { skip }, async () => {
-  // Readers arrive asking three things and the card answers each under its own
-  // derivation, two and three screens down a phone. The answer block says them
-  // once, in front — which is only true while it is drawn after the figure it
-  // is about and before the table that explains it. Asserted as an ordering,
-  // never as a pixel: every number here moves with the next copy edit.
+test("the answer is read before what it is made of", { skip }, async () => {
+  // The euro, then the rate behind it, then the groups behind the rate: each
+  // explains the one above it, so out of order the page explains something the
+  // reader has not met. Asserted as an ordering, never as a pixel.
   await withApp(async (page, errors) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.locator("#inSalary").fill("2400");
-    await page.waitForTimeout(400);
-
-    const y = await page.evaluate(() => {
-      const top = (sel) => document.querySelector(sel)?.getBoundingClientRect().top ?? null;
-      return { big: top(".r-big"), answer: top(".ans"), rank: top(".rank"), pocket: null };
-    });
-    assert.ok(y.big !== null && y.answer !== null && y.rank !== null, "a region is missing");
-    assert.ok(y.answer > y.big, "the plain answer is drawn above the figure it is about");
-    assert.ok(
-      y.rank > y.answer,
-      "the ranked table is drawn above the answer it is the working for"
-    );
-
-    // …and it says what it is for. The pay verdict and the ladder position are
-    // otherwise the pocket row and the ladder row, well below the fold.
-    const answer = await page.locator(".ans").innerText();
-    assert.match(answer, /изпреварва|изостава|наравно|стояла|намаляла|вдигнаха/i, "no pay clause");
-    assert.match(answer, /пред \d+% от работещите/i, "no ladder clause");
+    for (const viewport of [
+      { width: 390, height: 844 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.waitForTimeout(200);
+      const order = await page.evaluate(() =>
+        [".m-window", ".r-eur", ".r-rate", ".rank"].map(
+          (sel) => document.querySelector(sel).getBoundingClientRect().top
+        )
+      );
+      assert.deepEqual(
+        order,
+        [...order].sort((a, b) => a - b),
+        `at ${viewport.width}px the card reads out of order: ${order.map(Math.round).join(", ")}`
+      );
+    }
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
 
-test("the plain answer waits for a salary before it places the reader", { skip }, async () => {
-  // The same rule as the ladder row itself, one screen higher up. A summary
-  // that outran it would put «изпреварваш 34%» about the €900 placeholder at
-  // the top of the card — the exact defect PercentileRow refuses to print in
-  // its own corner, reintroduced above it.
-  await withApp(async (page, errors) => {
-    const idle = await page.locator(".ans").innerText();
-    assert.doesNotMatch(
-      idle,
-      /изпреварваш \d|пред \d/i,
-      `the answer ranked an untouched placeholder: ${idle.replace(/\s+/g, " ")}`
-    );
-    assert.match(idle, /Въведи своята заплата/i, "the answer neither ranks nor asks");
-
-    await page.locator("#inSalary").fill("2400");
-    await page.waitForTimeout(400);
-    const answered = await page.locator(".ans").innerText();
-    assert.match(
-      answered,
-      /пред \d+% от работещите/i,
-      `the answer stayed silent after a salary was typed: ${answered.replace(/\s+/g, " ")}`
-    );
-    assert.deepEqual(errors, [], errors.join(" | "));
-  });
-});
-
-test("every disclosure on the card opens onto both languages", { skip }, async () => {
+test("every disclosure in the calculator opens onto both languages", { skip }, async () => {
   // A missing string renders as a blank line rather than a fallback, and
   // inside a closed `<details>` it renders as a blank line nobody has looked
   // at. Opening each one and reading both language subtrees is the only way
@@ -1158,7 +1076,7 @@ test("every disclosure on the card opens onto both languages", { skip }, async (
 
     const empty = await page.evaluate(() => {
       const out = [];
-      for (const details of document.querySelectorAll(".m-results details.rr-more")) {
+      for (const details of document.querySelectorAll(".m-more details.rr-more")) {
         details.open = true;
         const body = details.querySelector(".rr-more-body, ul, div");
         const text = (sel) =>
@@ -1173,13 +1091,13 @@ test("every disclosure on the card opens onto both languages", { skip }, async (
 
     // And the chips are real controls, which the disclosure test above checks
     // for the first `summary.disclose` on the page — these are the ones inside
-    // the results card, which that test never reaches.
-    const chips = await page.locator(".m-results summary.disclose").count();
-    assert.ok(chips > 0, "the results card folds nothing, or folds it without a disclosure chip");
+    // the question cards, which that test never reaches.
+    const chips = await page.locator(".m-more summary.disclose").count();
+    assert.ok(chips > 0, "the cards fold nothing, or fold it without a disclosure chip");
     assert.equal(
-      await page.locator(".m-results summary.disclose .dc-caret").count(),
+      await page.locator(".m-more summary.disclose .dc-caret").count(),
       chips,
-      "a disclosure in the results card has no caret, so it reads as a badge"
+      "a disclosure in a question card has no caret, so it reads as a badge"
     );
     assert.deepEqual(errors, [], errors.join(" | "));
   });
@@ -1279,7 +1197,7 @@ test("every figure a receipt row emphasises is painted like an emphasis", { skip
     await page.waitForTimeout(500);
 
     const marks = await page.evaluate(() =>
-      [...document.querySelectorAll(".m-results .r-row .rr-t")].flatMap((line) => {
+      [...document.querySelectorAll(".m-more .r-row .rr-t")].flatMap((line) => {
         const around = getComputedStyle(line).color;
         return [...line.querySelectorAll("b, .b")].map((el) => ({
           tag: el.tagName,
@@ -1356,10 +1274,7 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
   assert.ok(pocketEur < 0 && ask.grossGap >= 1, "this reader is no longer behind their prices");
   assert.ok(budget.hasLeftover && Math.round(cash.eaten) > 0, "nothing is left unplaced");
 
-  const row = (page, heading) =>
-    page.locator(".r-rows > .r-row").filter({ has: page.locator(".rr-k", { hasText: heading }) });
-  const figure = async (page, heading) =>
-    (await row(page, heading).locator(".rr-v").innerText()).replace(/\s+/g, " ").trim();
+  const figure = (page, name) => said(card(page, name).locator(".rr-v"));
   // Every euro amount a Bulgarian sentence states, as numbers: «4 016 €» is
   // 4016, and a search for «16 €» inside it would be a pass on a substring.
   const euros = (text) =>
@@ -1388,16 +1303,16 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
     );
 
     assert.equal(
-      await figure(page, COPY.pocket.bg),
+      await figure(page, "raise"),
       pct(pocket),
-      "«в джоба» is not the household's raise measured against its own prices"
+      "the raise card is not the household's raise measured against its own prices"
     );
-    const said = await row(page, COPY.pocket.bg).locator(".rr-t > .l-bg").first().innerText();
+    const priced = await card(page, "raise").locator(".rr-t > .l-bg").first().innerText();
     assert.ok(
-      euros(said).includes(whole(pocketEur)),
-      `the pocket row prices the real change at ${euros(said).join(", ")} €, not ${whole(pocketEur)} €`
+      euros(priced).includes(whole(pocketEur)),
+      `the raise card prices the real change at ${euros(priced).join(", ")} €, not ${whole(pocketEur)} €`
     );
-    const asked = await row(page, COPY.pocket.bg).locator("details .l-bg").allTextContents();
+    const asked = await card(page, "raise").locator("details .l-bg").allTextContents();
     for (const [what, amount] of Object.entries({
       "the gross that would stand still": ask.grossNeeded,
       "the raise that takes on the contract": ask.grossGap,
@@ -1410,12 +1325,12 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
 
     const burden = `${number(rentBurden(RENT, net), 0, "bg")}%`;
     assert.equal(
-      await figure(page, COPY.rentK.bg),
+      await figure(page, "rent"),
       burden,
       "the rent row is not the rent over the household's take-home"
     );
 
-    const held = await row(page, COPY.leftK.bg).locator("details .l-bg").allTextContents();
+    const held = await card(page, "left").locator("details .l-bg").allTextContents();
     assert.ok(
       euros(held.join(" ")).includes(whole(cash.eaten)),
       `a year of the unplaced ${whole(budget.leftover)} € loses ${whole(cash.eaten)} € as cash ` +
@@ -1430,12 +1345,12 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
     await page.locator("#inManualPrice").fill(String(PRICE));
     await page.waitForTimeout(400);
     assert.equal(
-      await figure(page, COPY.homeK.bg),
+      await figure(page, "home"),
       `${number(homeYears(PRICE, net), 1, "bg")} г.`,
       "the home is not priced in years of the household's take-home"
     );
     assert.equal(
-      await figure(page, COPY.rentK.bg),
+      await figure(page, "rent"),
       burden,
       "the rent row moved when a mortgage was added beside it"
     );

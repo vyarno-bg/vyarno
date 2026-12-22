@@ -29,7 +29,7 @@
     target.scrollIntoView({ block });
   }
 
-  /** The raise box of income `index`, as `InputsCard.svelte` numbers them. */
+  /** The raise box of income `index`, as `RaiseFields.svelte` numbers them. */
   export const raiseFieldId = (index) => (index === 0 ? "inRaise" : `inRaise${index}`);
 </script>
 

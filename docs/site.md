@@ -821,9 +821,8 @@ Rollup chunks this differently the split stands on the paragraph above it.
 | `anchorYears(categories)`                      | the year anchors the dropdown offers, newest first                                                                                  | an anchor a GROUP's history cannot reach — the detailed mode divides by that group's own index, so BG's `CP122` (eleven years shorter than the basket) renders `undefined` as a percentage                                                                                                                                                                           |
 | `euroWindow(categories)`                       | the two months the since-the-euro figure is read at, or null                                                                        | «от еврото насам» over a figure with no months beside it, which a reader takes for a year; or the option offered where one group has no December to divide by                                                                                                                                                                                                        |
 | `anchorKind(anchor)`                           | `y1`, `euro` or `year`: which words name the window                                                                                 | the months since December 2025 labelled «от 2025 насам»                                                                                                                                                                                                                                                                                                              |
-| `rankedSplit(ranked, limit)`                   | the rows the ranked list draws **plus the folded remainder**                                                                        | a capped list under a sentence promising the column adds up — 5.1 points on screen against a stated 5.4                                                                                                                                                                                                                                                              |
-| `pocketVerdictState(raise, pocket)`            | which of the seven pocket verdicts a raise lands in                                                                                 | the answer block and the pocket row drifting apart over one number that has not moved                                                                                                                                                                                                                                                                                |
-| `answerLine({…})`                              | the three things a reader arrives asking, as states                                                                                 | the plain answer ranking a reader who has typed nothing, or naming a mover out of a basket they zeroed                                                                                                                                                                                                                                                               |
+| `rankedSplit(ranked, limit)`                   | the rows the ranked list draws **plus the folded remainder**                                                                        | a short list under a sentence promising the column adds up — 5.1 points on screen against a stated 5.4                                                                                                                                                                                                                                                              |
+| `pocketVerdictState(raise, pocket)`            | which of the seven pocket verdicts a raise lands in                                                                                 | a raise that moved nothing being given a direction                                                                                                                                                                                                                                                                                |
 | `sharePayload({…})`                            | the closed set of fields a share surface may carry                                                                                  | **a € figure beside the percentage, which inverts to the salary**                                                                                                                                                                                                                                                                                                    |
 | `shareSentence({share, copy, lang})`           | the message a reader copies or hands to the share sheet                                                                             | a shared number with no national figure beside it, which nobody can place                                                                                                                                                                                                                                                                                            |
 | `shareWindowLabel({share, copy, lang})`        | the window a shared figure covers, in words                                                                                         | the sentence and the picture naming different windows over one number                                                                                                                                                                                                                                                                                                |
@@ -849,14 +848,13 @@ close "save it" and "invest it".
 
 ## The basket interface
 
-**The default basket is the official one, so the results card may not compare
+**The default basket is the official one, so the answer card may not compare
 until the reader has described something.** `calculator.svelte.js#basketIsOwn`
-is that state, and it gates the headline's «твоята», the reader's own bar, the
-verdict paragraph and `view/share.js#sharePayload`'s `ownBasket`. Ungated, the
-card prints one number under two labels at two identical bar widths and calls
-the result a finding about the reader; the note that names the basket instead
-carries the only route on the page to the sliders, 3,668px below it at 360px.
-`verify_render_results.mjs` §"the headline says whose basket it is" walks the
+is that state, and it gates the rate's «твоята», the reader's own bar, the
+verdict under the two and `view/share.js#sharePayload`'s `ownBasket`. Ungated,
+the card prints one number under two labels and calls the result a finding about
+the reader. The note that names the basket instead carries the route to it.
+`verify_render_results.mjs` §"the rate says whose basket it is" walks the
 transition from both ends.
 
 **Nothing about the classification is hardcoded in the front end.** The basket
@@ -865,21 +863,17 @@ within-division shares — so an upstream reclassification reaches the page as
 soon as the pipeline publishes it. A literal list would pin the basket's length
 here rather than at Eurostat, and `verify_wiring.mjs` fails on one.
 
-**The thirteen rows come first, and the ready-made baskets sit under them.**
-This is an ordering rule rather than a layout preference, and it is worth the
-paragraph because the obvious arrangement is the broken one. A chip row placed
-directly beneath «За какво отиват парите ти?» _answers_ that question — five
-first-person options, exactly one of which can be lit, is a persona picker, and
-a persona picker asks which of these five people you are. The thirteen rows
-below it then read as what the answer produced, which they are not: they carry
-a name, a code, a rate, a share and a €/month, the same anatomy as the ranked
-contributions in the results card, so a reader who has met that row as an
-output classifies these as one too. A user did exactly that and reported the
-calculator could not hold a man who drives to work _and_ feeds a family — he
-had seen the sliders and read them as a readout. Two sentences in `COPY` said
-otherwise, one beside the chips and one beside the number, and both lost to the
-arrangement around them. Under the list the same chips are what they are:
-somewhere to start, met after the instrument.
+**The ready-made baskets are step one and the thirteen rows are step two, and
+the two numbers are load-bearing.** Thirteen rails are work, and one tap is a
+start, so the tap has to be met first: under the rows it is found by a reader
+who has already given up. What a chip row placed directly beneath «За какво
+отиват парите ти?» does on its own is _answer_ that question. Five options,
+exactly one lit, is a persona picker, and the rows under it then read as what
+the answer produced: they carry a name, a rate, a share and a €/month, the same
+anatomy as the ranked groups in the answer card. A user read them so and
+reported that the calculator could not hold a man who drives to work _and_ feeds
+a family. «1» in front of the chips and «2» in front of the rows say that the
+first is where to begin and the second is the reader's.
 
 Three things follow, each with a test in `verify_render_basket.mjs`:
 
@@ -892,7 +886,9 @@ Three things follow, each with a test in `verify_render_basket.mjs`:
   drag away from in one gesture does not get it.
 - **A slider row has to read as a control before it is touched**, against the
   app's own bar charts: a groove rather than a bar, an 18px handle with a grip
-  rather than a dot, 24px of hit area, and a row-level focus mark. None of it
+  rather than a dot, 24px of hit area, and a row-level focus mark. From 1024px a
+  row is one line, name, rail and figures, so its hit areas are held to the
+  row's own pitch: a 44px one would lie over the row above. None of it
   is motion — `tokens.css` drops every transition under
   `prefers-reduced-motion`, so an affordance that animates does not reach that
   reader, and the render suite opens a reduced-motion page to prove this one
@@ -930,36 +926,28 @@ number input and shows a running tally against take-home. Both modes write to th
 rather than resets — flipping the toggle cannot move the user's inflation
 number. That property is why the toggle is safe to offer.
 
-**The ranked contribution view**, one row per division, most-severe first:
+**The ranked groups are in euro a month, and the points are one tap away.** The
+reader's question is where the money goes, so a row is a group, a bar and
+«16 €», under one heading that says what the column is in. A control for the
+whole column opens the working on every row at once:
 
 ```
-Transport & fuel ↓ ↗                                  +1.6 points
+Transport & fuel ↓                                           €16  ↗
 ████████████████████████████████████
-you spend ≈ €216/mo · it rose 11.0% · that costs you ≈ €21 more a month
++1.6 pp of 6.0%: you spend ≈ €147, prices +11.0%
 ```
 
-- **The percentage-point column adds up exactly** (`Σ contributionPp === π`),
-  which is why the copy can say so with no caveat and why the bars are
-  comparable.
-- **The euro figure is priced off that row's own spend**, so it does not sum to
-  the whole-basket euro figure above — the column is never totalled on screen.
+- **The euro column is never totalled.** Each figure is priced off its row's own
+  spend, so the column does not sum to the answer above it (`docs/math.md`), and
+  no sentence may say it does.
+- **The points do add up** (`Σ contributionPp === π`), so the sentence that says
+  so opens together with them, and so does the remainder of the groups the list
+  leaves out. `view/results.js#rankedSplit` returns that tail with the rows and
+  `verify_view_results.mjs` asserts `Σshown + restPp === π`: a short list under
+  «събери парчетата и излизат точно 6,0%» is only true while the tail is drawn.
+- **Five rows, and a control for the rest.** The card has to stay in view beside
+  the basket on a desk, so its height is a budget.
 - **Groups that got cheaper go negative**, coloured the other way, and say so.
-- **The third line is the working, and it starts folded** behind one control
-  for the whole column rather than a disclosure per row. It repeats verbatim
-  down the table, so five rows on a phone is five three-clause sentences
-  between the reader and «в джоба»; five chips would be more furniture than the
-  five sentences they hide. The name, the verify link, the points and the bar
-  stay — what folds is how the points were arrived at, and a reader comparing
-  rows wants that on all of them or none.
-
-- **The list is capped at eight rows and the remainder is still on screen.**
-  `rankLead` tells the reader the rows sum to exactly their number, and
-  `contributions` makes that true of _all_ of them — but twelve divisions clear
-  the drawing threshold on the default Bulgarian basket, so a capped column
-  stops at 5.1 under a sentence saying 5.4. `view/results.js#rankedSplit` returns the
-  folded tail with the rows, `verify_view_results.mjs` asserts
-  `Σshown + restPp === π`, and the template draws it. Capping a list that a
-  sentence promises adds up is only safe if the tail is rendered.
 
 **The source line under the table names only upstreams that put a number on
 this page.** A dataset that sounds like it belongs — `ilc_di01`,
@@ -1066,10 +1054,13 @@ place of an age.
 
 ## `src/App.svelte` — the composition root
 
-Owns the page's shape and nothing else: the masthead, the banner, the two cards,
-the national strip, the explainer band, the footer, plus the two states that
-replace the calculator entirely. It constructs the `Calculator`, calls
-`calc.load()` on mount, and passes it down as one prop.
+Owns the page's shape and nothing else: the masthead, the one-row data strip,
+the pay card and the basket with the answer beside them, the question cards, the
+method, the share block, the other tools, the national strip, the explainer band
+and the footer, plus the two states that replace the calculator entirely. What
+is drawn under the strip is there from the first paint, since anything the mount
+adds below it moves a reader who is already there. It constructs the
+`Calculator`, calls `calc.load()` on mount, and passes it down as one prop.
 
 ### `src/lib/calculator.svelte.js` — the state everything reads
 
@@ -1092,13 +1083,19 @@ passing a method bare hands over a detached function whose `this` is
 
 ### The components
 
-`PayField`, `InputsCard` (with `BasketEditor` under it) and `ResultsCard`.
-`ResultsCard` is a **running order rather than a template**: the headline, then
-`ResultsAnswer`, then one component per receipt row, so which rows the calculator
-answers and in what order is forty lines of markup. Each row decides for itself
-whether it renders — `RentRow` is empty without a rent, `HomeRow` without the
-home block — which is why adding a row needs no coordination with the ones
-around it.
+**Ask, answer, refine.** `PayField` asks one thing. `ResultsCard` answers it,
+in the order a person wants it: over what period, how many euro more a month,
+on whose pay, what rate that is, which groups weigh most. `InputsCard` (with
+`BasketEditor` under it) is where the reader makes it theirs. On a desk the
+answer is sticky beside both, because it is what the reader is changing; on one
+column it sits between them and `BasketReadout` follows the basket instead.
+
+**Every other question is a card of its own**, in `MoreAnswers`: a raise, a
+place on the ladder, savings, deductions, rent, a home. Each holds its own box
+beside its own answer, and with the box empty it says what is true in general
+rather than asking: what a raise has to beat, what the middle pay is, what a
+thousand euro left aside has lost. A list of rows waiting on inputs elsewhere on
+the page is a form, and nobody fills one to see what it does.
 
 Shared anatomy is in `card.css` (the grid, the cards, the field, the `.vlink`
 verify arrow) and `result-row.css` (the row). Both are stylesheets rather than
@@ -1114,14 +1111,13 @@ code it constrains.
 | Component             | The constraint that is not obvious from reading it                                                                                                                             |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `NationalStrip`       | A wrapping flex row, never an auto-fit grid, and the charted card renders last in a row of its own. Every card is gated on **its own payload**, never on what the reader typed |
-| `ResultsAnswer`       | Introduces no arithmetic — `view/results.js#answerLine` decides what can honestly be stated. Two of its three clauses refuse to compute, and the refusals are the point        |
-| `RankedContributions` | The fold is driven by the list's **own measured width**, not a `matchMedia` on the layout breakpoint. `rankedSplit` keeps Σshown + restPp === π at any limit                   |
+| `RankedContributions` | Euro a month in the open, and one control for every row's working. The remainder is drawn with the working and never without it, since only there is a sum claimed            |
 | `PercentileRow`       | Ranks nobody who has not typed a salary. See the rule below                                                                                                                    |
-| `PayField`            | Withholds the payslip and the област comparator until a salary is typed, for the same reason                                                                                   |
-| `BasketReadout`       | The headline's `calc.pi` and `calc.off`, not a live region. In the flow on one column, unseen beside the results until stuck under the masthead, one line past a fifth         |
+| `PayField`            | The heading is the box's label, so the card asks once. The box opens empty (P7); what the reader typed is repeated back in both readings, net and gross                         |
+| `BasketReadout`       | The answer card's euro and rates, not a live region. One column only: beside the card there is nothing to repeat. One line past a fifth of the window                          |
 | `CalcWait`            | What the build serves where the cards will mount: no figure, a window tall, and a first card that opens where `PayField`'s does. `DataBanner` keeps the panel's row to match   |
-| `PayAnswer`           | The results card's euro line, repeated under the pay field on the one-column layout only, where the card is a screen down. Reads `calc.extra` and names the pay it used        |
-| `CostLine`            | That euro line itself, one sentence per window and direction from `view/results.js#costLine`. The amount arrives unsigned, so no sentence can print a minus beside «повече»    |
+| `ResultsSummary`      | The euro runs on НСИ's average wage until a pay is typed, and says so with the amount (`view/payroll.js#payOrExample`). Every sentence in the second person waits for `earnersDirty` |
+| `MoreAnswers`         | Two stacks and not a grid of rows, so a card that opens pushes only what is under it. `.q-*` names a card by its question, for the suites                                       |
 | `FieldNote`           | Always in the DOM, with only its sentence coming and going: a live region inserted together with its text is not announced                                                     |
 | `JumpTo`              | A sentence that asks for a figure is the route to its box: focus before scroll, so the keyboard rises, and centred, so it clears the sticky bars                               |
 | `PocketRow`           | Seven states, one per verdict; «точно» is bound to `pocket === 0` and may not be said inside the dead zone                                                                     |
@@ -1135,8 +1131,9 @@ single component owns one:
 34% от работещите» is a second-person claim about somebody who has entered
 nothing, and no caveat rescues it — a visitor on €2,400 has been told something
 false about themselves before touching the page. A euro figure is different: it
-is arithmetic about prices scaled by a salary, so it may show against the €900
-worked example as long as the sentence names the salary it used.
+is arithmetic about prices scaled by a salary, so it may show against an example
+as long as the sentence beside it says it is one, whose, and how much. The
+example is НСИ's average wage and never a round number of ours (P7).
 
 **Prose may move down a tier; a source caption, an `as_of` and a verify link may
 not.** Rows are tiered — the figure and one plain sentence always visible, the

@@ -116,7 +116,7 @@ const CONTENT = read("lib", "content.js");
 // Two sources read on their own, where an assertion is about ONE file rather
 // than about the graph: the pay card is the only component that may compute a
 // comparison, and the wiring layer is where it must have been computed instead.
-const PAY = live(read("components", "PayField.svelte"));
+const PLACE = live(read("components", "PercentileRow.svelte"));
 
 /**
  * The whole wiring layer as one string — every module under `src/lib/view/`.
@@ -540,9 +540,9 @@ test("a gross becomes a net in exactly one place", () => {
   // Every per-person panel takes a `pay` OBJECT, which carries the basis with
   // the amounts, so an amount cannot arrive anywhere without saying what it is.
   //
-  // The wedge is fed `wedgePay` rather than `pay` itself: it withholds the
-  // amounts until the reader has typed over the placeholder, so the row states
-  // no gross for a person who entered nothing. That is still a pay object and
+  // The wedge is fed `wedgePay` rather than `pay` itself: `pay` falls back to
+  // the example wage, and a marker on the curve is a claim about a reader, so
+  // the amounts are withheld until one is typed. That is still a pay object and
   // is asserted to be one below — what the rule forbids is a bare amount, not a
   // second object. Naming the accepted feeds rather than accepting any
   // expression is what keeps this from passing `pay: nets` or
@@ -560,7 +560,7 @@ test("a gross becomes a net in exactly one place", () => {
   // they have typed, and a pay object with no amounts before that.
   assert.match(
     FLAT,
-    /wedgePay = \$derived\(\s*earnersDirty \? pay : \{ basis: payBasis, amounts: \[\] \}\s*\)/,
+    /wedgePay = \$derived\(\s*earnersDirty \? typedPay : \{ basis: payBasis, amounts: \[\] \}\s*\)/,
     "the wedge's pay object is no longer the reader's own pay gated on having " +
       "typed one — either the gate went, or what stands in for it stopped " +
       "carrying the basis"
@@ -592,35 +592,20 @@ test("every income is asked for its own raise", () => {
   );
 });
 
-test("the anchor dropdown names the window its maths actually uses", () => {
-  // Readers could not tell "1 year ago" from "2025" — different maths behind
-  // similar labels. The window is derived from the data rather than written
-  // down, and a hint under the select flips with the selection. This pins the
-  // wiring; the wording is free to change.
+test("the figure's window is two months off the data, under the select that sets it", () => {
+  // "A year ago" and "since 2025" are different maths behind similar labels,
+  // and the two months are what tells them apart. Written down rather than
+  // derived, they go on naming last month's window after a refresh.
   const open = /<select\b[^>]*\bid="inAnchor"/.exec(APP);
   assert.ok(open, 'the anchor <select id="inAnchor"> is gone');
-  const close = APP.indexOf("</select>", open.index);
-  const block = APP.slice(open.index, close);
-  const hint = APP.slice(close, close + 800);
-
-  for (const name of [
-    "yoyWindowLabel",
-    "basketRefPeriod",
-    "basketPrevPeriod",
-    "idxLatestYearLabel",
-  ]) {
-    assert.ok(
-      APP.includes(name),
-      `\`${name}\` is gone — the anchor options lose the date window that says which months the number covers`
-    );
+  const under = APP.slice(APP.indexOf("</select>", open.index)).slice(0, 500);
+  for (const end of ["windowEnds.from", "windowEnds.to"]) {
+    assert.ok(under.includes(end), `${end} is not under the select that decides it`);
   }
-  assert.ok(block.includes("yoyWindowLabel"), "the y1 option renders without its date window");
-  assert.ok(block.includes("idxLatestYearLabel"), "year options render as bare years again");
-  assert.ok(
-    hint.includes("anchorY1Hint") && hint.includes("anchorSinceHint"),
-    "the anchor <select> must be followed by a hint explaining the selected maths"
-  );
-  assert.ok(hint.includes('anchor === "y1"'), "the hint no longer switches on the selected anchor");
+  const ends = /const windowEnds = \$derived\(([\s\S]*?)\n {2}\);/.exec(APP)?.[1] ?? "";
+  for (const name of ["basketPrevPeriod", "basketRefPeriod", "euroWindow", "idxLatestYearLabel"]) {
+    assert.ok(ends.includes(name), `the window is not read off \`${name}\``);
+  }
 });
 
 test("the share card carries the reader's rate, the official one and the month both describe", () => {
@@ -706,7 +691,7 @@ test("the Sofia comparator reads the live НСИ wage and links to it", () => {
     "the comparator no longer computes the (earner − Sofia) gap through view/payroll.js"
   );
   assert.ok(
-    !PAY.includes("householdNet - regionNet"),
+    !PLACE.includes("householdNet - regionNet"),
     "the comparator is back on the household total instead of one earner at a time"
   );
 });
@@ -870,10 +855,9 @@ test("the source line credits the non-Eurostat upstreams too", () => {
 
 test("the ranked column draws the remainder its sentence promises", () => {
   // `rankLead` promises the rows sum to the reader's number, and the list is
-  // capped at eight rows. On the default Bulgarian basket twelve divisions
-  // clear the drawing threshold, so the visible points summed to 5.1 under a
-  // sentence saying 5.4 — false on screen while `mirror.js#contributions` was
-  // exactly right. The arithmetic lives in `view/results.js#rankedSplit`
+  // capped at five. On the default Bulgarian basket twelve divisions clear the
+  // drawing threshold, so without the rest the pieces add up to less than the
+  // sentence says while `mirror.js#contributions` is exactly right. The arithmetic lives in `view/results.js#rankedSplit`
   // (verify_view_results.mjs asserts Σshown + rest === π); this asserts the
   // template actually draws the remainder it is handed.
   // Two halves, because the row cap is no longer one number. A narrow column
@@ -906,8 +890,8 @@ test("the ranked column draws the remainder its sentence promises", () => {
   );
   assert.match(
     LIVE,
-    /\{#if restN > 0\}/,
-    "the remainder row is not conditional on there being one"
+    /\{#if whyOpen && restN > 0\}/,
+    "the remainder is not drawn with the reading its sentence belongs to"
   );
   for (const lang of ["bg", "en"]) {
     assert.match(
@@ -1052,22 +1036,23 @@ test("the results drawer explains in words and carries no algebra", () => {
   });
 });
 
-test("the Sofia comparator states the gap once, not twice", () => {
+test("a gap to an average is stated once, not twice", () => {
   // «-39% под средната» is a double negative: the sign and the direction word
   // say the same thing, and together they read as −39% BELOW, which is +39%.
-  const delta = /function deltaPhrase\([\s\S]*?\n {2}\}/.exec(PAY);
-  assert.ok(delta, "the Sofia comparator no longer builds a {delta} clause");
-  assert.ok(
-    !PAY.includes("regionSign") && !PAY.includes("signedPct"),
-    "the Sofia comparator emits a sign alongside the direction word again"
+  const place = live(read("components", "PercentileRow.svelte"));
+  assert.match(
+    place,
+    /t\(GAP\[gap\.direction\]/,
+    "the gap no longer takes its words from its direction"
   );
   assert.ok(
-    delta[0].includes("magnitudePct"),
-    "the comparator no longer takes the magnitude unsigned"
+    !/regionSign|signedPct|percentSigned/.test(place),
+    "the comparator emits a sign alongside the direction word again"
   );
+  assert.ok(place.includes("gap.magnitudePct"), "the comparator lost the unsigned magnitude");
   // And the magnitude is unsigned where it is COMPUTED, not fixed up here.
   // `mirror.js#wageGap` is that place for both comparisons on this card — the
-  // Sofia average and the reader's sector — so one rounding and one dead band
+  // област and the sector — so one rounding and one dead band
   // serve both, and neither can drift into emitting a signed magnitude on its
   // own.
   assert.ok(
@@ -1201,13 +1186,13 @@ test("the sector figure never travels without the sentence that qualifies it", (
   // НСИ publish an average by activity and nobody publishes a distribution by
   // one. A gap shown without saying so reads as a rank, so the two are wired
   // together here: render the number and this holds you to the sentence.
-  assert.ok(/COPY\.sectorDiff\b/.test(src), "the sector gap is no longer rendered");
+  assert.ok(/COPY\.sectorAverage\b/.test(src), "the sector's average is no longer rendered");
   assert.ok(
     /COPY\.sectorNoRank\b/.test(src),
     "the sector gap renders without the line saying no pay distribution by sector is published"
   );
   assert.ok(
-    /COPY\.sectorAverageFlatters\b/.test(src),
+    /COPY\.averageCaveat\b/.test(src),
     "the sector gap renders without the correction for how much an average flatters"
   );
   assert.ok(

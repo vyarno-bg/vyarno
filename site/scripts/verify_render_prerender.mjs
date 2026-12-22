@@ -234,10 +234,10 @@ test("the built page bakes in nothing the reader decides", { skip: needsBuild },
       "region renders before the payloads arrive, and a crawler would index it " +
       "as the page's content."
   );
-  // The calculator region itself. Its figures are computed from the €900 in
-  // the pay field, which the copy under it asks the reader to replace — a
-  // worked example, not a survey figure (P7). Serving one is publishing an
-  // answer to a question nobody asked.
+  // The calculator region itself. Until a pay is typed its figures are worked
+  // out on an example wage, and the sentence that says so is the part a search
+  // result cuts off. Serving one is publishing an answer to a question nobody
+  // asked.
   for (const [what, marker] of [
     ["the pay field", 'class="m-pay'],
     ["the inputs card", 'class="m-inputs'],
@@ -505,9 +505,9 @@ test("the second page has no input on it at all", { skip: needsBuild }, async ()
 
 test("the served pages carry one language, not two", { skip: needsBuild }, async () => {
   // The class, counted over the raw file, on all eight entries. A crawler that
-  // strips tags reads a `.l-bg` / `.l-en` pair as one run of text — «Твоите
-  // числа. Твоята реалност. Your numbers. Your reality.» is the `<h1>` of `/`
-  // and every heading under it doubles the same way. An agent that quotes a
+  // strips tags reads a `.l-bg` / `.l-en` pair as one run of text — «Колко
+  // поскъпна животът ти? How much dearer has your life got?» is the `<h1>` of
+  // `/` and every heading under it doubles the same way. An agent that quotes a
   // page executes nothing and applies no stylesheet, so it is precisely the
   // consumer that reads it that way.
   //

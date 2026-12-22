@@ -203,7 +203,11 @@ groove where the 24px box drew it.
 A hit area is only as large as the room it has. Where two of them would sit less
 than 44px apart the later one answers for part of the earlier, so those rows are
 pitched apart under the same media query: the preset chips, the footer's link
-rows, the ranked rows, the contents lists at the top of the other pages.
+rows, the ranked rows, the contents lists at the top of the other pages. Where a
+mouse is the pointer and the rows stay close, the basket's one-line rows on a
+desk, the area is cut to the row's own pitch instead, and
+`verify_render_layout.mjs` §"every control on the calculator answers a click on
+its own middle" is what notices one that is not.
 
 **A «↗» standing alone is a control**, in a column or beside a name: the column
 is a thumb wide and the link a block that wide (`card.css`'s `.vlink`,
@@ -352,6 +356,12 @@ A list worth its height on a desk and not on a phone is a `<details>` the phone
 folds and the desk forces open through `::details-content`, `/evropa/`'s six
 rankings being the case. The rule sits inside `@supports`, so a browser without
 the pseudo-element keeps the summary rather than a heading over nothing.
+
+The calculator is the one page that is not sections of `.desk`: it is boxes on
+the left and their answer on the right (`card.css`'s `.m-grid`), with the answer
+stuck under the masthead so that it is in the window for every box and every
+slider. That makes its height a budget, and what does not fit in a 768px window
+beside the basket is a card of its own below.
 
 `--col` (48rem) is left to `/legal/`, which is text with no figure to put beside
 it.

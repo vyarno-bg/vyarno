@@ -1,89 +1,90 @@
 <script>
-  /** Where the reader's pay sits on the published net-earnings ladder. */
+  /**
+   * Where the reader's pay stands: among everybody's, then against the average
+   * for their own област and their own sector.
+   *
+   * **Neither average is painted.** `--real` and `--erode` say a figure beat or
+   * lost to a reference, and a distance from an average has no good end: with a
+   * few high salaries pulling it up, most people are under it (P6).
+   */
   import { lang } from "../lib/stores.js";
-  import { integer, period, periodLong, httpUrl } from "../lib/format.js";
+  import {
+    integer,
+    label,
+    period,
+    periodMonths,
+    httpUrl,
+    safeText,
+    spaced,
+  } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
   import PayrollNote from "../lib/PayrollNote.svelte";
   import JumpTo from "./JumpTo.svelte";
+  import RegionPicker from "./RegionPicker.svelte";
 
-  /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
-  const { calc } = $props();
+  /**
+   * @type {{
+   *   calc: import("../lib/calculator.svelte.js").Calculator,
+   *   regionChoices?: Array<{code: string, name: string, coverage: string}>,
+   * }}
+   */
+  const { calc, regionChoices = [] } = $props();
 
   const fmt0 = (x) => integer(x, $lang);
 
-  // This row waits for the reader, where the rest of the card demonstrates
-  // itself on the €900 placeholder.
-  //
-  // The difference is what the sentence claims. «≈ €46 повече всеки месец» is
-  // arithmetic about prices that happens to be scaled by a salary, and the
-  // note under the headline says whose. «Изпреварваш 34% от работещите в
-  // София» is a ranking OF THE READER against their neighbours, addressed to
-  // them in the second person, and there is no caveat that makes an unasked
-  // one land well — a visitor who earns €2,400 and is told on arrival that
-  // they out-earn a third of Sofia has been told something false about
-  // themselves before typing a character. So the row does what PocketRow does
-  // with an empty raise: it says what it needs and computes nothing.
-  //
-  // With several incomes there is one position per earner, because the ladder
-  // ranks people: its rungs are individual full-time earnings, so reading a
-  // household total off it would report two people on €900 each as out-earning
-  // 78% of Sofia when what is true is that each of them out-earns 34%.
+  // «Пред 34 от 100» is a ranking OF THE READER, in the second
+  // person, so it waits for a pay of theirs (P7) and says the country's middle
+  // in the meantime. One position per earner: the rungs are individual
+  // earnings, and a household total read off them ranks nobody.
   const answered = $derived(calc.earnersDirty && calc.ranks.length > 0);
-  // What the corner states when there is more than one. A RANGE, not a single
-  // figure: the row has no way to choose which earner the corner is about, and
-  // picking the first would make an arbitrary one speak for the household.
-  // «пред 34-62%» is a true statement about where the people in this household
-  // sit; any single number in that corner is not.
-  // A pay on the lowest rung is a bound, «в долните 10%», never a lead over
-  // the people paid the same (`view/payroll.js#rankRange`).
+  // A RANGE where there are several incomes, because no single figure is true of
+  // all of them. A pay on the lowest rung is a bound, «сред най-ниско платените 10», never a
+  // lead over the people paid the same (`view/payroll.js#rankRange`).
   const cornerText = $derived.by(() => {
     if (!answered) return "—";
-    const lead = $lang === "bg" ? "пред " : "ahead of ";
     const { low, high, bottom } = calc.rankRange;
     if (bottom && low === high) return t(COPY.pctCornerBottom, $lang, { r: low });
     if (bottom) return t(COPY.pctCornerFromBottom, $lang, { low, high });
-    return low === high ? `${lead}${low}%` : `${lead}${low}-${high}%`;
+    return t(COPY.pctCorner, $lang, { r: low === high ? low : `${low}–${high}` });
   });
+
+  const GAP = { above: COPY.gapAbove, below: COPY.gapBelow, equal: COPY.gapEqual };
 </script>
 
-<!-- PERCENTILE -->
+{#snippet gaps(list)}
+  {#if calc.earnersDirty}
+    {#each list as gap (gap.index)}
+      <span class="l-bg">
+        {@html t(GAP[gap.direction], "bg", {
+          who: calc.hasHousehold ? t(COPY.earnerLabel, "bg", { n: gap.ordinal }) : COPY.gapYours.bg,
+          n: fmt0(gap.magnitudePct),
+        })}
+      </span>
+      <span class="l-en">
+        {@html t(GAP[gap.direction], "en", {
+          who: calc.hasHousehold ? t(COPY.earnerLabel, "en", { n: gap.ordinal }) : COPY.gapYours.en,
+          n: fmt0(gap.magnitudePct),
+        })}
+      </span>
+    {/each}
+  {/if}
+{/snippet}
+
 <div class="r-row">
-  <div class="rr-top">
-    <span class="rr-k">
-      <span class="l-bg">{COPY.pctK.bg}</span><span class="l-en">{COPY.pctK.en}</span>
-    </span>
-    <!-- Position from the bottom: "ahead of X%". Higher income →
-         bigger number. Honest for below-median incomes (no
-         "top 63%" that reads as an achievement). -->
-    <!-- The corner figure is gated on the same condition as the sentence
-         below it, not on `pctAhead` alone. A bare «пред 34%» in the corner
-         over a prompt asking for a salary is the claim with its caveat
-         removed, which is the arrangement this row exists to avoid. -->
-    <span class="rr-v mono">{cornerText}</span>
-  </div>
   {#if answered}
+    <p class="lead-money">
+      <b class="mono">{cornerText}</b>
+      <span class="l-bg">{COPY.pctK.bg}</span><span class="l-en">{COPY.pctK.en}</span>
+    </p>
     <!-- The rungs are gross figures turned into net ones, so a rank is a
          payroll figure and owes the same line the payslip does. -->
     <PayrollNote note={calc.payrollNote} />
     {#if calc.hasHousehold}
-      <!-- The corner states the range and this states what makes it one: the
-           rungs are individual earnings, so the household has no single
-           position on the ladder. It is the caveat the range cannot stand
-           without, which is why it is here and not behind the disclosure —
-           «пред 34-62%» with the reason folded away is the corner figure with
-           its sentence removed, the arrangement this whole row exists to
-           avoid. -->
+      <!-- What makes the figure above a range, so it stays with it. -->
       <div class="rr-t">
         <span class="l-bg">{COPY.pctHouseholdNote.bg}</span>
         <span class="l-en">{COPY.pctHouseholdNote.en}</span>
       </div>
-      <!-- One line per income, then the median once. The second person is
-           dropped here on purpose: «изпреварваш» addressed to a household is a
-           claim about a person who does not exist.
-           These are the parts of the range above, so they are what the reader
-           opens when the range is not enough — a column of one line per earner
-           between the corner figure and its caveat pushed the caveat off the
-           screen on a phone with three incomes. -->
       <details class="rr-more">
         <summary class="disclose">
           <span class="dc-caret" aria-hidden="true">›</span>
@@ -121,81 +122,47 @@
       </details>
     {:else}
       <div class="rr-t">
-        <span class="l-bg">
-          {@html t(calc.ranks[0].bottom ? COPY.pctTopTxtBottom : COPY.pctTopTxt, "bg", {
-            r: fmt0(calc.ranks[0].ahead),
-            m: fmt0(calc.ladder[5] ?? 0),
-          })}
-        </span>
-        <span class="l-en">
-          {@html t(calc.ranks[0].bottom ? COPY.pctTopTxtBottom : COPY.pctTopTxt, "en", {
-            r: fmt0(calc.ranks[0].ahead),
-            m: fmt0(calc.ladder[5] ?? 0),
-          })}
-        </span>
+        <span class="l-bg">{@html t(COPY.pctMedian, "bg", { m: fmt0(calc.ladder[5] ?? 0) })}</span>
+        <span class="l-en">{@html t(COPY.pctMedian, "en", { m: fmt0(calc.ladder[5] ?? 0) })}</span>
       </div>
     {/if}
-    <!-- The two things a reader has to know to read the figure at all: it is
-         approximate, and it is the country's rather than their област. Both
-         change what the number MEANS, so neither folds — a caveat behind a tap
-         protects only the readers who take it, and the ones who do not are the
-         ones drawing the wrong conclusion. -->
+    <!-- One marker per earner. Two people at the same rung draw two markers on
+         the same spot, which is what the ladder says about them. -->
+    <div class="pctbar" aria-hidden="true">
+      {#each calc.ranks as r (r.index)}
+        <span class="lead" style="width:{r.ahead}%"></span>
+      {/each}
+      {#each calc.ranks as r (r.index)}
+        <span class="me" style="left:{r.ahead}%"></span>
+      {/each}
+    </div>
+    <div class="pctends" aria-hidden="true">
+      <span>
+        <span class="l-bg">{COPY.pctBarLow.bg}</span><span class="l-en">{COPY.pctBarLow.en}</span>
+      </span>
+      <span>
+        <span class="l-bg">{COPY.pctBarHigh.bg}</span><span class="l-en">{COPY.pctBarHigh.en}</span>
+      </span>
+    </div>
+    <!-- Approximate, and the country's rather than their област's. Both change
+         what the number MEANS, so neither folds. -->
     <div class="rr-note">
       <span class="l-bg">{COPY.pctCaveat.bg}</span>
       <span class="l-en">{COPY.pctCaveat.en}</span>
-    </div>
-    <!-- How the figure was made, one tap down. A reader who never opens it
-         draws no wrong conclusion from the number, which is what tells method
-         apart from a caveat (`docs/writing-style.md`). Merged into the sentence
-         above, the pair is one paragraph nobody finishes and the caveat is the
-         half that gets lost — it is the second sentence in. -->
-    <details class="rr-more">
-      <summary class="disclose">
-        <span class="dc-caret" aria-hidden="true">›</span>
-        <span class="l-bg">{COPY.disclosePctHow.bg}</span>
-        <span class="l-en">{COPY.disclosePctHow.en}</span>
-      </summary>
-      <div class="rr-more-body">
-        <div class="rr-note">
-          <span class="l-bg">
-            {t(COPY.pctMethod, "bg", { shapeYear: period(calc.salaryShapeYear) })}
-          </span>
-          <span class="l-en">
-            {t(COPY.pctMethod, "en", { shapeYear: period(calc.salaryShapeYear) })}
-          </span>
-        </div>
-      </div>
-    </details>
-    <!-- Source citation (↗) — Eurostat SES shape + NSI level, the
-         same every-figure-carries-a-link contract as the baskets. -->
-    <div class="rr-note ss">
       <span class="l-bg">
         {@html COPY.pctSrc.bg
           .replace("{shapeUrl}", httpUrl(calc.salaryShapeUrl))
           .replace("{shapeYear}", period(calc.salaryShapeYear))
           .replace("{anchorUrl}", httpUrl(calc.salaryAnchorUrl))
-          .replace("{anchorPeriod}", periodLong(calc.salaryAnchorPeriod, "bg"))}
+          .replace("{anchorPeriod}", periodMonths(calc.salaryAnchorPeriod, "bg"))}
       </span>
       <span class="l-en">
         {@html COPY.pctSrc.en
           .replace("{shapeUrl}", httpUrl(calc.salaryShapeUrl))
           .replace("{shapeYear}", period(calc.salaryShapeYear))
           .replace("{anchorUrl}", httpUrl(calc.salaryAnchorUrl))
-          .replace("{anchorPeriod}", periodLong(calc.salaryAnchorPeriod, "en"))}
+          .replace("{anchorPeriod}", periodMonths(calc.salaryAnchorPeriod, "en"))}
       </span>
-    </div>
-    <!-- One marker per earner. Two people at the same rung draw two markers on
-         the same spot, which is what the ladder actually says about them —
-         nudging one aside would place somebody where they do not stand. -->
-    <div class="pctbar" aria-hidden="true">
-      <span class="seg" style="left:10%"></span><span class="seg" style="left:20%"></span>
-      <span class="seg" style="left:30%"></span><span class="seg" style="left:40%"></span>
-      <span class="seg" style="left:50%"></span><span class="seg" style="left:60%"></span>
-      <span class="seg" style="left:70%"></span><span class="seg" style="left:80%"></span>
-      <span class="seg" style="left:90%"></span>
-      {#each calc.ranks as r (r.index)}
-        <span class="me" style="left:{r.ahead}%"></span>
-      {/each}
     </div>
   {:else if calc.ladder.length === 0}
     <!-- No ladder to rank against. Asking for a salary here is a prompt no
@@ -206,12 +173,149 @@
     </div>
   {:else}
     <div class="rr-t">
+      <span class="l-bg">{@html t(COPY.pctMedian, "bg", { m: fmt0(calc.ladder[5] ?? 0) })}</span>
+      <span class="l-en">{@html t(COPY.pctMedian, "en", { m: fmt0(calc.ladder[5] ?? 0) })}</span>
       <JumpTo to="inSalary">
         <span class="l-bg">{COPY.pctNoSalary.bg}</span>
         <span class="l-en">{COPY.pctNoSalary.en}</span>
       </JumpTo>
     </div>
   {/if}
+</div>
+
+<!-- Two published averages, each picked by the reader and never by us: a
+     preselected област or sector is a claim about somebody who named neither
+     (P7). The sentence says how wide each average is, so nobody reads the
+     sector's as their own town's. -->
+<div class="r-row where">
+  <div class="f-row">
+    {#if regionChoices.length > 0}
+      <div class="field"><RegionPicker options={regionChoices} /></div>
+    {/if}
+    {#if calc.sectorOptions.length > 0}
+      <div class="field sector">
+        <label for="sector-pick">
+          <span class="l-bg">{COPY.sectorLabel.bg}</span>
+          <span class="l-en">{COPY.sectorLabel.en}</span>
+        </label>
+        <select
+          id="sector-pick"
+          value={calc.sectorKey}
+          onchange={(e) => calc.setSector(e.currentTarget.value)}
+        >
+          <option value="">{t(COPY.sectorNone, $lang)}</option>
+          {#each calc.sectorOptions as opt (opt.key)}
+            <option value={opt.key}>{spaced($lang === "bg" ? opt.bg : opt.en)}</option>
+          {/each}
+        </select>
+      </div>
+    {/if}
+  </div>
+
+  {#if calc.regionChosen && calc.regionNet > 0}
+    <p class="gap">
+      <span class="l-bg">
+        {@html t(COPY.regionAverage, "bg", {
+          region: safeText(calc.regionNameBg),
+          net: fmt0(calc.regionNet),
+        })}
+      </span>
+      <span class="l-en">
+        {@html t(COPY.regionAverage, "en", {
+          region: safeText(calc.regionNameEn),
+          net: fmt0(calc.regionNet),
+        })}
+      </span>
+      {@render gaps(calc.regionGaps)}
+    </p>
+    <p class="rr-note src">
+      <a class="l-bg" href={httpUrl(calc.regionMeanGrossUrl)} target="_blank" rel="noopener">
+        {t(COPY.averageSrc, "bg", {
+          gross: fmt0(calc.regionMeanGrossEur),
+          period: periodMonths(calc.regionWagePeriod, "bg"),
+          prelim: calc.regionWageIsPreliminary ? t(COPY.srcPrelim, "bg") : "",
+        })}
+      </a>
+      <a class="l-en" href={httpUrl(calc.regionMeanGrossUrl)} target="_blank" rel="noopener">
+        {t(COPY.averageSrc, "en", {
+          gross: fmt0(calc.regionMeanGrossEur),
+          period: periodMonths(calc.regionWagePeriod, "en"),
+          prelim: calc.regionWageIsPreliminary ? t(COPY.srcPrelim, "en") : "",
+        })}
+      </a>
+    </p>
+  {/if}
+
+  {#if calc.sector}
+    <p class="gap">
+      <span class="l-bg">
+        {@html t(COPY.sectorAverage, "bg", {
+          sector: label(spaced(calc.sector.bgName)),
+          net: fmt0(calc.sector.net),
+        })}
+      </span>
+      <span class="l-en">
+        {@html t(COPY.sectorAverage, "en", {
+          sector: label(spaced(calc.sector.enName)),
+          net: fmt0(calc.sector.net),
+        })}
+      </span>
+      {@render gaps(calc.sector.gaps)}
+    </p>
+    <p class="rr-note src">
+      <a class="l-bg" href={httpUrl(calc.sector.sourceUrlBg)} target="_blank" rel="noopener">
+        {t(COPY.averageSrc, "bg", {
+          gross: fmt0(calc.sector.gross),
+          period: periodMonths(calc.sector.refPeriod, "bg"),
+          prelim: calc.sector.isPreliminary ? t(COPY.srcPrelim, "bg") : "",
+        })}
+      </a>
+      <a class="l-en" href={httpUrl(calc.sector.sourceUrl)} target="_blank" rel="noopener">
+        {t(COPY.averageSrc, "en", {
+          gross: fmt0(calc.sector.gross),
+          period: periodMonths(calc.sector.refPeriod, "en"),
+          prelim: calc.sector.isPreliminary ? t(COPY.srcPrelim, "en") : "",
+        })}
+      </a>
+    </p>
+  {/if}
+
+  <!-- What an average is not, once for both, and gated on the skew it asserts:
+       `mirror.js#meanRungPosition` reads the published middle under the
+       published average, and where a later survey did not carry that this
+       renders nothing. -->
+  {#if (calc.regionChosen || calc.sector) && calc.averageFlatters?.meanAboveMedian}
+    <p class="rr-note caveat">
+      <span class="l-bg">{COPY.averageCaveat.bg}</span>
+      <span class="l-en">{COPY.averageCaveat.en}</span>
+    </p>
+  {/if}
+
+  <details class="rr-more">
+    <summary class="disclose">
+      <span class="dc-caret" aria-hidden="true">›</span>
+      <span class="l-bg">{COPY.disclosePctHow.bg}</span>
+      <span class="l-en">{COPY.disclosePctHow.en}</span>
+    </summary>
+    <div class="rr-more-body">
+      <p class="rr-note">
+        <span class="l-bg">
+          {t(COPY.pctMethod, "bg", { shapeYear: period(calc.salaryShapeYear) })}
+        </span>
+        <span class="l-en">
+          {t(COPY.pctMethod, "en", { shapeYear: period(calc.salaryShapeYear) })}
+        </span>
+      </p>
+      <p class="rr-note">
+        <span class="l-bg">{COPY.sectorNoRank.bg}</span>
+        <span class="l-en">{COPY.sectorNoRank.en}</span>
+      </p>
+      <p class="rr-note">
+        <span class="l-bg">{COPY.sectorCoverage.bg}</span>
+        <span class="l-en">{COPY.sectorCoverage.en}</span>
+      </p>
+    </div>
+  </details>
 </div>
 
 <style>
@@ -222,12 +326,12 @@
     border-radius: 2px;
     margin-top: 9px;
   }
-  .pctbar .seg {
+  .pctbar .lead {
     position: absolute;
-    top: 0;
-    height: 100%;
-    width: 1px;
-    background: var(--line);
+    inset: 0 auto 0 0;
+    border-radius: 2px;
+    background: var(--real);
+    opacity: 0.55;
   }
   .pctbar .me {
     position: absolute;
@@ -240,5 +344,35 @@
     border: 2.5px solid var(--surface);
     box-shadow: 0 0 0 1px var(--real);
     transition: left 0.25s;
+  }
+  /* What the two ends of the bar are, in words: a marker on an unnamed line is
+     a picture of nothing. */
+  .pctends {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 6px;
+    font-size: var(--fs-fine);
+    color: var(--muted);
+  }
+  .where .f-row {
+    margin-bottom: 0;
+  }
+  .gap {
+    margin: 12px 0 0;
+    font-size: var(--fs-body);
+    line-height: 1.45;
+    color: var(--ink);
+  }
+  /* `:global`, because a `<b>` that arrived inside a COPY string carries no
+     class of this component's. */
+  .gap :global(b) {
+    font-weight: 600;
+  }
+  .where .src {
+    margin-top: 3px;
+  }
+  .caveat {
+    margin: 10px 0 0;
   }
 </style>

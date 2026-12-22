@@ -1,50 +1,43 @@
 <!--
-  The tax-wedge row: what share of a Bulgarian gross salary is deducted, drawn
-  across the income range with each earner's own salary marked on it.
+  How much of the pay never reaches the person, in euro first: what is on the
+  contract, what is left of it in hand, and the two things the rest goes on.
 
-  The finding is the shape — the effective rate PEAKS at the social-insurance
-  ceiling and falls above it — and `$lib/WedgeChart.svelte` draws it, because
-  `/how/` draws the same statute with nobody standing on it. What is left here
-  is the sentence over the picture, which is this row's own: it names the
-  reader's rate, or the household's, or neither, and none of those exists on a
-  page with no input. Every number is decided in
-  $lib/view/payroll.js#taxWedgePanel and arrives as one `wedge` prop.
+  The shape of the law (the share PEAKS at the insurance ceiling and falls above
+  it) is one tap down with its picture, `$lib/WedgeChart.svelte`, which `/how/`
+  draws too. The claim is "computable from the official data and nobody has
+  computed it for you", never "they hide it" (docs/principles.md P11).
 -->
 <script>
-  import { lang } from "$lib/stores.js";
+  import { lang, langHref } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
-  import { euro, number, integer, label, spaced } from "$lib/format.js";
+  import { euro, number, integer, label, periodMonths, spaced } from "$lib/format.js";
   import WedgeChart from "$lib/WedgeChart.svelte";
   import LabourCostChart from "$lib/LabourCostChart.svelte";
   import PayrollNote from "$lib/PayrollNote.svelte";
+  import PayslipTable from "./PayslipTable.svelte";
 
-  const {
-    /** The whole panel from view/payroll.js#taxWedgePanel: points, cap, peak, earners. */
-    wedge,
-    /** view/employer.js#employerCostPanel — the same contracts, costed. */
-    cost,
-    /** The chosen section's own name in both languages, or empty strings. */
-    sectorNames = { bg: "", en: "" },
-    /** view/payroll.js#payrollNotice — said here only when the year is behind. */
-    payrollNote = undefined,
-  } = $props();
+  /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
+  const { calc } = $props();
 
   const fmt = (x, d = 1) => number(x, d, $lang);
   const fmt0 = (x) => integer(x, $lang);
   const money = (x, d = 0) => euro(x, $lang, d);
 
-  /** The single earner, when there is exactly one — the row's original case. */
-  const only = $derived(wedge.earners.length === 1 ? wedge.earners[0] : null);
+  const wedge = $derived(calc.wedge);
+  const cost = $derived(calc.employerCost);
+  const split = $derived(calc.paySplit);
+  const sectorNames = $derived({ bg: calc.sector?.bgName ?? "", en: calc.sector?.enName ?? "" });
+  const PARTS = [
+    { id: "net", copy: COPY.wedgePartNet },
+    { id: "insurance", copy: COPY.wedgePartInsurance },
+    { id: "tax", copy: COPY.wedgePartTax },
+  ];
 
-  /** The one employer-side earner, on the same test as `only` above. */
+  /** The one employer-side earner. */
   const costOnly = $derived(cost?.earners.length === 1 ? cost.earners[0] : null);
-  /**
-   * Which of the four employer sentences the disclosure states.
-   *
-   * Decided once, here, and the template never asks again: the branch that
-   * would go wrong is the one printing the single-rate sentence for a sector
-   * spanning four rates, which is the ordinary case rather than the edge one.
-   */
+  // Which of the four employer sentences the disclosure states, decided once:
+  // the branch that would go wrong prints the single-rate sentence for a sector
+  // spanning four rates, which is the ordinary case and not the edge one.
   const costCase = $derived(
     !costOnly
       ? "household"
@@ -56,48 +49,105 @@
   );
 </script>
 
-<!-- THE TAX WEDGE — the tax wedge.
-     The claim is "computable from the official data and nobody has
-     computed it for you", never "they hide it" (docs/principles.md P11). Both
-     inputs are state-published and carried, dated, in payroll.json. -->
-<div class="r-row">
-  <div class="rr-top">
-    <span class="rr-k">
-      <span class="l-bg">{COPY.wedgeK.bg}</span><span class="l-en">{COPY.wedgeK.en}</span>
-    </span>
-    <span class="rr-v mono">{fmt(wedge.headlineEffectivePct ?? wedge.peakEffectivePct)}%</span>
-  </div>
-  <PayrollNote note={payrollNote} />
-  <div class="rr-t">
-    {#if wedge.earners.length > 1}
-      <!-- The household's own rate, then where each income stands. The ceiling
-           is per contract, so a single sentence over several earners would
-           bury the one thing this row is drawn to show. -->
+<div class="r-row wedge-row">
+  {#if split}
+    <p class="lead-money">
+      <b class="mono">{money(split.taken)}</b>
       <span class="l-bg">
-        {@html t(COPY.wedgeHouseholdLead, "bg", {
-          gross: fmt0(wedge.householdGross),
-          eff: fmt(wedge.headlineEffectivePct),
-          cap: fmt0(wedge.capGross),
+        {t(calc.hasHousehold ? COPY.wedgeOfHousehold : COPY.wedgeOf, "bg", {
+          g: fmt0(split.gross),
         })}
       </span>
       <span class="l-en">
-        {@html t(COPY.wedgeHouseholdLead, "en", {
-          gross: fmt0(wedge.householdGross),
-          eff: fmt(wedge.headlineEffectivePct),
-          cap: fmt0(wedge.capGross),
+        {t(calc.hasHousehold ? COPY.wedgeOfHousehold : COPY.wedgeOf, "en", {
+          g: fmt0(split.gross),
         })}
       </span>
-      <!-- The lead already says the ceiling is per contract, which is the
-           finding. Where each income sits against it is the working behind
-           that sentence, and on a phone six of these lines stand between the
-           household's own rate and the chart that shows what they mean. -->
-      <details class="rr-more">
-        <summary class="disclose">
-          <span class="dc-caret" aria-hidden="true">›</span>
-          <span class="l-bg">{COPY.discloseByEarner.bg}</span>
-          <span class="l-en">{COPY.discloseByEarner.en}</span>
-        </summary>
-        <ul class="wedge-earners">
+    </p>
+    {#if !calc.earnersDirty}
+      <p class="rr-note">
+        <span class="l-bg">
+          {t(COPY.wedgeExample, "bg", { p: periodMonths(calc.salaryAnchorPeriod, "bg") })}
+        </span>
+        <span class="l-en">
+          {t(COPY.wedgeExample, "en", { p: periodMonths(calc.salaryAnchorPeriod, "en") })}
+        </span>
+      </p>
+    {/if}
+    <PayrollNote note={calc.payrollNote} />
+
+    <!-- One pay as one bar, cut in three. The words and the sums under it are
+         the picture's own key, so the bar itself says nothing to a screen
+         reader they do not. -->
+    <div class="split" aria-hidden="true">
+      {#each PARTS as part (part.id)}
+        <span class={part.id} style="flex-grow:{split[part.id]}"></span>
+      {/each}
+    </div>
+    <ul class="split-key">
+      {#each PARTS as part (part.id)}
+        <li>
+          <i class={part.id} aria-hidden="true"></i>
+          <span class="l-bg">{part.copy.bg}</span>
+          <span class="l-en">{part.copy.en}</span>
+          <b class="mono">{money(split[part.id])}</b>
+        </li>
+      {/each}
+    </ul>
+    {#if split.keepPer100 !== null}
+      <div class="rr-t">
+        <span class="l-bg">
+          {@html t(COPY.wedgeNext, "bg", { k: fmt0(split.keepPer100) })}
+        </span>
+        <span class="l-en">
+          {@html t(COPY.wedgeNext, "en", { k: fmt0(split.keepPer100) })}
+        </span>
+      </div>
+    {/if}
+
+    <!-- A payslip is a document one person gets, so nobody's is itemised for
+         the average wage the example runs on. -->
+    {#each calc.earnersDirty ? calc.payslip.earners : [] as earner (earner.index)}
+      {#if calc.payslip.earners.length > 1}
+        <div class="earner-head mono">
+          <span class="l-bg">
+            {t(COPY.earnerPayslipHead, "bg", { n: fmt0(earner.ordinal), s: fmt0(earner.net) })}
+          </span>
+          <span class="l-en">
+            {t(COPY.earnerPayslipHead, "en", { n: fmt0(earner.ordinal), s: fmt0(earner.net) })}
+          </span>
+        </div>
+      {/if}
+      <PayslipTable payslip={earner} />
+    {/each}
+  {/if}
+
+  <!-- The curve and why it bends, together and closed: a line that rises to a
+       ceiling and falls answers a question few readers arrive with. -->
+  <details class="rr-more">
+    <summary class="disclose">
+      <span class="dc-caret" aria-hidden="true">›</span>
+      <span class="l-bg">{COPY.discloseWedgeWhy.bg}</span>
+      <span class="l-en">{COPY.discloseWedgeWhy.en}</span>
+    </summary>
+    <div class="rr-more-body">
+      <div class="rr-t">
+        <span class="l-bg">
+          {@html t(COPY.wedgeWhy, "bg", {
+            peak: fmt(wedge.peakEffectivePct),
+            cap: fmt0(wedge.capGross),
+          })}
+        </span>
+        <span class="l-en">
+          {@html t(COPY.wedgeWhy, "en", {
+            peak: fmt(wedge.peakEffectivePct),
+            cap: fmt0(wedge.capGross),
+          })}
+        </span>
+      </div>
+      <WedgeChart {wedge} markers={wedge.earners} />
+      {#if wedge.earners.length > 1}
+        <ul class="wedge-earners rr-t">
           {#each wedge.earners as e (e.index)}
             <li>
               <span class="l-bg">
@@ -119,65 +169,13 @@
             </li>
           {/each}
         </ul>
-      </details>
-    {:else if only && only.overCap}
-      <span class="l-bg">
-        {@html t(COPY.wedgeOver, "bg", {
-          gross: fmt0(only.gross),
-          cap: fmt0(wedge.capGross),
-          peak: fmt(wedge.peakEffectivePct),
-          eff: fmt(only.effectivePct),
-        })}
-      </span>
-      <span class="l-en">
-        {@html t(COPY.wedgeOver, "en", {
-          gross: fmt0(only.gross),
-          cap: fmt0(wedge.capGross),
-          peak: fmt(wedge.peakEffectivePct),
-          eff: fmt(only.effectivePct),
-        })}
-      </span>
-    {:else if only}
-      <span class="l-bg">
-        {@html t(COPY.wedgeUnder, "bg", {
-          gross: fmt0(only.gross),
-          eff: fmt(only.effectivePct),
-          cap: fmt0(wedge.capGross),
-        })}
-      </span>
-      <span class="l-en">
-        {@html t(COPY.wedgeUnder, "en", {
-          gross: fmt0(only.gross),
-          eff: fmt(only.effectivePct),
-          cap: fmt0(wedge.capGross),
-        })}
-      </span>
-    {:else}
-      <span class="l-bg">
-        {@html t(COPY.wedgeNone, "bg", {
-          peak: fmt(wedge.peakEffectivePct),
-          cap: fmt0(wedge.capGross),
-        })}
-      </span>
-      <span class="l-en">
-        {@html t(COPY.wedgeNone, "en", {
-          peak: fmt(wedge.peakEffectivePct),
-          cap: fmt0(wedge.capGross),
-        })}
-      </span>
-    {/if}
-  </div>
+      {/if}
+    </div>
+  </details>
 
-  <!-- The curve, and the reader's own contracts on it. `$lib/WedgeChart.svelte`
-       because `/how/` draws the same law with nobody standing on it, and the
-       marker list is the whole of the difference between the two. -->
-  <WedgeChart {wedge} markers={wedge.earners} />
-
-  <!-- The employer's side, folded away. **The default view of this row does not
-       move**: a reader who never opens this sees the same 22.4%, the same
-       payslip and the same curve they saw before it existed. Inside is the
-       OTHER denominator, and every sentence in it names its base — docs/math.md
-       §"The labour tax wedge, and the denominator that is the whole point". -->
+  <!-- The employer's side, closed. Inside is the OTHER denominator, and every
+       sentence in it names its base: docs/math.md §"The labour tax wedge, and
+       the denominator that is the whole point". -->
   {#if cost && cost.earners.length}
     <!-- Every figure the sentences below draw on, formatted once. `{@const}`
          and not `$derived`, and each pair written `name: xTxt` rather than in
@@ -302,41 +300,78 @@
     </details>
   {/if}
 
-  <!-- Why the curve does what the chart shows. It explains the picture rather
-       than qualifying it: the sentences above state the reader's own rate and
-       the chart draws the shape, and neither becomes less true unopened. The
-       key under the chart still names both series, so a reader who does not
-       tap is not left with an unlabelled plot. -->
-  <details class="rr-more">
-    <summary class="disclose">
-      <span class="dc-caret" aria-hidden="true">›</span>
-      <span class="l-bg">{COPY.discloseWedgeWhy.bg}</span>
-      <span class="l-en">{COPY.discloseWedgeWhy.en}</span>
-    </summary>
-    <div class="rr-note rr-more-body">
-      <span class="l-bg">
-        {@html t(COPY.wedgeWhy, "bg", {
-          peak: fmt(wedge.peakEffectivePct),
-          cap: fmt0(wedge.capGross),
-        })}
-      </span>
-      <span class="l-en">
-        {@html t(COPY.wedgeWhy, "en", {
-          peak: fmt(wedge.peakEffectivePct),
-          cap: fmt0(wedge.capGross),
-        })}
-      </span>
-    </div>
-  </details>
+  <p class="more-link">
+    <a class="l-bg" href={langHref("/salary/", "bg")}>{COPY.salFromCalcK.bg} →</a>
+    <a class="l-en" href={langHref("/salary/", "en")}>{COPY.salFromCalcK.en} →</a>
+  </p>
 </div>
 
 <style>
-  /* One line per income behind the household sentence's disclosure. Unbulleted
-     and indented: these are the parts of that total, not a list of separate
-     findings. The indent comes from `.rr-more-body`'s rule in disclosure.css,
-     which every folded block on the card shares — a second one here would give
-     this row a deeper step than its neighbours for no reason a reader could
-     name. */
+  /* Closed, the ways to open something sit side by side; open, each has the
+     whole row. */
+  .wedge-row :global(> details:not([open])) {
+    display: inline-block;
+    margin-right: 8px;
+  }
+  .split {
+    display: flex;
+    gap: 2px;
+    height: 22px;
+    margin-top: 12px;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .split > span {
+    flex: 1 1 0;
+    min-width: 3px;
+  }
+  .split .net,
+  .split-key .net {
+    background: var(--real);
+  }
+  .split .insurance,
+  .split-key .insurance {
+    background: var(--muted);
+  }
+  .split .tax,
+  .split-key .tax {
+    background: var(--line);
+  }
+  .split-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin: 8px 0 12px;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-small);
+    color: var(--ink-2);
+  }
+  .split-key li {
+    white-space: nowrap;
+  }
+  .split-key i {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 3px;
+    border-radius: 2px;
+  }
+  .split-key b {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .earner-head {
+    margin-top: 10px;
+    font-size: var(--fs-small);
+    color: var(--ink-2);
+  }
+  /* No `display` on the links: they are .l-bg/.l-en. */
+  .more-link {
+    margin: 12px 0 0;
+    font-size: var(--fs-small);
+  }
+  /* One line an income, unbulleted: the parts of a total, not findings. */
   .wedge-earners,
   .cost-earners {
     margin: 7px 0 0;

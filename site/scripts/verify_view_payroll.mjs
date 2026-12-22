@@ -39,6 +39,8 @@ import {
   payrollShown,
   SHOWN_AHEAD_DAYS,
   labelFrom,
+  payOrExample,
+  paySplit,
 } from "../src/lib/view/payroll.js";
 import { regionQuarter, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
 import { SECTOR_HINTS } from "../src/lib/content.js";
@@ -61,6 +63,49 @@ const PAYROLL = (() => {
   const { next: _next, ...one } = read("payroll") ?? {};
   return one.effective_year ? one : null;
 })();
+
+// ---------------------------------------------------------------------------
+// The example a page works on until somebody types
+// ---------------------------------------------------------------------------
+
+test("the published wage stands in for a pay nobody typed, and never beside one", () => {
+  const typed = { basis: "net", amounts: [1850, 0] };
+  assert.equal(payOrExample({ pay: typed, answered: true, anchorGross: 1438 }), typed);
+  // НСИ publish a GROSS, so the example says so: read as a net it is a third
+  // too much money, in the direction that flatters every figure under it.
+  assert.deepEqual(
+    payOrExample({ pay: { basis: "net", amounts: [0] }, answered: false, anchorGross: 1438 }),
+    { basis: "gross", amounts: [1438] }
+  );
+  // With the payload gone there is no example to show, and nothing invents one.
+  const empty = { basis: "net", amounts: [0] };
+  assert.equal(payOrExample({ pay: empty, answered: false, anchorGross: 0 }), empty);
+  assert.equal(payOrExample({ pay: empty, answered: false, anchorGross: NaN }), empty);
+});
+
+test("one pay cut in three adds up, and the next 100 euro crosses the ceiling", () => {
+  if (!PAYROLL) return;
+  const split = (amounts) => {
+    const pay = { basis: "gross", amounts };
+    return paySplit({
+      payslip: payslipPanel({ payroll: PAYROLL, pay }),
+      wedge: taxWedgePanel({ payroll: PAYROLL, pay }),
+    });
+  };
+  const cap = PAYROLL.max_insurable_income_eur;
+  const net = (gross) => bgNetSalary(gross, payrollParams(PAYROLL)).net;
+  for (const gross of [900, 1438, cap - 40, cap, cap + 500]) {
+    const s = split([gross]);
+    assert.ok(near(s.net + s.insurance + s.tax, s.gross, 0.011), `${gross} does not add up`);
+    assert.ok(near(s.taken, s.gross - s.net, 0.011), `${gross}: what is taken is not the rest`);
+    // The sentence is «от 100 € увеличение на ръка идват {k}», so it is held to
+    // the payroll function itself, straddling the ceiling included.
+    assert.ok(near(s.keepPer100, net(gross + 100) - net(gross), 0.02), `${gross}: ${s.keepPer100}`);
+  }
+  // Two contracts have two next hundreds.
+  assert.equal(split([1438, 900]).keepPer100, null);
+  assert.equal(paySplit({ payslip: null, wedge: {} }), null);
+});
 
 // ---------------------------------------------------------------------------
 // Percentile — position from the bottom

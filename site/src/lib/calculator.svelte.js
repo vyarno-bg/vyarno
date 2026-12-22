@@ -116,6 +116,8 @@ import {
   taxWedgePanel,
   payrollNotice,
   payrollShown,
+  payOrExample,
+  paySplit,
   payslipPanel,
 } from "./view/payroll.js";
 import { employerCostPanel, systemLabourWedge } from "./view/employer.js";
@@ -128,6 +130,7 @@ import {
 } from "./view/region.js";
 import {
   averageBasketSince,
+  SAVINGS_EXAMPLE_EUR,
   headlineIsFlash,
   headlineRate,
   rentVerdict,
@@ -233,13 +236,9 @@ export class Calculator {
   // example). The total is `householdNet` below, derived from this and never
   // typed into.
   //
-  // 900 EUR is a round PLACEHOLDER, not a statistic: no published series here
-  // carries a national median net wage, so there is nothing to source a
-  // "typical" default to (docs/principles.md P7 — no unsourced defaults). It
-  // lands near the middle of the net ladder `buildLadder` composes, and that is
-  // the reason the copy under this field asks the reader to replace it rather
-  // than calling it typical: a round number close to the median is more
-  // convincing as a measurement, not less.
+  // The first box opens EMPTY: any number in it is one the reader did not give
+  // (docs/principles.md P7). Until they type, `pay` below runs the page on the
+  // published average wage, and the answer names it as the example it is.
   //
   // A single-earner household is a list of one, and the page renders exactly
   // as it did before anybody thought about households. Nothing about the
@@ -262,7 +261,7 @@ export class Calculator {
   // template's `{#each}` index it survives the earner it belongs to being
   // removed, and the next reader to add an income inherits somebody else's
   // number in a box the model says is empty.
-  earners = $state([{ amount: 900, amountText: "900", stashed: null, raise: NaN, raiseText: "" }]);
+  earners = $state([{ amount: null, amountText: "", stashed: null, raise: NaN, raiseText: "" }]);
   /**
    * Which figure the pay fields carry.
    *
@@ -271,30 +270,16 @@ export class Calculator {
    * runs on the net either way: `netsOf` is the single place the conversion
    * happens, so no downstream figure has to care.
    *
-   * NET stays the default. Every result on this page is a statement about
-   * take-home, and the placeholder above is documented against the NET ladder —
-   * changing which basis a reader meets first is a P7 decision with no data
-   * behind it.
+   * NET stays the default: every result on this page is a statement about
+   * take-home, and it is the figure most people can name.
    */
   payBasis = $state("net");
-  // Whether the reader has typed over that placeholder. The figures derived
-  // from it are second-person claims — what the same life costs *you*, what
-  // *your* gross is before deductions, where *you* sit on the national pay ladder —
-  // and every one of them is about a person earning the placeholder until this
-  // flips.
-  //
-  // The hint that says so is attached to the input, and on a 360px phone that
-  // input sits at y=481 with the first of those claims a screen and a half
-  // below it (`card.css` orders the pay card, then the results, then the rest
-  // of the inputs). A caveat and its number that far apart are two separate
-  // things a reader has to connect for themselves. So this flag exists to make
-  // the claims wait instead — the rule `presetActive` already keeps for the
-  // hand-made baskets, that a caveat travels with its number rather than with
-  // the control that produced it.
-  //
-  // Adding an income does NOT set it. An empty second field is a question the
-  // reader has started answering, not an answer, and the €900 in the first one
-  // is still the placeholder every figure is standing on.
+  // Whether there is a figure of the reader's own in a pay box. The sentences
+  // about THEM (what their gross is, where they sit on the pay ladder) wait for
+  // it; the ones about prices run on the example wage meanwhile. Emptying the
+  // boxes again clears it, so the example comes back instead of an answer
+  // priced on nothing. Adding an income does not set it: an empty second box is
+  // a question, not an answer.
   earnersDirty = $state(false);
   // Whether any raise field has been touched. The raises themselves live on
   // the earners; this is only the "has a human been here" flag, and it is
@@ -322,20 +307,9 @@ export class Calculator {
   m2Text = $state("");
   manualPriceText = $state("");
   rent = $state(0);
-  // Empty, like the rent beside it, and for the same reason the payslip is
-  // `null` for a salary nobody typed: «спестеното» is a row that says what
-  // inflation took off THIS reader's money, and it has no caveat available to
-  // it. The pay placeholder can carry one — «сметнато е с начална заплата
-  // €900 на месец, не с твоята» sits on the figure it produced, and the two
-  // rows that make a claim about the reader rather than about prices
-  // («в джоба», «къде си по заплата») wait for `earnersDirty` instead. A
-  // stand-in savings balance has neither route: −€285 under «спестеното»
-  // reads as a fact about the visitor before they have typed a character, and
-  // a note explaining that the €1,000 above it is ours would be a fourth
-  // sentence on a card that already carries three.
-  //
-  // So the row appears when there is a balance to talk about, which is the
-  // rule `rent` and the home block already keep.
+  // Empty, like the rent beside it: what inflation took off somebody's savings
+  // is a claim about them. Until one is typed the row works `cashExample`
+  // through and says it is an example.
   cash = $state(0);
 
   // The home block.
@@ -600,11 +574,13 @@ export class Calculator {
     );
     if (!splitsFit) return false;
 
+    // A figure nobody typed is not a figure: a snapshot written before the
+    // reader answered comes back as an empty box, whatever it holds.
     // `amountText` is left empty rather than rebuilt here, and the component
     // fills it: writing the separator is picking a language, and this class
     // does not. The re-seed in PayField runs before the first paint.
     this.earners = saved.earners.map((e) => ({
-      amount: e.amount,
+      amount: saved.earnersDirty ? e.amount : null,
       amountText: "",
       stashed: null,
       raise: parsePercent(e.raiseText),
@@ -970,7 +946,15 @@ export class Calculator {
    * What the reader typed, and what it is. One object, so nothing downstream
    * can receive an amount without its basis — see view/payroll.js#payslipPanel.
    */
-  pay = $derived({ basis: this.payBasis, amounts: this.earners.map((e) => e.amount) });
+  typedPay = $derived({ basis: this.payBasis, amounts: this.earners.map((e) => e.amount) });
+  /** What the page is worked out for: that, or the example until there is one. */
+  pay = $derived(
+    payOrExample({
+      pay: this.typedPay,
+      answered: this.earnersDirty,
+      anchorGross: this.payLadderRows.anchorGross,
+    })
+  );
   /**
    * Every earner's take-home, whichever basis they typed in. The ONE place a
    * gross becomes a net (view/payroll.js#netsOf); everything below reads this and never
@@ -1007,22 +991,10 @@ export class Calculator {
   /**
    * The wedge, with the reader on it only once they have put themselves there.
    *
-   * Every personal branch of this row is a second-person claim — «Заплатата ти
-   * преди удръжките (бруто) е ≈ €1160. От нея 22,4% отиват за осигуровки и
-   * данък» — and until `earnersDirty` flips, that is a claim about a person
-   * earning the €900 placeholder. The pocket row and the ladder row both
-   * decline to answer in that state; this one answered, in the second person,
-   * about somebody who had typed nothing (P7).
-   *
-   * Withholding the AMOUNTS rather than gating the branches is what keeps the
-   * row whole: `taxWedgePanel` builds `points`, `capGross` and
-   * `peakEffectivePct` from `payroll.json` alone, so the system curve, the
-   * ceiling and the chart all still draw. What goes is `earners`, which is the
-   * only part of the panel the reader is in — and with it empty the component
-   * already renders `wedgeNone` («Удръжките стигат до 22,4% … Въведи заплата,
-   * за да видиш къде си»), drops the markers and lets the right-edge
-   * label back. That branch was written for exactly this state and was
-   * unreachable while the placeholder sat in the box.
+   * A marker on the curve says «here is you», and until `earnersDirty` flips
+   * the only pay in hand is the example wage (P7). Withholding the AMOUNTS
+   * keeps the row whole: `taxWedgePanel` builds the curve, the ceiling and the
+   * peak from `payroll.json` alone, and only `earners` goes.
    *
    * **It is a named pay object, not a conditional inside the call.** Every
    * per-person panel takes `{basis, amounts}` together so an amount cannot
@@ -1033,14 +1005,15 @@ export class Calculator {
    * layer exists to keep out; naming it leaves one identifier at the call site
    * and one place where the empty case is built.
    */
-  wedgePay = $derived(this.earnersDirty ? this.pay : { basis: this.payBasis, amounts: [] });
+  wedgePay = $derived(this.earnersDirty ? this.typedPay : { basis: this.payBasis, amounts: [] });
   wedge = $derived(taxWedgePanel({ payroll: this.payrollNow, pay: this.wedgePay }));
+  paySplit = $derived(paySplit({ payslip: this.payslip, wedge: this.wedge }));
 
   /**
    * The same contracts costed from the employer's side, for the disclosure the
    * wedge row carries.
    *
-   * **It reads `wedgePay` rather than `pay`**, so the placeholder salary is
+   * **It reads `wedgePay` rather than `pay`**, so the example wage is
    * withheld here exactly as it is from the row above it — a labour cost stated
    * in euro about somebody who has typed nothing is the same P7 failure one
    * denominator over, and it would be the more confident-sounding of the two.
@@ -1086,10 +1059,9 @@ export class Calculator {
   // right-skewed wage distribution an average sits above the middle, so "below
   // your sector's average" is not "below the middle".
   //
-  // The card renders only `meanAboveMedian` and `shapeYear` off this. The rest
-  // of what it returns is unrendered on purpose — the levels are SES's own and
-  // years behind the НСИ quarter beside them, and the rung between them is
-  // ours; content.js#sectorAverageFlatters carries that argument.
+  // The card renders only `meanAboveMedian` off this. The rest of what it
+  // returns is unrendered on purpose: the levels are SES's own and years behind
+  // the НСИ quarter beside them, and the rung between them is ours.
   //
   // It reads the Eurostat shape alone and never `sector` — a sector average
   // fed into this would produce the sector percentile the feature exists to
@@ -1302,6 +1274,9 @@ export class Calculator {
   // and the drawer copy follows it rather than claiming the official figure
   // either way. See view/results.js#savingsSince2020.
   cashEroded = $derived(savingsSince2020(this.cash, this.data.hicpHeadline, this.categories));
+  cashExample = $derived(
+    savingsSince2020(SAVINGS_EXAMPLE_EUR, this.data.hicpHeadline, this.categories)
+  );
 
   // ---------------------------------------------------------------------
   // Derived: rent, the percentile ladder, the home
@@ -1591,28 +1566,23 @@ export class Calculator {
     this.anchor = e.target.value === "y1" ? "y1" : +e.target.value;
   };
 
-  // Sits alongside `bind:value` rather than replacing it: the bind already
-  // carries the number, and all this records is that a human touched the
-  // field. Clearing the box back to empty still counts as touched — the
-  // reader has told us the placeholder is not theirs, which is the whole
-  // question the flag answers. Any earner's field counts, including a second
-  // one: typing €700 into it says the €900 above is not a stand-in either.
+  // Any earner's field counts as an answer, a second one included, and none of
+  // them does once all are empty again.
   // The stash is what the reader last typed in the OTHER basis, so typing here
   // makes it stale — a flip after this must convert rather than restore.
   onEarnerInput = (i, event) => {
-    this.earnersDirty = true;
     this.earners[i].stashed = null;
     this.earners[i].amountText = event.currentTarget.value;
     this.earners[i].amount = parseAmount(event.currentTarget.value);
+    this.earnersDirty = this.earners.some((e) => e.amountText.trim() !== "");
   };
 
   /**
    * Add an income to the household.
    *
-   * Seeded EMPTY rather than with the placeholder. A second field arriving
-   * pre-filled with €900 would add €900 to the rent burden, the mortgage cap
-   * and the basket the moment it appeared — a figure the reader never typed,
-   * moving every number on the page in the flattering direction. The empty
+   * Seeded EMPTY. A second field arriving with a figure in it would add that
+   * figure to the rent burden, the mortgage cap and the basket the moment it
+   * appeared, moving every number on the page in the flattering direction. The empty
    * field contributes nothing until it is answered (`mirror.js#householdNet`
    * skips it), so adding a row changes no result.
    */
@@ -1677,7 +1647,7 @@ export class Calculator {
    */
   setPayBasis = (next) => {
     if (next === this.payBasis) return;
-    const converted = convertPay(this.pay, this.payrollNow);
+    const converted = convertPay(this.typedPay, this.payrollNow);
     this.earners = this.earners.map((e, i) => ({
       ...e,
       amount: e.stashed ?? converted[i],

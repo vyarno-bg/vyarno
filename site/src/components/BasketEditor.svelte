@@ -74,61 +74,100 @@
     });
 </script>
 
-<!-- BASKET PRESETS + SLIDERS -->
-<!-- The target of the results card's «Опиши разходите си →», on the HEADING
-     rather than on `#sliders`: what says what the thirteen rows are is this
-     line and the legend under it. `scroll-margin-top` lands it under whatever
-     is stuck over the basket on arrival: the masthead, the readout or both,
-     read off `--readout-clear` and before that off `--masthead-h` alone. -->
-<h3
+<!-- The target of the answer card's «Нагласи я по себе си», on the HEADING
+     rather than on the rows: what says what the thirteen rows are is this line.
+     `scroll-margin-top` lands it under whatever is stuck over the basket on
+     arrival, read off `--readout-clear` and before that off `--masthead-h`. -->
+<h2
   id="basket"
   tabindex="-1"
-  style="margin-top:14px;margin-bottom:8px;scroll-margin-top:calc(var(--readout-clear, var(--masthead-h, 0px)) + 14px)"
+  style="scroll-margin-top:calc(var(--readout-clear, var(--masthead-h, 0px)) + 14px)"
 >
   <span class="l-bg">{COPY.basketHead.bg}</span>
   <span class="l-en">{COPY.basketHead.en}</span>
-</h3>
-<p class="leg">
-  <span class="l-bg">{COPY.basketLegend.bg}</span>
-  <span class="l-en">{COPY.basketLegend.en}</span>
-</p>
-<!-- Carve-out hint: when a home or a rent is on, the € column is drawn
-     from what is left after it and the percentages do not move. It sits
-     above the list because it explains a column the reader is about to
-     read, not one they have read.
+</h2>
 
-     ONE sentence, whichever housing costs are on. A reader buying while
-     still renting is who the home block is for, so both being live is a
-     state the app invites — and two sentences there each claim the €
-     figures are what is left after their own payment, neither mentioning
-     the other. The reader cannot tell whether the base is the salary less
-     the rent, less the payment, or less both, and only the last is true.
-     The combined variant names the sum instead, and takes it from
-     `housingCost` so the sentence and the arithmetic cannot name different
-     numbers. -->
-{#if calc.homeOn && calc.monthlyMort > 0 && calc.rent > 0}
-  <p class="leg" style="color:var(--ink-2); margin-top:2px">
-    <span class="l-bg">{@html t(COPY.housingCarved, "bg", carvedArgs)}</span>
-    <span class="l-en">{@html t(COPY.housingCarved, "en", carvedArgs)}</span>
+<!-- **Two numbered steps, and the numbers are load-bearing.** Chips straight
+     under «За какво отиват парите ти?» read as the ANSWER to it, with the rows
+     below as the readout they produced: a reader concludes the page holds five
+     lives and his is not among them. «1» and «2» say the chips are the start
+     and the rows are the work.
+
+     No "fit to my housing payment" chip: rent and a mortgage are carved out of
+     the € figures already, and rescaling hand-tuned percentages on top would
+     overwrite what was typed. Nor one combining two of the four: averaging two
+     invented baskets yields a third with less basis than either (P3, P7). -->
+<div class="step">
+  <span class="n mono" aria-hidden="true">1</span>
+  <p>
+    <span class="l-bg">{COPY.presetsHint.bg}</span>
+    <span class="l-en">{COPY.presetsHint.en}</span>
   </p>
-{:else if calc.rent > 0}
-  <p class="leg" style="color:var(--ink-2); margin-top:2px">
-    <span class="l-bg">{@html t(COPY.rentCarved, "bg", carvedArgs)}</span>
-    <span class="l-en">{@html t(COPY.rentCarved, "en", carvedArgs)}</span>
+</div>
+<div class="presets" role="group" aria-label={t(COPY.presetsAria, $lang)}>
+  <button
+    class="chip tap"
+    data-preset="driver"
+    aria-pressed={calc.activePreset === "driver"}
+    onclick={() => calc.applyPreset("driver")}
+  >
+    <span class="l-bg">{COPY.presetDriver.bg}</span>
+    <span class="l-en">{COPY.presetDriver.en}</span>
+  </button>
+  <button
+    class="chip tap"
+    data-preset="noCar"
+    aria-pressed={calc.activePreset === "noCar"}
+    onclick={() => calc.applyPreset("noCar")}
+  >
+    <span class="l-bg">{COPY.presetNoCar.bg}</span>
+    <span class="l-en">{COPY.presetNoCar.en}</span>
+  </button>
+  <button
+    class="chip tap"
+    data-preset="family"
+    aria-pressed={calc.activePreset === "family"}
+    onclick={() => calc.applyPreset("family")}
+  >
+    <span class="l-bg">{COPY.presetFamily.bg}</span>
+    <span class="l-en">{COPY.presetFamily.en}</span>
+  </button>
+  <button
+    class="chip tap"
+    data-preset="pensioner"
+    aria-pressed={calc.activePreset === "pensioner"}
+    onclick={() => calc.applyPreset("pensioner")}
+  >
+    <span class="l-bg">{COPY.presetPensioner.bg}</span>
+    <span class="l-en">{COPY.presetPensioner.en}</span>
+  </button>
+  <!-- «или» separates the four illustrations from the one real basket. The
+       official chip is live Eurostat data with a source behind it, so it
+       cannot sit in the same enumeration as four baskets we invented. -->
+  <span class="or">
+    <span class="l-bg">{COPY.presetsOr.bg}</span>
+    <span class="l-en">{COPY.presetsOr.en}</span>
+  </span>
+  <button
+    class="chip tap"
+    data-preset="official"
+    aria-pressed={calc.activePreset === "official"}
+    onclick={() => calc.applyPreset("official")}
+  >
+    <span class="l-bg">{COPY.presetOfficial.bg}</span>
+    <span class="l-en">{COPY.presetOfficial.en}</span>
+  </button>
+</div>
+
+<!-- INPUT MODE: percentage shares, or euro a month. Both feed the SAME array
+     (`weights`) and the arithmetic normalises either way, so flipping the
+     switch cannot move the reader's figure. -->
+<div class="step">
+  <span class="n mono" aria-hidden="true">2</span>
+  <p>
+    <span class="l-bg">{COPY.basketLegend.bg}</span>
+    <span class="l-en">{COPY.basketLegend.en}</span>
   </p>
-{:else if calc.homeOn && calc.monthlyMort > 0}
-  <p class="leg" style="color:var(--ink-2); margin-top:2px">
-    <span class="l-bg">{@html t(COPY.basketCarved, "bg", carvedArgs)}</span>
-    <span class="l-en">{@html t(COPY.basketCarved, "en", carvedArgs)}</span>
-  </p>
-{/if}
-<!-- INPUT MODE: percentage shares vs actual euros per month.
-     People know their euros better than their percentages, so the
-     € mode is a first-class way in, not a power-user extra. Both
-     modes feed the SAME array (see the `weights` declaration): the
-     maths normalises by Σ either way, so flipping the toggle
-     cannot move the user's inflation number. -->
-<div class="basketbar">
   <div class="seg" role="group" aria-label={$lang === "bg" ? "Как да въведеш" : "How to enter"}>
     <button
       class="segbtn"
@@ -146,66 +185,7 @@
     </button>
   </div>
 </div>
-<p class="leg">
-  <span class="l-bg">{COPY.modeHint.bg}</span>
-  <span class="l-en">{COPY.modeHint.en}</span>
-</p>
-<!-- HOW MUCH OF THE PAY IS SPENT AT ALL. Share mode only, and that is the
-     decision this control turns on rather than an omission: the two modes
-     answer the same question with different authority. In € mode the
-     remainder is MEASURED — thirteen amounts the reader typed, tallied
-     against their pay — and a stated claim beside a measured one gives the
-     page two answers that can disagree while both are on screen. So the €
-     tally keeps speaking for itself and this appears only where nothing else
-     can supply the size of the pot.
 
-     It renders at 100% too, unmoved, because that is the whole point: the
-     assumption was being made either way, and a reader who never opens this
-     card's other mode had no way to see it, let alone disagree. Stating it as
-     a first-person claim with a handle on it is what turns a hidden default
-     into an answerable question. -->
-{#if calc.spendMode !== "eur"}
-  <div class="spendshare">
-    <!-- Same two-variant split, and the same ternary form, as LeftoverRow:
-         the base is `spendable`, so naming the net pay alone overstates it by
-         the whole housing payment for a reader who entered one. The ternary
-         sits INSIDE `t(...)` because the template-safety scanner needs two
-         rooted `COPY.<key>.<lang>` leaves — `COPY[key]` fails that check. -->
-    <p class="ss-lab">
-      <span class="l-bg">
-        {@html t(hasHousing ? COPY.spendShareLeadWithHousing : COPY.spendShareLeadNoHousing, "bg", {
-          p: fmt0(calc.spendSharePct),
-          h: fmt0(calc.housingCost),
-        })}
-      </span>
-      <span class="l-en">
-        {@html t(hasHousing ? COPY.spendShareLeadWithHousing : COPY.spendShareLeadNoHousing, "en", {
-          p: fmt0(calc.spendSharePct),
-          h: fmt0(calc.housingCost),
-        })}
-      </span>
-    </p>
-    <input
-      type="range"
-      min="0"
-      max="100"
-      step="5"
-      value={calc.spendSharePct}
-      oninput={(e) => calc.onSpendShareInput(e.currentTarget.value)}
-      style="--f:{calc.spendSharePct}%"
-      aria-label={t(COPY.spendShareAria, $lang)}
-      aria-valuetext={t(
-        hasHousing ? COPY.spendShareValueWithHousing : COPY.spendShareValueNoHousing,
-        $lang,
-        { p: fmt0(calc.spendSharePct), h: fmt0(calc.housingCost) }
-      )}
-    />
-  </div>
-{/if}
-<p class="leg">
-  <span class="l-bg">{COPY.detailHint.bg}</span>
-  <span class="l-en">{COPY.detailHint.en}</span>
-</p>
 <!-- The € tally, and the bar under it. Both read `budget`
      (view/spend.js#basketBudget) rather than subtracting inline: the
      leftover is stated in three places on this page and they have to
@@ -240,6 +220,27 @@
   </p>
 {/if}
 
+<!-- With a rent or a home entered, the € column is what is left after it. ONE
+     sentence whichever of the two are on: two, each claiming the figures are
+     what is left after its own payment, leave the reader unable to tell which
+     base is true. -->
+{#if calc.homeOn && calc.monthlyMort > 0 && calc.rent > 0}
+  <p class="leg carved">
+    <span class="l-bg">{@html t(COPY.housingCarved, "bg", carvedArgs)}</span>
+    <span class="l-en">{@html t(COPY.housingCarved, "en", carvedArgs)}</span>
+  </p>
+{:else if calc.rent > 0}
+  <p class="leg carved">
+    <span class="l-bg">{@html t(COPY.rentCarved, "bg", carvedArgs)}</span>
+    <span class="l-en">{@html t(COPY.rentCarved, "en", carvedArgs)}</span>
+  </p>
+{:else if calc.homeOn && calc.monthlyMort > 0}
+  <p class="leg carved">
+    <span class="l-bg">{@html t(COPY.basketCarved, "bg", carvedArgs)}</span>
+    <span class="l-en">{@html t(COPY.basketCarved, "en", carvedArgs)}</span>
+  </p>
+{/if}
+
 <div id="sliders">
   {#each calc.categories as c, i (c.cp_code)}
     {@const open = calc.openDivisions.has(i)}
@@ -268,7 +269,7 @@
           {/if}
           <span class="l-bg">{c.bg_name}</span>
           <span class="l-en">{c.en_name}</span>
-          <span class="yo mono">· {signedPct(calc.rateForDivision(i))}</span>
+          <span class="yo mono">{signedPct(calc.rateForDivision(i))}</span>
           {#if edited}
             <button
               class="miniundo tap"
@@ -368,7 +369,7 @@
                 <span class="nm">
                   <span class="l-bg">{g.bg_name}</span>
                   <span class="l-en">{g.en_name}</span>
-                  <span class="yo mono">· {signedPct(rateFor(g, calc.anchor))}</span>
+                  <span class="yo mono">{signedPct(rateFor(g, calc.anchor))}</span>
                 </span>
                 <span class="pc mono">
                   <span>{fmt0(share)}%</span>
@@ -416,89 +417,94 @@
   {/each}
 </div>
 
-<!-- READY-MADE BASKETS, under the rows they fill.
-     A row of chips directly beneath «За какво отиват парите ти?» is read as
-     the answer to that question, and the thirteen rows below it as the
-     readout it produced — so a reader concludes the app holds five lives and
-     his is not among them. Two sentences already say the sliders are the
-     instrument; both lose, because a sentence cannot outvote a layout that
-     puts the shortcut where the answer goes. Below the list the same chips
-     are what they actually are: somewhere to start, found after the reader
-     has scrolled the thing that does the work.
+<!-- HOW MUCH OF THE PAY IS SPENT AT ALL. Share mode only, and that is the
+     decision this control turns on rather than an omission: the two modes
+     answer the same question with different authority. In € mode the
+     remainder is MEASURED — thirteen amounts the reader typed, tallied
+     against their pay — and a stated claim beside a measured one gives the
+     page two answers that can disagree while both are on screen. So the €
+     tally keeps speaking for itself and this appears only where nothing else
+     can supply the size of the pot.
 
-     There is deliberately no "fit to my housing payment" chip: the right
-     column already carves mortgage and rent out of the € figures, and
-     rescaling the user's hand-tuned percentages on top of that would
-     overwrite what they typed. Nor is there a chip that combines two of the
-     four — averaging two invented baskets yields a third with less basis
-     than either, in the same voice as a Eurostat figure (P3, P7). Combining
-     is what the sliders are. -->
-<p class="leg presetlead">
-  <span class="l-bg">{COPY.presetsHint.bg}</span>
-  <span class="l-en">{COPY.presetsHint.en}</span>
-</p>
-<div class="presets" role="group" aria-label={t(COPY.presetsAria, $lang)}>
-  <button
-    class="chip tap"
-    data-preset="driver"
-    aria-pressed={calc.activePreset === "driver"}
-    onclick={() => calc.applyPreset("driver")}
-  >
-    <span class="l-bg">{COPY.presetDriver.bg}</span>
-    <span class="l-en">{COPY.presetDriver.en}</span>
-  </button>
-  <button
-    class="chip tap"
-    data-preset="noCar"
-    aria-pressed={calc.activePreset === "noCar"}
-    onclick={() => calc.applyPreset("noCar")}
-  >
-    <span class="l-bg">{COPY.presetNoCar.bg}</span>
-    <span class="l-en">{COPY.presetNoCar.en}</span>
-  </button>
-  <button
-    class="chip tap"
-    data-preset="family"
-    aria-pressed={calc.activePreset === "family"}
-    onclick={() => calc.applyPreset("family")}
-  >
-    <span class="l-bg">{COPY.presetFamily.bg}</span>
-    <span class="l-en">{COPY.presetFamily.en}</span>
-  </button>
-  <button
-    class="chip tap"
-    data-preset="pensioner"
-    aria-pressed={calc.activePreset === "pensioner"}
-    onclick={() => calc.applyPreset("pensioner")}
-  >
-    <span class="l-bg">{COPY.presetPensioner.bg}</span>
-    <span class="l-en">{COPY.presetPensioner.en}</span>
-  </button>
-  <!-- «или» separates the four illustrations from the one real basket. The
-       official chip is live Eurostat data with a source behind it, so it
-       cannot sit in the same enumeration as four baskets we invented. -->
-  <span class="or">
-    <span class="l-bg">{COPY.presetsOr.bg}</span>
-    <span class="l-en">{COPY.presetsOr.en}</span>
-  </span>
-  <button
-    class="chip tap"
-    data-preset="official"
-    aria-pressed={calc.activePreset === "official"}
-    onclick={() => calc.applyPreset("official")}
-  >
-    <span class="l-bg">{COPY.presetOfficial.bg}</span>
-    <span class="l-en">{COPY.presetOfficial.en}</span>
-  </button>
-</div>
+     It renders at 100% too, unmoved, because that is the whole point: the
+     assumption was being made either way, and a reader who never opens this
+     card's other mode had no way to see it, let alone disagree. Stating it as
+     a first-person claim with a handle on it is what turns a hidden default
+     into an answerable question. -->
+{#if calc.spendMode !== "eur"}
+  <div class="spendshare">
+    <!-- Same two-variant split, and the same ternary form, as LeftoverRow:
+         the base is `spendable`, so naming the net pay alone overstates it by
+         the whole housing payment for a reader who entered one. The ternary
+         sits INSIDE `t(...)` because the template-safety scanner needs two
+         rooted `COPY.<key>.<lang>` leaves — `COPY[key]` fails that check. -->
+    <p class="ss-lab">
+      <span class="l-bg">
+        {@html t(hasHousing ? COPY.spendShareLeadWithHousing : COPY.spendShareLeadNoHousing, "bg", {
+          p: fmt0(calc.spendSharePct),
+          h: fmt0(calc.housingCost),
+        })}
+      </span>
+      <span class="l-en">
+        {@html t(hasHousing ? COPY.spendShareLeadWithHousing : COPY.spendShareLeadNoHousing, "en", {
+          p: fmt0(calc.spendSharePct),
+          h: fmt0(calc.housingCost),
+        })}
+      </span>
+    </p>
+    <input
+      type="range"
+      min="0"
+      max="100"
+      step="5"
+      value={calc.spendSharePct}
+      oninput={(e) => calc.onSpendShareInput(e.currentTarget.value)}
+      style="--f:{calc.spendSharePct}%"
+      aria-label={t(COPY.spendShareAria, $lang)}
+      aria-valuetext={t(
+        hasHousing ? COPY.spendShareValueWithHousing : COPY.spendShareValueNoHousing,
+        $lang,
+        { p: fmt0(calc.spendSharePct), h: fmt0(calc.housingCost) }
+      )}
+    />
+  </div>
+{/if}
 
 <style>
+  /* The number sits in a gutter of its own, so both sentences and everything
+     each one introduces start on one edge. */
+  .step {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin: 0 0 9px;
+  }
+  .step .n {
+    flex: none;
+    width: 1.7em;
+    height: 1.7em;
+    border-radius: 100px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: var(--fs-small);
+    font-weight: 600;
+    line-height: 1.7em;
+    text-align: center;
+  }
+  .step p {
+    flex: 1 1 16rem;
+    margin: 0;
+    font-size: var(--fs-body);
+    line-height: 1.4;
+    color: var(--ink);
+  }
   .presets {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     flex-wrap: wrap;
-    margin: 2px 0 12px;
+    margin: 0 0 22px;
   }
   /* Each chip takes taps over 44px (`.tap`), so two rows of them need that
      much pitch or the lower chip answers for the upper one's bottom edge. */
@@ -507,20 +513,17 @@
       row-gap: 15px;
     }
   }
-  .presetlead {
-    margin-top: 14px;
-  }
   .presets .or {
     font-size: var(--fs-small);
     color: var(--muted);
   }
   .chip {
-    font-family: var(--mono);
-    font-size: var(--fs-small);
+    font-family: var(--sans);
+    font-size: var(--fs-meta);
     border: 1px solid var(--control-line);
     background: var(--paper-2);
-    color: var(--ink-2);
-    padding: 5px 10px;
+    color: var(--ink);
+    padding: 7px 12px;
     border-radius: var(--radius);
     cursor: pointer;
   }
@@ -544,14 +547,8 @@
     color: var(--muted);
     line-height: 1.5;
   }
-  /* Basket toolbar: the %/€ input mode, which is the only choice on this row. */
-  .basketbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin: 2px 0 8px;
+  .leg.carved {
+    color: var(--ink-2);
   }
   .leg.tally {
     color: var(--ink-2);
@@ -567,7 +564,7 @@
     border-radius: var(--radius);
     background: var(--paper-2);
     padding: 8px 10px 4px;
-    margin: 0 0 10px;
+    margin: 14px 0 0;
   }
   .ss-lab {
     margin: 0 0 2px;
@@ -643,13 +640,14 @@
     width: calc(16em / 14);
     height: calc(16em / 14);
     padding: 0;
-    margin-right: 5px;
+    position: absolute;
+    left: 0;
+    top: 0.12em;
     border: 1px solid var(--control-line);
     border-radius: 3px;
     background: var(--surface);
     color: var(--ink-2);
     cursor: pointer;
-    vertical-align: baseline;
   }
   .disc:hover {
     border-color: var(--real);
@@ -732,6 +730,7 @@
     margin-bottom: 2px;
   }
   .sub .top .nm {
+    padding-left: 0;
     color: var(--muted);
   }
   .sub .top .pc {
@@ -823,7 +822,10 @@
     gap: 8px;
   }
   .cat .top .nm {
-    color: var(--ink-2);
+    position: relative;
+    /* A name that wraps hangs under itself, not under the «+». */
+    padding-left: 24px;
+    color: var(--ink);
     /* The NAME gives way, never the figures. `.pc` below is two `ch` tracks and
        `nowrap` — 201px at 200% text — and a flex item's minimum is its
        min-content, so a long division name held the row open and pushed the
@@ -863,9 +865,39 @@
     font-size: var(--fs-fine);
     color: var(--muted);
   }
-  /* Keeps "· +11.0%" on one line when the name before it wraps. */
   .top .yo {
     white-space: nowrap;
+  }
+  /* **One line a row where there is room for one**: the name, the rail and the
+     figures side by side, so thirteen groups are a list a window holds and the
+     answer beside them is the only other thing in it. */
+  @media (min-width: 1024px) {
+    .cat {
+      display: grid;
+      grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) auto auto;
+      align-items: center;
+      column-gap: 14px;
+      padding: 5px 12px 5px 20px;
+    }
+    .cat > .top {
+      display: contents;
+    }
+    .cat > .top > .nm {
+      grid-area: 1 / 1;
+    }
+    .cat > :is(input[type="range"], .eurin) {
+      grid-area: 1 / 2;
+      margin: 0;
+    }
+    .cat > .top > .pc {
+      grid-area: 1 / 3;
+    }
+    .cat > .top > .vlink {
+      grid-area: 1 / 4;
+    }
+    .cat > .subs {
+      grid-column: 1 / -1;
+    }
   }
   /* `.vlink` is in $lib/card.css — both cards draw it, and the copy that
      lived here did not reach the ranked list next door. */
@@ -880,6 +912,23 @@
   .top .vlink.tap-up::after {
     top: min(0px, 100% - 44px);
     bottom: 0;
+  }
+  /* One line a row, so a hit area taller than the row is the row above's: it
+     is as tall as the pitch, and the pitch is a thumb's under a thumb. */
+  @media (min-width: 1024px) {
+    .cat {
+      --pitch: 34px;
+      min-height: var(--pitch);
+    }
+    .cat > .top :is(.disc, .vlink).tap-up::after {
+      top: calc(50% - var(--pitch) / 2);
+      bottom: calc(50% - var(--pitch) / 2);
+    }
+  }
+  @media (min-width: 1024px) and (pointer: coarse) {
+    .cat {
+      --pitch: 44px;
+    }
   }
 
   /* A basket row has to be legible as something the reader may seize, and it

@@ -156,24 +156,15 @@ test("every COPY string is written in its own alphabet", () => {
 /**
  * The keys a component reaches by name rather than by `COPY.key`.
  *
- * Two of the three sets are imported as values, so a key added to the share
- * text or the share card joins this automatically. The third is the Sofia
- * comparator's direction map in `PayField.svelte`, which is a component-local
- * const and cannot be imported — those three are written out, and the cost of
- * forgetting is a key reported dead rather than a key silently unguarded.
+ * Both sets are imported as values, so a key added to the share text or the
+ * share card joins this automatically.
  *
  * Everything NOT here has to appear as `COPY.key`. Accepting a bare `"key"`
  * string for every key is what let a name mentioned in passing count as a
  * render site, and it is why three sections kept their own stricter copy of
  * this check.
  */
-const REACHED_BY_NAME = new Set([
-  ...SHARE_COPY_KEYS,
-  ...SHARE_CARD_COPY_KEYS,
-  "statRegionAbove",
-  "statRegionBelow",
-  "statRegionEqual",
-]);
+const REACHED_BY_NAME = new Set([...SHARE_COPY_KEYS, ...SHARE_CARD_COPY_KEYS]);
 
 test("no COPY key is dead, and no rendered key is missing", () => {
   const sources = LIVE_SOURCES;
@@ -367,38 +358,25 @@ const DIRECTION_ALLOWED = {
   rankRowDown: "state: the down branch of the same",
   rankRowNoPay: "state: the same, on the no-salary variant",
   rankRowNoPayDown: "state: the down branch of the no-salary variant",
-  // state — view/results.js#pocketVerdictState and #answerLine
-  answerPayAhead: "state: pocketVerdictState, and the ±1 pp band decides the wording",
-  answerPayBehind: "state: the behind branch of the same",
-  answerMoverUp: "state: answerLine returns `up` only where the rate is above zero",
-  answerMoverDown: "state: answerLine returns `down` only where the rate is below zero",
-  // state — view/results.js#costLine, which also carries a flat third state
-  payAnswerY1: "state: costLine's up branch over the 12-month window",
-  payAnswerY1Down: "state: the down branch of the same",
-  statFastK: "state: picked only where the fastest group's rate is above zero",
-  statFastKDown: "state: the branch where every group fell",
-  payAnswerSince: "state: costLine's up branch since a year's end",
-  payAnswerSinceDown: "state: the down branch of the same",
-  payAnswerEuro: "state: costLine's up branch since the euro",
-  payAnswerEuroDown: "state: the down branch of the same",
+  // state — read off the sign of a reader's gap to a published average
+  gapAbove: "state: mirror.js#wageGap decides above/below/equal from the two pays compared",
+  gapBelow: "state: the below branch of the same",
   // structural — a question, and the signed figure after it is its answer
   shareLineMine: "structural: «колко поскъпна» is asked, and {p}% answers it with its own sign",
   shareLineNoBasket: "structural: the same question, answered for the average basket alone",
   // state — read off the two figures the sentence compares
   statMedianVsMean: "state: rendered only where the published mean sits a euro above the median",
   // structural — the ceiling is in ЗБДОО, not in a series
-  wedgeOver:
-    "structural: above the insurable-income ceiling the share falls by arithmetic, not by a figure that moved",
-  wedgeNone: "structural: the same claim, stated without a salary entered",
-  wedgeWhy: "structural: the same, and `the wedge copy says the rate FALLS` asserts this direction",
-  // structural — a percentile is a share of the population and cannot invert
-  pctTopTxt: "structural: «изпреварваш {r}%» is true at every r a percentile can take",
-  pctEarnerLine: "structural: the same, per earner",
+  wedgeWhy:
+    "structural: above the insurable-income ceiling the share falls by arithmetic, and " +
+    "`the wedge copy says the rate FALLS` asserts this direction",
   // state — view/basket.js#divisionRateState, on the rate a year of cash is held at
   leftCash:
     "state: divisionRateState's up branch, and «пак изостават» sits inside its own condition",
   leftCashDown: "state: the down branch of the same",
   // state — the two /kalendar/ rows that quote a rise, each only where it is one
+  statFastK: "state: picked only where the fastest group's rate is above zero",
+  statFastKDown: "state: the branch where every group fell",
   calFigFastest: "state: view/releases.js shows it only where divisionRateState is up",
   calFigRiser: "state: headlineMovers' riser, which is null unless its change is above zero",
 };
@@ -1097,10 +1075,9 @@ function pair(key) {
 // --- the tax wedge ---------------------------------------------------------
 
 const WEDGE_KEYS = [
-  "wedgeK",
-  "wedgeUnder",
-  "wedgeOver",
-  "wedgeNone",
+  "wedgeOf",
+  "wedgeNext",
+  "wedgeEarnerLine",
   "wedgeWhy",
   "wedgeAxisEff",
   "wedgeAxisMar",
@@ -1239,8 +1216,9 @@ test("a hand-made preset says so where its number is read", () => {
   // be labelled as one of our illustrations.
   pair("presetActive");
 
-  const map = /PRESET_LABEL_KEY = \{([\s\S]*?)\};/.exec(LIVE_SOURCES);
-  assert.ok(map, "PRESET_LABEL_KEY is gone");
+  const src = readFileSync(join(SRC, "components", "ResultsSummary.svelte"), "utf8");
+  const map = /PRESET_LABEL = \{([\s\S]*?)\};/.exec(src);
+  assert.ok(map, "PRESET_LABEL is gone");
   assert.ok(
     !map[1].includes("official"),
     "the official basket is published Eurostat data and must not be labelled as one of our illustrations"
@@ -1638,28 +1616,18 @@ test("the payslip names every row in both languages", () => {
   }
 });
 
-test("the percentile sentence is phrased from the bottom, never as a top rank", () => {
+test("a rank is said from the bottom, never as a top one", () => {
   // `percentile()` returns a position FROM THE BOTTOM. "Top 63%" for a
   // below-median income reads as an achievement and is false — and the
   // arithmetic can be perfectly correct while the words invert it. The marker's
-  // wiring is held in verify_wiring.mjs; this is the sentence.
-  const [bg, en] = pair("pctTopTxt");
-  assert.ok(
-    bg.toLowerCase().includes("изпреварваш"),
-    `COPY.pctTopTxt.bg must phrase the rank from the bottom; got: ${bg}`
-  );
-  assert.ok(
-    en.toLowerCase().includes("ahead of"),
-    `COPY.pctTopTxt.en must phrase the rank from the bottom; got: ${en}`
-  );
-  assert.ok(
-    !bg.toLowerCase().includes("топ"),
-    `COPY.pctTopTxt.bg uses the inverted framing: ${bg}`
-  );
-  assert.ok(
-    !en.toLowerCase().includes("top "),
-    `COPY.pctTopTxt.en uses the inverted framing: ${en}`
-  );
+  // wiring is held in verify_wiring.mjs; these are the words.
+  for (const key of ["pctCorner", "pctCornerFromBottom", "pctEarnerLine"]) {
+    const [bg, en] = pair(key);
+    assert.match(bg, /пред /i, `COPY.${key}.bg must say the rank from the bottom: ${bg}`);
+    assert.match(en, /ahead of/i, `COPY.${key}.en must say the rank from the bottom: ${en}`);
+    assert.doesNotMatch(bg, /топ/i, `COPY.${key}.bg uses the inverted framing: ${bg}`);
+    assert.doesNotMatch(en, /top /i, `COPY.${key}.en uses the inverted framing: ${en}`);
+  }
 });
 
 test("the percentile caveat says the rank is the country's, not the reader's област", () => {
@@ -1824,8 +1792,6 @@ test("no share surface prints a currency", () => {
     }
   }
   assert.deepEqual(offenders, [], offenders.join("; "));
-  // The picture with no basket on it asks its one question outright, above the
-  // address the other invitation carries.
 });
 
 test("the share card carries its source, its period and the domain", () => {
@@ -1858,6 +1824,8 @@ test("the copy that leaves the device speaks in the first person", () => {
   // to open the site. So the split is CLAIM in the first person, INVITATION in
   // the second — and the invitation is checked for doing its own job below
   // rather than merely excused from this one.
+  // The picture with no basket on it asks its one question outright, above the
+  // address the other invitation carries.
   const invitations = ["shareCta", "shareCardCta"];
   const asks = [...invitations, "shareCardVerdictNoBasket"];
   const spoken = [...SHARE_COPY_KEYS, ...SHARE_CARD_COPY_KEYS].filter((key) => !asks.includes(key));
@@ -2436,11 +2404,18 @@ test("the sector comparison never calls itself a middle, a median or a rank", ()
   // allowed; "медиана"/"median" and "процентил"/"percentile" are claims about a
   // spread nobody publishes by sector.
   //
-  // `sectorAverageFlatters` is the exception and states the rule: it carries
-  // both words about the COUNTRY's distribution, which is published, in order
-  // to say the sector's is not.
+  // The two that quote the average, the three that quote the gap to it, and
+  // the picker they answer.
   const banned = /(медиан|median|процентил|percentile|класира|ranked?|top \d)/i;
-  for (const key of ["sectorDiff", "sectorDiffEarner", "sectorSrc", "sectorLabel"]) {
+  for (const key of [
+    "sectorAverage",
+    "regionAverage",
+    "gapAbove",
+    "gapBelow",
+    "gapEqual",
+    "averageSrc",
+    "sectorLabel",
+  ]) {
     for (const text of pair(key)) {
       assert.ok(
         !banned.test(text),
@@ -2458,7 +2433,7 @@ test("the sector coverage line says who the series leaves out", () => {
   // comparing themselves against it is owed that.
   for (const text of pair("sectorCoverage")) {
     assert.ok(
-      /(трудово|labour contract)/i.test(text),
+      /(трудов|labour contract)/i.test(text),
       `sectorCoverage does not say the series counts employees under a labour contract: ${text}`
     );
     assert.ok(
@@ -2468,62 +2443,27 @@ test("the sector coverage line says who the series leaves out", () => {
   }
 });
 
-test("the calibration states the skew in words and puts no level on screen", () => {
-  // **The one string on the site that may not print a euro figure.** It draws
-  // on Eurostat's SES, which runs four-yearly against an НСИ table that moves
-  // every quarter, so its levels are between one and five years behind the
-  // figures on the rest of this card and never level with them. Everywhere
-  // else the shape is re-levelled to the current anchor before a reader sees a
-  // euro (`mirror.js#composeLadder`); here there is nothing to re-level
-  // against, because the sentence is about the whole country while the card's
-  // anchors are Sofia's and the sector's.
+test("the average is said not to be the middle, in words and with no level", () => {
+  // **The one string on the card that may not print a euro figure.** The skew
+  // comes from Eurostat's SES, which runs four-yearly against an НСИ table that
+  // moves every quarter: its mean rendered here would land lines under НСИ's
+  // current one and well below it, and a reader decides which of the two is
+  // wrong, not which is fresher. The claim survives without the levels.
   //
-  // So an SES mean rendered here lands three lines under НСИ's national
-  // all-activities figure for the current quarter and well below it. Dating it
-  // does not help: the reader is not deciding which figure is fresher, they are
-  // deciding which one is wrong. The claim survives without the levels — the
-  // skew is what the sentence is about — and the levels do not survive the
-  // neighbours.
-  for (const text of pair("sectorAverageFlatters")) {
-    assert.ok(
-      /\{shapeYear\}/.test(text),
-      `sectorAverageFlatters cites a survey without dating it: ${text}`
-    );
-    assert.ok(
-      /(Евростат|Eurostat)/.test(text),
-      `sectorAverageFlatters does not name whose survey this is: ${text}`
-    );
-    // The basis, though no level is shown: the credit line three rows up ends
-    // in a net, and «средната заплата» with no basis reads as whichever one the
-    // reader last saw.
-    assert.ok(
-      /(брутна|GROSS)/.test(text),
-      `sectorAverageFlatters names an average without naming its basis: ${text}\n` +
-        "The credit line above it ends in a net figure, so an unlabelled average invites the comparison."
-    );
-    for (const slot of ["{mean}", "{median}", "{cut}", "{medianPct}"]) {
-      assert.ok(
-        !text.includes(slot),
-        `sectorAverageFlatters renders ${slot}: ${text}\n` +
-          "SES levels are the survey's own and sit years behind the НСИ quarter on the same card, " +
-          "and {cut}/{medianPct} are figures of ours needing more disclaimer than the sentence can " +
-          "carry. State the skew in words — mirror.js#meanRungPosition gates it on the published pair."
-      );
-    }
-    assert.ok(
-      !/\d/.test(text.replace(/\{[a-zA-Z]+\}/g, "")),
-      `sectorAverageFlatters writes a digit into prose that shows no figures: ${text}`
-    );
+  // It is a claim about the COUNTRY's pay, because nobody publishes a spread
+  // for one sector or one област to make it about either.
+  for (const text of pair("averageCaveat")) {
+    assert.match(text, /(цялата страна|across the country)/i, `no scope on the skew: ${text}`);
+    assert.doesNotMatch(text, /\{|\d/, `a level beside НСИ's current one: ${text}`);
   }
 
-  // The sentence asserts a skew and shows nothing that evidences it, so the
-  // gate is the evidence. Rendered on `calc.averageFlatters` alone it would
-  // keep asserting the skew through a survey round that stopped carrying one.
-  const src = readFileSync(join(SRC, "components", "PayField.svelte"), "utf8");
+  // The sentence shows nothing that evidences it, so the gate is the evidence:
+  // without it the skew is asserted through a survey that stopped carrying one.
+  const src = readFileSync(join(SRC, "components", "PercentileRow.svelte"), "utf8");
   assert.match(
     src.replace(/\s+/g, " "),
-    /\{#if calc\.averageFlatters\?\.meanAboveMedian\}/,
-    "the flattery caveat renders without checking that the published median is below the published mean"
+    /\{#if [^}]*calc\.averageFlatters\?\.meanAboveMedian\}/,
+    "the caveat renders without checking that the published median is below the published mean"
   );
 });
 
@@ -2562,12 +2502,16 @@ test("an НСИ credit never spans a net figure they did not publish", () => {
     }
   }
 
-  // Both known carriers name a net, so neither can satisfy the loop above by
-  // dropping the slot the rule is about.
-  for (const key of ["sectorSrc", "statRegionSrc"]) {
-    for (const text of pair(key)) {
-      assert.ok(/\{net\}/.test(text), `COPY.${key} no longer shows the net: ${text}`);
-    }
+  // The strip's carrier names a net, so it cannot satisfy the loop above by
+  // dropping the slot the rule is about. The calculator's credit sits under a
+  // line that is nothing but the net, so it owes the same two things without
+  // repeating the figure.
+  for (const text of pair("statRegionSrc")) {
+    assert.ok(/\{net\}/.test(text), `COPY.statRegionSrc no longer shows the net: ${text}`);
+  }
+  for (const text of pair("averageSrc")) {
+    assert.match(text, /\{gross\}/, `COPY.averageSrc hides НСИ's own figure: ${text}`);
+    assert.match(text, /(сметнахме ние|our conversion)/i, `whose is the net step? ${text}`);
   }
 });
 
@@ -2580,45 +2524,20 @@ test("the sector figure says which geography it covers", () => {
   // „Строителство“» when most of that distance is where they work, not what
   // they do, and it flatters in nearly every section (docs/principles.md P7).
   //
-  // Two places carry it and both are required: the scope belongs ON the figure,
-  // for a reader who takes in the number and its credit and nothing else, and
-  // the consequence needs a sentence of its own.
-  for (const text of pair("sectorSrc")) {
-    assert.ok(
-      /(в страната|nationwide)/i.test(text),
-      `sectorSrc gives no geography for a country-wide figure sitting under a Sofia comparison: ${text}`
+  // The scope belongs ON the figure, in the sentence that states it, and the
+  // average for the reader's област opens with the name of the област.
+  for (const text of pair("sectorAverage")) {
+    assert.match(
+      text,
+      /(в цялата страна|nationwide)/i,
+      `sectorAverage gives no geography for a country-wide figure: ${text}`
     );
   }
-  for (const text of pair("sectorNationwide")) {
-    assert.ok(
-      /(цялата страна|whole country)/i.test(text),
-      `sectorNationwide does not say the activity figure is national: ${text}`
-    );
-    // **The other scope by what it IS, not by naming one област.** The
-    // comparison above is the reader's own now, so a sentence naming София
-    // would be right for one reader in twenty-eight and quietly wrong for the
-    // rest — which is the failure the whole setting exists to end. What the
-    // line has to carry is that the two figures cover different areas.
-    assert.ok(
-      /(твоята област|your oblast)/i.test(text),
-      `sectorNationwide does not name the comparison whose scope differs: ${text}`
-    );
-    assert.ok(
-      !/(София|Sofia)/.test(text),
-      `sectorNationwide names София, but the comparison above it is the reader's ` +
-        `own област — the sentence is true for one reader in 28: ${text}`
-    );
-    // **And no euro level in it.** The claim is that two scopes are stacked and
-    // the sentence makes it in words; a third euro figure on a card already
-    // carrying the sector gross, our net of it and the reader's own pay
-    // invites a comparison this line cannot settle — "is my industry well
-    // paid" is a different question from "how much of my gap is the city".
-    // A slot rather than a literal would be no better: a figure is a figure to
-    // the reader whichever end it was typed at.
-    assert.ok(
-      !/\{country\}|\d/.test(text),
-      `sectorNationwide carries a euro level, and the sentence it belongs to ` +
-        `already states the scope in words: ${text}`
+  for (const text of pair("regionAverage")) {
+    assert.match(
+      text,
+      /^\{region\}/,
+      `regionAverage does not open on whose average it is: ${text}`
     );
   }
 });
@@ -2635,7 +2554,7 @@ test("every НСИ credit line marks a preliminary quarter as preliminary", () =
   // apart. Holding the rule over the sector line alone is how the Sofia line
   // showed 1915 as settled beside a sector average marked provisional — a
   // reader with no way to tell the two claims are the same claim.
-  for (const key of ["sectorSrc", "statRegionSrc"]) {
+  for (const key of ["averageSrc", "statRegionSrc"]) {
     for (const text of pair(key)) {
       assert.ok(
         /\{prelim\}/.test(text),
