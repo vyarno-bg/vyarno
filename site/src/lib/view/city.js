@@ -175,7 +175,6 @@ export function cityPriceNow(cityPrice, code, m2 = HOME.m2Default) {
     districts,
     few: districts !== null && districts <= FEW_DISTRICTS,
     pageDate: city.snapshot_date ?? null,
-    asOf: cityPrice?.as_of ?? null,
     sourceUrl: city.source_url ?? null,
     m2,
     homePrice: eurPerM2 * m2,
@@ -593,7 +592,6 @@ export function cityTable(payloads) {
   const changeYears = [...new Set(rows.map((r) => r.lastChange?.year).filter(Number.isInteger))];
   return {
     rows,
-    asOf: cityPrice?.as_of ?? null,
     m2: afford.m2,
     // The newest year both publishers carry, which can trail НСИ's own
     // quarter: `marketCityAffordability` says why the window is the overlap.

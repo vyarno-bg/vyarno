@@ -3322,8 +3322,8 @@ export const COPY = {
   // «3.12.2026 г.» already ends on one.
   mktM2Tbl: { bg: "Цена на кв. м по градове", en: "Price per m² by city" },
   mktM2Caption: {
-    bg: "Обявени цени в имот.bg, прочетени на {d}",
-    en: "Asking prices on imot.bg, read on {d}",
+    bg: "Обявени цени в имот.bg към {d}",
+    en: "Asking prices on imot.bg on {d}",
   },
   mktM2ColPrice: { bg: "Цена на кв.\u00a0м", en: "Price per\u00a0m²" },
   mktM2ColChange: { bg: "За година", en: "Over a year" },

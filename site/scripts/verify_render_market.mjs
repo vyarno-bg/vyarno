@@ -30,6 +30,7 @@ import { withApp, shutdown, skip } from "./render-harness.mjs";
 import { chartsRead, filesOffered } from "./render-figures.mjs";
 import { marketSupply } from "../src/lib/view/market.js";
 import { percentSigned, periodMonths } from "../src/lib/format.js";
+import { imotDay } from "../src/lib/payloads.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = join(HERE, "..", "..", "data", "published");
@@ -1360,7 +1361,7 @@ test("the two city tables are dated, and draw a fall as a real minus", { skip },
   const cityPrice = payload("city_price");
   const pay = payload("region_salary");
   if (!nsi || !cityPrice || !pay) return; // no refresh in this checkout
-  const [year, month, day] = cityPrice.as_of.slice(0, 10).split("-").map(Number);
+  const [year, month, day] = imotDay(cityPrice).split("-").map(Number);
   const block = nsi.city_deals_yoy;
   const [behind, ...others] = block.cities;
   const served = {

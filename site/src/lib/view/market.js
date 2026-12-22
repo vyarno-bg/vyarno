@@ -41,6 +41,7 @@ import {
 // A second constant here would be a second answer to "how big", differing from
 // the one a reader has already been shown, with nothing on either page saying so.
 import { HOME } from "../content.js";
+import { imotDay } from "../payloads.js";
 import { regionDisplayName, SOFIA_CITY_CODE } from "./region.js";
 import { creditRates } from "./credit.js";
 
@@ -1085,7 +1086,7 @@ export function marketCityPrices(cityPrice) {
     .sort((a, b) => b.eurPerM2 - a.eurPerM2 || a.code.localeCompare(b.code));
   return {
     rows,
-    asOf: cityPrice?.as_of ?? null,
+    asOf: imotDay(cityPrice),
     sourceUrl: cityPrice?.source_url ?? null,
   };
 }
