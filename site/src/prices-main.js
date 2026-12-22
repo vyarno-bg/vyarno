@@ -27,7 +27,10 @@ startAnalytics();
 loadAll("prices").then((payloads) => {
   const fragment = location.hash.slice(1);
   const served = fragment ? document.getElementById(fragment.toLowerCase()) : null;
-  const unmoved = scrollY === 0 || (served && Math.abs(served.getBoundingClientRect().top) < 120);
+  // The browser's own jump rests the row under the bars, whatever their height.
+  const rest = served ? parseFloat(getComputedStyle(served).scrollMarginTop) : 0;
+  const unmoved =
+    scrollY === 0 || (served && Math.abs(served.getBoundingClientRect().top - rest) < 120);
   target.replaceChildren();
   const group = new URLSearchParams(location.search).get("g") ?? "";
   mount(Prices, { target, props: { payloads, fragment, group } });

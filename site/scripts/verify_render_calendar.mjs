@@ -90,7 +90,7 @@ test("the served page dates every row and leaves the clock to the reader", { ski
       // /evropa/'s price level is a year behind the row's month, and read
       // without its year it would pass for that month's.
       if (row.figure.period)
-        assert.ok(line.includes(row.figure.period[lang]), `${lang}: ${row.key} «${line}»`);
+        assert.ok(line.includes(plain(row.figure.period[lang])), `${lang}: ${row.key} «${line}»`);
     }
     // A verdict frozen into the build goes on saying it for as long as the
     // file is served, which is the failure this page is built to avoid.
