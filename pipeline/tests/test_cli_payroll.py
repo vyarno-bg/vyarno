@@ -14,7 +14,7 @@ import pytest
 from click.testing import CliRunner
 
 from vyarno_pipeline import cli, clock
-from vyarno_pipeline.payroll import NSI_SECTION_DIVISIONS
+from vyarno_pipeline.payroll import BG_PAYROLL_TABLE, NSI_SECTION_DIVISIONS
 from vyarno_pipeline.sources import dv
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -93,7 +93,8 @@ def test_read_act_quotes_the_act_beside_the_table_and_writes_nothing(
     """The January entry is a comparison a person makes, so both sides are printed.
 
     An act ДВ only list is refused rather than reported as touching nothing:
-    on 22 December 2026 both of 2027's answered 200 with a title and no text.
+    until the morning of 22 December both of 2027's answered 200 with a title
+    and no text.
     """
     fixtures = Path(__file__).parent / "fixtures"
     acts = {
@@ -109,8 +110,11 @@ def test_read_act_quotes_the_act_beside_the_table_and_writes_nothing(
     monkeypatch.setattr(dv, "_get_page", _page)
     read = CliRunner().invoke(cli.main, ["read-act", "244982"])
     assert read.exit_code == 0, read.output
-    assert "ceiling €2300.00" in read.output and "pension 6.58% + 8.22%" in read.output
+    ceiling = BG_PAYROLL_TABLE[-1]["max_insurable_income_eur"]
+    assert f"ceiling €{ceiling:.2f}" in read.output and "pension 6.58% + 8.22%" in read.output
     assert "бр. 68 от 2026-07-28" in read.output and "– 2 300 евро.»" in read.output
+    # The other act was not asked for, so what it sets is named as not read.
+    assert "NOT FOUND in what was read: the health contribution." in read.output
 
     assert CliRunner().invoke(cli.main, ["read-act", "244982", "248405"]).exit_code == 2
     assert CliRunner().invoke(cli.main, ["read-act", "1"]).exit_code == 4

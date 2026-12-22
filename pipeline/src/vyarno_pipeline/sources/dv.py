@@ -51,6 +51,7 @@ from __future__ import annotations
 
 import re
 import time
+from collections.abc import Iterable
 from typing import Any
 
 import httpx
@@ -94,12 +95,18 @@ _ISSUE_RE = re.compile(r"брой:\s*(\d+)\s*,\s*от\s*дата\s*(\d{1,2})\.(\
 _PROVISION_RE = re.compile(
     r"(?=\bЧл\. \d+[а-я]?\. )|(?=§ \d+[а-я]?\. )|(?=\b\d+\. В чл\. )|(?=Приложение № )"
 )
-# What a payroll entry is read from: the ceiling, the ТЗПБ appendices, any
-# contribution written as a percentage, and the minimum wage in euro.
+# What the year's two budget acts always set, so an act none of these is found in
+# has been reworded: 2026 writes «Фонд „Трудова злополука» and 2027 «фонд».
+_ENTRY_NEEDS = {
+    "the ceiling": r"максимален месечен размер на осигурителния доход –",
+    "the ТЗПБ appendix": r"вноска за [Фф]онд „Трудова злополука",
+    "the health contribution": r"здравноосигурителна вноска за \d{4} г\. е \d",
+}
+# Those, any other contribution given as a percentage, whether the guaranteed
+# claims fund is paid into, and the minimum wage in euro.
 _PAYROLL_CLAUSE_RE = re.compile(
-    r"максимален месечен размер на осигурителния доход –"
-    r"|вноска за Фонд „Трудова злополука"
-    r"|вноск.{0,500}\bна сто\b"
+    "|".join(_ENTRY_NEEDS.values()) + r"|вноск.{0,500}\bна сто\b"
+    r"|вноск\w* за [Фф]онд „Гарантирани вземания"
     r"|минималн\w+ месечна работна заплата за страната \d"
 )
 
@@ -348,6 +355,16 @@ def payroll_clauses(page: str) -> list[str]:
     if not any(part.startswith("Чл. 1. ") for part in provisions):
         raise ValueError("ДВ list this material and serve no text of it yet")
     return [part for part in provisions if _PAYROLL_CLAUSE_RE.search(part)]
+
+
+def clauses_missing(clauses: Iterable[str]) -> list[str]:
+    """What a January entry needs that none of `clauses` sets, in words."""
+    quoted = list(clauses)
+    return [
+        what
+        for what, words in _ENTRY_NEEDS.items()
+        if not any(re.search(words, clause) for clause in quoted)
+    ]
 
 
 def fetch_act(material_id: int) -> tuple[int, str, list[str]]:

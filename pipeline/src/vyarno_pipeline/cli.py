@@ -143,7 +143,12 @@ from vyarno_pipeline.sources.bnb import FIXATION_URL as BNB_FIXATION_URL
 from vyarno_pipeline.sources.bnb import OVERDRAFT_SHEET as BNB_OVERDRAFT_SHEET
 from vyarno_pipeline.sources.bnb import OVERDRAFT_URL as BNB_OVERDRAFT_URL
 from vyarno_pipeline.sources.bnb import SOURCE_URL as BNB_SOURCE_URL
-from vyarno_pipeline.sources.dv import fetch_act, fetch_provision, fetch_tzpb_appendix
+from vyarno_pipeline.sources.dv import (
+    clauses_missing,
+    fetch_act,
+    fetch_provision,
+    fetch_tzpb_appendix,
+)
 from vyarno_pipeline.sources.ecb import (
     BSI_KEYS,
     BSI_SERIES_START,
@@ -308,6 +313,7 @@ def read_act(material_ids: tuple[int, ...]) -> None:
     entry"). Exits 2 while an act is listed without its text, 4 on the network.
     """
     click.echo(newest_entry_in_words())
+    quoted = []
     for material_id in material_ids:
         try:
             issue, issued_on, clauses = fetch_act(material_id)
@@ -318,8 +324,14 @@ def read_act(material_ids: tuple[int, ...]) -> None:
             click.echo(f"ERROR: network failure: {e}", err=True)
             sys.exit(4)
         click.echo(f"\nmaterial {material_id}, бр. {issue} от {issued_on}:")
+        quoted += clauses
         for clause in clauses:
             click.echo(f"\n  «{clause}»")
+    if missing := clauses_missing(quoted):
+        click.echo(
+            f"\nNOT FOUND in what was read: {', '.join(missing)}. An act that sets it "
+            "in other words is not quoted above, so open it and look."
+        )
 
 
 @main.command("verify-citations")

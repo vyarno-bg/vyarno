@@ -150,7 +150,13 @@ def test_no_committed_payload_carries_a_run_stamp_the_comparison_keeps() -> None
         payload = _load(path)
         as_of = payload.get("as_of")
         assert as_of, f"{path.name} carries no as_of, so there is no run date to look for"
-        surviving = _paths_holding(strip_run_stamps(payload), as_of)
+        surviving = [
+            path_
+            for path_ in _paths_holding(strip_run_stamps(payload), as_of)
+            # Държавен вестник's own date: an act entered on the day it was
+            # printed holds the run's date and does not move with the next run.
+            if not path_.endswith(".gazette_date")
+        ]
         assert not surviving, (
             f"{path.name} still carries its own as_of at {surviving} after the run "
             f"stamps are dropped, so this arm reports a data refresh on any run "
