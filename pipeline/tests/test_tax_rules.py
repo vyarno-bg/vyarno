@@ -80,6 +80,16 @@ def test_the_reliefs_are_the_sums_the_quoted_words_print(entry: dict) -> None:
     assert set(printed[3:]) <= {entry["disability_eur"]}
 
 
+def test_the_relief_for_money_paid_is_the_quoted_sums_and_starts_with_its_act() -> None:
+    """The act prints them once, so they are read off its own words."""
+    rows = {e["income_year"]: e.get("spending") for e in BG_CHILD_RELIEF_TABLE}
+    assert rows[2026] is None
+    assert _euros(rows[2027]["act"]["quote"]) == list(rows[2027]["children_eur"])
+    published = {y["income_year"]: y for y in _payload()["child_relief"]["years"]}
+    assert "spending" not in published[2026]
+    assert published[2027]["spending"]["children_eur"] == [2000.0, 4000.0, 6000.0]
+
+
 @pytest.mark.parametrize("entry", BG_CONTRACTS_TABLE, ids=lambda e: str(e["effective_year"]))
 def test_the_self_employed_minimum_and_the_ceiling_are_the_act_s(entry: dict) -> None:
     ceiling = _payroll(entry["effective_from"])["max_insurable_income_eur"]
@@ -187,6 +197,18 @@ SPOILED = {
     ),
     "a rule whose act was not opened": (
         lambda p: p["child_relief"]["rules"]["debts"].pop("source_url"),
+        "did not open the act",
+    ),
+    "a digit out of place in the money paid for two children": (
+        lambda p: _year(p, 1)["spending"]["children_eur"].__setitem__(1, 400.0),
+        "not the same amount for each child",
+    ),
+    "the relief for money paid read off the one that needs no paper": (
+        lambda p: _year(p, 1)["spending"].__setitem__("children_eur", [5000.0, 10000.0, 15000.0]),
+        "are exchanged",
+    ),
+    "a rule on money paid whose act was not opened": (
+        lambda p: _year(p, 1)["spending"]["rules"]["mixed"].pop("source_url"),
         "did not open the act",
     ),
     "a missing income year": (

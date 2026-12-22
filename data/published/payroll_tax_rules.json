@@ -102,6 +102,45 @@
           "gazette_issue": 110,
           "gazette_date": "2026-12-08",
           "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=247995"
+        },
+        "spending": {
+          "children_eur": [
+            2000.0,
+            4000.0,
+            6000.0
+          ],
+          "source": {
+            "provision": "ЗДДФЛ чл. 22ж, ал. 1",
+            "gazette_issue": 110,
+            "gazette_date": "2026-12-08",
+            "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=247995"
+          },
+          "rules": {
+            "paper": {
+              "provision": "ЗДДФЛ чл. 22ж, ал. 2, т. 6",
+              "gazette_issue": 110,
+              "gazette_date": "2026-12-08",
+              "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=247995"
+            },
+            "mixed": {
+              "provision": "ЗДДФЛ чл. 22ж, ал. 11",
+              "gazette_issue": 110,
+              "gazette_date": "2026-12-08",
+              "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=247995"
+            },
+            "paid_by_others": {
+              "provision": "ЗДДФЛ чл. 22ж, ал. 12",
+              "gazette_issue": 110,
+              "gazette_date": "2026-12-08",
+              "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=247995"
+            },
+            "employer": {
+              "provision": "ЗДДФЛ чл. 49, ал. 4, т. 8",
+              "gazette_issue": 110,
+              "gazette_date": "2026-12-08",
+              "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=247995"
+            }
+          }
         }
       }
     ],
@@ -174,5 +213,5 @@
       "source_url": "https://www.nssi.bg/wp-content/uploads/KT-2.pdf"
     }
   ],
-  "notes": "Child relief under ЗДДФЛ чл. 22в and 22г, taken off the year's taxable base and worth 10% of it, by the year the income was earned in, with the days it is claimed on; and what a fee pays under a civil contract or to somebody self-employed: recognised expenses of 25%, each side's contributions and the self-employed minimum. The ceiling, the minimum wage and the tax are payroll.json's. Transcribed from the acts in pipeline/src/vyarno_pipeline/tax_rules.py; there is no machine-readable feed."
+  "notes": "Child relief under ЗДДФЛ чл. 22в and 22г, taken off the year's taxable base and worth 10% of it, by the year the income was earned in, with the days it is claimed on, and under чл. 22ж the most that comes off for money paid for the child; and what a fee pays under a civil contract or to somebody self-employed: recognised expenses of 25%, each side's contributions and the self-employed minimum. The ceiling, the minimum wage and the tax are payroll.json's. Transcribed from the acts in pipeline/src/vyarno_pipeline/tax_rules.py; there is no machine-readable feed."
 }

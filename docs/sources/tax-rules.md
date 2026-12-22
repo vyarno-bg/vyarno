@@ -84,11 +84,43 @@ act working its own example, and the page's figures reproduce every row of it.
 act's own day; the rule that moves a deadline off a holiday is ДОПК's, and it only
 ever gives more time.
 
+## Money paid for the child: ЗДДФЛ чл. 22ж
+
+A second relief, on top of the first, from the income of 2027: what was paid that
+year for the child's health, education, culture and sport comes off the same base,
+up to 2 000 € for one child, 4 000 € for two and 6 000 € for three or more. It is
+worth 10% of what was paid, so up to 200, 400 or 600 €. All of it is ДВ бр. 110 от
+8.12.2026, § 6 and § 12.
+
+| Rule | Article | The act's words |
+|---|---|---|
+| The most that comes off | чл. 22ж, ал. 1 | «приспадат … размера на извършените разходи, но не повече от: 1. 2000 евро – при едно ненавършило пълнолетие дете; 2. 4000 евро – при две …; 3. 6000 евро – при три и повече …» |
+| Bought and paid for in the year | ал. 2, т. 4 | «закупени и платени през годината, за която се ползва облекчението» |
+| A document that names the child, with proof of payment, both described in a declaration | ал. 2, т. 6 | «…придружен от документ за плащането му …, които трябва да бъдат описани в декларацията по ал. 7. В документа се посочва името на детето» |
+| Never over the year's base, and one parent's, as with чл. 22в | ал. 4 | «до размера на сумата от годишните данъчни основи по чл. 17» |
+| Which activities | ал. 10 | doctors, dentists, speech therapists and psychologists, nurseries; kindergarten, school, further lessons, university; culture and art; sport |
+| A mixed bill counts only where the activity has a line of its own | ал. 11 | «Когато стойността на дейността по ал. 1 не е обособена, разходът не се признава» |
+| Nothing somebody else paid or gave back | ал. 12 | «…възстановени или заплатени от трето лице, включително, но не само от здравноосигурителни фондове, от работодател …» |
+| Through the employer too | чл. 49, ал. 4, т. 8 | «8. декларация по чл. 22ж, ал. 7, включително приложенията към нея» |
+
+**The act prints the three sums once**, so the gate cannot hold them to a second
+print of its own. The run finds them in the act's words, the gate wants the same
+amount for each child and less than the relief that needs no paper, and the audit
+reads them off the reasons to the government's bill
+([№ 52-602-01-63 от 5.11.2026](https://www.parliament.bg/bills/52/52-602-01-63.rtf)):
+«до 2000 евро при едно дете, до 4000 евро при две деца и до 6000 евро при три и
+повече деца». The bill had no culture in it; the act does.
+
+The page keeps «за платеното от 1 януари 2027 г.» up until the return for 2026 can
+no longer be filed, because until then a parent may be filing for a year whose
+lessons bring nothing back.
+
 ## Child relief: left out
 
-- **ЗДДФЛ чл. 22ж, the relief for a child's development**, up to 2 000, 4 000 or
-  6 000 € of spending from 2027. Which spending counts turns on the document and on
-  who issued it, and the first return for it is filed in 2028.
+- **Which goods count under чл. 22ж.** Ал. 10, т. 5 says those directly meant for
+  the activity and lists none, so the page names activities alone.
+- **A supplier who is a related person** (чл. 22ж, ал. 2, т. 7): who that is stands
+  in ДОПК, which was not opened.
 - **Two or more children with a disability.** Чл. 22г, ал. 1 gives the sum «за
   отглеждане на дете» and does not say how it adds up.
 - **An adult's own disability relief, donations and pension contributions.** They

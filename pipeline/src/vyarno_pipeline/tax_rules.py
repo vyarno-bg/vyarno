@@ -33,6 +33,8 @@ ZZO_URL = "https://www.nhif.bg/bg/regulatory/laws"
 
 INCOME_TAX_RATE = 0.10
 
+_ZDDFL_2026 = {"dv_material_id": 247995, "gazette_issue": 110, "gazette_date": date(2026, 12, 8)}
+
 # **To add an income year: one entry**, with the sums out of the act that sets
 # them, its `idMat`, issue and its own words. ЗДДФЛ carries the sums from 2027,
 # so a later year is a new entry only where an act moves them; read the year's
@@ -79,6 +81,48 @@ BG_CHILD_RELIEF_TABLE: list[dict[str, Any]] = [
                 "3. В т. 3 думите „шестстотин лв.“ се заменят с „15 000 евро“. "
                 "§ 4. В чл. 22г, ал. 1 думите „2000 лв.“ се заменят с „12 000 евро“."
             ),
+        },
+        # A second relief, on top of the first, for what was paid for the child
+        # that year: the most that comes off the base, and what it is asked for with.
+        "spending": {
+            "children_eur": (2000.0, 4000.0, 6000.0),
+            "act": {
+                **_ZDDFL_2026,
+                "provision": "ЗДДФЛ чл. 22ж, ал. 1",
+                "quote": (
+                    "1. 2000 евро – при едно ненавършило пълнолетие дете; "
+                    "2. 4000 евро – при две ненавършили пълнолетие деца; "
+                    "3. 6000 евро – при три и повече ненавършили пълнолетие деца."
+                ),
+            },
+            "rules": {
+                "paper": {
+                    **_ZDDFL_2026,
+                    "provision": "ЗДДФЛ чл. 22ж, ал. 2, т. 6",
+                    "quote": "В документа се посочва името на детето, ползвател на стоката или услугата",
+                },
+                "mixed": {
+                    **_ZDDFL_2026,
+                    "provision": "ЗДДФЛ чл. 22ж, ал. 11",
+                    "quote": (
+                        "Когато стойността на дейността по ал. 1 не е обособена, разходът не се "
+                        "признава за целите на данъчното облекчение"
+                    ),
+                },
+                "paid_by_others": {
+                    **_ZDDFL_2026,
+                    "provision": "ЗДДФЛ чл. 22ж, ал. 12",
+                    "quote": (
+                        "Алинея 1 не се прилага за разходи или част от тях, които са възстановени "
+                        "или заплатени от трето лице"
+                    ),
+                },
+                "employer": {
+                    **_ZDDFL_2026,
+                    "provision": "ЗДДФЛ чл. 49, ал. 4, т. 8",
+                    "quote": "8. декларация по чл. 22ж, ал. 7, включително приложенията към нея",
+                },
+            },
         },
     },
 ]
@@ -250,12 +294,27 @@ def next_entry(as_of: date) -> dict[str, Any] | None:
 def cited_acts(as_of: date) -> list[dict[str, Any]]:
     """Every provision the arm has to find printed before it publishes a figure."""
     contracts = [e["act"] for e in (in_force_entry(as_of), next_entry(as_of)) if e]
+    years = child_relief_years(as_of)
+    spending = [e["spending"] for e in years if "spending" in e]
     return [
-        *(e["act"] for e in child_relief_years(as_of)),
+        *(e["act"] for e in years),
+        *(cite for s in spending for cite in (s["act"], *s["rules"].values())),
         *CHILD_RELIEF_RULES.values(),
         *contracts,
         _EXPENSES_ACT,
     ]
+
+
+def _spending(row: dict[str, Any], verified: dict[int, dict[str, Any]] | None) -> dict[str, Any]:
+    """The relief for money paid for the child, off the same base as the year's own."""
+    return {
+        "children_eur": list(row["children_eur"]),
+        "source": _act_citation(row["act"], "the relief for money paid", verified),
+        "rules": {
+            key: _act_citation(cite, f"the rule «{key}» on money paid", verified)
+            for key, cite in row["rules"].items()
+        },
+    }
 
 
 def _relief(entry: dict[str, Any], verified: dict[int, dict[str, Any]] | None) -> dict[str, Any]:
@@ -275,6 +334,7 @@ def _relief(entry: dict[str, Any], verified: dict[int, dict[str, Any]] | None) -
         "return_from": files_from.isoformat(),
         "return_until": files_to.isoformat(),
         "source": _act_citation(entry["act"], "the year's child relief", verified),
+        **({"spending": _spending(entry["spending"], verified)} if "spending" in entry else {}),
     }
 
 
@@ -337,7 +397,8 @@ def build_tax_rules_payload(
         "notes": (
             "Child relief under ЗДДФЛ чл. 22в and 22г, taken off the year's taxable "
             "base and worth 10% of it, by the year the income was earned in, with "
-            "the days it is claimed on; and what a fee pays under a civil contract "
+            "the days it is claimed on, and under чл. 22ж the most that comes off "
+            "for money paid for the child; and what a fee pays under a civil contract "
             "or to somebody self-employed: recognised expenses of 25%, each side's "
             "contributions and the self-employed minimum. The ceiling, the minimum "
             "wage and the tax are payroll.json's. Transcribed from the acts in "

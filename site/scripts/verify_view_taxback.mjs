@@ -10,7 +10,13 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { reliefAnswer, reliefRoads, reliefTable, reliefYears } from "../src/lib/view/taxback.js";
+import {
+  reliefAnswer,
+  reliefRoads,
+  reliefTable,
+  reliefYears,
+  spendingAnswer,
+} from "../src/lib/view/taxback.js";
 import { bgNetSalary, payrollParams } from "../src/lib/mirror.js";
 import { published } from "./published-payload.mjs";
 
@@ -122,4 +128,42 @@ test("the table's rows are the sums the answers come from", () => {
     const both = answer(year, { children: 1, disability: true }).back;
     assert.ok(Math.abs(both - rows[0].back - rows[3].back) < 0.011);
   }
+});
+
+test("money paid for the child brings a tenth back, up to the act's sum", () => {
+  const { years, income_tax_rate: rate } = RULES.child_relief;
+  const year = years.find((y) => y.spending);
+  if (!year) return;
+  const on = (children, disability = false) =>
+    spendingAnswer({ rules: RULES, family: { children, disability } });
+  assert.deepEqual(
+    [1, 2, 3].map((n) => on(n).most),
+    [200, 400, 600]
+  );
+  // The act knows no higher sum for a child with a disability.
+  assert.equal(on(1, true).most, 200);
+  assert.ok(Math.abs(on(1).bill.back / on(1).bill.spent - rate) < 1e-9);
+  // Both reliefs come off one base: under this pay the year's tax is not enough.
+  for (const [children, disability] of [
+    [1, false],
+    [3, true],
+  ]) {
+    const { both, bothFrom, most } = on(children, disability);
+    assert.equal(both, answer(year, { children, disability }).most + most);
+    const tax = (net) => (12 * net * rate) / (1 - rate);
+    assert.ok(tax(bothFrom) >= both - 0.005, `${bothFrom} does not bring ${both}`);
+    assert.ok(tax(bothFrom - 1) < both, `${bothFrom - 1} already brings ${both}`);
+  }
+});
+
+test("lessons paid before the act are never offered, and the day stands while asked", () => {
+  if (!YEAR[2026]) return;
+  const from = (today) => spendingAnswer({ rules: RULES, today, family: ONE })?.from;
+  assert.equal(from(""), "2027-01-01");
+  assert.equal(from("2026-12-22"), "2027-01-01");
+  // In March the page answers for 2026, whose lessons bring nothing back.
+  assert.equal(from("2027-03-10"), "2027-01-01");
+  assert.equal(from("2027-05-01"), null);
+  const before = { child_relief: { ...RULES.child_relief, years: [YEAR[2026]] } };
+  assert.equal(spendingAnswer({ rules: before, family: ONE }), null);
 });

@@ -699,6 +699,8 @@ printed amounts through them.
 ```
 back      = 10% × min(relief, the year's taxable base)          # ЗДДФЛ чл. 22в, ал. 4
 base      = 12 × bgNetSalary(gross).taxable                     # the months worked, not always 12
+paid      = 10% × min(what was paid, the ceiling)               # чл. 22ж, off the same base
+both from = (relief + ceiling) ÷ 12 × (1 − 10%) a month on hand # the pay whose tax covers the two
 
 salary    : gross + (18,52% + ТЗПБ) × min(gross, ceiling) = cost, then bgNetSalary(gross)
 civil     : fee + 15,82% × min(75% × fee, ceiling) = cost
