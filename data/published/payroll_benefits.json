@@ -1,0 +1,184 @@
+{
+  "schema_version": "1.0",
+  "as_of": "2026-12-22",
+  "source": "legislation",
+  "source_url": "https://dv.parliament.bg/",
+  "payload_name": "payroll_benefits",
+  "bgn_per_eur": 1.95583,
+  "effective_year": 2026,
+  "effective_from": "2026-01-01",
+  "effective_to": "2026-12-31",
+  "sick": {
+    "insured_months": 6,
+    "employer_days": 2,
+    "employer_rate": 0.7,
+    "rate": 0.8,
+    "average_months": 18
+  },
+  "maternity": {
+    "insured_months": 12,
+    "rate": 0.9,
+    "average_months": 24,
+    "days": 410,
+    "days_before_birth": 45,
+    "return_rate": 0.5,
+    "father_days": 15,
+    "father_insured_months": 6,
+    "child_care_month_eur": 398.81
+  },
+  "unemployment": {
+    "insured_months": 12,
+    "insured_within_months": 18,
+    "register_working_days": 7,
+    "apply_months": 3,
+    "rate": 0.6,
+    "average_months": 24,
+    "duration": [
+      {
+        "up_to_years": 3,
+        "months": 4
+      },
+      {
+        "up_to_years": 7,
+        "months": 6
+      },
+      {
+        "up_to_years": 11,
+        "months": 8
+      },
+      {
+        "up_to_years": 15,
+        "months": 10
+      },
+      {
+        "up_to_years": null,
+        "months": 12
+      }
+    ],
+    "reduced_months": 4,
+    "repeat_within_years": 3,
+    "day_min_eur": 9.21,
+    "day_max_eur": 54.78
+  },
+  "amounts_source": {
+    "provision": "ЗБДОО 2026 чл. 11 и 12",
+    "gazette_issue": 68,
+    "gazette_date": "2026-07-28",
+    "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=244982"
+  },
+  "sources": {
+    "sick": [
+      {
+        "provision": "КСО чл. 40, ал. 1 и 5",
+        "source_url": "https://www.nssi.bg/fizicheski-lica/po-bg-zakonodatelstvo/vremenna-nerabotosposobnost/"
+      },
+      {
+        "provision": "КСО чл. 41, ал. 1 и 4",
+        "source_url": "https://www.nssi.bg/fizicheski-lica/po-bg-zakonodatelstvo/vremenna-nerabotosposobnost/"
+      }
+    ],
+    "maternity": [
+      {
+        "provision": "КСО чл. 48а, чл. 49, ал. 1 и чл. 50",
+        "source_url": "https://www.nssi.bg/fizicheski-lica/po-bg-zakonodatelstvo/bremennost-i-rajdane/"
+      },
+      {
+        "provision": "КСО чл. 52а, чл. 53 и чл. 54",
+        "source_url": "https://www.nssi.bg/fizicheski-lica/po-bg-zakonodatelstvo/dete-do-2-godinshna-vyzrast/"
+      }
+    ],
+    "unemployment": [
+      {
+        "provision": "КСО чл. 54а, чл. 54б и чл. 54в",
+        "source_url": "https://www.nssi.bg/fizicheski-lica/po-bg-zakonodatelstvo/pri-bezrabotitsa/"
+      }
+    ]
+  },
+  "pay_steps": [
+    {
+      "from": "2024-01",
+      "max_insurable_income_eur": 1917.34,
+      "employee_rate": 0.1378,
+      "income_tax_rate": 0.1,
+      "max_insurable_income_source": {
+        "provision": "ЗБДОО 2024 чл. 9, т. 3",
+        "gazette_issue": 106,
+        "gazette_date": "2023-12-22"
+      }
+    },
+    {
+      "from": "2025-04",
+      "max_insurable_income_eur": 2111.64,
+      "employee_rate": 0.1378,
+      "income_tax_rate": 0.1,
+      "max_insurable_income_source": {
+        "provision": "ЗБДОО 2025 чл. 9, т. 2, б. „в“",
+        "gazette_issue": 25,
+        "gazette_date": "2025-03-25"
+      }
+    },
+    {
+      "from": "2026-01",
+      "max_insurable_income_eur": 2111.64,
+      "employee_rate": 0.1378,
+      "income_tax_rate": 0.1
+    },
+    {
+      "from": "2026-08",
+      "max_insurable_income_eur": 2300.0,
+      "employee_rate": 0.1378,
+      "income_tax_rate": 0.1
+    }
+  ],
+  "working_days_by_month": {
+    "2024-01": 22,
+    "2024-02": 21,
+    "2024-03": 20,
+    "2024-04": 22,
+    "2024-05": 19,
+    "2024-06": 20,
+    "2024-07": 23,
+    "2024-08": 22,
+    "2024-09": 19,
+    "2024-10": 23,
+    "2024-11": 21,
+    "2024-12": 19,
+    "2025-01": 22,
+    "2025-02": 20,
+    "2025-03": 20,
+    "2025-04": 20,
+    "2025-05": 19,
+    "2025-06": 21,
+    "2025-07": 23,
+    "2025-08": 21,
+    "2025-09": 20,
+    "2025-10": 23,
+    "2025-11": 20,
+    "2025-12": 19,
+    "2026-01": 20,
+    "2026-02": 20,
+    "2026-03": 21,
+    "2026-04": 20,
+    "2026-05": 18,
+    "2026-06": 22,
+    "2026-07": 23,
+    "2026-08": 21,
+    "2026-09": 20,
+    "2026-10": 22,
+    "2026-11": 21,
+    "2026-12": 20,
+    "2027-01": 20,
+    "2027-02": 20,
+    "2027-03": 22,
+    "2027-04": 21,
+    "2027-05": 17,
+    "2027-06": 22,
+    "2027-07": 22,
+    "2027-08": 22,
+    "2027-09": 20,
+    "2027-10": 21,
+    "2027-11": 22,
+    "2027-12": 20
+  },
+  "notes": "What НОИ pay for sick leave, maternity and unemployment, for an employee on an employment contract. Percentages, day counts and waiting periods are КСО's; the daily limits on unemployment benefit and the monthly amount for a child up to two are set each year by ЗБДОО. `pay_steps` carries the monthly ceiling on insurable income, the personal contributions and the tax each month of an average is read under, and `working_days_by_month` the calendar's working days under КТ чл. 154. Transcribed from the acts in pipeline/src/vyarno_pipeline/benefits.py; there is no machine-readable feed."
+}

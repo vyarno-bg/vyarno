@@ -308,6 +308,7 @@ class Book:
 
 
 LAW = "set by an act in Държавен вестник (docs/sources/legislative.md)"
+BENEFITS_LAW = "set by КСО, КТ or the year's ЗБДОО (docs/sources/benefits.md)"
 IMOT = "имот.bg refuses a hosted address"
 
 
@@ -1054,6 +1055,20 @@ def payroll(p: dict[str, Any], book: Book) -> None:
     book.beyond("", LAW)
 
 
+def payroll_benefits(p: dict[str, Any], book: Book) -> None:
+    book.ours("bgn_per_eur", p["bgn_per_eur"], BGN_PER_EUR)
+    # Three ceilings were enacted in lev, from the month given.
+    lev = {"2024-01": 3750, "2025-04": 4130, "2026-01": 4130}
+    for i, step in enumerate(p["pay_steps"]):
+        if step["from"] in lev:
+            book.ours(
+                f"pay_steps.{i}.max_insurable_income_eur",
+                step["max_insurable_income_eur"],
+                round(lev[step["from"]] / BGN_PER_EUR, 2),
+            )
+    book.beyond("", BENEFITS_LAW)
+
+
 # --- the two banks of workbooks ----------------------------------------------
 
 BNB_FILES = "https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/"
@@ -1104,6 +1119,7 @@ AUDITS: dict[str, Callable[[dict[str, Any], Book], None]] = {
     "mortgage": mortgage,
     "nsi_housing": nsi_housing,
     "payroll": payroll,
+    "payroll_benefits": payroll_benefits,
     "region_salary": region_salary,
     "salary_dist": salary_dist,
     "sector_salary": sector_salary,

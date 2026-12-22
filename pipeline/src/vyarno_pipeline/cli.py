@@ -33,6 +33,7 @@ import httpx
 
 from vyarno_pipeline import audit as figures
 from vyarno_pipeline import clock
+from vyarno_pipeline.benefits import build_benefits_payload, cited_acts
 from vyarno_pipeline.citations import (
     BROKEN,
     LIVENESS,
@@ -98,6 +99,7 @@ from vyarno_pipeline.payroll import (
     next_entry,
 )
 from vyarno_pipeline.publish import (
+    BENEFITS_FILE,
     CITY_PRICE_FILE,
     CREDIT_FILE,
     EU_COMPARE_FILE,
@@ -237,6 +239,7 @@ from vyarno_pipeline.validate import (
     BASKET_SUM_TOLERANCE_PP,
     CHAIN_TOLERANCE_PP,
     ValidationError,
+    validate_benefits,
     validate_chain_reconciliation,
     validate_city_price,
     validate_classification_agreement,
@@ -1499,7 +1502,7 @@ def _refresh_salary_dist(out: Path, as_of: date) -> None:
 
 
 def _refresh_payroll(out: Path, as_of: date) -> None:
-    """Build payroll.json from the dated legislative table plus the ТЗПБ table.
+    """Build payroll.json and payroll_benefits.json from their dated tables and ДВ.
 
     Most BG payroll parameters (contribution rates both sides, flat tax, max
     insurable income, minimum wage) are legislative constants with no
@@ -1513,6 +1516,9 @@ def _refresh_payroll(out: Path, as_of: date) -> None:
     ДВ outage stops the run rather than publishing a labour cost that is
     complete-looking and short by up to 1,1% of gross. The other ДВ reads check
     a transcription and fetch no figure.
+
+    The benefits file is written here because it is the same act read on the
+    same day, and an arm of its own could leave the two a year apart.
     """
     click.echo("→ building payroll.json (BG payroll parameters)...")
 
@@ -1559,7 +1565,7 @@ def _refresh_payroll(out: Path, as_of: date) -> None:
     # Every act a figure cites is opened and its own wording found in it, so a
     # mistyped amount stops here and not on the page.
     verified = {}
-    cited = cited_provisions(entry, as_of)
+    cited = cited_provisions(entry, as_of) + cited_acts(as_of)
     for cite in cited + (cited_provisions(following, as_of) if following else []):
         click.echo(f"  checking {cite['provision']} against ДВ...")
         verified[cite["dv_material_id"]] = from_dv(
@@ -1574,6 +1580,7 @@ def _refresh_payroll(out: Path, as_of: date) -> None:
 
     try:
         payload = build_payroll_payload(as_of, tzpb=tzpb, next_tzpb=next_tzpb, verified=verified)
+        benefits = build_benefits_payload(as_of, verified=verified)
     except ValueError as e:
         # The appendix parsed and no longer carries a division the section map
         # names: the same changed upstream as a failed parse, so the same code.
@@ -1581,10 +1588,12 @@ def _refresh_payroll(out: Path, as_of: date) -> None:
         sys.exit(2)
     try:
         validate_payroll(payload)
+        validate_benefits(benefits, payload)
     except ValidationError as e:
         click.echo(f"GATE FAILED: {e}", err=True)
         sys.exit(3)
     write_payload(payload, target_dir=out, filename=PAYROLL_FILE)
+    write_payload(benefits, target_dir=out, filename=BENEFITS_FILE)
     r = payload["employee_contrib_rates"]["total"]
     wa = payload["work_accident"]
     click.echo(
@@ -1595,6 +1604,13 @@ def _refresh_payroll(out: Path, as_of: date) -> None:
         f"€{payload['max_insurable_income_eur']:.2f}, min wage "
         f"€{payload['min_wage_gross_eur']:.2f}, effective "
         f"{payload['effective_year']})"
+    )
+    out_of_work = benefits["unemployment"]
+    click.echo(
+        f"OK: wrote {BENEFITS_FILE} (unemployment €{out_of_work['day_min_eur']:.2f}–"
+        f"{out_of_work['day_max_eur']:.2f} a day, child to two "
+        f"€{benefits['maternity']['child_care_month_eur']:.2f} a month, to "
+        f"{benefits['effective_to']})"
     )
 
 

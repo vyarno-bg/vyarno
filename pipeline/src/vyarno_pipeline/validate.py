@@ -1862,6 +1862,112 @@ def validate_payroll(payload: dict) -> None:
 
 
 # ---------------------------------------------------------------------------
+# The benefits payload — a year's amounts, and the months an average reaches
+# ---------------------------------------------------------------------------
+
+
+def _validate_benefits_block(block: dict, where: str) -> None:
+    """The gate on one year's rules and amounts, `next` included."""
+    cite = block.get("amounts_source") or {}
+    if not cite.get("source_url"):
+        raise ValidationError(
+            f"{where}: the year's amounts cite ДВ бр. {cite.get('gazette_issue')} and "
+            f"carry no link, so this run did not open the act they are printed in."
+        )
+    if not block["effective_from"] <= block["effective_to"]:
+        raise ValidationError(
+            f"{where}: in force from {block['effective_from']} to {block['effective_to']}. "
+            f"The page reads the end to know when the amounts are last year's."
+        )
+    out_of_work = block["unemployment"]
+    lowest, highest = out_of_work["day_min_eur"], out_of_work["day_max_eur"]
+    if not 0 < lowest < highest:
+        raise ValidationError(
+            f"{where}: unemployment pays between {lowest} and {highest} € a day. The two "
+            f"limits of чл. 11 are exchanged, or one was not transcribed."
+        )
+    if not block["maternity"]["child_care_month_eur"] > highest:
+        raise ValidationError(
+            f"{where}: {block['maternity']['child_care_month_eur']} € for a month of "
+            f"childcare is under one day of unemployment benefit, so чл. 11 and чл. 12 "
+            f"are in each other's place."
+        )
+    for case in ("sick", "maternity", "unemployment"):
+        for key, value in block[case].items():
+            if key.endswith("rate") and not 0 < value < 1:
+                raise ValidationError(f"{where}: {case}.{key} is {value}, not a share of pay.")
+    bands = out_of_work["duration"]
+    ends = [b["up_to_years"] for b in bands]
+    lengths = [b["months"] for b in bands]
+    closed = ends[:-1]
+    if ends[-1] is not None or None in closed or closed != sorted(set(closed)):
+        raise ValidationError(
+            f"{where}: the bands of чл. 54в end at {ends}. They rise and the last is open, "
+            f"or some length of service reads no band or two."
+        )
+    if lengths != sorted(set(lengths)):
+        raise ValidationError(f"{where}: чл. 54в pays longer for longer service, not {lengths}.")
+
+
+def validate_benefits(payload: dict, payroll: dict) -> None:
+    """Gate `payroll_benefits.json` before it is written.
+
+    Three things only this file can get wrong. The four amounts are typed from
+    one act, so their order is checked against each other. The average reaches
+    24 months back from any month a reader may open the page in, the January
+    after a late refresh included, so every one of those months needs its
+    working days and a ceiling: one missing divides by too little and pays too
+    much. And the page reads this beside `payroll.json`, so the pay step in
+    force must be the parameter set that file publishes.
+    """
+    _validate_benefits_block(payload, "benefits")
+
+    as_of = date.fromisoformat(payload["as_of"])
+    days, steps = payload["working_days_by_month"], payload["pay_steps"]
+    starts = [s["from"] for s in steps]
+    if starts != sorted(set(starts)):
+        raise ValidationError(f"benefits: pay steps begin {starts}, not in order.")
+    longest = max(payload[case]["average_months"] for case in ("sick", "maternity", "unemployment"))
+    now = as_of.year * 12 + as_of.month - 1
+    for index in range(now - longest, now + 2):
+        month = f"{index // 12}-{index % 12 + 1:02d}"
+        if month < starts[0]:
+            raise ValidationError(f"benefits: no ceiling on insurable income for {month}.")
+        if not 15 <= days.get(month, 0) <= 23:
+            raise ValidationError(
+                f"benefits: {month} has {days.get(month)} working days. A month has between "
+                f"15 and 23, whatever its holidays."
+            )
+
+    in_force = [s for s in steps if s["from"] <= payload["as_of"][:7]][-1]
+    ours = (
+        in_force["max_insurable_income_eur"],
+        in_force["employee_rate"],
+        in_force["income_tax_rate"],
+    )
+    theirs = (
+        payroll["max_insurable_income_eur"],
+        payroll["employee_contrib_rates"]["total"],
+        payroll["income_tax_rate"],
+    )
+    if ours != theirs:
+        raise ValidationError(
+            f"benefits: pay is averaged under ceiling, share and tax {ours}, and "
+            f"payroll.json publishes {theirs}. One table feeds both."
+        )
+
+    following = payload.get("next")
+    if following is None:
+        return
+    _validate_benefits_block(following, "benefits.next")
+    if not payload["as_of"] < following["effective_from"]:
+        raise ValidationError(
+            f"benefits.next: in force from {following['effective_from']}, not after this "
+            f"payload's own as_of {payload['as_of']}."
+        )
+
+
+# ---------------------------------------------------------------------------
 # The unemployment payload — the series and the publisher's own marks on it
 # ---------------------------------------------------------------------------
 

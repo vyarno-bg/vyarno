@@ -134,7 +134,7 @@ flowchart LR
     C["connectors"] --> T["transform"] --> G{"validation<br/>gates"}
   end
 
-  J["data/published/*.json<br/>15 payloads, committed"]
+  J["data/published/*.json<br/>16 payloads, committed"]
   S["site/ · Vite + Svelte 5<br/>static build"]
   U["the reader's browser<br/>all personal figures stay here"]
 
@@ -203,7 +203,7 @@ threshold, on purpose.
 | Path | What |
 |---|---|
 | `docs/` | **[Start here](./docs/README.md)** — the engineer entry point: architecture, data sources, math, validation gates, local dev, site structure, and which suite a test belongs in |
-| `pipeline/` | Python 3.11 ingest from Eurostat / БНБ / ЕЦБ / имот.bg / НСИ, plus dated payroll-law and mortgage-limit tables, behind validation gates. CLI: `vyarno-pipeline refresh --source <name>`. Writes fifteen JSONs to `data/published/` |
+| `pipeline/` | Python 3.11 ingest from Eurostat / БНБ / ЕЦБ / имот.bg / НСИ, plus dated payroll-law and mortgage-limit tables, behind validation gates. CLI: `vyarno-pipeline refresh --source <name>`. Writes sixteen JSONs to `data/published/` |
 | `data/published/` | Versioned JSONs produced by the pipeline. Committed. The site reads these at runtime and never hits an upstream API. **These figures are not ours to license — see [Licence](#licence)** |
 | `site/` | Vite 8 + Svelte 5. Thirteen routes in both languages — the calculator, `/how/`, `/market/` with a page per city, `/credit/`, `/salary/`, `/sdelka/`, `/ceni/`, `/evropa/`, `/legal/`, `/support/`, `/vsichko/`, `/kalendar/`, `/posetiteli/` — plus a 404. Builds to a static directory |
 | `.github/workflows/ci.yml` | Both test suites and the production build, on every push to every branch and on every pull request. Does not refresh data |
@@ -228,7 +228,7 @@ cd pipeline && source .venv/bin/activate
 vyarno-pipeline refresh --source all --out ../data/published
 ```
 
-That writes the fifteen JSONs and commits nothing — the diff is the review, and
+That writes the sixteen JSONs and commits nothing — the diff is the review, and
 a payload nobody looked at is a number nobody checked. Each `--source` runs
 alone; `vyarno-pipeline refresh --help` lists them. In this repository they are
 started by a release watcher rather than by a person: `.github/workflows/
