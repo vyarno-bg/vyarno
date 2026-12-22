@@ -61,6 +61,7 @@
     fastestRisingDivision,
     heaviestDivision,
   } from "./lib/view/basket.js";
+  import { labelFrom } from "./lib/view/payroll.js";
   import { groupQuery } from "./lib/view/prices.js";
   import { monthsSplit as monthsAreSplit } from "./lib/view/results.js";
   import {
@@ -121,6 +122,8 @@
 
   const fmt = (x, d = 1) => number(x, d, $lang);
   const money = (x, d = 0) => euro(x, $lang, d);
+  /** An amount a law sets: to the cent where it has cents, bare where it has none. */
+  const moneyExact = (x) => money(x, Number.isInteger(x) ? 0 : 2);
 
   // Whether Eurostat's flash has the all-items rate a month ahead of the
   // divisions. §инфлацията prints both figures and then explains the gap
@@ -576,26 +579,19 @@
      district page the median was taken across. -->
 
 {#snippet ours(check = "", note = null)}
-  <!-- A list of one gets no number, `/market/`'s rule: «провери 1» announces a
-       second link that is not there. -->
-  {@const checks = [check].flat().filter(Boolean)}
   <p class="ours">
     <span class="l-bg">
       {#if note}{note.bg}{:else}{COPY.oursNote.bg}{/if}
-      {#each checks as url, i (url)}
-        <a href={httpUrl(url)} target="_blank" rel="noopener">
-          провери{checks.length > 1 ? `\u00a0${i + 1}` : ""}
-        </a>&nbsp;
-      {/each}
+      {#if check}
+        <a href={httpUrl(check)} target="_blank" rel="noopener">провери</a>&nbsp;
+      {/if}
       <a href="/legal/#sources">{COPY.oursMoreK.bg} →</a>
     </span>
     <span class="l-en">
       {#if note}{note.en}{:else}{COPY.oursNote.en}{/if}
-      {#each checks as url, i (url)}
-        <a href={httpUrl(url)} target="_blank" rel="noopener">
-          check{checks.length > 1 ? `\u00a0${i + 1}` : ""}
-        </a>&nbsp;
-      {/each}
+      {#if check}
+        <a href={httpUrl(check)} target="_blank" rel="noopener">check</a>&nbsp;
+      {/if}
       <a href="{langHref('/legal/', 'en')}#sources">{COPY.oursMoreK.en} →</a>
     </span>
   </p>
@@ -743,9 +739,11 @@
       )}
     {/if}
     {#if first.minWage}
+      <!-- Its first day is on the tile: the row has no other word of it, and
+           nobody is owed this wage before then. -->
       {@render stat(
-        money(first.minWage.value, 2),
-        COPY.howKMinWage,
+        moneyExact(first.minWage.value),
+        labelFrom(COPY.howKMinWage, calc.payrollNote),
         COPY.howSrcDv,
         first.minWage.sourceUrl || DV_URL,
         dvIssue(first.minWage.gazette, first.minWage.year)
@@ -765,13 +763,61 @@
   </div>
   <!-- «От еврото насам» is a time, never a cause, and the tile has no room to
        say so; the line under the row is the nearest place that does. -->
+  {#if first.sinceEuro}
+    <p class="ours">
+      <span class="l-bg">{COPY.howSinceEuroCause.bg}</span>
+      <span class="l-en">{COPY.howSinceEuroCause.en}</span>
+    </p>
+  {/if}
+  <!-- The two tiles of ours, each by what it is worked from. -->
   {#if first.sinceEuro || first.medianNet}
-    {@render ours(
-      [first.sinceEuro?.apiUrl, first.medianNet?.shapeUrl, first.medianNet?.sourceUrl],
-      first.sinceEuro
-        ? both((l) => `${COPY.howOursTiles[l]} ${COPY.howSinceEuroCause[l]}`)
-        : COPY.howOursTiles
-    )}
+    <details class="method" id="tiles-how">
+      {@render summary(COPY.howMoreTiles)}
+      <p>
+        <span class="l-bg">
+          Под всяко число пише кой го е публикувал и за кога. „Наша сметка“ значи, че числото сме го
+          сметнали ние от публикуваните.
+          {#if first.sinceEuro}
+            Цените от еврото насам са от
+            <a href={httpUrl(first.sinceEuro.apiUrl)} target="_blank" rel="noopener">
+              индекса на цените на Евростат
+            </a>, последният месец спрямо {periodLong(first.sinceEuro.from, "bg")}
+          {/if}
+          {#if first.medianNet}
+            Човекът по средата е от
+            <a href={httpUrl(first.medianNet.shapeUrl)} target="_blank" rel="noopener">
+              изследването на Евростат за заплатите
+            </a>
+            и от
+            <a href={httpUrl(first.medianNet.sourceUrl)} target="_blank" rel="noopener">
+              средната заплата на НСИ
+            </a>.
+          {/if}
+          <a href="/legal/#sources">{COPY.oursMoreK.bg} →</a>
+        </span>
+        <span class="l-en">
+          Each figure says who published it and for when. “Our arithmetic” means we worked it out
+          from the published ones.
+          {#if first.sinceEuro}
+            Prices since the euro come from
+            <a href={httpUrl(first.sinceEuro.apiUrl)} target="_blank" rel="noopener">
+              Eurostat's price index
+            </a>, the latest month against {periodLong(first.sinceEuro.from, "en")}.
+          {/if}
+          {#if first.medianNet}
+            The person in the middle comes from
+            <a href={httpUrl(first.medianNet.shapeUrl)} target="_blank" rel="noopener">
+              Eurostat's pay survey
+            </a>
+            and
+            <a href={httpUrl(first.medianNet.sourceUrl)} target="_blank" rel="noopener">
+              NSI's average wage
+            </a>.
+          {/if}
+          <a href="{langHref('/legal/', 'en')}#sources">{COPY.oursMoreK.en} →</a>
+        </span>
+      </p>
+    </details>
   {/if}
 
   <!--
@@ -1270,6 +1316,8 @@
             when(calc.payLadderRows.anchorPeriod, wagesArePreliminary)
           )}
         </p>
+        <!-- The row is after tax and its first person is on the minimum wage. -->
+        <PayrollNote note={calc.payrollNote} />
       {/if}
     </div>
 
@@ -1586,7 +1634,7 @@
             acts.ceiling.when
           )}
           {@render stat(
-            money(calc.systemWedge.minWageGross, 2),
+            moneyExact(calc.systemWedge.minWageGross),
             COPY.howKMinWage,
             COPY.howSrcDv,
             acts.minWage.url,
@@ -1953,7 +2001,7 @@
           {@render stat(
             `${fmt(calc.mortgageRateData.pct, 2)}%`,
             COPY.howKAar,
-            COPY.srcEcbMir,
+            COPY.mktSrcEcb,
             calc.data.mortgage.new_business?.source_url,
             when(calc.mortgageRateData.refPeriod)
           )}
@@ -2479,18 +2527,17 @@
     border: 1.5px dashed var(--muted);
   }
 
-  /* The disclosure that a figure is ours, in the erode accent the app already
-     uses for "this one costs you something to believe". */
+  /* Small print: whose figure it is, or what it does not say. No bar and no
+     colour, because either one reads as a warning and nothing is wrong. */
   .ours {
     margin-top: 14px;
-    padding-left: 10px;
-    border-left: 2px solid var(--erode);
     font-size: var(--fs-small);
     max-width: 46rem;
   }
 
   .cap a,
   .ours a,
+  #tiles-how a,
   .tool a,
   .onward a {
     color: var(--real-ink);
@@ -2499,6 +2546,7 @@
   }
   .cap a:hover,
   .ours a:hover,
+  #tiles-how a:hover,
   .tool a:hover,
   .onward a:hover {
     border-bottom-color: var(--real);

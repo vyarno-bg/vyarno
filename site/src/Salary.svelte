@@ -358,16 +358,17 @@
               <!-- The served page has nothing to switch with. -->
               {#if !prerender}
                 <div class="seg years" role="group" aria-label={t(COPY.salRulesK, $lang)}>
-                  <button
-                    class="segbtn"
-                    aria-pressed={!oldRules}
-                    onclick={() => (oldRules = false)}
-                  >
-                    {yearText(rules.years.next)}
-                  </button>
-                  <button class="segbtn" aria-pressed={oldRules} onclick={() => (oldRules = true)}>
-                    {yearText(rules.years.now)}
-                  </button>
+                  {#each [false, true] as old (old)}
+                    {@const year = yearText(old ? rules.years.now : rules.years.next)}
+                    <button
+                      class="segbtn"
+                      aria-label={t(COPY.salRulesYear, $lang, { year })}
+                      aria-pressed={oldRules === old}
+                      onclick={() => (oldRules = old)}
+                    >
+                      {year}
+                    </button>
+                  {/each}
                 </div>
               {/if}
             </div>

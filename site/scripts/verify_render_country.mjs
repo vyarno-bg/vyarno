@@ -13,6 +13,8 @@ import assert from "node:assert/strict";
 import { COPY } from "./render-dist.mjs";
 import { READY, shutdown, skip, withApp } from "./render-harness.mjs";
 import { chartsRead, filesOffered } from "./render-figures.mjs";
+import { dateLong } from "../src/lib/format.js";
+import { countryFirstScreen } from "../src/lib/view/country.js";
 import { priceGroups, priceRows, startGroup } from "../src/lib/view/prices.js";
 import { payrollToday, published } from "./published-payload.mjs";
 
@@ -599,7 +601,8 @@ test("each payroll figure is cited to the act that prints it", { skip }, async (
       const cites = (link, act, what) => {
         assert.equal(link?.href, act.source_url, `${what} links another document`);
         const [year, month, day] = act.gazette_date.split("-");
-        const date = lang === "bg" ? `${day}\\.${month}\\.${year}` : `${Number(day)} \\w+ ${year}`;
+        const date =
+          lang === "bg" ? `${Number(day)}\\.${month}\\.${year}` : `${Number(day)} \\w+ ${year}`;
         assert.match(
           link.line,
           new RegExp(`(бр\\.|issue)\\s*${act.gazette_issue}\\D+${date}`),
@@ -623,9 +626,10 @@ test("each payroll figure is cited to the act that prints it", { skip }, async (
         if (act) cites(link, act, `«${tiles[i].label}»`);
         else statute(link, COPY.howSrcContrib, `«${tiles[i].label}»`);
       }
-      // The same minimum wage is one of the six at the top.
-      const top = (await read("main.how .tiles .stat")).filter(
-        (t) => t.label === COPY.howKMinWage[lang]
+      // The same minimum wage is one of the six at the top, where the day it
+      // starts may follow its name.
+      const top = (await read("main.how .tiles .stat")).filter((t) =>
+        t.label.startsWith(COPY.howKMinWage[lang])
       );
       assert.equal(top.length, 1, "the minimum wage is not at the top of the page");
       cites(top[0].links[0], acts.howKMinWage, "the minimum wage at the top");
@@ -645,6 +649,95 @@ test("each payroll figure is cited to the act that prints it", { skip }, async (
     }, path);
   }
 });
+
+test("a minimum wage nobody is owed yet says its first day, until it comes", { skip }, async () => {
+  // For two weeks in December the pages count under the printed rules of the
+  // next year, and a bare «660 €» is then next year's wage read as this one's.
+  const { next: _next, ...now } = published("payroll");
+  const from = `${now.effective_year + 1}-01-01`;
+  const next = { ...now, effective_year: now.effective_year + 1, effective_from: from };
+  const eve = `${now.effective_year}-12-31T21:30:00Z`;
+  const day = `${now.effective_year}-12-31T22:30:00Z`;
+  for (const [path, lang, clock, wage, value, ahead] of [
+    ["/how/", "bg", eve, 777, "777 €", true],
+    ["/en/how/", "en", eve, 777.5, "€777.50", true],
+    ["/how/", "bg", day, 777.5, "777,50 €", false],
+  ]) {
+    const body = JSON.stringify({
+      ...now,
+      scheduled_changes: [],
+      next: { ...next, min_wage_gross_eur: wage },
+    });
+    const said = (s) => s.replace(/\s+/g, " ").trim();
+    const first = said(dateLong(from, lang));
+    await withApp(
+      async (page, errors) => {
+        const tile = page.locator(".tiles .stat").nth(4);
+        assert.equal(
+          said(await tile.locator(".sl").innerText()).includes(first),
+          ahead,
+          `${clock}: the tile's label`
+        );
+        assert.ok(said(await tile.innerText()).startsWith(value), said(await tile.innerText()));
+        // The row of ten is after tax and starts at that wage, so it says so too.
+        const under = page.locator("#ladder .show .payroll-note");
+        assert.equal(await under.count(), ahead ? 1 : 0, `${clock}: under the row of ten`);
+        if (ahead) assert.ok(said(await under.innerText()).includes(first));
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      path,
+      {},
+      async (page) => {
+        await page.clock.setFixedTime(new Date(clock));
+        await page.route("**/data/published/payroll.json", (route) =>
+          route.fulfill({ contentType: "application/json", body })
+        );
+      }
+    );
+  }
+});
+
+test(
+  "a link to a source says what it opens, and small print is not a warning",
+  { skip },
+  async () => {
+    // Three documents under «провери 1», «2» and «3» are three with one name.
+    // What the two tiles of ours are worked from is a link each (P3).
+    const { sinceEuro, medianNet } = countryFirstScreen({
+      hicpHeadline: published("hicp_headline"),
+      sectorSalary: published("sector_salary"),
+      salaryDist: published("salary_dist"),
+      payroll: payrollToday(),
+    });
+    const inputs = [sinceEuro.apiUrl, medianNet.shapeUrl, medianNet.sourceUrl].sort();
+    for (const path of ["/how/", "/en/how/"]) {
+      await withApp(async (page, errors) => {
+        await openNotes(page);
+        const seen = await page.evaluate(() => ({
+          links: [...document.querySelectorAll('main.how a[href^="http"]')]
+            .filter((a) => a.checkVisibility())
+            .map((a) => a.innerText.replace(/\s+/g, " ").trim()),
+          ours: [...document.querySelectorAll('#tiles-how a[href^="http"]')]
+            .filter((a) => a.checkVisibility())
+            .map((a) => a.getAttribute("href")),
+          barred: [...document.querySelectorAll("main.how .ours")].filter(
+            (p) => getComputedStyle(p).borderLeftWidth !== "0px"
+          ).length,
+        }));
+        assert.deepEqual(
+          seen.links.filter(
+            (said) => /^(провери|check)?\s*\d+$/.test(said) || /\bMIR\b/.test(said)
+          ),
+          [],
+          `${path}: links told apart by a number, or by a dataset's code`
+        );
+        assert.deepEqual(seen.ours.sort(), inputs, `${path}: what our tiles are worked from`);
+        assert.equal(seen.barred, 0, `${path}: small print drawn as a warning`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      }, path);
+    }
+  }
+);
 
 test("the country page answers in the reader's language, both ways", { skip }, async () => {
   // Both languages ship in the DOM at once and one is hidden by CSS, which is
