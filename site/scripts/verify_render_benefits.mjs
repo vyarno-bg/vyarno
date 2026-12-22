@@ -254,16 +254,23 @@ test(
   "the answer is on the screen the page opens on, before the finer questions",
   { skip },
   async () => {
-    for (const [width, height] of [
-      [360, 740],
-      [390, 844],
-      [1440, 900],
+    for (const [width, height, lang] of [
+      [360, 740, "bg"],
+      [360, 740, "en"],
+      [390, 844, "bg"],
+      [390, 844, "en"],
+      [1440, 900, "bg"],
+      [1440, 900, "en"],
     ]) {
       await withApp(
         async (page) => {
           for (const kind of CASES) {
             await pick(page, kind);
-            const box = await page.evaluate(() => {
+            const box = await page.evaluate(async () => {
+              // The tab bar leaves while a box is typed in and slides back after:
+              // caught on its way, it covers less than it does a moment later.
+              await document.fonts.ready;
+              await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
               const at = (sel) => document.querySelector(sel).getBoundingClientRect();
               const bar = [...document.querySelectorAll("nav")]
                 .map((nav) => nav.getBoundingClientRect())
@@ -277,7 +284,7 @@ test(
                 wide: document.documentElement.scrollWidth - innerWidth,
               };
             });
-            const where = `${kind} at ${width}`;
+            const where = `${lang}, ${kind} at ${width}`;
             assert.ok(box.figures <= box.fold, `${where}: the answer is under the fold`);
             assert.equal(box.wide <= 0, true, `${where}: the page scrolls sideways`);
             if (width < 800) {
@@ -300,7 +307,7 @@ test(
             }
           }
         },
-        ROUTE.bg,
+        ROUTE[lang],
         { viewport: { width, height } }
       );
     }
