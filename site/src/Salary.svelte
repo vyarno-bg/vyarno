@@ -84,7 +84,7 @@
     notice = dataNotice({ age: dataAge(data, payloadsFor("salary")), ready: true });
   });
 
-  // Gross first: the contract figure is the one a reader has on paper.
+  // Opens on gross: the contract figure is the one a reader has on paper.
   let basis = $state("gross");
   let typed = $state("");
   const amount = $derived(parseAmount(typed));
@@ -310,6 +310,12 @@
               <span class="l-en">{COPY.salField.en}</span>
             </label>
             <div class="seg basis" role="group" aria-label={t(COPY.basisGroup, $lang)}>
+              <!-- In the order every page has them, whichever is on. -->
+              <button class="segbtn" aria-pressed={basis === "net"} onclick={() => setBasis("net")}>
+                <span class="l-bg">{COPY.salBasisNet.bg}</span><span class="l-en">
+                  {COPY.salBasisNet.en}
+                </span>
+              </button>
               <button
                 class="segbtn"
                 aria-pressed={basis === "gross"}
@@ -317,11 +323,6 @@
               >
                 <span class="l-bg">{COPY.basisGross.bg}</span><span class="l-en">
                   {COPY.basisGross.en}
-                </span>
-              </button>
-              <button class="segbtn" aria-pressed={basis === "net"} onclick={() => setBasis("net")}>
-                <span class="l-bg">{COPY.salBasisNet.bg}</span><span class="l-en">
-                  {COPY.salBasisNet.en}
                 </span>
               </button>
             </div>

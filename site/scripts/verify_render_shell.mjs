@@ -1134,6 +1134,9 @@ test("a pay typed once is read wherever a pay is asked for", { skip }, async () 
     const says = async (box, amount, side) => {
       assert.equal(await page.locator(box).inputValue(), amount, `${box} asks again`);
       assert.match(await pressed().first().innerText(), side, `${box} reads it on the other side`);
+      // A thumb that learnt the switch on one page taps the same place on the next.
+      const sides = await page.locator(".seg", { hasText: "бруто" }).first().innerText();
+      assert.deepEqual(sides.split(/\s*\n\s*/), ["на ръка", "бруто"], `${box}: another order`);
     };
 
     // Typed with no tick, it stays where it was typed.
