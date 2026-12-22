@@ -105,18 +105,18 @@ function builtData(name, file, exported, build) {
 }
 
 /**
- * `src/theme-first.js` in every page's head, ahead of the stylesheet. A file and
+ * `src/head-first.js` in every page's head, ahead of the stylesheet. A file and
  * not a line of the page, since the CSP admits no inline script; a plain script
  * and not a module, since a module waits until the page has been drawn.
  */
-function themeFirst() {
+function headFirst() {
   let file;
   return {
-    name: "vyarno-theme-first",
+    name: "vyarno-head-first",
     apply: "build",
     buildStart() {
-      const source = readFileSync(resolve(__dirname, "src/theme-first.js"), "utf8");
-      file = this.emitFile({ type: "asset", name: "theme.js", source });
+      const source = readFileSync(resolve(__dirname, "src/head-first.js"), "utf8");
+      file = this.emitFile({ type: "asset", name: "first.js", source });
     },
     generateBundle() {
       file = this.getFileName(file);
@@ -136,7 +136,7 @@ export default defineConfig({
   plugins: [
     svelte(),
     copyPerModule(),
-    themeFirst(),
+    headFirst(),
     dataMiddleware(),
     cityPagesInDev(),
     // `/kalendar/`'s rows, and the home `/credit/`'s worked example buys.

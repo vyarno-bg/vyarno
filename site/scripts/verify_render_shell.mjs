@@ -2508,6 +2508,55 @@ test("a page that cannot be drawn over leaves the served one standing", { skip }
   }, "/legal/");
 });
 
+test("a page whose files are not there yet asks for itself again, once", { skip }, async () => {
+  // Around a release a page can be of one build and its files of another. What
+  // is missing is the calculator or its style, and both are there on the next
+  // try.
+  await withApp(async (page) => {
+    const url = new URL("/credit/", page.url()).href;
+    const open = async (files, times) => {
+      await page.unrouteAll();
+      let opened = 0;
+      let missed = 0;
+      await page.route(files, (route) =>
+        missed++ < times ? route.fulfill({ status: 404, body: "" }) : route.continue()
+      );
+      const count = (frame) => frame === page.mainFrame() && opened++;
+      page.on("framenavigated", count);
+      await page.goto(url, { waitUntil: "domcontentloaded" });
+      return { opened: () => opened, done: () => page.off("framenavigated", count) };
+    };
+    const live = () => page.waitForSelector("#app[data-live]", { state: "attached" });
+
+    const script = await open("**/assets/credit-main-*.js", 1);
+    await live();
+    assert.equal(script.opened(), 2, "the calculator was missing and the page stayed as it was");
+    script.done();
+
+    const style = await open("**/assets/card-*.css", 1);
+    await page.waitForEvent("framenavigated");
+    await live();
+    assert.equal(style.opened(), 2, "a page without its style stayed as it was");
+    style.done();
+
+    // A file that never comes, as with a blocker: no going round and round.
+    const never = await open("**/assets/credit-main-*.js", Infinity);
+    await page.waitForEvent("framenavigated");
+    await page.waitForTimeout(3000);
+    assert.equal(never.opened(), 2, "a page that will not come was asked for again and again");
+    assert.match(await page.locator("#app").innerText(), /€/);
+    never.done();
+
+    // With the line down as well, the page already here beats the browser's
+    // own error in its place.
+    const down = await open("**/assets/credit-main-*.js", Infinity);
+    await page.route(url, (route) => route.abort());
+    await page.waitForTimeout(3000);
+    assert.equal(down.opened(), 1, "a reader who went offline lost the page they had");
+    assert.match(await page.locator("#app").innerText(), /€/);
+  }, "/legal/");
+});
+
 test("a city's page without its prices keeps the served ones", { skip }, async () => {
   // Drawn without the file it said there is no such city, over a page that had
   // the city's figures and the day they are from.
