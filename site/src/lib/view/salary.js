@@ -541,7 +541,6 @@ export function salarySplit(slip, months = 1) {
     netOf100: [Math.round(e.netShareLowPct), Math.round(e.netShareHighPct)],
     labourCost: m(e.labourCostLow),
     labourCostHigh: m(e.labourCostHigh),
-    employerHigh: m(round2(e.social + e.accidentHigh)),
     accidentMinPct: e.accidentMinPct,
     accidentMaxPct: e.accidentMaxPct,
     parts: parts.map((p, i) => ({ key: p.key, amount: m(p.amount), sharePct: shares[i] })),

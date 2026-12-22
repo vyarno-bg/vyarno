@@ -659,11 +659,12 @@
             </tr>
             {#if slip}
               <tr class="sum">
-                <th scope="row">{t(COPY.salLabourCost, $lang)}</th>
+                <th scope="row">
+                  {t(COPY.salLabourCost, $lang)}
+                  {@render upTo(slip.employer.labourCostLow, slip.employer.labourCostHigh, "aside")}
+                </th>
                 <td class="num"></td>
-                <td class="num wrap">
-                  {range(slip.employer.labourCostLow, slip.employer.labourCostHigh, cents)}
-                </td>
+                <td class="num">{cents(slip.employer.labourCostLow)}</td>
               </tr>
               <tr class="mark">
                 <th scope="row">{t(COPY.salNetShare, $lang)}</th>
@@ -688,7 +689,7 @@
             {#if rates.cites.workAccident}
               Вноската за злополуки е по {rates.cites.workAccident.provision}: от
               {pct2(rates.workAccident.minPct, "bg")} до {pct2(rates.workAccident.maxPct, "bg")} според
-              дейността на фирмата. Затова сумите с нея са от-до.
+              дейността на фирмата. Общата сума е с по-ниската.
             {/if}
           </span>
           <span class="l-en">
@@ -696,7 +697,7 @@
             {#if rates.cites.workAccident}
               The one for accidents is set in {rates.cites.workAccident.provision}: from
               {pct2(rates.workAccident.minPct, "en")} to {pct2(rates.workAccident.maxPct, "en")}
-              depending on what the firm does. That is why the sums with it are a range.
+              depending on what the firm does. The total is with the lower one.
             {/if}
           </span>
         </p>
@@ -839,10 +840,17 @@
   {/if}
 {/snippet}
 
+<!-- The cost of the job at ТЗПБ's dear end, beside the one the parts add up to. -->
+{#snippet upTo(low, high, kind)}
+  {#if high > low}
+    <span class={kind}>{t(COPY.salPartUpTo, $lang, { high: cents(high) })}</span>
+  {/if}
+{/snippet}
+
 <!--
   The cost of the job as one bar and the sum under it: what is taken home, then
   the three things that are not. Drawn at ТЗПБ's cheap end with the dear end
-  beside the figure it moves (`view/salary.js#salarySplit`), and the bar's
+  beside the total (`view/salary.js#salarySplit`), and the bar's
   label says every amount and share for a reader who cannot see it.
 -->
 {#snippet costBar(sp)}
@@ -882,17 +890,15 @@
           <span class="kv">{cents(x.amount, l)}</span>
           <span class="kl">
             {t(PART_LABEL[x.key], l)}
-            {#if x.key === "employer" && sp.employerHigh > x.amount}
-              <span class="upto">
-                {t(COPY.salPartUpTo, l, { high: cents(sp.employerHigh, l) })}
-              </span>
-            {/if}
           </span>
         </li>
       {/each}
       <li class="whole">
         <span class="kv">{cents(sp.labourCost, l)}</span>
-        <span class="kl">{t(COPY.salPartTotal, l)}</span>
+        <span class="kl">
+          {t(COPY.salPartTotal, l)}
+          {@render upTo(sp.labourCost, sp.labourCostHigh, "upto")}
+        </span>
       </li>
     </ul>
   </figure>
