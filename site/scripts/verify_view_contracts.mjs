@@ -10,7 +10,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contractAnswers, contractRules } from "../src/lib/view/contracts.js";
+import { contractAnswers, contractReceipt, contractRules } from "../src/lib/view/contracts.js";
 import { bgLabourCost } from "../src/lib/mirror.js";
 import { published } from "./published-payload.mjs";
 
@@ -47,7 +47,7 @@ test("three answers come from one cost, and the salary is a span", () => {
     assert.ok(Math.abs(back.net - side.onHand) < 0.005);
   }
   assert.ok(a.salary.low.onHand < a.salary.high.onHand);
-  assert.equal(a.self.fee, 1500);
+  assert.equal(a.self.gross, 1500);
   assert.ok(a.selfWithSickness.onHand < a.self.onHand);
   assert.equal(contractAnswers(0, law), null);
   assert.equal(contractAnswers(null, law), null);
@@ -67,4 +67,19 @@ test("an amount under a line the act draws is answered with the line", () => {
   assert.equal(contractAnswers(1500, law).self.atMinimum, false);
   const { owed } = contractAnswers(100, law).self;
   assert.ok(Math.abs(owed - law.fee.selfMin * law.fee.selfRate) < 1e-9);
+});
+
+test("each receipt adds up to the cent it prints, from what is paid to what is kept", () => {
+  const law = on(RULES.next?.effective_from ?? "");
+  const cent = (x) => Math.round(100 * x);
+  for (const cost of [1000, 1234.56, 1500, 2999.99, 7000]) {
+    const a = contractAnswers(cost, law);
+    for (const one of [a.salary.high, a.civil, a.self]) {
+      const r = contractReceipt(cost, one);
+      assert.equal(cent(r.payer) + cent(r.gross), cent(r.paid));
+      assert.equal(cent(r.own) + cent(r.tax) + cent(r.keep), cent(r.gross));
+      assert.ok(Math.abs(r.keep - one.onHand) < 0.015, `${r.keep} against ${one.onHand}`);
+    }
+    assert.equal(contractReceipt(cost, a.self).payer, 0);
+  }
 });

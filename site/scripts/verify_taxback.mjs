@@ -86,13 +86,13 @@ test("a civil contract splits its contributions and counts a quarter as expenses
   // 1 500 / (1 + 0,75 × 15,82%) = 1 340,90 fee; 1 005,68 after expenses;
   // 11,98% of that is 120,48; tax a tenth of 885,20 is 88,52.
   const at = civil(1500, FEE, PAY);
-  near(at.fee, 1340.9);
+  near(at.gross, 1340.9);
   near(at.contributions, 120.48);
   near(at.tax, 88.52);
   near(at.onHand, 1131.9);
   for (const cost of [1000, 1500, 3579, 3580, 5000]) {
-    const { fee, insuredOn } = civil(cost, FEE, PAY);
-    near(fee + FEE.civilPayerRate * insuredOn, cost, `${cost}`);
+    const { gross, insuredOn } = civil(cost, FEE, PAY);
+    near(gross + FEE.civilPayerRate * insuredOn, cost, `${cost}`);
     assert.ok(insuredOn <= PAY.maxInsurable + 1e-9);
   }
   // КСО чл. 4, ал. 3, т. 5: a minimum wage AFTER expenses, so 880 € of fee.

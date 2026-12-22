@@ -12,6 +12,7 @@
  */
 import { bgLabourCost, payrollParams } from "../mirror.js";
 import { civil, civilFloor, employed, selfEmployed } from "../contracts.js";
+import { toCent } from "../taxback.js";
 import { payrollNotice, payrollShown } from "./payroll.js";
 
 /** The page opens on a round sum, which states no claim about what work pays. */
@@ -69,4 +70,13 @@ export function contractAnswers(cost, law) {
         : { owed: own.contributions },
     selfWithSickness: selfEmployed(cost, fee, params, { sickness: true }),
   };
+}
+
+/**
+ * One contract's amount line by line. Each line is rounded and the last is what
+ * the others leave, so the column adds up to the cent it prints.
+ */
+export function contractReceipt(cost, one) {
+  const [paid, gross, own, tax] = [cost, one.gross, one.contributions, one.tax].map(toCent);
+  return { paid, payer: toCent(paid - gross), gross, own, tax, keep: toCent(gross - own - tax) };
 }

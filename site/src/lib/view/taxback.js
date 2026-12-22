@@ -79,10 +79,14 @@ export function reliefAnswer({ year, rules, payroll, family, pay }) {
     told && pay.basis === "net" ? bgGrossFromNet(pay.amount, params) : (pay?.amount ?? 0);
   const base = told ? yearTaxable(gross, 1, params) : null;
   const taxable = told ? yearTaxable(gross, pay.months, params) : null;
+  const answer = childRelief(family, yearly, taxable);
   return {
     year: year.income_year,
     told,
-    ...childRelief(family, yearly, taxable),
+    ...answer,
+    // The net whose year of tax is the whole relief: what is left of the base
+    // once its tenth is gone. Up to it, less comes back.
+    fullFrom: Math.ceil((answer.relief / 12) * (1 - taxRate)),
     // What the year's tax comes to, for the sentence that says why it is less.
     tax: told ? toCent(taxable * taxRate) : null,
     month: childRelief(family, monthly, base).back,

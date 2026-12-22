@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="bg" data-lang="bg" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The three contracts by the names people search them under. -->
+    <title>Заплата, граждански договор или свободна практика: колко остава | Вярно</title>
+    <meta
+      name="description"
+      content="Колко остава на ръка от една и съща сума по трудов договор, по граждански договор и на свободна практика, и за какво те осигурява всеки от трите."
+    />
+    <link rel="canonical" href="https://vyarno.bg/honorar/" />
+    <!-- Reciprocal, and naming itself: credit/index.html says why. -->
+    <link rel="alternate" hreflang="bg" href="https://vyarno.bg/honorar/" />
+    <link rel="alternate" hreflang="en" href="https://vyarno.bg/en/honorar/" />
+    <link rel="alternate" hreflang="x-default" href="https://vyarno.bg/honorar/" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+
+    <!-- `website` and not `article`, for the reason credit/index.html gives. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Вярно · vyarno.bg" />
+    <meta property="og:locale" content="bg_BG" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="https://vyarno.bg/honorar/" />
+    <meta
+      property="og:title"
+      content="Заплата, граждански договор или свободна практика: колко остава | Вярно"
+    />
+    <meta
+      property="og:description"
+      content="Една сума, три вида договор: колко остава на ръка и какво получаваш срещу осигуровките, по закона."
+    />
+    <!-- No figure on the card: a preview is cached hard (docs/principles.md P4). -->
+    <meta property="og:image" content="https://vyarno.bg/og-contracts.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Вярно · vyarno.bg: заплата или хонорар, колко остава на ръка"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!--
+      A WebPage and its application, under the rules credit/index.html sets out:
+      no Dataset, no FAQPage, the licence on the code and never on the page, and
+      `dateModified` a slot gen-jsonld.mjs fills from the payloads.
+    -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Заплата или хонорар: колко остава на ръка",
+        "url": "https://vyarno.bg/honorar/",
+        "inLanguage": "bg",
+        "dateModified": "__DATA_LASTMOD__",
+        "isPartOf": {
+          "@type": "WebApplication",
+          "name": "Вярно",
+          "url": "https://vyarno.bg/",
+          "license": "https://www.apache.org/licenses/LICENSE-2.0"
+        },
+        "description": "Калкулатор, който взема месечния разход на клиента или работодателя и показва колко остава на ръка по трудов договор, по граждански договор и на свободна практика, с осигуровките и данъка за всеки и с това дали договорът дава платен отпуск, болнични, пенсия и осигуряване за безработица."
+      }
+    </script>
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link
+      rel="alternate"
+      type="application/atom+xml"
+      title="Вярно · новите числа"
+      href="https://vyarno.bg/feed.xml"
+    />
+    <meta name="theme-color" content="#E8ECEF" />
+    <link
+      rel="preload"
+      href="/fonts/ibm-plex/IBMPlexSans-Regular-Cyrillic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/ibm-plex/IBMPlexSans-Regular-Latin1.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/source-serif/SourceSerif4-Bold.ttf.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>
+      <!--
+        The prerender writes the worked example into #app, so what a reader
+        without scripts loses is the field. The upstream attribution is a
+        licence condition on every page.
+      -->
+      <div
+        style="
+          max-width: 40rem;
+          margin: 3rem auto;
+          padding: 0 1.25rem;
+          font-family: system-ui, sans-serif;
+          line-height: 1.55;
+        "
+      >
+        <p lang="bg">
+          Примерът на тази страница се чете и без JavaScript. Сметката с твоята сума става в
+          браузъра ти и затова има нужда от него.
+        </p>
+        <p lang="en">
+          The worked example on this page reads without JavaScript. The sum with your own amount is
+          done in your browser, so it needs it.
+        </p>
+        <p>
+          <small
+            >Данни от Евростат / ЕЦБ / НСИ / БНБ / имот.bg · Data from Eurostat / ECB / NSI / BNB /
+            imot.bg</small
+          >
+        </p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/contracts-main.js"></script>
+  </body>
+</html>

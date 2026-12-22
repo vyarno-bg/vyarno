@@ -7,7 +7,7 @@
  * backwards, never a second copy of it. The rules and their articles are in
  * `docs/sources/tax-rules.md` §"A fee: the arithmetic".
  */
-import { bgLabourCost } from "./mirror.js";
+import { bgNetSalary } from "./mirror.js";
 
 /** The gross that costs an employer `cost` once their contributions are on top. */
 export function grossFromCost(cost, params, accidentRate) {
@@ -19,19 +19,25 @@ export function grossFromCost(cost, params, accidentRate) {
 
 /** An employment contract that costs the employer exactly `cost`. */
 export function employed(cost, params, accidentRate) {
-  const at = bgLabourCost(grossFromCost(cost, params, accidentRate), params, accidentRate);
-  return { gross: at.gross, insuredOn: at.insurableBase, onHand: at.net };
+  const at = bgNetSalary(grossFromCost(cost, params, accidentRate), params);
+  return {
+    gross: at.gross,
+    insuredOn: at.insurableBase,
+    contributions: at.insurance,
+    tax: at.tax,
+    onHand: at.net,
+  };
 }
 
 /**
  * A fee's two halves once contributions are taken off what is left of it after
  * expenses. The tax is on the same remainder, less the contributions.
  */
-function afterExpenses(fee, { expensesRate, personRate, taxRate }, insuredOn) {
-  const kept = fee * (1 - expensesRate);
+function afterExpenses(gross, { expensesRate, personRate, taxRate }, insuredOn) {
+  const kept = gross * (1 - expensesRate);
   const contributions = insuredOn * personRate;
   const tax = Math.max(kept - contributions, 0) * taxRate;
-  return { fee, insuredOn, contributions, tax, onHand: fee - contributions - tax };
+  return { gross, insuredOn, contributions, tax, onHand: gross - contributions - tax };
 }
 
 /** A civil contract that costs the client exactly `cost`, their share included. */
