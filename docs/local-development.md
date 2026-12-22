@@ -421,7 +421,7 @@ label it `hold` to keep it for a person ([`architecture.md`](./architecture.md)
 `--skip-link-check` skips **gate 6** (the published-URL body inspection — 52
 calls). Use it only where outbound HTTP is genuinely blocked, and **never for
 `--source hicp` in production**: it is the only check that the links we publish
-still resolve, and those links are the "↗" the reader clicks.
+still resolve, and those links are the ones the reader clicks.
 
 **`--source mortgage` needs the БНБ TLS fix on a fresh machine** — see
 [`data-sources.md`](./sources/bnb.md) §"TLS setup". Never disable verification.

@@ -674,7 +674,27 @@ summary.disclose::after {
   top: min(0px, 100% - 42px);
   bottom: -2px;
 }
-/* A table's «↗» column: a thumb wide, with the link a block that wide, so its
+/* A link to a figure's source, where the figure is its only neighbour: a
+   chain link, never an arrow, because beside «−3,2%» an arrow pointing up is
+   read as the price rising. One shape for every page, in the link's own
+   colour and at the size of its text. */
+.src-mark {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+  background: currentColor;
+  --chain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 14.5l5-5'/%3E%3Cpath d='M11 6.5l2-2a4.6 4.6 0 0 1 6.5 6.5l-2 2'/%3E%3Cpath d='M13 17.5l-2 2a4.6 4.6 0 0 1-6.5-6.5l2-2'/%3E%3C/svg%3E");
+  -webkit-mask: var(--chain) center / contain no-repeat;
+  mask: var(--chain) center / contain no-repeat;
+}
+/* Paper prints the address itself, and drops a background. */
+@media print {
+  .src-mark {
+    display: none;
+  }
+}
+/* A table's column of them: a thumb wide, with the link a block that wide, so its
    hit area is the column, never reaches the name beside it and is not left
    past the page's edge by a column squeezed at 200% text (`card.css`'s `.vlink`
    is the same column outside a table). Under a thumb the link is 44px tall

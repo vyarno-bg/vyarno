@@ -292,7 +292,7 @@
   color: var(--muted);
   pointer-events: none;
 }
-/* The "↗" that makes a row checkable — the link from a division or a group to
+/* The mark that makes a row checkable — the link from a division or a group to
    the Eurostat extract its rate came from (docs/site.md §"Every row stays
    verifiable"). It draws no word, so each carries its group's name as its
    `aria-label`; the code is in the address and nowhere a reader looks.

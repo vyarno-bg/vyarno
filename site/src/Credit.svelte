@@ -574,7 +574,7 @@
                 rel="noopener"
                 aria-label={t(COPY.dealRateSrcK, $lang)}
               >
-                ↗
+                <span class="src-mark"></span>
               </a>
             {:else}
               {t(COPY.crdRateNone, $lang)}

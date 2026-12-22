@@ -480,49 +480,53 @@ test("the search clears with a named button and gives the box back", { skip: noD
   );
 });
 
-test("each row's «↗» and each entry of the menu takes a thumb", { skip: noData }, async () => {
-  // The layout suite's walk measures the controls every page has; a link in a
-  // table and a chip in the menu are this page's own.
-  await withApp(
-    async (page, errors) => {
-      await searchPrices(page, "мляко");
-      const short = await page.evaluate(() => {
-        const found = [];
-        const links = document.querySelectorAll("main.prices td.lnk a, main.prices .groups a");
-        for (const el of links) {
-          if (!el.getClientRects().length) continue;
-          el.scrollIntoView({ block: "center" });
-          const r = el.getBoundingClientRect();
-          const after = getComputedStyle(el, "::after");
-          const tall = after.position === "absolute" ? parseFloat(after.height) : r.height;
-          const wide = after.position === "absolute" ? parseFloat(after.width) : r.width;
-          const name = `${el.closest("tr")?.id ?? el.textContent.trim()}`;
-          if (wide < 43.5 || tall < 43.5) found.push(`${name} is ${wide}x${tall}`);
-          const cx = r.left + r.width / 2;
-          const cy = r.top + r.height / 2;
-          for (const [dx, dy] of [
-            [0, -21],
-            [0, 21],
-            [-21, 0],
-            [21, 0],
-          ]) {
-            const hit = document.elementFromPoint(cx + dx, cy + dy);
-            if (hit !== el && !el.contains(hit)) {
-              found.push(`${name} loses the tap ${dx || dy}px off its centre`);
-              break;
+test(
+  "each row's source link and each entry of the menu takes a thumb",
+  { skip: noData },
+  async () => {
+    // The layout suite's walk measures the controls every page has; a link in a
+    // table and a chip in the menu are this page's own.
+    await withApp(
+      async (page, errors) => {
+        await searchPrices(page, "мляко");
+        const short = await page.evaluate(() => {
+          const found = [];
+          const links = document.querySelectorAll("main.prices td.lnk a, main.prices .groups a");
+          for (const el of links) {
+            if (!el.getClientRects().length) continue;
+            el.scrollIntoView({ block: "center" });
+            const r = el.getBoundingClientRect();
+            const after = getComputedStyle(el, "::after");
+            const tall = after.position === "absolute" ? parseFloat(after.height) : r.height;
+            const wide = after.position === "absolute" ? parseFloat(after.width) : r.width;
+            const name = `${el.closest("tr")?.id ?? el.textContent.trim()}`;
+            if (wide < 43.5 || tall < 43.5) found.push(`${name} is ${wide}x${tall}`);
+            const cx = r.left + r.width / 2;
+            const cy = r.top + r.height / 2;
+            for (const [dx, dy] of [
+              [0, -21],
+              [0, 21],
+              [-21, 0],
+              [21, 0],
+            ]) {
+              const hit = document.elementFromPoint(cx + dx, cy + dy);
+              if (hit !== el && !el.contains(hit)) {
+                found.push(`${name} loses the tap ${dx || dy}px off its centre`);
+                break;
+              }
             }
           }
-        }
-        return { found, seen: links.length };
-      });
-      assert.ok(short.seen > 18, `only ${short.seen} links measured`);
-      assert.deepEqual(short.found, [], short.found.join(" | "));
-      assert.deepEqual(errors, [], errors.join(" | "));
-    },
-    "/ceni/",
-    { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
-  );
-});
+          return { found, seen: links.length };
+        });
+        assert.ok(short.seen > 18, `only ${short.seen} links measured`);
+        assert.deepEqual(short.found, [], short.found.join(" | "));
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/ceni/",
+      { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
+    );
+  }
+);
 
 test(
   "on paper the list is the one on screen, each row with its address",
@@ -530,7 +534,7 @@ test(
   async () => {
     // 302 rows and their addresses are thirty sheets, so the sheet is what the
     // reader left on screen: the rows the search kept, in the window chosen.
-    // The address goes under its row, out of the «↗» column a thumb wide.
+    // The address goes under its row, out of the link column a thumb wide.
     await withApp(
       async (page, errors) => {
         await searchPrices(page, "хляб");

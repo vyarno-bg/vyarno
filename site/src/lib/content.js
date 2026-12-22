@@ -480,10 +480,6 @@ export const COPY = {
     bg: "на месец за гледане на дете до 2 години",
     en: "a month for raising a child to 2",
   },
-  calFigChildCareFrom: {
-    bg: "на месец за гледане на дете до 2 години, от {from}",
-    en: "a month for raising a child to 2, from {from}",
-  },
   calFigOneChild: { bg: "данък обратно за едно дете", en: "tax back for one child" },
   calFigIncomeOf: { bg: "за доходите от {year} г.", en: "for income of {year}" },
   // What the masthead's wordmark is subtitled with, page by page. A tagline is
@@ -1208,7 +1204,7 @@ export const COPY = {
   // The «+» is named by the group it opens. Open or shut is `aria-expanded`'s
   // to say, so the name stays put while the glyph flips.
   detailGroupsK: { bg: "Подгрупите на {d}", en: "Sub-groups of {d}" },
-  // A group's «↗» to the Eurostat extract its rate comes from draws no word,
+  // A group's link to the Eurostat extract its rate comes from draws no word,
   // so it is named by the group; the code it was named by is in the address.
   detailEstatK: { bg: "„{d}“ в данните на Евростат", en: "“{d}” in Eurostat's data" },
   detailEdited: { bg: "по твоето разпределение", en: "your own split" },
@@ -1513,7 +1509,7 @@ export const COPY = {
     bg: "Подредбата идва от изследване на Евростат за заплатите от {shapeYear} г. (само хора на пълен работен ден, само във фирми с поне 10 души, без държавната администрация). Нивото ѝ е днешната средна заплата за страната, а тя е за всички наети, включително в малките фирми, в администрацията и в земеделието. Значи подредбата и нивото са мерени върху различни хора, а как са разпределени заплатите в по-широката група никой не мери, така че колко мести това числото не може да се пресметне. Разпределение вътре в една област също не се публикува.",
     en: "The ranking comes from a {shapeYear} Eurostat earnings survey (full-time employees only, in firms of ten or more, public administration excluded). Its level is today's average wage for the country, which covers every employee, small firms, public administration and agriculture included. So the ranking and the level are measured over different people, and nobody measures how pay is spread across the wider group, which is why how far that moves the figure cannot be worked out. No distribution is published inside a single oblast either.",
   },
-  // Per-card source citation — same "every figure carries a link (↗)" contract
+  // Per-card source citation — same "every figure carries a link" contract
   // as the Eurostat basket / imot.bg / NSI cards. Two sources: the SHAPE
   // (Eurostat SES) and the LEVEL (NSI Sofia wage). {shapeUrl}/{shapeYear} come
   // from salary_dist.json's own `shape` block; {anchorUrl}/{anchorPeriod} come
@@ -4855,7 +4851,7 @@ export const COPY = {
     bg: "Лихвата е средната по жилищните кредити, които вече се изплащат, за {p}, по данни на БНБ.",
     en: "The rate is the average on home loans already being repaid for {p}, from BNB data.",
   },
-  // The «↗» after the rate's source sentence, named in words for a screen reader.
+  // The link mark after the rate's source sentence, named in words for a screen reader.
   dealRateSrcK: { bg: "източникът на лихвата", en: "the rate's source" },
   dealRateOffline: {
     bg: "Данните за лихвата не се заредиха и сметката е с резервна стойност.",

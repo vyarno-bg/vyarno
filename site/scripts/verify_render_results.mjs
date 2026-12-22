@@ -627,10 +627,11 @@ test("a ranked row sends the reader to the slider behind it", { skip }, async ()
   });
 });
 
-test("a ranked name keeps its «↓» on its last word and its «↗» in a column", { skip }, async () => {
-  // Long names wrap at 360px. A space between the two language halves let the
-  // «↓» take a line of its own, and an «↗» drawn after the name followed it
-  // down; in its own column it stays on the row's line, right of the figure.
+test("a ranked row draws no arrow, and its source link sits in a column", { skip }, async () => {
+  // «Транспорт и гориво ↓ 20 € ↗» reads as fuel falling and its price
+  // rising: an arrow beside a price is the price's. And long names wrap at
+  // 360px, where a link drawn after the name followed it down; in its own
+  // column it stays on the row's line, right of the figure.
   for (const path of ["/", "/en/"]) {
     await withApp(
       async (page, errors) => {
@@ -639,17 +640,19 @@ test("a ranked name keeps its «↓» on its last word and its «↗» in a colu
         const loose = await page.evaluate(() => {
           const lang = document.documentElement.dataset.lang;
           return [...document.querySelectorAll(".rank .rankrow")].flatMap((row) => {
-            const lines = row.querySelector(`.rk-to .l-${lang}`).getClientRects();
-            const down = row.querySelector(".rk-to .to").getBoundingClientRect();
             const out = row.querySelector("a.vlink").getBoundingClientRect();
             const fig = row.querySelector(".rv").getBoundingClientRect();
             const name = row.querySelector(`.rk-to .l-${lang}`).textContent.trim();
             const found = [];
-            if (Math.abs(down.top - lines[lines.length - 1].top) > 2) {
-              found.push(`${name}: «↓» alone`);
+            if (/[\u2190-\u21ff]/.test(row.textContent)) found.push(`${name}: an arrow by a price`);
+            if (
+              out.width < 43.5 ||
+              !row.querySelector("a .src-mark").getBoundingClientRect().width
+            ) {
+              found.push(`${name}: no source link drawn`);
             }
             if (out.left < fig.right || out.top > fig.bottom || out.bottom < fig.top) {
-              found.push(`${name}: «↗» off the figure's line`);
+              found.push(`${name}: the link off the figure's line`);
             }
             return found;
           });
@@ -1105,7 +1108,7 @@ test("every disclosure in the calculator opens onto both languages", { skip }, a
 });
 
 test("every verify link is drawn the same, in both cards", { skip }, async () => {
-  // `.vlink` is the "↗" that makes a row checkable, and it is drawn in the
+  // `.vlink` is the link that makes a row checkable, and it is drawn in the
   // basket and in the ranked contributions — two components, so a scoped
   // `<style>` can only reach one of them. It did: the ranked list rendered
   // browser-default 14px sans with a solid underline.
@@ -1142,7 +1145,7 @@ test("every verify link is drawn the same, in both cards", { skip }, async () =>
 
 test("no group is shown by its code, in either card or on /how/", { skip }, async () => {
   // Nobody remembers «CP07», so a group is named in words wherever a reader
-  // meets it, and its «↗» to Eurostat carries the code in the address only.
+  // meets it, and its link to Eurostat carries the code in the address only.
   // Every group drawn, in the basket, the drawer and the country table, with
   // every name and tooltip on the page.
   for (const path of ["/", "/en/", "/how/", "/en/how/"]) {

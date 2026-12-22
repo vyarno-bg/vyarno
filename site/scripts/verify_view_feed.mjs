@@ -153,6 +153,19 @@ test("a figure for another period than the entry's names it, in the title and th
   }
 });
 
+test("a figure for one part of a release names the part in its title", () => {
+  // «Цените на стоките и услугите: +49,5%» was piped gas's rise, given to
+  // every price there is.
+  for (const key of ["hicpItems", "hicpCategories"]) {
+    const part = ROWS.find((r) => r.key === key);
+    for (const lang of LANGS) {
+      const title = all(atomFeed([part], lang), "title")[1].replaceAll("&amp;", "&");
+      assert.ok(part.figure.of?.[lang], `${key} does not say what its figure is for`);
+      assert.ok(title.includes(`: ${part.figure.of[lang]} ${part.figure.value[lang]}`), title);
+    }
+  }
+});
+
 test("it carries the publishers' attribution whole, beside the code's licence", () => {
   const credit = {
     bg: "Данни от Евростат / ЕЦБ / НСИ / БНБ / имот.bg",

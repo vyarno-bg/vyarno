@@ -860,7 +860,7 @@ Rollup chunks this differently the split stands on the paragraph above it.
 | `scheduledMaxInsurable(payroll)`               | the legislated next cap, from `scheduled_changes`                                                                                   | a future cap presented as if it were in force                                                                                                                                                                                                                                                                                                                        |
 | `sectorComparison({…})`                        | the chosen activity's published average, its gross and net, and one gap per earner                                                  | the country's by-activity average being drawn as if it were the reader's own област's, or a gap computed against a gross while the reader's figure is net                                                                                                                                                                                                            |
 | `sectorOptions(payload, hints)`                | the picker's rows, in НСИ's classification order, each leading with the everyday words for the work and ending with НСИ's own label | «Общо» offered as somebody's industry — the all-activities row is what the sections are read _against_, and in a list headed «Твоят сектор» it collects every reader who cannot find their own line. Sorting by wage is the second one: a league table is a claim the ordering makes on its own. The third is our words _replacing_ НСИ's rather than preceding them |
-| `verifyUrl(row, anchor)`                       | the "↗" target for one row                                                                                                          | linking to the index cube while showing a rate                                                                                                                                                                                                                                                                                                                       |
+| `verifyUrl(row, anchor)`                       | the link target for one row                                                                                                         | linking to the index cube while showing a rate                                                                                                                                                                                                                                                                                                                       |
 | `fastestRisingDivision(categories)`            | the highest-rate division                                                                                                           | advertising the _slowest_-rising division as the fastest                                                                                                                                                                                                                                                                                                             |
 | `anchorYears(categories)`                      | the year anchors the dropdown offers, newest first                                                                                  | an anchor a GROUP's history cannot reach — the detailed mode divides by that group's own index, so BG's `CP122` (eleven years shorter than the basket) renders `undefined` as a percentage                                                                                                                                                                           |
 | `euroWindow(categories)`                       | the two months the since-the-euro figure is read at, or null                                                                        | «от еврото насам» over a figure with no months beside it, which a reader takes for a year; or the option offered where one group has no December to divide by                                                                                                                                                                                                        |
@@ -981,7 +981,7 @@ reader's question is where the money goes, so a row is a group, a bar and
 whole column opens the working on every row at once:
 
 ```
-Transport & fuel ↓                                           €16  ↗
+Transport & fuel                                      €16  (link)
 ████████████████████████████████████
 +1.6 pp of 6.0%: you spend ≈ €147, prices +11.0%
 ```
@@ -1015,8 +1015,8 @@ both directions**, with a companion for the non-Eurostat upstreams.
 groups link to _theirs_, because a group inheriting its parent's link would send
 the user to a different number than the one on their screen. Each row's tooltip
 carries `eurostat_label`, Eurostat's own wording for the code, so our
-plain-language name is checkable rather than authoritative. The link draws «↗»
-and is named by its group; the code is in its address only, because nobody
+plain-language name is checkable rather than authoritative. The link draws a chain
+link and is named by its group; the code is in its address only, because nobody
 remembers a group by «CP07».
 
 **The tooltip is where it goes, and not the row.** Rendered under the name, the

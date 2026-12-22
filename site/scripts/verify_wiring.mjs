@@ -451,7 +451,7 @@ test("every basket row carries its own verify link", () => {
   // inherited its parent's link would send the reader to a different number
   // than the one on their screen. Both levels resolve through `estatCatUrl`,
   // which is `view/basket.js#verifyUrl` bound to the current anchor, so the extract
-  // behind the "↗" contains the figure printed beside it.
+  // behind the link contains the figure printed beside it.
   assert.ok(LIVE.includes("estatCatUrl(c)"), "division rows lost their verify link");
   assert.ok(LIVE.includes("estatCatUrl(g)"), "group rows lost their own verify link");
   assert.ok(

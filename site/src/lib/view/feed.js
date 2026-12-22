@@ -64,7 +64,10 @@ export function atomFeed(rows, lang) {
     // A figure for another period than the entry's says which, or the title
     // would date it by the entry's (view/releases.js#euPrices).
     const own = row.figure?.period?.[lang];
-    const said = row.figure ? `: ${row.figure.value[lang]}${own ? ` (${own})` : ""}` : "";
+    // One about a part of the release says which part: the payload's name
+    // beside piped gas's rate would give it to every price.
+    const of = row.figure?.of ? `${row.figure.of[lang]} ` : "";
+    const said = row.figure ? `: ${of}${row.figure.value[lang]}${own ? ` (${own})` : ""}` : "";
     const told =
       row.figure && `${row.figure.value[lang]} ${row.figure.what[lang]}${own ? `, ${own}` : ""}`;
     // «2025 г.» already ends the sentence.

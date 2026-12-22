@@ -308,7 +308,7 @@
               ? `${c.eurostat_label ? c.eurostat_label + ": " : ""}официалните данни на Евростат за точно това число`
               : `${c.eurostat_label ? c.eurostat_label + ": " : ""}Eurostat's own data for exactly this figure`}
           >
-            ↗
+            <span class="src-mark"></span>
           </a>
         </div>
         {#if calc.spendMode === "eur"}
@@ -389,7 +389,7 @@
                     })}
                     title={g.eurostat_label}
                   >
-                    ↗
+                    <span class="src-mark"></span>
                   </a>
                 </div>
                 <input
@@ -906,7 +906,7 @@
      cost them is reading a column, which is the whole reason the figures are in
      the mono with tabular figures. Tracks in `ch` off the row's own face: 4 for
      «100%», 7 for «≈ €1234», which `small` draws a size down. Every pixel
-     here is one the name loses beside the «↗» column. */
+     here is one the name loses beside the source-link column. */
   .cat .top .pc {
     /* At the right edge on a line of its own too: the column is the point. */
     margin-left: auto;
@@ -1081,7 +1081,7 @@
   /* Under a thumb every rail is a 44px box from the foot of the line above it,
      and its padding puts the track back where 24px drew it, so the groove, the
      handle and the row's height do not move. It stops at that line because the
-     line holds the «↗» link; positioned, it keeps the blank top of
+     line holds the source link; positioned, it keeps the blank top of
      whatever follows. */
   @media (pointer: coarse) {
     .cat input[type="range"],

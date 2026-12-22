@@ -260,7 +260,7 @@
                   ? `${c.eurostat_label}: официалните данни на Евростат за точно това число`
                   : `${c.eurostat_label}: Eurostat's own data for exactly this figure`}
               >
-                ↗
+                <span class="src-mark"></span>
               </a>
             </td>
           </tr>
@@ -287,7 +287,7 @@
                     })}
                     title={g.eurostat_label}
                   >
-                    ↗
+                    <span class="src-mark"></span>
                   </a>
                 </td>
               </tr>

@@ -240,6 +240,17 @@ test("a row waits for the window that carries its next period", () => {
   ]);
 });
 
+test("a row is dated once: by its figure's own day where it has one, or by its period", () => {
+  // «от 1 януари 2027 г., 2026 г.» dates one amount twice, and the second year
+  // is the one before it is paid.
+  for (const r of ROWS.filter(({ figure }) => figure)) {
+    for (const lang of ["bg", "en"]) {
+      const line = `${r.figure.what[lang]}, ${r.figure.period?.[lang] ?? r.period}`;
+      assert.ok((line.match(/\b20\d\d\b/g) ?? []).length <= 1, `${r.key} ${lang}: «${line}»`);
+    }
+  }
+});
+
 test("a statute is due the day after its last, however recently it was read", () => {
   const payroll = row("payroll");
   assert.equal(payroll.lateAfter, "2026-12-31");
