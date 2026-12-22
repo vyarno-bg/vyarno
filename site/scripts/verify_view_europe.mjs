@@ -16,16 +16,21 @@ import assert from "node:assert/strict";
 import {
   EU_AGGREGATE,
   EU_FIGURES,
+  EU_FIRST_ASKED,
   euFigureText,
+  euOthers,
   euPeriodText,
   euRanking,
+  euSideBySide,
+  euStanding,
+  euStandingText,
   europeFirstScreen,
   europeView,
   halfYearDay,
   minimumWageAgainstLaw,
 } from "../src/lib/view/europe.js";
+import { COPY } from "../src/lib/content.js";
 import { published } from "./published-payload.mjs";
-
 const NBSP = "\u00a0";
 
 // Five members and the EU: two printed alike at one decimal, one with no
@@ -142,6 +147,118 @@ test("a block without Bulgaria gives no ranking, and the first screen no tile", 
   assert.equal(first.prices, null);
 });
 
+/** A ranking of `below` + `level` + `above` members round Bulgaria's figure. */
+const MEMBERS = Object.keys(COPY)
+  .filter((k) => /^geo[A-Z]{2}$/.test(k) && !["geoBG", "geoEU", "geoEA"].includes(k))
+  .map((k) => k.slice(3));
+const placed = (key, { above = 0, level = 0, below = 0, ...block }) => {
+  const codes = [...MEMBERS];
+  const values = { BG: 50 };
+  for (const [n, value] of [
+    [above, 90],
+    [level, 50],
+    [below, 10],
+  ]) {
+    for (let i = 0; i < n; i += 1) values[codes.shift()] = value + (value === 50 ? 0 : i);
+  }
+  return euRanking({ [key]: { ref_period: "2025", values, missing: [], ...block } }, key);
+};
+
+test("a place is said from the end it is nearer to, and out of how many", () => {
+  const said = (key, at) => euStandingText(placed(key, at), "bg");
+  assert.equal(said("price_level", { above: 26 }), "Най-ниските цени в ЕС");
+  assert.equal(said("inflation", { below: 26 }), "Най-високата инфлация в ЕС");
+  assert.equal(
+    said("net_earnings", { above: 25, below: 1 }),
+    "Втората най-ниска заплата на ръка в ЕС"
+  );
+  assert.equal(said("price_level", { above: 1, below: 25 }), "Вторите най-високи цени в ЕС");
+  assert.equal(
+    said("gdp_per_head", { above: 24, below: 2 }),
+    "Третото най-ниско производство на човек в ЕС"
+  );
+  assert.equal(
+    said("unemployment", { above: 12, below: 14 }),
+    "Тринайсетата най-висока безработица в ЕС"
+  );
+  assert.equal(
+    euStandingText(placed("net_earnings", { above: 25, below: 1 }), "en"),
+    "The second-lowest take-home pay in the EU"
+  );
+  assert.equal(
+    euStandingText(placed("price_level", { above: 26 }), "en"),
+    "The lowest prices in the EU"
+  );
+});
+
+test("members level with Bulgaria are named, and a shared place counts from both ends", () => {
+  // Two below and one level: third from the bottom, whoever shares it.
+  const tied = placed("inflation", { above: 23, level: 1, below: 2 });
+  assert.deepEqual(
+    [euStanding(tied).end, euStanding(tied).nth],
+    ["low", 3],
+    "a tie moved the place from the bottom"
+  );
+  // Level at the very bottom, both are lowest and neither is second.
+  const last = placed("gdp_per_head", { above: 25, level: 1 });
+  const [name] = last.ties;
+  assert.equal(
+    euStandingText(last, "bg"),
+    `Най-ниското производство на човек в ЕС, наравно с ${COPY[`geo${name}`].bg}`
+  );
+  assert.equal(
+    euStandingText(placed("inflation", { above: 1, level: 5, below: 20 }), "en"),
+    "The second-highest inflation in the EU, level with 5 other countries"
+  );
+});
+
+test("exactly in the middle is said as the middle, with how many either side", () => {
+  const middle = placed("unemployment", { above: 13, below: 13 });
+  assert.equal(euStanding(middle).end, "middle");
+  assert.equal(
+    euStandingText(middle, "bg"),
+    "Безработица: точно по средата, с по 13 държави над и под България"
+  );
+  // One place off it is a place again.
+  assert.equal(euStanding(placed("unemployment", { above: 14, below: 12 })).end, "low");
+});
+
+test("«в ЕС» is claimed only while every member has a figure", () => {
+  // The member with none could be the one below, so the place says out of whom.
+  const short = placed("unemployment", { above: 24, below: 1, missing: ["MT"] });
+  assert.equal(
+    euStandingText(short, "bg"),
+    "Втората най-ниска безработица от 26-те държави с данни"
+  );
+  const paid = placed("minimum_wage", { above: 21, not_applicable: { AT: "no wage" } });
+  assert.equal(
+    euStandingText(paid, "bg"),
+    "Най-ниската минимална заплата от 22-те държави, които имат такава"
+  );
+  assert.equal(euStandingText(null, "bg"), "");
+});
+
+test("the comparison sets Bulgaria, one member and the EU on one scale per figure", () => {
+  const [prices, pay, minimum, inflation] = euSideBySide(PAYLOAD, "RO");
+  assert.deepEqual(
+    pay.rows.map((row) => [row.geo, row.value]),
+    [
+      ["BG", 14449.94],
+      ["RO", 13877.39],
+      [EU_AGGREGATE, 29953.62],
+    ]
+  );
+  assert.equal(pay.rows[2].bar, 100, "the longest of the three fills its bar");
+  assert.equal(pay.rows[0].bar, (100 * 14449.94) / 29953.62);
+  // Romania has no price level in the fixture: a row with no figure, no bar.
+  assert.deepEqual([prices.rows[1].value, prices.rows[1].bar], [null, 0]);
+  assert.equal(minimum.rows[2].value, null, "there is no EU minimum wage");
+  assert.equal(minimum.excused, false);
+  assert.equal(euSideBySide(PAYLOAD, "AT")[2].excused, true);
+  assert.equal(inflation.rows[1].bar, 100);
+  assert.deepEqual(euSideBySide(null, "RO"), []);
+});
+
 test("the opening pair is the price index as published and our share of the EU's pay", () => {
   const first = europeFirstScreen(PAYLOAD);
   assert.deepEqual(first.prices, {
@@ -222,6 +339,25 @@ test("the page's view reads its two payloads and the reader's one switch", () =>
 // ---------------------------------------------------------------------------
 
 const euCompare = published("eu_compare");
+
+test("the comparison offers the other 26 and opens on one with every figure", () => {
+  if (!euCompare) return;
+  for (const lang of ["bg", "en"]) {
+    const others = euOthers(euCompare, lang);
+    assert.equal(others.length, 26);
+    assert.ok(!others.includes("BG"));
+    const names = others.map((code) => COPY[`geo${code}`][lang]);
+    assert.deepEqual(
+      names,
+      [...names].sort((a, b) => a.localeCompare(b, lang))
+    );
+    for (const code of EU_FIRST_ASKED) assert.ok(others.includes(code), code);
+  }
+  // An example with a hole in it would teach nobody what the bars are.
+  const example = euSideBySide(euCompare, EU_FIRST_ASKED[0]);
+  assert.equal(example.length, EU_FIGURES.length);
+  for (const f of example) assert.ok(Number.isFinite(f.rows[1].value), `${f.key}: no example`);
+});
 
 test("every figure the page draws has Bulgaria in it, ranked among most members", () => {
   if (!euCompare) return;

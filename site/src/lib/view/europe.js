@@ -16,6 +16,7 @@
  * One of the modules under `src/lib/view/`, paired with
  * `scripts/verify_view_europe.mjs`.
  */
+import { COPY, t } from "../content.js";
 import { rankDescending } from "../mirror.js";
 import { euro, integer, percentShare, periodLong } from "../format.js";
 import { rankedWithAverages } from "./market.js";
@@ -27,16 +28,17 @@ export const EU_AGGREGATE = "EU27_2020";
  * The six, in the order the page draws them: prices and pay first, the pair
  * the page opens on, then the minimum wage, the two monthly rates, and the
  * economy's output per head. `anchor` is the section's id, which other pages
- * link to; `decimals` is the precision the figure is printed and ranked at.
+ * link to; `decimals` is the precision the figure is printed and ranked at;
+ * `noun` is what a place is said of, in the gender Bulgarian says it in.
  */
 export const EU_FIGURES = Object.freeze(
   [
-    { key: "price_level", anchor: "prices", decimals: 1 },
-    { key: "net_earnings", anchor: "pay", decimals: 0 },
-    { key: "minimum_wage", anchor: "min-wage", decimals: 0 },
-    { key: "inflation", anchor: "inflation", decimals: 1 },
-    { key: "unemployment", anchor: "unemployment", decimals: 1 },
-    { key: "gdp_per_head", anchor: "gdp", decimals: 0 },
+    { key: "price_level", anchor: "prices", decimals: 1, noun: COPY.euNounPrices, form: "pl" },
+    { key: "net_earnings", anchor: "pay", decimals: 0, noun: COPY.euNounPay, form: "f" },
+    { key: "minimum_wage", anchor: "min-wage", decimals: 0, noun: COPY.euNounMinimum, form: "f" },
+    { key: "inflation", anchor: "inflation", decimals: 1, noun: COPY.euNounInflation, form: "f" },
+    { key: "unemployment", anchor: "unemployment", decimals: 1, noun: COPY.euNounWork, form: "f" },
+    { key: "gdp_per_head", anchor: "gdp", decimals: 0, noun: COPY.euNounGdp, form: "n" },
   ].map(Object.freeze)
 );
 
@@ -48,7 +50,8 @@ const figure = (key) => EU_FIGURES.find((f) => f.key === key) ?? null;
  * The two indices are EU = 100, so a value IS a percentage of the EU's and is
  * written as one: «63,2%» reads where «63,2 (ЕС = 100)» has to be explained.
  * The minimum wage's second column is in purchasing power standards, which
- * Eurostat abbreviate СПС in Bulgarian and PPS in English.
+ * Eurostat abbreviate СПС in Bulgarian and PPS in English; one buys what a euro
+ * buys at the EU's average prices, which is how the page puts it in words.
  *
  * @param {string} key
  * @param {number|null|undefined} value
@@ -153,6 +156,139 @@ export function euRanking(euCompare, key, unit = "eur") {
     table: table.rows,
     scale: table.scale,
   };
+}
+
+/** A member's name, or the EU's, as the tables give it (`content.js#geo*`). */
+export const euGeo = (code) =>
+  code === EU_AGGREGATE ? COPY.geoEU : (COPY[`geo${code}`] ?? { bg: code, en: code });
+
+/** Members named in a sentence, in the reader's alphabet: «А, Б и В». */
+export function euNames(codes, lang) {
+  const list = codes.map((c) => euGeo(c)[lang]).sort((a, b) => a.localeCompare(b, lang));
+  if (list.length < 2) return list.join("");
+  return `${list.slice(0, -1).join(", ")} ${lang === "bg" ? "и" : "and"} ${list.at(-1)}`;
+}
+
+/**
+ * Bulgaria's place counted from the end it is nearer to.
+ *
+ * «27-мо място по най-високи цени» makes a reader turn the list over in their
+ * head to learn that prices here are the lowest. Places are shared on equal
+ * figures (`mirror.js#rankDescending`), so the place from the bottom is one
+ * more than the members strictly below, and not `of` minus the place.
+ *
+ * @param {object|null} ranking  `euRanking`
+ * @returns {{end: "high"|"low"|"middle", nth: number, ties: string[]}|null}
+ */
+export function euStanding(ranking) {
+  if (!ranking) return null;
+  const { bg, of, ties } = ranking;
+  const fromTop = bg.rank;
+  const fromBottom = of - bg.rank - ties.length + 1;
+  if (fromTop === fromBottom) return { end: "middle", nth: fromTop, ties };
+  return fromTop < fromBottom
+    ? { end: "high", nth: fromTop, ties }
+    : { end: "low", nth: fromBottom, ties };
+}
+
+// Thirteen each way is as far as a place in 27 gets from its nearer end.
+const ORDINAL = {
+  bg: [
+    ...["втор", "трет", "четвърт", "пет", "шест", "седм", "осм", "девет", "десет"],
+    ...["единайсет", "дванайсет", "тринайсет"],
+  ],
+  en: [
+    ...["second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"],
+    ...["eleventh", "twelfth", "thirteenth"],
+  ],
+};
+const ENDING = { f: "ата", n: "ото", pl: "ите" };
+/** «Най-ниските», then «вторите най-ниски»: the ordinal takes the article. */
+const SUPERLATIVE = {
+  high: { f: ["високата", "висока"], n: ["високото", "високо"], pl: ["високите", "високи"] },
+  low: { f: ["ниската", "ниска"], n: ["ниското", "ниско"], pl: ["ниските", "ниски"] },
+};
+
+/**
+ * That place as a person would say it: «Най-ниските цени в ЕС», «Втората
+ * най-висока инфлация в ЕС, наравно с Литва».
+ *
+ * «В ЕС» only while all 27 have a figure; otherwise it says out of how many,
+ * because the member with none could be the one below.
+ *
+ * @param {object|null} ranking  `euRanking`
+ * @param {"bg"|"en"} lang
+ */
+export function euStandingText(ranking, lang) {
+  const at = euStanding(ranking);
+  if (!at) return "";
+  const { noun, form } = figure(ranking.key);
+  const capital = (text) => text.charAt(0).toLocaleUpperCase(lang) + text.slice(1);
+  if (at.end === "middle") {
+    return capital(t(COPY.euMiddle, lang, { noun: noun[lang], n: at.nth - 1 }));
+  }
+  const ordinal = ORDINAL[lang][at.nth - 2];
+  const [definite, plain] = SUPERLATIVE[at.end][form];
+  const said =
+    lang === "bg"
+      ? `${at.nth === 1 ? `най-${definite}` : `${ordinal}${ENDING[form]} най-${plain}`} ${noun.bg}`
+      : `the ${at.nth === 1 ? "" : `${ordinal}-`}${at.end}est ${noun.en}`;
+  const scope = ranking.missing.length
+    ? t(COPY.euAmongKnown, lang, { n: ranking.of })
+    : ranking.excused.length
+      ? t(COPY.euAmongPaid, lang, { n: ranking.of })
+      : COPY.euAmongAll[lang];
+  const level = !at.ties.length
+    ? ""
+    : at.ties.length > 3
+      ? t(COPY.euLevelMany, lang, { n: at.ties.length })
+      : t(COPY.euLevel, lang, { names: euNames(at.ties, lang) });
+  return capital(`${said} ${scope}${level}`);
+}
+
+/**
+ * The comparison's three shortcuts: the two members Bulgaria borders and the
+ * largest one. The first is also the example it opens on, said to be one.
+ */
+export const EU_FIRST_ASKED = Object.freeze(["EL", "RO", "DE"]);
+
+/** Every other member, in the reader's alphabet, for the comparison's menu. */
+export function euOthers(euCompare, lang) {
+  const codes = Object.keys(euCompare?.price_level?.values ?? {}).filter((c) => c !== "BG");
+  return codes.sort((a, b) => euGeo(a)[lang].localeCompare(euGeo(b)[lang], lang));
+}
+
+/**
+ * Bulgaria, one other member and the EU on each of the six, with how long a
+ * bar each gets: a share of the longest of the three. Nothing is computed for
+ * the reader to read: a member with no figure is a row with none.
+ *
+ * @param {object|null} euCompare
+ * @param {string} other  a member's code
+ */
+export function euSideBySide(euCompare, other) {
+  return EU_FIGURES.flatMap(({ key, anchor }) => {
+    const r = euRanking(euCompare, key);
+    if (!r) return [];
+    const rows = [
+      { geo: "BG", value: r.bg.value },
+      { geo: other, value: r.rows.find((row) => row.geo === other)?.value ?? null },
+      { geo: EU_AGGREGATE, value: r.eu?.value ?? null },
+    ];
+    const longest = Math.max(...rows.map((row) => row.value ?? 0));
+    return [
+      {
+        key,
+        anchor,
+        period: r.period,
+        excused: r.excused.includes(other),
+        rows: rows.map((row) => ({
+          ...row,
+          bar: longest > 0 ? Math.max(0, (100 * (row.value ?? 0)) / longest) : 0,
+        })),
+      },
+    ];
+  });
 }
 
 /**

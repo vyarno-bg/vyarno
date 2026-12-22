@@ -348,6 +348,11 @@ From `64em` the words take a 20rem column on the left and the figure the rest,
 with `.more` directly under `.say`. `.pair` sets two figures of one weight side
 by side. The query is `screen`, so paper keeps the phone's order.
 
+A list worth its height on a desk and not on a phone is a `<details>` the phone
+folds and the desk forces open through `::details-content`, `/evropa/`'s six
+rankings being the case. The rule sits inside `@supports`, so a browser without
+the pseudo-element keeps the summary rather than a heading over nothing.
+
 `--col` (48rem) is left to `/legal/`, which is text with no figure to put beside
 it.
 

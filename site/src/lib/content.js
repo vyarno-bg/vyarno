@@ -5142,17 +5142,43 @@ export const COPY = {
 
   // `/evropa/`, Bulgaria among the 27 (`src/Europe.svelte`).
   euTagline: { bg: "България в ЕС", en: "Bulgaria in the EU" },
-  // Each figure's name on its tile, in its file and in its chart's name.
-  euFigPriceLevel: { bg: "Цени спрямо ЕС", en: "Prices against the EU" },
-  euFigNetEarnings: {
-    bg: "На ръка за година, при средна заплата",
-    en: "Take-home for a year, on the average wage",
-  },
+  // Each figure's name over its three bars, in its file and in its chart's name.
+  // БВП and инфлация are said after what they are, never instead of it.
+  euFigPriceLevel: { bg: "Каквото в ЕС струва 100 €", en: "What costs €100 in the EU" },
+  euFigNetEarnings: { bg: "Заплата на ръка за година", en: "Take-home pay for a year" },
   euFigMinimumWage: { bg: "Минимална заплата на месец", en: "Minimum wage a month" },
-  // «Годишна инфлация през ноември» reads as November's own; the window is named.
-  euFigInflation: { bg: "Инфлация за 12 месеца", en: "Inflation over 12 months" },
-  euFigUnemployment: { bg: "Безработица", en: "Unemployment" },
-  euFigGdp: { bg: "БВП на човек спрямо ЕС", en: "GDP per head against the EU" },
+  euFigInflation: {
+    bg: "Поскъпване за година (инфлация)",
+    en: "Price rises in a year (inflation)",
+  },
+  euFigUnemployment: {
+    bg: "Хора без работа (безработица)",
+    en: "People out of work (unemployment)",
+  },
+  euFigGdp: { bg: "Производство на човек (БВП)", en: "Output per person (GDP)" },
+  // What a ranking's bars are, over the chart: its axis said in words.
+  euAxisPriceLevel: {
+    bg: "цените, ако средните в ЕС са 100%",
+    en: "prices, with the EU average as 100%",
+  },
+  euAxisNetEarnings: { bg: "евро на ръка за година", en: "euro take-home a year" },
+  euAxisMinimumWage: { bg: "евро на месец, преди данъка", en: "euro a month, before tax" },
+  euAxisMinimumPps: {
+    bg: "на месец, преизчислено по цените във всяка държава",
+    en: "a month, adjusted for prices in each country",
+  },
+  euAxisInflation: {
+    bg: "с колко поскъпна животът за 12 месеца",
+    en: "how much prices rose in 12 months",
+  },
+  euAxisUnemployment: {
+    bg: "без работа, от всички, които работят или търсят работа",
+    en: "out of work, of everyone working or looking for work",
+  },
+  euAxisGdp: {
+    bg: "произведеното на човек, ако средното в ЕС е 100%",
+    en: "output per person, with the EU average as 100%",
+  },
   // The unit a table's figures are in, as its column says it.
   euColShareEu: { bg: "% от средното за ЕС", en: "% of the EU average" },
   euColEurYear: { bg: "€ на ръка за година", en: "€ take-home a year" },
@@ -5160,39 +5186,52 @@ export const COPY = {
   euColPpsMonth: { bg: "СПС на месец, бруто", en: "PPS a month, gross" },
   euColRateYear: { bg: "% за 12 месеца", en: "% over 12 months" },
   euColLabour: { bg: "% от работната сила", en: "% of the labour force" },
-  // A member's place, counted among the members with a figure. «От 22» alone
-  // reads as 22 of something; the noun says the five missing are countries.
-  euPlace: { bg: "{rank} място от {of} държави", en: "{rank} of {of} countries" },
-  // What first place is, wherever a place is printed: «2-ро място» unqualified
-  // reads as a medal on the inflation tile, and «27-мо» on prices as a loss.
-  euPlaceBy: { bg: "{place} по {by}", en: "{place}, {by} first" },
-  euByPriceLevel: { bg: "най-високи цени", en: "highest prices" },
-  euByNetEarnings: { bg: "най-висока заплата на ръка", en: "highest take-home" },
-  euByMinimumWage: { bg: "най-висока минимална заплата", en: "highest minimum wage" },
-  euByInflation: { bg: "най-висока инфлация", en: "highest inflation" },
-  euByUnemployment: { bg: "най-висока безработица", en: "highest unemployment" },
-  euByGdp: { bg: "най-висок БВП на човек", en: "highest GDP per head" },
+  // A place in words, said from its nearer end (`view/europe.js#euStandingText`):
+  // «най-ниските цени в ЕС», never «27-мо място по най-високи цени».
+  euNounPrices: { bg: "цени", en: "prices" },
+  euNounPay: { bg: "заплата на ръка", en: "take-home pay" },
+  euNounMinimum: { bg: "минимална заплата", en: "minimum wage" },
+  euNounInflation: { bg: "инфлация", en: "inflation" },
+  euNounWork: { bg: "безработица", en: "unemployment" },
+  euNounGdp: { bg: "производство на човек", en: "output per person" },
+  euAmongAll: { bg: "в ЕС", en: "in the EU" },
+  euAmongPaid: {
+    bg: "от {n}-те държави, които имат такава",
+    en: "of the {n} countries that have one",
+  },
+  euAmongKnown: { bg: "от {n}-те държави с данни", en: "of the {n} countries with a figure" },
+  euLevel: { bg: ", наравно с {names}", en: ", level with {names}" },
+  euLevelMany: { bg: ", наравно с още {n} държави", en: ", level with {n} other countries" },
+  euMiddle: {
+    bg: "{noun}: точно по средата, с по {n} държави над и под България",
+    en: "{noun}: right in the middle, with {n} countries above Bulgaria and {n} below",
+  },
   euChart: {
-    bg: "{what}, {when}: {of} държави от най-високото към най-ниското, от {top} с {topV} до {bottom} с {bottomV}. България е на {place}, с {bgV}.",
-    en: "{what}, {when}: {of} members from highest to lowest, from {top} at {topV} to {bottom} at {bottomV}. Bulgaria is {place}, at {bgV}.",
+    bg: "{what}, {when}: {of} държави от най-високото към най-ниското, от {top} с {topV} до {bottom} с {bottomV}. България: {bgV}. {place}.",
+    en: "{what}, {when}: {of} countries from highest to lowest, from {top} at {topV} to {bottom} at {bottomV}. Bulgaria: {bgV}. {place}.",
   },
   euReadoutHint: {
     bg: "Стрелките нагоре и надолу четат държавите една по една.",
     en: "The up and down arrow keys read the members one by one.",
   },
-  euUnitK: { bg: "Мерна единица", en: "Unit" },
+  // The comparison: Bulgaria, one country of the reader's choosing, and the EU.
+  euWithK: { bg: "Сравни България с друга държава", en: "Compare Bulgaria with another country" },
+  euWithPick: { bg: "друга държава", en: "another country" },
+  euWithExample: { bg: "Пример: {name}", en: "Example: {name}" },
+  euNoFigure: { bg: "няма данни", en: "no figure" },
+  euNoMinimum: { bg: "няма такава", en: "has none" },
+  euNoAverage: { bg: "не се смята", en: "not worked out" },
+  euShortEu: { bg: "ЕС", en: "EU" },
+  euUnitK: { bg: "Как да се сравнят заплатите", en: "How to compare the pay" },
   euUnitEur: { bg: "в евро", en: "in euro" },
-  // The button names what the unit does; the sentence it switches says «СПС».
-  euUnitPps: { bg: "по покупателна сила", en: "by buying power" },
-  euEuTile: { bg: "ЕС: {v}", en: "EU: {v}" },
-  euEuNone: { bg: "ЕС: не се изчислява", en: "EU: not computed" },
+  euUnitPps: { bg: "според цените там", en: "by prices there" },
   euTbl: { bg: "{what}: всяка държава и ЕС", en: "{what}: every member and the EU" },
-  euOpenTable: {
-    bg: "виж числата за всички {n} държави",
-    en: "read the numbers for all {n} members",
-  },
+  euOpenAll: { bg: "Виж всички {n} държави", en: "See all {n} countries" },
   euFileWhat: { bg: "{what}, по държави от ЕС", en: "{what}, by EU member" },
-  euWhatK: { bg: "Какво мери това число", en: "What this figure measures" },
+  euWhatK: {
+    bg: "Какво точно мери това и числата в таблица",
+    en: "What exactly this measures, and the numbers as a table",
+  },
   euOnwardK: { bg: "Още за числата", en: "More on the numbers" },
 };
 
