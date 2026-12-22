@@ -1,7 +1,7 @@
 # The look — tokens, the type scale, and the stylesheets pages share
 
 Everything that decides how the SPA looks, and the constraints each rule is
-holding. `tokens.css` is the palette and the type scale; the other three are
+holding. `tokens.css` is the palette and the type scale; the others are
 treatments more than one page draws, which is why they are stylesheets rather
 than components — Svelte scopes a component's `<style>` to its own markup, and
 these rules span files by construction.
@@ -310,24 +310,29 @@ byte-for-byte its publisher's, and writing a `unicode-range` modifies a
 stylesheet rather than a font. Re-subsetting is still the thing that would
 breach OFL condition 3 (`tokens.css` header).
 
-### `--col` is what a figure gets, `--measure` is what a sentence gets
+### A wide screen puts the words beside the figure
 
-Two tokens and not one, because a chart wants width and a line of prose does
-not. `--col` (48rem) is the single-column document `/how/`, `/market/`,
-`/credit/` and `/legal/` are laid out in; `--measure` (38rem) is the cap on
-every `p` inside them, so tables and plots run the full column while the text
-beside them sets 66–70 Cyrillic characters to the line. A page caps its `main`
-at `--col-box`, the column plus the gutter either side, because `.wrap` pads
-inside its own `max-width`.
+`--maxw` (77rem) is one frame for the masthead, every page and the footer, so
+the logo, the headline and the figures share a left edge and nothing shifts
+between two pages. `--measure` (38rem) caps every `p` inside it at 66–70
+Cyrillic characters to the line, because a chart wants width and a line of prose
+does not. Both are `rem`: in `px` a reader who raised their font size gets a
+longer line rather than the same one bigger.
 
-They had been one number, `max-width: 760px` on the `main` element, which put
-every paragraph on those pages at about 85 characters — past the band a reader
-gets back to the left margin from without losing the line. Being `px` it also
-handed a reader who raised their font size a **longer** line in characters
-rather than the same one bigger, which is the `rem` rule above failing in the
-one place it was least visible. `/credit/` had no cap at all and inherited
-`.wrap`'s 1120px, so two sibling documents a reader moves between drew the same
-chart at two widths.
+A single column inside that frame leaves half a desk empty and puts a chart a
+screen below the sentence it proves. So a section carries `.desk`
+(`src/lib/desk.css`) and three parts, written in the order a phone reads them:
+
+- **`.say`**: the heading and the answer in a sentence or two;
+- **`.show`**: the table or the chart, with its source line;
+- **`.more`**: how it is worked out and what it leaves out.
+
+From `64em` the words take a 20rem column on the left and the figure the rest,
+with `.more` directly under `.say`. `.pair` sets two figures of one weight side
+by side. The query is `screen`, so paper keeps the phone's order.
+
+`--col` (48rem) is left to `/legal/`, which is text with no figure to put beside
+it.
 
 **A source caption is not prose and is exempt** (`p.ss` on `/market/`, `.cap` on
 `/how/` and `/credit/`): it is one string of mono at the 11px floor, and holding

@@ -268,7 +268,7 @@ site/
         ├── WhenNext.svelte    # the link to /kalendar/ from a line that dates
         │                      # the figures or says one is late
         └── tokens.css · print.css · card.css · result-row.css ·
-            disclosure.css · fig-table.css · chart.css
+            disclosure.css · fig-table.css · chart.css · desk.css
 ```
 
 **The components under `lib/` are the ones more than one entry mounts**, and
