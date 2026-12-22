@@ -1881,8 +1881,8 @@ test(
     //
     // And again as a browser with no scroll timeline, which is Firefox: the
     // script that stands in for it has to reach every box the stylesheet does.
-    // The market page, a city's and the payslip's at 320px, the reflow width,
-    // where their narrowest tables overflow.
+    // The market page and the payslip's at 320px, the reflow width, where their
+    // narrowest tables overflow.
     const noTimeline = (page) =>
       page.addInitScript(() => {
         const supports = CSS.supports.bind(CSS);
@@ -1902,7 +1902,8 @@ test(
           }
         });
       });
-    // `/sdelka/`'s notary tariff fits a phone, and overflows it at 200% text.
+    // `/sdelka/`'s notary tariff and a city's tables fit a phone, and overflow
+    // it at 200% text.
     const bigText = (page) =>
       page.addInitScript(() =>
         addEventListener("DOMContentLoaded", () => {
@@ -1931,14 +1932,14 @@ test(
       ["/how/", 360],
       ["/market/", 360],
       ["/credit/", 360],
-      ["/market/varna/", 320],
+      ["/market/varna/", 360, bigText],
       ["/salary/", 320],
       ["/sdelka/", 360, bigText],
       ["/", 600, noTimeline],
       ["/how/", 360, noTimeline],
       ["/market/", 320, noTimeline],
       ["/credit/", 360, noTimeline],
-      ["/market/varna/", 320, noTimeline],
+      ["/market/varna/", 360, bigTextNoTimeline],
       ["/salary/", 320, noTimeline],
       ["/sdelka/", 360, bigTextNoTimeline],
     ]) {

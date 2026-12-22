@@ -9,6 +9,7 @@
 import "./lib/tokens.css";
 import "./lib/fig-table.css";
 import "./lib/chart.css";
+import "./lib/desk.css";
 import "./lib/print.js";
 import { mount } from "svelte";
 import City from "./City.svelte";

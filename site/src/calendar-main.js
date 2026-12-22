@@ -6,6 +6,7 @@
  * before the mount, as on every entry, because `mount()` appends.
  */
 import "./lib/tokens.css";
+import "./lib/desk.css";
 import "./lib/print.js";
 import { mount } from "svelte";
 import Calendar from "./Calendar.svelte";

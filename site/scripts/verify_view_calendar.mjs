@@ -1,34 +1,36 @@
 #!/usr/bin/env node
 /**
- * What `/kalendar/` does with its rows in the reader's tab: the order of
- * «Последно обновени», the entries of «Следващите числа», the late mark, and a
- * window in words.
+ * What `/kalendar/` does with its rows in the reader's tab: the days under
+ * «Последно обновени», the entries of «Следващите» and the months they stand
+ * under, which is late or expected now, and an entry's days in words.
  *
- * The words are pinned as whole sentences for the shapes the table has, so a
- * change to how a run of days is joined is read here as the sentence a reader
- * gets. Every window the pipeline exports is then put through the same words,
- * so a table edit that produces a shape nobody pinned still has to say
- * «обикновено» and no year.
+ * The words are pinned whole for each shape a stretch of days takes, so a
+ * change to how one is joined is read here as the line a reader gets. Which
+ * days they are is `verify_view_releases.mjs`.
  *
  * One of the `verify_view_*.mjs` suites; `docs/testing-strategy.md` §"Where a
  * test belongs" says which of them a new case goes in.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
-import { comingUp, latestFirst, releaseIsLate, windowWords } from "../src/lib/view/calendar.js";
-import { PUBLISHED_DIR } from "./published-payload.mjs";
-
-const WINDOWS = JSON.parse(
-  readFileSync(join(PUBLISHED_DIR, "..", "release_calendar.json"), "utf8")
-);
+import {
+  aheadByMonth,
+  comingUp,
+  daysWords,
+  forPeriod,
+  latestByDay,
+  latestFirst,
+  officialCalendars,
+  releaseIsLate,
+  releaseIsNear,
+} from "../src/lib/view/calendar.js";
 
 const name = (s) => ({ bg: s, en: s });
+const span = (from, to = from) => ({ from, to });
 const next = (over = {}) => ({
   period: "2026-12",
-  window: { months: [], days: [15, 16] },
+  days: [span("2027-01-15", "2027-01-20")],
   unwatched: null,
   why: null,
   calendar: null,
@@ -46,29 +48,49 @@ test("«Последно обновени» is newest first, and the manifest's 
     latestFirst(rows).map((r) => r.key),
     ["b", "d", "a", "c"]
   );
+  assert.deepEqual(
+    latestByDay(rows).map((day) => [day.key, day.items.map((r) => r.key)]),
+    [
+      ["2026-12-20", ["b", "d"]],
+      ["2026-12-03", ["a"]],
+      [null, ["c"]],
+    ]
+  );
 });
 
-test("rows that would print the same entry share one, as late and as due as the earliest", () => {
+test("rows that would print the same entry share one, as late as the earliest", () => {
   const rows = [
-    { key: "x", name: name("X"), lateAfter: "2027-01-27", due: "2027-01-20", next: next() },
-    { key: "y", name: name("Y"), lateAfter: "2027-01-25", due: "2027-01-22", next: next() },
+    { key: "x", name: name("X"), lateAfter: "2027-01-27", next: next() },
+    { key: "w", name: name("W"), lateAfter: null, next: next({ period: null, days: [] }) },
+    { key: "y", name: name("Y"), lateAfter: "2027-01-25", next: next() },
     {
       key: "z",
       name: name("Z"),
       lateAfter: "2027-01-01",
-      due: "2026-12-25",
-      next: next({ window: { months: [], days: [1, 2] } }),
+      next: next({ days: [span("2026-12-26", "2027-01-03")] }),
     },
-    { key: "w", name: name("W"), lateAfter: null, due: null, next: next({ period: null }) },
+    {
+      key: "v",
+      name: name("V"),
+      lateAfter: "2027-01-20",
+      next: next({ days: [span("2026-12-26", "2026-12-28")] }),
+    },
   ];
   const entries = comingUp(rows);
   assert.deepEqual(
     entries.map((e) => e.names.map((n) => n.bg)),
-    [["Z"], ["X", "Y"], ["W"]],
-    "soonest due first, an undated entry last, and only identical entries merged"
+    [["V"], ["Z"], ["X", "Y"], ["W"]],
+    "soonest first, the one done sooner before the one still open, an undated one last"
   );
-  assert.equal(entries[1].lateAfter, "2027-01-25");
-  assert.equal(entries[1].due, "2027-01-20");
+  assert.equal(entries[2].lateAfter, "2027-01-25");
+  assert.deepEqual(
+    aheadByMonth(entries).map((month) => [month.key, month.items.length]),
+    [
+      ["2026-12", 2],
+      ["2027-01", 1],
+      [null, 1],
+    ]
+  );
 });
 
 test("an entry is late only past its line, only by the reader's day, and never at build", () => {
@@ -79,52 +101,60 @@ test("an entry is late only past its line, only by the reader's day, and never a
   assert.equal(releaseIsLate({ lateAfter: null }, "2031-01-01"), false, "no line, no verdict");
 });
 
-test("a window reads as the days releases have landed on, in both languages", () => {
+test("an entry is expected now on its own days, and until it is late", () => {
+  const entry = {
+    lateAfter: "2027-01-27",
+    days: [span("2026-12-26", "2027-01-03"), span("2027-01-15", "2027-01-20")],
+  };
+  for (const [day, near] of [
+    ["", false],
+    ["2026-12-25", false],
+    ["2026-12-26", true],
+    ["2027-01-03", true],
+    // Between two stretches nothing is due.
+    ["2027-01-04", false],
+    ["2027-01-20", true],
+    ["2027-01-27", true],
+    ["2027-01-28", false],
+  ]) {
+    assert.equal(releaseIsNear(entry, day), near, day || "at build");
+  }
+  assert.equal(releaseIsNear({ lateAfter: null, days: [] }, "2027-01-01"), false);
+});
+
+test("an entry's days read as days, in both languages", () => {
   const cases = [
+    [[span("2026-12-18", "2026-12-28")], "18–28 декември", "18–28 December"],
     [
-      { months: [], days: [1, 2, 3, 15, 16, 17, 18, 19, 20, 26, 27, 28, 29, 30, 31] },
-      "обикновено между 15 и 20-о число или между 26-о число на месеца и 3-то на следващия",
-      "usually between the 15th and the 20th or between the 26th of the month and the 3rd of the next",
+      [span("2026-12-26", "2027-01-03"), span("2027-01-15", "2027-01-20")],
+      "26 декември – 3 януари или 15–20 януари",
+      "26 December – 3 January or 15–20 January",
     ],
-    [
-      { months: [], days: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] },
-      "обикновено между 1 и 20-о число на месеца",
-      "usually between the 1st and the 20th of the month",
-    ],
-    [
-      { months: [1, 4, 7, 10], days: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] },
-      "обикновено през януари, април, юли или октомври, между 1 и 14-о число",
-      "usually in January, April, July or October, between the 1st and the 14th",
-    ],
-    [
-      { months: [5, 6], days: Array.from({ length: 31 }, (_, i) => i + 1) },
-      "обикновено през май или юни",
-      "usually in May or June",
-    ],
-    [
-      { months: [2, 3, 4, 5], days: Array.from({ length: 31 }, (_, i) => i + 1) },
-      "обикновено между февруари и май",
-      "usually between February and May",
-    ],
+    [[span("2027-01-01")], "1 януари", "1 January"],
+    [[span("2027-03-01", "2027-03-31")], "март", "March"],
+    [[span("2027-05-01", "2027-06-30")], "май или юни", "May or June"],
+    [[span("2027-02-01", "2027-02-28")], "февруари", "February"],
   ];
-  for (const [window, bg, en] of cases) {
-    assert.equal(windowWords(window, "bg"), bg);
-    assert.equal(windowWords(window, "en"), en);
+  const plain = (text) => text.replaceAll("\u00a0", " ");
+  for (const [days, bg, en] of cases) {
+    assert.equal(plain(daysWords(days, "bg")), bg);
+    assert.equal(plain(daysWords(days, "en")), en);
   }
 });
 
-test("every window the pipeline exports says «usually» and names no year", () => {
-  for (const arm of WINDOWS.watched) {
-    for (const release of arm.releases) {
-      for (const [lang, usually] of [
-        ["bg", "обикновено "],
-        ["en", "usually "],
-      ]) {
-        const said = windowWords(release, lang);
-        assert.ok(said.startsWith(usually), `${release.names} ${lang}: «${said}»`);
-        assert.doesNotMatch(said, /\d{4}/, `${release.names} ${lang} names a year: «${said}»`);
-        assert.doesNotMatch(said, /\s{2}|\s$|,\s*$/, `${release.names} ${lang}: «${said}»`);
-      }
-    }
-  }
+test("a period is said by its months, and a bare year as a year", () => {
+  assert.equal(forPeriod("2026-Q3", "bg"), "юли–септември 2026 г.");
+  assert.equal(forPeriod("2026", "bg"), "2026 г.");
+  assert.equal(forPeriod("2026", "en"), "2026");
+});
+
+test("each publisher's calendar is listed once, though every row brings its own copy", () => {
+  const calendar = (href) => ({ href: { bg: href, en: href }, name: name(href) });
+  const rows = [calendar("a"), null, calendar("b"), calendar("a")].map((c) => ({
+    next: next({ calendar: c }),
+  }));
+  assert.deepEqual(
+    officialCalendars(rows).map((c) => c.href.bg),
+    ["a", "b"]
+  );
 });

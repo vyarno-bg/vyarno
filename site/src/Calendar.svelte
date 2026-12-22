@@ -1,24 +1,34 @@
 <script>
   /**
-   * `/kalendar/`: what was refreshed last, and when the next of each is due.
+   * `/kalendar/`: when the next of each figure is out, and what came in last.
    *
    * Every row is worked out at build time from the committed payloads and the
    * windows `release_calendar.py` watches (`view/releases.js`), and reaches
    * this component as `virtual:release-rows`, so the page fetches nothing and
-   * its prerendered copy is already the whole page. The one thing left to the
-   * reader's tab is whether an entry is late, because that is a question for
-   * their clock and a verdict baked into the build goes stale before the next.
+   * its prerendered copy is already the whole page. The reader's tab adds only
+   * what is a question for their clock: which entry is expected now and which
+   * is late. A verdict baked into the build goes stale before the next.
    */
   import { onMount } from "svelte";
   import { rows } from "virtual:release-rows";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import { COPY, t } from "./lib/content.js";
-  import { dateShort, periodLong } from "./lib/format.js";
+  import { dateShort } from "./lib/format.js";
   import { lang, langHref } from "./lib/stores.js";
-  import { toolAt } from "./lib/nav.js";
   import { sofiaDay } from "./lib/view/freshness.js";
-  import { FEED, comingUp, latestFirst, releaseIsLate, windowWords } from "./lib/view/calendar.js";
+  import {
+    FEED,
+    aheadByMonth,
+    comingUp,
+    dayWords,
+    daysWords,
+    forPeriod,
+    latestByDay,
+    officialCalendars,
+    releaseIsLate,
+    releaseIsNear,
+  } from "./lib/view/calendar.js";
 
   const { servedLang = null } = $props();
   if (servedLang) lang.set(servedLang);
@@ -29,17 +39,21 @@
     today = sofiaDay(Date.now());
   });
 
-  const latest = latestFirst(rows);
-  const ahead = comingUp(rows);
-
   const LANGS = ["bg", "en"];
 
-  /** The period as the row's own page states it: a month, a quarter, a day. */
-  const period = (row, l) =>
-    row.periodIsDay ? dateShort(row.period, l) : periodLong(row.period, l);
+  const ahead = comingUp(rows);
+  const months = aheadByMonth(ahead);
+  const latest = latestByDay(rows);
+  const calendars = officialCalendars(rows);
+  const soonest = ahead[0];
 
-  /** The page a row links to, by the name the masthead gives it. */
-  const pageOf = (href) => toolAt(href) ?? toolAt(String(href).split("#")[0]);
+  /** Several names as one quoted list: «A“, „B» inside the sentence's own quotes. */
+  const quoted = (names, l) => names.map((name) => name[l]).join(l === "bg" ? "“, „" : "”, “");
+
+  /** The period a row's figure is for: its own where it carries one, or the row's. */
+  const period = (row, l) =>
+    row.figure?.period?.[l] ??
+    (row.periodIsDay ? dateShort(row.period, l) : forPeriod(row.period, l));
 </script>
 
 <SiteHeader page="/kalendar/" tagline={COPY.taglineCalendar} />
@@ -49,115 +63,126 @@
     <span class="l-bg">{COPY.calH1.bg}</span>
     <span class="l-en">{COPY.calH1.en}</span>
   </h1>
-  <p class="lede">
-    <span class="l-bg">{COPY.calLede.bg}</span>
-    <span class="l-en">{COPY.calLede.en}</span>
-  </p>
-  <p class="feed">
-    {#each LANGS as l (l)}
-      <a class="go l-{l}" href={langHref(FEED, l)} type="application/atom+xml">
-        {t(COPY.calFeed, l)}
-      </a>
-    {/each}
-  </p>
-
-  <section aria-labelledby="cal-latest">
-    <h2 id="cal-latest">
-      <span class="l-bg">{COPY.calLatestH.bg}</span>
-      <span class="l-en">{COPY.calLatestH.en}</span>
-    </h2>
-    <p class="note">
-      <span class="l-bg">{COPY.calLatestNote.bg}</span>
-      <span class="l-en">{COPY.calLatestNote.en}</span>
-    </p>
-    <ol class="rows latest">
-      {#each latest as row (row.key)}
-        {@const to = pageOf(row.href)}
-        <li data-key={row.key}>
-          {#each LANGS as l (l)}
-            <div class="row l-{l}">
-              <time class="when mono" datetime={row.asOf}>
-                {row.asOf ? dateShort(row.asOf, l) : "—"}
-              </time>
-              <p class="what">
-                <b>{row.name[l]}</b>, {period(row, l)}{#if row.flash}
-                  <span class="flash">({t(COPY.srcFlash, l)})</span>{/if}
-              </p>
-              {#if row.figure}
-                <!-- A figure for another period than the row's says which. -->
-                <p class="fig">
-                  <b class="mono">{row.figure.value[l]}</b>
-                  {row.figure.what[l]}{#if row.figure.period}, {row.figure.period[l]}{/if}
-                </p>
-              {/if}
-              {#if to}
-                <a class="go" href={langHref(row.href, l)}>
-                  {t(COPY.calOnPage, l, { page: to.label[l] })} →
-                </a>
-              {/if}
-            </div>
-          {/each}
-        </li>
+  {#if soonest?.days.length}
+    <p class="lede">
+      {#each LANGS as l (l)}
+        <span class="l-{l}">
+          {t(COPY.calLede, l, {
+            when: daysWords(soonest.days, l),
+            names: quoted(soonest.names, l),
+          })}
+        </span>
       {/each}
-    </ol>
-  </section>
-
-  <section aria-labelledby="cal-next">
-    <h2 id="cal-next">
-      <span class="l-bg">{COPY.calNextH.bg}</span>
-      <span class="l-en">{COPY.calNextH.en}</span>
-    </h2>
-    <p class="note">
-      <span class="l-bg">{COPY.calNextNote.bg}</span>
-      <span class="l-en">{COPY.calNextNote.en}</span>
     </p>
-    <ol class="rows ahead">
-      {#each ahead as entry (entry.key)}
-        {@const late = releaseIsLate(entry, today)}
-        <li data-key={entry.key} class:late>
-          {#each LANGS as l (l)}
-            <div class="row l-{l}">
-              <p class="what"><b>{entry.names.map((name) => name[l]).join(", ")}</b></p>
-              {#if entry.period}
-                <p class="next">{t(COPY.calNext, l, { p: periodLong(entry.period, l) })}</p>
-              {/if}
-              {#if entry.window}
-                <p class="window">{windowWords(entry.window, l)}</p>
-              {/if}
-              {#if entry.unit === "year" && entry.step > 1}
-                <p class="window">{t(COPY.calEveryYears, l, { n: entry.step })}</p>
-              {/if}
-              {#if entry.why}
-                <p class="window">{entry.why[l]}</p>
-              {/if}
-              {#if late}
-                <p class="flag">{t(COPY.calLate, l)}</p>
-              {/if}
-              {#if entry.calendar}
-                <a
-                  class="ext"
-                  href={entry.calendar.href[l]}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {entry.calendar.name[l]} ↗
-                </a>
-              {/if}
-            </div>
-          {/each}
-        </li>
-      {/each}
-    </ol>
-  </section>
+  {/if}
 
-  <section aria-labelledby="cal-how">
-    <h2 id="cal-how">
-      <span class="l-bg">{COPY.calHowH.bg}</span>
-      <span class="l-en">{COPY.calHowH.en}</span>
-    </h2>
-    <p class="body">
-      <span class="l-bg">{COPY.calHowBody.bg}</span>
-      <span class="l-en">{COPY.calHowBody.en}</span>
+  <div class="pair">
+    <section aria-labelledby="cal-next">
+      <h2 id="cal-next">
+        <span class="l-bg">{COPY.calNextH.bg}</span>
+        <span class="l-en">{COPY.calNextH.en}</span>
+      </h2>
+      {#each months as { key, items } (key)}
+        <h3>
+          {#each LANGS as l (l)}
+            <span class="l-{l}">{key ? forPeriod(key, l) : t(COPY.calNoMonth, l)}</span>
+          {/each}
+        </h3>
+        <ol class="rows ahead">
+          {#each items as entry (entry.key)}
+            {@const late = releaseIsLate(entry, today)}
+            {@const near = releaseIsNear(entry, today)}
+            <li data-key={entry.key} class:late class:near>
+              {#each LANGS as l (l)}
+                <div class="row l-{l}">
+                  <p class="when">
+                    {entry.days.length
+                      ? daysWords(entry.days, l)
+                      : t(COPY.calEveryYears, l, { n: entry.step })}
+                  </p>
+                  <div class="what">
+                    {#each entry.names as name (name.bg)}<b>{name[l]}</b>{/each}
+                    {#if entry.why}
+                      <span class="sub">{entry.why[l]}</span>
+                    {:else if entry.period}
+                      <span class="sub">
+                        {t(COPY.calFor, l, { p: forPeriod(entry.period, l) })}
+                      </span>
+                    {/if}
+                    {#if late}
+                      <span class="flag">{t(COPY.calLate, l)}</span>
+                    {:else if near}
+                      <span class="soon">{t(COPY.calNear, l)}</span>
+                    {/if}
+                  </div>
+                </div>
+              {/each}
+            </li>
+          {/each}
+        </ol>
+      {/each}
+    </section>
+
+    <section aria-labelledby="cal-latest">
+      <h2 id="cal-latest">
+        <span class="l-bg">{COPY.calLatestH.bg}</span>
+        <span class="l-en">{COPY.calLatestH.en}</span>
+      </h2>
+      {#each latest as { key, items } (key)}
+        <h3>
+          {#each LANGS as l (l)}
+            <time class="l-{l}" datetime={key}>{key ? dayWords(key, l, true) : "—"}</time>
+          {/each}
+        </h3>
+        <ol class="rows latest">
+          {#each items as row (row.key)}
+            <li data-key={row.key}>
+              {#each LANGS as l (l)}
+                <a class="lead l-{l}" href={langHref(row.href, l)}>
+                  <b>{row.name[l]}</b>
+                  {#if row.figure}<span class="v mono">{row.figure.value[l]}</span>{/if}
+                  <span class="sub">
+                    {#if row.figure}{row.figure.what[l]},{/if}
+                    {period(row, l)}{#if row.flash}, {t(COPY.calFlash, l)}{/if}
+                  </span>
+                </a>
+              {/each}
+            </li>
+          {/each}
+        </ol>
+      {/each}
+    </section>
+  </div>
+
+  <section class="end">
+    <p class="note">
+      {#each LANGS as l (l)}
+        <span class="l-{l}">
+          {t(COPY.calNote, l)}
+          {#each calendars as official (official.href.bg)}
+            <a class="ext" href={official.href[l]} target="_blank" rel="noopener noreferrer">
+              {official.name[l]} ↗
+            </a>
+          {/each}
+        </span>
+      {/each}
+    </p>
+    <details class="how">
+      <summary>
+        <span class="l-bg">{COPY.calHowH.bg}</span>
+        <span class="l-en">{COPY.calHowH.en}</span>
+      </summary>
+      <p>
+        <span class="l-bg">{COPY.calHowBody.bg}</span>
+        <span class="l-en">{COPY.calHowBody.en}</span>
+      </p>
+    </details>
+    <p class="note">
+      {#each LANGS as l (l)}
+        <a class="l-{l}" href={langHref(FEED, l)} type="application/atom+xml">
+          {t(COPY.calFeed, l)}
+        </a>
+      {/each}
     </p>
   </section>
 </main>
@@ -166,125 +191,175 @@
 
 <style>
   .cal {
-    max-width: var(--maxw);
-    padding-block: 30px 10px;
+    padding-block: 28px 10px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   h1 {
-    margin: 0 0 10px;
+    margin: 0;
     font-family: var(--serif);
     font-size: var(--fs-title);
-    line-height: 1.15;
+    line-height: 1.12;
+    letter-spacing: -0.018em;
   }
-  .lede,
-  .body {
+  .lede {
     max-width: var(--measure);
-    margin: 0;
-    font-size: var(--fs-lead);
-    color: var(--ink-2);
-  }
-  .feed {
-    margin: 6px 0 0;
+    margin: 10px 0 0;
+    font-size: var(--fs-strong);
+    line-height: 1.4;
+    color: var(--ink);
   }
   section {
-    margin-top: 36px;
+    margin-top: 28px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
-  /* `/vsichko/`'s register for a section's name: the two lists are the
-     page's own structure, as the groups are there. */
   h2 {
-    margin: 0 0 6px;
-    font-size: var(--fs-body);
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--muted);
+    margin: 0;
+    font-family: var(--serif);
+    font-size: var(--fs-h2);
+    line-height: 1.2;
     /* A link to #cal-next lands here, clear of the stuck masthead. */
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
-  .note {
-    max-width: var(--measure);
-    margin: 0 0 14px;
+  h3 {
+    margin: 18px 0 0;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--control-line);
     font-size: var(--fs-meta);
-    color: var(--ink-2);
+    font-weight: 600;
+    color: var(--muted);
+  }
+  /* A month's name opens the line here, and ::first-letter needs a box. */
+  h3 > * {
+    display: inline-block;
+  }
+  h3 > *::first-letter {
+    text-transform: uppercase;
   }
   .rows {
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid var(--line);
   }
   .rows > li {
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--rule);
   }
-  /* One row a line on a phone, stacked; on a desktop the date takes a column
-     of its own so the list reads down the dates. `display` here is on a half
-     of a language pair, and the pair's hiding rule outranks it. */
+  /* `display` here is on a half of a language pair, and the pair's hiding
+     rule outranks a single class. */
   .row {
-    display: grid;
-    gap: 4px;
-    padding: 14px 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+    padding: 11px 0;
   }
-  .row > * {
-    margin: 0;
-  }
+  /* The days keep a column of their own until enlarged text needs the line. */
   .when {
-    font-size: var(--fs-small);
-    color: var(--muted);
+    flex: 0 1 8.5rem;
   }
   .what {
-    font-size: var(--fs-lead);
+    flex: 1 1 8.5rem;
+    min-width: 0;
   }
-  .flash,
-  .window {
-    color: var(--ink-2);
-    font-size: var(--fs-meta);
+  .lead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    align-items: baseline;
+    padding: 11px 0;
+    color: inherit;
+    text-decoration: none;
   }
-  .fig {
-    font-size: var(--fs-body);
-    color: var(--ink-2);
-  }
-  .fig b {
-    font-size: var(--fs-h3);
-    color: var(--ink);
-    margin-right: 4px;
-  }
-  .next {
-    font-size: var(--fs-body);
-  }
-  .go,
-  .ext {
-    justify-self: start;
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
+  .lead:hover b {
     color: var(--real-ink);
-    font-size: var(--fs-meta);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .when,
+  .what b,
+  .lead b {
+    margin: 0;
+    font-size: var(--fs-lead);
+    line-height: 1.35;
+  }
+  .when {
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .what b {
+    display: block;
+    font-weight: 500;
+  }
+  .what b + b {
+    margin-top: 6px;
+  }
+  .lead b {
+    font-weight: 500;
+  }
+  .v {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    white-space: nowrap;
+    /* A space in the mono face is a whole digit wide. */
+    word-spacing: -0.3em;
+  }
+  .sub {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--fs-small);
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+  .lead .sub {
+    grid-column: 1 / -1;
+  }
+  .flag,
+  .soon {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 2px 10px;
+    border: 1px solid var(--real);
+    border-radius: var(--radius-pill);
+    background: var(--real-soft);
+    color: var(--real-ink);
+    font-size: var(--fs-small);
     font-weight: 600;
   }
   /* `DataLate`'s colours, so a late entry reads as the same news the pages
      raise for a late figure. */
   .flag {
-    justify-self: start;
-    padding: 2px 10px;
-    border: 1px solid var(--erode);
-    border-radius: var(--radius-pill);
+    border-color: var(--erode);
     background: var(--erode-soft);
     color: var(--erode-ink);
-    font-size: var(--fs-small);
-    font-weight: 600;
   }
-  @media (min-width: 760px) {
-    .latest .row {
-      grid-template-columns: 9.5rem 1fr;
-      column-gap: 20px;
+  .end {
+    margin-top: 32px;
+  }
+  .note,
+  .how p {
+    max-width: var(--measure);
+    margin: 10px 0 0;
+    font-size: var(--fs-body);
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .note a {
+    margin-right: 14px;
+    color: var(--ink);
+  }
+  .how {
+    margin-top: 10px;
+  }
+  .how summary {
+    width: fit-content;
+    font-size: var(--fs-body);
+    color: var(--real-ink);
+    cursor: pointer;
+  }
+  @media (pointer: coarse) {
+    .how summary {
+      padding-block: 11px;
     }
-    .latest .row > :not(.when) {
-      grid-column: 2;
-    }
-    .latest .when {
-      grid-row: 1 / span 3;
-      padding-top: 3px;
+    .note a {
+      padding-block: 10px;
     }
   }
 </style>

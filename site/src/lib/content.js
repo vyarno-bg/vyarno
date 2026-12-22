@@ -384,62 +384,45 @@ export const COPY = {
   dirProjectCode: { bg: "Кодът в GitHub", en: "The code on GitHub" },
   dirProjectFacebook: { bg: "Вярно във Facebook", en: "Vyarno on Facebook" },
   dirProjectMail: { bg: "Пиши ни", en: "Write to us" },
-  // `/kalendar/`. A window is where a publisher's releases have landed so
-  // far, so the words built from one say «обикновено» and never a date the
-  // publisher did not give (`view/calendar.js#windowWords` assembles them).
-  calH1: { bg: "Кога излизат числата", en: "When the figures come out" },
-  calLede: {
-    bg: "Кои числа обновихме последно и кога обикновено излизат следващите.",
-    en: "Which figures we refreshed last, and when the next ones usually come out.",
+  // `/kalendar/`. Its days are where a publisher's releases have landed so
+  // far, so one line under the two lists says so for all of them.
+  calH1: { bg: "Кога излизат новите числа", en: "When the new figures come out" },
+  calLede: { bg: "Най-скоро: {when}, „{names}“.", en: "Next up: {when}, “{names}”." },
+  calNextH: { bg: "Следващите", en: "Coming up" },
+  calLatestH: { bg: "Последно обновени", en: "Updated last" },
+  calFor: { bg: "за {p}", en: "for {p}" },
+  calNear: { bg: "чакаме ги тези дни", en: "expected about now" },
+  calLate: { bg: "закъсняват", en: "running late" },
+  calEveryYears: { bg: "излиза веднъж на {n} години", en: "out once every {n} years" },
+  calNoMonth: { bg: "Още без месец", en: "No month yet" },
+  calOr: { bg: "или", en: "or" },
+  calFlash: { bg: "първа сметка, ще се уточнява", en: "a first count, to be revised" },
+  calNote: {
+    bg: "Това са дните, в които числата обикновено излизат. Точния ден обявяват самите институции:",
+    en: "These are the days the figures usually come out. The exact day is set by the institutions:",
   },
-  calLatestH: { bg: "Последно обновени", en: "Refreshed last" },
-  calLatestNote: {
-    bg: "Най-новото е най-горе. Датата е денят, в който изтеглихме числата, и може да е след деня, в който са публикувани.",
-    en: "Newest first. The date is the day we fetched the figures, which can be later than the day they came out.",
-  },
-  // What a window is NOT comes first: a heading telling the reader to expect,
-  // over a list of days, reads as a date we promise.
-  calNextH: { bg: "Следващите числа", en: "Coming up" },
-  calNextNote: {
-    bg: "Денят го определя институцията. Тук е обичайният ѝ срок според досегашните издания, а не обещание. Най-горе е това, което обикновено излиза най-скоро.",
-    en: "The publisher sets the day. Shown here is its usual window, going by its past releases, and not a promise. First is what usually comes out soonest.",
-  },
-  calNext: { bg: "Следват данните за {p}", en: "Next: the figures for {p}" },
-  calOnPage: { bg: "Към страницата: {page}", en: "On the page: {page}" },
-  calLate: { bg: "закъснява спрямо обичайното", en: "later than usual" },
-  calEveryYears: { bg: "Излиза веднъж на {n} години.", en: "It comes out once every {n} years." },
-  calWinUsually: { bg: "обикновено", en: "usually" },
-  calWinBetween: { bg: "между {a} и {b} число", en: "between the {a} and the {b}" },
-  calWinAcross: {
-    bg: "между {a} число на месеца и {b} на следващия",
-    en: "between the {a} of the month and the {b} of the next",
-  },
-  calWinOfMonth: { bg: "на месеца", en: "of the month" },
-  calWinIn: { bg: "през {m}", en: "in {m}" },
-  calWinFromTo: { bg: "между {a} и {b}", en: "between {a} and {b}" },
-  calWinOr: { bg: "или", en: "or" },
-  calOfficialEurostat: { bg: "Календарът на Евростат", en: "Eurostat's release calendar" },
-  calOfficialEcb: { bg: "Календарът на ЕЦБ", en: "The ECB's statistical calendar" },
+  calOfficialEurostat: { bg: "Евростат", en: "Eurostat" },
+  calOfficialEcb: { bg: "Европейска централна банка", en: "European Central Bank" },
   calWhyPayroll: {
-    bg: "Числата се сменят, когато се смени законът, обикновено от 1 януари. Законът за бюджета на държавното обществено осигуряване се приема за една година и важи до 31 декември.",
-    en: "The figures change when the law does, usually on 1 January. The social security budget act is passed for one year and applies until 31 December.",
+    bg: "сменят се със закон, обикновено от този ден",
+    en: "changed by law, usually from this day",
   },
   calWhyCityPrice: {
-    bg: "Тези цени обновяваме на ръка, около веднъж на тримесечие, защото имот.bg не допуска сървърите, от които се обновява всичко останало.",
-    en: "We update these prices by hand, about once a quarter, because imot.bg turns away the servers everything else is refreshed from.",
+    bg: "обновяваме ги на ръка, веднъж на около три месеца",
+    en: "we update them by hand, about every three months",
   },
-  calHowH: { bg: "Как да четеш датите", en: "How to read the dates" },
+  calHowH: { bg: "Откъде знаем дните", en: "How we know the days" },
   calHowBody: {
-    bg: "Всеки срок напред е събран от дните, в които институцията е публикувала досега. Числото може да излезе и по-рано, и по-късно. Ако мине седмица след обичайния му ритъм без ново, пишем „закъснява спрямо обичайното“. Това се смята по часовника на устройството ти, когато отвориш страницата.",
-    en: "Each window ahead is put together from the days the publisher has released on so far. A figure can come earlier or later. If a week passes beyond its usual rhythm with nothing new, we say it is later than usual. That is worked out by your device's clock when you open the page.",
+    bg: "Гледаме в кои дни е излизало всяко число досега. То може да дойде и по-рано, и по-късно. Ако се забави повече от седмица, до него пише „закъсняват“. Датата над обновените е денят, в който сме взели числата, а те може да са излезли и по-рано.",
+    en: "We look at the days each figure has come out on so far. It can arrive earlier or later. If it is more than a week overdue, it is marked “running late”. The date above the updated ones is the day we collected the figures, which may have come out before that.",
   },
   // «Последно обновени» as Atom (`scripts/gen-feed.mjs`). The title is also
   // every entry's `<link rel="alternate">` title, which a feed client shows.
-  // The link names the app a reader would need: «четец» and Atom alone mean
-  // nothing to somebody who has never followed a feed.
+  // The link names the app a reader would need: a feed alone means nothing to
+  // somebody who has never followed one.
   calFeed: {
-    bg: "Следи новите числа в приложение за новини (емисия Atom)",
-    en: "Follow new figures in a news-reader app (Atom feed)",
+    bg: "Новите числа в приложението ти за новини (RSS)",
+    en: "The new figures in your news app (RSS)",
   },
   calFeedTitle: { bg: "Вярно · новите числа", en: "Vyarno · new figures" },
   calFeedSubtitle: {
@@ -451,15 +434,19 @@ export const COPY = {
   // What each row's figure counts, where no tile already says it.
   calFigYear: { bg: "за година", en: "over a year" },
   calFigFastest: {
-    bg: "„{name}“: групата, поскъпнала най-много за 12 месеца",
-    en: "“{name}”: the group whose prices rose most over 12 months",
+    bg: "„{name}“: най-голямото поскъпване за година",
+    en: "“{name}”: the biggest rise over a year",
   },
   calFigRiser: {
-    bg: "{name}: най-голямото поскъпване от еврото насам сред всичко с дял над {w} от кошницата",
-    en: "{name}: the biggest rise since the euro among items above {w} of the basket",
+    bg: "{name}: най-голямото поскъпване от еврото насам, без най-дребните разходи",
+    en: "{name}: the biggest rise since the euro, leaving out the smallest expenses",
   },
   calFigWageIn: { bg: "средна бруто заплата, {region}", en: "average gross wage, {region}" },
   calFigWageAll: { bg: "средна бруто заплата в страната", en: "average gross wage, whole country" },
+  calFigDeals: {
+    bg: "жилища са купили домакинствата в цялата страна",
+    en: "homes bought by households across the country",
+  },
   calFigOwners: { bg: "от хората живеят в свое жилище", en: "of people live in a home they own" },
   calFigConsumer: {
     bg: "средна лихва по новите потребителски кредити",
@@ -2915,9 +2902,8 @@ export const COPY = {
     en: "how much of income goes to the payment on new loans, on average",
   },
   howKEurM2: { bg: "искана цена на кв. м в София", en: "asking price per m² in Sofia" },
-  howKUnemp: { bg: "безработица", en: "unemployment" },
-  // /how/'s own tile names the denominator, which a reader otherwise takes to be
-  // everyone of working age; `howKUnemp` stays the release calendar's short name.
+  // It names the denominator, which a reader otherwise takes to be everyone of
+  // working age. `/kalendar/` says it too, under the row's name.
   howKUnempShare: {
     bg: "безработни от всички, които работят или търсят работа",
     en: "out of work, of everyone working or looking for work",
