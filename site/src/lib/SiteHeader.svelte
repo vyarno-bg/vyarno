@@ -710,7 +710,7 @@
       top: calc(100% + 10px);
       left: 50%;
       translate: calc(-50% + var(--nudge, 0px)) 0;
-      width: min(38rem, calc(100vw - 2 * var(--gutter)));
+      width: min(46rem, calc(100vw - 2 * var(--gutter)));
       padding: 8px;
       background: var(--surface);
       border: 1px solid var(--line);

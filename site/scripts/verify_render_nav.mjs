@@ -633,10 +633,9 @@ for (const menu of MENUS) {
 
           await button.click();
           assert.equal(await expanded(), "true");
-          // On the heading's first letter, left of every panel: a fixed point
-          // is a link on some pages, and the press is let through to it.
-          const heading = await page.locator("main h1").boundingBox();
-          await page.mouse.click(heading.x + 2, heading.y + heading.height / 2);
+          // In the page's margin, clear of every panel and every link: the press
+          // is let through to whatever is under it.
+          await page.mouse.click(4, 400);
           assert.equal(await expanded(), "false", "a click elsewhere left it open");
           assert.equal(new URL(page.url()).pathname, at, "the click elsewhere landed on a link");
 
