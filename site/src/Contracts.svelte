@@ -377,6 +377,7 @@
   }
   .three {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     list-style: none;
     padding: 0;

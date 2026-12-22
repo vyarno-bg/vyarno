@@ -508,6 +508,7 @@
   }
   .towns li {
     break-inside: avoid;
+    container-type: inline-size;
   }
   .towns a {
     display: grid;
@@ -535,6 +536,19 @@
     text-align: right;
     font-weight: 600;
     word-spacing: -0.3em;
+  }
+  /* 200% text on a phone: the name and its figure, and the bar under both. */
+  @container (max-width: 15rem) {
+    .towns a {
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding-bottom: 8px;
+    }
+    .towns .bar {
+      grid-area: 2 / 1 / auto / -1;
+    }
+    .towns .m2 {
+      min-width: 0;
+    }
   }
   .towns .own a {
     border-bottom-color: var(--ink);

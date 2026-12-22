@@ -445,7 +445,7 @@ test("the loan calculator answers at the published rate, line by line", { skip }
     const contract = 1200 * ((1 + PUBLISHED_RATE / 100) ** (1 / 12) - 1);
     const named = await rateRow(page);
     assert.match(named, /^Лихва, средната за/);
-    assert.match(named, new RegExp(`договор: ${contract.toFixed(2).replace(".", ",")}%`));
+    assert.match(named, new RegExp(`в договор се пише ${contract.toFixed(2).replace(".", ",")}%`));
     const kind = await rateKind(page);
     assert.match(kind, /а не ГПР/, `the line under the box: «${kind}»`);
     assert.doesNotMatch(kind, /делена на 12/);

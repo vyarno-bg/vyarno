@@ -882,7 +882,8 @@
   @media screen and (max-width: 353.98px) {
     .seg {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      /* Three to a row, or the whole row for a group of fewer. */
+      grid-template-columns: repeat(auto-fit, minmax(30%, 1fr));
     }
     .part {
       font-size: min(var(--fs-small), 16px);
