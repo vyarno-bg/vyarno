@@ -343,7 +343,7 @@
               </button>
             </div>
           </div>
-          <span class="unit" data-u="€">
+          <span class="unit first" data-u="€">
             <input
               id="salPay"
               type="text"
@@ -1027,21 +1027,6 @@
        `--masthead-h` says is stuck. */
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
-  /* The lockup `/how/`, `/market/` and `/credit/` give their titles, closer
-     to the masthead: on a phone the box under it is the first screen. */
-  h1 {
-    font-family: var(--serif);
-    font-size: var(--fs-title);
-    line-height: 1.12;
-    letter-spacing: -0.018em;
-    margin: 20px 0 4px;
-  }
-  .lede {
-    font-size: var(--fs-meta);
-    color: var(--ink-2);
-    max-width: var(--measure);
-    margin: 0 0 14px;
-  }
   section {
     margin-top: 40px;
     /* A link to a section lands it under the stuck masthead, not behind it. */
@@ -1436,7 +1421,6 @@
     display: flex;
     align-items: center;
     min-height: 44px;
-    font-family: var(--mono);
     font-size: var(--fs-small);
     color: var(--real-ink);
     cursor: pointer;
@@ -1556,8 +1540,7 @@
     }
   }
   .cite {
-    font-family: var(--mono);
-    font-size: var(--fs-micro);
+    font-size: var(--fs-fine);
     color: var(--muted);
   }
   /* Each source on a line of its own where two do not fit one, and broken over

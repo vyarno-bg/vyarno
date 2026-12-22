@@ -719,6 +719,39 @@ for (const menu of MENUS) {
   );
 }
 
+test("nothing over a page's first line moves from one page to the next", { skip }, async () => {
+  // A reader going along the menu keeps the pointer where it is, and the word
+  // under it has to be the same one. The title stands at one height under it,
+  // on every page that opens with its title.
+  for (const lang of ["bg", "en"]) {
+    for (const viewport of [WIDE.viewport, { width: 360, height: 740 }]) {
+      const at = { menu: {}, title: {} };
+      for (const tool of TOOLS.filter((t) => !t.href.includes("#"))) {
+        await withApp(
+          async (page) => {
+            const seen = await page.evaluate(() => {
+              const top = (sel) => document.querySelector(sel).getBoundingClientRect();
+              return {
+                menu: Math.round(top("header.site nav.routes").left),
+                title: Math.round(top("main h1").top - top(":has(+ main)").bottom),
+              };
+            });
+            (at.menu[seen.menu] ??= []).push(tool.href);
+            // The calculator has the day's inflation over its title.
+            if (tool.id !== "calc") (at.title[seen.title] ??= []).push(tool.href);
+          },
+          langHref(tool.href, lang),
+          { viewport }
+        );
+      }
+      for (const [what, places] of Object.entries(at)) {
+        const where = `${lang} at ${viewport.width}px, the ${what}: ${JSON.stringify(places)}`;
+        assert.equal(Object.keys(places).length, 1, where);
+      }
+    }
+  }
+});
+
 test(
   "the calculator asks every other page's question, once it has answered its own",
   {

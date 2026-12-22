@@ -662,6 +662,23 @@ test(
   }
 );
 
+test("the box a calculator opens with is drawn alike on all of them", { skip }, async () => {
+  // It is the one thing a stranger has to find, and going from one page to the
+  // next it is found by its look. The page that weighs two homes asks three
+  // figures of one weight, so none of them leads.
+  const looks = {};
+  for (const [route, typed] of TYPED.filter(([r]) => r !== "/naem-ili-pokupka/")) {
+    await withApp(async (page) => {
+      const look = await page.locator(Object.keys(typed)[0]).evaluate((el) => {
+        const s = getComputedStyle(el);
+        return [el.offsetHeight, s.fontSize, s.fontWeight, s.borderTopWidth, s.backgroundColor];
+      });
+      (looks[look.join(" ")] ??= []).push(route);
+    }, route);
+  }
+  assert.equal(Object.keys(looks).length, 1, JSON.stringify(looks, null, 2));
+});
+
 for (const [route, typed, answer, several] of TYPED) {
   for (const path of [route, `/en${route}`]) {
     test(`a phone's keyboard does not hide the answer on ${path}`, { skip }, async () => {

@@ -566,6 +566,28 @@ body {
     color 0.2s;
 }
 
+/**
+ * A page's title and the sentence under it, alike on every page.
+ *
+ * Going from one calculator to the next moves nothing above the first box. A
+ * page that opens with something else (a crumb, a column) sets its own margins.
+ */
+h1 {
+  font-family: var(--serif);
+  font-size: var(--fs-title);
+  line-height: 1.12;
+  letter-spacing: -0.018em;
+}
+main > h1 {
+  margin: 20px 0 6px;
+}
+main > .lede {
+  max-width: var(--measure);
+  margin: 0 0 16px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
 /* A last line holding one word reads as a mistake rather than as a paragraph
    ending, and at these measures it happens on most of them. `pretty` costs the
    browser a few extra line-break passes over the last lines only; `balance` is

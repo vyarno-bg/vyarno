@@ -154,16 +154,24 @@
 .m-pay > .field {
   scroll-margin-top: calc(var(--masthead-h, 0px) + 0.5rem + 52px);
 }
-/* Read across a room: the size of the answer it produces, a step down. */
-.m-pay .first input,
+/* The one box a page asks for, on every calculator. Read across a room: the
+   size of the answer it produces, a step down. */
+.field .first :is(input, select),
 .m-pay .box {
   height: 3.375rem;
 }
-.m-pay .first input {
+.field .first :is(input, select) {
   font-size: var(--fs-h2);
   font-weight: 600;
   background: var(--surface);
   border-width: 2px;
+}
+/* A year and its «г.» beside the browser's own arrow, in half a phone. */
+.field .first select {
+  font-size: var(--fs-h3);
+}
+.field .first.unit::after {
+  font-size: var(--fs-h3);
 }
 .m-pay .earner-add {
   display: inline-block;
@@ -347,10 +355,10 @@
  * reading was in force. The fill also ignored the theme, so in the dark one it
  * was a bright grey slab with black text.
  *
- * The pressed segment is `--ink` under `--paper` — a full inversion rather than
- * a tint, because this is a two-state control where the unpressed half is the
- * only thing to compare against, and the tint that identifies the current route
- * in the masthead has a whole bar of unmarked words to stand out from.
+ * The pressed segment has a tint, a heavier word and an edge of its own at 3:1,
+ * so no one of the three carries it alone. Full ink is kept for the switch that
+ * says what the page is working out (`.side`, `.cases`): on every pair it was
+ * the darkest thing on the screen, over the answer, up to four times a page.
  */
 .seg {
   display: inline-flex;
@@ -381,8 +389,15 @@
   border-left: 1px solid var(--control-line);
 }
 .segbtn[aria-pressed="true"] {
+  background: var(--real-soft);
+  color: var(--real-ink);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--real);
+}
+:is(.seg.side, .seg.cases) .segbtn[aria-pressed="true"] {
   background: var(--ink);
   color: var(--paper);
+  box-shadow: none;
 }
 /* A card-wide pair whose labels are words: two halves while both fit, one
    above the other once they do not. Side by side «Продавам» cannot break, so

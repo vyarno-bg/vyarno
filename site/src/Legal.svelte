@@ -252,10 +252,6 @@
      drawn at the section size reads as a section, and a reader scanning for
      «Поверителност» goes past it. */
   h1 {
-    font-family: var(--serif);
-    font-size: var(--fs-title);
-    line-height: 1.12;
-    letter-spacing: -0.018em;
     margin: 0 0 16px;
   }
   h2 {

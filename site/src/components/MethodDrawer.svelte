@@ -165,7 +165,7 @@
         заплата, до последното евро, би отишла за жилището. Вноската е обичайната за банките равна
         месечна вноска по кредит за {fmt0(100 - downPayPct)}% от цената (останалите {fmt0(
           downPayPct
-        )}% са самоучастие), с твоята лихва и твоя срок.
+        )}% са свои пари), с твоята лихва и твоя срок.
       </span>
       <span class="l-en">
         <b>A home.</b> imot.bg publishes one average <b>asking</b> price per square metre for each

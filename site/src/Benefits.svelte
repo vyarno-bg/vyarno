@@ -218,6 +218,16 @@
   </div>
 {/snippet}
 
+<!-- What the sum was worked on, last under every one of them. -->
+{#snippet whence()}
+  <p class="note">{assumed}</p>
+  {#if lag}
+    <p class="note lag">
+      {say(COPY.benLag, { year: yearText(lag.year), now: yearText(lag.now) })}
+    </p>
+  {/if}
+{/snippet}
+
 <!-- On a phone the question a sum turns on is a screen under it, so the sum is
      the way there. Beside it on a desk, it needs none (`.finer`). -->
 {#snippet finer(id, words)}
@@ -323,7 +333,7 @@
                 </button>
               </div>
             </div>
-            <span class="unit" data-u="€">
+            <span class="unit first" data-u="€">
               <input
                 id="benPay"
                 type="text"
@@ -528,15 +538,18 @@
               </ul>
             {/if}
             {@render finer("benDays", COPY.benDaysGo)}
-            <p class="said">
-              {#if sick.noiDays}
-                {say(COPY.benSickMonth, { day: cents(sick.daily), month: whole(sick.benefit) })}
-                {against(sick)}
-              {:else}
-                {say(COPY.benSickNoiNone, { n: law.sick.employer_days })}
-              {/if}
-            </p>
-            <p class="need">{say(COPY.benNeedSick, { n: law.sick.insured_months })}</p>
+            <div class="why">
+              <p class="said">
+                {#if sick.noiDays}
+                  {say(COPY.benSickMonth, { day: cents(sick.daily), month: whole(sick.benefit) })}
+                  {against(sick)}
+                {:else}
+                  {say(COPY.benSickNoiNone, { n: law.sick.employer_days })}
+                {/if}
+              </p>
+              <p class="need">{say(COPY.benNeedSick, { n: law.sick.insured_months })}</p>
+              {@render whence()}
+            </div>
           {:else if mother}
             <div class="figures">
               {@render figure(
@@ -573,32 +586,38 @@
               <li>{say(COPY.benMatAfter, { n: mother.daysAfter })}</li>
               <li>{say(COPY.benMatTwo)}</li>
             </ul>
-            <p class="said">
-              {against(mother)}
-              {#if mother.floored}
-                {say(COPY.benMatFloor, { min: cents(mother.minWage) })}
-              {/if}
-            </p>
-            <p class="said">
-              {say(COPY.benMatEverybody, { days: mother.days, year: yearText(mother.later.year) })}
-              {#if mother.later.before}
-                {say(COPY.benMatOld, {
-                  from: dateLong(mother.later.before.from, $lang),
-                  old: cents(mother.later.before.childCare),
+            <div class="why">
+              <p class="said">
+                {against(mother)}
+                {#if mother.floored}
+                  {say(COPY.benMatFloor, { min: cents(mother.minWage) })}
+                {/if}
+              </p>
+              <p class="said">
+                {say(COPY.benMatEverybody, {
+                  days: mother.days,
+                  year: yearText(mother.later.year),
                 })}
-              {/if}
-            </p>
-            <p class="said">
-              {say(COPY.benMatReturn, { pct: integer(mother.later.returnPct, $lang) })}
-              {#if mother.later.before && mother.later.before.returnPct !== mother.later.returnPct}
-                {say(COPY.benMatReturnOld, {
-                  from: dateLong(mother.later.before.from, $lang),
-                  old: integer(mother.later.before.returnPct, $lang),
-                })}
-              {/if}
-            </p>
-            <p class="said">{say(COPY.benMatFather, { n: mother.fatherDays })}</p>
-            <p class="need">{say(COPY.benNeedMaternity, { n: law.maternity.insured_months })}</p>
+                {#if mother.later.before}
+                  {say(COPY.benMatOld, {
+                    from: dateLong(mother.later.before.from, $lang),
+                    old: cents(mother.later.before.childCare),
+                  })}
+                {/if}
+              </p>
+              <p class="said">
+                {say(COPY.benMatReturn, { pct: integer(mother.later.returnPct, $lang) })}
+                {#if mother.later.before && mother.later.before.returnPct !== mother.later.returnPct}
+                  {say(COPY.benMatReturnOld, {
+                    from: dateLong(mother.later.before.from, $lang),
+                    old: integer(mother.later.before.returnPct, $lang),
+                  })}
+                {/if}
+              </p>
+              <p class="said">{say(COPY.benMatFather, { n: mother.fatherDays })}</p>
+              <p class="need">{say(COPY.benNeedMaternity, { n: law.maternity.insured_months })}</p>
+              {@render whence()}
+            </div>
           {:else if out}
             {@const range = out.monthsMin !== out.monthsMax}
             {@const months = range
@@ -627,46 +646,40 @@
               {@render finer("benEnd", COPY.benOutWhy)}
             {/if}
             {#if range}{@render finer("benYears", COPY.benYearsGo)}{/if}
-            <p class="said">
-              {#if out.reduced}
-                {say(COPY.benOutReduced, {
-                  day: cents(out.daily),
-                  year: yearText(out.amountsYear),
+            <div class="why">
+              <p class="said">
+                {#if out.reduced}
+                  {say(COPY.benOutReduced, {
+                    day: cents(out.daily),
+                    year: yearText(out.amountsYear),
+                  })}
+                {/if}
+                {#if out.direction === "less"}
+                  {say(COPY.benOutShare, {
+                    pct: integer(out.sharePct, $lang),
+                    net: whole(out.net),
+                    gap: whole(out.gap),
+                  })}
+                {:else}
+                  {against(out)}
+                {/if}
+                {#if out.limit}
+                  {say(out.limit === "max" ? COPY.benOutMax : COPY.benOutMin, {
+                    day: cents(out.daily),
+                    year: yearText(out.amountsYear),
+                  })}
+                {/if}
+              </p>
+              <p class="need">
+                {say(COPY.benNeedOut, {
+                  n: law.unemployment.insured_months,
+                  within: law.unemployment.insured_within_months,
+                  days: law.unemployment.register_working_days,
+                  months: law.unemployment.apply_months,
                 })}
-              {/if}
-              {#if out.direction === "less"}
-                {say(COPY.benOutShare, {
-                  pct: integer(out.sharePct, $lang),
-                  net: whole(out.net),
-                  gap: whole(out.gap),
-                })}
-              {:else}
-                {against(out)}
-              {/if}
-              {#if out.limit}
-                {say(out.limit === "max" ? COPY.benOutMax : COPY.benOutMin, {
-                  day: cents(out.daily),
-                  year: yearText(out.amountsYear),
-                })}
-              {/if}
-            </p>
-            <p class="need">
-              {say(COPY.benNeedOut, {
-                n: law.unemployment.insured_months,
-                within: law.unemployment.insured_within_months,
-                days: law.unemployment.register_working_days,
-                months: law.unemployment.apply_months,
-              })}
-            </p>
-          {/if}
-
-          {#if !paid.low}
-            <p class="note">{assumed}</p>
-          {/if}
-          {#if lag}
-            <p class="note lag">
-              {say(COPY.benLag, { year: yearText(lag.year), now: yearText(lag.now) })}
-            </p>
+              </p>
+              {@render whence()}
+            </div>
           {/if}
         </section>
       {/if}
@@ -742,19 +755,6 @@
     /* The skip link's target: a bare `#main` jump parks the h1 under what
        `--masthead-h` says is stuck. */
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-  }
-  h1 {
-    font-family: var(--serif);
-    font-size: var(--fs-title);
-    line-height: 1.12;
-    letter-spacing: -0.018em;
-    margin: 20px 0 6px;
-  }
-  .lede {
-    font-size: var(--fs-lead);
-    color: var(--ink-2);
-    max-width: var(--measure);
-    margin: 0 0 16px;
   }
   /* The calculator's own order (`card.css`): on a phone ask, answer, refine,
      and on a wide screen the two asking cards are one beside the answer. */
@@ -843,6 +843,25 @@
     }
     .finer {
       display: none;
+    }
+  }
+
+  /* On a desk the sum and what it means stand side by side. The words span
+     every row the sum has and one that takes what is left over, or a longer
+     text would push the rows beside it apart. */
+  @media screen and (min-width: 70em) {
+    .answer {
+      display: grid;
+      grid-template: repeat(10, auto) 1fr / minmax(0, 1fr) minmax(0, 19rem);
+      column-gap: 2.5rem;
+    }
+    .answer > :global(*) {
+      grid-column: 1;
+    }
+    .answer > .why {
+      grid-area: 1 / 2 / -1;
+      padding-left: 2.5rem;
+      border-left: 1px solid var(--line);
     }
   }
 
@@ -995,6 +1014,18 @@
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
+  }
+  .figure:only-child strong {
+    font-size: min(var(--fs-hero), 14vw);
+  }
+  /* With the room for it the sum leads and how long it is paid stands under. */
+  @media screen and (min-width: 52em) {
+    .figure:first-child {
+      flex-basis: 100%;
+    }
+    .figure:first-child strong {
+      font-size: var(--fs-hero);
+    }
   }
   .figure strong small {
     font-size: var(--fs-lead);

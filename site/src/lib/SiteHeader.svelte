@@ -481,6 +481,16 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
+  /* Room for the longest page name, so the menu stands in one place from page
+     to page. */
+  @media (min-width: 960px) {
+    .brand {
+      min-width: 11.1rem;
+    }
+    :global(html[lang="en"]) .brand {
+      min-width: 12.9rem;
+    }
+  }
   .routes ul,
   .seg {
     list-style: none;

@@ -605,7 +605,7 @@
   .stat .ss {
     padding-top: 10px;
     border-top: 1px solid var(--rule);
-    font-size: var(--fs-micro);
+    font-size: var(--fs-fine);
     color: var(--muted);
   }
   /* Extra footer lines stack inside the ONE footer block. Three sibling `.ss`

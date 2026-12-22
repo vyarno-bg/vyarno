@@ -192,16 +192,12 @@
 
 <main id="main" class="old wrap">
   <h1>
-    <span class="l-bg">Калкулатор за инфлация: колко струват днес онези пари</span>
+    <span class="l-bg">Калкулатор за инфлация: колко струват днес старите пари</span>
     <span class="l-en">Inflation calculator: what that money is worth today</span>
   </h1>
   <p class="lede">
-    <span class="l-bg">
-      Сума от {years.length ? yearText(years[0]) : "–"} г. насам, в днешни пари.
-    </span>
-    <span class="l-en">
-      A sum from any year since {years.length ? yearText(years[0]) : "–"}, in today's money.
-    </span>
+    <span class="l-bg">Напиши сума и година и виж колко струва същото днес.</span>
+    <span class="l-en">Type a sum and a year and see what the same costs today.</span>
   </p>
 
   <DataLate {notice} inset />
@@ -226,7 +222,7 @@
         {:else}
           <div class="field">
             <label for="omSum">{t(COPY.omSumK, $lang)}</label>
-            <span class="unit" data-u="€">
+            <span class="unit first" data-u="€">
               <input
                 id="omSum"
                 type="text"
@@ -241,15 +237,17 @@
           </div>
           <div class="field">
             <label for="omYear">{t(COPY.omYearK, $lang)}</label>
-            <select
-              id="omYear"
-              value={year}
-              onchange={(e) => (picked = Number(e.currentTarget.value))}
-            >
-              {#each newestFirst as y (y)}
-                <option value={y}>{t(COPY.omYear, $lang, { y: yearText(y) })}</option>
-              {/each}
-            </select>
+            <span class="first">
+              <select
+                id="omYear"
+                value={year}
+                onchange={(e) => (picked = Number(e.currentTarget.value))}
+              >
+                {#each newestFirst as y (y)}
+                  <option value={y}>{t(COPY.omYear, $lang, { y: yearText(y) })}</option>
+                {/each}
+              </select>
+            </span>
           </div>
         {/if}
         <!-- One line, and always there: the leva come and go with the sum. -->
@@ -551,19 +549,6 @@
   .old {
     padding-bottom: 48px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-  }
-  h1 {
-    font-family: var(--serif);
-    font-size: var(--fs-title);
-    line-height: 1.12;
-    letter-spacing: -0.018em;
-    margin: 28px 0 8px;
-  }
-  .lede {
-    font-size: var(--fs-lead);
-    color: var(--ink-2);
-    max-width: var(--measure);
-    margin: 0 0 16px;
   }
   h2 {
     font-family: var(--serif);

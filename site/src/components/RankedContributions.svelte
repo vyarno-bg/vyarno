@@ -42,6 +42,8 @@
     enteredTotal = 0,
     /** Monthly take-home; without it the euro column has no basis. */
     householdNet = 0,
+    /** Whether a rent or a loan payment was set aside before the rows. */
+    housing = false,
     /** Personal inflation, in percent: the total the pieces add up to. */
     pi = 0,
     /** Builds a category's Eurostat verify link. */
@@ -96,8 +98,8 @@
       </h2>
       {#if inEuro}
         <span class="unit-k">
-          <span class="l-bg">{COPY.rankUnit.bg}</span>
-          <span class="l-en">{COPY.rankUnit.en}</span>
+          <span class="l-bg">{(housing ? COPY.rankUnitHousing : COPY.rankUnit).bg}</span>
+          <span class="l-en">{(housing ? COPY.rankUnitHousing : COPY.rankUnit).en}</span>
         </span>
       {/if}
     </div>

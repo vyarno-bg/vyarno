@@ -21,6 +21,7 @@
     {rankedSplit}
     enteredTotal={calc.enteredTotal}
     householdNet={calc.householdNet}
+    housing={calc.housingCost > 0}
     pi={calc.pi}
     estatCatUrl={calc.estatCatUrl}
   />

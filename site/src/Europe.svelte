@@ -779,15 +779,11 @@
 
 <style>
   main.europe {
-    padding-block: 30px 10px;
+    padding-block: 20px 10px;
     /* The skip link's target, clear of the stuck masthead (`How.svelte`). */
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   h1 {
-    font-family: var(--serif);
-    font-size: var(--fs-title);
-    line-height: 1.12;
-    letter-spacing: -0.018em;
     margin: 0;
   }
   h2 {
@@ -954,8 +950,7 @@
   .cap {
     margin-top: 6px;
     max-width: none;
-    font-family: var(--mono);
-    font-size: var(--fs-micro);
+    font-size: var(--fs-fine);
     line-height: 1.55;
     color: var(--muted);
   }
@@ -1202,7 +1197,6 @@
 
   .onward {
     margin: 34px 0 0;
-    font-family: var(--mono);
     font-size: var(--fs-small);
   }
   .onward a {

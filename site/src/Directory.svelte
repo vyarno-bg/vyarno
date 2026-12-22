@@ -127,15 +127,11 @@
 
 <style>
   .dir {
-    padding-block: 28px 10px;
+    padding-block: 20px 10px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   h1 {
     margin: 0;
-    font-family: var(--serif);
-    font-size: var(--fs-title);
-    line-height: 1.12;
-    letter-spacing: -0.018em;
   }
   .lede {
     max-width: var(--measure);

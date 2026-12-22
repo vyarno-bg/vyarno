@@ -471,8 +471,8 @@
             {tight(
               t(
                 {
-                  bg: "При една такава заплата вноската взема {s} от всеки 100 €. Според Вярно поносимо е до {c}, а това стига за жилище до {m} кв. м {w}.",
-                  en: "On one such wage the payment takes {s} of every €100. Vyarno counts up to {c} as bearable, which is enough for a home of up to {m} m² {w}.",
+                  bg: "При една такава заплата вноската взема {s} от всеки 100 €. Границата, с която сравняваме, е {c}, а това стига за жилище до {m} кв. м {w}.",
+                  en: "On one such wage the payment takes {s} of every €100. The line we compare with is {c}, which is enough for a home of up to {m} m² {w}.",
                 },
                 $lang,
                 {
@@ -509,7 +509,7 @@
             <p>
               {t(
                 {
-                  bg: "Кредитът е за {k}. По-малко от {d} самоучастие правилата на БНБ не допускат. Лихвата е средната по новите жилищни кредити според ЕЦБ. Застраховките и таксите са отделно, затова в банката сумата обикновено е по-голяма.",
+                  bg: "Кредитът е за {k}. По-малко от {d} свои пари правилата на БНБ не допускат. Лихвата е средната по новите жилищни кредити според ЕЦБ. Застраховките и таксите са отделно, затова в банката сумата обикновено е по-голяма.",
                   en: "The loan is for {k}. The central bank's rules allow no down payment under {d}. The interest is the average on new home loans, from the ECB. Insurance and fees are extra, so a bank's figure is usually bigger.",
                 },
                 $lang,
@@ -1071,7 +1071,7 @@
 
 <style>
   main.city {
-    padding-block: 24px 10px;
+    padding-block: 20px 10px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
   }
   .crumbs {
@@ -1085,10 +1085,6 @@
     color: var(--ink-2);
   }
   h1 {
-    font-family: var(--serif);
-    font-size: var(--fs-title);
-    line-height: 1.12;
-    letter-spacing: -0.018em;
     margin: 8px 0 0;
   }
   h2 {
@@ -1319,8 +1315,7 @@
   }
 
   .ss {
-    font-family: var(--mono);
-    font-size: var(--fs-micro);
+    font-size: var(--fs-fine);
     line-height: 1.6;
     color: var(--muted);
   }

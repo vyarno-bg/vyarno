@@ -483,7 +483,7 @@
       <span class="l-en">{label.en}</span>
     </div>
     {#if change}
-      <div class="sd mono">
+      <div class="sd">
         <span class="l-bg">{change.bg}</span>
         <span class="l-en">{change.en}</span>
       </div>
@@ -2105,16 +2105,12 @@
   main.how {
     /* Block axis only: this rule outranks `.wrap`, so a shorthand's inline `0`
        deletes the gutter and sets every line at a phone's edge. */
-    padding-block: 30px 10px;
+    padding-block: 20px 10px;
     /* The skip link's target, offset by the same amount the sections are: a
        bare `#main` jump parks the h1 under whatever `--masthead-h` says is stuck. */
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   h1 {
-    font-family: var(--serif);
-    font-size: var(--fs-title);
-    line-height: 1.12;
-    letter-spacing: -0.018em;
     margin: 0;
   }
   h2 {
@@ -2134,7 +2130,7 @@
     color: var(--ink);
   }
   section {
-    margin-top: 34px;
+    margin-top: 40px;
     padding-top: 20px;
     border-top: 1px solid var(--line);
     /* Below the section row as well, where it stays stuck (`CityMove.svelte`). */
@@ -2180,9 +2176,14 @@
   .cap {
     margin-top: 8px;
     max-width: none;
-    font-family: var(--mono);
-    font-size: var(--fs-micro);
+    font-size: var(--fs-fine);
     color: var(--muted);
+  }
+  @media (pointer: coarse) {
+    /* Two sources on two lines are two taps. */
+    .cap:not(.note) {
+      line-height: 1.6875rem;
+    }
   }
   /* A qualification a reader needs in order to read the figure beside it:
      prose, in the page's own face, and not the mono of a source line. */
@@ -2641,7 +2642,7 @@
   .tiles .sl {
     font-size: var(--fs-small);
   }
-  /* How the figure moved, in the figure's own face and a step quieter. */
+  /* How the figure moved, a step quieter than what it is. */
   .stat .sd {
     margin-top: 6px;
     font-size: var(--fs-small);
@@ -2695,8 +2696,7 @@
   .stat .ss {
     margin-top: auto;
     padding-top: 10px;
-    font-family: var(--mono);
-    font-size: var(--fs-micro);
+    font-size: var(--fs-fine);
     color: var(--muted);
   }
   .stat .ss a {
