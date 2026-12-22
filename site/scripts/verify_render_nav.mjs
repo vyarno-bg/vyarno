@@ -34,6 +34,7 @@ const PAGES = [
   ["/", "calc", null, "calc"],
   ["/ceni/", "prices", null, "prices"],
   ["/salary/", "salary", null, "salary"],
+  ["/obezshteteniya/", "salary", null, "salary"],
   ["/market/", "housing", "market", "housing"],
   ["/market/varna/", "housing", "cities", "housing"],
   ["/sdelka/", "housing", "deal", "housing"],

@@ -168,6 +168,7 @@ test("nothing printed is wider than the sheet", { skip }, async () => {
     "/how/",
     "/credit/",
     "/salary/",
+    "/obezshteteniya/",
     "/sdelka/",
     "/ceni/",
     "/evropa/",
@@ -260,6 +261,7 @@ test("nothing on paper only acts, and an unmade choice prints no prompt", { skip
   for (const path of [
     "/",
     "/salary/",
+    "/obezshteteniya/",
     "/market/varna/",
     "/sdelka/",
     "/credit/",

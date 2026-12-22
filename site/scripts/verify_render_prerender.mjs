@@ -727,6 +727,13 @@ test(
           ["en", "salary", "index.html"],
         ],
       ],
+      [
+        "benefits",
+        [
+          ["obezshteteniya", "index.html"],
+          ["en", "obezshteteniya", "index.html"],
+        ],
+      ],
       ["city", CITY_PAGES.map(({ page }) => page)],
       [
         "deal",

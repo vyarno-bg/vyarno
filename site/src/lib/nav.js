@@ -61,6 +61,17 @@ export const TOOLS = Object.freeze(
       says: COPY.navSalarySays,
     },
     {
+      id: "benefits",
+      group: "money",
+      href: "/obezshteteniya/",
+      icon: "umbrella",
+      label: COPY.navBenefits,
+      says: COPY.navBenefitsSays,
+      // Five tabs are the most a phone holds and five words the wide bar, so
+      // it has no entry of its own: it sits under «Заплата» (`BAR`).
+      under: "salary",
+    },
+    {
       id: "market",
       group: "housing",
       href: "/market/",
@@ -129,7 +140,8 @@ export const DIRECTORY = Object.freeze({
 });
 
 /** A group's tools, in order. */
-export const toolsIn = (group) => TOOLS.filter((tool) => tool.group === group);
+export const toolsIn = (id) =>
+  TOOLS.filter((tool) => tool.group === id || tool.id === id || tool.under === id);
 
 /** The four housing pages, which the housing row moves between. */
 export const HOUSING = toolsIn("housing");
@@ -137,19 +149,23 @@ export const HOUSING = toolsIn("housing");
 /**
  * The masthead's entries, which on a phone are the tab bar's five tabs.
  *
- * Each money tool is an entry of its own, housing is one entry for its four,
+ * Each money tool is an entry of its own or sits `under` one, housing is one
+ * entry for its four,
  * and the fifth differs by width: «Числата» where a desktop bar has room, and
  * «Всичко» on a phone, where five tabs is the most a thumb can tell apart and
  * the directory is the way to everything a tab does not name. One list with a
  * width on each entry rather than two lists, so the order cannot fork.
  *
  * `on`: "both", "wide" (the desktop bar only) or "phone" (the tab bar only).
- * `menu`: a group, drawn on a wide screen as a button over `toolsIn(id)`, so a
- * page joins its group's menu by its entry in TOOLS and nothing else.
+ * `menu`: a group, or a tool with another `under` it, drawn on a wide screen as
+ * a button over `toolsIn(id)`, so a page joins the menu by its entry in TOOLS
+ * and nothing else.
  */
 export const BAR = Object.freeze(
   [
-    ...toolsIn("money").map((tool) => ({ ...tool, on: "both" })),
+    ...toolsIn("money")
+      .filter((tool) => !tool.under)
+      .map((tool) => ({ ...tool, on: "both", menu: toolsIn(tool.id).length > 1 })),
     { ...GROUPS[1], on: "both", menu: true },
     // The group rather than its first page: five words is what a 960px bar
     // holds beside the controls, and a menu takes the group's next page
@@ -193,7 +209,7 @@ export function currentness(item, page) {
   if (!page) return null;
   if (item.href === page) return "page";
   const at = toolAt(page);
-  if (item.menu) return at?.group === item.id ? "true" : null;
+  if (item.menu) return at && toolsIn(item.id).includes(at) ? "true" : null;
   if (item.id === DIRECTORY.id) {
     const tabbed = BAR.some((tab) => tab.on !== "wide" && tab !== item && currentness(tab, page));
     return tabbed ? null : "true";

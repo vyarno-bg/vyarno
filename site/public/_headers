@@ -170,6 +170,12 @@
 /salary/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
+/obezshteteniya/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/obezshteteniya/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
 /sdelka/
   Cache-Control: public, max-age=0, must-revalidate
 
@@ -257,6 +263,12 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /en/salary/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/en/obezshteteniya/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/en/obezshteteniya/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
 /en/sdelka/
