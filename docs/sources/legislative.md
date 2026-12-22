@@ -148,7 +148,11 @@ day, so on 1 January nothing is owed and nothing has to run.
    running in issue order, and each title links its `idMat`. A material listed
    under an issue dated ahead answers with its header and no text; that is not
    a promulgated act and nothing is transcribed from it, or from a bill, a
-   ministry page or the press.
+   ministry page or the press. Then, from `pipeline/`:
+   `.venv/bin/vyarno-pipeline read-act <ЗБДОО's idMat> <ЗБНЗОК's idMat>`. It
+   prints the newest entry's figures and, under them, every clause of the acts
+   that sets the ceiling, a contribution or a ТЗПБ appendix, whole and quoted,
+   and exits 2 on a material that has no text yet.
 2. **Add one entry effective 1 January** with the year's ceiling (ЗБДОО чл. 9),
    the ten contribution rates, the flat tax and the minimum wage with the
    `own_acts` those two are printed in, the entry's own
@@ -167,13 +171,21 @@ day, so on 1 January nothing is owed and nothing has to run.
 5. `make refresh-local SOURCE=payroll` from an ordinary connection, and commit
    the payload with the entry.
 
+**The clauses are quoted and the entry is not drafted**, because a draft is a
+number nobody read that already looks finished. ЗБДОО 2026 prints «8,22 на сто»
+and «6,58 на сто», this table's own pair, in a provision about държавни
+служители from another date, beside 11,8 and 3; a rate that did not move is not
+in the act at all, so its absence has to be read too. A pull request opened with
+such an entry would turn the `calendar` job green before anybody had opened the
+act, and it would have to be opened by a runner ДВ refuse for days at a time.
+
 **Where 2027 stands, read 2026-12-20.** The minimum wage is promulgated: ПМС №
 235 от 29.10.2026 г., обн. ДВ бр. 100 от 3.11.2026 г., [material
 247238](https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=247238), член
 единствен, ал. 1 — «минималната месечна работна заплата за страната 660 евро»
 from 1 January 2027 — and it is the table's one scheduled row. ЗБДОО 2027 and
 ЗБНЗОК 2027 are listed for бр. 115 от 22.12.2026 as materials 248405 and 248406
-and served no text on that day, so the ceiling, the rates and the ТЗПБ appendix
+and served no text on the morning of 22 December, so the ceiling, the rates and the ТЗПБ appendix
 for 2027 are in nobody's table yet. ЗИД на ЗДДФЛ, обн. ДВ бр. 110 от 8.12.2026
 г. (material 247995), does not amend чл. 48, so the flat rate stands at 10%. It
 does add an advance use of the child reliefs through the employer (чл. 22г1),

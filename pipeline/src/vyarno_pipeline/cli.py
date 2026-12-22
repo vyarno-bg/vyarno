@@ -93,6 +93,7 @@ from vyarno_pipeline.payroll import (
     build_payroll_payload,
     cited_provisions,
     in_force_entry,
+    newest_entry_in_words,
     next_entry,
 )
 from vyarno_pipeline.publish import (
@@ -141,7 +142,7 @@ from vyarno_pipeline.sources.bnb import FIXATION_URL as BNB_FIXATION_URL
 from vyarno_pipeline.sources.bnb import OVERDRAFT_SHEET as BNB_OVERDRAFT_SHEET
 from vyarno_pipeline.sources.bnb import OVERDRAFT_URL as BNB_OVERDRAFT_URL
 from vyarno_pipeline.sources.bnb import SOURCE_URL as BNB_SOURCE_URL
-from vyarno_pipeline.sources.dv import fetch_provision, fetch_tzpb_appendix
+from vyarno_pipeline.sources.dv import fetch_act, fetch_provision, fetch_tzpb_appendix
 from vyarno_pipeline.sources.ecb import (
     BSI_KEYS,
     BSI_SERIES_START,
@@ -294,6 +295,30 @@ def export_calendar(out: Path) -> None:
     """
     out.write_text(site_export(), encoding="utf-8", newline="\n")
     click.echo(f"wrote {out}")
+
+
+@main.command("read-act")
+@click.argument("material_ids", type=int, nargs=-1, required=True, metavar="IDMAT...")
+def read_act(material_ids: tuple[int, ...]) -> None:
+    """Quote the payroll clauses of a budget act, for the January entry.
+
+    Prints what ДВ serve beside what `payroll.py` holds, and writes nothing: the
+    entry is a person's to add (docs/sources/legislative.md §"The January
+    entry"). Exits 2 while an act is listed without its text, 4 on the network.
+    """
+    click.echo(newest_entry_in_words())
+    for material_id in material_ids:
+        try:
+            issue, issued_on, clauses = fetch_act(material_id)
+        except ValueError as e:
+            click.echo(f"ERROR: material {material_id}: {e}", err=True)
+            sys.exit(2)
+        except httpx.HTTPError as e:
+            click.echo(f"ERROR: network failure: {e}", err=True)
+            sys.exit(4)
+        click.echo(f"\nmaterial {material_id}, бр. {issue} от {issued_on}:")
+        for clause in clauses:
+            click.echo(f"\n  «{clause}»")
 
 
 @main.command("verify-citations")

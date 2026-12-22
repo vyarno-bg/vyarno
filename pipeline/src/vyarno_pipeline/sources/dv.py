@@ -2,9 +2,10 @@
 
 Mostly one thing: **the accident-and-occupational-disease contribution rate for
 every economic activity**, which the employer pays alone and which nothing else
-in this pipeline can supply. The other is `fetch_provision`, at the foot: the
-check that a figure transcribed into `payroll.py` is printed in the act cited
-beside it. КСО чл. 6, ал. 1, т. 7 sets only the span — «от 0,4
+in this pipeline can supply. Two more at the foot serve what a person
+transcribes into `payroll.py`: `fetch_provision` checks a figure is printed in
+the act cited beside it, and `fetch_act` quotes a new act's clauses to
+transcribe from. КСО чл. 6, ал. 1, т. 7 sets only the span — «от 0,4
 до 1,1 на сто» — and delegates the per-activity figures to the year's ЗБДОО;
 чл. 6, ал. 6 puts the whole line on the осигурител. So the employer's side of
 the labour tax wedge is a range until this table is read, and it is the one
@@ -86,6 +87,21 @@ _TAG_RE = re.compile(r"(?s)<[^>]+>")
 # month are NOT zero-padded there, which is why this is parsed rather than
 # string-compared against an ISO date.
 _ISSUE_RE = re.compile(r"брой:\s*(\d+)\s*,\s*от\s*дата\s*(\d{1,2})\.(\d{1,2})\.(\d{4})")
+
+
+# Where one provision of an act ends and the next begins, once its tags are off:
+# an article, a transitional paragraph, or one numbered amendment inside one.
+_PROVISION_RE = re.compile(
+    r"(?=\bЧл\. \d+[а-я]?\. )|(?=§ \d+[а-я]?\. )|(?=\b\d+\. В чл\. )|(?=Приложение № )"
+)
+# What a payroll entry is read from: the ceiling, the ТЗПБ appendices, any
+# contribution written as a percentage, and the minimum wage in euro.
+_PAYROLL_CLAUSE_RE = re.compile(
+    r"максимален месечен размер на осигурителния доход –"
+    r"|вноска за Фонд „Трудова злополука"
+    r"|вноск.{0,500}\bна сто\b"
+    r"|минималн\w+ месечна работна заплата за страната \d"
+)
 
 
 def _text(fragment: str) -> str:
@@ -316,3 +332,25 @@ def fetch_provision(
         "gazette_issue": issue,
         "gazette_date": issued_on,
     }
+
+
+def payroll_clauses(page: str) -> list[str]:
+    """The provisions of a budget act a payroll entry is transcribed from, whole.
+
+    Quoted and never parsed into a rate. ЗБДОО 2026 prints 8,22 and 6,58 на сто
+    in §6 for държавни служители, beside other splits for other people from
+    other dates: which of them is the salaried reader's is what a person decides.
+
+    Raises ValueError where ДВ list the act and serve no text of it, which they
+    do for days before an issue is out. That is not a promulgated act.
+    """
+    provisions = [part.strip() for part in _PROVISION_RE.split(_text(page))]
+    if not any(part.startswith("Чл. 1. ") for part in provisions):
+        raise ValueError("ДВ list this material and serve no text of it yet")
+    return [part for part in provisions if _PAYROLL_CLAUSE_RE.search(part)]
+
+
+def fetch_act(material_id: int) -> tuple[int, str, list[str]]:
+    """One budget act by its `idMat`: its issue, its date and `payroll_clauses`."""
+    page = _get_page(MATERIAL_URL_TEMPLATE.format(material_id=material_id))
+    return *parse_issue(page), payroll_clauses(page)

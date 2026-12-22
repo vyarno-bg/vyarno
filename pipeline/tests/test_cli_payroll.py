@@ -9,6 +9,7 @@ and that a refusal leaves nothing on disk.
 from datetime import date
 from pathlib import Path
 
+import httpx
 import pytest
 from click.testing import CliRunner
 
@@ -84,3 +85,32 @@ def test_an_appendix_missing_a_mapped_division_exits_2(
     assert result.exit_code == 2, result.output
     assert "payroll build failed" in result.output
     assert not (tmp_path / "payroll.json").exists()
+
+
+def test_read_act_quotes_the_act_beside_the_table_and_writes_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The January entry is a comparison a person makes, so both sides are printed.
+
+    An act ДВ only list is refused rather than reported as touching nothing:
+    on 22 December 2026 both of 2027's answered 200 with a title and no text.
+    """
+    fixtures = Path(__file__).parent / "fixtures"
+    acts = {
+        "244982": (fixtures / "dv_zbdoo_2026_clauses.html").read_text("utf-8"),
+        "248405": (fixtures / "dv_zbdoo_2027_listed.html").read_text("utf-8"),
+    }
+
+    def _page(url: str) -> str:
+        if (material := url.rpartition("=")[2]) not in acts:
+            raise httpx.ConnectError("refused")
+        return acts[material]
+
+    monkeypatch.setattr(dv, "_get_page", _page)
+    read = CliRunner().invoke(cli.main, ["read-act", "244982"])
+    assert read.exit_code == 0, read.output
+    assert "ceiling €2300.00" in read.output and "pension 6.58% + 8.22%" in read.output
+    assert "бр. 68 от 2026-07-28" in read.output and "– 2 300 евро.»" in read.output
+
+    assert CliRunner().invoke(cli.main, ["read-act", "244982", "248405"]).exit_code == 2
+    assert CliRunner().invoke(cli.main, ["read-act", "1"]).exit_code == 4
