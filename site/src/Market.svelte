@@ -557,8 +557,8 @@
     { href: "#rent", label: { bg: "Наеми", en: "Rents" } },
     { href: "#supply", label: { bg: "Строеж", en: "Building" } },
     { href: "#eu", label: { bg: "ЕС", en: "EU" } },
-    { href: "#living", label: { bg: "Как живеем", en: "How we live" } },
-    { href: "#people", label: { bg: "Население", en: "Population" } },
+    { href: "#living", opens: "living", label: { bg: "Как живеем", en: "How we live" } },
+    { href: "#people", opens: "people", label: { bg: "Население", en: "Population" } },
   ];
 
   /**
@@ -1584,7 +1584,7 @@
 
   <CityMove
     label={t(COPY.mktMoveK, $lang)}
-    links={SECTIONS.map((s) => ({ href: s.href, label: t(s.label, $lang) }))}
+    links={SECTIONS.map((s) => ({ ...s, label: t(s.label, $lang) }))}
   />
 
   <!-- Every city in one table, and the index of the city pages a crawler
@@ -2378,36 +2378,41 @@
     </section>
 
     <div class="col">
-      <!-- **One answer with two ends, and no chart.** Lending is counted two ways
-         and neither is the borrowed share: the growth in the banks' loans misses
-         what repayments hid, and new lending also pays for repairs and plots. A
-         reader gets the range in euro; the two lines, one of which dips under
-         zero, are the numbers table for whoever wants them. -->
-      <section id="borrowed">
-        <h2>
-          <span class="l-bg">Колко от парите са от кредит</span>
-          <span class="l-en">How much of the money is borrowed</span>
-        </h2>
-        {#if borrowed.between}
-          {@const { period, low, high } = borrowed.between}
+      <!-- **Folded, and opening on whose money it is.** Beside a loan rate a share
+         of the price reads as what a bank will lend the reader, and this is every
+         buyer in the country at once. Lending is counted two ways and neither is
+         the borrowed share: the growth in the banks' loans misses what repayments
+         hid, and new lending also pays for repairs and plots. -->
+      {#if borrowed.between}
+        {@const { period, low, high } = borrowed.between}
+        <details class="fold" id="borrowed">
+          <summary>
+            <h2>
+              <span class="l-bg">Колко от парите за жилища в страната са от кредити</span>
+              <span class="l-en">How much of the country's home money is borrowed</span>
+            </h2>
+          </summary>
           <p class="answer">
             <span class="l-bg">
-              На всеки 100&nbsp;€, платени за жилища през {period}&nbsp;г., се падат между
-              <b>{euro(low, "bg")}</b>
-              и
-              <b>{euro(high, "bg")}</b> жилищни кредити.
+              За всички купувачи в страната заедно: на всеки 100&nbsp;€, платени за жилища през
+              {period}&nbsp;г., се падат между <b>{euro(low, "bg")}</b> и
+              <b>{euro(high, "bg")}</b> жилищни кредити. Част от тях са за ремонт, парцел или строеж.
             </span>
             <span class="l-en">
-              For every €100 paid for homes in {period} there were between
-              <b>{euro(low, "en")}</b> and <b>{euro(high, "en")}</b> of home loans.
+              For every buyer in the country together: for every €100 paid for homes in {period} there
+              were between <b>{euro(low, "en")}</b> and <b>{euro(high, "en")}</b> of home loans. Some
+              of those are for repairs, plots or self-building.
             </span>
           </p>
-          <!-- Beside the figure and not in the disclosure: the loans can fund
-               what the sales do not count, and a reader who is not told reads
-               the range as a share of one whole. -->
           <p>
-            <span class="l-bg">С тях се плаща и за ремонт, парцел или строеж.</span>
-            <span class="l-en">They also pay for repairs, plots and self-building.</span>
+            <span class="l-bg">
+              Колко може да даде банка на теб, пише
+              <a href="/credit/#limits">при кредитния калкулатор</a>.
+            </span>
+            <span class="l-en">
+              What a bank may lend you is
+              <a href={langHref("/credit/#limits", "en")}>with the loan calculator</a>.
+            </span>
           </p>
           {#if low >= 0 && high <= 100}
             {@render shareBar(
@@ -2487,8 +2492,8 @@
             })}
             {@render tables([{ what: COPY.mktColTotalPaid, href: borrowed.net.sourceUrl }])}
           </details>
-        {/if}
-      </section>
+        </details>
+      {/if}
 
       <section id="rent">
         <h2>
@@ -3081,348 +3086,361 @@
   <!-- How homes are lived in, against every member. Both shares are levels every
        country shares, so unlike the two rankings above this one does compare
        countries. -->
-  {#if living.overcrowding.bg && living.withParents.bg}
-    {@const oc = living.overcrowding}
-    {@const wp = living.withParents}
-    {@const half = living.halves}
-    {@const missing = [...new Set([...oc.missing, ...wp.missing])].sort()}
-    <section id="living" class="desk">
-      <div class="say">
-        <h2>
-          <span class="l-bg">Как живеят хората</span>
-          <span class="l-en">How people live</span>
-        </h2>
-        <p class="answer">
-          <span class="l-bg">
-            <b>{of100(oc.bg.value)} от 100</b> души в България живеят в пренаселено жилище{#if oc.eu};
-              в ЕС са {of100(oc.eu.value)}{/if}. При родителите си живеят
-            <b>{of100(wp.bg.value)} от 100</b> млади на 25–34 години{#if wp.eu}; в ЕС са {of100(
-                wp.eu.value
-              )}{/if}.
-          </span>
-          <span class="l-en">
-            <b>{of100(oc.bg.value)} in 100</b> people in Bulgaria live in an overcrowded home{#if oc.eu};
-              in the EU it is {of100(oc.eu.value)}{/if}. Of people aged 25 to 34,
-            <b>{of100(wp.bg.value)} in 100</b> live with their parents{#if wp.eu}; in the EU it is {of100(
-                wp.eu.value
-              )}{/if}.
-          </span>
-        </p>
-      </div>
-      <div class="show">
-        {#snippet livingCells(row)}
-          <th scope="row">{@render both(geo(row.geo))}</th>
-          <td class="num mono">{share(row.overcrowding)}</td>
-          <td class="num mono">{share(row.withParents)}</td>
-        {/snippet}
-        {@render listTable({
-          id: "living",
-          name: t(COPY.mktTblLiving, $lang),
-          cols: [
-            { label: COPY.mktColCountry, sort: "name" },
-            { label: COPY.mktColCrowded, sort: "overcrowding", num: true },
-            { label: COPY.mktColWithParents, sort: "withParents", num: true },
-          ],
-          rows: livingRows,
-          near: nearRows(livingRows, isOurs),
-          more: countLabel(COPY.mktAllCountries, oc.of),
-          marked: (row) => row.geo === "BG" || row.geo === eu.neighbour,
-          quiet: (row) => row.average,
-          cell: livingCells,
-          sort: livingSort,
-          onsort: (next) => (livingSort = next),
-        })}
-        {@render src(
-          [
-            {
-              who: COPY.srcEurostat,
-              when: when(oc.year),
-              what: COPY.mktSrcCrowded,
-              href: exact(oc),
-            },
-            {
-              who: COPY.srcEurostat,
-              when: when(wp.year),
-              what: COPY.mktSrcParents,
-              href: exact(wp),
-            },
-          ],
-          null,
-          takeLiving
-        )}
-      </div>
-      <div class="more">
-        <details class="method">
-          {@render howHead()}
-          {@render note({
-            bg:
-              `Пренаселено е жилище с по-малко стаи, отколкото трябват по мярката на Евростат: ` +
-              `една обща, по една за всяка двойка и за всеки друг възрастен, и по една за две ` +
-              `деца. При родителите се броят и студентите, които учат в друг град, но живеят от ` +
-              `парите на семейството.` +
-              (half.belowPoverty != null && half.abovePoverty != null
-                ? ` Сред бедните в пренаселено жилище живеят ${of100(half.belowPoverty)} от 100, ` +
-                  `сред останалите ${of100(half.abovePoverty)}.`
-                : "") +
-              (half.men != null && half.women != null
-                ? ` При родителите си живеят ${of100(half.men)} от 100 мъже на 25–34 години и ` +
-                  `${of100(half.women)} от 100 жени.`
-                : "") +
-              (missing.length ? ` Без число от Евростат: ${geoNames(missing, "bg")}.` : "") +
-              flagNotes(living.rows, "bg"),
-            en:
-              `A home is overcrowded when it has fewer rooms than Eurostat's measure asks for: one ` +
-              `shared, one for each couple and for every other adult, and one for two children. ` +
-              `Living with parents includes students in another town who live on the family's ` +
-              `money.` +
-              (half.belowPoverty != null && half.abovePoverty != null
-                ? ` Among poor people ${of100(half.belowPoverty)} in 100 live overcrowded, among ` +
-                  `the rest ${of100(half.abovePoverty)}.`
-                : "") +
-              (half.men != null && half.women != null
-                ? ` Of men aged 25 to 34, ${of100(half.men)} in 100 live with their parents, and ` +
-                  `${of100(half.women)} in 100 women.`
-                : "") +
-              (missing.length ? ` No figure from Eurostat: ${geoNames(missing, "en")}.` : "") +
-              flagNotes(living.rows, "en"),
-          })}
-          {@render tables([
-            { what: COPY.mktSrcCrowded, href: oc.sourceUrl },
-            { what: COPY.mktSrcParents, href: wp.sourceUrl },
-          ])}
-        </details>
-        <!-- A single count taken once, among series that replace themselves every
-         quarter: the sentence says so before the date does. -->
-        <section id="stock">
-          <h2>
-            <span class="l-bg">Жилища, в които никой не живее постоянно</span>
-            <span class="l-en">Homes nobody lives in all year</span>
-          </h2>
-          {#if structure.dwellings.value && structure.unoccupiedPct.value != null}
-            <p class="answer">
-              <span class="l-bg">
-                При последното преброяване, през {periodLong(
-                  structure.dwellings.refPeriod,
-                  "bg"
-                )}&nbsp;г., такива бяха <b>{of100(structure.unoccupiedPct.value)} от 100</b> жилища. Сред
-                тях са и вилите, и вторите жилища.
-              </span>
-              <span class="l-en">
-                At the last census, in {periodLong(structure.dwellings.refPeriod, "en")}, that was
-                <b>{of100(structure.unoccupiedPct.value)} in 100</b> homes, holiday and second homes among
-                them.
-              </span>
-            </p>
-            <!-- Drawn from the SHARE the wiring computed, never from the two counts
-             again, so the bar cannot disagree with the sentence. -->
-            {@render shareBar(
-              [
-                {
-                  cls: "occupied",
-                  share: 100 - structure.unoccupiedPct.value,
-                  label: COPY.mktStockOccupied,
-                  value: fmt0(structure.occupied.value),
-                },
-                {
-                  cls: "unoccupied",
-                  share: structure.unoccupiedPct.value,
-                  label: COPY.mktStockUnoccupied,
-                  value: fmt0(structure.unoccupied.value),
-                },
-              ],
-              t(COPY.mktChartStock, $lang, {
-                occupied: fmt0(structure.occupied.value),
-                unoccupied: fmt0(structure.unoccupied.value),
-                share: fmt(structure.unoccupiedPct.value),
-              })
-            )}
-            {@render src(
-              [
-                {
-                  who: COPY.srcEurostat,
-                  when: when(structure.dwellings.refPeriod),
-                  href: exact(structure.dwellings),
-                },
-              ],
-              COPY.mktOursShare
-            )}
-            <details class="method">
-              {@render howHead()}
-              {@render note({
-                bg:
-                  `Преброяването се прави веднъж на десет години и е единственият път, когато някой ` +
-                  `брои всички жилища. Пита се дали жилището е нечий постоянен дом, а не дали някой е ` +
-                  `спал там, затова влизат и жилищата на хора в чужбина.`,
-                en:
-                  `A census is taken once in ten years and is the only time anybody counts every home. ` +
-                  `It asks whether the home is somebody's permanent one and not whether anyone slept ` +
-                  `there, so the homes of people abroad are in it too.`,
-              })}
-              {@render ourSum(
-                {
-                  bg:
-                    `${fmt0(structure.unoccupied.value)} необитавани от общо ` +
-                    `${fmt0(structure.dwellings.value)} жилища.`,
-                  en:
-                    `${fmt0(structure.unoccupied.value)} unoccupied out of ` +
-                    `${fmt0(structure.dwellings.value)} homes in all.`,
-                },
-                structure.unoccupiedPct.derivedFrom
-              )}
-              {@render tables([{ what: COPY.mktStockTable, href: structure.dwellings.sourceUrl }])}
-            </details>
-          {/if}
-        </section>
-      </div>
-    </section>
-  {/if}
-
-  <div class="pair">
-    <section id="tenure">
+  <!-- What a reader looking for a home does not come for, closed under a heading
+       each and still in the served page. The id is on the disclosure, so a link
+       to it, or to a section inside it, opens it (`lib/fragment.js`). -->
+  <details class="fold" id="living">
+    <summary>
       <h2>
-        <span class="l-bg">Свое жилище или под наем</span>
-        <span class="l-en">Owned or rented</span>
+        <span class="l-bg">Как живеят хората</span>
+        <span class="l-en">How people live</span>
       </h2>
-      {#if structure.owner.value != null}
-        <p class="answer">
-          <span class="l-bg">
-            <b>{of100(structure.owner.value)} от 100</b> души живеят в свое жилище, {of100(
-              structure.ownerWithMortgage.value
-            )} от тях с кредит за него.
-          </span>
-          <span class="l-en">
-            <b>{of100(structure.owner.value)} in 100</b> people live in a home they own, {of100(
-              structure.ownerWithMortgage.value
-            )} of them with a loan on it.
-          </span>
-        </p>
-        <div
-          class="scroll"
-          use:scrollCue
-          role="region"
-          tabindex="0"
-          aria-label={t(COPY.mktTblTenure, $lang)}
-        >
-          <table class="fig-table tenure">
-            <thead>
-              <tr>
-                <th scope="col">{@render both(COPY.mktColHowLive)}</th>
-                <th scope="col" class="num">{@render both(COPY.mktColShareOfPeople)}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {#each [[COPY.mktRowOwn, structure.owner, true], [COPY.mktRowOwnNoLoan, structure.ownerNoMortgage], [COPY.mktRowOwnLoan, structure.ownerWithMortgage], [COPY.mktRowRent, structure.renter, true], [COPY.mktRowRentReduced, structure.renterReducedOrFree], [COPY.mktRowRentMarket, structure.renterAtMarketPrice]] as [label, figure, whole], i (i)}
-                <tr class:mark={whole}>
-                  <th scope="row" class:sub={!whole}>{@render both(label)}</th>
-                  <td class="num mono">{share(figure.value)}</td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
+      <span class="in">
+        <span class="l-bg">пренаселени и празни жилища, свое или под наем, сметките</span>
+        <span class="l-en">crowded and empty homes, owned or rented, the bills</span>
+      </span>
+    </summary>
+    {#if living.overcrowding.bg && living.withParents.bg}
+      {@const oc = living.overcrowding}
+      {@const wp = living.withParents}
+      {@const half = living.halves}
+      {@const missing = [...new Set([...oc.missing, ...wp.missing])].sort()}
+      <div class="desk">
+        <div class="say">
+          <p class="answer">
+            <span class="l-bg">
+              <b>{of100(oc.bg.value)} от 100</b> души в България живеят в пренаселено жилище{#if oc.eu};
+                в ЕС са {of100(oc.eu.value)}{/if}. При родителите си живеят
+              <b>{of100(wp.bg.value)} от 100</b> млади на 25–34 години{#if wp.eu}; в ЕС са {of100(
+                  wp.eu.value
+                )}{/if}.
+            </span>
+            <span class="l-en">
+              <b>{of100(oc.bg.value)} in 100</b> people in Bulgaria live in an overcrowded home{#if oc.eu};
+                in the EU it is {of100(oc.eu.value)}{/if}. Of people aged 25 to 34,
+              <b>{of100(wp.bg.value)} in 100</b> live with their parents{#if wp.eu}; in the EU it is {of100(
+                  wp.eu.value
+                )}{/if}.
+            </span>
+          </p>
         </div>
-        {@render src(
-          [
-            {
-              who: COPY.srcEurostat,
-              when: when(structure.owner.refPeriod),
-              href: exact(structure.owner),
-            },
-          ],
-          null,
-          takeTenure
-        )}
-        <details class="method">
-          {@render howHead()}
-          {@render note({
-            bg:
-              `От годишно изследване на домакинствата. Броят се хората, и децата също, а не жилищата. Не влизат ` +
-              `живеещите в общежития и домове.`,
-            en:
-              `From a yearly survey of households. People are counted, children too, and not homes. Those ` +
-              `living in halls of residence and care homes are left out.`,
+        <div class="show">
+          {#snippet livingCells(row)}
+            <th scope="row">{@render both(geo(row.geo))}</th>
+            <td class="num mono">{share(row.overcrowding)}</td>
+            <td class="num mono">{share(row.withParents)}</td>
+          {/snippet}
+          {@render listTable({
+            id: "living",
+            name: t(COPY.mktTblLiving, $lang),
+            cols: [
+              { label: COPY.mktColCountry, sort: "name" },
+              { label: COPY.mktColCrowded, sort: "overcrowding", num: true },
+              { label: COPY.mktColWithParents, sort: "withParents", num: true },
+            ],
+            rows: livingRows,
+            near: nearRows(livingRows, isOurs),
+            more: countLabel(COPY.mktAllCountries, oc.of),
+            marked: (row) => row.geo === "BG" || row.geo === eu.neighbour,
+            quiet: (row) => row.average,
+            cell: livingCells,
+            sort: livingSort,
+            onsort: (next) => (livingSort = next),
           })}
-          {@render tables([{ what: COPY.mktTblTenure, href: structure.owner.sourceUrl }])}
-        </details>
-      {/if}
-    </section>
+          {@render src(
+            [
+              {
+                who: COPY.srcEurostat,
+                when: when(oc.year),
+                what: COPY.mktSrcCrowded,
+                href: exact(oc),
+              },
+              {
+                who: COPY.srcEurostat,
+                when: when(wp.year),
+                what: COPY.mktSrcParents,
+                href: exact(wp),
+              },
+            ],
+            null,
+            takeLiving
+          )}
+        </div>
+        <div class="more">
+          <details class="method">
+            {@render howHead()}
+            {@render note({
+              bg:
+                `Пренаселено е жилище с по-малко стаи, отколкото трябват по мярката на Евростат: ` +
+                `една обща, по една за всяка двойка и за всеки друг възрастен, и по една за две ` +
+                `деца. При родителите се броят и студентите, които учат в друг град, но живеят от ` +
+                `парите на семейството.` +
+                (half.belowPoverty != null && half.abovePoverty != null
+                  ? ` Сред бедните в пренаселено жилище живеят ${of100(half.belowPoverty)} от 100, ` +
+                    `сред останалите ${of100(half.abovePoverty)}.`
+                  : "") +
+                (half.men != null && half.women != null
+                  ? ` При родителите си живеят ${of100(half.men)} от 100 мъже на 25–34 години и ` +
+                    `${of100(half.women)} от 100 жени.`
+                  : "") +
+                (missing.length ? ` Без число от Евростат: ${geoNames(missing, "bg")}.` : "") +
+                flagNotes(living.rows, "bg"),
+              en:
+                `A home is overcrowded when it has fewer rooms than Eurostat's measure asks for: one ` +
+                `shared, one for each couple and for every other adult, and one for two children. ` +
+                `Living with parents includes students in another town who live on the family's ` +
+                `money.` +
+                (half.belowPoverty != null && half.abovePoverty != null
+                  ? ` Among poor people ${of100(half.belowPoverty)} in 100 live overcrowded, among ` +
+                    `the rest ${of100(half.abovePoverty)}.`
+                  : "") +
+                (half.men != null && half.women != null
+                  ? ` Of men aged 25 to 34, ${of100(half.men)} in 100 live with their parents, and ` +
+                    `${of100(half.women)} in 100 women.`
+                  : "") +
+                (missing.length ? ` No figure from Eurostat: ${geoNames(missing, "en")}.` : "") +
+                flagNotes(living.rows, "en"),
+            })}
+            {@render tables([
+              { what: COPY.mktSrcCrowded, href: oc.sourceUrl },
+              { what: COPY.mktSrcParents, href: wp.sourceUrl },
+            ])}
+          </details>
+          <!-- A single count taken once, among series that replace themselves every
+         quarter: the sentence says so before the date does. -->
+          <section id="stock">
+            <h2>
+              <span class="l-bg">Жилища, в които никой не живее постоянно</span>
+              <span class="l-en">Homes nobody lives in all year</span>
+            </h2>
+            {#if structure.dwellings.value && structure.unoccupiedPct.value != null}
+              <p class="answer">
+                <span class="l-bg">
+                  При последното преброяване, през {periodLong(
+                    structure.dwellings.refPeriod,
+                    "bg"
+                  )}&nbsp;г., такива бяха <b>{of100(structure.unoccupiedPct.value)} от 100</b> жилища.
+                  Сред тях са и вилите, и вторите жилища.
+                </span>
+                <span class="l-en">
+                  At the last census, in {periodLong(structure.dwellings.refPeriod, "en")}, that was
+                  <b>{of100(structure.unoccupiedPct.value)} in 100</b> homes, holiday and second homes
+                  among them.
+                </span>
+              </p>
+              <!-- Drawn from the SHARE the wiring computed, never from the two counts
+             again, so the bar cannot disagree with the sentence. -->
+              {@render shareBar(
+                [
+                  {
+                    cls: "occupied",
+                    share: 100 - structure.unoccupiedPct.value,
+                    label: COPY.mktStockOccupied,
+                    value: fmt0(structure.occupied.value),
+                  },
+                  {
+                    cls: "unoccupied",
+                    share: structure.unoccupiedPct.value,
+                    label: COPY.mktStockUnoccupied,
+                    value: fmt0(structure.unoccupied.value),
+                  },
+                ],
+                t(COPY.mktChartStock, $lang, {
+                  occupied: fmt0(structure.occupied.value),
+                  unoccupied: fmt0(structure.unoccupied.value),
+                  share: fmt(structure.unoccupiedPct.value),
+                })
+              )}
+              {@render src(
+                [
+                  {
+                    who: COPY.srcEurostat,
+                    when: when(structure.dwellings.refPeriod),
+                    href: exact(structure.dwellings),
+                  },
+                ],
+                COPY.mktOursShare
+              )}
+              <details class="method">
+                {@render howHead()}
+                {@render note({
+                  bg:
+                    `Преброяването се прави веднъж на десет години и е единственият път, когато някой ` +
+                    `брои всички жилища. Пита се дали жилището е нечий постоянен дом, а не дали някой е ` +
+                    `спал там, затова влизат и жилищата на хора в чужбина.`,
+                  en:
+                    `A census is taken once in ten years and is the only time anybody counts every home. ` +
+                    `It asks whether the home is somebody's permanent one and not whether anyone slept ` +
+                    `there, so the homes of people abroad are in it too.`,
+                })}
+                {@render ourSum(
+                  {
+                    bg:
+                      `${fmt0(structure.unoccupied.value)} необитавани от общо ` +
+                      `${fmt0(structure.dwellings.value)} жилища.`,
+                    en:
+                      `${fmt0(structure.unoccupied.value)} unoccupied out of ` +
+                      `${fmt0(structure.dwellings.value)} homes in all.`,
+                  },
+                  structure.unoccupiedPct.derivedFrom
+                )}
+                {@render tables([
+                  { what: COPY.mktStockTable, href: structure.dwellings.sourceUrl },
+                ])}
+              </details>
+            {/if}
+          </section>
+        </div>
+      </div>
+    {/if}
 
-    <!-- «разполагаемия» and never a bare «дохода»: 40% of a gross figure is a
+    <div class="pair">
+      <section id="tenure">
+        <h2>
+          <span class="l-bg">Свое жилище или под наем</span>
+          <span class="l-en">Owned or rented</span>
+        </h2>
+        {#if structure.owner.value != null}
+          <p class="answer">
+            <span class="l-bg">
+              <b>{of100(structure.owner.value)} от 100</b> души живеят в свое жилище, {of100(
+                structure.ownerWithMortgage.value
+              )} от тях с кредит за него.
+            </span>
+            <span class="l-en">
+              <b>{of100(structure.owner.value)} in 100</b> people live in a home they own, {of100(
+                structure.ownerWithMortgage.value
+              )} of them with a loan on it.
+            </span>
+          </p>
+          <div
+            class="scroll"
+            use:scrollCue
+            role="region"
+            tabindex="0"
+            aria-label={t(COPY.mktTblTenure, $lang)}
+          >
+            <table class="fig-table tenure">
+              <thead>
+                <tr>
+                  <th scope="col">{@render both(COPY.mktColHowLive)}</th>
+                  <th scope="col" class="num">{@render both(COPY.mktColShareOfPeople)}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {#each [[COPY.mktRowOwn, structure.owner, true], [COPY.mktRowOwnNoLoan, structure.ownerNoMortgage], [COPY.mktRowOwnLoan, structure.ownerWithMortgage], [COPY.mktRowRent, structure.renter, true], [COPY.mktRowRentReduced, structure.renterReducedOrFree], [COPY.mktRowRentMarket, structure.renterAtMarketPrice]] as [label, figure, whole], i (i)}
+                  <tr class:mark={whole}>
+                    <th scope="row" class:sub={!whole}>{@render both(label)}</th>
+                    <td class="num mono">{share(figure.value)}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+          {@render src(
+            [
+              {
+                who: COPY.srcEurostat,
+                when: when(structure.owner.refPeriod),
+                href: exact(structure.owner),
+              },
+            ],
+            null,
+            takeTenure
+          )}
+          <details class="method">
+            {@render howHead()}
+            {@render note({
+              bg:
+                `От годишно изследване на домакинствата. Броят се хората, и децата също, а не жилищата. Не влизат ` +
+                `живеещите в общежития и домове.`,
+              en:
+                `From a yearly survey of households. People are counted, children too, and not homes. Those ` +
+                `living in halls of residence and care homes are left out.`,
+            })}
+            {@render tables([{ what: COPY.mktTblTenure, href: structure.owner.sourceUrl }])}
+          </details>
+        {/if}
+      </section>
+
+      <!-- «разполагаемия» and never a bare «дохода»: 40% of a gross figure is a
          different line (`verify_payload_prose.mjs`). -->
-    <section id="ratio">
-      <h2>
-        <span class="l-bg">Колко хора дават над 40% от парите си за жилище</span>
-        <span class="l-en">How many people spend over 40% of their money on housing</span>
-      </h2>
-      {#if overburdenSeries.points.length > 4}
-        <p class="answer">
-          <span class="l-bg">
-            <b>{of100(overburdenSeries.value)} от 100</b> души живеят в домакинство, което дава за сметки,
-            наем и лихви над 40% от разполагаемия си доход, тоест от парите след данъците.
-          </span>
-          <span class="l-en">
-            <b>{of100(overburdenSeries.value)} in 100</b> people live in a household that spends over
-            40% of its disposable income, the money left after tax, on bills, rent and loan interest.
-          </span>
-        </p>
-        {@render barChart({
-          title: COPY.mktTitleOverburden,
-          series: overburdenSeries,
-          show: share,
-          tick: (v) => percentShare(v, 0, $lang),
-          aria: t(COPY.mktChartOverburden, $lang, {
-            from: at(overburdenSeries.from),
-            to: at(overburdenSeries.to),
-            peak: fmt(overburdenSeries.peak?.value),
-            peakAt: at(overburdenSeries.peak?.period),
-            low: fmt(overburdenSeries.trough?.value),
-            lowAt: at(overburdenSeries.trough?.period),
-            last: fmt(overburdenSeries.latest?.value),
-          }),
-        })}
-        {@render src(
-          [
-            {
-              who: COPY.srcEurostat,
-              when: spanned(overburdenSeries),
-              href: exact(overburdenSeries),
-            },
-          ],
-          null,
-          takeOverburden
-        )}
-        <details class="method">
-          {@render howHead()}
-          <!-- That the share can fall while bills rise is division; that income
-               outran them is a claim this page does not make (P6). -->
-          {@render note({
-            bg:
-              `Влизат ток, парно, вода, поддръжка, данък, наемът, а при кредит само лихвата, без ` +
-              `главницата. Броят се хората над тази черта. По-ниско стълбче значи по-малко хора над ` +
-              `нея, а не по-малки сметки: може и доходите да са пораснали повече.`,
-            en:
-              `Electricity, heating, water, upkeep, tax and rent are in it, and for a loan the ` +
-              `interest alone, without the principal. People over that line are counted. A lower ` +
-              `column means fewer people over it, not smaller bills: incomes may have grown more.`,
+      <section id="ratio">
+        <h2>
+          <span class="l-bg">Колко хора дават над 40% от парите си за жилище</span>
+          <span class="l-en">How many people spend over 40% of their money on housing</span>
+        </h2>
+        {#if overburdenSeries.points.length > 4}
+          <p class="answer">
+            <span class="l-bg">
+              <b>{of100(overburdenSeries.value)} от 100</b> души живеят в домакинство, което дава за сметки,
+              наем и лихви над 40% от разполагаемия си доход, тоест от парите след данъците.
+            </span>
+            <span class="l-en">
+              <b>{of100(overburdenSeries.value)} in 100</b> people live in a household that spends over
+              40% of its disposable income, the money left after tax, on bills, rent and loan interest.
+            </span>
+          </p>
+          {@render barChart({
+            title: COPY.mktTitleOverburden,
+            series: overburdenSeries,
+            show: share,
+            tick: (v) => percentShare(v, 0, $lang),
+            aria: t(COPY.mktChartOverburden, $lang, {
+              from: at(overburdenSeries.from),
+              to: at(overburdenSeries.to),
+              peak: fmt(overburdenSeries.peak?.value),
+              peakAt: at(overburdenSeries.peak?.period),
+              low: fmt(overburdenSeries.trough?.value),
+              lowAt: at(overburdenSeries.trough?.period),
+              last: fmt(overburdenSeries.latest?.value),
+            }),
           })}
-          {@render numbersTable({
-            open: countLabel(COPY.mktOpenYears, overburdenSeries.points.length),
-            name: COPY.mktTblOverburdenNumbers,
-            cols: [COPY.mktColShare],
-            rows: rowsOf(overburdenSeries),
-            format: share,
-            from: [
+          {@render src(
+            [
               {
                 who: COPY.srcEurostat,
                 when: spanned(overburdenSeries),
                 href: exact(overburdenSeries),
               },
             ],
-          })}
-          {@render tables([{ what: COPY.mktColShare, href: overburdenSeries.sourceUrl }])}
-        </details>
-      {/if}
-    </section>
-  </div>
+            null,
+            takeOverburden
+          )}
+          <details class="method">
+            {@render howHead()}
+            <!-- That the share can fall while bills rise is division; that income
+               outran them is a claim this page does not make (P6). -->
+            {@render note({
+              bg:
+                `Влизат ток, парно, вода, поддръжка, данък, наемът, а при кредит само лихвата, без ` +
+                `главницата. Броят се хората над тази черта. По-ниско стълбче значи по-малко хора над ` +
+                `нея, а не по-малки сметки: може и доходите да са пораснали повече.`,
+              en:
+                `Electricity, heating, water, upkeep, tax and rent are in it, and for a loan the ` +
+                `interest alone, without the principal. People over that line are counted. A lower ` +
+                `column means fewer people over it, not smaller bills: incomes may have grown more.`,
+            })}
+            {@render numbersTable({
+              open: countLabel(COPY.mktOpenYears, overburdenSeries.points.length),
+              name: COPY.mktTblOverburdenNumbers,
+              cols: [COPY.mktColShare],
+              rows: rowsOf(overburdenSeries),
+              format: share,
+              from: [
+                {
+                  who: COPY.srcEurostat,
+                  when: spanned(overburdenSeries),
+                  href: exact(overburdenSeries),
+                },
+              ],
+            })}
+            {@render tables([{ what: COPY.mktColShare, href: overburdenSeries.sourceUrl }])}
+          </details>
+        {/if}
+      </section>
+    </div>
+  </details>
 
   <!-- How many people each област has and how that moved: the demand under every
        price above, which a buyer and a seller read in opposite directions, so
@@ -3434,151 +3452,159 @@
     {@const named = grew.every((r) => r.bgName && r.enName)}
     {@const [all, working, old] = peopleLines.lines}
     {@const millions = peopleLines.scale.max >= 2e6}
-    <section id="people" class="desk">
-      <div class="say">
+    <details class="fold" id="people">
+      <summary>
         <h2>
           <span class="l-bg">Колко хора живеят в страната</span>
           <span class="l-en">How many people live here</span>
         </h2>
-        <p class="answer">
-          <span class="l-bg">
-            <b>{fmt0(n.population)}</b> души на 1 януари {people.year}&nbsp;г., {#if moved === "flat"}колкото{:else}с
-              {abs1(n.changePct)}% {moved === "up" ? "повече" : "по-малко"}, отколкото{/if} през {people.from}&nbsp;г.
-            {#if named && grew.length && grew.length < people.of}Само {bgIn(grew[0].bgName)}
-              {namesJoined(grew, "bg")} хората са повече, отколкото тогава.{:else if !grew.length}Във
-              всяка област са по-малко, отколкото тогава.{/if}
-          </span>
-          <span class="l-en">
-            <b>{fmt0(n.population)}</b> people on 1 January {people.year}, {#if moved === "flat"}as
-              many as{:else}{abs1(n.changePct)}% {moved === "up" ? "more" : "fewer"} than{/if} in {people.from}.
-            {#if named && grew.length && grew.length < people.of}Only {namesJoined(grew, "en")} has more
-              people than then.{:else if !grew.length}Every oblast has fewer than then.{/if}
-          </span>
-        </p>
-        {#if all && working && old && all.points.length > 4}
-          <!-- The chart is with the words and above the table that drives it, so
+        <span class="in">
+          <span class="l-bg">и във всяка област, от {people.from}&nbsp;г. насам</span>
+          <span class="l-en">and in every oblast, since {people.from}</span>
+        </span>
+      </summary>
+      <div class="desk">
+        <div class="say">
+          <p class="answer">
+            <span class="l-bg">
+              <b>{fmt0(n.population)}</b> души на 1 януари {people.year}&nbsp;г., {#if moved === "flat"}колкото{:else}с
+                {abs1(n.changePct)}% {moved === "up" ? "повече" : "по-малко"}, отколкото{/if} през {people.from}&nbsp;г.
+              {#if named && grew.length && grew.length < people.of}Само {bgIn(grew[0].bgName)}
+                {namesJoined(grew, "bg")} хората са повече, отколкото тогава.{:else if !grew.length}Във
+                всяка област са по-малко, отколкото тогава.{/if}
+            </span>
+            <span class="l-en">
+              <b>{fmt0(n.population)}</b> people on 1 January {people.year}, {#if moved === "flat"}as
+                many as{:else}{abs1(n.changePct)}% {moved === "up" ? "more" : "fewer"} than{/if} in {people.from}.
+              {#if named && grew.length && grew.length < people.of}Only {namesJoined(grew, "en")} has
+                more people than then.{:else if !grew.length}Every oblast has fewer than then.{/if}
+            </span>
+          </p>
+          {#if all && working && old && all.points.length > 4}
+            <!-- The chart is with the words and above the table that drives it, so
                a press on a name changes a picture still on the screen of a desk.
                The place is announced when it changes. -->
-          <div aria-live="polite">
-            <p class="panel" bind:this={panel}>{@render both(pickedName)}</p>
-          </div>
-          {@render lineChart({
-            side: true,
-            h: CH_TALL,
-            title: COPY.mktTitlePeople,
-            lines: [
-              { series: all, key: COPY.mktKeyPeopleAll },
-              { series: working, key: COPY.mktKeyPeopleWorking, cls: "second" },
-              { series: old, key: COPY.mktKeyPeopleOld, cls: "second third" },
-            ],
-            axis: niceTicks(peopleLines.scale.min, peopleLines.scale.max, 4),
-            show: fmt0,
-            tick: (v) => heads(v, millions),
-            aria: t(COPY.mktChartPeople, $lang, {
-              in: bgIn(pickedName.bg),
-              place: pickedName[$lang],
-              from: at(all.from),
-              to: at(all.to),
-              allFrom: fmt0(all.points[0]?.value),
-              allTo: fmt0(all.latest?.value),
-              wFrom: fmt0(working.points[0]?.value),
-              wTo: fmt0(working.latest?.value),
-              oFrom: fmt0(old.points[0]?.value),
-              oTo: fmt0(old.latest?.value),
-            }),
-          })}
-          {@render src([{ who: COPY.srcEurostat, when: spanned(all), href: exact(people) }])}
-        {/if}
-      </div>
-      <div class="show">
-        {#snippet peopleCells(row)}
-          <!-- `data-prints`: the button's words are the row's name, and on paper
-               it goes on being that. -->
-          <th scope="row">
-            <button
-              type="button"
-              class="pick tap"
-              data-prints
-              aria-pressed={row.code === peoplePick}
-              onclick={() => draw(row.code)}
-            >
-              {@render both({ bg: row.bgName ?? row.code, en: row.enName ?? row.code })}
-            </button>
-          </th>
-          <td class="num mono">{fmt0(row.population)}</td>
-          <td class="num mono">{pct(row.changePct)}</td>
-          <td class="num mono">{share(row.workingAgePct)}</td>
-        {/snippet}
-        {#snippet peopleCaption()}{@render both(COPY.mktPeopleHint)}{/snippet}
-        {@render listTable({
-          id: "people",
-          name: t(COPY.mktTblPeople, $lang, { from: people.from }),
-          caption: peopleCaption,
-          cols: [
-            { label: COPY.salColRegion, sort: "name" },
-            { label: COPY.mktColPeople, sort: "population", num: true },
-            { label: sinceCol(people.from), sort: "change", num: true },
-            { label: COPY.mktColWorkingAge, sort: "workingAge", num: true },
-          ],
-          rows: peopleRows,
-          near: nearRows(peopleRows, (row) => row.national || row.code === peoplePick, 5, 1),
-          more: countLabel(COPY.mktAllRegions, people.of),
-          marked: (row) => row.code === peoplePick,
-          quiet: (row) => row.national,
-          cell: peopleCells,
-          sort: peopleSort,
-          onsort: (next) => (peopleSort = next),
-        })}
-        {@render src(
-          [{ who: COPY.srcEurostat, when: onJanFirst(people.year), href: exact(people) }],
-          COPY.mktOursPeople,
-          takePeople
-        )}
-      </div>
-      <div class="more">
-        <details class="method">
-          {@render howHead()}
-          {@render note({
-            bg:
-              `Хората, които живеят постоянно в страната на 1 януари. „София“ е столицата с ` +
-              `областта ѝ, а „Софийска област“ е тази около нея.`,
-            en:
-              `People who live here permanently on 1 January. “Sofia” is the capital with its own ` +
-              `oblast, and “Sofia oblast” is the one around it.`,
-          })}
-          {@render ourSum(
-            {
-              bg:
-                `промяната е броят на 1 януари ${people.year}\u00a0г. срещу броя на 1 януари ` +
-                `${people.from}\u00a0г., а делът на 15–64-годишните е от всички в областта.`,
-              en:
-                `the change is the count on 1 January ${people.year} against the count on 1 January ` +
-                `${people.from}, and the share aged 15 to 64 is of everybody in the oblast.`,
-            },
-            people.derivedFrom
-          )}
-          {#if all}
-            {@const popKey = statusLettersUsed([all.flags])}
-            {@render numbersTable({
-              open: countLabel(COPY.mktOpenYears, all.points.length),
-              name: peopleHead,
-              cols: [COPY.mktKeyPeopleAll, COPY.mktKeyPeopleWorking, COPY.mktKeyPeopleOld],
-              rows: rowsOf(all, [working, old]),
-              format: fmt0,
-              flagged: popKey.length > 0,
-              from: [{ who: COPY.srcEurostat, when: spanned(all), href: exact(people) }],
-              explain: popKey.length
-                ? {
-                    bg: `${COPY.mktFlagsLead.bg} ${popKey.map((l) => FLAG_COPY[l].bg).join(" · ")}`,
-                    en: `${COPY.mktFlagsLead.en} ${popKey.map((l) => FLAG_COPY[l].en).join(" · ")}`,
-                  }
-                : null,
+            <div aria-live="polite">
+              <p class="panel" bind:this={panel}>{@render both(pickedName)}</p>
+            </div>
+            {@render lineChart({
+              side: true,
+              h: CH_TALL,
+              title: COPY.mktTitlePeople,
+              lines: [
+                { series: all, key: COPY.mktKeyPeopleAll },
+                { series: working, key: COPY.mktKeyPeopleWorking, cls: "second" },
+                { series: old, key: COPY.mktKeyPeopleOld, cls: "second third" },
+              ],
+              axis: niceTicks(peopleLines.scale.min, peopleLines.scale.max, 4),
+              show: fmt0,
+              tick: (v) => heads(v, millions),
+              aria: t(COPY.mktChartPeople, $lang, {
+                in: bgIn(pickedName.bg),
+                place: pickedName[$lang],
+                from: at(all.from),
+                to: at(all.to),
+                allFrom: fmt0(all.points[0]?.value),
+                allTo: fmt0(all.latest?.value),
+                wFrom: fmt0(working.points[0]?.value),
+                wTo: fmt0(working.latest?.value),
+                oFrom: fmt0(old.points[0]?.value),
+                oTo: fmt0(old.latest?.value),
+              }),
             })}
+            {@render src([{ who: COPY.srcEurostat, when: spanned(all), href: exact(people) }])}
           {/if}
-          {@render tables([{ what: COPY.mktColPeople, href: people.sourceUrl }])}
-        </details>
+        </div>
+        <div class="show">
+          {#snippet peopleCells(row)}
+            <!-- `data-prints`: the button's words are the row's name, and on paper
+               it goes on being that. -->
+            <th scope="row">
+              <button
+                type="button"
+                class="pick tap"
+                data-prints
+                aria-pressed={row.code === peoplePick}
+                onclick={() => draw(row.code)}
+              >
+                {@render both({ bg: row.bgName ?? row.code, en: row.enName ?? row.code })}
+              </button>
+            </th>
+            <td class="num mono">{fmt0(row.population)}</td>
+            <td class="num mono">{pct(row.changePct)}</td>
+            <td class="num mono">{share(row.workingAgePct)}</td>
+          {/snippet}
+          {#snippet peopleCaption()}{@render both(COPY.mktPeopleHint)}{/snippet}
+          {@render listTable({
+            id: "people",
+            name: t(COPY.mktTblPeople, $lang, { from: people.from }),
+            caption: peopleCaption,
+            cols: [
+              { label: COPY.salColRegion, sort: "name" },
+              { label: COPY.mktColPeople, sort: "population", num: true },
+              { label: sinceCol(people.from), sort: "change", num: true },
+              { label: COPY.mktColWorkingAge, sort: "workingAge", num: true },
+            ],
+            rows: peopleRows,
+            near: nearRows(peopleRows, (row) => row.national || row.code === peoplePick, 5, 1),
+            more: countLabel(COPY.mktAllRegions, people.of),
+            marked: (row) => row.code === peoplePick,
+            quiet: (row) => row.national,
+            cell: peopleCells,
+            sort: peopleSort,
+            onsort: (next) => (peopleSort = next),
+          })}
+          {@render src(
+            [{ who: COPY.srcEurostat, when: onJanFirst(people.year), href: exact(people) }],
+            COPY.mktOursPeople,
+            takePeople
+          )}
+        </div>
+        <div class="more">
+          <details class="method">
+            {@render howHead()}
+            {@render note({
+              bg:
+                `Хората, които живеят постоянно в страната на 1 януари. „София“ е столицата с ` +
+                `областта ѝ, а „Софийска област“ е тази около нея.`,
+              en:
+                `People who live here permanently on 1 January. “Sofia” is the capital with its own ` +
+                `oblast, and “Sofia oblast” is the one around it.`,
+            })}
+            {@render ourSum(
+              {
+                bg:
+                  `промяната е броят на 1 януари ${people.year}\u00a0г. срещу броя на 1 януари ` +
+                  `${people.from}\u00a0г., а делът на 15–64-годишните е от всички в областта.`,
+                en:
+                  `the change is the count on 1 January ${people.year} against the count on 1 January ` +
+                  `${people.from}, and the share aged 15 to 64 is of everybody in the oblast.`,
+              },
+              people.derivedFrom
+            )}
+            {#if all}
+              {@const popKey = statusLettersUsed([all.flags])}
+              {@render numbersTable({
+                open: countLabel(COPY.mktOpenYears, all.points.length),
+                name: peopleHead,
+                cols: [COPY.mktKeyPeopleAll, COPY.mktKeyPeopleWorking, COPY.mktKeyPeopleOld],
+                rows: rowsOf(all, [working, old]),
+                format: fmt0,
+                flagged: popKey.length > 0,
+                from: [{ who: COPY.srcEurostat, when: spanned(all), href: exact(people) }],
+                explain: popKey.length
+                  ? {
+                      bg: `${COPY.mktFlagsLead.bg} ${popKey.map((l) => FLAG_COPY[l].bg).join(" · ")}`,
+                      en: `${COPY.mktFlagsLead.en} ${popKey.map((l) => FLAG_COPY[l].en).join(" · ")}`,
+                    }
+                  : null,
+              })}
+            {/if}
+            {@render tables([{ what: COPY.mktColPeople, href: people.sourceUrl }])}
+          </details>
+        </div>
       </div>
-    </section>
+    </details>
   {/if}
 
   <p class="onward last">
@@ -3603,6 +3629,7 @@
   /* Every place a link lands, the skip link's `#main` included: a bare jump
      parks the heading under whatever the two stuck bars say they cover. */
   main.market,
+  .fold,
   section {
     scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
   }
@@ -3621,10 +3648,45 @@
     margin: 0;
     color: var(--ink);
   }
-  section {
+  section,
+  .fold {
     margin-top: 44px;
     padding-top: 22px;
     border-top: 1px solid var(--line);
+  }
+  /* A section that waits to be asked for: its heading is the control. */
+  .fold > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    align-content: center;
+    min-height: 44px;
+    list-style: none;
+    cursor: pointer;
+  }
+  .fold > summary::-webkit-details-marker {
+    display: none;
+  }
+  .fold > summary::after {
+    content: "▾";
+    grid-area: 1 / 2;
+    align-self: center;
+    color: var(--real-ink);
+  }
+  .fold[open] > summary::after {
+    content: "▴";
+  }
+  .fold > summary:hover h2 {
+    color: var(--real-ink);
+  }
+  .fold .in {
+    grid-column: 1;
+    margin-top: 4px;
+    font-size: var(--fs-meta);
+    color: var(--muted);
+  }
+  .fold + .fold {
+    margin-top: 18px;
   }
   p {
     margin: 12px 0 0;
