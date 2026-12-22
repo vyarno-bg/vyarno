@@ -12,7 +12,7 @@
    * served at all to a reader without scripts, who gets the reason instead.
    *
    * The amount lives in this component and nowhere else: not in the URL, where
-   * a fragment with a salary in it could reach the visit counter's referrer,
+   * a salary would be kept in the browser's history and sent on with the link,
    * and in storage only across a language switch, which the page that opens
    * deletes as it reads (`stores.js#carryAcrossLanguage`). Which payload state
    * feeds each figure is decided in `view/salary.js`, never in a `$derived` here.

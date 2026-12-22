@@ -158,13 +158,14 @@ test.
 - **No new packages without justification.** `package.json` is `svelte` +
   `@sveltejs/vite-plugin-svelte` + `vite`, and the test suites are Node's
   built-in runner with no framework.
-- **No CDN fetches or hosted fonts, and one third-party script.** The CSP in
+- **No CDN fetches, no hosted fonts, no third-party script.** The CSP in
   `public/_headers` is what makes the published privacy notice checkable rather
   than merely intended, and `verify_static_assets.mjs` pins every directive
-  exactly — including the origin list, as literals, so admitting a second
-  measurer is a red test rather than a widened line. `analytics.js` and
-  `verify_analytics.mjs` are the pair; a custom event there is what P1 does not
-  survive.
+  exactly, so admitting an origin is a red test rather than a widened line.
+- **One request is posted, and it is two words.** `analytics.js` sends the
+  page's word and where the reader came from; `src/worker/visits.js` refuses
+  anything else. A third field there is what P1 does not survive, and
+  `verify_analytics.mjs` fails on one.
 - **A test must not assert on layout.** Source-reading suites match on token
   sequence and blank comments first; a formatter run must not turn one red.
 - `docs/site.md` is this directory module by module.

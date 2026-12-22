@@ -47,7 +47,7 @@ function removeLocalStorage(key) {
 }
 
 /** A persisted preference `isValid` accepts, or `null` — absent, unreadable or junk. */
-function readPreference(key, isValid) {
+export function readPreference(key, isValid) {
   let saved = null;
   try {
     saved = localStorage.getItem(key);
@@ -253,6 +253,26 @@ if (typeof document !== "undefined") {
 }
 
 // ---------------------------------------------------------------------------
+// Not being counted: a reader's «no» to `analytics.js`, kept on this device
+//
+// The one key here whose absence is the ordinary state. It is written when the
+// switch on `/posetiteli/` is pressed and deleted when it is pressed back, so
+// there is no second value that could say «count me».
+// ---------------------------------------------------------------------------
+
+export const NOCOUNT_KEY = "vyarno_nocount";
+
+/** Whether this device asked not to be counted. */
+export const notCounted = writable(readPreference(NOCOUNT_KEY, Boolean) !== null);
+
+/** @param {boolean} on */
+export function setNotCounted(on) {
+  if (on) writeLocalStorage(NOCOUNT_KEY, "1");
+  else removeLocalStorage(NOCOUNT_KEY);
+  notCounted.set(on);
+}
+
+// ---------------------------------------------------------------------------
 // The figures the reader typed — kept only if they ask, on this device only
 //
 // Everything above is a preference. This one is the salary, the rent, the
@@ -439,7 +459,7 @@ export function setRememberInputs(on) {
 // The language control navigates to another document, so with remember off
 // everything a reader typed would stay behind with the page they left, and
 // the other language would open on the €900 placeholder. The address cannot
-// carry it, because the query string and the referrer reach the visit counter
+// carry it, because every address opened is written in the host's log
 // (`docs/principles.md` P1). So the page being left hands the snapshot to the
 // one being opened through this tab's sessionStorage, and the page that opens
 // deletes it in the same breath as reading it. A new tab starts with none, and

@@ -115,9 +115,9 @@ commit that grew the suite.
 - adding a dependency to either toolchain. `site/package.json` declares **no
   `dependencies` at all** — three devDependencies build the app and the rest
   lint, type-check or drive a browser; no package reaches the reader, and the
-  test suites run on `node:test` and pytest. The only file a reader's browser
-  fetches from another origin is the visit counter in
-  `site/src/lib/analytics.js`, and the CSP's origin list is closed at two;
+  test suites run on `node:test` and pytest. A reader's browser fetches nothing
+  from another origin: the visit counter is ours, at our own address
+  (`docs/visits.md`), and the CSP's origin list is closed at one;
 - adding an upstream data source, or retargeting an existing one;
 - changing a published JSON's schema, or what `data/published/` contains;
 - anything that changes a number a reader sees.

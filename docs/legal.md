@@ -878,10 +878,12 @@ either way, which is the only kind of position worth publishing.
 
 Verified against the code on 2026-07-30 and corrected where it did not hold.
 
-- **Nothing a reader types leaves the browser.** The only outbound call in
-  `site/src/` is `data.js:22`. No beacon, no XHR, no WebSocket, no image ping,
-  no dynamic import. `connect-src 'self'` in `_headers` is what makes that
-  checkable rather than promised.
+- **Nothing a reader types leaves the browser.** `data.js` reads our own JSON
+  and `analytics.js` posts two words off two closed lists to our own address,
+  and that is every outbound call in `site/src/` a page makes by itself. No
+  beacon, no XHR, no WebSocket, no image ping: `verify_analytics.mjs` fails on
+  one. `connect-src 'self'` in `_headers` is what makes that checkable rather
+  than promised.
 - **No `localStorage` key is written before the visitor has chosen something.**
   A Svelte `writable` calls a new subscriber synchronously with the current
   value, so a subscriber that persists on every value writes on first paint —
@@ -894,7 +896,7 @@ Verified against the code on 2026-07-30 and corrected where it did not hold.
   `verify_legal.mjs` holds the other half — every key `stores.js` exports has to
   be named in the notice, in both languages, on the commit that adds it.
 - **`vyarno_inputs` is the reader's own figures, and it is off until they
-  switch it on.** The other three keys are preferences and carry nothing
+  switch it on.** The other keys are preferences and carry nothing
   personal; this one holds the pay, the rent, the savings and the basket they
   typed. Nothing about the чл. 4а analysis is strained by it — a switch labelled
   «Помни числата ми на това устройство» is the clearest «изрично поискана» this
@@ -914,7 +916,7 @@ Verified against the code on 2026-07-30 and corrected where it did not hold.
   language is another document, so the page being left writes the snapshot to
   the tab's `sessionStorage` on the click and the page that opens deletes it as
   it reads it; one that never opens goes with the tab. It does not travel in
-  the URL because the query string and the referrer reach the visit counter.
+  the URL because the host's log keeps every URL requested.
   Its footing under чл. 4а is `vyarno_lang`'s: written on the reader's own
   click, to do what the click asked. Notice version 1.10 adds it as the last
   paragraph of «Какво се пази на твоето устройство», and 1.11 names the loan
@@ -950,43 +952,38 @@ Verified against the code on 2026-07-30 and corrected where it did not hold.
 - **The response headers in `site/public/_headers` are served by the live
   origin** — confirmed 2026-08-12 against vyarno.bg, every declared rule
   arriving as written. That matters because the privacy notice points at the CSP
-  as the thing that makes the two-origin list checkable rather than promised,
+  as the thing that makes its one-address claim checkable rather than promised,
   and a declaration a server never applies would make that sentence false.
-- **The visit counter, and why it needs no consent banner.** Plausible
-  (Plausible Insights OÜ, Tartu, Estonia; read 2026-08-15) sets no cookie and
-  writes nothing to the terminal equipment, so ЗЕТ чл. 4а — the transposition of
-  ePrivacy art. 5(3) — is not engaged by storage. It does **read** one key,
-  `plausible_ignore`, which brings the "gaining access to information already
-  stored" limb into view; that read is covered by the same provision's
-  strictly-necessary exemption, because the only information it accesses is an
-  instruction the reader themselves put there to switch the counting off, and
-  honouring it is not something they can be asked to consent to. **The notice
-  names the key rather than only the practice**, so the exemption rests on a
-  lever a reader can actually reach.
-  The lawful basis for the processing itself is legitimate interest, art. 6(1)(f):
-  the daily salt is discarded every 24 hours, so no identifier survives to build
-  a profile from, there is no cross-site join available to the processor, and
-  the fields are the ones the host's log already held. Processing is EU-only —
-  Germany, Slovenia and Finland — so unlike the Cloudflare log there is no
-  art. 46 transfer to account for, which is why the notice can say so plainly.
+- **The visit counter, and what its footing rests on.** It is ours, runs at the
+  host already named above and writes nothing to the terminal equipment, so ЗЕТ
+  чл. 4а — the transposition of ePrivacy art. 5(3) — is not engaged by storage.
+  It does **read** one key, `vyarno_nocount`, which brings the "gaining access to
+  information already stored" limb into view; that read is covered by the same
+  provision's strictly-necessary exemption, because the only information it
+  accesses is an instruction the reader put there by pressing «Не ме брой на това
+  устройство», and honouring it is not something they can be asked to consent
+  to. It also reads two things a browser tells every page and stores nowhere, the
+  referrer and whether it is automated. No authority's position on those two is
+  recorded here.
+  The lawful basis for the processing itself is legitimate interest, art.
+  6(1)(f), and each of these is a property the code has and a test holds: the
+  salt is new each day and is deleted with the day's fingerprints by the first
+  request after midnight, so no identifier is left to build a profile from;
+  neither the IP address nor the browser's name is written; there is nothing on
+  another site to join it to; the two it starts from are fields the host's log
+  already held; and the objection art. 21 gives is one press.
   **A measurer that failed any of those is a different decision**, not a
   substitution: `docs/principles.md` §"What is closed" refuses the class rather
   than judging products one by one.
-- **What the counter measures is set in ITS dashboard, not in this repository,
-  and art. 13(1)(c) is owed on all of it.** Outbound-link clicks with the
-  destination address, file downloads, form submissions, scroll depth and dwell
-  time arrive switched on in the generated script; `analytics.js` overrides
-  none of them and passes one filter, `withoutShares`, which drops an outbound
-  click on a chat share before it is sent, because that address carries the
-  share sentence and the reader's rate in it (`share-links.js`; the notice
-  says so). v1.6 of the notice described the pageview alone and was therefore
-  incomplete for four days — found by driving the built bundle in a browser
-  and reading the posted bodies, which is the only way to see it, because no
-  file in the tree disagrees with a notice that is short.
-  **Treat a switch in that dashboard as an edit to the notice**, with the
-  version bump the rule at the top of `legal.js` asks for. Nothing there may be
-  switched on that carries a figure the reader typed; that is P1 and it is
-  guarded on our side by `verify_analytics.mjs` refusing a custom event.
+- **Two facts about the counter are the host's, and the notice states both.**
+  The database keeps restore points for 7 days on the free plan and they cannot
+  be switched off, so a deleted fingerprint is gone from the host's copies a week
+  later and not at once. And the EU jurisdiction binds where the database runs
+  and stores, while the fingerprint is computed on whichever Cloudflare machine
+  took the request, which is the transfer already described above.
+  [`visits.md`](./visits.md) §"Switching it on" is where the jurisdiction is
+  chosen, and **it cannot be added to a database that exists**: one created
+  without it makes the notice false.
 - **The origin also adds headers this repository never declared, and one of
   them reaches the reader's browser.** `NEL` and `Report-To` ask the browser to
   post a report about a failed request to the host's reporting address; the
@@ -1004,9 +1001,8 @@ Verified against the code on 2026-07-30 and corrected where it did not hold.
   than occasional, and serving a website logs continuously. The register covers
   three operations — the request log, the visit counting above, and the donation
   records §Donations describes — and costs nothing to keep; keep it. The counter
-  is a separate entry rather than a line under the log: different processor,
-  different purpose, and an art. 30(1)(d) recipient the log's entry does not
-  name. **The art. 2(2)(c)
+  is a separate entry rather than a line under the log: the same processor, and a
+  different purpose, different data and a different period. **The art. 2(2)(c)
   household exemption is NOT available** — a public website is by definition not
   purely personal or household activity, and C-101/01 *Lindqvist* settled that.
 - **The vulnerability safe-harbour** («няма да предприемаме действия срещу теб»

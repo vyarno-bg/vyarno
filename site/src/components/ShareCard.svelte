@@ -97,8 +97,7 @@
    * them apart. `verify_render_share.mjs` reads the rendered hrefs and holds
    * every parameter of every one of them to that, so a fourth destination
    * added later is covered by the rule rather than by a fourth test. Every
-   * address starts from `share-links.js#CHAT_ADDRESS`, the list the counter
-   * reads to drop a click on one before it is sent.
+   * address starts from `share-links.js#CHAT_ADDRESS`.
    *
    * Telegram is the one that takes a second parameter, and it takes it because
    * `t.me/share/url` shares nothing without a `url` — the sentence's own copy

@@ -47,16 +47,16 @@ to satisfy, are in [`README.md`](./README.md) §"Who this is for".
 - **A consumer's own figures never leave their device**, and the calculator
   works as a static page with no server. **"No backend" is not part of the
   promise** — a server may exist for anything that touches no consumer figure.
-  There is no request-time backend, and no design document for one; P1 and P8
-  below are the boundary any such thing would have to respect.
+  One does: the visit counter, which every page works without
+  ([`visits.md`](./visits.md)). P1 and P8 below are the boundary it and any
+  other respects.
 - **Tenet:** every number traces to an official upstream series via a verifiable
   URL inside the published JSON. No bluff. Nothing third-party is loaded to
   render it either — no CDN script, no hosted font, no pixel. **The CSP's origin
-  list is the closed list**, and it holds exactly two: our own origin and
-  `plausible.io`, which counts visits and is described in the privacy notice's
-  own section. A third is a decision priced in three edits — the header, the
-  notice, a version bump — and `verify_static_assets.mjs` pins the two lists as
-  literals so it cannot be made quietly
+  list is the closed list**, and it holds one: our own. A second is a decision
+  priced in three edits — the header, the notice, a version bump — and
+  `verify_static_assets.mjs` pins the list as a literal so it cannot be made
+  quietly
   ([`site.md`](./site.md) §"Conventions for anyone touching `site/`").
 - **Licensing, and the one distinction that matters.** The CODE is openly
   licensed (Apache-2.0). **The FIGURES in `data/published/` are not ours to
@@ -162,10 +162,10 @@ explainer deliberately teaches the method. That is what the project is for.
 **The calculator must keep working as a static page with no server.** A
 request-time server may exist beside it and may do anything touching **no
 consumer figure** — an admin surface, an API over the published payloads, a
-metering endpoint. There is no such server today and no design document for one;
-if one is ever wanted, P1 and P8 are the boundary it has to respect, and the
-thing to write down at that point is which side of the line each capability
-lands on.
+metering endpoint. The visit counter is the one there is, and
+[`visits.md`](./visits.md) says which side of the line it is on. P1 and P8 are
+the boundary the next one has to respect, and the thing to write down for it is
+the same.
 
 ## What is closed — and these are constraints, not preferences
 
@@ -176,8 +176,8 @@ margin are irrelevant to them, and none is an open question.
 |---|---|
 | Crowd-sourced "average real basket" from users | Requires collecting personal spending on a server. P1. The privacy-preserving version — comparing your basket to the *official* one, locally — is what the site already does |
 | Accounts, saved profiles, email capture, cross-device sync | Same. "Remember my basket **across devices**" is the one-line request that converts a client-side convenience into a server-side store of somebody's spending pattern — a new decision against P1, not an extension of the local one. The local half is what the `vyarno_inputs` switch does, and the boundary is the word *devices*: it writes to the reader's own `localStorage`, off until they turn it on, and no request carries it. An account that exists to bill somebody is not this row: what P1 guards is the spending pattern, not the identity |
-| **Session recording, or any measurement that can see what a consumer typed** | P1 without qualification. A replay of the calculator is a recording of somebody's salary being entered. **The visit counter is the line, not a step towards it**: `site/src/lib/analytics.js` sends the pageview the loaded script sends by itself, calls `window.plausible(...)` nowhere, and `verify_analytics.mjs` fails on a call appearing. A custom event is the one edit that could carry a figure off the device, so it is refused as a class rather than judged per event |
-| **A second measurer, a pixel, a tag manager, or an analytics product that sets an identifier** | The counter was admitted on properties, not on need: no cookie, no storage write, no identifier that survives 24 hours, no cross-site join, EU-only processing, and an opt-out the reader controls. Anything that fails one of those is a different decision and gets argued as one. Two measurers also make the notice's "exactly one thing that is not our code" false, which is a sentence a reader can check |
+| **Session recording, or any measurement that can see what a consumer typed** | P1 without qualification. A replay of the calculator is a recording of somebody's salary being entered. **The visit counter is the line, not a step towards it**: `site/src/lib/analytics.js` sends two words off two closed lists when a page opens, the counter refuses anything else, and `verify_analytics.mjs` fails on a third field or a second request. An event for something done on a page is the one edit that could carry a figure off the device, so it is refused as a class rather than judged per event |
+| **A second measurer, a pixel, a tag manager, or an analytics product that sets an identifier** | The counter rests on properties, not on need: no cookie, no storage write of its own, no identifier in use past the day it was made, nothing to join it to on another site, a database kept in the EU, and an opt-out the reader presses. `verify_visits.mjs` and `verify_analytics.mjs` hold them. Anything that fails one is a different decision and gets argued as one. A second measurer from another address also makes the notice's «страницата не зарежда нищо от чужд адрес» false, which is a sentence a reader can check |
 | **Selling, sharing or brokering user data** | P1. There is nothing to sell — we hold nothing — and building the capability in order to sell it is what P1 exists to prevent |
 | **Any commercial relationship that changes a number** | P10. If money could alter which figure is shown, which lender appears, or how affordable a home looks, it is declined regardless of margin |
 | Advice ("cut your spending on X", "refinance now") | P6 |
@@ -255,7 +255,7 @@ the first ad and belong in its own release, not after it — ЗЕТ чл. 5-6 la
 so a търговско съобщение is identifiable on sight and names whose it is, a
 section in the privacy notice if the ad reaches the reader's browser from
 anywhere but our own origin (the CSP's origin list is the closed list, and it
-holds two), and the ЗКНИП question in `legal.js` §Advertising, which is sharpest
+holds no other), and the ЗКНИП question in `legal.js` §Advertising, which is sharpest
 for a lender's placement beside a mortgage figure and is answered by whoever
 places one.
 
