@@ -202,21 +202,21 @@ export const FLOORS = {
   // Raised with the acts on benefits and tax relief, in `test_tax_rules.py`, to
   // what Windows runs: it skips the four that need bash.
   pytest: {
-    floor: 1247,
+    floor: 1260,
     report: join(ROOT, ".report-pytest.xml"),
     count: junitAsserted,
     hollow: (text) => junitHollow(text, pytestModules()),
   },
   // Raised with the seven new pages, a `verify_view_*.mjs` suite each.
   node: {
-    floor: 1227,
+    floor: 1240,
     report: join(SITE, ".report-node.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),
   },
   // Raised with the seven new pages, a `verify_render_*.mjs` suite each.
   render: {
-    floor: 685,
+    floor: 693,
     report: join(SITE, ".report-render.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("test:render")),
