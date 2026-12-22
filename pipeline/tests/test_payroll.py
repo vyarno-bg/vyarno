@@ -513,6 +513,38 @@ def test_the_spa_sentinel_matches_the_payroll_json_actually_shipped() -> None:
     )
 
 
+def _applied_from(payload: dict, today: date) -> date:
+    """The set the site computes with on `today`: `next` from its own day on.
+
+    `view/payroll.js#payrollInForce` reads the payload by the reader's date.
+    """
+    dates = [payload["effective_from"], (payload.get("next") or payload)["effective_from"]]
+    return max(day for day in map(date.fromisoformat, dates) if day <= today)
+
+
+def test_a_january_set_published_in_december_is_not_behind_on_new_year_s_day(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The payload already carries the set; what ДВ refuse that night is a restamp.
+
+    Reading `effective_from` alone, the check below went red at midnight on the
+    boundary for every pull request, until a refresh ran and merged, and ДВ
+    have refused GitHub's runners for days at a time over one.
+    """
+    year = BG_PAYROLL_TABLE[-1]["effective_year"] + 1
+    january = {**BG_PAYROLL_TABLE[-1], "effective_from": date(year, 1, 1), "effective_year": year}
+    monkeypatch.setattr(payroll, "BG_PAYROLL_TABLE", [*BG_PAYROLL_TABLE, january])
+    built = build_payroll_payload(date(year - 1, 12, 28))
+    assert _applied_from(built, date(year - 1, 12, 31)) < date(year, 1, 1)
+    assert (
+        _applied_from(built, date(year, 1, 1)) == in_force_entry(date(year, 1, 1))["effective_from"]
+    )
+
+    # Published without the set, it is behind from that midnight.
+    without = {**built, "next": None}
+    assert _applied_from(without, date(year, 1, 1)) < date(year, 1, 1)
+
+
 def test_the_published_payroll_is_a_pipeline_output_and_never_behind_the_law(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -566,11 +598,11 @@ def test_the_published_payroll_is_a_pipeline_output_and_never_behind_the_law(
         "`vyarno-pipeline refresh --source payroll`."
     )
 
-    shipped_from = date.fromisoformat(p["effective_from"])
+    applied_from = _applied_from(p, clock.today())
     in_force_from = in_force_entry(clock.today())["effective_from"]
-    assert shipped_from >= in_force_from, (
+    assert applied_from >= in_force_from, (
         f"data/published/payroll.json applies the parameter set effective "
-        f"{shipped_from}, but {in_force_from} is the one in force today. Every "
+        f"{applied_from}, but {in_force_from} is the one in force today. Every "
         "net pay on the site is being computed under superseded law, and "
         "payroll's 366-day cadence means the staleness banner will not say so. "
         "Run `vyarno-pipeline refresh --source payroll` and bump the mirror.js "
@@ -578,6 +610,7 @@ def test_the_published_payroll_is_a_pipeline_output_and_never_behind_the_law(
     )
 
 
+@pytest.mark.calendar
 def test_the_table_itself_has_not_fallen_behind_the_calendar() -> None:
     """The test above compares the payload with the table. This compares the
     table with the year, and nothing else in the repository does.
@@ -598,21 +631,24 @@ def test_the_table_itself_has_not_fallen_behind_the_calendar() -> None:
     A new entry is due every January whether or not a rate moved, because the
     ТЗПБ appendix is re-enacted annually and `tzpb.dv_material_id` addresses one
     act. So the year is the honest thing to assert on.
+
+    Marked `calendar`: no change to the tree makes this red and only one makes
+    it green, so CI runs it beside the required checks and never as one.
     """
     newest = BG_PAYROLL_TABLE[-1]
     assert newest["effective_year"] >= clock.today().year, calendar_gap(clock.today())
 
 
-def test_the_calendar_is_reported_two_weeks_before_it_turns_the_suite_red(
+def test_the_calendar_is_reported_two_weeks_before_the_year_it_is_owed_for(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Silent until mid-December, then says what to add; from 1 January it is
     the tripwire's own message.
 
     The test above cannot warn: it reads today's year, so it is green on
-    31 December and red on 1 January, on every pull request at once.
-    `freshness-check.yml` prints this every Monday, which is the notice. A year
-    whose entry is already in the table owes nothing on either side of it.
+    31 December and red on 1 January. `freshness-check.yml` prints this every
+    Monday, which is the notice. A year whose entry is already in the table owes
+    nothing on either side of it.
     """
     year = BG_PAYROLL_TABLE[-1]["effective_year"]
     assert calendar_gap(date(year, 12, 14)) is None

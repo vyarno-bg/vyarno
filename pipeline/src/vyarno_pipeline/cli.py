@@ -15,6 +15,7 @@ Exit codes:
     2 — input/transform error (missing data, wrong shape)
     3 — validation gate failed (reconciliation / coverage / link / mortgage bounds)
     4 — network/HTTP error
+    5 — `--retry-network` only: the publisher answered none of the three attempts
 """
 
 from __future__ import annotations
@@ -252,6 +253,7 @@ from vyarno_pipeline.validate import (
     validate_sector_salary,
     validate_unemployment,
 )
+from vyarno_pipeline.watch import TRANSIENT_STATUSES
 
 # Every arm the CLI offers. `all` is appended where a bulk refresh makes sense
 # and left off where a single arm is required, so a command that can date a
@@ -512,11 +514,30 @@ def _month_before(period: str) -> str:
 NETWORK_RETRY_WAITS = (60.0, 180.0)
 
 
+# What an unattended run ends on when its publisher never answered: `refresh.yml`
+# ends green on it, because an outage at НСИ is no fault here and a red run on
+# a schedule mails the owner one.
+UNANSWERED = 5
+
+
+def _publisher_silent(err: BaseException | None) -> bool:
+    """Did the publisher not answer, rather than answer that we asked wrongly?
+
+    A 404 is a file that moved and a failed certificate is our trust store
+    (`docs/sources/bnb.md`): both wait on a person, so both stay exit 4.
+    """
+    if isinstance(err, httpx.HTTPStatusError):
+        status = err.response.status_code
+        return status in TRANSIENT_STATUSES or status >= 500
+    return isinstance(err, httpx.HTTPError) and "CERTIFICATE_VERIFY_FAILED" not in str(err)
+
+
 def _retrying_network(arm: Callable[[], None], retry: bool) -> None:
     """Run `arm`, again after each wait while it exits 4 and `retry` is set.
 
     Exit 2 and 3 are the upstream's shape and a gate: the same answer a minute
-    later, so they are raised at once. The last attempt's exit is the run's.
+    later, so they are raised at once. The last attempt's exit is the run's,
+    as `UNANSWERED` where the publisher is what failed it.
     """
     for wait in NETWORK_RETRY_WAITS if retry else ():
         try:
@@ -528,7 +549,14 @@ def _retrying_network(arm: Callable[[], None], retry: bool) -> None:
             time.sleep(wait)
         else:
             return
-    arm()
+    try:
+        arm()
+    except SystemExit as stop:
+        # Every arm exits from inside its `except httpx.HTTPError`, so the
+        # failure it met is the exit's own context.
+        if retry and stop.code == 4 and _publisher_silent(stop.__context__):
+            sys.exit(UNANSWERED)
+        raise
 
 
 def _spliced(bgn_key: str, eur_key: str) -> str:

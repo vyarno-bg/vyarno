@@ -444,6 +444,46 @@ def test_the_retry_is_bounded_and_keeps_the_exit_code(tmp_path: Path, monkeypatc
     assert len(attempts) == 1 + len(cli.NETWORK_RETRY_WAITS)
 
 
+def _answer(status: int) -> httpx.HTTPStatusError:
+    request = httpx.Request("GET", "https://www.nsi.bg/statistical-data/99")
+    return httpx.HTTPStatusError(
+        f"HTTP {status}", request=request, response=httpx.Response(status, request=request)
+    )
+
+
+@pytest.mark.parametrize(
+    ("met", "code"),
+    [
+        (_answer(503), 5),
+        (_answer(429), 5),
+        (_answer(403), 5),
+        (httpx.ConnectTimeout("timed out"), 5),
+        (_answer(404), 4),
+        (_answer(410), 4),
+        (httpx.ConnectError("[SSL: CERTIFICATE_VERIFY_FAILED] unable to get issuer"), 4),
+    ],
+    ids=lambda value: str(value)[:40],
+)
+def test_an_unattended_run_tells_an_outage_from_a_failure_of_ours(
+    tmp_path: Path, monkeypatch, met: Exception, code: int
+) -> None:
+    """НСИ served its own 503 page for three days and the owner was mailed «investigate».
+
+    A publisher that does not answer is 5, which `refresh.yml` ends green on. A
+    file that moved and a certificate we cannot check are 4 and stay red: nobody
+    but us mends either. By hand both are 4, as every arm exits.
+    """
+
+    def unreachable(*_args, **_kwargs):
+        raise met
+
+    monkeypatch.setattr(cli, "fetch_region_salaries_eu", unreachable)
+    monkeypatch.setattr(cli.time, "sleep", lambda _seconds: None)
+    args = ["refresh", "--source", "region-salary", "--out", str(tmp_path)]
+    assert CliRunner().invoke(cli.main, [*args, "--retry-network"]).exit_code == code
+    assert CliRunner().invoke(cli.main, args).exit_code == 4
+
+
 @pytest.mark.parametrize("code", [2, 3])
 def test_a_gate_or_a_changed_upstream_is_never_tried_again(
     tmp_path: Path, monkeypatch, code: int
@@ -906,10 +946,24 @@ def test_the_weekly_check_asks_the_payroll_table_about_the_calendar() -> None:
 
     `payroll.calendar_gap` is tested where it lives, and a function nothing
     schedules warns nobody: the tripwire in `test_payroll.py` is silent until
-    1 January and then red on every pull request at once. Deleting the step, or
-    printing the answer without failing on it, leaves this the only thing that
-    notices.
+    1 January. Deleting the step, or printing the answer without failing on it,
+    leaves nothing to tell a person in December.
+
+    That tripwire reads the date, so CI runs it in a job of its own and in no
+    other: inside a required one it would hold back every data refresh over an
+    act the data has nothing to do with. The five required names are the ones
+    branch protection waits for, and this is not among them.
     """
+    ci = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ci.yml").read_text(
+        "utf-8"
+    )
+    job = ci.split("\n  calendar:\n")[1].split("\n  data:\n")[0]
+    assert "pytest -q -m calendar" in job and "continue-on-error: true" in job
+    assert ci.count("-m calendar") == 1
+    name = re.search(r"name: (.+)", job)[1]
+    required = ci.split("THESE FIVE `name:` VALUES")[1].split("# A renamed job")[0]
+    assert name not in required and required.count(" · ") == 5
+
     text = (
         Path(__file__).resolve().parents[2] / ".github" / "workflows" / "freshness-check.yml"
     ).read_text("utf-8")

@@ -22,6 +22,7 @@ import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 from click.testing import CliRunner
@@ -344,6 +345,55 @@ def test_a_window_is_read_in_its_publisher_s_own_timezone() -> None:
     assert "region-salary" in releases_due(summer)
     assert "region-salary" not in releases_due(winter)
     assert "region-salary" in releases_due(winter.replace(hour=7, minute=30))
+
+
+# Eurostat's own release calendar as read on 22 December 2026, each at 11:00
+# Brussels (ec.europa.eu/eurostat/news/release-calendar, "Euro indicators").
+EUROSTAT_DATED = {
+    ("hicp", "prc_hicp_minr"): (
+        *("2026-01-07", "2026-01-19", "2026-02-04", "2026-02-25", "2026-03-03", "2026-03-18"),
+        *("2026-03-31", "2026-04-16", "2026-04-30", "2026-05-20", "2026-06-02", "2026-06-17"),
+        *("2026-07-01", "2026-07-17", "2026-07-31", "2026-08-19", "2026-09-01", "2026-09-17"),
+        *("2026-10-02", "2026-10-16", "2026-11-04", "2026-11-18", "2026-12-01", "2026-12-17"),
+        *("2027-01-06", "2027-01-19", "2027-02-02", "2027-02-24", "2027-03-02", "2027-03-17"),
+    ),
+    ("unemployment", "une_rt_m"): (
+        *("2026-01-08", "2026-01-30", "2026-03-04", "2026-04-01", "2026-04-30", "2026-06-01"),
+        *("2026-07-02", "2026-07-30", "2026-09-01", "2026-10-01", "2026-10-30", "2026-12-02"),
+        *("2027-01-07", "2027-02-01", "2027-03-04"),
+    ),
+    ("house-market", "prc_hpi_q"): (
+        *("2026-01-09", "2026-04-07", "2026-07-02", "2026-10-01", "2027-01-11"),
+    ),
+}
+
+
+def test_a_window_holds_every_day_eurostat_date_for_the_release() -> None:
+    """A release outside its window waits for a sweep, which nobody stays up for.
+
+    December's flash is the one the papers run all through January, and it
+    lands on the 6th or the 7th.
+    """
+    for (source, cube), days in EUROSTAT_DATED.items():
+        release = next(r for r in WATCHED[source] if r.label.startswith(cube))
+        for day in days:
+            at = datetime.fromisoformat(f"{day}T11:00").replace(tzinfo=ZoneInfo("Europe/Brussels"))
+            assert release.due(at), f"{cube} is dated {day}, and {source}'s window is shut"
+
+
+def test_a_day_the_backstop_covers_does_not_end_a_window() -> None:
+    """The minimum-wage cube's window leaves out the 21st and is one window.
+
+    Cut there, a wage read on 5 January is waited for all over again from the
+    22nd, and an outage is called late on the 20th with five weeks still open.
+    """
+    wages = next(r for r in WATCHED["eu-compare"] if r.label.startswith("earn_mw_cur"))
+    began = datetime(2027, 1, 1, 7, 45, tzinfo=UTC)
+    for day in (datetime(2027, 1, 20, 9, tzinfo=UTC), datetime(2027, 2, 24, 9, tzinfo=UTC)):
+        assert wages.opened(day) == began
+    assert wages.ran_out(began, datetime(2027, 2, 28, 22, tzinfo=UTC)) is None
+    closed = datetime(2027, 2, 28, 22, 45, tzinfo=UTC)
+    assert wages.ran_out(began, closed) == closed
 
 
 def test_a_source_owns_the_payloads_the_refresh_gives_it() -> None:

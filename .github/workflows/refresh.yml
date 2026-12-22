@@ -17,9 +17,12 @@
 #   0 — published, JSON written
 #   2 — input/transform error (upstream shape changed)
 #   3 — a validation gate failed
-#   4 — network/HTTP, after three attempts
-# Non-zero exits skip the commit/push/PR path entirely; the previously
-# published JSON stays in place. Nothing partial is ever written.
+#   4 — network/HTTP that another attempt will not cure: a 404, a TLS chain
+#   5 — the publisher answered none of three attempts. The run ends GREEN with
+#       a warning, since nothing here is broken; `watch.py` reads the step that
+#       says so, asks again on every tick and raises it once a release is late
+# Every one of 2 to 5 skips the commit/push/PR path; the previously published
+# JSON stays in place. Nothing partial is ever written.
 
 name: refresh
 
@@ -135,19 +138,40 @@ jobs:
             https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/s_ir_loan_oa_hh_bg.xlsx
 
       - name: Run pipeline
+        id: run
         working-directory: pipeline
         # `--retry-network`: nobody is watching this run, so an upstream that
-        # does not answer (exit 4) is asked twice more, minutes apart, before
-        # the run goes red. `cli.py#NETWORK_RETRY_WAITS` holds the waits.
+        # does not answer is asked twice more, minutes apart, before the arm
+        # gives up on it. `cli.py#NETWORK_RETRY_WAITS` holds the waits.
         run: |
           set -euo pipefail
+          code=0
           .venv/bin/vyarno-pipeline refresh \
             --source "$SOURCE" \
             --retry-network \
-            --out ../data/published
+            --out ../data/published || code=$?
+          if [[ "$code" == 5 ]]; then
+            echo "unanswered=yes" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          exit "$code"
+
+      # `watch.yml` recognises this run by this step's name, and a green run it
+      # did not recognise would count as a release already read.
+      - name: Say that the publisher did not answer
+        if: steps.run.outputs.unanswered == 'yes'
+        run: |
+          echo "::warning::refresh-${SOURCE}: the publisher did not answer three attempts. Nothing was read, and the committed figures stay."
+          {
+            echo "### ${SOURCE} — the publisher did not answer"
+            echo ""
+            echo "Three attempts, no answer. Nothing was read and nothing changed."
+            echo "The watcher starts this arm again on the first tick that gets an answer."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Capture changed files
         id: diff
+        if: steps.run.outputs.unanswered != 'yes'
         # Stage first, THEN capture `git diff --cached`: run before `git add`,
         # diff always returns an empty list. Nothing changed means every step
         # below is skipped on `steps.diff.outputs.changed` — no commit, no PR.

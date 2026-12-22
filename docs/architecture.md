@@ -175,7 +175,7 @@ of accepting them as arguments. Details in [`site.md`](./site.md).
 | `mortgage.py` / `payroll.py` | The dated legislative tables and the mortgage gates |
 | `publish.py` | The envelopes and the provenance frame |
 | `audit_book.py` / `audit.py` | A second statement of which publisher's cell every published number is, and the comparison with what that publisher serves today. Shares no code with the rows above |
-| `cli.py` | One arm per `--source`; exit codes **2** transform, **3** gate, **4** network |
+| `cli.py` | One arm per `--source`; exit codes **2** transform, **3** gate, **4** network, **5** a publisher that did not answer an unattended run |
 | `site/src/lib/payloads.js` | Which payloads the page depends on, and which routes need each — the one list `loadAll`, the freshness verdict, `/version.json` and the sitemap all derive from |
 | `site/src/lib/data.js` | Which published number, including every fallback chain |
 | `site/src/lib/view/` | Which input feeds which formula — one module per subject, each paired with the suite of the same stem |
@@ -204,8 +204,11 @@ request, on demand, and weekly on `main`. Its jobs are `pipeline` (pytest, offli
 module suites, the build and the built page in a browser), `windows` (the same
 run on `windows-latest`, so the Makefile-free path stays true), `authorship`
 (no commit, commit message or branch carries a coding agent's name) and `data` (every published
-payload is committed and parses). Each reports its own suite count against the
-floor it has to clear.
+payload is committed and parses). Those five are the required checks, and
+`pipeline` and `site` each hold their suite counts to a floor. A sixth,
+`calendar`, asks whether the payroll table has an entry for the year on the
+clock, and is red without stopping anything
+([`sources/legislative.md`](./sources/legislative.md) §"The January entry").
 
 The two triggers cover different things. A push gates a branch before the merge
 and re-checks `main` after it. A pull request is what reaches a **fork** at
@@ -243,10 +246,8 @@ evidence behind it.
 **From dispatch to the live site is about nine minutes with nobody involved;
 the wait is for the tick.** GitHub serve `schedule` best-effort. Of the 574
 ticks `watch.yml` asked for over 1–20 December 2026 they delivered 70, hours
-after the minute each names, and the 23 refresh pull requests since September
-were opened a median 7.7 hours after the publication they carry (1.9 at best,
-54 at worst). Every other schedule here is late the same way: the weekly checks
-ran a median 17 to 21 hours after their cron in December.
+after the minute each names. Every other schedule here is late the same way: the
+weekly checks ran a median 17 to 21 hours after their cron in December.
 
 So no workflow may reason from the hour its cron names, and the watcher does
 not. **A tick covers the time since the tick before it**: `watch.py#sweep`
@@ -256,10 +257,22 @@ hours late therefore does five hours of looking, and one twenty minutes after
 another asks no publisher twice — the windows still bound how often a
 publisher is polled, which is what they are for.
 
-**Minutes instead of hours needs a trigger outside GitHub's scheduler, and
-there is none.** `watch.yml` already accepts `workflow_dispatch`, and a
-dispatched tick probes everything. What it would take: a scheduler the owner
-controls (the site's host can run one) calling
+**A tick that does arrive stays for the release.** One that lands inside a
+daytime window, or up to three hours before one opens, asks again every twenty
+minutes until everything it is waiting for has come or the window has closed
+(`watch.py#stay`), and starts the arm at that look. Replayed over the ticks
+GitHub delivered, the 26 releases published between August and December are found
+a median few minutes after they appear and 22 of them inside twenty; the same
+ticks without staying find them a median 3.5 hours late and 14 at worst. It
+costs a runner asleep for about two hours a day. Two ticks never wait side by
+side, and a 23:00 batch is left to the next tick, because nobody is up to read
+it.
+
+**What is left over is a morning on which no tick arrives in time**, about
+one in three. Closing that needs a trigger outside their scheduler, and there is
+none. `watch.yml` accepts `workflow_dispatch`, and a dispatched tick probes
+everything. What it would take: a scheduler the owner controls (the site's host
+can run one) calling
 `POST /repos/<owner>/<repo>/actions/workflows/watch.yml/dispatches` every ten
 to twenty minutes, with a fine-grained token scoped to this one repository and
 to *Actions: read and write* alone, stored at the scheduler and never here. It
@@ -278,6 +291,27 @@ error in its log, when the arm's newest three runs are red, when one red run
 has stood for a day, or when the arm has no green run inside the longest gap
 its backstop leaves. A standing alarm fails one tick a day and the tick after
 each new failure, and is a warning on the others.
+
+**A publisher that is down is not an arm that is broken.** An unattended arm
+that got a 5xx, a 403, a 429 or no answer at all on three attempts exits 5, and
+`refresh.yml` ends that run green with a warning: there is nothing here to
+mend, and a red run on a schedule mails the owner a failure to investigate. A
+404 or a certificate that does not verify stays exit 4 and red. What the green
+run must not do is count as a release that was read, so `watch.yml` recognises
+it by the step that says so and `watch.py` treats the arm as owed a run:
+
+- it is probed on every tick, window or not, and started on the first one where
+  every file it watches answers, whatever their markers say. A release uploaded
+  behind the outage is older than the runs that met it, and НСИ's third-quarter
+  housing prices were on their way to being missed like that in December 2026;
+- nobody is told while no release is late. Once the arm's window closes with
+  nothing read since the silence began, one tick fails and says who is not
+  answering, since when, and what a person can do; the same is said again every
+  seventh day the outage lasts. An outage a week past the payload's cadence is
+  in `freshness-check.yml`'s report as well.
+
+`test_watch.py` plays the December outage forward with a fake clock and ends it
+on six different days, one of them ten minutes into the new year.
 
 The cron each arm still carries is the backstop for the watcher being broken.
 It fires once that arm's window has closed, which is the last hour at which

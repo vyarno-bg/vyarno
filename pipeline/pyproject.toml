@@ -99,10 +99,12 @@ where = ["src"]
 testpaths = ["tests"]
 # `-m "not live"` keeps the default run offline and deterministic. Override
 # it on the command line (`pytest -m live`) to probe the real upstreams;
-# see tests/test_live_upstreams.py.
-addopts = "--strict-markers --tb=short -m 'not live'"
+# see tests/test_live_upstreams.py. `calendar` is out for the other half of that
+# reason: it reads today's date, so it can go red over a change that is right.
+addopts = "--strict-markers --tb=short -m 'not live and not calendar'"
 markers = [
     "live: hits real Eurostat/ECB/NSI/BNB/imot.bg endpoints. Excluded from the default run; select with `pytest -m live`.",
+    "calendar: asks whether the tree owes the date something. CI runs it in a job nothing waits on; select with `pytest -m calendar`.",
 ]
 filterwarnings = [
     # BNB's workbook carries a print header openpyxl can't parse. Cosmetic,

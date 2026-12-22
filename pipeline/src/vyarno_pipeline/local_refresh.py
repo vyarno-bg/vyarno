@@ -1,12 +1,13 @@
-"""One command for the arms that have to run from a person's own machine.
+"""One command for the arms that may have to run from a person's own machine.
 
 `city-price` cannot run on a hosted runner (имот.bg answer a datacenter IP with
-403) and `payroll` reads Държавен вестник, which times out from GitHub's. So
-both are refreshed from a laptop, and this is everything that refresh is,
-end to end:
+403), `payroll` reads Държавен вестник, which times out from GitHub's, and НСИ
+have refused runners for days. So those are refreshed from a laptop, and this
+is everything that refresh is, end to end:
 
     make refresh-local                         # SOURCE=city-price by default
     make refresh-local SOURCE=payroll
+    make refresh-local SOURCE=nsi-housing      # when the watcher says НСИ refuse it
     pipeline\\.venv\\Scripts\\python -m vyarno_pipeline.local_refresh --source payroll
 
 **The person's checkout is never touched.** The run happens in a temporary
@@ -45,11 +46,7 @@ from typing import Any
 
 from vyarno_pipeline import clock
 from vyarno_pipeline.refresh_report import owns, strip_run_stamps
-
-#: The arms this runs. Every other arm has a `refresh-<source>.yml` that runs it
-#: on a hosted runner, and a second, laptop-made pull request for the same
-#: payload is a race with that one rather than a convenience.
-LOCAL_SOURCES = ("city-price", "payroll")
+from vyarno_pipeline.release_calendar import LOCAL_SOURCES
 
 #: Where a person re-reads имот.bg's terms. `site/src/lib/legal.js` ships the
 #: same URL as `termsUrl`, and `test_local_refresh.py` holds the two together.

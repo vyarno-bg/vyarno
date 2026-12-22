@@ -4,8 +4,8 @@
 # every inflation figure on the site, the reader's personal basket and /ceni/.
 #
 # **Two releases a month reach one cube, and only one of them is news.** The
-# flash estimate carries BG's all-items rate on the reference month's own last
-# working day, ahead of the index and every CPnn — that is the figure the
+# flash estimate carries BG's all-items rate within a week of the reference
+# month's end, ahead of the index and every CPnn — that is the figure the
 # papers run, and `cli.py#_refresh_hicp` publishes it alone under `is_flash`.
 # The full release fills in the rest around the middle of the following month.
 # A schedule that catches only the second never publishes a flash headline at
@@ -21,8 +21,8 @@ name: refresh-hicp
 
 on:
   schedule:
-    # The 4th backs up the flash window, the 21st the full release.
-    - cron: "20 12 4 * *"
+    # The 8th backs up the flash window, the 21st the full release.
+    - cron: "20 12 8 * *"
     - cron: "20 12 21 * *"
   workflow_dispatch:
     inputs:

@@ -34,7 +34,12 @@ the pipeline has no other need.
 
 from __future__ import annotations
 
+import os
 import re
+import shutil
+import subprocess
+import sys
+import textwrap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -94,3 +99,33 @@ def test_push_step_supersedes_a_stale_branch_without_clobbering_it() -> None:
         "which is stale the moment anything else pushed, and so protects "
         "against nothing."
     )
+
+
+def test_an_unanswered_run_ends_green_and_the_watcher_knows_it_by_name(tmp_path: Path) -> None:
+    """Exit 5 publishes nothing, mails nobody, and leaves the one mark `watch.yml` reads.
+
+    The run is green, so a mark the watcher no longer recognises turns an outage
+    into a release that was read: the two files name one step, and nothing but
+    this holds them together. The shell is run rather than read, with a pipeline
+    that exits as told, because `code=$?` after `set -e` is easy to get wrong.
+    """
+    steps = dict(_split_steps(WORKFLOW.read_text("utf-8")))
+    watch = (WORKFLOW.parent / "watch.yml").read_text("utf-8")
+    named = re.search(r"const UNANSWERED = '([^']+)';", watch)[1]
+    assert "if: steps.run.outputs.unanswered == 'yes'" in steps[named]
+    assert "if: steps.run.outputs.unanswered != 'yes'" in steps["Capture changed files"]
+    assert "id: run" in steps["Run pipeline"]
+
+    if not shutil.which("bash") or sys.platform == "win32":
+        return
+    script = textwrap.dedent(steps["Run pipeline"].split("run: |\n")[1].split("\n\n")[0])
+    pipeline = tmp_path / ".venv" / "bin" / "vyarno-pipeline"
+    pipeline.parent.mkdir(parents=True)
+    for code, ends, said in ((0, 0, ""), (5, 0, "unanswered=yes\n"), (4, 4, ""), (3, 3, "")):
+        pipeline.write_text(f"#!/bin/sh\nexit {code}\n", "utf-8")
+        pipeline.chmod(0o755)
+        out = tmp_path / "output"
+        out.write_text("", "utf-8")
+        env = {"PATH": os.environ["PATH"], "SOURCE": "hicp", "GITHUB_OUTPUT": str(out)}
+        done = subprocess.run(["bash", "-c", script], cwd=tmp_path, env=env, check=False)
+        assert (done.returncode, out.read_text("utf-8")) == (ends, said), f"exit {code}"

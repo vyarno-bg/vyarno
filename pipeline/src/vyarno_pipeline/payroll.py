@@ -586,8 +586,8 @@ def calendar_gap(today: date) -> str | None:
     newest entry is for an earlier year, so every net pay is being computed
     under a ЗБДОО whose own text ends on 31 December. DUE: it is past
     `NEXT_YEAR_DUE` and no entry for next year exists, which is the same
-    failure with two weeks' notice. `test_payroll.py` holds the first as a
-    required check and `freshness-check.yml` prints both every Monday.
+    failure with two weeks' notice. `freshness-check.yml` fails on both every
+    Monday, and CI's `calendar` job on the first, on every pull request.
     """
     newest = BG_PAYROLL_TABLE[-1]["effective_year"]
     how = (
@@ -611,9 +611,8 @@ def calendar_gap(today: date) -> str | None:
     if (today.month, today.day) >= NEXT_YEAR_DUE and newest < today.year + 1:
         return (
             f"it is {today.isoformat()} and BG_PAYROLL_TABLE has no entry for "
-            f"{today.year + 1}. On 1 January the required pipeline check goes "
-            f"red on every pull request, the data refreshes included, until one "
-            f"exists. {how}"
+            f"{today.year + 1}. From 1 January the site marks every net pay it "
+            f"prints as out of date, and it stays that way until one exists. {how}"
         )
     return None
 

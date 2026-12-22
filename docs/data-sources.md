@@ -222,7 +222,9 @@ once more on a timeout or a 5xx, БНБ's on its firewall page, the others not a
 all. What evens them out is one level up. `refresh.yml` passes
 `--retry-network`, so an arm that exits 4 is run twice more, 60 and then 180
 seconds later (`cli.py#NETWORK_RETRY_WAITS`), and a gate or a parse failure is
-never run again.
+never run again. An arm whose publisher answered none of the three ends as exit
+5, which is an outage and not a failure
+([`architecture.md`](./architecture.md) §"What starts a refresh").
 
 ### The 2026-01-01 eurozone boundary
 
@@ -257,8 +259,9 @@ crons in `refresh-<source>.yml` are backstops for the watcher being broken, and
 
 **A window is judged over the time since the last tick, not at the instant a
 tick runs**, because GitHub deliver a scheduled tick hours late
-([`architecture.md`](./architecture.md) §"What starts a refresh"). Off its
-window an upstream is still asked every four hours: a correction lands on no
+([`architecture.md`](./architecture.md) §"What starts a refresh"). A tick that
+lands inside a daytime window or shortly before one waits in it for the
+release. Off its window an upstream is still asked every four hours: a correction lands on no
 calendar, and five releases in autumn 2026 landed outside the days recorded
 here.
 
@@ -278,9 +281,10 @@ Two things follow that are worth knowing before touching either file:
   outside them.
 - **A refused probe is a warning, a wrong one is a red tick.** A timeout, 5xx,
   403 or 429 only warns where freshness-check reports the arm's outage within
-  a quarter, which is every arm but `salary-dist`; a 404 or a missing marker
-  always fails (`watch.py#backed`). Refused inside its own window, the arm is
-  started unseen (§"Who is asking, and how often").
+  a quarter, which is every arm but `salary-dist`, or where the host has just
+  refused two others; a 404 or a missing marker always fails
+  (`watch.py#backed`). Refused inside its own window, the arm is started unseen
+  (§"Who is asking, and how often").
 - **A widened window costs one request; a narrowed one costs a period.**
   `observed` in that table is evidence somebody gathered on a date, not a
   commitment the publisher made.
@@ -297,14 +301,14 @@ Dated or conditional changes we already know are coming.
 
 | What | Trigger | Action |
 |---|---|---|
-| **Annual weights release** | Eurostat publishes the new `prc_hicp_iw` vintage, historically ~late February | Nothing to do — but a refresh run between the January rate release and that date **will fail** the chain gate with "weights are the {y−1} vintage but the rates are {y}-01". That is correct: wait, do not publish a mixed vintage. |
+| **Annual weights release** | Eurostat publishes the new `prc_hicp_iw` vintage, with January's full release: 25 February 2026, and 24 February 2027 by [their calendar](https://ec.europa.eu/eurostat/news/release-calendar) | Nothing to do — but a refresh run that finds January's rates and not the weights **will fail** the chain gate with "weights are the {y−1} vintage but the rates are {y}-01". That is correct: wait, do not publish a mixed vintage. |
 | **A new ECOICOP version** | Eurostat announces one (ver.2 landed with three months' notice) | The classification gate fails the publish the moment the two cubes disagree. Enumerate the catalogue (`/api/dissemination/catalogue/toc/txt?lang=en`) to find the new dataset codes — **do not guess them**; the ver.2 weights cube is `prc_hicp_iw`, not the `prc_hicp_inw2` the pattern suggests. Then update `MINR_DATASET` / `IW_DATASET` / `COICOP_DIM` / `CP_DIVISIONS` in `sources/eurostat.py`, add friendly names to `COICOP_META`, and regenerate the fixtures (`pipeline/tests/fixtures/make_hicp_fixtures.py`). |
 | **BG's group set changes** | Bulgaria starts or stops spending in a group (e.g. `CP082`, currently weight 0) | Nothing to do — the set is discovered at refresh time. But a group with no name in `COICOP_META` **fails the publish** by design; add a BG/EN name and re-run. |
 | **Eurostat retires the I15 base** | ver.2's official base is 2025=100 (`I25`); `I15` is a recalculated back-series | Set `INDEX_UNIT = "I25"` and `INDEX_BASE_YEAR = 2025` in `sources/eurostat.py` — together, or the payload names a base its values are not on and `api_url_index` stops returning the published digits. Every index level in `data/published/` moves; no percentage the site renders does. |
 | **Any max-insurable-income change** | A ЗБДОО amendment. The last was ЗБДОО 2026: €2111.64 → €2300, promulgated **ДВ бр. 68 от 28.07.2026**, in force **2026-08-01**, and the shipped payload carries €2300 | Add the dated entry to `BG_PAYROLL_TABLE`; `in_force_entry` switches on the publish date, so a payload baked before the boundary correctly still carries the old ceiling, and it carries the new entry beside it as `next`, which the site moves onto by the reader's date. **Land the entry and refresh before the effective date**, with `make refresh-local SOURCE=payroll` when ДВ refuses the runner: an entry added afterwards is a site that served the superseded ceiling in between, under a note saying so. Three things move in that same commit: `mirror.js#BG_2026_MAX_INSURABLE` (the offline sentinel, or first paint computes a net pay the fetch then corrects), the date `test_parity_with_spa_frozen_constants` builds at, and any worked example in `verify_net_salary.mjs` whose gross clears the ceiling. `test_the_spa_sentinel_matches_the_payroll_json_actually_shipped` fails until the sentinel agrees with what shipped. |
 | **The euro-native ceiling** | Structural, from 2026-01-01 | BG now legislates these amounts in EUR. A table entry sets **exactly one** of `<field>_eur` / `<field>_bgn` and `_pair()` derives the other; setting both raises. €2300 is the statute — deriving it from the "≈4500 лв" the press rounds to would publish €2300.81. |
 | **Minimum wage uprating** | A new ПМС under КТ чл. 244, usually promulgated in the autumn for 1 January. For 2027: ПМС № 235, ДВ бр. 100 от 3.11.2026, €620.20 → €660 | While the rest of the year's set is unprinted, a cited row in the current entry's `scheduled_changes`; once it is, the January entry's own `min_wage_gross_eur`. Either way the ladder's P1 is re-floored from the effective date. |
-| **The year turns** | Every 1 January: ЗБДОО and ЗБНЗОК are annual acts | The January entry, [`legislative.md`](./sources/legislative.md) §"The January entry". `freshness-check.yml` reports it owed from 15 December; from 1 January the pipeline suite is red until it exists and the site marks `payroll.json` as lapsed. |
+| **The year turns** | Every 1 January: ЗБДОО and ЗБНЗОК are annual acts | The January entry, [`legislative.md`](./sources/legislative.md) §"The January entry". `freshness-check.yml` reports it owed from 15 December; from 1 January the site marks `payroll.json` as lapsed and CI's `calendar` job is red until it exists, and neither stops a data refresh. |
 | **Contribution or flat-tax rate change** | Legislation | New dated entry. `test_payroll.py` flags the SPA sentinel until `mirror.js#BG_2026_RATES` matches. |
 | **SES 2026 wave** (2028) | Eurostat releases `earn_ses_monthly` 2026 — reference period 2026, transmission due T+16 months (April 2028) under Reg (EU) 2025/941 | Re-probe for BG and update `salary_dist.json`'s `shape.ref_year`. |
 | **БНБ revises the borrower-based measures** | A Governing Council decision; БНБ reviews RRE risk quarterly | New dated entry in `BNB_LENDING_LIMITS` as soon as the decision is announced, and its row in `content.js#HOME.lendingLimits`, which `test_mortgage.py` fails without. The next `--source mortgage` run publishes it under `lending_limits.next`; the site announces it and moves onto it on its day by the reader's date. The decision of 2026-12-07 (LTV-O 85 → 80%, DSTI-O 50 → 45%, in force 2027-02-01) is entered. |
