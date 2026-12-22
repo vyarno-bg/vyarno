@@ -145,19 +145,20 @@ jobs:
               }
             };
 
-            const lastRun = {};
-            for (const arm of arms) {
-              const source = arm.path.replace(/.*\/refresh-/, '').replace(/\.yml$/, '');
+            // One workflow's runs, newest first, each with what `look` read off it.
+            const runsOf = async (workflow) => {
               const { data: runs } = await github.rest.actions.listWorkflowRuns({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                workflow_id: arm.path.replace(/.*\//, ''),
+                workflow_id: workflow.path.replace(/.*\//, ''),
                 // Six hours apart, an outage leaves four runs a day.
                 per_page: 30,
               });
-              lastRun[source] = runs.workflow_runs.map((r) => ({
+              const kept = runs.workflow_runs.map((r) => ({
                 conclusion: r.conclusion,
                 created_at: r.created_at,
+                updated_at: r.updated_at,
+                event: r.event,
                 html_url: r.html_url,
               }));
               // Newest first, as far back as the first run that read its upstream
@@ -165,13 +166,25 @@ jobs:
               let newest = true;
               for (const [i, run] of runs.workflow_runs.entries()) {
                 if (run.conclusion !== 'success' && run.conclusion !== 'failure') continue;
-                Object.assign(lastRun[source][i], await look(run, newest));
+                Object.assign(kept[i], await look(run, newest));
                 newest = false;
-                if (run.conclusion === 'success' && !lastRun[source][i].unanswered) break;
+                if (run.conclusion === 'success' && !kept[i].unanswered) break;
               }
+              return kept;
+            };
+
+            const lastRun = {};
+            for (const arm of arms) {
+              const source = arm.path.replace(/.*\/refresh-/, '').replace(/\.yml$/, '');
+              lastRun[source] = await runsOf(arm);
             }
             fs.writeFileSync('/tmp/last-run.json', JSON.stringify(lastRun));
             core.info(`last run: ${JSON.stringify(lastRun)}`);
+
+            // The weekly audit is no arm: it reads the site, and nothing upstream
+            // moving starts it. `watch.py#audit_owed` starts one GitHub dropped.
+            const audit = data.workflows.find((w) => w.path.endsWith('/audit.yml'));
+            fs.writeFileSync('/tmp/audits.json', JSON.stringify(audit ? await runsOf(audit) : null));
 
             // The watcher's own earlier ticks: `watch.py#previous_tick` reads
             // when it last looked off these, and this run is not one of them.
@@ -201,6 +214,7 @@ jobs:
         run: |
           set -euo pipefail
           node site/scripts/payload-cadence.mjs > /tmp/cadence.json
-          ARGS=(--repo . --last-run /tmp/last-run.json --ticks /tmp/ticks.json --cadence /tmp/cadence.json)
+          ARGS=(--repo . --last-run /tmp/last-run.json --ticks /tmp/ticks.json)
+          ARGS+=(--cadence /tmp/cadence.json --audits /tmp/audits.json)
           if [[ "${BY_HAND}" == "true" ]]; then ARGS+=(--all); else ARGS+=(--stay); fi
           PYTHONPATH=pipeline/src python3 -u -m vyarno_pipeline.watch --dispatch "${ARGS[@]}"

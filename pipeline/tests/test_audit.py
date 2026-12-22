@@ -132,7 +132,11 @@ def test_whose_move_a_difference_is_turns_on_when_the_publisher_loaded_it(
         cells = answers[audit_book.JOBLESS].cells
         cells[min(cells)] += 0.1
 
-    findings, _, (_, exits) = _audit("unemployment", payload=payload, stamp=loaded, change=restate)
+    findings, tallies, (_, exits) = _audit(
+        "unemployment", payload=payload, stamp=loaded, change=restate
+    )
+    page = audit.summary(findings, tallies, exits)
+    assert ("1 were restated in the last two days" in page) == (verdict == "MOVED")
     first = min(payload["series_by_period"])
     assert [(f.verdict, f.path) for f in findings] == [(verdict, f"series_by_period.{first}")]
     assert exits == code
@@ -196,6 +200,103 @@ def test_a_refusal_holds_nothing_and_a_retired_table_is_gone() -> None:
 
     findings, _, (_, code) = _audit("unemployment", asking=retire)
     assert {f.verdict for f in findings} == {"GONE"} and code == 3
+
+
+def _books(serve):
+    """Every workbook as `serve` has it, beside a Eurostat that agrees with us."""
+    agrees = _publisher(PAYLOADS)
+
+    def asking(table, cells):
+        return serve(table) if audit._is_book(table) else agrees(table, cells)
+
+    published = {name: PAYLOADS[name] for name in ("unemployment", "nsi_housing")}
+    findings, tallies = audit.audit(published, asking, NOW)
+    return findings, tallies, audit.report(findings, tallies)
+
+
+def test_a_renamed_heading_is_not_a_wrong_figure() -> None:
+    """One heading moved in one workbook: it is named, and the other lines are held.
+
+    The readers of БНБ's and НСИ's files meet them on a runner and nowhere else,
+    so a heading neither side can match is as likely ours as theirs.
+    """
+    fixtures = {
+        audit_book.HOMES: "nsi_HPI_1.3.xlsx",
+        audit_book.CITY_HOMES: "nsi_HPI_2.6.xlsx",
+        audit_book.CITY_SALES: "nsi_HSI_2.4.5.xlsx",
+    }
+
+    def serve(table):
+        lines = audit.read_nsi(audit.sheets_of((FIXTURES / fixtures[table]).read_bytes()))
+        renamed = {
+            ("Нови жилища, общо" if line == "Нови жилища" else line, when): value
+            for (line, when), value in lines.items()
+        }
+        return Answer({((("line", line),), when): v for (line, when), v in renamed.items()})
+
+    findings, [_, housing], (_, code) = _books(serve)
+    unread = [f for f in findings if f.verdict == "UNREAD"]
+    assert [("'Нови жилища'" in f.said, f.verdict) for f in unread] == [(True, "UNREAD")]
+    assert list(housing.missed) == ["HPI_1.3.xlsx: under a heading this does not find"]
+    assert housing.held > 200 and code != 4
+
+
+def test_one_publisher_s_broken_workbook_leaves_the_others_held(monkeypatch) -> None:
+    """A decoder trips in its own way on each new layout, and none may end the run."""
+    for served in (b"PK not a zip", b"<html>Request Rejected</html>"):
+        monkeypatch.setattr(audit, "_get", lambda url, body=served: (body, None))
+        monkeypatch.setattr(audit, "HOST_GAP", 0.0)
+        findings, [jobless, housing], (lines, code) = _books(lambda t: audit.ask(t, []))
+        assert findings == [] and code == 0
+        assert jobless.held == jobless.numbers and housing.held == 0
+        assert sum(housing.missed.values()) > 200
+        assert any("not checked" in line and "HPI_1.3.xlsx" in line for line in lines) == (
+            served.startswith(b"PK")
+        )
+
+
+def test_a_host_that_refuses_twice_is_asked_for_nothing_more() -> None:
+    """A file costs three minutes when НСИ hang, and they serve five of them."""
+    asked = []
+
+    def serve(table):
+        asked.append(table)
+        raise Refused("www.nsi.bg: timed out")
+
+    _, [_, housing], (_, code) = _books(serve)
+    assert len(asked) == audit.HOST_REFUSALS == 2 and code == 0
+    assert any("not asked, after refusing 2" in why for why in housing.missed)
+
+
+def test_a_run_out_of_time_says_so_and_still_reports(monkeypatch) -> None:
+    monkeypatch.setattr(audit, "BUDGET", -1.0)
+    findings, tallies, (_, code) = _audit("unemployment")
+    assert findings == [] and code == 4
+    assert "out of time" in audit.summary(findings, tallies, code)
+
+
+@pytest.mark.parametrize(
+    ("served", "code", "said"),
+    [
+        (Refused("vyarno.bg: HTTP 503"), 4, "Nobody answered, so nothing was checked"),
+        (Retired("vyarno.bg: HTTP 404"), 3, "differ from their publisher"),
+        (b"<!doctype html>", 3, "is not a payload"),
+    ],
+)
+def test_the_run_s_page_tells_a_silence_from_a_wrong_figure(
+    monkeypatch, tmp_path, served, code, said
+) -> None:
+    def get(url):
+        if isinstance(served, Exception):
+            raise served
+        return served, None
+
+    monkeypatch.setattr(audit, "_get", get)
+    page = tmp_path / "summary.md"
+    args = ["audit", "--site", "https://vyarno.bg", "--step-summary", str(page)]
+    assert CliRunner().invoke(cli.main, args).exit_code == code
+    assert said in page.read_text("utf-8")
+    assert ("No figure is in doubt" in page.read_text("utf-8")) == (code == 4)
 
 
 def test_the_command_exits_with_the_verdict(monkeypatch, tmp_path) -> None:
@@ -363,6 +464,10 @@ def test_every_heading_the_book_names_is_in_the_workbook() -> None:
         assert named[table] and named[table] <= {line for line, _ in lines}
 
 
-def test_a_page_that_is_not_a_workbook_is_a_refusal() -> None:
-    with pytest.raises(Refused, match="not a workbook"):
-        audit.sheets_of(b"<html>Request Rejected</html>")
+def test_a_page_that_is_not_a_workbook_is_a_refusal_naming_who_sent_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(audit, "_pace", lambda host: None)
+    monkeypatch.setattr(audit, "_get", lambda url: (b"<html>Request Rejected</html>", None))
+    with pytest.raises(Refused, match=r"www\.bnb\.bg: 29 bytes that are not a workbook"):
+        audit._ask(audit_book.REVOLVING, [])

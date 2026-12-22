@@ -550,6 +550,85 @@ def test_an_arm_is_started_by_the_call_github_documents(monkeypatch) -> None:
     }
 
 
+TUESDAY = datetime(2027, 1, 12, 9, 0, tzinfo=UTC)
+
+
+@pytest.mark.parametrize(
+    ("runs", "owed"),
+    [
+        (None, False),
+        ([], True),
+        (_runs(("success", "2027-01-11T08:00:00Z")), False),
+        # The scheduled one ran late last week and this week's was dropped.
+        (_runs(("success", "2027-01-04T10:00:00Z")), False),
+        (_runs(("success", "2027-01-04T08:00:00Z")), True),
+        # A red run held figures and found one that differs.
+        (_runs(("failure", "2027-01-11T08:00:00Z")), False),
+        # Nobody answered yesterday's, or an hour ago's: once a day until one does.
+        (_runs(("success", "2027-01-11T08:00:00Z"), unanswered=True), True),
+        (_runs(("success", "2027-01-12T08:00:00Z"), unanswered=True), False),
+        (_runs((None, "2027-01-12T08:55:00Z")), False),
+    ],
+)
+def test_an_audit_nobody_ran_is_started_by_the_watcher(runs, owed) -> None:
+    """GitHub drop scheduled runs in silence, and this one is asked for weekly."""
+    assert watch.audit_owed(runs, TUESDAY) is owed
+
+
+def test_a_red_audit_the_watcher_started_is_said_once_and_a_scheduled_one_by_github() -> None:
+    """GitHub mail nobody about a red run another workflow started."""
+    before, after = TUESDAY - timedelta(hours=3), TUESDAY - timedelta(minutes=10)
+    ended = {"updated_at": (TUESDAY - timedelta(hours=1)).isoformat()}
+    for event, since, how in (
+        ("workflow_dispatch", before, "raise"),
+        ("workflow_dispatch", after, "standing"),
+        ("schedule", before, "standing"),
+    ):
+        # Started before the last tick and red after it, which is when it is news.
+        red = _runs(
+            (None, "2027-01-12T08:59:00Z"),
+            ("failure", "2027-01-12T05:00:00Z"),
+        )
+        red[1] |= {**ended, "event": event, "error": "hicp_headline.json value"}
+        got, said = watch.audit_alarm(red, since)
+        assert got == how, (event, since)
+        assert "audit" in said and "hicp_headline.json value" in said
+    assert watch.audit_alarm(_runs(("success", "2027-01-12T05:00:00Z")), before) == ("", "")
+    assert watch.audit_alarm(None, before) == ("", "")
+
+
+def test_a_tick_starts_the_audit_it_owes_and_fails_where_it_cannot(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(watch, "marker_of", lambda release: TUESDAY - timedelta(days=9))
+    started = []
+
+    def _refuse() -> None:
+        raise urllib.error.URLError("503")
+
+    def _run(audits, start_audit, *more: str) -> int:
+        (tmp_path / "ticks.json").write_text(
+            json.dumps(_runs(("success", "2027-01-12T08:40:00Z"))), "utf-8"
+        )
+        (tmp_path / "audits.json").write_text(json.dumps(audits), "utf-8")
+        files = ("--ticks", str(tmp_path / "ticks.json"), "--audits", str(tmp_path / "audits.json"))
+        return watch.main(
+            ["--repo", str(tmp_path), *files, *more],
+            now=TUESDAY,
+            start=lambda *_: None,
+            start_audit=start_audit,
+        )
+
+    assert _run([], lambda: started.append(1)) == 0 and started == [], "started by a dry run"
+    assert _run([], lambda: started.append(1), "--dispatch") == 0 and started == [1]
+    assert _run([], _refuse, "--dispatch") == 1
+    red = _runs(
+        ("failure", "2027-01-12T08:00:00Z"),
+        event="workflow_dispatch",
+        updated_at="2027-01-12T08:50:00Z",
+    )
+    assert _run(red, _refuse, "--dispatch") == 1
+    assert _run([{**red[0], "event": "schedule"}], _refuse, "--dispatch") == 0
+
+
 def test_github_gives_a_waiting_tick_the_time_it_takes() -> None:
     """A job killed at its timeout is a red run, for a tick that did its work."""
     workflow = (

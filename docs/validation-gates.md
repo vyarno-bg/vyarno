@@ -325,9 +325,22 @@ more than two days ago and no refresh has carried; inside the two days it is
 and `UNCLAIMED` exit 3. A publisher that refused is a count beside the reason,
 and exit 4 is a run in which nobody answered.
 
+**What was not checked is never said as wrong.** A workbook whose layout the
+readers do not know, or with no line under the heading the book names
+(`UNREAD`), leaves its figures «not checked» and every other publisher's held:
+the heading may be renamed or the reader mistaken, and neither is a figure that
+differs. The refresh that reads the same file refuses a changed layout itself.
+A host that refuses two tables is asked for no more, and after ten minutes
+nobody is, so a publisher that hangs cannot cost the run its report.
+
 `make audit` asks about this checkout and `make audit SITE=https://vyarno.bg`
 about what readers are served, which is the question a stuck deploy gets wrong.
 Both need a network, so neither is in `make check`.
+**`.github/workflows/audit.yml` runs the second every Monday.** Exit 3 is a red
+run whose page names each figure; exit 4 is a green one whose page says that
+nobody answered, and what a partial run could not check is listed on either.
+`watch.yml` starts an audit GitHub dropped and one nobody answered, and fails a
+tick on a red one it started, which GitHub would mail to nobody.
 
 **When one trips:** ask the publisher for the cell the line names. If it says
 what we print, the declaration in `audit_book.py` is wrong. If it does not, the

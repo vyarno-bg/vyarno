@@ -16,11 +16,15 @@ of the three is UNCLAIMED and fails.
                ago, and no refresh has carried it. Exit 3.
     GONE       the publisher serves no such cell. Exit 3.
     UNCLAIMED  nothing here says what this number is. Exit 3.
+    UNREAD     the workbook is there and has no line headed so. Reported, as a
+               renamed heading or a reader's mistake: neither is a wrong figure.
     MOVED      restated within `GRACE`: the refresh is due. Reported.
     BEHIND     a newer period is out. `freshness-check` is that alarm. Reported.
 
-A publisher that refuses says nothing about our figure, so its figures are
-counted as not asked and exit 4 is for a run that could hold nothing at all.
+A publisher that refuses says nothing about our figure, and neither does an
+answer this cannot read, so either is a count of figures not checked, with the
+reason. The rest are held as always, and exit 4 is for a run that could hold
+nothing at all.
 
 `GRACE` counts from the publisher's own stamp on the file. Some cubes are
 reloaded most weekday nights with nothing new in them, which restarts it, and
@@ -32,6 +36,7 @@ none on a weekend: a Monday run is past the grace for all of them.
 
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import time
@@ -56,16 +61,24 @@ from .audit_book import AUDITS, BNB_FILES, Book, Cell, Run, Table, open_book
 EUROSTAT = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/"
 ECB = "https://data-api.ecb.europa.eu/service/data/"
 USER_AGENT = "vyarno.bg figure audit (+https://vyarno.bg)"
-TIMEOUT = 90
-ATTEMPTS = 4
+TIMEOUT = 60
+ATTEMPTS = 3
 GRACE = timedelta(days=2)
+# НСИ and БНБ answer several files asked at once with 429 or 403.
+HOST_GAP = 2.0
+# A host that refused this many tables in a row is asked for no more, and past
+# `BUDGET` seconds nobody is: a publisher that hangs costs three minutes a file,
+# and a run killed at its fifteenth minute reports nothing about anybody.
+HOST_REFUSALS = 2
+BUDGET = 600.0
 SHOWN = 20
 
-WRONG, LATE, GONE, UNCLAIMED, MOVED, BEHIND = VERDICTS = (
+WRONG, LATE, GONE, UNCLAIMED, UNREAD, MOVED, BEHIND = VERDICTS = (
     "WRONG",
     "LATE",
     "GONE",
     "UNCLAIMED",
+    "UNREAD",
     "MOVED",
     "BEHIND",
 )
@@ -181,12 +194,29 @@ class Refused(Exception):
     """The publisher gave no answer to read. It says nothing about our figure."""
 
 
+class Unreadable(Refused):
+    """The publisher answered, in a shape these decoders do not know."""
+
+
 class Retired(Exception):
     """The publisher answered, and what we publish from is not there."""
 
 
+_asked: dict[str, float] = {}
+
+
+def _host(url: str) -> str:
+    return urllib.parse.urlparse(url).netloc
+
+
+def _pace(host: str) -> None:
+    """Wait until `host` was last asked `HOST_GAP` ago."""
+    time.sleep(max(0.0, _asked.get(host, float("-inf")) + HOST_GAP - time.monotonic()))
+    _asked[host] = time.monotonic()
+
+
 def _get(url: str) -> tuple[bytes, datetime | None]:
-    host, said = urllib.parse.urlparse(url).netloc, ""
+    host, said = _host(url), ""
     for attempt in range(ATTEMPTS):
         if attempt:
             time.sleep(5 * attempt)
@@ -199,8 +229,8 @@ def _get(url: str) -> tuple[bytes, datetime | None]:
             said = f"HTTP {err.code}"
             if err.code in (400, 404):
                 raise Retired(f"{host}: {said}") from None
-        except OSError as err:
-            said = str(err)
+        except (OSError, http.client.HTTPException) as err:
+            said = str(err) or type(err).__name__
     raise Refused(f"{host}: {said}")
 
 
@@ -259,8 +289,33 @@ def _file(table: Table) -> str:
     return table.dataset.rsplit("/", 1)[-1]
 
 
+def _is_book(table: Table) -> bool:
+    return table.dataset.endswith(".xlsx")
+
+
+def _publisher(table: Table) -> str:
+    if _is_book(table):
+        return _host(table.dataset)
+    return _host(ECB if table.dataset.startswith("ecb:") else EUROSTAT)
+
+
 def ask(table: Table, wanted: Iterable[Cell]) -> Answer:
-    """One publisher, one table, in one request."""
+    """One publisher, one table, in one request.
+
+    A workbook that lost a row, a cube that lost a key and a page served as JSON
+    each break a decoder their own way, so whatever it trips on is `Unreadable`:
+    one publisher's new layout must not take the other payloads down with it.
+    """
+    try:
+        return _ask(table, wanted)
+    except (Refused, Retired):
+        raise
+    except Exception as err:
+        said = f"{type(err).__name__}: {err}"
+        raise Unreadable(f"{_file(table)}: a layout this cannot read ({said})") from err
+
+
+def _ask(table: Table, wanted: Iterable[Cell]) -> Answer:
     if table.dataset.startswith("ecb:"):
         keys = {dict(c.coords)["key"] for c in wanted}
         # Every key at once: a `+` between codes is SDMX's «or», at each position.
@@ -272,20 +327,20 @@ def ask(table: Table, wanted: Iterable[Cell]) -> Answer:
         url = f"{ECB}{table.dataset[4:]}/{path}?format=jsondata&startPeriod={since}"
         body, stamp = _get(url)
         return decode_ecb(json.loads(body), stamp)
-    if table.dataset.endswith(".xlsx"):
+    if _is_book(table):
+        _pace(_host(table.dataset))
         body, stamp = _get(table.dataset)
         read = read_bnb if table.dataset.startswith(BNB_FILES) else read_nsi
-        try:
-            lines = read(sheets_of(body))
-        except (IndexError, ValueError) as err:
-            raise Refused(f"{_file(table)}: a layout this cannot read ({err})") from err
+        lines = read(sheets_of(body, _publisher(table)))
+        if not lines:
+            raise Unreadable(f"{_file(table)}: no line in it this can read")
         return Answer({((("line", line),), when): v for (line, when), v in lines.items()}, stamp)
     return decode_eurostat(json.loads(_get(eurostat_url(table))[0]), table)
 
 
-def sheets_of(body: bytes) -> dict[str, list[list[Any]]]:
+def sheets_of(body: bytes, sender: str = "the file") -> dict[str, list[list[Any]]]:
     if not body.startswith(b"PK"):
-        raise Refused(f"{len(body)} bytes that are not a workbook")
+        raise Refused(f"{sender}: {len(body)} bytes that are not a workbook")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")  # openpyxl on БНБ's page headers, which nobody reads
         book = load_workbook(BytesIO(body), read_only=True, data_only=True)
@@ -308,7 +363,9 @@ class Tally:
     numbers: int = 0
     held: int = 0
     ours: int = 0
-    unasked: Counter[str] = field(default_factory=Counter)
+    # Nobody a program can ask, every week, and what this run did not get.
+    away: Counter[str] = field(default_factory=Counter)
+    missed: Counter[str] = field(default_factory=Counter)
 
 
 _NAMED_BY = ("cp_code", "code", "bucket", "block", "year", "en_name")
@@ -355,7 +412,7 @@ def reconcile(
 ) -> tuple[list[Finding], Tally]:
     findings: list[Finding] = []
     left, beyond = unclaimed(book, payload)
-    tally = Tally(book.payload, sum(1 for _ in numbers(payload)), unasked=beyond)
+    tally = Tally(book.payload, sum(1 for _ in numbers(payload)), away=beyond)
 
     def say(verdict: str, path: str, said: str) -> None:
         findings.append(Finding(verdict, book.payload, path, said))
@@ -367,11 +424,20 @@ def reconcile(
         if abs(value - again) > 1e-9:
             say(WRONG, path, f"published {value}, worked out again {again}")
 
+    unheaded: set[str] = set()
     for figure in book.figures:
         # Every figure's cells sit in one table.
-        answer = answers[figure.cells[0].table]
+        table = figure.cells[0].table
+        answer = answers[table]
         if isinstance(answer, str):
-            tally.unasked[answer] += figure.value is not None
+            tally.missed[answer] += figure.value is not None
+            continue
+        if _is_book(table) and answer.cells and (lost := _unfound(figure.cells, answer)):
+            why = f"{_file(table)}: under a heading this does not find"
+            tally.missed[why] += figure.value is not None
+            if lost not in unheaded:
+                unheaded.add(lost)
+                say(UNREAD, figure.path, f"{_file(table)} has no line headed {lost!r}")
             continue
         live = [answer.cells.get((c.coords, c.period)) for c in figure.cells]
         asked = " and ".join(_name(c) for c in figure.cells)
@@ -407,6 +473,11 @@ def reconcile(
     for group, cells in book.newest.items():
         _overtaken(group, cells, answers, say)
     return findings, tally
+
+
+def _unfound(cells: Iterable[Cell], answer: Answer) -> str | None:
+    """The heading of the first of these cells whose whole line the workbook lacks."""
+    return next((dict(c.coords)["line"] for c in cells if not answer.periods.get(c.coords)), None)
 
 
 def _name(cell: Cell) -> str:
@@ -447,7 +518,13 @@ def payloads(where: str) -> dict[str, dict[str, Any]]:
     """What is published: a directory of files, or the site as it is served."""
     if where.startswith("http"):
         base = f"{where.rstrip('/')}/data/published/"
-        return {name: json.loads(_get(f"{base}{name}.json")[0]) for name in AUDITS}
+        served = {}
+        for name in AUDITS:
+            try:
+                served[name] = json.loads(_get(f"{base}{name}.json")[0])
+            except ValueError as err:
+                raise Retired(f"{_host(where)}: {name}.json is not a payload ({err})") from err
+        return served
     files = sorted(Path(where).glob("*.json"))
     return {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in files}
 
@@ -471,12 +548,22 @@ def audit(
             for cell in figure.cells:
                 wanted[cell.table].append(cell)
     answers: dict[Table, Answer | str] = {}
-    for table, cells in wanted.items():
+    refusals: Counter[str] = Counter()
+    began = time.monotonic()
+    # The workbooks last: theirs are the hosts that hang.
+    for table in sorted(wanted, key=_is_book):
+        host = _publisher(table)
         try:
-            answers[table] = answer = asking(table, cells)
+            if refusals[host] >= HOST_REFUSALS:
+                raise Unreadable(f"{host}: not asked, after refusing {HOST_REFUSALS} tables")
+            if time.monotonic() - began > BUDGET:
+                raise Unreadable(f"{host}: not asked, the run was out of time")
+            answers[table] = answer = asking(table, wanted[table])
+            refusals[host] = 0
             log(f"  {_file(table)}: {len(answer.cells)} cells since {answer.stamp}")
         except Refused as err:
             answers[table] = str(err)
+            refusals[host] += not isinstance(err, Unreadable)
             log(f"  {_file(table)}: {err}")
         except Retired as err:
             answers[table] = Answer({})
@@ -501,17 +588,44 @@ def report(findings: list[Finding], tallies: list[Tally]) -> tuple[list[str], in
         if len(said) > SHOWN:
             lines.append(f"{verdict:<10}{name}.json and {len(said) - SHOWN} more")
     in_all = Tally("in all")
-    row = "{:<26}{:>8}{:>8}{:>7}{:>11}"
-    lines += ["", row.format("payload", "numbers", "held", "ours", "not asked")]
+    row = "{:<26}{:>8}{:>8}{:>7}{:>8}{:>13}"
+    lines += ["", row.format("payload", "numbers", "held", "ours", "away", "not checked")]
     for tally in (*tallies, in_all):
-        away = sum(tally.unasked.values())
-        lines.append(row.format(tally.payload, tally.numbers, tally.held, tally.ours, away))
+        counts = (tally.numbers, tally.held, tally.ours)
+        away, missed = sum(tally.away.values()), sum(tally.missed.values())
+        lines.append(row.format(tally.payload, *counts, away, missed))
         if tally is not in_all:
             in_all.numbers += tally.numbers
             in_all.held += tally.held
             in_all.ours += tally.ours
-            in_all.unasked.update(tally.unasked)
-    lines += [f"  not asked: {n}, {why}" for why, n in in_all.unasked.most_common()]
+            in_all.away.update(tally.away)
+            in_all.missed.update(tally.missed)
+    lines += [f"  away: {n}, {why}" for why, n in in_all.away.most_common()]
+    lines += [f"  not checked: {n}, {why}" for why, n in in_all.missed.most_common()]
     if any(f.verdict in FATAL for f in findings):
         return lines, 3
     return lines, 0 if in_all.held else 4
+
+
+def summary(findings: list[Finding], tallies: list[Tally], code: int) -> str:
+    """The run's own page: what is wrong, and apart from it what was not checked.
+
+    The two are different news. A figure that differs is ours to mend today; a
+    publisher that did not answer has told us nothing, and no figure is doubted.
+    """
+    held, missed = sum(t.held for t in tallies), sum((t.missed for t in tallies), Counter())
+    if code == 3:
+        wrong = [f for f in findings if f.verdict in FATAL]
+        lines = [f"### Published figures that differ from their publisher: {len(wrong):,}", ""]
+        lines += [f"- `{f.payload}.json {f.path}` {f.verdict}: {f.said}" for f in wrong[:SHOWN]]
+        lines += ["", f"{held:,} agree."]
+    elif code == 4:
+        lines = ["### Nobody answered, so nothing was checked", "", "No figure is in doubt."]
+    else:
+        lines = [f"### {held:,} published figures agree with their publisher"]
+    if moved := sum(f.verdict == MOVED for f in findings):
+        lines += ["", f"{moved:,} were restated in the last two days: a refresh is due."]
+    if missed:
+        lines += ["", "Not checked this time, which says nothing about the figures:", ""]
+        lines += [f"- {n:,}: {why}" for why, n in missed.most_common()]
+    return "\n".join(lines) + "\n"
