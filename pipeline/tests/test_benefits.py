@@ -8,14 +8,12 @@ days each one had (`docs/sources/benefits.md` §"What НОИ worked out themselv
 
 from __future__ import annotations
 
-import copy
 import re
 from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
 
-from vyarno_pipeline import benefits
 from vyarno_pipeline.benefits import (
     BG_BENEFITS_TABLE,
     PAST_CEILINGS,
@@ -26,11 +24,13 @@ from vyarno_pipeline.benefits import (
     working_days,
 )
 from vyarno_pipeline.payroll import BG_PAYROLL_TABLE, build_payroll_payload
+from vyarno_pipeline.refresh_report import has_real_change
 from vyarno_pipeline.sources import dv
 from vyarno_pipeline.validate import ValidationError, validate_benefits
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PAGES = {
+    "248405": "dv_zbdoo_2027_benefits.html",
     "244982": "dv_zbdoo_2026_tzpb.html",
     "233617": "dv_zbdoo_2025_ceiling.html",
     "202043": "dv_zbdoo_2024_ceiling.html",
@@ -78,6 +78,18 @@ def test_every_amount_is_printed_in_the_act_it_cites(entry: dict) -> None:
 def test_every_past_ceiling_is_printed_in_the_act_it_cites(entry: dict) -> None:
     _opened(entry["act"])
     assert entry["max_insurable_income_bgn"] in _amounts_in(entry["act"]["quote"], "лв")
+
+
+def test_going_back_to_work_early_pays_three_quarters_from_2027() -> None:
+    """The one rule of КСО's that ЗБДОО 2027 moved, in the act's own words."""
+    page = dv._text((FIXTURES / PAGES["248405"]).read_text("utf-8"))
+    for article in ("50а", "54"):
+        assert (
+            f"В чл. {article}, ал. 1 в текста преди т. 1 думите „50 на сто“ "
+            f"се заменят със „75 на сто“." in page
+        )
+    rates = {e["effective_year"]: e["rules"]["maternity"]["return_rate"] for e in BG_BENEFITS_TABLE}
+    assert (rates[2026], rates[2027]) == (0.5, 0.75)
 
 
 def test_a_payroll_year_has_its_benefits_year() -> None:
@@ -149,29 +161,33 @@ def test_a_day_the_cabinet_declared_off_is_not_a_working_day() -> None:
 
 
 @pytest.mark.usefixtures("_pages")
-def test_the_following_year_is_published_beside_the_one_in_force(monkeypatch) -> None:
+def test_the_following_year_is_published_beside_the_one_in_force() -> None:
     """The page moves onto `next` on the reader's own 1 January."""
-    ahead = copy.deepcopy(BG_BENEFITS_TABLE[-1]) | {
-        "effective_from": date(2027, 1, 1),
-        "effective_to": date(2027, 12, 31),
-        "effective_year": 2027,
-    }
-    ahead["amounts"]["child_care_month_eur"] = 400.0
-    monkeypatch.setattr(benefits, "BG_BENEFITS_TABLE", [*BG_BENEFITS_TABLE, ahead])
-
     payload = build_benefits_payload(TODAY, verified=_verified(TODAY))
     assert payload["effective_year"] == 2026
+    assert payload["maternity"]["child_care_month_eur"] == 398.81
     assert payload["next"]["effective_from"] == "2027-01-01"
-    assert payload["next"]["maternity"]["child_care_month_eur"] == 400.0
+    assert payload["next"]["maternity"]["child_care_month_eur"] == 450.0
     assert set(payload["next"]) <= set(payload)
 
-    assert "next" not in build_benefits_payload(date(2027, 1, 1))
+    arrived = build_benefits_payload(date(2027, 1, 1))
+    assert arrived["effective_year"] == 2027 and "next" not in arrived
+
+
+def test_a_run_on_another_day_of_the_year_has_nothing_to_publish() -> None:
+    """The arm runs every month and the law moves once a year."""
+    day = TODAY.replace(day=1)
+    later = build_benefits_payload(TODAY)
+    assert not has_real_change(later, build_benefits_payload(day))
+    assert has_real_change(build_benefits_payload(date(2027, 1, 1)), later)
 
 
 def test_a_year_nobody_entered_keeps_the_old_one_and_its_end() -> None:
     """The page needs the end date to say the amounts are last year's."""
-    payload = build_benefits_payload(date(2027, 1, 4))
-    assert (payload["effective_year"], payload["effective_to"]) == (2026, "2026-12-31")
+    last = BG_BENEFITS_TABLE[-1]
+    payload = build_benefits_payload(last["effective_to"] + timedelta(days=4))
+    assert payload["effective_year"] == last["effective_year"]
+    assert payload["effective_to"] == last["effective_to"].isoformat()
 
 
 def _payload() -> dict:
@@ -219,7 +235,9 @@ SPOILS = {
         "no ceiling on insurable income for 2024-12",
     ),
     "a ceiling payroll.json does not have": (
-        lambda p: p["pay_steps"][-1].update(max_insurable_income_eur=2111.64),
+        lambda p: next(s for s in reversed(p["pay_steps"]) if s["from"] <= p["as_of"][:7]).update(
+            max_insurable_income_eur=2111.64
+        ),
         "One table feeds both",
     ),
     "an end before the start": (lambda p: p.update(effective_to="2025-12-31"), "in force from"),

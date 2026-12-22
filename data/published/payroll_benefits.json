@@ -66,6 +66,69 @@
     "gazette_date": "2026-07-28",
     "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=244982"
   },
+  "next": {
+    "effective_year": 2027,
+    "effective_from": "2027-01-01",
+    "effective_to": "2027-12-31",
+    "sick": {
+      "insured_months": 6,
+      "employer_days": 2,
+      "employer_rate": 0.7,
+      "rate": 0.8,
+      "average_months": 18
+    },
+    "maternity": {
+      "insured_months": 12,
+      "rate": 0.9,
+      "average_months": 24,
+      "days": 410,
+      "days_before_birth": 45,
+      "return_rate": 0.75,
+      "father_days": 15,
+      "father_insured_months": 6,
+      "child_care_month_eur": 450.0
+    },
+    "unemployment": {
+      "insured_months": 12,
+      "insured_within_months": 18,
+      "register_working_days": 7,
+      "apply_months": 3,
+      "rate": 0.6,
+      "average_months": 24,
+      "duration": [
+        {
+          "up_to_years": 3,
+          "months": 4
+        },
+        {
+          "up_to_years": 7,
+          "months": 6
+        },
+        {
+          "up_to_years": 11,
+          "months": 8
+        },
+        {
+          "up_to_years": 15,
+          "months": 10
+        },
+        {
+          "up_to_years": null,
+          "months": 12
+        }
+      ],
+      "reduced_months": 4,
+      "repeat_within_years": 3,
+      "day_min_eur": 13.0,
+      "day_max_eur": 60.76
+    },
+    "amounts_source": {
+      "provision": "ЗБДОО 2027 чл. 11, чл. 12 и § 5",
+      "gazette_issue": 115,
+      "gazette_date": "2026-12-22",
+      "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=248405"
+    }
+  },
   "sources": {
     "sick": [
       {
@@ -126,6 +189,12 @@
     {
       "from": "2026-08",
       "max_insurable_income_eur": 2300.0,
+      "employee_rate": 0.1378,
+      "income_tax_rate": 0.1
+    },
+    {
+      "from": "2027-01",
+      "max_insurable_income_eur": 2400.0,
       "employee_rate": 0.1378,
       "income_tax_rate": 0.1
     }
