@@ -5011,35 +5011,51 @@ export const COPY = {
   prcTagline: { bg: "цените", en: "prices" },
   // One line on a phone in both languages: a second is a list row off screen.
   prcH1: { bg: "Какво поскъпна", en: "What costs more" },
-  // One lead per window, ending on what the figures under it are: the two
-  // tiles print a figure and a name (`view/prices.js#headlineMovers`), and a
-  // lead ending on «кошницата» has the figure read as a share. Two lines on a
-  // 360px phone, or the first row goes under the fold.
-  prcTopEuro: {
-    bg: "Сред всичко с дял над {w} от кошницата, най-голямата промяна от еврото насам:",
-    en: "Among items above {w} of the basket, the biggest change since the euro:",
+  // The answer, for the window the reader chose, in the words the rows under it
+  // use. 100 € and never a shop's sum: nothing on the page is a shelf price.
+  prcLedeEuro: {
+    bg: "Каквото струваше 100 € през {from}, месеца преди еврото, през {to} струва средно {v}.",
+    en: "What cost €100 in {from}, the month before the euro, costs {v} on average in {to}.",
   },
-  prcTopY1: {
-    bg: "Сред всичко с дял над {w} от кошницата, най-голямата промяна за 12 месеца до {to}:",
-    en: "Among items above {w} of the basket, the biggest change over the 12 months to {to}:",
+  prcLede: {
+    bg: "Каквото струваше 100 € през {from}, през {to} струва средно {v}.",
+    en: "What cost €100 in {from} costs {v} on average in {to}.",
   },
-  prcTopLong: {
-    bg: "Сред всичко с дял над {w} от кошницата, най-голямата промяна от {from} до {to}:",
-    en: "Among items above {w} of the basket, the biggest change from {from} to {to}:",
+  prcLedeNote: {
+    bg: "Това са промени на цените, не цени от магазина.",
+    en: "These are changes in prices, not prices in a shop.",
   },
-  prcRose: { bg: "поскъпна най-много: ", en: "rose the most: " },
-  prcFell: { bg: "поевтиня най-много: ", en: "fell the most: " },
+  // Under the everyday rows, with the two rows as links after it. The line
+  // about small ones is what makes «най-голямата» true (`headlineMovers`).
+  prcExtremesEuro: {
+    bg: "Най-големите промени от еврото насам, без дребните разходи (под {w} от всички):",
+    en: "The biggest changes since the euro, leaving out small spending (under {w} of it all):",
+  },
+  prcExtremesY1: {
+    bg: "Най-големите промени за 12 месеца, без дребните разходи (под {w} от всички):",
+    en: "The biggest changes over 12 months, leaving out small spending (under {w} of it all):",
+  },
+  prcExtremesLong: {
+    bg: "Най-големите промени от {from} насам, без дребните разходи (под {w} от всички):",
+    en: "The biggest changes since {from}, leaving out small spending (under {w} of it all):",
+  },
   prcSearchLabel: { bg: "Търси", en: "Search" },
-  prcSearchHint: { bg: "хляб, ток, нафта, сирене", en: "bread, electricity, diesel, cheese" },
+  prcSearchHint: { bg: "хляб, ток, нафта, сирене", en: "bread, electricity, diesel" },
   // The rows on screen, a folded parent and child counted once. Rows, because
   // the groups that sum the others are counted with the goods and services.
   prcCountAll: { bg: "Всички {n} реда, с групите", en: "All {n} rows, groups included" },
+  prcCountEveryday: { bg: "{n} стоки и сметки", en: "{n} goods and bills" },
   prcCount: { bg: "{k} от {n}", en: "{k} of {n} rows" },
   // Never echoes the query: what a reader typed goes to the input and to
   // `view/prices.js#queryTerms`, and nowhere else (`site/AGENTS.md`).
   prcNone: { bg: "Нищо не отговаря.", en: "Nothing matches." },
   // Under the first rows of the whole list (`view/prices.js#listCut`).
   prcShowAll: { bg: "Покажи всичките {n} реда", en: "Show all {n} rows" },
+  // Under the everyday rows: the way to the rest, by what the reader gets.
+  prcSeeAll: {
+    bg: "Виж всички {n} стоки, услуги и групи",
+    en: "See all {n} goods, services and groups",
+  },
   // The ask is the way back to the box (`JumpTo`).
   prcNoneTry: {
     bg: "Опитай с една дума или с началото ѝ.",
@@ -5049,6 +5065,7 @@ export const COPY = {
   // The menu the list is browsed by; each division is named the way the
   // calculator names it (`PRICE_GROUP_NAMES`).
   prcGroupsLabel: { bg: "Групи", en: "Groups" },
+  prcGroupEveryday: { bg: "Всеки ден", en: "Everyday" },
   prcGroupAll: { bg: "Всички", en: "All" },
   prcCountGroup: { bg: "{n} реда в „{g}“", en: "{n} rows in “{g}”" },
   prcCountIn: { bg: "{k} от {n} в „{g}“", en: "{k} of {n} rows in “{g}”" },
@@ -5061,9 +5078,9 @@ export const COPY = {
   prcWinY1: { bg: "12 месеца", en: "12 months" },
   prcWinLong: { bg: "от {y}", en: "since {y}" },
   prcSortLabel: { bg: "Подреди", en: "Order" },
-  prcSortRise: { bg: "поскъпнали", en: "risen most" },
-  prcSortFall: { bg: "поевтинели", en: "fallen most" },
-  prcSortWeight: { bg: "по дял", en: "by share" },
+  prcSortRise: { bg: "най-поскъпнали", en: "risen most" },
+  prcSortFall: { bg: "най-поевтинели", en: "fallen most" },
+  prcSortWeight: { bg: "големи разходи", en: "biggest spending" },
   prcSortTree: { bg: "по групи", en: "by group" },
   prcCaption: {
     bg: "Промяна на цените до {to} (Евростат)",
@@ -5078,26 +5095,22 @@ export const COPY = {
   prcColItem: { bg: "Стока или услуга", en: "Item" },
   prcColCheck: { bg: "Източник", en: "Source" },
   prcCheck: { bg: "провери в Евростат", en: "check at Eurostat" },
-  // "Of the basket" is spelled out on every row: a bare «2,16%» under a name
-  // reads as a price change, which is the one number this table is about.
-  prcShare: { bg: "{w} от кошницата", en: "{w} of the basket" },
+  // The change in money, under every name. Written «от … на …» rather than with
+  // an arrow, because an arrow between two prices is how a shop draws a sale.
+  prcRowMoney: { bg: "от {base} на {v}", en: "from {base} to {v}" },
+  // In place of the money when the list is ordered by it, and in the opened
+  // row: a bare «2,16%» under a name reads as a price change.
+  prcShare: { bg: "{w} от разходите на хората", en: "{w} of household spending" },
   // Only on a name the list holds twice (`view/prices.js#priceRows`).
-  prcShareIn: {
-    bg: "{w} от кошницата · в групата „{g}“",
-    en: "{w} of the basket · in the group “{g}”",
-  },
+  prcRowIn: { bg: "в групата „{g}“", en: "in the group “{g}”" },
   prcStartsLate: { bg: "от {m}", en: "from {m}" },
   prcNoRate: { bg: "още няма", en: "none yet" },
-  // What the calculator calls this same basket: two names would read as two
-  // things. One line on a phone, where the first item row needs the second.
-  prcTotalMeta: { bg: "средната кошница за България", en: "the average Bulgarian basket" },
   // A row's change in money, under its name (`view/prices.js#priceStory`).
   // 100 € stands for any amount: the index is a ratio of two readings.
-  // The sentence a reader quotes, so it carries the euro's caveat itself: the
-  // lead above the list has no line for it on a phone's first screen.
+  // The sentence a reader quotes, so it carries the euro's caveat itself.
   prcMoneyEuro: {
-    bg: "Каквото струваше 100 € през {from}, последния месец преди еврото, през {to} струва {v}. Колко от разликата е заради еврото, индексът не казва.",
-    en: "What cost €100 in {from}, the last month before the euro, costs {v} in {to}. The index does not say how much of the difference is down to the euro.",
+    bg: "Каквото струваше 100 € през {from}, месеца преди еврото, през {to} струва {v}. Колко от разликата е заради еврото, числата не казват.",
+    en: "What cost €100 in {from}, the month before the euro, costs {v} in {to}. The figures do not say how much of the difference is down to the euro.",
   },
   prcMoneyLong: {
     bg: "Каквото струваше 100 € през {from}, през {to} струва {v}.",
@@ -5111,51 +5124,59 @@ export const COPY = {
     bg: "Евростат публикува този ред от {m}, затова графика от {y} няма.",
     en: "Eurostat publish this series from {m}, so there is no chart from {y}.",
   },
+  prcStoryShare: {
+    bg: "Хората в България дават за това {w} от разходите си.",
+    en: "Households in Bulgaria spend {w} of their money on this.",
+  },
+  // Only on a row the page calls by a shorter name (`price-names.js`).
+  prcStoryOfficial: { bg: "Официално име: {name}", en: "Official name: {name}" },
   // The readings the sentences above are worked out from (P3).
   prcStoryInputs: {
-    bg: "Сметнато от индекса на Евростат, в който {b} е 100: {list}.",
-    en: "Worked out from Eurostat's index, on which {b} is 100: {list}.",
+    bg: "Сметката е наша. Евростат води цената като число, при 100 за {b}: {list}.",
+    en: "The sum is ours. Eurostat track the price as a number, with {b} at 100: {list}.",
   },
   prcStoryReading: { bg: "{v} за {m}", en: "{v} for {m}" },
-  prcStoryCheck: { bg: "Индексът в Евростат", en: "The index at Eurostat" },
-  prcPartMovers: { bg: "С дял над {w} от кошницата", en: "Items above {w} of the basket" },
+  prcStoryCheck: { bg: "Числата в Евростат", en: "The figures at Eurostat" },
+  prcPartMovers: { bg: "Над {w} от разходите", en: "Over {w} of spending" },
   // The reason given is arithmetic: a share under a tenth of a percent moves
   // the all-items index by under a thousandth of its own change, whatever it is.
   prcPartSmall: {
-    bg: "С дял под {w} от кошницата. Тежат малко в общата инфлация, затова са подредени отделно.",
-    en: "Items below {w} of the basket. They weigh little in overall inflation, so they are ranked apart.",
+    bg: "Под {w} от разходите. Тежат малко в общото поскъпване, затова са отделно.",
+    en: "Under {w} of spending. They weigh little in the overall change, so they stand apart.",
   },
   prcPartGroups: {
     bg: "Групи. Всяка обединява няколко от горните.",
     en: "Groups. Each one combines several of the items above.",
   },
+  // The served list only: with the bundle the menu says it.
+  prcPartEveryday: { bg: "Всеки ден", en: "Everyday" },
+  prcPartRest: { bg: "Всичко останало, по групи", en: "Everything else, by group" },
   // Eurostat's reuse terms ask that a translation say it is one (docs/legal.md
   // §"The ECOICOP names"). Only the Bulgarian page shows the mark.
   prcOurs: {
-    bg: "† Името е наш превод на етикета на Евростат.",
-    en: "† The Bulgarian name is our translation of Eurostat's label.",
+    bg: "† Името на български е наш превод.",
+    en: "† The Bulgarian name is our own translation.",
   },
-  // Parts and never halves: «половина» reads as 50%, and the shares are
+  // The same terms, for a name we shortened (`price-names.js`).
+  prcShortened: {
+    bg: "Дългите официални имена сме съкратили. Пълното е в отворения ред.",
+    en: "We have shortened the long official names. The full one is in the opened row.",
+  },
+  // Pairs and never halves: «половина» reads as 50%, and the shares are
   // Eurostat's, printed under each name.
-  prcSplitHead: { bg: "Кошницата, разделена на две", en: "The basket split in two" },
+  prcSplitHead: { bg: "Кое поскъпна повече", en: "Which rose more" },
   prcSplitLede: {
-    bg: "Евростат дели кошницата на две части по три начина. Делът на всяка част е под името ѝ, а двете заедно са цялата кошница.",
-    en: "Eurostat split the basket in two, three different ways. Each part's share is under its name, and the two together make up the whole basket.",
-  },
-  // `prc_hicp_esms`, read 2026-12-20: «set or affected by decisions of
-  // government bodies». Said once, in their words.
-  prcSplitAp: {
-    bg: "Административно определяни са цените, които се определят от решения на държавни органи или зависят от тях.",
-    en: "Administered prices are those set, or affected, by decisions of government bodies.",
+    bg: "Всяка двойка е всичко, за което хората харчат, разделено на две.",
+    en: "Each pair is everything households spend on, split in two.",
   },
   prcSplitCaption: {
-    bg: "Промяна на цените във всяка част, до {to}. Източник: Евростат.",
-    en: "Price change in each part, to {to}. Source: Eurostat.",
+    bg: "Промяна на цените до {to} (Евростат)",
+    en: "Price changes to {to} (Eurostat)",
   },
-  prcSplitColPart: { bg: "Част от кошницата", en: "Part of the basket" },
+  prcSplitColPart: { bg: "Част от разходите", en: "Part of the spending" },
   prcToCalc: {
-    bg: "Колко от това е твоята инфлация, зависи от това за какво харчиш. Калкулаторът я смята с твоята кошница.",
-    en: "How much of this is your inflation depends on what you spend on. The calculator works it out with your own basket.",
+    bg: "Колко поскъпна твоят месец, зависи от това за какво харчиш. Калкулаторът го смята с твоите разходи.",
+    en: "How much dearer your own month is depends on what you spend on. The calculator works it out with your own spending.",
   },
   prcToCalcLink: { bg: "Към калкулатора", en: "To the calculator" },
   // The way in from the calculator's open group and from /how/'s table.
@@ -5175,39 +5196,49 @@ export const COPY = {
   },
   prcHowHead: { bg: "Как е сметнато", en: "How it is worked out" },
   prcHowEuro: {
-    bg: "От еврото насам: индексът на цената през {to} срещу {from}, последния месец преди еврото. Колко от промяната се дължи на еврото, индексът не казва.",
-    en: "Since the euro: the price index in {to} against {from}, the last month before the euro. The index does not say how much of the change is due to the euro.",
+    bg: "От еврото насам: цената през {to} срещу {from}, последния месец преди еврото. Колко от промяната се дължи на еврото, числата не казват.",
+    en: "Since the euro: the price in {to} against {from}, the last month before the euro. The figures do not say how much of the change is due to the euro.",
+  },
+  prcHowEveryday: {
+    bg: "„Всеки ден“ са {n} стоки и сметки, които се купуват или плащат редовно. Подборът е наш, един и същ всеки месец, и не зависи от това кое е поскъпнало.",
+    en: "“Everyday” is {n} goods and bills that people buy or pay regularly. The choice is ours, the same every month, and does not depend on what has risen.",
   },
   prcHowY1: {
-    bg: "12 месеца: годишното изменение, което Евростат публикува за {to}, без промяна.",
-    en: "12 months: the annual rate Eurostat publish for {to}, unchanged.",
+    bg: "12 месеца: годишната промяна за {to}, както я публикува Евростат.",
+    en: "12 months: the annual change for {to}, as Eurostat publish it.",
   },
   prcHowLong: {
-    bg: "От {y}: индексът през {to} срещу {from}. Където редът започва по-късно, клетката казва откога и нищо не се досмята.",
-    en: "Since {y}: the index in {to} against {from}. Where a series starts later, the cell says when, and nothing is filled in.",
+    bg: "От {y}: цената през {to} срещу {from}. Където Евростат започва по-късно, клетката казва откога и нищо не се досмята.",
+    en: "Since {y}: the price in {to} against {from}. Where Eurostat start later, the cell says when, and nothing is filled in.",
   },
   prcHowWeight: {
-    bg: "Дял от кошницата: каква част от разходите на домакинствата отива за стоката или услугата. С този дял Евростат я смята в общата инфлация за {wy} г.",
-    en: "Share of the basket: how much of household spending goes on the item. Eurostat count it at that share in overall inflation for {wy}.",
+    bg: "Процентът от разходите е каква част от парите си хората дават за стоката или услугата. С толкова Евростат я брои в общата инфлация за {wy} г.",
+    en: "The share of spending is how much of their money households spend on the item. Eurostat count it at that share in overall inflation for {wy}.",
   },
   prcHowAverage: {
     bg: "Всяка цена е средна за цялата страна и за цял клас стоки или услуги, а не цената в един магазин.",
     en: "Each price is a national average over a whole class of goods or services, not the price in one shop.",
+  },
+  // `prc_hicp_esms`, read 2026-12-20: «set or affected by decisions of
+  // government bodies». The official name, for whoever looks it up there.
+  prcHowAp: {
+    bg: "Цените, които държавата определя или на които влияе, Евростат нарича административно определяни: зависят от решения на държавни органи.",
+    en: "The prices the state sets or influences are what Eurostat call administered prices: set, or affected, by decisions of government bodies.",
   },
   prcHowOne: {
     bg: "Когато група съдържа една-единствена стока или услуга със същите числа, двете са един ред.",
     en: "Where a group holds a single item with the same figures, the two are one row.",
   },
   prcHowNames: {
-    bg: "Имената са от Делегиран регламент (ЕС) 2024/3159, който определя класификацията. Където регламентът няма име за реда, името е наш превод на етикета на Евростат и е отбелязано с †.",
-    en: "The English names are Eurostat's, without the tag that says whether an item is a good that lasts, one that is used up, or a service. The Bulgarian ones are from Commission Delegated Regulation (EU) 2024/3159, which defines the classification.",
+    bg: "Официалните имена са от Делегиран регламент (ЕС) 2024/3159, който определя групите. Дългите сме съкратили и пълното е в отворения ред. Където регламентът няма име за реда, името е наш превод на етикета на Евростат и е отбелязано с †.",
+    en: "The official English names are Eurostat's, without the tag that says whether an item is a good that lasts, one that is used up, or a service. We have shortened the long ones, and the full one is in the opened row. The Bulgarian ones are from Commission Delegated Regulation (EU) 2024/3159, which defines the classification.",
   },
   prcHowLaw: { bg: "Регламентът в EUR-Lex", en: "The regulation on EUR-Lex" },
   // НСИ collect and compile, Eurostat publish (`verify_copy.mjs` holds who
   // builds the index).
   prcHowSource: {
-    bg: "Цените ги събира всеки месец НСИ, а Евростат публикува индексите и дяловете. Връзката на всеки ред отваря числата му там.",
-    en: "NSI collect the prices every month, and Eurostat publish the indexes and the shares. The link on each row opens its own figures there.",
+    bg: "Цените ги събира всеки месец НСИ, а Евростат публикува промените и процента от разходите. Връзката на всеки ред отваря числата му там.",
+    en: "NSI collect the prices every month, and Eurostat publish the changes and the shares of spending. The link on each row opens its own figures there.",
   },
   // The list as a file (`Prices.svelte#download`); its button is `mktCsv`.
   prcCsvWhat: {

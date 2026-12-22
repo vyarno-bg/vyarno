@@ -43,6 +43,39 @@ export const SECTIONS = Object.freeze(["movers", "small", "groups"]);
 const PARTIAL_GAP_PCT = 0.01;
 
 /**
+ * The things a household buys or pays for again and again, which is what the
+ * page opens on. **A choice of ours, fixed here and blind to the figures**: led
+ * by whatever moved most, the page would show gas and plane tickets, and a
+ * reader looking for bread would learn that prices are not about them. One row
+ * a thing, the finest Eurostat publish and none under `MOVER_MIN_WEIGHT_PCT`,
+ * in their order. The page says the choice is ours.
+ */
+export const EVERYDAY_ITEMS = Object.freeze([
+  "CP011131", // bread
+  "CP011222", // pork
+  "CP011224", // chicken
+  "CP01141", // milk
+  "CP01145", // cheese
+  "CP01146", // yoghurt
+  "CP01148", // eggs
+  "CP01151", // cooking oil
+  "CP01172", // tomatoes, cucumbers, peppers
+  "CP011751", // potatoes
+  "CP01220", // coffee
+  "CP04110", // rent
+  "CP04411", // water
+  "CP04510", // electricity
+  "CP06111", // medicines
+  "CP07221", // diesel
+  "CP07222", // petrol
+  "CP07321", // the bus
+  "CP08320", // the mobile phone
+]);
+
+/** The menu's first entry, in the place of a division's code. */
+export const EVERYDAY = "everyday";
+
+/**
  * Words a reader types that no official name contains, each pointing at the
  * row that answers it. Search vocabulary only, never shown; a code here that
  * the payload stops carrying fails `verify_view_prices.mjs`.
@@ -96,13 +129,15 @@ export function rowId(code) {
  * Everything `/ceni/` prints, off the one payload that feeds it.
  *
  * @param {{hicpItems?: object|null}} data  the `loadAll("prices")` result
+ * @param {Record<string, {bg: string, en: string}>} [names]  the page's own
+ *   names by code (`price-names.js`); a row without one keeps the official
  */
-export function priceList(data = {}) {
+export function priceList(data = {}, names = {}) {
   const payload = data.hicpItems ?? null;
   return {
     windows: priceWindows(payload),
-    rows: priceRows(payload),
-    splits: basketSplits(payload),
+    rows: priceRows(payload, names),
+    splits: basketSplits(payload, names),
     law: lawUrl(payload?.names?.eli),
     refPeriod: payload?.ref_period ?? null,
     weightYear: payload?.classification?.weights_ref_year ?? null,
@@ -127,7 +162,7 @@ function lawUrl(eli) {
  * the all-items row carries, because that is how far the payload reaches.
  *
  * @param {object|null} payload  `hicp_items.json`
- * @returns {{euro:{from:string,to:string}|null, y1:{to:string}|null, long:{year:number,from:string,to:string}|null}}
+ * @returns {{euro:{from:string,to:string}|null, y1:{from:string,to:string}|null, long:{year:number,from:string,to:string}|null}}
  */
 export function priceWindows(payload) {
   const to = String(payload?.ref_period ?? "");
@@ -139,7 +174,7 @@ export function priceWindows(payload) {
   const first = years[0];
   return {
     euro: euroWindow(rows),
-    y1: { to },
+    y1: { from: `${Number(to.slice(0, 4)) - 1}${to.slice(4)}`, to },
     long: first < EURO_BASE_YEAR ? { year: first, from: `${first}-12`, to } : null,
   };
 }
@@ -178,6 +213,15 @@ function changes(row, windows) {
   return Object.fromEntries(WINDOWS.map((w) => [w, changeIn(row, w, windows)]));
 }
 
+/**
+ * What the page calls a row, and the name it is published under. `ours` marks
+ * the rows whose published Bulgarian name is already a translation of ours.
+ */
+function namesOf(row, names) {
+  const official = { bg: row.bg_name, en: row.en_name };
+  return { name: names[row.cp_code] ?? official, official, ours: Boolean(row.names_ours) };
+}
+
 /** Eurostat's flag letters on the readings this row's figures are read from. */
 function flagsOf(row, windows) {
   const shown = new Set([windows.euro?.from, windows.long?.from, windows.y1?.to].filter(Boolean));
@@ -214,9 +258,10 @@ function sameReadings(a, b) {
  * it is published nowhere else.
  *
  * @param {object|null} payload  `hicp_items.json`
+ * @param {Record<string, {bg: string, en: string}>} [names]  see `priceList`
  * @returns {Array<object>}
  */
-export function priceRows(payload) {
+export function priceRows(payload, names = {}) {
   const items = payload?.items ?? [];
   if (!items.length) return [];
   const windows = priceWindows(payload);
@@ -281,9 +326,8 @@ export function priceRows(payload) {
       parent: keptParent(it),
       division: it.cp_code.slice(0, 4),
       depth: depthOf(it),
-      name: { bg: it.bg_name, en: it.en_name },
+      ...namesOf(it, names),
       names: [it, ...folded].map((r) => ({ bg: r.bg_name, en: r.en_name })),
-      ours: Boolean(it.names_ours),
       weight: it.weight_pct,
       change: changes(it, windows),
       firstDecember: years[0] ? `${years[0]}-12` : null,
@@ -291,7 +335,7 @@ export function priceRows(payload) {
       url: linksOf(it),
       readings: readingsOf(it, payload.index_base_year),
       section: !finest ? "groups" : it.weight_pct >= MOVER_MIN_WEIGHT_PCT ? "movers" : "small",
-      search: searchKeys(it, folded),
+      search: searchKeys(it, folded, names[it.cp_code]),
       within: { bg: null, en: null },
     };
   });
@@ -397,8 +441,8 @@ export const LIST_FIRST = 30;
 /**
  * The rows the whole list draws before the reader asks for the rest: the first
  * `LIST_FIRST` in the order on screen, and on through the row an address names,
- * so a link to the 250th lands on it. Null where every row is drawn: a division
- * or a search, which a reader narrowed themselves, or the list opened whole.
+ * so a link to the 250th lands on it. Null where every row is drawn: a menu
+ * entry or a search, which narrowed it already, or the list opened whole.
  * Search, the file and the served page read every row whatever this says.
  *
  * @param {Array<{rows: Array<{code: string, ids: string[]}>}>} parts  `rowParts`
@@ -416,13 +460,13 @@ export function listCut(parts, { narrowed, whole, mark }) {
 /**
  * The order a page opens in. A link to a group (`#cp0722`, fuels) means "show
  * me what is in it", which Eurostat's order does and a ranking does not: there
- * the group sits among the other groups. A list narrowed to one division
- * (`startGroup`, the calculator's way in) opens in that order for the same
- * reason.
+ * the group sits among the other groups. A list narrowed by the menu opens in
+ * that order for the same reason, and the everyday items because led by the
+ * biggest rise they would read as a list of what rose.
  *
  * @param {Array<object>} rows
  * @param {string} fragment  the URL's, without the `#`
- * @param {string|null} [group]  the division the list is narrowed to
+ * @param {string|null} [group]  the menu's entry the list is narrowed to
  */
 export function startSort(rows, fragment, group = null) {
   if (group) return "tree";
@@ -438,26 +482,29 @@ export function startSort(rows, fragment, group = null) {
  * Eurostat's, so each pair closes to 100 by construction.
  *
  * @param {object|null} payload
+ * @param {Record<string, {bg: string, en: string}>} [names]  see `priceList`
  */
-export function basketSplits(payload) {
+export function basketSplits(payload, names = {}) {
   const windows = priceWindows(payload);
   const base = payload?.index_base_year;
-  const total = payload?.total ? figure(payload.total, windows, base) : null;
+  const total = payload?.total ? figure(payload.total, windows, base, names) : null;
   const byCode = new Map((payload?.aggregates ?? []).map((a) => [a.cp_code, a]));
   const pairs = [];
   for (const left of payload?.aggregates ?? []) {
     const right = byCode.get(left.pair);
     if (!right || pairs.some((p) => p.right.code === left.cp_code)) continue;
-    pairs.push({ left: figure(left, windows, base), right: figure(right, windows, base) });
+    pairs.push({
+      left: figure(left, windows, base, names),
+      right: figure(right, windows, base, names),
+    });
   }
   return { total, pairs };
 }
 
-function figure(row, windows, base) {
+function figure(row, windows, base, names) {
   return {
     code: row.cp_code,
-    name: { bg: row.bg_name, en: row.en_name },
-    ours: Boolean(row.names_ours),
+    ...namesOf(row, names),
     weight: row.weight_pct,
     change: changes(row, windows),
     url: linksOf(row),
@@ -502,26 +549,58 @@ export function priceGroups(rows) {
     .map((r) => ({ code: r.division, id: rowId(r.division) }));
 }
 
+/** The query's word for the whole list, where a division has its code. */
+const WHOLE = "all";
+
 /**
- * The division a `?g=` names, as its code, or null where it names none: an
- * address from an older list, or typed by hand, opens the whole list.
+ * The menu's entry an address opens on: the division a `?g=` names, or null,
+ * the whole list, for `?g=all` and for a fragment that names a row, which can
+ * be any of the 302. Everything else opens on the everyday items.
  *
  * @param {Array<object>} rows
  * @param {string|null} param  the URL's `g`
+ * @param {string} [fragment]  the URL's, without the `#`
+ * @returns {string|null}
  */
-export function startGroup(rows, param) {
+export function startGroup(rows, param, fragment = "") {
   const id = String(param ?? "").toLowerCase();
-  return (id && priceGroups(rows).find((g) => g.id === id)?.code) || null;
+  const division = id && priceGroups(rows).find((g) => g.id === id)?.code;
+  if (division) return division;
+  const row = String(fragment ?? "").toLowerCase();
+  return id === WHOLE || (row && rows.some((r) => r.ids.includes(row))) ? null : EVERYDAY;
 }
 
-/** Whether a row stands in the division chosen; every row does when none is. */
+/** Whether a row stands in the menu's entry; every row does in the whole list. */
 export function inGroup(row, group) {
+  if (group === EVERYDAY) return EVERYDAY_ITEMS.includes(row.code);
   return !group || row.division === group;
 }
 
-/** The query that names a division in the address, or none for the whole list. */
+/** The query that names a menu entry in the address; the everyday items have none. */
 export function groupQuery(group) {
-  return group ? `?g=${rowId(group)}` : "";
+  if (group === EVERYDAY) return "";
+  return `?g=${group ? rowId(group) : WHOLE}`;
+}
+
+/**
+ * The list as the build serves it, which has no menu: the everyday items the
+ * page opens on, then every other row in Eurostat's order. One table and each
+ * row once, because a row's code is its anchor.
+ */
+export function servedParts(rows) {
+  return [
+    { key: "everyday", rows: rows.filter((r) => inGroup(r, EVERYDAY)) },
+    { key: "rest", rows: rows.filter((r) => !inGroup(r, EVERYDAY)) },
+  ];
+}
+
+/**
+ * What 100 € at the start of a window became by its end, or null. A hundred
+ * rather than a shop's sum, so nobody reads it as the price of one thing.
+ */
+export function moneyAfter(row, kind) {
+  const change = row?.change?.[kind];
+  return Number.isFinite(change) ? 100 + change : null;
 }
 
 /**
@@ -550,7 +629,7 @@ export function priceStory(row, windows) {
       window: w,
       from: windows[w].from,
       to: windows[w].to,
-      value: 100 + row.change[w],
+      value: moneyAfter(row, w),
     }));
 
   let history = null;
@@ -604,8 +683,9 @@ export function priceStory(row, windows) {
  * row, so a spreadsheet can redo it. A change of ours carries the digits the
  * page prints, so file and screen never differ in the last one. The weight is
  * `prc_hicp_iw`'s per mille: the payload holds it over ten to three places.
- * Each row names the period its index reads 100 in, because five rows are not
- * on the base the rest are and a column header can name only one.
+ * Each row goes by its official name, the one its code is filed under, and
+ * names the period its index reads 100 in, because five rows are not on the
+ * base the rest are and a column header can name only one.
  *
  * @param {Array<object>} rows  `priceRows` rows, the all-items `figure` among them
  * @param {object} windows  from `priceWindows`
@@ -622,7 +702,7 @@ export function priceSheet(rows, windows, lang) {
     ours: kinds.filter((w) => w !== "y1"),
     rows: rows.map((r) => [
       r.code,
-      r.name[lang],
+      (r.official ?? r.name)[lang],
       Number.isFinite(r.weight) ? Math.round(r.weight * 1000) / 100 : null,
       r.readings?.base ?? null,
       ...at.map((m) => readingAt(r, m)),
@@ -689,9 +769,14 @@ export function skeleton(text, hardSign = "a") {
   return out.replace(/i+/g, "i");
 }
 
-function searchKeys(item, folded) {
+function searchKeys(item, folded, own) {
   const rows = [item, ...folded];
-  const words = rows.flatMap((r) => EVERYDAY_WORDS[r.cp_code] ?? []);
+  // The name on screen is searched too, or a reader types what they can see
+  // and is told that nothing matches.
+  const words = [
+    ...rows.flatMap((r) => EVERYDAY_WORDS[r.cp_code] ?? []),
+    ...(own ? [own.bg, own.en] : []),
+  ];
   const bg = [...rows.map((r) => r.bg_name), ...words].join(" | ");
   const plain = [
     ...rows.flatMap((r) => [r.en_name, r.eurostat_label, r.cp_code, r.cp_code.slice(2)]),

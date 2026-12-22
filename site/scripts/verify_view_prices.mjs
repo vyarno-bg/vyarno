@@ -16,6 +16,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  EVERYDAY,
+  EVERYDAY_ITEMS,
   LIST_FIRST,
   listCut,
   EVERYDAY_WORDS,
@@ -28,6 +30,7 @@ import {
   groupQuery,
   headlineMovers,
   inGroup,
+  moneyAfter,
   priceGroups,
   priceList,
   priceRows,
@@ -38,12 +41,14 @@ import {
   rowMatches,
   rowParts,
   rowUrl,
+  servedParts,
   skeleton,
   sortedRows,
   startGroup,
   startSort,
 } from "../src/lib/view/prices.js";
 import { PRICE_GROUP_NAMES } from "../src/lib/content.js";
+import { PRICE_NAMES } from "../src/lib/price-names.js";
 import { EURO_BASE_YEAR, euroWindow } from "../src/lib/view/basket.js";
 import { rateFor } from "../src/lib/mirror.js";
 import { signed } from "../src/lib/format.js";
@@ -191,11 +196,42 @@ test("a name the list holds twice says which group each sits in, and no two rows
   assert.equal(rows.get("CP0321").within.en, null, "the English names differ");
 
   if (!ITEMS) return;
-  for (const l of ["bg", "en"]) {
-    const reads = priceRows(ITEMS).map((r) => `${r.name[l]} | ${r.within[l]}`);
-    const twice = reads.filter((x, i) => reads.indexOf(x) !== i);
-    assert.deepEqual(twice, [], `${l}: two rows read the same`);
+  // By the names on screen too: shortening two of them can make them one.
+  for (const names of [{}, PRICE_NAMES]) {
+    for (const l of ["bg", "en"]) {
+      const reads = priceRows(ITEMS, names).map((r) => `${r.name[l]} | ${r.within[l]}`);
+      const twice = reads.filter((x, i) => reads.indexOf(x) !== i);
+      assert.deepEqual(twice, [], `${l}: two rows read the same`);
+    }
   }
+});
+
+test("a name of ours stands on a published code, in both languages, beside the official one", () => {
+  if (!ITEMS) return;
+  const published = new Map(
+    [ITEMS.total, ...ITEMS.aggregates, ...ITEMS.items].map((it) => [it.cp_code, it])
+  );
+  for (const [code, name] of Object.entries(PRICE_NAMES)) {
+    const it = published.get(code);
+    assert.ok(it, `${code} is a name for no row`);
+    assert.ok(name.bg?.trim() && name.en?.trim(), `${code} is named in one language`);
+    assert.ok(
+      name.bg !== it.bg_name || name.en !== it.en_name,
+      `${code} is the official name, copied here to go stale`
+    );
+  }
+  const { rows, splits } = priceList({ hicpItems: ITEMS }, PRICE_NAMES);
+  const drawn = [...rows, ...splits.pairs.flatMap((p) => [p.left, p.right])];
+  for (const r of drawn) {
+    const it = published.get(r.code);
+    assert.deepEqual(r.official, { bg: it.bg_name, en: it.en_name }, r.code);
+    assert.deepEqual(r.name, PRICE_NAMES[r.code] ?? r.official, r.code);
+    // The † says the published Bulgarian is a translation, whatever we call it.
+    assert.equal(r.ours, Boolean(it.names_ours), r.code);
+  }
+  // What a reader can see is what they can search for.
+  const water = rows.filter((r) => rowMatches(r, queryTerms("водопровода"))).map((r) => r.code);
+  assert.deepEqual(water, ["CP04411"]);
 });
 
 // ---------------------------------------------------------------------------
@@ -363,21 +399,51 @@ test("the menu offers every division the list has, in Eurostat's order, and noth
   );
 });
 
-test("an address names a division or opens the whole list, in the order each asks for", () => {
+test("an address opens a division, the whole list or the everyday items, each in its order", () => {
   if (!ITEMS) return;
   const rows = priceRows(ITEMS);
   assert.equal(startGroup(rows, "cp07"), "CP07");
   assert.equal(startGroup(rows, "CP07"), "CP07");
-  // A row below a division, a word and nothing all open the whole list.
+  // A row below a division, a word and nothing all open where the page does.
   for (const param of ["cp0722", "cp07221", "transport", "", null, undefined]) {
-    assert.equal(startGroup(rows, param), null, String(param));
+    assert.equal(startGroup(rows, param), EVERYDAY, String(param));
   }
+  // A link to a row may name any of them, so it opens the list that has it; a
+  // link to a section of the page is not one.
+  assert.equal(startGroup(rows, "", "CP07221"), null);
+  assert.equal(startGroup(rows, "", "cp0951"), null, "a folded code names a row too");
+  assert.equal(startGroup(rows, "", "list"), EVERYDAY);
+  assert.equal(startGroup(rows, "cp07", "cp07221"), "CP07");
+  assert.equal(startSort(rows, "", EVERYDAY), "tree");
   assert.equal(startSort(rows, "", "CP07"), "tree");
   assert.equal(startSort(rows, "cp07221", "CP07"), "tree");
   assert.equal(groupQuery("CP07"), "?g=cp07");
-  assert.equal(groupQuery(null), "");
-  for (const g of priceGroups(rows))
-    assert.equal(startGroup(rows, groupQuery(g.code).slice(3)), g.code);
+  assert.equal(groupQuery(EVERYDAY), "", "the page's own address is what it opens on");
+  for (const entry of [EVERYDAY, null, ...priceGroups(rows).map((g) => g.code)])
+    assert.equal(startGroup(rows, groupQuery(entry).slice(3)), entry);
+});
+
+test("the everyday items are one row each, the finest there is, whatever they did", () => {
+  // The page says the choice is not made by what moved. A row the ranking keeps
+  // out, as a group or as too small to lead, would be one that cannot be read
+  // beside the rest.
+  assert.equal(new Set(EVERYDAY_ITEMS).size, EVERYDAY_ITEMS.length);
+  if (!ITEMS) return;
+  const rows = priceRows(ITEMS);
+  const chosen = rows.filter((r) => inGroup(r, EVERYDAY));
+  assert.deepEqual(
+    chosen.map((r) => r.code),
+    [...EVERYDAY_ITEMS],
+    "an item is on no row of its own, or out of Eurostat's order"
+  );
+  for (const r of chosen) assert.equal(r.section, "movers", r.code);
+  // The build serves them first and then the rest, no row twice and none lost.
+  const [first, rest] = servedParts(rows);
+  assert.deepEqual(first.rows, chosen);
+  assert.deepEqual(
+    [...first.rows, ...rest.rows].map((r) => r.code).sort(),
+    rows.map((r) => r.code).sort()
+  );
 });
 
 test("a division keeps its own rows and every row stands in one division", () => {
@@ -438,6 +504,10 @@ test("a change in money is what 100 € became, off the two readings it names", 
   );
   assert.ok(near(story.money[0].value, 105), "126 against 120");
   assert.ok(near(story.money[1].value, 157.5), "126 against 80");
+  // Twelve months is Eurostat's rate, so its money is that rate on a hundred.
+  assert.equal(moneyAfter(rows[0], "y1"), 102);
+  assert.deepEqual(windows.y1, { from: "2025-11", to: "2026-11" });
+  assert.equal(moneyAfter({ change: { long: null } }, "long"), null, "no figure is not 100 €");
   assert.deepEqual(story.inputs, [
     { at: "2020-12", value: 80 },
     { at: "2025-12", value: 120 },
@@ -620,7 +690,7 @@ test("a change in the file is rounded as the page prints it", () => {
 
 test("every published row's file cells redo its changes and are Eurostat's otherwise", () => {
   if (!ITEMS) return;
-  const list = priceList({ hicpItems: ITEMS });
+  const list = priceList({ hicpItems: ITEMS }, PRICE_NAMES);
   const rows = [list.splits.total, ...list.rows];
   const sheet = priceSheet(rows, list.windows, "bg");
   const col = (w) => 4 + sheet.at.length + sheet.windows.indexOf(w);
@@ -628,6 +698,7 @@ test("every published row's file cells redo its changes and are Eurostat's other
   for (const [i, cells] of sheet.rows.entries()) {
     const row = rows[i];
     assert.equal(cells[0], row.code);
+    assert.equal(cells[1], row.official.bg, `${row.code}: the file gives our name for it`);
     assert.equal(Math.round(cells[2] * 100), Math.round(row.weight * 1000), row.code);
     assert.equal(cells[col("y1")], row.change.y1, `${row.code}: twelve months is not Eurostat's`);
     assert.equal(cells[3], row.readings.base, `${row.code}: the file names another base`);
@@ -696,6 +767,8 @@ test("search finds an item typed in Cyrillic, in any of the usual Latin spelling
   assert.deepEqual(find(rows, "Шоколад какао"), ["CP01185"], "every word must match");
   // A short word starts a word: «ток» is electricity, not the middle of oranges.
   for (const q of ["ток", "tok"]) assert.deepEqual(find(rows, q), ["CP04510"], q);
+  const named = find(priceRows(ITEMS, PRICE_NAMES), "ток");
+  assert.deepEqual(named, ["CP04", "CP045", "CP04510"], "the names on screen that say «Ток»");
   assert.ok(find(rows, "енергия").includes("CP04510"), "a long word may sit inside one");
   assert.ok(find(rows, "").length === rows.length, "an empty query hides nothing");
 });

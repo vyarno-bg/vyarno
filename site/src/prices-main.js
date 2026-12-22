@@ -12,6 +12,7 @@
  */
 import "./lib/tokens.css";
 import "./lib/fig-table.css";
+import "./lib/desk.css";
 import "./lib/disclosure.css";
 import "./lib/print.js";
 import { mount } from "svelte";

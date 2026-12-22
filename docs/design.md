@@ -157,7 +157,7 @@ suite skips without a browser and `verify_contrast.mjs` never does.
 ### A scroll box fades at the edge it hides columns behind
 
 Every `overflow-x: auto` box around a table carries `.scroll`, and so does
-`/ceni/`'s row of divisions on a phone. `tokens.css` fades the edge that has
+`/ceni/`'s menu on a phone. `tokens.css` fades the edge that has
 hidden width behind it: the right edge at rest, both in the middle, the left at
 the end, and neither where the table fits. It is there
 and not in `fig-table.css` because the calculator draws two such boxes and does
@@ -428,8 +428,8 @@ reading a word:
 
 | Token           | Where                                                                                                                        |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `--radius-pill` | the bar's words, the tab bar's current mark, the housing row, the two switches, city chips, `/ceni/`'s divisions under 900px |
-| `--radius-tile` | an icon's badge, `/ceni/`'s divisions past 900px                                                  |
+| `--radius-pill` | the bar's words, the tab bar's current mark, the housing row, the two switches, city chips, `/ceni/`'s menu below a desk     |
+| `--radius-tile` | an icon's badge, `/ceni/`'s menu on a desk, a column                                                                         |
 | `--radius-card` | a tool's tile, an open masthead menu                                                                                         |
 
 **The current page is a filled shape and hover is a tint** (`--wash`), so a
@@ -443,7 +443,7 @@ and `verify_render_contrast.mjs` measures the text drawn over them.
 **One set of icons, drawn by hand in `Icon.svelte`**: a 24 grid, a 1.75 stroke
 in `currentColor`, round caps and joins, no fill. One module so every glyph has
 the same weight, and an icon from a second set beside them is the inconsistency
-a reader sees first. `/ceni/`'s thirteen divisions are drawn to the same rules
+a reader sees first. `/ceni/`'s menu is drawn to the same rules
 in `Prices.svelte`, the one page that shows them, and each is an address
 (`?g=cp07`), which is why its menu is round. An icon is never a control's only
 name: every one sits beside its word, or inside a control named in words.

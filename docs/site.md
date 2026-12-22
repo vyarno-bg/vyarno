@@ -251,6 +251,8 @@ site/
         │   └── feed.js       # …and what a feed reader is told about each release
         ├── calculator.svelte.js  # the STATE the components read
         ├── content.js    # BG/EN copy + presets + HOME constants
+        ├── price-names.js  # /ceni/'s plain name for an item, where the
+        │                   # official one needs a statistician
         ├── share-card.js # the PNG a reader sends, drawn on a canvas
         ├── format.js     # how a number or a date is written
         ├── fragment.js   # the section a URL names, kept across the swap
