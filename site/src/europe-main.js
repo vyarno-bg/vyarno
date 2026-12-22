@@ -10,6 +10,7 @@ import "./lib/tokens.css";
 import "./lib/card.css";
 import "./lib/fig-table.css";
 import "./lib/chart.css";
+import "./lib/desk.css";
 import "./lib/print.js";
 import { mount } from "svelte";
 import Europe from "./Europe.svelte";

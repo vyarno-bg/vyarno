@@ -2,15 +2,12 @@
   /**
    * `/evropa/`: Bulgaria among the 27 on six of Eurostat's figures.
    *
-   * One sentence first, the price level and take-home pay as euros against the
-   * EU's hundred, then a tile per figure, and under each tile's anchor every member
-   * ranked with Bulgaria marked and the EU drawn. Every value is a cell of
-   * `eu_compare.json` and every place is ours, which the page says once at
-   * the top and each file says at its head. Which number feeds which figure is
+   * One sentence and its picture first, what costs 100 € in the EU and what a
+   * hundred of take-home pay there is here; then Bulgaria beside one country of
+   * the reader's choosing on all six; then every country ranked, each under a
+   * heading that says where Bulgaria came. Every value is a cell of
+   * `eu_compare.json` and the order is ours. Which number feeds which figure is
    * `view/europe.js`; this decides where it goes and in which words.
-   *
-   * There is one control, the minimum wage's unit, and it only chooses
-   * between two published columns.
    */
   import { onMount } from "svelte";
   import { lang, langHref } from "./lib/stores.js";
@@ -30,11 +27,17 @@
   import {
     EU_AGGREGATE,
     EU_FIGURES,
+    EU_FIRST_ASKED,
     euFigureText,
+    euGeo as geo,
+    euNames as names,
+    euOthers,
     euPeriodText,
+    euSideBySide,
+    euStandingText,
     europeView,
   } from "./lib/view/europe.js";
-  import { euro, httpUrl, integer, number, ordinalDay } from "./lib/format.js";
+  import { euro, httpUrl, integer, number } from "./lib/format.js";
 
   const { payloads = null, servedLang = null } = $props();
 
@@ -57,67 +60,73 @@
   const view = $derived(europeView(data, units));
   const first = $derived(view.first);
 
+  // Nobody is chosen until the reader chooses, and the bars say «Пример» until
+  // then: a comparison drawn over nothing shows no one what it is for.
+  let picked = $state("");
+  const other = $derived(picked || EU_FIRST_ASKED[0]);
+  const besides = $derived(euSideBySide(data.euCompare, other));
+
   /**
-   * What each section is called and what its column holds. The label is the
-   * tile's and the file's; the column is the unit the table's figures are in;
-   * `by` is what first place means, said wherever a place is printed.
+   * How each figure is named: `label` over its bars and in its chart's name,
+   * `file` where a table that leaves the page needs a plainer one, `axis` for
+   * what a ranking's bars are, `col` for the table's unit.
    */
   const FIG = {
     price_level: {
-      h2: { bg: "Колко струват нещата", en: "What things cost" },
       label: COPY.euFigPriceLevel,
+      file: { bg: "Цени спрямо средните за ЕС", en: "Prices against the EU average" },
+      axis: { eur: COPY.euAxisPriceLevel },
       col: { eur: COPY.euColShareEu },
-      by: COPY.euByPriceLevel,
     },
     net_earnings: {
-      h2: { bg: "Заплатата на ръка", en: "Take-home pay" },
       label: COPY.euFigNetEarnings,
+      axis: { eur: COPY.euAxisNetEarnings },
       col: { eur: COPY.euColEurYear },
-      by: COPY.euByNetEarnings,
     },
     minimum_wage: {
-      h2: { bg: "Минималната заплата", en: "The minimum wage" },
       label: COPY.euFigMinimumWage,
+      axis: { eur: COPY.euAxisMinimumWage, pps: COPY.euAxisMinimumPps },
       col: { eur: COPY.euColEurMonth, pps: COPY.euColPpsMonth },
-      by: COPY.euByMinimumWage,
     },
     inflation: {
-      h2: { bg: "Инфлацията", en: "Inflation" },
       label: COPY.euFigInflation,
+      axis: { eur: COPY.euAxisInflation },
       col: { eur: COPY.euColRateYear },
-      by: COPY.euByInflation,
     },
     unemployment: {
-      h2: { bg: "Безработицата", en: "Unemployment" },
       label: COPY.euFigUnemployment,
+      axis: { eur: COPY.euAxisUnemployment },
       col: { eur: COPY.euColLabour },
-      by: COPY.euByUnemployment,
     },
     gdp_per_head: {
-      h2: { bg: "БВП на човек", en: "GDP per head" },
       label: COPY.euFigGdp,
+      axis: { eur: COPY.euAxisGdp },
       col: { eur: COPY.euColShareEu },
-      by: COPY.euByGdp,
     },
   };
+  const named = (key) => FIG[key].file ?? FIG[key].label;
 
-  /** A member by the name the tables give it; the EU's figure is Eurostat's own. */
-  const geo = (code) =>
-    code === EU_AGGREGATE ? COPY.geoEU : (COPY[`geo${code}`] ?? { bg: code, en: code });
-  /** Members named in a sentence, in the reader's alphabet: «А, Б и В». */
-  const names = (codes, l) => {
-    const list = codes.map((c) => geo(c)[l]).sort((a, b) => a.localeCompare(b, l));
-    if (list.length < 2) return list.join("");
-    return `${list.slice(0, -1).join(", ")} ${l === "bg" ? "и" : "and"} ${list.at(-1)}`;
-  };
   const fig = (r, v, l) => euFigureText(r.key, v, l, r.unit);
-  /** «Евростат · tec00120 · 2025 г.», in the language of the half it is in. */
-  const source = (l, ...parts) => [COPY.srcEurostat[l], ...parts].join(" · ");
+  /** What stands at the end of a bar: money for the prices, which are of 100 €. */
+  const barText = (f, row, l) => {
+    if (row.value === null) {
+      if (row.geo === EU_AGGREGATE) return COPY.euNoAverage[l];
+      return (f.excused ? COPY.euNoMinimum : COPY.euNoFigure)[l];
+    }
+    return f.key === "price_level" ? euro(row.value, l) : euFigureText(f.key, row.value, l);
+  };
+  /** «Евростат, 2025 г.»: whose it is and for when. The dataset is in the link. */
+  const source = (period, l) => `${COPY.srcEurostat[l]}, ${euPeriodText(period, l)}`;
   const when = (r, l) => euPeriodText(r.period, l);
-  const place = (r, rank, l) => t(COPY.euPlace, l, { rank: ordinalDay(rank, l), of: r.of });
-  /** Bulgaria's place with what first place is, for a tile, which has no sentence. */
-  const placeBy = (r, l) =>
-    t(COPY.euPlaceBy, l, { place: place(r, r.bg.rank, l), by: FIG[r.key].by[l] });
+
+  /** The page's picture: a hundred in the EU, and what stands for it here. */
+  const HUNDRED = [
+    ["prices", { bg: "Едни и същи неща струват", en: "The same things cost" }],
+    [
+      "pay",
+      { bg: "Човек на средна заплата взима на ръка", en: "A person on average pay takes home" },
+    ],
+  ];
 
   // The box each ranking is drawn in: a hundred units across, one unit a row.
   // The rows are as tall as the text beside them rather than as the box is
@@ -128,7 +137,7 @@
   const barX = (v, scale) => Math.min(xOf(0, scale), xOf(v, scale));
   const barW = (v, scale) => Math.max(0.4, Math.abs(xOf(v, scale) - xOf(0, scale)));
 
-  /** What `lib/readout.js` says on a row: the member, its figure and its place. */
+  /** What `lib/readout.js` says on a row: that country's figure, and Bulgaria's by it. */
   const reads = (r) => ({
     n: r.rows.length,
     kind: "row",
@@ -136,9 +145,11 @@
     hint: t(COPY.euReadoutHint, $lang),
     text: (i) => {
       const row = r.rows[i];
-      return row
-        ? `${geo(row.geo)[$lang]} · ${fig(r, row.value, $lang)} · ${place(r, row.rank, $lang)}`
-        : "";
+      if (!row) return "";
+      const said = `${geo(row.geo)[$lang]} · ${fig(r, row.value, $lang)}`;
+      return row.geo === "BG"
+        ? said
+        : `${said} · ${COPY.geoBG[$lang]}: ${fig(r, r.bg.value, $lang)}`;
     },
   });
 
@@ -155,8 +166,8 @@
         file: `vyarno-eu-${r.anchor}${r.unit === "pps" ? "-pps" : ""}`,
         anchor: r.anchor,
         what: {
-          bg: t(COPY.euFileWhat, "bg", { what: FIG[r.key].label.bg }),
-          en: t(COPY.euFileWhat, "en", { what: FIG[r.key].label.en }),
+          bg: t(COPY.euFileWhat, "bg", { what: named(r.key).bg }),
+          en: t(COPY.euFileWhat, "en", { what: named(r.key).en }),
         },
         period: { bg: when(r, "bg"), en: when(r, "en") },
         read: data.euCompare?.as_of,
@@ -171,6 +182,26 @@
     );
 </script>
 
+<!-- One bar with whose it is before it and its figure after it: the page's
+     picture and the comparison are both rows of these. -->
+{#snippet bar(who, width, said, tone = "")}
+  <li class="bar {tone}">
+    <span class="who">
+      <span class="l-bg">{who.bg}</span>
+      <span class="l-en">{who.en}</span>
+    </span>
+    <span class="rail" aria-hidden="true"><i style="width: {width}%"></i></span>
+    <span class="said" class:mono={/\d/.test(said)}>{said}</span>
+  </li>
+{/snippet}
+
+<!-- A heading on a phone broke «най-ниската» and «22-те» at their hyphens. -->
+{#snippet whole(text)}
+  {#each text.split(" ") as word, i (i)}
+    {i ? " " : ""}{#if word.includes("-")}<span class="nb">{word}</span>{:else}{word}{/if}
+  {/each}
+{/snippet}
+
 <!-- One figure's ranking: the names down the left, the bars, the figures down
      the right, and the EU's figure as a dashed rule across every row. The
      names and figures are HTML beside the box (`chart.css` says why). -->
@@ -178,11 +209,14 @@
   {@const top = r.rows[0]}
   {@const bottom = r.rows.at(-1)}
   <figure class="chart rank">
+    <p class="axis">
+      <span class="l-bg">{FIG[r.key].axis[r.unit].bg}</span>
+      <span class="l-en">{FIG[r.key].axis[r.unit].en}</span>
+    </p>
     <div class="plot ranked" style="--n: {r.rows.length}" use:readout={reads(r)}>
       <ol class="names" aria-hidden="true">
         {#each r.rows as row (row.geo)}
-          <li class:bgrow={row.geo === "BG"}>
-            <span class="rk mono">{row.rank}</span>
+          <li class:bgrow={row.geo === "BG"} class:withrow={row.geo === picked}>
             <span class="l-bg">{geo(row.geo).bg}</span>
             <span class="l-en">{geo(row.geo).en}</span>
           </li>
@@ -194,14 +228,14 @@
         preserveAspectRatio="none"
         role="img"
         aria-label={t(COPY.euChart, $lang, {
-          what: FIG[r.key].label[$lang],
+          what: named(r.key)[$lang],
           when: when(r, $lang),
           of: r.of,
           top: geo(top.geo)[$lang],
           topV: fig(r, top.value, $lang),
           bottom: geo(bottom.geo)[$lang],
           bottomV: fig(r, bottom.value, $lang),
-          place: place(r, r.bg.rank, $lang),
+          place: euStandingText(r, $lang),
           bgV: fig(r, r.bg.value, $lang),
         })}
       >
@@ -210,6 +244,7 @@
           <rect
             class="plot-bar"
             class:bgbar={row.geo === "BG"}
+            class:withbar={row.geo === picked}
             x={barX(row.value, r.scale)}
             y={i + 0.2}
             width={barW(row.value, r.scale)}
@@ -237,184 +272,175 @@
       </svg>
       <ol class="vals mono" aria-hidden="true">
         {#each r.rows as row (row.geo)}
-          <li class:bgrow={row.geo === "BG"}>{fig(r, row.value, $lang)}</li>
+          <li class:bgrow={row.geo === "BG"} class:withrow={row.geo === picked}>
+            {r.unit === "pps" ? integer(row.value, $lang) : fig(r, row.value, $lang)}
+          </li>
         {/each}
       </ol>
     </div>
-    <figcaption>
-      <span class="key bgk">
-        <span class="l-bg">{COPY.geoBG.bg}</span>
-        <span class="l-en">{COPY.geoBG.en}</span>
-      </span>
-      {#if r.eu}
+    {#if r.eu}
+      <figcaption>
         <span class="key euk">
           <span class="l-bg">{COPY.geoEU.bg}: {fig(r, r.eu.value, "bg")}</span>
           <span class="l-en">{COPY.geoEU.en}: {fig(r, r.eu.value, "en")}</span>
         </span>
-      {/if}
-    </figcaption>
+      </figcaption>
+    {/if}
   </figure>
 {/snippet}
 
-<!-- The ranking's numbers as a table a reader opens, the EU placed where its
-     figure falls and given no place; then Eurostat's notes on them. -->
-{#snippet numbers(r)}
-  {@const letters = flagsOf(r)}
-  <details class="numbers">
-    <summary>
-      <span class="l-bg">{t(COPY.euOpenTable, "bg", { n: integer(r.of, "bg") })}</span>
-      <span class="l-en">{t(COPY.euOpenTable, "en", { n: integer(r.of, "en") })}</span>
-    </summary>
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div
-      class="scroll"
-      use:scrollCue
-      role="region"
-      tabindex="0"
-      aria-label={t(COPY.euTbl, $lang, { what: FIG[r.key].label[$lang] })}
-    >
-      <table class="fig-table">
-        <thead>
-          <tr>
-            <th scope="col" class="num">
-              <span class="l-bg">{PLACE.bg}</span>
-              <span class="l-en">{PLACE.en}</span>
-            </th>
-            <th scope="col">
-              <span class="l-bg">{COPY.mktColCountry.bg}</span>
-              <span class="l-en">{COPY.mktColCountry.en}</span>
-            </th>
-            <th scope="col" class="num">
-              <span class="l-bg">{FIG[r.key].col[r.unit].bg}</span>
-              <span class="l-en">{FIG[r.key].col[r.unit].en}</span>
-            </th>
-            {#if letters.length}
-              <th scope="col">
-                <span class="l-bg">{COPY.mktColFlag.bg}</span>
-                <span class="l-en">{COPY.mktColFlag.en}</span>
-              </th>
-            {/if}
-          </tr>
-        </thead>
-        <tbody>
-          {#each r.table as row (row.geo)}
-            <tr class:mark={row.geo === "BG"} class:avg={row.rank === null}>
-              <td class="num mono">{row.rank ?? "—"}</td>
-              <th scope="row">
-                <span class="l-bg">{geo(row.geo).bg}</span>
-                <span class="l-en">{geo(row.geo).en}</span>
-              </th>
-              <td class="num mono">{fig(r, row.value, $lang)}</td>
-              {#if letters.length}<td class="mono">{row.flag ?? ""}</td>{/if}
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
-    {#if letters.length}
-      <p class="cap note">
-        <span class="l-bg">
-          {COPY.mktFlagsLead.bg}
-          {letters.map((f) => FLAG[f].bg).join("; ")}.
-        </span>
-        <span class="l-en">
-          {COPY.mktFlagsLead.en}
-          {letters.map((f) => FLAG[f].en).join("; ")}.
-        </span>
-      </p>
-    {/if}
-  </details>
-{/snippet}
-
-<!-- The sentence a section opens on: Bulgaria's figure, the EU's, and where
-     the figure puts Bulgaria, with what first place means, the members level
-     with it, and why any member is not counted, beside the count it changes.
-     GDP opens on what it is not, the reading a reader would otherwise bring. -->
+<!-- What a heading leaves to say: Bulgaria's figure in words somebody could
+     repeat, the EU's beside it, and why any country is not in the list. GDP
+     opens on what it is, since the abbreviation says nothing. -->
 {#snippet reading(r)}
   {@const v = (l) => fig(r, r.bg.value, l)}
   {@const eu = (l) => (r.eu ? fig(r, r.eu.value, l) : "")}
   {@const law = r.key === "minimum_wage" && r.unit === "eur" ? view.minimumWage : null}
   {@const one = (codes) => codes.length === 1}
+  {@const top = r.rows[0]}
   <p class="reading">
     <span class="l-bg">
       {#if r.key === "price_level"}
-        През {when(r, "bg")} цените в България са <b>{v("bg")}</b> от средните за ЕС: каквото там
-        струва 100&nbsp;€, тук струва около {euro(r.bg.value, "bg")}.
+        {geo(top.geo).bg} е най-скъпа: каквото там струва {euro(top.value, "bg")}, в България струва
+        около <b>{euro(r.bg.value, "bg")}</b>.
       {:else if r.key === "net_earnings"}
-        През {when(r, "bg")} самотен човек без деца на средна заплата взима на ръка
-        <b>{v("bg")}</b> за годината, при {eu("bg")} средно за ЕС.
+        Човек без деца на средна заплата взима в България <b>{v("bg")}</b> на ръка за цяла година.
+        Средно в ЕС са {eu("bg")}.
+      {:else if r.key === "minimum_wage" && r.unit === "pps"}
+        С минималната заплата в България се купува толкова, колкото с <b>
+          {euro(r.bg.value, "bg")}
+        </b>
+        при средните цени в ЕС. Така са сметнати числата за всяка държава.
       {:else if r.key === "minimum_wage"}
-        От {when(r, "bg")} минималната брутна заплата в България е <b>{v("bg")}</b> на месец{r.unit ===
-        "pps"
-          ? ": в СПС една и съща сума купува едно и също във всяка държава"
-          : ""}.
-        {law ? `Евростат я дава в цели евро, а по закона е ${euro(law.law, "bg", 2)}.` : ""}
+        <b>{v("bg")}</b> на месец преди данъка и осигуровките, от {when(r, "bg")}
+        {law ? `По закон е ${euro(law.law, "bg", 2)}, Евростат закръгля.` : ""}
       {:else if r.key === "inflation"}
-        Инфлацията за 12-те месеца до {when(r, "bg")} е <b>{v("bg")}</b> в България, при {eu("bg")}
-        средно за ЕС.
+        За 12 месеца, до {when(r, "bg")}, животът в България поскъпна с <b>{v("bg")}</b>. Средно в
+        ЕС:
+        {eu("bg")}.
       {:else if r.key === "unemployment"}
-        През {when(r, "bg")} без работа са <b>{v("bg")}</b> от хората в България, които работят или
-        търсят работа, при {eu("bg")} средно за ЕС.
+        През {when(r, "bg")} без работа са <b>{v("bg")}</b> от хората, които работят или търсят
+        работа. Средно в ЕС: {eu("bg")}.
       {:else}
-        БВП на човек мери колко произвежда икономиката, а не колко получават хората. През {when(
-          r,
-          "bg"
-        )} в България той е <b>{v("bg")}</b> от средния за ЕС, след като се изравнят цените.
+        Всичко, което страната произвежда за година, разделено на хората в нея, е <b>{v("bg")}</b> от
+        средното за ЕС. Това е БВП на човек и не е заплата.
       {/if}
-      По {FIG[r.key].by.bg} България е на
-      <b>{place(r, r.bg.rank, "bg")}</b>{#if r.ties.length}, заедно с {names(r.ties, "bg")}{/if}.
       {#if r.missing.length}
-        {names(r.missing, "bg")}
-        {one(r.missing) ? "не е в подредбата: няма" : "не са в подредбата: нямат"} число за {when(
-          r,
-          "bg"
-        )}
+        За {names(r.missing, "bg")} още няма число.
       {/if}
       {#if r.excused.length}
         {names(r.excused, "bg")}
-        {one(r.excused) ? "не е в подредбата: няма" : "не са в подредбата: нямат"} минимална заплата за
-        цялата страна, там тя се договаря по отрасли.
+        {one(r.excused) ? "няма" : "нямат"} минимална заплата за цялата страна.
       {/if}
-      {#if r.key === "minimum_wage"}Евростат не изчислява средна минимална заплата за ЕС.{/if}
     </span>
     <span class="l-en">
       {#if r.key === "price_level"}
-        In {when(r, "en")} prices in Bulgaria were <b>{v("en")}</b> of the EU average: what cost
-        €100 there cost about {euro(r.bg.value, "en")} here.
+        {geo(top.geo).en} costs the most: what is {euro(top.value, "en")} there is about
+        <b>{euro(r.bg.value, "en")}</b> in Bulgaria.
       {:else if r.key === "net_earnings"}
-        In {when(r, "en")} a single person without children on the average wage took home
-        <b>{v("en")}</b> for the year, against {eu("en")} for the EU.
+        A person without children on the average wage takes home <b>{v("en")}</b> in Bulgaria for a
+        whole year. The EU average is {eu("en")}.
+      {:else if r.key === "minimum_wage" && r.unit === "pps"}
+        Bulgaria's minimum wage buys as much as <b>{euro(r.bg.value, "en")}</b> would at average EU prices.
+        Every country here is worked out that way.
       {:else if r.key === "minimum_wage"}
-        From {when(r, "en")} the gross minimum wage in Bulgaria is <b>{v("en")}</b> a month{r.unit ===
-        "pps"
-          ? ": in PPS one amount buys the same in every country"
-          : ""}.
-        {law ? `Eurostat give it in whole euro; the law sets ${euro(law.law, "en", 2)}.` : ""}
+        <b>{v("en")}</b> a month before tax and contributions, from {when(r, "en")}.
+        {law ? `The law sets ${euro(law.law, "en", 2)}; Eurostat round it.` : ""}
       {:else if r.key === "inflation"}
-        Inflation over the 12 months to {when(r, "en")} was <b>{v("en")}</b> in Bulgaria, against
-        {eu("en")} for the EU.
+        In the 12 months to {when(r, "en")} prices in Bulgaria rose by <b>{v("en")}</b>. The EU
+        average: {eu("en")}.
       {:else if r.key === "unemployment"}
-        In {when(r, "en")} <b>{v("en")}</b> of the people in Bulgaria who work or are looking for
-        work were out of work, against {eu("en")} for the EU.
+        In {when(r, "en")} <b>{v("en")}</b> of the people working or looking for work were out of
+        work. The EU average: {eu("en")}.
       {:else}
-        GDP per head measures what the economy produces, not what people receive. In {when(r, "en")}
-        Bulgaria's was <b>{v("en")}</b> of the EU average, once prices are evened out.
+        Everything the country produces in a year, divided by the people in it, is <b>{v("en")}</b> of
+        the EU average. That is GDP per head, and it is not pay.
       {/if}
-      Ranked {FIG[r.key].by.en} first, Bulgaria comes
-      <b>{place(r, r.bg.rank, "en")}</b>{#if r.ties.length}, level with {names(r.ties, "en")}{/if}.
       {#if r.missing.length}
-        {names(r.missing, "en")}
-        {one(r.missing) ? "is not ranked: it has" : "are not ranked: they have"} no figure for {when(
-          r,
-          "en"
-        )}.
+        There is no figure yet for {names(r.missing, "en")}.
       {/if}
       {#if r.excused.length}
         {names(r.excused, "en")}
-        {one(r.excused) ? "is not ranked: it has" : "are not ranked: they have"} no national minimum wage,
-        as minimum pay there is agreed sector by sector.
+        {one(r.excused) ? "has" : "have"} no national minimum wage.
       {/if}
-      {#if r.key === "minimum_wage"}Eurostat compute no EU minimum wage.{/if}
+    </span>
+  </p>
+{/snippet}
+
+<!-- The numbers as a table, the EU placed where its figure falls and given no
+     place, then Eurostat's notes on them and the table as a file. -->
+{#snippet numbers(r)}
+  {@const letters = flagsOf(r)}
+  {@const file = fileOf(r)}
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div
+    class="scroll"
+    use:scrollCue
+    role="region"
+    tabindex="0"
+    aria-label={t(COPY.euTbl, $lang, { what: named(r.key)[$lang] })}
+  >
+    <table class="fig-table">
+      <thead>
+        <tr>
+          <th scope="col" class="num">
+            <span class="l-bg">{PLACE.bg}</span>
+            <span class="l-en">{PLACE.en}</span>
+          </th>
+          <th scope="col">
+            <span class="l-bg">{COPY.mktColCountry.bg}</span>
+            <span class="l-en">{COPY.mktColCountry.en}</span>
+          </th>
+          <th scope="col" class="num">
+            <span class="l-bg">{FIG[r.key].col[r.unit].bg}</span>
+            <span class="l-en">{FIG[r.key].col[r.unit].en}</span>
+          </th>
+          {#if letters.length}
+            <th scope="col">
+              <span class="l-bg">{COPY.mktColFlag.bg}</span>
+              <span class="l-en">{COPY.mktColFlag.en}</span>
+            </th>
+          {/if}
+        </tr>
+      </thead>
+      <tbody>
+        {#each r.table as row (row.geo)}
+          <tr class:mark={row.geo === "BG"} class:avg={row.rank === null}>
+            <td class="num mono">{row.rank ?? "—"}</td>
+            <th scope="row">
+              <span class="l-bg">{geo(row.geo).bg}</span>
+              <span class="l-en">{geo(row.geo).en}</span>
+            </th>
+            <td class="num mono">{fig(r, row.value, $lang)}</td>
+            {#if letters.length}<td class="mono">{row.flag ?? ""}</td>{/if}
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
+  <p class="cap note">
+    <a href={httpUrl(r.sourceUrl ?? r.apiUrl)} target="_blank" rel="noopener">
+      <span class="l-bg">{source(r.period, "bg")}</span>
+      <span class="l-en">{source(r.period, "en")}</span>
+    </a>
+    <TakeAway file={file.file} csv={file.csv} cite={file.cite} />
+  </p>
+  <p class="cap note">
+    <span class="l-bg">
+      Подредбата е наша, от най-високото към най-ниското; еднаквите числа делят място. Средното за
+      ЕС го смята Евростат.
+      {#if letters.length}
+        {COPY.mktFlagsLead.bg}
+        {letters.map((f) => FLAG[f].bg).join("; ")}.
+      {/if}
+    </span>
+    <span class="l-en">
+      The order is ours, highest to lowest; equal figures share a place. The EU average is
+      Eurostat's own.
+      {#if letters.length}
+        {COPY.mktFlagsLead.en}
+        {letters.map((f) => FLAG[f].en).join("; ")}.
+      {/if}
     </span>
   </p>
 {/snippet}
@@ -422,274 +448,302 @@
 <SiteHeader page="/evropa/" tagline={COPY.euTagline} />
 
 <main id="main" class="europe wrap">
-  <h1>
-    <span class="l-bg">България в ЕС</span>
-    <span class="l-en">Bulgaria in the EU</span>
-  </h1>
-
-  <!-- The two figures a reader most asks this page for, each from its tile
-       below. A bare share of the EU's says nothing to most readers, so each
-       is said as euros out of the EU's 100 €, the published figure in
-       brackets; each sentence opens on its own period where the two cubes'
-       calendars part. -->
+  <!-- The two figures a reader most asks this page for. A share of the EU's
+       says nothing to most people, so each is money out of 100 €, said once
+       and drawn once; the exact shares and the division that is ours are one
+       tap under it. Each sentence dates itself where the two calendars part. -->
   {#if first.prices && first.pay}
     {@const level = (l) => euFigureText("price_level", first.prices.value, l)}
     {@const share = (l) => `${number(first.pay.value, 1, l)}%`}
     {@const pp = (l) => euPeriodText(first.prices.period, l)}
     {@const wp = (l) => euPeriodText(first.pay.period, l)}
-    <p class="lead">
-      <span class="l-bg">
-        През {pp("bg")} каквото в ЕС струва средно 100&nbsp;€, в България струва около
-        <b>{euro(first.prices.value, "bg")}</b>
-        ({level("bg")}). {first.samePeriod ? "Където" : `През ${wp("bg")}, където`} човек на средна заплата
-        в ЕС взима на ръка 100&nbsp;€, в България взима около
-        <b>{euro(first.pay.value, "bg")}</b>
-        ({share("bg")}).
-      </span>
-      <span class="l-en">
-        In {pp("en")} what cost €100 on average in the EU cost about
-        <b>{euro(first.prices.value, "en")}</b>
-        in Bulgaria ({level("en")}). {first.samePeriod ? "Where" : `In ${wp("en")}, where`} a person on
-        the average wage in the EU took home €100, one in Bulgaria took home about
-        <b>{euro(first.pay.value, "en")}</b>
-        ({share("en")}).
-      </span>
-    </p>
-    <!-- The share is ours, so it is disclosed under the sentence that prints
-         it, with the query that re-runs both of its halves. -->
-    <p class="ours">
-      <span class="l-bg">
-        {number(first.pay.value, 1, "bg")}% е наша сметка: {euro(first.pay.bg, "bg")} на ръка за година
-        в България, разделени на {euro(first.pay.eu, "bg")} за ЕС, двете от една таблица на Евростат.
-        <a href={httpUrl(first.pay.apiUrl)} target="_blank" rel="noopener">провери</a>&nbsp;
-        <a href="/legal/#sources">{COPY.oursMoreK.bg} →</a>
-      </span>
-      <span class="l-en">
-        {number(first.pay.value, 1, "en")}% is our arithmetic: {euro(first.pay.bg, "en")} take-home for
-        the year in Bulgaria, divided by {euro(first.pay.eu, "en")} for the EU, both from one Eurostat
-        table.
-        <a href={httpUrl(first.pay.apiUrl)} target="_blank" rel="noopener">check</a>&nbsp;
-        <a href="{langHref('/legal/', 'en')}#sources">{COPY.oursMoreK.en} →</a>
-      </span>
-    </p>
+    {@const here = { prices: first.prices.value, pay: first.pay.value }}
+    <div class="pair opening">
+      <div>
+        <h1>
+          <span class="l-bg">България в ЕС</span>
+          <span class="l-en">Bulgaria in the EU</span>
+        </h1>
+        <p class="lead">
+          <span class="l-bg">
+            Каквото в ЕС струва средно 100&nbsp;€, в България струва около
+            <b>{euro(first.prices.value, "bg")}</b>. А където човек на средна заплата в ЕС взима на
+            ръка 100&nbsp;€, в България взима около <b>{euro(first.pay.value, "bg")}</b>.
+          </span>
+          <span class="l-en">
+            What costs €100 on average in the EU costs about
+            <b>{euro(first.prices.value, "en")}</b> in Bulgaria. Where a person on the average wage
+            in the EU takes home €100, one in Bulgaria takes home about
+            <b>{euro(first.pay.value, "en")}</b>.
+          </span>
+        </p>
+      </div>
+      <figure class="hundred">
+        {#each HUNDRED as [key, title] (key)}
+          <div>
+            <p class="axis">
+              <span class="l-bg">{title.bg}</span>
+              <span class="l-en">{title.en}</span>
+            </p>
+            <ul class="bars">
+              {@render bar(COPY.euShortEu, 100, euro(100, $lang), "eu")}
+              {@render bar(COPY.geoBG, here[key], euro(here[key], $lang), "bg")}
+            </ul>
+          </div>
+        {/each}
+        <details class="method" id="opening-how">
+          <summary>
+            <span class="l-bg">Точните числа и сметката ({source(first.prices.period, "bg")})</span>
+            <span class="l-en">
+              The exact figures and the sum ({source(first.prices.period, "en")})
+            </span>
+          </summary>
+          <p>
+            <span class="l-bg">
+              Цените в България през {pp("bg")} са {level("bg")} от средните за ЕС; това го смята Евростат.
+              Заплатата е наша сметка: {euro(first.pay.bg, "bg")} на ръка за {wp("bg")} в България, разделени
+              на {euro(first.pay.eu, "bg")} за ЕС, правят {share("bg")}.
+              <a href={httpUrl(first.pay.apiUrl)} target="_blank" rel="noopener">Двете числа</a>
+              са от една таблица на Евростат.
+              <a href="/legal/#sources">{COPY.oursMoreK.bg} →</a>
+            </span>
+            <span class="l-en">
+              Prices in Bulgaria in {pp("en")} were {level("en")} of the EU average; Eurostat work that
+              out. The pay is our arithmetic: {euro(first.pay.bg, "en")} take-home for {wp("en")} in Bulgaria,
+              divided by {euro(first.pay.eu, "en")} for the EU, makes {share("en")}.
+              <a href={httpUrl(first.pay.apiUrl)} target="_blank" rel="noopener">Both figures</a>
+              are from one Eurostat table.
+              <a href="{langHref('/legal/', 'en')}#sources">{COPY.oursMoreK.en} →</a>
+            </span>
+          </p>
+        </details>
+      </figure>
+    </div>
+  {:else}
+    <h1>
+      <span class="l-bg">България в ЕС</span>
+      <span class="l-en">Bulgaria in the EU</span>
+    </h1>
   {/if}
 
   <DataLate {notice} inset />
 
-  <!-- A tile per figure, each the way to its ranking further down. -->
-  <ul class="tiles">
-    {#each first.tiles as r (r.key)}
-      <li>
-        <a class="tile" href="#{r.anchor}">
-          <span class="tl">
-            <span class="l-bg">{FIG[r.key].label.bg}</span>
-            <span class="l-en">{FIG[r.key].label.en}</span>
-          </span>
-          <span class="tv mono">{fig(r, r.bg.value, $lang)}</span>
-          <span class="te">
-            {#if r.eu}
-              <span class="l-bg">{t(COPY.euEuTile, "bg", { v: fig(r, r.eu.value, "bg") })}</span>
-              <span class="l-en">{t(COPY.euEuTile, "en", { v: fig(r, r.eu.value, "en") })}</span>
-            {:else}
-              <span class="l-bg">{COPY.euEuNone.bg}</span>
-              <span class="l-en">{COPY.euEuNone.en}</span>
-            {/if}
-          </span>
-          <span class="tp">
-            <span class="l-bg">{placeBy(r, "bg")}</span>
-            <span class="l-en">{placeBy(r, "en")}</span>
-          </span>
-          <span class="ts mono">
-            <span class="l-bg">{source("bg", when(r, "bg"))}</span>
-            <span class="l-en">{source("en", when(r, "en"))}</span>
-          </span>
-        </a>
-      </li>
-    {/each}
-  </ul>
-  <p class="ours">
-    <span class="l-bg">
-      Местата са наша подредба на числата на Евростат, от най-високото към най-ниското, и две
-      еднакви числа делят място. Средното за ЕС е числото на Евростат за 27-те, а не наше, и не е в
-      подредбата.
-    </span>
-    <span class="l-en">
-      The places are our ordering of Eurostat's figures, highest to lowest, and two equal figures
-      share a place. The EU figure is Eurostat's own for the 27, not ours, and it is not ranked.
-    </span>
-  </p>
-
-  {#each EU_FIGURES as spec (spec.key)}
-    {@const r = view.rankings[spec.key]}
-    {#if r}
-      {@const file = fileOf(r)}
-      <section id={r.anchor}>
+  <!-- Bulgaria, one country the reader picks, and the EU, on all six at once.
+       Each heading is the way to that figure's own ranking below. -->
+  {#if besides.length}
+    <div class="with" id="with">
+      <div class="ask">
         <h2>
-          <span class="l-bg">{FIG[r.key].h2.bg}</span>
-          <span class="l-en">{FIG[r.key].h2.en}</span>
+          <span class="l-bg">{COPY.euWithK.bg}</span>
+          <span class="l-en">{COPY.euWithK.en}</span>
         </h2>
-        {@render reading(r)}
-
-        {#if r.key === "minimum_wage"}
-          <div class="seg unit" role="group" aria-label={t(COPY.euUnitK, $lang)}>
-            {#each [["eur", COPY.euUnitEur], ["pps", COPY.euUnitPps]] as [unit, label] (unit)}
+        <div class="pick">
+          <div class="seg" role="group" aria-label={t(COPY.euWithK, $lang)}>
+            {#each EU_FIRST_ASKED as code (code)}
               <button
                 type="button"
                 class="segbtn"
-                aria-pressed={r.unit === unit}
-                onclick={() => (units = { ...units, minimum_wage: unit })}
+                aria-pressed={picked === code}
+                onclick={() => (picked = code)}
               >
-                {t(label, $lang)}
+                {geo(code)[$lang]}
               </button>
             {/each}
           </div>
+          <span class="any">
+            <select bind:value={picked} aria-label={t(COPY.euWithPick, $lang)}>
+              <option value="">{t(COPY.euWithPick, $lang)}</option>
+              {#each euOthers(data.euCompare, $lang) as code (code)}
+                <option value={code}>{geo(code)[$lang]}</option>
+              {/each}
+            </select>
+          </span>
+        </div>
+        {#if !picked}
+          <p class="eg">
+            <span class="l-bg">{t(COPY.euWithExample, "bg", { name: geo(other).bg })}</span>
+            <span class="l-en">{t(COPY.euWithExample, "en", { name: geo(other).en })}</span>
+          </p>
         {/if}
+      </div>
+      <ul class="tiles">
+        {#each besides as f (f.key)}
+          <li>
+            <a class="tile" href="#{f.anchor}">
+              <span class="l-bg">{FIG[f.key].label.bg}</span>
+              <span class="l-en">{FIG[f.key].label.en}</span>
+            </a>
+            <ul class="bars">
+              {#each f.rows as row (row.geo)}
+                {@render bar(
+                  row.geo === EU_AGGREGATE ? COPY.euShortEu : geo(row.geo),
+                  row.bar,
+                  barText(f, row, $lang),
+                  row.geo === "BG" ? "bg" : row.geo === EU_AGGREGATE ? "eu" : "other"
+                )}
+              {/each}
+            </ul>
+            <p class="ts mono">
+              <span class="l-bg">{source(f.period, "bg")}</span>
+              <span class="l-en">{source(f.period, "en")}</span>
+            </p>
+          </li>
+        {/each}
+      </ul>
+    </div>
+  {/if}
 
-        {@render ranking(r)}
-        <p class="cap">
-          <a href={httpUrl(r.apiUrl)} target="_blank" rel="noopener">
-            <span class="l-bg">{source("bg", r.dataset, when(r, "bg"))}</span>
-            <span class="l-en">{source("en", r.dataset, when(r, "en"))}</span>
-          </a>
-          <TakeAway file={file.file} csv={file.csv} cite={file.cite} />
-          <WhenNext />
-        </p>
-        {@render numbers(r)}
+  <div class="pair ranks">
+    {#each EU_FIGURES as spec (spec.key)}
+      {@const r = view.rankings[spec.key]}
+      {#if r}
+        <section id={r.anchor}>
+          <div class="said-first">
+            <h2>
+              <span class="l-bg">{@render whole(euStandingText(r, "bg"))}</span>
+              <span class="l-en">{@render whole(euStandingText(r, "en"))}</span>
+            </h2>
+            {@render reading(r)}
 
-        <details class="method" id="{r.anchor}-how">
-          <summary>
-            <span class="l-bg">{COPY.euWhatK.bg}</span>
-            <span class="l-en">{COPY.euWhatK.en}</span>
-          </summary>
-          {#if r.key === "price_level"}
-            <p>
-              <span class="l-bg">
-                Ценовото равнище сравнява цената на една и съща кошница от стоки и услуги, които
-                домакинствата купуват, във всяка държава. Това е средно за цялата кошница: някои
-                неща са по-близо до цените в ЕС, други по-далеч. Числото за последната година е
-                оценка, която Евростат преразглежда, когато съберат цените за цялата година.
-              </span>
-              <span class="l-en">
-                The price level compares the price of one basket of the goods and services
-                households buy, country by country. It is an average over the whole basket: some
-                things are closer to EU prices, others further off. The newest year is an estimate
-                Eurostat revise once the whole year's prices are in.
-              </span>
-            </p>
-          {:else if r.key === "net_earnings"}
-            <p>
-              <span class="l-bg">
-                Евростат смята нетната заплата за един образец: самотен човек без деца, който взима
-                средната заплата в своята държава, след данъка и осигуровките, които плаща сам. Това
-                не е средната заплата на НСИ, която е бруто и е за всички работещи, и не е колкото
-                взима едно домакинство. Затова тук числото е друго от това на
-                <a href={langHref("/how/", $lang)}>страницата с числата</a>.
-              </span>
-              <span class="l-en">
-                Eurostat work out take-home pay for one model case: a single person without children
-                who earns their country's average wage, after the tax and contributions they pay
-                themselves. It is not NSI's average wage, which is gross and covers everyone in
-                work, and it is not what a household takes home. That is why the figure here differs
-                from the one on <a href={langHref("/how/", $lang)}>the numbers page</a>.
-              </span>
-            </p>
-            <p>
-              <span class="l-bg">
-                Евростат дава същата заплата и в стандарт на покупателната способност, но там за
-                България излиза по-малко, отколкото в евро, обратното на всяка друга държава с цени
-                под средните. Затова тук е само в евро.
-              </span>
-              <span class="l-en">
-                Eurostat give the same pay in purchasing power standards too, but there Bulgaria's
-                comes out lower than in euro, the opposite of every other member with prices under
-                the average. So it is shown in euro only.
-              </span>
-            </p>
-          {:else if r.key === "minimum_wage"}
-            <p>
-              <span class="l-bg">
-                Евростат дава минималната заплата към 1 януари и към 1 юли, бруто, в цели евро.
-                Стандартът на покупателната способност (СПС) я превръща по това колко струва
-                кошницата на домакинствата във всяка държава, така че 1 СПС купува едно и също
-                навсякъде; тези числа са изчислени (e).
-              </span>
-              <span class="l-en">
-                Eurostat give the minimum wage as at 1 January and 1 July, gross, in whole euro. The
-                purchasing power standard (PPS) converts it by what the household basket costs in
-                each country, so 1 PPS buys the same everywhere; those figures are worked out (e).
-              </span>
-            </p>
-            {#if view.minimumWage}
-              <p>
-                <span class="l-bg">
-                  По закона минималната заплата от {euPeriodText(r.period, "bg")} е {euro(
-                    view.minimumWage.law,
-                    "bg",
-                    2
-                  )}, а Евростат я дава като {euro(view.minimumWage.eurostat, "bg")}.
-                  <a href={langHref("/salary/", $lang)}>Колко остава на ръка от нея</a>
-                </span>
-                <span class="l-en">
-                  By law the minimum wage from {euPeriodText(r.period, "en")} is {euro(
-                    view.minimumWage.law,
-                    "en",
-                    2
-                  )}, and Eurostat give it as {euro(view.minimumWage.eurostat, "en")}.
-                  <a href={langHref("/salary/", $lang)}>What it leaves take-home</a>
-                </span>
-              </p>
+            {#if r.key === "minimum_wage"}
+              <div class="seg unit" role="group" aria-label={t(COPY.euUnitK, $lang)}>
+                {#each [["eur", COPY.euUnitEur], ["pps", COPY.euUnitPps]] as [unit, label] (unit)}
+                  <button
+                    type="button"
+                    class="segbtn"
+                    aria-pressed={r.unit === unit}
+                    onclick={() => (units = { ...units, minimum_wage: unit })}
+                  >
+                    {t(label, $lang)}
+                  </button>
+                {/each}
+              </div>
             {/if}
-          {:else if r.key === "inflation"}
-            <p>
-              <span class="l-bg">
-                Колко са се променили цените спрямо същия месец година по-рано, по общите правила на
-                ЕС (хармонизиран индекс на потребителските цени): същата таблица на Евростат, от
-                която тръгва калкулаторът и която е на
-                <a href="{langHref('/how/', $lang)}#inflation">страницата с числата</a>. Когато там
-                вече има бърза предварителна оценка за следващия месец, тук остава последният месец,
-                за който има число и за ЕС.
-              </span>
-              <span class="l-en">
-                How much prices changed against the same month a year earlier, by the EU's common
-                rules (the harmonised index of consumer prices): the Eurostat table the calculator
-                starts from and <a href="{langHref('/how/', $lang)}#inflation">the numbers page</a>
-                shows. When there is already a quick early estimate for the next month there, this stays
-                on the latest month with a figure for the EU too.
-              </span>
+          </div>
+
+          <div class="listed">
+            <details class="all">
+              <summary>
+                <span class="l-bg">{t(COPY.euOpenAll, "bg", { n: integer(r.of, "bg") })}</span>
+                <span class="l-en">{t(COPY.euOpenAll, "en", { n: integer(r.of, "en") })}</span>
+              </summary>
+              {@render ranking(r)}
+            </details>
+
+            <p class="cap">
+              <a href={httpUrl(r.apiUrl)} target="_blank" rel="noopener">
+                <span class="l-bg">{source(r.period, "bg")}</span>
+                <span class="l-en">{source(r.period, "en")}</span>
+              </a>
+              <WhenNext />
             </p>
-          {:else if r.key === "unemployment"}
-            <p>
-              <span class="l-bg">
-                Безработните като дял от работната сила: всички на 15 до 74 години, които работят
-                или търсят работа. Сезонните колебания от месец на месец са извадени. Серията е
-                същата като на <a href="{langHref('/how/', $lang)}#work">страницата с числата</a>,
-                но тук е последният месец, за който Евростат има число и за България, и за ЕС, така
-                че там може да има по-нов месец.
-              </span>
-              <span class="l-en">
-                The unemployed as a share of the labour force: everyone aged 15 to 74 who works or
-                is looking for work. The seasonal swings from month to month are taken out. The
-                series is the one on <a href="{langHref('/how/', $lang)}#work">the numbers page</a>,
-                but this is the latest month Eurostat have a figure for both Bulgaria and the EU, so
-                the series there may have a newer month.
-              </span>
-            </p>
-          {:else}
-            <p>
-              <span class="l-bg">
-                Брутният вътрешен продукт на човек, в стандарт на покупателната способност, така че
-                разликите в цените не се броят. Средното за ЕС е 100.
-              </span>
-              <span class="l-en">
-                Gross domestic product per head, in purchasing power standards, so differences in
-                prices are taken out. The EU average is 100.
-              </span>
-            </p>
-          {/if}
-        </details>
-      </section>
-    {/if}
-  {/each}
+
+            <details class="method" id="{r.anchor}-how">
+              <summary>
+                <span class="l-bg">{COPY.euWhatK.bg}</span>
+                <span class="l-en">{COPY.euWhatK.en}</span>
+              </summary>
+              {#if r.key === "price_level"}
+                <p>
+                  <span class="l-bg">
+                    Една и съща кошница от стоки и услуги, оценена във всяка държава. Това е средно
+                    за цялата кошница: някои неща са по-близо до цените в ЕС, други по-далеч.
+                    Последната година е оценка, която Евростат преразглежда, когато съберат всички
+                    цени.
+                  </span>
+                  <span class="l-en">
+                    One and the same basket of goods and services, priced in every country. It is an
+                    average over the whole basket: some things are closer to EU prices, others
+                    further off. The newest year is an estimate Eurostat revise once every price is
+                    in.
+                  </span>
+                </p>
+              {:else if r.key === "net_earnings"}
+                <p>
+                  <span class="l-bg">
+                    Образецът е сам човек без деца на средната заплата в своята държава, след данъка
+                    и осигуровките, които плаща. Затова числото е друго от средната заплата на НСИ
+                    на
+                    <a href="{langHref('/how/', $lang)}#pay">страницата с числата</a>. Евростат го
+                    дава и според цените, но там за България излиза по-малко, отколкото в евро,
+                    обратното на всяка друга държава с ниски цени, затова тук е само в евро.
+                  </span>
+                  <span class="l-en">
+                    The model is a single person without children on their country's average wage,
+                    after the tax and contributions they pay. That is why it differs from NSI's
+                    average wage on
+                    <a href="{langHref('/how/', $lang)}#pay">the numbers page</a>. Eurostat also
+                    give it adjusted for prices, but there Bulgaria's comes out lower than in euro,
+                    the opposite of every other country with low prices, so it is shown in euro
+                    only.
+                  </span>
+                </p>
+              {:else if r.key === "minimum_wage"}
+                <p>
+                  <span class="l-bg">
+                    Заплатата е бруто, към 1 януари или 1 юли, в цели евро. „Според цените“ е
+                    стандартът на покупателната способност (СПС): 1 СПС купува едно и също във всяка
+                    държава, колкото 1&nbsp;€ при средните цени в ЕС. Евростат не смята средна
+                    минимална заплата за ЕС. <a href={langHref("/salary/", $lang)}>
+                      Колко остава на ръка от минималната
+                    </a>
+                  </span>
+                  <span class="l-en">
+                    Pay is gross, as at 1 January or 1 July, in whole euro. “By prices there” is the
+                    purchasing power standard (PPS): 1 PPS buys the same in every country, as much
+                    as €1 at average EU prices. Eurostat work out no EU average.
+                    <a href={langHref("/salary/", $lang)}>What the minimum wage leaves take-home</a>
+                  </span>
+                </p>
+              {:else if r.key === "inflation"}
+                <p>
+                  <span class="l-bg">
+                    Цените спрямо същия месец година по-рано, мерени по еднакви правила в целия ЕС.
+                    Това е числото, с което смята калкулаторът и което е на
+                    <a href="{langHref('/how/', $lang)}#inflation">страницата с числата</a>; там
+                    понякога има бърза оценка за по-нов месец, за който ЕС още няма число.
+                  </span>
+                  <span class="l-en">
+                    Prices against the same month a year earlier, measured by the same rules across
+                    the EU. It is the figure the calculator uses and
+                    <a href="{langHref('/how/', $lang)}#inflation">the numbers page</a> shows; that page
+                    sometimes has a quick estimate for a newer month the EU has no figure for yet.
+                  </span>
+                </p>
+              {:else if r.key === "unemployment"}
+                <p>
+                  <span class="l-bg">
+                    Хората на 15 до 74 години, които търсят работа, като дял от всички, които
+                    работят или търсят. Сезонните скокове са извадени.
+                    <a href="{langHref('/how/', $lang)}#work">Страницата с числата</a> може да има по-нов
+                    месец: тук е последният, за който има число и за ЕС.
+                  </span>
+                  <span class="l-en">
+                    People aged 15 to 74 who are looking for work, as a share of everyone working or
+                    looking. The seasonal swings are taken out.
+                    <a href="{langHref('/how/', $lang)}#work">The numbers page</a> may have a newer month:
+                    this is the latest with an EU figure too.
+                  </span>
+                </p>
+              {:else}
+                <p>
+                  <span class="l-bg">
+                    Брутният вътрешен продукт за годината, разделен на броя на хората и преизчислен
+                    така, че разликите в цените между държавите да не се броят.
+                  </span>
+                  <span class="l-en">
+                    Gross domestic product for the year, divided by the number of people and
+                    adjusted so that price differences between countries do not count.
+                  </span>
+                </p>
+              {/if}
+              {@render numbers(r)}
+            </details>
+          </div>
+        </section>
+      {/if}
+    {/each}
+  </div>
 
   <nav class="onward" aria-label={t(COPY.euOnwardK, $lang)}>
     <p>
@@ -720,7 +774,6 @@
 <style>
   main.europe {
     padding-block: 30px 10px;
-    max-width: var(--col-box);
     /* The skip link's target, clear of the stuck masthead (`How.svelte`). */
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
@@ -736,60 +789,173 @@
     font-size: var(--fs-h2);
     line-height: 1.2;
     letter-spacing: -0.012em;
-    margin: 0 0 10px;
+    margin: 0;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  p {
+    margin: 10px 0 0;
+    max-width: var(--measure);
+    font-size: var(--fs-lead);
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+
+  /* The opening. The sentence is the one people repeat, so it is set as a
+     heading would be and its two answers are the only bold in it. */
+  .lead {
+    margin-top: 14px;
+    font-family: var(--serif);
+    font-size: var(--fs-h3);
+    line-height: 1.45;
     color: var(--ink);
   }
-  section {
-    margin-top: 38px;
+  .lead b {
+    font-weight: 600;
+    color: var(--real-ink);
+    white-space: nowrap;
+  }
+  .hundred {
+    margin: 22px 0 0;
+    display: grid;
+    gap: 18px;
+  }
+  .hundred .bars {
+    --thick: 1.5rem;
+  }
+  .hundred .said {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+  }
+
+  .axis {
+    margin: 0;
+    font-size: var(--fs-meta);
+    line-height: 1.35;
+    color: var(--ink-2);
+  }
+
+  /* A row: whose, the bar, the figure. It wraps rather than running off a
+     narrow screen at a raised font size. */
+  .bars {
+    --thick: 0.75rem;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 5px;
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 10px;
+  }
+  .who {
+    flex: 0 0 5.6rem;
+    font-size: var(--fs-small);
+    color: var(--ink-2);
+  }
+  .rail {
+    flex: 1 1 4rem;
+    height: var(--thick);
+  }
+  .rail i {
+    display: block;
+    height: 100%;
+    background: var(--muted);
+  }
+  .said {
+    flex: 0 0 auto;
+    min-width: 4.6rem;
+    text-align: right;
+    font-size: var(--fs-small);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .bar.bg .who,
+  .bar.bg .said {
+    font-weight: 600;
+    color: var(--real-ink);
+  }
+  .bar.bg .rail i {
+    background: var(--real);
+  }
+  .bar.other .rail i {
+    background: var(--series-2);
+  }
+
+  /* The comparison. */
+  .with {
+    margin-top: 34px;
     padding-top: 20px;
     border-top: 1px solid var(--line);
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
-  p {
-    margin: 12px 0 0;
-    max-width: var(--measure);
+  .pick {
+    margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .pick .seg {
+    flex-wrap: wrap;
+  }
+  .any select {
+    min-height: 36px;
+    max-width: 100%;
+    padding: 0 10px;
+    font: inherit;
     font-size: var(--fs-lead);
-    line-height: 1.62;
-    color: var(--ink-2);
-  }
-  .lead {
     color: var(--ink);
+    background: var(--paper-2);
+    border: 1px solid var(--control-line);
+    border-radius: var(--radius);
   }
-  /* No `nowrap`: «27-мо място от 27» at 200% text is wider than a 320px
-     phone, and every figure already holds its unit with a no-break space. */
-  .lead b,
-  .reading b {
-    font-weight: 600;
+  @media (pointer: coarse) {
+    .any select {
+      min-height: 46px;
+    }
   }
-  /* The sentence a section opens on, `/how/`'s mark for it. */
-  .reading {
-    margin-top: 4px;
-    padding-left: 12px;
-    border-left: 2px solid var(--real);
-    color: var(--ink);
-  }
-  /* A figure of ours, disclosed under it in the accent `/how/` uses for it. */
-  .ours {
-    margin-top: 10px;
-    padding-left: 10px;
-    border-left: 2px solid var(--erode);
+  .eg {
     font-size: var(--fs-meta);
   }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(17rem, 30%)), 1fr));
+    gap: 22px 3rem;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tile {
+    display: inline-block;
+    font-weight: 600;
+    font-size: var(--fs-body);
+    line-height: 1.35;
+    color: var(--ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--real-soft);
+  }
+  .tile:hover {
+    color: var(--real-ink);
+    border-bottom-color: var(--real);
+  }
+  .ts,
   .cap {
     margin-top: 6px;
     max-width: none;
     font-family: var(--mono);
     font-size: var(--fs-micro);
+    line-height: 1.55;
     color: var(--muted);
   }
   .cap.note {
     max-width: var(--measure);
     font-family: inherit;
-    font-size: var(--fs-meta);
-    line-height: 1.55;
+    font-size: var(--fs-small);
   }
   .cap a,
-  .ours a,
   .method a,
   .onward a {
     color: var(--real-ink);
@@ -797,76 +963,75 @@
     border-bottom: 1px solid var(--real-soft);
   }
   .cap a:hover,
-  .ours a:hover,
   .method a:hover,
   .onward a:hover {
     border-bottom-color: var(--real);
   }
 
-  /* The six tiles: two across on a phone, three at the page's width, so six
-     fill their rows. A third of the row is the floor that stops a fourth;
-     9.5rem the one that drops to one across at 200% text. Each is a link to
-     its ranking, so the whole tile is the target. */
-  .tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(9.5rem, 28%)), 1fr));
-    gap: 14px 18px;
-    margin: 18px 0 0;
-    padding: 0;
-    list-style: none;
+  /* The six rankings, two abreast on a desk. A pair shares its rows, so two
+     headings of different lengths still start their bars level. */
+  section {
+    margin-top: 34px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
-  .tiles li {
-    display: flex;
+  @media screen and (min-width: 64em) {
+    .lead {
+      font-size: var(--fs-h2);
+      line-height: 1.4;
+    }
+    .hundred {
+      margin-top: 4px;
+    }
+    .ask {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 28px;
+    }
+    .pick,
+    .eg {
+      margin-top: 0;
+    }
+    section {
+      display: grid;
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+    }
   }
-  .tile {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    border-top: 2px solid var(--ink);
-    padding-top: 10px;
+  /* A box of its own rather than `nowrap`: at 200% text on a small phone the
+     word is wider than the page, and then its hyphen is where it should break. */
+  .nb {
+    display: inline-block;
+  }
+  .reading {
+    margin-top: 6px;
+  }
+  .reading b {
+    font-weight: 600;
     color: var(--ink);
-    text-decoration: none;
   }
-  .tile:hover .tl {
-    color: var(--real-ink);
-  }
-  .tl {
-    font-size: var(--fs-meta);
-    line-height: 1.35;
-    color: var(--ink-2);
-  }
-  .tv {
-    margin-top: 6px;
-    font-size: var(--fs-figure);
-    font-weight: 600;
-    letter-spacing: -0.025em;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-  }
-  .te,
-  .tp {
-    margin-top: 6px;
-    font-size: var(--fs-small);
-    color: var(--ink-2);
-  }
-  .tp {
-    margin-top: 2px;
-    color: var(--real-ink);
-    font-weight: 600;
-  }
-  /* Pinned to the foot, so the captions line up across a row. */
-  .ts {
-    margin-top: auto;
-    padding-top: 8px;
-    font-size: var(--fs-micro);
-    color: var(--muted);
+  .unit {
+    margin-top: 12px;
   }
 
-  /* The minimum wage's unit, the page's one control: `/salary/`'s month or
-     year pair (`card.css`), since both decide what every figure under it is in. */
-  .unit {
-    margin-top: 14px;
+  /* A phone opens a ranking when it is asked for one; a desk has the room and
+     draws all six. Print does the same (`print.css`). */
+  .listed {
+    margin-top: 10px;
+    min-width: 0;
+  }
+  @supports selector(::details-content) {
+    @media screen and (min-width: 64em) {
+      .all > summary {
+        display: none;
+      }
+      .all::details-content {
+        content-visibility: visible;
+        block-size: auto;
+      }
+    }
   }
 
   /* A ranking: names, box, figures, one row each, the row as tall as its
@@ -874,9 +1039,10 @@
      read a bar in; the readout and the table carry them then. */
   .rank {
     container-type: inline-size;
-    --row: 1.5rem;
+    --row: 1.25rem;
   }
   .plot.ranked {
+    margin-top: 8px;
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
   .rank svg.pane {
@@ -906,17 +1072,15 @@
     font-size: var(--fs-fine);
     text-align: right;
   }
-  .rk {
-    display: inline-block;
-    min-width: 2ch;
-    margin-right: 6px;
-    font-size: var(--fs-micro);
-    color: var(--muted);
-  }
   .names li.bgrow,
   .vals li.bgrow {
     font-weight: 600;
     color: var(--real-ink);
+  }
+  .names li.withrow,
+  .vals li.withrow {
+    font-weight: 600;
+    color: var(--ink);
   }
   @container (max-width: 18rem) {
     .plot.ranked {
@@ -932,6 +1096,9 @@
   .bgbar {
     fill: var(--real);
   }
+  .withbar {
+    fill: var(--series-2);
+  }
   .plot-band {
     fill: var(--real-soft);
   }
@@ -944,58 +1111,53 @@
   .plot-eu {
     stroke-dasharray: 4 3;
   }
-  .key::before {
+  .euk::before {
     content: "";
     display: inline-block;
     margin-right: 5px;
     vertical-align: -1px;
-  }
-  .bgk::before {
-    width: 14px;
-    height: 9px;
-    background: var(--real);
-  }
-  .euk::before {
     width: 0;
     height: 11px;
     border-left: 1px dashed var(--ink);
   }
 
-  /* A figure's numbers and its method, one kind of toggle, as on `/how/`. */
-  .numbers {
-    margin-top: 8px;
-  }
-  .numbers .scroll {
+  .method .scroll {
     max-height: 22rem;
     overflow-y: auto;
-    margin-top: 6px;
+    margin-top: 12px;
+  }
+  /* Paper has the ranking with every figure beside its bar. */
+  @media print {
+    .method .scroll {
+      display: none;
+    }
   }
   .method {
-    margin-top: 10px;
+    margin-top: 6px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
-  .numbers > summary,
-  .method > summary {
-    font-family: var(--mono);
-    font-size: var(--fs-small);
+  summary {
+    font-size: var(--fs-meta);
     color: var(--real-ink);
     cursor: pointer;
     padding: 2px 0;
     width: fit-content;
   }
-  .numbers > summary:hover,
-  .method > summary:hover {
+  .all > summary {
+    font-weight: 600;
+    font-size: var(--fs-body);
+  }
+  summary:hover {
     color: var(--ink);
   }
   @media (pointer: coarse) {
-    .numbers > summary,
-    .method > summary {
+    summary {
       min-height: 44px;
       padding: 12px 0;
       box-sizing: border-box;
     }
   }
-  .method > p {
+  .method > p:not(.cap) {
     font-size: var(--fs-meta);
     line-height: 1.6;
   }

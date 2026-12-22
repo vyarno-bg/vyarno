@@ -4,26 +4,30 @@
  *
  * Which cell feeds which figure, and the place it earns, is `view/europe.js`
  * (`verify_view_europe.mjs`). These hold what only the page can get wrong: it
- * prints the payload's figures and places, a phone shows the sentence and the
- * first tiles before the tab bar, every ranking names all its members and reads
- * by pointer and key, each file is the table beside it, and the one control
- * moves the column, the readout, the sentence and the file together.
+ * prints the payload's figures and places, a phone shows the sentence and its
+ * picture before the tab bar, the country a reader picks reaches every bar, a
+ * desk draws the rankings a phone folds, each names all its members and reads
+ * by pointer and key, each file is the table beside it, and the minimum wage's
+ * unit moves the column, the readout, the sentence and the file together.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { COPY, needsBuild, servedText, shipped, t } from "./render-dist.mjs";
+import { COPY, needsBuild, servedText, shipped } from "./render-dist.mjs";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { chartsRead, filesOffered } from "./render-figures.mjs";
 import { published } from "./published-payload.mjs";
 import {
   EU_FIGURES,
+  EU_FIRST_ASKED,
   euFigureText,
   euPeriodText,
   euRanking,
+  euSideBySide,
+  euStandingText,
   europeFirstScreen,
   minimumWageAgainstLaw,
 } from "../src/lib/view/europe.js";
-import { euro, number, ordinalDay } from "../src/lib/format.js";
+import { euro, number } from "../src/lib/format.js";
 
 test.after(shutdown);
 
@@ -32,24 +36,16 @@ const noData = skip || (!EU && "no eu_compare.json");
 const PHONE = { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true };
 const routeOf = (lang) => (lang === "en" ? "/en/evropa/" : "/evropa/");
 
-const placeText = (r, lang) =>
-  t(COPY.euPlace, lang, { rank: ordinalDay(r.bg.rank, lang), of: r.of });
-/**
- * What first place is, per figure. A place with no direction is the misreading
- * this page invites: «2-ро място» on inflation reads as a medal, «27-мо» on
- * prices as a loss, and both are the dearest-first order.
- */
-const BY = {
-  price_level: COPY.euByPriceLevel,
-  net_earnings: COPY.euByNetEarnings,
-  minimum_wage: COPY.euByMinimumWage,
-  inflation: COPY.euByInflation,
-  unemployment: COPY.euByUnemployment,
-  gdp_per_head: COPY.euByGdp,
-};
-const placeByText = (r, lang) =>
-  t(COPY.euPlaceBy, lang, { place: placeText(r, lang), by: BY[r.key][lang] });
 const geoName = (code, lang) => COPY[`geo${code}`][lang];
+
+/** What a bar in the comparison ends on: the prices are money out of 100 €. */
+const barText = (f, row, lang) =>
+  f.key === "price_level" ? euro(row.value, lang) : euFigureText(f.key, row.value, lang);
+/** A phone folds each ranking and every page folds its table; both are read open. */
+const openAll = (page) =>
+  page.evaluate(() => {
+    for (const d of document.querySelectorAll("main details")) d.open = true;
+  });
 
 /** One space for any run of them, no-break ones included, as `words` leaves it. */
 const flat = (text) => text.replace(/\s+/g, " ");
@@ -78,51 +74,65 @@ test(
       const html = await servedText(...(lang === "en" ? ["en"] : []), "evropa", "index.html");
       const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
       const lead = words(/<p class="lead[^"]*">([\s\S]*?)<\/p>/.exec(main)?.[1] ?? "");
+      const opening = words(main.slice(0, main.indexOf('id="with"')));
+      for (const said of [euro(first.prices.value, lang), euro(first.pay.value, lang)]) {
+        assert.ok(lead.includes(flat(said)), `${routeOf(lang)} opens on «${lead}», no ${said}`);
+      }
+      // The sentence rounds, so the published figure, the division that is
+      // ours and the year each is for are in the same block as it.
       for (const said of [
         euFigureText("price_level", first.prices.value, lang),
         `${number(first.pay.value, 1, lang)}%`,
+        euro(first.pay.bg, lang),
+        euro(first.pay.eu, lang),
         euPeriodText(first.prices.period, lang),
+        euPeriodText(first.pay.period, lang),
       ]) {
-        assert.ok(lead.includes(flat(said)), `${routeOf(lang)} opens on «${lead}», no ${said}`);
+        assert.ok(opening.includes(flat(said)), `${routeOf(lang)}: the opening never says ${said}`);
       }
 
       const tiles = [
-        ...main.matchAll(/<a class="tile[^"]*" href="#([^"]+)"[^>]*>([\s\S]*?)<\/a>/g),
+        ...main.matchAll(
+          /<a class="tile[^"]*" href="#([^"]+)"[^>]*>[\s\S]*?(?=<a class="tile|<section)/g
+        ),
       ];
       assert.deepEqual(
         tiles.map((m) => m[1]),
         EU_FIGURES.map((spec) => spec.anchor),
-        `${routeOf(lang)}: the tiles are not one per figure, in order`
+        `${routeOf(lang)}: the comparison is not one per figure, in order`
       );
+      const example = EU_FIRST_ASKED[0];
+      assert.ok(
+        words(main).includes(COPY.euWithExample[lang].replace("{name}", geoName(example, lang))),
+        `${routeOf(lang)} draws ${example} without saying it is an example`
+      );
+      const besides = euSideBySide(eu, example);
       for (const [i, spec] of EU_FIGURES.entries()) {
         const r = euRanking(eu, spec.key);
-        const tile = words(tiles[i][2]);
-        for (const said of [euFigureText(spec.key, r.bg.value, lang), placeByText(r, lang)]) {
-          assert.ok(
-            tile.includes(flat(said)),
-            `${routeOf(lang)}: the ${spec.key} tile lacks ${said}`
-          );
+        const tile = words(tiles[i][0]);
+        for (const row of besides[i].rows.filter((at) => at.value !== null)) {
+          const said = barText(besides[i], row, lang);
+          assert.ok(tile.includes(flat(said)), `${routeOf(lang)}: ${spec.key} lacks ${said}`);
         }
         const at = main.indexOf(`<section id="${spec.anchor}"`);
         assert.ok(at > 0, `${routeOf(lang)} draws no #${spec.anchor}`);
         const section = main.slice(at, main.indexOf("</section>", at));
         const text = words(section);
-        assert.ok(
-          text.includes(flat(placeText(r, lang))),
-          `#${spec.anchor} does not say its place`
-        );
-        assert.ok(
-          text.includes(flat(BY[spec.key][lang])),
-          `#${spec.anchor} says its place without saying what first place is`
-        );
-        // The place is «of N» over the members with a figure, and the ones
-        // without are named rather than counted.
-        for (const code of [...r.missing, ...r.ties]) {
+        // The heading is the place in words, from its nearer end: «27-мо място
+        // по най-високи цени» made a reader turn the list over to learn that
+        // prices here are the lowest.
+        const h2 = words(/<h2[^>]*>([\s\S]*?)<\/h2>/.exec(section)[1]).trim();
+        assert.equal(h2, flat(euStandingText(r, lang)), `#${spec.anchor} is headed otherwise`);
+        // The ones without a figure are named rather than counted.
+        for (const code of [...r.missing, ...r.excused]) {
           assert.ok(
             text.includes(flat(geoName(code, lang))),
             `#${spec.anchor} never names ${code}`
           );
         }
+        // Eurostat's code for a table is for the link and the file, not a line
+        // a reader has to read past.
+        assert.ok(!text.includes(eu[spec.key].dataset), `#${spec.anchor} prints a dataset code`);
         assert.equal(
           (section.match(/<rect class="plot-bar\b/g) ?? []).length,
           r.of,
@@ -169,7 +179,7 @@ test(
 );
 
 test(
-  "on a phone the heading, the sentence and the first two tiles are above the tab bar",
+  "on a phone the heading, the sentence and its picture are above the tab bar",
   { skip: noData },
   async () => {
     for (const lang of ["bg", "en"]) {
@@ -182,13 +192,14 @@ test(
               ends: [
                 ["the heading", bottom(document.querySelector("main.europe h1"))],
                 ["the sentence", bottom(document.querySelector("main.europe .lead"))],
-                ...[...document.querySelectorAll("main.europe .tiles .tile")]
-                  .slice(0, 2)
-                  .map((el, i) => [`tile ${i + 1}`, bottom(el)]),
+                ...[...document.querySelectorAll("main.europe .hundred .bar")].map((el, i) => [
+                  `bar ${i + 1}`,
+                  bottom(el),
+                ]),
               ],
             };
           });
-          assert.equal(at.ends.length, 4);
+          assert.equal(at.ends.length, 6);
           for (const [what, y] of at.ends) {
             assert.ok(
               y <= at.bar,
@@ -206,6 +217,100 @@ test(
 );
 
 test(
+  "the country a reader picks is the one drawn beside Bulgaria on all six, and in every ranking",
+  { skip: noData },
+  async () => {
+    for (const lang of ["bg", "en"]) {
+      await withApp(async (page, errors) => {
+        const drawn = (code) => {
+          const want = euSideBySide(EU, code);
+          return page
+            .waitForFunction(
+              (names) => {
+                const rows = [...document.querySelectorAll("main.europe .tiles .bar.other .who")];
+                return rows.length > 0 && rows.every((el) => names.includes(el.innerText.trim()));
+              },
+              [geoName(code, lang)],
+              { timeout: 2000 }
+            )
+            .then(async () => {
+              const said = await page
+                .locator("main.europe .tiles .bar.other .said")
+                .evaluateAll((els) => els.map((el) => el.textContent.trim()));
+              assert.deepEqual(
+                said.map(flat),
+                want.map((f) => {
+                  const row = f.rows[1];
+                  if (row.value !== null) return flat(barText(f, row, lang));
+                  return COPY[f.excused ? "euNoMinimum" : "euNoFigure"][lang];
+                }),
+                `${code}: the figures drawn are another country's`
+              );
+            });
+        };
+        const eg = page.locator("main.europe .eg");
+        const marked = page.locator("main.europe .withbar");
+        await drawn(EU_FIRST_ASKED[0]);
+        assert.equal(await eg.count(), 1, "the example is not said to be one");
+        assert.equal(await marked.count(), 0, "a country nobody picked is marked in the rankings");
+
+        await page.locator(".pick .segbtn").nth(2).click();
+        await drawn(EU_FIRST_ASKED[2]);
+        assert.equal(await eg.count(), 0, "a country a reader picked is still called an example");
+        assert.equal(await marked.count(), EU_FIGURES.length);
+
+        // Austria has no minimum wage, and the menu reaches it.
+        await page.selectOption(".pick select", "AT");
+        await drawn("AT");
+        assert.equal(await marked.count(), EU_FIGURES.length - 1);
+        assert.equal(
+          await page.locator('.pick .segbtn[aria-pressed="true"]').count(),
+          0,
+          "a shortcut stays pressed over a country from the menu"
+        );
+        assert.deepEqual(errors, [], errors.join(" | "));
+      }, routeOf(lang));
+    }
+  }
+);
+
+test(
+  "a desk draws the six rankings two abreast and a phone folds them",
+  { skip: noData },
+  async () => {
+    // Folded in the markup and opened by the stylesheet, so a rule that stopped
+    // matching would leave a desk with a heading over nothing and no way in.
+    for (const [viewport, want] of [
+      [
+        { width: 1440, height: 900 },
+        { shown: 6, columns: 2, ways: 0 },
+      ],
+      [
+        { width: 390, height: 844 },
+        { shown: 0, columns: 1, ways: 6 },
+      ],
+    ]) {
+      await withApp(
+        async (page) => {
+          const seen = await page.evaluate(() => {
+            const visible = (el) => el.checkVisibility({ contentVisibilityAuto: true });
+            const all = [...document.querySelectorAll("main.europe details.all")];
+            return {
+              shown: all.filter((d) => visible(d.querySelector(".plot"))).length,
+              columns: new Set(all.map((d) => Math.round(d.getBoundingClientRect().left))).size,
+              ways: all.filter((d) => visible(d.querySelector("summary"))).length,
+            };
+          });
+          assert.deepEqual(seen, want, `at ${viewport.width}px`);
+        },
+        "/evropa/",
+        { viewport }
+      );
+    }
+  }
+);
+
+test(
   "every ranking names each member in the reader's language, whole, a row each",
   { skip: noData },
   async () => {
@@ -214,11 +319,12 @@ test(
     for (const lang of ["bg", "en"]) {
       await withApp(
         async (page, errors) => {
+          await openAll(page);
           for (const spec of EU_FIGURES) {
             const r = euRanking(EU, spec.key);
             const rows = await page.locator(`#${spec.anchor} ol.names li`).evaluateAll((lis) =>
               lis.map((li) => {
-                const name = [...li.querySelectorAll(":scope > span:not(.rk)")].find(
+                const name = [...li.querySelectorAll(":scope > span")].find(
                   (s) => s.getClientRects().length
                 );
                 const box = li.getBoundingClientRect();
@@ -266,6 +372,7 @@ test(
     for (const width of [360, 1280]) {
       await withApp(
         async (page, errors) => {
+          await openAll(page);
           await chartsRead(page, { main: "main.europe", width, charts: EU_FIGURES.length });
           // A ranking is read down its rows, and the row a reader came for is
           // Bulgaria's, wherever it falls.
@@ -296,6 +403,7 @@ test(
 test("each ranking's file is Eurostat's table beside it", { skip: noData }, async () => {
   for (const lang of ["bg", "en"]) {
     await withApp(async (page, errors) => {
+      await openAll(page);
       const anchors = await filesOffered(page, {
         main: "main.europe",
         route: "/evropa/",
@@ -323,7 +431,7 @@ test(
         const law = against ? euro(against.law, lang, 2) : null;
         // `textContent`: a head drawn in capitals is innerText in capitals.
         const head = () => section.locator("table thead").textContent();
-        await section.locator("details.numbers").evaluate((d) => (d.open = true));
+        await openAll(page);
         assert.ok((await head()).includes(COPY.euColEurMonth[lang]));
         if (law) {
           const said = await section.locator(".reading").innerText();
@@ -335,8 +443,11 @@ test(
         assert.equal(await pressed.getAttribute("aria-pressed"), "true");
         assert.ok((await head()).includes(COPY.euColPpsMonth[lang]), "the column stayed euro");
         const reading = await section.locator(".reading").innerText();
+        // One PPS buys what a euro does at the EU's average prices, so the
+        // sentence says it in euro and the table in Eurostat's own unit.
         const bg = euFigureText("minimum_wage", pps.bg.value, lang, "pps");
-        assert.ok(reading.includes(bg), `the sentence does not say ${bg}`);
+        const buys = euro(pps.bg.value, lang);
+        assert.ok(flat(reading).includes(flat(buys)), `the sentence does not say ${buys}`);
         if (law) assert.ok(!reading.includes(law), "the sentence sets the law's euro by PPS");
         assert.equal(
           await section.locator("ol.vals li").count(),
@@ -372,9 +483,7 @@ test(
       await withApp(
         async (page, errors) => {
           await page.addStyleTag({ content: "html { font-size: 200% }" });
-          await page.evaluate(() => {
-            for (const d of document.querySelectorAll("main details")) d.open = true;
-          });
+          await openAll(page);
           await page.waitForTimeout(300);
           const out = await page.evaluate(() => ({
             wide: document.documentElement.scrollWidth,
