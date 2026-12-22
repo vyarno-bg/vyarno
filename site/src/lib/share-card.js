@@ -349,6 +349,41 @@ function drawBar(ctx, palette, { label, value, fraction, labelY, trackY, fill })
 }
 
 /**
+ * The wordmark and the domain, at the head of a card.
+ *
+ * At the proportions of the 22×22 mark in `SiteHeader.svelte`: the short
+ * muted bar, the tall accented one, and the rule joining their feet. **The rule
+ * is part of the mark**: `favicon.svg` and the bitmaps
+ * `scripts/make_og_image.py` draws all carry it, and this is the copy that
+ * travels furthest from the site, into chats where nothing else identifies it.
+ * Two loose bars are a different mark.
+ *
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Record<string,string>} palette  `readPalette()`
+ * @param {{domain: string, pad: number, baseline: number}} at
+ */
+export function drawWordmark(ctx, palette, { domain, pad, baseline }) {
+  const s = 34 / 22;
+  const top = baseline - 34;
+  const markX = (x) => pad + (x - 2) * s;
+  ctx.fillStyle = palette.muted;
+  ctx.fillRect(markX(2), top + 6 * s, 4 * s, 14 * s);
+  ctx.fillStyle = palette.real;
+  ctx.fillRect(markX(16), top + 2 * s, 4 * s, 18 * s);
+  ctx.strokeStyle = palette.real;
+  ctx.lineWidth = 1.5 * s;
+  ctx.beginPath();
+  ctx.moveTo(markX(6), top + 19.25 * s);
+  ctx.lineTo(markX(16), top + 19.25 * s);
+  ctx.stroke();
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = palette.ink;
+  ctx.font = `600 30px ${palette.mono}`;
+  ctx.fillText(domain, pad + 24 * s, baseline);
+}
+
+/**
  * Draw the card. The canvas is left at its natural export size.
  *
  * The caller sizes the element and awaits `document.fonts.ready` first — a
@@ -375,30 +410,7 @@ export function drawShareCard(canvas, { share, copy, lang = "bg", palette }) {
   ctx.fillRect(0, 0, SHARE_CARD.width, SHARE_CARD.height);
   ctx.textBaseline = "alphabetic";
 
-  // The wordmark at the proportions of the 22×22 mark in
-  // `SiteHeader.svelte`: the short muted bar, the tall accented one, and
-  // the rule joining their feet. **The rule is part of the mark**: `favicon.svg`,
-  // `SiteHeader.svelte` and the bitmaps `scripts/make_og_image.py` draws all
-  // carry it, and this is the copy that travels furthest from the site, into
-  // chats where nothing else identifies it. Two loose bars are a different mark.
-  const s = 34 / 22;
-  const top = Y.headerBaseline - 34;
-  const markX = (x) => PAD + (x - 2) * s;
-  ctx.fillStyle = palette.muted;
-  ctx.fillRect(markX(2), top + 6 * s, 4 * s, 14 * s);
-  ctx.fillStyle = palette.real;
-  ctx.fillRect(markX(16), top + 2 * s, 4 * s, 18 * s);
-  ctx.strokeStyle = palette.real;
-  ctx.lineWidth = 1.5 * s;
-  ctx.beginPath();
-  ctx.moveTo(markX(6), top + 19.25 * s);
-  ctx.lineTo(markX(16), top + 19.25 * s);
-  ctx.stroke();
-
-  ctx.textAlign = "left";
-  ctx.fillStyle = palette.ink;
-  ctx.font = `600 30px ${palette.mono}`;
-  ctx.fillText(share.domain, PAD + 24 * s, Y.headerBaseline);
+  drawWordmark(ctx, palette, { domain: share.domain, pad: PAD, baseline: Y.headerBaseline });
 
   ctx.textAlign = "right";
   ctx.fillStyle = palette.muted;

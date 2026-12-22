@@ -261,6 +261,7 @@ export const COPY = {
   // Bulgarian: it is what the contract calls it, and "credit" is what a card has.
   navCalc: { bg: "Калкулатор", en: "Calculator" },
   navPrices: { bg: "Цени", en: "Prices" },
+  navOldMoney: { bg: "Тогава и сега", en: "Then and now" },
   navSalary: { bg: "Заплата", en: "Salary" },
   navBenefits: { bg: "Обезщетения", en: "Benefits" },
   // Both the masthead's entry and the group's heading: the pages under it
@@ -290,6 +291,10 @@ export const COPY = {
   // a page prints this one string.
   navCalcAsks: { bg: "Колко поскъпна животът ми?", en: "How much dearer has my life got?" },
   navPricesAsks: { bg: "Кое поскъпна най-много?", en: "What went up the most?" },
+  navOldMoneyAsks: {
+    bg: "Колко са днес парите от едно време?",
+    en: "What is money from years ago worth today?",
+  },
   navSalaryAsks: { bg: "Колко ще взема на ръка?", en: "How much will I take home?" },
   navBenefitsAsks: {
     bg: "Колко ще взема в болничен или майчинство?",
@@ -339,6 +344,10 @@ export const COPY = {
   },
   // How to read the unit goes with the figure, or 63,2% is a share of
   // something the reader has to guess.
+  navFigOldMoney: {
+    bg: "са днес {sum} € от края на {y} г.",
+    en: "is what €{sum} from the end of {y} is today",
+  },
   navFigEurope: {
     bg: "цените у нас, ако в ЕС средно са 100%",
     en: "prices here, if the EU average is 100%",
@@ -5282,15 +5291,85 @@ export const COPY = {
   euOnwardK: { bg: "Още за числата", en: "More on the numbers" },
 
   // --- /inflacia/: a sum from an earlier year ------------------------------
+  omTagline: { bg: "старите пари днес", en: "what past money is worth" },
+  omSumK: { bg: "Сума", en: "Amount" },
+  omYearK: { bg: "От коя година", en: "From which year" },
+  omYear: { bg: "{y} г.", en: "{y}" },
+  // A reader remembers the figure in leva and types it in euro.
+  omLeva: { bg: "{v} лв. тогава", en: "{v} leva back then" },
+  omEg: { bg: "Пример със {sum} €.", en: "An example with €{sum}." },
+  omEgYours: { bg: "Впиши своята сума", en: "Enter your own amount" },
+  // «Каквото струваше» rather than «купуваха колкото»: the verb agrees with
+  // «каквото» whatever sum is typed, and no preposition stands before the sum.
+  omThen: {
+    bg: "Каквото струваше {sum} € в края на {y} г., днес струва",
+    en: "What cost €{sum} at the end of {y} now costs",
+  },
+  omBack: {
+    bg: "А каквото днес струва {sum} €, тогава струваше {v}",
+    en: "And what costs €{sum} today cost {v} then",
+  },
+  omLevaIn: { bg: "{v} лв.", en: "{v} leva" },
+  omUp: {
+    bg: "Оттогава цените са се вдигнали с общо {p}%.",
+    en: "Prices have risen by {p}% in all since then.",
+  },
+  omDown: {
+    bg: "Оттогава цените са паднали с общо {p}%.",
+    en: "Prices have fallen by {p}% in all since then.",
+  },
+  omWhen: {
+    bg: "Сравняваме цените от декември {y} г. с тези от {m}, последния месец с данни.",
+    en: "We compare prices in December {y} with those in {m}, the latest month with data.",
+  },
+  omPathK: {
+    bg: "Колко днешни пари са {sum} € от всяка година",
+    en: "What €{sum} from each year is in today's money",
+  },
+  omPathHint: { bg: "Натисни година, за да я избереш.", en: "Tap a year to choose it." },
+  omPathAt: { bg: "{y} г.: {v}", en: "{y}: {v}" },
+  omTableK: { bg: "Всички години в таблица", en: "Every year in a table" },
+  omTableYear: { bg: "Година", en: "Year" },
+  omTableNow: { bg: "{sum} € тогава са днес", en: "€{sum} then is today" },
+  omTableThen: { bg: "{sum} € днес са тогава", en: "€{sum} today was then" },
+  omBesideK: { bg: "{y} г. и сега", en: "{y} and now" },
+  omPayK: { bg: "Средна заплата на месец", en: "Average pay a month" },
+  omPaySub: { bg: "преди данъци и осигуровки", en: "before tax and contributions" },
+  omHomeK: { bg: "Квадратен метър жилище", en: "A square metre of home" },
+  omHomeCity: { bg: "Град", en: "City" },
+  omHomeSub: { bg: "по обяви", en: "at asking prices" },
+  omBreadK: { bg: "Хляб и зърнени храни", en: "Bread and cereals" },
+  omFuelK: { bg: "Гориво за колата", en: "Car fuel" },
+  // The euro is a measure and never a price: nobody publishes what a loaf cost.
+  omPerEuro: { bg: "каквото струваше {v}", en: "what used to cost {v}" },
+  omThenK: { bg: "тогава", en: "then" },
+  omNowK: { bg: "сега", en: "now" },
+  omYearAverage: { bg: "средно за {y} г.", en: "the {y} average" },
   omSay: {
     bg: "Каквото струваше {sum} € в края на {y} г., през {m} струва {now} €.",
     en: "What cost €{sum} at the end of {y} cost €{now} in {m}.",
   },
   // Gross and asking are said inside the sentence: it is read without the page.
   omMetres: {
-    bg: "През {y} г. една средна брутна заплата стигаше за {then} кв. м жилище {where} по цените в обявите, сега за {now} кв. м.",
-    en: "In {y} one month's average gross pay bought {then} sq m of home {where} at asking prices; now it buys {now} sq m.",
+    bg: "През {y} г. една средна брутна заплата стигаше за {then} кв.\u00a0м жилище {where} по цените в обявите, сега за {now} кв.\u00a0м.",
+    en: "In {y} one month's average gross pay bought {then} sq\u00a0m of home {where} at asking prices; now it buys {now} sq\u00a0m.",
   },
+  omShareK: { bg: "Прати го на някого", en: "Send it to someone" },
+  omShareNote: {
+    bg: "Сумата, която пишеш, не влиза нито в картинката, нито в текста.",
+    en: "The amount you type goes into neither the picture nor the text.",
+  },
+  omCardKicker: {
+    bg: "Каквото струваше {sum} € в края на {y} г.",
+    en: "What cost €{sum} at the end of {y}",
+  },
+  omCardNow: { bg: "струва днес", en: "is what it costs today" },
+  omCardAlt: {
+    bg: "Картинка: каквото струваше {sum} € в края на {y} г., днес струва {now} €. По данни на Евростат.",
+    en: "Picture: what cost €{sum} at the end of {y} costs €{now} today. From Eurostat data.",
+  },
+  omCardSource: { bg: "Евростат, цени до {m}", en: "Eurostat, prices to {m}" },
+  omHowK: { bg: "Как е сметнато", en: "How it is worked out" },
 };
 
 /**

@@ -14,7 +14,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { COPY } from "../src/lib/content.js";
 import {
   ROUND_SUM,
   metresLine,
@@ -245,18 +244,18 @@ test("what is sent is the round sum's, whatever the reader typed", () => {
 test("the message carries both ends of the pay line, or not the line", () => {
   const share = oldMoneyShare(HEADLINE, 2005);
   const remembered = rememberedFor(PAYLOADS, 2005, "burgas");
-  const said = oldMoneyMessage({ share, remembered, copy: COPY, lang: "bg" });
+  const said = oldMoneyMessage({ share, remembered, lang: "bg" });
   assert.match(said, /2005 г\./);
   assert.match(said, /200\u00a0€/);
-  assert.match(said, /0,50 кв\. м жилище в Бургас/);
-  assert.match(said, /0,60 кв\. м/);
+  assert.match(said, /0,50 кв\.\u00a0м жилище в Бургас/);
+  assert.match(said, /0,60 кв\.\u00a0м/);
   assert.ok(said.endsWith("https://vyarno.bg/inflacia/#2005"), said);
   assert.doesNotMatch(said, /[{}]/);
 
   const bare = { ...remembered, metres: null };
-  assert.equal(metresLine({ remembered: bare, year: 2005, copy: COPY, lang: "bg" }), "");
-  const short = oldMoneyMessage({ share, remembered: bare, copy: COPY, lang: "en" });
-  assert.doesNotMatch(short, /sq m/);
+  assert.equal(metresLine({ remembered: bare, year: 2005, lang: "bg" }), "");
+  const short = oldMoneyMessage({ share, remembered: bare, lang: "en" });
+  assert.doesNotMatch(short, /sq\u00a0m/);
   assert.ok(short.endsWith("https://vyarno.bg/en/inflacia/#2005"), short);
 });
 

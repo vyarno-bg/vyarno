@@ -54,6 +54,16 @@ export const TOOLS = Object.freeze(
       asks: COPY.navPricesAsks,
     },
     {
+      id: "oldmoney",
+      group: "money",
+      href: "/inflacia/",
+      icon: "past",
+      label: COPY.navOldMoney,
+      asks: COPY.navOldMoneyAsks,
+      // For the reason «Обезщетения» gives below.
+      under: "prices",
+    },
+    {
       id: "salary",
       group: "money",
       href: "/salary/",

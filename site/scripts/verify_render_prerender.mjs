@@ -765,6 +765,13 @@ test(
         ],
       ],
       [
+        "oldmoney",
+        [
+          ["inflacia", "index.html"],
+          ["en", "inflacia", "index.html"],
+        ],
+      ],
+      [
         "directory",
         [
           ["vsichko", "index.html"],

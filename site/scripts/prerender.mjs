@@ -251,6 +251,15 @@ export const PRERENDERED = Object.freeze(
       ],
     },
     {
+      name: "oldmoney",
+      source: "src/OldMoney.svelte",
+      loads: "oldmoney",
+      pages: [
+        ["inflacia", "index.html"],
+        ["en", "inflacia", "index.html"],
+      ],
+    },
+    {
       name: "legal",
       source: "src/Legal.svelte",
       loads: null,

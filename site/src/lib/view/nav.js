@@ -35,6 +35,7 @@ import {
   percentSigned,
   periodLong,
   periodMonths,
+  yearText,
 } from "../format.js";
 import { payloadStatus } from "./freshness.js";
 import { marketHeadlinePrice } from "./market.js";
@@ -45,6 +46,7 @@ import { minimumWageNet } from "./salary.js";
 import { SOFIA_CITY_CODE } from "./region.js";
 import { DEAL_EXAMPLE_PRICE, dealExample } from "./deal.js";
 import { euFigureText, euPeriodText } from "./europe.js";
+import { ROUND_SUM, oldMoney, oldMoneyYears, openingYear } from "./oldmoney.js";
 
 export { DEAL_EXAMPLE_PRICE };
 
@@ -109,6 +111,19 @@ function pricesFigure(headline) {
     value: both((lang) => percentSigned(since.value, 1, lang)),
     what: COPY.navFigPrices,
     source: source(COPY.navWhoEurostat, (lang) => periodLong(since.to, lang)),
+  };
+}
+
+/** The round sum `/inflacia/` opens on, from the year it opens on. */
+function oldMoneyFigure(headline) {
+  const answer = oldMoney(headline, ROUND_SUM, openingYear(oldMoneyYears(headline)));
+  if (!answer) return null;
+  return {
+    value: both((lang) => euro(answer.now, lang)),
+    what: both((lang) =>
+      t(COPY.navFigOldMoney, lang, { sum: ROUND_SUM, y: yearText(answer.year) })
+    ),
+    source: source(COPY.navWhoEurostat, (lang) => periodLong(answer.month, lang)),
   };
 }
 
@@ -221,6 +236,7 @@ export function toolFigures(payloads, today = "") {
   return {
     calc: calcFigure(read("hicpHeadline")),
     prices: pricesFigure(read("hicpHeadline")),
+    oldmoney: oldMoneyFigure(read("hicpHeadline")),
     salary: salaryFigure(read("payroll"), today),
     market: marketFigure(read("nsiHousing")),
     cities: citiesFigure(read("cityPrice")),

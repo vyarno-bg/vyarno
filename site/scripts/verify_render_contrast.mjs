@@ -305,6 +305,7 @@ async function sweep(collect) {
   await sweepCredit((where, probe) => collect(where, probe, { audited: 100, controls: 10 }));
   await sweepPrices((where, probe) => collect(where, probe, { audited: 100, controls: 6 }));
   await sweepEurope((where, probe) => collect(where, probe, { audited: 100, controls: 12 }));
+  await sweepOldMoney((where, probe) => collect(where, probe, { audited: 100, controls: 6 }));
 }
 
 /**
@@ -610,6 +611,27 @@ async function sweepEurope(collect) {
       { reducedMotion: "reduce" }
     );
   }
+}
+
+/** `/inflacia/` with a sum typed and both disclosures open: the marked table row
+ * and the chart's chosen year are the two inks no other page draws. */
+async function sweepOldMoney(collect) {
+  await withApp(
+    async (page, errors) => {
+      const settled = () => page.waitForFunction(ON_THE_CLOCK_SETTLED);
+      await page.locator("#omSum").fill("300");
+      await page.evaluate(OPEN_DETAILS);
+      await settled();
+      for (const inDark of [false, true]) {
+        collect(`inflacia ${inDark ? "dark" : "light"}`, await page.evaluate(AUDIT));
+        await page.locator("header.site .controls button").first().click();
+        await settled();
+      }
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/inflacia/",
+    { reducedMotion: "reduce" }
+  );
 }
 
 async function sweepHome(collect) {

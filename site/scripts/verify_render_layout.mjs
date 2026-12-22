@@ -80,6 +80,7 @@ const BAR_ROUTES = [
   "/naem-ili-pokupka/",
   "/ceni/",
   "/evropa/",
+  "/inflacia/",
   "/legal/",
   "/support/",
   "/vsichko/",
@@ -97,6 +98,7 @@ const BAR_ROUTES = [
   "/en/naem-ili-pokupka/",
   "/en/ceni/",
   "/en/evropa/",
+  "/en/inflacia/",
   "/en/legal/",
   "/en/support/",
   "/en/vsichko/",
@@ -266,6 +268,7 @@ for (const path of [
   "/naem-ili-pokupka/",
   "/ceni/",
   "/evropa/",
+  "/inflacia/",
   "/kalendar/",
   "/posetiteli/",
 ]) {
@@ -342,6 +345,7 @@ const CONTENT_ROUTES = [
   "/naem-ili-pokupka/",
   "/ceni/",
   "/evropa/",
+  "/inflacia/",
   "/kalendar/",
 ];
 
@@ -726,7 +730,8 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
   // `/sdelka/` is measured with a buyer's receipt and then a seller's,
   // `/credit/` with a loan, a reader's own rate, a pay and a price typed, and
   // `/ceni/`'s list and split table as they open and then with a search typed,
-  // `/evropa/` with every ranking's table open, `/kalendar/` with both lists.
+  // `/evropa/` with every ranking's table open, `/inflacia/` with a long sum,
+  // `/kalendar/` with both lists.
   for (const [route, text] of [
     ["/", 100],
     ["/en/", 100],
@@ -744,6 +749,8 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
     ["/en/ceni/", 200],
     ["/evropa/", 200],
     ["/en/evropa/", 200],
+    ["/inflacia/", 200],
+    ["/en/inflacia/", 200],
     ["/kalendar/", 200],
     ["/en/kalendar/", 200],
   ]) {
@@ -752,6 +759,7 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
     const prices = route.includes("ceni");
     const loan = route.includes("credit");
     const europe = route.includes("evropa");
+    const past = route.includes("inflacia");
     const calendar = route.includes("kalendar");
     const benefits = route.includes("obezshteteniya");
     await withApp(
@@ -769,7 +777,7 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
           const out = await page.evaluate(() => {
             const escaped = [];
             for (const card of document.querySelectorAll(
-              ".m-card, main.salary > section, main.prices > *, main.europe > *, main.cal > *, main.benefits > *"
+              ".m-card, main.salary > section, main.prices > *, main.europe > *, main.old > *, main.cal > *, main.benefits > *"
             )) {
               const edge = card.getBoundingClientRect();
               for (const el of card.querySelectorAll("*")) {
@@ -817,6 +825,8 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
           await page.locator("#dealBuyCommission").fill("2");
         } else if (loan) {
           await fillLoan(page);
+        } else if (past) {
+          await page.locator("#omSum").fill("150000");
         } else if (benefits) {
           await page.locator("#benPay").fill("5850");
         } else if (!prices && !europe && !calendar) await page.locator("#salPay").fill("5850");
@@ -1312,6 +1322,7 @@ test("every keyboard stop draws the site's own focus ring, in both themes", { sk
     "/naem-ili-pokupka/",
     "/ceni/",
     "/evropa/",
+    "/inflacia/",
     "/kalendar/",
     "/posetiteli/",
   ]) {

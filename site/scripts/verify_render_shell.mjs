@@ -1143,6 +1143,7 @@ test("the language control navigates, and the path survives it", { skip }, async
     ["/naem-ili-pokupka/", "/en/naem-ili-pokupka/"],
     ["/ceni/", "/en/ceni/"],
     ["/evropa/", "/en/evropa/"],
+    ["/inflacia/", "/en/inflacia/"],
     ["/market/varna/", "/en/market/varna/"],
     ["/vsichko/", "/en/vsichko/"],
     ["/kalendar/", "/en/kalendar/"],
@@ -1526,6 +1527,7 @@ test(
       "/en/naem-ili-pokupka/",
       "/en/ceni/",
       "/en/evropa/",
+      "/en/inflacia/",
       "/en/kalendar/",
     ]) {
       await withApp(async (page, errors) => {
@@ -1544,6 +1546,7 @@ for (const [route, id, context = {}] of [
   ["/en/salary/", "averages"],
   ["/en/ceni/", "cp07"],
   ["/en/evropa/", "unemployment"],
+  ["/en/inflacia/", "how"],
   // On a phone, where its second list is far enough down to be lost: a desk
   // has the two side by side at the top.
   ["/en/kalendar/", "cal-latest", { viewport: { width: 390, height: 844 } }],
@@ -1625,6 +1628,7 @@ const SKIP_LINK_PAGES = [
   "/naem-ili-pokupka/",
   "/ceni/",
   "/evropa/",
+  "/inflacia/",
   "/legal/",
   "/support/",
   "/vsichko/",
@@ -1799,6 +1803,7 @@ test(
       "/naem-ili-pokupka/",
       "/ceni/",
       "/evropa/",
+      "/inflacia/",
       "/legal/",
       "/support/",
       "/vsichko/",
@@ -1908,6 +1913,7 @@ test("a chart says in words every figure it draws", { skip }, async () => {
     "/naem-ili-pokupka/",
     "/ceni/",
     "/evropa/",
+    "/inflacia/",
   ]) {
     for (const prefix of ["", "/en"]) {
       await withApp(async (page, errors) => {
@@ -1997,6 +2003,7 @@ test("nothing a page draws sits outside a landmark", { skip }, async () => {
     "/naem-ili-pokupka/",
     "/ceni/",
     "/evropa/",
+    "/inflacia/",
     "/legal/",
     "/support/",
     "/vsichko/",
@@ -2044,6 +2051,7 @@ test("a link the mounted page shows stays in the page's language", { skip }, asy
     "/naem-ili-pokupka/",
     "/ceni/",
     "/evropa/",
+    "/inflacia/",
     "/legal/",
     "/support/",
     "/vsichko/",
@@ -2141,6 +2149,7 @@ test("no page prints a double stop or fuses two sentences", { skip }, async () =
     "/naem-ili-pokupka/",
     "/ceni/",
     "/evropa/",
+    "/inflacia/",
     "/legal/",
     "/support/",
     "/vsichko/",
@@ -2249,6 +2258,7 @@ test("a page asks for each of its payloads once, from its head", { skip }, async
     "/naem-ili-pokupka/",
     "/ceni/",
     "/evropa/",
+    "/inflacia/",
     "/vsichko/",
   ]) {
     const asked = [];

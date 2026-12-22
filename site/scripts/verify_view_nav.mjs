@@ -30,7 +30,7 @@ const HEADLINE = {
   headline_rate_pct: 6.0,
   ref_period: "2026-11",
   is_flash: false,
-  index_by_year: { 2024: 138.99, 2025: 143.83 },
+  index_by_year: { 2005: 73.2, 2024: 138.99, 2025: 143.83 },
   latest_index: { time: "2026-11", value: 152.25 },
 };
 
@@ -119,6 +119,10 @@ test("each tool's figure is the plainest reading of its own field", () => {
   // beside it would give +6,0%.
   assert.equal(f.prices.value.bg, "+5,9%");
   assert.equal(f.prices.value.en, "+5.9%");
+  // 100 × 152.25 / 73.2, from the December twenty years before the newest.
+  assert.equal(f.oldmoney.value.bg, `208${NBSP}€`);
+  assert.equal(f.oldmoney.what.bg, `са днес 100${NBSP}€ от края на 2005 г.`);
+  assert.equal(f.oldmoney.what.en, "is what €100 from the end of 2005 is today");
   assert.equal(f.market.value.bg, "+15,5%");
   assert.equal(f.cities.value.bg, `2505${NBSP}€`);
   assert.equal(f.cities.value.en, "€2,505");
@@ -230,10 +234,10 @@ test("the deal tile is the receipt at a round price, by the law in force that da
 });
 
 test("a missing payload gives no figure, and takes no other tile with it", () => {
-  // The all-items index is the calculator's and the prices tile's, so losing
-  // it costs both; every other payload is one tile's.
+  // The all-items index is three tiles', so losing it costs all three; every
+  // other payload is one tile's.
   const quotedBy = {
-    hicpHeadline: ["calc", "prices"],
+    hicpHeadline: ["calc", "prices", "oldmoney"],
     payroll: ["salary"],
     nsiHousing: ["market"],
     cityPrice: ["cities"],
@@ -282,7 +286,7 @@ test("with no reader's day, only a payload with no date is refused", () => {
   const old = Object.fromEntries(
     Object.entries(ALL).map(([k, p]) => [k, { ...p, as_of: "2020-01-01" }])
   );
-  assert.equal(Object.values(toolFigures(old, "")).filter(Boolean).length, 8);
+  assert.equal(Object.values(toolFigures(old, "")).filter(Boolean).length, 9);
   const undated = Object.fromEntries(
     Object.entries(ALL).map(([k, p]) => [k, { ...p, as_of: undefined }])
   );
