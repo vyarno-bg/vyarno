@@ -24,6 +24,7 @@ import { divisionRateState } from "./basket.js";
 import { creditRates } from "./credit.js";
 import {
   clampTerm,
+  downPaymentAhead,
   lendingLimitsAhead,
   mortgageInForce,
   mortgagePanel,
@@ -415,6 +416,7 @@ export function cityLoan({ cityPrice, mortgage, code, net, today, m2 = HOME.m2De
     offlineLendingLimits(HOME.lendingLimits, today)
   );
   const termYears = clampTerm(HOME.termDefaultYears, limits);
+  const ahead = lendingLimitsAhead(mortgage, today);
   const hasNet = Number.isFinite(net) && net > 0;
   const panel = mortgagePanel({
     price: price.homePrice,
@@ -432,9 +434,10 @@ export function cityLoan({ cityPrice, mortgage, code, net, today, m2 = HOME.m2De
     rate: aar,
     aprc: aprc.value === null ? null : aprc,
     limits,
-    ahead: lendingLimitsAhead(mortgage, today),
+    ahead,
     downPaymentPct: panel.downPaymentPct,
     downPayment: panel.downPayment,
+    downAhead: downPaymentAhead(price.homePrice, ahead),
     loan: panel.loan,
     payment: panel.payment,
     // Everything measured against pay, or nothing: a share of zero pay is not

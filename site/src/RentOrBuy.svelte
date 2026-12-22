@@ -27,6 +27,7 @@
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
+  import { downPaymentAhead } from "./lib/view/home.js";
   import { loanRate, rateIsUsable } from "./lib/view/loan.js";
   import {
     YEARS_DEFAULT,
@@ -34,10 +35,12 @@
     changeRange,
     rentBuyBasis,
     rentBuyExample,
+    rentBuyLeast,
     rentBuyPanel,
     rentBuyPast,
   } from "./lib/view/rentbuy.js";
   import {
+    dateLong,
     decimalText,
     euro,
     httpUrl,
@@ -125,10 +128,9 @@
         })
       : mine
   );
+  const egSoon = $derived(example ? downPaymentAhead(example.price, basis.limitsAhead) : null);
   const touched = $derived(Boolean(rentText.trim() || priceText.trim() || ownText.trim()));
-  const least = $derived(
-    price > 0 ? Math.ceil((price * basis.limits.minDownPaymentPct) / 100) : null
-  );
+  const least = $derived(rentBuyLeast(price, asked.own, basis));
 
   const past = $derived(rentBuyPast(data.houseMarket ?? null, data.hicpCategories ?? null));
   const priceRange = $derived(changeRange([...past.prices, past.fall], -10, 15));
@@ -448,22 +450,37 @@
             })}
             {@render yearsField("rbYears", COPY.rbYearsK, years, YEARS_MAX, (v) => (years = v))}
           </div>
-          {#if least !== null && (asked.own === null || mine.short)}
+          {#if least.length}
             <div class="offer">
-              {#if mine.short}
-                <p class="src-line" role="status">
-                  {t(COPY.rbOwnShort, $lang, {
-                    pct: integer(basis.limits.minDownPaymentPct, $lang),
-                    m: euro(least, $lang),
+              {#each least as row (row.from)}
+                <!-- Today's rule is said only to somebody under it; the next
+                     one to everybody it moves, since the day it starts is what
+                     the reader cannot see from the sum. -->
+                {#if row.from}
+                  <p class="src-line soon">
+                    {t(COPY.rbOwnSoon, $lang, {
+                      date: dateLong(row.from, $lang),
+                      ltv: integer(100 - row.pct, $lang),
+                      m: euro(row.eur, $lang),
+                    })}
+                  </p>
+                {:else if asked.own !== null}
+                  <p class="src-line" role="status">
+                    {t(COPY.rbOwnShort, $lang, {
+                      pct: integer(row.pct, $lang),
+                      m: euro(row.eur, $lang),
+                    })}
+                  </p>
+                {/if}
+              {/each}
+              {#each least as row (row.from)}
+                <button type="button" class="put" onclick={() => (ownText = String(row.eur))}>
+                  {t(COPY.rbOwnLeast, $lang, {
+                    pct: integer(row.pct, $lang),
+                    m: euro(row.eur, $lang),
                   })}
-                </p>
-              {/if}
-              <button type="button" class="put" onclick={() => (ownText = String(least))}>
-                {t(COPY.rbOwnLeast, $lang, {
-                  pct: integer(basis.limits.minDownPaymentPct, $lang),
-                  m: euro(least, $lang),
-                })}
-              </button>
+                </button>
+              {/each}
             </div>
           {/if}
         </div>
@@ -820,6 +837,12 @@
                   p: periodMonths(example.period, $lang),
                   own: euro(example.own, $lang),
                 })}
+                {#if egSoon}
+                  {t(COPY.rbEgSoon, $lang, {
+                    date: dateLong(egSoon.from, $lang),
+                    own: euro(egSoon.eur, $lang),
+                  })}
+                {/if}
               {/if}
               {#if shown.loan > 0}
                 {t(COPY.rbPayment, $lang, {

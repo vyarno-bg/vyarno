@@ -38,6 +38,7 @@
     compareDefault,
   } from "./lib/view/city.js";
   import {
+    dateLong,
     dateShort,
     euro,
     httpUrl,
@@ -197,12 +198,16 @@
 {/snippet}
 
 <!-- One figure of the home the slider stands at: what it is, the sum, and the
-     few words without which the sum is a riddle. -->
-{#snippet sum(label, value, says)}
+     few words without which the sum is a riddle. `next` is the sum a dated
+     rule makes of it, beside today's until its day. -->
+{#snippet sum(label, value, says, next = null)}
   <div class="sum">
     <dt>{tight(label)}</dt>
     <dd class="v mono">{value}</dd>
     {#if says}<dd class="says">{tight(says)}</dd>{/if}
+    {#if next}
+      <dd class="next"><span>{tight(next.says)}</span> <b class="mono">{next.value}</b></dd>
+    {/if}
   </div>
 {/snippet}
 
@@ -380,17 +385,25 @@
               )
           )}
           {#if page.loan}
+            {@const soon = page.loan.downAhead}
             {@render sum(
               t({ bg: "Трябва да имаш", en: "You need to have" }, $lang),
               eur(page.loan.downPayment),
               t(
                 {
-                  bg: "{p} от цената, самоучастието; останалото може да даде банка",
-                  en: "{p} of the price, the down payment; a bank can lend the rest",
+                  bg: "поне {p} от цената, самоучастието; банка може да даде най-много останалото",
+                  en: "at least {p} of the price, the down payment; a bank can lend the rest at most",
                 },
                 $lang,
                 { p: share(page.loan.downPaymentPct) }
-              )
+              ),
+              soon && {
+                says: t({ bg: "от {d} поне {p}", en: "from {d}, at least {p}" }, $lang, {
+                  d: dateLong(soon.from, $lang),
+                  p: share(soon.pct),
+                }),
+                value: eur(soon.eur),
+              }
             )}
             {@render sum(
               t({ bg: "Вноска на месец", en: "Payment a month" }, $lang),
@@ -1312,18 +1325,34 @@
      two numbers, and two of them side by side in a table as four. */
   .big .mono,
   .sum .v,
+  .sum .next b,
   .facts .v,
   .size output,
   .fig-table td,
   .near .mono {
     word-spacing: -0.3em;
   }
-  .sum .says {
+  .sum .says,
+  .sum .next {
     flex: 0 0 100%;
     margin-top: 2px;
     font-size: var(--fs-small);
     line-height: 1.4;
     color: var(--muted);
+  }
+  .sum .next {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 12px;
+    margin-top: 6px;
+    font-size: var(--fs-body);
+    color: var(--ink);
+  }
+  .sum .next b {
+    margin-left: auto;
+    font-size: var(--fs-strong);
   }
   .tool .line {
     max-width: none;

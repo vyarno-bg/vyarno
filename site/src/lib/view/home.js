@@ -136,16 +136,21 @@ export function lendingLimitsOn(mortgage, day) {
  * planning a purchase months out, and the figure it is saving towards is the
  * one in force on that day, which is why this is said before the day comes.
  *
+ * With no reader's day, which is the build, the day is the payload's own: the
+ * limits it prints are the ones in force on `as_of`, so the served page can say
+ * what follows them, with the date it follows on.
+ *
  * @param {object|null} mortgage  data.mortgage, unmodified
- * @param {string} today  `view/freshness.js#sofiaDay`
+ * @param {string} today  `view/freshness.js#sofiaDay`, "" at build
  * @returns {null|{effectiveFrom:string, sourceUrl:string,
  *                 changes:Array<{limit:"down"|"dsti"|"term", now:number, next:number}>}}
  */
 export function lendingLimitsAhead(mortgage, today) {
   const now = mortgage?.lending_limits;
   const next = now?.next;
-  if (!next || !isDay(today) || !isDay(next.effective_from)) return null;
-  if (next.effective_from <= today) return null;
+  const day = isDay(today) ? today : mortgage?.as_of;
+  if (!next || !isDay(day) || !isDay(next.effective_from)) return null;
+  if (next.effective_from <= day) return null;
   const changes = [
     ["down", "min_down_payment_pct"],
     ["dsti", "dsti_max_pct"],
@@ -158,6 +163,30 @@ export function lendingLimitsAhead(mortgage, today) {
     effectiveFrom: next.effective_from,
     sourceUrl: typeof next.source_url === "string" ? next.source_url : "",
     changes,
+  };
+}
+
+/**
+ * The own money a home takes under the limits `lendingLimitsAhead` announces:
+ * the same price at the coming share, and the day it starts.
+ *
+ * Null on every ordinary day, for a decision that leaves the down payment
+ * alone, and with no price, so a surface that states today's sum states this
+ * one beside it and drops it by itself when the day comes.
+ *
+ * @param {number|null} price  the home's price, in euro
+ * @param {ReturnType<typeof lendingLimitsAhead>} ahead
+ * @returns {null|{from:string, pct:number, eur:number, nowEur:number, sourceUrl:string}}
+ */
+export function downPaymentAhead(price, ahead) {
+  const down = ahead?.changes.find((c) => c.limit === "down");
+  if (!down || !Number.isFinite(price) || price <= 0) return null;
+  return {
+    from: ahead.effectiveFrom,
+    pct: down.next,
+    eur: (price * down.next) / 100,
+    nowEur: (price * down.now) / 100,
+    sourceUrl: ahead.sourceUrl,
   };
 }
 

@@ -22,6 +22,7 @@ import {
   clampTerm,
   homePriceBasis,
   homePriceFor,
+  downPaymentAhead,
   lendingLimitsAhead,
   lendingLimitsOn,
   mortgageInForce,
@@ -465,7 +466,10 @@ test("a decision ahead is announced with today's figure beside each one it moves
   ]);
   // From its day it is the law in force and no longer news.
   assert.equal(lendingLimitsAhead(ANNOUNCED, "2030-06-01"), null);
-  assert.equal(lendingLimitsAhead(ANNOUNCED, ""), null);
+  // The build has no reader's day, so it is the payload's own: the served page
+  // prints the limits of that day and says what follows them.
+  assert.deepEqual(lendingLimitsAhead(ANNOUNCED, ""), ahead);
+  assert.equal(lendingLimitsAhead({ ...ANNOUNCED, as_of: "2030-06-01" }, ""), null);
   assert.equal(lendingLimitsAhead(null, "2030-05-31"), null);
   // A set ahead that moves none of the three says nothing.
   const same = {
@@ -475,6 +479,28 @@ test("a decision ahead is announced with today's figure beside each one it moves
     },
   };
   assert.equal(lendingLimitsAhead(same, "2030-05-31"), null);
+});
+
+test("the own money a home takes from the day stands beside today's until the day", () => {
+  const soon = (day, price = 100000) => downPaymentAhead(price, lendingLimitsAhead(ANNOUNCED, day));
+  assert.deepEqual(soon("2030-05-31"), {
+    from: "2030-06-01",
+    pct: 20,
+    eur: 20000,
+    nowEur: 15000,
+    sourceUrl: "https://www.bnb.bg/new",
+  });
+  // On the day it is the only one: nothing is ahead, and the panel asks it.
+  assert.equal(soon("2030-06-01"), null);
+  assert.equal(soon("2030-05-31", null), null);
+  assert.equal(soon("2030-05-31", 0), null);
+  // A decision that moves only the payment's share says nothing about it.
+  const { next } = ANNOUNCED.lending_limits;
+  const dstiOnly = {
+    ...ANNOUNCED,
+    lending_limits: { ...ANNOUNCED.lending_limits, next: { ...next, min_down_payment_pct: 15 } },
+  };
+  assert.equal(downPaymentAhead(100000, lendingLimitsAhead(dstiOnly, "2030-05-31")), null);
 });
 
 test("with no payload the page falls back to the limits of the reader's day", () => {

@@ -114,6 +114,7 @@
           maxAffordPrice={calc.maxAffordPrice}
           maxAffordM2={calc.maxAffordM2}
           limits={calc.limits}
+          limitsAhead={calc.limitsAhead}
           cityNDistricts={calc.cityNDistricts}
           cityPriceIsLive={calc.cityPriceIsLive}
           priceIsSourced={calc.homePriceIsSourced}

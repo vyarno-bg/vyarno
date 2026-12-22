@@ -377,8 +377,11 @@ test("the loan is the AAR under the БНБ limits on the day, against our 30% li
   });
   assert.equal(before.downPaymentPct, mortgage.lending_limits.min_down_payment_pct);
   assert.ok(before.ahead, "a coming change is not said before its day");
+  assert.equal(before.downAhead.eur, before.price * 0.2, "the coming sum is another home's");
   assert.equal(after.downPaymentPct, 20);
+  assert.equal(after.downPayment, before.downAhead.eur, "the day changes the sum announced");
   assert.equal(after.ahead, null);
+  assert.equal(after.downAhead, null);
   assert.ok(after.loan < before.loan);
   // The regulator's ceiling is 45% and the line stays at 30%.
   assert.equal(after.afford.capPct, 30);
