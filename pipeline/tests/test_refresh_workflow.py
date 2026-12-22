@@ -42,6 +42,8 @@ import sys
 import textwrap
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "refresh.yml"
 
@@ -116,16 +118,86 @@ def test_an_unanswered_run_ends_green_and_the_watcher_knows_it_by_name(tmp_path:
     assert "if: steps.run.outputs.unanswered != 'yes'" in steps["Capture changed files"]
     assert "id: run" in steps["Run pipeline"]
 
-    if not shutil.which("bash") or sys.platform == "win32":
-        return
-    script = textwrap.dedent(steps["Run pipeline"].split("run: |\n")[1].split("\n\n")[0])
-    pipeline = tmp_path / ".venv" / "bin" / "vyarno-pipeline"
-    pipeline.parent.mkdir(parents=True)
     for code, ends, said in ((0, 0, ""), (5, 0, "unanswered=yes\n"), (4, 4, ""), (3, 3, "")):
-        pipeline.write_text(f"#!/bin/sh\nexit {code}\n", "utf-8")
-        pipeline.chmod(0o755)
-        out = tmp_path / "output"
-        out.write_text("", "utf-8")
-        env = {"PATH": os.environ["PATH"], "SOURCE": "hicp", "GITHUB_OUTPUT": str(out)}
-        done = subprocess.run(["bash", "-c", script], cwd=tmp_path, env=env, check=False)
-        assert (done.returncode, out.read_text("utf-8")) == (ends, said), f"exit {code}"
+        assert _ran(steps["Run pipeline"], ".venv", code, tmp_path) == (ends, said, ""), code
+
+
+def _ran(step: str, venv: str, code: int, tmp_path: Path) -> tuple[int, str, str]:
+    """A step's shell over a pipeline that exits `code`: its own exit, its output, its log."""
+    if not shutil.which("bash") or sys.platform == "win32":
+        pytest.skip("the runners' shell is bash")
+    script = textwrap.dedent(step.split("run: |\n")[1].split("\n\n")[0])
+    pipeline = tmp_path / venv / "bin" / "vyarno-pipeline"
+    pipeline.parent.mkdir(parents=True, exist_ok=True)
+    pipeline.write_text(f"#!/bin/sh\nexit {code}\n", "utf-8")
+    pipeline.chmod(0o755)
+    out = tmp_path / "output"
+    out.write_text("", "utf-8")
+    env = {"PATH": os.environ["PATH"], "SOURCE": "hicp", "GITHUB_OUTPUT": str(out)}
+    env["GITHUB_STEP_SUMMARY"] = str(tmp_path / "summary")
+    done = subprocess.run(
+        ["bash", "-c", script],
+        cwd=tmp_path,
+        env=env,
+        check=False,
+        capture_output=True,
+        encoding="utf-8",
+    )
+    return done.returncode, out.read_text("utf-8"), done.stdout
+
+
+def test_an_audit_nobody_answered_is_green_and_one_that_found_a_figure_is_red(
+    tmp_path: Path,
+) -> None:
+    """The two read alike in a mail that says only «failed», so only one of them fails.
+
+    Read off the audit's own exit codes, with the mark by which `watch.yml`
+    knows a green run held nothing and leaves the audit owed.
+    """
+    text = (WORKFLOW.parent / "audit.yml").read_text("utf-8")
+    steps = dict(_split_steps(text))
+    watch = (WORKFLOW.parent / "watch.yml").read_text("utf-8")
+    named = re.search(r"const UNANSWERED = '([^']+)';", watch)[1]
+    assert "if: steps.run.outputs.unanswered == 'yes'" in steps[named]
+    assert "w.path.endsWith('/audit.yml')" in watch and "--audits /tmp/audits.json" in watch
+    assert re.findall(r"^      (\S+: \w+)$", text.split("permissions:")[1], re.M)[0] == (
+        "contents: read"
+    )
+    assert "id-token" not in text and ": write" not in text
+
+    step = steps["Ask every publisher for the figures the site serves"]
+    assert "audit --site https://vyarno.bg" in step and "id: run" in step
+    for code, ends, said in ((0, 0, ""), (4, 0, "unanswered=yes\n"), (3, 3, ""), (1, 1, "")):
+        exits, output, log = _ran(step, "pipeline/.venv", code, tmp_path)
+        assert (exits, output) == (ends, said), f"exit {code}"
+        assert ("::error::A published figure differs" in log) == (code == 3)
+
+
+def test_a_bank_that_does_not_answer_is_not_a_certificate_that_fails(tmp_path: Path) -> None:
+    """The certificate step asks БНБ once, before the arm that asks three times.
+
+    Stopping there on a timeout ended the run red and unread, for the outage
+    the arm behind it is written to wait out. A chain that does not build is
+    curl's 60, and that one still stops the run.
+    """
+    if not shutil.which("bash") or sys.platform == "win32":
+        pytest.skip("the runners' shell is bash")
+    python = tmp_path / "pipeline" / ".venv" / "bin" / "python"
+    python.parent.mkdir(parents=True)
+    stubs = {python: f"echo {tmp_path / 'bundle'}", tmp_path / "openssl": "exit 0"}
+    (tmp_path / "pipeline" / "certs").mkdir()
+    (tmp_path / "pipeline" / "certs" / "geotrust-ev-rsa-ca-g2.pem").write_text("pem", "utf-8")
+    env = {
+        "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
+        "GITHUB_ENV": str(tmp_path / "env"),
+    }
+    for name in ("refresh.yml", "citation-check.yml"):
+        steps = dict(_split_steps((WORKFLOW.parent / name).read_text("utf-8")))
+        step = steps["Trust the БНБ intermediate"]
+        script = textwrap.dedent(step.split("run: |\n")[1].split("\n\n")[0])
+        for exits, ends in ((0, 0), (6, 0), (28, 0), (60, 1)):
+            for path, does in {**stubs, tmp_path / "curl": f"exit {exits}"}.items():
+                path.write_text(f"#!/bin/sh\n{does}\n", "utf-8")
+                path.chmod(0o755)
+            done = subprocess.run(["bash", "-c", script], cwd=tmp_path, env=env, check=False)
+            assert done.returncode == ends, f"{name}, curl exit {exits}"

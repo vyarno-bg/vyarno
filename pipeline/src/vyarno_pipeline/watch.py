@@ -417,6 +417,39 @@ def arm_alarms(
     return alarms
 
 
+# The figure audit is asked for weekly. One that has held nothing for this long
+# was dropped by GitHub or met a silence, and is started here, a day apart.
+AUDIT_EVERY = timedelta(days=8)
+AUDIT_AGAIN = timedelta(days=1)
+
+
+def audit_owed(runs: list[dict[str, Any]] | None, now: datetime) -> bool:
+    """Has `audit.yml` held no figure for `AUDIT_EVERY`, with none tried today?
+
+    A red run held figures: that is how it knows one differs, and running it
+    again finds the same. None is a repository without the workflow.
+    """
+    if runs is None:
+        return False
+    held = next((_instant(run["created_at"]) for run in runs if _read(run)), EPOCH)
+    tried = last_attempt({"audit": runs}, "audit")
+    return now - held > AUDIT_EVERY and now - tried > AUDIT_AGAIN
+
+
+def audit_alarm(runs: list[dict[str, Any]] | None, since: datetime | None) -> tuple[str, str]:
+    """What a red audit calls for: `raise` once, `standing` after it, or nothing.
+
+    GitHub mail the owner about a red run on a schedule and nobody about one
+    this workflow started, so only that one has to fail a tick to be heard.
+    """
+    newest = next((run for run in runs or [] if run.get("conclusion") in LOOKED_CONCLUSIONS), None)
+    if newest is None or newest["conclusion"] == "success":
+        return "", ""
+    ended = _instant(newest.get("updated_at") or newest["created_at"])
+    fresh = newest.get("event") != "schedule" and (since is None or ended > since)
+    return "raise" if fresh else "standing", f"the weekly figure audit is red.{_said(newest)}"
+
+
 def last_attempt(last_runs: dict[str, list[dict[str, Any]]], source: str) -> datetime:
     """When this arm last started at all, red, green or still running."""
     for run in last_runs.get(source) or []:
@@ -624,14 +657,18 @@ def sweep(
 
 
 def start_arm(source: str, detected: str) -> None:
-    """Dispatch `refresh-<source>.yml` on the branch this runs from."""
+    """Start one arm, telling it what was seen upstream."""
+    start_workflow(f"refresh-{source}.yml", {"detected": detected})
+
+
+def start_workflow(name: str, inputs: dict[str, str] | None = None) -> None:
+    """Dispatch a workflow on the branch this runs from."""
     api = os.environ.get("GITHUB_API_URL", "https://api.github.com")
     request = urllib.request.Request(
-        f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/"
-        f"refresh-{source}.yml/dispatches",
-        data=json.dumps(
-            {"ref": os.environ["GITHUB_REF_NAME"], "inputs": {"detected": detected}}
-        ).encode("utf-8"),
+        f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/{name}/dispatches",
+        data=json.dumps({"ref": os.environ["GITHUB_REF_NAME"], "inputs": inputs or {}}).encode(
+            "utf-8"
+        ),
         method="POST",
         headers={
             "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
@@ -746,6 +783,7 @@ def main(
     now: datetime | None = None,
     start: Callable[[str, str], None] = start_arm,
     wait: Callable[[datetime], datetime] = _sleep_until,
+    start_audit: Callable[[], None] = lambda: start_workflow("audit.yml"),
 ) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default=".", help="repository root (default: cwd)")
@@ -769,6 +807,10 @@ def main(
         ),
     )
     parser.add_argument(
+        "--audits",
+        help="JSON of audit.yml's own runs, newest first. See `audit_owed` and `audit_alarm`.",
+    )
+    parser.add_argument(
         "--cadence",
         help=(
             "JSON of {payload stem: cadence days}, as payload-cadence.mjs prints it. "
@@ -790,12 +832,16 @@ def main(
     last_runs = json.loads(Path(args.last_run).read_text("utf-8")) if args.last_run else None
     cadence = json.loads(Path(args.cadence).read_text("utf-8")) if args.cadence else None
     ticks = json.loads(Path(args.ticks).read_text("utf-8")) if args.ticks else None
+    audits = json.loads(Path(args.audits).read_text("utf-8")) if args.audits else None
     since = previous_tick(ticks) if ticks is not None else None
     now = now or datetime.now(UTC)
     repo = Path(args.repo).resolve()
     lead = STAY_LEAD if args.stay else timedelta(0)
     result = sweep(repo, now, args.all, last_runs, cadence, since, lead)
     alarms = arm_alarms(last_runs or {}, now, None if args.all else since)
+    how, said = audit_alarm(audits, since)
+    if how:
+        alarms[how].append(said)
     result["alarms"] = alarms["raise"]
     print(json.dumps(result))
 
@@ -803,6 +849,13 @@ def main(
     # reason to sit on the release of an upstream that did.
     runs = last_runs or {}
     unstarted = start_arms(result["refresh"], runs, now, start) if args.dispatch else []
+    if args.dispatch and audit_owed(audits, now):
+        try:
+            start_audit()
+            print("::notice::started audit: none has held a figure for a week", file=sys.stderr)
+        except OSError as err:
+            unstarted.append("audit")
+            print(f"::error::audit was not started: {err}", file=sys.stderr)
 
     for standing in alarms["standing"]:
         print(f"::warning::{standing}", file=sys.stderr)

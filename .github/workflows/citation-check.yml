@@ -117,8 +117,11 @@ jobs:
           openssl verify -no-CApath -no-CAstore -CAfile "$BUNDLE" "$PEM"
           cat "$PEM" >> "$BUNDLE"
           echo "SSL_CERT_FILE=$BUNDLE" >> "$GITHUB_ENV"
-          curl -sS -o /dev/null -w 'бнб chain builds: %{http_code}\n' --cacert "$BUNDLE" \
-            https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/s_ir_loan_oa_hh_bg.xlsx
+          # 60 is a chain that does not build, which is this step's to stop on. Any
+          # other failure is БНБ not answering, and what reads them says so.
+          curl -sS --max-time 60 -o /dev/null -w 'бнб chain builds: %{http_code}\n' --cacert "$BUNDLE" \
+            https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/s_ir_loan_oa_hh_bg.xlsx \
+            || [[ $? != 60 ]]
 
       - name: Hold every published figure against its citation
         # The full report, not `--quiet`: a scheduled run has no reader looking

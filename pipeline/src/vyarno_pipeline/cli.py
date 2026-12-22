@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import sys
 import time
+from collections import Counter
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
@@ -396,7 +397,16 @@ def verify_citations(published: Path, only: str | None, quiet: bool) -> None:
 @click.option("--published", default="data/published", show_default=True, help="Payloads to audit")
 @click.option("--site", default=None, help="Audit what this origin serves instead of a directory")
 @click.option("--only", default=None, help="Audit payloads whose stem contains this")
-def audit(published: str, site: str | None, only: str | None) -> None:
+@click.option(
+    "--step-summary",
+    "step_summary_path",
+    default=None,
+    type=click.Path(path_type=Path, dir_okay=False),
+    help="Append the run's own summary here ($GITHUB_STEP_SUMMARY)",
+)
+def audit(
+    published: str, site: str | None, only: str | None, step_summary_path: Path | None
+) -> None:
     """Every published number is still the one its publisher serves.
 
     Outside `make check`, for the network. `audit.py` has the verdicts and why
@@ -404,12 +414,20 @@ def audit(published: str, site: str | None, only: str | None) -> None:
 
     Exits 3 when a figure disagrees with its publisher, 4 when nobody answered.
     """
-    payloads = figures.payloads(site or published)
-    findings, tallies = figures.audit(
-        {name: p for name, p in payloads.items() if not only or only in name}, log=click.echo
-    )
+    try:
+        payloads = figures.payloads(site or published)
+        findings, tallies = figures.audit(
+            {name: p for name, p in payloads.items() if not only or only in name}, log=click.echo
+        )
+    except figures.Refused as err:
+        findings, tallies = [], [figures.Tally("the site", missed=Counter({str(err): 1}))]
+    except figures.Retired as err:
+        findings, tallies = [figures.Finding(figures.GONE, "the site", "*", str(err))], []
     lines, code = figures.report(findings, tallies)
     click.echo("\n".join(lines))
+    if step_summary_path is not None:
+        with step_summary_path.open("a", encoding="utf-8") as page:
+            page.write(figures.summary(findings, tallies, code))
     sys.exit(code)
 
 

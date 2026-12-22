@@ -1,0 +1,92 @@
+# Weekly figure audit: is every number on the site still its publisher's?
+#
+# `vyarno-pipeline audit` names the cell behind each published number a second
+# time, by hand, asks the publisher for it and compares
+# (`docs/validation-gates.md` §"Not a gate — the figure audit"). It reads what
+# vyarno.bg serves rather than the checkout, because that is what a reader sees
+# and a deploy that never happened is invisible to every other check of a figure.
+#
+# **A red run means a figure differs, and the run's page names it.** A publisher
+# that is down, or that sent a workbook this cannot read, leaves its figures
+# «not checked» on the same page and the run green: it says nothing about them,
+# and an alarm that cries «wrong» for an outage is one nobody opens. A layout
+# that really changed stops the refresh that reads the same file.
+#
+# **`watch.yml` sees this run.** GitHub mail nobody about a scheduled run they
+# drop, nor about a red one another workflow started, so the watcher starts an
+# audit that is overdue and fails its own tick on a red one it started
+# (`watch.py#audit_owed`, `#audit_alarm`).
+
+name: audit
+
+on:
+  schedule:
+    # Monday, because Eurostat reload some cubes most weekday nights and none at
+    # a weekend: a restatement from the week before is past the audit's two days
+    # of grace, and one made on the Monday is not, however late GitHub deliver
+    # this. Early, because in December 2026 they were a median 17 hours late.
+    - cron: "10 2 * * 1"
+  workflow_dispatch:
+
+jobs:
+  figures:
+    runs-on: ubuntu-latest
+    # `audit.py#BUDGET` stops asking at ten minutes, so the report is written.
+    timeout-minutes: 15
+    permissions:
+      # It reads and reports. What it finds is mended by a refresh or a commit.
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install pipeline
+        working-directory: pipeline
+        # The hashed runtime lock, as `refresh.yml` installs it.
+        run: |
+          set -euo pipefail
+          python -m venv .venv
+          .venv/bin/pip install -q -r requirements.txt
+          .venv/bin/pip install -q -e . --no-deps
+
+      - name: Trust the БНБ intermediate
+        # Three of the workbooks are БНБ's, whose server does not always send
+        # its own intermediate. `refresh.yml` has the reason the file is
+        # committed and verified before it is trusted.
+        run: |
+          set -euo pipefail
+          PEM=pipeline/certs/geotrust-ev-rsa-ca-g2.pem
+          BUNDLE=$(pipeline/.venv/bin/python -c 'import certifi; print(certifi.where())')
+          openssl verify -no-CApath -no-CAstore -CAfile "$BUNDLE" "$PEM"
+          cat "$PEM" >> "$BUNDLE"
+          echo "SSL_CERT_FILE=$BUNDLE" >> "$GITHUB_ENV"
+
+      - name: Ask every publisher for the figures the site serves
+        id: run
+        run: |
+          set -euo pipefail
+          code=0
+          pipeline/.venv/bin/vyarno-pipeline audit --site https://vyarno.bg \
+            --step-summary "$GITHUB_STEP_SUMMARY" || code=$?
+          if [[ "$code" == 3 ]]; then
+            echo "::error::A published figure differs from its publisher. The run's page names it."
+          fi
+          if [[ "$code" == 4 ]]; then
+            echo "unanswered=yes" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          exit "$code"
+
+      # The step's name is what tells `watch.yml` that this run held nothing, so
+      # an audit is still owed. The page above already says that nobody answered.
+      - name: Say that the publisher did not answer
+        if: steps.run.outputs.unanswered == 'yes'
+        run: echo "::warning::Nobody answered, so no figure was checked. None is known to be wrong."
