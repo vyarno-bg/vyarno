@@ -720,14 +720,15 @@ for (const menu of MENUS) {
 }
 
 test(
-  "the calculator asks every other page's question, under its own answer",
+  "the calculator asks every other page's question, once it has answered its own",
   {
     skip,
   },
   async () => {
     // A visitor who came for one of the other pages has to see that it is here
-    // before they give up on this one, so the list is within two screens of a
-    // phone, straight after the answer, and beside the basket on a desk. Out of
+    // before they give up on this one, so the list is straight after the answer
+    // and beside the basket on a desk. On a phone the basket is first, because
+    // it is what makes that answer theirs, and the list is straight after it. Out of
     // `nav.js`, so a page added there is on it. The calendar's question is about
     // our figures, and every line that dates one links to it.
     const asked = TOOLS.filter((tool) => tool.id !== "calc" && tool.id !== "calendar");
@@ -765,11 +766,12 @@ test(
             assert.deepEqual(await questions(page), want);
             const { tall, answer, others, basket } = await places(page);
 
-            const gap = others.top - answer.bottom;
-            assert.ok(gap > 0 && gap <= 40, `${url}: the questions are ${gap}px off the answer`);
+            const after = context === phone ? basket : answer;
+            const gap = others.top - after.bottom;
+            assert.ok(gap > 0 && gap <= 40, `${url}: the questions are ${gap}px off what is over`);
             if (context === phone) {
-              assert.ok(others.top < 2 * 844, `${url}: they start at y=${others.top}`);
-              assert.ok(basket.top > others.bottom, `${url}: the basket is before them`);
+              assert.ok(others.top < 2.25 * 844, `${url}: they start at y=${others.top}`);
+              assert.ok(basket.top > answer.bottom, `${url}: the basket is over the answer`);
               assert.ok(tall >= 44, `${url}: a question is ${tall}px to a thumb`);
             } else {
               assert.equal(others.left, answer.left, `${url}: they are not in the answer's column`);

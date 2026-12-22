@@ -4,7 +4,7 @@
   one line and one link, with no figure to read first, out of `nav.js`, so a new
   page is here by its entry there.
 
-  Under the answer card beside the basket, and on a phone between the two
+  Under the answer card beside the basket, and on a phone under both
   (`card.css`). The build serves it too, below the room it holds for the
   calculator, for a crawler and for a reader whose scripts never run.
 -->
