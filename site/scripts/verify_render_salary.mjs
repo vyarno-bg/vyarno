@@ -580,12 +580,14 @@ test(
           assert.equal(await text(page, ".change"), change);
           assert.ok((await text(page, ".preset .pl")).includes(flat(from)), "the wage has no day");
 
-          await year.nth(1).click();
+          const named = (y) =>
+            page.getByRole("button", { name: t(COPY.salRulesYear, lang, { year: `${y}` }) });
+          await named(eve.year).click();
           await open(eve.now, was, eve.year, flat(now));
           assert.equal(await text(page, ".change"), change);
           assert.ok(!(await text(page, ".preset .pl")).includes(flat(from)));
 
-          await year.nth(0).click();
+          await named(eve.year + 1).click();
           await page.locator("main.salary .preset").first().click();
           assert.ok(
             (await text(page, ".change")).includes(flat(euro(eve.next.minWageGross, lang)))

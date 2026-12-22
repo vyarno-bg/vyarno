@@ -3030,12 +3030,6 @@ export const COPY = {
     bg: "наша сметка от Евростат и НСИ",
     en: "our arithmetic on Eurostat and NSI figures",
   },
-  // `oursNote` speaks of one figure under one publisher; under a row of tiles
-  // it has to say which of them it means.
-  howOursTiles: {
-    bg: "„Наша сметка“ значи число, сметнато от нас по публикуваните данни.",
-    en: "“Our arithmetic” marks a figure we worked out from the published data.",
-  },
   // «От еврото насам» is a time, never a cause (docs/math.md §"since the euro").
   howSinceEuroCause: {
     bg: "Промяната от еврото насам не казва колко от нея е заради еврото.",
@@ -3127,6 +3121,7 @@ export const COPY = {
   },
   // The labels of the one disclosure each section closes on: the question it
   // answers, and the table it holds.
+  howMoreTiles: { bg: "Откъде са числата", en: "Where the figures come from" },
   howMoreBasket: { bg: "Как е разделена кошницата", en: "How the basket is divided" },
   howMoreNumbers: {
     bg: "Как е сметнато и числата в таблица",
@@ -3567,7 +3562,8 @@ export const COPY = {
     en: "Average interest on new home loans from {from} to {to}, by month. Highest: {peak} in {peakAt}; lowest: {low} in {lowAt}; for {to}: {last}.",
   },
   mktSrcImotNsi: { bg: "имот.bg и НСИ", en: "imot.bg and NSI" },
-  // «ЕЦБ» alone: `srcEcbMir` names the dataset, which a reader here has no use for.
+  // «ЕЦБ» alone, here and on `/how/`: `srcEcbMir` names the dataset, which a
+  // reader of either has no use for.
   mktSrcEcb: { bg: "ЕЦБ", en: "ECB" },
   mktSrcWages: { bg: "заплатите", en: "wages" },
   mktSrcPrices: { bg: "цените", en: "prices" },
@@ -4531,6 +4527,8 @@ export const COPY = {
   // Which of two printed sets the page works with, in the weeks there are two
   // (`view/salary.js#payRules`). The switch holds the years.
   salRulesK: { bg: "Правила за", en: "Rules for" },
+  // The switch's two buttons draw a bare year: read out alone it names nothing.
+  salRulesYear: { bg: "Правилата за {year} г.", en: "The rules for {year}" },
   salRulesNow: {
     bg: "По правилата, които важат до {until}",
     en: "Under the rules that apply until {until}",
