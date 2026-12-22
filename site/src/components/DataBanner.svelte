@@ -140,7 +140,7 @@
            outranks one that is merely old — and because the two can be up
            together, which is the shape a broken refresh actually has. -->
       <div class="stale-banner">
-        <div class="wrap mono">
+        <div class="wrap">
           <span class="mark" aria-hidden="true">⚠</span>
           <span class="said">
             <span class="l-bg">
@@ -158,7 +158,7 @@
 
     {#if late.length}
       <div class="stale-banner">
-        <div class="wrap mono">
+        <div class="wrap">
           <span class="mark" aria-hidden="true">⚠</span>
           <span class="said">
             <span class="l-bg">
@@ -273,6 +273,7 @@
     border-bottom: 1px solid var(--erode);
     padding: 8px 0;
     color: var(--erode-ink);
+    font-size: var(--fs-small);
   }
   .stale-banner .wrap {
     display: flex;

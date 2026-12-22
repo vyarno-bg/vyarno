@@ -306,7 +306,11 @@ export const COPY = {
     en: "What does a square metre cost in my city?",
   },
   navRentAsks: { bg: "Да купя или да съм под наем?", en: "Should I buy or rent?" },
-  navDealAsks: { bg: "Колко ще платя на нотариуса?", en: "How much will the notary cost me?" },
+  // Both, because the figure beside it is every cost and most of that is tax.
+  navDealAsks: {
+    bg: "Колко отиват за нотариус и данък?",
+    en: "How much goes on the notary and tax?",
+  },
   navCreditAsks: { bg: "Каква ще ми е вноската?", en: "What will my monthly payment be?" },
   navNumbersAsks: { bg: "Колко е инфлацията сега?", en: "How high is inflation now?" },
   navEuropeAsks: { bg: "Как сме спрямо Европа?", en: "How do we compare with Europe?" },
@@ -2149,8 +2153,8 @@ export const COPY = {
   dataRowFresh: { bg: "обновено", en: "up to date" },
   dataRowDue: { bg: "предстои обновяване", en: "refresh due" },
   dataRowOverdue: {
-    bg: "закъсняло · изтеглено преди {n} дни",
-    en: "overdue · fetched {n} days ago",
+    bg: "закъсняло · обновено преди {n} дни",
+    en: "overdue · updated {n} days ago",
   },
   dataRowAbsent: { bg: "не се зареди", en: "did not load" },
   // A statute past the last day its own text applies on (payloads.js
@@ -2160,9 +2164,10 @@ export const COPY = {
   // one late payload out of nine is a different situation from all nine, and a
   // sentence about "the data" not being refreshed claims the latter. The date is
   // the oldest fetch, so a reader can see how far back the laggard goes.
+  // The Bulgarian ends on its date, whose «г.» is already the full stop.
   dataStale: {
-    bg: "{n} от числата са закъснели · най-старото е изтеглено на {date}",
-    en: "{n} of the figures are overdue · the oldest was fetched on {date}",
+    bg: "{n} от числата са закъснели. Най-старото е обновено на {date}",
+    en: "{n} of the figures are overdue. The oldest was updated on {date}.",
   },
   // One overdue payload out of nine is the commonest way this banner fires, and
   // the plural sentence does not survive it: «1 от числата са закъснели» is not
@@ -2171,17 +2176,15 @@ export const COPY = {
   // singular agreement on the participle, so this is a separate string rather
   // than a suffix stitched on.
   dataStaleOne: {
-    bg: "Едно от числата е закъсняло · изтеглено е на {date}",
-    en: "One of the figures is overdue · it was fetched on {date}",
+    bg: "Едно от числата е закъсняло. Обновено е на {date}",
+    en: "One of the figures is overdue. It was updated on {date}.",
   },
-  // What is still true while the banner is up: nothing is invented and nothing
-  // is guessed, these remain the last officially published figures. No promise
-  // of a next update date — Eurostat's HICP release is mid-month but not fixed
-  // to a date, and the payloads run on cadences that differ by an order of
-  // magnitude — a month for HICP, four years for the SES ladder.
+  // A late payload is as often our refresh failing as the publisher's delay, so
+  // this never says that nothing newer is out. No promise of a next date either:
+  // the calendar the line after it leads to has the days.
   dataStaleHint: {
-    bg: "Показаните числа са последните официално публикувани, които имаме. Нищо тук не е предположение.",
-    en: "The figures shown are the last officially published ones we hold. Nothing here is estimated.",
+    bg: "Може вече да има по-нови. Показваме последните, които имаме.",
+    en: "There may be newer ones by now. We show the last we have.",
   },
 
   // The same warning for `/market/` and `/how/`, which have no data panel to
@@ -2195,16 +2198,16 @@ export const COPY = {
     bg: "{n} от числата на тази страница са закъснели: {names}.",
     en: "{n} of the figures on this page are overdue: {names}.",
   },
-  // A payload's own name and its own age. «(преди {n} дни)» rather than a
+  // A payload's own name and its own age. «(последно преди {n} дни)» rather than a
   // participle agreeing with the name, which every one of the twelve would
   // decline differently; and it is never asked for a singular, because the
   // shortest cadence on the site is a month and a row is overdue only past
   // 1.5× its own.
-  dataLateAge: { bg: "{name} (преди {n} дни)", en: "{name} ({n} days ago)" },
+  dataLateAge: { bg: "{name} (последно преди {n} дни)", en: "{name} (last updated {n} days ago)" },
   dataLateLapsed: { bg: "{name} (важеше до {date})", en: "{name} (applied until {date})" },
   dataLateHint: {
-    bg: "Показаното е последното официално публикувано. Нищо тук не е предположение, а под всяко число пише за кой период е.",
-    en: "What is shown is the last officially published figure. Nothing here is estimated, and under each one is the period it describes.",
+    bg: "Може вече да има по-ново. Под всяко число пише за кой период е.",
+    en: "There may be something newer by now. Under each figure is the period it is for.",
   },
 
   // The other half of the same warning: a payload that did not arrive at all.
