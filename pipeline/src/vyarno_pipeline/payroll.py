@@ -579,6 +579,21 @@ def next_entry(as_of: date) -> dict[str, Any] | None:
 NEXT_YEAR_DUE = (12, 15)
 
 
+def newest_entry_in_words() -> str:
+    """What the table holds, to read beside the clauses that may replace it."""
+    entry = BG_PAYROLL_TABLE[-1]
+    ceiling, _ = _pair(entry, "max_insurable_income")
+    wage, _ = _pair(entry, "min_wage_gross")
+    rates = ", ".join(
+        f"{fund} {entry['employee_contrib_rates'][fund] * 100:.2f}% + {rate * 100:.2f}%"
+        for fund, rate in entry["employer_contrib_rates"].items()
+    )
+    return (
+        f"payroll.py's newest entry, effective {entry['effective_from']}: ceiling "
+        f"€{ceiling:.2f}, minimum wage €{wage:.2f}, employee + employer {rates}"
+    )
+
+
 def calendar_gap(today: date) -> str | None:
     """What the table owes the calendar on `today`, or None when it owes nothing.
 
@@ -594,7 +609,8 @@ def calendar_gap(today: date) -> str | None:
         "Add an entry to BG_PAYROLL_TABLE in pipeline/src/vyarno_pipeline/"
         "payroll.py effective 1 January, transcribed from the promulgated acts "
         "only (ЗБДОО and ЗБНЗОК for the ceiling, the rates and the ТЗПБ "
-        "appendix, the ПМС for the minimum wage), with its own "
+        "appendix, the ПМС for the minimum wage; `vyarno-pipeline read-act` "
+        "quotes what they say and refuses one not yet printed), with its own "
         "`tzpb.dv_material_id` and gazette pair. If no budget act is printed, "
         "the entry cites the act that extends the old one. Then `make "
         "refresh-local SOURCE=payroll`. docs/sources/legislative.md "

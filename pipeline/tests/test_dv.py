@@ -176,3 +176,37 @@ def test_a_provision_cited_to_the_wrong_issue_is_refused(monkeypatch: pytest.Mon
     monkeypatch.setattr(dv, "_get_page", lambda url: DECREE)
     with pytest.raises(ValueError, match="addresses a different act"):
         dv.fetch_provision(247238, expect_issue=68, expect_date="2026-07-28", quote=MIN_WAGE)
+
+
+CLAUSES = (FIXTURES / "dv_zbdoo_2026_clauses.html").read_text(encoding="utf-8")
+LISTED = (FIXTURES / "dv_zbdoo_2027_listed.html").read_text(encoding="utf-8")
+
+
+def test_an_act_s_payroll_clauses_come_out_whole_and_alone() -> None:
+    """A clause cut short is a second period, or another category, nobody read.
+
+    Чл. 9 sets the ceiling twice in 2026, and §6's rates are държавни
+    служители's: 8,22 and 6,58 stand beside 11,8 and 3 in one provision, and a
+    reader shown the first pair without the rest copies another person's law.
+    """
+    clauses = dv.payroll_clauses(CLAUSES)
+    assert [clause[:8] for clause in clauses] == ["Чл. 9. О", "Чл. 14. ", "§ 5. От ", "1. В чл."]
+    ceiling, _, _, insured = clauses
+    assert "2 111,64 евро" in ceiling and ceiling.endswith("– 2 300 евро.")
+    for words in ("чл. 4, ал. 1, т. 2, 3 и 10", "11,8 на сто", "8,22 на сто", "6,58 на сто"):
+        assert words in insured
+
+    assert dv.payroll_clauses("Чл. 1. Приема. Чл. 2. Размерът на вноска е 8 на сто.") == [
+        "Чл. 2. Размерът на вноска е 8 на сто."
+    ]
+    assert dv.payroll_clauses(f"Чл. 1. Определя {MIN_WAGE}.") == [f"Чл. 1. Определя {MIN_WAGE}."]
+
+
+def test_an_act_listed_without_its_text_is_not_promulgated() -> None:
+    """ДВ served ЗБДОО 2027 like this, title and issue number, before it was out.
+
+    An empty list of clauses would read as "nothing in it touches payroll".
+    """
+    assert dv.parse_issue(LISTED) == (115, "2026-12-22")
+    with pytest.raises(ValueError, match="no text of it yet"):
+        dv.payroll_clauses(LISTED)
