@@ -291,13 +291,18 @@ test(
     // how many are permitted and what building them costs, the EU, against
     // income, the burden, and how many people there are.
     const expected = [
-      // Both index lines share one scale, so the nominal line's extremes are
-      // drawn against whichever of the two maxima is larger.
+      // Both lines share one scale, so the paid price's extremes are drawn
+      // against whichever of the two maxima is larger.
       [
         "house price index",
         ratioOf(
           col(market.price_index.series_by_period, "total"),
-          Math.max(100, ...Object.values(market.price_index_real.series_by_period))
+          Math.max(
+            100,
+            ...Object.entries(market.price_index_real.series_by_period).map(
+              ([q, real]) => (market.price_index.series_by_period[q].total / real) * 100
+            )
+          )
         ),
       ],
       ["dwellings sold", ratioOf(col(market.deals.series_by_period, "total"))],
@@ -370,9 +375,9 @@ test(
               return { lo: Math.min(...d), hi: Math.max(...d) };
             }
             // The FIRST series, never a second drawn on the same scale: the
-            // index chart puts the deflated line under the nominal one so the
-            // solid stroke reads on top, and measuring whichever path comes
-            // first in the DOM would check the wrong extremes.
+            // index chart puts everything else under the homes so the solid
+            // stroke reads on top, and measuring whichever path comes first in
+            // the DOM would check the wrong extremes.
             const box = el.querySelector("path.plot-line:not(.second)").getBBox();
             const d = [Math.abs(zero - box.y), Math.abs(zero - (box.y + box.height))];
             return { lo: Math.min(...d), hi: Math.max(...d) };

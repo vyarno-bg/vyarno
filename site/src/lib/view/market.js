@@ -583,6 +583,31 @@ export function marketPriceIndexRealSeries(houseMarket) {
 }
 
 /**
+ * What everything else households buy costs, on the same base and quarters:
+ * the paid price over the deflated one, times a hundred.
+ *
+ * `tipsho30` is the price index divided by the national accounts deflator for
+ * private final consumption, so the division gives that deflator back. It is
+ * drawn instead of the deflated line, which is a price nobody ever paid: set
+ * under the paid one it reads as a second answer to what the home costs.
+ *
+ * @param {object|null} houseMarket
+ */
+export function marketOtherPricesSeries(houseMarket) {
+  const paid = houseMarket?.price_index ?? null;
+  const real = houseMarket?.price_index_real ?? null;
+  const entries = Object.entries(real?.series_by_period ?? {})
+    .map(([period, level]) => [period, paid?.series_by_period?.[period]?.total / level])
+    .filter(([, ratio]) => Number.isFinite(ratio))
+    .map(([period, ratio]) => [period, ratio * 100]);
+  return {
+    ...plotSeries(Object.fromEntries(entries), { reference: 100 }),
+    method: "computed_from_published_levels",
+    derivedFrom: [paid?.api_url, real?.api_url].filter(Boolean),
+  };
+}
+
+/**
  * What the sentence over the index chart needs besides the two levels: the base
  * year, and where the deflated line sits against its own highest reading.
  *

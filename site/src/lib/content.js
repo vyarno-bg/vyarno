@@ -2867,6 +2867,10 @@ export const COPY = {
     bg: "общите продажби са наша сметка",
     en: "the national sales are our arithmetic",
   },
+  mktOursOther: {
+    bg: "„всичко останало“ е наша сметка",
+    en: "the “everything else” line is our arithmetic",
+  },
   mktOursNewPrice: {
     bg: "новите жилища са наша сметка",
     en: "the new-home line is our arithmetic",
@@ -3195,8 +3199,8 @@ export const COPY = {
   // axis is: «двеста седемдесет и две цяло шейсет и три» on its own is a number
   // read out loud and nothing told.
   mktChartIndex: {
-    bg: "Колко струва жилище, което през {base} г. е струвало 100 €, по тримесечия от {from} до {to}: най-малко {low} през {lowAt}, а за {to} {last}. Без общото поскъпване: най-много {realPeak} през {realPeakAt}, а за {to} {realLast}.",
-    en: "What a home that cost €100 in {base} costs, by quarter from {from} to {to}: the least is {low} in {lowAt}, and for {to} it is {last}. With the general change in prices taken out: the most is {realPeak} in {realPeakAt}, and for {to} it is {realLast}.",
+    bg: "Колко струва жилище, което през {base} г. е струвало 100 €, по тримесечия от {from} до {to}: най-малко {low} през {lowAt}, а за {to} {last}. Всичко останало, което домакинствата купуват, за {from} е {otherFrom}, а за {to} {otherTo}.",
+    en: "What a home that cost €100 in {base} costs, by quarter from {from} to {to}: the least is {low} in {lowAt}, and for {to} it is {last}. Everything else households buy is {otherFrom} for {from} and {otherTo} for {to}.",
   },
   mktChartDeal: {
     bg: "Средно платено за жилище по тримесечия, от {from} до {to}, отделно за нови и за стари. За {to} са {new} евро за ново и {existing} евро за старо.",
@@ -3219,9 +3223,17 @@ export const COPY = {
   },
   mktStockOccupied: { bg: "обитавани", en: "occupied" },
   mktStockUnoccupied: { bg: "необитавани", en: "unoccupied" },
-  // The two lines of the price index, and the EU table's switch between the same
-  // two measures. Each says what its line counts in words that need no paragraph:
-  // the price as it was paid, and the price with the rise in everything else taken
+  // The two lines of the price index: homes, and all the rest of what the same
+  // households buy. Two things, so nobody is left asking which one a home costs.
+  mktKeyHomes: { bg: "жилищата", en: "homes" },
+  mktKeyOther: { bg: "всичко останало", en: "everything else" },
+  mktKeyHomesReal: {
+    bg: "жилищата без общото поскъпване",
+    en: "homes without the general rise",
+  },
+  // The EU table's switch between two measures of the price. Each says what it
+  // counts in words that need no paragraph: the price as it was paid, and the
+  // price with the rise in everything else taken
   // out. **Not «без инфлацията»**: on this site inflation is the HICP, and
   // Eurostat deflate this index by a near neighbour of it, so a key naming the
   // reader's own figure invites them to find a discrepancy that is not an error.
@@ -3230,6 +3242,10 @@ export const COPY = {
   mktColIndexReal: {
     bg: "Без общото поскъпване, {year} г. = 100",
     en: "Without general price growth, {year} = 100",
+  },
+  mktColOther: {
+    bg: "Всичко останало, което домакинствата купуват, {year} г. = 100",
+    en: "Everything else households buy, {year} = 100",
   },
   mktColFlag: { bg: "Бележка", en: "Note" },
   // Eurostat mark their own numbers and the letters mean nothing to a reader
@@ -3242,20 +3258,10 @@ export const COPY = {
   // break and it tells a reader nothing about what to do with the figure;
   // «оттук нататък се мери по друг начин» tells them the two halves of the line
   // are not one measurement, which is the only reason the mark is drawn.
-  // The key for the ring on the deflated line's highest reading. The paragraph
-  // above the chart already names the quarter and how far under it today sits;
-  // the ring is what lets a reader find that quarter on the picture instead of
-  // counting columns, and this names the ring.
-  // The key for the ring on the fixation share's lowest reading. Its own string
-  // rather than `mktKeyPeak` reused: that one names a high and this one names a
-  // low, and a share sitting at a record LOW is the opposite claim.
+  // The key for the ring on the fixation share's lowest reading.
   crdKeyTrough: {
     bg: "най-ниското ниво досега",
     en: "the lowest level so far",
-  },
-  mktKeyPeak: {
-    bg: "най-високото ниво досега",
-    en: "the highest level so far",
   },
   // The key for the dotted rules a chart draws where Eurostat flagged a break
   // in their own series. `mktFlagB` next to it is the same fact for a TABLE

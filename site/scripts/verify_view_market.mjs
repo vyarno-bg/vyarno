@@ -28,6 +28,7 @@ import {
   plotSeries,
   marketVolumeSeries,
   marketPriceIndexSeries,
+  marketOtherPricesSeries,
   marketPriceIndexRealSeries,
   marketIndexReading,
   marketRent,
@@ -911,6 +912,7 @@ test("each drawn series carries the level its own units are defined against", ()
     // An index: 100 is the base year, which is what the euro are read from.
     [100, "index", marketPriceIndexSeries(market)],
     [100, "indexReal", marketPriceIndexRealSeries(market)],
+    [100, "otherPrices", marketOtherPricesSeries(market)],
     // A signed change: zero is the reading, so the axis has to contain it by
     // definition rather than by whatever the data happened to do.
     // A share that CROSSES zero: a year below the rule is one the loan book
@@ -1070,6 +1072,12 @@ test("every market series a chart is drawn from contains zero in its scale", () 
     volume: marketVolumeSeries(market),
     index: marketPriceIndexSeries(market),
     indexReal: marketPriceIndexRealSeries(market),
+    // Ours, so it links the two queries it is worked from and has no one page.
+    otherPrices: {
+      ...marketOtherPricesSeries(market),
+      sourceUrl: marketPriceIndexSeries(market).sourceUrl,
+      apiUrl: marketOtherPricesSeries(market).derivedFrom[1],
+    },
     dealNew: marketAverageDealSeries(market, "new"),
     dealExisting: marketAverageDealSeries(market, "existing"),
     overburden: marketOverburdenSeries(structure),
@@ -1127,6 +1135,34 @@ test("the two index lines share a base, so one axis serves both", () => {
   // The deflated series has no purchase split, so asking for one must not
   // silently return the total under a new-build label.
   assert.equal(marketPriceIndexRealSeries(market).points.length, real.points.length);
+});
+
+test("the price of everything else is what the deflated index was divided by", () => {
+  // Drawn beside the paid price in place of the deflated line. Upside down, or
+  // over the wrong index, it still draws a rising line from about 100.
+  const market = read("house_market");
+  if (!market) return;
+
+  const paid = marketPriceIndexSeries(market);
+  const real = marketPriceIndexRealSeries(market);
+  const other = marketOtherPricesSeries(market);
+  assert.deepEqual(
+    other.points.map((p) => p.period),
+    paid.points.map((p) => p.period)
+  );
+  other.points.forEach((p, i) => {
+    const back = (p.value * real.points[i].value) / 100;
+    assert.ok(Math.abs(back - paid.points[i].value) < 1e-9, `${p.period}: ${back}`);
+  });
+  assert.equal(other.method, "computed_from_published_levels");
+  assert.deepEqual(other.derivedFrom, [paid.apiUrl, real.apiUrl]);
+
+  // A quarter only one of the two carries has no quotient, and draws no point.
+  const gap = structuredClone(market);
+  const [first] = Object.keys(gap.price_index_real.series_by_period);
+  delete gap.price_index.series_by_period[first];
+  assert.equal(marketOtherPricesSeries(gap).points.length, other.points.length - 1);
+  assert.deepEqual(marketOtherPricesSeries(null).points, []);
 });
 
 test("Eurostat's flags reach the page at the periods they are on, and nowhere else", () => {

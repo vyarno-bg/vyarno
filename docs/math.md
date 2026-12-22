@@ -1217,7 +1217,20 @@ misleads: the nominal line and the deflated one stand in different relations to
 the same pre-crisis peak, and a site whose whole subject is the gap between a
 number and what it buys cannot show only the first.
 
-The pair is drawn on one axis with nothing rescaled, which is a property the
+**`/market/` draws the deflator and never the deflated line.** A deflated level
+in euro is a price nobody paid, and beside the paid one it reads as a second
+answer to what the home costs. `view/market.js#marketOtherPricesSeries` divides
+the two published indices and gets the deflator back, so the chart sets homes
+against everything else households buy:
+
+```
+everything_else = price_index / price_index_real × 100       (marked as ours)
+```
+
+The deflated line keeps its column in the numbers table, and it is what the
+sentence about the earlier peak is measured on.
+
+The pair shares one axis with nothing rescaled, which is a property the
 pipeline gates rather than the page assumes: **the four quarters of the base year
 each index names average to 100.** That identity is definitional, so anything
 else means the cube read is not the cube named — `I15_Q` against `I25_Q` is the
@@ -1578,7 +1591,7 @@ or feed the staleness banner, and are not listed per block below.
 | `price_index.annual_rate_pct.{total,new,existing}` | the total, in §prices' disclosure, as the check on НСИ's copy; the split is НСИ's in the table |
 | `price_index.status_by_period` | the break rules on the INDEX chart, its flag column, and the key. Never the rate: this is `I15_Q`'s map and the rate is `RCH_A`, flagged separately |
 | `price_index.base_year` | «жилище, което през {year} г. струваше 100 €», the disclosure and the chart's text alternative |
-| `price_index_real.series_by_period` | the second index line and its column |
+| `price_index_real.series_by_period` | its own column in the index numbers table, the sentence on the earlier peak, and the divisor behind the second line, «всичко останало» |
 | `price_index_real.status_by_period` | the flag key |
 | `avg_deal_eur.series_by_period.{new,existing}` | the average-deal chart and its numbers table |
 | `avg_deal_eur.series_by_period.total` | the average-deal tile, sentence and table, and the years of gross pay in §deal's disclosure |
