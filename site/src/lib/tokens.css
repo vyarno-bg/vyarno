@@ -433,13 +433,14 @@
   --fs-hero: clamp(2.5rem, 2rem + 2.5vw, 3.5rem); /* 40→56px */
 
   /* Layout */
-  --maxw: 1120px;
-  /* A single-column document page: `/how/`, `/market/`, `/credit/` and
-     `/legal/` stop here rather than at `--maxw`, which is a measure for the
-     calculator's two-column grid and far too wide for a page that is read top
-     to bottom. `/support/` carries no figure and its column IS `--measure`
-     (`Support.svelte` argues it). In `rem` so it grows with the reader's own
-     font size — a `px` column at a raised size is a column with fewer words. */
+  /* One frame for the masthead, every page and the footer, so the logo, the
+     headline and the figures share a left edge and nothing moves between two
+     pages. In `rem` so it grows with the reader's own font size: a `px` frame
+     at a raised size is a frame with fewer words. */
+  --maxw: 77rem;
+  /* A page of text alone, `/legal/`, which has no figure to put beside its
+     words (`desk.css` is what the pages with figures do with the frame).
+     `/support/`'s column IS `--measure` (`Support.svelte` argues it). */
   --col: 48rem;
   /* **The line length prose is set to, and it is narrower than `--col`.** A
      figure wants the width; a sentence does not. Measured on this page's own

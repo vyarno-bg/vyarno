@@ -2585,69 +2585,71 @@
   </section>
 
   <!-- 3 ------------------------------------------------------------------ -->
-  <section id="volume">
-    <h2>
-      <span class="l-bg">Колко се търгува</span>
-      <span class="l-en">How much changes hands</span>
-    </h2>
-    <p>
-      <span class="l-bg">
-        Евростат брои жилищата (апартаменти и къщи), които домакинствата са купили през тримесечието
-        на пазарна цена. Дарения, наследства, продажбите между роднини на занижена цена и
-        построеното за себе си остават извън броя.
-      </span>
-      <span class="l-en">
-        Eurostat count the dwellings households bought during the quarter, flats and houses, bought
-        at a market price. Gifts, inheritances, discounted sales between relatives and anything
-        built for oneself stay outside the count.
-      </span>
-    </p>
-
-    {#if volume.deals.value}
-      <div
-        class="scroll"
-        use:scrollCue
-        role="region"
-        tabindex="0"
-        aria-label={t(COPY.mktTblVolume, $lang)}
-      >
-        <table class="fig-table">
-          <thead>
-            <tr>
-              <th scope="col">{@render colHead(COPY.mktColKind, null)}</th>
-              <th scope="col" class="num">{@render colHead(COPY.mktColCount, volume.period)}</th>
-              <th scope="col" class="num">{@render colHead(COPY.mktColYoy, volume.period)}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="mark">
-              <th scope="row">{@render colHead(COPY.mktRowTotal, null)}</th>
-              <td class="num mono">{fmt0(volume.deals.value)}</td>
-              <td class="num mono">{pct(volume.changePct.value)}</td>
-            </tr>
-            <tr>
-              <th scope="row">{@render colHead(COPY.mktRowNew, null)}</th>
-              <td class="num mono">{fmt0(volume.newBuild)}</td>
-              <td class="num mono">{pct(volume.changeNewPct)}</td>
-            </tr>
-            <tr>
-              <th scope="row">{@render colHead(COPY.mktRowExisting, null)}</th>
-              <td class="num mono">{fmt0(volume.existing)}</td>
-              <td class="num mono">{pct(volume.changeExistingPct)}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="ss tsrc">
-        {@render srcLine(
-          COPY.srcEurostat,
-          volume.deals.sourceUrl,
-          when(volume.period),
-          volume.deals.apiUrl
-        )}
+  <section id="volume" class="desk">
+    <div class="say">
+      <h2>
+        <span class="l-bg">Колко се търгува</span>
+        <span class="l-en">How much changes hands</span>
+      </h2>
+      <p>
+        <span class="l-bg">
+          Евростат брои жилищата (апартаменти и къщи), които домакинствата са купили през
+          тримесечието на пазарна цена. Дарения, наследства, продажбите между роднини на занижена
+          цена и построеното за себе си остават извън броя.
+        </span>
+        <span class="l-en">
+          Eurostat count the dwellings households bought during the quarter, flats and houses,
+          bought at a market price. Gifts, inheritances, discounted sales between relatives and
+          anything built for oneself stay outside the count.
+        </span>
       </p>
+    </div>
+    <div class="show">
+      {#if volume.deals.value}
+        <div
+          class="scroll"
+          use:scrollCue
+          role="region"
+          tabindex="0"
+          aria-label={t(COPY.mktTblVolume, $lang)}
+        >
+          <table class="fig-table">
+            <thead>
+              <tr>
+                <th scope="col">{@render colHead(COPY.mktColKind, null)}</th>
+                <th scope="col" class="num">{@render colHead(COPY.mktColCount, volume.period)}</th>
+                <th scope="col" class="num">{@render colHead(COPY.mktColYoy, volume.period)}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="mark">
+                <th scope="row">{@render colHead(COPY.mktRowTotal, null)}</th>
+                <td class="num mono">{fmt0(volume.deals.value)}</td>
+                <td class="num mono">{pct(volume.changePct.value)}</td>
+              </tr>
+              <tr>
+                <th scope="row">{@render colHead(COPY.mktRowNew, null)}</th>
+                <td class="num mono">{fmt0(volume.newBuild)}</td>
+                <td class="num mono">{pct(volume.changeNewPct)}</td>
+              </tr>
+              <tr>
+                <th scope="row">{@render colHead(COPY.mktRowExisting, null)}</th>
+                <td class="num mono">{fmt0(volume.existing)}</td>
+                <td class="num mono">{pct(volume.changeExistingPct)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="ss tsrc">
+          {@render srcLine(
+            COPY.srcEurostat,
+            volume.deals.sourceUrl,
+            when(volume.period),
+            volume.deals.apiUrl
+          )}
+        </p>
 
-      <!-- The volume series, which IS this section's finding. One quarter and a
+        <!-- The volume series, which IS this section's finding. One quarter and a
            percentage state it; the whole series shows the shape it sits in, and
            the shape is what the year-on-year figure is a single reading of.
 
@@ -2655,8 +2657,8 @@
            chart cropped to its own range makes any series look like a cliff,
            and on this subject that is the one distortion the page cannot
            afford. `marketVolumeSeries` offers no `min` for the same reason. -->
-      {#if volumeSeries.points.length > 4}
-        <!-- Why the shape is a sawtooth, ABOVE the plot it is about. The
+        {#if volumeSeries.points.length > 4}
+          <!-- Why the shape is a sawtooth, ABOVE the plot it is about. The
              explanation existed and it was underneath, inside the note on how
              the percentage is worked out — so the loudest picture on the page
              was met with nothing, read as a market lurching about twice a year,
@@ -2668,115 +2670,120 @@
              **What the tint MEANS is the figcaption's**, and what it is
              compared against is the derivation note under the chart. A sentence
              here saying either is the same key in a third place. -->
-        <p>
-          <span class="l-bg">
-            Стълбчетата се редуват високо-ниско всяка година, защото зимата и лятото не се търгуват
-            еднакво.
-          </span>
-          <span class="l-en">
-            The columns alternate high and low every year because winter and summer are not traded
-            alike.
-          </span>
-        </p>
-        {@const volumeAxis = niceTicks(volumeSeries.min, volumeSeries.max)}
-        <figure class="chart">
-          <div
-            class="plot"
-            use:readout={reads(volumeSeries, readAt(volumeSeries, [], fmt0), "column")}
-          >
-            {@render yAxis(
-              volumeAxis.values.map((v) => ({
-                at: tickAt(v, volumeAxis),
-                label: v === 0 ? "0" : fmt0(v),
-              }))
-            )}
-            <svg
-              class="pane"
-              viewBox="0 0 {CH_W} {CH_H}"
-              role="img"
-              aria-label={t(COPY.mktChartVolume, $lang, {
-                from: periodLong(volumeSeries.from, $lang),
-                to: periodLong(volumeSeries.to, $lang),
-                peak: fmt0(volumeSeries.peak?.value),
-                peakAt: periodLong(volumeSeries.peak?.period, $lang),
-                last: fmt0(volumeSeries.latest?.value),
-              })}
-            >
-              {@render gridlines(volumeAxis)}
-              {@render yearRules(xTicks(volumeSeries))}
-              {@render columns(volumeSeries, (v) => `${fmt0(v)}`, volumeAxis, isSameQuarter)}
-              <line
-                class="plot-axis"
-                x1="0"
-                y1={yOf(0, volumeAxis)}
-                x2={CH_W}
-                y2={yOf(0, volumeAxis)}
-              />
-            </svg>
-            {@render xYears(xTicks(volumeSeries))}
-          </div>
-          <figcaption>
-            <span class="key season">
-              <span class="l-bg">{COPY.mktKeySeason.bg}</span><span class="l-en">
-                {COPY.mktKeySeason.en}
-              </span>
+          <p>
+            <span class="l-bg">
+              Стълбчетата се редуват високо-ниско всяка година, защото зимата и лятото не се
+              търгуват еднакво.
             </span>
-          </figcaption>
-        </figure>
-        <p class="ss tsrc">
-          {@render srcLine(
-            COPY.srcEurostat,
-            volume.deals.sourceUrl,
-            spanned(volumeSeries),
-            volume.deals.apiUrl
+            <span class="l-en">
+              The columns alternate high and low every year because winter and summer are not traded
+              alike.
+            </span>
+          </p>
+          {@const volumeAxis = niceTicks(volumeSeries.min, volumeSeries.max)}
+          <figure class="chart">
+            <div
+              class="plot"
+              use:readout={reads(volumeSeries, readAt(volumeSeries, [], fmt0), "column")}
+            >
+              {@render yAxis(
+                volumeAxis.values.map((v) => ({
+                  at: tickAt(v, volumeAxis),
+                  label: v === 0 ? "0" : fmt0(v),
+                }))
+              )}
+              <svg
+                class="pane"
+                viewBox="0 0 {CH_W} {CH_H}"
+                role="img"
+                aria-label={t(COPY.mktChartVolume, $lang, {
+                  from: periodLong(volumeSeries.from, $lang),
+                  to: periodLong(volumeSeries.to, $lang),
+                  peak: fmt0(volumeSeries.peak?.value),
+                  peakAt: periodLong(volumeSeries.peak?.period, $lang),
+                  last: fmt0(volumeSeries.latest?.value),
+                })}
+              >
+                {@render gridlines(volumeAxis)}
+                {@render yearRules(xTicks(volumeSeries))}
+                {@render columns(volumeSeries, (v) => `${fmt0(v)}`, volumeAxis, isSameQuarter)}
+                <line
+                  class="plot-axis"
+                  x1="0"
+                  y1={yOf(0, volumeAxis)}
+                  x2={CH_W}
+                  y2={yOf(0, volumeAxis)}
+                />
+              </svg>
+              {@render xYears(xTicks(volumeSeries))}
+            </div>
+            <figcaption>
+              <span class="key season">
+                <span class="l-bg">{COPY.mktKeySeason.bg}</span><span class="l-en">
+                  {COPY.mktKeySeason.en}
+                </span>
+              </span>
+            </figcaption>
+          </figure>
+          <p class="ss tsrc">
+            {@render srcLine(
+              COPY.srcEurostat,
+              volume.deals.sourceUrl,
+              spanned(volumeSeries),
+              volume.deals.apiUrl
+            )}
+            {@render takeAway(takeVolume)}
+          </p>
+          {@render numbersTable(
+            countLabel(COPY.mktOpenQuarters, volumeSeries.points.length),
+            COPY.mktTblVolumeNumbers,
+            [COPY.mktColSold],
+            rowsOf(volumeSeries),
+            fmt0
           )}
-          {@render takeAway(takeVolume)}
-        </p>
-        {@render numbersTable(
-          countLabel(COPY.mktOpenQuarters, volumeSeries.points.length),
-          COPY.mktTblVolumeNumbers,
-          [COPY.mktColSold],
-          rowsOf(volumeSeries),
-          fmt0
-        )}
+        {/if}
+      {/if}
+    </div>
+    <div class="more">
+      {#if volume.deals.value}
+        {#if volume.changePct.value != null}
+          {@render ourSum(
+            {
+              bg:
+                "Промяната спрямо година по-рано е наша сметка: броят за това тримесечие срещу броя " +
+                "за същото тримесечие година по-рано. Сравняват се едни и същи тримесечия, а не " +
+                "съседни: спадът от лято към зима мери календара, а не пазара.",
+              en:
+                "The year-on-year change is our arithmetic: this quarter's count against the same " +
+                "quarter a year earlier. Like quarters are compared rather than neighbouring ones: " +
+                "a summer-to-winter fall measures the calendar rather than the market.",
+            },
+            volume.changePct.derivedFrom
+          )}
+        {/if}
       {/if}
 
-      {#if volume.changePct.value != null}
-        {@render ourSum(
-          {
-            bg:
-              "Промяната спрямо година по-рано е наша сметка: броят за това тримесечие срещу броя " +
-              "за същото тримесечие година по-рано. Сравняват се едни и същи тримесечия, а не " +
-              "съседни: спадът от лято към зима мери календара, а не пазара.",
-            en:
-              "The year-on-year change is our arithmetic: this quarter's count against the same " +
-              "quarter a year earlier. Like quarters are compared rather than neighbouring ones: " +
-              "a summer-to-winter fall measures the calendar rather than the market.",
-          },
-          volume.changePct.derivedFrom
-        )}
-      {/if}
-    {/if}
-
-    <!-- Both qualifications in one paragraph. They are two readings a figure
+      <!-- Both qualifications in one paragraph. They are two readings a figure
          here invites and neither is the other's subject, but four lines of
          quiet type in two blocks read as two things to skip rather than one to
          read — and the register comparison is the one that decides whether a
          reader trusts the rest of the page. -->
-    <p class="cap">
-      <span class="l-bg">
-        Първата точка на редицата е начало на запис, а не дъно на пазара: преди нея е имало сделки,
-        просто не в тази таблица. И това не е броят на всички сделки с имоти: имотният регистър
-        вписва и земя, гаражи, магазини и офиси и затова брои чувствително повече за същото
-        тримесечие. Двете мерят различни неща и нито едното не е сгрешено.
-      </span>
-      <span class="l-en">
-        The series' first point is the start of a record rather than a floor in the market: there
-        were sales before it, just not in this table. Nor is this a count of all property sales: the
-        land register also records land, garages, shops and offices, and so counts considerably more
-        for the same quarter. The two measure different things and neither is wrong.
-      </span>
-    </p>
+      <p class="cap">
+        <span class="l-bg">
+          Първата точка на редицата е начало на запис, а не дъно на пазара: преди нея е имало
+          сделки, просто не в тази таблица. И това не е броят на всички сделки с имоти: имотният
+          регистър вписва и земя, гаражи, магазини и офиси и затова брои чувствително повече за
+          същото тримесечие. Двете мерят различни неща и нито едното не е сгрешено.
+        </span>
+        <span class="l-en">
+          The series' first point is the start of a record rather than a floor in the market: there
+          were sales before it, just not in this table. Nor is this a count of all property sales:
+          the land register also records land, garages, shops and offices, and so counts
+          considerably more for the same quarter. The two measure different things and neither is
+          wrong.
+        </span>
+      </p>
+    </div>
   </section>
 
   <!-- 4 ------------------------------------------------------------------ -->
@@ -4583,7 +4590,6 @@
   main.market {
     /* Block axis only: `How.svelte`'s `main.how` carries why. */
     padding-block: 30px 10px;
-    max-width: var(--col-box);
     /* The skip link's target, offset by the same amount the sections are: a
        bare `#main` jump parks the h1 under whatever `--masthead-h` says is stuck. */
     scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);

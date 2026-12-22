@@ -1,0 +1,41 @@
+/**
+ * A section on a wide screen: its words on the left, its figure on the right.
+ *
+ * `docs/design.md` §"A wide screen puts the words beside the figure" argues it.
+ * The markup is written in the order a phone reads it, `.say` then `.show` then
+ * `.more`, and the grid moves `.more` up under `.say` where there is room.
+ */
+
+/* In `em`, so a reader who raised their font size keeps one column for longer
+   instead of getting two narrow ones. */
+@media screen and (min-width: 64em) {
+  .desk {
+    display: grid;
+    grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+    /* The words take their own height and the second row the rest, so `.more`
+       sits right under them however tall the figure is. */
+    grid-template-rows: auto 1fr;
+    column-gap: 3rem;
+  }
+  .desk > .say {
+    grid-area: 1 / 1;
+  }
+  .desk > .more {
+    grid-area: 2 / 1;
+  }
+  .desk > .show {
+    grid-area: 1 / 2 / span 2;
+  }
+  /* The figure starts level with the heading, not one paragraph gap below. */
+  .desk > .show > :first-child {
+    margin-top: 0;
+  }
+  /* Two figures of one weight side by side: two short tables, or a table and
+     the chart of the same thing. */
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 3rem;
+    align-items: start;
+  }
+}
