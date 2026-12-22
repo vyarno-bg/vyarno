@@ -286,8 +286,7 @@
     .housing .tools {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    /* An odd number of pages: the last takes the whole row, or the sheet has a
-       hole in its corner. */
+    /* An odd count ends on one page across both columns, not beside a hole. */
     .housing .tools li:last-child:nth-child(odd) {
       grid-column: 1 / -1;
     }

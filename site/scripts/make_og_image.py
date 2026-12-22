@@ -382,6 +382,18 @@ CARDS = (
         "RENT OR BUY",
         "ON YOUR OWN NUMBERS",
     ),
+    (
+        "og-squares.png",
+        STRAPLINE,
+        "КОЛКО КВАДРАТА КУПУВАШ",
+        "ПО ОБЯВИТЕ НА ИМОТ.BG",
+    ),
+    (
+        "og-squares.en.png",
+        STRAPLINE_EN,
+        "WHAT YOUR MONEY BUYS",
+        "SQUARE METRES BY CITY, IMOT.BG",
+    ),
     # NSI first: it collects the prices and compiles the index, and Eurostat
     # publishes what NSI sends (docs/sources/eurostat.md).
     (

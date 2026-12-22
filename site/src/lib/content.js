@@ -269,6 +269,7 @@ export const COPY = {
   navHousing: { bg: "Жилище", en: "Housing" },
   navMarket: { bg: "Пазар", en: "Market" },
   navCities: { bg: "Градове", en: "Cities" },
+  navSquares: { bg: "Квадрати", en: "Space" },
   navRent: { bg: "Наем", en: "Rent" },
   navDeal: { bg: "Сделка", en: "Deal" },
   navCredit: { bg: "Кредит", en: "Loan" },
@@ -304,6 +305,10 @@ export const COPY = {
   navCitiesAsks: {
     bg: "Колко струва метърът в моя град?",
     en: "What does a square metre cost in my city?",
+  },
+  navSquaresAsks: {
+    bg: "Колко квадрата купуват парите ми?",
+    en: "How many square metres does my money buy?",
   },
   navRentAsks: { bg: "Да купя или да съм под наем?", en: "Should I buy or rent?" },
   // Both, because the figure beside it is every cost and most of that is tax.
@@ -342,6 +347,11 @@ export const COPY = {
     en: "home prices across the country, over a year",
   },
   navFigCities: { bg: "на м² в обявите, {city}", en: "asking price per m², {city}" },
+  navFigSquares: {
+    bg: "за {sum} в обявите, {city}",
+    en: "for {sum} at asking prices, {city}",
+  },
+  navFigSquaresM2: { bg: "{m}\u00a0кв.\u00a0м", en: "{m}\u00a0m²" },
   navFigCredit: {
     bg: "средна лихва по новите жилищни кредити",
     en: "average rate on new home loans",
@@ -2803,6 +2813,22 @@ export const COPY = {
     en: "has no main city of its own",
   },
   mapNoPrice: { bg: "в момента няма цена", en: "has no price at the moment" },
+  /* The picture of /kvadrati/ (`squares-card.js`): the same for everybody, so
+     the sum on it is the page's example and never a reader's. */
+  sqrCardTitle: { bg: "Колко квадрата купуват", en: "The square metres you get for" },
+  sqrCardSays: {
+    bg: "кв. м в областния град, по обявените цени",
+    en: "m² in each oblast's main city, at asking prices",
+  },
+  sqrCardEnds: {
+    bg: "{a} кв. м {least}, {b} кв. м {most}",
+    en: "{a} m² {least}, {b} m² {most}",
+  },
+  sqrCardSource: { bg: "имот.bg, {d}, наша сметка", en: "imot.bg, {d}, our arithmetic" },
+  sqrShareText: {
+    bg: "Колко квадрата купуват {e} във всеки областен град: {u}",
+    en: "The square metres {e} buys in each of Bulgaria's main cities: {u}",
+  },
   mktMovePick: { bg: "Избери град", en: "Pick a city" },
   mktPickSays: { bg: "цена на кв. м в {n} града", en: "price per m² in {n} cities" },
   // The button under a long table on a phone, which shows a few rows until it

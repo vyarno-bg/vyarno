@@ -1424,6 +1424,14 @@
             {euro(lowest.eurPerM2, "en")}. These are asking prices; the prices paid are different.
           </span>
         </p>
+        <p class="onward">
+          <span class="l-bg">
+            <a href="/kvadrati/">Колко квадрата купуват парите ти →</a>
+          </span>
+          <span class="l-en">
+            <a href={langHref("/kvadrati/", "en")}>How many square metres your money buys →</a>
+          </span>
+        </p>
       </div>
     {/if}
 

@@ -233,6 +233,15 @@ export const PRERENDERED = Object.freeze(
       ],
     },
     {
+      name: "squares",
+      source: "src/Squares.svelte",
+      loads: "squares",
+      pages: [
+        ["kvadrati", "index.html"],
+        ["en", "kvadrati", "index.html"],
+      ],
+    },
+    {
       name: "prices",
       source: "src/Prices.svelte",
       loads: "prices",

@@ -109,7 +109,12 @@ test(
 );
 
 test("no figure covers another, at any width the map is drawn at", { skip }, async () => {
-  for (const width of [320, 360, 390, 768, 1024, 1100, 1440]) {
+  // In English too: a thousands comma is a character too many beside София.
+  const drawn = [
+    ...[320, 360, 390, 768, 1024, 1100, 1440].map((width) => ["/market/", width]),
+    ...[360, 1100].map((width) => ["/en/market/", width]),
+  ];
+  for (const [path, width] of drawn) {
     await withApp(
       async (page) => {
         const all = (await page.evaluate(figures)).map((f) => ({ ...f.box, text: f.text }));
@@ -120,13 +125,13 @@ test("no figure covers another, at any width the map is drawn at", { skip }, asy
               b.right <= a.left + 1 ||
               a.bottom <= b.top + 1 ||
               b.bottom <= a.top + 1;
-            assert.ok(apart, `at ${width}px «${a.text}» covers «${b.text}»`);
+            assert.ok(apart, `${path} at ${width}px: «${a.text}» covers «${b.text}»`);
           }
         }
         const sideways = await page.evaluate(() => document.documentElement.scrollWidth);
-        assert.ok(sideways <= width, `the page is ${sideways}px wide at ${width}px`);
+        assert.ok(sideways <= width, `${path} is ${sideways}px wide at ${width}px`);
       },
-      "/market/",
+      path,
       { viewport: { width, height: 900 } }
     );
   }

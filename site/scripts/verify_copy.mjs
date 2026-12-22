@@ -476,6 +476,7 @@ function entryShells() {
     "obezshteteniya",
     "sdelka",
     "naem-ili-pokupka",
+    "kvadrati",
     "ceni",
     "evropa",
     "inflacia",

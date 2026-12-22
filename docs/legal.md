@@ -658,6 +658,14 @@ applied:
 - **имот.bg** never. No term of theirs grants reuse, and a file of their
   figures would be a redistribution this section cannot defend.
 
+**The picture `/kvadrati/` draws is not one of these files.** It is a map of what
+100 000 € buys in each city, 27 whole numbers of ours worked out from имот.bg's
+averages, and it says «имот.bg», the date and «наша сметка» on its face with the
+page's address. That is quotation in the form the page already shows, one figure
+a city and no district, no listing and no price of theirs. The rule above still
+binds the page: no table of the prices is offered as a file. If a re-reading of
+their terms finds a clause on reuse, this picture is reconsidered with the page.
+
 The census count and the borrowed share are left without a file on purpose: the
 first is two figures already in a sentence, the second is the composite above.
 On `/how/` the НСИ wage cells, the pay ladder (НСИ's level over Eurostat's

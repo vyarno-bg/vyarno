@@ -44,6 +44,7 @@ import { payrollNotice, payrollShown } from "./payroll.js";
 import { sinceEuro } from "./prices.js";
 import { minimumWageNet } from "./salary.js";
 import { SOFIA_CITY_CODE } from "./region.js";
+import { SQUARES_EXAMPLE } from "./city.js";
 import { DEAL_EXAMPLE_PRICE, dealExample } from "./deal.js";
 import { euFigureText, euPeriodText } from "./europe.js";
 import { ROUND_SUM, oldMoney, oldMoneyYears, openingYear } from "./oldmoney.js";
@@ -165,17 +166,39 @@ function marketFigure(nsiHousing) {
   };
 }
 
-/** Sofia's median asking price per m², as имот.bg dated its page. */
-function citiesFigure(cityPrice) {
+/** Sofia's median asking price per m², as имот.bg dated its page, or null. */
+function sofiaNow(cityPrice) {
   const sofia = (cityPrice?.cities ?? []).find((city) => city?.code === SOFIA_CITY_CODE);
   const price = sofia?.eur_per_m2_median;
   if (!Number.isFinite(price) || price <= 0 || !sofia.snapshot_date) return null;
   return {
-    value: both((lang) => euro(price, lang)),
-    what: both((lang) =>
-      t(COPY.navFigCities, lang, { city: lang === "bg" ? sofia.bg_name : sofia.en_name })
-    ),
+    price,
+    city: { bg: sofia.bg_name, en: sofia.en_name },
     source: source(COPY.navWhoImot, (lang) => dateShort(sofia.snapshot_date, lang)),
+  };
+}
+
+function citiesFigure(cityPrice) {
+  const sofia = sofiaNow(cityPrice);
+  if (!sofia) return null;
+  return {
+    value: both((lang) => euro(sofia.price, lang)),
+    what: both((lang) => t(COPY.navFigCities, lang, { city: sofia.city[lang] })),
+    source: sofia.source,
+  };
+}
+
+/** What `/kvadrati/`'s example buys in Sofia, which is on that page unasked. */
+function squaresFigure(cityPrice) {
+  const sofia = sofiaNow(cityPrice);
+  if (!sofia) return null;
+  const m2 = SQUARES_EXAMPLE / sofia.price;
+  return {
+    value: both((lang) => t(COPY.navFigSquaresM2, lang, { m: number(m2, 0, lang) })),
+    what: both((lang) =>
+      t(COPY.navFigSquares, lang, { sum: euro(SQUARES_EXAMPLE, lang), city: sofia.city[lang] })
+    ),
+    source: sofia.source,
   };
 }
 
@@ -240,6 +263,7 @@ export function toolFigures(payloads, today = "") {
     salary: salaryFigure(read("payroll"), today),
     market: marketFigure(read("nsiHousing")),
     cities: citiesFigure(read("cityPrice")),
+    squares: squaresFigure(read("cityPrice")),
     deal: dealFigure(today),
     credit: creditFigure(read("mortgage")),
     europe: europeFigure(read("euCompare")),

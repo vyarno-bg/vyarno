@@ -79,6 +79,11 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   prices and rents did a year over the last 5, 10 and 15 years by Eurostat, and
   the deepest fall. The sums are computed in the reader's browser, and the page
   does not say which to choose.
+- https://vyarno.bg/kvadrati/ — how many square metres a sum buys in each of the
+  27 cities имот.bg publish: the sum divided by the city's median asking price
+  per m², on a map of the oblasts and in a list. It opens on a labelled example;
+  a sum a reader types is worked out in their browser. Asking prices, before the
+  costs of the purchase.
 - https://vyarno.bg/ceni/ — every good and service Bulgaria's inflation is
   measured on, one row each: its share of the basket and how much its price has
   changed since the euro (December 2025), over twelve months and since December
@@ -119,6 +124,7 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   benefit, in English
 - https://vyarno.bg/en/sdelka/ — what a property deal costs, in English
 - https://vyarno.bg/en/naem-ili-pokupka/ — renting or buying, in English
+- https://vyarno.bg/en/kvadrati/ — what a sum buys in each city, in English
 - https://vyarno.bg/en/ceni/ — every item's price change, in English
 - https://vyarno.bg/en/evropa/ — Bulgaria among the 27, in English
 - https://vyarno.bg/en/inflacia/ — what past money is worth today, in English

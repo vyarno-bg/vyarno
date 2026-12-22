@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="bg" data-lang="bg" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Колко квадратни метра купуват парите ти по градове | Вярно</title>
+    <!-- In the words a buyer searches with, and what they get for typing one figure. -->
+    <meta
+      name="description"
+      content="Напиши сума и виж на картата колко квадратни метра жилище купува тя в София, Пловдив, Варна, Бургас и всеки областен град, по цените в обявите."
+    />
+    <link rel="canonical" href="https://vyarno.bg/kvadrati/" />
+    <!-- The pair and itself, for the reason /credit/index.html gives. -->
+    <link rel="alternate" hreflang="bg" href="https://vyarno.bg/kvadrati/" />
+    <link rel="alternate" hreflang="en" href="https://vyarno.bg/en/kvadrati/" />
+    <link rel="alternate" hreflang="x-default" href="https://vyarno.bg/kvadrati/" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+
+    <!-- `website` and not `article`, as on /credit/: the page has no date of its own. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Вярно · vyarno.bg" />
+    <meta property="og:locale" content="bg_BG" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:url" content="https://vyarno.bg/kvadrati/" />
+    <meta
+      property="og:title"
+      content="Колко квадратни метра купуват парите ти по градове | Вярно"
+    />
+    <meta
+      property="og:description"
+      content="Напиши сума и виж на картата колко квадратни метра жилище купува тя в София, Пловдив, Варна, Бургас и всеки областен град, по цените в обявите."
+    />
+    <!--
+      This page's own card, carrying no figure: the sum is the reader's, and a
+      cached preview would outlive the prices. scripts/make_og_image.py's CARDS
+      block carries the rest.
+    -->
+    <meta property="og:image" content="https://vyarno.bg/og-squares.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Вярно · vyarno.bg: колко квадрата купуват парите ти, по градове"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!--
+      A WebPage and nothing more, for the reasons /credit/index.html gives at
+      length. `dateModified` is the slot gen-jsonld.mjs fills with the day the
+      prices were read.
+    -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Колко квадратни метра купуват парите ти",
+        "url": "https://vyarno.bg/kvadrati/",
+        "inLanguage": "bg",
+        "dateModified": "__DATA_LASTMOD__",
+        "isPartOf": {
+          "@type": "WebApplication",
+          "name": "Вярно",
+          "url": "https://vyarno.bg/",
+          "license": "https://www.apache.org/licenses/LICENSE-2.0"
+        },
+        "description": "Колко квадратни метра жилище купува една сума във всеки областен град: сумата, разделена на средната обявена цена на квадратен метър в града. Сметката се прави в браузъра на читателя."
+      }
+    </script>
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link
+      rel="alternate"
+      type="application/atom+xml"
+      title="Вярно · новите числа"
+      href="https://vyarno.bg/feed.xml"
+    />
+    <meta name="theme-color" content="#E8ECEF" />
+    <link
+      rel="preload"
+      href="/fonts/ibm-plex/IBMPlexSans-Regular-Cyrillic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/ibm-plex/IBMPlexSans-Regular-Latin1.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/source-serif/SourceSerif4-Bold.ttf.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>
+      <!--
+        The example is prerendered, map and list, and reads without JavaScript;
+        the reader's own sum is worked out in their tab, which is what these two
+        sentences say. The attribution line is here for the reason every
+        entry's is: a licence condition, whether or not the bundle runs.
+      -->
+      <div
+        style="
+          max-width: 40rem;
+          margin: 3rem auto;
+          padding: 0 1.25rem;
+          font-family: system-ui, sans-serif;
+          line-height: 1.55;
+        "
+      >
+        <p lang="bg">
+          Картата показва пример. Сметката с твоята сума се прави в браузъра ти и затова има нужда
+          от JavaScript.
+        </p>
+        <p lang="en">
+          The map shows an example. The sum with your own amount is done in your browser, so it
+          needs JavaScript.
+        </p>
+        <p>
+          <small
+            >Данни от Евростат / ЕЦБ / НСИ / БНБ / имот.bg · Data from Eurostat / ECB / NSI / BNB /
+            imot.bg</small
+          >
+        </p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/squares-main.js"></script>
+  </body>
+</html>

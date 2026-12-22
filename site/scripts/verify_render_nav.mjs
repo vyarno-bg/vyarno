@@ -39,6 +39,7 @@ const PAGES = [
   ["/market/", "housing", "market", "housing"],
   ["/market/varna/", "housing", "cities", "housing"],
   ["/naem-ili-pokupka/", "housing", "rentbuy", "housing"],
+  ["/kvadrati/", "housing", "squares", "housing"],
   ["/sdelka/", "housing", "deal", "housing"],
   ["/credit/", "housing", "credit", "housing"],
   ["/how/", "all", null, "numbers"],
@@ -56,7 +57,10 @@ const PAGES = [
  */
 const APART = 8;
 
-/** Where a row's labels are drawn too close, or a link runs over the next. */
+/**
+ * Where labels on one line are drawn too close, or a link runs over another.
+ * By line, because at 200% text the housing row takes a second one.
+ */
 function crowded([links, word, apart]) {
   const drawn = [...document.querySelectorAll(links)]
     .filter((a) => a.getClientRects().length && !a.closest("[hidden]"))
@@ -70,14 +74,21 @@ function crowded([links, word, apart]) {
       };
     })
     .sort((a, b) => a.link.left - b.link.left);
-  return drawn.slice(1).flatMap((now, i) => {
-    const was = drawn[i];
-    const gap = Math.round(now.word.left - was.word.right);
-    return [
-      ...(gap < apart ? [`«${was.text}» and «${now.text}» are ${gap}px apart`] : []),
-      ...(now.link.left < was.link.right - 0.5 ? [`«${was.text}» runs over «${now.text}»`] : []),
-    ];
-  });
+  const level = (a, b) => a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+  return drawn.flatMap((was, i) =>
+    drawn
+      .slice(i + 1)
+      .filter((now) => level(was.link, now.link))
+      .flatMap((now) => {
+        const gap = Math.round(now.word.left - was.word.right);
+        return [
+          ...(gap < apart ? [`«${was.text}» and «${now.text}» are ${gap}px apart`] : []),
+          ...(now.link.left < was.link.right - 0.5
+            ? [`«${was.text}» runs over «${now.text}»`]
+            : []),
+        ];
+      })
+  );
 }
 const ROWS = [
   ["header.site nav.routes a.route", ".word"],
@@ -862,7 +873,9 @@ test(
     }
 
     // The topmost box that prints the figure, below the masthead and above the
-    // footer, in the viewport's coordinates.
+    // footer, in the viewport's coordinates. A tile that opens an anchor lands
+    // past what is over it, and a figure printed there too is not the one the
+    // reader is looking at.
     const find = (want) => {
       const flat = (text) => (text ?? "").replace(/\s+/g, " ");
       const outside = "header.site, nav.sub, footer.site, script, style";
@@ -877,7 +890,9 @@ test(
         }
       };
       visit(document.body);
-      return tops.length ? { top: Math.min(...tops) } : null;
+      if (!tops.length) return null;
+      const ahead = tops.filter((top) => top >= 0);
+      return { top: ahead.length ? Math.min(...ahead) : Math.max(...tops) };
     };
 
     for (const tool of quoted) {

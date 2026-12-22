@@ -48,6 +48,9 @@
   } = $props();
 
   const nameOf = (row) => ($lang === "en" ? row.enName : row.bgName);
+  // An English "1,382" is wider than Перник on a phone and lost its last digit
+  // under София's figure. Four digits read without the comma, as in Bulgarian.
+  const bare = (/** @type {string} */ text) => text.replace(/(\d),(?=\d{3})/g, "$1");
   const at = (point) => {
     const p = percentAt(point);
     return `left:${p.left.toFixed(1)}%;top:${p.top.toFixed(1)}%`;
@@ -183,10 +186,11 @@
       {#each rows as row (row.code)}
         <span
           class="figure {row.shade === null ? 'none' : `s${row.shade + 1}`}"
+          class:around={row.code === "sofia-oblast"}
           style={at(LABEL_AT[row.code])}
         >
           <span class="who">{nameOf(row)}</span>
-          {#if row.value !== null}<span class="mono">{short(row)}</span>{/if}
+          {#if row.value !== null}<span class="mono">{bare(short(row))}</span>{/if}
         </span>
       {/each}
     </div>
@@ -198,7 +202,7 @@
       {#each { length: cuts.length + 1 }, i (i)}
         <span class="step">
           <i class="s{i + 1}"></i>
-          {#if !ends && i < cuts.length}<b class="mono">{cut(cuts[i])}</b>{/if}
+          {#if !ends && i < cuts.length}<b class="mono">{bare(cut(cuts[i]))}</b>{/if}
         </span>
       {/each}
       {#if ends}<span class="end">{ends[0]}</span><span class="end last">{ends[1]}</span>{/if}
@@ -281,12 +285,6 @@
   }
   svg a {
     cursor: pointer;
-    outline: none;
-  }
-  /* Without a script the ring below is never drawn, so the link rings itself. */
-  svg a:focus-visible .land {
-    stroke: var(--ink);
-    stroke-width: 3;
   }
   .ring {
     fill: none;
@@ -356,16 +354,32 @@
       display: none;
     }
   }
-  @container (min-width: 34rem) {
-    .figure {
-      font-size: var(--fs-small);
-    }
+  @container (min-width: 32.5rem) {
     .figure .mono {
       font-weight: 600;
     }
     .who {
       display: block;
       font-size: var(--fs-micro);
+    }
+  }
+  /* Names of two words take two lines where one line runs into the next
+     област, and Софийска област always, since София is in the middle of it. */
+  @container (min-width: 32.5rem) and (max-width: 34.99rem) {
+    .who {
+      width: min-content;
+      text-align: center;
+      white-space: normal;
+    }
+  }
+  .around .who {
+    width: min-content;
+    text-align: center;
+    white-space: normal;
+  }
+  @container (min-width: 35rem) {
+    .figure {
+      font-size: var(--fs-small);
     }
     .town {
       display: block;

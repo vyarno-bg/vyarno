@@ -99,6 +99,14 @@ export const TOOLS = Object.freeze(
       asks: COPY.navCitiesAsks,
     },
     {
+      id: "squares",
+      group: "housing",
+      href: "/kvadrati/",
+      icon: "square",
+      label: COPY.navSquares,
+      asks: COPY.navSquaresAsks,
+    },
+    {
       id: "rentbuy",
       group: "housing",
       href: "/naem-ili-pokupka/",

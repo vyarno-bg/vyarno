@@ -172,6 +172,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const benefits = dataLastmod("benefits", byKey);
   const deal = dataLastmod("deal", byKey);
   const rentBuy = dataLastmod("rentbuy", byKey);
+  const squares = dataLastmod("squares", byKey);
   const prices = dataLastmod("prices", byKey);
   const europe = dataLastmod("europe", byKey);
   const oldmoney = dataLastmod("oldmoney", byKey);
@@ -186,6 +187,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { loc: "/obezshteteniya/", lastmod: benefits, changefreq: "monthly" },
     { loc: "/sdelka/", lastmod: deal, changefreq: "monthly" },
     { loc: "/naem-ili-pokupka/", lastmod: rentBuy, changefreq: "monthly" },
+    { loc: "/kvadrati/", lastmod: squares, changefreq: "monthly" },
     { loc: "/ceni/", lastmod: prices, changefreq: "monthly" },
     { loc: "/evropa/", lastmod: europe, changefreq: "monthly" },
     { loc: "/inflacia/", lastmod: oldmoney, changefreq: "monthly" },
@@ -202,6 +204,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { loc: "/en/obezshteteniya/", lastmod: benefits, changefreq: "monthly" },
     { loc: "/en/sdelka/", lastmod: deal, changefreq: "monthly" },
     { loc: "/en/naem-ili-pokupka/", lastmod: rentBuy, changefreq: "monthly" },
+    { loc: "/en/kvadrati/", lastmod: squares, changefreq: "monthly" },
     { loc: "/en/ceni/", lastmod: prices, changefreq: "monthly" },
     { loc: "/en/evropa/", lastmod: europe, changefreq: "monthly" },
     { loc: "/en/inflacia/", lastmod: oldmoney, changefreq: "monthly" },
@@ -218,7 +221,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     `[gen-sitemap] wrote dist/sitemap.xml — ${pages.length} pages, lastmod ` +
       `home ${home ?? "omitted"}, market ${market ?? "omitted"}, credit ${credit ?? "omitted"}, ` +
       `salary ${salary ?? "omitted"}, benefits ${benefits ?? "omitted"}, deal ${deal ?? "omitted"}, ` +
-      `rent or buy ${rentBuy ?? "omitted"}, prices ${prices ?? "omitted"}, ` +
+      `squares ${squares ?? "omitted"}, rent or buy ${rentBuy ?? "omitted"}, prices ${prices ?? "omitted"}, ` +
       `europe ${europe ?? "omitted"}, oldmoney ${oldmoney ?? "omitted"}, directory ${directory ?? "omitted"}, calendar ${calendar ?? "omitted"}`
   );
 }
