@@ -529,7 +529,7 @@ test("the loan calculator answers at the published rate, line by line", { skip }
     assert.match(named, /^Лихва, средната за/);
     assert.match(named, new RegExp(`в договор се пише ${contract.toFixed(2).replace(".", ",")}%`));
     const kind = await rateKind(page);
-    assert.match(kind, /а не ГПР/, `the line under the box: «${kind}»`);
+    assert.match(kind, /Тук пиши лихвата\. Другият, ГПР,/, `the line under the box: «${kind}»`);
     assert.doesNotMatch(kind, /делена на 12/);
     // The split under it reads year by year from the keyboard, the newest
     // year first, and every column is one year.
