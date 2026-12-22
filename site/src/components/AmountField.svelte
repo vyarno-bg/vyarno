@@ -5,9 +5,9 @@
 -->
 <script>
   import { lang } from "../lib/stores.js";
-  import { amountText, decimalText, parseAmount, unreadable } from "../lib/format.js";
+  import { amountText, decimalText, parseAmount } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
-  import FieldNote from "./FieldNote.svelte";
+  import FieldNote, { amountNote } from "./FieldNote.svelte";
 
   /**
    * @type {{
@@ -32,7 +32,10 @@
     }
   });
 
-  const note = $derived(unreadable(calc[`${field}Text`], parseAmount) ? COPY.fieldNotNumber : null);
+  const note = $derived.by(() => {
+    const wrong = amountNote(calc[`${field}Text`]);
+    return wrong && field === "m2" ? COPY.fieldNotArea : wrong;
+  });
 </script>
 
 <div class="field">

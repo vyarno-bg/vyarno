@@ -934,8 +934,10 @@
   }
   /* **One line a row where there is room for one**: the name, the rail and the
      figures side by side, so thirteen groups are a list a window holds and the
-     answer beside them is the only other thing in it. */
-  @media (min-width: 1024px) {
+     answer beside them is the only other thing in it. In `em`: at enlarged text
+     the names and figures take the row, and in `px` the rail got what is left,
+     which was nothing. */
+  @media (min-width: 64em) {
     .cat {
       display: grid;
       grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) auto auto;
@@ -979,7 +981,7 @@
   }
   /* One line a row, so a hit area taller than the row is the row above's: it
      is as tall as the pitch, and the pitch is a thumb's under a thumb. */
-  @media (min-width: 1024px) {
+  @media (min-width: 64em) {
     .cat {
       --pitch: 34px;
       min-height: var(--pitch);
@@ -989,7 +991,7 @@
       bottom: calc(50% - var(--pitch) / 2);
     }
   }
-  @media (min-width: 1024px) and (pointer: coarse) {
+  @media (min-width: 64em) and (pointer: coarse) {
     .cat {
       --pitch: 44px;
     }

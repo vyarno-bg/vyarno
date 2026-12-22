@@ -109,21 +109,15 @@
     <span class="l-bg">{t(COPY.costOnPay, "bg", { s: fmt0(calc.householdNet) })}</span>
     <span class="l-en">{t(COPY.costOnPay, "en", { s: fmt0(calc.householdNet) })}</span>
   </p>
-{:else if cost}
+{:else}
+  {@const words = cost ? COPY.costExample : COPY.costNoPay}
+  {@const args = (l) => ({
+    s: fmt0(calc.householdNet),
+    p: periodMonths(calc.salaryAnchorPeriod, l),
+  })}
   <p class="r-pay example">
-    <span class="l-bg">
-      {t(COPY.costExample, "bg", {
-        s: fmt0(calc.householdNet),
-        // A «г.» alone on the next line is no longer part of its year.
-        p: periodMonths(calc.salaryAnchorPeriod, "bg").replace(/ (?=г\.)/, "\u00a0"),
-      })}
-    </span>
-    <span class="l-en">
-      {t(COPY.costExample, "en", {
-        s: fmt0(calc.householdNet),
-        p: periodMonths(calc.salaryAnchorPeriod, "en"),
-      })}
-    </span>
+    <span class="l-bg">{t(words, "bg", args("bg"))}</span>
+    <span class="l-en">{t(words, "en", args("en"))}</span>
     <button type="button" class="tap" data-jump="inSalary" onclick={() => jumpTo("inSalary")}>
       <span class="l-bg">{COPY.startingSalaryCta.bg}</span>
       <span class="l-en">{COPY.startingSalaryCta.en}</span>

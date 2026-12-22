@@ -372,6 +372,9 @@ export function quarterName(quarter, lang = "bg") {
   return lang === "bg" ? `${["I", "II", "III", "IV"][n - 1]} трим.` : `Q${n}`;
 }
 
+/** A «г.» on a line of its own is no longer part of its year. */
+const withYear = (text) => text.replace(/\s(?=г\.$)/, "\u00a0");
+
 /**
  * A reference period as a reader says it: «юни 2026 г.» / "June 2026", «I трим.
  * 2026 г.» / "Q1 2026", "2026". A Bulgarian quarter carries the «г.» the month
@@ -388,17 +391,19 @@ export function periodLong(value, lang = "bg") {
   const [year, part] = text.split("-");
   if (!part) return year;
   if (part.startsWith("Q")) {
-    return lang === "bg" ? `${quarterName(part, "bg")} ${year} г.` : `${part} ${year}`;
+    return lang === "bg" ? `${quarterName(part, "bg")} ${year}\u00a0г.` : `${part} ${year}`;
   }
   if (part.startsWith("S")) {
     return lang === "bg"
-      ? `${part === "S1" ? "I" : "II"} полугодие ${year} г.`
+      ? `${part === "S1" ? "I" : "II"} полугодие ${year}\u00a0г.`
       : `H${part[1]} ${year}`;
   }
-  return dateIn(new Date(Date.UTC(Number(year), Number(part) - 1, 1)), locale(lang), {
-    month: "long",
-    year: "numeric",
-  });
+  return withYear(
+    dateIn(new Date(Date.UTC(Number(year), Number(part) - 1, 1)), locale(lang), {
+      month: "long",
+      year: "numeric",
+    })
+  );
 }
 
 /** The months a quarter runs over, first and last. */
@@ -420,7 +425,7 @@ export function periodMonths(value, lang = "bg") {
   const [first, last] = QUARTER_ENDS[quarter - 1].map((month) =>
     dateIn(new Date(Date.UTC(2000, month, 1)), locale(lang), { month: "long" })
   );
-  return `${first}–${last} ${year}${lang === "bg" ? " г." : ""}`;
+  return `${first}–${last} ${year}${lang === "bg" ? "\u00a0г." : ""}`;
 }
 
 /**
@@ -520,12 +525,11 @@ export function dateShort(value, lang = "bg") {
 /**
  * An ISO day with its month in words, «1 януари 2027 г.» / "1 January 2027",
  * for a sentence about the day something starts: «1.01.2027 г.» is a stamp.
- * The «г.» keeps to its year: it is read inside a line that wraps.
  */
 export function dateLong(value, lang = "bg") {
   if (!value) return "—";
   const long = { day: "numeric", month: "long", year: "numeric" };
-  return dateIn(new Date(value), locale(lang), long).replace(/\s(?=г\.$)/, "\u00a0");
+  return withYear(dateIn(new Date(value), locale(lang), long));
 }
 
 /**

@@ -415,12 +415,12 @@
           {#if page.loan}
             {@const soon = page.loan.downAhead}
             {@render sum(
-              t({ bg: "Трябва да имаш", en: "You need to have" }, $lang),
+              t({ bg: "Свои пари за цената", en: "Your own money for the price" }, $lang),
               eur(page.loan.downPayment),
               t(
                 {
-                  bg: "поне {p} от цената, самоучастието; банка може да даде най-много останалото",
-                  en: "at least {p} of the price, the down payment; a bank can lend the rest at most",
+                  bg: "поне {p}, самоучастието; банка може да даде най-много останалото. Данъкът и нотариусът са отделно",
+                  en: "at least {p}, the down payment; a bank can lend the rest at most. The tax and the notary come on top",
                 },
                 $lang,
                 { p: share(page.loan.downPaymentPct) }

@@ -639,8 +639,18 @@ export const COPY = {
   // carries on either way and the reader's question is why a row went quiet.
   // The examples are written the way the language's own decimal is typed.
   fieldNotNumber: {
-    bg: "Тук трябва число. Напиши само цифрите, например 1200 или 1200,50.",
-    en: "A number goes here. Type the digits alone, for example 1200 or 1200.50.",
+    // In euros: «1850 лв.» is refused, and told only «digits» a reader took the
+    // word away and was answered for twice their pay.
+    bg: "Тук трябва число. Напиши сумата в евро, само с цифри, например 1200 или 1200,50.",
+    en: "A number goes here. Type the sum in euros, in digits alone, for example 1200 or 1200.50.",
+  },
+  fieldNotArea: {
+    bg: "Тук трябва число. Напиши квадратите само с цифри, например 65 или 65,5.",
+    en: "A number goes here. Type the square metres in digits alone, for example 65 or 65.5.",
+  },
+  fieldZero: {
+    bg: "От нула няма какво да се сметне. Напиши по-голяма сума.",
+    en: "There is nothing to work out from zero. Type a bigger sum.",
   },
   fieldPayZero: {
     bg: "От нула няма какво да се сметне. Напиши колко получаваш на месец.",
@@ -1309,6 +1319,10 @@ export const COPY = {
   // which on a phone raises the keyboard — so the one tap leaves the reader
   // able to type instead of hunting for a field a screen and a half back up.
   startingSalaryCta: { bg: "Напиши своята", en: "Type your own" },
+  costNoPay: {
+    bg: "Сумата излиза тук, щом напишеш заплатата си с цифри.",
+    en: "The sum shows here once your pay is typed in digits.",
+  },
   yourBasket: { bg: "твоята кошница", en: "your basket" },
   // The strip that follows a phone reader through the basket. It names the
   // window because «62,4%» since 2015 beside a slider reads as a year's
@@ -4467,6 +4481,11 @@ export const COPY = {
     bg: "Плаща се {months} от възможните {most}.",
     en: "Paid for {months} out of a possible {most}.",
   },
+  benOutIfLeft: {
+    bg: "Толкова е, ако те съкратят или договорът ти изтече. Ако сам напуснеш или се разделите по взаимно съгласие, са {sum} на месец за {n} месеца.",
+    en: "This is for a layoff or a contract that ran out. If you resign or agree to end it, it is {sum} a month for {n} months.",
+  },
+  benOutWhy: { bg: "Избери своята причина", en: "Pick your reason" },
   benOutShare: {
     bg: "Това са {pct}% от сегашните {net} на ръка: с {gap} по-малко на месец.",
     en: "That is {pct}% of the {net} you take home now: {gap} less a month.",

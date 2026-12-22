@@ -138,7 +138,7 @@ test("a figure for another period than the entry's names it, in the title and th
   });
   const want = {
     bg: [
-      "Инфлация, ноември 2026 г.: 63,2% (2025 г.)",
+      "Инфлация, ноември 2026\u00a0г.: 63,2% (2025 г.)",
       "63,2% цените у нас, ако в ЕС средно са 100%, 2025 г. Изтеглено",
     ],
     en: [

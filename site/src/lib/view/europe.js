@@ -76,7 +76,7 @@ export function euFigureText(key, value, lang, unit = "eur") {
  */
 export function euPeriodText(period, lang) {
   const text = String(period ?? "");
-  if (/^\d{4}$/.test(text)) return lang === "bg" ? `${text} г.` : text;
+  if (/^\d{4}$/.test(text)) return lang === "bg" ? `${text}\u00a0г.` : text;
   const day = halfYearDay(text);
   if (day) {
     return new Date(`${day}T00:00:00Z`).toLocaleDateString(lang === "bg" ? "bg-BG" : "en-GB", {

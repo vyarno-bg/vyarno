@@ -22,7 +22,7 @@
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
-  import FieldNote from "./components/FieldNote.svelte";
+  import FieldNote, { amountNote } from "./components/FieldNote.svelte";
   import JumpTo from "./components/JumpTo.svelte";
   import { COPY, HOME, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
@@ -139,7 +139,6 @@
   const rentRange = $derived(changeRange(past.rents, -5, 10));
 
   // ---- the notes under the boxes --------------------------------------------
-  const amountNote = (value) => (unreadable(value, parseAmount) ? COPY.fieldNotNumber : null);
   const percentNote = (value) =>
     unreadable(value, (x) => (rateIsUsable(parsePercent(x)) ? 1 : null))
       ? COPY.crdRateUnread
@@ -264,7 +263,7 @@
 </script>
 
 {#snippet field(f)}
-  {@const note = f.percent ? percentNote(f.value) : amountNote(f.value)}
+  {@const note = f.percent ? percentNote(f.value) : amountNote(f.value, f.needed)}
   <div class="field">
     <label for={f.id}>
       {t(f.label, $lang)}
@@ -431,12 +430,14 @@
           <div class="two">
             {@render field({
               id: "rbRent",
+              needed: true,
               label: COPY.rbRentK,
               value: rentText,
               set: (v) => (rentText = v),
             })}
             {@render field({
               id: "rbPrice",
+              needed: true,
               label: COPY.rbPriceK,
               value: priceText,
               set: (v) => (priceText = v),
@@ -1330,6 +1331,10 @@
     gap: 12px;
     margin-bottom: 14px;
   }
+  /* The note under one box takes its own column and not the other's place. */
+  .two:has([aria-invalid="true"]) {
+    align-items: flex-start;
+  }
   .two:last-child,
   .offer:last-child {
     margin-bottom: 0;
@@ -1785,8 +1790,7 @@
     gap: 6px;
   }
   .chip {
-    flex: 1 1 4.5rem;
-    max-width: 7rem;
+    flex: 1 1 calc(50% - 3px);
     padding: 5px 2px;
     text-align: center;
     white-space: nowrap;

@@ -138,5 +138,5 @@ export const daysWords = (days, lang) =>
 /** A period as a neighbour says it: a quarter by its months, a year with «г.». */
 export const forPeriod = (value, lang) =>
   /^\d{4}$/.test(String(value)) && lang === "bg"
-    ? `${periodLong(value, lang)} г.`
+    ? `${periodLong(value, lang)}\u00a0г.`
     : periodMonths(value, lang);

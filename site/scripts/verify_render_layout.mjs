@@ -627,6 +627,41 @@ const TYPED = [
   ],
 ];
 
+test(
+  "a box the page cannot use says so on every calculator, in its edge too",
+  { skip },
+  async () => {
+    // The edge is shared in `card.css`, and a page that sizes its own box can
+    // outrank it: the message is then red under a box that looks accepted. A
+    // zero in the box the answer comes from is one of these: the page went on
+    // showing its example, or nothing at all, with no word why.
+    for (const [route, typed] of TYPED) {
+      await withApp(async (page) => {
+        for (const sel of Object.keys(typed)) {
+          const box = page.locator(sel);
+          // A number box refuses the letters itself.
+          if ((await box.getAttribute("type")) === "number") continue;
+          await box.fill("abc");
+          const [edge, error] = await box.evaluate((el) => {
+            el.blur();
+            const probe = document.body.appendChild(document.createElement("i"));
+            probe.style.color = "var(--erode)";
+            const colors = [getComputedStyle(el).borderTopColor, getComputedStyle(probe).color];
+            probe.remove();
+            return colors;
+          });
+          assert.equal(edge, error, `${route} ${sel} holds «abc» in the edge of a good box`);
+        }
+        const first = page.locator(Object.keys(typed)[0]);
+        await first.fill("0");
+        const note = await first.getAttribute("aria-describedby");
+        assert.equal(await first.getAttribute("aria-invalid"), "true", `${route} takes a zero`);
+        assert.match(await page.locator(`#${note}`).innerText(), /нула/, route);
+      }, route);
+    }
+  }
+);
+
 for (const [route, typed, answer, several] of TYPED) {
   for (const path of [route, `/en${route}`]) {
     test(`a phone's keyboard does not hide the answer on ${path}`, { skip }, async () => {

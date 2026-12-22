@@ -18,7 +18,7 @@
   import SiteHeader from "./lib/SiteHeader.svelte";
   import BulgariaMap from "./lib/BulgariaMap.svelte";
   import DataLate from "./components/DataLate.svelte";
-  import FieldNote from "./components/FieldNote.svelte";
+  import FieldNote, { amountNote } from "./components/FieldNote.svelte";
   import SquaresPicture from "./components/SquaresPicture.svelte";
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
@@ -33,16 +33,7 @@
     printedM2,
     squaresPage,
   } from "./lib/view/squares.js";
-  import {
-    bgIn,
-    dateShort,
-    euro,
-    httpUrl,
-    integer,
-    number,
-    parseAmount,
-    unreadable,
-  } from "./lib/format.js";
+  import { bgIn, dateShort, euro, httpUrl, integer, number, parseAmount } from "./lib/format.js";
 
   const {
     prerender = false,
@@ -65,11 +56,9 @@
   let sumText = $state(typed);
   const sum = $derived(parseAmount(sumText));
   const note = $derived(
-    unreadable(sumText, parseAmount)
-      ? COPY.fieldNotNumber
-      : sum > SQUARES_MAX
-        ? { bg: "Сметката стига до {max}.", en: "This works for sums up to {max}." }
-        : null
+    sum > SQUARES_MAX
+      ? { bg: "Сметката стига до {max}.", en: "This works for sums up to {max}." }
+      : amountNote(sumText, true)
   );
   // The city chosen here is the one chosen on the calculator, so a reader who
   // has told the site where they live meets it already outlined.
@@ -394,6 +383,8 @@
     font-weight: 600;
     padding-right: calc(16px + 1.625rem);
     background: var(--surface);
+  }
+  .money .unit input:not([aria-invalid="true"]) {
     border-color: var(--ink);
   }
   .money .unit::after {

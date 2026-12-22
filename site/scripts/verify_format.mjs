@@ -378,7 +378,7 @@ test("a published day is the same day in every reader's zone", () => {
       process.env.TZ = zone;
       assert.equal(dateShort("2026-08-21", "bg"), "21.08.2026 г.", zone);
       assert.equal(dateShort("2026-01-01", "en"), "1 Jan 2026", zone);
-      assert.equal(periodLong("2026-08", "bg"), "август 2026 г.", zone);
+      assert.equal(periodLong("2026-08", "bg"), "август 2026\u00a0г.", zone);
     }
   } finally {
     // Restored rather than left set: `node --test` runs a file's tests in one
@@ -393,29 +393,29 @@ test("a monthly reference period is spoken as its own month, in both languages",
   // all say the month — and the render suites that read those back build their
   // expected string by calling this, which is why a month-index slip has to be
   // caught by a string written out rather than derived.
-  assert.equal(periodLong("2026-06", "bg"), "юни 2026 г.");
+  assert.equal(periodLong("2026-06", "bg"), "юни 2026\u00a0г.");
   assert.equal(periodLong("2026-06", "en"), "June 2026");
   // A quarter as its months, for a reader who does not count in quarters.
-  assert.equal(periodMonths("2026-Q2", "bg"), "април–юни 2026 г.");
+  assert.equal(periodMonths("2026-Q2", "bg"), "април–юни 2026\u00a0г.");
   assert.equal(periodMonths("2026-Q4", "en"), "October–December 2026");
-  assert.equal(periodMonths("2026-06", "bg"), "юни 2026 г.");
+  assert.equal(periodMonths("2026-06", "bg"), "юни 2026\u00a0г.");
   assert.equal(periodMonths("<b>", "en"), "—");
-  assert.equal(periodLong("2026-01", "bg"), "януари 2026 г.");
+  assert.equal(periodLong("2026-01", "bg"), "януари 2026\u00a0г.");
   assert.equal(periodLong("2026-01", "en"), "January 2026");
   // December is the month an off-by-one moves into the WRONG YEAR — every other
   // month it only misnames, and «януари 2027 г.» over November's reading dates
   // the whole page thirteen months out.
-  assert.equal(periodLong("2026-12", "bg"), "декември 2026 г.");
+  assert.equal(periodLong("2026-12", "bg"), "декември 2026\u00a0г.");
   assert.equal(periodLong("2026-12", "en"), "December 2026");
   // A quarter as each language writes one: НСИ's Roman numeral and the «г.»
   // the month carries in Bulgarian, "Q1" in English. A bare year is itself.
-  assert.equal(periodLong("2026-Q1", "bg"), "I трим. 2026 г.");
+  assert.equal(periodLong("2026-Q1", "bg"), "I трим. 2026\u00a0г.");
   // Eurostat's half-years, the minimum wage's periods.
-  assert.equal(periodLong("2026-S1", "bg"), "I полугодие 2026 г.");
+  assert.equal(periodLong("2026-S1", "bg"), "I полугодие 2026\u00a0г.");
   assert.equal(periodLong("2026-S2", "en"), "H2 2026");
   assert.equal(period("2026-S2"), "2026-S2");
   assert.equal(period("2026-S3"), "—");
-  assert.equal(periodLong("2026-Q4", "bg"), "IV трим. 2026 г.");
+  assert.equal(periodLong("2026-Q4", "bg"), "IV трим. 2026\u00a0г.");
   assert.equal(periodLong("2026-Q1", "en"), "Q1 2026");
   assert.equal(periodLong("2026", "bg"), "2026");
   // Anything outside the pipeline's period shape is the em dash `period()`
@@ -428,9 +428,9 @@ test("a monthly reference period is spoken as its own month, in both languages",
 });
 
 test("a quarter in a sentence is said by its months", () => {
-  assert.equal(periodMonths("2026-Q3", "bg"), "юли–септември 2026 г.");
+  assert.equal(periodMonths("2026-Q3", "bg"), "юли–септември 2026\u00a0г.");
   assert.equal(periodMonths("2026-Q3", "en"), "July–September 2026");
-  assert.equal(periodMonths("2026-Q1", "bg"), "януари–март 2026 г.");
+  assert.equal(periodMonths("2026-Q1", "bg"), "януари–март 2026\u00a0г.");
   assert.equal(periodMonths("2026-Q4", "en"), "October–December 2026");
   // Everything else is the long form, the refusal of a bad period included.
   for (const value of ["2026-06", "2026-S1", "2026", "2026-Q5", null]) {

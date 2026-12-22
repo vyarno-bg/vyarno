@@ -20,7 +20,7 @@
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
-  import FieldNote from "./components/FieldNote.svelte";
+  import FieldNote, { amountNote } from "./components/FieldNote.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
@@ -34,16 +34,7 @@
     contractRules,
     EXAMPLE_COST,
   } from "./lib/view/contracts.js";
-  import {
-    dateLong,
-    euro,
-    httpUrl,
-    integer,
-    number,
-    parseAmount,
-    unreadable,
-    yearText,
-  } from "./lib/format.js";
+  import { dateLong, euro, httpUrl, integer, number, parseAmount, yearText } from "./lib/format.js";
 
   const { prerender = false, payloads = null, servedLang = null } = $props();
 
@@ -67,6 +58,7 @@
   $effect(() => offerToLanguageSwitch(() => (typed.trim() ? { typed } : null), "contracts"));
 
   const amount = $derived(parseAmount(typed));
+  const note = $derived(amountNote(typed, true));
   const example = $derived(!(amount > 0));
   const cost = $derived(example ? EXAMPLE_COST : amount);
   const law = $derived(
@@ -167,14 +159,11 @@
               inputmode="decimal"
               autocomplete="off"
               bind:value={typed}
-              aria-invalid={unreadable(typed, parseAmount) ? "true" : undefined}
-              aria-describedby={unreadable(typed, parseAmount) ? "ctrCost-note" : "ctrCost-hint"}
+              aria-invalid={note ? "true" : undefined}
+              aria-describedby={note ? "ctrCost-note" : "ctrCost-hint"}
             />
           </span>
-          <FieldNote
-            id="ctrCost-note"
-            copy={unreadable(typed, parseAmount) ? COPY.fieldNotNumber : null}
-          />
+          <FieldNote id="ctrCost-note" copy={note} />
           <p class="note" id="ctrCost-hint">{says(COPY.ctrHint)}</p>
         </div>
       {/if}

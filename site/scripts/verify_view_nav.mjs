@@ -179,13 +179,13 @@ test("the squares tile is a figure /kvadrati/ opens on", () => {
 
 test("every figure names its publisher and the period it describes", () => {
   const f = toolFigures(ALL, TODAY);
-  assert.equal(f.calc.source.bg, "Евростат, ноември 2026 г.");
+  assert.equal(f.calc.source.bg, "Евростат, ноември 2026\u00a0г.");
   assert.equal(f.calc.source.en, "Eurostat, November 2026");
-  assert.equal(f.prices.source.bg, "Евростат, ноември 2026 г.");
-  assert.equal(f.market.source.bg, "НСИ, април–юни 2026 г.");
+  assert.equal(f.prices.source.bg, "Евростат, ноември 2026\u00a0г.");
+  assert.equal(f.market.source.bg, "НСИ, април–юни 2026\u00a0г.");
   assert.equal(f.market.source.en, "NSI, April–June 2026");
   assert.equal(f.credit.source.en, "ECB, October 2026");
-  assert.equal(f.europe.source.bg, "Евростат, 2025 г.");
+  assert.equal(f.europe.source.bg, "Евростат, 2025\u00a0г.");
   assert.equal(f.europe.source.en, "Eurostat, 2025");
   assert.equal(f.cities.source.bg, "имот.bg, 3.12.2026 г.");
   assert.equal(f.salary.source.bg, "ДВ бр. 98 от 18.11.2025 г.");
@@ -193,7 +193,7 @@ test("every figure names its publisher and the period it describes", () => {
   assert.equal(f.taxback.source.bg, "ДВ бр. 69 от 31.07.2026 г.");
   assert.equal(
     toolFigures({ hicpHeadline: { ...HEADLINE, is_flash: true } }, TODAY).calc.source.bg,
-    "Евростат, ноември 2026 г. (първа оценка)"
+    "Евростат, ноември 2026\u00a0г. (първа оценка)"
   );
 });
 
