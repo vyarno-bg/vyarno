@@ -1120,9 +1120,9 @@ test(
 );
 
 test("a pay typed once is read wherever a pay is asked for", { skip }, async () => {
-  // Six pages ask for the same figure. Ticked on any of them it is one record:
-  // the others open on it, on the side of the payslip it was typed on, and
-  // unticking on one empties the device for all.
+  // Ticked on any page that asks for a pay, it is one record: the others open
+  // on it, on the side of the payslip it was typed on, and unticking on one
+  // empties the device for all. The loan and the deal read it and write nothing.
   await withApp(async (page, errors) => {
     const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem("vyarno_inputs")));
     const open = async (path) => {
@@ -1192,9 +1192,14 @@ test("a pay typed once is read wherever a pay is asked for", { skip }, async () 
       await page.locator("#dealNet").inputValue(),
       amountText(Math.round(net * 100) / 100, "bg")
     );
-    assert.deepEqual(await kept(), before, "opening a page rewrote the record");
+    // A couple tries their joint income there, and it is nobody's salary.
+    await page.locator("#dealNet").fill("3900");
+    await open("/credit/");
+    assert.equal(await rememberBox(page).count(), 0, "it offers to keep a household's income");
+    await page.locator("#crNet").fill("3900");
+    assert.deepEqual(await kept(), before, "the loan or the deal rewrote the kept pay");
 
-    // Two incomes arrive as their sum, which no box here can write back.
+    // Two incomes arrive as their sum.
     await page.evaluate(() => {
       const saved = JSON.parse(localStorage.getItem("vyarno_inputs"));
       saved.payBasis = "net";
@@ -1203,7 +1208,6 @@ test("a pay typed once is read wherever a pay is asked for", { skip }, async () 
     });
     await open("/credit/");
     assert.equal(await page.locator("#crNet").inputValue(), "2400");
-    assert.equal(await rememberBox(page).count(), 0, "it offers to keep a sum of two pays");
     await page.locator("#crNet").fill("2500");
     assert.deepEqual(
       (await kept()).earners.map((e) => e.amount),

@@ -188,7 +188,11 @@ export const COPY = {
     bg: "Остават само в този браузър. На общо устройство ги вижда и следващият.",
     en: "They stay in this browser only. On a shared device the next person sees them too.",
   },
-  // In the tick's place where a page filled its box with two pays added up.
+  // Under a box `/credit/` or `/sdelka/` filled with what the device keeps.
+  keptOne: {
+    bg: "Това е заплатата, която това устройство помни.",
+    en: "This is the pay kept on this device.",
+  },
   keptSum: {
     bg: "Това е сборът на заплатите, които това устройство помни.",
     en: "This is the pays kept on this device, added up.",
