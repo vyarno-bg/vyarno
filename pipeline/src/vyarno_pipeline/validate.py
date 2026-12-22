@@ -2059,6 +2059,26 @@ def _validate_relief_year(year: dict, rate: float) -> None:
         )
 
 
+def _validate_spending(year: dict) -> None:
+    """The relief for money paid, whose three sums the act prints once.
+
+    It allows the same amount for each child up to three, and never as much as
+    the relief that needs no paper. An act that changes either is one to read.
+    """
+    where = f"relief for money paid in {year['income_year']}"
+    spending = year["spending"]
+    for cite in (spending["source"], *spending["rules"].values()):
+        _opened(cite, where)
+    sums = spending["children_eur"]
+    if sums != [n * sums[0] for n in (1, 2, 3)]:
+        raise ValidationError(f"{where}: {sums} € is not the same amount for each child.")
+    if not 0 < sums[0] < year["children_eur"][0]:
+        raise ValidationError(
+            f"{where}: {sums[0]} € for one child, against {year['children_eur'][0]} € that "
+            f"needs no paper. The two reliefs are exchanged, or a digit is out of place."
+        )
+
+
 def _validate_contracts(block: dict, rates: dict, where: str) -> None:
     """One year's rules for a fee, held to the payroll set in force on its day."""
     _opened(block["amounts_source"], where)
@@ -2114,6 +2134,8 @@ def validate_tax_rules(payload: dict, payroll: dict) -> None:
         )
     for year in relief["years"]:
         _validate_relief_year(year, relief["income_tax_rate"])
+        if "spending" in year:
+            _validate_spending(year)
     for key, cite in relief["rules"].items():
         _opened(cite, f"child relief, «{key}»")
 

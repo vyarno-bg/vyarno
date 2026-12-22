@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { COPY, needsBuild, servedText, shipped, t } from "./render-dist.mjs";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { sofiaDay } from "../src/lib/view/freshness.js";
-import { reliefAnswer, reliefYears } from "../src/lib/view/taxback.js";
+import { reliefAnswer, reliefYears, spendingAnswer } from "../src/lib/view/taxback.js";
 import { dateLong, euro, yearText } from "../src/lib/format.js";
 
 const rules = needsBuild ? null : await shipped("payroll_tax_rules");
@@ -148,6 +148,41 @@ test("next year's sum stands apart, under the day its act starts", { skip }, asy
   });
 });
 
+test("money paid for the child has its own sum, its day and what to do", { skip }, async () => {
+  const [year, next] = rules.child_relief.years;
+  if (!next?.spending) return;
+  const section = (page) => page.locator("[data-spending]").textContent().then(flat);
+  const mark = say(COPY.tbkSpendFrom, "bg", { from: dateLong(`${next.income_year}-01-01`, "bg") });
+  await onDay(year.return_until, async (page) => {
+    for (const children of [1, 3]) {
+      await kid(page, children);
+      const paid = spendingAnswer({ rules, family: { children, disability: false } });
+      const text = await section(page);
+      for (const said of [
+        say(COPY.tbkSpendK, "bg", { sum: sum(paid.most, "bg") }),
+        say(COPY.tbkSpendWhat, "bg", {
+          rate: String(100 * paid.taxRate),
+          spent: sum(paid.bill.spent, "bg"),
+          back: sum(paid.bill.back, "bg"),
+          off: sum(paid.relief, "bg"),
+        }),
+        say(COPY.tbkSpendPaper, "bg"),
+        say(COPY.tbkSpendLimit, "bg", {
+          both: sum(paid.both, "bg"),
+          net: euro(paid.bothFrom, "bg"),
+        }),
+        // Still there in April, when the return being filed is the year before's.
+        mark,
+      ]) {
+        assert.ok(text.includes(said), `«${said}» is not in «${text}»`);
+      }
+    }
+  });
+  await onDay(next.employer_until, async (page) => {
+    assert.ok(!(await section(page)).includes(mark), "the day outlived the year before's return");
+  });
+});
+
 test("the other language opens on the same family and pay", { skip }, async () => {
   await withApp(async (page) => {
     await kid(page, 2);
@@ -206,13 +241,22 @@ for (const lang of ["bg", "en"]) {
     const text = flat(html.replace(/<[^>]*>/g, " "));
     const { years, rules: acts, income_tax_rate: rate } = rules.child_relief;
     for (const year of years) {
+      const paid = year.spending?.children_eur.slice(0, 1) ?? [];
       for (const off of [...year.children_eur, year.disability_eur]) {
         const back = flat(euro(Math.round(off * rate * 100) / 100, lang, 2));
         assert.ok(text.includes(back), `${back} is not in the served page`);
       }
+      for (const off of paid) {
+        const most = say(COPY.tbkSpendK, lang, { sum: sum(off * rate, lang) });
+        assert.ok(text.includes(most), `«${most}» is not in the served page`);
+      }
     }
-    for (const { source_url } of [...years.map((y) => y.source), ...Object.values(acts)]) {
-      assert.ok(html.includes(source_url), `no link to ${source_url}`);
+    const spent = years.flatMap(({ spending: s }) =>
+      s ? [s.source, ...Object.values(s.rules)] : []
+    );
+    for (const act of [...years.map((y) => y.source), ...spent, ...Object.values(acts)]) {
+      assert.ok(html.includes(act.source_url), `no link to ${act.source_url}`);
+      assert.ok(text.includes(act.provision.replaceAll(" г.", "\u00a0г.").replace(/\s+/g, " ")));
     }
     assert.doesNotMatch(html, /id="tbkPay"/, "a field nobody can use was served");
     assert.doesNotMatch(html, /__[A-Z_]+__/, "a build slot reached the served page");

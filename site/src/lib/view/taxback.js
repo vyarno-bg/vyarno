@@ -53,6 +53,12 @@ const setOf = (payroll, year) =>
   [payroll, payroll?.next].find((s) => s?.effective_year === year) ?? payroll;
 
 /**
+ * The net whose year of tax is the whole relief: what is left of the base once
+ * its tenth is gone. Under it, less comes back.
+ */
+const wholeFrom = (relief, taxRate) => Math.ceil((relief / 12) * (1 - taxRate));
+
+/**
  * One year's answer.
  *
  * `month` is the same relief taken while the year runs: the act lets a monthly
@@ -84,12 +90,46 @@ export function reliefAnswer({ year, rules, payroll, family, pay }) {
     year: year.income_year,
     told,
     ...answer,
-    // The net whose year of tax is the whole relief: what is left of the base
-    // once its tenth is gone. Up to it, less comes back.
-    fullFrom: Math.ceil((answer.relief / 12) * (1 - taxRate)),
+    fullFrom: wholeFrom(answer.relief, taxRate),
     // What the year's tax comes to, for the sentence that says why it is less.
     tax: told ? toCent(taxable * taxRate) : null,
     month: childRelief(family, monthly, base).back,
+  };
+}
+
+/** An everyday bill, to show what a tenth of one is. */
+const BILL_EUR = 500;
+
+/**
+ * The relief for money paid for the child (чл. 22ж), for the first published
+ * year the act gives it for, or null before there is one.
+ *
+ * `from` is the day a payment starts to count. It stands for as long as the page
+ * answers for an earlier year first, past the day itself: a return filed in
+ * March for the year before takes nothing off for that year's lessons.
+ */
+export function spendingAnswer({ rules, today = "", family }) {
+  const years = reliefYears(rules, today);
+  const year = years.find((y) => y.spending);
+  if (!year) return null;
+  const taxRate = rules.child_relief.income_tax_rate;
+  const first = childRelief(family, {
+    children: year.children_eur,
+    disability: year.disability_eur,
+    taxRate,
+  });
+  const { relief, most } = childRelief(
+    { children: family.children, disability: false },
+    { children: year.spending.children_eur, disability: 0, taxRate }
+  );
+  return {
+    ...{ relief, most, taxRate },
+    // Both come off one base, so the pay that brings both is the pay for their sum.
+    both: toCent(first.most + most),
+    bothFrom: wholeFrom(first.relief + relief, taxRate),
+    from: year === years[0] ? null : `${year.income_year}-01-01`,
+    bill: { spent: BILL_EUR, back: toCent(BILL_EUR * taxRate) },
+    source: year.spending.source,
   };
 }
 

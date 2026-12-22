@@ -25,7 +25,13 @@
   import { payloadsFor } from "./lib/payloads.js";
   import { scrollCue } from "./lib/scrollCue.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
-  import { reliefAnswer, reliefRoads, reliefTable, reliefYears } from "./lib/view/taxback.js";
+  import {
+    reliefAnswer,
+    reliefRoads,
+    reliefTable,
+    reliefYears,
+    spendingAnswer,
+  } from "./lib/view/taxback.js";
   import {
     dateLong,
     dateShort,
@@ -95,6 +101,7 @@
   const now = $derived(years.length ? ask(years[0]) : null);
   // Next year's pay is not the one typed for this year, so its sum is the act's.
   const next = $derived(years[1] ? ask(years[1], null) : null);
+  const spending = $derived(spendingAnswer({ rules, today, family }));
   const roads = $derived(years.length ? reliefRoads(years[0], today) : null);
   const tables = $derived(
     years.map((y) => ({
@@ -146,6 +153,7 @@
     ["ages", COPY.tbkRuleAges],
     ["debts", COPY.tbkRuleDebts],
   ];
+  const TO_DO = [COPY.tbkSpendPaper, COPY.tbkSpendMixed, COPY.tbkSpendClaim, COPY.tbkSpendNot];
 </script>
 
 <svelte:head>
@@ -393,7 +401,12 @@
           <p>{says(COPY.tbkWork3)}</p>
           <p>{says(COPY.tbkActs)}:</p>
           <ul class="rules">
-            {#each years as y (y.income_year)}<li>{@render cite(y.source, true)}</li>{/each}
+            {#each years as y (y.income_year)}
+              <li>{@render cite(y.source, true)}</li>
+              {#each Object.values(y.spending?.rules ?? {}) as c (c.provision)}
+                <li>{@render cite(c, true)}</li>
+              {/each}
+            {/each}
             {#each Object.values(rules.child_relief.rules) as c (c.provision)}
               <li>{@render cite(c, true)}</li>
             {/each}
@@ -401,6 +414,38 @@
         </details>
       </div>
     </section>
+
+    {#if spending}
+      <section class="desk" data-spending aria-labelledby="tbk-spend">
+        <div class="say">
+          <h2 id="tbk-spend">{says(COPY.tbkSpendK, { sum: sum(spending.most) })}</h2>
+          {#if spending.from}
+            <p class="when">{says(COPY.tbkSpendFrom, { from: dateLong(spending.from, $lang) })}</p>
+          {/if}
+          <p>
+            {says(COPY.tbkSpendWhat, {
+              rate: number(100 * spending.taxRate, 0, $lang),
+              spent: sum(spending.bill.spent),
+              back: sum(spending.bill.back),
+              off: sum(spending.relief),
+            })}
+          </p>
+          <p class="cites">{@render cite(spending.source)}</p>
+        </div>
+        <div class="show">
+          <p>{says(COPY.tbkSpendKinds)}</p>
+          <ul class="rules todo">
+            {#each TO_DO as copy (copy)}<li>{says(copy)}</li>{/each}
+            <li>
+              {says(COPY.tbkSpendLimit, {
+                both: sum(spending.both),
+                net: euro(spending.bothFrom, $lang),
+              })}
+            </li>
+          </ul>
+        </div>
+      </section>
+    {/if}
 
     <nav class="onward" aria-label={says(COPY.tbkOnwardK)}>
       <a href={langHref("/salary/", $lang)}>{says(COPY.tbkToSalary)} →</a>
@@ -671,6 +716,9 @@
   }
   .rules .cite {
     font-size: var(--fs-fine);
+  }
+  .todo {
+    max-width: var(--measure);
   }
   .scroll {
     max-width: 40rem;

@@ -535,7 +535,9 @@ of an act this run opened, whose words `dv.fetch_provision` matched.
 each child relief three times, for the year, off a month's base and off a
 quarter's tax, so the three have to agree to the cent each act rounds to. An
 income year is claimed from the employer inside itself and by a return in the
-next one. A fee's shares are held to the contributions `payroll.json` publishes
+next one. The relief for money paid is printed once, so it is held to its own
+shape: the same amount for each child, and less than the relief that needs no
+paper. A fee's shares are held to the contributions `payroll.json` publishes
 for the same day, `next` included, and a set in one file and not in the other
 stops the run: on 1 January one page would move and the other stay. Every rule
 and sum carries the link of an act this run opened.

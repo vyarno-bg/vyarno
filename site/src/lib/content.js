@@ -5540,6 +5540,39 @@ export const COPY = {
     bg: "Не е нужно да чакаш края на годината: с една декларация при работодателя получаваш до {month} повече на ръка всеки месец.",
     en: "You need not wait for the end of the year: with one declaration to your employer you take home up to {month} more every month.",
   },
+  tbkSpendK: {
+    bg: "И до {sum} за спорт, уроци и лекар",
+    en: "And up to {sum} for sport, lessons and doctors",
+  },
+  tbkSpendFrom: { bg: "за платеното от {from}", en: "for what you pay from {from}" },
+  tbkSpendWhat: {
+    bg: "Връщат ти се само {rate}% от това, което плащаш за детето. От {spent} за уроци получаваш {back}. Броят се най-много {off} на година.",
+    en: "Only {rate}% of what you pay for your child comes back. Lessons for {spent} bring you {back}. At most {off} a year counts.",
+  },
+  tbkSpendKinds: {
+    bg: "Важи за лекар, зъболекар, логопед, психолог, ясла, детска градина, училище, курсове, спорт, музика и рисуване.",
+    en: "It covers doctors, dentists, speech therapists, psychologists, nursery, kindergarten, school, courses, sport, music and art.",
+  },
+  tbkSpendPaper: {
+    bg: "Искай фактура с името на детето и пази бележката, че е платена.",
+    en: "Ask for an invoice with your child's name on it, and keep the proof that you paid.",
+  },
+  tbkSpendMixed: {
+    bg: "Ако в цената има и друго, например нощувка, уроците или спортът трябва да са на отделен ред. Иначе нищо от нея не се брои.",
+    en: "If the price includes something else, an overnight stay for example, the lessons or the sport must be on a line of their own. Otherwise none of it counts.",
+  },
+  tbkSpendClaim: {
+    bg: "Веднъж в годината описваш платеното в декларация: през работодателя или заедно с годишната данъчна декларация.",
+    en: "Once a year you list what you paid in a declaration: through your employer or together with your yearly tax return.",
+  },
+  tbkSpendNot: {
+    bg: "Не се брои това, което е платил или върнал друг: здравна каса, работодател, държава или община.",
+    en: "What somebody else paid or gave back does not count: a health fund, an employer, the state or a municipality.",
+  },
+  tbkSpendLimit: {
+    bg: "Двете суми заедно са до {both}. Толкова се връща при поне {net} на месец на ръка през цялата година. Под тази заплата се връща колкото е данъкът ти.",
+    en: "The two sums together are up to {both}. That is for take-home pay of at least {net} a month, all year. Under that pay you get back as much as your tax was.",
+  },
   tbkTableK: { bg: "Колко се връща за година", en: "What comes back for a year" },
   tbkRow1: { bg: "1 дете", en: "1 child" },
   tbkRow2: { bg: "2 деца", en: "2 children" },
@@ -5561,8 +5594,8 @@ export const COPY = {
     en: "The sum from a pay is ours: the same every month, with no other income or relief.",
   },
   tbkWork3: {
-    bg: "Не сме включили второ дете с увреждане, нито новото облекчение по чл. 22ж за платени разходи за детето, защото там решават документите.",
-    en: "Left out: a second child with a disability, and the new relief under article 22zh for money spent on the child, where the papers decide.",
+    bg: "Не сме включили второ дете с увреждане: законът не казва как се събират двете суми.",
+    en: "Left out: a second child with a disability. The act does not say how the two sums add up.",
   },
   tbkActs: { bg: "Закони", en: "The acts, in Bulgarian" },
   tbkOnwardK: { bg: "Още за парите ти", en: "More about your money" },

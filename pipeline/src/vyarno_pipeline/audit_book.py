@@ -1125,6 +1125,12 @@ def payroll_tax_rules(p: dict[str, Any], book: Book) -> None:
                 year["quarter_tax_children_eur"][n],
                 round(base * p["child_relief"]["income_tax_rate"] / 4, 2),
             )
+        # The government's bill № 52-602-01-63 of 5.11.2026 says these in the words
+        # of its own reasons: «до 2000 евро при едно дете, до 4000 … и до 6000 …».
+        if year["income_year"] == 2027:
+            for n, euro in enumerate((2000, 4000, 6000)):
+                at_n = f"{at}.spending.children_eur.{n}"
+                book.ours(at_n, year["spending"]["children_eur"][n], euro)
     # НОИ's table for the self-employed: 14,8 + 5 percent, and 18,3 + 5 with
     # sickness and maternity chosen. ЗБНЗОК чл. 2 adds 8 for health.
     for at, block in {"": p, "next.": p.get("next", {})}.items():
