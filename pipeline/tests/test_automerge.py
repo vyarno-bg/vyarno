@@ -59,7 +59,8 @@ def _pr(
         (_pr("CLEAN", labels=["needs-review"]), "held"),
         (_pr("CLEAN", paths=("data/published/x.json", "README.md")), "refuse"),
         (_pr("CLEAN", draft=True), "skip"),
-        (_pr("UNSTABLE"), "refuse"),
+        (_pr("UNSTABLE"), "verify"),
+        (_pr("HAS_HOOKS"), "refuse"),
         (_pr("BLOCKED", state="MERGED"), "skip"),
         (_pr("BLOCKED", draft=True), "skip"),
         # Only published payloads merge themselves, whatever the branch is called.
@@ -139,8 +140,14 @@ def test_nothing_is_armed_where_auto_merge_would_not_wait_for_ci(monkeypatch, st
     assert mutations == []
 
 
+# From 1 January, while no act is printed: every required check green beside a
+# red one that is not, and GitHub calls the pull request UNSTABLE for it.
+JANUARY = _head(*[_run(name) for name in REQUIRED * 2], _run("calendar", "FAILURE", required=False))
+
+
+@pytest.mark.parametrize(("status", "head"), [("CLEAN", GREEN), ("UNSTABLE", JANUARY)])
 def test_a_pr_released_after_ci_went_green_merges_on_the_head_that_was_checked(
-    monkeypatch,
+    monkeypatch, status, head
 ) -> None:
     """`needs-review` comes off a PR whose checks finished: nothing is left to arm.
 
@@ -149,7 +156,7 @@ def test_a_pr_released_after_ci_went_green_merges_on_the_head_that_was_checked(
     off before CI finished. The merge names the head the checks were read on,
     so a push in between is refused by GitHub rather than merged unchecked.
     """
-    mutations = _scripted(monkeypatch, _pr("CLEAN"), head=GREEN)
+    mutations = _scripted(monkeypatch, _pr(status), head=head)
     assert automerge.run("o/r", 228, "t") == 0
     assert mutations == [
         (automerge.MERGE, {"id": "PR_kw", "oid": "570ff0f", "method": "REBASE"}),
@@ -170,10 +177,11 @@ def test_a_pr_released_after_ci_went_green_merges_on_the_head_that_was_checked(
     ],
     ids=["failed", "skipped", "neutral", "running", "head-moved", "unread-page", "no-checks"],
 )
-def test_a_clean_pr_is_not_merged_on_anything_less_than_every_required_check(
-    monkeypatch, head
+@pytest.mark.parametrize("status", ["CLEAN", "UNSTABLE"])
+def test_a_pr_is_not_merged_on_anything_less_than_every_required_check(
+    monkeypatch, status, head
 ) -> None:
-    mutations = _scripted(monkeypatch, _pr("CLEAN"), head=head)
+    mutations = _scripted(monkeypatch, _pr(status), head=head)
     assert automerge.run("o/r", 228, "t") == 1
     assert mutations == []
 
