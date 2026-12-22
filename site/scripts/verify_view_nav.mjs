@@ -18,6 +18,7 @@ import { dealLawInForce } from "../src/lib/view/deal.js";
 import { TRANSFER_TAX } from "../src/lib/deal-law.js";
 import { buyerCosts } from "../src/lib/mirror.js";
 import { decimalText, euro, percentSigned, periodMonths } from "../src/lib/format.js";
+import { EXAMPLE_PAY, sickPanel } from "../src/lib/view/benefits.js";
 import { marketFirstScreen } from "../src/lib/view/market.js";
 import { printedM2, squaresPage } from "../src/lib/view/squares.js";
 import { PAYLOADS } from "../src/lib/payloads.js";
@@ -103,9 +104,39 @@ const EU_COMPARE = {
   inflation: { ref_period: "2026-11", values: { BG: 6.0, DK: 2.1 }, eu: 3.7 },
 };
 
+// The rules as published: a sick note is averaged over eighteen months of them.
+const BENEFITS = { ...published("payroll_benefits"), as_of: "2026-12-20" };
+
+// One child's relief beside two's, and a year whose return closes later.
+const TAX_RULES = {
+  as_of: "2026-12-20",
+  effective_to: "2027-12-31",
+  child_relief: {
+    income_tax_rate: 0.1,
+    years: [
+      {
+        income_year: 2026,
+        children_eur: [3067.75, 6135.5, 9203.25],
+        disability_eur: 6135.5,
+        return_until: "2027-04-30",
+        source: { gazette_issue: 69, gazette_date: "2026-07-31" },
+      },
+      {
+        income_year: 2027,
+        children_eur: [5000, 10000, 15000],
+        disability_eur: 12000,
+        return_until: "2028-04-30",
+        source: { gazette_issue: 110, gazette_date: "2026-12-08" },
+      },
+    ],
+  },
+};
+
 const ALL = {
   hicpHeadline: HEADLINE,
   payroll: PAYROLL,
+  benefits: BENEFITS,
+  taxRules: TAX_RULES,
   nsiHousing: NSI,
   cityPrice: CITY_PRICE,
   mortgage: MORTGAGE,
@@ -158,6 +189,8 @@ test("every figure names its publisher and the period it describes", () => {
   assert.equal(f.europe.source.en, "Eurostat, 2025");
   assert.equal(f.cities.source.bg, "имот.bg, 3.12.2026 г.");
   assert.equal(f.salary.source.bg, "ДВ бр. 98 от 18.11.2025 г.");
+  assert.equal(f.benefits.source.bg, "КСО, чл. 40 и 41");
+  assert.equal(f.taxback.source.bg, "ДВ бр. 69 от 31.07.2026 г.");
   assert.equal(
     toolFigures({ hicpHeadline: { ...HEADLINE, is_flash: true } }, TODAY).calc.source.bg,
     "Евростат, ноември 2026 г. (първа оценка)"
@@ -213,6 +246,29 @@ test("the salary tile is the minimum wage's net under the rules shown that day",
   assert.match(after.source.en, /no\. 100/);
 });
 
+test("the benefits tile is the sick note its page opens on, with its day while it is ahead", () => {
+  const LAW = { benefits: BENEFITS, payroll: { ...published("payroll"), as_of: "2026-12-20" } };
+  const on = (day) => toolFigures(LAW, day).benefits;
+  const note = (today) => sickPanel({ ...LAW, today, pay: EXAMPLE_PAY, daysOff: 5 });
+  for (const day of ["2026-12-01", "2026-12-31", "2027-01-02"]) {
+    assert.equal(on(day).value.en, euro(note(day).total, "en", 2), day);
+  }
+  const [now, ahead, after] = ["2026-12-01", "2026-12-31", "2027-01-02"].map((day) => on(day));
+  assert.match(ahead.what.bg, /от 1 януари 2027\sг\./, "a law that has not started, with no day");
+  assert.equal(after.what.en, now.what.en, "a day that has come is still said");
+  assert.equal(now.what.en, "for 5 working days off sick on €1,000 take-home pay");
+});
+
+test("the children's tile is one child's tax for the oldest year still open", () => {
+  const on = (day) => toolFigures({ taxRules: TAX_RULES }, day).taxback;
+  // A tenth of 3 067,75, and of 5 000 once the return for 2026 has closed.
+  assert.equal(on("2027-04-30").value.en, "€306.78");
+  assert.match(on("2027-04-30").what.bg, /за доходите от 2026\sг\./);
+  assert.equal(on("2027-05-01").value.en, "€500.00");
+  assert.match(on("2027-05-01").what.en, /income of 2027/);
+  assert.equal(on("2027-05-01").source.en, "State Gazette no. 110, 8 Dec 2026");
+});
+
 test("the deal tile is the receipt at a round price, by the law in force that day", () => {
   // Built here from the tables, not through `buyerPanel`: a figure fed a
   // hand-copied tariff, a rate other than the box's, the notary's draft, a
@@ -250,7 +306,9 @@ test("a missing payload gives no figure, and takes no other tile with it", () =>
   // other payload is one tile's.
   const quotedBy = {
     hicpHeadline: ["calc", "prices", "oldmoney"],
-    payroll: ["salary"],
+    payroll: ["salary", "benefits"],
+    benefits: ["benefits"],
+    taxRules: ["taxback"],
     nsiHousing: ["market"],
     cityPrice: ["cities", "squares"],
     mortgage: ["credit"],
@@ -281,7 +339,8 @@ test("an overdue payload gives no figure, and one merely due still does", () => 
     // figure is still the newest anybody has published.
     const due = day(Math.floor(row.cadenceDays * 1.25));
     const overdue = day(Math.ceil(row.cadenceDays * 1.5) + 1);
-    if (key !== "payroll") {
+    // A law's own last day is the sooner of the two, and is held below.
+    if (!row.lapsesAfter) {
       assert.equal(
         quotable({ [key]: payload }, key, due),
         payload,
@@ -295,10 +354,12 @@ test("an overdue payload gives no figure, and one merely due still does", () => 
 });
 
 test("with no reader's day, only a payload with no date is refused", () => {
+  // The sick note's own day stays: no table of working days reaches back to 2020.
   const old = Object.fromEntries(
     Object.entries(ALL).map(([k, p]) => [k, { ...p, as_of: "2020-01-01" }])
   );
-  assert.equal(Object.values(toolFigures(old, "")).filter(Boolean).length, 10);
+  old.benefits = BENEFITS;
+  assert.equal(Object.values(toolFigures(old, "")).filter(Boolean).length, 12);
   const undated = Object.fromEntries(
     Object.entries(ALL).map(([k, p]) => [k, { ...p, as_of: undefined }])
   );

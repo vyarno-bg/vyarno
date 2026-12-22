@@ -39,14 +39,13 @@ import {
   yearText,
 } from "../format.js";
 import { alertAfterDays } from "./freshness.js";
-import { toolFigures } from "./nav.js";
+import { benefitsRules } from "./benefits.js";
+import { oneChildBack, toolFigures } from "./nav.js";
 import { headlineMovers, priceList } from "./prices.js";
 import { divisionRateState, fastestRisingDivision } from "./basket.js";
 import { payrollNotice } from "./payroll.js";
 import { salaryAverages, salaryPresets } from "./salary.js";
-import { reliefTable, reliefYears } from "./taxback.js";
 import { SOFIA_CITY_CODE } from "./region.js";
-import { benefitsRules } from "./benefits.js";
 import { marketFirstScreen, marketStructure } from "./market.js";
 import { creditGlance } from "./credit.js";
 import { countryFirstScreen } from "./country.js";
@@ -132,13 +131,12 @@ function minWage({ payroll = null, sectorSalary = null }) {
 
 /** What comes back for one child, for the year whose return is still open. */
 function oneChild({ taxRules = null }) {
-  const [year] = reliefYears(taxRules);
-  if (!year) return null;
-  const [one] = reliefTable(year, taxRules.child_relief.income_tax_rate);
+  const child = oneChildBack(taxRules);
+  if (!child) return null;
   return {
-    value: both((lang) => euro(one.back, lang, 2)),
+    value: both((lang) => euro(child.eur, lang, 2)),
     what: COPY.calFigOneChild,
-    period: both((lang) => t(COPY.calFigIncomeOf, lang, { year: yearText(year.income_year) })),
+    period: both((lang) => t(COPY.calFigIncomeOf, lang, { year: yearText(child.year) })),
   };
 }
 

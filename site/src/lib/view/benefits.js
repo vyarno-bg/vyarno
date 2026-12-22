@@ -35,10 +35,11 @@ const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 export const CASES = Object.freeze(["sick", "maternity", "unemployment"]);
 
 /**
- * The pay the page works its example on before a reader types one. Round, so
- * nobody takes it for a published average.
+ * The pay the page works its example on before a reader types one, and the sick
+ * note it opens on. Round, so nobody takes it for a published average.
  */
 export const EXAMPLE_PAY = Object.freeze({ basis: "net", amounts: Object.freeze([1000]) });
+export const EXAMPLE_DAYS = 5;
 
 /** The longest sick note the page works out, in working days: three months. */
 export const SICK_DAYS_MAX = 66;

@@ -40,9 +40,11 @@ import {
 import { payloadStatus } from "./freshness.js";
 import { marketHeadlinePrice } from "./market.js";
 import { creditRates } from "./credit.js";
+import { EXAMPLE_DAYS, EXAMPLE_PAY, caseDay, sickPanel } from "./benefits.js";
 import { payrollNotice, payrollShown } from "./payroll.js";
 import { sinceEuro } from "./prices.js";
 import { minimumWageNet } from "./salary.js";
+import { reliefTable, reliefYears } from "./taxback.js";
 import { SOFIA_CITY_CODE } from "./region.js";
 import { SQUARES_EXAMPLE } from "./city.js";
 import { DEAL_EXAMPLE_PRICE, dealExample } from "./deal.js";
@@ -82,6 +84,17 @@ export function quotable(payloads, key, today) {
 
 const source = (who, when) =>
   both((lang) => t(COPY.navFigSource, lang, { who: who[lang], when: when(lang) }));
+
+/** An act as a tile cites it, or null where the payload names no issue and day. */
+const gazette = (act) =>
+  Number.isInteger(act?.gazette_issue) && act.gazette_date
+    ? both((lang) =>
+        t(COPY.navFigGazette, lang, {
+          issue: act.gazette_issue,
+          date: dateShort(act.gazette_date, lang),
+        })
+      )
+    : null;
 
 /** Official inflation, the calculator's yardstick. */
 function calcFigure(headline) {
@@ -133,10 +146,9 @@ function oldMoneyFigure(headline) {
  * decree that sets it: the year's own issue prints the ceiling and not this.
  */
 function salaryFigure(payroll, today) {
-  const act = payrollShown(payroll, today)?.min_wage_gross_source;
-  if (!Number.isInteger(act?.gazette_issue) || !act.gazette_date) return null;
+  const cite = gazette(payrollShown(payroll, today)?.min_wage_gross_source);
   const min = minimumWageNet({ payroll, today });
-  if (!min) return null;
+  if (!cite || !min) return null;
   const { ahead } = payrollNotice(payroll, today);
   return {
     value: both((lang) => euro(min.net, lang, 2)),
@@ -146,12 +158,49 @@ function salaryFigure(payroll, today) {
         from: dateLong(ahead?.from, lang),
       })
     ),
-    source: both((lang) =>
-      t(COPY.navFigGazette, lang, {
-        issue: act.gazette_issue,
-        date: dateShort(act.gazette_date, lang),
+    source: cite,
+  };
+}
+
+/** The sick note `/obezshteteniya/` opens on, worked under the law shown that day. */
+function benefitsFigure(benefits, payroll, today) {
+  const asked = { benefits, payroll, today, pay: EXAMPLE_PAY, daysOff: EXAMPLE_DAYS };
+  const sick = benefits && payroll ? sickPanel(asked) : null;
+  if (!sick) return null;
+  const { ahead } = caseDay(asked);
+  return {
+    value: both((lang) => euro(sick.total, lang, 2)),
+    what: both((lang) =>
+      t(ahead ? COPY.navFigBenefitsFrom : COPY.navFigBenefits, lang, {
+        n: EXAMPLE_DAYS,
+        pay: euro(EXAMPLE_PAY.amounts[0], lang),
+        from: dateLong(ahead?.from, lang),
       })
     ),
+    source: COPY.navFigBenefitsSource,
+  };
+}
+
+/**
+ * What comes back for one child, for the oldest year still open to claim.
+ *
+ * @returns {null | {eur: number, year: number, act: object}}
+ */
+export function oneChildBack(taxRules, today = "") {
+  const [year] = reliefYears(taxRules, today);
+  if (!year) return null;
+  const [one] = reliefTable(year, taxRules.child_relief.income_tax_rate);
+  return { eur: one.back, year: year.income_year, act: year.source };
+}
+
+function taxbackFigure(taxRules, today) {
+  const child = oneChildBack(taxRules, today);
+  const cite = gazette(child?.act);
+  if (!cite) return null;
+  return {
+    value: both((lang) => euro(child.eur, lang, 2)),
+    what: both((lang) => t(COPY.navFigTaxback, lang, { year: yearText(child.year) })),
+    source: cite,
   };
 }
 
@@ -261,6 +310,8 @@ export function toolFigures(payloads, today = "") {
     prices: pricesFigure(read("hicpHeadline")),
     oldmoney: oldMoneyFigure(read("hicpHeadline")),
     salary: salaryFigure(read("payroll"), today),
+    benefits: benefitsFigure(read("benefits"), read("payroll"), today),
+    taxback: taxbackFigure(read("taxRules"), today),
     market: marketFigure(read("nsiHousing")),
     cities: citiesFigure(read("cityPrice")),
     squares: squaresFigure(read("cityPrice")),
