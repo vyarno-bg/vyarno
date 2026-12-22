@@ -694,6 +694,32 @@ for (const menu of MENUS) {
   );
 }
 
+test("no row of tiles stops short of the row above it", { skip }, async () => {
+  // Nine tiles on the calculator and groups of three and four in the directory:
+  // no count of columns divides them all, so the last tile takes what is left.
+  for (const path of ["/", "/vsichko/"]) {
+    await withApp(async (page, errors) => {
+      for (const width of [320, 390, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        const short = await page.evaluate(() =>
+          [...document.querySelectorAll("main ul.tiles")].flatMap((list) => {
+            const box = list.getBoundingClientRect();
+            const rows = new Map();
+            for (const tile of list.children) {
+              const t = tile.getBoundingClientRect();
+              rows.set(Math.round(t.top), Math.max(rows.get(Math.round(t.top)) ?? 0, t.right));
+            }
+            return [...rows.values()].filter((right) => Math.abs(right - box.right) > 1);
+          })
+        );
+        assert.deepEqual(short, [], `${path} at ${width}px: a row of tiles stops short`);
+      }
+      assert.ok((await page.locator("main ul.tiles li").count()) >= 9, `${path} drew no tiles`);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, path);
+  }
+});
+
 test(
   "the calculator's tiles quote each tool's figure, and drop one that failed",
   { skip },

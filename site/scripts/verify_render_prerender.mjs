@@ -176,7 +176,8 @@ test(
       ["the month the headline describes", said(headline.ref_period)],
       ["the unemployment rate", `${bgDecimal(unemployment.value)}%`],
       ["the month unemployment describes", said(unemployment.ref_period)],
-      ["the fastest-rising division's name", fastest.bg_name],
+      // Lower-cased, because the label it closes is a sentence.
+      ["the fastest-rising division's name", fastest.bg_name.toLowerCase()],
     ]) {
       assert.ok(
         html.includes(text),
@@ -254,7 +255,7 @@ test("the built page bakes in nothing the reader decides", { skip: needsBuild },
   // as long as it is served, and the reader's own tab is the only place that
   // question can be answered.
   assert.ok(
-    !html.includes(COPY.dataPanelToggle.bg),
+    !html.includes('class="datapanel'),
     "the per-payload freshness panel is in the served HTML. Its rows are " +
       "computed against the build's clock, not the reader's — see the seeded " +
       "constructor in calculator.svelte.js."

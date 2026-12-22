@@ -1,12 +1,12 @@
 <!--
-  The two strips between the header and the calculator: which PERIOD the figures
-  describe, a disclosure opening the full per-payload panel, and — only when
-  something has actually fallen behind — a warning that it is late.
+  One row between the header and the calculator: the official rate, the month it
+  is from and the way to every other date, with a warning above it only when a
+  figure has actually fallen behind.
 
-  The first line dates the figures by their reference period, not by any fetch
-  date: a reader quoting "inflation is 2.6%" needs to know it is June's. The
-  fetch dates live in `DataPanel`, one per payload, beside the period each
-  describes.
+  It is dated by the reference period, not by any fetch date: a reader quoting
+  "inflation is 2.6%" needs to know it is June's. The fetch dates live in
+  `DataPanel`, one per payload, beside the period each describes. And one row,
+  because everything here stands between a stranger and the page's question.
 
   All of it describes the published payloads rather than anything the visitor
   typed, so they take their figures as props and hold no state beyond the panel's
@@ -24,11 +24,6 @@
   let {
     /** False until the payloads have loaded; the strip is absent before that. */
     dataReady = false,
-    /**
-     * True in the build's render, which has no panel to draw (see the gate on
-     * `dataRows` below) and keeps its row empty so the mount moves nothing.
-     */
-    holdPanel = false,
     /**
      * The month the headline prices are FROM ("YYYY-MM") — the strip dates
      * itself by the figures, never by the day they were downloaded.
@@ -94,11 +89,40 @@
   // Picked by the same count as the sentence above it: the hint's pronoun has
   // to agree, in both languages.
   const goneHint = $derived(gone.length === 1 ? COPY.dataGoneHintOne : COPY.dataGoneHint);
-  // The two dates name one month outside Eurostat's flash window, and then the
-  // page's own is the one a narrow screen can do without: the rate's line
-  // states the same month, and stacked they cost a phone a row saying it twice.
-  const sameMonth = $derived(Boolean(headline) && asOfDisplay === headlineRefPeriod);
 </script>
+
+<!-- What the page is dated by. The rate where there is one, because it is the
+     figure a reader can check; the month alone where that payload is absent;
+     nothing where neither arrived, since «към —» is not a date.
+
+     Each span states its OWN language, never `$lang`: both are in the DOM, the
+     build writes them into `dist/index.html`, and a crawler reads both. The
+     flash marker is the payload's, and it moves with the period it qualifies. -->
+{#snippet dated()}
+  {#if headline}
+    <span class="off-fig" class:off-late={headlineOverdue}>
+      <span class="l-bg">
+        {t(COPY.headlineRateLead, "bg")}
+        <b>{number(headline, 1, "bg")}%</b>, {periodLong(headlineRefPeriod, "bg")}{headlineIsFlash
+          ? t(COPY.srcFlash, "bg")
+          : ""}
+      </span>
+      <span class="l-en">
+        {t(COPY.headlineRateLead, "en")}
+        <b>{number(headline, 1, "en")}%</b>, {periodLong(headlineRefPeriod, "en")}{headlineIsFlash
+          ? t(COPY.srcFlash, "en")
+          : ""}
+      </span>
+    </span>
+  {:else if asOfDisplay}
+    <span class="as-of">
+      <span class="l-bg">{t(COPY.dataAsOfLead, "bg")} {periodLong(asOfDisplay, "bg")}</span>
+      <span class="l-en">{t(COPY.dataAsOfLead, "en")} {periodLong(asOfDisplay, "en")}</span>
+    </span>
+  {:else}
+    <span></span>
+  {/if}
+{/snippet}
 
 <!-- As-of data banner -->
 {#if dataReady}
@@ -106,71 +130,6 @@
        outside every landmark a reader moving by landmark never reaches the
        dates the whole page is measured to. -->
   <section class="data-strip" aria-label={t(COPY.dataStripLabel, $lang)}>
-    <div class="wrap data-strip-inner mono" class:one-month={sameMonth}>
-      <!-- Only when there is a month to name. `dataReady` flips even when every
-           fetch failed — `loadAll` returns nulls rather than throwing, and the
-           calculator is replaced by its failure card — so this line was drawn
-           over an empty period and read «ЧИСЛАТА СА КЪМ —»: a half-written
-           sentence at the top of a page that had just told the reader, properly,
-           what went wrong. `periodLong("")` returns the em dash it returns for
-           anything it cannot render, which is right for a table cell and is not
-           a date. The loading state omits the whole strip and this now matches
-           it. -->
-      <!-- **The month is a payload's figure and the words around it are
-           copy.** The two are kept apart so that a copy edit to «Числата са
-           към» is a copy edit and nothing else, and so a release moving the
-           month moves the figure and not the sentence around it. The month's
-           own gate is `validate.py`, which refuses an envelope whose period
-           is missing or malformed, and `verify_view_freshness.mjs`, which
-           holds what the panel does with the dates it is given. -->
-      {#if asOfDisplay}
-        <span class="as-of">
-          <span class="l-bg">
-            {t(COPY.dataAsOfLead, "bg")}
-            {periodLong(asOfDisplay, "bg")}
-          </span>
-          <span class="l-en">
-            {t(COPY.dataAsOfLead, "en")}
-            {periodLong(asOfDisplay, "en")}
-          </span>
-        </span>
-      {/if}
-      {#if headline}
-        <!-- Each span states its OWN language, never `$lang`. Both are in the
-             DOM at once with the CSS hiding one, so `$lang` in both puts the
-             reader's chosen language into the other's box — invisible to them,
-             and served verbatim to whatever reads the HTML. The build writes
-             this strip into `dist/index.html` (scripts/prerender.mjs), which is
-             read by a crawler that sees no CSS and both spans. -->
-        <!-- Both dates in this bar go through `periodLong`. The line beside
-             this one already did and this one did not, so the strip carried
-             «ЧИСЛАТА СА КЪМ ЮНИ 2026 Г.» and «ОФИЦИАЛНА ИНФЛАЦИЯ: 4,1% ЗА
-             2026-07» — two different months in two notations, side by side.
-             They differ during Eurostat's flash, which is the one thing the bar
-             has to make obvious, and a reader had to convert an ISO period
-             before they could even see that they were not the same month.
-             `/how/` prints the same pair as «юли 2026 г.» and «юни 2026 г.». -->
-        <!-- Same split, three figures. The flash marker rides with the period:
-             its WORDS are copy and `verify_copy` holds them, but whether it is
-             on the page at all is the payload's — a release landing inside
-             Eurostat's flash window is the payload's business and nothing
-             else on this page prints it. -->
-        <span class="off-fig" class:off-late={headlineOverdue}>
-          <span class="l-bg">
-            {t(COPY.headlineRateLead, "bg")}
-            {number(headline, 1, "bg")}%
-            {t(COPY.headlineRateFor, "bg")}
-            {periodLong(headlineRefPeriod, "bg")}{headlineIsFlash ? t(COPY.srcFlash, "bg") : ""}
-          </span>
-          <span class="l-en">
-            {t(COPY.headlineRateLead, "en")}
-            {number(headline, 1, "en")}%
-            {t(COPY.headlineRateFor, "en")}
-            {periodLong(headlineRefPeriod, "en")}{headlineIsFlash ? t(COPY.srcFlash, "en") : ""}
-          </span>
-        </span>
-      {/if}
-    </div>
     <!-- **Above the disclosure, because the disclosure is the answer to it.**
          Drawn after the panel, the reader met "7 of the figures are late" with
          the control that says WHICH seven already behind them, and opening it
@@ -216,23 +175,28 @@
       </div>
     {/if}
 
-    <!-- The panel lives inside the strip because the strip is where the doubt
-         starts: a reader who wonders how current one date is wants the other
-         seven, not a different page.
+    <!-- One row, and all of it is the control: what dates the page on the left
+         and the way to every date on the right.
 
          Gated on there being rows, because the build renders this strip with
-         the payloads but WITHOUT a freshness verdict — that one is a function
-         of the clock and the build's clock is not the reader's
-         (calculator.svelte.js, the seeded constructor). Without the gate, the
-         served HTML would carry the panel's four column headings above an
-         empty table: a disclosure that opens onto nothing. -->
-    {#if dataRows.length > 0}
-      <div class="wrap">
-        <DataPanel rows={dataRows} bind:open={panelOpen} />
-      </div>
-    {:else if holdPanel}
-      <div class="wrap" aria-hidden="true"><div class="panel-room">&nbsp;</div></div>
-    {/if}
+         the payloads but WITHOUT a freshness verdict, which is a function of a
+         clock the build does not share with the reader. It draws the row with
+         nothing to press, so the served HTML has no disclosure that opens onto
+         an empty table and the mount moves nothing. -->
+    <div class="wrap data-strip-inner">
+      {#if dataRows.length > 0}
+        <DataPanel rows={dataRows} bind:open={panelOpen} lead={dated} />
+      {:else}
+        <p class="served">
+          {@render dated()}
+          <span class="held" aria-hidden="true">
+            <span class="l-bg">{COPY.dataPanelToggle.bg}</span>
+            <span class="l-en">{COPY.dataPanelToggle.en}</span>
+            <span>+</span>
+          </span>
+        </p>
+      {/if}
+    </div>
   </section>
 {/if}
 
@@ -241,44 +205,34 @@
     background: var(--paper-2);
     border-top: 1px solid var(--line-2);
     border-bottom: 1px solid var(--line-2);
-    padding: 6px 0;
-    font-size: var(--fs-fine);
-    letter-spacing: 0.045em;
-    text-transform: uppercase;
+    font-size: var(--fs-small);
     color: var(--ink-2);
   }
-  .data-strip-inner {
+  /* `DataPanel`'s summary, restated for the build, which has no panel to draw:
+     `verify_render_shell.mjs` holds the two to one height. */
+  .served {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 14px;
-    flex-wrap: wrap;
+    margin: 0;
+    padding: 7px 0;
+    line-height: 1.4;
   }
-  /* Where the two dates stack instead of sharing a row. The strip sits above
-     the page's one question, so what it costs there is the salary field's
-     place on the first screen; a late or missing payload still gets its whole
-     band below, at any width (P4). */
-  /* The closed panel's box, restated: its rule, its padding and one line of
-     its summary. Served without it, everything under the strip moved down a
-     row when the panel mounted. A change to that row's height is a change
-     here, and `verify_render_shell.mjs` compares the two pages to say so. */
-  .panel-room {
-    border-top: 1px solid var(--line-2);
-    padding: 8px 0 14px;
-  }
-  /* Nothing mounts for a reader without scripts, so nothing is kept. */
-  @media (scripting: none) {
-    .panel-room {
-      display: none;
+  @media (pointer: coarse) {
+    .served {
+      min-height: 44px;
     }
   }
+  /* One line on a 390px phone, which is where a second one costs most. */
   @media (max-width: 820px) {
-    .one-month .as-of {
-      display: none;
+    .data-strip-inner {
+      font-size: var(--fs-fine);
     }
-    .data-strip :global(.datapanel:not([open])),
-    .panel-room {
-      padding-bottom: 2px;
-    }
+  }
+  .held {
+    visibility: hidden;
+    white-space: nowrap;
   }
   /* The verified official figure carries a single stamp-tick — an
      "on the record" mark, in the stamp accent. Deliberately the only
@@ -317,15 +271,8 @@
     background: var(--erode-soft);
     border-top: 1px solid var(--erode);
     border-bottom: 1px solid var(--erode);
-    margin-top: 6px;
     padding: 8px 0;
     color: var(--erode-ink);
-    font-size: var(--fs-small);
-    /* The strip around it is uppercase, letter-spaced small caps, which is a
-       register for one line of chrome and not for two sentences — the same
-       reset `.datapanel` makes, and for the same reason. */
-    text-transform: none;
-    letter-spacing: 0;
   }
   .stale-banner .wrap {
     display: flex;

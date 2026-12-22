@@ -1,8 +1,8 @@
 <!--
-  A set of tools drawn as tiles: icon, name, the one line it promises, and the
-  live figure `view/nav.js` allows it. The calculator's «Още във Вярно» and every
-  group on `/vsichko/` are this component, so a tool looks the same wherever a
-  reader meets it.
+  A set of tools drawn as tiles: icon, name and the live figure `view/nav.js`
+  allows it, or the one line it promises where it has none. The calculator's
+  «Още във Вярно» and every group on `/vsichko/` are this component, so a tool
+  looks the same wherever a reader meets it.
 
   Everything in a tile is decided by a published payload or by `nav.js`, none of
   it by the reader, so it is prerendered with the rest of the page: a crawler
@@ -10,7 +10,7 @@
 
     tools    `nav.js` entries, in the order to draw them
     figures  `view/nav.js#toolFigures`, or null for none
-    rows     the directory's form, icon beside the words, one per line on a
+    rows     the directory's form, promise and figure both, one per line on a
              phone; tiles otherwise, two to a row there
 -->
 <script>
@@ -20,48 +20,99 @@
   const { tools, figures = null, rows = false } = $props();
 </script>
 
-<ul class="tiles" class:rows>
-  {#each tools as tool (tool.id)}
-    {@const fig = figures?.[tool.id]}
-    <li>
-      {#each ["bg", "en"] as l (l)}
-        <a class="tile l-{l}" href={langHref(tool.href, l)}>
-          <span class="badge"><Icon name={tool.icon} /></span>
-          <span class="text">
-            <span class="name">{tool.label[l]}</span>
-            <span class="says">{tool.says[l]}</span>
-            {#if fig}
-              <span class="fig">
-                <b>{fig.value[l]}</b>
-                {fig.what[l]}
-                {#if fig.assumes}<span class="assumes">{fig.assumes[l]}</span>{/if}
-              </span>
-              <small>{fig.source[l]}</small>
-            {/if}
-          </span>
-        </a>
-      {/each}
-    </li>
-  {/each}
-</ul>
+<div class="tile-box">
+  <ul class="tiles" class:rows>
+    {#each tools as tool (tool.id)}
+      {@const fig = figures?.[tool.id]}
+      <li>
+        {#each ["bg", "en"] as l (l)}
+          <a class="tile l-{l}" href={langHref(tool.href, l)}>
+            <span class="badge"><Icon name={tool.icon} /></span>
+            <span class="text">
+              <span class="name">{tool.label[l]}</span>
+              <!-- One line a tile: the figure says what the tool is about better
+                 than a second sentence does, and nine tiles of both are a page. -->
+              {#if rows || !fig}<span class="says">{tool.says[l]}</span>{/if}
+              {#if fig}
+                <span class="fig">
+                  <b>{fig.value[l]}</b>
+                  {fig.what[l]}
+                  {#if fig.assumes}<span class="assumes">{fig.assumes[l]}</span>{/if}
+                </span>
+                <small>{fig.source[l]}</small>
+              {/if}
+            </span>
+          </a>
+        {/each}
+      </li>
+    {/each}
+  </ul>
+</div>
 
 <style>
   /**
-   * Two to a row on a phone, four on a desktop, one at 200% text: the track is
-   * in `rem` so it follows the reader's text size. `rows` is a list on a phone
-   * and the same grid of four on a desktop, so `/vsichko/`'s groups line up.
+   * One, two or three to a row by the box the tiles are in, measured in the
+   * reader's own text size, so 200% text gives one. The last tile takes what
+   * is left of its row at every count: a hole at the end reads as a tile that
+   * failed to load. `rows` is a list until there is room for three.
    * `display` on `.tile` alone: it is half of a language pair.
    */
+  .tile-box {
+    container-type: inline-size;
+  }
   .tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .rows {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  @container (min-width: 20rem) {
+    .tiles:not(.rows) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tiles:not(.rows) li:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+  /* Where a tile is wide the name stands beside the icon. */
+  @container (min-width: 44rem) {
+    .tiles:not(.rows) .tile {
+      flex-flow: row wrap;
+      align-items: center;
+      align-content: flex-start;
+      gap: 6px 12px;
+    }
+    .tiles:not(.rows) .text {
+      display: contents;
+    }
+    .tiles:not(.rows) .name {
+      flex: 1 1 calc(100% - 52px);
+    }
+    .tiles:not(.rows) :is(.says, .fig, small) {
+      flex: 1 1 100%;
+    }
+    .tiles.tiles {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .tiles.tiles li:last-child:nth-child(n) {
+      grid-column: auto;
+    }
+    .tiles.tiles li:last-child:nth-child(3n + 1) {
+      grid-column: 1 / -1;
+    }
+    .tiles.tiles li:last-child:nth-child(3n + 2) {
+      grid-column: span 2;
+    }
+    /* Four are two and two rather than three and a long one. */
+    .tiles.tiles:has(> li:last-child:nth-child(4)) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tiles.tiles li:last-child:nth-child(4) {
+      grid-column: auto;
+    }
   }
   li {
     display: flex;
@@ -132,6 +183,12 @@
     font-weight: 600;
     color: var(--ink);
   }
+  .tiles:not(.rows) .fig b {
+    display: block;
+    font-size: var(--fs-h3);
+    letter-spacing: -0.02em;
+    word-spacing: -0.2em;
+  }
   /* What a sample figure was priced with, on its own line under it. */
   .assumes {
     display: block;
@@ -140,17 +197,5 @@
     font-size: var(--fs-fine);
     line-height: 1.35;
     color: var(--muted);
-  }
-  @media (min-width: 900px) {
-    .tiles {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    .rows .tile {
-      flex-direction: column;
-      gap: 12px;
-    }
-    .rows .text {
-      flex: none;
-    }
   }
 </style>

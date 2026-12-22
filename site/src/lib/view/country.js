@@ -258,8 +258,7 @@ export function wedgeCurve({ payroll }) {
  * **`surveyed` is the honest half.** SES publishes three points for Bulgaria —
  * D1, the median and D9 — and every other rung between them is interpolated
  * piecewise-lognormal. Rendered in one voice, an interpolation reads as a
- * measurement, which is the defect `COPY.statMedianSubModelled` exists to
- * prevent on the strip's own band.
+ * measurement.
  *
  * **A rung the statutory floor replaced is neither, and it is one of the three
  * surveyed ones.** D1 re-levels under the minimum wage today, so what P10
