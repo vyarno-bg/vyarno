@@ -627,6 +627,43 @@ test(
   }
 );
 
+test("a file that failed once is asked for again, and the browser's copy is the last resort", async (t) => {
+  // One dropped request took a card, and on a city's page the city: the page
+  // said there is no such place. What each failure is worth asking again for
+  // differs, so each names the second request it gets, or none.
+  const [entry, ...rest] = payloadsFor("home");
+  const originalFetch = globalThis.fetch;
+  const originalWarn = console.warn;
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    console.warn = originalWarn;
+  });
+  console.warn = () => {};
+  const good = { ok: true, json: async () => ({ as_of: "2026-01-01" }) };
+  const cases = [
+    [
+      "a dropped connection",
+      () => Promise.reject(new TypeError("Failed to fetch")),
+      "only-if-cached",
+    ],
+    ["a server's own error", async () => ({ ok: false, status: 503 }), "no-cache"],
+    ["a file that is not there", async () => ({ ok: false, status: 404 }), null],
+    ["a file that is not JSON", async () => ({ ok: true, json: () => JSON.parse("<") }), null],
+  ];
+  for (const [what, fails, second] of cases) {
+    const asked = [];
+    globalThis.fetch = async (url, { cache }) => {
+      if (!url.endsWith(`/${entry.file}.json`)) return good;
+      asked.push(cache);
+      return asked.length === 1 ? fails() : good;
+    };
+    const loaded = await loadAll("home");
+    assert.deepEqual(asked, second ? ["no-cache", second] : ["no-cache"], what);
+    assert.equal(loaded[entry.key] !== null, second !== null, what);
+    assert.ok(rest.every((other) => loaded[other.key]));
+  }
+});
+
 test("a route no payload names is an error, not an empty fetch list", () => {
   // The failure this catches is silent in the worst way. `payloadsFor` returning
   // [] for a misspelled route would have `loadAll` resolve to `{}`, every

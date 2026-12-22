@@ -11,6 +11,7 @@ import "./lib/card.css";
 import "./lib/fig-table.css";
 import "./lib/chart.css";
 import "./lib/print.js";
+import "./lib/keep-served.js";
 import { mount } from "svelte";
 import OldMoney from "./OldMoney.svelte";
 import { loadAll } from "./lib/data.js";

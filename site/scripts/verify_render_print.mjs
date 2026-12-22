@@ -129,8 +129,9 @@ test("every source address prints, once, at the first link to it", { skip }, asy
           .filter((a) => a.checkVisibility())
           .map((a) => {
             const box = a.getClientRects()[0];
-            const said = getComputedStyle(a, "::after").content;
-            return { href: a.getAttribute("href"), at: [box.top, box.left], said };
+            const { content: said, position, width } = getComputedStyle(a, "::after");
+            const readable = position === "static" && parseFloat(width) >= 120;
+            return { href: a.getAttribute("href"), at: [box.top, box.left], said, readable };
           })
           .sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1]);
         const printed = shown.filter((a) => a.said.includes(a.href)).map((a) => a.href);
@@ -141,6 +142,8 @@ test("every source address prints, once, at the first link to it", { skip }, asy
           all: all.length,
           missing: all.filter((href) => !printed.includes(href)),
           twice: printed.filter((href, i) => printed.indexOf(href) !== i),
+          // In a glyph's 44px, or laid over the link, it prints as a smear.
+          smeared: shown.filter((a) => a.said.includes(a.href) && !a.readable).map((a) => a.href),
           late: first.filter((a) => !a.said.includes(a.href)).map((a) => a.href),
         };
       });
@@ -148,6 +151,7 @@ test("every source address prints, once, at the first link to it", { skip }, asy
       assert.ok(r.links > r.all, `no source on ${path} is linked twice, so nothing was tested`);
       assert.deepEqual(r.missing, [], `${path}: addresses never printed: ${r.missing.join(" ")}`);
       assert.deepEqual(r.twice, [], `${path}: addresses printed twice: ${r.twice.join(" ")}`);
+      assert.deepEqual(r.smeared, [], `${path}: printed unreadable: ${r.smeared.join(" ")}`);
       assert.deepEqual(r.late, [], `${path}: printed after a link to it: ${r.late.join(" ")}`);
       assert.deepEqual(errors, [], errors.join(" | "));
     }, path);

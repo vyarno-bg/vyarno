@@ -15,6 +15,7 @@ import "./lib/fig-table.css";
 import "./lib/desk.css";
 import "./lib/disclosure.css";
 import "./lib/print.js";
+import "./lib/keep-served.js";
 import { mount } from "svelte";
 import Prices from "./Prices.svelte";
 import { loadAll } from "./lib/data.js";

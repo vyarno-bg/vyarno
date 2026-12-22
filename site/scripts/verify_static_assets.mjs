@@ -913,6 +913,11 @@ test("every prerendered page has a mount point, and one place that empties it", 
         "appends, and the built page arrives with the prerendered markup " +
         "already in #app — the reader would get every heading twice."
     );
+    assert.match(
+      read("src", bootstrap),
+      /^import "\.\/lib\/keep-served\.js";$/m,
+      `${bootstrap} empties the served page with nothing to put it back if ours fails`
+    );
   }
 });
 

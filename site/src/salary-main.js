@@ -12,6 +12,7 @@ import "./lib/card.css";
 import "./lib/fig-table.css";
 import "./lib/desk.css";
 import "./lib/print.js";
+import "./lib/keep-served.js";
 import { mount } from "svelte";
 import Salary from "./Salary.svelte";
 import { loadAll } from "./lib/data.js";

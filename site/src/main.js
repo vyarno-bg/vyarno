@@ -6,6 +6,7 @@ import "./lib/disclosure.css";
 import "./lib/card.css";
 import "./lib/result-row.css";
 import "./lib/print.js";
+import "./lib/keep-served.js";
 import { flushSync, mount } from "svelte";
 import App from "./App.svelte";
 import { fetchPayloads } from "./lib/calculator.svelte.js";

@@ -10,6 +10,7 @@ import "./lib/fig-table.css";
 import "./lib/chart.css";
 import "./lib/desk.css";
 import "./lib/print.js";
+import "./lib/keep-served.js";
 import { mount } from "svelte";
 import Visits from "./Visits.svelte";
 import { readNumbers, startAnalytics } from "./lib/analytics.js";
