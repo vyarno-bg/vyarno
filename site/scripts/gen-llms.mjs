@@ -12,7 +12,8 @@ import { dirname, resolve, join } from "node:path";
 
 import { integer, number, periodLong } from "../src/lib/format.js";
 import { ORIGIN } from "./gen-sitemap.mjs";
-import { CITY_CODE, cityHref } from "../src/lib/view/city.js";
+import { CITY_CODE } from "../src/lib/city-path.js";
+import { cityHref } from "../src/lib/view/city.js";
 import { payrollShown } from "../src/lib/view/payroll.js";
 import { minimumWageNet } from "../src/lib/view/salary.js";
 

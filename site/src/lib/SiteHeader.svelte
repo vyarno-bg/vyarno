@@ -38,10 +38,9 @@
     toggleTheme,
   } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
-  import { BAR, currentness, rowAt, toolsIn } from "$lib/nav.js";
+  import { BAR, currentness, FIGURED, rowAt, toolsIn } from "$lib/nav.js";
   import { loadAll } from "$lib/data.js";
   import { sofiaDay } from "$lib/view/freshness.js";
-  import { toolFigures } from "$lib/view/nav.js";
   import Icon from "$lib/Icon.svelte";
 
   /**
@@ -204,28 +203,27 @@
    * loses one click and nothing else. Both are drawn the same size, so the
    * swap moves nothing.
    *
-   * The panels' figures are fetched on the first open and not before: some
-   * 30 KB nobody needs until they ask, and a fetch that fails costs a line
-   * of figures rather than the menu. The deal's reads none, so it is drawn
-   * with the panel rather than growing the entry when the others arrive.
+   * The panels' figures are fetched on the first open and not before, and so
+   * is the arithmetic behind them: a third of the site's, which nobody needs
+   * until they ask. A fetch that fails costs a line of figures rather than the
+   * menu.
    */
   let mounted = $state(false);
   let open = $state(null);
   let figures = $state(null);
+  let asked = false;
   const menus = $state({});
   const menuButtons = $state({});
   onMount(() => (mounted = true));
 
-  // The tools that can carry a figure, so their line is held while it loads.
-  const FIGURED = new Set(Object.keys(toolFigures(null)));
-
   function toggle(id) {
     open = open === id ? null : id;
-    if (open && !figures) {
-      const today = sofiaDay(Date.now());
-      figures = toolFigures(null, today);
-      loadAll("menu").then((payloads) => (figures = toolFigures(payloads, today)));
-    }
+    if (!open || asked) return;
+    asked = true;
+    Promise.all([import("$lib/view/nav.js"), loadAll("menu")]).then(
+      ([{ toolFigures }, payloads]) => (figures = toolFigures(payloads, sofiaDay(Date.now()))),
+      () => (asked = false)
+    );
   }
 
   /**
@@ -343,7 +341,7 @@
                           <span class="text">
                             <span class="name">{t(tool.label, $lang)}</span>
                             <span class="asks">{t(tool.asks, $lang)}</span>
-                            {#if FIGURED.has(tool.id)}
+                            {#if FIGURED.includes(tool.id)}
                               <span class="fig">
                                 {#if fig}
                                   <b>{fig.value[$lang]}</b>
@@ -477,7 +475,7 @@
     display: block;
     margin-top: 3px;
     font-family: var(--mono);
-    font-weight: 500;
+    font-weight: 400;
     font-size: var(--fs-micro);
     color: var(--muted);
     letter-spacing: 0.06em;
@@ -525,7 +523,6 @@
     width: 44px;
     height: 44px;
     padding: 0;
-    font-family: var(--mono);
     font-size: var(--fs-small);
     font-weight: 600;
     border: 1px solid var(--control-line);

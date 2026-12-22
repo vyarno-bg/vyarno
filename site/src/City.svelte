@@ -380,7 +380,7 @@
         <div class="size">
           <label for="home-m2">
             {t({ bg: "Жилище от", en: "A home of" }, $lang)}
-            <output for="home-m2" class="mono">{size(m2)}</output>
+            <output for="home-m2">{size(m2)}</output>
           </label>
           <input
             id="home-m2"
@@ -1168,11 +1168,12 @@
     display: block;
     font-family: var(--serif);
     font-size: var(--fs-h2);
+    font-weight: 700;
     line-height: 1.2;
     color: var(--ink);
   }
   .size output {
-    font-weight: 600;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
   /* The groove and the handle are the basket's (`BasketEditor.svelte` argues
@@ -1273,7 +1274,6 @@
   .sum .v,
   .sum .next b,
   .facts .v,
-  .size output,
   .fig-table td,
   .near .mono {
     word-spacing: -0.3em;

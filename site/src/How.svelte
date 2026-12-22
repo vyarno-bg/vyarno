@@ -2151,7 +2151,6 @@
      the text around it, its figures the only bold in it. */
   .lead,
   .answer {
-    font-family: var(--serif);
     font-size: var(--fs-h3);
     line-height: 1.4;
     color: var(--ink);

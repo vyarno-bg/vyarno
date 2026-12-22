@@ -38,14 +38,8 @@ import {
   plotSeries,
   yearsOfPayPoints,
 } from "./market.js";
+import { CITY_CODE } from "../city-path.js";
 import { cityRow, regionDisplayName, regionRow, SOFIA_CITY_CODE } from "./region.js";
-
-/**
- * The shape a code must have to become a path segment. The payload's codes are
- * имот.bg's own slugs; one that is not a plain slug gets no page rather than a
- * URL built from whatever it carries.
- */
-export const CITY_CODE = /^[a-z][a-z-]{1,30}$/;
 
 /**
  * What the size slider runs over, in m²: a room to a house, in steps a listing
@@ -104,17 +98,6 @@ export function cityHead(page, lang) {
           })
         : summary,
   };
-}
-
-/**
- * The code a served path names, or "". Both trees: `/market/varna/` and
- * `/en/market/varna/`.
- *
- * @param {string} pathname
- */
-export function cityCodeFromPath(pathname) {
-  const found = /^(?:\/en)?\/market\/([^/]+)\/(?:index\.html)?$/.exec(String(pathname ?? ""));
-  return found && CITY_CODE.test(found[1]) ? found[1] : "";
 }
 
 /**

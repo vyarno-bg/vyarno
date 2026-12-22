@@ -807,11 +807,10 @@
     color: var(--ink-2);
   }
 
-  /* The opening. The sentence is the one people repeat, so it is set as a
-     heading would be and its two answers are the only bold in it. */
+  /* The opening. The sentence is the one people repeat, so it stands a step
+     over the text around it and its two answers are the only bold in it. */
   .lead {
     margin-top: 14px;
-    font-family: var(--serif);
     font-size: var(--fs-h3);
     line-height: 1.45;
     color: var(--ink);
