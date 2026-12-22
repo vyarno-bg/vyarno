@@ -549,7 +549,7 @@
             </span>
             <span class="l-en">
               <b>Bread and fuel.</b> Nobody publishes what a loaf cost in {yearText(year)}. What is
-              known is how much dearer it has become, so we start from €1.
+              known is how much more it costs now, so we start from €1.
             </span>
           </li>
         </ul>

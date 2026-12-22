@@ -333,7 +333,7 @@ const DIRECTION_WORD = new RegExp(
     "по-висок",
     "по-нисък",
     "\\b(grows?|falls?|rises?|rose|drops?|climbs?|shrinks?)\\b",
-    "\\b(dearer|cheaper|higher|lower|outpaces|lags)\\b",
+    "\\b(dearer|more expensive|cheaper|higher|lower|outpaces|lags)\\b",
     "\\b(record|went (up|back))\\b",
   ].join("|"),
   "iu"

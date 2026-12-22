@@ -419,7 +419,7 @@
 
 <main id="main" class="credit wrap">
   <h1>
-    <span class="l-bg">Кредитен калкулатор и лихвите по кредити в България</span>
+    <span class="l-bg">Кредитен калкулатор и лихви по кредити</span>
     <span class="l-en">Loan calculator and interest rates in Bulgaria</span>
   </h1>
   <p class="lede">
@@ -846,11 +846,11 @@
               </h3>
               <p class="note">
                 {#if fixation.floating.value !== null}
-                  {t(COPY.crdRiseShare, $lang)}
                   <!-- The words are in the link: «99,8%» alone is announced as a number. -->
                   <a href="#fixation">
                     {number(fixation.floating.value, 1, $lang)}% {t(COPY.crdRiseOf, $lang)}
-                  </a>.
+                  </a>
+                  {t(COPY.crdRiseShare, $lang)}
                 {/if}
                 {t(COPY.crdRiseNote, $lang)}
               </p>

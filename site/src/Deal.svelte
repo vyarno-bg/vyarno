@@ -961,8 +961,8 @@
               "dealValuation",
               COPY.dealValuationK,
               {
-                bg: "колко струва имотът според общината, по нейно удостоверение; впиши я само ако е над цената, защото тогава таксите и данъкът са върху нея",
-                en: "what the property is worth to the municipality, on a certificate from it; type it only if it is above the price, since the fees and the tax are then charged on it",
+                bg: "само ако е над цената: тогава таксите и данъкът са върху нея; пише я в удостоверението от общината",
+                en: "only if it is above the price: the fees and the tax are then charged on it; it is on the municipality's certificate",
               },
               valuationText,
               (v) => (valuationText = v)

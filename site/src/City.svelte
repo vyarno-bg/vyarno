@@ -373,7 +373,7 @@
               t(
                 {
                   bg: "{a} в най-евтиния квартал, {b} в най-скъпия",
-                  en: "{a} in the cheapest district, {b} in the dearest",
+                  en: "{a} in the cheapest district, {b} in the most expensive",
                 },
                 $lang,
                 { a: eur(page.price.homeMin), b: eur(page.price.homeMax) }
@@ -527,7 +527,7 @@
                 aria-label={t(
                   {
                     bg: "Цената на кв. м в {n} града, от най-скъпия към най-евтиния. {c} е на място {k}.",
-                    en: "The price per m² in {n} cities, dearest to cheapest. {c} is number {k}.",
+                    en: "The price per m² in {n} cities, most expensive to cheapest. {c} is number {k}.",
                   },
                   $lang,
                   { n: s.count, c: name, k: s.rank }
@@ -554,7 +554,7 @@
               s.above === 0
                 ? {
                     bg: "Никой от останалите {r} града не е по-скъп.",
-                    en: "None of the other {r} cities is dearer.",
+                    en: "None of the other {r} cities is more expensive.",
                   }
                 : s.below === 0
                   ? {
@@ -563,7 +563,7 @@
                     }
                   : {
                       bg: "По-скъпо е в {a} от останалите {r} града, по-евтино е в {b}.",
-                      en: "It is dearer in {a} of the other {r} cities and cheaper in {b}.",
+                      en: "It is more expensive in {a} of the other {r} cities and cheaper in {b}.",
                     },
               $lang,
               { a: s.above, b: s.below, r: s.count - 1 }

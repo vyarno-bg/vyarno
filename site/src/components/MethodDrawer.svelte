@@ -169,12 +169,12 @@
       </span>
       <span class="l-en">
         <b>A home.</b> imot.bg publishes one average <b>asking</b> price per square metre for each
-        district of a city (what sellers ask, not what buyers paid). We line the districts up
-        cheapest to dearest, take the middle one (that is the median) and multiply its price by the
-        size you picked. If you enter your own price, we use that. “<b>Years</b>” means: that many
-        years of your entire pay, down to the last euro, would go to the home. The payment is the
-        ordinary equal monthly bank instalment on a loan of {fmt0(100 - downPayPct)}% of the price
-        (the other {fmt0(downPayPct)}% being your own money), at your rate and your term.
+        district of a city (what sellers ask, not what buyers paid). We line the districts up from
+        cheapest to most expensive, take the middle one (that is the median) and multiply its price
+        by the size you picked. If you enter your own price, we use that. “<b>Years</b>” means: that
+        many years of your entire pay, down to the last euro, would go to the home. The payment is
+        the ordinary equal monthly bank instalment on a loan of {fmt0(100 - downPayPct)}% of the
+        price (the other {fmt0(downPayPct)}% being your own money), at your rate and your term.
       </span>
     </li>
   </ol>

@@ -791,7 +791,7 @@
         <!-- Not served: without the bundle nothing builds the file. -->
         {#if !prerender}
           <p class="take">
-            <button type="button" class="tap" onclick={download}>{t(COPY.mktCsv, $lang)}</button>
+            <button type="button" class="tap" onclick={download}>{t(COPY.takeTable, $lang)}</button>
           </p>
         {/if}
       {/if}
