@@ -501,8 +501,8 @@
         </p>
 
         <h3>
-          <span class="l-bg">Нотариалната такса, в евро и в левове</span>
-          <span class="l-en">The notary fee, in euro and in leva</span>
+          <span class="l-bg">Нотариалните такси, в евро и в левове</span>
+          <span class="l-en">The notary fees, in euro and in leva</span>
         </h3>
         <p>
           <span class="l-bg">
@@ -674,8 +674,8 @@
         </p>
 
         <h3>
-          <span class="l-bg">Продавачът</span>
-          <span class="l-en">The seller</span>
+          <span class="l-bg">Данъкът при продажба на имот</span>
+          <span class="l-en">The tax on selling a property</span>
         </h3>
         <p>
           <span class="l-bg">
@@ -784,8 +784,8 @@
 
 <main id="main" class="deal wrap">
   <h1>
-    <span class="l-bg">Колко струва сделката с имот</span>
-    <span class="l-en">What a property deal costs</span>
+    <span class="l-bg">Нотариални такси и данъци при сделка с имот</span>
+    <span class="l-en">Notary fees and taxes on a property deal</span>
   </h1>
   <p class="lede">
     <span class="l-bg">

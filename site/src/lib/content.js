@@ -144,16 +144,16 @@ export const COPY = {
   // entry's static <title> is the same string, since a crawler that runs the
   // bundle reads this one.
   title: {
-    bg: "Калкулатор за лична инфлация и нетна заплата | Вярно",
-    en: "Personal inflation and net salary calculator | Vyarno",
+    bg: "Калкулатор за лична инфлация: колко поскъпна животът ти | Вярно",
+    en: "Personal inflation calculator for Bulgaria | Vyarno",
   },
   // What the page answers, in the words somebody would ask it in. Not the search
   // title's words: `docs/seo.md` puts the query there and the promise here.
   h1: { bg: "Колко поскъпна животът ти?", en: "How much more does your life cost?" },
   // The one thing to do and the one thing it gives back.
   lede: {
-    bg: "Напиши заплатата си и виж с колко евро повече на месец ти излиза същият живот.",
-    en: "Type your pay and see how many more euros a month the same life costs you.",
+    bg: "Калкулатор за лична инфлация: напиши заплатата си и виж с колко евро повече на месец ти излиза същият живот.",
+    en: "A personal inflation calculator: type your pay and see how many more euros a month the same life costs you.",
   },
   // P1 IN THE APP'S OWN VOICE, AND UNCONDITIONALLY: a reader's figures never
   // leave their device, which `mirror.js` makes so. This is the one place a
@@ -332,8 +332,8 @@ export const COPY = {
   navRentAsks: { bg: "Да купя или да съм под наем?", en: "Should I buy or rent?" },
   // Both, because the figure beside it is every cost and most of that is tax.
   navDealAsks: {
-    bg: "Колко отиват за нотариус и данък?",
-    en: "How much goes on the notary and tax?",
+    bg: "Колко са нотариалните такси и данъкът?",
+    en: "How much are the notary fees and tax?",
   },
   navCreditAsks: { bg: "Каква ще ми е вноската?", en: "What will my monthly payment be?" },
   navNumbersAsks: { bg: "Колко е инфлацията сега?", en: "How high is inflation now?" },
@@ -4082,17 +4082,17 @@ export const COPY = {
   // The entries carry `__PAYROLL_YEAR__` where this carries {year}: the build
   // and the component fill it from the same payload field.
   salTitle: {
-    bg: "Нетна заплата {year}: калкулатор от бруто към нето и обратно | Вярно",
+    bg: "Калкулатор за заплата {year}: от бруто към нето и обратно | Вярно",
     en: "Bulgaria net salary calculator {year}: gross to net and back | Vyarno",
   },
   salLede: {
-    bg: "Колко остава на ръка и къде отива останалото.",
-    en: "What you take home, and where the rest goes.",
+    bg: "Колко остава на ръка и колко се удържа.",
+    en: "What you take home, and what is taken out.",
   },
   // The switch beside it says which: gross or take-home.
   salField: { bg: "Заплата на месец", en: "Monthly pay" },
   // «на ръка» rather than «нето»: it is what people call it, and the page's
-  // title says «нетна» for whoever searched for that.
+  // heading says «нетна» for whoever searched for that.
   salBasisNet: { bg: "на ръка", en: "take-home" },
   // Two published figures that fill the box on a tap, each with what it
   // leaves after deductions (`view/salary.js#salaryPresets`).
@@ -4207,6 +4207,16 @@ export const COPY = {
   salAveragesIntro: {
     bg: "Средната не е обичайната заплата: малко на брой високи заплати я вдигат. Брутото е на НСИ, а сумата на ръка е наша сметка.",
     en: "An average is not the usual pay: a small number of high wages pull it up. The gross is NSI's, and the take-home figure is our own sum.",
+  },
+  // «Минимална работна заплата» and «МРЗ» are the law's name and what people
+  // type into a search; the button over the answer keeps the short one.
+  salMinWageK: {
+    bg: "Минимална работна заплата (МРЗ) {year}",
+    en: "Minimum wage in Bulgaria, {year}",
+  },
+  salMinWageSays: {
+    bg: "Минималната работна заплата е {gross} бруто на месец при пълно работно време. На ръка от нея остават {net}.",
+    en: "The minimum wage is {gross} gross a month for full-time work. Take-home pay on it is {net}.",
   },
   salTagline: { bg: "заплатата", en: "pay" },
   // Under the calculator's pay field, and the way back from the page to it.
@@ -4323,8 +4333,8 @@ export const COPY = {
   // the sentences with a figure in them. Every rate, limit and term is a slot
   // filled from `payroll_benefits.json`, so a new act rewords nothing here.
   benTitle: {
-    bg: "Болничен, майчинство, безработица: колко получаваш | Вярно",
-    en: "Bulgaria sick pay, maternity and unemployment benefit | Vyarno",
+    bg: "Болнични, майчинство и безработица: калкулатор | Вярно",
+    en: "Bulgaria sick pay, maternity and unemployment calculator | Vyarno",
   },
   benTagline: { bg: "обезщетенията", en: "benefits" },
   benCaseK: { bg: "Какво се е случило", en: "What happened" },
@@ -5074,7 +5084,7 @@ export const COPY = {
   // `/ceni/`, the price list.
   prcTagline: { bg: "цените", en: "prices" },
   // One line on a phone in both languages: a second is a list row off screen.
-  prcH1: { bg: "Какво поскъпна", en: "What costs more" },
+  prcH1: { bg: "Какво поскъпна в България", en: "What costs more in Bulgaria" },
   // The answer, for the window the reader chose, in the words the rows under it
   // use. 100 € and never a shop's sum: nothing on the page is a shelf price.
   prcLedeEuro: {
@@ -5528,7 +5538,10 @@ export const COPY = {
     en: "Child tax relief in Bulgaria: how much you get back and by when | Vyarno",
   },
   tbkTagline: { bg: "парите за децата", en: "money for children" },
-  tbkH: { bg: "Колко данък ти се връща за децата", en: "How much tax you get back for children" },
+  tbkH: {
+    bg: "Данъчно облекчение за деца: колко ти се връща",
+    en: "Child tax relief: how much you get back",
+  },
   tbkLede: {
     bg: "Работещ родител може да си върне част от данъка. Иска се веднъж за всяка година.",
     en: "A working parent can get part of their tax back. It is claimed once for each year.",
@@ -5695,17 +5708,17 @@ export const COPY = {
 
   // ---- /honorar/: one amount under three contracts ---------------------------
   ctrTitle: {
-    bg: "Заплата, граждански договор или свободна практика: колко остава | Вярно",
-    en: "Salary, civil contract or self-employed in Bulgaria: what you keep | Vyarno",
+    bg: "Граждански договор, заплата или свободна практика: калкулатор | Вярно",
+    en: "Civil contract, salary or self-employed in Bulgaria: calculator | Vyarno",
   },
   ctrTagline: { bg: "заплата или хонорар", en: "salary or fee" },
   ctrH: {
-    bg: "Заплата или хонорар: колко остава на ръка",
-    en: "Salary or fee: what is left in hand",
+    bg: "Граждански договор, заплата или свободна практика",
+    en: "Civil contract, salary or self-employed in Bulgaria",
   },
   ctrLede: {
-    bg: "Едни и същи пари за един месец работа, по три вида договор.",
-    en: "The same money for a month of work, under three kinds of contract.",
+    bg: "Колко остава на ръка от едни и същи пари за един месец работа.",
+    en: "What is left in hand from the same money for a month of work.",
   },
   ctrField: {
     bg: "Колко плащат за работата ти на месец",

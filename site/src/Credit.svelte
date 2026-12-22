@@ -438,10 +438,12 @@
   </h1>
   <p class="lede">
     <span class="l-bg">
-      Колко ще плащаш на месец, колко можеш да вземеш и какво става, ако лихвата се качи.
+      Ипотечен калкулатор: колко ще плащаш на месец, колко можеш да вземеш и какво става, ако
+      лихвата се качи.
     </span>
     <span class="l-en">
-      What you will pay a month, how much you can borrow, and what happens if the rate goes up.
+      A mortgage calculator: what you will pay a month, how much you can borrow, and what happens if
+      the rate goes up.
     </span>
   </p>
 
