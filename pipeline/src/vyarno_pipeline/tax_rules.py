@@ -99,6 +99,18 @@ CHILD_RELIEF_RULES: dict[str, dict[str, Any]] = {
             "данъчни основи по чл. 17, разликата може да се ползва от другия родител"
         ),
     },
+    # Parents who are not married, and in ал. 6, т. 1 the same for the divorced.
+    "apart": {
+        "dv_material_id": 233694,
+        "provision": "ЗДДФЛ чл. 22в, ал. 6",
+        "gazette_issue": 26,
+        "gazette_date": date(2025, 3, 27),
+        "quote": (
+            "в случаите, в които не е налице сключен брак между родителите, при условие "
+            "че другият родител няма да ползва данъчното облекчение за съответната "
+            "данъчна година"
+        ),
+    },
     "ages": {
         "dv_material_id": 169756,
         "provision": "ЗДДФЛ чл. 22в, ал. 7",

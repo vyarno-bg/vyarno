@@ -133,6 +133,7 @@ site/
 │   ├── verify_deal_costs.mjs      # a property deal's fees and taxes, to the cent
 │   ├── verify_benefits.mjs        # sick leave, maternity and unemployment, against what НОИ paid
 │   ├── verify_rent_or_buy.mjs     # the two paths, against households worked by hand
+│   ├── verify_taxback.mjs         # the child relief and the three contracts, against the acts
 │   ├── verify_mirror_math.mjs     # every formula in mirror.js
 │   ├── verify_plot.mjs            # the geometry every chart is drawn with
 │   ├── verify_map.mjs             # the map: outlines, towns and labels where they belong
@@ -161,6 +162,8 @@ site/
 │   ├── verify_view_benefits.mjs   # which law and which months each benefit is worked from
 │   ├── verify_view_deal.mjs       # what a property deal costs each side, on its day
 │   ├── verify_view_rentbuy.mjs    # which loan, costs and past the two paths are given
+│   ├── verify_view_taxback.mjs    # which year's child relief is answered, on which day
+│   ├── verify_view_contracts.mjs  # three contracts under one year's rules, and the lines between
 │   ├── verify_view_prices.mjs     # the price list: windows, one row per bucket, search
 │   ├── verify_view_nav.mjs        # which live figure a tool's tile may quote
 │   ├── verify_view_europe.mjs     # Bulgaria's place among the 27, and the site's own figures
@@ -240,6 +243,9 @@ site/
         │                 # rounding in each; payroll stays mirror.js's
         ├── deal-law.js   # the tariffs and tax rules a deal is priced by,
         │                 # each with its act, article and in-force day
+        ├── taxback.js    # the child tax relief as arithmetic
+        ├── contracts.js  # one amount as a salary, a civil contract's fee
+        │                 # and a self-employed one's
         ├── plot.js       # pure PLOT GEOMETRY — a figure to a coordinate,
         │                 # and the two axes. Knows no box; takes one
         ├── bulgaria.js   # the 28 области as SVG paths, generated
@@ -272,6 +278,8 @@ site/
         │   ├── benefits.js   # …and what comes when the pay stops, by the law of its day
         │   ├── deal.js       # what a property deal costs each side, on its day
         │   ├── rentbuy.js    # what renting and what buying leave after so many years
+        │   ├── taxback.js    # which year's child relief, and which road is open
+        │   ├── contracts.js  # the three contracts under one year's rules
         │   ├── prices.js     # …and on /ceni/, the price list
         │   ├── europe.js     # …and on /evropa/, each member's place
         │   ├── oldmoney.js   # …and on /inflacia/, a sum from an earlier year
@@ -756,6 +764,8 @@ holds the pairing in both directions, so neither half can be added alone.
 | `benefits.js`  | Under which law and over which months is each benefit worked out?                        | `verify_view_benefits.mjs`  |
 | `deal.js`      | What does a property deal cost each side, under the law of the day it is signed?         | `verify_view_deal.mjs`      |
 | `rentbuy.js`   | What does a household have after so many years of renting, and of buying?                | `verify_view_rentbuy.mjs`   |
+| `taxback.js`   | What does a parent get back, for the year whose return is being filed?                  | `verify_view_taxback.mjs`   |
+| `contracts.js` | What is left of one amount under each kind of contract, on the reader's day?             | `verify_view_contracts.mjs` |
 | `prices.js`    | Which published field feeds which figure on `/ceni/`?                                    | `verify_view_prices.mjs`    |
 | `europe.js`    | Where does Bulgaria stand among the 27, and does it agree with the site's own?           | `verify_view_europe.mjs`    |
 | `oldmoney.js`  | What is a sum from an earlier year worth today, by which two readings?                   | `verify_view_oldmoney.mjs`  |

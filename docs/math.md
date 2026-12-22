@@ -689,6 +689,36 @@ out until typed, and the page says beside the answer that upkeep is.
 and the loan's insurance, tax on interest, furnishing, moving and the landlord's
 deposit. The local transfer tax is the highest a municipality may charge.
 
+## The child tax relief, and a fee against a salary
+
+`/za-decata/` and `/honorar/`. The rules, each with its article and the act's
+words, are in [`sources/tax-rules.md`](./sources/tax-rules.md); the formulas are
+`taxback.js`'s and `contracts.js`'s, and `verify_taxback.mjs` runs the acts' own
+printed amounts through them.
+
+```
+back      = 10% × min(relief, the year's taxable base)          # ЗДДФЛ чл. 22в, ал. 4
+base      = 12 × bgNetSalary(gross).taxable                     # the months worked, not always 12
+
+salary    : gross + (18,52% + ТЗПБ) × min(gross, ceiling) = cost, then bgNetSalary(gross)
+civil     : fee + 15,82% × min(75% × fee, ceiling) = cost
+            on hand = fee − c − 10% × (75% × fee − c),  c = 11,98% × min(75% × fee, ceiling)
+self      : fee = cost
+            on hand = fee − c − 10% × (75% × fee − c),  c = 27,8% × clamp(75% × fee, minimum, ceiling)
+```
+
+**The year of a relief is the year of the income, and no date moves it.** From
+1 January to 30 April the page still answers for the year before, whose sums are
+smaller, because that is the return being filed. The rules a fee is under do move
+with the reader's date, and through the function that moves the payroll
+(`view/payroll.js#payrollShown`), so the salary and the fee beside it are never
+under two years.
+
+**Where the acts turn on a fact nobody was asked for, the page says where the case
+starts.** A civil contract below a minimum wage after expenses, or a salary below
+the minimum wage for a full day, is answered with the amount it can be counted
+from.
+
 ## What households owe — three pieces of arithmetic over БНБ's cells
 
 Every euro amount `/credit/` gives for the country is a cell БНБ published, with
