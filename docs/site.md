@@ -94,6 +94,7 @@ site/
 │   ├── tap-by-suite.mjs       # the TAP reporter, plus what each suite file passed
 │   ├── find-chromium.mjs      # which browser test:render will use, proved by launching it
 │   ├── check-live-headers.mjs # the deployed origin against _headers, over HTTP
+│   ├── indexnow.mjs           # after a deploy: which pages' words changed, and telling IndexNow
 │   ├── check-live-version.mjs # the deployed origin against main's head, over HTTP
 │   ├── live-site.mjs          # what those two decide, apart from the fetching
 │   ├── hsts.mjs               # the edge's HSTS rule: a year, this host only
@@ -161,6 +162,7 @@ site/
 │   ├── verify_support.mjs         # the donation rules (support.js ↔ FUNDING.yml)
 │   ├── verify_template_safety.mjs # the {@html} invariants, both directions
 │   ├── verify_static_assets.mjs   # robots · llms · security.txt · sitemap · CSP
+│   ├── verify_indexnow.mjs        # which pages IndexNow is told of, and what its answers mean
 │   ├── verify_analytics.mjs       # the one third-party request, and its section in the notice
 │   ├── verify_suites.mjs          # every suite on disk is named by a runner
 │   ├── verify_docs_map.mjs        # this tree names the files that are there

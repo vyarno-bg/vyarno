@@ -16,6 +16,7 @@ point somebody would edit it. Everything else is here.
 | `llms.txt` | `site/public/llms.txt` | the site in one file for a consumer that reads rather than crawls: the latest figures, every page the sitemap lists, what each published payload carries, and the repository as the route to the figures — `robots.txt` disallows `/data/published/` to every group, so a map sending an agent there would contradict it. **The template types no figure**: `scripts/gen-llms.mjs` fills its slot at build from the payloads the pages were rendered from, each figure with its period, its publisher's link, the day it was fetched and the anchor that shows it. `verify_static_assets.mjs` asserts the page list against `gen-sitemap.mjs`, refuses a typed `%` or `€`, and holds the attribution line and the code/figures split, which no `src/` scanner can see in `public/` |
 | `feed.xml`, `en/feed.xml` | `site/scripts/gen-feed.mjs` → `src/lib/view/feed.js` | `/kalendar/`'s «Последно обновени» as Atom, one entry per payload's latest release, named by a `<link rel="alternate">` in every entry's head in that entry's language. Every date in it is a payload's `as_of`, so a rebuild over unchanged data writes the same bytes and a feed client is shown news only when a figure moved; an entry's id is the payload and its period, so a refetch of the same month updates the entry rather than adding one |
 | `sitemap.xml` | `site/scripts/gen-sitemap.mjs` | generated at build time so each page's `lastmod` is the newest `as_of` among the payloads that page fetches, rather than the day somebody typed it, and for `/sdelka/` the later of that and the day its acts were read (`DEAL_LAW_READ`); the JSON-LD `dateModified` is the same value (`gen-jsonld.mjs`) |
+| IndexNow | `site/scripts/indexnow.mjs`, `.github/workflows/indexnow.yml` | the pages whose words changed, sent to Bing and Yandex once a deploy is live (§"Telling the search engines") |
 | Canonical, OG, Twitter card, JSON-LD | each `.html` entry | one canonical URL per entry, a static 1200×630 preview carrying no figure — one per content route per language, so `/market/` unfurls as itself and an English title never sits over Cyrillic artwork (`site.md` §"Share previews") — and a `WebApplication` / `WebPage` node that describes the code rather than the data — **`license` sits on the `WebApplication` and nowhere else**, because on a `WebPage` full of Eurostat's, БНБ's and НСИ's figures it states that those are Apache-2.0 (`verify_legal.mjs`, `docs/legal.md`). `/` alone adds a `WebSite` node with the name and the address, because that is where Google reads the site name it prints above a result |
 | `noindex` on the error page | `site/404.html` | an indexed 404 is a search result that wastes a reader's click |
 | `X-Robots-Tag` on the payloads | `site/public/_headers` | the `robots.txt` rule again, in a header, for anything that reaches a JSON directly |
@@ -521,15 +522,35 @@ figure describes — is already in the served HTML, under every figure, in both
 languages, held there by the prerender tests. A structured claim that repeats a
 visible one while risking a licence misstatement is not a trade worth making.
 
-## Open questions
+## Telling the search engines
 
-**IndexNow.** Bing and Yandex accept a ping when content changes, and this
-site's sitemap `lastmod` moves on every pipeline refresh with nothing telling
-anyone. There is no deploy job in `.github/workflows/ci.yml`, and hosting the
-build is the operator's decision — this repository describes the code and
-deliberately not one machine (`principles.md` §"Identity"). So it is either a
-documented operator action or a new opt-in workflow, and which one is a
-question for whoever runs the deployment.
+`.github/workflows/indexnow.yml` tells Bing, Yandex and the others that take
+part in IndexNow which pages just changed. Google takes no part and reads the
+sitemap. `site/scripts/indexnow.mjs` does the work, and nothing of it reaches a
+reader's browser.
+
+**A page is sent when its words moved.** The run builds the commit it announced
+last and the one now live, and compares every page the sitemap lists: title,
+description and text, without the markup, the structured data or the footer's
+build stamp. The December inflation refresh moves six addresses that way, `/`,
+`/how/` and `/market/` in both languages. The sitemap's `lastmod` cannot answer
+this, because it moves with a payload and stands still when the copy is
+rewritten.
+
+**A new figure is announced on a schedule**, at 11:47 and 18:47 UTC, because a
+refresh merges itself with the workflow token and GitHub starts no run for what
+that token merges. A push by a person is announced at once. Either way the run
+waits until `/version.json` names the commit `main` is at, up to ten minutes,
+and a commit already announced ends the run there.
+
+**What is red is what a person has to mend**: IndexNow refusing the key or the
+addresses. A slow deploy, a busy endpoint and no answer are a warning, and the
+next run sends the same pages, since nothing was remembered as announced. A
+deploy that never came is `freshness-check.yml`'s to fail on.
+
+**The key is the one file in `site/public/` named after its own contents**, and
+it is public by design: serving it is what shows the site is ours. To change it,
+rename the file and what it holds together.
 
 ## Cross-references
 

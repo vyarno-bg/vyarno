@@ -201,3 +201,61 @@ def test_a_bank_that_does_not_answer_is_not_a_certificate_that_fails(tmp_path: P
                 path.chmod(0o755)
             done = subprocess.run(["bash", "-c", script], cwd=tmp_path, env=env, check=False)
             assert done.returncode == ends, f"{name}, curl exit {exits}"
+
+
+def test_a_deploy_is_announced_from_the_one_announced_last(tmp_path: Path) -> None:
+    """What IndexNow is sent is a comparison, so the older side has to be the right commit.
+
+    Comparing with the commit before this one drops every deploy between two
+    runs, and a refresh merges itself without starting one: GitHub raise no
+    `push` for what the workflow token merges, which is why this has a schedule.
+    """
+    text = (WORKFLOW.parent / "indexnow.yml").read_text("utf-8")
+    assert "\n  push:\n" in text and re.search(
+        r"^  schedule:\n(    #.*\n)*    - cron: ", text, re.M
+    )
+    assert re.search(r"^    permissions:\n      contents: read$", text, re.M)
+    assert ": write" not in text and "secrets." not in text
+    steps = dict(_split_steps(text))
+    step = steps["Build both and send what changed"]
+    assert "steps.last.outputs.cache-hit != 'true'" in step
+    assert "cache/restore@" in steps["Find the commit announced last"]
+    assert "if: steps.send.outputs.told == 'yes'" in steps["Remember what was announced"]
+
+    if not shutil.which("bash") or sys.platform == "win32":
+        pytest.skip("the runners' shell is bash")
+    repo, stubs, runner = tmp_path / "repo", tmp_path / "stubs", tmp_path / "runner"
+    for folder in (repo, stubs, runner):
+        folder.mkdir()
+    env = {**os.environ, "PATH": f"{stubs}{os.pathsep}{os.environ['PATH']}"}
+    env |= {"RUNNER_TEMP": str(runner), "SENT": str(tmp_path / "sent")}
+    (stubs / "npm").write_text("#!/bin/sh\nmkdir -p dist && cp page dist/page\n", "utf-8")
+    (stubs / "node").write_text('#!/bin/sh\ncat "$3/page" "$4/page" > "$SENT"\n', "utf-8")
+    for stub in stubs.iterdir():
+        stub.chmod(0o755)
+
+    def git(*args: str) -> str:
+        said = subprocess.run(["git", *args], cwd=repo, env=env, check=True, capture_output=True)
+        return said.stdout.decode().strip()
+
+    git("init", "-q")
+    (repo / "site").mkdir()
+    commits = []
+    for page in ("one", "two", "three"):
+        (repo / "site" / "page").write_text(f"{page}\n", "utf-8")
+        git("add", ".")
+        git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", page)
+        commits.append(git("rev-parse", "HEAD"))
+    script = textwrap.dedent(step.split("run: |\n")[1].split("\n\n")[0])
+    gone = "indexnow-" + "0" * 40
+    for last, pushed, older in (
+        (f"indexnow-{commits[0]}", commits[1], "one"),
+        ("", commits[0], "one"),
+        (gone, "", "two"),
+    ):
+        env |= {"LIVE": commits[2], "LAST": last, "PUSHED": pushed}
+        subprocess.run(["bash", "-c", script], cwd=repo, env=env, check=True, capture_output=True)
+        assert (tmp_path / "sent").read_text("utf-8") == f"{older}\nthree\n", last
+        assert (repo / "announced").read_text("utf-8").strip() == commits[2]
+        for name in ("before", "after"):
+            git("worktree", "remove", "--force", str(runner / name))
