@@ -28,11 +28,12 @@
  */
 import { COPY, t } from "../content.js";
 import { PAYLOADS } from "../payloads.js";
-import { euro, integer, number, percentShare, percentSigned } from "../format.js";
+import { dateLong, euro, integer, number, percentShare, percentSigned } from "../format.js";
 import { alertAfterDays } from "./freshness.js";
 import { toolFigures } from "./nav.js";
 import { headlineMovers, priceList } from "./prices.js";
 import { divisionRateState, fastestRisingDivision } from "./basket.js";
+import { payrollNotice } from "./payroll.js";
 import { salaryAverages, salaryPresets } from "./salary.js";
 import { SOFIA_CITY_CODE } from "./region.js";
 import { marketFirstScreen, marketStructure } from "./market.js";
@@ -98,7 +99,14 @@ function minWage({ payroll = null, sectorSalary = null }) {
   const found = salaryPresets({ payroll, sectorSalary }).find((p) => p.key === "minWage");
   if (!found) return null;
   const places = Number.isInteger(found.gross) ? 0 : 2;
-  return { value: both((lang) => euro(found.gross, lang, places)), what: COPY.howKMinWage };
+  const { ahead } = payrollNotice(payroll, "");
+  const from = (lang) => t(COPY.payrollFrom, lang, { from: dateLong(ahead.from, lang) });
+  return {
+    value: both((lang) => euro(found.gross, lang, places)),
+    what: COPY.howKMinWage,
+    // Its first day in place of its year: «2027 г.» alone reads as paid already.
+    ...(ahead && { period: both(from) }),
+  };
 }
 
 /** The averages table on `/salary/`, in each language for the names. */
@@ -353,11 +361,8 @@ export function releaseRows(payloads, windows) {
     const lapse = payload ? (entry.lapsesAfter?.(payload) ?? null) : null;
     const byAge = asOf ? addDays(asOf, alertAfterDays(entry.cadenceDays)) : null;
     const next = entry.refPeriodIsDayDate ? null : nextPeriod(period, entry.cadenceDays);
-    // A statute is due the day after its last, however recently we read it.
-    const due =
-      [asOf && addDays(asOf, entry.cadenceDays), lapse && addDays(lapse, 1)]
-        .filter(Boolean)
-        .sort()[0] ?? null;
+    // A statute is due the day after its last, whenever we read it.
+    const due = lapse ? addDays(lapse, 1) : asOf ? addDays(asOf, entry.cadenceDays) : null;
     // A survey taken every few years is out years after the year it is about,
     // and nothing here says how many, so it gets no month.
     const days =

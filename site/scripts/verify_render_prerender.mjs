@@ -78,9 +78,11 @@ import { cityPagePaths } from "./city-pages.mjs";
 import { cityHead, cityPage } from "../src/lib/view/city.js";
 import { euro } from "../src/lib/format.js";
 import { published } from "./published-payload.mjs";
+import { dateLong } from "../src/lib/format.js";
+import { payrollNotice, payrollShown } from "../src/lib/view/payroll.js";
 import { DIRECTORY, TOOLS } from "../src/lib/nav.js";
 import { langHref } from "../src/lib/stores.js";
-import { COPY, DIST, attribution, needsBuild, servedText, shipped } from "./render-dist.mjs";
+import { COPY, DIST, attribution, needsBuild, servedText, shipped, t } from "./render-dist.mjs";
 
 /**
  * The smallest `#app` this build could plausibly have written a page into.
@@ -313,14 +315,22 @@ test(
       assert.ok(html.includes(text), `${what} is not in the served HTML of /how/`);
     }
 
-    // The figures, each read out of the payload the same build shipped.
+    // The figures, each read out of the payload the same build shipped, and
+    // the law's from the set a build shows: with the day it starts beside it
+    // while that is ahead, for a reader whose page never runs a script.
+    const law = payrollShown(payroll, "");
+    const { ahead } = payrollNotice(payroll, "");
+    if (ahead) {
+      const said = t(COPY.payrollAhead, "bg", { from: dateLong(ahead.from, "bg") });
+      assert.ok(html.includes(said), `/how/ serves next year's figures without «${said}»`);
+    }
     const bgInt = (x) => Math.round(x).toLocaleString("bg-BG", { maximumFractionDigits: 0 });
     const bgRate = (c) => Math.abs(c.annual_rate_pct).toFixed(1).replace(".", ",");
     for (const [what, text] of [
       // A rate and not a weight: the page prints the weight as whole euros out
       // of 100, and a bare «22» is somewhere in any page of this length.
       ["a division's rate over the year", `${bgRate(categories.categories[0])}%`],
-      ["the insurance ceiling", bgInt(payroll.max_insurable_income_eur)],
+      ["the insurance ceiling", bgInt(law.max_insurable_income_eur)],
       ["the Sofia €/m² median", bgInt(cityRow(price, SOFIA_CITY_CODE).eur_per_m2_median)],
       ["the new-business mortgage rate", `${mortgage.new_business.value_pct}`.replace(".", ",")],
       ["the month the mortgage rate describes", "2026"],

@@ -13,10 +13,8 @@ import assert from "node:assert/strict";
 import { COPY } from "./render-dist.mjs";
 import { READY, shutdown, skip, withApp } from "./render-harness.mjs";
 import { chartsRead, filesOffered } from "./render-figures.mjs";
-import { sofiaDay } from "../src/lib/view/freshness.js";
-import { payrollInForce } from "../src/lib/view/payroll.js";
 import { priceGroups, priceRows, startGroup } from "../src/lib/view/prices.js";
-import { published } from "./published-payload.mjs";
+import { payrollToday, published } from "./published-payload.mjs";
 
 /**
  * A `before` hook that serves one payload with an `as_of` far in the past.
@@ -560,10 +558,10 @@ test("each payroll figure is cited to the act that prints it", { skip }, async (
   // a reader to a document without the figure. The caption carries the issue and
   // its date, because ДВ's archive is searched by both (P9).
   //
-  // Read off the payload under the law of the day, like the page, so the
-  // assertion is the identity rather than a constant that goes stale at the
-  // next amendment and gets "fixed" by copying whatever the page shows.
-  const payroll = payrollInForce(published("payroll"), sofiaDay(Date.now()));
+  // Read off the payload under the law the page shows, so the assertion is the
+  // identity rather than a constant that goes stale at the next amendment and
+  // gets "fixed" by copying whatever the page shows.
+  const payroll = payrollToday();
   assert.ok(payroll?.gazette_issue > 0, "payroll.json carries no ДВ issue for the caption to name");
   // No issue prints the contributions, so the payload names none and the caption
   // names the two laws, with the gazette's front page for an address.

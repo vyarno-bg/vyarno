@@ -19,7 +19,7 @@ import { pathToFileURL } from "node:url";
 import { join } from "node:path";
 import { SITE, attribution } from "./render-dist.mjs";
 import { READY, shutdown, skip, withApp } from "./render-harness.mjs";
-import { published } from "./published-payload.mjs";
+import { payrollToday, published } from "./published-payload.mjs";
 import { bgNetSalary, payrollParams, wageGap } from "../src/lib/mirror.js";
 
 test("the built page mounts over the shell rather than beside it", { skip }, async () => {
@@ -2321,9 +2321,7 @@ test(
       const sectorGross = published("sector_salary").sectors.find(
         (s) => s.en_name === "Information and communication"
       ).value_eur;
-      const sectorNet = Math.round(
-        bgNetSalary(sectorGross, payrollParams(published("payroll"))).net
-      );
+      const sectorNet = Math.round(bgNetSalary(sectorGross, payrollParams(payrollToday())).net);
       const spaced = (n) => new RegExp(String(n).replace(/^(\d)(\d{3})$/, "$1\\s?$2"));
 
       // The lookbehind is load-bearing: the card carries the reader's own

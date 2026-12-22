@@ -248,6 +248,27 @@ test("a statute is due the day after its last, however recently it was read", ()
   assert.deepEqual(payroll.next.why, UNWATCHED.payroll);
 });
 
+test("a printed set is dated by its first day, and the next one is due after its last", () => {
+  const { payroll } = SHIPPED;
+  const { next: _next, ...now } = payroll;
+  const next = {
+    ...now,
+    effective_year: 2027,
+    effective_from: "2027-01-01",
+    min_wage_gross_eur: 660,
+  };
+  const at = (as_of) =>
+    row("payroll", {
+      ...SHIPPED,
+      payroll: { ...now, effective_from: "2026-08-01", scheduled_changes: [], as_of, next },
+    });
+  assert.match(at("2026-12-22").figure.period.bg, /^от 1 януари 2027\sг\.$/);
+  assert.equal(at("2026-12-22").figure.period.en, "from 1 January 2027");
+  assert.equal(at("2027-01-02").figure.period, undefined, "rules in force are still dated ahead");
+  // A year from the day we read it would be 23 December, which no law names.
+  assert.deepEqual(at("2026-12-22").next.days, [{ from: "2028-01-01", to: "2028-01-01" }]);
+});
+
 test("a payload that is not there is a row with nothing dated, not a throw", () => {
   const rows = releaseRows({}, WINDOWS);
   assert.equal(rows.length, PAYLOADS.length);

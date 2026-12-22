@@ -27,7 +27,8 @@ import {
   standStillNet,
   wageGap,
 } from "../mirror.js";
-import { SECTOR_HINTS } from "../content.js";
+import { COPY, SECTOR_HINTS, t } from "../content.js";
+import { dateLong } from "../format.js";
 
 /**
  * The rendered percentile position, clamped to [1, 99].
@@ -579,10 +580,10 @@ const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 /**
  * The payroll payload as the law stands on `today`, in the payload's own shape.
  *
- * **The one place a date picks a parameter set.** `payroll.json` is stamped the
- * day the pipeline ran and the site is static, so on its own it answers "what
- * was the law when we last published" — and the statutory boundary is midnight
- * on 1 January, when no refresh has run, merged and deployed. Two things in the
+ * **By the calendar, to the day.** `payroll.json` is stamped the day the
+ * pipeline ran and the site is static, so on its own it answers "what was the
+ * law when we last published" — and the statutory boundary is midnight on
+ * 1 January, when no refresh has run, merged and deployed. Two things in the
  * payload are dated ahead, and each is applied from its day by the reader's
  * calendar in Sofia:
  *
@@ -593,9 +594,9 @@ const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
  *   is in the gazette and the rest of its year is not. Its lev twin goes and
  *   its citation becomes the row's: left behind, they describe another number.
  *
- * Every caller passes the result where it passed `data.payroll`, which is why
- * it is the same shape. `today` is an argument, never read here: an empty one
- * (the build, which has no reader) returns the payload untouched.
+ * The pages draw `payrollShown` below, which reaches a printed set two weeks
+ * early. This is for a question about a day: what a December payslip follows,
+ * and which minimum wage a dated Eurostat row is about (`view/europe.js`).
  *
  * @param {object|null} payload  data.payroll (payroll.json), unmodified
  * @param {string} today  `view/freshness.js#sofiaDay`, "" when there is no reader
@@ -642,8 +643,42 @@ export function payrollInForce(payload, today) {
 }
 
 /**
+ * How many days before its own a printed set is the one the pages use. The
+ * year's budget act comes out in the last weeks of December, and from then on
+ * the pay somebody is asking about is January's. Further off than two weeks the
+ * next payslip is still one under the old set, so the calendar decides.
+ */
+export const SHOWN_AHEAD_DAYS = 14;
+
+/** The reader's day, or at build, which has no reader, the payload's own. */
+const dayFor = (payload, today) => (isDay(today) ? today : payload?.as_of);
+
+/**
+ * The set the pages compute with: the one in force, and once the next one is
+ * printed and at most `SHOWN_AHEAD_DAYS` away, that one.
+ *
+ * `payrollNow` in the calculator and every view that takes the whole payload go
+ * through here, so no two pages can be on two years. Whatever prints a figure
+ * of it says from which day while that day has not come (`payrollNotice`).
+ *
+ * @param {object|null} payload  data.payroll (payroll.json), unmodified
+ * @param {string} today  `view/freshness.js#sofiaDay`, "" at build
+ * @returns {object|null}
+ */
+export function payrollShown(payload, today) {
+  const day = dayFor(payload, today);
+  const from = payload?.next?.effective_from;
+  const away = isDay(day) && isDay(from) ? (Date.parse(from) - Date.parse(day)) / 86400000 : 0;
+  return payrollInForce(payload, away > 0 && away <= SHOWN_AHEAD_DAYS ? from : day);
+}
+
+/**
  * What a reader is owed about the payroll year: that the sums are a year
- * behind.
+ * behind, or that they are under rules which have not started.
+ *
+ * `ahead` is the shown set's first day while it has not come. It is said at
+ * build too: «от 1 януари 2027 г.» is as true of those rules on 5 January, to a
+ * reader whose page never ran a script, as it was on the day it was served.
  *
  * `lag` is P4 for a statute. From 1 January every net pay, payslip line, wedge
  * and rank here is computed under last year's ЗБДОО until somebody transcribes
@@ -652,16 +687,17 @@ export function payrollInForce(payload, today) {
  * not something the payload knows. It clears itself when a refreshed payload
  * carries the year.
  *
- * A change dated ahead is applied on its day by `payrollInForce` and not said
- * before it: the reader is reading today's law, and the page moves when it does.
- *
  * @param {object|null} payload  data.payroll (payroll.json), unmodified
- * @param {string} today  `view/freshness.js#sofiaDay`
- * @returns {{lag: null|{year:number, currentYear:number, minWageCurrent:boolean}}}
+ * @param {string} today  `view/freshness.js#sofiaDay`, "" at build
+ * @returns {{lag: null|{year:number, currentYear:number, minWageCurrent:boolean},
+ *   ahead: null|{from:string}}}
  */
 export function payrollNotice(payload, today) {
-  if (!payload || !isDay(today)) return { lag: null };
-  const now = payrollInForce(payload, today);
+  const now = payrollShown(payload, today);
+  const day = dayFor(payload, today);
+  const from = now?.effective_from;
+  const ahead = isDay(day) && isDay(from) && from > day ? { from } : null;
+  if (!payload || !isDay(today)) return { lag: null, ahead };
   const currentYear = Number(today.slice(0, 4));
 
   const lag =
@@ -673,7 +709,22 @@ export function payrollNotice(payload, today) {
           minWageCurrent: now.min_wage_gross_eur !== payload.min_wage_gross_eur,
         }
       : null;
-  return { lag };
+  return { lag, ahead };
+}
+
+/**
+ * A figure's label, saying from which day it counts while that day has not
+ * come: «Минимална заплата, от 1 януари 2027 г.», and the bare label after.
+ *
+ * @param {{bg:string, en:string}} label
+ * @param {{ahead: null|{from:string}}} note  from `payrollNotice`
+ * @returns {{bg:string, en:string}}
+ */
+export function labelFrom(label, { ahead }) {
+  if (!ahead) return label;
+  const said = (lang) =>
+    `${label[lang]}, ${t(COPY.payrollFrom, lang, { from: dateLong(ahead.from, lang) })}`;
+  return { bg: said("bg"), en: said("en") };
 }
 
 /**

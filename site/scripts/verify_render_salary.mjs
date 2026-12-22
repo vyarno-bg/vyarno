@@ -21,10 +21,10 @@ import {
   payrollParams,
   wageGap,
 } from "../src/lib/mirror.js";
-import { payrollInForce } from "../src/lib/view/payroll.js";
+import { payrollNotice, payrollShown } from "../src/lib/view/payroll.js";
 import { sofiaDay } from "../src/lib/view/freshness.js";
 import { regionDisplayName } from "../src/lib/view/region.js";
-import { euro, integer, spaced } from "../src/lib/format.js";
+import { dateLong, euro, integer, spaced } from "../src/lib/format.js";
 
 /** A printed figure back to a number, «1 163,97 €» and "€1,163.97" alike. */
 const figure = (text) => {
@@ -46,8 +46,9 @@ const flat = (s) => String(s).replace(/\s+/g, " ").trim();
 const payroll = skip ? null : await shipped("payroll");
 const regionSalary = skip ? null : await shipped("region_salary");
 const sectorSalary = skip ? null : await shipped("sector_salary");
-/** The law the reader's tab applies, worked out the way the page does. */
-const inForce = () => payrollParams(payrollInForce(payroll, sofiaDay(Date.now())));
+/** The set the page opens on today, and the payslip rules made of it. */
+const shownLaw = () => payrollShown(payroll, sofiaDay(Date.now()));
+const inForce = () => payrollParams(shownLaw());
 
 /** Every row of a table: its header without the side note, and its cells. */
 const readTable = (page, selector) =>
@@ -112,12 +113,20 @@ for (const lang of ["bg", "en"]) {
 
   test(`${route} serves its rates and both НСИ tables with no script run`, { skip }, async () => {
     const html = await servedText(...(lang === "bg" ? [] : ["en"]), "salary", "index.html");
-    const params = payrollParams(payroll);
+    const served = payrollShown(payroll, "");
+    const params = payrollParams(served);
     // The year comes from the payload, in the title and the heading alike.
-    const year = String(payroll.effective_year);
+    const year = String(served.effective_year);
     assert.match(html, new RegExp(`<title>[^<]*${year}[^<]*</title>`), "the title has no year");
     assert.doesNotMatch(html, /__[A-Z_]+__/, "a build slot reached the served page");
     assert.match(html, new RegExp(`<h1[^>]*>[\\s\\S]*?${year}[\\s\\S]*?</h1>`));
+    // Rules that have not started are served with their day, and with no switch:
+    // it has nothing to switch with, and the reader may open this after the day.
+    const { ahead } = payrollNotice(payroll, "");
+    const said = ahead && t(COPY.payrollAheadShort, lang, { from: dateLong(ahead.from, lang) });
+    const times = said ? html.split(said).length - 1 : 3;
+    assert.ok(times >= 3, `«${said}» is not beside the answer and over both tables of ${route}`);
+    assert.doesNotMatch(html, /class="seg years/, "a dead switch was served");
     // One language per document, as every prerendered entry.
     assert.doesNotMatch(html, lang === "bg" ? /class="l-en"/ : /class="l-bg"/);
     // The field needs scripts and is not served; НСИ's average does not, so its
@@ -357,7 +366,7 @@ for (const lang of ["bg", "en"]) {
 
         // Each button is a gross, so a tap from the net side moves the box back.
         await page.locator("main.salary .basis .segbtn").nth(1).click();
-        const now = payrollInForce(payroll, sofiaDay(Date.now()));
+        const now = shownLaw();
         for (const [i, gross] of [now.min_wage_gross_eur, average].entries()) {
           const preset = page.locator("main.salary .preset").nth(i);
           const { net } = bgPayrollBreakdown(gross, params);
@@ -487,6 +496,177 @@ test("/how/#pay and the payslip each link once to the other", { skip }, async ()
       assert.equal(await page.locator(`main ${link}`).count(), 1, `${from} links ${to} twice`);
       assert.deepEqual(errors, [], errors.join(" | "));
     }, from);
+  }
+});
+
+// Staged on the shipped payload, so it holds whichever year that carries: the
+// day the year's act is printed is the only fortnight the real one has two sets.
+const twoSets = (utc) => {
+  const { next: _next, ...now } = payroll;
+  const year = now.effective_year;
+  const next = {
+    ...now,
+    gazette_issue: 7,
+    effective_year: year + 1,
+    effective_from: `${year + 1}-01-01`,
+    max_insurable_income_eur: now.max_insurable_income_eur + 100,
+    min_wage_gross_eur: 40 + Math.ceil(now.min_wage_gross_eur),
+  };
+  const body = JSON.stringify({ ...now, scheduled_changes: [], next });
+  return {
+    year,
+    now: payrollParams(now),
+    next: payrollParams(next),
+    before: async (page) => {
+      await page.clock.setFixedTime(new Date(`${year}-${utc}`));
+      await page.route("**/data/published/payroll.json", (route) =>
+        route.fulfill({ contentType: "application/json", body })
+      );
+    },
+  };
+};
+
+test(
+  "until the new rules start the page is on them and a tap gives the old",
+  { skip },
+  async () => {
+    for (const [route, lang] of [
+      ["/salary/", "bg"],
+      ["/en/salary/", "en"],
+    ]) {
+      // Half past eleven at night in Sofia on 31 December, then half past midnight.
+      const eve = twoSets("12-31T21:30:00Z");
+      const from = dateLong(`${eve.year + 1}-01-01`, lang);
+      const until = dateLong(`${eve.year}-12-31`, lang);
+      const over = eve.next.maxInsurable + 600;
+      const [was, will] = [eve.now, eve.next].map((law) => bgPayrollBreakdown(over, law).net);
+      const text = (page, sel) => page.locator(`main.salary ${sel}`).first().innerText().then(flat);
+
+      await withApp(
+        async (page, errors) => {
+          const year = page.locator("main.salary .years .segbtn");
+          assert.deepEqual(await year.allInnerTexts(), [`${eve.year + 1}`, `${eve.year}`]);
+          await page.locator("#salPay").fill(String(over));
+
+          const open = async (law, net, named, said) => {
+            assert.match(await text(page, "h1"), new RegExp(`${named}$`));
+            assert.match(await page.title(), new RegExp(`${named}`));
+            assert.equal(await answered(page), net);
+            assert.ok((await text(page, ".rules")).includes(said), `no «${said}» by the answer`);
+            for (const section of ["#payslip .under", "#employer .under"]) {
+              assert.ok((await text(page, section)).includes(said), `${section}: no «${said}»`);
+            }
+            const cap = euro(law.maxInsurable, lang);
+            assert.ok((await text(page, "#payslip .intro")).includes(flat(cap)));
+            const cents = Number.isInteger(law.minWageGross) ? 0 : 2;
+            assert.equal(
+              await text(page, ".preset .pv"),
+              flat(euro(law.minWageGross, lang, cents))
+            );
+          };
+          const next = t(COPY.payrollAheadShort, lang, { from });
+          const now = t(COPY.salRulesNow, lang, { until });
+          await open(eve.next, will, eve.year + 1, flat(next));
+          // One sentence says what the day changes for this contract, on either side.
+          const change = flat(
+            t(COPY.salChangeCap, lang, {
+              gross: euro(over, lang),
+              from,
+              diff: euro(round2(was - will), lang, 2),
+              now: euro(eve.now.maxInsurable, lang),
+              next: euro(eve.next.maxInsurable, lang),
+            })
+          );
+          assert.equal(await text(page, ".change"), change);
+          assert.ok((await text(page, ".preset .pl")).includes(flat(from)), "the wage has no day");
+
+          await year.nth(1).click();
+          await open(eve.now, was, eve.year, flat(now));
+          assert.equal(await text(page, ".change"), change);
+          assert.ok(!(await text(page, ".preset .pl")).includes(flat(from)));
+
+          await year.nth(0).click();
+          await page.locator("main.salary .preset").first().click();
+          assert.ok(
+            (await text(page, ".change")).includes(flat(euro(eve.next.minWageGross, lang)))
+          );
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        route,
+        {},
+        eve.before
+      );
+
+      await withApp(
+        async (page, errors) => {
+          await page.locator("#salPay").fill(String(over));
+          assert.equal(await answered(page), will);
+          assert.match(await text(page, "h1"), new RegExp(`${eve.year + 1}$`));
+          const gone = page.locator("main.salary").locator(".rules, .years, .change, .under");
+          assert.equal(await gone.count(), 0, `${route}: rules in force are still dated ahead`);
+          assert.ok(!(await text(page, "#calc")).includes(flat(from)));
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        route,
+        {},
+        twoSets("12-31T22:30:00Z").before
+      );
+    }
+  }
+);
+
+test("each source line opens, for each figure, the act that prints it", { skip }, async () => {
+  // Three acts stand under one table. Beside the wrong figure a real issue of
+  // the gazette is a citation nobody can confirm.
+  const law = shownLaw();
+  const own = {
+    ceiling: law.max_insurable_income_source,
+    tax: law.income_tax_rate_source,
+    accident: law.work_accident,
+  };
+  for (const [route, lang] of [
+    ["/salary/", "bg"],
+    ["/en/salary/", "en"],
+  ]) {
+    await withApp(async (page, errors) => {
+      const read = (section) =>
+        page.locator(`${section} .src .act`).evaluateAll((all) =>
+          all.map((el) => ({
+            of: el.dataset.of ?? "",
+            said: el.textContent.replace(/\s+/g, " ").trim(),
+            links: [...el.querySelectorAll("a")].map((a) => a.getAttribute("href")),
+          }))
+        );
+      for (const [section, figures] of [
+        ["#payslip", ["social", "health", "ceiling", "tax"]],
+        ["#employer", ["social", "health", "accident"]],
+      ]) {
+        const line = await read(section);
+        assert.deepEqual(
+          line.map((e) => e.of),
+          figures,
+          `${route}${section}`
+        );
+        for (const { of, said, links } of line) {
+          if (own[of]) {
+            const { gazette_issue: issue, gazette_date: date, source_url: url } = own[of];
+            assert.deepEqual(links, [url], `${route}${section}: «${said}»`);
+            const act = t(COPY.salCiteDv, lang, { issue, year: date.slice(0, 4) });
+            assert.ok(said.includes(act), `${route}${section}: «${said}» is not ${act}`);
+          } else {
+            assert.doesNotMatch(said, /вестник|Gazette/, `${route}${section}: «${said}»`);
+          }
+        }
+        const [social, health] = line.map((e) => e.said);
+        assert.ok(social.includes(t(COPY.salActKso6, lang)), social);
+        assert.ok(social.includes(t(COPY.salActKso157, lang)), social);
+        assert.ok(health.includes(t(COPY.salActZzo40, lang)), health);
+      }
+      // Under the buttons, the act that prints the minimum wage on the first.
+      const [wage] = await read("#calc");
+      assert.deepEqual(wage.links, [law.min_wage_gross_source.source_url]);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, route);
   }
 });
 

@@ -114,8 +114,8 @@ import {
   regionGap,
   standStillPay,
   taxWedgePanel,
-  payrollInForce,
   payrollNotice,
+  payrollShown,
   payslipPanel,
 } from "./view/payroll.js";
 import { employerCostPanel, systemLabourWedge } from "./view/employer.js";
@@ -891,9 +891,9 @@ export class Calculator {
    * Everything below that is handed a payroll payload is handed THIS and never
    * `data.payroll`: the payload is stamped the day the pipeline ran, and the
    * set dated ahead inside it comes into force at a midnight no refresh
-   * attends (view/payroll.js#payrollInForce).
+   * attends (view/payroll.js#payrollShown).
    */
-  payrollNow = $derived(payrollInForce(this.data.payroll, this.today));
+  payrollNow = $derived(payrollShown(this.data.payroll, this.today));
   /** What the reader is owed about the payroll year. See view/payroll.js#payrollNotice. */
   payrollNote = $derived(payrollNotice(this.data.payroll, this.today));
 

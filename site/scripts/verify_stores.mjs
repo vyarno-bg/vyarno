@@ -511,7 +511,7 @@ test("a language switch carries the figures once, and only when nothing keeps th
     // `/salary/` keeps its amount nowhere else, so remember does not gate it,
     // and each page reads only what was offered for it.
     mod.setRememberInputs(true);
-    const pay = { basis: "net", amount: 1234.5, months: 12 };
+    const pay = { basis: "net", amount: 1234.5, months: 12, oldRules: true };
     const leave = mod.offerToLanguageSwitch(() => pay, "salary");
     mod.carryAcrossLanguage();
     assert.equal(mod.takeCarriedInputs(), null, "the calculator read the salary page's amount");

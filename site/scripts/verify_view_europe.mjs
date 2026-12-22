@@ -386,6 +386,24 @@ test("Bulgaria's unemployment is /how/'s at the month both carry", () => {
   if (Number.isFinite(own)) assert.equal(r.bg.value, own);
 });
 
+test("the law beside Eurostat's half-year is that half-year's, however near the next is", () => {
+  // Every other page moves onto a printed set two weeks before its day. This
+  // one answers for a day Eurostat name, and theirs is 1 July.
+  const payroll = {
+    as_of: "2026-12-22",
+    min_wage_gross_eur: 620.2,
+    effective_year: 2026,
+    effective_from: "2026-08-01",
+    next: { effective_year: 2027, effective_from: "2027-01-01", min_wage_gross_eur: 660 },
+  };
+  const both = minimumWageAgainstLaw(PAYLOAD, payroll);
+  assert.equal(
+    both.law,
+    620.2,
+    `${both.day} is set beside a wage from ${payroll.next.effective_from}`
+  );
+});
+
 test("Bulgaria's minimum wage is the law's, in whole euro", () => {
   const payroll = published("payroll");
   if (!euCompare || !payroll) return;

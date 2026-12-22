@@ -29,19 +29,22 @@
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
-  import { payrollNotice } from "./lib/view/payroll.js";
+  import { labelFrom, payrollNotice } from "./lib/view/payroll.js";
   import { nextSort, sortedBy } from "./lib/sort.js";
   import {
-    actsOf,
+    payRules,
+    rulesChange,
     salaryAverages,
     salaryFlip,
     salaryPresets,
     salaryRates,
     salaryShown,
+    salarySources,
     salarySplit,
   } from "./lib/view/salary.js";
   import {
     amountText,
+    dateLong,
     dateShort,
     euro,
     httpUrl,
@@ -59,15 +62,14 @@
   if (servedLang) lang.set(servedLang);
 
   let data = $state(payloads ?? {});
-  // Both set in `onMount` and never at build: which payloads are late, and
-  // which day's law applies, are the reader's clock to decide (`Credit.svelte`).
+  // Neither is known at build: which payloads are late, and which day's law
+  // applies, are the reader's clock to decide (`Credit.svelte`).
   let notice = $state(null);
-  let today = $state("");
+  const today = prerender ? "" : sofiaDay(Date.now());
 
   onMount(async () => {
     if (!payloads) data = await loadAll("salary");
     notice = dataNotice({ age: dataAge(data, payloadsFor("salary")), ready: true });
-    today = sofiaDay(Date.now());
   });
 
   // Gross first: the contract figure is the one a reader has on paper.
@@ -79,8 +81,14 @@
     unreadable(typed, parseAmount) ? COPY.fieldNotNumber : amount === 0 ? COPY.fieldPayZero : null
   );
 
-  const payroll = $derived(data.payroll ?? null);
+  // While next year's set is printed and has not started, a reader can still ask
+  // for the one their payslip follows. Everything below works from this one.
+  let oldRules = $state(false);
+  const law = $derived(payRules({ payroll: data.payroll ?? null, today, old: oldRules }));
+  const payroll = $derived(law.payroll);
+  const rules = $derived(law.rules);
   const rates = $derived(salaryRates({ payroll, today }));
+  const sources = $derived(salarySources(rates.cites));
   const shown = $derived(
     salaryShown({ payroll, sectorSalary: data.sectorSalary ?? null, today, pay })
   );
@@ -99,6 +107,9 @@
     })
   );
   const note = $derived(payrollNotice(payroll, today));
+  const change = $derived(
+    rulesChange({ payroll: data.payroll ?? null, today, gross: slip?.gross })
+  );
   const presets = $derived(
     salaryPresets({ payroll, sectorSalary: data.sectorSalary ?? null, today })
   );
@@ -110,12 +121,13 @@
   // What the other language's page held a moment ago, before anything is drawn.
   const carried = prerender ? null : takeCarriedPay();
   if (carried) {
+    oldRules = carried.oldRules;
     basis = carried.basis;
     typed = amountText(carried.amount, $lang);
     months = carried.months;
   }
   $effect(() =>
-    offerToLanguageSwitch(() => (amount > 0 ? { basis, amount, months } : null), "salary")
+    offerToLanguageSwitch(() => (amount > 0 ? { basis, amount, months, oldRules } : null), "salary")
   );
 
   /** The toggle converts in place, so the figures under it do not move. */
@@ -198,10 +210,31 @@
     unemployment: COPY.payslipUnemp,
     health: COPY.payslipHealth,
   };
+  /** What an act in a source line is cited for, and the articles named there. */
+  const CITED_FOR = {
+    social: COPY.salOfSocial,
+    health: COPY.salOfHealth,
+    ceiling: COPY.salOfCeiling,
+    tax: COPY.salOfTax,
+    accident: COPY.salOfAccident,
+  };
+  const ACT = {
+    kso6: COPY.salActKso6,
+    kso157: COPY.salActKso157,
+    zzo40: COPY.salActZzo40,
+    nzok2: COPY.salActNzok2,
+  };
   const GAP_LABEL = { above: COPY.salGapAbove, below: COPY.salGapBelow, equal: COPY.salGapEqual };
   const PRESET_LABEL = {
     minWage: COPY.salPresetMinWage,
     average: COPY.salPresetAverage,
+  };
+  const CHANGE = {
+    same: COPY.salChangeSame,
+    more: COPY.salChangeMore,
+    less: COPY.salChangeLess,
+    cap: COPY.salChangeCap,
+    minWage: COPY.salChangeMinWage,
   };
   const PART_LABEL = {
     net: COPY.salPartNet,
@@ -295,7 +328,11 @@
                   class:on={basis === "gross" && amount === p.gross}
                   onclick={() => usePreset(p)}
                 >
-                  <span class="pl">{t(PRESET_LABEL[p.key], $lang)}</span>
+                  <span class="pl">
+                    {(p.key === "minWage"
+                      ? labelFrom(PRESET_LABEL[p.key], note)
+                      : PRESET_LABEL[p.key])[$lang]}
+                  </span>
                   <span class="pv">{sum(p.gross)}</span>
                   <span class="pn">{t(COPY.salPresetNet, $lang, { net: cents(p.net) })}</span>
                 </button>
@@ -303,7 +340,7 @@
             {/each}
           </ul>
           {@render source(
-            presets.map((p) => p.cite),
+            [{ of: null, acts: presets.map((p) => p.cite).filter(Boolean) }],
             presets.find((p) => p.refPeriod)
           )}
         {/if}
@@ -315,6 +352,26 @@
     <div class="show">
       {#if split}
         <div class="result" class:answer={!example} class:example>
+          {#if rules}
+            <div class="rules">
+              <p>{@render rulesSaid()}</p>
+              <!-- The served page has nothing to switch with. -->
+              {#if !prerender}
+                <div class="seg years" role="group" aria-label={t(COPY.salRulesK, $lang)}>
+                  <button
+                    class="segbtn"
+                    aria-pressed={!oldRules}
+                    onclick={() => (oldRules = false)}
+                  >
+                    {yearText(rules.years.next)}
+                  </button>
+                  <button class="segbtn" aria-pressed={oldRules} onclick={() => (oldRules = true)}>
+                    {yearText(rules.years.now)}
+                  </button>
+                </div>
+              {/if}
+            </div>
+          {/if}
           {#if example}
             <p class="whose">
               {t(COPY.salExample, $lang, {
@@ -350,8 +407,20 @@
               </div>
             {/if}
           </div>
+          {#if change}
+            <p class="change">
+              {t(CHANGE[change.kind], $lang, {
+                gross: sum(change.gross),
+                diff: cents(change.diff),
+                from: dateLong(change.from, $lang),
+                now: sum(change.caps.now),
+                next: sum(change.caps.next),
+              })}
+            </p>
+          {/if}
           {@render costBar(split)}
-          <PayrollNote {note} />
+          <!-- The year ahead is said over the answer, with its switch. -->
+          <PayrollNote note={{ lag: note.lag }} />
         </div>
       {/if}
     </div>
@@ -365,6 +434,7 @@
         <span class="l-bg">{COPY.salPayslipK.bg}</span>
         <span class="l-en">{COPY.salPayslipK.en}</span>
       </h2>
+      {#if rules}<p class="under">{@render rulesSaid()}</p>{/if}
       <p class="intro">
         {t(COPY.salPayslipIntro, $lang, {
           rate: pct2(rates.employeeTotalPct),
@@ -438,7 +508,7 @@
           </tbody>
         </table>
       </div>
-      {@render source([rates.cites.ceiling, rates.cites.set])}
+      {@render source(sources.payslip)}
       <details class="method">
         <summary>
           <span class="l-bg">{COPY.mktHowMade.bg}</span>
@@ -447,13 +517,19 @@
         <p class="note">
           <span class="l-bg">
             Сметнато е по ставките за {yearText(rates.year)} г. за хора, родени след 1959 г., на работа
-            от трета категория труд. Данъчни облекчения, болнични и извънреден труд не са сметнати.
+            от трета категория труд. Данъчни облекчения, болнични и извънреден труд не са сметнати. Закръглен
+            е общият сбор, а редовете са нагласени да дават точно него. Затова някой ред може да се различава
+            от своя процент с по-малко от цент.
             {#if rates.cites.ceiling?.provision}Границата от {euro(rates.maxInsurable, "bg")} е в {rates
                 .cites.ceiling.provision}.{/if}
+            КСО е Кодексът за социално осигуряване, ЗЗО е Законът за здравното осигуряване, а ЗБНЗОК е
+            Законът за бюджета на Здравната каса.
           </span>
           <span class="l-en">
             Worked out at the {yearText(rates.year)} rates for people born after 1959 in third-category
-            work. Tax reliefs, sick leave and overtime are not counted.
+            work. Tax reliefs, sick leave and overtime are not counted. The total is what is rounded,
+            and its lines are fitted to add up to it exactly, so a line can be off its own percentage
+            by less than a cent.
             {#if rates.cites.ceiling?.provision}The {euro(rates.maxInsurable, "en")} limit is set in {rates
                 .cites.ceiling.provision}.{/if}
           </span>
@@ -473,6 +549,7 @@
         <span class="l-bg">{COPY.salEmployerK.bg}</span>
         <span class="l-en">{COPY.salEmployerK.en}</span>
       </h2>
+      {#if rules}<p class="under">{@render rulesSaid()}</p>{/if}
       <p class="intro">
         <span class="l-bg">{COPY.salEmployerIntro.bg}</span>
         <span class="l-en">{COPY.salEmployerIntro.en}</span>
@@ -535,7 +612,7 @@
           </tbody>
         </table>
       </div>
-      {@render source([rates.cites.workAccident, rates.cites.set])}
+      {@render source(sources.employer)}
       <details class="method">
         <summary>
           <span class="l-bg">{COPY.mktHowMade.bg}</span>
@@ -621,6 +698,13 @@
   </div>
 </main>
 
+<!-- Which set the figures are under, in the weeks two of them are printed. -->
+{#snippet rulesSaid()}
+  {rules.old
+    ? t(COPY.salRulesNow, $lang, { until: dateLong(rules.until, $lang) })
+    : t(COPY.payrollAheadShort, $lang, { from: dateLong(rules.from, $lang) })}
+{/snippet}
+
 {#snippet columns()}
   <thead>
     <tr>
@@ -632,16 +716,22 @@
 {/snippet}
 
 <!--
-  Who published the figures over it, each act and each НСИ period once
-  (`view/salary.js#actsOf`). One line for a table rather than one a row: the
-  same issue under every line is read as seven sources.
+  Who published the figures over it: what is cited, then its acts
+  (`view/salary.js#salarySources`). One line for a table rather than one a row,
+  which reads as a table of laws.
 -->
-{#snippet source(cites, nsi = null)}
-  {@const acts = actsOf(cites)}
-  {#if acts.length || nsi}
+{#snippet source(cited, nsi = null)}
+  {#if cited.length || nsi}
     <p class="src">
       {t(COPY.salSource, $lang)}
-      {#each acts as c (`${c.issue}/${c.date}`)}<span class="act">{@render cite(c)}</span>{/each}
+      {#each cited as { of, acts } (of)}
+        {#if acts.length}
+          <span class="act" data-of={of}>
+            {#if of}{t(CITED_FOR[of], $lang, { cap: euro(rates.maxInsurable, $lang) })}:{/if}
+            {#each acts as c, i (i)}{i ? "; " : ""}{@render cite(c)}{/each}
+          </span>
+        {/if}
+      {/each}
       {#if nsi}
         {@const href = httpUrl($lang === "bg" ? nsi.sourceUrlBg : nsi.sourceUrl)}
         {@const said = t(COPY.salPresetNsi, $lang, { period: periodMonths(nsi.refPeriod, $lang) })}
@@ -656,20 +746,24 @@
 {/snippet}
 
 <!--
-  One act: the issue and its year as the link text, the full day and the
-  provision in its title. A figure with no citation in the payload gets nothing
+  One act: a named article as it is, or the issue and its year with the full day
+  and the provision in the title. A figure with no citation in the payload gets nothing
   rather than the gazette's landing page passed off as its source.
 -->
 {#snippet cite(c)}
   {#if c}
     {@const l = $lang}
-    {@const label = t(COPY.salCiteDv, l, { issue: integer(c.issue, l), year: yearText(c.year) })}
-    {@const title = [
-      c.provision,
-      `${t(COPY.howSrcDv, l)}, ${t(COPY.howSrcDvIssue, l, { issue: integer(c.issue, l), date: dateShort(c.date, l) })}`,
-    ]
-      .filter(Boolean)
-      .join(" · ")}
+    {@const label = c.act
+      ? t(ACT[c.act], l, { year: yearText(c.year) })
+      : t(COPY.salCiteDv, l, { issue: integer(c.issue, l), year: yearText(c.year) })}
+    {@const title = c.act
+      ? undefined
+      : [
+          c.provision,
+          `${t(COPY.howSrcDv, l)}, ${t(COPY.howSrcDvIssue, l, { issue: integer(c.issue, l), date: dateShort(c.date, l) })}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
     {#if httpUrl(c.url)}
       <a class="cite" href={httpUrl(c.url)} {title} target="_blank" rel="noopener noreferrer">
         {label} ↗
@@ -990,6 +1084,35 @@
   }
   .example {
     border-top-color: var(--line);
+  }
+  /* Which year's rules, and the switch between two of them on one row. */
+  .rules {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    margin-bottom: 8px;
+  }
+  .rules p {
+    flex: 1 1 11rem;
+    margin: 0;
+    font-size: var(--fs-small);
+    line-height: 1.35;
+    font-weight: 600;
+  }
+  .rules .seg {
+    flex: none;
+  }
+  .change {
+    margin: 10px 0 0;
+    font-size: var(--fs-meta);
+    line-height: 1.45;
+  }
+  .under {
+    margin: 0 0 4px;
+    font-size: var(--fs-small);
+    color: var(--muted);
   }
   .whose {
     max-width: none;

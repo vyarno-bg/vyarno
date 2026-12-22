@@ -14,7 +14,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DIST } from "./render-dist.mjs";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
-import { published } from "./published-payload.mjs";
+import { payrollToday, published } from "./published-payload.mjs";
 import { COPY, PRESETS, t } from "../src/lib/content.js";
 import { integer, number, percentSigned, periodLong } from "../src/lib/format.js";
 import {
@@ -1319,7 +1319,7 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
   const SPEND_SHARE = 80;
   const PRICE = 150000;
 
-  const payroll = published("payroll");
+  const payroll = payrollToday();
   const categories = published("hicp_categories").categories;
   const pay = { basis: "gross", amounts: [GROSS] };
   const net = bgNetSalary(GROSS, payrollParams(payroll)).net;

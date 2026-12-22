@@ -691,7 +691,7 @@ payslip. Everything that compares the user against a published wage needs the
 
 The payload can hold more than one year's parameters: the set in force when it
 was built, single figures dated ahead and the whole set that follows.
-`view/payroll.js#payrollInForce` picks by the reader's date in Sofia before any
+`view/payroll.js#payrollShown` picks by the reader's date in Sofia before any
 formula runs, so *R*, *T* and *C* below are one year's, and the inversion
 chooses its branch from the same *C* it is priced at. When the calendar is a
 year past the newest set, the page says which year the sums use.
