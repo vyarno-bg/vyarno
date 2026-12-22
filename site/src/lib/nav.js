@@ -14,7 +14,7 @@
  * Labels and questions are COPY keys, so the copy rules reach them.
  */
 import { COPY } from "./content.js";
-import { cityCodeFromPath } from "./view/city.js";
+import { cityCodeFromPath } from "./city-path.js";
 
 /** The three groups, in the order every surface draws them. */
 export const GROUPS = Object.freeze([
@@ -25,6 +25,26 @@ export const GROUPS = Object.freeze([
   // whose sections link on to the rest.
   { id: "housing", label: COPY.navHousing, href: "/market/", icon: "house" },
   { id: "numbers", label: COPY.navNumbers, href: "/how/", icon: "bars" },
+]);
+
+/**
+ * The tools whose tile and menu entry carry a live figure, so that their line
+ * is held while it loads. Which figure is `view/nav.js#toolFigures`, and a page
+ * nobody opened a menu on does not download it.
+ */
+export const FIGURED = Object.freeze([
+  "calc",
+  "prices",
+  "oldmoney",
+  "salary",
+  "benefits",
+  "taxback",
+  "market",
+  "cities",
+  "squares",
+  "deal",
+  "credit",
+  "europe",
 ]);
 
 /**

@@ -1435,6 +1435,8 @@
     margin: 0 0 4px;
     font-family: var(--serif);
     font-size: var(--fs-h2);
+    /* The face every title has; the figure is told apart by ink. */
+    font-weight: 700;
     line-height: 1.25;
     letter-spacing: -0.012em;
     text-wrap: balance;

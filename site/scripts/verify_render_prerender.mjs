@@ -1141,6 +1141,32 @@ test("no page the build writes is hidden from the navigation", { skip: needsBuil
   }
 });
 
+test("a page waits for its own words, and for no other page's", { skip: needsBuild }, async () => {
+  // One dictionary holds the words of every page, and whole it was two thirds
+  // of the script a phone waited for before a box answered
+  // (`copy-per-module.mjs`). One long string off each page stands for the rest.
+  const OWN = {
+    "/salary/": COPY.salEmployerK.en,
+    "/obezshteteniya/": COPY.benOutWhy.en,
+    "/za-decata/": COPY.tbkSpendFrom.en,
+    "/market/": COPY.mktTblTenure.en,
+    "/sdelka/": COPY.dealCiteNotary.en,
+    "/credit/": COPY.crdTblOwed.en,
+    "/naem-ili-pokupka/": COPY.rbWhyHead.en,
+    "/evropa/": COPY.euTbl.en,
+    "/how/": COPY.howTblWedge.en,
+    // The masthead's menus read it on a tap, and the directory prints it.
+    "/vsichko/": COPY.navFigPrices.en,
+  };
+  for (const page of Object.keys(OWN)) {
+    const html = await readFile(join(DIST, ...page.split("/"), "index.html"), "utf8");
+    const files = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.js)"/g)].map((m) => m[1]);
+    const code = await Promise.all(files.map((file) => readFile(join(DIST, file), "utf8")));
+    const waits = Object.keys(OWN).filter((other) => code.join("").includes(OWN[other]));
+    assert.deepEqual(waits, [page], `${page} waits for the words of ${waits.join(" ")}`);
+  }
+});
+
 test(
   "every served page preloads the payloads its bundle fetches, last in its head",
   { skip: needsBuild },

@@ -17,7 +17,7 @@ import City from "./City.svelte";
 import { loadAll } from "./lib/data.js";
 import { startAnalytics } from "./lib/analytics.js";
 import { landOnFragment } from "./lib/fragment.js";
-import { cityCodeFromPath } from "./lib/view/city.js";
+import { cityCodeFromPath } from "./lib/city-path.js";
 
 const target = document.getElementById("app");
 const code = cityCodeFromPath(location.pathname);

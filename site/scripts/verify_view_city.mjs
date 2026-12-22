@@ -14,10 +14,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
+import { CITY_CODE, cityCodeFromPath } from "../src/lib/city-path.js";
 import {
-  CITY_CODE,
   HOME_SIZES,
-  cityCodeFromPath,
   cityCompare,
   cityGap,
   cityHistory,

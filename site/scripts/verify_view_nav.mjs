@@ -13,6 +13,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
+import { FIGURED } from "../src/lib/nav.js";
 import { DEAL_EXAMPLE_PRICE, quotable, toolFigures } from "../src/lib/view/nav.js";
 import { dealLawInForce } from "../src/lib/view/deal.js";
 import { TRANSFER_TAX } from "../src/lib/deal-law.js";
@@ -143,6 +144,12 @@ const ALL = {
   euCompare: EU_COMPARE,
 };
 const TODAY = "2026-12-21";
+
+test("the line held for a figure is held for the tools that have one", () => {
+  // A list of its own, so that a page does not download the figures to draw a
+  // closed menu: a tool in one and not the other leaves a gap or a jump.
+  assert.deepEqual([...FIGURED], Object.keys(toolFigures(null)));
+});
 
 test("each tool's figure is the plainest reading of its own field", () => {
   const f = toolFigures(ALL, TODAY);

@@ -1527,6 +1527,34 @@ test("a stored language decides the root, and no other address", { skip }, async
   }, "/how/");
 });
 
+test("a reader in the dark is never shown the light page first", { skip }, async () => {
+  // With the page's own scripts held back, which on a slow phone is seconds: the
+  // served page is light, and a white screen came first every time.
+  for (const [device, chosen, shown] of [
+    ["dark", null, "dark"],
+    ["light", "dark", "dark"],
+    ["dark", "light", "light"],
+  ]) {
+    await withApp(
+      async (page) => {
+        await page.evaluate(
+          (theme) => theme && localStorage.setItem("vyarno_theme", theme),
+          chosen
+        );
+        await page.route(/assets\/(?!theme-)[^/]+\.js$/, (route) => route.abort());
+        await page.goto(new URL("/how/", page.url()).href, { waitUntil: "load" });
+        assert.equal(
+          await page.evaluate(() => document.documentElement.dataset.theme),
+          shown,
+          `a ${device} device where ${chosen ?? "nothing"} was chosen`
+        );
+      },
+      "/legal/",
+      { colorScheme: device }
+    );
+  }
+});
+
 test("the theme toggle changes the page", { skip }, async () => {
   await withApp(async (page, errors) => {
     const root = page.locator("html");

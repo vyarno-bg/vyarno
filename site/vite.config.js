@@ -2,9 +2,10 @@ import { defineConfig } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
-import { existsSync, statSync, createReadStream } from "node:fs";
+import { existsSync, readFileSync, statSync, createReadStream } from "node:fs";
 import { execSync } from "node:child_process";
 import { Readable } from "node:stream";
+import { copyPerModule } from "./scripts/copy-per-module.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = resolve(__dirname, "../data/published");
@@ -103,6 +104,30 @@ function builtData(name, file, exported, build) {
   };
 }
 
+/**
+ * `src/theme-first.js` in every page's head, ahead of the stylesheet. A file and
+ * not a line of the page, since the CSP admits no inline script; a plain script
+ * and not a module, since a module waits until the page has been drawn.
+ */
+function themeFirst() {
+  let file;
+  return {
+    name: "vyarno-theme-first",
+    apply: "build",
+    buildStart() {
+      const source = readFileSync(resolve(__dirname, "src/theme-first.js"), "utf8");
+      file = this.emitFile({ type: "asset", name: "theme.js", source });
+    },
+    generateBundle() {
+      file = this.getFileName(file);
+    },
+    transformIndexHtml: {
+      order: "post",
+      handler: () => [{ tag: "script", attrs: { src: `/${file}` }, injectTo: "head-prepend" }],
+    },
+  };
+}
+
 /** A built file's name, without an extension or a word blockers look for. */
 const unblocked = (name) =>
   /analytic|visit|track|count/i.test(name) ? "part" : name.replace(/\.\w+$/, "");
@@ -110,6 +135,8 @@ const unblocked = (name) =>
 export default defineConfig({
   plugins: [
     svelte(),
+    copyPerModule(),
+    themeFirst(),
     dataMiddleware(),
     cityPagesInDev(),
     // `/kalendar/`'s rows, and the home `/credit/`'s worked example buys.

@@ -130,6 +130,7 @@ site/
 │   ├── payload-cadence.mjs    # the manifest's cadenceDays as JSON, and the weekly alert's line
 │   ├── release-rows.mjs       # /kalendar/'s rows from the committed data, at build
 │   ├── loan-example.mjs       # the home /credit/'s worked example buys, at build
+│   ├── copy-per-module.mjs    # each module's own COPY names, at build
 │   ├── near.mjs               # the float comparator, and the tolerance it carries
 │   ├── verify_net_salary.mjs      # gross ↔ net payroll pair
 │   ├── verify_deal_costs.mjs      # a property deal's fees and taxes, to the cent
@@ -238,6 +239,7 @@ site/
     │   · RentOrBuy.svelte · Squares.svelte
     │   · Prices.svelte · Europe.svelte · OldMoney.svelte · Legal.svelte · Support.svelte
     │   · Directory.svelte · Calendar.svelte · Visits.svelte · NotFound.svelte
+    ├── theme-first.js # the reader's dark or light, before the first paint
     ├── worker/       # the visit counter, the one part that runs on a server
     ├── components/   # the calculator, one file per part
     └── lib/
@@ -293,6 +295,7 @@ site/
         │   ├── calendar.js   # …and what the page does with them in the reader's tab
         │   ├── visits.js     # what the counter's answer may be printed as
         │   └── feed.js       # …and what a feed reader is told about each release
+        ├── city-path.js  # which addresses are a city's page
         ├── calculator.svelte.js  # the STATE the components read
         ├── content.js    # BG/EN copy + presets + HOME constants
         ├── price-names.js  # /ceni/'s plain name for an item, where the
@@ -495,6 +498,11 @@ gzipped for one number each. `virtual:loan-example` is the average home sold
 `house_market.json`, for the worked example `/credit/` opens on. Built in, they
 are never older than the deploy, and since the prerender compiles through this
 file too, the served page and the bundle that replaces it carry the same ones.
+
+`copyPerModule` (`scripts/copy-per-module.mjs`) gives each module the `COPY`
+names it uses, so a page downloads its own words and not every page's. Write
+`COPY.name` out: the build stops at any other use, since a name it could not
+read would be a blank line on the page.
 
 The config also sets `server.strictPort = true` so dev always lands on
 port 5173 (preview uses 4173 by convention), and `server.host = true` (with
