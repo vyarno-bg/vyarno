@@ -11,7 +11,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { published } from "./published-payload.mjs";
-import { euro, integer, number } from "../src/lib/format.js";
+import { euro, integer, number, percentSigned } from "../src/lib/format.js";
 import { payloadsFor } from "../src/lib/payloads.js";
 import { cityPage } from "../src/lib/view/city.js";
 import { sofiaDay } from "../src/lib/view/freshness.js";
@@ -83,41 +83,71 @@ test("the size slider moves every sum of the home, and no address", { skip }, as
 });
 
 test(
-  "a city page counts its област's people, and names the област apart from the place",
+  "a city page counts its област's people beside the other city's, with a source",
   { skip },
   async () => {
-    // The English capital is the case the wording is built for: "Sofia oblast"
-    // is this site's name for Софийска област, which is neither the count shown
-    // nor the pay the years of pay are worked from.
     const block = published("house_market_structure").population;
-    for (const [path, code, lang, said, caption] of [
-      ["/market/varna/", "varna", "bg", /област \(Варна\)/, /област · Варна$/],
-      ["/en/market/sofiya/", "sofiya", "en", /oblast \(Sofia\)/, /oblast · Sofia$/],
-    ]) {
-      await withApp(async (page, errors) => {
-        await page.waitForFunction(LIVE);
-        const pay = await page.evaluate(() => ({
-          people: document.querySelector("#people")?.textContent.replace(/\s+/g, " ") ?? "",
-          count: document.querySelector("#people b")?.textContent.trim() ?? "",
-          caption: document.querySelector("#pay table caption")?.textContent.trim() ?? "",
-          links: [...document.querySelectorAll("#pay a")].map((a) => a.getAttribute("href")),
-        }));
-        const count = block.series_by_region[code].TOTAL[block.ref_period];
-        assert.equal(pay.count, integer(count, lang), `${path} is not the област's count`);
-        assert.match(pay.people, said, `${path} says whose people in «${pay.people}»`);
-        assert.match(pay.caption, caption, `${path} says whose pay in «${pay.caption}»`);
-        for (const href of [
-          block.source_url,
-          block.api_url,
-          lang === "bg" ? "/market/#people" : "/en/market/#people",
-        ]) {
-          assert.ok(pay.links.includes(href), `${path}: the count is not linked to ${href}`);
-        }
-        assert.deepEqual(errors, []);
-      }, path);
-    }
+    await withApp(async (page, errors) => {
+      await page.waitForFunction(LIVE);
+      const drawn = await page.evaluate(() => ({
+        row: [...document.querySelectorAll("#compare table.vs tbody tr")].at(-1).textContent,
+        links: [...document.querySelectorAll("#compare a")].map((a) => a.getAttribute("href")),
+        caption: document.querySelector("#pay table caption")?.textContent.trim() ?? "",
+      }));
+      // The English capital is the case the wording is built for: "Sofia oblast"
+      // is this site's name for Софийска област, which is neither the count shown
+      // nor the pay the years of pay are worked from.
+      const count = block.series_by_region.sofiya.TOTAL[block.ref_period];
+      assert.ok(drawn.row.includes(integer(count, "en")), `no count of Sofia's in «${drawn.row}»`);
+      assert.match(drawn.row, /whole oblast/);
+      assert.match(drawn.caption, /oblast · Sofia$/, `whose pay is «${drawn.caption}»`);
+      for (const href of [block.source_url, block.api_url])
+        assert.ok(drawn.links.includes(href), `the count is not linked to ${href}`);
+      assert.deepEqual(errors, []);
+    }, "/en/market/sofiya/");
   }
 );
+
+test("what sellers ask and what buyers paid stand side by side, each named", { skip }, async () => {
+  // Two rises of one city's prices, a dozen points apart: met five screens
+  // from each other, or with one unnamed, they read as a mistake.
+  const { cities } = published("nsi_housing").city_price_index_yoy;
+  const paid = cities.find((c) => c.code === "varna").value_pct;
+  await withApp(
+    async (page, errors) => {
+      await page.waitForFunction(LIVE);
+      const cells = await page.locator("#now .two > div").evaluateAll((els) =>
+        els.map((el) => ({
+          name: el.querySelector("dt").textContent.trim(),
+          value: el.querySelector(".v").textContent.trim(),
+          top: Math.round(el.getBoundingClientRect().top),
+          hrefs: [...el.querySelectorAll("a")].map((a) => a.href),
+        }))
+      );
+      assert.equal(cells.length, 2);
+      const [ask, buy] = cells;
+      assert.match(ask.name, /продавачите/);
+      assert.match(buy.name, /купувачите/);
+      const { history } = cityPage({ cityPrice: PRICES }, "varna");
+      assert.equal(ask.value, percentSigned(history.move.pct, 1, "bg"));
+      assert.equal(buy.value, percentSigned(paid, 1, "bg"));
+      assert.equal(ask.top, buy.top, "the two are not on one line on a phone");
+      assert.ok(buy.hrefs[0].startsWith("https://"), "the paid change has no source");
+      // Once on the page: the section under it is the number of sales.
+      assert.equal(await page.locator("#nsi .v").count(), 1);
+      assert.deepEqual(errors, []);
+    },
+    "/market/varna/",
+    { viewport: { width: 390, height: 844 } }
+  );
+  // НСИ follow six cities, and the rest keep the one sentence they can carry.
+  await withApp(async (page, errors) => {
+    await page.waitForFunction(LIVE);
+    assert.equal(await page.locator("#now .two").count(), 0);
+    assert.match(await page.locator("#now .move").innerText(), /през \d{4}.*%/s);
+    assert.deepEqual(errors, []);
+  }, "/market/veliko-tarnovo/");
+});
 
 test("a city whose price rests on few districts says so beside the price", { skip }, async () => {
   // A quarter dearer in a year, on eight districts: read without the note it

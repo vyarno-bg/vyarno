@@ -26,7 +26,6 @@
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
-  import { divisionRateState } from "./lib/view/basket.js";
   import {
     HOME_SIZES,
     cityCompare,
@@ -111,6 +110,8 @@
     RK_H = 64;
   const rankScale = $derived({ min: 0, max: page?.standing?.dearest.eurPerM2 ?? 1 });
 
+  /** Six cities: НСИ count sales in the ones over 120 000 people. */
+  const sales = $derived(Number.isFinite(page?.nsi?.dealsPct) ? page.nsi : null);
   const history = $derived(page?.history ?? null);
   const series = $derived(history?.series ?? { points: [], min: 0, max: 0 });
   const axis = $derived(niceTicks(0, series.max, 4));
@@ -130,6 +131,17 @@
     const p = series.points[i];
     return p ? `${p.period} · ${eur(p.value)}` : "";
   };
+  /** The asking price against last year's, in euro and in words. */
+  const moved = $derived(
+    history?.move
+      ? tight(
+          t(SAID.move[history.move.state], $lang, {
+            e: eur(Math.abs(history.move.eur)),
+            y: history.move.year,
+          })
+        )
+      : ""
+  );
   /** How long a year's bar is beside the years of pay, over the longest. */
   const payScale = $derived({
     min: 0,
@@ -164,25 +176,14 @@
   /** What a sentence says of a change, by the state the view decided. */
   const SAID = {
     move: {
-      up: {
-        bg: "{e} повече, отколкото през {y} г. ({p})",
-        en: "{e} more than in {y} ({p})",
-      },
-      down: {
-        bg: "{e} по-малко, отколкото през {y} г. ({p})",
-        en: "{e} less than in {y} ({p})",
-      },
-      flat: { bg: "почти колкото през {y} г. ({p})", en: "about the same as in {y} ({p})" },
+      up: { bg: "{e} повече, отколкото през {y} г.", en: "{e} more than in {y}" },
+      down: { bg: "{e} по-малко, отколкото през {y} г.", en: "{e} less than in {y}" },
+      flat: { bg: "почти колкото през {y} г.", en: "about the same as in {y}" },
     },
     gap: {
       more: { bg: "Това е {e} повече, отколкото {w}.", en: "That is {e} more than {w}." },
       less: { bg: "Това е {e} по-малко, отколкото {w}.", en: "That is {e} less than {w}." },
       same: { bg: "Толкова е и {w}.", en: "It is the same {w}." },
-    },
-    people: {
-      up: { bg: ", {c} повече от {f} г.", en: ", {c} more than in {f}." },
-      down: { bg: ", {c} по-малко от {f} г.", en: ", {c} fewer than in {f}." },
-      flat: { bg: ", колкото и през {f} г.", en: ", the same as in {f}." },
     },
   };
 </script>
@@ -285,7 +286,7 @@
         { href: "#history", label: t({ bg: "По години", en: "By year" }, $lang) },
         { href: "#compare", label: t({ bg: "Сравни", en: "Compare" }, $lang) },
         ...(page.pay ? [{ href: "#pay", label: t({ bg: "Заплати", en: "Pay" }, $lang) }] : []),
-        ...(page.nsi ? [{ href: "#nsi", label: t({ bg: "Сделки", en: "Sales" }, $lang) }] : []),
+        ...(sales ? [{ href: "#nsi", label: t({ bg: "Сделки", en: "Sales" }, $lang) }] : []),
       ]}
     />
 
@@ -309,16 +310,43 @@
             )}
           </span>
         </p>
-        {#if history.move}
-          <p class="move">
-            {tight(
-              t(SAID.move[history.move.state], $lang, {
-                e: eur(Math.abs(history.move.eur)),
-                y: history.move.year,
-                p: pct(history.move.pct),
-              })
+        {#if moved && Number.isFinite(page.nsi?.pricePct)}
+          {@const n = page.nsi}
+          <!-- Two rises that are not each other's correction, side by side and
+               each under whose it is: apart on the page, the smaller one reads
+               as a mistake in the larger. -->
+          <dl class="facts two">
+            <div>
+              <dt>{t({ bg: "искат продавачите", en: "sellers ask" }, $lang)}</dt>
+              <dd class="v mono">{pct(history.move.pct)}</dd>
+              <dd class="says">{moved}</dd>
+            </div>
+            <div>
+              <dt>{t({ bg: "платили са купувачите", en: "buyers paid" }, $lang)}</dt>
+              <dd class="v mono">{pct(n.pricePct)}</dd>
+              <dd class="says">
+                {tight(
+                  t(
+                    { bg: "{p} спрямо година по-рано,", en: "{p} against a year earlier," },
+                    $lang,
+                    { p: at(n.pricePeriod) }
+                  )
+                )}
+                {@render src(n.priceUrl, t(COPY.srcNsi, $lang))}
+              </dd>
+            </div>
+          </dl>
+          <p>
+            {t(
+              {
+                bg: "Това са две различни мерки. Едната е от обяви, другата от сключени сделки.",
+                en: "These are two different measures. One is from listings, the other from completed sales.",
+              },
+              $lang
             )}
           </p>
+        {:else if moved}
+          <p class="move">{moved} ({pct(history.move.pct)})</p>
         {/if}
         <!-- Few districts, before anything leans on the figure: the price is
              the middle district's, and one new listing area moves it. -->
@@ -338,7 +366,7 @@
           <p>
             {t(
               {
-                bg: "По квартали е от {min} до {max}: половината са над {p}, половината под.",
+                bg: "По квартали искат от {min} до {max}: половината са над {p}, половината под.",
                 en: "By district it runs from {min} to {max}: half are above {p} and half below.",
               },
               $lang,
@@ -866,6 +894,21 @@
               )}
             </a>
           </p>
+          {#if page.people}
+            {@const f = page.people}
+            <p class="ss">
+              {@render src(
+                f.sourceUrl,
+                t(COPY.howSrc, $lang, {
+                  s: t({ bg: "Хора от Евростат", en: "People from Eurostat" }, $lang),
+                  p: `1.1.${f.year}`,
+                })
+              )}
+              {#if f.apiUrl}
+                {@render src(f.apiUrl, `${t(COPY.mktSrcQuery, $lang)} ↗`)}
+              {/if}
+            </p>
+          {/if}
         </div>
       </section>
     {/if}
@@ -894,32 +937,6 @@
               })}
             {/if}
           </p>
-          <!-- The place apart from «област» and "oblast", as `COPY.statRegionSrc`
-               argues: "Sofia oblast" is what this site calls Софийска област. -->
-          {#if page.people}
-            {@const f = page.people}
-            <p id="people">
-              {t({ bg: "В цялата област ({r}) живеят", en: "The whole oblast ({r}) has" }, $lang, {
-                r: region,
-              })}
-              <b>{integer(f.population, $lang)}</b>
-              {tight(
-                t(
-                  f.changePct === null
-                    ? { bg: "души.", en: "people." }
-                    : {
-                        bg: `души${SAID.people[divisionRateState(f.changePct)].bg}`,
-                        en: `people${SAID.people[divisionRateState(f.changePct)].en}`,
-                      },
-                  $lang,
-                  { c: percentShare(Math.abs(f.changePct ?? 0), 1, $lang), f: f.from }
-                )
-              )}
-              <a href="{href('/market/')}#people">
-                {t({ bg: "Всички области →", en: "Every oblast →" }, $lang)}
-              </a>
-            </p>
-          {/if}
         </div>
         <div class="show">
           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -930,6 +947,8 @@
             aria-label={t({ bg: "Години заплата", en: "Years of pay" }, $lang)}
             use:scrollCue
           >
+            <!-- The place apart from «област» and "oblast", as `COPY.statRegionSrc`
+                 argues: "Sofia oblast" is what this site calls Софийска област. -->
             <table class="fig-table years">
               <caption>
                 {t(
@@ -976,19 +995,6 @@
                 p: at(p.refPeriod),
               })
             )}
-            {#if page.people}
-              <br />
-              {@render src(
-                page.people.sourceUrl,
-                t(COPY.howSrc, $lang, {
-                  s: t({ bg: "Хора от Евростат", en: "People from Eurostat" }, $lang),
-                  p: `1.1.${page.people.year}`,
-                })
-              )}
-              {#if page.people.apiUrl}
-                {@render src(page.people.apiUrl, `${t(COPY.mktSrcQuery, $lang)} ↗`)}
-              {/if}
-            {/if}
           </p>
           <details class="how">
             <summary>{t({ bg: "Как е сметнато", en: "How it is worked out" }, $lang)}</summary>
@@ -1004,7 +1010,7 @@
             <p>
               {t(
                 {
-                  bg: "НСИ дава средната брутна заплата за областта, сега {g} за {q}. Ние махаме осигуровките и данъка по закона за всяка година и вземаме едни и същи месеци.",
+                  bg: "По НСИ средната брутна заплата в областта за {q} е {g}. Ние махаме осигуровките и данъка по закона за всяка година и вземаме едни и същи месеци.",
                   en: "NSI give the oblast's average gross pay, now {g} for {q}. We take off contributions and tax under each year's law, and use the same months every year.",
                 },
                 $lang,
@@ -1020,94 +1026,33 @@
                 )}
               {/if}
             </p>
-            {#if page.people}
-              <p>
-                {t(
-                  {
-                    bg: "Хората са живеещите в областта на 1 януари {y} г. Разликата от {f} г. е наша сметка и Евростат не отговаря за нея.",
-                    en: "The people are those living in the oblast on 1 January {y}. The difference since {f} is our arithmetic, and Eurostat are not responsible for it.",
-                  },
-                  $lang,
-                  { y: page.people.year, f: page.people.from }
-                )}
-              </p>
-            {/if}
           </details>
         </div>
       </section>
     {/if}
 
-    {#if page.nsi}
-      {@const n = page.nsi}
+    {#if sales}
       <section id="nsi" class="desk">
         <div class="say">
-          <h2>{t({ bg: "А колко плащат накрая", en: "And what is paid in the end" }, $lang)}</h2>
-          <p class="lead">
-            {t(
-              {
-                bg: "Горе са цените, които продавачите искат. Националната статистика (НСИ) следи цените, на които жилищата наистина се продават, но казва само с колко са се променили, не и самите суми.",
-                en: "Above are the prices sellers ask. The national statistics office (NSI) follow the prices homes really sell at, but say only how much they changed, not the sums themselves.",
-              },
-              $lang
-            )}
-          </p>
+          <h2>{t({ bg: "Колко жилища се продават", en: "How many homes are sold" }, $lang)}</h2>
         </div>
         <dl class="show facts">
-          {#if Number.isFinite(n.pricePct)}
-            <div>
-              <dt>
-                {t(
-                  {
-                    bg: "промяна в платените цени {w} за година",
-                    en: "change in prices paid {w}, in a year",
-                  },
-                  $lang,
-                  {
-                    w: where,
-                  }
-                )}
-              </dt>
-              <dd class="v mono">{pct(n.pricePct)}</dd>
-              <dd class="ss">
-                {@render src(n.priceUrl, `${t(COPY.srcNsi, $lang)} · ${at(n.pricePeriod)}`)}
-              </dd>
-            </div>
-          {/if}
-          {#if Number.isFinite(n.nationalPct)}
-            <div>
-              <dt>
-                {t(
-                  {
-                    bg: "промяна в платените цени в цялата страна за година",
-                    en: "change in prices paid across the country, in a year",
-                  },
-                  $lang
-                )}
-              </dt>
-              <dd class="v mono">{pct(n.nationalPct)}</dd>
-              <dd class="ss">
-                {@render src(n.nationalUrl, `${t(COPY.srcNsi, $lang)} · ${at(n.nationalPeriod)}`)}
-              </dd>
-            </div>
-          {/if}
-          {#if Number.isFinite(n.dealsPct)}
-            <div>
-              <dt>
-                {t(
-                  {
-                    bg: "промяна в броя на продажбите {w} за година",
-                    en: "change in the number of sales {w}, in a year",
-                  },
-                  $lang,
-                  { w: where }
-                )}
-              </dt>
-              <dd class="v mono">{pct(n.dealsPct)}</dd>
-              <dd class="ss">
-                {@render src(n.dealsUrl, `${t(COPY.srcNsi, $lang)} · ${at(n.dealsPeriod)}`)}
-              </dd>
-            </div>
-          {/if}
+          <div>
+            <dt>
+              {t(
+                {
+                  bg: "промяна в броя на продажбите {w} за година",
+                  en: "change in the number of sales {w}, in a year",
+                },
+                $lang,
+                { w: where }
+              )}
+            </dt>
+            <dd class="v mono">{pct(sales.dealsPct)}</dd>
+            <dd class="ss">
+              {@render src(sales.dealsUrl, `${t(COPY.srcNsi, $lang)} · ${at(sales.dealsPeriod)}`)}
+            </dd>
+          </div>
         </dl>
       </section>
     {/if}
@@ -1514,9 +1459,45 @@
   .facts dd {
     margin: 0;
   }
-  .facts dd.ss {
+  .facts dd.ss,
+  .facts dd.says {
     order: 2;
     margin-top: 6px;
+  }
+  /* Named over the figure and not under it: which of the two this is comes
+     before how much. */
+  .facts.two {
+    margin-top: 16px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: 14px 20px;
+    max-width: var(--measure);
+  }
+  /* One row for the names, one for the figures and one for the words, across
+     both columns, so a name that wraps does not push its figure down. */
+  .two > div {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  .two dt {
+    order: 0;
+    align-self: end;
+    margin: 0 0 4px;
+    font-size: var(--fs-body);
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .two dd.v {
+    order: 1;
+  }
+  .two dd.says {
+    font-size: var(--fs-small);
+    line-height: 1.4;
+    color: var(--muted);
+  }
+  .two dd.says a {
+    color: inherit;
   }
 
   .how {
@@ -1550,6 +1531,7 @@
       margin-top: 0;
     }
     .tool {
+      align-self: start;
       padding: 24px 28px 18px;
     }
   }

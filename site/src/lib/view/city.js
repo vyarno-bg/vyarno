@@ -34,7 +34,6 @@ import {
   marketCities,
   marketCityAffordability,
   marketCityPrices,
-  marketNsiNationalRate,
   marketRegionPopulation,
   plotSeries,
   yearsOfPayPoints,
@@ -296,15 +295,7 @@ export function cityNsi(nsiHousing, code) {
   const all = marketCities(nsiHousing);
   const city = all.cities.find((c) => c.code === code);
   if (!city || (!Number.isFinite(city.pricePct) && !Number.isFinite(city.dealsPct))) return null;
-  const national = marketNsiNationalRate(nsiHousing);
-  return {
-    ...city,
-    priceUrl: all.priceUrl,
-    dealsUrl: all.dealsUrl,
-    nationalPct: national.value,
-    nationalPeriod: national.refPeriod,
-    nationalUrl: national.sourceUrl,
-  };
+  return { ...city, priceUrl: all.priceUrl, dealsUrl: all.dealsUrl };
 }
 
 /**
@@ -363,8 +354,8 @@ export function cityPay(
 }
 
 /**
- * How many people live in the city's област, and the change since the first
- * year: `/market/#people`'s row, read and never recounted.
+ * How many people live in the city's област: `/market/#people`'s count, read
+ * and never recounted.
  *
  * The област is the row under the city's own code. The population block,
  * `region_salary.json` and `city_price.json` are keyed by `regions.py`'s codes,
@@ -386,9 +377,7 @@ export function cityPeople(structure, regionSalary, code) {
     regionBg: row.bgName,
     regionEn: row.enName,
     population: row.population,
-    changePct: row.changePct,
     year: people.year,
-    from: people.from,
     sourceUrl: people.sourceUrl,
     apiUrl: people.apiUrl,
   };

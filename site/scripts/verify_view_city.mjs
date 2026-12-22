@@ -436,9 +436,7 @@ test("every payload city counts the people of its own област, Sofia's bein
     assert.ok(people, `${code} resolves to no област, so its page says nothing of its people`);
     const row = hub.rows.find((r) => r.code === code);
     assert.equal(people.population, row.population, `${code}: not /market/#people's count`);
-    assert.equal(people.changePct, row.changePct, `${code}: not /market/#people's change`);
     assert.equal(people.year, hub.year);
-    assert.equal(people.from, hub.from);
     assert.ok(people.sourceUrl && people.apiUrl, `${code}'s count has no source line`);
     const region = regionRow(regionSalary, code);
     assert.equal(people.regionBg, regionDisplayName(region.bg_name, "bg"), code);
