@@ -485,6 +485,8 @@
  */
 @media screen {
   html[data-theme="dark"] {
+    /* What the browser draws itself: checkboxes, an open list, the scrollbar. */
+    color-scheme: dark;
     /* "Ledger at night": deep green-black ground, warm-white ink, the same
          two-hue system brightened to hold contrast on a dark field. */
     --paper: #10140f;
