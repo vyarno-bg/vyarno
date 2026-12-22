@@ -57,6 +57,7 @@ const readTable = (page, selector) =>
       th.querySelectorAll(".aside").forEach((a) => a.remove());
       return {
         head: th.textContent.replace(/\s+/g, " ").trim(),
+        aside: [...tr.querySelectorAll("th .aside")].map((a) => a.textContent.trim()).join(" "),
         cells: [...tr.querySelectorAll("td")].map((td) =>
           td.textContent.replace(/\s+/g, " ").trim()
         ),
@@ -65,17 +66,28 @@ const readTable = (page, selector) =>
   );
 
 const LINE_COPY = {
+  pension: "salLinePension",
+  pension2: "salLinePension2",
+  sicknessMaternity: "salLineSickness",
+  unemployment: "salLineUnemp",
+  health: "salLineHealth",
+};
+/** The statute's own name for the same line, which stays under the plain one. */
+const LINE_LAW = {
   pension: "payslipPension",
   pension2: "payslipPension2",
   sicknessMaternity: "payslipSickness",
   unemployment: "payslipUnemp",
   health: "payslipHealth",
 };
+const average = skip ? null : sectorSalary.sectors.find((x) => x.en_name === "Total").value_eur;
+/** The figure the page answers with, over the bar. */
+const answered = async (page) => figure(await page.locator("main.salary .says strong").innerText());
 
 /** Assert one drawn row against its label and its figures, within half a printed unit. */
 function row(drawn, lang, key, { rate = null, amount = null, rateUnit = 0.005 }) {
   const label = t(COPY[key], lang);
-  const found = drawn.find((r) => r.head.startsWith(label));
+  const found = drawn.find((r) => r.head === label);
   assert.ok(found, `${lang}: no row «${label}» on the page`);
   if (rate !== null) {
     const [low, high] = ends(found.cells[0]);
@@ -108,8 +120,13 @@ for (const lang of ["bg", "en"]) {
     assert.match(html, new RegExp(`<h1[^>]*>[\\s\\S]*?${year}[\\s\\S]*?</h1>`));
     // One language per document, as every prerendered entry.
     assert.doesNotMatch(html, lang === "bg" ? /class="l-en"/ : /class="l-bg"/);
-    // A figure for nobody is not served (P7), and neither is the field it needs.
+    // The field needs scripts and is not served; НСИ's average does not, so its
+    // net is, as the example it is.
     assert.doesNotMatch(html, /id="salPay"/, "the field was served to a reader without scripts");
+    assert.ok(
+      html.includes(euro(bgPayrollBreakdown(average, params).net, lang, 2)),
+      `${route} does not serve the worked example`
+    );
     for (const key of Object.keys(LINE_COPY)) {
       const pct = (100 * params.rates[key]).toLocaleString(lang === "bg" ? "bg-BG" : "en-GB", {
         minimumFractionDigits: 2,
@@ -141,19 +158,21 @@ for (const lang of ["bg", "en"]) {
       const b = bgPayrollBreakdown(1500, params);
 
       const slip = await readTable(page, "#payslip table");
-      row(slip, lang, "payslipGross", { amount: 1500 });
-      row(slip, lang, "payslipBase", { amount: b.insurableBase });
+      const aside = (key) => slip.find((r) => r.head === t(COPY[key], lang)).aside;
+      row(slip, lang, "salRowGross", { amount: 1500 });
+      assert.equal(aside("salRowGross"), "", "1500 is under the ceiling and was called capped");
       for (const line of b.lines) {
         row(slip, lang, LINE_COPY[line.key], { rate: line.ratePct, amount: line.amount });
+        assert.equal(aside(LINE_COPY[line.key]), t(COPY[LINE_LAW[line.key]], lang));
       }
-      row(slip, lang, "payslipInsurance", {
+      row(slip, lang, "salRowInsurance", {
         rate: 100 * params.totalEmployeeRate,
         amount: b.insurance,
       });
-      row(slip, lang, "payslipTaxable", { amount: b.taxable });
-      row(slip, lang, "payslipTax", { rate: 100 * params.incomeTaxRate, amount: b.tax });
-      row(slip, lang, "payslipDeduct", { rate: b.effectiveRatePct, amount: b.totalDeductions });
-      row(slip, lang, "payslipNet", { amount: b.net });
+      row(slip, lang, "salRowTax", { rate: 100 * params.incomeTaxRate, amount: b.tax });
+      assert.ok(aside("salRowTax").includes(euro(b.taxable, lang, 2)), aside("salRowTax"));
+      row(slip, lang, "salRowDeduct", { rate: b.effectiveRatePct, amount: b.totalDeductions });
+      row(slip, lang, "salRowNet", { amount: b.net });
 
       // The employer's side, at both ends of the ТЗПБ range and never between.
       const { min, max } = params.workAccident;
@@ -177,13 +196,17 @@ for (const lang of ["bg", "en"]) {
         amount: b.net,
       });
 
-      // The three figures over the table are the table's own.
-      const tiles = await page.locator("main.salary .answer .stat strong").allInnerTexts();
-      assert.deepEqual(
-        tiles.map(figure),
-        [b.net, b.gross, b.totalDeductions],
-        `${route}: the answer tiles disagree with the payslip`
-      );
+      // The answer over the bar is the table's own last line.
+      assert.equal(await answered(page), b.net, `${route}: the answer is not the payslip's net`);
+
+      // Above the ceiling the contributions stop, and the row says at what.
+      await page.locator("#salPay").fill("3000");
+      const high = bgPayrollBreakdown(3000, params);
+      assert.ok(high.insurableBase < 3000, "3000 is under the ceiling, so this tests nothing");
+      const capped = await readTable(page, "#payslip table");
+      row(capped, lang, "salRowInsurance", { amount: high.insurance });
+      const said = capped.find((r) => r.head === t(COPY.salRowGross, lang)).aside;
+      assert.ok(said.includes(euro(high.insurableBase, lang)), `the ceiling is not said: ${said}`);
       assert.deepEqual(errors, [], errors.join(" | "));
     }, route);
   });
@@ -207,8 +230,9 @@ for (const lang of ["bg", "en"]) {
           `${selector} drew ${drawn.length} of ${rows.length}`
         );
         for (const p of rows) {
+          // An activity leads with everyday words and keeps НСИ's name under them.
           const name = flat(named(lang === "bg" ? p.bg_name : p.en_name, lang));
-          const found = drawn.find((r) => flat(r.head) === name);
+          const found = drawn.find((r) => flat(r.head) === name || flat(r.aside) === name);
           assert.ok(found, `${route}: no row for ${name}`);
           const net = bgNetSalary(p.value_eur, params).net;
           assert.equal(whole(found.cells[0]), p.value_eur, `${name}: not НСИ's gross`);
@@ -229,6 +253,26 @@ for (const lang of ["bg", "en"]) {
             `${name}: the reader's column is not net against net`
           );
         }
+        // The best paid first, under the country's own row where НСИ print one,
+        // until a head is pressed: then its column, and again the other way round.
+        const table = page.locator(selector);
+        const column = async (i) =>
+          (await readTable(page, selector))
+            .filter((r) => r.head !== t(COPY.salRowCountry, lang))
+            .map((r) => (i < 0 ? r.head : whole(r.cells[i])));
+        const falling = (xs) => [...xs].sort((a, b) => b - a);
+        assert.deepEqual(await column(0), falling(await column(0)), `${selector} opens unsorted`);
+        await table.locator("th button").nth(1).click();
+        assert.deepEqual(await column(0), falling(await column(0)).reverse());
+        await table.locator("th button").nth(0).click();
+        const byName = await column(-1);
+        assert.deepEqual(
+          byName,
+          [...byName].sort((a, b) => a.localeCompare(b, lang))
+        );
+        const first = (await readTable(page, selector))[0].head;
+        const total = published.some((x) => x.en_name === "Total");
+        assert.equal(first === t(COPY.salRowCountry, lang), total, `${selector} opens on ${first}`);
       }
       assert.deepEqual(errors, [], errors.join(" | "));
     }, route);
@@ -242,15 +286,16 @@ for (const lang of ["bg", "en"]) {
       const params = inForce();
       const b = bgPayslipFromNet(805, params);
       const slip = await readTable(page, "#payslip table");
-      row(slip, lang, "payslipGross", { amount: b.gross });
-      row(slip, lang, "payslipNet", { amount: 805 });
+      row(slip, lang, "salRowGross", { amount: b.gross });
+      row(slip, lang, "salRowNet", { amount: 805 });
+      assert.equal(await answered(page), b.gross, `${route}: a net was not answered with a gross`);
 
       // The toggle converts in place: the box now holds that gross, and every
       // figure under it stays where it was.
       await page.locator("main.salary .segbtn").nth(0).click();
       const box = await page.locator("#salPay").inputValue();
       assert.equal(figure(box), b.gross, `the gross toggle wrote ${box}, not ${b.gross}`);
-      row(await readTable(page, "#payslip table"), lang, "payslipNet", { amount: 805 });
+      row(await readTable(page, "#payslip table"), lang, "salRowNet", { amount: 805 });
       assert.deepEqual(errors, [], errors.join(" | "));
     }, route);
   });
@@ -269,46 +314,87 @@ for (const lang of ["bg", "en"]) {
     );
   });
 
+  test(`${route} opens on НСИ's average as an example, over an empty box`, { skip }, async () => {
+    // Nothing is in the box until the reader puts it there (P7), and the answer
+    // beside it is a published figure's, labelled so nobody takes it for theirs.
+    // On the phone it is most often opened on, all of it is on the first screen.
+    await withApp(
+      async (page, errors) => {
+        const bottom = async (sel) => {
+          const boxes = await page
+            .locator(sel)
+            .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().bottom));
+          assert.ok(boxes.length, `${route}: nothing matches ${sel}`);
+          return Math.max(...boxes);
+        };
+        const params = inForce();
+        assert.equal(await page.locator("#salPay").inputValue(), "", "the box came pre-filled");
+        assert.equal(await answered(page), bgPayrollBreakdown(average, params).net);
+        const whose = flat(await page.locator("main.salary .example .whose").innerText());
+        const year = sectorSalary.ref_period.slice(0, 4);
+        assert.ok(whose.startsWith(t(COPY.salExample, lang).split(" ")[0]), whose);
+        assert.ok(whose.includes(year), `the example has no period: ${whose}`);
+        assert.equal(await page.locator("main.salary .answer").count(), 0);
+        assert.equal(
+          await page.locator("#averages th.you").count(),
+          0,
+          `${route} compared the example with the averages as if it were the reader's pay`
+        );
+
+        assert.equal(await page.locator("main.salary .preset").count(), 2);
+        const screen = await page.evaluate(
+          () => document.querySelector("nav.routes").getBoundingClientRect().top
+        );
+        for (const sel of ["#salPay", "main.salary .preset", "main.salary .says strong"]) {
+          const y = await bottom(sel);
+          assert.ok(y <= screen, `${route}: ${sel} ends at y=${y} of a ${screen}px screen`);
+        }
+
+        // The first digit puts the example away.
+        await page.locator("#salPay").fill("9");
+        assert.equal(await page.locator("main.salary .example").count(), 0);
+        assert.equal(await answered(page), bgPayrollBreakdown(9, params).net);
+
+        // Each button is a gross, so a tap from the net side moves the box back.
+        await page.locator("main.salary .basis .segbtn").nth(1).click();
+        const now = payrollInForce(payroll, sofiaDay(Date.now()));
+        for (const [i, gross] of [now.min_wage_gross_eur, average].entries()) {
+          const preset = page.locator("main.salary .preset").nth(i);
+          const { net } = bgPayrollBreakdown(gross, params);
+          const cents = Number.isInteger(gross) ? 0 : 2;
+          assert.equal(await preset.locator(".pv").innerText(), euro(gross, lang, cents));
+          assert.ok((await preset.locator(".pn").innerText()).includes(euro(net, lang, 2)));
+          await preset.click();
+          assert.equal(figure(await page.locator("#salPay").inputValue()), gross);
+          assert.equal(await answered(page), net, `${gross}`);
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      route,
+      { viewport: { width: 360, height: 740 } }
+    );
+  });
+
   test(
-    `the first phone screen on ${route} is the box, three published figures, the answer`,
+    `a phone opens the averages on ${route} on ten rows, and a tap opens the rest`,
     { skip },
     async () => {
-      // The tool is the page: on the phone it is most often opened on, the box,
-      // the three figures that fill it and the three it answers with are all on
-      // the first screen, and nothing is in the box until the reader puts it there.
       await withApp(
         async (page, errors) => {
-          const bottom = async (sel) => {
-            const boxes = await page
-              .locator(sel)
-              .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().bottom));
-            assert.ok(boxes.length, `${route}: nothing matches ${sel}`);
-            return Math.max(...boxes);
-          };
-          assert.ok((await bottom("#salPay")) <= 740, `${route}: the box is off a 740px screen`);
-          assert.equal(await page.locator("main.salary .preset").count(), 3);
-          assert.ok((await bottom("main.salary .preset")) <= 740, `${route}: a preset is off it`);
-          assert.equal(await page.locator("#salPay").inputValue(), "", "the box came pre-filled");
-          const blank = await page.locator("main.salary .stats strong").allInnerTexts();
-          assert.deepEqual(blank, ["", "", ""], `${route} printed a figure nobody asked for`);
-
-          // Each is a gross, so a tap from the net side moves the box back to gross.
-          await page.locator("main.salary .basis .segbtn").nth(1).click();
-          const now = payrollInForce(payroll, sofiaDay(Date.now()));
-          const average = sectorSalary.sectors.find((x) => x.en_name === "Total").value_eur;
-          for (const [i, gross] of [
-            now.min_wage_gross_eur,
-            average,
-            now.max_insurable_income_eur,
-          ].entries()) {
-            await page.locator("main.salary .preset").nth(i).click();
-            assert.equal(figure(await page.locator("#salPay").inputValue()), gross);
-            const b = bgPayrollBreakdown(gross, payrollParams(now));
-            const tiles = await page.locator("main.salary .answer .stat strong").allInnerTexts();
-            assert.deepEqual(tiles.map(figure), [b.net, b.gross, b.totalDeductions], `${gross}`);
-            const answered = await bottom("main.salary .answer .stat");
-            assert.ok(answered <= 740, `${route}: the answer to ${gross} ends at y=${answered}`);
-          }
+          const rows = page.locator("#averages table").first().locator("tbody tr:visible");
+          assert.equal(await rows.count(), 10);
+          await page.locator("#averages button.all").first().click();
+          assert.equal(
+            await rows.count(),
+            regionSalary.regions.filter((x) => x.value_eur > 0).length
+          );
+          // A desk has both tables side by side and no use for the button.
+          await page.setViewportSize({ width: 1280, height: 900 });
+          assert.equal(
+            await page.locator("#averages tbody tr:visible").count(),
+            await page.locator("#averages tbody tr").count()
+          );
+          assert.equal(await page.locator("#averages button.all:visible").count(), 0);
           assert.deepEqual(errors, [], errors.join(" | "));
         },
         route,
@@ -328,28 +414,23 @@ for (const lang of ["bg", "en"]) {
         const b = bgPayrollBreakdown(1500, params);
         const social = round2(b.insurableBase * params.totalEmployerRate);
         const accident = round2(b.insurableBase * params.workAccident.min);
-        const want = [b.net, b.tax, b.insurance, round2(social + accident)];
+        const want = [b.net, b.insurance, b.tax, round2(social + accident)];
         const cost = round2(1500 + social + accident);
 
-        const read = async () => {
-          const kv = await page.locator("main.salary .cost .key .kv").allInnerTexts();
-          return kv.map((text) => {
-            const [amount, share] = text.split("·");
-            return { amount: figure(amount), share: figure(share) };
-          });
-        };
-        const month = await read();
-        assert.deepEqual(
-          month.map((k) => k.amount),
-          want,
-          `${route}: the key is not net, tax, the worker's and the employer's contributions`
-        );
+        const read = async () =>
+          (await page.locator("main.salary .cost .key .kv").allInnerTexts()).map(figure);
         assert.equal(round2(want.reduce((a, x) => a + x, 0)), cost);
-        assert.equal(figure(await page.locator("main.salary .cost figcaption").innerText()), cost);
-        for (const [i, k] of month.entries()) {
-          assert.ok(Math.abs(k.share - (100 * want[i]) / cost) < 0.1, `share ${i}: ${k.share}`);
-        }
-        assert.equal(round2(month.reduce((a, k) => a + k.share, 0)), 100);
+        assert.deepEqual(
+          await read(),
+          [...want, cost],
+          `${route}: the key is not take-home, contributions, tax, the employer's, and their sum`
+        );
+        const high = round2(social + round2(b.insurableBase * params.workAccident.max));
+        const upto = await page.locator("main.salary .cost .upto").innerText();
+        assert.ok(upto.includes(euro(high, lang, 2)), `${route}: the dear end of ТЗПБ is not said`);
+        // «От всеки 100 €»: the take-home share of the cost, in whole euro.
+        const of100 = await page.locator("main.salary .cost figcaption").innerText();
+        assert.ok(of100.includes(euro(Math.round((100 * b.net) / cost), lang)), of100);
         // The bar is drawn to the same shares, and says them to a reader who cannot see it.
         const widths = await page
           .locator("main.salary .cost .part")
@@ -359,22 +440,16 @@ for (const lang of ["bg", "en"]) {
           assert.ok(Math.abs(w / drawn - want[i] / cost) < 0.01, `part ${i} is ${w}px of ${drawn}`);
         }
         const said = await page.locator("main.salary .cost .bar").getAttribute("aria-label");
-        for (const k of month) assert.ok(said.includes(euro(k.amount, lang, 2)), said);
+        for (const x of [...want, cost]) assert.ok(said.includes(euro(x, lang, 2)), said);
 
-        // A year: the three figures and the bar, twelve times; the table a month.
+        // A year: the answer and the bar, twelve times; the table a month.
         await page.locator("main.salary .period .segbtn").nth(1).click();
-        const tiles = await page.locator("main.salary .answer .stat strong").allInnerTexts();
+        assert.equal(await answered(page), round2(12 * b.net), `${route}: not twelve months`);
         assert.deepEqual(
-          tiles.map(figure),
-          [b.net, b.gross, b.totalDeductions].map((x) => round2(12 * x)),
-          `${route}: the year is not twelve months`
+          await read(),
+          [...want, cost].map((x) => round2(12 * x))
         );
-        const year = await read();
-        assert.deepEqual(
-          year.map((k) => k.amount),
-          want.map((x) => round2(12 * x))
-        );
-        row(await readTable(page, "#payslip table"), lang, "payslipGross", { amount: 1500 });
+        row(await readTable(page, "#payslip table"), lang, "salRowGross", { amount: 1500 });
         assert.deepEqual(errors, [], errors.join(" | "));
       }, route);
     }

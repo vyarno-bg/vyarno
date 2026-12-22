@@ -16,12 +16,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  actsOf,
   salaryAverages,
   salaryCitations,
   salaryFlip,
   salaryPayslip,
   salaryPresets,
   salaryRates,
+  salaryShown,
   salarySplit,
 } from "../src/lib/view/salary.js";
 import { payrollInForce } from "../src/lib/view/payroll.js";
@@ -215,15 +217,20 @@ test("each preset is a published figure: the law's on the reader's day, НСИ's
 
   const build = at(PAYROLL, "");
   assert.equal(build.minWage.gross, PAYROLL.min_wage_gross_eur);
-  assert.equal(build.ceiling.gross, PAYROLL.max_insurable_income_eur);
   assert.equal(build.average.gross, total.value_eur);
   assert.equal(build.average.refPeriod, SECTORS.ref_period);
+  // What each leaves, printed on its button: the payslip's own net of it.
+  const params = payrollParams(PAYROLL);
+  assert.equal(build.minWage.net, bgPayrollBreakdown(build.minWage.gross, params).net);
+  assert.equal(build.average.net, bgPayrollBreakdown(build.average.gross, params).net);
 
   // A decree dated ahead moves the button on its day, with its own act.
   const row = (PAYROLL.scheduled_changes ?? []).find((r) => r.field === "min_wage_gross");
   if (row) {
     const after = at(PAYROLL, row.effective_from);
     assert.equal(after.minWage.gross, row.value_eur);
+    const law = payrollParams(payrollInForce(PAYROLL, row.effective_from));
+    assert.equal(after.minWage.net, bgPayrollBreakdown(row.value_eur, law).net);
     assert.equal(after.minWage.cite.issue, row.gazette_issue);
   }
 
@@ -231,6 +238,37 @@ test("each preset is a published figure: the law's on the reader's day, НСИ's
   const bare = { ...PAYROLL, min_wage_gross_eur: undefined, scheduled_changes: [] };
   assert.equal(at(bare, "").minWage, undefined, "a minimum wage no payload carried was offered");
   assert.equal(at(PAYROLL, "", null).average, undefined);
+});
+
+test("an empty box works out НСИ's average and says so, and an amount puts it away", () => {
+  if (!PAYROLL || !SECTORS) return;
+  const at = (pay, sectorSalary = SECTORS) => salaryShown({ payroll: PAYROLL, sectorSalary, pay });
+  const total = SECTORS.sectors.find((x) => x.en_name === "Total");
+
+  // Under either basis: the example is a gross whichever side the box asks for.
+  for (const empty of [gross(null), net(null), gross(0)]) {
+    const { slip, example } = at(empty);
+    assert.equal(example.gross, total.value_eur);
+    assert.equal(example.refPeriod, SECTORS.ref_period);
+    assert.equal(slip.basis, "gross");
+    assert.equal(slip.net, bgPayrollBreakdown(total.value_eur, payrollParams(PAYROLL)).net);
+  }
+  for (const typed of [gross(1500), net(805), gross(total.value_eur)]) {
+    const { slip, example } = at(typed);
+    assert.equal(example, null, "the reader's own pay was labelled an example");
+    assert.deepEqual(slip, salaryPayslip({ payroll: PAYROLL, pay: typed }));
+  }
+  // No published average, no example: the figure left to show would be ours.
+  assert.deepEqual(at(gross(null), null), { slip: null, example: null });
+});
+
+test("a source line names an act once, by the address that opens the act itself", () => {
+  if (!PAYROLL) return;
+  const { set, ceiling, workAccident } = salaryCitations(PAYROLL);
+  assert.deepEqual(actsOf([ceiling, set]), [ceiling]);
+  assert.deepEqual(actsOf([set, workAccident]), [workAccident]);
+  const decree = { ...set, issue: set.issue + 1 };
+  assert.deepEqual(actsOf([decree, set, null]), [decree, set]);
 });
 
 test("the bar's four parts are the payslip's cents and add up to the cost of the job", () => {
@@ -248,6 +286,17 @@ test("the bar's four parts are the payslip's cents and add up to the cost of the
     assert.equal(part.employer, r2(slip.employer.social + slip.employer.accidentLow), label);
     assert.equal(r2(part.net + part.tax + part.employee + part.employer), month.labourCost, label);
     assert.equal(month.labourCost, slip.employer.labourCostLow, `${label}: not ТЗПБ's cheap end`);
+    // In the order the money leaves, which is the order the key says it in.
+    assert.deepEqual(
+      month.parts.map((p) => p.key),
+      ["net", "employee", "tax", "employer"]
+    );
+    assert.equal(month.employerHigh, r2(slip.employer.social + slip.employer.accidentHigh), label);
+    assert.deepEqual(
+      month.netOf100,
+      [slip.employer.netShareLowPct, slip.employer.netShareHighPct].map(Math.round),
+      label
+    );
     // Whole tenths that make a whole bar.
     const tenths = month.parts.reduce((a, p) => a + Math.round(p.sharePct * 10), 0);
     assert.equal(tenths, 1000, `${label}: the shares add up to ${tenths / 10}%`);
@@ -259,7 +308,6 @@ test("the bar's four parts are the payslip's cents and add up to the cost of the
     }
     assert.equal(year.net, r2(slip.net * 12));
     assert.equal(year.gross, r2(slip.gross * 12));
-    assert.equal(year.deductions, r2(slip.totalDeductions * 12));
     assert.equal(r2(year.parts.reduce((a, p) => a + p.amount, 0)), year.labourCost, label);
   }
   assert.equal(salarySplit(null), null);
@@ -342,6 +390,6 @@ test("областите are alphabetical in the reader's language, the activiti
   assert.deepEqual(
     out.sectors.rows.slice(1).map((r) => r.key),
     rest.map((s) => s.en_name),
-    "sorted by wage the activities would be a league table НСИ do not publish"
+    "a tie in the page's own sort keeps НСИ's order"
   );
 });

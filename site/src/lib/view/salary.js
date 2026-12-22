@@ -127,7 +127,11 @@ export function salaryRates({ payroll, today = "" }) {
  * @returns {null | object} null until a positive amount is typed
  */
 export function salaryPayslip({ payroll, today = "", pay }) {
-  const now = payrollInForce(payroll, today);
+  return slipOf(payrollInForce(payroll, today), pay);
+}
+
+/** `salaryPayslip` over a payload already resolved to a day. */
+function slipOf(now, pay) {
   const one = { basis: pay?.basis === "gross" ? "gross" : "net", amounts: [pay?.amounts?.[0]] };
   const slip = payslipPanel({ payroll: now, pay: one })?.earners?.[0];
   if (!slip) return null;
@@ -190,20 +194,24 @@ export function salaryFlip({ payroll, today = "", pay }) {
 }
 
 /**
- * The three figures a tap can put in the box, each a published number with
- * its source: the minimum wage and the insurance ceiling of the law in force on
- * the reader's day, and НСИ's all-activities average gross as printed. None is
- * a starting value (P7): nothing is in the box until the reader taps one.
+ * The two figures a tap can put in the box, each a published number with its
+ * source: the minimum wage of the law in force on the reader's day, and НСИ's
+ * all-activities average gross as printed. Neither is a starting value (P7):
+ * nothing is in the box until the reader taps one. The insurance ceiling is not
+ * a third: it is nobody's pay, and the payslip's own sentence says what it does.
  *
  * Each is read off the payload's own field, so a payload missing one drops that
  * button rather than offering `payrollParams`' offline fallback as the law.
+ *
+ * `net` is what that gross pays on the same day, so the minimum wage's answer
+ * is on its button and nobody has to tap to read it.
  *
  * @param {object} args
  * @param {object|null} args.payroll  data.payroll (payroll.json), unmodified
  * @param {object|null} args.sectorSalary  data.sectorSalary (sector_salary.json)
  * @param {string} [args.today]  `view/freshness.js#sofiaDay`, "" at build
- * @returns {Array<{key:'minWage'|'average'|'ceiling', gross:number, year:number|null,
- *   cite:object|null, refPeriod:string, isPreliminary:boolean, sourceUrl:string,
+ * @returns {Array<{key:'minWage'|'average', gross:number, net:number,
+ *   year:number|null, cite:object|null, refPeriod:string, isPreliminary:boolean, sourceUrl:string,
  *   sourceUrlBg:string}>}
  */
 export function salaryPresets({ payroll, sectorSalary, today = "" }) {
@@ -213,9 +221,17 @@ export function salaryPresets({ payroll, sectorSalary, today = "" }) {
   const total = (Array.isArray(sectorSalary?.sectors) ? sectorSalary.sectors : []).find(
     (s) => s?.en_name === SECTOR_TOTAL_KEY
   );
-  const law = { year, refPeriod: "", isPreliminary: false, sourceUrl: "", sourceUrlBg: "" };
   return [
-    { key: "minWage", gross: Number(now?.min_wage_gross_eur), ...law, cite: cites.minWage },
+    {
+      key: "minWage",
+      gross: Number(now?.min_wage_gross_eur),
+      year,
+      cite: cites.minWage,
+      refPeriod: "",
+      isPreliminary: false,
+      sourceUrl: "",
+      sourceUrlBg: "",
+    },
     {
       key: "average",
       gross: Number(total?.value_eur),
@@ -226,14 +242,61 @@ export function salaryPresets({ payroll, sectorSalary, today = "" }) {
       sourceUrl: String(sectorSalary?.source_url ?? ""),
       sourceUrlBg: String(sectorSalary?.source_url_bg ?? sectorSalary?.source_url ?? ""),
     },
-    { key: "ceiling", gross: Number(now?.max_insurable_income_eur), ...law, cite: cites.ceiling },
-  ].filter((p) => Number.isFinite(p.gross) && p.gross > 0);
+  ]
+    .filter((p) => Number.isFinite(p.gross) && p.gross > 0)
+    .map((p) => ({ ...p, net: slipOf(now, { basis: "gross", amounts: [p.gross] })?.net ?? 0 }));
+}
+
+/**
+ * What the page works out: the reader's pay once there is one, and until then
+ * НСИ's all-activities average, so the tool never opens onto a blank.
+ *
+ * **The box stays empty either way** (P7): `example` carries the published
+ * gross and its period for the label that says whose pay this is, and is null
+ * the moment an amount is typed. With no average in the payload there is no
+ * example, because the one gross left to show would be ours.
+ *
+ * @param {object} args
+ * @param {object|null} args.payroll  data.payroll (payroll.json), unmodified
+ * @param {object|null} args.sectorSalary  data.sectorSalary (sector_salary.json)
+ * @param {string} [args.today]  `view/freshness.js#sofiaDay`, "" at build
+ * @param {{basis:'net'|'gross', amounts:Array<number|null|undefined>}} args.pay
+ * @returns {{slip: ReturnType<typeof salaryPayslip>,
+ *   example: null | ReturnType<typeof salaryPresets>[number]}}
+ */
+export function salaryShown({ payroll, sectorSalary, today = "", pay }) {
+  const own = salaryPayslip({ payroll, today, pay });
+  if (own) return { slip: own, example: null };
+  const average =
+    salaryPresets({ payroll, sectorSalary, today }).find((p) => p.key === "average") ?? null;
+  const slip = average
+    ? salaryPayslip({ payroll, today, pay: { basis: "gross", amounts: [average.gross] } })
+    : null;
+  return { slip, example: slip ? average : null };
+}
+
+/**
+ * The acts behind a set of figures, each named once.
+ *
+ * Two citations of one issue are one act: the set's own points at the gazette's
+ * front page and the ceiling's at the act inside the issue, so the line under a
+ * table takes the address that opens the act.
+ *
+ * @param {Array<object|null>} cites  from `salaryCitations`
+ */
+export function actsOf(cites) {
+  const acts = new Map();
+  for (const c of cites.filter(Boolean)) {
+    const issue = `${c.issue}/${c.date}`;
+    if (!acts.has(issue) || (c.provision && !acts.get(issue).provision)) acts.set(issue, c);
+  }
+  return [...acts.values()];
 }
 
 /**
  * The minimum wage and its net under the law in force on `today`, or null:
- * the line `/salary/` opens with under its buttons, and the salary tile's
- * figure (`view/nav.js`), so a reader who taps the tile finds its digits.
+ * the first of `/salary/`'s buttons, and the salary tile's figure
+ * (`view/nav.js`), so a reader who taps the tile finds its digits.
  *
  * @param {object} args
  * @param {object|null} args.payroll  data.payroll (payroll.json), unmodified
@@ -244,9 +307,7 @@ export function minimumWageNet({ payroll, today = "" }) {
   const min = salaryPresets({ payroll, sectorSalary: null, today }).find(
     (p) => p.key === "minWage"
   );
-  if (!min) return null;
-  const slip = salaryPayslip({ payroll, today, pay: { basis: "gross", amounts: [min.gross] } });
-  return slip?.net > 0 ? { gross: min.gross, net: slip.net } : null;
+  return min?.net > 0 ? { gross: min.gross, net: min.net } : null;
 }
 
 /**
@@ -273,7 +334,7 @@ function tenthsOf(parts) {
 }
 
 /**
- * What the job costs, split four ways, and the three headline figures, for a
+ * What the job costs, split four ways, and the pay it is split from, for a
  * month or for `months` of them.
  *
  * **Drawn at the cheap end of ТЗПБ**, the end the employer's table starts at,
@@ -281,7 +342,8 @@ function tenthsOf(parts) {
  * a bar has one length, and the 0.4–1.1% spread is a fact about the firm, not
  * about this pay. The four parts are cents and sum to the labour cost exactly,
  * because net, tax and the worker's contributions are the payslip's own and
- * the employer's are its own social plus ТЗПБ.
+ * the employer's are its own social plus ТЗПБ. In the order the money leaves:
+ * contributions first, then the tax on what is left, then what comes on top.
  *
  * A year is twelve months of the same payslip, every cent times twelve, so the
  * yearly figures add up as the monthly ones do. It is what a contract at that
@@ -296,8 +358,8 @@ export function salarySplit(slip, months = 1) {
   const e = slip.employer;
   const parts = [
     { key: "net", amount: slip.net },
-    { key: "tax", amount: slip.tax },
     { key: "employee", amount: slip.insurance },
+    { key: "tax", amount: slip.tax },
     { key: "employer", amount: round2(e.social + e.accidentLow) },
   ];
   const shares = tenthsOf(parts.map((p) => p.amount));
@@ -305,10 +367,11 @@ export function salarySplit(slip, months = 1) {
     months,
     net: m(slip.net),
     gross: m(slip.gross),
-    deductions: m(slip.totalDeductions),
-    effectiveRatePct: slip.effectiveRatePct,
+    // Out of every 100 € the employer pays, in whole euro at both ends of ТЗПБ.
+    netOf100: [Math.round(e.netShareLowPct), Math.round(e.netShareHighPct)],
     labourCost: m(e.labourCostLow),
     labourCostHigh: m(e.labourCostHigh),
+    employerHigh: m(round2(e.social + e.accidentHigh)),
     accidentMinPct: e.accidentMinPct,
     accidentMaxPct: e.accidentMaxPct,
     parts: parts.map((p, i) => ({ key: p.key, amount: m(p.amount), sharePct: shares[i] })),
@@ -331,8 +394,8 @@ export function salarySplit(slip, months = 1) {
  *
  * Областите alphabetically in the reader's language, as the calculator's
  * picker lists them, and the activities in НСИ's own order with their
- * all-activities row first, as НСИ print it. Sorted by wage, either table
- * would be a league table, which is a claim neither publisher makes.
+ * all-activities row first, as НСИ print it. The page reorders both by whichever
+ * column the reader asks for (`sort.js`); the order here is what a tie keeps.
  *
  * @param {object} args
  * @param {object|null} args.regionSalary  data.regionSalary (region_salary.json)
