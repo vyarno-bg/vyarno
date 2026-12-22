@@ -135,7 +135,8 @@ group-discovery filter drops something it should not.
 
 ## Gate 5 — coverage
 
-`validate.py::validate_coverage` (+ `validate_reference_month`)
+`validate.py::validate_coverage` (+ `validate_reference_month`,
+`validate_headline_coverage`)
 
 For every division **and every group**, `index_by_year` must contain a value for
 every year from `since_year` (default `INDEX_SINCE_YEAR`) through the most
@@ -167,6 +168,12 @@ deepening it means either failing here or teaching this gate a per-code start,
 which is the assertion it exists to make. `sources/eurostat.py#INDEX_SINCE_YEAR`
 carries that and the editorial floor underneath it.
 
+**`hicp_headline.json` has a floor of its own**, `HEADLINE_SINCE_YEAR`, because
+no basket divides by it. `validate_headline_coverage` demands every year from
+there to the newest completed one of the all-items index and of each `everyday`
+row, and that the rows end on the all-items index's own month. It runs on a
+flash too: that file is written then, and its index half is unchanged.
+
 **When it trips:** Eurostat publishes a partial series; `since_year` is earlier
 than the available data; a code new to BG's basket has a short history; the
 release landed with one code still unfilled for its month.
@@ -183,6 +190,7 @@ Every URL below must return HTTP 200 **and** carry a real Eurostat ND-cube
 rather than an error payload:
 
 - both extracts for the all-items headline, which `hicp_headline.json` cites,
+  and the index extract of each `everyday` row beside it,
 - both extracts for each of the 13 divisions (`api_url`, the RCH_A rate, and
   `api_url_index`, the I15 monthly index),
 - both extracts for one sampled group per division, and
@@ -453,6 +461,11 @@ month both carry and the headline is not a flash. They are one cell of one cube
 read by two arms, so any difference is a filter one of them got wrong. The arm
 reads both files off disk and says PARTIAL when one is absent;
 `test_published_contracts.py` asks the same question of the committed files.
+
+`validate_pay_history` holds the one block that is Bulgaria alone: each span
+carries every year the connector asks for, and no year is under the one before
+it or more than 35% over. The steepest true step, 24,9% into 2008, is also where
+one cube hands over to the other, which is where a wrong slice would sit.
 
 **What to do when it trips:** the error names the block and the period. A
 member missing that was not before is Eurostat's to explain, usually a late
@@ -797,7 +810,7 @@ admits every cell in the workbook.
 | `salary-dist` | No published-JSON gate. The arm fetches, transforms and writes | **The P1 floor is not here.** It applies after the ladder is re-levelled to today's София average, which happens in the reader's browser (`mirror.js#composeLadder`, minimum wage out of `payroll.json`) — flooring an unlevelled rung would floor a number that is not a wage |
 | `payroll` | the six payroll gates (above) over the assembled payload and the benefits gate over the second, plus `sources/dv.py`'s five refusals on the fetched appendix and its refusal of a decree that does not print the words a scheduled row quotes. `payroll.py` still raises on an entry setting both or neither currency side, and on half a ДВ citation or one dated after the entry is in force | One network call per act: ЗБДОО's ТЗПБ appendix for the set in force, the same for `next` when there is one, each decree a scheduled row cites, and the ЗБДОО passage the benefit amounts are in. None is best-effort: no `work_accident` block, no publish. `test_payroll.py` reads `mirror.js` and rebuilds the shipped payload from a committed ДВ fixture |
 | `unemployment` | gate 9 (above) and no curve skipping a month, over the assembled payload, plus the transform's own refusal on a shape mismatch | The three pinned dimensions have no fallback: each neighbour is a different statistic |
-| `eu-compare` | gate 10 (above) over the six blocks, then Bulgaria's inflation and unemployment against the two payloads on disk, then gate 6 over the six published `api_url`s unless `--skip-link-check` | The connector refuses a relabelled code and a period without Bulgaria and the EU before anything is built |
+| `eu-compare` | gate 10 (above) over the six blocks and the pay history, then Bulgaria's inflation and unemployment against the two payloads on disk, then gate 6 over the eight published `api_url`s unless `--skip-link-check` | The connector refuses a relabelled code and a period without Bulgaria and the EU before anything is built |
 | `nsi-housing` | every published figure is a cell НСИ published, and the national price index change reconciles with Eurostat's at the newest shared quarter | The reconciliation reads `house_market.json` off disk and says so when it is absent rather than passing quietly |
 | `house-market` | the two blocks above: the derivation reproduces, the purchase codes are not swapped, the average is inside €10k–€500k, both indices average 100 across the base year they name, the EU comparison carries every member on that base with Bulgaria's row its own, permits and construction cost agree with their own rates, annual count and base and are no more than a year old, every member's price-to-income ratio averages 100 over its own years with Bulgaria's fixed-base index the same series, Bulgaria's overcrowding and parental-household shares lie between their two halves with every member present, every област's age groups add to its population and the 28 to Bulgaria's, every published flag is one of Eurostat's own letters at a quarter the series carries, and the tenure and census identities hold. Gate 6 over every published `api_url` unless `--skip-link-check` | One arm, two payloads — the stems both start `house_market` because a refresh matches them against the `--source` name, and a payload no arm owns publishes nothing while the run reports success |
 
@@ -808,8 +821,8 @@ admits every cell in the workbook.
   got 557 weight rows · vintage 2026 · 46 groups in BG's basket
 → fetching annual rates (prc_hicp_minr RCH_A, last 12 months)...
   got 5028 rows
-→ fetching monthly index (prc_hicp_minr I15, since 2003)...
-  got 107116 rows
+→ fetching monthly index (prc_hicp_minr I15, since 2000)...
+  got 115500 rows
   weights sum (CP01..CP13): 99.9990% (expected 100.0)
 → gate: classification agreement (59 codes × prc_hicp_iw vs prc_hicp_minr)...
 → gate: item names and labels (374 codes at every depth + 7 aggregates × the regulation's annex, prc_hicp_iw vs prc_hicp_minr)...
@@ -818,17 +831,18 @@ admits every cell in the workbook.
 → gate: group consistency (each division's groups sum to it)...
 → gate: flash marker (is_flash agrees with the two published months)...
 → gate: coverage (every division AND group at 2026-11, every completed year 2003→2025; partial 2026 excluded)...
+→ gate: headline coverage (the all-items index and 2 rows beside it, every year 2000→2025, one newest month)...
 → gate: item coverage (every code the basket weights, each December the cube holds and no other, a rate wherever a year of index exists)...
 → gate: item months (every row at 2026-11, no hole inside a window)...
 → gate: item weights (each level sums to the one above it, each aggregate pair to the basket)...
 → gate: item chain (every complete family rebuilds its parent since 2025-12, within what rounding explains)...
 → gate: every figure at its publisher's precision...
-→ gate: link status (93 URLs — the headline's pair, both extracts per division plus a sampled group, per division its deepest item, each aggregate and the total, body inspection)...
+→ gate: link status (95 URLs — the headline's own, both extracts per division plus a sampled group, per division its deepest item, each aggregate and the total, body inspection)...
 → publishing to ../data/published/
 OK: wrote hicp_categories.json (13 divisions + 46 groups, 2026 weights) + hicp_items.json (374 items) + hicp_headline.json (headline 6.0% / 2026-11)
 ```
 
-**Thirteen gate lines is the pass condition.** A run that publishes with fewer has
+**Fourteen gate lines is the pass condition.** A run that publishes with fewer has
 skipped one — usually `--skip-link-check`.
 
 ## A good HICP flash run
@@ -840,8 +854,9 @@ skipped one — usually `--skip-link-check`.
 → gates: chain reconciliation, basket sum, group consistency SKIPPED — no index and no divisions at the flash month to feed them
 → gate: flash marker (is_flash agrees with the two published months)...
 → gate: coverage (every division AND group, every completed year 2003→2025; partial 2026 excluded)...
+→ gate: headline coverage (the all-items index and 2 rows beside it, every year 2000→2025, one newest month)...
 → gate: every figure at its publisher's precision...
-→ gate: link status (54 URLs — the headline's pair, both extracts per division plus a sampled group, body inspection)...
+→ gate: link status (56 URLs — the headline's own, both extracts per division plus a sampled group, body inspection)...
 → publishing to ../data/published/
   hicp_categories.json left untouched — the flash has no divisions
   hicp_items.json left untouched — the flash has no items

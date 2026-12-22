@@ -199,6 +199,58 @@ def test_refresh_hicp_publishes_the_headline_from_cp00_at_its_own_month(tmp_path
 
 
 @respx.mock
+def test_refresh_hicp_carries_the_headline_index_back_to_2000(tmp_path: Path, cubes):
+    """`/inflacia/` offers every year from 2000; the basket's rows still start at 2003.
+
+    The values are the cube's own, typed out here: December 2005 is what the
+    page divides by for its opening example, for the whole basket and for bread.
+    """
+    _mock(cubes)
+
+    result = _run(tmp_path, "--skip-link-check")
+
+    assert result.exit_code == 0, result.output
+    headline = json.loads((tmp_path / "hicp_headline.json").read_text(encoding="utf-8"))
+    years = [str(y) for y in range(2000, 2026)]
+    assert list(headline["index_by_year"]) == years
+    assert (headline["index_by_year"]["2000"], headline["index_by_year"]["2005"]) == (57.03, 73.2)
+    assert headline["api_url_index"].endswith("coicop18=TOTAL&unit=I15&sinceTimePeriod=2000-01")
+    bread, fuel = headline["everyday"]
+    assert (bread["cp_code"], fuel["cp_code"]) == ("CP0111", "CP0722")
+    assert (bread["index_by_year"]["2005"], fuel["index_by_year"]["2005"]) == (57.52, 83.7)
+    for row in (bread, fuel):
+        assert list(row["index_by_year"]) == years
+        assert row["latest_index"]["time"] == headline["latest_index"]["time"]
+
+    categories = json.loads((tmp_path / "hicp_categories.json").read_text(encoding="utf-8"))
+    assert {min(c["index_by_year"]) for c in categories["categories"]} == {"2003"}
+
+
+@pytest.mark.parametrize(
+    ("code", "month", "said"),
+    [
+        ("TOTAL", "2001-12", "CP00 carries 2000..2025, missing [2001]"),
+        ("CP0722", "2011-12", "CP0722 carries 2000..2025, missing [2011]"),
+        ("CP0111", "2026-06", "CP0111 ends at 2026-05 and the all-items index at 2026-06"),
+    ],
+)
+@respx.mock
+def test_a_year_or_a_month_missing_beside_the_headline_stops_the_release(
+    tmp_path: Path, cubes, code: str, month: str, said: str
+):
+    """A hole is a year a reader picks and gets nothing for; a row a month behind
+    is a second «now» in one table. No other gate reads any of the three."""
+    _drop_month(cubes["i15"], code, month)
+    _mock(cubes)
+
+    result = _run(tmp_path, "--skip-link-check")
+
+    assert result.exit_code == 3, result.output
+    assert said in result.output
+    assert not (tmp_path / "hicp_headline.json").exists()
+
+
+@respx.mock
 def test_refresh_hicp_publishes_every_item_the_basket_weights(tmp_path: Path, cubes):
     """The item list rides the same three cubes, so it is at the headline's month.
 
@@ -315,6 +367,7 @@ def test_refresh_publishes_a_flash_headline_and_leaves_the_categories_alone(tmp_
     # under prose that tells the reader the official index failed to load.
     assert headline["latest_index"] == {"time": "2026-06", "value": pytest.approx(148.86)}
     assert headline["index_by_year"]["2020"] == pytest.approx(106.43)
+    assert {row["latest_index"]["time"] for row in headline["everyday"]} == {"2026-06"}
     assert "FLASH" in headline["notes"], "the payload does not say the two months differ on purpose"
     # The field the site reads. The note above is prose for whoever opens the
     # JSON; this is what puts «експресна оценка» on the banner, and a run that

@@ -14,7 +14,8 @@ Seven gates guard the HICP publish:
 4. **Group consistency** — each division's groups must sum to the division's
    own weight.
 5. **Coverage** — every category has an index value for every required year,
-   and on a full release its rate and its index at the payload's month.
+   and on a full release its rate and its index at the payload's month. The
+   headline's own index and the series beside it cover a longer window.
 6. **Link status** — every published URL returns 200 AND its body looks like
    an actual Eurostat response (NOT just the status code — Eurostat returns
    200 with an error payload on rate-limit / invalid params, and a naive
@@ -56,6 +57,7 @@ from vyarno_pipeline.sources.eurostat import (
     EU_MEMBER_STATES,
     HOUSE_EU_AGGREGATES,
     HOUSE_EU_NOT_PUBLISHED,
+    PAY_HISTORY,
     PRICE_TO_INCOME_BASE_YEAR,
 )
 
@@ -408,6 +410,37 @@ def validate_coverage(
                     f"coverage: {g.cp_code} (group of {c.cp_code}) missing years "
                     f"{missing} (required: {years})"
                 )
+
+
+def validate_headline_coverage(
+    total_by_year: dict[int, float],
+    total_latest: dict,
+    everyday: list[dict],
+    years: list[int],
+) -> None:
+    """Every offered year is there, for the whole basket and for each row beside it.
+
+    `/inflacia/` offers every year between the first and the newest, so a hole
+    is a year a reader picks and gets nothing for. The rows also end on the
+    all-items index's own month: bread at October beside everything at November
+    is two different «now»s in one table.
+    """
+    series = {"CP00": (total_by_year, total_latest)}
+    for row in everyday:
+        by_year = {int(y): v for y, v in row["index_by_year"].items()}
+        series[row["cp_code"]] = (by_year, row["latest_index"])
+    for code, (by_year, latest) in series.items():
+        if sorted(by_year) != years:
+            missing = [y for y in years if y not in by_year]
+            raise ValidationError(
+                f"headline coverage: {code} carries {min(by_year, default=None)}.."
+                f"{max(by_year, default=None)}, missing {missing} of {years[0]}..{years[-1]}"
+            )
+        if latest["time"] != total_latest["time"]:
+            raise ValidationError(
+                f"headline coverage: {code} ends at {latest['time']} and the all-items "
+                f"index at {total_latest['time']}"
+            )
 
 
 def validate_reference_month(categories: list, ref_period: str) -> None:
@@ -2115,6 +2148,34 @@ def validate_eu_compare(payload: dict) -> None:
             )
     if payload.get("ref_period") != payload[EU_COMPARE[0].key]["ref_period"]:
         raise ValidationError("eu compare: the envelope is not dated by its newest block")
+
+
+# How much a year's average pay may add to the year before. The steepest true
+# step is 2007 to 2008, 24.9%, and it is also where one cube hands over to the
+# other: a neighbouring slice there (lev for euro, a family for one person) is
+# the way this block goes wrong, and it lands far outside.
+PAY_STEP_MAX = 0.35
+
+
+def validate_pay_history(payload: dict) -> None:
+    """Every year from the first to the last, each above the one before it."""
+    spans = (payload.get("pay_history") or {}).get("spans") or []
+    by_year: dict[int, float] = {}
+    for span, asked in zip(spans, PAY_HISTORY, strict=True):
+        years = [int(y) for y in span["by_year"]]
+        if years != list(range(asked.since, asked.until + 1)):
+            raise ValidationError(
+                f"pay history: {asked.dataset} carries {years}, not every year "
+                f"{asked.since}..{asked.until}"
+            )
+        by_year |= {int(y): v for y, v in span["by_year"].items()}
+    for (before, low), (year, high) in itertools.pairwise(sorted(by_year.items())):
+        if not 0 <= high / low - 1 <= PAY_STEP_MAX:
+            raise ValidationError(
+                f"pay history: {low} euro a year in {before} and {high} in {year}. Average "
+                f"pay has never fallen here or risen by more than {PAY_STEP_MAX:.0%}, so "
+                f"one of the two is another slice of its cube."
+            )
 
 
 def validate_eu_compare_against_site(

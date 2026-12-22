@@ -1,9 +1,9 @@
 {
-  "schema_version": "1.1",
-  "as_of": "2026-12-20",
+  "schema_version": "1.2",
+  "as_of": "2026-12-22",
   "source": "eurostat",
   "source_url": "https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_minr/default/table?lang=en",
-  "notes": "Headline all-items HICP for BG (ECOICOP ver.2, TOTAL, annual rate of change). index_by_year and latest_index carry Eurostat's published index values unmodified, at the unit named in each row's api_url_index — open it and the same digits come back. What is ours is the SELECTION: index_by_year takes the December reading of each year out of the monthly series (a year without a December is omitted) and starts at 2003, and latest_index is the most recent month published. The annual rate of change is Eurostat's own figure, unmodified.",
+  "notes": "Headline all-items HICP for BG (ECOICOP ver.2, TOTAL, annual rate of change). index_by_year and latest_index carry Eurostat's published index values unmodified, at the unit named in each row's api_url_index — open it and the same digits come back. What is ours is the SELECTION: index_by_year takes the December reading of each year out of the monthly series (a year without a December is omitted) and starts at 2000, and latest_index is the most recent month published. The annual rate of change is Eurostat's own figure, unmodified. everyday carries the same readings of the same cube for a few codes of the basket; they are indices and state no price.",
   "dataset": "prc_hicp_minr",
   "api_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?geo=BG&coicop18=TOTAL&unit=RCH_A&lastTimePeriod=12",
   "headline_rate_pct": 6.0,
@@ -12,6 +12,9 @@
   "index_base_year": 2015,
   "unit": "index_2015=100",
   "index_by_year": {
+    "2000": 57.03,
+    "2001": 59.78,
+    "2002": 62.06,
     "2003": 65.56,
     "2004": 68.16,
     "2005": 73.2,
@@ -40,5 +43,81 @@
     "time": "2026-11",
     "value": 152.25
   },
-  "api_url_index": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?geo=BG&coicop18=TOTAL&unit=I15&sinceTimePeriod=2003-01"
+  "api_url_index": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?geo=BG&coicop18=TOTAL&unit=I15&sinceTimePeriod=2000-01",
+  "everyday": [
+    {
+      "cp_code": "CP0111",
+      "eurostat_label": "Cereals and cereal products (ND)",
+      "index_by_year": {
+        "2000": 49.89,
+        "2001": 49.85,
+        "2002": 49.77,
+        "2003": 62.21,
+        "2004": 55.75,
+        "2005": 57.52,
+        "2006": 64.5,
+        "2007": 88.55,
+        "2008": 93.54,
+        "2009": 88.52,
+        "2010": 92.92,
+        "2011": 98.9,
+        "2012": 101.99,
+        "2013": 99.5,
+        "2014": 99.87,
+        "2015": 99.98,
+        "2016": 99.71,
+        "2017": 102.18,
+        "2018": 114.63,
+        "2019": 118.36,
+        "2020": 124.36,
+        "2021": 144.14,
+        "2022": 171.11,
+        "2023": 181.42,
+        "2024": 183.6,
+        "2025": 203.83
+      },
+      "latest_index": {
+        "time": "2026-11",
+        "value": 206.36
+      },
+      "api_url_index": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?geo=BG&coicop18=CP0111&unit=I15&sinceTimePeriod=2000-01"
+    },
+    {
+      "cp_code": "CP0722",
+      "eurostat_label": "Fuels and lubricants for personal transport equipment (ND)",
+      "index_by_year": {
+        "2000": 61.97,
+        "2001": 61.68,
+        "2002": 67.93,
+        "2003": 64.94,
+        "2004": 67.46,
+        "2005": 83.7,
+        "2006": 81.93,
+        "2007": 96.49,
+        "2008": 84.26,
+        "2009": 91.11,
+        "2010": 109.58,
+        "2011": 113.96,
+        "2012": 120.77,
+        "2013": 124.11,
+        "2014": 105.9,
+        "2015": 93.67,
+        "2016": 93.29,
+        "2017": 99.51,
+        "2018": 99.1,
+        "2019": 104.52,
+        "2020": 86.44,
+        "2021": 119.48,
+        "2022": 124.21,
+        "2023": 128.64,
+        "2024": 122.06,
+        "2025": 117.41
+      },
+      "latest_index": {
+        "time": "2026-11",
+        "value": 157.44
+      },
+      "api_url_index": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?geo=BG&coicop18=CP0722&unit=I15&sinceTimePeriod=2000-01"
+    }
+  ]
 }

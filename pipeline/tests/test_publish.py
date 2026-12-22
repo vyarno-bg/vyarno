@@ -223,7 +223,7 @@ def test_write_hicp_headline_writes_simple_envelope(tmp_path: Path):
     )
     assert out == tmp_path / HICP_HEADLINE_FILE
     payload = json.loads(out.read_text(encoding="utf-8"))
-    assert payload["schema_version"] == "1.1"
+    assert payload["schema_version"] == "1.2"
     assert payload["headline_rate_pct"] == 5.2
     assert payload["ref_period"] == "2026-12"
     assert "api_url_index" not in payload, "no index here for that link to vouch for"

@@ -69,7 +69,7 @@ def eurostat(dataset: str, since: str | None = None, /, **dims: Any) -> Table:
 
 _HICP = {"freq": "M", "geo": "BG", "coicop18": None}
 HICP_RATE = eurostat("prc_hicp_minr", "2025-01", unit="RCH_A", **_HICP)
-HICP_INDEX = eurostat("prc_hicp_minr", "2003-12", unit="I15", **_HICP)
+HICP_INDEX = eurostat("prc_hicp_minr", "2000-12", unit="I15", **_HICP)
 HICP_WEIGHT = eurostat("prc_hicp_iw", "2025", freq="A", geo="BG", coicop18=None, statinfo=("IW",))
 JOBLESS = eurostat("une_rt_m", freq="M", geo="BG", s_adj="SA", age="TOTAL", sex="T", unit="PC_ACT")
 _KINDS = {"total": "TOTAL", "new": "DW_NEW", "existing": "DW_EXST"}
@@ -221,6 +221,30 @@ ACROSS_EU = {
     ),
 }
 
+# Bulgaria's average gross pay before НСИ's own series starts, one cube to 2007
+# and the average worker of the tax model after it.
+PAY_THROUGH = {
+    "earn_gr_nace": eurostat(
+        "earn_gr_nace",
+        "2000",
+        freq="A",
+        geo="BG",
+        currency="EUR",
+        worktime="TOT_FTE",
+        sex="T",
+        nace_r1="C-O",
+    ),
+    "earn_nt_net": eurostat(
+        "earn_nt_net",
+        "2008",
+        freq="A",
+        geo="BG",
+        currency="EUR",
+        estruct="GRS",
+        ecase="P1_NCH_AW100",
+    ),
+}
+
 # The ЕЦБ, one table per flow, each figure named by its whole series key. In
 # MIR's: A2C home loans, A2B consumer, A2Z1 overdraft, A2Z3 card, A2A company
 # term loans, A20 every loan, A22 home loans on the books, L21/L22 current and
@@ -356,6 +380,12 @@ def hicp_headline(p: dict[str, Any], book: Book) -> None:
     # A flash carries the rate alone.
     if p.get("index_by_year"):
         _index_by_year(book, "", p, "TOTAL")
+    for row in p["everyday"]:
+        path, code = f"everyday.{row['cp_code']}", row["cp_code"]
+        book.names.append(
+            (f"{path}.eurostat_label", row["eurostat_label"], HICP_INDEX, "coicop18", code)
+        )
+        _index_by_year(book, f"{path}.", row, code)
 
 
 def hicp_categories(p: dict[str, Any], book: Book) -> None:
@@ -624,6 +654,13 @@ def eu_compare(p: dict[str, Any], book: Book) -> None:
         # A member we print as having no figure must have none: a null is a claim.
         for geo in block["missing"]:
             book.hold(f"{name}.missing.{geo}", None, table.at(period, geo=geo, **codes))
+    for i, span in enumerate(p["pay_history"]["spans"]):
+        for year, value in span["by_year"].items():
+            book.hold(
+                f"pay_history.spans.{i}.by_year.{year}",
+                value,
+                PAY_THROUGH[span["dataset"]].at(year),
+            )
 
 
 def _splice(book: Book, path: str, block: dict[str, Any], digits: int) -> None:

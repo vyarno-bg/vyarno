@@ -176,9 +176,12 @@ from vyarno_pipeline.sources.ecb import (
 from vyarno_pipeline.sources.eurostat import (
     CP_DIVISIONS,
     EU_COMPARE,
+    EVERYDAY_CODES,
+    HEADLINE_SINCE_YEAR,
     INDEX_SINCE_YEAR,
     IW_DATASET,
     MINR_DATASET,
+    PAY_HISTORY,
     EuHousePrices,
     fetch_construction_bg,
     fetch_eu_compare,
@@ -194,6 +197,7 @@ from vyarno_pipeline.sources.eurostat import (
     fetch_house_sales_value_bg,
     fetch_housing_conditions_eu,
     fetch_housing_structure_bg,
+    fetch_pay_history_bg,
     fetch_population_by_region_bg,
     fetch_price_to_income_eu,
     fetch_ses_earnings_bg,
@@ -222,8 +226,8 @@ from vyarno_pipeline.sources.nsi import (
 )
 from vyarno_pipeline.transform import (
     COICOP_META,
-    MissingSeriesError,
     build_eu_compare_payload,
+    build_everyday,
     build_house_market_payload,
     build_house_market_structure_payload,
     build_nsi_housing_payload,
@@ -248,6 +252,7 @@ from vyarno_pipeline.validate import (
     validate_eu_compare,
     validate_eu_compare_against_site,
     validate_group_consistency,
+    validate_headline_coverage,
     validate_headline_flash,
     validate_house_market,
     validate_house_market_structure,
@@ -256,6 +261,7 @@ from vyarno_pipeline.validate import (
     validate_meta_labels_cover,
     validate_no_float_noise,
     validate_nsi_housing,
+    validate_pay_history,
     validate_payroll,
     validate_reconciliation,
     validate_reference_month,
@@ -663,7 +669,8 @@ def _spliced(bgn_key: str, eur_key: str) -> str:
         "'eu-compare' reads six Eurostat cubes for every EU member and the EU "
         "aggregate at one period each — inflation, price level, net earnings, "
         "minimum wage, unemployment, GDP per head — and checks Bulgaria's "
-        "inflation and unemployment against the two payloads already on disk."
+        "inflation and unemployment against the two payloads already on disk. "
+        "Two more give Bulgaria's average gross pay for the years before 2020."
     ),
 )
 @click.option(
@@ -678,7 +685,7 @@ def _spliced(bgn_key: str, eur_key: str) -> str:
     default=INDEX_SINCE_YEAR,
     type=int,
     show_default=True,
-    help="Earliest year for index history",
+    help="Earliest year of index for the divisions and their groups",
 )
 @click.option(
     "--skip-link-check", is_flag=True, help="Skip per-CP URL body validation. CI/sandbox only."
@@ -841,8 +848,11 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
         rate_cube = fetch_hicp_rates_bg(geo=geo, last_periods=12, codes=["CP00", *codes])
         click.echo(f"  got {len(rate_cube.rows)} rows")
 
-        click.echo(f"→ fetching monthly index ({MINR_DATASET} I15, since {since_year})...")
-        index_cube = fetch_hicp_index_bg(geo=geo, since_year=since_year, codes=["CP00", *codes])
+        index_since = min(since_year, HEADLINE_SINCE_YEAR)
+        click.echo(f"→ fetching monthly index ({MINR_DATASET} I15, since {index_since})...")
+        index_cube = fetch_hicp_index_bg(
+            geo=geo, since_year=index_since, codes=["CP00", *codes, *EVERYDAY_CODES]
+        )
         click.echo(f"  got {len(index_cube.rows)} rows")
     except httpx.HTTPError as e:
         click.echo(f"ERROR: network failure: {e}", err=True)
@@ -986,8 +996,9 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
         click.echo("ERROR: CP00 (TOTAL) index missing from index response", err=True)
         sys.exit(2)
     try:
-        total_by_year, total_latest, _ = index_fields(cp00_index_rows, "CP00")
-    except MissingSeriesError as e:
+        total_by_year, total_latest, _ = index_fields(cp00_index_rows, "CP00", HEADLINE_SINCE_YEAR)
+        everyday = build_everyday(index_cube)
+    except ValueError as e:
         click.echo(f"ERROR: transform failed on the all-items index: {e}", err=True)
         sys.exit(2)
 
@@ -1087,6 +1098,16 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
             f"{since_year}→{completed_years[-1]}; partial {completed_years[-1] + 1} excluded)..."
         )
         validate_coverage(list(cats.values()), years=completed_years)
+        click.echo(
+            f"→ gate: headline coverage (the all-items index and {len(everyday)} rows beside "
+            f"it, every year {HEADLINE_SINCE_YEAR}→{completed_years[-1]}, one newest month)..."
+        )
+        validate_headline_coverage(
+            total_by_year,
+            total_latest,
+            everyday,
+            years=_completed_years(HEADLINE_SINCE_YEAR, as_of, total_by_year),
+        )
         if not is_flash:
             validate_reference_month(list(cats.values()), headline_period)
         if items is not None:
@@ -1126,7 +1147,7 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
             # built by the same two functions as the divisions', so a shape
             # change breaks them together, and a per-code failure would already
             # have tripped the classification gate.
-            urls: list[str] = list(headline_api_urls())
+            urls: list[str] = [*headline_api_urls(), *(row["api_url_index"] for row in everyday)]
             for c in cats.values():
                 urls += [str(c.api_url), str(c.api_url_index)]
                 if c.groups:
@@ -1144,7 +1165,7 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
                 for row in [items["total"], *items["aggregates"]]:
                     urls += [row["api_url"], row["api_url_index"]]
             click.echo(
-                f"→ gate: link status ({len(urls)} URLs — the headline's pair, both "
+                f"→ gate: link status ({len(urls)} URLs — the headline's own, both "
                 f"extracts per division plus a sampled group"
                 + (", per division its deepest item, each aggregate and the total" if items else "")
                 + ", body inspection)..."
@@ -1199,6 +1220,7 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
         target_dir=out,
         index_by_year=total_by_year,
         latest_index=total_latest,
+        everyday=everyday,
         flash=is_flash,
     )
 
@@ -3023,6 +3045,10 @@ def _refresh_eu_compare(out: Path, skip_link_check: bool, as_of: date) -> None:
             fetches[indicator.key] = fetch_eu_compare(indicator)
             rows = fetches[indicator.key].rows
             click.echo(f"  got {len(rows)} cells at {rows[0]['time']}")
+        history = []
+        for span in PAY_HISTORY:
+            click.echo(f"→ fetching average pay {span.since}-{span.until} ({span.dataset})...")
+            history.append(fetch_pay_history_bg(span))
     except httpx.HTTPError as e:
         click.echo(f"ERROR: network failure: {e}", err=True)
         sys.exit(4)
@@ -3031,7 +3057,7 @@ def _refresh_eu_compare(out: Path, skip_link_check: bool, as_of: date) -> None:
         sys.exit(2)
 
     try:
-        payload = build_eu_compare_payload(fetches, as_of)
+        payload = build_eu_compare_payload(fetches, history, as_of)
     except ValueError as e:
         click.echo(f"ERROR: transform failed: {e}", err=True)
         sys.exit(2)
@@ -3040,6 +3066,8 @@ def _refresh_eu_compare(out: Path, skip_link_check: bool, as_of: date) -> None:
         validate_eu_compare(payload)
         click.echo("  gate: every block current, in its unit, Bulgaria and the EU in it")
         click.echo("  gate: every member without a figure is named, none ranked as zero")
+        validate_pay_history(payload)
+        click.echo("  gate: average pay carries every year, and no step two slices would make")
         on_disk = {
             name: json.loads((out / name).read_text("utf-8"))
             for name in (HICP_HEADLINE_FILE, UNEMPLOYMENT_FILE)
@@ -3057,11 +3085,10 @@ def _refresh_eu_compare(out: Path, skip_link_check: bool, as_of: date) -> None:
                 err=True,
             )
         if not skip_link_check:
-            validate_link_status(
-                [payload[indicator.key]["api_url"] for indicator in EU_COMPARE],
-                _is_real_estat_cube,
-            )
-            click.echo(f"  gate: all {len(EU_COMPARE)} published api_urls return a real cube")
+            urls = [payload[indicator.key]["api_url"] for indicator in EU_COMPARE]
+            urls += [span["api_url"] for span in payload["pay_history"]["spans"]]
+            validate_link_status(urls, _is_real_estat_cube)
+            click.echo(f"  gate: all {len(urls)} published api_urls return a real cube")
     except ValidationError as e:
         click.echo(f"ERROR: validation failed: {e}", err=True)
         sys.exit(3)

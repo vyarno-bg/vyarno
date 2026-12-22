@@ -58,6 +58,8 @@ from vyarno_pipeline.sources.eurostat import (
     EU_COMPARE,
     EU_COMPARE_AGGREGATE,
     EU_MEMBER_STATES,
+    EVERYDAY_CODES,
+    HEADLINE_SINCE_YEAR,
     HOUSE_EU_NOT_PUBLISHED,
     HOUSE_PRICE_INDEX_BASE_YEAR,
     HOUSE_PRICE_INDEX_UNIT,
@@ -70,6 +72,7 @@ from vyarno_pipeline.sources.eurostat import (
     IW_DATASET,
     MINR_DATASET,
     OVERCROWDING_SLICES,
+    PAY_HISTORY,
     POPULATION_AGES,
     PRICE_TO_INCOME_BASE_YEAR,
     PRICE_TO_INCOME_INDEX_UNIT,
@@ -187,8 +190,10 @@ COICOP_META: dict[str, tuple[str, str]] = {
 # fmt: on
 
 
-def index_years_from_floor(index_by_year: dict[int, float]) -> dict[int, float]:
-    """Keep `INDEX_SINCE_YEAR` onwards. Values pass through at whatever base
+def index_years_from_floor(
+    index_by_year: dict[int, float], since_year: int = INDEX_SINCE_YEAR
+) -> dict[int, float]:
+    """Keep `since_year` onwards. Values pass through at whatever base
     they arrive on.
 
     This selects years; it scales nothing. Every figure the site builds out of
@@ -204,18 +209,20 @@ def index_years_from_floor(index_by_year: dict[int, float]) -> dict[int, float]:
     Two years must be present and each has its own consumer, so each fails by
     name rather than through a short map somebody has to notice:
 
-    - **`INDEX_SINCE_YEAR`** is the oldest anchor the selector offers.
+    - **`since_year`** is the oldest year the page reading the series offers:
+      `INDEX_SINCE_YEAR` for a code of the basket, `HEADLINE_SINCE_YEAR` for the
+      all-items index and the series beside it.
     - **2020** is what the savings card divides by
       (`allItemsCumulativeSince2020`), in fixed copy that names the year. Gate 5
       covers it for the divisions and their groups; the all-items headline is
       not in that gate's input, and it is the payload that card reads.
 
-    Earlier years are dropped because the anchor selector cannot reach them.
+    Earlier years are dropped because no page can ask for them.
     """
-    for year, who in ((INDEX_SINCE_YEAR, "the oldest anchor"), (2020, "the savings card")):
+    for year, who in ((since_year, "the oldest year offered"), (2020, "the savings card")):
         if year not in index_by_year:
             raise ValueError(f"{year} not in index_by_year — {who} has no base")
-    return {y: v for y, v in index_by_year.items() if y >= INDEX_SINCE_YEAR}
+    return {y: v for y, v in index_by_year.items() if y >= since_year}
 
 
 def rows_to_yearly_index(rows: list[dict]) -> dict[int, float]:
@@ -293,7 +300,7 @@ def index_api_url(cp: str, geo: str = "BG", since_year: int = INDEX_SINCE_YEAR) 
 def headline_api_urls(geo: str = "BG") -> tuple[str, str]:
     """The all-items rate and index extracts `hicp_headline.json` cites.
     Upstream's code is `TOTAL`; `CP00` is our alias and Eurostat do not know it."""
-    return api_url_rate("TOTAL", geo), index_api_url("TOTAL", geo)
+    return api_url_rate("TOTAL", geo), index_api_url("TOTAL", geo, HEADLINE_SINCE_YEAR)
 
 
 class MissingSeriesError(ValueError):
@@ -308,8 +315,9 @@ class MissingSeriesError(ValueError):
 def index_fields(
     rows: list[dict],
     cp: str,
+    since_year: int = INDEX_SINCE_YEAR,
 ) -> tuple[dict[int, float], dict[str, float | str], float]:
-    """(index_by_year from `INDEX_SINCE_YEAR`, latest_index, the latest year-end value).
+    """(index_by_year from `since_year`, latest_index, the latest year-end value).
 
     Both index fields are Eurostat's own values off one cube at one unit, so
     they share a base by construction rather than by an arithmetic step
@@ -323,13 +331,37 @@ def index_fields(
     """
     if not rows:
         raise MissingSeriesError(f"{cp}: no index rows")
-    yearly = index_years_from_floor(rows_to_yearly_index(rows))
+    yearly = index_years_from_floor(rows_to_yearly_index(rows), since_year)
     if not yearly:
         raise MissingSeriesError(f"{cp}: no year-end index reading")
     latest = latest_monthly_index(rows)
     if latest is None:
         raise MissingSeriesError(f"{cp}: no monthly index reading")
     return yearly, latest, yearly[max(yearly)]
+
+
+def build_everyday(index_cube: HicpCube) -> list[dict]:
+    """The index of each `EVERYDAY_CODES` series, beside the all-items one.
+
+    Out of the same cube and the same `index_fields`, so a page setting bread
+    beside the whole basket divides two readings of one month by two of one
+    December. An index and never a price: Eurostat publish no lev or euro
+    amount for a code, so what a loaf cost is not a figure anybody holds here.
+    """
+    out = []
+    for code in EVERYDAY_CODES:
+        rows = [r for r in index_cube.rows if r["coicop"] == code]
+        yearly, latest, _ = index_fields(rows, code, HEADLINE_SINCE_YEAR)
+        out.append(
+            {
+                "cp_code": code,
+                "eurostat_label": index_cube.labels[code],
+                "index_by_year": {str(y): v for y, v in sorted(yearly.items())},
+                "latest_index": latest,
+                "api_url_index": index_api_url(code, since_year=HEADLINE_SINCE_YEAR),
+            }
+        )
+    return out
 
 
 def rows_to_category_observations(
@@ -1849,18 +1881,49 @@ def _eu_compare_block(indicator: EuIndicator, fetch: CubeFetch) -> dict:
     return block
 
 
-def build_eu_compare_payload(fetches: dict[str, CubeFetch], as_of: date) -> dict:
+def _pay_history_block(history: list[CubeFetch]) -> dict:
+    """Bulgaria's average gross pay by year, each span under the cube it is from.
+
+    A span keeps its own link and its own words for whose pay it averages, so
+    the two are never printed as one series Eurostat publish.
+    """
+    return {
+        "_role": "BULGARIA THROUGH THE YEARS: average gross pay, euro a year",
+        "unit": "EUR_per_year",
+        "spans": [
+            {
+                "dataset": fetch.dataset,
+                "source_url": fetch.page_url,
+                "api_url": fetch.api_url,
+                "who": span.who,
+                "by_year": {
+                    str(r["time"]): float(r["value"])
+                    for r in sorted(fetch.rows, key=lambda r: str(r["time"]))
+                    if r.get("value") is not None
+                },
+            }
+            for span, fetch in zip(PAY_HISTORY, history, strict=True)
+        ],
+    }
+
+
+def build_eu_compare_payload(
+    fetches: dict[str, CubeFetch], history: list[CubeFetch], as_of: date
+) -> dict:
     """Shape the six cross-sections into `eu_compare.json`.
 
     Nothing is computed. Every value is the cell Eurostat published at the
     block's own period, and a rank, a gap or a share of the EU's figure is the
     reader's browser's arithmetic. The envelope is dated by the newest block,
     which is the monthly inflation rate; the others name their own periods.
+
+    `pay_history` is the one block that is Bulgaria alone, through the years
+    `sector_salary.json` does not reach.
     """
     blocks = {ind.key: _eu_compare_block(ind, fetches[ind.key]) for ind in EU_COMPARE}
     first = blocks[EU_COMPARE[0].key]
     return {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "as_of": as_of.isoformat(),
         "source": "eurostat",
         "source_url": first["source_url"],
@@ -1872,11 +1935,13 @@ def build_eu_compare_payload(fetches: dict[str, CubeFetch], as_of: date) -> dict
             "never an average of the members. Every value is the published cell, "
             "unmodified; a member with no figure at its block's period is listed "
             "under `missing`. Ranks and any comparison between figures are "
-            "computed in the reader's browser."
+            "computed in the reader's browser. `pay_history` is Bulgaria's average "
+            "gross pay by year from two more cubes, each span as published."
         ),
         "payload_name": "eu_compare",
         "ref_period": first["ref_period"],
         "aggregate": EU_COMPARE_AGGREGATE,
         "members": list(EU_MEMBER_STATES),
         **blocks,
+        "pay_history": _pay_history_block(history),
     }

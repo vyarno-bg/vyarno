@@ -103,7 +103,7 @@ def test_index_years_from_floor_drops_years_the_anchor_selector_cannot_reach():
 def test_index_years_from_floor_raises_on_a_year_a_surface_divides_by(dropped: int):
     """Two years have a named consumer, and each fails by name.
 
-    `INDEX_SINCE_YEAR` is the oldest anchor the selector offers; 2020 is what
+    `INDEX_SINCE_YEAR` is the oldest year the basket offers; 2020 is what
     the savings card divides by, in fixed copy naming the year. Either one
     missing is the difference between a refresh that fails and a page that
     quietly stops answering its own question.
