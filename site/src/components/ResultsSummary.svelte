@@ -93,43 +93,6 @@
   }
 </script>
 
-<!-- **The window stays beside the figure it governs**, and opens its sentence:
-     every figure on this card is a different number under a different one. -->
-<div class="m-window">
-  <!-- The option text is the visible label, so the accessible name is the
-       question it answers. -->
-  <select
-    id="inAnchor"
-    aria-label={t(COPY.anchor, $lang)}
-    value={calc.anchor === "y1" ? "y1" : String(calc.anchor)}
-    onchange={calc.onAnchorChange}
-  >
-    <option value="y1">{t(COPY.winY1, $lang)}</option>
-    <!-- Second, and outside the decades: it is the window a reader arrives
-         asking about, and filed under «2020-те» it is a year among years. -->
-    {#if calc.euroWindow}
-      <option value={String(EURO_BASE_YEAR)}>{t(COPY.winEuro, $lang)}</option>
-    {/if}
-    <!-- Grouped by decade, because the list is two dozen long and a phone's
-         picker shows five rows of it. `view/basket.js#anchorYearDecades`. -->
-    {#each calc.anchorDecades as group (group.decade)}
-      <optgroup label={t(COPY.anchorDecade, $lang, { decade: group.decade })}>
-        {#each group.years as y (y)}
-          <option value={String(y)}>{t(COPY.winYear, $lang, { y: yearText(y) })}</option>
-        {/each}
-      </optgroup>
-    {/each}
-  </select>
-  <p class="when">
-    <span class="l-bg">
-      {periodLong(windowEnds.from, "bg")} – {periodLong(windowEnds.to, "bg")}
-    </span>
-    <span class="l-en">
-      {periodLong(windowEnds.from, "en")} – {periodLong(windowEnds.to, "en")}
-    </span>
-  </p>
-</div>
-
 <div class="r-cost" aria-live="polite" aria-atomic="true">
   {#if cost}
     {#if cost.dir !== "flat"}
@@ -166,6 +129,45 @@
     </button>
   </p>
 {/if}
+
+<!-- **The window stays beside the figure it governs**, and closes its sentence:
+     every figure on this card is a different number under a different one. After
+     the euro and not before it, because on a phone a control the reader has not
+     asked for yet stood between their pay and the answer to it. -->
+<div class="m-window">
+  <!-- The option text is the visible label, so the accessible name is the
+       question it answers. -->
+  <select
+    id="inAnchor"
+    aria-label={t(COPY.anchor, $lang)}
+    value={calc.anchor === "y1" ? "y1" : String(calc.anchor)}
+    onchange={calc.onAnchorChange}
+  >
+    <option value="y1">{t(COPY.winY1, $lang)}</option>
+    <!-- Second, and outside the decades: it is the window a reader arrives
+         asking about, and filed under «2020-те» it is a year among years. -->
+    {#if calc.euroWindow}
+      <option value={String(EURO_BASE_YEAR)}>{t(COPY.winEuro, $lang)}</option>
+    {/if}
+    <!-- Grouped by decade, because the list is two dozen long and a phone's
+         picker shows five rows of it. `view/basket.js#anchorYearDecades`. -->
+    {#each calc.anchorDecades as group (group.decade)}
+      <optgroup label={t(COPY.anchorDecade, $lang, { decade: group.decade })}>
+        {#each group.years as y (y)}
+          <option value={String(y)}>{t(COPY.winYear, $lang, { y: yearText(y) })}</option>
+        {/each}
+      </optgroup>
+    {/each}
+  </select>
+  <p class="when">
+    <span class="l-bg">
+      {periodLong(windowEnds.from, "bg")} – {periodLong(windowEnds.to, "bg")}
+    </span>
+    <span class="l-en">
+      {periodLong(windowEnds.from, "en")} – {periodLong(windowEnds.to, "en")}
+    </span>
+  </p>
+</div>
 
 <div class="r-rate">
   <h2>
@@ -282,8 +284,11 @@
 </div>
 
 <style>
-  /* `card.css` draws the control; here it is the first words of the answer, so
+  /* `card.css` draws the control; here it is the last words of the answer, so
      it is the card's own line and not a field in a form. */
+  .m-window {
+    margin-top: 14px;
+  }
   .m-window select {
     font-family: var(--sans);
     font-weight: 600;
@@ -295,9 +300,6 @@
   }
 
   /* The loudest thing on the page, at both sizes. */
-  .r-cost {
-    margin-top: 14px;
-  }
   .r-eur {
     display: block;
     font-size: var(--fs-hero);
