@@ -46,6 +46,20 @@
       "M8.5 17.5h3",
       "M14 17.5h1.5",
     ],
+    // A sheet and the pen that signs it: one kind of contract or another.
+    contract: [
+      "M11 21H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h9.5a1 1 0 0 1 1 1v6",
+      "M8 7.5h5.5",
+      "M8 11h4",
+      "m13.5 20.5.8-3.3 5-5 2.5 2.5-5 5z",
+    ],
+    // A parent and a child.
+    child: [
+      ring(8.5, 6.5, 2.75),
+      "M3 20v-3.5a5.5 5.5 0 0 1 8.2-4.8",
+      ring(16.5, 12.5, 2),
+      "M12.5 20v-.5a4 4 0 0 1 8 0v.5",
+    ],
     // An umbrella: what is paid when the pay stops.
     umbrella: ["M3.5 12.5a8.5 8.5 0 0 1 17 0z", "M12 4V2.75", "M12 12.5v6a2.25 2.25 0 0 0 4.5 0"],
     // A house with a door, for the housing pages together.

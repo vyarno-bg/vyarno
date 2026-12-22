@@ -334,6 +334,8 @@ off that rather than from here:
 - `verify_rent_or_buy.mjs` — renting and buying as two paths: households worked
   by hand, the year they cross by formula and by stepping, and the figures that
   would leave them level.
+- `verify_taxback.mjs` — the child relief against the monthly and quarterly sums
+  its acts print, and one amount split under three contracts.
 - `verify_mirror_math.mjs` — the rest of `mirror.js`: the anchor contract,
   personal vs official inflation, the real-wage division, the percentile
   direction, annuity and its inverse, savings erosion, the tax wedge.

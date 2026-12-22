@@ -779,6 +779,20 @@ test(
         ],
       ],
       [
+        "taxback",
+        [
+          ["za-decata", "index.html"],
+          ["en", "za-decata", "index.html"],
+        ],
+      ],
+      [
+        "contracts",
+        [
+          ["honorar", "index.html"],
+          ["en", "honorar", "index.html"],
+        ],
+      ],
+      [
         "directory",
         [
           ["vsichko", "index.html"],

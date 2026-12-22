@@ -123,7 +123,7 @@
 # The entry points must never be cached hard, or a user keeps loading a bundle
 # that points at assets which no longer exist.
 #
-# `/`, `/how/`, `/market/`, `/credit/`, `/salary/`, `/kvadrati/`, `/ceni/`, `/evropa/`, `/inflacia/`, `/vsichko/` and `/kalendar/` carry the published figures in their markup
+# `/`, `/how/`, `/market/`, `/credit/`, `/salary/`, `/kvadrati/`, `/ceni/`, `/evropa/`, `/inflacia/`, `/za-decata/`, `/honorar/`, `/vsichko/` and `/kalendar/` carry the published figures in their markup
 # (scripts/prerender.mjs), so those documents age the way the data does and this
 # line has a second job: a hard cache on any of them serves last month's
 # inflation, or last quarter's house prices, to a reader whose browser never
@@ -212,6 +212,18 @@
 /inflacia/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
+/za-decata/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/za-decata/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/honorar/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/honorar/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
 /legal/
   Cache-Control: public, max-age=0, must-revalidate
 
@@ -244,7 +256,7 @@
 
 # The English tree. A document per page above rather than a rendering of it:
 # each is a separate entry with its own canonical, and `/en/`, `/en/how/`,
-# `/en/market/`, `/en/credit/`, `/en/salary/`, `/en/kvadrati/`, `/en/ceni/`, `/en/evropa/`, `/en/inflacia/`, `/en/vsichko/` and `/en/kalendar/` carry the published figures in their markup
+# `/en/market/`, `/en/credit/`, `/en/salary/`, `/en/kvadrati/`, `/en/ceni/`, `/en/evropa/`, `/en/inflacia/`, `/en/za-decata/`, `/en/honorar/`, `/en/vsichko/` and `/en/kalendar/` carry the published figures in their markup
 # exactly as their Bulgarian counterparts do, so the same pairing with
 # `/data/published/*` applies to them.
 /en/
@@ -323,6 +335,18 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /en/inflacia/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/en/za-decata/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/en/za-decata/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/en/honorar/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/en/honorar/index.html
   Cache-Control: public, max-age=0, must-revalidate
 
 /en/legal/

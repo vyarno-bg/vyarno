@@ -44,6 +44,8 @@ const PAGES = [
   ["/credit/", "housing", "credit", "housing"],
   ["/how/", "all", null, "numbers"],
   ["/evropa/", "all", null, "numbers"],
+  ["/za-decata/", "salary", null, "salary"],
+  ["/honorar/", "salary", null, "salary"],
   ["/kalendar/", "all", null, "numbers"],
   ["/legal/", "all", null, null],
   ["/support/", "all", null, null],

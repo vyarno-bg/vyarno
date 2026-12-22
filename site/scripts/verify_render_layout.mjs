@@ -82,6 +82,8 @@ const BAR_ROUTES = [
   "/ceni/",
   "/evropa/",
   "/inflacia/",
+  "/za-decata/",
+  "/honorar/",
   "/legal/",
   "/support/",
   "/vsichko/",
@@ -101,6 +103,8 @@ const BAR_ROUTES = [
   "/en/ceni/",
   "/en/evropa/",
   "/en/inflacia/",
+  "/en/za-decata/",
+  "/en/honorar/",
   "/en/legal/",
   "/en/support/",
   "/en/vsichko/",
@@ -272,6 +276,8 @@ for (const path of [
   "/ceni/",
   "/evropa/",
   "/inflacia/",
+  "/za-decata/",
+  "/honorar/",
   "/kalendar/",
   "/posetiteli/",
 ]) {
@@ -350,6 +356,8 @@ const CONTENT_ROUTES = [
   "/ceni/",
   "/evropa/",
   "/inflacia/",
+  "/za-decata/",
+  "/honorar/",
   "/kalendar/",
 ];
 
@@ -757,6 +765,10 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
     ["/en/evropa/", 200],
     ["/inflacia/", 200],
     ["/en/inflacia/", 200],
+    ["/za-decata/", 200],
+    ["/en/za-decata/", 200],
+    ["/honorar/", 200],
+    ["/en/honorar/", 200],
     ["/kalendar/", 200],
     ["/en/kalendar/", 200],
   ]) {
@@ -783,7 +795,7 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
           const out = await page.evaluate(() => {
             const escaped = [];
             for (const card of document.querySelectorAll(
-              ".m-card, main.salary > section, main.prices > *, main.europe > *, main.old > *, main.cal > *, main.benefits > *"
+              ".m-card, main.salary > section, main.prices > *, main.europe > *, main.old > *, main.cal > *, main.benefits > *, main.taxback > *, main.contracts > *"
             )) {
               const edge = card.getBoundingClientRect();
               for (const el of card.querySelectorAll("*")) {
@@ -835,6 +847,11 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
           await page.locator("#omSum").fill("150000");
         } else if (benefits) {
           await page.locator("#benPay").fill("5850");
+        } else if (route.includes("za-decata")) {
+          await page.evaluate(() => (document.querySelector(".ask details").open = true));
+          await page.locator("#tbkPay").fill("600");
+        } else if (route.includes("honorar")) {
+          await page.locator("#ctrCost").fill("5850");
         } else if (!prices && !europe && !calendar) await page.locator("#salPay").fill("5850");
         await openAll();
         await measure(deal ? `${where}, buying` : where);
@@ -1336,6 +1353,8 @@ test("every keyboard stop draws the site's own focus ring, in both themes", { sk
     "/ceni/",
     "/evropa/",
     "/inflacia/",
+    "/za-decata/",
+    "/honorar/",
     "/kalendar/",
     "/posetiteli/",
   ]) {

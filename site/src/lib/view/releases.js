@@ -28,13 +28,22 @@
  */
 import { COPY, t } from "../content.js";
 import { PAYLOADS } from "../payloads.js";
-import { dateLong, euro, integer, number, percentShare, percentSigned } from "../format.js";
+import {
+  dateLong,
+  euro,
+  integer,
+  number,
+  percentShare,
+  percentSigned,
+  yearText,
+} from "../format.js";
 import { alertAfterDays } from "./freshness.js";
 import { toolFigures } from "./nav.js";
 import { headlineMovers, priceList } from "./prices.js";
 import { divisionRateState, fastestRisingDivision } from "./basket.js";
 import { payrollNotice } from "./payroll.js";
 import { salaryAverages, salaryPresets } from "./salary.js";
+import { reliefTable, reliefYears } from "./taxback.js";
 import { SOFIA_CITY_CODE } from "./region.js";
 import { benefitsRules } from "./benefits.js";
 import { marketFirstScreen, marketStructure } from "./market.js";
@@ -107,6 +116,18 @@ function minWage({ payroll = null, sectorSalary = null }) {
     what: COPY.howKMinWage,
     // Its first day in place of its year: «2027 г.» alone reads as paid already.
     ...(ahead && { period: both(from) }),
+  };
+}
+
+/** What comes back for one child, for the year whose return is still open. */
+function oneChild({ taxRules = null }) {
+  const [year] = reliefYears(taxRules);
+  if (!year) return null;
+  const [one] = reliefTable(year, taxRules.child_relief.income_tax_rate);
+  return {
+    value: both((lang) => euro(one.back, lang, 2)),
+    what: COPY.calFigOneChild,
+    period: both((lang) => t(COPY.calFigIncomeOf, lang, { year: yearText(year.income_year) })),
   };
 }
 
@@ -219,6 +240,7 @@ export const LEADS = Object.freeze({
   hicpCategories: { href: "/how/#basket", figure: fastestGroup },
   hicpItems: { href: "/ceni/", figure: riser },
   payroll: { href: "/salary/", figure: minWage },
+  taxRules: { href: "/za-decata/", figure: oneChild },
   benefits: { href: "/obezshteteniya/", figure: childCare },
   regionSalary: { href: "/salary/", figure: sofiaWage },
   sectorSalary: { href: "/salary/", figure: nationalWage },
