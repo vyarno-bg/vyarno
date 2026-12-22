@@ -80,7 +80,7 @@ mutation($id: ID!) {
 }
 """
 
-#: Asked only of a PR GitHub calls CLEAN, so the read every PR needs stays small.
+#: Asked only of a PR nothing required holds, so the read every PR needs stays small.
 CHECKS = """
 query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
@@ -117,8 +117,8 @@ def decide(pr: dict, checks: list[dict] | None = None) -> tuple[str, str]:
     """What to do with this pull request, and the sentence that says why.
 
     One of `skip`, `held`, `disarm`, `armed`, `arm`, `wait`, `verify`, `merge`
-    or `refuse`. `checks` is `_checks`' reading of the head, which only a CLEAN
-    pull request needs: `verify` asks for it.
+    or `refuse`. `checks` is `_checks`' reading of the head, which only a pull
+    request nothing required is holding needs: `verify` asks for it.
     """
     if pr["state"] != "OPEN":
         return "skip", f"the pull request is {pr['state'].lower()}"
@@ -156,21 +156,23 @@ def decide(pr: dict, checks: list[dict] | None = None) -> tuple[str, str]:
         return "wait", "GitHub has not worked out whether it can merge yet"
     if status == "DIRTY":
         return "refuse", "it conflicts with main"
-    if status != "CLEAN":
+    # UNSTABLE is CLEAN beside a red check nothing requires: CI's `calendar` job,
+    # which is red all January without an act and says nothing about this data.
+    if status not in ("CLEAN", "UNSTABLE"):
         return "refuse", f"GitHub reports it {status}, which no rule here merges"
-    # CLEAN is two things GitHub does not tell apart: every required check is
-    # green, or protection requires none and the PR was CLEAN the moment it
+    # Either is two things GitHub does not tell apart: every required check is
+    # green, or protection requires none and the PR read so the moment it
     # opened. Only the checks themselves say which.
     if checks is None:
-        return "verify", "nothing is holding it back (CLEAN)"
+        return "verify", f"nothing is holding it back ({status})"
     required = [check for check in checks if check["required"]]
     red = sorted({check["name"] for check in required if not check["green"]})
     if red:
         return "refuse", f"required of it and not green on its head: {', '.join(red)}"
     if not required:
         return "refuse", (
-            "nothing is holding it back (CLEAN) and branch protection requires no "
-            "check of it, so no CI run has vouched for this head"
+            f"nothing is holding it back ({status}) and branch protection requires "
+            f"no check of it, so no CI run has vouched for this head"
         )
     names = len({check["name"] for check in required})
     return "merge", f"all {names} required checks are green on its head; merged now"
