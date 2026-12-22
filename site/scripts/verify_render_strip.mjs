@@ -422,7 +422,7 @@ test("Eurostat's estimate is marked as one, on both surfaces", { skip }, async (
     // The rendered marker, not a literal: the banner is uppercased by CSS, and
     // `innerText` returns what the reader sees, so a hardcoded «експресна»
     // never matches while the page is right.
-    const MARK = /експресна оценка|flash estimate/i;
+    const MARK = /първа оценка|first estimate/i;
     for (const [where, text] of [
       ["banner", banner],
       ["strip card", card],

@@ -2649,7 +2649,7 @@ test("every НСИ credit line marks a preliminary quarter as preliminary", () =
   // published quarter waiting to be finalised.
   for (const text of pair("srcFlash")) {
     assert.ok(
-      /(експресна|flash)/i.test(text),
+      /(първа оценка|first estimate)/i.test(text),
       `srcFlash does not say the figure is an early estimate: ${text}`
     );
     assert.ok(

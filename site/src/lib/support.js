@@ -146,8 +146,9 @@ export const SUPPORT_COPY = Object.freeze({
    * exists. «Поддържа се от дарения» is true of a foundation with staff and of
    * one person paying a bill, and the reader cannot tell which they are looking
    * at; the domain is the whole list, so printing the list is both shorter and
-   * the more informative sentence. Rule 3 still binds — a cost is named, never
-   * a figure.
+   * the more informative sentence. It is «адресът vyarno.bg» because «домейн»
+   * and «хостинг» are the trade's words. Rule 3 still binds — a cost is named,
+   * never a figure.
    *
    * **The list is what is actually paid for, and it shrinks when a cost goes
    * away.** Naming a cost that no longer exists asks for money against a bill
@@ -157,8 +158,8 @@ export const SUPPORT_COPY = Object.freeze({
    * places below that state it.
    */
   line: {
-    bg: "Вярно е безплатно за всички и няма платена версия. Домейнът се плаща от дарения; хостингът е безплатен.",
-    en: "Vyarno is free for everyone and has no paid version. The domain is paid for by donations; the hosting is free.",
+    bg: "Вярно е безплатно за всички и няма платена версия. С дарения се плаща само адресът vyarno.bg.",
+    en: "Vyarno is free for everyone and has no paid version. Donations pay for one thing, the address vyarno.bg.",
   },
 
   /**
@@ -188,8 +189,8 @@ export const SUPPORT_COPY = Object.freeze({
    */
   explainK: { bg: "Кой плаща за това?", en: "Who pays for this?" },
   explainBody: {
-    bg: "Няма платена версия и нищо не е запазено за тези, които плащат. Нито едно число тук не зависи от това кой плаща: кои данни показваме, как ги смятаме и колко достъпно излиза едно жилище се решава от източника и от метода, и от нищо друго. Домейнът се плаща от дарения; хостингът е безплатен.",
-    en: "There is no paid version, and nothing is held back for whoever pays. No figure here depends on who is paying: which data we show, how we compute it and how affordable a home comes out are decided by the source and the method, and by nothing else. The domain is covered by donations; the hosting is free.",
+    bg: "Няма платена версия и нищо не е запазено за тези, които плащат. Нито едно число тук не зависи от това кой плаща: кои данни показваме, как ги смятаме и колко достъпно излиза едно жилище се решава от източника и от метода, и от нищо друго. С дарения се плаща само адресът vyarno.bg.",
+    en: "There is no paid version, and nothing is held back for whoever pays. No figure here depends on who is paying: which data we show, how we compute it and how affordable a home comes out are decided by the source and the method, and by nothing else. Donations pay for one thing, the address vyarno.bg.",
   },
 
   /** The link that closes the explainer item, and the only route it offers. */
@@ -209,14 +210,21 @@ export const SUPPORT_COPY = Object.freeze({
    */
   head: { bg: "Кой плаща за Вярно", en: "Who pays for Vyarno" },
 
-  /**
-   * The longer explanation, on `/support/` where someone who followed the
-   * link is already reading. Says where money goes and what it does not buy.
-   */
+  /** What the money is for: the answer to the heading, and the whole list. */
   body: {
-    bg: "Вярно се поддържа от дарения. Те покриват домейна и нищо друго: хостингът е безплатен, няма заплати, няма дружество, няма инвеститор. Дарението не купува нищо: няма платена версия, няма допълнителни функции за дарители и никое число на сайта не зависи от това кой е дарил. Ако предпочиташ да не даряваш, нищо не се променя за теб. Целият сайт остава напълно достъпен.",
-    en: "Vyarno runs on donations. They cover the domain and nothing else: the hosting costs nothing, there are no salaries, no company and no investor. A donation buys nothing: there is no paid version, no donor-only features, and no figure on the site depends on who gave. If you would rather not donate, nothing changes for you. The whole site stays fully available.",
+    bg: "С дарения се плаща само адресът vyarno.bg. Сървърът е безплатен, а заплати, фирма и инвеститори няма.",
+    en: "Donations pay for one thing, the address vyarno.bg. The server is free, and there are no salaries, no company and no investors.",
   },
+
+  /** What a donation does not buy. Rule 4, said to the reader. */
+  buysK: { bg: "Дарението не купува нищо", en: "A donation buys nothing" },
+  buys: {
+    bg: "Няма платена версия и никое число не зависи от това кой е дарил. Ако не дариш, за теб нищо не се променя.",
+    en: "There is no paid version, and no figure depends on who gave. If you don't give, nothing changes for you.",
+  },
+
+  /** Heading of the platform list. */
+  giveK: { bg: "Ако искаш да дариш", en: "If you want to give" },
 
   /**
    * Shown in place of the platform list while no account is open yet.
@@ -239,29 +247,25 @@ export const SUPPORT_COPY = Object.freeze({
    * four documents away and this is the moment the answer matters. It links
    * there rather than restating the retention period, so the two cannot drift.
    */
-  offsiteK: {
-    bg: "Плащането не минава през този сайт",
-    en: "The payment does not go through this site",
-  },
   offsite: {
-    bg: "Вярно не приема плащания и няма форма за дарение. Даряваш през платформата, не тук, и данните на картата ти не стигат до нас по никакъв начин. Какво получаваме оттам (име или псевдоним, електронна поща, съобщение, сума и дата) е описано в Поверителност.",
-    en: "Vyarno takes no payments and has no donation form. You give on the platform rather than here, and your card details reach us in no form at all. What we do receive from there (a name or alias, an e-mail address, a message, the amount and the date) is set out in the privacy notice.",
+    bg: "Плаща се там, а не на този сайт. Номерът на картата ти не стига до нас. Платформата ни изпраща име или псевдоним, имейл, съобщение, сума и дата.",
+    en: "You pay there and not on this site. Your card number never reaches us. The platform sends us a name or alias, an e-mail address, a message, the amount and the date.",
   },
-  privacyK: { bg: "Поверителност", en: "The privacy notice" },
+  privacyK: { bg: "Какво правим с тези данни", en: "What we do with those details" },
 
   /**
    * The section that says money is not the top of the list, and means it.
    *
    * It stays on the page even while a channel is open, because it is true
    * either way and because a support page that offers exactly one thing to do
-   * reads as a donation page. **The code is what is openly licensed here, never
-   * the figures** — `docs/legal.md` §"Our own licence", and the same rule the
+   * reads as a donation page. **The code is what is open here, never the
+   * figures** — `docs/legal.md` §"Our own licence", and the same rule the
    * terms of use keep.
    */
   otherK: { bg: "По-полезно от пари", en: "More useful than money" },
   other: {
-    bg: "Съобщи за сгрешено число, поправи нещо в кода или просто кажи на някого, че сайтът съществува. Кодът е под лиценз Apache-2.0 и всяка поправка се вижда в хранилището; едно съобщено грешно число струва повече от всяко дарение, защото никой друг не го е забелязал.",
-    en: "Report a wrong figure, fix something in the code, or just tell someone the site exists. The code is Apache-2.0 and every correction is visible in the repository; one reported wrong figure is worth more than any donation, because nobody else had noticed it.",
+    bg: "Пиши ни, ако видиш сгрешено число. Кажи на някого, че сайтът съществува. Ако се занимаваш с програмиране, кодът е отворен и можеш да го поправиш.",
+    en: "Write to us when you see a wrong figure. Tell someone the site exists. If you write software, the code is open and you can fix it.",
   },
-  issuesK: { bg: "Съобщи за грешка", en: "Report an error" },
+  issuesK: { bg: "Съобщи за грешка в GitHub", en: "Report an error on GitHub" },
 });

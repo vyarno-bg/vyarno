@@ -86,24 +86,6 @@
       "M5.5 14h3a1.5 1.5 0 0 1 1.5 1.5v3A1.5 1.5 0 0 1 8.5 20h-3A1.5 1.5 0 0 1 4 18.5v-3A1.5 1.5 0 0 1 5.5 14z",
       "M15.5 14h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5v-3a1.5 1.5 0 0 1 1.5-1.5z",
     ],
-    // A document with its corner folded: the terms, the privacy notice.
-    doc: [
-      "M14 3.5H7.5A1.5 1.5 0 0 0 6 5v14a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 18 19V7.5z",
-      "M14 3.5v4h4",
-      "M9 12.5h6",
-      "M9 16h4",
-    ],
-    // Angle brackets: the source code.
-    code: ["m8.5 7.5-4.5 4.5 4.5 4.5", "m15.5 7.5 4.5 4.5-4.5 4.5", "m13.5 5-3 14"],
-    // An envelope.
-    mail: [
-      "M5 5.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z",
-      "m3.5 7 8.5 6 8.5-6",
-    ],
-    // A speech bubble: the project's public page.
-    talk: [
-      "M5.5 4.5h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H10l-4.5 3.5v-3.5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z",
-    ],
     // The theme switch: the sun is shown in the dark theme, where it is the
     // way back to the light one, and the moon in the light.
     sun: [
@@ -119,7 +101,6 @@
     ],
     moon: ["M19.5 14.6A7.5 7.5 0 0 1 9.4 4.5a7.5 7.5 0 1 0 10.1 10.1z"],
     chevron: ["m7 10 5 5 5-5"],
-    arrow: ["M5 12h14", "m13 6 6 6-6 6"],
   });
 </script>
 

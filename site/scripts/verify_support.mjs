@@ -319,24 +319,13 @@ test("only the three permitted surfaces render the support copy", () => {
   }
 });
 
-test("the footer support line exists in both languages", () => {
-  for (const k of [
-    "navK",
-    "line",
-    "donateK",
-    "head",
-    "body",
-    "pending",
-    "explainK",
-    "explainBody",
-    "moreK",
-    "offsiteK",
-    "offsite",
-    "privacyK",
-    "otherK",
-    "other",
-    "issuesK",
-  ]) {
+test("every support string exists in both languages", () => {
+  // Read off the object, so a string added to it is held with the rest.
+  const keys = Object.keys(SUPPORT_COPY);
+  for (const k of ["line", "head", "body", "buys", "offsite", "other", "explainBody"]) {
+    assert.ok(keys.includes(k), `SUPPORT_COPY.${k} is gone, and a page still answers with it`);
+  }
+  for (const k of keys) {
     assert.ok(SUPPORT_COPY[k]?.bg, `SUPPORT_COPY.${k} has no Bulgarian string`);
     assert.ok(SUPPORT_COPY[k]?.en, `SUPPORT_COPY.${k} has no English string`);
   }
@@ -399,7 +388,8 @@ test("no entry says what donations pay for in words support.js#line does not use
     for (const said of [SUPPORT_COPY.line.bg, SUPPORT_COPY.line.en]) {
       text = text.split(flat(said)).join(" ");
     }
-    const left = text.match(/[^.;"<>]*(?:от дарения|by donations)[^.;"<>]*/gi) ?? [];
+    const left =
+      text.match(/[^.;"<>]*(?:(?:от|с|чрез) дарения|by donations|donations pay)[^.;"<>]*/gi) ?? [];
     assert.deepEqual(
       left,
       [],

@@ -14,6 +14,7 @@
  * frozen at build time and once live.
  */
 import "./lib/tokens.css";
+import "./lib/desk.css";
 import "./lib/print.js";
 import { mount } from "svelte";
 import Support from "./Support.svelte";

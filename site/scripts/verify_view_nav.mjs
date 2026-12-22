@@ -143,7 +143,7 @@ test("every figure names its publisher and the period it describes", () => {
   assert.equal(f.salary.source.bg, "ДВ бр. 68 от 28.07.2026 г.");
   assert.equal(
     toolFigures({ hicpHeadline: { ...HEADLINE, is_flash: true } }, TODAY).calc.source.bg,
-    "Евростат, ноември 2026 г. (експресна оценка)"
+    "Евростат, ноември 2026 г. (първа оценка)"
   );
 });
 
