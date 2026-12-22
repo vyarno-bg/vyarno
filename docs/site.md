@@ -339,6 +339,8 @@ site/
         │                      # buttons in its source line
         ├── WhenNext.svelte    # the link to /kalendar/ from a line that dates
         │                      # the figures or says one is late
+        ├── AskLinks.svelte    # pages as the questions they answer, a line each
+        ├── NextQuestions.svelte # the two an answer leads to, off `nav.js`
         ├── VisitsLine.svelte  # yesterday's visitors, the footer's last line
         └── tokens.css · print.css · card.css · result-row.css ·
             disclosure.css · fig-table.css · chart.css · desk.css

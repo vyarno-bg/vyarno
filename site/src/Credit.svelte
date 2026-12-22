@@ -34,6 +34,7 @@
   import { onMount } from "svelte";
   import { home as averageHome } from "virtual:loan-example";
   import { lang, langHref, offerToLanguageSwitch, takeCarriedFor } from "./lib/stores.js";
+  import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -992,12 +993,6 @@
             </div>
           </div>
           <div class="part ends">
-            <p class="onward">
-              <a href={langHref("/sdelka/", $lang)}>
-                <span class="l-bg">Колко още струва сделката: нотариус, данък, вписване →</span>
-                <span class="l-en">What the deal itself costs: notary, tax, registration →</span>
-              </a>
-            </p>
             <button type="button" class="print" onclick={() => window.print()}>
               <span class="l-bg">Отпечатай сметката</span>
               <span class="l-en">Print the sums</span>
@@ -1007,6 +1002,8 @@
       </section>
     </div>
   {/if}
+
+  <NextQuestions from="credit" />
 
   <!-- 1 · what a normal rate is ------------------------------------------- -->
   {#if glance.rows.length}
@@ -3192,13 +3189,6 @@
     justify-content: space-between;
     gap: 12px;
   }
-  .onward {
-    margin: 0;
-    font-size: var(--fs-meta);
-  }
-  .onward a {
-    color: var(--real-ink);
-  }
   .print {
     font: inherit;
     font-size: var(--fs-meta);
@@ -3238,7 +3228,6 @@
     .ask,
     .more,
     .empty,
-    .onward,
     /* Its only lines were the prompts, which are not printed. */
     .you:not(:has(.said)) > .sub {
       display: none !important;

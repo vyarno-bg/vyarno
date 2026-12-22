@@ -19,12 +19,12 @@
     keepPay,
     keptPay,
     lang,
-    langHref,
     offerToLanguageSwitch,
     rememberInputs,
     takeCarriedFor,
     whenInputsChange,
   } from "./lib/stores.js";
+  import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -482,9 +482,7 @@
       </section>
     {/if}
 
-    <nav class="onward" aria-label={says(COPY.tbkOnwardK)}>
-      <a href={langHref("/salary/", $lang)}>{says(COPY.tbkToSalary)} →</a>
-    </nav>
+    <NextQuestions from="taxback" />
   {/if}
 </main>
 
@@ -773,15 +771,6 @@
   .sums .mine td {
     font-weight: 700;
     background: var(--paper-2);
-  }
-  .onward {
-    margin-top: 40px;
-  }
-  .onward a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    color: var(--real-ink);
   }
   /* A finger's width between the act links, which are one line each. */
   @media (pointer: coarse) {

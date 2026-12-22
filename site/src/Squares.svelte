@@ -13,6 +13,7 @@
    */
   import { onMount } from "svelte";
   import { lang, langHref, region } from "./lib/stores.js";
+  import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import BulgariaMap from "./lib/BulgariaMap.svelte";
@@ -267,6 +268,8 @@
       </p>
     </div>
   </div>
+
+  <NextQuestions from="squares" />
 
   {#if page.list.length}
     <section id="cities">

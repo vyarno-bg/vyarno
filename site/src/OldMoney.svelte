@@ -11,7 +11,8 @@
    * (P7), and what is sent is always the round sum's and never the reader's (P2).
    */
   import { onMount } from "svelte";
-  import { lang, langHref, offerToLanguageSwitch, region, takeCarriedFor } from "./lib/stores.js";
+  import { lang, offerToLanguageSwitch, region, takeCarriedFor } from "./lib/stores.js";
+  import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -350,6 +351,8 @@
       </figure>
     </section>
 
+    <NextQuestions from="oldmoney" />
+
     <section id="beside">
       <h2>{t(COPY.omBesideK, $lang, { y: yearText(year) })}</h2>
       <div class="things">
@@ -474,8 +477,8 @@
                 headline.index_by_year[year],
                 "bg"
               )}, за {periodLong(shown.month, "bg")} е {index(headline.latest_index.value, "bg")}.
-              Делим второто на първото и умножаваме по сумата. Сметката е наша и Евростат не
-              отговаря за нея.
+              Делим второто на първото и умножаваме по сумата. Това е средното за всички, а твоите
+              покупки са други. Сметката е наша и Евростат не отговаря за нея.
               <a href={httpUrl(headline.api_url_index)} target="_blank" rel="noopener">провери</a>
             </span>
             <span class="l-en">
@@ -486,8 +489,9 @@
               )}, and for {periodLong(shown.month, "en")} it is {index(
                 headline.latest_index.value,
                 "en"
-              )}. We divide the second by the first and multiply by the sum. The arithmetic is ours
-              and Eurostat bears no responsibility for it.
+              )}. We divide the second by the first and multiply by the sum. It is the average for
+              everyone, and what you buy is different. The arithmetic is ours and Eurostat bears no
+              responsibility for it.
               <a href={httpUrl(headline.api_url_index)} target="_blank" rel="noopener">check it</a>
             </span>
           </li>
@@ -537,15 +541,6 @@
         </ul>
       </details>
     </section>
-
-    <p class="onward">
-      <span class="l-bg">Това е средното за всички. Твоите покупки са други.</span>
-      <span class="l-en">This is the average for everyone. What you buy is different.</span>
-      <a class="tap" href={langHref("/", $lang)}>
-        <span class="l-bg">Сметни своята инфлация →</span>
-        <span class="l-en">Work out your own inflation →</span>
-      </a>
-    </p>
   {/if}
 </main>
 
@@ -851,22 +846,12 @@
   .fig-table thead .num {
     white-space: normal;
   }
-  .onward {
-    margin: 30px 0 0;
-    color: var(--ink-2);
-  }
-  .onward a,
   .src-line a,
   li a {
     color: var(--real-ink);
     text-decoration: none;
     border-bottom: 1px solid var(--real-soft);
   }
-  /* A line that breaks inside the link would stretch its tap area past the page. */
-  .onward a {
-    display: inline-block;
-  }
-  .onward a:hover,
   .src-line a:hover,
   li a:hover {
     border-bottom-color: var(--real);

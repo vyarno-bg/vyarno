@@ -18,6 +18,7 @@
    */
   import { onMount } from "svelte";
   import { lang, langHref } from "./lib/stores.js";
+  import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -993,6 +994,8 @@
       </div>
     {/if}
   {/if}
+
+  <NextQuestions from="rentbuy" />
 
   <section id="past" class="desk" aria-labelledby="pastHead">
     <div class="say">

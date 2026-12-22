@@ -307,7 +307,10 @@ export const COPY = {
     bg: "Колко са днес парите от едно време?",
     en: "What is money from years ago worth today?",
   },
-  navSalaryAsks: { bg: "Колко ще взема на ръка?", en: "How much will I take home?" },
+  navSalaryAsks: {
+    bg: "Колко остава на ръка от заплатата ми?",
+    en: "How much of my salary do I take home?",
+  },
   navBenefitsAsks: {
     bg: "Колко ще взема в болничен или майчинство?",
     en: "How much will I get on sick or maternity leave?",
@@ -335,7 +338,7 @@ export const COPY = {
     bg: "Колко са нотариалните такси и данъкът?",
     en: "How much are the notary fees and tax?",
   },
-  navCreditAsks: { bg: "Каква ще ми е вноската?", en: "What will my monthly payment be?" },
+  navCreditAsks: { bg: "Колко ще е вноската ми по кредита?", en: "What will my loan payment be?" },
   navNumbersAsks: { bg: "Колко е инфлацията сега?", en: "How high is inflation now?" },
   navEuropeAsks: { bg: "Как сме спрямо Европа?", en: "How do we compare with Europe?" },
   navCalendarAsks: {
@@ -4224,10 +4227,6 @@ export const COPY = {
     bg: "Осигуровки, данък и средни заплати, подробно",
     en: "Social insurance, tax and average wages, in detail",
   },
-  salToCalcK: {
-    bg: "Какво остава от заплатата ти след цените: калкулаторът",
-    en: "What your pay is worth once prices have moved: the calculator",
-  },
   // `/how/#pay` explains the wedge and `/salary/` computes it; one line each
   // way, each saying what the other page answers, so the two stop competing.
   salToHowK: {
@@ -5270,11 +5269,6 @@ export const COPY = {
     en: "Price changes to {to} (Eurostat)",
   },
   prcSplitColPart: { bg: "Част от разходите", en: "Part of the spending" },
-  prcToCalc: {
-    bg: "Колко поскъпна твоят месец, зависи от това за какво харчиш. Калкулаторът го смята с твоите разходи.",
-    en: "How much more your own month costs depends on what you spend on. The calculator works it out with your own spending.",
-  },
-  prcToCalcLink: { bg: "Към калкулатора", en: "To the calculator" },
   // The way in from the calculator's open group and from /how/'s table.
   prcFromBasket: {
     bg: "Всяка стока и услуга в групата и как се е променила цената ѝ",
@@ -5703,8 +5697,6 @@ export const COPY = {
     en: "Left out: a second child with a disability. The act does not say how the two sums add up.",
   },
   tbkActs: { bg: "Закони", en: "The acts, in Bulgarian" },
-  tbkOnwardK: { bg: "Още за парите ти", en: "More about your money" },
-  tbkToSalary: { bg: "Колко остава от заплатата", en: "What is left of a salary" },
 
   // ---- /honorar/: one amount under three contracts ---------------------------
   ctrTitle: {
@@ -5790,10 +5782,6 @@ export const COPY = {
   ctrAssumeCosts: {
     bg: "Без ДДС и без това, което харчиш за работата: техника, наем, счетоводител.",
     en: "Without VAT and without what you spend on the work: equipment, rent, an accountant.",
-  },
-  ctrToSalary: {
-    bg: "Осигуровките и данъкът върху заплатата, ред по ред",
-    en: "The contributions and tax on a salary, line by line",
   },
 };
 

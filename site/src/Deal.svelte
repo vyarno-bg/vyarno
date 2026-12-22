@@ -20,6 +20,7 @@
    */
   import { onMount } from "svelte";
   import { lang, offerToLanguageSwitch, takeCarriedFor } from "./lib/stores.js";
+  import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import LimitsNote from "./lib/LimitsNote.svelte";
@@ -827,6 +828,7 @@
         </noscript>
       </div>
     </div>
+    <NextQuestions from="deal" />
     {@render method()}
   {:else}
     <DataLate {notice} inset />
@@ -1365,7 +1367,10 @@
           {/if}
         </div>
       </section>
-      <div class="after">{@render method()}</div>
+      <div class="after">
+        <NextQuestions from="deal" />
+        {@render method()}
+      </div>
     </div>
   {/if}
 </main>
@@ -1406,6 +1411,9 @@
   }
   .deal-col {
     grid-row: 1 / span 2;
+  }
+  .after > :global(.onward) {
+    margin: 14px 0 24px;
   }
   .answer,
   .after {
