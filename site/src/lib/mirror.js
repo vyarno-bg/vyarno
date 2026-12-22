@@ -2008,30 +2008,6 @@ export function unoccupiedSharePct(census) {
 }
 
 /**
- * An index level read as a MULTIPLE of the base it is defined against.
- *
- * «272,63, при 100 за 2015 г.» is an economist's object. It has no unit, its
- * anchor is a year the publisher picked, and the magnitude connects to nothing
- * a reader has ever paid — so the digits are precise and the sentence they make
- * is empty. «×2,7 спрямо 2015 г.» is a sentence: same series, same publisher,
- * one division by the base the payload declares.
- *
- * **The base is a parameter and there is no default.** Writing `/100` would be
- * right for `I15_Q` and wrong the day a caller reaches for a series on another
- * base — `I25_Q` is the same measurement putting today at 109 — and the failure
- * would be a plausible number rather than an error. A caller has to say which
- * anchor it means, and `plotSeries#reference` is where it comes from.
- *
- * @param {number|null|undefined} level  the published index reading
- * @param {number|null|undefined} baseLevel  what the base year is written as
- * @returns {number|null} how many times the base the reading is
- */
-export function indexTimesBase(level, baseLevel) {
-  if (!Number.isFinite(level) || !Number.isFinite(baseLevel) || baseLevel <= 0) return null;
-  return level / baseLevel;
-}
-
-/**
  * A quarterly index re-expressed so that its own average over `year` is 100.
  *
  * What lets two indices published on different bases share one axis: Eurostat
@@ -2099,8 +2075,8 @@ export function changePoints(now, before, decimals) {
  * Two countries printed at the same figure share a rank and the next one skips,
  * «1, 2, 2, 4». Ranked on the unrounded values instead, a table would put one
  * «15,5%» above another with nothing on the screen to say why. `decimals` is
- * the printed precision and has no default, for the reason `indexTimesBase`
- * takes its base: the wrong one is a plausible rank rather than an error.
+ * the printed precision and has no default: the wrong one is a plausible rank
+ * rather than an error.
  *
  * @param {Record<string, number|null|undefined>|null|undefined} entries
  * @param {number} decimals

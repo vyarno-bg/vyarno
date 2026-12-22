@@ -28,6 +28,12 @@ async function printing(page) {
   // path on a fresh page-load, so the wait lives here rather than at the
   // call site.
   await page.waitForTimeout(250);
+  // And for `print.js`, which picks the links that print their address when the
+  // medium changes. The browser reports that change just before a frame, which on
+  // a busy machine is later than any wait written here.
+  await page.evaluate(
+    () => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)))
+  );
 }
 
 /** `/sdelka/` with a price and a loan, so the receipt and its rate line are drawn. */

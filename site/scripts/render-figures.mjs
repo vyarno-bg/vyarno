@@ -123,11 +123,14 @@ export async function filesOffered(page, { main, route, lang }) {
         const anchor = ids.filter((h) => h.compareDocumentPosition(el) & 4).pop()?.id;
         const prev = line.previousElementSibling;
         const next = line.nextElementSibling;
+        // A page with one disclosure to a section keeps a chart's table in it,
+        // and the first one there is the chart's.
         const table = prev?.matches(".scroll")
           ? prev.querySelector("table")
           : next?.matches("details.numbers")
             ? next.querySelector("table")
-            : null;
+            : (line.closest("section")?.querySelector("details.method details.numbers table") ??
+              null);
         return { hosts, anchor, rows: table?.querySelectorAll("tbody tr").length ?? null };
       }),
     main

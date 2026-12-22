@@ -894,9 +894,9 @@ test("a series asked for one purchase type never comes back with another's", () 
 });
 
 test("each drawn series carries the level its own units are defined against", () => {
-  // `reference` is what the chart draws its rule at and what `indexTimesBase`
-  // divides by, so it is a claim about what the numbers MEAN rather than a
-  // drawing option. An index measured from 100 is «×2,7 спрямо 2015 г.»; the
+  // `reference` is what the numbers are measured from, so it is a claim about
+  // what they MEAN rather than a drawing option. An index measured from 100 is
+  // what 100 € of its base year is now, which is how the page prints it; the
   // same series referenced at 0 is a level with no anchor, and a rate
   // referenced at 100 puts its own zero line — the whole reading of a signed
   // series — off the bottom of the plot and reports every quarter of a 21-year
@@ -908,7 +908,7 @@ test("each drawn series carries the level its own units are defined against", ()
 
   const borrowed = marketBorrowedShare(market, read("credit"), read("mortgage"));
   const expected = [
-    // An index: 100 is the base year, which is what the multiples are read from.
+    // An index: 100 is the base year, which is what the euro are read from.
     [100, "index", marketPriceIndexSeries(market)],
     [100, "indexReal", marketPriceIndexRealSeries(market)],
     // A signed change: zero is the reading, so the axis has to contain it by
@@ -984,7 +984,7 @@ test("marketIndexReading takes the base year off the payload and divides by its 
   // `block.base_year` apart from the year the record opens, and that conflation
   // is the one `verify_copy.mjs` bans the WORDING of: called the start of the
   // series, the base leaves ten years of quarters drawn to the left of the year
-  // the words call the beginning, all of them under the ×1 rule with nothing to
+  // the words call the beginning, all of them under the €100 rule with nothing to
   // explain why.
   const market = {
     ref_period: "2026-Q1",
@@ -1019,8 +1019,6 @@ test("marketIndexReading takes the base year off the payload and divides by its 
       `${name} takes its base year from the quarter the record opens at`
     );
   }
-  assert.equal(r.times, 2.5, "the nominal reading is not the level over its own base");
-  assert.equal(r.realTimes, 1.6);
   assert.equal(r.period, "2026-Q1");
 
   // The shortfall is measured against the DEFLATED series' own maximum, and the
@@ -1028,12 +1026,10 @@ test("marketIndexReading takes the base year off the payload and divides by its 
   assert.equal(r.realPeakPeriod, "2008-Q3");
   assert.ok(Math.abs(r.realBelowPeakPct - ((170 - 160) / 170) * 100) < 1e-9);
 
-  // A rebasing moves the year the sentence names AND the level the multiple is
-  // measured from, together. Eurostat write the base year as 100 whichever year
-  // it is, so the divisor does not change — what changes is which year «×2,5
-  // спрямо» is spoken about, and that is the half a literal got wrong. The
-  // divisor's own rule is held on `indexTimesBase` in verify_mirror_math.mjs,
-  // where a base other than 100 can be passed.
+  // A rebasing moves the year the sentence names. Eurostat write the base year
+  // as 100 whichever year it is, so the level does not change: what changes is
+  // which year «за 100 €» is spoken about, and that is the half a literal gets
+  // wrong.
   const rebased = marketIndexReading({
     ...market,
     price_index: {
@@ -1043,7 +1039,6 @@ test("marketIndexReading takes the base year off the payload and divides by its 
     },
   });
   assert.equal(rebased.baseYear, 2025);
-  assert.equal(rebased.times, 2.5);
 
   // …and the quarter the deflated line makes its own high is the quarter the
   // page has to say nothing about, rather than «0,0% под най-високото».
@@ -1057,7 +1052,6 @@ test("marketIndexReading takes the base year off the payload and divides by its 
   assert.equal(atPeak.realPeakPeriod, "2026-Q1");
   assert.equal(atPeak.realBelowPeakPct, null);
 
-  assert.equal(marketIndexReading(null).times, null);
   assert.equal(marketIndexReading(null).baseYear, null);
 });
 
@@ -1249,6 +1243,21 @@ test("the borrowed share joins two publishers in one currency, over whole years"
   }
   assert.equal(borrowed.convertedBefore, block.converted_before);
 
+  // The sentence's «между» is the two counts of ONE year, the lower one first,
+  // and the newest year both have.
+  const shared = borrowed.gross.points
+    .map((p) => p.period)
+    .filter((year) => borrowed.net.points.some((p) => p.period === year));
+  const year = shared.at(-1);
+  const ends = [borrowed.net, borrowed.gross].map(
+    (line) => line.points.find((p) => p.period === year).value
+  );
+  assert.deepEqual(borrowed.between, {
+    period: year,
+    low: Math.min(...ends),
+    high: Math.max(...ends),
+  });
+
   // A payload that does not say it is euro throughout draws no lending line and
   // names no conversion: its months before the changeover may be leva, which
   // against a euro denominator is a share 1.96 times too high.
@@ -1259,6 +1268,7 @@ test("the borrowed share joins two publishers in one currency, over whole years"
   const refused = marketBorrowedShare(market, credit, unmarked);
   assert.equal(refused.gross.points.length, 0, "a volume not marked EUR was drawn");
   assert.equal(refused.convertedBefore, null);
+  assert.equal(refused.between, null, "a range was read off one count");
 
   // **The two lines share one x-axis, so where the shorter one starts inside it
   // has to be a fact rather than a guess.** Placed at its own indices it is
@@ -2099,12 +2109,14 @@ test("the published population ranks agree with an independent reading of the pa
 // The first screen
 // ---------------------------------------------------------------------------
 
-/** The five payloads the tiles read, as the deploy serves them. */
+/** The payloads the tiles read, as the deploy serves them. */
 const firstScreenPayloads = () => ({
   houseMarket: read("house_market"),
   nsiHousing: read("nsi_housing"),
   mortgage: read("mortgage"),
-  sectorSalary: read("sector_salary"),
+  cityPrice: read("city_price"),
+  regionSalary: read("region_salary"),
+  payroll: read("payroll"),
 });
 
 test("each tile quotes the figure its own section reads, at that section's period", () => {
@@ -2116,48 +2128,42 @@ test("each tile quotes the figure its own section reads, at that section's perio
   const headline = marketHeadlinePrice(p.nsiHousing);
   assert.equal(first.prices.value, headline.value);
   assert.equal(first.prices.period, headline.period);
+  const deal = marketAverageDeal(p.houseMarket);
+  assert.equal(first.deal.value, deal.avg.value);
+  assert.ok(deal.newBuild > 0 && deal.existing > 0, "no split to quote");
+  assert.equal(first.deal.newBuild, deal.newBuild);
+  assert.equal(first.deal.existing, deal.existing);
   const eu = marketEuComparison(p.houseMarket);
-  assert.equal(first.prices.real.value, eu.real.rankings.year.bg.value);
   assert.equal(first.rank.rank, eu.nominal.rankings.year.bg.rank);
   assert.equal(first.rank.of, eu.nominal.rankings.year.of);
   const volume = marketVolume(p.houseMarket);
   assert.equal(first.sales.value, volume.deals.value);
   assert.equal(first.sales.changePct.value, volume.changePct.value);
-  assert.equal(first.years.value, marketDealInYearsOfPay(p.houseMarket, p.sectorSalary).value);
-  const supply = marketSupply(p.houseMarket);
-  assert.equal(first.permits.value, supply.permits.changePct.value);
-  assert.equal(first.permits.refPeriod, supply.permits.period);
-  assert.equal(
-    first.permits.spark.latest.period,
-    supply.permits.period,
-    "a sparkline off the tile's quarter"
-  );
   assert.equal(first.rate.value, p.mortgage.new_business.value_pct);
+
+  // The years are the city table's, so the page has one measure of them: the
+  // capital's own cell, and the city the most years are needed in.
+  const afford = marketCityAffordability(p.cityPrice, p.regionSalary, p.payroll);
+  const years = Object.fromEntries(afford.rows.map((r) => [r.code, r.latest.value]));
+  assert.equal(first.years.value, years[first.years.capital.code]);
+  assert.equal(first.years.capital.code, "sofiya");
+  const most = Math.max(...Object.values(years));
+  assert.equal(first.years.highest.latest.value, most);
+  assert.ok(most > first.years.value, "the tile's second line is not above its first");
 });
 
-test("the quarter НСИ are ahead, nothing of Eurostat's stands beside their figure", () => {
-  // НСИ publish a week before Eurostat. That week the headline is the newer
-  // quarter, and a real change, a sparkline or a sales clause at the older one
-  // would read as the same quarter's.
+test("the quarter НСИ are ahead, the sentence does not carry the older quarter's sales", () => {
+  // НСИ publish a week before Eurostat. That week a sales clause at the older
+  // quarter would read as the headline's own.
   const p = firstScreenPayloads();
   const nsi = p.nsiHousing.national_price_index_yoy;
-  const at = marketFirstScreen(p);
-  assert.ok(at.prices.real && at.prices.spark, "the published payloads are a quarter apart");
-  assert.equal(at.sales.atPriceQuarter, true);
+  assert.equal(marketFirstScreen(p).sales.atPriceQuarter, true);
   const ahead = marketFirstScreen({
     ...p,
     nsiHousing: { ...p.nsiHousing, national_price_index_yoy: { ...nsi, ref_period: "2099-Q1" } },
   });
   assert.equal(ahead.prices.period, "2099-Q1");
-  assert.equal(ahead.prices.real, null);
-  assert.equal(ahead.prices.spark, null);
   assert.equal(ahead.sales.atPriceQuarter, false);
-  // The disclosure links the queries of what the tiles still print, and no more.
-  const others = [
-    ...marketVolume(p.houseMarket).changePct.derivedFrom,
-    ...marketDealInYearsOfPay(p.houseMarket, p.sectorSalary).derivedFrom,
-  ];
-  assert.deepEqual(new Set(ahead.derivedFrom), new Set(others));
 });
 
 test("the loan rate a year earlier is the same month of the year before, never across the splice", () => {
@@ -2179,27 +2185,51 @@ test("the loan rate a year earlier is the same month of the year before, never a
   assert.equal(marketFirstScreen({ mortgage: nb("2025-03") }).rate.yearAgo, null);
 });
 
-test("the one disclosure under the tiles links every query a tile's figure is ours from", () => {
-  // Three tiles carry our arithmetic and one paragraph discloses all three,
-  // so its links are their queries together, each once.
+test("a tile whose figure is ours says which part of it is, and no other does", () => {
+  // Eurostat permit a derivation on condition the reader is told, and a tile is
+  // where most of them stop. `ours` is what the tile prints it from: "all" of
+  // the figure, or the "change" under a count that is Eurostat's own.
   const p = firstScreenPayloads();
   const first = marketFirstScreen(p);
-  const expected = [
-    ...first.prices.real.derivedFrom,
-    ...marketVolume(p.houseMarket).changePct.derivedFrom,
-    ...marketDealInYearsOfPay(p.houseMarket, p.sectorSalary).derivedFrom,
-  ];
-  assert.ok(expected.length >= 3);
-  for (const url of expected) assert.ok(first.derivedFrom.includes(url), `${url} is not linked`);
-  assert.equal(new Set(first.derivedFrom).size, first.derivedFrom.length, "a query linked twice");
+  assert.deepEqual(Object.fromEntries(Object.entries(first).map(([tile, f]) => [tile, f.ours])), {
+    prices: null,
+    deal: "all",
+    years: "all",
+    sales: "change",
+    rate: null,
+    rank: null,
+  });
+  // A quarter with no year-earlier count prints no change, so none is claimed.
+  const { deals, ref_period: quarter } = p.houseMarket;
+  const alone = { [quarter]: deals.series_by_period[quarter] };
+  const bare = marketFirstScreen({
+    ...p,
+    houseMarket: { ...p.houseMarket, deals: { ...deals, series_by_period: alone } },
+  });
+  assert.equal(bare.sales.changePct.value, null);
+  assert.equal(bare.sales.ours, null);
+});
+
+test("the rate's history is the published months, with the splice marked as a break", () => {
+  const p = firstScreenPayloads();
+  const { series } = marketFirstScreen(p).rate;
+  const { series_by_period: months, splice, ref_period: latest } = p.mortgage.new_business;
+  assert.equal(series.points.length, Object.keys(months).length);
+  assert.equal(series.latest.period, latest);
+  assert.equal(
+    series.flags[splice.first_month_after],
+    "b",
+    "the chart draws no line at the splice"
+  );
 });
 
 test("an absent payload gives empty tiles, never a throw", () => {
   const first = marketFirstScreen({});
   assert.equal(first.prices.value, null);
-  assert.equal(first.prices.real, null);
+  assert.equal(first.deal.value, null);
+  assert.equal(first.years, null);
   assert.equal(first.rank, null);
   assert.equal(first.rate.value, null);
   assert.equal(first.rate.yearAgo, null);
-  assert.equal(first.derivedFrom, null);
+  assert.equal(first.sales.ours, null);
 });

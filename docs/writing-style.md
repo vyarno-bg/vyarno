@@ -227,9 +227,12 @@ and splitting one loses nothing.
 So what a reviewer reads a page for, in this order:
 
 1. **Which layer is this sentence in?** `/market/` is the worked example and its
-   hierarchy is load-bearing: `p.lead` is the answer, `p` is what the figure
-   means, `p.ours` is «наша сметка» and the links that reproduce it, `p.cap` is
-   the qualifications, and a `<details>` holds the numbers and the derivations.
+   hierarchy is load-bearing: `p.lead` and each section's `p.answer` are the
+   answer, `p` is what a reader needs in order not to misread it, `.ss` is one
+   line with the source, the date and «наша сметка» where the figure is ours, and
+   a section's one `<details>` holds the rest: `p.cap` for the method, `p.ours`
+   for how a figure of ours was worked out and the links that reproduce it, and
+   the numbers.
    **A sentence about METHOD in body copy is in the wrong layer**, and moving it
    costs nothing while deleting it would cost the page a claim it has to keep
    making.
