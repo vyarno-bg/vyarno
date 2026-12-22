@@ -21,6 +21,7 @@ import {
   bgMarginalRatePct,
   bgNetSalary,
   bgTaxWedge,
+  householdNet,
   householdNetRaisePct,
   ladderPosition,
   payrollParams,
@@ -296,6 +297,21 @@ export function netsOf(pay, payroll) {
     if (!Number.isFinite(v) || v <= 0) return null;
     return pay?.basis === "gross" ? bgNetSalary(v, params).net : v;
   });
+}
+
+/**
+ * What a kept record of pays comes to on hand, for a page that asks one figure
+ * for all of them: the total the calculator's home row measures a loan by.
+ *
+ * @param {{basis:'net'|'gross', amounts:Array<number|null>}} kept  `stores.js#keptPay`
+ * @param {object|null} payload  data.payroll (payroll.json), unmodified
+ * @param {string} today  `view/freshness.js#sofiaDay`
+ * @returns {number|null}  to the cent
+ */
+export function keptIncome(kept, payload, today) {
+  if (kept?.basis === "gross" && !payload) return null;
+  const total = householdNet(netsOf(kept, payrollShown(payload, today)));
+  return total > 0 ? Math.round(total * 100) / 100 : null;
 }
 
 /**

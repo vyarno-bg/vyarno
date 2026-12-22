@@ -461,7 +461,7 @@ test("the notice names every page that keeps or hands over what was typed", () =
   const about = (words) => paragraphs.find((p) => p.bg.includes(words));
   const places = [
     [/offerToLanguageSwitch\(\s*\(/, about("vyarno_carry")],
-    [/keptPay\(|readInputs\(/, about("под ключа vyarno_inputs")],
+    [/keptPay\(|readInputs\(|<KeptIncome/, about("под ключа vyarno_inputs")],
   ];
   for (const [does, paragraph] of places) {
     const pages = readdirSync(join(HERE, "..", "src")).filter(

@@ -21,6 +21,7 @@ import { SITE, attribution } from "./render-dist.mjs";
 import { READY, searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
 import { payrollToday, published } from "./published-payload.mjs";
 import { bgNetSalary, payrollParams, wageGap } from "../src/lib/mirror.js";
+import { amountText } from "../src/lib/format.js";
 
 test("the built page mounts over the shell rather than beside it", { skip }, async () => {
   await withApp(async (page, errors) => {
@@ -1119,7 +1120,7 @@ test(
 );
 
 test("a pay typed once is read wherever a pay is asked for", { skip }, async () => {
-  // Four pages ask for the same figure. Ticked on any of them it is one record:
+  // Six pages ask for the same figure. Ticked on any of them it is one record:
   // the others open on it, on the side of the payslip it was typed on, and
   // unticking on one empties the device for all.
   await withApp(async (page, errors) => {
@@ -1174,6 +1175,40 @@ test("a pay typed once is read wherever a pay is asked for", { skip }, async () 
     });
     await page.waitForTimeout(300);
     assert.equal((await kept()).only, undefined, "the calculator kept the pay alone");
+
+    // A page that asks what comes in on hand opens on the gross, taxed, and
+    // leaves the record as it was typed.
+    const before = await kept();
+    const { net } = bgNetSalary(2100, payrollParams(payrollToday()));
+    await open("/credit/");
+    assert.equal(
+      await page.locator("#crNet").inputValue(),
+      amountText(Math.round(net * 100) / 100, "bg")
+    );
+    await open("/sdelka/");
+    await page.locator(".homeTog input").first().check();
+    await page.waitForFunction(() => document.querySelector("#dealNet")?.value);
+    assert.equal(
+      await page.locator("#dealNet").inputValue(),
+      amountText(Math.round(net * 100) / 100, "bg")
+    );
+    assert.deepEqual(await kept(), before, "opening a page rewrote the record");
+
+    // Two incomes arrive as their sum, which no box here can write back.
+    await page.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem("vyarno_inputs"));
+      saved.payBasis = "net";
+      saved.earners = [1500, 900].map((amount) => ({ amount, raiseText: "" }));
+      localStorage.setItem("vyarno_inputs", JSON.stringify(saved));
+    });
+    await open("/credit/");
+    assert.equal(await page.locator("#crNet").inputValue(), "2400");
+    assert.equal(await rememberBox(page).count(), 0, "it offers to keep a sum of two pays");
+    await page.locator("#crNet").fill("2500");
+    assert.deepEqual(
+      (await kept()).earners.map((e) => e.amount),
+      [1500, 900]
+    );
 
     // Back on a pay page, only the pay in the calculator's record moves.
     await open("/obezshteteniya/");

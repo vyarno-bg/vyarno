@@ -189,8 +189,10 @@ export const PAYLOADS = Object.freeze(
       file: "payroll",
       // `/market/` reads the table for the take-home figure in its
       // affordability rows, `/evropa/` for the law's minimum wage beside
-      // Eurostat's.
+      // Eurostat's. `pay` is no route: it is what `/credit/` and `/sdelka/` ask
+      // for when the pay kept on the device is a gross (`KeptIncome.svelte`).
       pages: [
+        "pay",
         "home",
         "market",
         "city",
