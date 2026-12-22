@@ -189,16 +189,15 @@
 
 <main id="main" class="old wrap">
   <h1>
-    <span class="l-bg">Колко струват днес онези пари</span>
-    <span class="l-en">What that money is worth today</span>
+    <span class="l-bg">Калкулатор за инфлация: колко струват днес онези пари</span>
+    <span class="l-en">Inflation calculator: what that money is worth today</span>
   </h1>
   <p class="lede">
     <span class="l-bg">
-      Калкулатор за инфлация: сума от {years.length ? yearText(years[0]) : "–"} г. насам, в днешни пари.
+      Сума от {years.length ? yearText(years[0]) : "–"} г. насам, в днешни пари.
     </span>
     <span class="l-en">
-      An inflation calculator: a sum from any year since {years.length ? yearText(years[0]) : "–"},
-      in today's money.
+      A sum from any year since {years.length ? yearText(years[0]) : "–"}, in today's money.
     </span>
   </p>
 

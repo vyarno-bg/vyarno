@@ -101,7 +101,7 @@ export function latestFigures(payloads) {
       period: payroll?.effective_year ? String(payroll.effective_year) : null,
       url: payroll?.source_url,
       asOf: payroll?.as_of,
-      page: "/salary/",
+      page: "/salary/#min-wage",
       note: ["our arithmetic: the gross less the worker's contributions and income tax", since()]
         .filter(Boolean)
         .join(", "),

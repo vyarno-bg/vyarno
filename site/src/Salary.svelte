@@ -44,6 +44,7 @@
   import { convertPay, labelFrom, payrollNotice } from "./lib/view/payroll.js";
   import { nextSort, sortedBy } from "./lib/sort.js";
   import {
+    minimumWageNet,
     payRules,
     payrollWithRelief,
     rulesChange,
@@ -135,6 +136,8 @@
   const presets = $derived(
     salaryPresets({ payroll, sectorSalary: data.sectorSalary ?? null, today })
   );
+  // Everybody's, so a tick for a TELK decision does not move it.
+  const minimum = $derived(minimumWageNet({ payroll: everyones, today }));
   // A month or a year of the same payslip, for the answer and the bar; the
   // tables under them stay a month's, as a payslip is.
   let months = $state(1);
@@ -290,8 +293,8 @@
 
 <main id="main" class="salary wrap">
   <h1 id="salary-h">
-    <span class="l-bg">Нетна заплата {yearText(rates.year)}</span>
-    <span class="l-en">Net pay in Bulgaria, {yearText(rates.year)}</span>
+    <span class="l-bg">Калкулатор за нетна заплата {yearText(rates.year)}</span>
+    <span class="l-en">Net salary calculator for Bulgaria, {yearText(rates.year)}</span>
   </h1>
   <p class="lede">
     <span class="l-bg">{COPY.salLede.bg}</span>
@@ -584,8 +587,8 @@
             от трета категория труд. {telk ? "Други данъчни" : "Данъчни"} облекчения, болнични и извънреден
             труд не са сметнати. Закръглен е общият сбор, а редовете са нагласени да дават точно него.
             Затова някой ред може да се различава от своя процент с по-малко от цент.
-            {#if rates.cites.ceiling?.provision}Границата от {euro(rates.maxInsurable, "bg")} е в {rates
-                .cites.ceiling.provision}.{/if}
+            {#if rates.cites.ceiling?.provision}Границата от {euro(rates.maxInsurable, "bg")},
+              максималният осигурителен доход, е в {rates.cites.ceiling.provision}.{/if}
             КСО е Кодексът за социално осигуряване, ЗЗО е Законът за здравното осигуряване, а ЗБНЗОК е
             Законът за бюджета на Здравната каса.
           </span>
@@ -594,8 +597,8 @@
             work. {telk ? "Other tax" : "Tax"} reliefs, sick leave and overtime are not counted. The total
             is what is rounded, and its lines are fitted to add up to it exactly, so a line can be off
             its own percentage by less than a cent.
-            {#if rates.cites.ceiling?.provision}The {euro(rates.maxInsurable, "en")} limit is set in {rates
-                .cites.ceiling.provision}.{/if}
+            {#if rates.cites.ceiling?.provision}The {euro(rates.maxInsurable, "en")} limit, the maximum
+              insurable income, is set in {rates.cites.ceiling.provision}.{/if}
           </span>
         </p>
       </details>
@@ -706,6 +709,21 @@
   </div>
 
   <!-- 4 ------------------------------------------------------------------ -->
+  {#if minimum}
+    <section id="min-wage" aria-labelledby="min-wage-h">
+      <h2 id="min-wage-h">
+        <span class="l-bg">{t(COPY.salMinWageK, "bg", { year: yearText(rates.year) })}</span>
+        <span class="l-en">{t(COPY.salMinWageK, "en", { year: yearText(rates.year) })}</span>
+      </h2>
+      {#if rules}<p class="under">{@render rulesSaid()}</p>{/if}
+      <p class="intro">
+        {t(COPY.salMinWageSays, $lang, { gross: sum(minimum.gross), net: cents(minimum.net) })}
+      </p>
+      {@render source([{ of: null, acts: [rates.cites.minWage].filter(Boolean) }])}
+    </section>
+  {/if}
+
+  <!-- 5 ------------------------------------------------------------------ -->
   <section id="averages" aria-labelledby="averages-h">
     <h2 id="averages-h">
       <span class="l-bg">{COPY.salAveragesK.bg}</span>

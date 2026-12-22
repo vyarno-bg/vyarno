@@ -1634,6 +1634,7 @@ test("a page's title is one string, in the entry and in the bundle that replaces
     ["howTitle", ["how"]],
     ["marketTitle", ["market"]],
     ["salTitle", ["salary"]],
+    ["benTitle", ["obezshteteniya"]],
     ["tbkTitle", ["za-decata"]],
     ["ctrTitle", ["honorar"]],
   ]) {

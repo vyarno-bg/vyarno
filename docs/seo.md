@@ -25,7 +25,7 @@ point somebody would edit it. Everything else is here.
 | A third content page | `site/market/index.html` → `src/Market.svelte` | the property-market queries, which are asked far more often than the calculator's own and which almost nothing answers with a source attached. §`#m2` is «цена на квадратен метър» for every city имот.bg publish, as a captioned `<table>` whose rows each link the city's own page. The map over it is an inline SVG of the same links, each named by its city and its price |
 | A page per city | `site/market/_city/index.html` → `src/City.svelte`, one copy per city by `scripts/city-pages.mjs` | «цени на имоти Варна», «цена на кв. м Бургас»: the one-city query, answered at `/market/<code>/` and `/en/market/<code>/` — below |
 | A fourth content page | `site/credit/index.html` → `src/Credit.svelte` | the borrowing cluster, «кредитен калкулатор» and «ипотечен калкулатор» as much as «лихви по жилищни кредити». `/how/` §`#loan` was where it lived, and one page ranks for one cluster — see below. The calculator is the first screen and is the reader's own arithmetic, so the build holds its place and serves the rates under it: §`#glance` has every rate on the page in one captioned `<table>`, the caption carrying the day it was fetched |
-| A fifth content page | `site/salary/index.html` → `src/Salary.svelte` | the payroll cluster, «нетна заплата» and «от бруто към нето», with the year in the title read off the payload — below |
+| A fifth content page | `site/salary/index.html` → `src/Salary.svelte` | the payroll cluster, «калкулатор за заплата», «от бруто към нето» and «минимална работна заплата», with the year in the title read off the payload — below |
 | The benefits page | `site/obezshteteniya/index.html` → `src/Benefits.svelte` | «болничен калкулатор», «обезщетение за безработица», «майчинство колко пари»: the sum needs a pay typed, so what is served is one worked on a labelled example, and the rates, limits and periods of all three benefits with their articles |
 | The child relief page | `site/za-decata/index.html` → `src/Taxback.svelte` | «данъчно облекчение за деца», «колко пари връщат за дете»: nothing has to be typed for the sums, so both years' table, the days and the acts are all in the served page |
 | The contracts page | `site/honorar/index.html` → `src/Contracts.svelte` | «граждански договор калкулатор», «заплата или хонорар»: served on a labelled example, with what each contract insures |
@@ -72,8 +72,13 @@ the cross-city table and ranks for it.
 page's, one household's basket against the official figure, and it stays in that
 title. «Калкулатор за инфлация» asks for one sum moved from one year to
 another, which is `/inflacia/` and nothing else, so the phrase stands in that
-page's title alone. It links to `/` for the reader whose question was their own
-basket.
+page's title and heading alone. It links to `/` for the reader whose question
+was their own basket. «Нетна заплата» is `/salary/`'s, so the home page computes
+one and does not name it in its title.
+
+**The heading carries the words the title does.** «Колко струва сделката с имот»
+is how a person asks, and «нотариални такси» is what they type: the `<h1>` says
+the second and the lede under it the first.
 
 ## A page per city
 
@@ -448,12 +453,13 @@ One link, because a second to the same page is navigation noise.
 
 ## `/salary/` — the payroll cluster
 
-«Нетна заплата», «от бруто към нето» and «осигурителен таван» are questions
-whose answer changes with the year, so the `<title>`, the description and the
-`<h1>` carry the year the page computes for, and none of them is typed. The
-entries hold `__PAYROLL_YEAR__`, which `gen-jsonld.mjs` fills with the year of
-the set a build shows (`view/payroll.js#payrollShown`), so a budget act printed
-in December puts January's year on the result page before January;
+«Калкулатор за заплата», «от бруто към нето», «минимална работна заплата» and
+«осигурителен таван» are questions whose answer changes with the year, so the
+`<title>`, the description and the `<h1>` carry the year the page computes for,
+and none of them is typed. The entries hold `__PAYROLL_YEAR__`, which
+`gen-jsonld.mjs` fills with the year of the set a build shows
+(`view/payroll.js#payrollShown`), so a budget act printed in December puts
+January's year on the result page before January;
 `COPY.salTitle` holds `{year}` in the same place and the component fills it from
 the same set, so the title is held to COPY like every other page's. A title
 naming last year beside this year's rates is the failure; a slot the payload
@@ -463,9 +469,10 @@ in a served page.
 The rates, the acts they were published in and both НСИ tables are prerendered;
 the payslip is not, by §"The rule" above. `llms.txt` gains the net of the
 minimum wage, which is ours and says so, and the insurance ceiling with its
-provision. Nothing on the page ranks a reader: the percentile stays on `/`,
-where `salary_dist` and its caveats are, and `/how/` §`#pay` keeps the
-country-level burden.
+provision. §`#min-wage` serves the first under the law's name, «минимална работна
+заплата (МРЗ)», because the button that carries it needs scripts. Nothing on the
+page ranks a reader: the percentile stays on `/`, where `salary_dist` and its
+caveats are, and `/how/` §`#pay` keeps the country-level burden.
 
 ## What is deliberately not done
 

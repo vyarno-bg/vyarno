@@ -136,6 +136,20 @@ for (const lang of ["bg", "en"]) {
       html.includes(euro(bgPayrollBreakdown(average, params).net, lang, 2)),
       `${route} does not serve the worked example`
     );
+    // The minimum wage under the law's own name, gross and in hand: the button
+    // that carries both needs scripts, and a crawler runs none.
+    const wage = params.minWageGross;
+    const minimum = /<section id="min-wage"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
+    assert.ok(
+      minimum.includes(t(COPY.salMinWageK, lang, { year })),
+      `${route} has no minimum wage`
+    );
+    for (const amount of [
+      euro(wage, lang, Number.isInteger(wage) ? 0 : 2),
+      euro(bgPayrollBreakdown(wage, params).net, lang, 2),
+    ]) {
+      assert.ok(minimum.includes(amount), `${route} does not serve ${amount} as the minimum wage`);
+    }
     for (const key of Object.keys(LINE_COPY)) {
       const pct = (100 * params.rates[key]).toLocaleString(lang === "bg" ? "bg-BG" : "en-GB", {
         minimumFractionDigits: 2,

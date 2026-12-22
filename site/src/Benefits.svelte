@@ -245,8 +245,8 @@
 <main id="main" class="benefits wrap">
   <h1>
     {@render both(
-      "Колко ще получаваш, когато не работиш",
-      "What you are paid when you are not working"
+      "Болнични, майчинство и безработица",
+      "Sick pay, maternity and unemployment benefit"
     )}
   </h1>
   <p class="lede">
@@ -658,7 +658,7 @@
             <span class="plus" aria-hidden="true">+</span>
           </summary>
           <div class="body">
-            <h2>{@render copy(COPY.benCaseSick)}</h2>
+            <h2>{@render both("Болнични", "Sick pay")}</h2>
             <p>{@render methodSick()}</p>
             {@render cited(law.sources.sick)}
 
@@ -666,7 +666,7 @@
             <p>{@render methodMaternity()}</p>
             {@render cited([...law.sources.maternity, law.laterSource])}
 
-            <h2>{@render copy(COPY.benCaseUnemployment)}</h2>
+            <h2>{@render both("Обезщетение за безработица", "Unemployment benefit")}</h2>
             <p>{@render methodOut()}</p>
             <ul class="bands">
               {#each bands as b (b.index)}
