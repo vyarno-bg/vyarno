@@ -4495,6 +4495,16 @@ export const COPY = {
     bg: "При цена {price} разходите на купувача са {costs}, с местен данък {pct}% като в София, без кредит и без брокер.",
     en: "At a price of {price} the buyer's costs come to {costs}, with Sofia's {pct}% transfer tax, no loan and no broker.",
   },
+  dealEgBuy: { bg: "цена {price}", en: "a price of {price}" },
+  dealEgSell: {
+    bg: "имот, купен за {from} и продаден за {to}",
+    en: "a property bought for {from} and sold for {to}",
+  },
+  dealEgYours: { bg: "Напиши своята цена", en: "Type your own price" },
+  dealEgSellRule: {
+    bg: "Ако имотът е твой повече от {n} години, данък няма.",
+    en: "If the property has been yours for more than {n} years, there is no tax.",
+  },
   dealMoreK: {
     bg: "Колко струва самото купуване, ред по ред",
     en: "What the buying itself costs, line by line",
@@ -4514,6 +4524,7 @@ export const COPY = {
   dealDayK: { bg: "ден", en: "day" },
   dealMonthK: { bg: "месец", en: "month" },
   dealYearK: { bg: "година", en: "year" },
+  dealYearShort: { bg: "год.", en: "year" },
   dealHomesUsedK: {
     bg: "Колко жилища вече продаде през {y} г. без данък, защото бяха твои над {n} години",
     en: "How many homes you already sold tax-free in {y}, having owned them over {n} years",
@@ -4530,7 +4541,7 @@ export const COPY = {
     bg: "Какво остава на продавача, ред по ред",
     en: "What the seller keeps, line by line",
   },
-  dealColLine: { bg: "Ред и основание", en: "Line and legal basis" },
+  dealColLine: { bg: "За какво", en: "What for" },
   dealColSum: { bg: "Сума", en: "Amount" },
   dealRowPrice: { bg: "Цена", en: "Price" },
   dealRowCosts: { bg: "Разходи общо", en: "Costs in total" },
@@ -4545,7 +4556,7 @@ export const COPY = {
   dealLnNotaryDraft: { bg: "Нотариална такса за проекта", en: "Notary fee for the draft" },
   dealLnNotaryVat: { bg: "ДДС върху нотариалната такса", en: "VAT on the notary fee" },
   dealLnRegistry: { bg: "Вписване в Имотния регистър", en: "Property Register entry" },
-  dealLnTransferTax: { bg: "Местен данък при придобиване", en: "Municipal transfer tax" },
+  dealLnTransferTax: { bg: "Местен данък", en: "Municipal transfer tax" },
   dealLnTransferRelief: { bg: "Намаление за млади семейства", en: "Young-family reduction" },
   dealLnCommission: { bg: "Комисиона на брокера", en: "Broker's commission" },
   dealLnMortgageNotary: { bg: "Нотариална такса за ипотеката", en: "Notary fee for the mortgage" },
@@ -4555,6 +4566,54 @@ export const COPY = {
   },
   dealLnMortgageRegistry: { bg: "Вписване на ипотеката", en: "Registering the mortgage" },
   dealLnIncomeTax: { bg: "Данък върху дохода от продажбата", en: "Income tax on the sale" },
+  // What each line is for, under its name, in words that need no law. The
+  // article it comes from is one tap away (`dealCite…`, `dealWhy…`).
+  dealForNotary: {
+    bg: "На нотариуса, пред когото се подписва сделката.",
+    en: "To the notary the deal is signed in front of.",
+  },
+  dealForNotaryDraft: {
+    bg: "На нотариуса, че е написал и проекта на акта.",
+    en: "To the notary for writing the draft of the deed as well.",
+  },
+  dealForVat: {
+    bg: "{pct}% върху таксата, ако нотариусът е регистриран по ДДС.",
+    en: "{pct}% on the fee, if the notary is registered for VAT.",
+  },
+  dealForRegistry: {
+    bg: "Държавата записва, че имотът вече е твой.",
+    en: "The state records that the property is now yours.",
+  },
+  dealForTransferTax: {
+    bg: "Веднъж, на общината: {pct}% от цената.",
+    en: "Once, to the municipality: {pct}% of the price.",
+  },
+  dealForTransferTaxValuation: {
+    bg: "Веднъж, на общината: {pct}% от данъчната оценка, защото е над цената.",
+    en: "Once, to the municipality: {pct}% of the tax valuation, because it is above the price.",
+  },
+  dealForTransferRelief: {
+    bg: "По-малко местен данък за млади семейства с дете.",
+    en: "Less municipal tax for young families with a child.",
+  },
+  dealForCommission: {
+    bg: "По договора ти с брокера. В него пише и кога се плаща.",
+    en: "Under your contract with the broker, which also says when it is due.",
+  },
+  dealForMortgageNotary: {
+    bg: "За втория акт, с който имотът става залог за кредита.",
+    en: "For the second deed, which makes the property security for the loan.",
+  },
+  dealForMortgageRegistry: {
+    bg: "Държавата записва, че имотът е залог.",
+    en: "The state records that the property is security for a loan.",
+  },
+  dealForIncomeTax: {
+    bg: "Върху печалбата, а не върху цялата цена.",
+    en: "On the gain, not on the whole price.",
+  },
+  dealByLaw: { bg: "по какъв закон", en: "under which law" },
+  dealByWhom: { bg: "кой я определя", en: "who sets it" },
 
   // The citation each line is drawn with, which is also what a printed sheet
   // keeps of it: the act and the article, short enough to sit under the label.
@@ -4629,16 +4688,20 @@ export const COPY = {
   },
 
   // The answer, over the receipt.
-  dealBuyCashK: { bg: "трябват ти в деня на сделката", en: "you need on the day of the deal" },
-  dealBuyNoLoan: {
-    bg: "Цената €{price} и разходите по сделката €{costs}.",
-    en: "The price of €{price} and €{costs} in costs of the deal.",
+  dealBuyOnTopK: {
+    bg: "над цената, в деня на сделката ({pct}% от нея)",
+    en: "on top of the price, due on the day ({pct}% of it)",
+  },
+  dealBuyInAll: { bg: "ти трябват общо, с цената", en: "is what you need in all, with the price" },
+  dealBuyOwn: {
+    bg: "са твоите пари общо: самоучастието и разходите",
+    en: "is your own money in all: the down payment and the costs",
   },
   // The loan is an assumption of the sums, the most БНБ's limit permits, and
   // is said as one: «банката може да даде» reads as what a bank will lend.
   dealBuyWithLoan: {
-    bg: "Сметката е с най-големия кредит, който БНБ позволява, €{loan} или {ltv}% от цената. Остават самоучастие €{down} и разходите по сделката €{costs}.",
-    en: "The sums take the largest loan BNB allows, €{loan} or {ltv}% of the price. That leaves a down payment of €{down} and €{costs} in costs of the deal.",
+    bg: "Сметката е с най-големия кредит, който БНБ позволява: €{loan}, или {ltv}% от цената. Самоучастието е €{down}.",
+    en: "The sums take the largest loan BNB allows: €{loan}, or {ltv}% of the price. The down payment is €{down}.",
   },
   dealBuyPayment: {
     bg: "Вноската е €{pm} на месец за {t} години при лихва {r}%.",
@@ -4702,8 +4765,8 @@ export const COPY = {
     en: "The same sale on {date} or later is not taxed.",
   },
   dealSaleNeedsDates: {
-    bg: "Избери датата на покупката. От нея зависи дали продажбата се облага.",
-    en: "Pick the date you bought it. Whether the sale is taxed depends on it.",
+    bg: "Избери датата на покупката. Ако имотът е твой повече от {n} години, данък няма. Иначе е €{per} на всеки €1000 печалба.",
+    en: "Pick the date you bought it. If the property has been yours for more than {n} years, there is no tax. Otherwise it is €{per} on every €1,000 of gain.",
   },
   dealSaleReversed: {
     bg: "Датата на покупката е след датата на сделката.",
