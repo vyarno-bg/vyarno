@@ -247,16 +247,49 @@ export function buyerPanel(a) {
     // What has to be in hand on the day: the price the bank does not lend,
     // and every charge, the mortgage deed's included.
     cashCents: costs.totalCents - loanCents,
+    downCents: priceCents - loanCents,
+    costsPct: (100 * costs.costsCents) / priceCents,
     mortgage,
     credit,
     hasNet: a.netSalary > 0,
   };
 }
+
 /**
  * The price `/sdelka/`'s example is worked at. Round, and said to be one: an
  * example of the receipt, never a claim about what a home costs.
  */
 export const DEAL_EXAMPLE_PRICE = 150000;
+
+/** What the seller's example was bought for, round for the same reason. */
+export const DEAL_EXAMPLE_BOUGHT = 100000;
+
+/**
+ * The price the page works with: the reader's, or the example's while the box
+ * is empty. A box holding something the page cannot read is not empty, and
+ * its price is null: the example under it would look like that text priced.
+ *
+ * @param {string} text        the box as typed
+ * @param {number|null} read   `format.js#parseAmount` of it
+ */
+export function priceAsked(text, read) {
+  const example = text.trim() === "";
+  return { example, price: example ? DEAL_EXAMPLE_PRICE : read };
+}
+
+/**
+ * `sellerPanel`'s arguments with the example's purchase in the boxes left
+ * blank. It is dated the first day of the year before last, so on any day of
+ * the sale's year it is under both terms after which the law asks no tax, and
+ * the example shows the tax being worked out.
+ */
+export function sellerExample(a) {
+  return {
+    ...a,
+    acquisitionPrice: a.acquisitionPrice ?? DEAL_EXAMPLE_BOUGHT,
+    acquired: a.acquired || (isDay(a.sold) ? `${Number(a.sold.slice(0, 4)) - 2}-01-01` : ""),
+  };
+}
 
 /**
  * The buyer's receipt at the example price with every other box as the page
@@ -338,6 +371,10 @@ export function sellerPanel(a) {
     needsAcquisition: exemption === "" && !hasAcquisition,
     exemption,
     tax,
+    // The two ways a sale can go, for a reader who has not said when they
+    // bought: the years after which there is no tax, and what it is until then.
+    taxFreeYears: a.home ? rule.homeYears : rule.anyYears,
+    taxPer1000Cents: saleTax(toCents(1000), 0, rule).taxCents,
     lines,
     keptCents: ready ? keeps.keptCents : null,
     taxFreeFrom: exemption === "" ? firstTaxFreeDay(a, rule) : null,

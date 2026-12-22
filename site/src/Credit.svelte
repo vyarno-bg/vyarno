@@ -3190,7 +3190,9 @@
     .ask,
     .more,
     .empty,
-    .onward {
+    .onward,
+    /* Its only lines were the prompts, which are not printed. */
+    .you:not(:has(.said)) > .sub {
       display: none !important;
     }
     .loan-grid {

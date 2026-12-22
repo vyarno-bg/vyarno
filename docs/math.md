@@ -595,6 +595,12 @@ A trader or sole trader selling in the course of business is outside all of it
 (чл. 13, ал. 4 in the text as promulgated in ДВ, бр. 95 от 2006 г.; the current
 numbering was not read in a primary text, so the page names the article alone).
 
+**With the price box empty the page works an example, and says so.** The
+buyer's is a home at €150 000, the seller's a property bought for €100 000 and
+sold for €150 000: round prices, because an example states no claim about what a
+home costs. Every other box counts as the reader set it. A box holding text the
+page cannot read is not empty and is not priced (`view/deal.js#priceAsked`).
+
 **A taxed sale is told the first day it would not be.** `view/deal.js` takes, for
 each letter the property can reach, the day after its anniversary, and moves it
 to 1 January of the next year when the letter's places for the sale's year are

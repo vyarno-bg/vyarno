@@ -16,13 +16,18 @@ import assert from "node:assert/strict";
 
 import {
   DEAL_ACTS,
+  DEAL_EXAMPLE_BOUGHT,
+  DEAL_EXAMPLE_PRICE,
   DEAL_LINE_SOURCES,
   buyerPanel,
   dayOf,
   dealLawInForce,
+  dealExample,
   dealMortgage,
   dealTariffTable,
   pctInRange,
+  priceAsked,
+  sellerExample,
   sellerPanel,
 } from "../src/lib/view/deal.js";
 import { HOME } from "../src/lib/content.js";
@@ -165,8 +170,12 @@ test("the cash a buyer needs is the price the bank does not lend, plus every cha
   // The mortgage deed is charged on the loan, which is what it secures.
   assert.ok(line(p, "mortgageNotary") > 0);
   assert.equal(line(p, "mortgageRegistry"), Math.round(p.loanCents / 1000));
+  assert.equal(p.downCents + p.loanCents, p.priceCents);
   const cash = buyerPanel(BUYER);
   assert.equal(cash.cashCents, cash.totalCents);
+  assert.equal(cash.downCents, cash.priceCents);
+  // 5 335.49 € on a price of 150 000 €, the receipt `verify_deal_costs` adds up.
+  assert.equal(cash.costsPct.toFixed(4), "3.5570");
   assert.equal(line(cash, "mortgageNotary"), undefined);
 });
 
@@ -218,6 +227,39 @@ test("without both dates there is no verdict and no tax", () => {
     p.lines.find((l) => l.key === "incomeTax"),
     undefined
   );
+});
+
+test("a sale with no dates still knows the two ways it can go", () => {
+  // Three years for a home and five for anything else (чл. 13, ал. 1, т. 1),
+  // and until then 10% of the 90% that is taxed: 90 € on a 1000 € gain.
+  const p = sellerPanel({ ...SELLER, acquired: "" });
+  assert.equal(p.taxFreeYears, 3);
+  assert.equal(p.taxPer1000Cents, 9000);
+  assert.equal(sellerPanel({ ...SELLER, acquired: "", home: false }).taxFreeYears, 5);
+});
+
+test("an empty price box is the example, and an unreadable one is not", () => {
+  assert.deepEqual(priceAsked("", null), { example: true, price: DEAL_EXAMPLE_PRICE });
+  assert.deepEqual(priceAsked("  ", null), { example: true, price: DEAL_EXAMPLE_PRICE });
+  assert.deepEqual(priceAsked("150000 лв.", null), { example: false, price: null });
+  assert.deepEqual(priceAsked("0", 0), { example: false, price: 0 });
+  // What the page opens on is what the deal tile quotes, to the cent.
+  const opens = buyerPanel({ ...BUYER, price: priceAsked("", null).price });
+  assert.equal(opens.costsCents, dealExample(BUYER.day).costsCents);
+});
+
+test("the seller's example owes a tax on every day of the year, and keeps what is typed", () => {
+  const blank = { ...SELLER, price: DEAL_EXAMPLE_PRICE, acquisitionPrice: null, acquired: "" };
+  for (const home of [true, false])
+    for (const sold of ["2027-01-01", "2028-02-29", "2026-12-31"]) {
+      const p = sellerPanel(sellerExample({ ...blank, home, sold }));
+      // 10% of 90% of the 50 000 € between the two round prices.
+      assert.equal(p.tax?.taxCents, 450000, `sold ${sold}, home ${home}`);
+      assert.equal(p.tax.gainCents, (DEAL_EXAMPLE_PRICE - DEAL_EXAMPLE_BOUGHT) * 100);
+    }
+  const typed = sellerExample({ ...blank, acquired: "2015-06-01", acquisitionPrice: 90000 });
+  assert.equal(typed.acquisitionPrice, 90000);
+  assert.equal(sellerPanel(typed).exemption, "a");
 });
 
 test("a taxable sale with no purchase price typed asks for it, rather than taxing the whole price", () => {

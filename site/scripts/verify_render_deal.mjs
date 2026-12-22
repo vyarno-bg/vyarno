@@ -13,7 +13,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { published } from "./published-payload.mjs";
-import { buyerPanel, sellerPanel } from "../src/lib/view/deal.js";
+import {
+  DEAL_EXAMPLE_BOUGHT,
+  DEAL_EXAMPLE_PRICE,
+  buyerPanel,
+  dealExample,
+  sellerExample,
+  sellerPanel,
+} from "../src/lib/view/deal.js";
 import { sofiaDay } from "../src/lib/view/freshness.js";
 import { COPY, HOME, t } from "../src/lib/content.js";
 import { dateShort } from "../src/lib/format.js";
@@ -53,6 +60,7 @@ const receipt = (page) =>
   page.locator(".receipt tbody tr").evaluateAll((rows) =>
     rows.map((tr) => ({
       label: (tr.querySelector("th .ln") ?? tr.querySelector("th")).innerText.trim(),
+      plain: tr.querySelector("th .for")?.innerText.trim() ?? null,
       cited: tr.querySelector(".basis summary")?.innerText.trim() ?? null,
       amount: tr.querySelector("td")?.textContent.trim() ?? "",
     }))
@@ -88,6 +96,9 @@ for (const lang of ["bg", "en"]) {
           );
           for (const row of lines) {
             assert.ok(row.cited, `«${row.label}» is drawn with no legal basis under it`);
+            // In words first: an article number tells a first-time buyer nothing.
+            assert.ok(row.plain, `«${row.label}» does not say what it is for`);
+            assert.doesNotMatch(row.plain, /чл\.|art\./, "a line's own words cite an article");
           }
           // The three sums under the lines, each against the rows above it.
           const sums = rows.filter((row) => row.cited === null).map((row) => cents(row.amount));
@@ -101,8 +112,12 @@ for (const lang of ["bg", "en"]) {
           assert.equal(total, price + costs, "price and costs do not add to the total row");
           assert.equal(loan, -want.loanCents);
           assert.equal(cash, total + loan, "the reader's own money is not the total less the loan");
+          // The figure is what the deal adds to the price, and the sum under it
+          // the reader's own money, each a row of the receipt beside them.
           const shown = await page.locator(".answer .figure strong").textContent();
-          assert.equal(cents(shown), cash, "the figure over the receipt is not its last row");
+          assert.equal(cents(shown), costs, "the figure is not the receipt's costs row");
+          const own = await page.locator(".answer .also b").textContent();
+          assert.equal(cents(own), cash, "the reader's own money is not the receipt's last row");
           // The payment, through the annuity at the AAR the view chose.
           const sentence = await page.locator(".loan .pay").textContent();
           // The first figure in the sentence, in either language.
@@ -116,11 +131,14 @@ for (const lang of ["bg", "en"]) {
             .first()
             .evaluate((d) => ({
               open: d.open,
+              cite: d.querySelector(".cite")?.innerText.trim() ?? "",
               why: d.querySelector(".why")?.innerText.trim() ?? "",
               links: [...d.querySelectorAll("a")].map((a) => a.getAttribute("href")),
             }));
           assert.equal(opened.open, true, "tapping a citation does not open it");
           assert.ok(opened.why.length > 20, "an opened basis says nothing about the line");
+          const cite = COPY.dealCiteNotary[lang];
+          assert.equal(opened.cite, cite, "the tap does not open on the article");
           assert.ok(
             opened.links.length && opened.links.every((href) => href.startsWith("https://")),
             `an opened basis links to ${opened.links.join(", ") || "nothing"}`
@@ -183,6 +201,55 @@ test(
     }, "/sdelka/");
   }
 );
+
+test("each side opens on a labelled example that gives way to a price", { skip }, async () => {
+  // P7 keeps the box empty, so what stands beside it is said to be an example
+  // and names the prices it is worked at; the first digit is the reader's.
+  await withApp(async (page, errors) => {
+    const today = sofiaDay(Date.now());
+    const eg = page.locator(".answer .eg");
+    const figure = page.locator(".answer .figure strong");
+    assert.equal(await page.inputValue("#dealPrice"), "");
+    const named = async () => (await eg.innerText()).replace(/\s+/g, " ");
+    assert.match(await named(), /^Пример: цена 150 000 €/);
+    assert.equal(cents(await figure.textContent()), dealExample(today).costsCents);
+    // It moves with the boxes that are filled: a loan is a bigger deal to pay for.
+    await page.locator(".ask .homeTog input").check();
+    assert.ok(cents(await figure.textContent()) > dealExample(today).costsCents);
+
+    await page.click(".side .segbtn >> nth=1");
+    assert.match(await named(), /^Пример: имот, купен за 100 000 € и продаден за 150 000 €/);
+    const sold = sellerPanel(
+      sellerExample({
+        price: DEAL_EXAMPLE_PRICE,
+        how: "bought",
+        acquisitionPrice: null,
+        home: true,
+        acquired: "",
+        sold: today,
+        homesUsed: 0,
+        anyUsed: 0,
+        commissionPct: null,
+      })
+    );
+    // By hand: 10% of the 90% the law taxes of a 50 000 € gain is 4 500 €.
+    assert.equal(sold.tax.taxCents, 450000);
+    assert.equal(sold.tax.gainCents, (DEAL_EXAMPLE_PRICE - DEAL_EXAMPLE_BOUGHT) * 100);
+    assert.equal(cents(await figure.textContent()), sold.keptCents);
+
+    // A price alone is not a sale the law can place, and the page says both
+    // ways it can go rather than leaving the example's purchase in.
+    await page.fill("#dealPrice", "200000");
+    assert.equal(await eg.count(), 0, "the example is still labelled over the reader's price");
+    assert.equal(await figure.count(), 0);
+    assert.match(await page.locator(".answer .said").innerText(), /повече от 3 години.*90\s€/s);
+
+    await page.click(".side .segbtn >> nth=0");
+    await page.fill("#dealPrice", "0");
+    assert.equal(await page.locator(".answer [data-jump]").count(), 1, "a price of 0 asks nothing");
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/sdelka/");
+});
 
 test(
   "an amount the page cannot read is named under its box, and nothing is priced from it",
