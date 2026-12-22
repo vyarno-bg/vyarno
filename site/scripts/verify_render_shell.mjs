@@ -1195,6 +1195,37 @@ test("the language control navigates, and the path survives it", { skip }, async
   }
 });
 
+test("a mistaken «EN» is undone by going back, and stays undone", { skip }, async () => {
+  // The choice stays stored after the reader goes back, and the root is the one
+  // address that asks what is stored: it came back in English, and so did a tap
+  // on «Калкулатор» from the Bulgarian page a reader had gone back to.
+  const live = () => document.querySelector("#app[data-live]") !== null;
+  for (const from of ["/", "/how/"]) {
+    await withApp(async (page, errors) => {
+      const read = () => page.locator("html").getAttribute("data-lang");
+      await langLink(page).click();
+      await page.waitForURL((url) => url.pathname === `/en${from}`);
+      await page.waitForFunction(READY[`/en${from}`] ?? live);
+      await page.goBack();
+      await page.waitForURL((url) => url.pathname === from);
+      await page.waitForFunction(READY[from] ?? live);
+      assert.equal(await read(), "bg", `back to ${from}, and it is in English`);
+      if (from !== "/") {
+        await page.locator('header.site a.l-bg[href="/"], header.site a[href="/"]').first().click();
+        await page.waitForURL((url) => url.pathname === "/");
+        await page.waitForFunction(READY["/"]);
+        assert.equal(await read(), "bg", `home from a Bulgarian ${from}, and it is in English`);
+      }
+      // And the control still turns the root itself: a pressed «EN» answers.
+      await langLink(page).click();
+      await page.waitForURL((url) => url.pathname === "/en/");
+      await page.waitForFunction(READY["/en/"] ?? live);
+      assert.equal(await read(), "en");
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, from);
+  }
+});
+
 test("the figures go with the reader to the other language, and no further", { skip }, async () => {
   // The language control is a navigation, so with remember off the figures a
   // reader typed would stay on the page they left and the other language would
