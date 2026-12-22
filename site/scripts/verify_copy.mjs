@@ -2379,23 +2379,27 @@ test("the mortgage figure says the bank's own monthly number is the bigger one",
   // extras add for a Bulgarian mortgage, so any number here is one this
   // project invented (docs/principles.md P7). A digit in this string is that
   // failure, whatever the sentence around it says.
+  //
+  // `/credit/` and `/sdelka/` say it shorter, and are held to the same three.
   for (const [text, lang] of [
     [pair("homeMortExcludes")[0], "bg"],
     [pair("homeMortExcludes")[1], "en"],
+    [pair("crdBankMore")[0], "bg on /credit/ and /sdelka/"],
+    [pair("crdBankMore")[1], "en on /credit/ and /sdelka/"],
   ]) {
     assert.ok(
       /(банк|bank)/i.test(text),
-      `COPY.homeMortExcludes.${lang} does not name the bank's own monthly figure, ` +
+      `the caveat in ${lang} does not name the bank's own monthly figure, ` +
         `which is the number the reader is comparing this one against: ${text}`
     );
     assert.ok(
       /(най-малкото|по-голяма|the least|bigger)/i.test(text),
-      `COPY.homeMortExcludes.${lang} does not say which way the difference runs, ` +
+      `the caveat in ${lang} does not say which way the difference runs, ` +
         `so the share above reads as the whole cost: ${text}`
     );
     assert.ok(
       !/\d/.test(text),
-      `COPY.homeMortExcludes.${lang} states a figure for charges nobody publishes: ${text}`
+      `the caveat in ${lang} states a figure for charges nobody publishes: ${text}`
     );
   }
 });

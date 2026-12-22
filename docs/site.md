@@ -112,6 +112,7 @@ site/
 │   ├── published-payload.mjs  # the suites' reader for data/published/*.json
 │   ├── payload-cadence.mjs    # the manifest's cadenceDays as JSON, and the weekly alert's line
 │   ├── release-rows.mjs       # /kalendar/'s rows from the committed data, at build
+│   ├── loan-example.mjs       # the home /credit/'s worked example buys, at build
 │   ├── near.mjs               # the float comparator, and the tolerance it carries
 │   ├── verify_net_salary.mjs      # gross ↔ net payroll pair
 │   ├── verify_deal_costs.mjs      # a property deal's fees and taxes, to the cent
@@ -407,14 +408,15 @@ In the production bundle, `scripts/copy-data.mjs` copies the same JSONs into
 city template, because in dev nothing has copied it per city yet
 (`seo.md` §"A page per city").
 
-`releaseRowsModule` is the module `virtual:release-rows`: `/kalendar/`'s rows,
-worked out from the committed payloads and `data/release_calendar.json` by
-`scripts/release-rows.mjs` whenever the page is compiled. The page states a
-date and a figure from every payload, and fetching all of them would cost a
-reader about 150 KB gzipped for one number each; built in, they cost the page
-nothing and are never older than the deploy. The prerender compiles through
-this file, so the served page and the bundle that replaces it carry the same
-rows.
+`builtData` makes a module out of the committed data whenever a page is
+compiled, for a page that states a figure from a payload it does not fetch.
+`virtual:release-rows` is `/kalendar/`'s rows (`scripts/release-rows.mjs`): a
+date and a figure from every payload, which would cost a reader about 150 KB
+gzipped for one number each. `virtual:loan-example` is the average home sold
+(`scripts/loan-example.mjs`), one price out of the 23 KB of
+`house_market.json`, for the worked example `/credit/` opens on. Built in, they
+are never older than the deploy, and since the prerender compiles through this
+file too, the served page and the bundle that replaces it carry the same ones.
 
 The config also sets `server.strictPort = true` so dev always lands on
 port 5173 (preview uses 4173 by convention), and `server.host = true` (with

@@ -354,6 +354,8 @@ test("the limits keep БНБ's three and ours apart", () => {
   assert.ok(limits.prudentDstiPct < limits.observedDstiPct);
   assert.ok(limits.observedDstiPct < limits.dstiMaxPct);
   assert.match(limits.sourceUrl, /bnb\.bg/);
+  // 15% of a 100 000 € home is 15 000 €, whatever БНБ set the percentage to.
+  assert.equal(limits.minDownOn100k, (100000 * limits.minDownPaymentPct) / 100);
 });
 
 test("every reader of a missing payload gets nulls rather than a thrown page", () => {
@@ -385,6 +387,12 @@ test("the products come out dearest first, with the deposits marked as paid not 
     products.filter((p) => p.isDeposit).map((p) => p.key),
     ["deposit_term", "deposit_overnight"]
   );
+  // A thousand euro owed for a year costs its rate in tens; what a deposit
+  // earns is taxed before the reader has it, so no euro figure is offered.
+  for (const p of products) {
+    const want = p.isDeposit ? null : (1000 * p.rate.value) / 100;
+    assert.ok(want === null ? p.yearOn1000Eur === null : Math.abs(p.yearOn1000Eur - want) < 1e-9);
+  }
 });
 
 test("the card block carries no APRC, because BG publishes none", () => {

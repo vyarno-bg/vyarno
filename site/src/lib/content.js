@@ -2886,20 +2886,9 @@ export const COPY = {
     bg: "средна лихва по новите жилищни кредити",
     en: "average rate on new home loans",
   },
-  howKAprc: { bg: "ГПР по същите кредити", en: "APRC on the same loans" },
-  howKStock: {
-    bg: "средна лихва по изплащаните жилищни кредити",
-    en: "average rate across every housing loan being repaid",
-  },
-  howKLtv: { bg: "минимално самоучастие", en: "minimum down payment" },
-  howKDsti: {
-    bg: "максимална вноска като дял от нетния доход",
-    en: "most of net income that may go to the payment",
-  },
-  howKMaturity: { bg: "максимален срок в години", en: "maximum term, in years" },
   howKObserved: {
-    bg: "средно колко от дохода отива за вноска при новите кредити",
-    en: "how much of income goes to the payment on new loans, on average",
+    bg: "от дохода си дават за вноска хората с нов кредит, средно",
+    en: "of their income is what people with a new loan pay, on average",
   },
   howKEurM2: { bg: "искана цена на кв. м в София", en: "asking price per m² in Sofia" },
   // It names the denominator, which a reader otherwise takes to be everyone of
@@ -3930,25 +3919,25 @@ export const COPY = {
   // says so rather than the label carrying the caveat into eight lines at
   // 360px.
   crdKFloating: {
-    bg: "толкова от новото жилищно кредитиране е с лихва, която банката може да промени до година",
-    en: "that much of new home lending carries a rate the bank can change within a year",
+    bg: "от парите в новите жилищни кредити са с лихва, която банката може да промени до година",
+    en: "of the money in new home loans is at a rate the bank can change within a year",
   },
   // Of new HOME lending, and against a loan for a purchase made now: «купено
   // ново жилище» reads as a newly built one.
   crdKReneg: {
-    bg: "толкова от новото жилищно кредитиране е предоговорен стар кредит, а не заем за жилище, което се купува сега",
-    en: "that much of new home lending is an old loan repriced, not a loan for a home being bought now",
+    bg: "от парите в новите жилищни кредити са стари кредити, за които е договорена нова лихва",
+    en: "of the money in new home loans is old loans that agreed a new rate",
   },
   // The fixation table. The label names the box for a reader who lands on it
   // by keyboard, so it says what the rows ARE rather than repeating the heading.
   crdTblFixation: {
-    bg: "новото жилищно кредитиране по срок на фиксиране",
-    en: "new home lending by rate-fixation period",
+    bg: "новите жилищни кредити по това за колко време е фиксирана лихвата",
+    en: "new home loans by how long the rate is fixed for",
   },
   crdColFixation: { bg: "Лихвата е фиксирана за", en: "Rate fixed for" },
-  crdColShare: { bg: "Дял от новото кредитиране", en: "Share of new lending" },
+  crdColShare: { bg: "Дял от новите кредити", en: "Share of new loans" },
   crdColRate: { bg: "Средна лихва", en: "Average rate" },
-  crdFixUpTo1y: { bg: "до 1 година, включително плаващите", en: "up to 1 year, floating included" },
+  crdFixUpTo1y: { bg: "до 1 година или никак", en: "up to 1 year, or not at all" },
   crdFix1to5: { bg: "над 1 до 5 години", en: "over 1 and up to 5 years" },
   crdFix5to10: { bg: "над 5 до 10 години", en: "over 5 and up to 10 years" },
   crdFixOver10: { bg: "над 10 години", en: "over 10 years" },
@@ -3961,27 +3950,30 @@ export const COPY = {
   // applying rather than the product — «кредитна карта» is not what costs 21%,
   // the balance carried past the interest-free period is.
   crdPCard: {
-    bg: "кредитна карта, ако не изплатиш всичко до края на гратисния период",
-    en: "a credit card, if you do not clear it before the interest-free period ends",
+    bg: "кредитна карта, за парите, невърнати до края на гратисния период",
+    en: "a credit card, on what is not paid back by the end of the interest-free period",
   },
   // «нов» because the table of what is owed prints the rate on the consumer
   // loans already running, which is a different rate.
   crdPConsumer: { bg: "нов потребителски кредит", en: "a new consumer loan" },
-  crdPOverdraft: { bg: "овърдрафт и револвиращ кредит", en: "an overdraft or a revolving line" },
+  crdPOverdraft: {
+    bg: "овърдрафт: харчиш под нулата по сметката си",
+    en: "an overdraft: spending below zero in your account",
+  },
   crdPDepositTerm: {
-    bg: "срочен депозит, това плаща банката на теб",
-    en: "a term deposit, this is what the bank pays you",
+    bg: "срочен депозит: това банката плаща на теб",
+    en: "a term deposit: this is what the bank pays you",
   },
   crdPDepositOvernight: {
-    bg: "пари, останали по разплащателната сметка",
-    en: "money left in a current account",
+    bg: "пари по разплащателна сметка: и това го плаща банката",
+    en: "money in a current account: the bank pays this too",
   },
   crdWhoseEcb: { bg: "ЕЦБ", en: "ECB" },
 
   // ---- /credit/ · the rates at a glance -------------------------------------
   // The table under the lede. Its rows reuse the cards' own labels, so the one
   // new label is the consumer ГПР, which no card shows.
-  crdGlanceHead: { bg: "Лихвите накратко", en: "The rates at a glance" },
+  crdGlanceHead: { bg: "Каква лихва е нормална сега", en: "What rate is normal now" },
   crdGlanceCaption: {
     bg: "Лихви по кредити и депозити в България. Свалени от нас на {d}",
     en: "Interest rates on loans and deposits in Bulgaria. We fetched them on {d}",
@@ -3996,8 +3988,15 @@ export const COPY = {
     bg: "средна лихва по новите жилищни кредити",
     en: "average rate on new home loans",
   },
+  crdKAprc: {
+    bg: "ГПР: същите кредити заедно с таксите на банката",
+    en: "APRC: the same loans with the bank's fees",
+  },
+  crdKStock: {
+    bg: "средна лихва по жилищните кредити, които хората вече изплащат",
+    en: "average rate on the home loans people are already repaying",
+  },
   crdGlanceColWhat: { bg: "Какво", en: "What" },
-  crdGlanceColRate: { bg: "Лихва", en: "Rate" },
   crdGlanceColSource: { bg: "Период и източник", en: "Period and source" },
 
   // ---- /credit/ · the loan calculator --------------------------------------
@@ -4009,20 +4008,21 @@ export const COPY = {
   crdPaymentK: { bg: "Вноска, която можеш да плащаш", en: "Payment you can carry" },
   crdNetK: { bg: "Нетен доход на месец", en: "Net income a month" },
   crdPriceK: { bg: "Цена на жилището", en: "Price of the home" },
-  crdRateOwn: {
-    bg: "Сметнато с твоята лихва по договор.",
-    en: "Worked out at your contract rate.",
+  crdRateSrc: {
+    bg: "Средната по новите жилищни кредити за {p}, по данни на ЕЦБ.",
+    en: "The average on new home loans for {p}, from ECB data.",
   },
-  // Which kind of rate the box holds, under it, because the two are worked
-  // differently (`mirror.js#monthlyRate`): an offer states the rate «по
-  // договор», and «ефективна» is the one other word a reader needs.
-  crdRateEffective: {
-    bg: "{aar}% е годишна ефективна лихва, което е {nom}% по договор.",
-    en: "{aar}% is an effective annual rate, the same as a contract rate of {nom}%.",
+  crdRateOwn: { bg: "Сметнато с лихвата, която написа.", en: "Worked out at the rate you typed." },
+  // Which of an offer's two numbers belongs in the box. The published average
+  // as a contract writes it is on the receipt (`crdRowRatePub`), since the two
+  // kinds are worked differently (`mirror.js#monthlyRate`).
+  crdRateOffer: {
+    bg: "Имаш оферта? Напиши нейната лихва, а не ГПР.",
+    en: "Have an offer? Type its rate, not the APRC.",
   },
   crdRateNominal: {
-    bg: "Смятаме я както банката: годишната лихва, делена на 12. Погасителният план на банката може леко да се различава според това как брои дните.",
-    en: "We work it as the bank does: the annual rate divided by 12. The bank's own repayment plan can differ slightly with how it counts the days.",
+    bg: "Смятаме я както банката: годишната лихва, делена на 12 за всеки месец. Планът на банката може леко да се различава, ако тя брои дните.",
+    en: "We work it as the bank does: the yearly rate divided by 12 for each month. The bank's own plan can differ slightly if it counts the days.",
   },
   crdRateBack: { bg: "Върни средната лихва, {pct}%", en: "Back to the average rate, {pct}%" },
   crdRateNone: {
@@ -4033,16 +4033,9 @@ export const COPY = {
     bg: "Тук трябва лихва в проценти, например 3,5.",
     en: "A rate in per cent goes here, for example 3.5.",
   },
-  // Beside the box so the cheaper figure is never the only one a reader sees,
-  // and said to be for comparing: compounding the charges monthly as if they
-  // were interest overstates the payment (docs/math.md).
-  crdRateAprc: {
-    bg: "С таксите по кредита (ГПР) същите кредити за {p} излизат {pct}%. За сравнение, не за вноската.",
-    en: "With the loan's charges (APRC) the same loans in {p} come to {pct}%. For comparing, not for the payment.",
-  },
   crdWaitAmount: {
-    bg: "Напиши сумата на кредита и тук излизат вноската и колко връщаш общо.",
-    en: "Type the loan amount and the payment, and all you repay, appear here.",
+    bg: "Напиши сумата на кредита и тук излиза колко ще плащаш на месец и общо.",
+    en: "Type the loan amount and what you pay a month, and in all, appears here.",
   },
   crdWaitPayment: {
     bg: "Напиши вноската, която можеш да плащаш, и тук излиза какъв кредит изплаща тя.",
@@ -4052,8 +4045,61 @@ export const COPY = {
     bg: "Напиши лихвата и тук излиза сметката.",
     en: "Type the rate and the sums appear here.",
   },
-  crdPayK: { bg: "месечна вноска", en: "a month" },
-  crdBorrowK: { bg: "толкова кредит изплаща тази вноска", en: "the loan this payment repays" },
+  crdPayK: { bg: "на месец за {t} г.", en: "a month over {t} years" },
+  crdBorrowK: {
+    bg: "кредит, ако плащаш {pay} на месец за {t} г.",
+    en: "the loan that {pay} a month repays over {t} years",
+  },
+  // Worked back from pay at this site's own line, and the label says so.
+  crdBorrowNetK: {
+    bg: "кредит, ако плащаш {cap}% от дохода си, {pay} на месец, за {t} г.",
+    en: "the loan that {cap}% of your pay, {pay} a month, repays over {t} years",
+  },
+  // The worked example, on the page until a figure is typed. It names the home,
+  // the price and whose arithmetic the price is before it gives a payment.
+  crdEgK: { bg: "Пример:", en: "Example:" },
+  crdEgPay: {
+    bg: "кредит от {loan} € за средното жилище",
+    en: "a loan of €{loan} on the average home",
+  },
+  crdEgBorrow: { bg: "вноска от {pay} на месец", en: "a payment of {pay} a month" },
+  crdEgWhence: {
+    bg: "Жилищата, продадени през {p}, са стрували средно",
+    en: "Homes sold in {p} cost on average",
+  },
+  crdEgOurs: {
+    bg: "(наша сметка от данни на Евростат). {down}% от това са свои пари, най-малкото, което БНБ допуска.",
+    en: "(our arithmetic from Eurostat data). {down}% of that is your own money, the least BNB allows.",
+  },
+  crdEgYours: { bg: "Напиши своята сума", en: "Type your own figure" },
+  crdEgNeeds: {
+    bg: "Горе е примерът. Напиши своята сума и тук излиза какво значи тя за теб.",
+    en: "That is the example. Type your own figure and what it means for you appears here.",
+  },
+  crdStays: {
+    bg: "Сметката остава в браузъра ти и не се праща никъде.",
+    en: "The sums stay in your browser and are sent nowhere.",
+  },
+  // Why the bank's own monthly number is the bigger one, with no figure for
+  // the extras: nobody publishes one (docs/math.md).
+  crdBankMore: {
+    bg: "В банката ще ти кажат по-голяма месечна сума: отгоре са застраховката на жилището, често и застраховка живот, и таксата за сметката. Никой не публикува колко са.",
+    en: "The bank will quote a bigger monthly sum: home insurance comes on top, often life insurance too, and the account fee. Nobody publishes how much they are.",
+  },
+  crdRiseNote: {
+    bg: "Същият кредит с по-висока лихва до края. Сметка, а не прогноза.",
+    en: "The same loan at a higher rate to the end. Arithmetic, not a forecast.",
+  },
+  crdRiseShare: {
+    bg: "Банката може да я промени до година при",
+    en: "The bank can change it within a year on",
+  },
+  crdRiseOf: { bg: "от парите в новите жилищни кредити.", en: "of the money in new home loans." },
+  crdRiseNow: { bg: "сега", en: "now" },
+  crdRiseMore: {
+    bg: "+{more} на месец, +{all} за целия срок",
+    en: "+{more} a month, +{all} over the whole term",
+  },
   crdTermCut: {
     bg: "Максималният срок по правилата на БНБ е {max} години, затова сметката е за {max}.",
     en: "BNB's rules set the longest term at {max} years, so the sums are for {max}.",
@@ -4061,33 +4107,33 @@ export const COPY = {
   // A variable rate moves, so the payment and the total are what the loan
   // costs if the rate holds, and the caption says so above the figures.
   crdReceipt: {
-    bg: "Кредитът, ред по ред, ако лихвата не се промени",
-    en: "The loan, line by line, if the rate does not change",
+    bg: "Ред по ред, ако лихвата не се промени",
+    en: "Line by line, if the rate does not change",
   },
   crdColLine: { bg: "Ред", en: "Line" },
   crdRowLoan: { bg: "Кредит", en: "Loan" },
   crdRowTerm: { bg: "Срок", en: "Term" },
   crdRowTermV: { bg: "{t} г., {n} вноски", en: "{t} years, {n} payments" },
   crdRowRatePub: {
-    bg: "Ефективна лихва, средната за {p}",
-    en: "Effective rate, the average for {p}",
+    bg: "Лихва, средната за {p} (в договор: {nom}%)",
+    en: "Rate, the average for {p} (in a contract: {nom}%)",
   },
-  crdRowRateOwn: { bg: "Лихва по договор, твоята", en: "Contract rate, yours" },
+  crdRowRateOwn: { bg: "Лихвата по твоя договор", en: "Your contract's rate" },
   crdRowPayment: { bg: "Месечна вноска", en: "Monthly payment" },
   crdRowInterest: { bg: "Лихва за целия срок", en: "Interest over the whole term" },
   crdRowTotal: { bg: "Връщаш общо", en: "You repay in all" },
   crdChartSplit: {
-    bg: "Вноските за всяка година, разделени на лихва и главница. Година 1: {i1} € лихва и {p1} € главница. Година {tN}: {iN} € лихва и {pN} € главница.",
-    en: "Each year's payments, split into interest and principal. Year 1: €{i1} interest and €{p1} principal. Year {tN}: €{iN} interest and €{pN} principal.",
+    bg: "Вноските за всяка година, разделени на лихва и връщане на самия кредит. Година 1: {i1} € лихва и {p1} € от кредита. Година {tN}: {iN} € лихва и {pN} € от кредита.",
+    en: "Each year's payments, split into interest and the loan itself. Year 1: €{i1} interest and €{p1} off the loan. Year {tN}: €{iN} interest and €{pN} off the loan.",
   },
   crdSplitYear: {
-    bg: "Година {y}: {i} € лихва, {p} € главница",
-    en: "Year {y}: €{i} interest, €{p} principal",
+    bg: "Година {y}: {i} € лихва, {p} € от самия кредит",
+    en: "Year {y}: €{i} interest, €{p} off the loan itself",
   },
   crdYearN: { bg: "година {y}", en: "year {y}" },
   crdSplitEnd: { bg: "{i} € лихва", en: "€{i} interest" },
   crdKeyInterest: { bg: "лихва", en: "interest" },
-  crdKeyPrincipal: { bg: "главница", en: "principal" },
+  crdKeyPrincipal: { bg: "връщане на самия кредит", en: "paying off the loan itself" },
   crdOverCeiling: {
     bg: "Това е и над {dsti}%, които БНБ допуска.",
     en: "That is over the {dsti}% BNB allows too.",
@@ -4107,9 +4153,28 @@ export const COPY = {
     en: "The down payment is €{gap} short of that.",
   },
   crdLtvAt: { bg: "Самоучастието е точно толкова.", en: "The down payment is exactly that." },
-  crdStepsK: { bg: "Същият кредит при по-висока лихва", en: "The same loan at a higher rate" },
-  crdColPayment: { bg: "Вноска", en: "Payment" },
-  crdColMore: { bg: "Разлика на месец", en: "Difference a month" },
+
+  // ---- /credit/ · what the bank asks for ------------------------------------
+  // Three rules and one measurement, each said of the reader's own money.
+  crdKDown: {
+    bg: "от цената най-малко са твои пари: {on100k} при жилище за 100 000 €",
+    en: "of the price, at least, is your own money: {on100k} on a €100,000 home",
+  },
+  crdKDsti: {
+    bg: "от нетния доход най-много може да отива за вноски по кредити",
+    en: "of net income, at most, may go to loan payments",
+  },
+  crdYears: { bg: "{n} г.", en: "{n} years" },
+  crdKTerm: { bg: "най-дългият срок", en: "the longest term" },
+  // Beside every БНБ series older than the changeover, which БНБ restated.
+  crdBeforeEuro: {
+    bg: "Числата в евро преди 2026 г. БНБ е преизчислила от отчетите в лева и в евро.",
+    en: "BNB worked the euro figures before 2026 back from the lev and euro reports.",
+  },
+  crdStockSaid: {
+    bg: "През {from} хората са плащали по жилищните си кредити средно {a}%, сега {b}%",
+    en: "In {from} people paid {a}% on average on their home loans, now {b}%",
+  },
 
   // ---- /credit/ · what is owed --------------------------------------------
   // The page had five prices and no quantity. These are the labels for the
@@ -4117,8 +4182,8 @@ export const COPY = {
   // the euro amounts are БНБ's while the rates beside them are the ЕЦБ's and a
   // shared caption would credit one publisher with the other's number.
   crdKOwed: {
-    bg: "толкова дължат българските домакинства по всички кредити",
-    en: "that is what Bulgarian households owe across every kind of loan",
+    bg: "дължат домакинствата в България по всички кредити",
+    en: "is what households in Bulgaria owe on all their loans",
   },
   crdKOwedRate: {
     bg: "средна лихва по целия този дълг",
@@ -4151,15 +4216,21 @@ export const COPY = {
   crdStockUnit: { bg: "млн. евро", en: "million euro" },
   // The unit of a chart whose axis is in billions and says only «10, 20».
   crdAxisBn: { bg: "в млрд. €", en: "in bn EUR" },
-  // The card and the overdraft each carry an amount from a different publisher
-  // than their rate, so the amount gets its own line rather than sharing one.
-  //
-  // «при тази лихва» is load-bearing rather than padding. It is what makes the
-  // pair a claim a reader can check: for these two the ЕЦБ's rate IS the rate on
-  // the balance, so the amount is what that percentage is being charged on.
-  // Consumer credit carries no amount here for the same reason inverted — its
-  // rate is what a NEW loan costs, and the €11 bn already owed is at 6.91%.
-  crdStockOf: { bg: "се дължат точно по тази лихва", en: "is owed at exactly this rate" },
+  // What is owed at the rate beside it, a second publisher's figure. For a card
+  // it is only what interest runs on; the overdraft is less the cards БНБ
+  // report inside it, because the ЕЦБ's rate does not cover them.
+  crdOwedCard: {
+    bg: "По карти с лихва се дължат {x} млн. €. Похарченото, което е върнато навреме, не е тук: то не струва нищо.",
+    en: "Cards carry €{x} million that interest runs on. What was spent and paid back in time is not in it: that costs nothing.",
+  },
+  crdOwedOverdraft: {
+    bg: "По овърдрафти се дължат {x} млн. €, без картите. Тук са и кредитите, които се теглят и връщат многократно до един лимит.",
+    en: "Overdrafts carry €{x} million, cards left out. Loans drawn and repaid again and again up to one limit are in it too.",
+  },
+  crdYearOn1000: {
+    bg: "{x} лихва на година за всеки 1000 €",
+    en: "{x} of interest a year on every €1,000",
+  },
   // Billions, in each language's own abbreviation. It had been «млрд.» in the
   // template, so the English page printed a Bulgarian word beside its own
   // numerals — the failure a missing string is supposed to make visible, arriving
@@ -4174,14 +4245,8 @@ export const COPY = {
   // паричните финансови институции» is what the ЕЦБ call the first line and
   // «пари в банката» is what it is; a reader who has to learn a term before
   // reading a figure has been handed a worse figure.
-  crdKHeld: {
-    bg: "толкова пари имат българските домакинства в банките",
-    en: "that is how much Bulgarian households have in the banks",
-  },
-  crdKHeldOwed: {
-    bg: "толкова дължат на същите банки",
-    en: "that is what they owe those same banks",
-  },
+  crdKHeld: { bg: "имат домакинствата в банките", en: "is what households have in the banks" },
+  crdKHeldOwed: { bg: "дължат те на същите банки", en: "is what they owe those same banks" },
   crdKeyHeld: { bg: "пари в банката", en: "in the bank" },
   crdKeyOwedBsi: { bg: "дълг", en: "owed" },
   // What a screen reader gets instead of the two lines. Said as the sentence a
@@ -4196,29 +4261,24 @@ export const COPY = {
   // ordinary saver: what a deposit opened this month is quoted, against what the
   // money already in one is actually earning. Most of it was locked in when
   // deposits paid nothing, which is why the second is a third of the first.
-  crdDepositNew: {
-    bg: "са вложени в нови депозити през същия месец",
-    en: "was paid into new deposits in the same month",
-  },
-  crdDepositStock: {
-    bg: "а по вече вложените пари банката плаща",
-    en: "while on money already deposited the bank pays",
+  crdDepositStock: { bg: "по парите, вложени отпреди", en: "on money deposited earlier" },
+  crdDepositNew: { bg: "на година по нов срочен депозит", en: "a year on a new term deposit" },
+  crdDepositCurrent: {
+    bg: "по парите в разплащателна сметка",
+    en: "on money in a current account",
   },
   // ---- /credit/ · what is not repaid --------------------------------------
   // P11 and the denominator, in the label itself. «необслужвани кредити» is the
   // term БНБ and the banks use; the label says whose loans, because the figure
   // in the news is over a whole credit portfolio and is read as this one.
   crdKArrears: {
-    bg: "толкова от кредитите на домакинствата не се обслужват редовно",
-    en: "that much of household lending is not being repaid on time",
+    bg: "от парите по кредити на домакинствата не се връщат редовно",
+    en: "of what households have borrowed is not being paid back on time",
   },
-  crdKArrearsFirms: {
-    bg: "същото при кредитите на фирмите",
-    en: "the same figure for lending to companies",
-  },
+  crdKArrearsFirms: { bg: "същото при фирмите", en: "the same for companies" },
   crdKArrearsAll: {
-    bg: "и по всички кредити на банките, взети заедно",
-    en: "and across all the banks' lending, taken together",
+    bg: "по всички кредити на банките заедно",
+    en: "across all the banks' loans together",
   },
   crdChartArrears: {
     bg: "Необслужвани кредити от {from} до {to}: при домакинствата от {hFrom}% до {hTo}%, при фирмите от {cFrom}% до {cTo}%.",
@@ -4265,8 +4325,14 @@ export const COPY = {
     bg: "Две лихви по нови кредити от {from} до {to}: за фирма от {bFrom}% до {bTo}%, за жилище от {hFrom}% до {hTo}%. Разликата между тях се движи от {min} пункта през {minAt} до {max} пункта през {maxAt}",
     en: "Two rates on new lending from {from} to {to}: to a company from {bFrom}% to {bTo}%, for a home from {hFrom}% to {hTo}%. The difference between them runs from {min} points in {minAt} to {max} points in {maxAt}.",
   },
-  crdKBusiness: { bg: "нов кредит за фирма", en: "new loan to a company" },
-  crdKHomeBuyer: { bg: "нов кредит за жилище", en: "new loan for a home" },
+  crdKBusiness: {
+    bg: "средна лихва по нов кредит за фирма",
+    en: "average rate on a new loan to a company",
+  },
+  crdKHomeBuyer: {
+    bg: "средна лихва по нов кредит за жилище",
+    en: "average rate on a new loan for a home",
+  },
   crdKeyBusiness: { bg: "фирма", en: "company" },
   crdKeyHomeBuyer: { bg: "жилище", en: "home" },
 

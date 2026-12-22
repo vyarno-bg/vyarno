@@ -424,6 +424,21 @@ export function periodMonths(value, lang = "bg") {
 }
 
 /**
+ * A quarter as its months: «април–юни 2026 г.» / "April to June 2026", for a
+ * sentence whose reader does not count in quarters. Any other period is
+ * `periodLong`.
+ */
+export function periodMonths(value, lang = "bg") {
+  const text = period(value);
+  const [, year, n] = /^(\d{4})-Q([1-4])$/.exec(text) ?? [];
+  if (!n) return periodLong(text, lang);
+  const month = (i) =>
+    dateIn(new Date(Date.UTC(Number(year), i, 1)), locale(lang), { month: "long" });
+  const [from, to] = [month(3 * n - 3), month(3 * n - 1)];
+  return lang === "bg" ? `${from}–${to} ${year} г.` : `${from} to ${to} ${year}`;
+}
+
+/**
  * A month in the shortest form a reader still reads as one: «10.2025» in the
  * order Bulgarian writes a month, "Oct 2025" in English. For a range inside a
  * control with no room for the long form; anything but a month is `periodLong`.
