@@ -194,7 +194,7 @@ for (const lang of ["bg", "en"]) {
       });
       row(employer, lang, "salWorkAccident", { rate: [100 * min, 100 * max], amount: accident });
       row(employer, lang, "salLabourCost", {
-        amount: accident.map((a) => round2(1500 + social + a)),
+        amount: round2(1500 + social + accident[0]),
       });
       row(employer, lang, "salNetShare", {
         rate: [
@@ -434,9 +434,16 @@ for (const lang of ["bg", "en"]) {
           [...want, cost],
           `${route}: the key is not take-home, contributions, tax, the employer's, and their sum`
         );
-        const high = round2(social + round2(b.insurableBase * params.workAccident.max));
-        const upto = await page.locator("main.salary .cost .upto").innerText();
-        assert.ok(upto.includes(euro(high, lang, 2)), `${route}: the dear end of ТЗПБ is not said`);
+        // The total is one figure with the dear end of ТЗПБ after it, and the
+        // employer's table says it in the same two.
+        const high = round2(1500 + social + round2(b.insurableBase * params.workAccident.max));
+        const upTo = t(COPY.salPartUpTo, lang, { high: euro(high, lang, 2) });
+        const last = await page.locator("main.salary .cost .whole").innerText();
+        assert.ok(flat(last).endsWith(flat(upTo)), `${route}: «${last}»`);
+        const total = (await readTable(page, "#employer table")).find(
+          (r) => r.head === t(COPY.salLabourCost, lang)
+        );
+        assert.deepEqual([figure(total.cells[1]), flat(total.aside)], [cost, flat(upTo)]);
         // «От всеки 100 €»: the take-home share of the cost, in whole euro.
         const of100 = await page.locator("main.salary .cost figcaption").innerText();
         assert.ok(of100.includes(euro(Math.round((100 * b.net) / cost), lang)), of100);

@@ -487,7 +487,7 @@ test("the bar's four parts are the payslip's cents and add up to the cost of the
       month.parts.map((p) => p.key),
       ["net", "employee", "tax", "employer"]
     );
-    assert.equal(month.employerHigh, r2(slip.employer.social + slip.employer.accidentHigh), label);
+    assert.equal(month.labourCostHigh, slip.employer.labourCostHigh, `${label}: the dear end`);
     assert.deepEqual(
       month.netOf100,
       [slip.employer.netShareLowPct, slip.employer.netShareHighPct].map(Math.round),
