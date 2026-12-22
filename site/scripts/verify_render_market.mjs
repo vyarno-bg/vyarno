@@ -45,6 +45,16 @@ const payload = (stem) => {
 test.after(shutdown);
 
 /**
+ * Open the page's folded sections. What waits behind a heading is still the
+ * page's, so every rule below is over it too; a closed one measures as nothing
+ * and would pass without a word.
+ */
+const openFolds = (page) =>
+  page.locator("main.market details.fold").evaluateAll((folds) => {
+    for (const fold of folds) fold.open = true;
+  });
+
+/**
  * A `before` hook that serves one payload with an `as_of` far in the past.
  *
  * The freshness verdict is the one thing on these pages that no fixture and no
@@ -226,15 +236,15 @@ test("a figure has one line under it, and a section one thing to open", { skip }
             fig.nextElementSibling?.nextElementSibling,
           ];
           return {
-            at: fig.closest("section").id,
+            at: fig.closest("section, details.fold").id,
             line: Boolean(first?.matches("p.ss")),
             stacked: Boolean(second?.matches(".ss, .cap, .ours")),
           };
         }),
-        sections: [...main.querySelectorAll("section[id]")].map((section) => ({
+        sections: [...main.querySelectorAll("section[id], details.fold")].map((section) => ({
           id: section.id,
-          folds: [...section.querySelectorAll("details")].filter(
-            (d) => d.closest("section") === section && !d.parentElement.closest("details")
+          folds: [...section.querySelectorAll("details:not(.fold)")].filter(
+            (d) => d.parentElement.closest("section, details") === section
           ).length,
         })),
       }));
@@ -557,6 +567,7 @@ test(
 
     await withApp(
       async (page, errors) => {
+        await openFolds(page);
         const folded = await table(page);
         assert.ok(folded.length >= 5, `${folded.length} long tables`);
         for (const t of folded) {
@@ -603,6 +614,7 @@ test(
     ]) {
       await withApp(
         async (page) => {
+          await openFolds(page);
           for (const t of await table(page)) {
             assert.ok(whole(t) && !t.button, `${what}: ${t.name} shows ${t.shown} of ${t.rows}`);
             assert.equal(t.columns, what === "a desk" ? 2 : 1, `${what}: ${t.name}`);
@@ -627,6 +639,7 @@ test(
     for (const path of ["/market/", "/en/market/", "/market/varna/"]) {
       await withApp(
         async (page, errors) => {
+          await openFolds(page);
           const { found, measured } = await page.evaluate(async () => {
             const nav = document.querySelector("nav.move");
             const cities = document.querySelector("main .towns, nav.move details");
@@ -649,7 +662,8 @@ test(
                 ...nav.querySelectorAll("summary, a"),
               ]),
               ...document.querySelectorAll(
-                "main .switches button, main th button.sort, main button.pick, main button.rest"
+                "main .switches button, main th button.sort, main button.pick, main button.rest, " +
+                  "main .fold > summary"
               ),
             ];
             for (const el of controls) {
@@ -685,6 +699,46 @@ test(
         path,
         { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
       );
+    }
+  }
+);
+
+test(
+  "a link to anything kept folded opens it, from outside or from the row",
+  { skip },
+  async () => {
+    // `/kalendar/` sends a reader to `#tenure`, and the row at the top names
+    // `#living` and `#people`. Landed on closed, each is one line and none of what
+    // the link promised. Pressed again it stays open, because the address may
+    // already be the one the link names.
+    const shown = (page, id) =>
+      page.locator(`main.market #${id}`).evaluate((el) => {
+        const inside = [...el.querySelectorAll("p.answer, h2 ~ p, table")];
+        return inside.some((part) => part.checkVisibility());
+      });
+    await withApp(async (page, errors) => {
+      const folds = page.locator("main.market details.fold");
+      assert.deepEqual(await folds.evaluateAll((els) => els.map((el) => [el.id, el.open])), [
+        ["borrowed", false],
+        ["living", false],
+        ["people", false],
+      ]);
+      for (const id of ["living", "people"]) {
+        const link = page.locator(`main nav.move a[href="#${id}"]`);
+        await link.click();
+        assert.ok(await shown(page, id), `the row's link lands on #${id} closed`);
+        await page.locator(`main.market #${id} > summary`).click();
+        assert.equal(await shown(page, id), false, `#${id} does not close again`);
+        await link.click();
+        assert.ok(await shown(page, id), `#${id} stays closed to its link pressed twice`);
+      }
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/market/");
+    for (const id of ["borrowed", "living", "stock", "tenure", "ratio", "people"]) {
+      await withApp(async (page, errors) => {
+        assert.ok(await shown(page, id), `/market/#${id} lands on a closed fold`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      }, `/market/#${id}`);
     }
   }
 );
@@ -942,6 +996,7 @@ test("the charts are legible on the phone, not only on the desk", { skip }, asyn
   // the narrowest.
   await withApp(
     async (page, errors) => {
+      await openFolds(page);
       const probe = await page.evaluate(() => {
         const out = [];
         for (const figure of document.querySelectorAll("main.market figure.chart")) {
@@ -1136,6 +1191,7 @@ test("no period reaches a reader in the notation the pipeline keys it by", { ski
   // marks to catch nothing a reader reads is a rule that gets relaxed.
   await withApp(
     async (page, errors) => {
+      await openFolds(page);
       const ISO = /\d{4}-(?:Q[1-4]|\d{2})\b/;
       const found = await page.evaluate(() => {
         const main = document.querySelector("main.market");
@@ -1198,7 +1254,7 @@ test("every chart publishes its own numbers, and every mark names itself", { ski
 
       const own = await page.locator("main.market figure.chart").evaluateAll((figs) =>
         figs.map((fig) => {
-          const section = fig.closest("section");
+          const section = fig.closest("section, details.fold");
           const marks = fig.querySelectorAll("svg :is(rect.plot-bar, rect.plot-hit)").length;
           const table = [...section.querySelectorAll("details.numbers")].find(
             (d) => d.querySelectorAll("tbody tr").length === marks
@@ -1237,7 +1293,7 @@ test("every dashed line's key is drawn in its colour, and dashed", { skip }, asy
           const style = getComputedStyle(line);
           return [
             {
-              where: `${fig.closest("section[id]")?.id} ${key}`,
+              where: `${fig.closest("section[id], details.fold")?.id} ${key}`,
               stroke: style.stroke,
               dashed: style.strokeDasharray !== "none",
               keys: [...fig.querySelectorAll(`figcaption ${key}`)].map(
@@ -1267,6 +1323,7 @@ test(
     for (const width of [1280, 360]) {
       await withApp(
         async (page, errors) => {
+          await openFolds(page);
           await chartsRead(page, { main: "main.market", width, charts: 5 });
           assert.deepEqual(errors, [], errors.join(" | "));
         },
@@ -1290,6 +1347,7 @@ test("the page shows the published figures, not a fallback", { skip }, async () 
 
   await withApp(
     async (page, errors) => {
+      await openFolds(page);
       const body = await page.locator("main.market").innerText();
       // Digits only: the page groups thousands in the reader's own language,
       // and asserting on the separator would be asserting on the formatter.
@@ -1318,14 +1376,15 @@ test("every figure of ours says so, and links what reproduces it", { skip }, asy
   // under the figure says it too: a reader who opens nothing has been told.
   await withApp(
     async (page, errors) => {
+      await openFolds(page);
       const notes = await page.locator("main.market p.ours").evaluateAll((els) =>
         els.map((el) => ({
-          at: el.closest("section").id,
+          at: el.closest("section, details.fold").id,
           text: el.textContent.replace(/\s+/g, " ").trim(),
           queries: el.querySelectorAll('a[href*="ec.europa.eu"]').length,
-          // The words beside the figure, on the screen with nothing opened.
-          beside: [...el.closest("section").querySelectorAll(".ss .mine")]
-            .filter((mine) => mine.checkVisibility() && !mine.closest("details"))
+          // The words beside the figure, with nothing in the section opened.
+          beside: [...el.closest("section, details.fold").querySelectorAll(".ss .mine")]
+            .filter((mine) => mine.checkVisibility() && !mine.closest("details:not(.fold)"))
             .map((mine) => mine.innerText.trim()),
         }))
       );
@@ -1559,6 +1618,7 @@ test(
 
     await withApp(
       async (page, errors) => {
+        await openFolds(page);
         // Located by its own class rather than by position: the numbers tables
         // under the charts are `table.fig-table` too, so an index counts past
         // several of them and lands somewhere else the day a chart is added.
@@ -1594,6 +1654,7 @@ test("pressing an област's name draws its people, and says which", { skip 
 
   await withApp(
     async (page, errors) => {
+      await openFolds(page);
       const section = page.locator("main.market #people");
       const vidin = section.locator("button.pick", { hasText: "Видин" });
       const country = section.locator("button.pick", { hasText: "България" });
@@ -1647,6 +1708,7 @@ test(
       const path = lang === "en" ? "/en/market/" : "/market/";
       await withApp(
         async (page, errors) => {
+          await openFolds(page);
           await filesOffered(page, { main: "main.market", route: "/market/", lang });
           assert.deepEqual(errors, [], errors.join(" | "));
         },
@@ -1666,9 +1728,9 @@ test(
     // the page. Where it does stick, a jump to a section has to land below it
     // as well as below the masthead.
     const cases = [
-      ["/market/", { width: 1440, height: 1200 }, "#people", true],
+      ["/market/", { width: 1440, height: 1200 }, "#deal", true],
       ["/market/varna/", { width: 1440, height: 900 }, "#pay", true],
-      ["/market/", { width: 360, height: 740 }, "#people", false],
+      ["/market/", { width: 360, height: 740 }, "#deal", false],
       // Two rows of chips here would fit the fifth, and an open city list
       // would then be stuck over a phone's page.
       ["/en/market/varna/", { width: 360, height: 740 }, "#pay", false],
@@ -1807,6 +1869,7 @@ test("the English page names every publisher in its own alphabet", { skip }, asy
   // guessing which span a template literal will land in.
   await withApp(
     async (page, errors) => {
+      await openFolds(page);
       const cyrillic = await page.evaluate(() => {
         const text = document.querySelector("main.market").innerText;
         // Reported with enough either side to find the sentence it is in. A
@@ -2090,6 +2153,7 @@ test("no figure in a table touches the text of the row or column beside it", { s
   // 1px rule left when the padding goes.
   await withApp(
     async (page, errors) => {
+      await openFolds(page);
       const seen = await page.evaluate(() => {
         const ink = (cell) => {
           const range = document.createRange();

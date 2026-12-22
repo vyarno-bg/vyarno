@@ -119,7 +119,9 @@ export async function filesOffered(page, { main, route, lang }) {
         const hosts = [...line.querySelectorAll("a[href^='http']")].map(
           (a) => new URL(a.href).host
         );
-        const ids = [...document.querySelectorAll(`${main} :is(h2, h3, section)[id]`)];
+        const ids = [
+          ...document.querySelectorAll(`${main} :is(h2, h3, section, details.fold)[id]`),
+        ];
         const anchor = ids.filter((h) => h.compareDocumentPosition(el) & 4).pop()?.id;
         const prev = line.previousElementSibling;
         const next = line.nextElementSibling;
@@ -129,8 +131,9 @@ export async function filesOffered(page, { main, route, lang }) {
           ? prev.querySelector("table")
           : next?.matches("details.numbers")
             ? next.querySelector("table")
-            : (line.closest("section")?.querySelector("details.method details.numbers table") ??
-              null);
+            : (line
+                .closest("section, details.fold")
+                ?.querySelector("details.method details.numbers table") ?? null);
         return { hosts, anchor, rows: table?.querySelectorAll("tbody tr").length ?? null };
       }),
     main
