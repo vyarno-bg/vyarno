@@ -15,7 +15,8 @@
    * reader types is computed in their tab and goes nowhere.
    */
   import { onMount } from "svelte";
-  import { lang, langHref, offerToLanguageSwitch, takeCarriedFor } from "./lib/stores.js";
+  import { lang, offerToLanguageSwitch, takeCarriedFor } from "./lib/stores.js";
+  import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -294,9 +295,7 @@
     {/if}
   </section>
 
-  <nav class="onward" aria-label={says(COPY.tbkOnwardK)}>
-    <a href={langHref("/salary/", $lang)}>{says(COPY.ctrToSalary)} →</a>
-  </nav>
+  <NextQuestions from="contracts" />
 </main>
 
 <SiteFooter page="contracts" />
@@ -558,14 +557,5 @@
   }
   a.cite:hover {
     color: var(--ink);
-  }
-  .onward {
-    margin-top: 32px;
-  }
-  .onward a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    color: var(--real-ink);
   }
 </style>

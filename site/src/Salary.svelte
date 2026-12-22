@@ -27,6 +27,7 @@
     takeCarriedPay,
     whenInputsChange,
   } from "./lib/stores.js";
+  import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import PayrollNote from "./lib/PayrollNote.svelte";
@@ -779,12 +780,7 @@
     </details>
   </section>
 
-  <div class="onward">
-    <a href={langHref("/", $lang)}>
-      <span class="l-bg">{COPY.salToCalcK.bg} →</span>
-      <span class="l-en">{COPY.salToCalcK.en} →</span>
-    </a>
-  </div>
+  <NextQuestions from="salary" />
 </main>
 
 <!-- Which set the figures are under, in the weeks two of them are printed. -->
@@ -1577,8 +1573,7 @@
     text-decoration: none;
     border-bottom: 1px dotted var(--muted);
   }
-  section p a:not(.cite),
-  .onward a {
+  section p a:not(.cite) {
     color: var(--real-ink);
   }
   .see {
@@ -1593,15 +1588,8 @@
     line-height: 1.55;
     color: var(--muted);
   }
-  .onward {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-top: 40px;
-  }
   /* A target a thumb can hit: `docs/design.md` §"A thumb gets 44px". */
-  .see a,
-  .onward a {
+  .see a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;

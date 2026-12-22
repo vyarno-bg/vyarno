@@ -19,6 +19,7 @@
    */
   import { onMount } from "svelte";
   import { keepPay, keptPay, lang, rememberInputs, whenInputsChange } from "./lib/stores.js";
+  import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -655,6 +656,8 @@
         </section>
       {/if}
 
+      <NextQuestions from="benefits" />
+
       {#if law}
         <details class="how" id="method">
           <summary class="tap">
@@ -763,8 +766,12 @@
   .kept {
     order: 4;
   }
-  .how {
+  .tell > :global(.onward) {
     order: 5;
+    margin: 14px 0;
+  }
+  .how {
+    order: 6;
   }
   .kept,
   .more.bare {

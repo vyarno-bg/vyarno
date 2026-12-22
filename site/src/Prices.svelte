@@ -11,6 +11,7 @@
    */
   import { onMount, tick } from "svelte";
   import { lang, langHref } from "./lib/stores.js";
+  import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -797,6 +798,8 @@
     </div>
   </div>
 
+  <NextQuestions from="prices" />
+
   {#if list.splits.pairs.length}
     <section id="split" class="desk">
       <div class="say">
@@ -856,11 +859,6 @@
       </div>
     </section>
   {/if}
-
-  <p class="to-calc">
-    {t(COPY.prcToCalc, $lang)}
-    <a href={langHref("/", $lang)}>{t(COPY.prcToCalcLink, $lang)}</a>
-  </p>
 
   <details class="how" id="method">
     <summary class="tap">
@@ -1473,9 +1471,6 @@
     max-width: var(--measure);
     margin: 0 0 12px;
     color: var(--ink-2);
-  }
-  .to-calc {
-    margin-top: 28px;
   }
   /* Drawn as `/market/`'s file buttons are: a way to take the figures further. */
   .take button {

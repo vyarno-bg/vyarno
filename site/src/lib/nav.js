@@ -2,10 +2,10 @@
  * The site's tools, and the one list of them.
  *
  * The masthead, the phone's tab bar, the housing row, the questions beside the
- * calculator's answer, `/vsichko/` and the footer all read this file, so a page
- * is added to every one of them by adding one entry here. Six surfaces with a
- * list each are six chances for a page to be missing from the one a reader
- * uses, and for one page to go by three names.
+ * calculator's answer, the two under every other answer, `/vsichko/` and the
+ * footer all read this file, so a page is added to every one of them by adding
+ * one entry here. A list on each surface is a chance for a page to be missing
+ * from the one a reader uses, and for one page to go by three names.
  *
  * `verify_render_prerender.mjs` holds it from both ends: every page the build
  * writes is reached from an entry here or from `/vsichko/`, and every entry
@@ -31,6 +31,7 @@ export const GROUPS = Object.freeze([
  * Every tool, in its group's order. `href` is the Bulgarian path; every
  * surface writes it through `stores.js#langHref`. `asks` is the question the
  * page answers, which is how it is offered to somebody who has not met it.
+ * `next` is what a reader asks once this page has answered them, by id.
  *
  * «Градове» is an id on the hub rather than a page: the hub's list of cities
  * is where a reader picks one, and each city's page is a child of that list.
@@ -52,6 +53,7 @@ export const TOOLS = Object.freeze(
       icon: "tag",
       label: COPY.navPrices,
       asks: COPY.navPricesAsks,
+      next: ["calc", "oldmoney"],
     },
     {
       id: "oldmoney",
@@ -60,6 +62,7 @@ export const TOOLS = Object.freeze(
       icon: "past",
       label: COPY.navOldMoney,
       asks: COPY.navOldMoneyAsks,
+      next: ["calc", "prices"],
       // For the reason «Обезщетения» gives below.
       under: "prices",
     },
@@ -70,6 +73,7 @@ export const TOOLS = Object.freeze(
       icon: "payslip",
       label: COPY.navSalary,
       asks: COPY.navSalaryAsks,
+      next: ["calc", "benefits"],
     },
     {
       id: "benefits",
@@ -78,6 +82,7 @@ export const TOOLS = Object.freeze(
       icon: "umbrella",
       label: COPY.navBenefits,
       asks: COPY.navBenefitsAsks,
+      next: ["salary", "taxback"],
       // Five tabs are the most a phone holds and five words the wide bar, so
       // it has no entry of its own: it sits under «Заплата» (`BAR`).
       under: "salary",
@@ -89,6 +94,7 @@ export const TOOLS = Object.freeze(
       icon: "contract",
       label: COPY.navContracts,
       asks: COPY.navContractsAsks,
+      next: ["salary", "benefits"],
       under: "salary",
     },
     {
@@ -98,6 +104,7 @@ export const TOOLS = Object.freeze(
       icon: "child",
       label: COPY.navTaxback,
       asks: COPY.navTaxbackAsks,
+      next: ["salary", "benefits"],
       under: "salary",
     },
     {
@@ -123,6 +130,7 @@ export const TOOLS = Object.freeze(
       icon: "square",
       label: COPY.navSquares,
       asks: COPY.navSquaresAsks,
+      next: ["credit", "rentbuy"],
     },
     {
       id: "rentbuy",
@@ -131,6 +139,7 @@ export const TOOLS = Object.freeze(
       icon: "fork",
       label: COPY.navRent,
       asks: COPY.navRentAsks,
+      next: ["credit", "deal"],
     },
     {
       id: "deal",
@@ -139,6 +148,7 @@ export const TOOLS = Object.freeze(
       icon: "key",
       label: COPY.navDeal,
       asks: COPY.navDealAsks,
+      next: ["credit", "rentbuy"],
     },
     {
       id: "credit",
@@ -147,6 +157,7 @@ export const TOOLS = Object.freeze(
       icon: "percent",
       label: COPY.navCredit,
       asks: COPY.navCreditAsks,
+      next: ["deal", "rentbuy"],
     },
     {
       id: "how",
@@ -193,6 +204,10 @@ export const toolsIn = (id) =>
  * somebody's money and is linked from every line that dates one.
  */
 export const OTHERS = TOOLS.filter((tool) => tool.id !== "calc" && tool.id !== "calendar");
+
+/** What a tool's answer leads to: the tools its `next` names, in that order. */
+export const nextFrom = (id) =>
+  TOOLS.find((tool) => tool.id === id).next.map((to) => TOOLS.find((tool) => tool.id === to));
 
 /**
  * The masthead's entries, which on a phone are the tab bar's five tabs.

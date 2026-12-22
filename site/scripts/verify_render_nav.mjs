@@ -797,6 +797,37 @@ test(
   }
 );
 
+test("every tool's answer leads to the next question", { skip }, async () => {
+  // A reader who has the fee on a home has the loan to ask about next, and a
+  // page with no way on sends them back to a search box. The calendar is not
+  // counted: it answers for our figures and not for anybody's money.
+  const pages = [...new Set(TOOLS.map((tool) => tool.href.split("#")[0]))];
+  for (const lang of ["bg", "en"]) {
+    const others = TOOLS.filter((tool) => tool.id !== "calendar" && !tool.href.includes("#"));
+    for (const href of pages) {
+      const url = langHref(href, lang);
+      await withApp(
+        async (page, errors) => {
+          const led = await page.evaluate(() =>
+            [...document.querySelectorAll("main a[href]")]
+              .filter((a) => a.checkVisibility())
+              .map((a) => a.getAttribute("href").split("#")[0])
+          );
+          const on = others.filter((tool) => tool.href !== href);
+          const reached = on.filter((tool) => led.includes(langHref(tool.href, lang)));
+          assert.ok(
+            reached.length >= 2,
+            `${url} leads on to ${reached.map((tool) => tool.href).join(", ") || "no other page"}`
+          );
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        url,
+        PHONE
+      );
+    }
+  }
+});
+
 test("no row of the directory's tiles stops short of the row above it", { skip }, async () => {
   await withApp(async (page, errors) => {
     for (const width of [320, 390, 768, 1024, 1440]) {
