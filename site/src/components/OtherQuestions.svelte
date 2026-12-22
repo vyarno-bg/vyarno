@@ -62,8 +62,8 @@
     flex: 1;
     align-items: center;
     gap: 12px;
-    min-height: 40px;
-    padding: 4px 0;
+    min-height: 36px;
+    padding: 3px 0;
     font-size: var(--fs-body);
     line-height: 1.3;
     color: var(--ink);
