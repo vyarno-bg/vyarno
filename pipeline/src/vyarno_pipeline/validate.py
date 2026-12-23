@@ -203,9 +203,9 @@ def validate_classification_agreement(
 def validate_meta_labels_cover(codes: list[str], meta: dict[str, tuple]) -> None:
     """Every published code needs a friendly BG/EN name.
 
-    Without this, a new upstream code would either crash the transform or —
-    worse, in an earlier design — be silently skipped, which is how a whole
-    division can vanish from the basket without anyone noticing.
+    Without this, a new upstream code would crash the transform or, worse, be
+    silently skipped, which is how a whole division can vanish from the basket
+    without anyone noticing.
     """
     missing = [c for c in codes if c not in meta]
     if missing:

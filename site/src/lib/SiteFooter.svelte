@@ -179,7 +179,7 @@
       build stamp — a stray rather than the pair it is. Grouped, they break
       between themselves and nowhere else, which is the only break that reads as
       deliberate. `verify_render_layout.mjs` §"the two marked links in the
-      footer stay on one row" holds it at the width where the row is tight.
+      footer stay together" holds it at the width where the row is tight.
     -->
     <span class="marks">
       <a class="marked tap" href={REPO_URL} target="_blank" rel="noopener">
@@ -236,8 +236,8 @@
     condition of several of those five publishers rather than decoration, and in
     one flex row it was the first thing a build hash squeezed. The rule above it
     is what makes the zone a zone: below the rule are statements about the
-    project, above it are places to go, and the stamp that had been sitting
-    between the two is now the last thing on the page, which is the value it has.
+    project, above it are places to go, and the build stamp is the last thing on
+    the page, which is the value it has.
     Never shorten it, and never move it out of `footer.site` —
     `verify_render_shell.mjs` checks it is DRAWN and not merely present, because
     `display: none` leaves every text-level guard green while the credit reaches
@@ -505,12 +505,9 @@
      the row runs out and each keeps its icon welded to its label by the
      `white-space: nowrap` they carry.
 
-     `min-width: 0` for what `flex: 0 1 auto` bought while this row was a flex
-     container, and the failure is the same: "The code on GitHub" and "Vyarno on
-     Facebook" are the longer pair, and a cell that cannot shrink below its
-     content carries them past a 320px viewport instead of breaking between them
-     — which widens the document and fails `verify_render_layout.mjs` §"the
-     header fits a 320px phone" on all five `/en/` routes. */
+     `min-width: 0` because "The code on GitHub" and "Vyarno on Facebook" are
+     the longer pair, and a cell that cannot shrink below its content carries
+     them past a 320px viewport instead of breaking between them. */
   .marks {
     min-width: 0;
   }

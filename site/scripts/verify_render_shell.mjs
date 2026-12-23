@@ -883,8 +883,8 @@ test(
 
 test("the home row quotes no payment while the term box holds no term", { skip }, async () => {
   // `view/home.js#termIsUsable` decides it; this is that the row was handed the
-  // answer. A cleared box used to print an infinite payment, and «-5» a
-  // negative one with «под границата» beside it.
+  // answer. Worked through, a cleared box is an infinite payment and «-5» a
+  // negative one, with «под границата» beside it.
   await withApp(async (page, errors) => {
     await page.selectOption("#region-select", "sofiya");
     await page.locator("#inSalary").fill("2500");

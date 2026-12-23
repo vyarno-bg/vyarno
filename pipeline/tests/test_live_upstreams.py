@@ -369,11 +369,9 @@ def test_every_ecb_series_key_still_resolves(name):
             f"{name}: latest observation {latest} is stale; MIR normally runs 6-8 weeks behind"
         )
     # Which band applies is read off the key's own DATA_TYPE_MIR slot, never off
-    # the spelling of `name`. A substring test for "volume" matched the two
-    # `new_business_volume_*` keys and missed the four `new_business_vol_*`
-    # splits added beside them, so a percent band was asserted over a figure in
-    # millions of euro — four of these went red on healthy upstreams, and a
-    # probe that is red on correct data is one people stop running.
+    # the spelling of `name`: a substring test for "volume" misses the
+    # `new_business_vol_*` splits and asserts a percent band over millions of
+    # euro, and a probe that is red on correct data is one people stop running.
     data_type = SERIES_KEYS[name].split(".")[SERIES_KEY_DIMS.index("DATA_TYPE_MIR")]
     if data_type in ("R", "C"):
         assert RATE_MIN_PCT <= series[latest] <= RATE_MAX_PCT, (
@@ -645,9 +643,8 @@ def test_imot_pages_still_carry_the_district_price_block():
 
         # imot.bg's own snapshot list, which is the ONLY thing that says how old
         # these prices are — `as_of` is the day we looked, not the day they
-        # recomputed. The extractor this replaced looked for «обновена на» and
-        # matched nothing on any page ever, and only a live read can catch that
-        # class of mistake: the offline test asserts against a fixture we wrote.
+        # recomputed. Only a live read can catch an extractor that looks for
+        # words no page prints: the offline test asserts against a fixture.
         assert re.fullmatch(r"\d{1,2}\.\d{1,2}\.\d{4}", raw["snapshot_date"] or ""), (
             f"{code}: imot.bg served the district block but no parseable "
             f'<select name="date"> snapshot list (got {raw["snapshot_date"]!r}). '

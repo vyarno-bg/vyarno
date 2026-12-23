@@ -34,10 +34,9 @@
   const fmt0 = (x) => integer(x, $lang);
   const money = (x, d = 0) => euro(x, $lang, d);
   // The rate beside a row's code, in the same hand as every other signed
-  // percentage on the page. Both rows here used to write the sign inline —
-  // `{rate < 0 ? "" : "+"}{fmt(rate)}` — which reads as equivalent and is not:
-  // it prints «+0,0%» over a rate of zero, and it takes its minus from
-  // `toLocaleString`, which is U+002D where the whole page is U+2212.
+  // percentage on the page. A sign written inline, `{rate < 0 ? "" : "+"}`,
+  // prints «+0,0%» over a rate of zero and takes its minus from
+  // `toLocaleString`, U+002D where the whole page is U+2212.
   const signedPct = (x) => percentSigned(x, 1, $lang);
 
   // On a phone the ready-made baskets are the whole question and the rows wait

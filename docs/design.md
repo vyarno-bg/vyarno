@@ -10,26 +10,23 @@ these rules span files by construction.
 owns. Change a colour and `verify_contrast.mjs` is the suite; change a chart's
 geometry and it is `verify_plot.mjs`.
 
-## `src/lib/fig-table.css` — the table treatment two pages share
+## `src/lib/fig-table.css` — the table treatment the pages share
 
-Eight rules `/how/` and `/market/` had arrived at twice, byte for byte: the
-scroll box, its focus ring, the table's metrics, the cell padding and rule, the
-row-header weight, the cell colour, the numeric column, the marked row.
+What every table of figures looks like: the scroll box, its focus ring, the
+table's metrics, the cell padding and rule, the row-header weight, the cell
+colour, the numeric column, the marked row.
 
 A stylesheet rather than a component because Svelte scopes a component's styles
 to it, so a shared LOOK cannot be shared as one — and the tables agree on the
 furniture and on nothing else. The cost is global selectors with no
-unused-selector warning behind them; only the two entries that need it import
+unused-selector warning behind them; only the entries that draw a table import
 it, and every page-specific rule stays in its own component, one specificity
 step above.
 
 **One rule in a table is heavier than the others, and it is the one under the
-column heads.** Every rule had been `--rule` at 5%, so the line separating the
-labels from the figures carried the same weight as the line between two data
-rows: on the thirteen-row basket table that is fourteen identical hairlines and
-nothing saying where the head stops. The head takes `--line`, which is the token
-that rules a page, and the body rules are then free to stay as faint as a ledger
-wants them.
+column heads.** It takes `--line`, the token that rules a page, and the rules
+between data rows take the faint `--rule`. At one weight for both, nothing says
+where the head stops.
 
 **A long table of short rows is `.abreast`, and it never scrolls in a box of its
 own height.** Every city, every member state, every област: a box cut to a
@@ -49,18 +46,18 @@ collapsed rule under it. The scroll box is 10px wider for it and pulled back by
 as much, or it would cut the shadow off. On a phone that is the page's own
 margin, so the table's first column is set in by 6px instead.
 
-## `src/lib/chart.css` — the chart frame two pages share
+## `src/lib/chart.css` — the chart frame the pages share
 
-The same argument one section up, for pictures instead of tables. `/market/` and
-`/credit/` both draw inline SVG with the tick labels as HTML in a gutter beside
-the box, and they agree on the frame and on nothing else: columns with a seasonal
-tint on one page, nineteen years of crossing levels on the other.
+The same argument one section up, for pictures instead of tables. Every page
+with a chart draws inline SVG with the tick labels as HTML in a gutter beside
+the box, and they agree on the frame and on nothing else: columns with a
+seasonal tint on `/market/`, crossing levels over two decades on `/credit/`.
 
 What is shared is the grid that makes a percentage `top` land on its own
 gridline, the box that holds marks and no text, the two gutters of HTML text
 either side of it, and what a gridline, a year rule, a zero axis and a base rule
 look like. **Every mark is `.plot-*`, and the prefix is load-bearing**: these
-selectors are global wherever the file is loaded and both pages carry their own
+selectors are global wherever the file is loaded and the pages carry their own
 `.cap`, `.num`, `.scroll` and `.stat`, so a mark sharing one of those names would
 take its rule and draw a chart that renders, looks plausible and is not the data.
 Page-specific marks — `/market/`'s bars and break rules, `/credit/`'s quiet total
@@ -71,10 +68,10 @@ These are decisions rather than defaults.
 - **A second series is `--series-2`, an ink blue, and it is a third hue because
   the other two mean something.** `--real` says «your number is the good one» and
   `--erode` says «this costs you», so a neutral measurement drawn in either
-  announces which is the bad news. What had been doing the job — `--ink-2`, the
-  body ink — is not a hue at all: against `--real` it separates by ΔE 8.8 in
-  normal vision and 2.7 under protanopia (OKLab ×100), so for roughly one reader
-  in twelve the two lines were one colour and the dash was the only cue. The blue
+  announces which is the bad news. `--ink-2`, the body ink, is not a hue at all:
+  against `--real` it separates by ΔE 8.8 in normal vision and 2.7 under
+  protanopia (OKLab ×100), so for roughly one reader in twelve the two lines
+  would be one colour and the dash the only cue. The blue
   measures 16.5 normal / 15.8 CVD-worst in the light theme and 16.1 / 14.6 in the
   dark, and the dark step was picked as the passing candidate closest to the green
   in lightness, so the supporting series stops out-weighing the one it supports.
@@ -110,15 +107,16 @@ These are decisions rather than defaults.
   alpha.
 - **`.plot-last` marks the newest reading and `.slabels` writes its value beside
   it.** Every figure on these pages is the last point of some series, and on a
-  plot 85 quarters wide that point is a seven-pixel stub with nothing to say it
-  is the one the prose just quoted. The value goes in a third grid column of HTML
-  rather than a `<text>` at the line's end, for the reason the tick labels do:
-  inside an SVG scaled to the viewport an 11px label reaches a phone at 6.2px.
-  The column is opt-in (`.plot.labelled`) so a single-series plot gives up no
-  width to it, and it closes below 760px, where the key under the figure names
-  the lines and prints their newest figures (`.key .now`). `.chart.named` writes
-  each line's name at its end as well, and the key goes. Two lines that end close
-  together have their labels moved apart (`plot.js#spreadLabels`).
+  plot of two decades of quarters that point is a seven-pixel stub with nothing
+  to say it is the one the prose just quoted. The value goes in a third grid
+  column of HTML rather than a `<text>` at the line's end, for the reason the
+  tick labels do: inside an SVG scaled to the viewport an 11px label reaches a
+  phone at 6.2px. The column is opt-in (`.plot.labelled`) so a single-series
+  plot gives up no width to it, and it closes below 760px, where the key under
+  the figure names the lines and prints their newest figures (`.key .now`).
+  `.chart.named` writes each line's name at its end as well, and the key goes.
+  Two lines that end close together have their labels moved apart
+  (`plot.js#spreadLabels`).
 - **`.ctitle` says what the axis is in, over the plot.** «В евро, за всеки 100 €
   от 2015 г.» in a line of its own: an axis of bare numbers says neither the unit
   nor what is counted. `.side` is the same chart in a desk's 20rem column of
@@ -329,11 +327,10 @@ other pages. Three properties of it are load-bearing rather than cosmetic:
   someone with weak eyesight reaches for; a hand-tuned `px` ladder ignores it
   outright, however carefully its steps are chosen. **A step that tracks the
   viewport keeps a `rem` term inside its `clamp()` for the same reason**, and
-  that is where the rule had been leaking: five entries each wrote
-  `clamp(1.5625rem, 4vw, 2rem)` for their `h1`, whose middle term is pure
-  viewport, so between the two bounds the one heading on a page ignored the
-  reader's setting exactly as a `px` size would. `--fs-title` is that curve with
-  the setting inside it, and it is one token rather than five copies.
+  that is where the rule leaks: in `clamp(1.5625rem, 4vw, 2rem)` the middle term
+  is pure viewport, so between the two bounds the heading ignores the reader's
+  setting exactly as a `px` size would. `--fs-title` is that curve with the
+  setting inside it, one token for every page's `h1`.
 - **The bottom seven steps and the top four are spaced differently on purpose.**
   11–17px moves in single pixels because what it separates is a caption from a
   label from a hint, distinctions a reader resolves by position and colour; a

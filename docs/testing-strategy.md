@@ -58,7 +58,7 @@ to do to count is §"The standard a test has to meet".
 | `site/scripts/verify_indexnow.mjs` | `node:test` | Which addresses IndexNow is sent and what each of its answers means, against a server on this machine |
 | `site/scripts/verify_visits.mjs` | `node:test` | The visit counter over SQLite in memory: who counts as one person, what is kept and for how long, when a day is called incomplete |
 | `site/scripts/verify_suites.mjs` | `node:test` | That `package.json` names every suite on disk — an omitted one runs never |
-| `site/scripts/verify_docs_map.mjs` | `node:test` | That `docs/site.md`'s directory tree names the files that are there, both directions |
+| `site/scripts/verify_docs_map.mjs` | `node:test` | That `docs/site.md`'s directory tree names the files that are there, both directions, and that a title quoted after `§`, in a doc or a comment, stands in the file it names |
 | `site/scripts/verify_render_*.mjs` | `node:test` + Playwright | The built page, in a browser, over one harness. `verify_render_prerender.mjs` is the exception the glob catches: it opens no browser, reading `dist/` off disk, because what a crawler is served is decided before any script runs |
 | `site/scripts/verify_render_contrast.mjs` | `node:test` + Playwright | What ratio each piece of text is painted at once every ancestor `opacity` and every translucent layer is composited, and every control boundary against 1.4.11's 3:1 — the half of WCAG `verify_contrast.mjs` cannot reach from `tokens.css` |
 | `verify_stores` · `verify_format` · `verify_words` · `verify_sort` · `verify_template_safety` · `verify_contrast` · `verify_support` | `node:test` | Persistence, formatters, the words a figure chooses, a sortable table's row order, the `{@html}` invariants, WCAG ratios, the donation rules |
@@ -99,24 +99,21 @@ is phrased.
 `docs/writing-style.md` §"Write the constraint, never the diff" is a rule about
 phrasing and it has no suite, deliberately. A regex over prose cannot tell a
 comment narrating the repository's edit history from one describing a build
-artefact that holds code the tree does not — so the check that scanned for
-`used to` and `no longer` failed on sentences that broke no rule. A style gate
+artefact that holds code the tree does not — so a scan for `used to` and
+`no longer` fails on sentences that break no rule. A style gate
 that is occasionally wrong trains a contributor to argue with the tooling, and
 that costs more than the comments it catches. Style is what review is for.
 
-**`docs/` is outside its roots, and that is a decision rather than an
-oversight.** The scanner works because a code comment has one job and a
-changelog is visibly not it. A markdown file is prose end to end, and the same
-phrases carry their weight there: `docs/data-sources.md` describes an upstream
-whose publication regime changed, `docs/site.md` describes a cache serving
-assets that no longer exist, `docs/validation-gates.md` describes a column no
-longer being where it was read. Pointing the scanner at prose would fire on
-every one of those, and a guard that fires on legitimate text is one somebody
-silences — the failure mode `verify_legal.mjs` names when it checks that the
-commercial-signals tripwire does not fire on the copy denying a sale. The rule
-still binds in `docs/`; what enforces it there is review, so a reviewer should
-expect to catch it by hand. It is the most common defect this repository's
-documentation actually has.
+**A phrase scan has no business in `docs/` either: `docs/` is outside its roots,
+and that is a decision rather than an oversight.** `docs/data-sources.md`
+describes an upstream whose publication regime changed, `docs/site.md` a cache
+serving assets that no longer exist, and a guard that fires on legitimate text
+is one somebody silences — the failure mode `verify_legal.mjs` names when it
+checks that the commercial-signals tripwire does not fire on the copy denying a
+sale. The rule still binds there and review is what enforces it, so a reviewer
+should expect to catch it by hand. What a suite does hold in a doc is what has
+no judgement in it: a list of files, a count of payloads, a quoted title
+(`verify_docs_map.mjs`).
 
 ## Where a test belongs
 
@@ -146,38 +143,11 @@ documentation actually has.
 
 ### Which `view/` module a test belongs to
 
-The wiring layer is one module per subject and one suite per module, because the
-questions it answers are not one question. Each row below is one subject, and the sentence beside it
-is the whole of its remit — **on both sides of the pair**, so a function that
-moves between modules moves its test with it.
-
-| The subject | The module | The suite |
-|---|---|---|
-| Whether the figures on the page are still current | `view/freshness.js` | `verify_view_freshness.mjs` |
-| The published divisions the basket is built from | `view/basket.js` | `verify_view_basket.mjs` |
-| What the price rise is charged against | `view/spend.js` | `verify_view_spend.mjs` |
-| What the results card claims | `view/results.js` | `verify_view_results.mjs` |
-| What leaves the page when a reader shares it | `view/share.js` | `verify_view_share.mjs` |
-| Where a household's pay stands once it is taxed | `view/payroll.js` | `verify_view_payroll.mjs` |
-| What the job costs, and how much of that never arrives | `view/employer.js` | `verify_view_employer.mjs` |
-| What is published about the област a reader picked | `view/region.js` | `verify_view_region.mjs` |
-| What a home costs the reader buying one | `view/home.js` | `verify_view_home.mjs` |
-| The figures `/how/` renders with nobody in them | `view/country.js` | `verify_view_country.mjs` |
-| Which published field feeds which figure on `/market/` | `view/market.js` | `verify_view_market.mjs` |
-| Under which law and over which months each benefit is worked out | `view/benefits.js` | `verify_view_benefits.mjs` |
-| Which figure a map paints on each област, and whose it is | `view/map.js` | `verify_view_map.mjs` |
-| How many square metres a sum buys in every city, and what the picture of it says | `view/squares.js` | `verify_view_squares.mjs` |
-| Which year's child relief is answered | `view/taxback.js` | `verify_view_taxback.mjs` |
-| Which year's rules the three contracts stand on | `view/contracts.js` | `verify_view_contracts.mjs` |
-| What a property deal costs each side, under the rules of the day it is signed | `view/deal.js` | `verify_view_deal.mjs` |
-| What a household has after so many years of renting, and of buying | `view/rentbuy.js` | `verify_view_rentbuy.mjs` |
-| Which live figure a menu entry may quote | `view/nav.js` | `verify_view_nav.mjs` |
-
-A suite may CALL an export another suite owns — `verify_view_country.mjs` builds
-fixtures through `region.js#regionQuarter`, `verify_view_spend.mjs` cross-checks
-against `results.js#headlineRate` — and that is not a boundary failure. What the
-table fixes is which suite each export is the subject OF, so there is one place
-to add a case and one place to look for it.
+The wiring layer is one module per subject and one suite per module, same stem,
+and [`site.md`](./site.md) §"`src/lib/view/` — one module per subject" is the
+table of them. The question beside a module there is the whole of its remit **on
+both sides of the pair**: a function that moves between modules moves its test
+with it, and each export is the subject of one suite however many call it.
 
 **The fixtures are the seam.** Each suite opens the payloads its own subject
 needs and builds its own shapes, which is what makes them separable at all;
@@ -373,6 +343,10 @@ Related traps, each of which has bitten here:
 - **A check whose selector matches nothing.** A browser assertion that early-
   returns on a missing element is a green test for a deleted feature. Assert the
   element exists before asserting anything about it.
+- **An expected value read off today's payload, or out of this year's act.** It
+  goes red on a correct refresh, and the refresh is what it stops. A rule over
+  whatever the file says may read the file; a case that needs a city below a
+  line, a series that turned or a law with a successor brings its own.
 - **A name that claims more than the assertions check.** The name is what the
   next reader trusts and what a reviewer reads instead of the body, so a test
   called "the chip reads as a control, and not as a verdict" that measures only
@@ -397,8 +371,8 @@ it**, and adding a member to the collection then costs nothing.
 The worked example is the alphabet rule in `verify_copy.mjs`: a Bulgarian string
 is written in Cyrillic and an English one is not. It was asserted three times
 over three hand-kept key lists — the tax wedge, the payslip rows, the country
-page — each with its own exception list, covering 71 of the 319 bilingual `COPY`
-entries between them. A key added to a section nobody listed was guarded by
+page — each with its own exception list, covering under a quarter of the
+bilingual `COPY` entries between them. A key added to a section nobody listed was guarded by
 none of them, silently, which is the failure mode of every subset test: it does
 not go red, it goes absent.
 
@@ -417,13 +391,11 @@ differs for that member, and then write down what differs.
 If not, it is not a second guard — it is a second thing to update, and the pair
 will drift.
 
-`verify_copy.mjs` asserted per section that `COPY.wedgeK` and its fourteen
-payslip siblings each appear in the source, while the global "no COPY key is
-dead" check scanned every key in the tree. There is no edit that fails the
-narrow one and passes the broad one. Strengthening the broad one — requiring the
-`COPY.key` access form, and permitting a bare string only for the keys reached
-by dynamic dispatch, which are exported arrays the test can import — retired all
-three copies and covered more than they did.
+The worked example is "no COPY key is dead" in `verify_copy.mjs`, which scans
+every key in the tree for the `COPY.key` access form and permits a bare string
+only for the keys reached by dynamic dispatch, exported arrays the test can
+import. Beside it, a case per section that its keys appear in the source has no
+edit that fails it and passes the broad one.
 
 **The exception is a claim somebody could be held to.** `verify_legal.mjs` and
 `verify_support.mjs` may duplicate each other and anything else. A licence
@@ -500,8 +472,8 @@ it meant.
   is a market price, the two cover one population — is nowhere in the response,
   and a guard over it would pass through exactly the failure it was written for
   while printing a green check beside "definitions verified".
-  [`data-sources.md`](./sources/eurostat.md) §"Why there is no gate on any of this"
-  is the argument in full, including the three cubes that *do* carry their meaning
+  [`sources/eurostat.md`](./sources/eurostat.md) §"Why there is no gate on any of
+  this" is the argument in full, including the three cubes that *do* carry their meaning
   in a label and why gating that third is worse than gating none. What replaces
   it is the dated read: the publisher's own sentence, quoted with its URL and the
   day it was read, in `data-sources.md` — the pattern
@@ -521,12 +493,9 @@ Yes, and it is the strongest part of the repository.
   rather than shape.
 - The pipeline's gates and transforms carry substantially more test than source,
   with real fixtures per upstream and `respx` for the HTTP paths.
-  `test_validate.py` exercises the failure mode of each of the eight gates
-  [`validation-gates.md`](./validation-gates.md) numbers, not just its happy
-  path. Those eight are the HICP set and gate 8; the property-market, НСИ-housing
-  and mortgage gates are numbered nowhere and are tested in `test_house_market.py`,
-  `test_nsi_housing.py` and `test_mortgage.py` — so "the gate tests" is three
-  files more than the name suggests.
+  Each gate in [`validation-gates.md`](./validation-gates.md) has its failure
+  mode exercised, not just its happy path, and §"How the gates are tested" there
+  says in which file.
 
 The thing at risk of being over-tested is never the maths. It is the prose,
 because a copy assertion is the easiest test in the repository to write: pin
@@ -575,11 +544,7 @@ JSON fields, and the only judgement is which words assert one is the other.
 the list — all written by the pipeline to say
 what an upstream measures, and **none of them rendered by the SPA**. So nobody
 reads them in the normal course of things, and a sentence in one can go false
-and stay false with every gate green. That happened: `transform.py` wrote
-«'unoccupied' there means unoccupied on census night» into
-`house_market_structure.json` and kept writing it after `/market/` had been
-corrected to the usual-residence test the census applies. The page and the
-payload contradicted each other inside one repository for a round.
+and stay false with every gate green, contradicting the page beside it.
 
 **The general guard is not buildable, and it is worth being exact about why**,
 because "prose cannot be tested" is the wrong reason and would rule out

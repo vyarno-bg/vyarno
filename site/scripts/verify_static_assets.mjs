@@ -457,9 +457,7 @@ test("the generated sitemap carries every indexable page, /how/ included", () =>
   // The generator's own list, not a sample of it: `/how/` exists to be found
   // by somebody searching for «каква е инфлацията в България», and a page
   // missing from the sitemap is a page a crawler reaches only by following a
-  // link from one it already knows. The three-entry array it was added to had
-  // gone unchanged since `/support/` landed, which is how the next page would
-  // have been left out too.
+  // link from one it already knows.
   const src = read("scripts", "gen-sitemap.mjs");
   const listed = [...src.matchAll(/\{\s*loc:\s*"([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(
@@ -527,11 +525,9 @@ test("the generated sitemap carries every indexable page, /how/ included", () =>
  * one it is missing from is the one nobody looks at, because the tests around
  * it stay green.
  *
- * **A route missing here is a route with no test at all**, which is not
- * hypothetical: `/market/` was absent, so nothing checked its cache rule, its
- * `hreflang` set or its `<noscript>` — and it is the largest served document in
- * the tree, 223 kB of figures frozen at build time, so a host caching it hard
- * serves last quarter's house prices for as long as it likes.
+ * **A route missing here is a route with no test at all**: nothing checks its
+ * cache rule, its `hreflang` set or its `<noscript>`, and a host caching it
+ * hard serves last quarter's figures for as long as it likes.
  */
 const ENTRIES = [
   { file: ["index.html"], url: "/index.html" },
@@ -1409,9 +1405,8 @@ test("the two cache lifetimes that ship stale numbers if reversed", () => {
       /max-age=0/,
       `${url} is not served with max-age=0. A hard-cached entry point keeps ` +
         "loading a bundle whose hashed assets no longer exist — a blank page " +
-        "for anyone who visited before the last deploy. Since the prerender " +
-        "started writing published figures into `/` and `/how/`, it also keeps " +
-        "a cached document from outliving the data in it."
+        "for anyone who visited before the last deploy. The served page has the " +
+        "published figures in it, so a cached one outlives its data too."
     );
   }
   assert.match(

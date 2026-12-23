@@ -774,8 +774,7 @@ export const COPY = {
   basisGross: { bg: "бруто", en: "gross" },
   basisGroup: { bg: "Каква заплата въвеждаш", en: "Which figure you are entering" },
   // Both readings, always, so the toggle never leaves the reader wondering
-  // which basis the page is in. `payGross` below states the same conversion in
-  // a sentence; this is the pair at a glance, next to the field.
+  // which basis the page is in.
   payBothNet: {
     bg: "{n} € на ръка · {g} € бруто",
     en: "€{n} take-home · €{g} gross",
@@ -1059,9 +1058,9 @@ export const COPY = {
   // housing payment for the one who did — «100% от чистия си доход» over a
   // €1,500 net with €450 of rent claims €1,500 where the arithmetic uses
   // €1,050. Naming neither leaves «това, което ми остава»: true in both cases
-  // and concrete in neither, which is the wording this replaced. So the
-  // sentence states the net pay and adds the carve-out only where there is one
-  // to add, and `verify_copy.mjs` pins both halves of that rule.
+  // and concrete in neither. So the sentence states the net pay and adds the
+  // carve-out only where there is one to add, and `verify_copy.mjs` pins both
+  // halves of that rule.
   spendShareLeadNoHousing: {
     bg: "Харча <b>{p}%</b> от парите, които взимам",
     en: "I spend <b>{p}%</b> of what I take home",
@@ -1403,7 +1402,7 @@ export const COPY = {
   // out by tens of percentile points. It may not be MADE local either, because
   // nobody publishes a pay distribution below the national level for Bulgaria
   // at any vintage — P11, named rather than hidden
-  // (`docs/data-sources.md` §"Salary distribution").
+  // (`docs/sources/eurostat.md` §"Salary distribution").
   //
   // **Never «нагласяваме» near a figure**: in everyday Bulgarian that is what a
   // rigged match is, handed to a suspicious reader on the card whose job is
@@ -1657,7 +1656,7 @@ export const COPY = {
   // down — the method, the sources AND the source code.
   //
   // What the line must NEVER say is that the DATA is Apache-2.0. It is not
-  // ours to license (NOTICE, §"What it does not cover"), which is why the
+  // ours to license (`NOTICE`), which is why the
   // wording scopes the licence to «кодът» / "the code" and leaves the five
   // publishers named separately as the attribution they require.
   // `verify_legal.mjs` §"the app states its licence, scoped to the code, and
@@ -1870,9 +1869,8 @@ export const COPY = {
   // data, and a list goes stale on a refresh nobody connects to it.
   statHomeK: { bg: "жилище {v} {city}", en: "a home in {city}" },
   // The €/m² caption under the housing card, and the sparkline's accessible
-  // name. Both once said «за София» beside a figure that follows the reader's
-  // own град — true for one city in twenty-seven, and the screen-reader one is
-  // the version nobody reviewing the page would ever see.
+  // name. Both name the city the figure is for, which is the reader's own град;
+  // a wrong one in the second is what nobody reviewing the page would see.
   // The caption says these are asking prices, the middle district's at that,
   // in words: «медиана» is a word most readers do not have.
   statHomeMedianOf: {
@@ -2868,7 +2866,7 @@ export const COPY = {
     en: "at a reduced rent or none",
   },
   // The numbers tables under the charts. A plot shows a shape and hides every
-  // value in it; twenty-one years of an index is exactly the case where a
+  // value in it; an index over two decades is exactly the case where a
   // reader wants ONE quarter and the chart cannot give it to them. The table is
   // also the WCAG text alternative and the thing that makes the page quotable,
   // so it carries every point rather than a sample.
@@ -3359,7 +3357,7 @@ export const COPY = {
   shareCopied: { bg: "Копирано", en: "Copied" },
   shareDownload: { bg: "Свали картинката", en: "Download the image" },
   // The chat links, shown where the browser has no share sheet — which is most
-  // desktops, and where a reader was previously left with copy and download.
+  // desktops.
   //
   // **The note says what does NOT travel, and that is the whole reason it is
   // here.** A `viber://`, `t.me` or `wa.me` address carries text and cannot
@@ -3754,10 +3752,8 @@ export const COPY = {
     bg: "{x} лихва на година за всеки 1000 €",
     en: "{x} of interest a year on every €1,000",
   },
-  // Billions, in each language's own abbreviation. It had been «млрд.» in the
-  // template, so the English page printed a Bulgarian word beside its own
-  // numerals — the failure a missing string is supposed to make visible, arriving
-  // as a rendered abbreviation instead of a blank.
+  // Billions, in each language's own abbreviation: «млрд.» written in the
+  // template would put a Bulgarian word beside English numerals.
   crdBn: { bg: "{x} млрд. €", en: "€{x} billion" },
   // ---- /credit/ · what households have, against what they owe -------------
   // Every rate on this page is a price, and a price says nothing about whether

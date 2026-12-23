@@ -459,7 +459,7 @@ def test_the_deflated_index_is_published_beside_the_nominal_one(market):
     """The one comparison this site exists to make, applied to property.
 
     Nominally the index sits far above its 2008 peak; deflated it does not, and
-    a page that draws twenty-one years of prices in the money of the day and
+    a page that draws two decades of prices in the money of the day and
     cannot show the other line has left out the correction it was built for.
 
     Both come back on the SAME base and the same quarters, which is what lets

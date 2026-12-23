@@ -24,7 +24,7 @@ point somebody would edit it. Everything else is here.
 | A second content page                | `site/how/index.html` → `src/How.svelte`                                                          | the informational queries the calculator cannot rank for — below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | A third content page                 | `site/market/index.html` → `src/Market.svelte`                                                    | the property-market queries, which are asked far more often than the calculator's own and which almost nothing answers with a source attached. §`#m2` is «цена на квадратен метър» for every city имот.bg publish, as a captioned `<table>` whose rows each link the city's own page. The map over it is an inline SVG of the same links, each named by its city and its price                                                                                                                                                                                                                                                                                                                                                                                                     |
 | A page per city                      | `site/market/_city/index.html` → `src/City.svelte`, one copy per city by `scripts/city-pages.mjs` | «цени на имоти Варна», «цена на кв. м Бургас»: the one-city query, answered at `/market/<code>/` and `/en/market/<code>/` — below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| A fourth content page                | `site/credit/index.html` → `src/Credit.svelte`                                                    | the borrowing cluster, «кредитен калкулатор» and «ипотечен калкулатор» as much as «лихви по жилищни кредити». `/how/` §`#loan` was where it lived, and one page ranks for one cluster — see below. The calculator is the first screen and is the reader's own arithmetic, so the build holds its place and serves the rates under it: §`#glance` has every rate on the page in one captioned `<table>`, the caption carrying the day it was fetched                                                                                                                                                                                                                                                                                                                                |
+| A fourth content page                | `site/credit/index.html` → `src/Credit.svelte`                                                    | the borrowing cluster, «кредитен калкулатор» and «ипотечен калкулатор» as much as «лихви по жилищни кредити». One page ranks for one cluster, so `/how/` §`#loan` is a stop that links here — see below. The calculator is the first screen and is the reader's own arithmetic, so the build holds its place and serves the rates under it: §`#glance` has every rate on the page in one captioned `<table>`, the caption carrying the day it was fetched                                                                                                                                                                                                                                                                                                                          |
 | A fifth content page                 | `site/salary/index.html` → `src/Salary.svelte`                                                    | the payroll cluster, «калкулатор за заплата», «от бруто към нето» and «минимална работна заплата», with the year in the title read off the payload — below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | The benefits page                    | `site/obezshteteniya/index.html` → `src/Benefits.svelte`                                          | «болничен калкулатор», «обезщетение за безработица», «майчинство колко пари»: the sum needs a pay typed, so what is served is one worked on a labelled example, and the rates, limits and periods of all three benefits with their articles                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | The child relief page                | `site/za-decata/index.html` → `src/Taxback.svelte`                                                | «данъчно облекчение за деца», «колко пари връщат за дете»: nothing has to be typed for the sums, so the table, the days and the acts are all in the served page                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -50,23 +50,20 @@ Measurement is Search Console, Bing Webmaster Tools and our own visit counter
 A verification `<script>` is a third-party script, which the CSP blocks and
 which `principles.md` §"What is closed" refuses as a class.
 
-## One cluster, one page — and what `/how/#loan` cost
+## One cluster, one page — and what stays on `/how/`
 
-`/credit/` exists because the borrowing queries were being answered from a
-section of a tour. `/how/` is «the country's figures with nobody in them» and its
-sections are stops on one; §`#loan` had grown into 227 words on three rates plus
-the four БНБ limits, which is a page's worth of one subject sitting inside a page
-about seven of them. Held there it competed with nothing — and it would have
-competed with `/credit/`, which is the actual cost: two pages of ours ranking for
-«лихва жилищен кредит» split the signal between them and neither wins.
+`/credit/` exists because one page ranks for one cluster. `/how/` is «the
+country's figures with nobody in them» and its sections are stops on one tour;
+the rates and the БНБ limits are a page's worth of one subject. Answered in both
+places, two pages of ours would rank for «лихва жилищен кредит», split the
+signal between them, and neither would win.
 
-**What stayed behind is a stop, not a stub.** §`#loan` keeps its heading, its
-`id` and the one rate a tour needs — the new-business AAR — and links on. The
-anchor is deep-linkable and has inbound links; they keep landing on a section
-about loans, which is the obligation. What they stop landing on is eight hundred
-words of it. §`#home` is the same stop for the price of a home: Sofia's €/m²
-median with its asking-price caveat, and the link on to `/market/#m2`, which is
-the cross-city table and ranks for it.
+**What `/how/` keeps is a stop, not a stub.** §`#loan` has its heading, its `id`
+and the one rate a tour needs — the new-business AAR — and links on. The anchor
+is deep-linkable and has inbound links, and they land on a section about loans,
+which is the obligation. §`#home` is the same stop for the price of a home:
+Sofia's €/m² median with its asking-price caveat, and the link on to
+`/market/#m2`, which is the cross-city table and ranks for it.
 
 **`/` and `/inflacia/` are split the same way.** «Лична инфлация» is the home
 page's, one household's basket against the official figure, and it stays in that
@@ -167,12 +164,10 @@ list, and `site.md` §"Layout" says what each route is for; `verify_docs_map.mjs
 holds that table to the list, which is why neither is counted here.
 
 The reason is the section below taken to its conclusion. `prerender.mjs` writes
-the language its entry declares and drops the other, and every entry declared
-`bg`, so the English half of every string was stripped out of every
-served document. It was not weakly indexed; it was not served at all, at any
-URL. There was no page an English query could rank for, and no second address
-for an `hreflang` alternate to point at — which is why the pairing could only be
-stated to an unfurler, in Open Graph, and never to a search engine.
+the language its entry declares and drops the other, so at one address per route
+the English half of every string would be served at no URL at all: no page an
+English query could rank for, and no second address for an `hreflang` alternate
+to point at.
 
 **Who this reaches.** Expatriates living in Bulgaria, foreign correspondents,
 EU-policy readers: people for whom Bulgarian payroll law, Sofia rents and the
@@ -494,32 +489,26 @@ caveats are, and `/how/` §`#pay` keeps the country-level burden.
 
 ## What is deliberately not done
 
-**No crawler is declined, and that is a decision rather than a default.** This
-section recorded the opposite: nine training and content-ingestion crawlers
-refused by name, six citing agents allowed, and a line saying that reopening any
-of them to chase reach was a decision for a person, argued in the pull request
-and not an edit. It was argued and taken on 2026-08-21, and note 3 of
-`robots.txt` carries it. The harm that note names did not move — a figure
-restated without the period it describes is the thing this project exists to
-replace — but a decline binds the operators who honour robots.txt and nobody
-else, so it bought a position and no protection while costing the reach a
+**No crawler is declined, and that is a decision rather than a default**, taken
+on 2026-08-21 and argued in note 3 of `robots.txt`. A figure restated without
+the period it describes is the thing this project exists to replace, and a
+decline would not stop it: it binds the operators who honour robots.txt and
+nobody else, so it buys a position and no protection while costing the reach a
 Bulgarian-language public good has no substitute for, which is being present in
-the models people ask instead of searching. The file asks for the citation now
+the models people ask instead of searching. The file asks for the citation
 rather than withholding access over it, and the ask is made where a machine
 reads: llms.txt's closing line, the publisher and the period beside every
 prerendered figure, a `source_url` on every payload row. **`/data/published/`
-was not part of that trade** and stays disallowed on note 2's own
-search-quality grounds, with `X-Robots-Tag: noindex` beside it in `_headers`.
+is no part of that** and stays disallowed on note 2's own search-quality
+grounds, with `X-Robots-Tag: noindex` beside it in `_headers`.
 
-**One group, and nothing named.** Naming a subset did work only while some names
-were treated differently. Six allow-groups with nobody declined carry the RFC
-9309 §2.2.1 trap for no gain: a named group replaces the catch-all rather than
-merging with it, so any one of them that lost its `/data/published/` line would
-silently invite that agent into the raw payloads. What holds that now is a rule
-over the collection instead of a list of names —
+**One group, and nothing named.** A named group replaces the catch-all rather
+than merging with it (RFC 9309 §2.2.1), so any one of them that lost its
+`/data/published/` line would silently invite that agent into the raw payloads.
+What holds that is a rule over the collection instead of a list of names —
 `verify_static_assets.mjs` §"no group in robots.txt declines the whole site" and
-§"every group in robots.txt is kept out of the published data" — so it still
-guards a group somebody adds next year.
+§"every group in robots.txt is kept out of the published data" — so it guards a
+group somebody adds next year as well.
 
 **Visits are counted; readers are not followed.** `principles.md` still closes
 session recording, any measurement that can see what a consumer typed, and a
@@ -529,27 +518,14 @@ an oversight. What the counter answers is which page was opened and where the
 reader arrived from, which is what the funding argument needs and the limit of
 what it is allowed to ask.
 
-**One URL per language is no longer the trade being made.** This section
-recorded the opposite: that the live page answered in two languages off one
-address, that `hreflang` was therefore not expressible, and that undoing it was
-an architecture decision rather than an SEO one. It was taken, and the argument
-is above in §"One address per route per language" — the short form is that
-the door this paragraph left open turned out to lead somewhere. The half a
-crawler never saw was not weakly indexed, it was never served: every entry
-declared `data-lang="bg"` and `prerender.mjs` strips the language the entry does
-not declare, so no document existed that an English query could rank for. What
-stays is the bilingual DOM itself, which is a different question and answered
-below.
-
-**The bilingual DOM stays, and the toggle no longer switches it.** Every string
-in the tree is authored as a `<span class="l-bg">` / `<span class="l-en">` pair
-— `verify_copy.mjs` holds every `COPY` entry to both, and a missing one renders
-as a blank line rather than a fallback — so removing the hidden half means
-selecting a language inside every component that renders one. That trades a
-DOM a reader never sees for the one failure this project cannot detect in
-review: the person editing a string only ever looks at one of the two, and a
-selector makes the other one's absence invisible instead of blank. The cost the
-pair used to carry was paid by the crawler, and it is not any more: the served
+**The bilingual DOM stays.** Every string in the tree is authored as a
+`<span class="l-bg">` / `<span class="l-en">` pair — `verify_copy.mjs` holds
+every `COPY` entry to both, and a missing one renders as a blank line rather
+than a fallback — so removing the hidden half means selecting a language inside
+every component that renders one. That trades a DOM a reader never sees for the
+one failure this project cannot detect in review: the person editing a string
+only ever looks at one of the two, and a selector makes the other one's absence
+invisible instead of blank. A crawler does not pay for the pair: the served
 document is one language, at an address of its own, with the other named as its
 `hreflang` alternate.
 

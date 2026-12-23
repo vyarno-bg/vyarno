@@ -263,15 +263,12 @@ function wrap(ctx, text, maxWidth, maxLines) {
  * the canvas is set to.
  *
  * The share card's footer has a source on the left and a route back on the
- * right, sharing one baseline. They were drawn from each edge inward and
- * trusted to stop short of each other; the first time a longer month name
- * («септември 2026», 14 characters) reached the source line, the two
- * strings met on a font whose fallback is narrower than the one the picture
- * was tuned for, and `verify_render_share.mjs#the card's source line and
- * its way back do not run into each other` went red on a payload that
- * passed the day before. A truncated source is a less informative source,
- * but a source whose last word is the first half of the route back is a
- * worse one — a reader sees a fragment and a URL, neither of them whole.
+ * right, sharing one baseline. Drawn from each edge inward and trusted to stop
+ * short of each other, the two strings meet once the source line carries a long
+ * month name («септември»), on a payload that differs from the last only by its
+ * month. A truncated source is a less informative source, but a source whose
+ * last word is the first half of the route back is a worse one — a reader sees
+ * a fragment and a URL, neither of them whole.
  *
  * Exported so the unit suite can prove the contract: any input the canvas
  * reports as wider than `maxWidth` comes back with an ellipsis at the end

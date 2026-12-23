@@ -377,9 +377,9 @@ off that rather than from here:
   left out of the runner is a suite that never runs, and it looks exactly like
   one that passes.
 - `verify_docs_map.mjs` — that `site.md`'s directory tree names the files that
-  are there, both directions. A file missing from the tree is invisible to a
-  contributor reading it; a file in the tree and not on disk sends them looking
-  for something deleted.
+  are there, both directions, and that every title quoted after `§`, in a doc, a
+  comment, a workflow or a stylesheet, stands in the file it names. Rename a
+  heading or a test and this names each citation of it.
 
 The `verify_render_*.mjs` suites run separately, under `npm run test:render`,
 because they need a browser.

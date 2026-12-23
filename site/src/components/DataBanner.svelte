@@ -51,8 +51,7 @@
      * payloads and the ones that never arrived, together.
      *
      * **The object rather than a flag and a count**, for the reason
-     * `DataLate` gives: the pair that was here before could only describe the
-     * late ones, so a payload that failed to fetch raised nothing at all. It
+     * `DataLate` gives: a payload that failed to fetch has to raise it too. It
      * carries its own readiness gate, so this strip does not need a second one
      * — before `loadAll` resolves every payload reads as absent, which is the
      * alarm condition.

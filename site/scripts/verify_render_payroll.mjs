@@ -97,8 +97,7 @@ test("neither pay comparison is painted as a verdict", { skip }, async () => {
     });
 
     // €2,100 is above the Sofia average and below section J's, so one pass
-    // already covers both directions; €900 puts both below, which is where the
-    // red used to land hardest.
+    // already covers both directions; €900 puts both below.
     const seen = new Set();
     for (const pay of ["2100", "900"]) {
       await page.locator("#inSalary").fill(pay);

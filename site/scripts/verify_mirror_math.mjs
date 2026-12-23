@@ -307,7 +307,7 @@ test("extraPerMonth converts inflation into euros at today's spend", () => {
 const NET_LADDER = [520, 700, 810, 900, 990, 1080, 1180, 1310, 1500, 1850, 3200];
 
 test("percentile reads from the bottom: a low income is 1, not 99", () => {
-  // The inverted framing once rendered a €300/mo income as "top 1%".
+  // The inverted framing renders a €300/mo income as "top 1%".
   assert.equal(percentile(300, NET_LADDER), 1);
   assert.equal(percentile(520, NET_LADDER), 1);
 });

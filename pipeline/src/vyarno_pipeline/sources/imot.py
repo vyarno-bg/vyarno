@@ -9,8 +9,8 @@ those pages publish one average asking price per city district, computed by
     https://www.imot.bg/sredni-ceni/prodazhbi-{slug}      ← the other 26
     …?year=YYYY                                           ← the same, historical
 
-`regions.py` holds the slug for each city; it is a table because it cannot be
-computed (§"The slugs are data" there).
+The slug for each city is a table because it cannot be computed (`regions.py`
+§"The slugs are data").
 
 **Why this source, not a Eurostat series.** Eurostat's `hpi_ndh_q` is a
 rate-of-change index rebased to 2015: it gives Δ% over time, not an absolute

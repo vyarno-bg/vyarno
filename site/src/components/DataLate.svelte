@@ -1,25 +1,20 @@
 <!--
-  The line `/market/`, `/how/` and `/credit/` owe a reader when one of their
-  figures is late — or when it never arrived at all.
-
-  `DataBanner` puts this on the calculator and nowhere else, and the two pages
-  built to be quoted had nothing: a payload whose workflow stops firing shows an
-  old period caption and no sign that it is overdue — on the page that argues
-  its numbers are checkable, and on the page a citing agent reads.
+  The line every page of figures but the calculator owes a reader when one of
+  its payloads is late, or never arrived at all. Without it a payload whose
+  workflow stops firing shows an old period caption and no sign that it is
+  overdue.
 
   **Two states, because a figure can be wrong in two ways and they are not the
   same news.** Late means the figure is real and old, and the last officially
   published one is still on the page. Absent means it is not on the page: a 404
   on `house_market.json` takes `/market/`'s tables off it under headings that
-  still promise them. `view/freshness.js#dataNotice` decides both
-  and this takes the whole verdict, because taking one list is exactly what let
-  every surface report the first and none report the second.
+  still promise them. `view/freshness.js#dataNotice` decides both.
 
   **It NAMES the late payloads, where the calculator's banner only counts
   them.** That difference is the whole reason this is a second component rather
   than the same one: on `/` the count sits above a disclosure listing every
   payload with its own date, so a reader who wants to know which is late opens
-  it. Neither of these pages has a panel, and a warning that something here is
+  it. No other page has a panel, and a warning that something here is
   overdue without saying what is a warning a reader can do nothing with.
 
   Each name carries its own age rather than the page carrying an oldest date,
@@ -44,11 +39,9 @@
      * The whole verdict from `view/freshness.js#dataNotice` — `late` and `gone`
      * together, each row carrying the manifest's own `name` pair.
      *
-     * **The object rather than one of its lists**, because taking `rows` is
-     * what let three of the four surfaces pass `.overdue` and silently drop
-     * `.missing`: a payload that never arrived warned nobody, on the pages
-     * built to be quoted. A prop that cannot be handed half the verdict cannot
-     * render half of it.
+     * **The object rather than one of its lists**: a prop that cannot be
+     * handed half the verdict cannot render half of it, and the half that goes
+     * missing is the payload that never arrived.
      *
      * Both empty is the ordinary case and draws nothing.
      */
@@ -57,13 +50,10 @@
      * Whether the band spans the window or sits inside the page's own column.
      *
      * `/how/` puts it above `<main>`, where the calculator puts the same
-     * warning, and it runs edge to edge. `/market/` cannot: measured at 360px
-     * the four answer cards already end 710px down an 800px screen, and a band
-     * above them takes 74px with one payload late and 113px with three — so the
-     * summary a reader came for is what goes off the bottom, on exactly the day
-     * the page most needs to be read. There it sits directly under the answer
-     * row instead, inside the same column, which holds whatever the warning
-     * grows to.
+     * warning, and it runs edge to edge. On a page whose answer fills a
+     * phone's first screen a band above it pushes the answer off the bottom,
+     * on exactly the day the page most needs to be read, so there it sits in
+     * the column, which holds whatever the warning grows to.
      */
     inset = false,
   } = $props();

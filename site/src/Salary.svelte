@@ -923,8 +923,8 @@
 <!--
   An НСИ table: their gross, our net beside it under a header that says so, and
   the reader's comparison only once there is a reader's figure to compare. Every
-  head but the reader's sorts, in the pattern `/market/`'s city table keeps
-  (`Market.svelte#sortHead`). `rows` is how many are drawn, 0 for all of them.
+  head but the reader's sorts, the way `/market/`'s city table does
+  (`lib/sort.js#nextSort`). `rows` is how many are drawn, 0 for all of them.
 -->
 {#snippet averageTable(table, caption, rowHead, kind, rows = 0)}
   {@const compares = table.rows.some((row) => row.gap)}

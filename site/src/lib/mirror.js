@@ -124,12 +124,12 @@ export function officialCumulativeSince2020(categories) {
  * is.
  *
  * **Why this exists next to that function.** Over a 12-month window the two
- * constructions differ by ~0.16 pp and the UI shows both. Over five and a half
- * years the gap widens to ~1.9 pp — 41.8% vs 39.9% on today's data — because a
- * fixed set of current weights applied across the whole span is not the same
- * thing as an index that re-weights and re-chains every January. On a card
- * about somebody's savings that is €960 per €100,000, and one of the two
- * numbers is on a Eurostat page the reader can open.
+ * constructions land close and `/how/` shows both. The longer the span the
+ * wider the gap, because a fixed set of current weights applied across all of
+ * it is not the same thing as an index that re-weights and re-chains every
+ * January. Since 2020 it is points rather than tenths, on a card about
+ * somebody's savings, and one of the two numbers is on a Eurostat page the
+ * reader can open.
  *
  * Returns `null` rather than 0 when the payload has no index, so a caller can
  * tell "no data" from "prices did not move" and fall back deliberately.
@@ -446,12 +446,10 @@ export function percentile(monthlySalary, ladder) {
  *
  * **The statutory minimum wage floors EVERY rung, after scaling.** A scalar
  * re-level moves the whole distribution by however much the MEAN moved, and
- * Bulgaria's minimum wage has moved faster: €363/month in SES's 2022 vintage
- * against €620.20 today, +71%, where the mean has climbed roughly half as
- * fast. So the bottom of the scaled shape lands under a wage it is not lawful
- * to pay a full-time employee — at the 2026-Q2 average, P10 composes to €572 —
- * and a rung below the legal floor is an artefact of the model rather than a
- * wage anybody is on.
+ * Bulgaria's minimum wage has moved faster since SES's 2022 vintage. So the
+ * bottom of the scaled shape lands under a wage it is not lawful to pay a
+ * full-time employee, and a rung below the legal floor is an artefact of the
+ * model rather than a wage anybody is on.
  *
  * The floor is applied after scaling, which is the only place it means
  * anything: an unlevelled rung is not a wage anyone earns. It leaves the ladder
@@ -492,8 +490,8 @@ export function composeLadder(dist, anchorGrossMean, params) {
  * Which cuts the statutory floor DECIDED rather than the survey.
  *
  * **A floored rung is no longer the survey's answer, and the table that says
- * which rungs were surveyed has to know.** SES measure D1 for Bulgaria; today
- * that decile re-levels to €558, under a €620 minimum, so the number the ladder
+ * which rungs were surveyed has to know.** SES measure D1 for Bulgaria; where
+ * that decile re-levels to less than the minimum wage, the number the ladder
  * publishes at P10 is the minimum wage. Marking it «измерено» credits Eurostat
  * with a figure that came out of the ЗБДОО instead — on the one column whose
  * whole job is telling a measurement from a model.

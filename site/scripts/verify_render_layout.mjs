@@ -61,8 +61,7 @@ test("the country page is reachable from the masthead and from the footer", { sk
  * The bar is decided by WORDS, and the languages differ: "Vyarno" is 18px
  * wider than «Вярно» before a control is drawn, and "Everything" is wider than
  * «Всичко» beside it. A bar that fits `/` in Bulgarian is no evidence for any other
- * page, which is how it once ran off the right edge of every English page
- * unnoticed, so the list is every route and the language is half of a case.
+ * page, so the list is every route and the language is half of a case.
  * 320px is the narrowest phone still in use.
  */
 const BAR_ROUTES = [
@@ -331,19 +330,11 @@ for (const path of [
 // Every page of published figures, and the footer is what makes each reachable
 // from the pages whose header points back to the calculator instead.
 //
-// **A loop over all of them rather than a case for `/how/`, and that is the
-// whole lesson of this test.** It checked one route while the footer was written
-// as one `{#if}` per route, so when `/credit/` shipped as the sixth route and
-// reached the masthead and not the footer, nothing here went red: the assertion
-// named `/how/` and `/how/` was still fine. The rule is "every content route,
-// from every page, its own marked", and stated that way a seventh route is
-// covered the moment it is added to the list below.
-//
-// **`/` is on the list, and leaving it off is how the same failure happened
-// again.** The rule is every content route, and the calculator is one — but the
-// list named the three pages ABOUT figures and not the page that computes them,
-// so five of the six footers offered no way back to `/` and this loop reported
-// green over all of them.
+// **A loop over all of them rather than a case for `/how/`**: a route that
+// reached the masthead and not the footer leaves a case about another route
+// green. The rule is "every content route, from every page, its own marked",
+// and `/` is one of them, or a footer with no way back to the calculator
+// passes.
 const CONTENT_ROUTES = [
   "/",
   "/how/",
@@ -509,22 +500,19 @@ test("the largest sum a box takes fits a phone, a longer one is refused", { skip
 });
 
 test("the sector picker is laid out like every other control in its card", { skip }, async () => {
-  // It used to be the one side-by-side label-and-control pair here, with the
-  // select shrinking into whatever was left beside its label. At 360px
-  // that was 178px, which clipped the placeholder mid-word on
-  // the control whose options are НСИ's section names — the longest strings on
-  // the page.
+  // Side by side, the select shrinks into whatever is left beside its label,
+  // and at 360px that clips the placeholder mid-word on the control whose
+  // options are НСИ's section names, the longest strings on the page.
   //
-  // Both widths, because the failure this replaced was a layout that depended
-  // on measuring text: a `ch` floor is the font's own `0` advance, the select
-  // falls back to a different face per platform, and the rule that wrapped the
-  // row on Linux left it one line on Windows CI at 179px. Asserting the same
-  // thing at 360 and at 1280 is what makes the check independent of whose font
-  // is installed — a stacked field is full width at every width.
+  // Both widths, because a layout that depends on measuring text differs by
+  // platform: a `ch` floor is the font's own `0` advance, and the select falls
+  // back to a different face on each. Asserting the same thing at 360 and at
+  // 1280 is what makes the check independent of whose font is installed — a
+  // stacked field is full width at every width.
   //
   // And on the width rather than on the text fitting: a native <select> clips
   // its option without reporting overflow, so `scrollWidth` reads as content
-  // that fits and passes the broken layout. Watched it do exactly that.
+  // that fits and passes the broken layout.
   for (const width of [360, 1280]) {
     await withApp(
       async (page, errors) => {
@@ -1622,17 +1610,10 @@ test("every hint on the calculator is drawn as a hint", { skip }, async () => {
 });
 
 test("every keyboard stop draws the site's own focus ring, in both themes", { skip }, async () => {
-  // A rule over ALL of them, which is the point: the ring had been a list of
-  // four selectors — `button`, `.pill`, `a`, `.chip` — and a list has to be kept
-  // level with the markup. It was not. Every disclosure summary and every range
-  // slider fell to Chrome's own `1px auto rgb(16, 16, 16)`: a near-black
-  // hairline in BOTH themes, so on the dark ground a keyboard reader had no
-  // visible focus at all, across thirteen disclosures on `/market/` and the
-  // whole basket.
-  //
-  // `/credit/` had a third answer — a copy of the rule naming `--accent`, a
-  // token `tokens.css` has never defined, so it fell through to `currentColor`
-  // and drew the scroll boxes' ring in the ink colour.
+  // A rule over ALL of them, which is the point: a list of selectors has to be
+  // kept level with the markup, and a control left off it falls to Chrome's own
+  // `1px auto rgb(16, 16, 16)`, a near-black hairline in BOTH themes, so on the
+  // dark ground a keyboard reader has no visible focus at all.
   //
   // Driven with the real Tab key so the browser's own order is walked, and
   // asserted on the computed outline rather than on a stylesheet: what a reader

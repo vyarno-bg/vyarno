@@ -350,7 +350,7 @@ test(
   async () => {
     // §инфлацията prints Eurostat's all-items headline beside Σ(w·r) over the 13
     // divisions and then explains why they differ. The January re-weighting and
-    // the December chain link account for ~0.16 pp of it — but only when the two
+    // the December chain link account for all of it — but only when the two
     // describe the SAME month. Eurostat's flash publishes the all-items rate
     // about two weeks ahead of any division, and on a payload pair split that
     // way the two figures are several times further apart, almost all of it the

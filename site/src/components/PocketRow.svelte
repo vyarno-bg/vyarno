@@ -1,8 +1,7 @@
 <script>
   /**
    * Did the raise beat the prices? Seven states, seven sentences, chosen once
-   * in `pocketVerdict` — see docs/site.md §"The pocket row says which state it
-   * is in".
+   * in `pocketVerdict`.
    */
   import { lang } from "../lib/stores.js";
   import { integer, number, percentSigned } from "../lib/format.js";

@@ -920,10 +920,10 @@ test("mounting adds no second title or description to the head", { skip }, async
   //
   // `head > title` and not `title`: a `<title>` inside an SVG is the accessible
   // name of a shape, and a chart hangs one on every point it lets a pointer
-  // find. A bare selector counts those, so the check went red at 79 over a
-  // page whose head was correct. `App.svelte` and `How.svelte` each carry a comment saying
-  // the description belongs in the entry file; this is the check behind it, and
-  // it needs a browser because the tag never exists until the bundle mounts.
+  // find, and a bare selector counts those too. `App.svelte` and `How.svelte`
+  // each carry a comment saying the description belongs in the entry file; this
+  // is the check behind it, and it needs a browser because the tag never exists
+  // until the bundle mounts.
   for (const path of ["/", "/how/"]) {
     await withApp(
       async (page, errors) => {

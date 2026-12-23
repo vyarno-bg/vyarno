@@ -262,9 +262,8 @@ test("an amount grouped in thousands reads as thousands in either notation", () 
 });
 
 test("an amount nobody answered is null, and a negative one is refused", () => {
-  // `null` and not NaN: it is what an emptied field used to produce and what
-  // `stores.js#isAmount` accepts off the disk, so clearing a box lands in a
-  // state the rest of the page already handles.
+  // `null` and not NaN: it is what `stores.js#isAmount` accepts off the disk,
+  // so clearing a box lands in a state the rest of the page already handles.
   assert.equal(parseAmount(""), null);
   assert.equal(parseAmount("abc"), null);
   assert.equal(parseAmount(null), null);

@@ -142,11 +142,10 @@
    *
    * **`.numbers` is the exception, and the markup already draws the line.** A
    * `.method` disclosure holds the derivation — the argument, a paragraph — and
-   * a `.numbers` one holds the upstream's own series: 85 quarters, then 81,
-   * then 37, 355 rows across `/market/` alone, which is seven sheets of index
-   * values. Those are what the verify link beside them fetches, and that
-   * address is now printed in full, so the route survives (P9). The working is
-   * what paper is for; the dump is what the URL is for.
+   * a `.numbers` one holds the upstream's own series, sheets of index values
+   * across `/market/` alone. Those are what the verify link beside them
+   * fetches, and that address is printed in full, so the route survives (P9).
+   * The working is what paper is for; the dump is what the URL is for.
    */
   details:not(.numbers)::details-content {
     content-visibility: visible !important;

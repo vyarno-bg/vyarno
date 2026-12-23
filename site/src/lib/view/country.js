@@ -50,7 +50,7 @@ import { cityRow, regionQuarter } from "./region.js";
  * Eurostat's mean over the whole country. НСИ's «Общо» is the mean over the
  * whole country. That is the like-for-like pair, and any one област in this
  * position asserts that its own dispersion matches the national one — which
- * nothing measures (`docs/data-sources.md` §"Salary distribution").
+ * nothing measures (`docs/sources/eurostat.md` §"Salary distribution").
  *
  * **The all-activities row is not a sector**, which is why `sectorOptions`
  * drops it from the picker and `sectorComparison` refuses it by name. It is the
@@ -242,8 +242,8 @@ export function wedgeCurve({ payroll }) {
  * a level from one област would multiply a national spread by a local mean and
  * call the result that област's ranking. Nothing on screen would reveal it: a
  * rescaled ladder is still a monotonic ladder, and every rung on it is still a
- * plausible Bulgarian wage. `docs/data-sources.md` §"Salary distribution" is
- * where the pair is argued.
+ * plausible Bulgarian wage. `docs/sources/eurostat.md` §"Salary distribution"
+ * is where the pair is argued.
  *
  * **`surveyed` is the honest half.** SES publishes three points for Bulgaria —
  * D1, the median and D9 — and every other rung between them is interpolated

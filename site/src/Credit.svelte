@@ -291,15 +291,14 @@
 
   /**
    * The box every chart on this page is drawn in, in its own units. Two sizes,
-   * and the taller one is for the debt levels: nineteen years of two lines that
+   * and the taller one is for the debt levels: two decades of two lines that
    * cross needs the height to show where.
    *
    * **4:1 is a strip, not a plot.** At 600x150 the rate series' whole descent
-   * from 8.4% to 2.6% is 90 units of a box 600 wide, so a nineteen-year fall
-   * reads as a slope of about eight degrees and the year the prose points at is
-   * a wiggle. 600x230 is the same honest scale at a shape a reader can take a
-   * value off — near the 2.5:1 the two panels on `/market/` are drawn at, which
-   * is the other page a reader arrives here from.
+   * reads as a gentle slope and the year the prose points at is a wiggle.
+   * 600x230 is the same honest scale at a shape a reader can take a value off —
+   * near the 2.5:1 the two panels on `/market/` are drawn at, which is the
+   * other page a reader arrives here from.
    */
   const CH_W = 600,
     CH_H = 230,
@@ -1233,8 +1232,8 @@
           <span class="l-en">What that would cost you →</span>
         </a>
       </p>
-      <!-- One figure answers the heading, so the table and nineteen years of the
-         same figure open on a press. -->
+      <!-- One figure answers the heading, so the table and the whole series of
+         the same figure open on a press. -->
       <details class="read">
         {@render foldHead(CHART_AND)}
         <div class="pair">

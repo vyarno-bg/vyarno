@@ -7,8 +7,8 @@
  * figures out of the published БНБ limits instead of accepting them, so no
  * caller can quote a 0%-down loan or adopt the regulator's 50% line in place
  * of our 30% one. The rate it amortises is the AAR — the APRC is for comparing
- * offers, and compounding its fees monthly overstates the payment by ~€24 on
- * the published София median (`docs/math.md` §"Three rates").
+ * offers, and compounding its fees monthly overstates the payment
+ * (`docs/math.md` §"Which rate goes into the annuity").
  *
  * One of the modules under `src/lib/view/`, paired with
  * `scripts/verify_view_home.mjs`; `docs/site.md` §"`src/lib/view/` — one

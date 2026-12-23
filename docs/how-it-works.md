@@ -50,9 +50,9 @@ together.
 
 | In plain words | Eurostat source | What it gives us |
 |---|---|---|
-| The **"how much more" %** | `prc_hicp_minr`, unit `RCH_A` | A ready-made annual rate per category: *"food is 2.3% more expensive than a year ago."* |
+| The **"how much more" %** | `prc_hicp_minr`, unit `RCH_A` | A ready-made annual rate per category: how much more expensive food is than a year ago, in percent. |
 | The **price index** | `prc_hicp_minr`, unit `I15` | A number per category that climbs as prices rise — the raw material for "since any year" comparisons. |
-| The **basket recipe (weights)** | `prc_hicp_iw` | How a typical person splits their money across the 13 categories: food ≈ 22%, transport ≈ 14%. |
+| The **basket recipe (weights)** | `prc_hicp_iw` | How a typical person splits their money across the 13 categories: so much of every 100 € on food, so much on transport. |
 
 The rate and the index live in the **same** Eurostat cube, just at different
 "unit" settings, so they are always for the same month. The weights come from a
@@ -63,12 +63,12 @@ separate annual dataset.
 Instead of tracking prices in currency, Eurostat gives each category an
 **index** — a plain number that starts somewhere and climbs as prices go up.
 Where it starts does not matter, because only the ratio between two readings
-does:
+does. With round numbers, not Eurostat's:
 
 ```
-food index at the end of 2020 ≈ 115
-food index today              ≈ 184
-→ 184 ÷ 115 = 1.6 → food costs 60% more than at the end of 2020
+food index at the end of 2020 = 120
+food index now                = 180
+→ 180 ÷ 120 = 1.5 → food costs 50% more than at the end of 2020
 ```
 
 That single division — today's index ÷ the index in the year you pick — is how
@@ -141,19 +141,18 @@ wrong. We do not fetch or publish the national CPI.
 
 Add up the 13 categories by their basket weights and the result sits beside
 Eurostat's official headline without matching it. They are not the same number,
-and the honest explanation is worth a paragraph, because most tools quietly
-hide it.
-Eurostat re-does the basket recipe every January and links the new year to the
-old one at December, so a "last 12 months" figure spans two recipes while a
-simple weighted average uses only this year's. The two land about 0.15 points
-apart. Neither is wrong — they answer slightly different questions — so **the
+and the honest explanation is worth a paragraph, because most tools quietly hide
+it. Eurostat re-does the basket recipe every January and links the new year to
+the old one at December, so a "last 12 months" figure spans two recipes while a
+simple weighted average uses only this year's. The two land close and not on one
+figure. Neither is wrong — they answer slightly different questions — so **the
 calculator prints Eurostat's, and `/how/` shows both and says which is which.**
 
 The exact version *does* hold, and it is what the pipeline checks before
 publishing: within a single year, the official all-items index is exactly the
 weighted average of the 13 categories, linked at the previous December. On
-Bulgaria's real data that comes out right to within **0.01 percentage points**,
-every month back to 2021 — the worst month is off by 0.009. If it ever fails,
+Bulgaria's real data that has to come out right to within **0.02 percentage
+points**, or nothing is published. If it ever fails,
 the fix is to repair the connector, **never** to loosen the check until it
 passes.
 
@@ -198,7 +197,7 @@ linked:
   month the figure names. The all-in cost including fees (the APRC/ГПР) is
   shown as a sub-caption, so the cheaper headline is never the only number on
   screen.
-- **Your city's €/m²** — per-district figures from имот.bg for the 27 cities
+- **Your city's €/m²** — per-district figures from имот.bg for the cities
   they cover, because no
   official machine-readable €/m² *level* series exists for Bulgaria: Eurostat
   publishes a price *change* index, not an absolute price per square metre.

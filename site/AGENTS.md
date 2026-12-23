@@ -56,7 +56,7 @@ bundle measurements included.
 | a fallback chain over the payloads                                     | `data.js`             | `verify_data_contracts.mjs`                                    |
 | an axis, a tick, a coordinate — anything a chart is drawn with         | `plot.js`             | `verify_plot.mjs`                                              |
 | markup, colour, or a language choice                                   | `components/*.svelte` | `verify_render_*.mjs`, wiring in `verify_wiring.mjs`           |
-| chrome every page mounts, or a look two pages share                    | `lib/` (below)        | `verify_render_layout.mjs` · `verify_render_shell.mjs`         |
+| chrome every page mounts, or a look several pages share                | `lib/` (below)        | `verify_render_layout.mjs` · `verify_render_shell.mjs`         |
 
 **Never in a `$derived`.** A `$derived` calls into a `view/` module or
 `mirror.js` with named arguments — that layer has no pure function behind it, so
@@ -81,29 +81,29 @@ silently inside an event handler.
 
 ## `components/` is the calculator's. `lib/` is everyone's
 
-The split is by AUDIENCE, and getting it wrong is how six copies of one masthead
-happened.
+The split is by AUDIENCE: a component two pages need, kept with the
+calculator's, is one the second page copies.
 
 - **`components/*.svelte`** takes `calc` or a prop only `/` produces. A
   component another entry needs is not the calculator's — `DataLate` is the one
-  that crossed and was not moved, because `/how/` and `/market/` carry the
-  overdue line with no panel to open. It takes rows rather than `calc`, which is
-  the tell.
+  that crossed and was not moved, because every page of figures but `/` carries
+  the overdue line with no panel to open. It takes the verdict rather than
+  `calc`, which is the tell.
 - **`lib/*.svelte`** is what more than one entry mounts: `SiteFooter` (the
   attribution and ЗЕТ чл. 4 identity every page owes), `SiteHeader` (a
   control bar, and a control that differs per page is one a reader learns
   twice).
-  Before adding a third prop to `SiteHeader`, stop: it takes `page` and
-  `tagline`, and a masthead that needs more is a page asking for a second header.
-- **`lib/*.css`** is a look two entries share — `fig-table.css` on `/how/` and
-  `/market/`. A stylesheet and not a component because Svelte scopes a
-  component's `<style>` to it, so a shared LOOK cannot be a shared component;
-  reach for a component only when the MARKUP is the same thing. `docs/site.md`
-  carries the cost of the global selectors and how it is bounded.
-  **`print.css` is the one every entry loads, through `print.js`, and it loads
-  LAST** — it overrides a component's own rules, so it wins on cascade order
-  rather than on selector weight, which is what keeps it from naming markup it
-  does not own.
+  Before adding a prop to `SiteHeader`, stop: it takes `page`, `tagline` and
+  `query`, and a masthead that needs more is a page asking for a second header.
+- **`lib/*.css`** is a look several entries share: `fig-table.css` on every
+  entry with a table, `chart.css` on every one with a chart. A stylesheet and
+  not a component because Svelte scopes a component's `<style>` to it, so a
+  shared LOOK cannot be a shared component; reach for a component only when the
+  MARKUP is the same thing. `docs/site.md` carries the cost of the global
+  selectors and how it is bounded. **`print.css` is the one every entry loads,
+  through `print.js`, and it loads LAST** — it overrides a component's own
+  rules, so it wins on cascade order rather than on selector weight, which is
+  what keeps it from naming markup it does not own.
 
 ## Copy
 
@@ -123,6 +123,13 @@ refactor and needs the same argument any other refactor does.
 A sentence can be false while every formula behind it is right, which is what
 `verify_copy.mjs` guards: what a claim may say about our own numbers, and the
 P-numbered rules it has to satisfy (`docs/principles.md`).
+
+**A sentence has to survive the next refresh.** Its figures come from the
+payload, the word for which way they went from `lib/words.js`, which reads the
+figure as it is printed, and with no figure there is no sentence.
+`verify_worlds.mjs` draws every page from figures that are not today's and stops
+one that keeps its words. Choose the words from the figure; an excuse in
+`NEVER_MOVES` or `FIXED` is for a sentence that cannot turn, and says why.
 
 ## `{@html}` — the constraint that lets it exist
 
@@ -152,9 +159,9 @@ test.
 
 ## Also
 
-- **No new packages without justification.** `package.json` is `svelte` +
-  `@sveltejs/vite-plugin-svelte` + `vite`, and the test suites are Node's
-  built-in runner with no framework.
+- **No new packages without justification.** `package.json` has no
+  `dependencies`: three devDependencies build the app, the rest lint, type-check
+  or drive a browser, and the test suites are Node's built-in runner.
 - **No CDN fetches, no hosted fonts, no third-party script.** The CSP in
   `public/_headers` is what makes the published privacy notice checkable rather
   than merely intended, and `verify_static_assets.mjs` pins every directive

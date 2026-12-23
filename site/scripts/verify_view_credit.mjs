@@ -471,12 +471,11 @@ test("a quantity beside a rate carries its own publisher, never the rate's", () 
 });
 
 test("an amount only sits beside a rate that describes it", () => {
-  // **The bug this exists for shipped and was caught in a screenshot.** The
-  // consumer card's headline is what a loan signed LAST MONTH costs (8.76%,
-  // new business); what is owed on consumer credit is an €11.3 bn book at
-  // 6.91%. Rendered together they read as «8.76% on €11.3 bn» — a rate over a
-  // population it does not describe, which is the denominator swap this whole
-  // project exists to prevent, printed on the page that argues it.
+  // The consumer card's headline is what a loan signed LAST MONTH costs, new
+  // business; what is owed on consumer credit is the whole book, at another
+  // rate. Rendered together they read as the first rate over the second amount,
+  // a rate over a population it does not describe, which is the denominator
+  // swap this whole project exists to prevent.
   //
   // Card and overdraft may carry both, and the reason is a fact about MIR
   // rather than a preference: revolving credit is reported as new business
@@ -547,7 +546,7 @@ test("every stock series is drawn from zero, whatever its own floor is", () => {
       `${name} must be oldest first`
     );
   }
-  // A y-axis cropped to a debt series' own range turns nineteen years of
+  // A y-axis cropped to a debt series' own range turns two decades of
   // ordinary growth into a cliff, and «nobody owes anything» is the floor that
   // means something for a euro amount.
   const housing = owed.series.housing;

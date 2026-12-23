@@ -212,7 +212,7 @@ site/
 │   ├── verify_visits.mjs          # the counter itself: who is one person, what is kept
 │   ├── d1-stand-in.mjs            # …and the database it is run over, SQLite in memory
 │   ├── verify_suites.mjs          # every suite on disk is named by a runner
-│   ├── verify_docs_map.mjs        # this tree names the files that are there
+│   ├── verify_docs_map.mjs        # this tree against the directory, every §-citation against its title
 │   ├── verify_tree_dates.mjs      # no payload or security.txt is past its dates; run apart, required by nothing
 │   ├── render-dist.mjs            # dist/ readers, shared, no browser
 │   ├── render-harness.mjs         # serveDist · openApp · withApp · skip
@@ -382,11 +382,12 @@ masthead is held by the same assertion, so an entry missing from the list is
 unchecked for both.
 
 `SiteHeader.svelte` is shared because it is a control bar, and a control that
-behaves differently per page is one a reader learns twice. It takes two props —
-`page` (the Bulgarian path: where the language link points, whether the wordmark
-jumps to `#main` or goes home, which entry is current; `null` on `/404.html`)
-and `tagline` (the `{bg, en}` under the wordmark). A masthead that needs a third
-prop is a page asking for a second header — `site/AGENTS.md`
+behaves differently per page is one a reader learns twice. It takes `page` (the
+Bulgarian path: where the language link points, whether the wordmark jumps to
+`#main` or goes home, which entry is current; `null` on `/404.html`), `tagline`
+(the `{bg, en}` under the wordmark) and, where the address says what the page
+shows, `query`. A masthead that needs more is a page asking for a second header:
+`site/AGENTS.md`
 §"`components/` is the calculator's" is why.
 
 **Every menu reads `src/lib/nav.js`**: the masthead and its panels, the phone's
@@ -478,12 +479,11 @@ the layer table:
   them false.
 - **A figure and its label have to be about the same PLACE, and one page holding
   two is how they stop being.** `/how/` is the country's and pins a reference
-  град; `/` follows the reader's. The housing card read its baseline year and
-  its since-baseline percentage off the reference city and printed София's 2015
-  and +232% beside Варна's €/m², under Варна's name, with the chart's own end
-  labels correctly Варна's. Every number was real. `view/country.js#cityTrend`
-  is the one selection both surfaces call, and it takes the code as an argument
-  so a caller has to say which city it means.
+  град; `/` follows the reader's. Read off the reference city, the housing card
+  would print София's rise beside Варна's €/m², under Варна's name, with every
+  number real. `view/country.js#cityTrend` is the one selection both surfaces
+  call, and it takes the code as an argument so a caller has to say which city
+  it means.
 
 Both exist only as a string on a screen, which is why the render suites assert
 the rendered text against the payload the page fetched.
@@ -627,7 +627,7 @@ The percentile ladder takes a **different** level, and the two must not be
 crossed: `calculator.svelte.js#ladderAnchorGross` reads НСИ's all-activities
 «Общо» row out of `data.sectorSalary` through `view/country.js#nationalQuarter`. The
 spread it re-levels is national, so the level has to be
-([`data-sources.md`](./sources/eurostat.md) §"Salary distribution"). Both names
+([`sources/eurostat.md`](./sources/eurostat.md) §"Salary distribution"). Both names
 state a **mean**: `mirror.js#composeLadder` divides by SES's own mean, and a
 median in that position rescales every percentile on the page.
 
@@ -646,25 +646,27 @@ whichever of them nobody is looking at.
 
 Each row carries what the payload cannot say about itself:
 
-| Field                         | What it is                                                                                                |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `key`                         | the property in the `loadAll()` result — components read `data.<key>`                                     |
-| `file`                        | the published stem, `data/published/<file>.json`                                                          |
-| `pages`                       | the routes that render a figure from it, and the filter `loadAll` applies                                 |
-| `cadenceDays`                 | the upstream's release rhythm. Past it a payload is _due_; past 1.5× it is _overdue_ and the banner fires |
-| `lapsesAfter(payload)`        | optional: the last day the payload's own figures apply on. Past it the row is overdue whatever its age    |
-| `name` / `feeds`              | the panel's row label, and what this payload produces **on the page**                                     |
-| `refPeriod(payload)`          | where this payload keeps the period its figures describe                                                  |
-| `refPeriodSecondary(payload)` | a second vintage, where a payload blends two                                                              |
+| Field                       | What it is                                                                                                |
+| --------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `key`                       | the property in the `loadAll()` result — components read `data.<key>`                                     |
+| `file`                      | the published stem, `data/published/<file>.json`                                                          |
+| `pages`                     | the routes that render a figure from it, and the filter `loadAll` applies                                 |
+| `essential`                 | optional: those of `pages` that are about this file and keep their served copy when it does not come      |
+| `cadenceDays`               | the upstream's release rhythm. Past it a payload is _due_; past 1.5× it is _overdue_ and the banner fires |
+| `alertDays`                 | optional: the age past which the Monday check asks the owner for a refresh no job can do                  |
+| `lapsesAfter(payload)`      | optional: the last day the payload's own figures apply on. Past it the row is overdue whatever its age    |
+| `name` / `feeds`            | the panel's row label, and what this payload produces **on the page**                                     |
+| `refPeriod(payload)`        | where this payload keeps the period its figures describe                                                  |
+| `refPeriodsBeside(payload)` | every other period in the payload, each with its own label                                                |
 
 Everything else the panel shows — `as_of`, `source`, `source_url` — is read from
 the envelope, because the payload already states it and a second copy could drift.
 
-**`refPeriodSecondary` fires only when a payload's two vintages differ**, and
-**`salary_dist`'s `cadenceDays` is the SES cycle rather than a quarter** —
+**`refPeriodsBeside` names a period only where it differs from the row's own**,
+and **`salary_dist`'s `cadenceDays` is the SES cycle rather than a quarter** —
 `payloads.js` carries both arguments on the rows they belong to, including why a
 banner that fires when nothing is wrong is worse than no banner. What the doc
-adds is where the second vintage comes from: a ladder whose _shape_ is a
+adds is where the ladder's second period comes from: a ladder whose _shape_ is a
 Eurostat SES wave and whose _level_ is a recent НСИ quarter is composed in the
 browser, so the two are dated on the two clocks they actually follow
 ([`legal.md`](./legal.md) §НСИ is why neither file may carry the other's figure).
@@ -675,23 +677,20 @@ therefore searches for `data.<key>` in the SPA _excluding_ `payloads.js` and
 `DataPanel.svelte`: a payload must feed a figure, not just a dated row in the
 freshness table.
 
-**Three pages carry the freshness verdict and only one of them has a panel.**
-`DataBanner` counts the overdue payloads beside the calculator, over a disclosure
-listing every one of them with its own date, so a reader who wants to know which
-opens it. `/how/` and `/market/` have no panel — and they are the two pages built
-to be quoted and cited, so a payload whose workflow stops firing was showing an
-old period caption there and nothing else. `DataLate` is what they carry
-instead, and it NAMES the late payloads with their own ages rather than counting
-them, because a warning that something here is overdue with no way to find out
-what is a warning a reader can do nothing with.
+**Every page of figures carries the freshness verdict, and only the calculator
+has a panel under it.** `DataBanner` counts the overdue payloads beside the
+calculator, over a disclosure listing every one of them with its own date, so a
+reader who wants to know which opens it. The other pages have no panel, so they
+carry `DataLate`, which NAMES the late payloads with their own ages: a warning
+that something here is overdue with no way to find out what is a warning a
+reader can do nothing with.
 
 Both compute the verdict in `onMount` and never from the prerender prop, for the
 reason `calculator.svelte.js`'s constructor gives: it is a function of the clock,
 and a page stamped fresh at build time goes on saying so for as long as it is
-served. On `/market/` the band sits under the four tiles rather than above the
-page, which was measured rather than chosen: at 360px the map of every city ends
-602px down a 740px screen that a tab bar covers from 680, so a band of any height
-above the sentence puts part of the country off it.
+served. On `/market/` and the city pages the band sits under the answer rather
+than above the page, because on a phone a band above it pushes part of the
+answer off the first screen.
 
 **`pages` is what stops the manifest costing every reader every payload**, and
 the route it names has to be the one the panel is dated from. `view/freshness.js#dataAge`
@@ -885,27 +884,15 @@ visible: every import site would read the same. It is not there for two reasons.
 
 **A barrel makes the reach invisible.** With one specifier for every export, a
 component reaching across four subjects looks exactly like one reaching into
-one — which is the property that let this layer grow past three thousand lines
-before anybody counted. `import { mortgagePanel } from "$lib/view/home.js"` says which
-subject the file is in, and an import block with five of them says the component
-is doing five things.
+one. `import { mortgagePanel } from "$lib/view/home.js"` says which subject the
+file is in, and an import block with five of them says the component is doing
+five things.
 
-**And a barrel hands back the whole bundle saving.** Measured on this tree, both
-ways, from `npm run build:release`:
-
-| Entry                      | One `view.js` | Barrel over the modules | Split, no barrel |
-| -------------------------- | ------------- | ----------------------- | ---------------- |
-| `main` (`/`)               | 360,620 B     | 360,588 B               | **352,224 B**    |
-| `how-main` (`/how/`)       | 244,062 B     | 244,032 B               | **235,673 B**    |
-| `market-main` (`/market/`) | 256,631 B     | 256,299 B               | **244,352 B**    |
-
-Transitive JS per entry, `dist/assets`, uncompressed. The barrel column is the
-finding: Rollup resolves a re-export module into one chunk reached by all three
-entries, so `view-*.js` comes back at 38 kB and `/market/` downloads the
-freshness rows, the payroll panels, the mortgage panel and the share payload to
-render a page that calls none of them. Split with no barrel, each entry carries
-the modules it reaches and the shared chunk falls to 18.6 kB. The chunk count
-per entry does not move, so this is not bytes traded for requests.
+**And a barrel hands back the whole bundle saving.** Rollup resolves a re-export
+module into one chunk every entry reaches, so `/market/` would download the
+payroll panels, the mortgage panel and the share payload to render a page that
+calls none of them. Split with no barrel, each entry carries the modules it
+reaches; `npm run build:release` over both shapes measures it.
 
 **It is still a by-product and not the goal.** A subject boundary moved to shave
 bytes is a boundary that will not survive its first real edit; if a future
@@ -914,10 +901,10 @@ Rollup chunks this differently the split stands on the paragraph above it.
 | Function                                       | Returns                                                                                                                             | The wrong number it prevents                                                                                                                                                                                                                                                                                                                                         |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `officialBasketWeights(categories)`            | the slider seed, **unrounded**                                                                                                      | rounding makes the default basket sum to 97 and puts a third figure on screen                                                                                                                                                                                                                                                                                        |
-| `dataAge(parts, manifest, now)`                | `{rows, oldestAsOf, newestAsOf, daysOld, stale, overdue, missing}`                                                                  | measuring from the _newest_ payload lets one fresh file hide eight stale ones                                                                                                                                                                                                                                                                                        |
+| `dataAge(parts, manifest, now)`                | `{rows, oldestAsOf, newestAsOf, daysOld, stale, overdue, missing}`                                                                  | measuring from the _newest_ payload lets one fresh file hide every stale one                                                                                                                                                                                                                                                                                         |
 | `headlineRate(payload)`                        | Eurostat's all-items rate, verbatim                                                                                                 | the strip rendering our Σ(w·r) reconstruction instead of the official figure                                                                                                                                                                                                                                                                                         |
 | `pctAhead(rank)`                               | display position, 1–99, from the bottom                                                                                             | "top 63%" for a below-median income                                                                                                                                                                                                                                                                                                                                  |
-| `savingsSince2020(cash, headline, categories)` | `{valueToday, eaten, cumulativePct, basis}`                                                                                         | deflating by the 12-month rate (~5%) instead of the since-2020 cumulative (~40%) — and, since it prefers the published all-items index, showing our ~41.8% reconstruction under a sentence naming Eurostat                                                                                                                                                           |
+| `savingsSince2020(cash, headline, categories)` | `{valueToday, eaten, cumulativePct, basis}`                                                                                         | deflating by the 12-month rate instead of the rise since 2020, or showing our reconstruction from the divisions under a sentence naming Eurostat                                                                                                                                                                                                                     |
 | `housingCarveOut({…})`                         | `{housingCost, spendable}`: take-home less the rent                                                                                 | the per-division € column ignoring the rent, or losing a payment on a home nobody has bought                                                                                                                                                                                                                                                                         |
 | `basketBudget({…})`                            | `{entered, spendBase, leftover, over, …}`                                                                                           | **a basket rescaled up to the whole salary** — thirteen euro figures nobody typed, and a headline charged on money nobody spends                                                                                                                                                                                                                                     |
 | `clampSpendShare(pct)`                         | the stated spend share, 0–100                                                                                                       | an unreadable answer read as "spends nothing", emptying every € figure on the page                                                                                                                                                                                                                                                                                   |
@@ -1157,9 +1144,9 @@ our own defaults and the БНБ limits by the day each set starts, which
 The rule the copy has to keep is to **write for someone who does not know the
 vocabulary, and never at the cost of the number** — every term is either
 replaced with what it is a share _of_ or explained where it first appears, and a
-translated idiom counts as jargon. `medianDefault` may not call the pre-filled
-salary typical: we publish no national median net wage, so calling it one
-borrows the ladder's provenance (P7).
+translated idiom counts as jargon. Nothing may call the pre-filled salary
+typical: it is НСИ's average, we publish no national median net wage, and the
+word would borrow the ladder's provenance (P7).
 
 Staleness is judged per payload, never against one threshold:
 `view/freshness.js#dataAge` measures each against the cadence its own manifest
@@ -1447,13 +1434,12 @@ down payment.
 
 - **All new domain math goes in `mirror.js`**, pure, no closures, no inline
   arithmetic in components.
-- **All visible text goes in `content.js`**, in both languages. No string
-  literals in components other than styling and data attributes.
+- **Every visible string is written in both languages**: in `content.js` where
+  code selects, interpolates or passes it, and as paired spans in the component
+  where it is a paragraph (`site/AGENTS.md` §Copy).
 - **A euro amount is `format.js#euro`**, which puts the sign after the figure
   in Bulgarian and before it in English, and `t()` does the same to every
   filled COPY sentence. Fill a template through `t()`, never `.replace()`.
-- **No new packages without justification.** `package.json` is `svelte` +
-  `@sveltejs/vite-plugin-svelte` + `vite`.
 - **No third-party scripts or CDN fetches.** The CSP's origin list is our own
   origin, pinned as a literal by `verify_static_assets.mjs`; assets are
   self-hosted.
@@ -1464,4 +1450,3 @@ down payment.
 - [`architecture.md`](./architecture.md) — where `site/` fits in the system map
 - [`math.md`](./math.md) — every published number's provenance
 - [`local-development.md`](./local-development.md) — dev, build, preview
-- [`architecture.md`](./architecture.md) — how the pipeline, the JSON and the site fit together

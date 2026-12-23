@@ -1,23 +1,16 @@
 /**
- * The table treatment `/how/` and `/market/` share.
- *
- * Both pages are the same kind of document — a published figure, the period it
- * describes and who published it, laid out in rows — and they had come to the
- * same answer twice. Eight rules were byte-identical across the two files:
- * the scroll box, its focus ring, the table's own metrics, the cell padding
- * and rule, the row header weight, the cell colour, the numeric column and the
- * highlighted row. Changing any of them meant two edits, and nothing in either
- * file said the other existed.
+ * The table treatment every page with a table of figures shares: the scroll
+ * box, its focus ring, the table's own metrics, the cell padding and rule, the
+ * row header weight, the cell colour, the numeric column and the highlighted
+ * row.
  *
  * ## Why a stylesheet and not a component
  *
  * Because a shared LOOK and a shared COMPONENT are different things, and only
- * one of them fits here. There are fifty-one tables across the two pages and
- * they differ in almost everything a component would have to take as a prop:
- * column count, whether there is a sparkline column, whether a row carries a
- * status flag, whether the header is two lines, whether the whole thing sits
- * inside a `<details>`. `Market.svelte`'s own `numbersTable` snippet already
- * takes seven parameters and covers only the tables on that page.
+ * one of them fits here. The tables differ in almost everything a component
+ * would have to take as a prop: column count, whether there is a sparkline
+ * column, whether a row carries a status flag, whether the header is two lines,
+ * whether the whole thing sits inside a `<details>`.
  *
  * What they actually agree on is the furniture. So the furniture is shared and
  * the markup is not, which is also why this cannot be a Svelte component's
@@ -28,9 +21,9 @@
  *
  * These selectors are GLOBAL wherever this file is loaded, and Svelte's
  * unused-selector warning does not reach them — a typo here fails silently
- * rather than at build time. Two things keep that bounded. Only `how-main.js`
- * and `market-main.js` import it, so the calculator's tree never sees these
- * names at all; and every page-specific rule stays in its own component, where
+ * rather than at build time. Two things keep that bounded. Only the entries
+ * that draw a table import it, so the calculator's tree never sees these names
+ * at all; and every page-specific rule stays in its own component, where
  * Svelte's scoping class puts it one specificity step above anything here. A
  * page overriding a rule below therefore wins without needing `!important` and
  * without depending on which file the bundler emitted first.
