@@ -56,12 +56,18 @@ published data payloads.
 
 ## A note on what this project holds
 
-Worth knowing before you look: **Вярно stores nothing about its users.**
-Personal figures — salary, rent, savings, basket — are computed in the browser
-and never sent anywhere. There is no account system, no database of users and
-no server-side session. Visits are counted, in aggregate, by a processor that
-sets no cookie and keeps no identifier past 24 hours; there is no profile to
-take. The threat model is therefore mostly about integrity (a wrong or tampered
+Worth knowing before you look: **Вярно receives no figure its readers type.**
+Salary, rent, savings and basket are computed in the browser and sent nowhere.
+There are no accounts and no server-side session.
+
+Visits are counted by our own Worker in our own database (`docs/visits.md`). For
+the day being counted it holds, per visitor, a shortened and salted fingerprint
+and which pages off a fixed list were opened. The IP address and the browser's
+name go into the fingerprint and are not stored. Fingerprints and salt are
+deleted by the first visit after midnight in Sofia, and the host's restore copies
+hold them for up to 7 days more. What stays is daily totals.
+
+The threat model is therefore mostly about integrity (a wrong or tampered
 figure) and availability, not confidentiality of user data.
 
 An attack that changes a *published number* is the most serious class of bug
