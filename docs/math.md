@@ -1134,9 +1134,11 @@ tax, the notary and the commission depend on the deal and are `/sdelka/`'s, and
 the page says beside the answer that they are on top.
 
 A figure is printed whole, and to one decimal under ten square metres, where a
-whole number would round a half away. The counts beside a reader's own city, «в
-18 града е повече», compare the figures as printed: two cities at 74 кв. м are
-equal to the person reading them, whatever the next decimal says.
+whole number would lose up to a tenth of the home. **It is rounded down**, so no
+city is said to give more than the sum pays for, as on the city's own page. The
+counts beside a reader's own city, «Повече е в 18 града», compare the figures as
+printed: two cities at 74 кв. м are equal to the person reading them, whatever
+the next decimal says.
 
 With nothing typed the page works for an example of 100 000 € and calls it one.
 Past 5 000 000 € it asks for a smaller sum instead of printing five-digit areas.

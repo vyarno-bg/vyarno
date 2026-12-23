@@ -18,6 +18,7 @@
   import SiteHeader from "./lib/SiteHeader.svelte";
   import BulgariaMap from "./lib/BulgariaMap.svelte";
   import DataLate from "./components/DataLate.svelte";
+  import JumpTo from "./components/JumpTo.svelte";
   import FieldNote, { amountNote } from "./components/FieldNote.svelte";
   import SquaresPicture from "./components/SquaresPicture.svelte";
   import { COPY, t } from "./lib/content.js";
@@ -53,7 +54,9 @@
     : takeCarriedFor("squares", { sumText: (x) => typeof x === "string" && x.length <= 40 });
   if (carried) sumText = carried.sumText;
   $effect(() => offerToLanguageSwitch(() => (sumText.trim() ? { sumText } : null), "squares"));
-
+  /** A phone's list stops here until it is asked for the rest. */
+  const FIRST_TOWNS = 10;
+  let everyTown = $state(false);
   const sum = $derived(parseAmount(sumText));
   const note = $derived(
     sum > SQUARES_MAX
@@ -75,13 +78,13 @@
 
   const byName = $derived([...page.list].sort((a, b) => nameOf(a).localeCompare(nameOf(b), $lang)));
   const standing = (more, less) => {
-    if (more === 0) return { bg: "Никъде не е повече.", en: "Nowhere is it more." };
-    if (less === 0) return { bg: "Никъде не е по-малко.", en: "Nowhere is it less." };
+    if (more === 0) return { bg: "Никъде не е повече.", en: "No other city gives you more." };
+    if (less === 0) return { bg: "Никъде не е по-малко.", en: "No other city gives you less." };
     return more === 1
-      ? { bg: "Повече е само в 1 град.", en: "It is more in only 1 city." }
+      ? { bg: "Повече е само в 1 град.", en: "You get more in only 1 city." }
       : {
           bg: "Повече е в {more} града, по-малко в {less}.",
-          en: "It is more in {more} cities and less in {less}.",
+          en: "You get more in {more} cities and less in {less}.",
         };
   };
 
@@ -110,9 +113,9 @@
 
       <div class="field money" use:typing>
         <label for="sqrSum">
-          {t({ bg: "Колко пари имаш", en: "The money you have" }, $lang)}
+          {t({ bg: "Колко можеш да дадеш", en: "How much you can spend" }, $lang)}
           <span class="hint">
-            {t({ bg: "спестявания плюс кредит", en: "savings plus a loan" }, $lang)}
+            {t({ bg: "свои пари плюс кредит", en: "your own money plus the loan" }, $lang)}
           </span>
         </label>
         <span class="unit first" data-u="€">
@@ -167,6 +170,9 @@
           {t({ bg: "до", en: "to" }, $lang)}
           <b>{size(page.most.value)}</b>
           {inOf(page.most)}.
+          {#if page.example}
+            <JumpTo to="sqrSum">{t(COPY.crdEgYours, $lang)}</JumpTo>
+          {/if}
         </p>
       {/if}
       <DataLate {notice} inset />
@@ -180,7 +186,7 @@
         label={t(
           {
             bg: "Карта: колко квадратни метра купуват {e} във всеки областен град",
-            en: "Map: the square metres {e} buys in each oblast's main city",
+            en: "Map: the square metres {e} buys in each regional capital",
           },
           $lang,
           { e: eur(page.amount) }
@@ -188,7 +194,7 @@
         hint={t(
           {
             bg: "Квадратни метри в областния град. Натисни своя, за да видиш всичко за него.",
-            en: "Square metres in each oblast's main city. Press yours to see everything about it.",
+            en: "Square metres in each regional capital. Press yours to see everything about it.",
           },
           $lang
         )}
@@ -235,7 +241,7 @@
               {t(
                 {
                   bg: "Ще видиш колко е там и къде е повече.",
-                  en: "See what it is there, and where it is more.",
+                  en: "See how many you get there, and where you get more.",
                 },
                 $lang
               )}
@@ -258,8 +264,6 @@
     </div>
   </div>
 
-  <NextQuestions from="squares" />
-
   {#if page.list.length}
     <section id="cities">
       <h2>
@@ -271,9 +275,9 @@
           $lang
         )}
       </h2>
-      <ol class="towns">
-        {#each page.list as row (row.code)}
-          <li class:own={row.code === mine}>
+      <ol class="towns" class:all={everyTown}>
+        {#each page.list as row, i (row.code)}
+          <li class:own={row.code === mine} class:rest={i >= FIRST_TOWNS}>
             <a href={langHref(row.href, $lang)}>
               <span class="name">{nameOf(row)}</span>
               <span class="bar" aria-hidden="true">
@@ -284,15 +288,24 @@
           </li>
         {/each}
       </ol>
+      <button
+        type="button"
+        class="every"
+        aria-expanded={everyTown}
+        onclick={() => (everyTown = !everyTown)}
+      >
+        {everyTown ? t(COPY.mktLess, $lang) : t(COPY.mktAllCities, $lang, { n: page.list.length })}
+      </button>
       <details class="method">
-        <summary class="tap">
+        <summary class="disclose">
+          <span class="dc-caret" aria-hidden="true">›</span>
           {t({ bg: "Как е сметнато", en: "How it is worked out" }, $lang)}
         </summary>
         <p>
           {t(
             {
               bg: "Сумата, разделена на цената на квадратен метър в града. имот.bg публикува средна обявена цена за всеки квартал, а тук е цената на средния: половината квартали са по-скъпи, половината по-евтини.",
-              en: "The sum divided by the price per square metre in the city. imot.bg publish an average asking price for each district, and this is the middle one's: half the districts are dearer, half cheaper.",
+              en: "The sum divided by the price per square metre in the city. imot.bg publishes an average asking price for each district, and this is the middle one's: half the districts are dearer, half cheaper.",
             },
             $lang
           )}
@@ -315,12 +328,12 @@
     {#if !prerender}
       <section id="send" class="desk">
         <div class="say">
-          <h2>{t({ bg: "Изпрати картата", en: "Send the map" }, $lang)}</h2>
+          <h2>{t({ bg: "Изпрати на някого", en: "Send it to someone" }, $lang)}</h2>
           <p>
             {t(
               {
-                bg: "На нея са {e}, еднакво за всички. Твоята сума не е на картинката.",
-                en: "It is drawn for {e}, the same for everybody. Your own sum is not on it.",
+                bg: "Картата е за {e}, еднаква за всички. Твоята сума не е на картинката.",
+                en: "The map is drawn for {e}, the same for everybody. Your own sum is not on it.",
               },
               $lang,
               { e: eur(picture.amount) }
@@ -331,6 +344,8 @@
       </section>
     {/if}
   {/if}
+
+  <NextQuestions from="squares" />
 </main>
 
 <SiteFooter page="squares" />
@@ -474,6 +489,28 @@
     columns: 1;
     column-gap: 40px;
   }
+  .every {
+    display: none;
+  }
+  /* The map over it already carries every figure, so on a phone the list is
+     the ten that get the most and the reader's own. */
+  @media screen and (max-width: 39.99em) and (scripting: enabled) {
+    .towns:not(.all) .rest:not(.own) {
+      display: none;
+    }
+    .every {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      margin-top: 12px;
+      font: 600 var(--fs-small) / 1.3 var(--sans);
+      color: var(--ink);
+      background: none;
+      border: 1px solid var(--control-line);
+      border-radius: var(--radius);
+      cursor: pointer;
+    }
+  }
   @media (min-width: 40em) {
     .towns {
       columns: 2;
@@ -541,12 +578,6 @@
   }
   .method {
     margin-top: 18px;
-  }
-  .method summary {
-    width: fit-content;
-    font-size: var(--fs-small);
-    color: var(--real-ink);
-    cursor: pointer;
   }
   .method p {
     font-size: var(--fs-body);

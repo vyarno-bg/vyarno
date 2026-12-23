@@ -87,12 +87,17 @@ test("the reader's own city is counted against the figures they can see", () => 
 
 test("a figure is whole from ten square metres up and keeps a decimal under it", () => {
   const said = (m2) => [printedM2(m2), m2Digits(m2)];
-  assert.deepEqual(said(39.92), [40, 0]);
+  assert.deepEqual(said(39.92), [39, 0]);
   assert.deepEqual(said(10.4), [10, 0]);
-  // «10,0» would be the only figure on the map with a nought after its comma.
-  assert.deepEqual(said(9.97), [10, 0]);
-  assert.deepEqual(said(3.99), [4, 1]);
+  assert.deepEqual(said(9.97), [9.9, 1]);
+  assert.deepEqual(said(3.99), [3.9, 1]);
   assert.deepEqual(said(0.42), [0.4, 1]);
+});
+
+test("no city is said to give more metres than the sum pays for", () => {
+  for (const sum of [80_000, 100_000, 100_470, 5_000])
+    for (const row of squaresPage(PAYLOADS, sum).list)
+      assert.ok(printedM2(row.value) * row.eurPerM2 <= sum + 1e-6, `${row.code} at ${sum}`);
 });
 
 test("the picture is drawn for the example, and there is nowhere to pass a sum", () => {

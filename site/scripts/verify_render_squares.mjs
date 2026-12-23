@@ -16,7 +16,8 @@ const PRICE = new Map(
   published("city_price").cities.map((city) => [city.code, city.eur_per_m2_median])
 );
 const squares = (sum) =>
-  [...PRICE].map(([code, price]) => [code, String(Math.round(sum / price))]).sort();
+  [...PRICE].map(([code, price]) => [code, String(Math.floor(sum / price))]).sort();
+const inSofia = (sum) => Math.floor(sum / PRICE.get("sofiya"));
 
 test.after(shutdown);
 
@@ -43,12 +44,17 @@ test("the map, its links and the list all answer the sum in the box", { skip }, 
     const box = page.locator("#sqrSum");
     assert.equal(await box.inputValue(), "", "the box opens on a figure nobody typed");
     const opened = await page.evaluate(read);
-    assert.match(opened.said, /^Пример за 100 000 €: от 40 кв\. м в София до \d+ кв\. м/);
+    assert.ok(
+      opened.said.startsWith(`Пример за 100 000 €: от ${inSofia(100_000)} кв. м в София до`)
+    );
     assert.deepEqual(opened.links, squares(100_000));
 
     await box.fill("85 000");
     const typed = await page.evaluate(read);
-    assert.match(typed.said, /^За 85 000 €: от 34 кв\. м в София/);
+    assert.ok(
+      typed.said.startsWith(`За 85 000 €: от ${inSofia(85_000)} кв. м в София`),
+      typed.said
+    );
     assert.deepEqual(typed.links, squares(85_000));
     assert.deepEqual([...typed.list].sort(), squares(85_000));
     assert.deepEqual(
