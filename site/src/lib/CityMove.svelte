@@ -215,7 +215,7 @@
      finger, and a desk keeps the density. */
   @media (pointer: coarse) {
     .move {
-      row-gap: 16px;
+      row-gap: 10px;
     }
     .all {
       row-gap: 0;

@@ -291,7 +291,7 @@
   color: var(--ink-2);
   margin-bottom: 5px;
 }
-.field .hint {
+:is(.field, fieldset) .hint {
   font-weight: 400;
   color: var(--muted);
   font-size: var(--fs-small);

@@ -1341,9 +1341,9 @@ test("the 100 € and the basket are drawn to the figures beside them", { skip }
       const wide = (el) => el.getBoundingClientRect().width;
       const figure = (el) => Number(el.innerText.replace(",", ".").replace(/[^\d.]/g, ""));
       return {
-        parts: ["net", "contrib", "tax"].map((c) => ({
-          wide: wide(document.querySelector(`#pay .bar .${c}`)),
-          euro: figure(document.querySelector(`#pay li.${c} b`)),
+        parts: ["pay-net", "pay-ins", "pay-tax"].map((c) => ({
+          wide: wide(document.querySelector(`#pay .pay-bar .${c}`)),
+          euro: figure(document.querySelector(`#pay .pay-key .${c} b`)),
         })),
         rows: [...document.querySelectorAll("#basket tbody tr")].map((tr) => ({
           bar: wide(tr.querySelector(".track i")),
@@ -1418,7 +1418,7 @@ test("on paper the pictures keep their colour and a row stays a row", { skip }, 
     async (page, errors) => {
       await page.emulateMedia({ media: "print" });
       const sheet = await page.evaluate(() => ({
-        dropped: ["#ladder .body", "#pay .bar i", "#basket .track i"].filter(
+        dropped: ["#ladder .body", "#pay .pay-bar > *", "#basket .track i"].filter(
           (sel) =>
             getComputedStyle(document.querySelector(sel)).getPropertyValue(
               "-webkit-print-color-adjust"

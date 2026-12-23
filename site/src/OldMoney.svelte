@@ -850,10 +850,10 @@
   .label {
     width: 5rem;
     height: 15px;
-    margin: 3px 0 6px;
+    margin: 3px 0 9px;
   }
   .box {
-    height: 44px;
+    height: 54px;
   }
   .nojs {
     grid-column: 1 / -1;
