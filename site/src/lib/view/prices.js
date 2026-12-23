@@ -26,8 +26,13 @@ import { statusLettersUsed } from "./market.js";
  */
 export const MOVER_MIN_WEIGHT_PCT = 0.1;
 
-/** The three windows, in the order the page offers them. */
-export const WINDOWS = Object.freeze(["euro", "y1", "long"]);
+/**
+ * The three windows, in the order the page offers them, and it opens on the
+ * first. Twelve months, because it sets a month against the same month: a
+ * window from December to any other names plane tickets and citrus for the
+ * season they are sold in.
+ */
+export const WINDOWS = Object.freeze(["y1", "euro", "long"]);
 
 /** The orders the list can be read in. `tree` is Eurostat's own order. */
 export const SORTS = Object.freeze(["rise", "fall", "weight", "tree"]);
@@ -410,21 +415,26 @@ export function headlineMovers(rows, kind) {
 }
 
 /**
- * The change a bar spans its whole cell at: the largest among the movers in
- * this window. A small item past it fills the cell and no more, so the scale
- * is set by the rows a reader reads first.
+ * The scale of the bars in one window: where on the track no change stands and
+ * how much of it one per cent takes, so a rise and a fall of one size draw one
+ * length on the two sides of one line. Set by the movers, the rows a reader
+ * reads first; a small item past them stops at the end of the track.
  */
 export function barScale(rows, kind) {
-  const sizes = rows
+  const moved = rows
     .filter((r) => r.section === "movers" && Number.isFinite(r.change[kind]))
-    .map((r) => Math.abs(r.change[kind]));
-  return sizes.length ? Math.max(...sizes) : 0;
+    .map((r) => r.change[kind]);
+  const rise = Math.max(0, ...moved);
+  const fall = Math.max(0, ...moved.map((v) => -v));
+  const whole = rise + fall;
+  return whole > 0 ? { zero: fall / whole, perPct: 1 / whole } : null;
 }
 
-/** A change as a share of `barScale`, 0 to 1, or null where there is no bar. */
+/** A change's length along `barScale`'s track, 0 to 1, or null where there is no bar. */
 export function barLength(value, scale) {
-  if (!Number.isFinite(value) || !(scale > 0)) return null;
-  return Math.min(1, Math.abs(value) / scale);
+  if (!Number.isFinite(value) || !scale) return null;
+  const room = value < 0 ? scale.zero : 1 - scale.zero;
+  return Math.min(room, Math.abs(value) * scale.perPct);
 }
 
 /**

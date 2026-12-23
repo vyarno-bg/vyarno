@@ -371,6 +371,7 @@ const DIRECTION_ALLOWED = {
   statFastKDown: "state: the branch where every group fell",
   calFigFastest: "state: view/releases.js shows it only where divisionRateState is up",
   calFigRiser: "state: headlineMovers' riser, which is null unless its change is above zero",
+  prcExtremesLong: "state: the same riser, and no sentence without one",
 };
 
 test("no COPY string fixes a direction the data is free to reverse", () => {

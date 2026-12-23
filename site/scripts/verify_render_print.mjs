@@ -104,8 +104,8 @@ test("every source address prints, once, at the first link to it", { skip }, asy
   // Asserted through the rendered pseudo-element rather than through the
   // stylesheet, over the links the sheet carries, in the order it carries them.
   // Not `/sdelka/` and not `/kalendar/`, which link no address twice.
-  // `/ceni/` does once a row's story is open, whose link in words is the
-  // extract its row's link already printed.
+  // `/ceni/` does since the euro and with a row's story open, whose link in
+  // words is the extract its row's link already printed.
   for (const [path, floor] of [
     ["/market/", 20],
     ["/", 20],
@@ -121,6 +121,7 @@ test("every source address prints, once, at the first link to it", { skip }, asy
       if (path === "/salary/") await page.locator("#salPay").fill("1850");
       if (path === "/ceni/") {
         await searchPrices(page, "хляб");
+        await page.getByRole("button", { name: "от еврото насам" }).click();
         await page.locator("table.plist tbody.ref button.opens").click();
       }
       await printing(page);
@@ -334,7 +335,15 @@ test("nothing on paper only acts, and an unmade choice prints no prompt", { skip
           [],
           `${path}: prompts on paper: ${blank.prompts.join(" | ")}`
         );
-        if (path === "/" || path === "/salary/") {
+        if (path === "/ceni/") {
+          const unnamed = await page.evaluate(() =>
+            [...document.querySelectorAll("table.plist tbody tr[id]")]
+              .filter((tr) => tr.checkVisibility() && !tr.querySelector(".nm")?.checkVisibility())
+              .map((tr) => tr.id)
+          );
+          assert.deepEqual(unnamed, [], "a price list on paper that names no goods");
+        }
+        if (path === "/" || path === "/salary/" || path === "/ceni/") {
           assert.ok(blank.content > 0, `${path}: a button that is content is not on the sheet`);
         }
         if (path === "/credit/") {

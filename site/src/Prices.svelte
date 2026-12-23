@@ -93,7 +93,7 @@
   // `#startSort`) and on the first window.
   const served = priceList(payloads ?? {}, PRICE_NAMES).rows;
   let group = $state(startGroup(served, asked, fragment));
-  let win = $state("euro");
+  let win = $state(WINDOWS[0]);
   let sort = $state(startSort(served, fragment, group));
   let priceQuery = $state("");
   let field = $state();
@@ -430,11 +430,14 @@
     <button
       type="button"
       class="opens tap"
+      data-prints
       aria-expanded={open === row.code}
       aria-controls={open === row.code ? `story-${rowId(row.code)}` : undefined}
       onclick={() => (open = open === row.code ? null : row.code)}
     >
-      <span class="nm">{row.name[$lang]}<span class="chev" aria-hidden="true"></span></span>
+      <span class="nm">
+        {row.name[$lang]}<span class="chev" aria-hidden="true"></span>
+      </span>
       <span class="meta">{meta}</span>
     </button>
   {/if}
@@ -497,6 +500,12 @@
       <a href={row.url.index} rel="noopener">{t(COPY.prcStoryCheck, $lang)} ↗</a>
     </p>
   </div>
+{/snippet}
+
+<!-- A row named in a sentence, as the link that shows it. -->
+{#snippet mover(row)}
+  <a href="#{rowId(row.code)}" onclick={() => reveal(row)}>{row.name[$lang]}</a>
+  <b class={tone(row.change[win])}>{pct(row.change[win])}</b>.
 {/snippet}
 
 <svelte:window onhashchange={follow} />
@@ -644,7 +653,13 @@
       </div>
 
       {#if list.rows.length}
-        <table class="fig-table figs plist" id="list" data-w={win} data-sort={sort}>
+        <table
+          class="fig-table figs plist"
+          id="list"
+          data-w={win}
+          data-sort={sort}
+          style:--zero={scale?.zero.toFixed(3)}
+        >
           <caption>
             {division
               ? t(COPY.prcCaptionIn, $lang, {
@@ -759,12 +774,15 @@
         {#if everyday && !prerender}
           {#if top.riser || top.faller}
             <p class="extremes">
-              {t(EXTREMES[win], $lang, { ...span(win), w: line })}
-              {#each [top.riser, top.faller].filter(Boolean) as row, i (row.code)}
-                {i ? ", " : ""}<a href="#{rowId(row.code)}" onclick={() => reveal(row)}>
-                  {row.name[$lang]}
-                </a>
-                <b class={tone(row.change[win])}>{pct(row.change[win])}</b>{/each}.
+              {#if top.riser}
+                {t(EXTREMES[win], $lang, span(win))}
+                {@render mover(top.riser)}
+              {/if}
+              {#if top.faller}
+                {t(COPY.prcExtremesFall, $lang)}
+                {@render mover(top.faller)}
+              {/if}
+              {t(COPY.prcExtremesLine, $lang, { w: line })}
             </p>
           {/if}
           <p class="whole">
@@ -799,8 +817,6 @@
       {/if}
     </div>
   </div>
-
-  <NextQuestions from="prices" />
 
   {#if list.splits.pairs.length}
     <section id="split" class="desk">
@@ -893,6 +909,8 @@
       <li>{t(COPY.prcHowSource, $lang)}</li>
     </ol>
   </details>
+
+  <NextQuestions from="prices" />
 </main>
 
 <SiteFooter page="prices" />
@@ -945,7 +963,7 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    max-width: 11.5rem;
+    max-width: 13rem;
     min-height: 44px;
     box-sizing: border-box;
     padding: 4px 14px 4px 12px;
@@ -1121,28 +1139,23 @@
     border: 1px solid var(--control-line);
     border-radius: var(--radius);
   }
+  /* One row at any width: a name that does not fit takes two lines in its
+     button rather than push a button under the others. */
   .seg {
     display: flex;
-    flex-wrap: wrap;
     gap: 4px;
   }
   .seg button {
     min-height: 44px;
-    padding: 0 10px;
+    padding: 2px 10px;
     font: inherit;
     font-size: var(--fs-small);
+    line-height: 1.2;
     color: var(--ink-2);
     background: transparent;
     border: 1px solid var(--control-line);
     border-radius: var(--radius);
     cursor: pointer;
-  }
-  /* The three windows hold one row on a 320px phone, where «от еврото
-     насам» at the wider padding pushes the third onto a second. */
-  @media (max-width: 359.98px) {
-    .seg button {
-      padding: 0 7px;
-    }
   }
   .seg button[aria-pressed="true"] {
     color: var(--real-ink);
@@ -1173,7 +1186,6 @@
      phone at 200% text: the figure is what the row is for. */
   .figs :global(.nm),
   .figs :global(.meta) {
-    hyphens: auto;
     overflow-wrap: anywhere;
   }
   .figs :global(.meta) {
@@ -1192,26 +1204,38 @@
     color: var(--muted);
     font-size: var(--fs-fine);
   }
-  /* The chosen window's change as a band behind its figure, grown from the
-     right where the digits sit: the -ink colour on its -soft band is the pair
-     tokens.css holds to AA. */
-  .plist :global(td[style]) {
-    padding-left: 8px;
-    background: linear-gradient(
-      to left,
-      var(--bar) calc(var(--m) * 100%),
-      transparent calc(var(--m) * 100%)
-    );
-  }
-  .plist :global(td.up) {
-    --bar: var(--erode-soft);
-  }
-  .plist :global(td.down) {
-    --bar: var(--real-soft);
-  }
-  @media screen and (min-width: 640px) {
+  /* The chosen window's change as a bar between the name and the figure, where
+     a desk has the room: rises to the right of one line down the list and falls
+     to the left of it. A phone has the figure and its colour. */
+  @media screen and (min-width: 64em) {
     .plist :global(td[style]) {
-      width: 9rem;
+      position: relative;
+    }
+    .plist :global(td[style]::before),
+    .plist :global(td[style]::after) {
+      content: "";
+      position: absolute;
+      --track: calc(100% - 6.5em);
+    }
+    .plist :global(td[style]::after) {
+      inset-block: 0;
+      left: calc(var(--track) * var(--zero));
+      width: 1px;
+      background: var(--control-line);
+    }
+    .plist :global(td[style]::before) {
+      /* Level with the figure and the name's first line. */
+      top: calc(7px + 0.8em - 5px);
+      height: 10px;
+      width: calc(var(--track) * var(--m));
+      left: calc(var(--track) * var(--zero));
+      background: var(--erode);
+      border-radius: 0 2px 2px 0;
+    }
+    .plist :global(td.down[style]::before) {
+      left: calc(var(--track) * (var(--zero) - var(--m)));
+      background: var(--real);
+      border-radius: 2px 0 0 2px;
     }
   }
   /* Set from the head, or every row that arrives late widens a column under the
@@ -1223,11 +1247,13 @@
     .plist thead .num {
       width: 13%;
     }
-    .plist thead .num.chosen {
-      width: 9rem;
-    }
     .plist thead .lnk {
       width: 44px;
+    }
+  }
+  @media screen and (min-width: 64em) {
+    .plist thead .num.chosen {
+      width: 15rem;
     }
   }
   .plist :global(tr.part th) {
@@ -1259,8 +1285,8 @@
      past a phone at 200% text. */
   .figs :global(thead th) {
     white-space: normal;
-    hyphens: auto;
     overflow-wrap: anywhere;
+    text-wrap: balance;
   }
   /* A thumb wide (`tokens.css`'s `td.lnk`), and in the middle of its row, so
      the hit area a thumb gets stays inside it. */
@@ -1289,11 +1315,13 @@
     text-decoration-thickness: 1px;
     text-underline-offset: 2px;
   }
-  /* Padding with the mark over it rather than a box in the line, which could
-     break onto a line of its own after the last word. */
+  /* No width of its own, the room for it held on the right of the name: a box
+     in the line lands on a line by itself under a name that just fits. */
+  .plist :global(.opens .nm) {
+    padding-right: 1.05em;
+  }
   .plist :global(.chev) {
     position: relative;
-    padding-right: 1.05em;
   }
   .plist :global(.chev::after) {
     content: "";
@@ -1502,7 +1530,8 @@
   @media print {
     .finder.blank,
     .groups,
-    .take {
+    .take,
+    .plist :global(.chev) {
       display: none;
     }
     .figs :global(tr.story td) {

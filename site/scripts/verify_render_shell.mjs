@@ -2656,18 +2656,25 @@ test("a page whose files are not there yet asks for itself again, once", { skip 
   }, "/legal/");
 });
 
-test("a city's page without its prices keeps the served ones", { skip }, async () => {
-  // Drawn without the file it said there is no such city, over a page that had
-  // the city's figures and the day they are from.
-  await withApp(async (page) => {
-    await page.route("**/city_price.json*", (route) => route.abort());
-    const lost = page.waitForEvent("console", (m) => m.text().includes("city_price"));
-    await page.goto(new URL("/market/varna/", page.url()).href, { waitUntil: "domcontentloaded" });
-    await lost;
-    await page.waitForLoadState("networkidle");
-    assert.match(await page.locator("h1").innerText(), /Варна/);
-    assert.match(await page.locator("#app").innerText(), /€/);
-  }, "/legal/");
+test("a page without its one file keeps the served one", { skip }, async () => {
+  // Drawn without the file a city's page said there is no such city and the
+  // price list counted nought goods, each over a page that had the figures and
+  // the day they are from.
+  for (const [path, file, h1, figure] of [
+    ["/market/varna/", "city_price", /Варна/, /€/],
+    ["/ceni/", "hicp_items", /поскъпна/, /Хляб/],
+  ]) {
+    await withApp(async (page) => {
+      await page.route(`**/${file}.json*`, (route) => route.abort());
+      const lost = page.waitForEvent("console", (m) => m.text().includes(file));
+      await page.goto(new URL(path, page.url()).href, { waitUntil: "domcontentloaded" });
+      await lost;
+      await page.waitForLoadState("networkidle");
+      assert.match(await page.locator("h1").innerText(), h1);
+      assert.match(await page.locator("#app").innerText(), figure);
+      assert.equal(await page.locator("#app[data-live]").count(), 0, `${path} was drawn over`);
+    }, "/legal/");
+  }
 });
 
 test("a control reached backwards is not left under the masthead", { skip }, async () => {
