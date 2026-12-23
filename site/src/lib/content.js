@@ -5825,18 +5825,17 @@ export const SECTOR_HINTS = Object.freeze({
 /**
  * The spaces a Bulgarian line may not end at: inside «100 000», between a figure
  * and its unit, and between «чл.» and its number. A year that is the whole label
- * may still break: it heads a column no wider than its digits.
+ * may still break: it heads a column no wider than its digits. What stands before
+ * the space is matched and put back, as `agreeWith` does and for its reason.
  */
-const HELD = new RegExp(
-  [
-    "(?<=\\d) (?=\\d{3}(?!\\d))",
-    "(?<=\\d(?:</b>)?)(?<!^\\d{4}) (?=г\\.)",
-    "(?<=\\d(?:</b>)?) (?=(?:кв|хил|млн|млрд)\\.|м²|€|%)",
-    "(?<=(?:кв|млн|млрд)\\.) (?=[м€])",
-    "(?<=(?<!\\p{L})(?:чл|ал|т|бр)\\.|№) (?=\\d)",
-  ].join("|"),
-  "gu"
-);
+const HELD = [
+  /(\d) (?=\d{3}(?!\d))/g,
+  /\b(?!^\d{4} )(\d+(?:<\/b>)?) (?=г\.)/g,
+  /(\d(?:<\/b>)?) (?=(?:кв|хил|млн|млрд)\.|м²|€|%)/g,
+  /((?:кв|млн|млрд)\.) (?=[м€])/g,
+  /((?:^|\P{L})(?:чл|ал|т|бр)\.|№) (?=\d)/gu,
+];
+const held = (s) => HELD.reduce((line, space) => line.replace(space, "$1\u00a0"), s);
 
 /**
  * Returns the BG or EN string from a {bg, en} pair, with optional
@@ -5850,5 +5849,5 @@ export function t(bgEnObj, lang = "bg", subs = {}) {
   // Where the euro sign sits, and whether «с» is «със» before a figure, are the
   // formatter's to decide, in every sentence.
   s = euroOrder(s, lang);
-  return lang === "bg" ? agreeWith(s).replace(HELD, "\u00a0") : s;
+  return lang === "bg" ? held(agreeWith(s)) : s;
 }
