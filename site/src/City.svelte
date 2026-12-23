@@ -37,7 +37,6 @@
     compareDefault,
   } from "./lib/view/city.js";
   import {
-    bgWith,
     bnbRelease,
     dateLong,
     dateShort,
@@ -142,7 +141,6 @@
       ? tight(
           t(SAID.move[history.move.state], $lang, {
             e: eur(Math.abs(history.move.eur)),
-            s: bgWith(history.move.eur),
             y: history.move.year,
           })
         )
@@ -182,8 +180,8 @@
   /** What a sentence says of a change, by the state the view decided. */
   const SAID = {
     move: {
-      up: { bg: "{s} {e} повече, отколкото през {y} г.", en: "{e} more than in {y}" },
-      down: { bg: "{s} {e} по-малко, отколкото през {y} г.", en: "{e} less than in {y}" },
+      up: { bg: "с {e} повече, отколкото през {y} г.", en: "{e} more than in {y}" },
+      down: { bg: "с {e} по-малко, отколкото през {y} г.", en: "{e} less than in {y}" },
       flat: { bg: "почти колкото през {y} г.", en: "about the same as in {y}" },
     },
     sales: {
@@ -201,8 +199,8 @@
       },
     },
     gap: {
-      more: { bg: "Това е {s} {e} повече, отколкото {w}.", en: "That is {e} more than {w}." },
-      less: { bg: "Това е {s} {e} по-малко, отколкото {w}.", en: "That is {e} less than {w}." },
+      more: { bg: "Това е с {e} повече, отколкото {w}.", en: "That is {e} more than {w}." },
+      less: { bg: "Това е с {e} по-малко, отколкото {w}.", en: "That is {e} less than {w}." },
       same: { bg: "Толкова е и {w}.", en: "It is the same {w}." },
     },
   };
@@ -322,7 +320,7 @@
           <span class="of">
             {t(
               {
-                bg: "искат продавачите за квадратен метър {w}, в средния по цена квартал",
+                bg: "искат продавачите за квадратен метър {w}, в квартала по средата на цените",
                 en: "is what sellers ask for a square metre {w}, in the middle district by price",
               },
               $lang,
@@ -628,20 +626,20 @@
             {t(
               s.above === 0
                 ? {
-                    bg: "Нито един от останалите {r} града не е по-скъп.",
-                    en: "None of the other {r} cities is more expensive.",
+                    bg: "От всички {n} града най-много искат {w}.",
+                    en: "Of all {n} cities, sellers ask the most {w}.",
                   }
                 : s.below === 0
                   ? {
-                      bg: "Нито един от останалите {r} града не е по-евтин.",
-                      en: "None of the other {r} cities is cheaper.",
+                      bg: "От всички {n} града най-малко искат {w}.",
+                      en: "Of all {n} cities, sellers ask the least {w}.",
                     }
                   : {
                       bg: "По-скъпо е в {a} от останалите {r} града, по-евтино е в {b}.",
                       en: "It is more expensive in {a} of the other {r} cities and cheaper in {b}.",
                     },
               $lang,
-              { a: s.above, b: s.below, r: s.count - 1 }
+              { a: s.above, b: s.below, r: s.count - 1, n: s.count, w: where }
             )}
           </p>
         {/if}
@@ -666,7 +664,7 @@
           <p class="lead">
             {t(
               {
-                bg: "През {y} г. {w} са искали {a} за квадратен метър, сега искат {b}.",
+                bg: "През {y} г. {w} са искали {a} за квадратен метър, а сега искат {b}.",
                 en: "In {y} sellers {w} asked {a} for a square metre. Now they ask {b}.",
               },
               $lang,
@@ -855,7 +853,7 @@
                 $lang,
                 { m: size(m2), w: other.in[$lang], p: eur(other.price.homePrice) }
               )}
-              {t(SAID.gap[gap.state], $lang, { s: bgWith(gap.eur), e: eur(gap.eur), w: where })}
+              {t(SAID.gap[gap.state], $lang, { e: eur(gap.eur), w: where })}
               {#if page.pay && other.pay}
                 {t(
                   {
@@ -1060,7 +1058,7 @@
             <p>
               {t(
                 {
-                  bg: "По НСИ средната брутна заплата в областта за {q} е {g}. Ние махаме осигуровките и данъка и вземаме едни и същи месеци от всяка година.",
+                  bg: "По данни на НСИ средната брутна заплата в областта за {q} е {g}. Ние махаме осигуровките и данъка и взимаме едни и същи месеци от всяка година.",
                   en: "The region's average gross pay for {q} is {g}, according to the national statistics institute (NSI). We take off contributions and tax, and use the same months of every year.",
                 },
                 $lang,

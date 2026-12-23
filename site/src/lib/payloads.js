@@ -286,7 +286,7 @@ export const PAYLOADS = Object.freeze(
       cadenceDays: 92,
       name: { bg: "Средна заплата по дейности", en: "Average wage by activity" },
       feeds: {
-        bg: "сравнението на заплатата ти със средната за твоя сектор",
+        bg: "сравнението на заплатата ти със средната за твоя бранш",
         en: "the comparison of your pay with the average for your sector",
       },
       refPeriod: (p) => p?.ref_period ?? null,

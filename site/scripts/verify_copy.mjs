@@ -32,7 +32,7 @@ import { blankComments, readSources } from "./live-copy.mjs";
 import * as contentModule from "../src/lib/content.js";
 import * as legalModule from "../src/lib/legal.js";
 import * as supportModule from "../src/lib/support.js";
-import { COPY } from "../src/lib/content.js";
+import { COPY, t } from "../src/lib/content.js";
 import { PAYLOADS } from "../src/lib/payloads.js";
 import { PRICE_NAMES } from "../src/lib/price-names.js";
 import { regionRow, cityRow, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
@@ -722,6 +722,24 @@ test("a short preposition takes its long form before its own consonant", () => {
       "(«със», «във»):\n  " +
       offenders.join("\n  ")
   );
+});
+
+test("«с» before a figure takes the form the figure is read with", () => {
+  // «поскъпна с 7,1%» is a slip on every refresh that lands on seven, seventy or
+  // a hundred and something, so no sentence may choose the form by hand: `t()`
+  // does it for a slot and a template asks `bgWith` for its own.
+  const say = (n) => t({ bg: "вдигна се с {n}%", en: "" }, "bg", { n });
+  assert.equal(say("7,1"), "вдигна се със 7,1%");
+  assert.equal(say("6,9"), "вдигна се с 6,9%");
+  assert.equal(t({ bg: "С <b>{n} €</b>", en: "" }, "bg", { n: "170" }), "Със <b>170\u00a0€</b>");
+  const bare = /(?<!\p{L})[сС]\s+(?:<b[^>]*>\s*)?\{(?![#@:/])/gu;
+  const offenders = [];
+  for (const [path, src] of svelteFiles())
+    for (const m of src.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, "").matchAll(bare)) {
+      // A sentence handed to `t()` is agreed there.
+      if (!/bg:[^\n]*$/.test(src.slice(0, src.indexOf(m[0])))) offenders.push(`${path}: ${m[0]}`);
+    }
+  assert.deepEqual(offenders, [], "a bare «с» before a figure:\n  " + offenders.join("\n  "));
 });
 
 test("no sentence gives the reader a gender", () => {

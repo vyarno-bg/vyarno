@@ -432,7 +432,7 @@
               <div class="field">
                 <label for="benYears">
                   {@render both(
-                    "Колко години имаш с осигуровки",
+                    "Колко години с осигуровки имаш",
                     "How many years you have been insured"
                   )}
                   <span class="hint">

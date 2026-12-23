@@ -741,6 +741,10 @@ test("«със» stands before the amounts read with a с, and «с» before the
     assert.equal(bgWith(n), "със", String(n));
   for (const n of [0, 1, 6, 8, 27, 80, 200, 349, 1000, 1250, 35_840, 1_000_000])
     assert.equal(bgWith(n), "с", String(n));
+  // By what the screen prints: 6,99 rounded to «7 €» is read with a с.
+  for (const shown of ["7 €", "7,1", `17\u00a0500 €`, `106\u00a0400 €`])
+    assert.equal(bgWith(shown), "със", shown);
+  for (const shown of ["6,9", `1\u00a0700 €`, "—", ""]) assert.equal(bgWith(shown), "с", shown);
 });
 
 test("a pair of sums carries one currency sign, on its outside", () => {

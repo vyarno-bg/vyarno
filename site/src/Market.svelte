@@ -67,6 +67,7 @@
     EU_HORIZONS,
   } from "./lib/view/market.js";
   import {
+    bgWith,
     bgIn,
     dateShort,
     ecbPage,
@@ -825,11 +826,13 @@
     d: COPY.mktFlagD,
   };
   /** Which rows a publisher marked, and what each mark means, in words. */
-  const flagNotes = (rows, lang) =>
+  const flagNotes = (rows, year, lang) =>
     statusLettersUsed([Object.fromEntries(rows.map((r) => [r.geo, r.flag ?? ""]))])
       .map((letter) => {
         const marked = rows.filter((r) => r.flag?.includes(letter)).map((r) => r.geo);
-        return ` ${geoNames(marked, lang)}: ${FLAG_COPY[letter][lang].replace(/^\w: /, "")}.`;
+        // The table is one year, so «from here on» has no here to point at.
+        const note = letter === "b" ? t(COPY.mktBreakAt, lang, { year }) : FLAG_COPY[letter][lang];
+        return ` ${geoNames(marked, lang)}: ${note.replace(/^\w: /, "")}.`;
       })
       .join("");
 </script>
@@ -893,13 +896,13 @@
 {#snippet ourSum(explain, urls)}
   <p class="ours">
     <span class="l-bg">
-      Наша сметка: {explain.bg} Евростат не отговаря за тази сметка. Данните за нея:
+      Наша сметка: {explain.bg} Евростат не отговаря за тази сметка. Откъде са данните:
       {#each urls ?? [] as url, i (url)}{i ? ", " : ""}<a
           href={httpUrl(url)}
           target="_blank"
           rel="noopener"
         >
-          данни {i + 1}
+          таблица {i + 1}
         </a>{/each}.
     </span>
     <span class="l-en">
@@ -1362,7 +1365,8 @@
       <p class="lead">
         <span class="l-bg">
           През {monthsOf(first.prices.period)} жилищата в страната се продаваха {#if price === "flat"}на
-            същите цени като{:else}с <b>{abs1(first.prices.value)}%</b>
+            същите цени като{:else}{bgWith(abs1(first.prices.value))}
+            <b>{abs1(first.prices.value)}%</b>
             {price === "up" ? "по-скъпо" : "по-евтино"}, отколкото{/if} година по-рано. Виж какви цени
           искат в твоя град.
         </span>
@@ -1621,7 +1625,7 @@
           {@render note({
             bg:
               `Цената: имот.bg публикува средна обявена цена за всеки квартал, а тук е цената на ` +
-              `средния квартал: половината са по-скъпи, половината по-евтини. Промяната е спрямо ` +
+              `квартала по средата: половината са по-скъпи, половината по-евтини. Промяната е спрямо ` +
               `цената, която имот.bg показва за предишната година, и е само за градовете с поне ` +
               `${m2.changeFrom} квартала. В по-малките един нов квартал в списъка може да промени числото повече от самите цени.`,
             en:
@@ -1823,7 +1827,7 @@
             `cost less then.`,
         })}
         {@render note({
-          bg: `В таблицата долу има и колона, в която общото поскъпване е махнато от цените на жилищата. То е от отделна сметка на Евростат за всички разходи на домакинствата и е по-голямо от инфлацията, която показваме другаде.`,
+          bg: `В таблицата долу има и колона, в която общото поскъпване е махнато от цените на жилищата. Това общо поскъпване Евростат го смята отделно, за всички разходи на домакинствата, и то е по-голямо от инфлацията, която показваме другаде.`,
           en: `The table below also has a column with the general rise in prices taken out of home prices. That general rise comes from a separate Eurostat calculation covering all household spending, and it is bigger than the inflation we show elsewhere.`,
         })}
         {#if volume.changePct.value != null}
@@ -2042,7 +2046,9 @@
         <div class="say">
           <p class="answer">
             <span class="l-bg">
-              Спрямо доходите на хората цените на жилищата в България през {pti.year}&nbsp;г. бяха {#if offPct === 0}колкото{:else}с
+              Спрямо доходите на хората цените на жилищата в България през {pti.year}&nbsp;г. бяха {#if offPct === 0}колкото{:else}{bgWith(
+                  fmt0(Math.abs(offPct))
+                )}
                 <b>{fmt0(Math.abs(offPct))}%</b>
                 {offPct < 0 ? "под" : "над"}{/if} средното за годините от {from}&nbsp;г. насам.
               Най-високи бяха през {peak.period}&nbsp;г., а най-ниски през
@@ -2142,12 +2148,9 @@
         <p class="answer">
           <span class="l-bg">
             През {periodMonths(volume.period, "bg")} хората купиха <b>{fmt0(volume.deals.value)}</b>
-            жилища{#if sold != null}, {#if way(sold) === "flat"}колкото{:else}с {abs1(sold)}% {way(
-                  sold
-                ) === "up"
-                  ? "повече"
-                  : "по-малко"}, отколкото{/if} година по-рано{/if}. От тях {fmt0(volume.newBuild)} са
-            нови.
+            жилища{#if sold != null}, {#if way(sold) === "flat"}колкото{:else}{bgWith(abs1(sold))}
+                {abs1(sold)}% {way(sold) === "up" ? "повече" : "по-малко"}, отколкото{/if} година по-рано{/if}.
+            От тях {fmt0(volume.newBuild)} са нови.
           </span>
           <span class="l-en">
             In {periodMonths(volume.period, "en")} people bought <b>{fmt0(volume.deals.value)}</b>
@@ -2381,7 +2384,7 @@
             {@render howHead()}
             {@render note({
               bg:
-                `Средното за всички банки, според това коя колко е отпуснала през месеца. ` +
+                `Това е средната лихва за всички банки. Банката, която е отпуснала повече кредити през месеца, тежи повече в нея. ` +
                 `Таксите на банките не са включени. До приемането на еврото се броят ` +
                 `кредитите в левове, а след това тези в евро.`,
               en:
@@ -2416,13 +2419,13 @@
           {@const moved = way(rent.value)}
           <p class="answer">
             <span class="l-bg">
-              За година до {periodMonths(rent.refPeriod, "bg")} наемите, които хората плащат,
-              {#if moved === "flat"}не са се променили{:else}{moved === "up"
-                  ? "поскъпнаха"
-                  : "поевтиняха"} с <b>{abs1(rent.value)}%</b>{/if}.
+              За една година, до {periodMonths(rent.refPeriod, "bg")}, наемите за жилища и гаражи {#if moved === "flat"}не
+                са се променили{:else}{moved === "up" ? "поскъпнаха" : "поевтиняха"}
+                {bgWith(abs1(rent.value))} <b>{abs1(rent.value)}%</b>{/if}.
             </span>
             <span class="l-en">
-              In the year to {periodMonths(rent.refPeriod, "en")} the rents people pay
+              In the year to {periodMonths(rent.refPeriod, "en")}, the rents people pay for homes
+              and garages
               {#if moved === "flat"}did not change{:else}{moved === "up" ? "rose" : "fell"} by
                 <b>{abs1(rent.value)}%</b>{/if}.
             </span>
@@ -2459,9 +2462,9 @@
             <p>
               <span class="l-bg">
                 През {periodMonths(quarter.refPeriod, "bg")} разрешение получиха {#if way(quarter.value) === "flat"}толкова
-                  жилища, колкото{:else}с {abs1(quarter.value)}% {way(quarter.value) === "up"
-                    ? "повече"
-                    : "по-малко"} жилища, отколкото{/if} година по-рано.
+                  жилища, колкото{:else}{bgWith(abs1(quarter.value))}
+                  {abs1(quarter.value)}% {way(quarter.value) === "up" ? "повече" : "по-малко"} жилища,
+                  отколкото{/if} година по-рано.
               </span>
               <span class="l-en">
                 In {periodMonths(quarter.refPeriod, "en")} permits were issued for {#if way(quarter.value) === "flat"}as
@@ -2891,8 +2894,7 @@
       </p>
       <p>
         <span class="l-bg">
-          Колко може да даде банка на теб, пише
-          <a href="/credit/#limits">при кредитния калкулатор</a>.
+          Виж в <a href="/credit/#limits">кредитния калкулатор</a> колко може да ти даде банката.
         </span>
         <span class="l-en">
           <a href={langHref("/credit/#limits", "en")}>The loan calculator</a> shows how much a bank may
@@ -2931,9 +2933,9 @@
         {@render howHead()}
         {@render note({
           bg:
-            `Кредитите се броят по два начина. По-малкото число е с колко са нараснали жилищните ` +
-            `кредити в банките, тоест отпуснатото минус погасеното, и когато хората погасяват ` +
-            `повече, отколкото теглят, пада под нулата. По-голямото е сумата на новите жилищни ` +
+            `Кредитите се броят по два начина. По-малкото показва с колко са нараснали жилищните ` +
+            `кредити в банките, тоест отпуснатото минус погасеното. Когато хората погасяват ` +
+            `повече, отколкото теглят, то пада под нулата. По-голямото е сумата на новите жилищни ` +
             `кредити, без старите, за които само е договорена нова лихва. И двете се делят на ` +
             `платеното от домакинствата за жилища през цялата година.`,
           en:
@@ -3081,7 +3083,7 @@
                     `${of100(half.women)} от 100 жени.`
                   : "") +
                 (missing.length ? ` Без число от Евростат: ${geoNames(missing, "bg")}.` : "") +
-                flagNotes(living.rows, "bg"),
+                flagNotes(living.rows, living.overcrowding.year, "bg"),
               en:
                 `A home is overcrowded when it has fewer rooms than Eurostat's measure asks for: one shared room, one for each couple and for every other adult, and one for every two children. ` +
                 `Living with parents includes students in another town who live on the family's ` +
@@ -3093,7 +3095,7 @@
                   ? ` At ages 25 to 34, ${of100(half.men)} in 100 men and ${of100(half.women)} in 100 women live with their parents.`
                   : "") +
                 (missing.length ? ` No figure from Eurostat: ${geoNames(missing, "en")}.` : "") +
-                flagNotes(living.rows, "en"),
+                flagNotes(living.rows, living.overcrowding.year, "en"),
             })}
             {@render tables([
               { what: COPY.mktSrcCrowded, href: oc.sourceUrl },
@@ -3361,7 +3363,9 @@
         <div class="say">
           <p class="answer">
             <span class="l-bg">
-              <b>{fmt0(n.population)}</b> души на 1 януари {people.year}&nbsp;г., {#if moved === "flat"}колкото{:else}с
+              <b>{fmt0(n.population)}</b> души на 1 януари {people.year}&nbsp;г., {#if moved === "flat"}колкото{:else}{bgWith(
+                  abs1(n.changePct)
+                )}
                 {abs1(n.changePct)}% {moved === "up" ? "повече" : "по-малко"}, отколкото{/if} през {people.from}&nbsp;г.
               {#if named && grew.length && grew.length < people.of}Само {bgIn(grew[0].bgName)}
                 {namesJoined(grew, "bg")} хората са повече, отколкото тогава.{:else if !grew.length}Във
