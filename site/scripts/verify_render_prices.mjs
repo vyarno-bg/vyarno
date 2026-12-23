@@ -1072,6 +1072,7 @@ test(
       const changed = file.head["Променено"];
       assert.ok(changed.includes("„Промяна, от еврото насам, %“"), changed);
       assert.ok(!changed.includes("12 месеца"), changed);
+      assert.match(file.head["Цитиране"], /„Промяна, от еврото насам, %“.* изчислен. от Вярно/);
       // And the rows whose name is our translation, by code: no row opens in a file.
       assert.match(changed, /наш превод: CP00\.$/);
       assert.equal(file.head["Уговорка"], REUSE.eurostat.disclaimer.bg);

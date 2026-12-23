@@ -389,6 +389,7 @@
         period: periodLong(list.refPeriod, l),
         publisher: REUSE.eurostat.name[l],
         dataset: list.datasets,
+        ours: sheet.ours.map((w) => change(w, l)),
         path: `/ceni/${groupQuery(group)}`,
         anchor: "list",
       },

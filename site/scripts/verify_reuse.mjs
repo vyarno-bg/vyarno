@@ -9,7 +9,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { REUSE, citation, csvField, csvText, mayOffer } from "../src/lib/reuse.js";
+import { REUSE, citation, csvField, csvText, eurostatFile, mayOffer } from "../src/lib/reuse.js";
 import { UPSTREAMS } from "../src/lib/legal.js";
 
 const doc = (over = {}) => ({
@@ -17,7 +17,7 @@ const doc = (over = {}) => ({
   dataset: "prc_hpi_q",
   read: "2026-12-20",
   source: "https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_q/default/table?lang=en",
-  cite: "Индекс на цените на жилищата, 2026. Евростат (prc_hpi_q), през Вярно: https://vyarno.bg/market/#prices",
+  cite: "Индекс на цените на жилищата, 2026. Евростат (prc_hpi_q), цитирано по Вярно: https://vyarno.bg/market/#prices",
   changed: null,
   columns: ["period", "index"],
   rows: [
@@ -102,13 +102,47 @@ test("a citation names the figure, its period, the publisher and the section", (
   );
   assert.equal(
     citation({ ...c, dataset: null }, "bg"),
-    "House price index, Q2 2026. Eurostat, през Вярно: https://vyarno.bg/market/#prices"
+    "House price index, Q2 2026. Eurostat, цитирано по Вярно: https://vyarno.bg/market/#prices"
   );
   // A Bulgarian period ends in «г.», and the full stop after it is that one.
   assert.equal(
     citation({ ...c, what: "Индекс", period: "II трим. 2026 г.", publisher: "Евростат" }, "bg"),
-    "Индекс, II трим. 2026 г. Евростат (prc_hpi_q), през Вярно: https://vyarno.bg/market/#prices"
+    "Индекс, II трим. 2026 г. Евростат (prc_hpi_q), цитирано по Вярно: https://vyarno.bg/market/#prices"
   );
+});
+
+test("a citation names the columns we worked out, and says whose they are", () => {
+  const c = {
+    what: "Средно платено",
+    period: "2026 г.",
+    publisher: "Евростат",
+    path: "/market/",
+    anchor: "deals",
+  };
+  assert.equal(
+    citation({ ...c, ours: ["Ново", "Старо"] }, "bg"),
+    "Средно платено, 2026 г. Евростат, цитирано по Вярно; колоните „Ново“ и „Старо“ са изчислени от Вярно: " +
+      "https://vyarno.bg/market/#deals"
+  );
+  assert.match(
+    citation({ ...c, ours: ["Place"] }, "en"),
+    /via Vyarno, which worked out the column “Place”: https/
+  );
+  // One description gives the page its line and its file, so neither can keep quiet.
+  const file = eurostatFile(
+    {
+      file: "x",
+      anchor: "deals",
+      what: { bg: "Средно платено", en: "Average paid" },
+      period: { bg: "2026 г.", en: "2026" },
+      columns: [{ bg: "Ново", en: "New" }],
+      ours: [{ bg: "Ново", en: "New" }],
+      rows: () => [[1]],
+    },
+    "/market/"
+  );
+  assert.match(file.cite("bg"), /колоната „Ново“ е изчислена от Вярно/);
+  assert.ok(file.csv("en").includes(file.cite("en")), "the file cites itself otherwise");
 });
 
 test("every publisher a file may carry links the terms the sources page links", () => {
