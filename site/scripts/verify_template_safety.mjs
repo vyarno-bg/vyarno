@@ -631,6 +631,22 @@ test("every COPY string that embeds markup is rendered with {@html}", () => {
   );
 });
 
+test("no file a browser reads looks behind in a regular expression", () => {
+  // Safari learned lookbehind in 16.4. Before it the pattern is a syntax error,
+  // which stops the whole chunk, and with it every page, on a phone that cannot
+  // be updated past iOS 15. Capture what stands before and put it back.
+  const site = join(SRC, "..");
+  const shipped = readdirSync(site, { recursive: true })
+    .map(String)
+    .filter((f) =>
+      /^(?!dist\b|node_modules\b|scripts\b|src.worker\b).*\.(?:js|svelte|html)$/.test(f)
+    )
+    .filter((f) => !/^(?:vite|svelte|eslint)\.config\.js$/.test(f));
+  assert.ok(shipped.length > 100, `${shipped.length} files, which is not the site`);
+  const behind = shipped.filter((f) => /\(\?<[=!]/.test(readFileSync(join(site, f), "utf8")));
+  assert.deepEqual(behind, [], "these stop on every iPhone below iOS 16.4");
+});
+
 test("the {@html} detector actually detects the bug it is written for", () => {
   // A contract test that cannot fail is worse than no test. Feed the detector
   // the exact broken shape, the fixed one, and the nested-ternary case that a

@@ -676,8 +676,8 @@ export function bgWith(shown) {
 /** A finished Bulgarian sentence with every «с» before a figure in its form. */
 export const agreeWith = (text) =>
   text.replace(
-    /(?<![\p{L}\d])([сС])(\s+(?:<b>)?)(?=(\d[\d\s]*))/gu,
-    (_, letter, gap, shown) => `${letter}${bgWith(shown).slice(1)}${gap}`
+    /(^|[^\p{L}\d])([сС])(\s+(?:<b>)?)(?=(\d[\d\s]*))/gu,
+    (_, before, letter, gap, shown) => `${before}${letter}${bgWith(shown).slice(1)}${gap}`
   );
 
 /**
