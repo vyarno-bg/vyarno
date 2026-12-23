@@ -209,13 +209,13 @@
     font-variant-numeric: tabular-nums;
     color: var(--muted);
   }
-  /* A chip is 34px tall and its hit area 44px, so rows of chips 8px apart
+  /* A chip is just under 34px tall and its hit area 44px, so rows of chips 8px apart
      would hand part of each one's area to the row under it; and a city in the
      list is a 30px row in a column of them. Both are pitched apart for a
      finger, and a desk keeps the density. */
   @media (pointer: coarse) {
     .move {
-      row-gap: 10px;
+      row-gap: 11px;
     }
     .all {
       row-gap: 0;

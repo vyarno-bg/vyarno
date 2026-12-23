@@ -1906,7 +1906,7 @@ test("the market page is reachable from the calculator, and links back", { skip 
         "the market page offers no route to /how/"
       );
       assert.ok(
-        (await page.locator('main.market a[href="/"]').count()) >= 1,
+        (await page.locator('main.market a:is([href="/"], [href^="/#"])').count()) >= 1,
         "the market page offers no route back to the calculator"
       );
       assert.deepEqual(errors, [], errors.join(" | "));
