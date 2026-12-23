@@ -614,6 +614,14 @@ test("the savings ratio divides one population by itself, never across publisher
   }
 });
 
+test("the ЕЦБ's debt is over БНБ's by a figure the page explains, or by none", () => {
+  // The sentence says who else the ЕЦБ count. That is a reason for more, so a
+  // debt level with БНБ's, or under it, leaves nothing to say.
+  const over = (delta_pct) =>
+    creditSavings({ savings: { ...CREDIT.savings, cross_check: { delta_pct } } }).crossCheckPct;
+  assert.deepEqual([2.2, 0.04, 0, -2.2, undefined].map(over), [2.2, null, null, null, null]);
+});
+
 test("both lines cover the same months, and the chart is told one scale", () => {
   const savings = creditSavings(CREDIT);
   const { deposits, loans } = savings.series;
