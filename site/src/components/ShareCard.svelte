@@ -271,7 +271,7 @@
       <div
         class="sh-card"
         role="img"
-        aria-label={t(COPY.shareCardAlt, $lang, {
+        aria-label={t(share.ownBasket ? COPY.shareCardAlt : COPY.shareCardAltNoBasket, $lang, {
           p: number(share.piPct, 1, $lang),
           o: number(share.officialPct, 1, $lang),
         })}

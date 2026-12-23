@@ -150,8 +150,8 @@ export const PAYLOADS = Object.freeze(
       // `sources/eurostat.py#INDEX_SINCE_YEAR` decides it and a refresh can move
       // it — and this row is a fixed string nothing rewrites afterwards.
       feeds: {
-        bg: "числото на Евростат за всички стоки и услуги, и индексът зад него",
-        en: "Eurostat's all-items figure, and the index behind it",
+        bg: "числото на Евростат за всички стоки и услуги, сега и за минали години",
+        en: "Eurostat's figure for all goods and services, now and for past years",
       },
       refPeriod: (p) => p?.ref_period ?? null,
     },
@@ -166,8 +166,8 @@ export const PAYLOADS = Object.freeze(
       cadenceDays: 31,
       name: { bg: "Инфлация по групи", en: "Inflation by group" },
       feeds: {
-        bg: "13-те групи на кошницата, теглата им и поскъпването на всяка",
-        en: "the 13 basket groups, their weights and each one's price rise",
+        bg: "13-те групи: колко харчат хората за всяка и колко е поскъпнала",
+        en: "the 13 groups: how much people spend on each and how much it has risen",
       },
       // The envelope states the rate month; each category repeats it, so the
       // fallback holds for a payload published before the envelope carried it.
@@ -220,8 +220,8 @@ export const PAYLOADS = Object.freeze(
       },
       name: { bg: "Данъци и осигуровки", en: "Tax and contributions" },
       feeds: {
-        bg: "превръщането на брутна в нетна заплата и данъчната тежест",
-        en: "the gross-to-net conversion and the tax wedge",
+        bg: "колко от заплатата отива за осигуровки и данък",
+        en: "how much of a salary goes on contributions and tax",
       },
       refPeriod: newestSetYear,
     },
@@ -550,8 +550,8 @@ export const PAYLOADS = Object.freeze(
       cadenceDays: 31,
       name: { bg: "Безработица", en: "Unemployment" },
       feeds: {
-        bg: "процентът на безработните в лентата с националните числа",
-        en: "the unemployment rate in the national figures strip",
+        bg: "безработните в „Страната накратко“",
+        en: "unemployment in “The country at a glance”",
       },
       refPeriod: (p) => p?.ref_period ?? null,
     },

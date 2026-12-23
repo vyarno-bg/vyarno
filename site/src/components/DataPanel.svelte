@@ -78,7 +78,9 @@
   const sourceCopy = (id) => PUBLISHERS[id]?.map((name) => t(name, $lang)).join(" + ") ?? id ?? "—";
 </script>
 
-<details class="datapanel" bind:open>
+<!-- `.numbers` keeps it off paper, where every source prints beside its figure
+     and this table would stand over the page's own title. -->
+<details class="datapanel numbers" bind:open>
   <summary class="tap">
     {@render lead?.()}
     <span class="opens">

@@ -183,7 +183,9 @@ export function dataAge(parts, manifest = [], now = Date.now()) {
       refPeriodIsDayDate: entry.refPeriodIsDayDate === true,
       refPeriodsBeside: entry.refPeriodsBeside?.(payload) ?? [],
       source: payload?.source ?? null,
-      sourceUrl: payload?.source_url ?? null,
+      // The extract where the file names one: the table behind `source_url`
+      // opens on another unit for every country, whatever its address asks.
+      sourceUrl: payload?.api_url ?? payload?.source_url ?? null,
     };
   });
 
