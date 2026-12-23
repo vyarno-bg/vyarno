@@ -57,8 +57,8 @@ test("the head of a file says whose figures, which dataset, when read and how to
   const lines = csvText(doc(), "bg").split("\r\n");
   assert.deepEqual(lines.slice(0, 6), [
     "Публикува;Евростат",
-    "Набор;prc_hpi_q",
-    "Прочетено на;2026-12-20",
+    "Таблица;prc_hpi_q",
+    "Изтеглено на;2026-12-20",
     "Източник;https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_q/default/table?lang=en",
     "Условия;https://ec.europa.eu/eurostat/help/copyright-notice",
     `Цитиране;${doc().cite}`,

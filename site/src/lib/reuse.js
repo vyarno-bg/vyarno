@@ -60,13 +60,13 @@ const ORIGIN = "https://vyarno.bg";
 /** The head rows' labels, in the language of the page the file came from. */
 const HEAD = {
   publisher: { bg: "Публикува", en: "Publisher" },
-  dataset: { bg: "Набор", en: "Dataset" },
-  read: { bg: "Прочетено на", en: "Read on" },
+  dataset: { bg: "Таблица", en: "Dataset" },
+  read: { bg: "Изтеглено на", en: "Read on" },
   source: { bg: "Източник", en: "Source" },
   terms: { bg: "Условия", en: "Terms" },
   cite: { bg: "Цитиране", en: "Attribution" },
   changed: { bg: "Променено", en: "Modified" },
-  disclaimer: { bg: "Уговорка", en: "Disclaimer" },
+  disclaimer: { bg: "Отговорност", en: "Disclaimer" },
 };
 
 /**

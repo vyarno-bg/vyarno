@@ -87,12 +87,12 @@ export function fields(line, lang) {
 /** The head rows' labels, as `lib/reuse.js` writes them. */
 const LABEL = {
   publisher: { bg: "Публикува", en: "Publisher" },
-  dataset: { bg: "Набор", en: "Dataset" },
-  read: { bg: "Прочетено на", en: "Read on" },
+  dataset: { bg: "Таблица", en: "Dataset" },
+  read: { bg: "Изтеглено на", en: "Read on" },
   terms: { bg: "Условия", en: "Terms" },
   cite: { bg: "Цитиране", en: "Attribution" },
   changed: { bg: "Променено", en: "Modified" },
-  disclaimer: { bg: "Уговорка", en: "Disclaimer" },
+  disclaimer: { bg: "Отговорност", en: "Disclaimer" },
 };
 
 /**

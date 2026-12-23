@@ -1058,8 +1058,8 @@ test(
       assert.equal(file.name, "vyarno-prices-cp07.csv");
       assert.deepEqual(file.codes, ["cp00", ...(await visibleRows(page))]);
       assert.equal(file.head["Публикува"], REUSE.eurostat.name.bg);
-      assert.equal(file.head["Набор"], ITEMS.dataset.replaceAll("+", " "));
-      assert.equal(file.head["Прочетено на"], ITEMS.as_of);
+      assert.equal(file.head["Таблица"], ITEMS.dataset.replaceAll("+", " "));
+      assert.equal(file.head["Изтеглено на"], ITEMS.as_of);
       assert.equal(file.head["Източник"], ITEMS.source_url);
       assert.equal(file.head["Условия"], REUSE.eurostat.terms);
       // Its official name, and not the menu's: a citation is looked up.
@@ -1075,7 +1075,7 @@ test(
       assert.match(file.head["Цитиране"], /„Промяна, от еврото насам, %“.* изчислен. от Вярно/);
       // And the rows whose name is our translation, by code: no row opens in a file.
       assert.match(changed, /наш превод: CP00\.$/);
-      assert.equal(file.head["Уговорка"], REUSE.eurostat.disclaimer.bg);
+      assert.equal(file.head["Отговорност"], REUSE.eurostat.disclaimer.bg);
 
       // A search narrows the file as it narrows the screen.
       await page.fill("#prc-q", "нафта");
