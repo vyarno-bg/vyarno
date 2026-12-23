@@ -17,7 +17,7 @@ import {
   pageWord,
 } from "../src/lib/visit-words.js";
 import { DIRECTORY, TOOLS } from "../src/lib/nav.js";
-import { CEILING, PER_PERSON, SAMPLE, network, per100 } from "../src/worker/visits.js";
+import { CEILING, LONGEST, PER_PERSON, SAMPLE, network, per100 } from "../src/worker/visits.js";
 import { d1 } from "./d1-stand-in.mjs";
 import { countingVerdict, servedJson } from "./live-site.mjs";
 
@@ -203,8 +203,12 @@ test("a count is two words off the lists, and nothing else gets in", async () =>
     "null",
     "calc",
     "",
+    // Two good words and a parcel: anybody can post, so length is refused too.
+    JSON.stringify({ page: "calc", from: "direct", more: "x".repeat(LONGEST) }),
   ];
   for (const body of refused) assert.equal((await post({ body })).status, 400, body);
+  const declared = { headers: { "Content-Length": String(LONGEST + 1) } };
+  assert.equal((await post(declared)).status, 400, "a long body was read before it was refused");
   assert.equal(db.written, 0);
   // A word it was not asked for is dropped, not kept.
   await post({ body: JSON.stringify({ page: "calc", from: "direct", salary: "1500.77" }) });
