@@ -222,10 +222,10 @@
 {#snippet sum(label, value, says, next = null)}
   <div class="sum">
     <dt>{tight(label)}</dt>
-    <dd class="v mono">{value}</dd>
+    <dd class="v">{value}</dd>
     {#if says}<dd class="says">{tight(says)}</dd>{/if}
     {#if next}
-      <dd class="next"><span>{tight(next.says)}</span> <b class="mono">{next.value}</b></dd>
+      <dd class="next"><span>{tight(next.says)}</span> <b>{next.value}</b></dd>
     {/if}
   </div>
 {/snippet}
@@ -267,12 +267,12 @@
       <tbody>
         {#each [...history.years].reverse() as y (y.year)}
           <tr>
-            <th scope="row" class="mono">{y.year}</th>
-            <td class="num mono">{eur(y.eurPerM2)}</td>
+            <th scope="row">{y.year}</th>
+            <td class="num">{eur(y.eurPerM2)}</td>
             {#if history.trendPublishable}
-              <td class="num mono">{y.changePct === null ? "" : pct(y.changePct)}</td>
+              <td class="num">{y.changePct === null ? "" : pct(y.changePct)}</td>
             {/if}
-            <td class="num mono">{y.districts ?? ""}</td>
+            <td class="num">{y.districts ?? ""}</td>
           </tr>
         {/each}
       </tbody>
@@ -283,14 +283,6 @@
 <main id="main" class="wrap city">
   {#if page}
     {@const s = page.standing}
-    <nav class="crumbs" aria-label={t({ bg: "Къде си", en: "Where you are" }, $lang)}>
-      <a class="tap" href={href("/")}>{t({ bg: "Вярно", en: "Vyarno" }, $lang)}</a>
-      <span aria-hidden="true">›</span>
-      <a class="tap" href={href("/market/")}>{t(COPY.navHomes, $lang)}</a>
-      <span aria-hidden="true">›</span>
-      <span aria-current="page">{name}</span>
-    </nav>
-
     <h1>{head.heading}</h1>
 
     <!-- The way to move, before any figure: another city in one tap from a
@@ -311,13 +303,13 @@
     <DataLate {notice} inset />
 
     <section id="now" class="now desk" aria-labelledby="now-h">
-      <div class="say">
+      <div class="say answer">
         <h2 id="now-h" class="vh">{t({ bg: "Накратко", en: "At a glance" }, $lang)}</h2>
         <!-- «Искат», never «струва»: an asking price taken for a price paid is
              the misreading this page invites, and the source line says it too. -->
-        <p class="big">
-          <span class="mono">{eur(page.price.eurPerM2)}</span>
-          <span class="of">
+        <p class="figure">
+          <strong>{eur(page.price.eurPerM2)}</strong>
+          <span class="k">
             {t(
               {
                 bg: "искат продавачите за квадратен метър {w}, в квартала по средата на цените",
@@ -336,12 +328,12 @@
           <dl class="facts two">
             <div>
               <dt>{t({ bg: "цените в обявите", en: "asking prices" }, $lang)}</dt>
-              <dd class="v mono">{pct(history.move.pct)}</dd>
+              <dd class="v">{pct(history.move.pct)}</dd>
               <dd class="says">{moved}</dd>
             </div>
             <div>
               <dt>{t({ bg: "платените цени", en: "prices paid" }, $lang)}</dt>
-              <dd class="v mono">{pct(n.pricePct)}</dd>
+              <dd class="v">{pct(n.pricePct)}</dd>
               <dd class="says">
                 {tight(
                   t(
@@ -394,7 +386,7 @@
         {/if}
       </div>
 
-      <div class="show tool" id="home">
+      <div class="show m-card tool" id="home">
         <div class="size">
           <label for="home-m2">
             {t({ bg: "Жилище от", en: "A home of" }, $lang)}
@@ -505,7 +497,7 @@
         {/if}
 
         <p class="cta">
-          <a href="{href('/')}?city={code}#q-home-h">
+          <a class="btn go" href="{href('/')}?city={code}#q-home-h">
             {t({ bg: "Сметни със своята заплата →", en: "Work it out with your own pay →" }, $lang)}
           </a>
         </p>
@@ -548,7 +540,7 @@
               {/if}
             </p>
             <LimitsNote ahead={l.ahead} />
-            <p class="ss">
+            <p class="src">
               {@render src(
                 ecbPage(l.rate.sourceUrl),
                 t(COPY.howSrc, $lang, {
@@ -643,7 +635,7 @@
             )}
           </p>
         {/if}
-        <p class="ss">
+        <p class="src">
           {@render src(
             page.price.sourceUrl,
             t({ bg: "Цени от обяви · {s} · {d}", en: "Asking prices · {s} · {d}" }, $lang, {
@@ -807,7 +799,7 @@
         {/if}
       </div>
       <div class="more">
-        <p class="ss">
+        <p class="src">
           {@render src(
             page.price.sourceUrl,
             t(COPY.howSrc, $lang, { s: imot, p: `${series.from ?? ""}–${series.to ?? ""}` })
@@ -902,8 +894,8 @@
                   {#each compared as row (row.key)}
                     <tr>
                       <th scope="row">{t(CMP[row.key].label, $lang, { m: size(m2) })}</th>
-                      <td class="num mono">{CMP[row.key].show(row.a)}</td>
-                      <td class="num mono">{CMP[row.key].show(row.b)}</td>
+                      <td class="num">{CMP[row.key].show(row.a)}</td>
+                      <td class="num">{CMP[row.key].show(row.b)}</td>
                     </tr>
                   {/each}
                 </tbody>
@@ -919,12 +911,12 @@
             {#each s.nearest as row (row.code)}
               <li>
                 <a class="tap" href={href(row.href)}>
-                  {nameOf(row)} <span class="mono">{eur(row.eurPerM2)}</span>
+                  {nameOf(row)} <span>{eur(row.eurPerM2)}</span>
                 </a>
               </li>
             {/each}
           </ul>
-          <p class="to">
+          <p class="onward">
             <a href="{href('/market/')}#m2">
               {t(
                 { bg: "Всички {n} града в една таблица →", en: "All {n} cities in one table →" },
@@ -935,7 +927,7 @@
           </p>
           {#if page.people}
             {@const f = page.people}
-            <p class="ss">
+            <p class="src">
               {@render src(
                 f.sourceUrl,
                 t(COPY.howSrc, $lang, {
@@ -944,7 +936,7 @@
                 })
               )}
               {#if f.apiUrl}
-                {@render src(f.apiUrl, `${t(COPY.mktSrcQuery, $lang)} ↗`)}
+                · {@render src(f.apiUrl, t(COPY.mktSrcQuery, $lang))}
               {/if}
             </p>
           {/if}
@@ -1019,12 +1011,12 @@
               <tbody>
                 {#each [...p.points].reverse() as row (row.year)}
                   <tr>
-                    <th scope="row" class="mono">{row.year}</th>
-                    <td class="num mono yr">{fmt(row.value)}</td>
+                    <th scope="row">{row.year}</th>
+                    <td class="num yr">{fmt(row.value)}</td>
                     <td class="barcell" aria-hidden="true">
                       <span style="width:{(100 - tickAt(row.value, payScale)).toFixed(1)}%"></span>
                     </td>
-                    <td class="num mono">{eur(row.net)}</td>
+                    <td class="num">{eur(row.net)}</td>
                   </tr>
                 {/each}
               </tbody>
@@ -1032,7 +1024,7 @@
           </div>
         </div>
         <div class="more">
-          <p class="ss">
+          <p class="src">
             {@render src(
               $lang === "en" ? p.wageUrl : p.wageUrlBg,
               t(COPY.howSrc, $lang, {
@@ -1091,7 +1083,7 @@
             })
           )}
         </p>
-        <p class="ss">
+        <p class="src">
           {@render src(sales.dealsUrl, `${t(COPY.srcNsi, $lang)} · ${at(sales.dealsPeriod)}`)}
         </p>
       </section>
@@ -1110,41 +1102,24 @@
 
 <style>
   main.city {
-    padding-block: 20px 10px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
-  }
-  .crumbs {
-    font-size: var(--fs-meta);
-    color: var(--muted);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .crumbs a {
-    color: var(--ink-2);
-  }
-  h1 {
-    margin: 8px 0 0;
   }
   h2 {
     font-family: var(--serif);
     font-size: var(--fs-h2);
     line-height: 1.2;
+    letter-spacing: -0.012em;
     margin: 0;
     color: var(--ink);
   }
   section {
-    margin-top: 34px;
-    padding-top: 22px;
-    border-top: 1px solid var(--line);
+    margin-top: 40px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
   }
   section.now {
     margin-top: 20px;
-    padding-top: 0;
-    border-top: 0;
   }
-  p {
+  p:where(:not(.src)) {
     margin: 10px 0 0;
     max-width: var(--measure);
     font-size: var(--fs-lead);
@@ -1164,26 +1139,6 @@
     color: var(--ink);
   }
 
-  /* The answer: the figure at the page's largest size, what it is under it. */
-  .big {
-    margin: 0;
-    color: var(--ink);
-  }
-  .big .mono {
-    display: block;
-    font-family: var(--sans);
-    font-size: var(--fs-hero);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.05;
-    font-variant-numeric: tabular-nums;
-  }
-  .big .of {
-    display: block;
-    margin-top: 6px;
-    font-size: var(--fs-strong);
-    line-height: 1.35;
-  }
   .move {
     font-weight: 600;
   }
@@ -1196,17 +1151,13 @@
   /* The tool, on its own sheet: one home, and the four sums of it. */
   .tool {
     margin-top: 22px;
-    padding: 18px 16px 14px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
   }
   .size label {
     display: block;
     font-family: var(--serif);
-    font-size: var(--fs-h2);
+    font-size: var(--fs-h3);
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1.25;
     color: var(--ink);
   }
   .size output {
@@ -1307,13 +1258,6 @@
     color: var(--ink);
     font-variant-numeric: tabular-nums;
   }
-  /* A space in the mono face is a whole digit wide, which reads «96  740» as
-     two numbers, and two of them side by side in a table as four. */
-  .sum .next b,
-  .fig-table td,
-  .near .mono {
-    word-spacing: -0.3em;
-  }
   .sum .says,
   .sum .next {
     flex: 0 0 100%;
@@ -1343,43 +1287,13 @@
     border-top: 1px solid var(--rule);
     font-size: var(--fs-body);
   }
-  .cta a {
-    display: inline-block;
-    padding: 10px 18px;
-    border-radius: var(--radius-pill);
-    background: var(--real);
-    color: var(--surface);
-    font-size: var(--fs-body);
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .ss {
-    font-size: var(--fs-fine);
-    line-height: 1.6;
-    color: var(--muted);
-  }
-  .ss a {
-    color: inherit;
-    text-decoration: none;
-    border-bottom: 1px dotted var(--muted);
-  }
-  .ss a:hover {
-    color: var(--real-ink);
-  }
   @media (pointer: coarse) {
-    .ss:has(> :global(a ~ a)) {
+    .src:has(> :global(a ~ a)) {
       line-height: 2.2;
     }
-    .to {
-      padding-top: 6px;
-    }
   }
-  p a {
-    color: var(--ink);
-  }
-  .to {
-    font-size: var(--fs-meta);
+  p:not(.src, .onward, .cta) a {
+    color: var(--real-ink);
   }
 
   .plot-bar {
@@ -1412,9 +1326,6 @@
     color: var(--muted);
   }
 
-  .fig-table th[scope="row"] {
-    font-weight: 400;
-  }
   /* The bar is the year's figure drawn beside it, so the table is the chart. */
   .years .yr {
     width: 1%;
@@ -1449,14 +1360,14 @@
   .near a {
     display: inline-block;
     padding: 4px 11px;
-    border: 1px solid var(--line-2);
+    border: 1px solid var(--control-line);
     border-radius: var(--radius-pill);
     color: var(--ink);
     font-size: var(--fs-small);
     line-height: 1.4;
     text-decoration: none;
   }
-  .near .mono {
+  .near span {
     color: var(--muted);
   }
   .pick {
@@ -1542,7 +1453,7 @@
   details.method {
     margin-top: 12px;
   }
-  .method p:not(.ss) {
+  .method p:not(.src) {
     font-size: var(--fs-meta);
   }
   @media (pointer: coarse) {
@@ -1555,13 +1466,9 @@
     }
   }
   @media screen and (min-width: 64em) {
-    .tool,
-    .facts {
-      margin-top: 0;
-    }
     .tool {
       align-self: start;
-      padding: 24px 28px 18px;
+      margin-top: 0;
     }
   }
 </style>

@@ -6,10 +6,10 @@
  * to anything else.
  */
 import "./lib/tokens.css";
+import "./lib/card.css";
 import "./lib/fig-table.css";
 import "./lib/chart.css";
 import "./lib/desk.css";
-import "./lib/disclosure.css";
 import "./lib/print.js";
 import City from "./City.svelte";
 import { loadAll } from "./lib/data.js";

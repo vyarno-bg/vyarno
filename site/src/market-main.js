@@ -12,7 +12,6 @@ import "./lib/fig-table.css";
 import "./lib/chart.css";
 import "./lib/desk.css";
 import "./lib/fold.css";
-import "./lib/disclosure.css";
 import "./lib/print.js";
 import Market from "./Market.svelte";
 import { loadAll } from "./lib/data.js";

@@ -1311,7 +1311,7 @@
     </table>
     <button
       type="button"
-      class="rest"
+      class="btn wide rest"
       aria-expanded={Boolean(whole[id])}
       onclick={() => (whole[id] = !whole[id])}
     >
@@ -2675,11 +2675,11 @@
           </span>
         </p>
         <div class="switches">
-          <div class="switch-row" role="group" aria-label={t(COPY.mktEuGroupSpan, $lang)}>
+          <div class="seg" role="group" aria-label={t(COPY.mktEuGroupSpan, $lang)}>
             {#each EU_HORIZONS as key (key)}
               <button
                 type="button"
-                class="tap"
+                class="segbtn"
                 aria-pressed={euSpan === key}
                 onclick={() => (euSpan = key)}
               >
@@ -2687,11 +2687,11 @@
               </button>
             {/each}
           </div>
-          <div class="switch-row" role="group" aria-label={t(COPY.mktEuGroupSide, $lang)}>
+          <div class="seg" role="group" aria-label={t(COPY.mktEuGroupSide, $lang)}>
             {#each [["nominal", COPY.mktKeyNominal], ["real", COPY.mktKeyReal]] as [key, label] (key)}
               <button
                 type="button"
-                class="tap"
+                class="segbtn"
                 aria-pressed={euSide === key}
                 onclick={() => (euSide = key)}
               >
@@ -3926,35 +3926,6 @@
     gap: 10px 18px;
     margin-top: 16px;
   }
-  .switch-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .switch-row button {
-    font: inherit;
-    font-size: var(--fs-small);
-    line-height: 1.4;
-    padding: 4px 11px;
-    border: 1px solid var(--control-line);
-    border-radius: 999px;
-    background: none;
-    color: var(--ink);
-    cursor: pointer;
-  }
-  .switch-row button[aria-pressed="true"] {
-    border-color: var(--real);
-    background: var(--real-soft);
-    color: var(--real-ink);
-    font-weight: 600;
-  }
-  @media (pointer: coarse) {
-    .switches,
-    .switch-row {
-      row-gap: 16px;
-    }
-  }
-
   .panel {
     margin-top: 18px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
