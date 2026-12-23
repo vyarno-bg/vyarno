@@ -44,6 +44,7 @@ import {
   entryLang,
   injectPrerender,
   preloadPayloads,
+  withoutComments,
 } from "./prerender.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -888,6 +889,15 @@ test("every prerendered page has a mount point, and one place that empties it", 
     );
   }
   assert.match(code(read("src", "lib", "swap.js")), /replaceChildren\(\)[\s\S]*mount\(/);
+});
+
+test("a page is written without its comments, and with every space that parts two words", () => {
+  assert.equal(
+    withoutComments(
+      "<head>\n  <!-- ours,\n  on two lines -->\n  <title>т</title>\n</head><p>от <!--[-->2,1<!--]--> на сто</p>"
+    ),
+    "<head>\n  <title>т</title>\n</head><p>от 2,1 на сто</p>"
+  );
 });
 
 test("injecting the shell refuses a page it cannot place it in", () => {

@@ -503,8 +503,17 @@ test("the second page has no input on it at all", { skip: needsBuild }, async ()
   }
 });
 
+test("no served page carries a comment", { skip: needsBuild }, async () => {
+  const pages = (await readdir(DIST, { recursive: true })).filter((f) => f.endsWith(".html"));
+  assert.ok(pages.length >= SERVED_PAGES.length, `only ${pages.length} pages were read`);
+  for (const page of pages) {
+    const at = (await readFile(join(DIST, page), "utf8")).split("<!--")[1];
+    assert.equal(at, undefined, `${page} serves <!--${at?.slice(0, 60)}`);
+  }
+});
+
 test("the served pages carry one language, not two", { skip: needsBuild }, async () => {
-  // The class, counted over the raw file, on all eight entries. A crawler that
+  // The class, counted over the raw file, on every entry. A crawler that
   // strips tags reads a `.l-bg` / `.l-en` pair as one run of text — «Колко
   // поскъпна животът ти? How much more does your life cost?» is the `<h1>` of
   // `/` and every heading under it doubles the same way. An agent that quotes a
@@ -681,10 +690,7 @@ test(
       await Promise.all(PAYLOADS.map(async ({ key, file }) => [key, await shipped(file)]))
     );
 
-    // Parsed, not grepped. Every one of these entries explains its own
-    // `dateModified` in a `<head>` comment, and `/support/` explains why it
-    // has none — a substring check reads the prose and passes on a page whose
-    // node says nothing (`verify_wiring.mjs` §`live` is the same trap).
+    // Parsed, not grepped: a date belongs to a node, and the home page has two.
     const dated = async (...page) => {
       const html = await readFile(join(DIST, ...page), "utf8");
       const found = [];

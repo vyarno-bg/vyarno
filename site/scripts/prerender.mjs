@@ -629,6 +629,19 @@ export async function renderPages(payloads) {
   return out;
 }
 
+/**
+ * A page without its comments: ours, written for whoever edits the entry, and
+ * the ones Svelte leaves for a hydration this site does not do.
+ *
+ * One alone on its line goes with the line. Any other leaves the space around
+ * it, which may be all that parts two words.
+ *
+ * @param {string} html
+ * @returns {string}
+ */
+export const withoutComments = (html) =>
+  html.replace(/^[ \t]*<!--[\s\S]*?-->\n/gm, "").replace(/<!--[\s\S]*?-->/g, "");
+
 /** The component every city page renders; `city-pages.mjs` is the rest. */
 export const CITY_SOURCE = "src/City.svelte";
 
@@ -664,7 +677,7 @@ export async function writeCityPages(payloads, dist) {
     );
     const file = join(dist, ...page);
     await mkdir(dirname(file), { recursive: true });
-    await writeFile(file, html, "utf8");
+    await writeFile(file, withoutComments(html), "utf8");
   }
   for (const lang of LANGS) {
     await rm(join(dist, ...CITY_TEMPLATES[lang].slice(0, -1)), { recursive: true });
@@ -685,15 +698,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const payloads = await readPayloads();
   const rendered = await renderPages(payloads);
   for (const { loads, pages, bodies } of rendered) {
-    for (const page of pages) {
-      const file = join(SITE, "dist", ...page);
+    for (const path of pages) {
+      const file = join(SITE, "dist", ...path);
       const html = await readFile(file, "utf8");
       const lang = entryLang(html);
       const body = bodies[lang];
       const one = dropOtherLanguages(body, lang);
-      await writeFile(file, injectPrerender(preloadPayloads(html, loads), one), "utf8");
+      const page = injectPrerender(preloadPayloads(html, loads), one);
+      await writeFile(file, withoutComments(page), "utf8");
       console.log(
-        `[prerender] wrote dist/${page.join("/")} — ${one.length} bytes, ` +
+        `[prerender] wrote dist/${path.join("/")} — ${one.length} bytes, ` +
           `${lang} only, from ${body.length} rendered`
       );
     }
