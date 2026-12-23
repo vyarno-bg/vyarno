@@ -441,7 +441,8 @@ year, five years and since the base year. Probed **2026-12-20**:
 
 - **26 of the 27 members.** Neither cube carries Greece, so `EL` is requested
   and comes back absent; `HOUSE_EU_NOT_PUBLISHED` names it with that reason and
-  is the only exemption the presence check allows. Every other member and both
+  is the only exemption the presence check allows. The day its index arrives the
+  block carries it and `not_published` stops naming it. Every other member and both
   aggregates carry every quarter from 2015-Q1 to 2026-Q2.
 - **The fixed aggregates, not `EU` and `EA`.** Those two codes follow the
   membership of the day, so a comparison drawn under them changes country set

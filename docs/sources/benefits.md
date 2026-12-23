@@ -186,6 +186,12 @@ not, so the two are entered together, in the January entry
 
 The ceiling on insurable income is `BG_PAYROLL_TABLE`'s and is not typed twice.
 
+**In June the articles in the tables above are read again.** The payroll arm
+opens the act each figure cites, and an act once printed never changes, so one
+that amends it says nothing here. `freshness-check.yml` asks from the day in
+`release_calendar.py#HAND_READ`. НОИ's editions list every amendment they carry
+at their head, which says whether there is anything to read.
+
 ## Left out, and why
 
 - **What the employer owes at the end of a contract**, for redundancy (КТ чл.

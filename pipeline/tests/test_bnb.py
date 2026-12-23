@@ -24,6 +24,7 @@ import openpyxl
 import pytest
 import respx
 
+from vyarno_pipeline.sources import bnb
 from vyarno_pipeline.sources.bnb import (
     LABEL_CARD,
     LABEL_EUR,
@@ -45,6 +46,7 @@ from vyarno_pipeline.sources.bnb import (
     fetch_loan_stock_bg,
     fetch_overdraft_card_stock_bg,
     is_firewall_page,
+    parse_housing_fixation_xlsx,
     parse_housing_stock_xlsx,
     parse_loan_stock_xlsx,
     parse_overdraft_card_stock_xlsx,
@@ -315,6 +317,7 @@ def test_fetch_raises_on_tls_or_network_failure():
 
 OVERDRAFT_FIXTURE = Path(__file__).parent / "fixtures" / "bnb_overdraft_card_oa_hh_bg.xlsx"
 OVERDRAFT_BYTES = OVERDRAFT_FIXTURE.read_bytes()
+FIXATION_FIXTURE = OVERDRAFT_FIXTURE.with_name("bnb_housing_new_business_fixation_bg.xlsx")
 
 
 def test_each_purpose_lands_on_its_own_block():
@@ -386,9 +389,32 @@ def test_the_revolving_walk_raises_when_a_label_moves(row_idx, label, expected_e
     """The nesting is asserted from the labels, never counted off."""
     wb = openpyxl.load_workbook(OVERDRAFT_FIXTURE)
     rows = list(wb[OVERDRAFT_SHEET].iter_rows(values_only=True))
-    rows[row_idx] = tuple(("RENAMED" if c == label else c) for c in rows[row_idx])
+    rows[row_idx] = tuple(("RENAMED" if str(c).startswith(label) else c) for c in rows[row_idx])
     with pytest.raises(ValueError, match=expected_error):
         _locate_overdraft_card_columns(rows)
+
+
+@pytest.mark.parametrize("mark", ["", "3", " 2,3"])
+@pytest.mark.parametrize(
+    ("fixture", "parse"),
+    [
+        (FIXTURE_PATH, parse_housing_stock_xlsx),
+        (OVERDRAFT_FIXTURE, parse_overdraft_card_stock_xlsx),
+        (FIXATION_FIXTURE, parse_housing_fixation_xlsx),
+    ],
+)
+def test_a_renumbered_footnote_moves_no_column(fixture, parse, mark, monkeypatch):
+    """One note added above a table renumbers every mark under it."""
+    as_served, read_sheet = parse(fixture.read_bytes()), bnb._sheet_rows
+
+    def renumbered(body: bytes, sheet: str) -> list[tuple]:
+        rows = read_sheet(body, sheet)
+        for i in (ROW_SECTION, ROW_PURPOSE, ROW_CURRENCY, ROW_MATURITY):
+            rows[i] = tuple(c.rstrip(" 0123456789") + mark if c else c for c in rows[i])
+        return rows
+
+    monkeypatch.setattr(bnb, "_sheet_rows", renumbered)
+    assert parse(fixture.read_bytes()) == as_served
 
 
 def test_the_revolving_walk_raises_when_the_sub_column_becomes_the_total():

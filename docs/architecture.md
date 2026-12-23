@@ -416,7 +416,9 @@ holds. The rest is weekly, because it moves in weeks:
 - a payroll table without the year about to begin (`payroll.py#calendar_gap`);
 - what only a person can read again, from the day each reading is due
   (`release_calendar.py#HAND_READ`): БНБ's lending limits, the acts behind
-  `/sdelka/`, the publishers' licences, the days off declared for next year;
+  `/sdelka/`, the articles behind the benefits, the child relief and the fees,
+  the publishers' licences and the two supervisors' addresses, the days off
+  declared for next year;
 - `security.txt` within 30 days of expiring (`npm run verify:dates`).
 
 Naming an assignee was the other candidate and it is not implementable here

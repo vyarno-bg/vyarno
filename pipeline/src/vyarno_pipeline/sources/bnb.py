@@ -66,6 +66,7 @@ bundle — never disable verification. The commands are in
 from __future__ import annotations
 
 import io
+import re
 import time
 import warnings
 from datetime import datetime
@@ -127,12 +128,11 @@ FIXATION_URL = (
     "https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/s_ir_loan_nbf_hh_bg.xlsx"
 )
 FIXATION_SHEET = "LOAN_NBF_HH"
-# The trailing digit is БНБ's own footnote marker, and the footnote is what the
-# first bucket's label needs: «Включват се кредитите с променлив лихвен
+# БНБ footnote the first bucket: «Включват се кредитите с променлив лихвен
 # процент». It is variable-rate loans plus one-year fixations, so no surface may
 # call it «fixed for a year» — and no surface may call the rest «fixed» without
 # saying for how long, which is the whole point of publishing four buckets.
-FIXATION_LABELS = ("до 1 година2", "над 1 до 5 години", "над 5 до 10 години", "над 10 години")
+FIXATION_LABELS = ("до 1 година", "над 1 до 5 години", "над 5 до 10 години", "над 10 години")
 FIXATION_BUCKETS = ("up_to_1y", "1y_to_5y", "5y_to_10y", "over_10y")
 
 # The third workbook, and the only published size of the two revolving products.
@@ -143,17 +143,15 @@ FIXATION_BUCKETS = ("up_to_1y", "1y_to_5y", "5y_to_10y", "over_10y")
 # block is nested INSIDE the overdraft one as «в т.ч.».
 #
 #   row 3  col 1  "Ефективен годишен процент" · col 7 "Обеми в млн. евро"
-#   row 4  col 1  "Овърдрафт2"                 · col 3 "в т.ч. кредитни карти2"
+#   row 4  col 1  "Овърдрафт"                  · col 3 "в т.ч. кредитни карти"
 #   row 5  col 1  "в евро"                     (currency, as the others)
 #   row 6  col 4  "в т.ч. извън безлихвен гратисен период"
-#
-# The trailing digits are БНБ's footnote markers and are part of the cell text.
 OVERDRAFT_URL = (
     "https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/s_ir_ovdr_cc_oa_hh_bg.xlsx"
 )
 OVERDRAFT_SHEET = "OVDR_CC_OA_HH"
-LABEL_OVERDRAFT = "Овърдрафт2"
-LABEL_CARD = "в т.ч. кредитни карти2"
+LABEL_OVERDRAFT = "Овърдрафт"
+LABEL_CARD = "в т.ч. кредитни карти"
 LABEL_OUTSIDE_GRACE = "в т.ч. извън безлихвен гратисен период"
 LABEL_RATES = "Ефективен годишен процент"
 
@@ -241,6 +239,15 @@ def fetch_housing_fixation_bg() -> list[dict[str, Any]]:
     return parse_housing_fixation_xlsx(body)
 
 
+def _headings(row: tuple) -> list[str]:
+    """A header row without the footnote marks БНБ print against a label.
+
+    The mark is a digit inside the cell's text, and it moves when they add a
+    note above it: no column has moved, so it must not stop an arm.
+    """
+    return [re.sub(r"[\s\d,]*$", "", c).strip() if isinstance(c, str) else "" for c in row]
+
+
 def _locate_purpose_eur_columns(rows: list[tuple], purpose: str = LABEL_HOUSING) -> tuple[int, int]:
     """Find (rate_col, volume_col) for one purpose in EUR, maturity total.
 
@@ -254,14 +261,11 @@ def _locate_purpose_eur_columns(rows: list[tuple], purpose: str = LABEL_HOUSING)
             f"expected at least {ROW_MATURITY + 1} header rows."
         )
 
-    def cells(row_idx: int) -> list[str]:
-        return [(c.strip() if isinstance(c, str) else "") for c in rows[row_idx]]
-
     section, purposes, currency, maturity = (
-        cells(ROW_SECTION),
-        cells(ROW_PURPOSE),
-        cells(ROW_CURRENCY),
-        cells(ROW_MATURITY),
+        _headings(rows[ROW_SECTION]),
+        _headings(rows[ROW_PURPOSE]),
+        _headings(rows[ROW_CURRENCY]),
+        _headings(rows[ROW_MATURITY]),
     )
 
     # Where does the volume half begin? Everything left of it is a rate.
@@ -415,14 +419,11 @@ def _locate_overdraft_card_columns(rows: list[tuple]) -> dict[str, tuple[int, in
             f"expected at least {ROW_MATURITY + 1} header rows."
         )
 
-    def cells(row_idx: int) -> list[str]:
-        return [(c.strip() if isinstance(c, str) else "") for c in rows[row_idx]]
-
     section, products, currency, grace = (
-        cells(ROW_SECTION),
-        cells(ROW_PURPOSE),
-        cells(ROW_CURRENCY),
-        cells(ROW_MATURITY),
+        _headings(rows[ROW_SECTION]),
+        _headings(rows[ROW_PURPOSE]),
+        _headings(rows[ROW_CURRENCY]),
+        _headings(rows[ROW_MATURITY]),
     )
 
     volume_start = next((i for i, c in enumerate(section) if c == LABEL_VOLUMES), None)
@@ -509,7 +510,7 @@ def parse_housing_fixation_xlsx(body: bytes) -> list[dict[str, Any]]:
     """
     rows = _sheet_rows(body, FIXATION_SHEET)
     rate_col, volume_col = _locate_purpose_eur_columns(rows, LABEL_HOUSING)
-    labels = [(c.strip() if isinstance(c, str) else "") for c in rows[ROW_MATURITY]]
+    labels = _headings(rows[ROW_MATURITY])
     # The buckets are the four columns right of each block's total, and their
     # labels are asserted rather than counted on: БНБ ordering the housing block
     # differently would otherwise put «над 10 години» money under «до 1 година»

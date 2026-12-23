@@ -68,21 +68,26 @@ def write_payload(payload: dict, target_dir: Path, filename: str) -> Path:
 
     `newline="\\n"` because text mode otherwise translates every "\\n" to
     `os.linesep`, which on Windows means the whole published tree is written
-    CRLF — the same eight files, byte-different, on a refresh run from a
+    CRLF — the same files, byte-different, on a refresh run from a
     different machine than the last one. `.gitattributes` normalises them back
     on commit, so the damage is not in the repository but in everything that
     reads the working tree before git does: the copy `site/scripts/copy-data.mjs`
     puts into `dist/`, and any byte comparison against what was published last
     time. One argument is cheaper than a rule about which machine may run a
     refresh.
+
+    Written beside the file and moved over it: a run stopped halfway through a
+    write otherwise leaves half a payload where the last good one was.
     """
     target_dir.mkdir(parents=True, exist_ok=True)
     out = target_dir / filename
-    out.write_text(
+    beside = target_dir / f"{filename}.tmp"
+    beside.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
         newline="\n",
     )
+    beside.replace(out)
     return out
 
 
@@ -478,8 +483,7 @@ def write_salary_distribution_payload(
             "Individual-employee GROSS monthly earnings, from the 4-yearly "
             "Eurostat Structure of Earnings Survey — the only official BG "
             "earnings-distribution source. The middle deciles and the tails are "
-            "modelled, not directly surveyed, and the shape is national: using "
-            "it for Sofia assumes Sofia's dispersion tracks the national one."
+            "modelled, not directly surveyed, and the shape is national."
         ),
     }
     return write_payload(payload, target_dir, filename)

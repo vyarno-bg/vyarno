@@ -676,7 +676,16 @@ NOT_WATCHED: dict[str, str] = {
 HAND_READ: tuple[tuple[date, str], ...] = (
     (date(2027, 3, 31), "БНБ's lending limits, each quarter: mortgage.py#BNB_LENDING_LIMITS"),
     (date(2027, 6, 20), "the acts behind /sdelka/, twice a year: deal-law.js#DEAL_LAW_READ"),
-    (date(2027, 7, 30), 'the licences, each year: docs/legal.md §"Standing commitments"'),
+    (
+        date(2027, 6, 22),
+        "the articles behind /obezshteteniya/, /za-decata/ and /honorar/, twice a year: "
+        "the tables of docs/sources/benefits.md and tax-rules.md",
+    ),
+    (
+        date(2027, 7, 30),
+        "the licences, and the addresses of kzp.bg and cpdp.bg, each year: "
+        'docs/legal.md §"Standing commitments"',
+    ),
     (date(2027, 12, 1), "next year's declared days off: benefits.py#ONE_OFF_DAYS_OFF"),
 )
 
