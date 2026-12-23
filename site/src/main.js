@@ -2,7 +2,6 @@
  * SPA bootstrap — mount the App component into #app.
  */
 import "./lib/tokens.css";
-import "./lib/disclosure.css";
 import "./lib/card.css";
 import "./lib/result-row.css";
 import "./lib/print.js";

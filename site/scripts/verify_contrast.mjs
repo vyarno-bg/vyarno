@@ -279,6 +279,20 @@ test("text painted ON the accent fill clears AA too, in both themes", () => {
   }
 });
 
+test("every part of a pay is drawn in a colour that shows on its card, both themes", () => {
+  // Each part is found on the bar by its edge or its fill, and its key square by
+  // the same paint. In a hairline's colour the tax reads as the bar having ended.
+  for (const part of ["net", "ins", "tax", "boss"]) {
+    const rule = CSS.match(
+      new RegExp(`\\.pay-bar \\.pay-${part},\\s*\\.pay-key \\.pay-${part}::before\\s*\\{([^}]*)\\}`)
+    );
+    assert.ok(rule, `.pay-${part} paints its bar and its key apart, or not at all`);
+    const painted = [...rule[1].matchAll(/var\(--([\w-]+)\)/g)].map((m) => m[1]);
+    const seen = painted.filter((name) => INKS.includes(name));
+    assert.ok(seen.length, `.pay-${part} is painted ${painted.join(", ")}, none of which shows`);
+  }
+});
+
 test("a map's figures are readable on every shade, and no two shades run together", () => {
   // The component paints `--ink` on the first three and `--paper` on the last
   // two, in both themes. The gaps are what a reader without colour is left with:

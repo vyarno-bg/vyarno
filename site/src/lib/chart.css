@@ -103,7 +103,7 @@
 }
 .slabels b {
   display: block;
-  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
   white-space: nowrap;
   color: var(--ink);
@@ -119,7 +119,7 @@
   }
 }
 .chart .key .now {
-  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: var(--ink);
 }
@@ -303,8 +303,8 @@
   max-width: 100%;
   margin: 0;
   padding: 3px 8px;
-  font-family: var(--mono);
-  font-size: var(--fs-micro);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-fine);
   line-height: 1.4;
   color: var(--ink);
   background: var(--paper);

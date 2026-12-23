@@ -264,7 +264,8 @@ test("nothing on paper only acts, and an unmade choice prints no prompt", { skip
   // them, and its two unanswered selects printed «избери дейност» and «избери»
   // under their labels, as though the prompt were the answer. A button whose
   // words are content opts back in, and a choice made prints as itself:
-  // the ranked list's group names, and `/salary/`'s published amounts.
+  // the ranked list's group names, and `/salary/`'s published amounts. So does
+  // the pressed half of a switch, or its question prints with no answer.
   // `/ceni/` as it opens, so its empty search box would print its hint.
   // `/credit/` priced, so its sums print and the boxes and buttons that made
   // them do not.
@@ -297,8 +298,20 @@ test("nothing on paper only acts, and an unmade choice prints no prompt", { skip
             const shown = (el) => el.checkVisibility();
             const text = (el) => el.textContent.replace(/\s+/g, " ").trim().slice(0, 40);
             return {
-              acts: [...document.querySelectorAll("button:not([data-prints])")]
+              acts: [
+                ...document.querySelectorAll(
+                  'button:not([data-prints], .segbtn[aria-pressed="true"])'
+                ),
+              ]
                 .filter(shown)
+                .map(text),
+              unanswered: [...document.querySelectorAll(".seg:has(.segbtn[aria-pressed])")]
+                .filter((seg) => seg.parentElement.checkVisibility())
+                .filter(
+                  (seg) =>
+                    seg.querySelector('[aria-pressed="true"]') &&
+                    ![...seg.querySelectorAll('[aria-pressed="true"]')].some(shown)
+                )
                 .map(text),
               content: [...document.querySelectorAll("button[data-prints]")].filter(shown).length,
               prompts: [...document.querySelectorAll("select, input, label")]
@@ -315,6 +328,7 @@ test("nothing on paper only acts, and an unmade choice prints no prompt", { skip
         await printing(page);
         const blank = await onPaper();
         assert.deepEqual(blank.acts, [], `${path}: buttons on paper: ${blank.acts.join(" | ")}`);
+        assert.deepEqual(blank.unanswered, [], `${path}: switches printed with no answer`);
         assert.deepEqual(
           blank.prompts,
           [],

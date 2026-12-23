@@ -97,8 +97,10 @@
    * device; the basket's strip is the headline again, for a thumb on a slider.
    * A button acts, and nothing acts on paper: «+ добави още един доход», the
    * basket's «+», the presets. One whose words are content says so with
-   * `data-prints`. A choice nobody made prints its prompt, «избери сектор»,
-   * which answers nothing, so its field goes, label and all.
+   * `data-prints`, and the pressed half of a switch is content on every page: it
+   * is the answer to the question printed over it. A choice nobody made prints
+   * its prompt, «избери сектор», which answers nothing, so its field goes, label
+   * and all; the way from an example to the box goes with the box.
    * Nothing here is a figure of its own, a source caption, an `as_of` date or a
    * word of the explainer — those are the four things that may not be degraded
    * (docs/principles.md §"Publish the method"), and they all print.
@@ -106,9 +108,27 @@
   .share,
   .remember,
   .readout,
-  button:not([data-prints]),
+  .eg [data-jump],
+  button:not([data-prints], .segbtn[aria-pressed="true"]),
   :has(> select > option[value=""]:checked) {
     display: none !important;
+  }
+
+  /* Said in ink: a browser drops the dark ground its words were pale on. */
+  .seg,
+  .segbtn[aria-pressed="true"] {
+    background: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  .seg {
+    display: flex !important;
+  }
+  .segbtn[aria-pressed="true"] {
+    flex: none !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    color: var(--ink) !important;
   }
 
   /**
@@ -216,6 +236,7 @@
   td,
   .cap,
   .ss,
+  .src,
   .scroll,
   .r-row,
   .r-row *,

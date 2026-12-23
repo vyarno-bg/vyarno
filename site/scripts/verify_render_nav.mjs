@@ -721,21 +721,23 @@ for (const menu of MENUS) {
 
 test("nothing over a page's first line moves from one page to the next", { skip }, async () => {
   // A reader going along the menu keeps the pointer where it is, and the word
-  // under it has to be the same one. The title stands at one height under it,
-  // on every page that opens with its title.
+  // under it has to be the same one. The title stands at one height, on every
+  // page that opens with its title: from the window's top on a desk, whether or
+  // not the page has a row of its group over it, and on a phone, where a page
+  // without the row gives its room to the page, from the last thing over it.
   for (const lang of ["bg", "en"]) {
     for (const viewport of [WIDE.viewport, { width: 360, height: 740 }]) {
       const at = { menu: {}, title: {} };
       for (const tool of TOOLS.filter((t) => !t.href.includes("#"))) {
         await withApp(
           async (page) => {
-            const seen = await page.evaluate(() => {
+            const seen = await page.evaluate((desk) => {
               const top = (sel) => document.querySelector(sel).getBoundingClientRect();
               return {
                 menu: Math.round(top("header.site nav.routes").left),
-                title: Math.round(top("main h1").top - top(":has(+ main)").bottom),
+                title: Math.round(top("main h1").top - (desk ? 0 : top(":has(+ main)").bottom)),
               };
-            });
+            }, viewport === WIDE.viewport);
             (at.menu[seen.menu] ??= []).push(tool.href);
             // The calculator has the day's inflation over its title.
             if (tool.id !== "calc") (at.title[seen.title] ??= []).push(tool.href);
