@@ -19,10 +19,10 @@
  * `scripts/verify_view_feed.mjs`. Nothing the browser loads imports it.
  */
 import { COPY, t } from "../content.js";
-import { dateShort, periodLong } from "../format.js";
+import { dateShort } from "../format.js";
 import { IDENTITY } from "../legal.js";
 import { langHref } from "../stores.js";
-import { FEED, latestFirst } from "./calendar.js";
+import { FEED, forPeriod, latestFirst } from "./calendar.js";
 import { SHARE_ORIGIN } from "./share.js";
 
 const PROVIDER = IDENTITY.find((row) => row.id === "legal_name").value;
@@ -60,7 +60,7 @@ export function atomFeed(rows, lang) {
     .at(-1);
   const page = `${SHARE_ORIGIN}${langHref("/kalendar/", lang)}`;
   const entries = dated.map((row) => {
-    const period = row.periodIsDay ? dateShort(row.period, lang) : periodLong(row.period, lang);
+    const period = row.periodIsDay ? dateShort(row.period, lang) : forPeriod(row.period, lang);
     // A figure for another period than the entry's says which, or the title
     // would date it by the entry's (view/releases.js#euPrices).
     const own = row.figure?.period?.[lang];

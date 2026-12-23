@@ -115,7 +115,9 @@ function fastestGroup({ hicpCategories = null }) {
  * alone reads as paid already, and a day beside a year is two periods.
  */
 const startsOn = (from) =>
-  from ? { period: both((lang) => t(COPY.payrollFrom, lang, { from: dateLong(from, lang) })) } : {};
+  from
+    ? { from, period: both((lang) => t(COPY.payrollFrom, lang, { from: dateLong(from, lang) })) }
+    : {};
 
 /** The minimum wage, the first of the amounts `/salary/` offers to start from. */
 function minWage({ payroll = null, sectorSalary = null }) {
@@ -123,6 +125,7 @@ function minWage({ payroll = null, sectorSalary = null }) {
   if (!found) return null;
   const places = Number.isInteger(found.gross) ? 0 : 2;
   return {
+    of: COPY.calOfMinWage,
     value: both((lang) => euro(found.gross, lang, places)),
     what: COPY.howKMinWage,
     ...startsOn(payrollNotice(payroll, "").ahead?.from),
@@ -172,6 +175,7 @@ function sofiaWage(payloads) {
   );
   if (!(named.bg?.gross > 0)) return null;
   return {
+    of: both((lang) => named[lang].name),
     value: both((lang) => euro(named.bg.gross, lang)),
     what: both((lang) => t(COPY.calFigWageIn, lang, { region: named[lang].name })),
   };
@@ -181,7 +185,11 @@ function sofiaWage(payloads) {
 function nationalWage(payloads) {
   const total = averages(payloads, "bg").sectors.rows.find((row) => row.total);
   if (!(total?.gross > 0)) return null;
-  return { value: both((lang) => euro(total.gross, lang)), what: COPY.calFigWageAll };
+  return {
+    of: COPY.calOfCountry,
+    value: both((lang) => euro(total.gross, lang)),
+    what: COPY.calFigWageAll,
+  };
 }
 
 /** The dwellings sold in the quarter: the sentence `/market/#volume` opens on. */
@@ -195,14 +203,22 @@ function deals({ houseMarket = null }) {
 function owners({ houseMarketStructure = null }) {
   const { owner } = marketStructure(houseMarketStructure);
   if (!Number.isFinite(owner.value)) return null;
-  return { value: both((lang) => percentShare(owner.value, 1, lang)), what: COPY.calFigOwners };
+  return {
+    of: COPY.calOfOwners,
+    value: both((lang) => percentShare(owner.value, 1, lang)),
+    what: COPY.calFigOwners,
+  };
 }
 
 /** The consumer-loan rate from `/credit/`'s glance tiles. */
 function consumerRate({ mortgage = null, credit = null }) {
   const row = creditGlance(mortgage, credit).rows.find((r) => r.key === "consumer");
   if (!row) return null;
-  return { value: both((lang) => `${number(row.value, 2, lang)}%`), what: COPY.calFigConsumer };
+  return {
+    of: COPY.calOfConsumer,
+    value: both((lang) => `${number(row.value, 2, lang)}%`),
+    what: COPY.calFigConsumer,
+  };
 }
 
 /** Unemployment as `/how/`'s first screen tiles it. */
@@ -224,6 +240,7 @@ function euPrices({ euCompare = null }) {
   const { prices } = europeFirstScreen(euCompare);
   if (!prices) return null;
   return {
+    of: COPY.calOfEuPrices,
     value: both((lang) => euFigureText("price_level", prices.value, lang)),
     what: COPY.navFigEurope,
     period: both((lang) => euPeriodText(prices.period, lang)),
@@ -232,6 +249,15 @@ function euPrices({ euCompare = null }) {
 
 /** A tile's figure under the calendar's own words for what it counts. */
 const retold = (figure, what) => figure && { value: figure.value, what };
+
+/** A tile's figure with the part of its release it is about. */
+const partOf = (figure, of) => figure && { ...figure, of };
+
+/** The city `/market/`'s tile quotes, by the name the payload gives it. */
+const tileCity = ({ cityPrice = null }) => {
+  const city = cityPrice?.cities?.find(({ code }) => code === SOFIA_CITY_CODE);
+  return city && both((lang) => city[`${lang}_name`]);
+};
 
 /**
  * Each payload's page and the figure that page leads with.
@@ -251,10 +277,10 @@ export const LEADS = Object.freeze({
   regionSalary: { href: "/salary/", figure: sofiaWage },
   sectorSalary: { href: "/salary/", figure: nationalWage },
   salaryDist: { href: "/", figure: null },
-  cityPrice: { href: "/market/#m2", figure: (_, tiles) => tiles.cities },
+  cityPrice: { href: "/market/#m2", figure: (all, tiles) => partOf(tiles.cities, tileCity(all)) },
   houseMarket: { href: "/market/", figure: deals },
   houseMarketStructure: { href: "/market/#tenure", figure: owners },
-  nsiHousing: { href: "/market/", figure: (_, tiles) => tiles.market },
+  nsiHousing: { href: "/market/", figure: (_, tiles) => partOf(tiles.market, COPY.calOfHomes) },
   mortgage: { href: "/credit/", figure: (_, tiles) => tiles.credit },
   credit: { href: "/credit/", figure: consumerRate },
   unemployment: { href: "/how/", figure: jobless },
