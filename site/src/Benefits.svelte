@@ -60,10 +60,12 @@
     euro,
     httpUrl,
     integer,
+    moneyExact,
     number,
     parseAmount,
     periodLong,
     provisionText,
+    rateText,
     unreadable,
     yearText,
   } from "./lib/format.js";
@@ -161,7 +163,7 @@
   const cents = (x, l = $lang) => euro(x, l, 2);
   const whole = (x, l = $lang) => euro(x, l);
   /** An amount the act prints: cents only where it has them. */
-  const sum = (x, l = $lang) => euro(x, l, Number.isInteger(x) ? 0 : 2);
+  const sum = (x, l = $lang) => moneyExact(x, l);
   const say = (copy, args = {}) => t(copy, $lang, args);
 
   const CASE_COPY = {
@@ -199,6 +201,8 @@
         n: law[kind].average_months,
       })
   );
+  /** Whether what was earned before this month's pay moves the sum shown. */
+  const byAverage = $derived((sick ?? mother ?? out)?.byAverage);
 </script>
 
 <svelte:head>
@@ -229,7 +233,10 @@
 
 <!-- What the sum was worked on, last under every one of them. -->
 {#snippet whence()}
-  <p class="note">{assumed}</p>
+  <p class="note">
+    {assumed}
+    {#if byAverage}{say(COPY.benAssumeRisen)}{/if}
+  </p>
   {@render late()}
 {/snippet}
 
@@ -418,14 +425,11 @@
             </label>
           </fieldset>
           <!-- Each is asked only while its answer still changes the sum. -->
-          {#if ended === "not-mine"}
+          {#if law && ended === "not-mine"}
             <label class="pick tap alone">
               <input type="checkbox" bind:checked={repeat} />
               <span>
-                {@render both(
-                  "През последните 3 години вече взимах обезщетение за безработица",
-                  "I already got unemployment benefit in the last 3 years"
-                )}
+                {@render copy(COPY.benRepeat, { n: law.unemployment.repeat_within_years })}
               </span>
             </label>
             {#if !repeat}
@@ -468,7 +472,8 @@
             {say(COPY.benLow, { gross: sum(paid.minWage), net: cents(paid.minWageNet) })}
           </p>
         {:else if sick}
-          {@const alone = sick.employerDays === 1 ? COPY.benSickAloneOne : COPY.benSickAlone}
+          {@const oneDay = sick.employerDays === 1}
+          {@const alone = oneDay ? COPY.benSickAloneOne : COPY.benSickAlone}
           <div class="figures">
             {@render figure(
               cents(sick.total),
@@ -495,7 +500,11 @@
               <li>
                 <i class="swatch boss" aria-hidden="true"></i>
                 <b>{cents(sick.employerPay)}</b>
-                <span>{say(COPY.benSickEmployer, { n: sick.employerDays })}</span>
+                <span>
+                  {say(oneDay ? COPY.benSickEmployerOne : COPY.benSickEmployer, {
+                    n: sick.employerDays,
+                  })}
+                </span>
               </li>
               <li>
                 <i class="swatch noi" aria-hidden="true"></i>
@@ -511,14 +520,20 @@
           <div class="why">
             <p class="said">
               {#if sick.noiDays}
+                {#if sick.firstDaysLess}
+                  {say(oneDay ? COPY.benSickFirstOne : COPY.benSickFirst, {
+                    n: sick.employerDays,
+                  })}
+                {/if}
                 {say(COPY.benSickMonth, {
-                  e: sick.employerDays,
                   day: cents(sick.daily),
                   month: whole(sick.benefit),
                 })}
                 {against(sick)}
               {:else}
-                {say(COPY.benSickNoiNone, { n: law.sick.employer_days })}
+                {say(law.sick.employer_days === 1 ? COPY.benSickNoiNoneOne : COPY.benSickNoiNone, {
+                  n: law.sick.employer_days,
+                })}
               {/if}
             </p>
             <p class="need">
@@ -570,7 +585,7 @@
               })}
             </p>
             <p class="said">
-              {say(COPY.benMatReturn, { pct: integer(mother.returnPct, $lang) })}
+              {say(COPY.benMatReturn, { pct: rateText(mother.returnRate, $lang) })}
             </p>
             <p class="said">{say(COPY.benMatFather, { n: mother.fatherDays })}</p>
             <p class="need">{say(COPY.benNeed, { n: law.maternity.insured_months })}</p>
@@ -687,22 +702,22 @@
 
 {#snippet methodSick()}
   {@render both(
-    `За първите ${law.sick.employer_days} работни дни плаща работодателят: ${integer(100 * law.sick.employer_rate, "bg")}% от брутната заплата за един работен ден в този месец. От тези пари се удържат осигуровки (${number(law.employeePct, 2, "bg")}%, до тавана за месеца), но не и данък. След това НОИ събира брутните ти заплати за последните ${law.sick.average_months} месеца, всяка до тавана за осигуровки (${euro(law.ceiling, "bg")} бруто през ${periodLong(law.ceilingMonth, "bg")}), и дели сбора на работните дни в тези месеци. Така излиза заплатата ти за един ден. НОИ плаща ${integer(100 * law.sick.rate, "bg")}% от нея, но не повече, отколкото ти остава от нея на ръка. На ръка остават около ${integer(law.netSharePct, "bg")}% от брутото, затова повечето хора получават точно колкото взимат на ръка и сега. От парите на НОИ не се удържа нищо.`,
-    `The employer pays the first ${law.sick.employer_days} working days: ${integer(100 * law.sick.employer_rate, "en")}% of the gross pay for one working day of that month. Contributions come off it (${number(law.employeePct, 2, "en")}%, up to the month's ceiling) and no tax is due. Then NOI takes the last ${law.sick.average_months} months, each up to the insurance ceiling (${euro(law.ceiling, "en")} gross in ${periodLong(law.ceilingMonth, "en")}), and divides the total by the working days in them. It pays ${integer(100 * law.sick.rate, "en")}% of the pay for one such day, but never more than the take-home part of it. About ${integer(law.netSharePct, "en")}% of gross is taken home, so most people get exactly their take-home pay. Nothing is deducted from what NOI pays.`
+    `За ${law.sick.employer_days === 1 ? "първия работен ден" : `първите ${law.sick.employer_days} работни дни`} плаща работодателят: ${rateText(law.sick.employer_rate, "bg")}% от брутната заплата за един работен ден в този месец. От тези пари се удържат осигуровки (${number(law.employeePct, 2, "bg")}%, до тавана за месеца), но не и данък. След това НОИ събира брутните ти заплати за последните ${law.sick.average_months} месеца, всяка до тавана за осигуровки (${euro(law.ceiling, "bg")} бруто през ${periodLong(law.ceilingMonth, "bg")}), и дели сбора на работните дни в тези месеци. Така излиза заплатата ти за един ден. НОИ плаща ${rateText(law.sick.rate, "bg")}% от нея, но не повече, отколкото ти остава от нея на ръка. На ръка остават около ${integer(law.netSharePct, "bg")}% от брутото${law.sickKeepsNet ? ", затова повечето хора получават точно колкото взимат на ръка и сега" : ""}. От парите на НОИ не се удържа нищо.`,
+    `The employer pays the first ${law.sick.employer_days === 1 ? "working day" : `${law.sick.employer_days} working days`}: ${rateText(law.sick.employer_rate, "en")}% of the gross pay for one working day of that month. Contributions come off it (${number(law.employeePct, 2, "en")}%, up to the month's ceiling) and no tax is due. Then NOI takes the last ${law.sick.average_months} months, each up to the insurance ceiling (${euro(law.ceiling, "en")} gross in ${periodLong(law.ceilingMonth, "en")}), and divides the total by the working days in them. It pays ${rateText(law.sick.rate, "en")}% of the pay for one such day, but never more than the take-home part of it. About ${integer(law.netSharePct, "en")}% of gross is taken home${law.sickKeepsNet ? ", so most people get exactly their take-home pay" : ""}. Nothing is deducted from what NOI pays.`
   )}
 {/snippet}
 
 {#snippet methodMaternity()}
   {@render both(
-    `Сметката е същата, но със заплатите за последните ${law.maternity.average_months} месеца, и НОИ плаща ${integer(100 * law.maternity.rate, "bg")}%: не повече от заплатата на ръка и не по-малко от минималната заплата. Плащат се ${law.maternity.days} календарни дни, ${law.maternity.days_before_birth} от тях преди раждането. После, докато детето навърши две години, се плащат по ${sum(law.maternity.child_care_month_eur, "bg")} на месец за ${yearText(law.effective_year)} г. Майката може да се върне на работа и по-рано, щом ѝ изтекат болничните за раждането. За да плаща НОИ и на бащата, той трябва да има ${law.maternity.father_insured_months} месеца работа с осигуровки.`,
-    `The same calculation, but over ${law.maternity.average_months} months and at ${integer(100 * law.maternity.rate, "en")}%: never more than the take-home pay and never less than the minimum wage. The ${law.maternity.days} days are calendar days, ${law.maternity.days_before_birth} of them before the birth. After them ${sum(law.maternity.child_care_month_eur, "en")} a month is paid for ${yearText(law.effective_year)}, until the child's second birthday. A mother can go back to work early once her sick notes for the birth have run out. The father needs ${law.maternity.father_insured_months} months of contributions.`
+    `Сметката е същата, но със заплатите за последните ${law.maternity.average_months} месеца, и НОИ плаща ${rateText(law.maternity.rate, "bg")}%: не повече от заплатата на ръка и не по-малко от минималната заплата. Плащат се ${law.maternity.days} календарни дни, ${law.maternity.days_before_birth} от тях преди раждането. После, докато детето навърши две години, се плащат по ${sum(law.maternity.child_care_month_eur, "bg")} на месец за ${yearText(law.effective_year)} г. Майката може да се върне на работа и по-рано, щом ѝ изтекат болничните за раждането. За да плаща НОИ и на бащата, той трябва да има ${law.maternity.father_insured_months} месеца работа с осигуровки.`,
+    `The same calculation, but over ${law.maternity.average_months} months and at ${rateText(law.maternity.rate, "en")}%: never more than the take-home pay and never less than the minimum wage. The ${law.maternity.days} days are calendar days, ${law.maternity.days_before_birth} of them before the birth. After them ${sum(law.maternity.child_care_month_eur, "en")} a month is paid for ${yearText(law.effective_year)}, until the child's second birthday. A mother can go back to work early once her sick notes for the birth have run out. The father needs ${law.maternity.father_insured_months} months of contributions.`
   )}
 {/snippet}
 
 {#snippet methodOut()}
   {@render both(
-    `${integer(100 * law.unemployment.rate, "bg")}% от средната брутна заплата за един работен ден през последните ${law.unemployment.average_months} месеца, но между ${sum(law.unemployment.day_min_eur, "bg")} и ${sum(law.unemployment.day_max_eur, "bg")} на ден за ${yearText(law.effective_year)} г. Плаща се за работните дни, затова сумата се мени от месец на месец. Тук показваме средната. Ако напуснеш по свое желание, договорът свърши по взаимно съгласие или те уволнят по твоя вина, или ако през последните ${law.unemployment.repeat_within_years} години вече ти е плащано такова обезщетение, взимаш най-ниската сума, и то само ${law.unemployment.reduced_months} месеца. Ако напуснеш без предизвестие заради забавена заплата (Кодекс на труда, чл. 327, ал. 1, т. 2), това не важи за теб. Във всички останали случаи срокът зависи от годините с осигуровки (осигурителния стаж) от 2002 г. насам:`,
-    `${integer(100 * law.unemployment.rate, "en")}% of the average gross pay for a working day over the last ${law.unemployment.average_months} months, but between ${sum(law.unemployment.day_min_eur, "en")} and ${sum(law.unemployment.day_max_eur, "en")} a day for ${yearText(law.effective_year)}. It is paid by the working day, so the sum changes from month to month. The one shown here is the average. If the contract ends at your request, with your consent or through your fault, or you were paid this benefit in the last ${law.unemployment.repeat_within_years} years, you get the lowest amount for ${law.unemployment.reduced_months} months. Leaving without notice over late pay (Labour Code art. 327, para. 1, item 2) is not one of these cases. In every other case the length depends on the years insured since 2002:`
+    `${rateText(law.unemployment.rate, "bg")}% от средната брутна заплата за един работен ден през последните ${law.unemployment.average_months} месеца, но между ${sum(law.unemployment.day_min_eur, "bg")} и ${sum(law.unemployment.day_max_eur, "bg")} на ден за ${yearText(law.effective_year)} г. Плаща се за работните дни, затова сумата се мени от месец на месец. Тук показваме средната. Ако напуснеш по свое желание, договорът свърши по взаимно съгласие или те уволнят по твоя вина, или ако през последните ${law.unemployment.repeat_within_years} години вече ти е плащано такова обезщетение, взимаш най-ниската сума, и то само ${law.unemployment.reduced_months} месеца. Ако напуснеш без предизвестие заради забавена заплата (Кодекс на труда, чл. 327, ал. 1, т. 2), това не важи за теб. Във всички останали случаи срокът зависи от годините с осигуровки (осигурителния стаж) от 2002 г. насам:`,
+    `${rateText(law.unemployment.rate, "en")}% of the average gross pay for a working day over the last ${law.unemployment.average_months} months, but between ${sum(law.unemployment.day_min_eur, "en")} and ${sum(law.unemployment.day_max_eur, "en")} a day for ${yearText(law.effective_year)}. It is paid by the working day, so the sum changes from month to month. The one shown here is the average. If the contract ends at your request, with your consent or through your fault, or you were paid this benefit in the last ${law.unemployment.repeat_within_years} years, you get the lowest amount for ${law.unemployment.reduced_months} months. Leaving without notice over late pay (Labour Code art. 327, para. 1, item 2) is not one of these cases. In every other case the length depends on the years insured since 2002:`
   )}
 {/snippet}
 

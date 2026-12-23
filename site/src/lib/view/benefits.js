@@ -145,7 +145,11 @@ function basisOf({ law, month, gross }, kind) {
   return averagedPay(gross, months, steps, law.working_days_by_month);
 }
 
-/** A month of benefit beside the take-home pay it replaces. */
+/**
+ * A month of benefit beside the take-home pay it replaces. Every panel says
+ * beside it whether the sum goes `byAverage`: a flat amount, a floor and the
+ * employer's own days are the same whatever the pay of the months before was.
+ */
 function against(benefit, net) {
   const gap = benefit - net;
   const direction = Math.abs(gap) < SAME_PAY_EUR ? "same" : gap < 0 ? "less" : "more";
@@ -180,7 +184,15 @@ export function sickPanel({ daysOff, ...args }) {
     employeeRate: step.employee_rate,
     ceiling: step.max_insurable_income_eur,
   });
-  return { month, daily, ...parts, ...against(averageMonth(daily, basis), net) };
+  return {
+    month,
+    daily,
+    ...parts,
+    // Against a day at work, which pays the tax the employer's day does not.
+    firstDaysLess: law.sick.employer_rate < 1 - step.income_tax_rate,
+    byAverage: parts.noiDays > 0,
+    ...against(averageMonth(daily, basis), net),
+  };
 }
 
 /**
@@ -199,12 +211,13 @@ export function maternityPanel(args) {
     month,
     minWage,
     floored: first.floored,
+    byAverage: !first.floored,
     days: rule.days,
     daysBefore: rule.days_before_birth,
     daysAfter: rule.days - rule.days_before_birth,
     fatherDays: rule.father_days,
     childCare: rule.child_care_month_eur,
-    returnPct: 100 * rule.return_rate,
+    returnRate: rule.return_rate,
     amountsYear: law.effective_year,
     ...against(first.month, net),
   };
@@ -240,6 +253,7 @@ export function unemploymentPanel({ ownWill, repeat, band, ...args }) {
     reduced,
     daily,
     limit,
+    byAverage: !reduced && limit !== "min",
     amountsYear: law.effective_year,
     monthsMin: reduced ? rule.reduced_months : (lengths[band] ?? lengths[0]),
     monthsMax: reduced ? rule.reduced_months : (lengths[band] ?? lengths.at(-1)),
@@ -267,6 +281,7 @@ export function serviceBands(args) {
  * `netSharePct` is what is left of a pay under the ceiling, which is why sick
  * leave and maternity come to the usual take-home pay. `ceilingMonth` is the
  * law's own last month once its year is over: no act has set a later one.
+ * `sickKeepsNet` is whether НОИ's percentage reaches that share.
  */
 export function benefitsRules(args) {
   const { day, ahead } = caseDay(args);
@@ -275,6 +290,7 @@ export function benefitsRules(args) {
   const month = day.slice(0, 7);
   const ceilingMonth = (law.effective_to < day ? law.effective_to : day).slice(0, 7);
   const step = payStep(law, ceilingMonth);
+  const netSharePct = 100 * (1 - step.employee_rate) * (1 - step.income_tax_rate);
   return {
     ...law,
     month,
@@ -282,6 +298,7 @@ export function benefitsRules(args) {
     ceilingMonth,
     ceiling: step.max_insurable_income_eur,
     employeePct: 100 * step.employee_rate,
-    netSharePct: 100 * (1 - step.employee_rate) * (1 - step.income_tax_rate),
+    netSharePct,
+    sickKeepsNet: 100 * law.sick.rate >= netSharePct,
   };
 }

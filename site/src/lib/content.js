@@ -4170,6 +4170,10 @@ export const COPY = {
     bg: "на ръка от работодателя за първите {n} дни",
     en: "take-home from the employer for the first {n} days",
   },
+  benSickEmployerOne: {
+    bg: "от работодателя за първия ден",
+    en: "from the employer for the first day",
+  },
   benSickEmployer: {
     bg: "от работодателя за първите {n} дни",
     en: "from the employer for the first {n} days",
@@ -4182,6 +4186,10 @@ export const COPY = {
     bg: "от държавата (НОИ) за следващите {n} дни",
     en: "from the state social insurance office (NOI) for the next {n} days",
   },
+  benSickNoiNoneOne: {
+    bg: "След първия работен ден плаща държавата (НОИ).",
+    en: "After the first working day the state social insurance office (NOI) pays.",
+  },
   benSickNoiNone: {
     bg: "След първите {n} работни дни плаща държавата (НОИ).",
     en: "After the first {n} working days the state social insurance office (NOI) pays.",
@@ -4190,9 +4198,17 @@ export const COPY = {
     bg: "Работни дни: {e} плаща работодателят, {n} плаща НОИ.",
     en: "Working days: the employer pays {e}, the state (NOI) pays {n}.",
   },
+  benSickFirstOne: {
+    bg: "За първия ден взимаш по-малко, отколкото ако беше на работа.",
+    en: "For the first day you get less than you would at work.",
+  },
+  benSickFirst: {
+    bg: "За първите {n} дни взимаш по-малко, отколкото ако беше на работа.",
+    en: "For the first {n} days you get less than you would at work.",
+  },
   benSickMonth: {
-    bg: "За първите {e} дни взимаш по-малко, отколкото ако беше на работа. После НОИ плаща по {day} на работен ден, около {month} за цял месец.",
-    en: "For the first {e} days you get less than you would at work. After that NOI pays {day} a working day, about {month} for a whole month.",
+    bg: "После НОИ плаща по {day} на работен ден, около {month} за цял месец.",
+    en: "After that NOI pays {day} a working day, about {month} for a whole month.",
   },
   benSame: { bg: "Толкова взимаш на ръка и сега.", en: "That is the same as you take home now." },
   benLess: {
@@ -4265,6 +4281,10 @@ export const COPY = {
     bg: "В този случай взимаш най-ниското обезщетение за {year} г., {day} на работен ден, каквато и да е била заплатата ти.",
     en: "In this case the lowest benefit for {year} is paid, {day} a working day, whatever the pay was.",
   },
+  benRepeat: {
+    bg: "През последните {n} години вече взимах обезщетение за безработица",
+    en: "I already got unemployment benefit in the last {n} years",
+  },
   benNeed: {
     bg: "Трябва да имаш поне {n} месеца работа с осигуровки (осигурителен стаж).",
     en: "You need at least {n} months of social insurance contributions.",
@@ -4293,8 +4313,12 @@ export const COPY = {
     en: "Worked out for a contract that ends in {month}",
   },
   benAssume: {
-    bg: "{start}, за човек на пълен работен ден без смени, с една и съща заплата през последните {n} месеца. Ако заплатата ти е растяла, парите ще са по-малко.",
-    en: "{start}, for somebody working full time and not on shifts, on the same pay for the last {n} months. If your pay has gone up, you will get less.",
+    bg: "{start}, за човек на пълен работен ден без смени, с една и съща заплата през последните {n} месеца.",
+    en: "{start}, for somebody working full time and not on shifts, on the same pay for the last {n} months.",
+  },
+  benAssumeRisen: {
+    bg: "Ако заплатата ти е растяла, парите може да са по-малко.",
+    en: "If your pay has gone up, you may get less.",
   },
   benLow: {
     bg: "Смятаме само за пълен работен ден, а за него заплатата е поне {gross} бруто, {net} на ръка.",
