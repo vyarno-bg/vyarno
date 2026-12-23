@@ -319,15 +319,20 @@ test(
           `${path}: the 12-month route stayed`
         );
 
-        // From the weights' own December the two are one figure, and the bar keeps its name.
+        // From the weights' own December the two are one figure, and the bar
+        // keeps its name. The euro's is that of 2026's weights and of no others.
+        const own = Number(head.latest_index.time.slice(0, 4)) - 1 === EURO_BASE_YEAR;
         await page.locator("#inAnchor").selectOption(String(EURO_BASE_YEAR));
         await page.waitForTimeout(400);
-        assert.equal(flat(await bar.innerText()), COPY.averageBasket[lang]);
+        const name = own ? COPY.averageBasket : COPY.averageBasketToday;
+        assert.equal(flat(await bar.innerText()), name[lang]);
+        const said = own ? COPY.allItemsSinceSame : COPY.allItemsSinceApart;
         assert.equal(
           flat(await note.innerText()),
-          `${await line(COPY.allItemsSinceSame, EURO_BASE_YEAR)} ${COPY.anchorEuroHint[lang]}`
+          `${await line(said, EURO_BASE_YEAR)} ${COPY.anchorEuroHint[lang]}`
         );
-        await stripNames(COPY.readoutAverage, COPY.readoutLineAverage);
+        if (own) await stripNames(COPY.readoutAverage, COPY.readoutLineAverage);
+        else await stripNames(COPY.readoutAverageToday, COPY.readoutAverageToday);
 
         // With a row moved the strip holds two figures, and the second is still the bar's.
         await page.locator("#inAnchor").selectOption("2020");
