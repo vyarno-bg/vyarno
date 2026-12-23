@@ -247,6 +247,9 @@ test("the past is read off both ends it names", () => {
     );
   }
   const rent = hicp.categories.flatMap((c) => c.groups ?? []).find((g) => g.cp_code === "CP041");
+  // The address beside each is the query for that very series and unit.
+  assert.match(past.rentsUrl, /prc_hicp_minr\?.*coicop18=CP041&unit=I/);
+  assert.match(past.pricesUrl, /\/data\/prc_hpi_q\?/);
   assert.equal(past.rents.length, PAST_YEARS.length);
   assert.equal(past.rents[0].to, Object.keys(rent.index_by_year).sort().at(-1), "not the newest");
   assert.equal(past.prices[0].to, houseMarket.price_index.rate_ref_period, "not the newest");
