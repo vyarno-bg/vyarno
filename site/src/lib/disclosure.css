@@ -240,28 +240,51 @@ summary.disclose:hover .dc-teaser {
 
 /* ---------- A section under its own heading ---------- */
 
-/* The heading is the control, and the caret is the pill's, right before the
-   words: at the far end of a desk's row nobody joins the two. */
-.fold > summary:has(> .dc-caret) {
+/* What does not answer the question somebody opened the page with, closed and
+   still in the served page. The heading is the control, and the caret is the
+   pill's, right before the words: at the far end of a desk's row nobody joins
+   the two. The id goes on the `<details>`, so a link to it, or to a section in
+   it, opens it (`fragment.js`). */
+.fold {
+  margin-top: 40px;
+  scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
+}
+.fold + .fold {
+  margin-top: 18px;
+}
+.fold > summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 10px;
+  column-gap: 10px;
   min-height: 44px;
   list-style: none;
   cursor: pointer;
 }
-.fold > summary:has(> .dc-caret)::-webkit-details-marker {
+.fold > summary::-webkit-details-marker {
   display: none;
 }
 .fold > summary > .dc-caret {
   flex: none;
   font-size: var(--fs-h2);
 }
-.fold > summary > :is(h2, h3) {
+.fold > summary > h2 {
+  flex: 0 1 auto;
+  max-width: calc(100% - 1.75rem);
   margin: 0;
 }
-.fold > summary:has(> .dc-caret):hover :is(h2, h3) {
+.fold > summary:hover h2 {
   color: var(--real-ink);
+}
+/* The line that says what is inside. */
+.fold > summary > .in {
+  flex: 0 0 100%;
+  margin-top: 4px;
+  font-size: var(--fs-meta);
+  color: var(--muted);
+}
+.fold[open] > summary {
+  margin-bottom: 10px;
 }
 
 /* ---------- In a receipt row ---------- */

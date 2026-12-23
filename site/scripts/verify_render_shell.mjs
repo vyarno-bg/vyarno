@@ -232,58 +232,58 @@ test("the calculator keeps its place as the strip's bold face arrives", { skip }
   // descent, so the widths stay Plex's and every runner draws it.
   let release;
   const arrived = new Promise((done) => (release = done));
-    await withApp(
-      async (page, errors) => {
-        try {
-          const standIns = await page.evaluate(async () => {
+  await withApp(
+    async (page, errors) => {
+      try {
+        const standIns = await page.evaluate(async () => {
           const semibold = [...document.styleSheets]
-              .flatMap((sheet) => [...sheet.cssRules])
-              .filter((rule) => rule instanceof CSSFontFaceRule)
+            .flatMap((sheet) => [...sheet.cssRules])
+            .filter((rule) => rule instanceof CSSFontFaceRule)
             .filter((rule) => rule.style.fontFamily.includes("IBM Plex Sans"))
             .filter((rule) => rule.style.fontWeight === "600");
           for (const rule of semibold) {
-              const face = new FontFace("Courier stand-in", rule.style.getPropertyValue("src"), {
-                unicodeRange: rule.style.getPropertyValue("unicode-range"),
-                weight: "100 900",
-                ascentOverride: "83.25%",
-                descentOverride: "30.03%",
-                lineGapOverride: "0%",
-              });
-              document.fonts.add(await face.load());
-            }
-            document.documentElement.style.setProperty(
+            const face = new FontFace("Courier stand-in", rule.style.getPropertyValue("src"), {
+              unicodeRange: rule.style.getPropertyValue("unicode-range"),
+              weight: "100 900",
+              ascentOverride: "83.25%",
+              descentOverride: "30.03%",
+              lineGapOverride: "0%",
+            });
+            document.fonts.add(await face.load());
+          }
+          document.documentElement.style.setProperty(
             "--sans",
             '"IBM Plex Sans", "Courier stand-in", sans-serif'
-            );
+          );
           return semibold.length;
-          });
+        });
         assert.ok(standIns > 0, "no Plex Sans 600 face to build the stand-in from");
         const inBold = () =>
           page.evaluate(() => document.fonts.check('700 12px "IBM Plex Sans"', "1"));
         assert.equal(await inBold(), false, "the bold face arrived before the test let it");
         const card = () =>
           page.evaluate(async () => {
-              await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-              return document.querySelector(".m-pay").getBoundingClientRect().top + scrollY;
+            await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            return document.querySelector(".m-pay").getBoundingClientRect().top + scrollY;
           });
         const before = await card();
         release();
         await page.evaluate(() => document.fonts.load('700 12px "IBM Plex Sans"', "Д1 "));
         assert.equal(await inBold(), true, "the bold face never arrived");
         assert.equal(await card(), before, "the pay card moves as the strip's bold face arrives");
-          assert.deepEqual(errors, [], errors.join(" | "));
-        } finally {
+        assert.deepEqual(errors, [], errors.join(" | "));
+      } finally {
         release();
-        }
-      },
-      "/",
-      {},
-      (page) =>
+      }
+    },
+    "/",
+    {},
+    (page) =>
       page.route(/IBMPlexSans-Bold-/, async (route) => {
         await arrived;
-          await route.continue().catch(() => {});
-        })
-    );
+        await route.continue().catch(() => {});
+      })
+  );
 });
 
 test("the calculator renders with no console errors", { skip }, async () => {

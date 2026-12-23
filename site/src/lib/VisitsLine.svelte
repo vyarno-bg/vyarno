@@ -14,7 +14,7 @@
 </script>
 
 {#if page !== "visits" && footerLine($lastDay, "bg")}
-  <p class="wrap visits mono">
+  <p class="wrap visits">
     {#each ["bg", "en"] as l (l)}
       <a class="tap l-{l}" href={langHref("/posetiteli/", l)}>{footerLine($lastDay, l)}</a>
     {/each}

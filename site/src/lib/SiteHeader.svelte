@@ -510,18 +510,10 @@
   .brand small {
     display: block;
     margin-top: 3px;
-    font-family: var(--mono);
     font-weight: 400;
-    font-size: var(--fs-micro);
+    font-size: var(--fs-fine);
+    letter-spacing: 0;
     color: var(--muted);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-  /* Untracked, the longest of them is one line beside «Всичко» at 360px. */
-  @media (max-width: 399px) {
-    .brand small {
-      letter-spacing: 0;
-    }
   }
   /* Room for the longest page name, so the menu stands in one place from page
      to page. A width and not a least one: the name may still be in a wider
@@ -579,7 +571,7 @@
     height: 44px;
     font-size: min(var(--fs-micro), 13px);
     line-height: 14px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--ink-2);
     text-decoration: none;
   }
@@ -698,7 +690,7 @@
       padding-top: 7px;
       font-size: min(var(--fs-fine), 13px);
       line-height: 16px;
-      font-weight: 500;
+      font-weight: 400;
     }
     /* The current tab is marked three ways, so no one of them carries it alone:
        a filled shape behind the icon, a heavier word, and the accent. The shape
@@ -777,7 +769,7 @@
       padding: 0 14px;
       border-radius: var(--radius-pill);
       font-size: var(--fs-body);
-      font-weight: 500;
+      font-weight: 400;
     }
     .route:hover {
       color: var(--ink);
@@ -949,7 +941,7 @@
     border-radius: var(--radius-pill);
     color: var(--ink-2);
     font-size: min(var(--fs-meta), 16px);
-    font-weight: 500;
+    font-weight: 400;
     line-height: 1.15;
     text-decoration: none;
     white-space: nowrap;

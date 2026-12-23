@@ -452,192 +452,192 @@
       {/if}
     </section>
 
-      {#if paid}
-        <section class="m-card answer" aria-live="polite">
-          {#if example}
+    {#if paid}
+      <section class="m-card answer" aria-live="polite">
+        {#if example}
           <ExampleLine
             said={say(COPY.benExample, { pay: whole(paid.net) })}
             to="benPay"
             yours={say(COPY.benExampleGo)}
             served={prerender}
           />
-          {/if}
+        {/if}
 
-          {#if paid.low}
-            <p class="said">
-              {say(COPY.benLow, { gross: sum(paid.minWage), net: cents(paid.minWageNet) })}
-            </p>
-          {:else if sick}
-            {@const alone = sick.employerDays === 1 ? COPY.benSickAloneOne : COPY.benSickAlone}
-            <div class="figures">
-              {@render figure(
-                cents(sick.total),
-                sick.noiDays
-                  ? say(COPY.benSickTotal, { n: sick.employerDays + sick.noiDays })
-                  : say(alone, { n: sick.employerDays })
-              )}
-            </div>
-            <PayrollNote note={{ ahead: law.ahead }} />
-            <div
-              class="days"
-              role="img"
-              aria-label={say(COPY.benSickStrip, { e: sick.employerDays, n: sick.noiDays })}
-            >
-              {#each weeks as week, w (w)}
-                <span class="week">
-                  {#each week as who, d (d)}<i class={who}></i>{/each}
+        {#if paid.low}
+          <p class="said">
+            {say(COPY.benLow, { gross: sum(paid.minWage), net: cents(paid.minWageNet) })}
+          </p>
+        {:else if sick}
+          {@const alone = sick.employerDays === 1 ? COPY.benSickAloneOne : COPY.benSickAlone}
+          <div class="figures">
+            {@render figure(
+              cents(sick.total),
+              sick.noiDays
+                ? say(COPY.benSickTotal, { n: sick.employerDays + sick.noiDays })
+                : say(alone, { n: sick.employerDays })
+            )}
+          </div>
+          <PayrollNote note={{ ahead: law.ahead }} />
+          <div
+            class="days"
+            role="img"
+            aria-label={say(COPY.benSickStrip, { e: sick.employerDays, n: sick.noiDays })}
+          >
+            {#each weeks as week, w (w)}
+              <span class="week">
+                {#each week as who, d (d)}<i class={who}></i>{/each}
+              </span>
+            {/each}
+          </div>
+          <!-- The strip's key, and what each of the two sums it. -->
+          {#if sick.noiDays}
+            <ul class="parts">
+              <li>
+                <i class="swatch boss" aria-hidden="true"></i>
+                <b>{cents(sick.employerPay)}</b>
+                <span>{say(COPY.benSickEmployer, { n: sick.employerDays })}</span>
+              </li>
+              <li>
+                <i class="swatch noi" aria-hidden="true"></i>
+                <b>{cents(sick.noiPay)}</b>
+                <span>
+                  {say(sick.noiDays === 1 ? COPY.benSickNoiOne : COPY.benSickNoi, {
+                    n: sick.noiDays,
+                  })}
                 </span>
-              {/each}
-            </div>
-            <!-- The strip's key, and what each of the two sums it. -->
-            {#if sick.noiDays}
-              <ul class="parts">
-                <li>
-                  <i class="swatch boss" aria-hidden="true"></i>
-                  <b>{cents(sick.employerPay)}</b>
-                  <span>{say(COPY.benSickEmployer, { n: sick.employerDays })}</span>
-                </li>
-                <li>
-                  <i class="swatch noi" aria-hidden="true"></i>
-                  <b>{cents(sick.noiPay)}</b>
-                  <span>
-                    {say(sick.noiDays === 1 ? COPY.benSickNoiOne : COPY.benSickNoi, {
-                      n: sick.noiDays,
-                    })}
-                  </span>
-                </li>
-              </ul>
-            {/if}
-            <div class="why">
-              <p class="said">
-                {#if sick.noiDays}
-                  {say(COPY.benSickMonth, {
-                    e: sick.employerDays,
-                    day: cents(sick.daily),
-                    month: whole(sick.benefit),
-                  })}
-                  {against(sick)}
-                {:else}
-                  {say(COPY.benSickNoiNone, { n: law.sick.employer_days })}
-                {/if}
-              </p>
-              <p class="need">
-                {say(COPY.benNeed, { n: law.sick.insured_months })}
-                {say(COPY.benNeedYoung)}
-              </p>
-              {@render whence()}
-            </div>
-          {:else if mother}
-            <div class="figures">
-              {@render figure(
-                whole(mother.benefit),
-                say(COPY.benMatFirst, { days: mother.days }),
-                true,
-                "noi"
-              )}
-              {@render figure(sum(mother.childCare), say(COPY.benMatSecond), false, "flat")}
-            </div>
-            <PayrollNote note={{ ahead: law.ahead }} />
-            <div
-              class="span"
-              role="img"
-              aria-label={say(COPY.benMatStrip, {
-                before: mother.daysBefore,
-                after: mother.daysAfter,
-              })}
-            >
-              <i class="noi" style="flex-grow: {mother.daysBefore}"></i>
-              <i class="noi" style="flex-grow: {mother.daysAfter}"></i>
-              <i class="flat" style="flex-grow: {mother.daysAfter}"></i>
-            </div>
-            <ul class="scale" aria-hidden="true">
-              <li>{say(COPY.benMatBefore, { n: mother.daysBefore })}</li>
-              <li>{say(COPY.benMatAfter, { n: mother.daysAfter })}</li>
-              <li>{say(COPY.benMatTwo)}</li>
+              </li>
             </ul>
-            <div class="why">
-              <p class="said">
-                {against(mother)}
-                {#if mother.floored}
-                  {say(COPY.benMatFloor, { min: sum(mother.minWage) })}
-                {/if}
-              </p>
-              <p class="said">
-                {say(COPY.benMatEverybody, {
-                  days: mother.days,
-                  sum: sum(mother.childCare),
-                  year: yearText(mother.amountsYear),
-                })}
-              </p>
-              <p class="said">
-                {say(COPY.benMatReturn, { pct: integer(mother.returnPct, $lang) })}
-              </p>
-              <p class="said">{say(COPY.benMatFather, { n: mother.fatherDays })}</p>
-              <p class="need">{say(COPY.benNeed, { n: law.maternity.insured_months })}</p>
-              {@render whence()}
-            </div>
-          {:else if out}
-            {@const range = out.monthsMin !== out.monthsMax}
-            {@const months = range
-              ? say(COPY.benOutRange, { min: out.monthsMin, max: out.monthsMax })
-              : say(COPY.benOutMonths, { n: out.monthsMin })}
-            <div class="figures">
-              {@render figure(whole(out.benefit), say(COPY.benOutMonth), true, "noi")}
-              {@render figure(months, say(range ? COPY.benOutLongRange : COPY.benOutLong))}
-            </div>
-            <PayrollNote note={{ ahead: law.ahead }} />
-            <div
-              class="days months"
-              role="img"
-              aria-label={say(COPY.benOutStrip, { months, most: out.longest })}
-            >
-              {#each { length: out.longest }, i}
-                <i class={i < out.monthsMin ? "noi" : i < out.monthsMax ? "maybe" : "none"}></i>
-              {/each}
-            </div>
-            {#if resigned}
-              <p class="said">
-                {say(COPY.benOutIfLeft, {
-                  sum: whole(resigned.benefit),
-                  n: resigned.monthsMin,
-                })}
-              </p>
-            {/if}
-            <div class="why">
-              <p class="said">
-                {#if out.reduced}
-                  {say(COPY.benOutReduced, {
-                    day: cents(out.daily),
-                    year: yearText(out.amountsYear),
-                  })}
-                {/if}
-                {against(out)}
-                {#if out.limit}
-                  {say(out.limit === "max" ? COPY.benOutMax : COPY.benOutMin, {
-                    day: cents(out.daily),
-                    year: yearText(out.amountsYear),
-                  })}
-                {/if}
-              </p>
-              <p class="need">
-                {say(COPY.benNeedOut, {
-                  n: law.unemployment.insured_months,
-                  within: law.unemployment.insured_within_months,
-                  days: law.unemployment.register_working_days,
-                  months: law.unemployment.apply_months,
-                })}
-              </p>
-              <p class="said">{say(COPY.benOutEmployer)}</p>
-              <p class="said">
-                <a href={langHref("/how/", $lang) + "#work"}>{say(COPY.benToHowK)} →</a>
-              </p>
-              {@render whence()}
-            </div>
-          {:else if lag}
-            {@render late()}
           {/if}
-        </section>
-      {/if}
+          <div class="why">
+            <p class="said">
+              {#if sick.noiDays}
+                {say(COPY.benSickMonth, {
+                  e: sick.employerDays,
+                  day: cents(sick.daily),
+                  month: whole(sick.benefit),
+                })}
+                {against(sick)}
+              {:else}
+                {say(COPY.benSickNoiNone, { n: law.sick.employer_days })}
+              {/if}
+            </p>
+            <p class="need">
+              {say(COPY.benNeed, { n: law.sick.insured_months })}
+              {say(COPY.benNeedYoung)}
+            </p>
+            {@render whence()}
+          </div>
+        {:else if mother}
+          <div class="figures">
+            {@render figure(
+              whole(mother.benefit),
+              say(COPY.benMatFirst, { days: mother.days }),
+              true,
+              "noi"
+            )}
+            {@render figure(sum(mother.childCare), say(COPY.benMatSecond), false, "flat")}
+          </div>
+          <PayrollNote note={{ ahead: law.ahead }} />
+          <div
+            class="span"
+            role="img"
+            aria-label={say(COPY.benMatStrip, {
+              before: mother.daysBefore,
+              after: mother.daysAfter,
+            })}
+          >
+            <i class="noi" style="flex-grow: {mother.daysBefore}"></i>
+            <i class="noi" style="flex-grow: {mother.daysAfter}"></i>
+            <i class="flat" style="flex-grow: {mother.daysAfter}"></i>
+          </div>
+          <ul class="scale" aria-hidden="true">
+            <li>{say(COPY.benMatBefore, { n: mother.daysBefore })}</li>
+            <li>{say(COPY.benMatAfter, { n: mother.daysAfter })}</li>
+            <li>{say(COPY.benMatTwo)}</li>
+          </ul>
+          <div class="why">
+            <p class="said">
+              {against(mother)}
+              {#if mother.floored}
+                {say(COPY.benMatFloor, { min: sum(mother.minWage) })}
+              {/if}
+            </p>
+            <p class="said">
+              {say(COPY.benMatEverybody, {
+                days: mother.days,
+                sum: sum(mother.childCare),
+                year: yearText(mother.amountsYear),
+              })}
+            </p>
+            <p class="said">
+              {say(COPY.benMatReturn, { pct: integer(mother.returnPct, $lang) })}
+            </p>
+            <p class="said">{say(COPY.benMatFather, { n: mother.fatherDays })}</p>
+            <p class="need">{say(COPY.benNeed, { n: law.maternity.insured_months })}</p>
+            {@render whence()}
+          </div>
+        {:else if out}
+          {@const range = out.monthsMin !== out.monthsMax}
+          {@const months = range
+            ? say(COPY.benOutRange, { min: out.monthsMin, max: out.monthsMax })
+            : say(COPY.benOutMonths, { n: out.monthsMin })}
+          <div class="figures">
+            {@render figure(whole(out.benefit), say(COPY.benOutMonth), true, "noi")}
+            {@render figure(months, say(range ? COPY.benOutLongRange : COPY.benOutLong))}
+          </div>
+          <PayrollNote note={{ ahead: law.ahead }} />
+          <div
+            class="days months"
+            role="img"
+            aria-label={say(COPY.benOutStrip, { months, most: out.longest })}
+          >
+            {#each { length: out.longest }, i}
+              <i class={i < out.monthsMin ? "noi" : i < out.monthsMax ? "maybe" : "none"}></i>
+            {/each}
+          </div>
+          {#if resigned}
+            <p class="said">
+              {say(COPY.benOutIfLeft, {
+                sum: whole(resigned.benefit),
+                n: resigned.monthsMin,
+              })}
+            </p>
+          {/if}
+          <div class="why">
+            <p class="said">
+              {#if out.reduced}
+                {say(COPY.benOutReduced, {
+                  day: cents(out.daily),
+                  year: yearText(out.amountsYear),
+                })}
+              {/if}
+              {against(out)}
+              {#if out.limit}
+                {say(out.limit === "max" ? COPY.benOutMax : COPY.benOutMin, {
+                  day: cents(out.daily),
+                  year: yearText(out.amountsYear),
+                })}
+              {/if}
+            </p>
+            <p class="need">
+              {say(COPY.benNeedOut, {
+                n: law.unemployment.insured_months,
+                within: law.unemployment.insured_within_months,
+                days: law.unemployment.register_working_days,
+                months: law.unemployment.apply_months,
+              })}
+            </p>
+            <p class="said">{say(COPY.benOutEmployer)}</p>
+            <p class="said">
+              <a href={langHref("/how/", $lang) + "#work"}>{say(COPY.benToHowK)} →</a>
+            </p>
+            {@render whence()}
+          </div>
+        {:else if lag}
+          {@render late()}
+        {/if}
+      </section>
+    {/if}
 
     <div class="more kept">
       {#if !prerender && (typed || $rememberInputs)}<RememberInputs onkeep={keep} />{/if}
@@ -645,42 +645,42 @@
     </div>
   </div>
 
-      {#if law}
-        <details class="how" id="method">
-          <summary class="tap">
-            {@render both("Как е сметнато", "How it is worked out")}
-            <span class="plus" aria-hidden="true">+</span>
-          </summary>
-          <div class="body">
-            <h2>{@render both("Болнични", "Sick pay")}</h2>
-            <p>{@render methodSick()}</p>
-            {@render cited(law.sources.sick)}
+  {#if law}
+    <details class="how" id="method">
+      <summary class="tap">
+        {@render both("Как е сметнато", "How it is worked out")}
+        <span class="plus" aria-hidden="true">+</span>
+      </summary>
+      <div class="body">
+        <h2>{@render both("Болнични", "Sick pay")}</h2>
+        <p>{@render methodSick()}</p>
+        {@render cited(law.sources.sick)}
 
-            <h2>{@render copy(COPY.benCaseMaternity)}</h2>
-            <p>{@render methodMaternity()}</p>
-            {@render cited([...law.sources.maternity, law.amounts_source])}
+        <h2>{@render copy(COPY.benCaseMaternity)}</h2>
+        <p>{@render methodMaternity()}</p>
+        {@render cited([...law.sources.maternity, law.amounts_source])}
 
-            <h2>{@render both("Обезщетение за безработица", "Unemployment benefit")}</h2>
-            <p>{@render methodOut()}</p>
-            <ul class="bands">
-              {#each bands as b (b.index)}
-                <li>
-                  {bandText(b)}: <b>{say(COPY.benOutMonths, { n: b.months })}</b>
-                </li>
-              {/each}
-            </ul>
-            {@render cited([...law.sources.unemployment, law.amounts_source])}
+        <h2>{@render both("Обезщетение за безработица", "Unemployment benefit")}</h2>
+        <p>{@render methodOut()}</p>
+        <ul class="bands">
+          {#each bands as b (b.index)}
+            <li>
+              {bandText(b)}: <b>{say(COPY.benOutMonths, { n: b.months })}</b>
+            </li>
+          {/each}
+        </ul>
+        {@render cited([...law.sources.unemployment, law.amounts_source])}
 
-            <h2>{@render both("За кого не важи тази сметка", "Who this is not for")}</h2>
-            <p>
-              {@render both(
-                "За държавните служители, самоосигуряващите се и хората на непълен ден или на смени законът смята по друг начин. Сметката не важи и за трудова злополука, нито за второ дете, родено през отпуска за първото. Ако през тези месеци е имало болничен или неплатен отпуск, средната заплата излиза друга. Точната сума я определя НОИ.",
-                "Civil servants, the self-employed, part-time and shift work: the law works these out differently. Nor is it for an accident at work, or for a second child born during the first one's leave. If you had sick leave or unpaid leave during those months, your average pay comes out different. The exact sum is set by NOI."
-              )}
-            </p>
-          </div>
-        </details>
-      {/if}
+        <h2>{@render both("За кого не важи тази сметка", "Who this is not for")}</h2>
+        <p>
+          {@render both(
+            "За държавните служители, самоосигуряващите се и хората на непълен ден или на смени законът смята по друг начин. Сметката не важи и за трудова злополука, нито за второ дете, родено през отпуска за първото. Ако през тези месеци е имало болничен или неплатен отпуск, средната заплата излиза друга. Точната сума я определя НОИ.",
+            "Civil servants, the self-employed, part-time and shift work: the law works these out differently. Nor is it for an accident at work, or for a second child born during the first one's leave. If you had sick leave or unpaid leave during those months, your average pay comes out different. The exact sum is set by NOI."
+          )}
+        </p>
+      </div>
+    </details>
+  {/if}
 
   <NextQuestions from="benefits" />
 </main>

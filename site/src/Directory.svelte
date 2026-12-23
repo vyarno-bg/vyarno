@@ -96,10 +96,10 @@
       </ul>
       {#if ALSO[tab.id].length}
         {#each ["bg", "en"] as l (l)}
-          <ul class="also l-{l}">
+          <ul class="also onward l-{l}">
             {#each ALSO[tab.id] as link (link.href)}
               <li>
-                <a class="tap" href={langHref(link.href, l)}>
+                <a href={langHref(link.href, l)}>
                   {link.label[l]}
                 </a>
               </li>
@@ -128,40 +128,25 @@
     </section>
   {/each}
 
-  <p class="readers">
-    <a class="tap l-bg" href={langHref("/posetiteli/", "bg")}>{COPY.visitsH1.bg}</a>
-    <a class="tap l-en" href={langHref("/posetiteli/", "en")}>{COPY.visitsH1.en}</a>
+  <p class="readers onward">
+    <a class="l-bg" href={langHref("/posetiteli/", "bg")}>{COPY.visitsH1.bg}</a>
+    <a class="l-en" href={langHref("/posetiteli/", "en")}>{COPY.visitsH1.en}</a>
   </p>
 </main>
 
 <SiteFooter page="all" />
 
 <style>
-  .dir {
-    padding-block: 20px 10px;
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-  }
-  h1 {
-    margin: 0;
-  }
-  .lede {
-    max-width: var(--measure);
-    margin: 10px 0 0;
-    font-size: var(--fs-strong);
-    line-height: 1.4;
-    color: var(--ink-2);
-  }
   section {
-    margin-top: 30px;
+    margin-top: 40px;
+  }
+  .lede + section {
+    margin-top: 24px;
   }
   h2 {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 0 0 10px;
-    font-family: var(--serif);
-    font-size: var(--fs-h2);
-    line-height: 1.2;
   }
   h2 :global(.icon) {
     flex: none;
@@ -178,7 +163,6 @@
   }
   .readers {
     margin: 28px 0 0;
-    font-size: var(--fs-meta);
   }
   ul {
     margin: 0;
@@ -275,24 +259,16 @@
     flex-wrap: wrap;
     gap: 8px 24px;
     padding-top: 12px;
-    font-size: var(--fs-body);
     line-height: 1.4;
   }
   .also a {
     text-wrap: balance;
-    color: var(--real-ink);
-    text-decoration: underline;
-    text-decoration-color: var(--real);
-    text-underline-offset: 3px;
   }
-  .also a:hover {
-    color: var(--ink);
-    text-decoration-color: var(--ink);
-  }
+  /* Each link is a thumb tall by itself there. */
   @media (pointer: coarse) {
     .also {
-      row-gap: 24px;
-      padding-block: 16px 4px;
+      row-gap: 0;
+      padding-top: 4px;
     }
   }
   /* A price list to read down: the name, and what is asked there. In `rem`, so
@@ -320,7 +296,6 @@
   }
   .city b {
     font-size: var(--fs-small);
-    font-weight: 500;
     color: var(--ink-2);
   }
   /* Two across, and every tab has an even number of answers. */
@@ -337,7 +312,6 @@
       grid-template-columns: 15rem minmax(0, 1fr);
       grid-template-rows: auto 1fr;
       column-gap: 2.5rem;
-      margin-top: 36px;
     }
     :is(h2, h3, .also) {
       grid-column: 1;

@@ -209,7 +209,9 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 14px;
+    /* On a 320px phone with the text doubled the two are two lines. */
+    flex-wrap: wrap;
+    gap: 0 14px;
     padding: 7px 0;
     line-height: 1.4;
   }

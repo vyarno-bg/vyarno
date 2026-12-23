@@ -490,146 +490,146 @@
     </div>
   {:else}
     <div class="ask-grid" id="loan" use:typing={".answer"}>
-        <!-- ASK: which way round, the one figure that decides it, and the two
+      <!-- ASK: which way round, the one figure that decides it, and the two
              that price it. -->
-        <div class="m-card ask">
-          <div class="seg side" role="group" aria-label={t(COPY.crdAskK, $lang)}>
-            <button
-              type="button"
-              class="segbtn"
-              aria-pressed={ask === "pay"}
-              onclick={() => (ask = "pay")}
-            >
-              <span class="l-bg">Колко ще плащам</span>
-              <span class="l-en">What I will pay</span>
-            </button>
-            <button
-              type="button"
-              class="segbtn"
-              id="capacity"
-              aria-pressed={ask === "borrow"}
-              onclick={() => (ask = "borrow")}
-            >
-              <span class="l-bg">Колко мога да взема</span>
-              <span class="l-en">How much I can borrow</span>
-            </button>
-          </div>
-
-          {#if ask === "pay"}
-            {@render amountField(
-              "crAmount",
-              COPY.crdAmountK,
-              null,
-              amountText,
-              (v) => (amountText = v),
-              true
-            )}
-          {:else}
-            {@render netField(true)}
-          <p class="note">
-              {t(COPY.crdNetInstead, $lang, { cap: integer(basis.limits.prudentDstiPct, $lang) })}
-            </p>
-            {@render amountField(
-              "crPayment",
-              COPY.crdPaymentK,
-              A_MONTH,
-              paymentText,
-              (v) => (paymentText = v)
-            )}
-          {/if}
-
-          <div class="two">
-            <div class="field">
-              <label for="crYears">
-                <span class="l-bg">Срок</span>
-                <span class="l-en">Term</span>
-                <span class="hint">
-                  <span class="l-bg">до {basis.limits.maturityMaxYears} г.</span>
-                  <span class="l-en">up to {basis.limits.maturityMaxYears} years</span>
-                </span>
-              </label>
-              <span class="unit" data-u={$lang === "bg" ? "г." : "yrs"}>
-                <input
-                  id="crYears"
-                  type="number"
-                  inputmode="numeric"
-                  min="1"
-                  max={basis.limits.maturityMaxYears}
-                  step="1"
-                  bind:value={term}
-                />
-              </span>
-            </div>
-            <div class="field">
-              <label for="crRate">
-                <span class="l-bg">Годишна лихва</span>
-                <span class="l-en">Annual rate</span>
-              </label>
-              <span class="unit" data-u="%">
-                <input
-                  id="crRate"
-                  type="text"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  value={rateText}
-                  oninput={(e) => {
-                    rateText = e.currentTarget.value;
-                    rateOwn = true;
-                  }}
-                  aria-invalid={rateNote ? "true" : undefined}
-                  aria-describedby={rateNote
-                    ? "crRate-note"
-                    : rate.own
-                      ? "crRate-kind"
-                      : "crRate-src crRate-kind"}
-                />
-              </span>
-              <FieldNote
-                id="crRate-note"
-                copy={rateNote}
-                args={{ rate: basis.rate ? pct(basis.rate.value, $lang) : "" }}
-              />
-            </div>
-          </div>
-          <!-- Whose rate is in the box, and that a consumer loan has another; the
-               reader's own needs neither, only the way back. -->
-          {#if !rate.own}
-          <p class="note" id="crRate-src">
-              {#if basis.rate}
-                {t(COPY.crdRateSrc, $lang, { p: periodLong(basis.rate.refPeriod, $lang) })}
-                <a
-                  class="src"
-                  href={httpUrl(ecbPage(basis.rate.sourceUrl))}
-                  rel="noopener"
-                  aria-label={t(COPY.dealRateSrcK, $lang)}
-                >
-                  <span class="src-mark"></span>
-                </a>
-                {#if basis.consumer}
-                  {t(COPY.crdRateConsumer, $lang)}
-                  <a href="#other">
-                    {t(COPY.crdRateConsumerIs, $lang, { pct: pct(basis.consumer.value, $lang) })}
-                  </a>.
-                {/if}
-              {:else}
-                {t(COPY.crdRateNone, $lang)}
-              {/if}
-            </p>
-          {/if}
-          {#if rateOwn && basis.rate}
-          <button type="button" class="act tap back" onclick={backToAverage}>
-              {t(COPY.crdRateBack, $lang, { pct: pct(basis.rate.value, $lang) })}
-            </button>
-          {/if}
-          <!-- Which of an offer's two numbers goes in the box, and how the one
-               in it is worked (`view/loan.js#loanRate`). -->
-          <details class="which">
-            {@render foldHead(COPY.crdRateWhich)}
-            <p id="crRate-kind">
-              {t(rate.basis === "nominal" ? COPY.crdRateNominal : COPY.crdRateOffer, $lang)}
-            </p>
-          </details>
+      <div class="m-card ask">
+        <div class="seg side" role="group" aria-label={t(COPY.crdAskK, $lang)}>
+          <button
+            type="button"
+            class="segbtn"
+            aria-pressed={ask === "pay"}
+            onclick={() => (ask = "pay")}
+          >
+            <span class="l-bg">Колко ще плащам</span>
+            <span class="l-en">What I will pay</span>
+          </button>
+          <button
+            type="button"
+            class="segbtn"
+            id="capacity"
+            aria-pressed={ask === "borrow"}
+            onclick={() => (ask = "borrow")}
+          >
+            <span class="l-bg">Колко мога да взема</span>
+            <span class="l-en">How much I can borrow</span>
+          </button>
         </div>
+
+        {#if ask === "pay"}
+          {@render amountField(
+            "crAmount",
+            COPY.crdAmountK,
+            null,
+            amountText,
+            (v) => (amountText = v),
+            true
+          )}
+        {:else}
+          {@render netField(true)}
+          <p class="note">
+            {t(COPY.crdNetInstead, $lang, { cap: integer(basis.limits.prudentDstiPct, $lang) })}
+          </p>
+          {@render amountField(
+            "crPayment",
+            COPY.crdPaymentK,
+            A_MONTH,
+            paymentText,
+            (v) => (paymentText = v)
+          )}
+        {/if}
+
+        <div class="two">
+          <div class="field">
+            <label for="crYears">
+              <span class="l-bg">Срок</span>
+              <span class="l-en">Term</span>
+              <span class="hint">
+                <span class="l-bg">до {basis.limits.maturityMaxYears} г.</span>
+                <span class="l-en">up to {basis.limits.maturityMaxYears} years</span>
+              </span>
+            </label>
+            <span class="unit" data-u={$lang === "bg" ? "г." : "yrs"}>
+              <input
+                id="crYears"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max={basis.limits.maturityMaxYears}
+                step="1"
+                bind:value={term}
+              />
+            </span>
+          </div>
+          <div class="field">
+            <label for="crRate">
+              <span class="l-bg">Годишна лихва</span>
+              <span class="l-en">Annual rate</span>
+            </label>
+            <span class="unit" data-u="%">
+              <input
+                id="crRate"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                value={rateText}
+                oninput={(e) => {
+                  rateText = e.currentTarget.value;
+                  rateOwn = true;
+                }}
+                aria-invalid={rateNote ? "true" : undefined}
+                aria-describedby={rateNote
+                  ? "crRate-note"
+                  : rate.own
+                    ? "crRate-kind"
+                    : "crRate-src crRate-kind"}
+              />
+            </span>
+            <FieldNote
+              id="crRate-note"
+              copy={rateNote}
+              args={{ rate: basis.rate ? pct(basis.rate.value, $lang) : "" }}
+            />
+          </div>
+        </div>
+        <!-- Whose rate is in the box, and that a consumer loan has another; the
+               reader's own needs neither, only the way back. -->
+        {#if !rate.own}
+          <p class="note" id="crRate-src">
+            {#if basis.rate}
+              {t(COPY.crdRateSrc, $lang, { p: periodLong(basis.rate.refPeriod, $lang) })}
+              <a
+                class="src"
+                href={httpUrl(ecbPage(basis.rate.sourceUrl))}
+                rel="noopener"
+                aria-label={t(COPY.dealRateSrcK, $lang)}
+              >
+                <span class="src-mark"></span>
+              </a>
+              {#if basis.consumer}
+                {t(COPY.crdRateConsumer, $lang)}
+                <a href="#other">
+                  {t(COPY.crdRateConsumerIs, $lang, { pct: pct(basis.consumer.value, $lang) })}
+                </a>.
+              {/if}
+            {:else}
+              {t(COPY.crdRateNone, $lang)}
+            {/if}
+          </p>
+        {/if}
+        {#if rateOwn && basis.rate}
+          <button type="button" class="act tap back" onclick={backToAverage}>
+            {t(COPY.crdRateBack, $lang, { pct: pct(basis.rate.value, $lang) })}
+          </button>
+        {/if}
+        <!-- Which of an offer's two numbers goes in the box, and how the one
+               in it is worked (`view/loan.js#loanRate`). -->
+        <details class="which">
+          {@render foldHead(COPY.crdRateWhich)}
+          <p id="crRate-kind">
+            {t(rate.basis === "nominal" ? COPY.crdRateNominal : COPY.crdRateOffer, $lang)}
+          </p>
+        </details>
+      </div>
 
       <!-- ANSWER: one figure and its lines, what a higher rate does to it, and
            what it means against the reader's own pay and price. -->
@@ -1923,18 +1923,18 @@
                 {savings.ratio === null ? "—" : euro(savings.ratio, $lang, 2)}
               </strong>
               <span class="sl">
-              <span class="l-bg">
-                имат домакинствата в банките срещу всяко евро, което дължат. През {periodLong(
-                  savings.from,
-                  "bg"
-                )} са имали {euro(savings.ratioFirst, "bg", 2)}.
-              </span>
-              <span class="l-en">
-                is what households have in the banks for every euro they owe. In {periodLong(
-                  savings.from,
-                  "en"
-                )} it was {euro(savings.ratioFirst, "en", 2)}.
-              </span>
+                <span class="l-bg">
+                  имат домакинствата в банките срещу всяко евро, което дължат. През {periodLong(
+                    savings.from,
+                    "bg"
+                  )} са имали {euro(savings.ratioFirst, "bg", 2)}.
+                </span>
+                <span class="l-en">
+                  is what households have in the banks for every euro they owe. In {periodLong(
+                    savings.from,
+                    "en"
+                  )} it was {euro(savings.ratioFirst, "en", 2)}.
+                </span>
               </span>
               <span class="src">
                 <span class="l-bg">
@@ -2554,15 +2554,15 @@
     }
     .stat:not(.wide),
     .bits .stat {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 16px;
-    padding: 11px 0;
-    border-top: 1px solid var(--line);
-  }
-  .stats > .stat:last-child:not(.wide) {
-    border-bottom: 1px solid var(--line);
-  }
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 16px;
+      padding: 11px 0;
+      border-top: 1px solid var(--line);
+    }
+    .stats > .stat:last-child:not(.wide) {
+      border-bottom: 1px solid var(--line);
+    }
     .bits > section > .stat {
       padding-bottom: 4px;
       border-top: 2px solid var(--ink);
@@ -2576,7 +2576,7 @@
     .stat:not(.wide) > :not(.sv),
     .bits .stat > :not(.sv) {
       grid-column: 1;
-  }
+    }
     .stat:not(.wide) .sl,
     .bits .sl {
       margin-top: 0;

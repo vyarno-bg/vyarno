@@ -99,15 +99,15 @@
 <SiteHeader page="/kvadrati/" tagline={COPY.taglineSquares} />
 
 <main id="main" class="wrap squares">
-      <h1>
-        {t(
-          {
-            bg: "За колко квадрата стигат парите ти?",
-            en: "How many square metres does your money buy?",
-          },
-          $lang
-        )}
-      </h1>
+  <h1>
+    {t(
+      {
+        bg: "За колко квадрата стигат парите ти?",
+        en: "How many square metres does your money buy?",
+      },
+      $lang
+    )}
+  </h1>
 
   <DataLate {notice} inset />
 
