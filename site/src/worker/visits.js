@@ -43,6 +43,8 @@ export const SAMPLE = 50;
 export const RECOUNT_MS = 30 * 60_000;
 /** The most opened pages one person adds to a day: a stuck tab is not a reader. */
 export const PER_PERSON = 200;
+/** Characters in a count. The two longest words and their keys are under half. */
+export const LONGEST = 200;
 
 const TABLES = [
   // The day being counted: its salt, and how it stood at `at`.
@@ -138,9 +140,13 @@ function fromAReader(headers) {
 
 /** The two words a count carries, as numbers, or null if either is not a word. */
 async function wordsOf(request) {
+  // Refused by the length it declares, before any of it is read into memory.
+  if (Number(request.headers.get("Content-Length")) > LONGEST) return null;
   let said;
   try {
-    said = JSON.parse(await request.text());
+    const text = await request.text();
+    if (text.length > LONGEST) return null;
+    said = JSON.parse(text);
   } catch {
     return null;
   }
