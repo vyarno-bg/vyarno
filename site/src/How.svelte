@@ -470,7 +470,7 @@
       <span class="l-bg">{label.bg}</span>
       <span class="l-en">{label.en}</span>
     </div>
-    <div class="ss">
+    <div class="src">
       <!-- Two elements, so WHOSE a figure is can be read down the page by its
            weight. The separator sits between them and not in a `::before`,
            which an accessible name leaves out. -->
@@ -514,7 +514,7 @@
 
 <!-- A way on to another page of the site. -->
 {#snippet route(href, label)}
-  <p class="tool">
+  <p class="onward">
     <a href={langHref(href, $lang)}>
       <span class="l-bg">{label.bg} →</span>
       <span class="l-en">{label.en} →</span>
@@ -604,9 +604,9 @@
         <tbody>
           {#each rows as r (r.key)}
             <tr>
-              <th scope="row" class="mono">{r.head}</th>
+              <th scope="row">{r.head}</th>
               {#each r.cells as v, i (i)}
-                <td class={cols[i].text ? "mono" : "num mono"}>{v}</td>
+                <td class={cols[i].text ? undefined : "num"}>{v}</td>
               {/each}
             </tr>
           {/each}
@@ -695,7 +695,7 @@
             <b>{money(yearOn.now, yearOn.now % 1 ? 2 : 0)}</b> in {periodLong(yearOn.to, "en")}.
           </span>
         </p>
-        <p class="cap">
+        <p class="src">
           {@render cited(
             COPY.srcEurostat,
             first.inflation.apiUrl || ESTAT_HEADLINE_URL,
@@ -729,7 +729,7 @@
             These figures do not show how much of it is down to the euro itself.
           </span>
         </p>
-        <p class="cap">
+        <p class="src">
           {@render cited(
             COPY.howSrcOurEstat,
             first.sinceEuro.apiUrl,
@@ -827,7 +827,7 @@
             {@render xYears(xTicks(years))}
           </div>
         </figure>
-        <p class="cap">
+        <p class="src">
           {@render cited(
             COPY.howSrcOurEstat,
             years.apiUrl || ESTAT_HEADLINE_URL,
@@ -874,7 +874,7 @@
             </span>
           </p>
           {#if years}
-            <p class="cap">
+            <p class="src">
               {@render cited(
                 COPY.howSrcOurEstat,
                 years.apiUrl || ESTAT_HEADLINE_URL,
@@ -1067,11 +1067,11 @@
                           style="left:{cat.left}%; width:{cat.width}%"
                         ></i>
                       </span>
-                      <span class="mono">{percentSigned(cat.annual_rate_pct, 1, $lang)}</span>
+                      <span class="by">{percentSigned(cat.annual_rate_pct, 1, $lang)}</span>
                     </span>
                   </td>
-                  <td class="of mono">{money(cat.ofHundred)}</td>
-                  <td class="lnk mono">
+                  <td class="of">{money(cat.ofHundred)}</td>
+                  <td class="lnk">
                     <a
                       href={httpUrl(calc.estatCatUrl(cat))}
                       target="_blank"
@@ -1090,7 +1090,7 @@
         </div>
         <!-- Two cubes, two links: every row carries its own into the first, and
              the shares are in another that no row links. -->
-        <p class="cap">
+        <p class="src">
           {@render cited(
             COPY.srcEurostat,
             basketSumQuery(calc.categories),
@@ -1175,7 +1175,7 @@
           <span class="l-bg">{leastPay.bg}{calc.payrollNote.ahead ? "" : "."}</span>
           <span class="l-en">{leastPay.en}.</span>
         </p>
-        <p class="cap">
+        <p class="src">
           {@render cited(COPY.howSrcDv, acts.minWage.url, acts.minWage.when)}
         </p>
         {#if ten.underAverage > 5}
@@ -1236,7 +1236,7 @@
             </span>
           </figcaption>
         </figure>
-        <p class="cap">
+        <p class="src">
           <span class="l-bg">наша сметка:</span>
           <span class="l-en">our calculation:</span>
           {@render cited(
@@ -1254,7 +1254,7 @@
         </p>
         <!-- Whom the survey never asked changes who the ten are, so it is said
              in the open. The first day of the shown rules is not: `#pay` says it. -->
-        <p class="cap note">
+        <p class="note">
           <span class="l-bg">{COPY.howTenCovers.bg}</span>
           <span class="l-en">{COPY.howTenCovers.en}</span>
         </p>
@@ -1356,9 +1356,9 @@
                 <tbody>
                   {#each calc.payLadderRows.rungs as rung (rung.cut)}
                     <tr>
-                      <th scope="row" class="mono">{rung.cut}%</th>
-                      <td class="num mono">{money(rung.gross)}</td>
-                      <td class="num mono">{money(rung.net)}</td>
+                      <th scope="row">{rung.cut}%</th>
+                      <td class="num">{money(rung.gross)}</td>
+                      <td class="num">{money(rung.net)}</td>
                       <td>
                         {#if rung.atMinWage}
                           <!-- Neither of the other two: the figure on this row came
@@ -1418,7 +1418,7 @@
                         <span class="l-en">{COPY.howColYear.en}</span>
                       </th>
                       {#each QUARTERS as quarter (quarter)}
-                        <th scope="col" class="num mono">
+                        <th scope="col" class="num">
                           <span class="l-bg">{quarterName(quarter, "bg")}</span>
                           <span class="l-en">{quarterName(quarter, "en")}</span>
                         </th>
@@ -1428,9 +1428,9 @@
                   <tbody>
                     {#each calc.nationalWageGrid as row (row.year)}
                       <tr>
-                        <th scope="row" class="mono">{row.year}</th>
+                        <th scope="row">{row.year}</th>
                         {#each row.cells as cell, i (QUARTERS[i])}
-                          <td class="num mono">
+                          <td class="num">
                             {#if cell}
                               {money(cell.value)}
                             {:else}
@@ -1443,7 +1443,7 @@
                   </tbody>
                 </table>
               </div>
-              <p class="cap">
+              <p class="src">
                 {@render cited(
                   COPY.srcNsiWages,
                   calc.payLadderRows.anchorUrl,
@@ -1503,14 +1503,14 @@
       {#if split}
         {@render axisLine(COPY.howAxisHundred)}
         <figure class="hundred">
-          <div class="bar" aria-hidden="true">
-            <i class="net" style="flex-grow:{split.net}"></i>
-            <i class="contrib" style="flex-grow:{split.contributions}"></i>
-            <i class="tax" style="flex-grow:{split.tax}"></i>
-            <i class="employer" style="flex-grow:{split.employerAbout}"></i>
+          <div class="pay-bar" aria-hidden="true">
+            <i class="pay-net" style="flex-grow:{split.net}"></i>
+            <i class="pay-ins" style="flex-grow:{split.contributions}"></i>
+            <i class="pay-tax" style="flex-grow:{split.tax}"></i>
+            <i class="pay-boss" style="flex-grow:{split.employerAbout}"></i>
           </div>
-          <ul>
-            {#each [["net", money(split.net, 2), COPY.howPartNet], ["contrib", money(split.contributions, 2), COPY.howPartContrib], ["tax", money(split.tax, 2), COPY.howPartTax], ["employer", t( COPY.howPartAbout, $lang, { v: money(split.employerAbout) } ), COPY.howPartEmployer]] as [part, amount, label] (part)}
+          <ul class="pay-key">
+            {#each [["pay-net", money(split.net, 2), COPY.howPartNet], ["pay-ins", money(split.contributions, 2), COPY.howPartContrib], ["pay-tax", money(split.tax, 2), COPY.howPartTax], ["pay-boss", t( COPY.howPartAbout, $lang, { v: money(split.employerAbout) } ), COPY.howPartEmployer]] as [part, amount, label] (part)}
               <li class={part}>
                 <b>{amount}</b>
                 <span>
@@ -1521,7 +1521,7 @@
             {/each}
           </ul>
         </figure>
-        <p class="cap">
+        <p class="src">
           <span class="l-bg">наша сметка:</span>
           <span class="l-en">our calculation:</span>
           {@render payActs()}
@@ -1622,7 +1622,7 @@
                 <tbody>
                   {#each calc.systemWedge.rungs as rung (rung.gross)}
                     <tr class:mark={rung.atCeiling}>
-                      <th scope="row" class="num mono">
+                      <th scope="row" class="num">
                         {money(rung.gross)}
                         {#if rung.atCeiling}
                           <span class="tag">
@@ -1631,16 +1631,16 @@
                           </span>
                         {/if}
                       </th>
-                      <td class="num mono">{money(rung.net)}</td>
-                      <td class="num mono">{money(rung.deductions)}</td>
-                      <td class="num mono">{fmt(rung.effectivePct)}%</td>
-                      <td class="num mono">{fmt(rung.marginalPct)}%</td>
+                      <td class="num">{money(rung.net)}</td>
+                      <td class="num">{money(rung.deductions)}</td>
+                      <td class="num">{fmt(rung.effectivePct)}%</td>
+                      <td class="num">{fmt(rung.marginalPct)}%</td>
                     </tr>
                   {/each}
                 </tbody>
               </table>
             </div>
-            <p class="cap">{@render payActs()}</p>
+            <p class="src">{@render payActs()}</p>
           </div>
           <div>
             <!-- `$lib/WedgeChart.svelte` with no markers: `systemWedgeCurve` is the
@@ -1705,7 +1705,7 @@
                  fetched act rather than a transcribed table, so the appendix that
                  sets them is named and its ДВ permalink is the link. -->
               {#if calc.systemLabourCost.sourceUrl}
-                <p class="cap">
+                <p class="src">
                   <span class="l-bg">
                     източник: <a
                       href={calc.systemLabourCost.sourceUrl}
@@ -1782,7 +1782,7 @@
         </p>
         <!-- The caveat that stops the figure being read as the one in the news,
              so it stays in the open beside it. -->
-        <p class="cap note">
+        <p class="note">
           <span class="l-bg">
             Това не са записаните в бюрата по труда, а хората, които казват в проучване, че търсят
             работа.
@@ -1874,7 +1874,7 @@
             </figcaption>
           {/if}
         </figure>
-        <p class="cap">{@render cited(COPY.srcEurostat, ESTAT_UNEMPLOYMENT_URL, span)}</p>
+        <p class="src">{@render cited(COPY.srcEurostat, ESTAT_UNEMPLOYMENT_URL, span)}</p>
       </div>
 
       <div class="more">
@@ -1911,7 +1911,7 @@
             </p>
           </div>
           <div>
-            <p class="cap">
+            <p class="src">
               {@render cited(COPY.srcEurostat, ESTAT_UNEMPLOYMENT_URL, span)}
               <TakeAway file={fileWork.file} csv={fileWork.csv} cite={fileWork.cite} />
             </p>
@@ -2022,26 +2022,6 @@
 <SiteFooter page="how" />
 
 <style>
-  main.national {
-    /* Block axis only: this rule outranks `.wrap`, so a shorthand's inline `0`
-       deletes the gutter and sets every line at a phone's edge. */
-    padding-block: 20px 10px;
-    /* The skip link's target, offset by the same amount the sections are: a
-       bare `#main` jump parks the h1 under whatever `--masthead-h` says is stuck. */
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-  }
-  h1 {
-    margin: 0;
-  }
-  h2 {
-    font-family: var(--serif);
-    font-size: var(--fs-h2);
-    line-height: 1.2;
-    letter-spacing: -0.012em;
-    margin: 0;
-    color: var(--ink);
-    text-wrap: balance;
-  }
   h3 {
     font-family: var(--serif);
     font-size: var(--fs-h3);
@@ -2051,34 +2031,26 @@
   }
   section {
     margin-top: 40px;
-    padding-top: 20px;
-    border-top: 1px solid var(--line);
     /* Below the section row as well, where it stays stuck (`CityMove.svelte`). */
     scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
   }
-  /* The row of sections closes with a rule of its own. */
+  /* The row of sections draws a line under itself. */
   #inflation {
-    margin-top: 0;
-    border-top: 0;
+    margin-top: 24px;
   }
-  p {
+  p:where(:not(.src)) {
     margin: 10px 0 0;
     max-width: var(--measure);
     font-size: var(--fs-lead);
     line-height: 1.55;
     color: var(--ink-2);
   }
-  /* The sentence people repeat, in the opening and in each section: a step over
-     the text around it, its figures the only bold in it. */
+  /* The sentence people repeat, in the opening and in each section: in ink, its
+     figures the only bold in it. */
   .lead,
   .answer {
-    font-size: var(--fs-h3);
-    line-height: 1.4;
+    font-size: var(--fs-strong);
     color: var(--ink);
-  }
-  .lead {
-    margin-top: 12px;
-    max-width: 46rem;
   }
   .lead b,
   .answer b {
@@ -2094,28 +2066,16 @@
     white-space: nowrap;
   }
 
-  /* A source line is not prose: one string of mono at the 11px floor, and
-     holding it to the reading measure wraps a period away from the publisher it
-     belongs to. It takes the width of the figure it dates. */
-  .cap {
-    margin-top: 8px;
-    max-width: none;
-    font-size: var(--fs-fine);
-    color: var(--muted);
-  }
   @media (pointer: coarse) {
     /* Two sources on two lines are two taps. */
-    .cap:not(.note) {
+    .src {
       line-height: 1.6875rem;
     }
   }
-  /* A qualification a reader needs in order to read the figure beside it:
-     prose, in the page's own face, and not the mono of a source line. */
-  .cap.note {
-    max-width: var(--measure);
-    font-family: inherit;
+  /* What a reader needs in order to read the figure beside it. */
+  .note {
     font-size: var(--fs-meta);
-    line-height: 1.55;
+    color: var(--muted);
   }
   .axis {
     margin: 14px 0 0;
@@ -2129,7 +2089,7 @@
      paper (`print.css`). A link lands on a note as it does on a section
      (`lib/fragment.js`), so it clears the same stuck bars. */
   .method {
-    margin-top: 8px;
+    margin-top: 12px;
     min-width: 0;
     scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
   }
@@ -2141,7 +2101,7 @@
     overflow-y: auto;
     margin-top: 6px;
   }
-  .method p:not(.cap, .ours) {
+  .method p:where(:not(.src, .ours)) {
     font-size: var(--fs-meta);
     line-height: 1.6;
   }
@@ -2174,8 +2134,7 @@
     position: absolute;
     left: min(var(--at), calc(100% - var(--reach)));
     transform: translate(-50%, calc(-100% - 5px));
-    font-family: var(--mono);
-    font-size: var(--fs-fine);
+    font-size: var(--fs-small);
     font-weight: 600;
     line-height: 1;
     white-space: nowrap;
@@ -2252,13 +2211,15 @@
   .track i.fell {
     background: var(--real);
   }
-  .rise .mono {
+  .rise .by {
     flex: 0 0 auto;
     min-width: 6ch;
+    font-variant-numeric: tabular-nums;
     text-align: right;
   }
   .rises .of {
     width: 3rem;
+    font-variant-numeric: tabular-nums;
     text-align: right;
   }
   .rises td.of {
@@ -2332,7 +2293,6 @@
        would run together; the table in the note has them at any size. */
     --most: 3.4vw;
     font-size: min(var(--fs-fine), var(--most));
-    font-weight: 500;
     font-variant-numeric: tabular-nums;
     line-height: 1.25;
     color: var(--ink);
@@ -2389,86 +2349,23 @@
   .hundred {
     margin: 10px 0 0;
   }
-  .bar {
-    display: flex;
-    gap: 2px;
-    height: 2.75rem;
-  }
-  .bar i {
-    flex: 0 1 0;
-  }
-  .hundred ul {
-    display: grid;
-    gap: 8px;
-    margin: 14px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .hundred li {
-    display: grid;
-    grid-template-columns: 0.75rem 5.5rem minmax(0, 1fr);
-    column-gap: 10px;
-    align-items: baseline;
-    font-size: var(--fs-body);
-    line-height: 1.4;
-    color: var(--ink-2);
-  }
-  .hundred li::before {
-    content: "";
-    width: 0.75rem;
-    height: 0.75rem;
-    box-sizing: border-box;
-  }
-  .hundred li b {
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    color: var(--ink);
-  }
-  .bar .net,
-  li.net::before {
-    background: var(--real);
-  }
-  .bar .contrib,
-  li.contrib::before {
-    background: var(--series-2);
-  }
-  .bar .tax,
-  li.tax::before {
-    background: var(--erode);
-  }
-  .bar .employer {
+  .hundred .pay-bar .pay-boss {
     margin-left: 10px;
-    box-sizing: border-box;
-  }
-  .bar .employer,
-  li.employer::before {
-    border: 1.5px dashed var(--muted);
   }
 
   /* Small print: whose figure it is, or what it does not say. No bar and no
      colour, because either one reads as a warning and nothing is wrong. */
   .ours {
-    margin-top: 14px;
-    font-size: var(--fs-small);
-    max-width: 46rem;
+    margin-top: 10px;
+    font-size: var(--fs-meta);
+    line-height: 1.5;
+    color: var(--muted);
   }
-
-  .cap a,
-  .ours a,
-  .tool a {
+  .ours a {
     color: var(--real-ink);
-    text-decoration: none;
-    border-bottom: 1px solid var(--real-soft);
   }
-  .cap a:hover,
-  .ours a:hover,
-  .tool a:hover {
-    border-bottom-color: var(--real);
-  }
-  /* The one line from the explanation to the page that computes it. */
-  p.tool {
-    margin-top: 14px;
-    font-size: var(--fs-body);
+  .onward {
+    margin-top: 16px;
   }
 
   /* The stat blocks. A wrapping flex row because the count per section is 1, 2
@@ -2510,56 +2407,18 @@
   .plot-bar {
     fill: var(--real);
   }
-  /* Hung from a rule rather than drawn as a box: `docs/design.md` §"A figure is
-     hung from a rule, not drawn in a box". */
   .stat {
     flex: 1 1 9.375rem;
-    min-width: 0;
-    border-top: 2px solid var(--ink);
-    padding-top: 11px;
-    display: flex;
-    flex-direction: column;
   }
-  /* `--fs-figure` and not `--fs-h2`: a card's number has to outrank the
-     heading of a section carrying a row of them, so the two are separate
-     steps (`tokens.css` argues the pair). */
-  .stat .sv {
-    font-size: var(--fs-figure);
-    font-weight: 600;
-    letter-spacing: -0.025em;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-  }
-  .stat .sl {
-    font-size: var(--fs-meta);
-    color: var(--ink-2);
-    margin-top: 8px;
-    line-height: 1.35;
-  }
-  /* Pinned to the foot, so the source captions line up across a row whatever
-     the labels above them wrapped to. */
-  .stat .ss {
+  /* Pinned to the foot, so the sources line up across a row whatever the labels
+     above them wrapped to. */
+  .stat .src {
     margin-top: auto;
-    padding-top: 10px;
-    font-size: var(--fs-fine);
-    color: var(--muted);
-  }
-  .stat .ss a {
-    color: inherit;
-    text-decoration: none;
-    border-bottom: 1px dotted var(--muted);
-  }
-  .stat .ss a:hover {
-    color: var(--real-ink);
-    border-bottom-color: var(--real);
+    padding-top: 8px;
   }
   /* WHO says this figure, at a weight that carries down a column of them. */
-  .stat .ss .pub {
-    color: var(--ink-2);
+  .stat .pub {
     font-weight: 600;
-  }
-  .stat .ss a:hover .pub {
-    color: inherit;
   }
 
   /* The chart draws to its own 320-unit box, so unconstrained its labels come
@@ -2569,21 +2428,6 @@
     max-width: 420px;
   }
 
-  .fig-table thead th {
-    font-weight: 600;
-    color: var(--muted);
-    font-size: var(--fs-micro);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-  .rises thead th {
-    font-size: var(--fs-small);
-    font-weight: 400;
-    line-height: 1.3;
-    text-transform: none;
-    letter-spacing: 0;
-    vertical-align: bottom;
-  }
   /* A column of short figures under a long name is as wide as the figures. */
   .fig-table thead .num {
     white-space: normal;
@@ -2591,41 +2435,25 @@
   .fig-table .soft {
     color: var(--muted);
   }
-  .fig-table caption {
-    text-align: left;
-    padding-bottom: 8px;
-    font-size: var(--fs-micro);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--muted);
-  }
   .fig-table .tag {
-    font-family: var(--mono);
-    font-size: var(--fs-micro);
+    font-size: var(--fs-fine);
     color: var(--real-ink);
     margin-left: 6px;
   }
-  .fig-table a {
-    color: var(--real-ink);
-    text-decoration: none;
-  }
-  /* A group's name is a way to its items on `/ceni/`: in the row's own ink,
-     underlined like every route out of this page. */
+  /* A group's name is a way to its items on `/ceni/`, in the row's own ink. */
   .fig-table th a {
-    color: inherit;
-    border-bottom: 1px solid var(--real-soft);
+    text-decoration-color: var(--control-line);
   }
   .fig-table th a:hover {
-    border-bottom-color: var(--real);
+    color: var(--real-ink);
   }
 
-  /* A printer drops backgrounds, and these three pictures are made of them. The
+  /* A printer drops backgrounds, and these pictures are made of them. The
      basket's last column carries an address on paper, which at a thumb's width
      printed one letter-pair to a line and a row to a quarter of the sheet. */
   @media print {
     .rises,
-    .ten,
-    .hundred {
+    .ten {
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }

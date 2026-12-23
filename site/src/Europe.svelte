@@ -268,7 +268,7 @@
           <line class="plot-eu" x1={x} y1="0" x2={x} y2={r.rows.length} />
         {/if}
       </svg>
-      <ol class="vals mono" aria-hidden="true">
+      <ol class="vals" aria-hidden="true">
         {#each r.rows as row (row.geo)}
           <li class:bgrow={row.geo === "BG"} class:withrow={row.geo === picked}>
             {r.unit === "pps" ? integer(row.value, $lang) : fig(r, row.value, $lang)}
@@ -410,26 +410,26 @@
       <tbody>
         {#each r.table as row (row.geo)}
           <tr class:mark={row.geo === "BG"} class:avg={row.rank === null}>
-            <td class="num mono">{row.rank ?? "—"}</td>
+            <td class="num">{row.rank ?? "—"}</td>
             <th scope="row">
               <span class="l-bg">{geo(row.geo).bg}</span>
               <span class="l-en">{geo(row.geo).en}</span>
             </th>
-            <td class="num mono">{fig(r, row.value, $lang)}</td>
-            {#if letters.length}<td class="mono">{row.flag ?? ""}</td>{/if}
+            <td class="num">{fig(r, row.value, $lang)}</td>
+            {#if letters.length}<td>{row.flag ?? ""}</td>{/if}
           </tr>
         {/each}
       </tbody>
     </table>
   </div>
-  <p class="cap note">
+  <p class="src">
     <a href={httpUrl(r.sourceUrl ?? r.apiUrl)} target="_blank" rel="noopener">
       <span class="l-bg">{source(r.period, "bg")}</span>
       <span class="l-en">{source(r.period, "en")}</span>
     </a>
     <TakeAway file={file.file} csv={file.csv} cite={file.cite} />
   </p>
-  <p class="cap note">
+  <p class="note">
     <span class="l-bg">
       Подредбата е наша, от най-високото към най-ниското. Държавите с еднакво число са на едно и
       също място. {#if r.eu}Средното за ЕС го смята Евростат.{/if}
@@ -605,14 +605,14 @@
                 )}
               {/each}
             </ul>
-            <p class="ts mono">
+            <p class="src">
               <span class="l-bg">{source(f.period, "bg")}</span>
               <span class="l-en">{source(f.period, "en")}</span>
             </p>
           </li>
         {/each}
       </ul>
-      <p class="cap note"><WhenNext lang={$lang} /></p>
+      <p class="note"><WhenNext lang={$lang} /></p>
     </div>
   {/if}
 
@@ -654,7 +654,7 @@
               {@render ranking(r)}
             </details>
 
-            <p class="cap">
+            <p class="src">
               <a href={httpUrl(r.apiUrl)} target="_blank" rel="noopener">
                 <span class="l-bg">{source(r.period, "bg")}</span>
                 <span class="l-en">{source(r.period, "en")}</span>
@@ -785,24 +785,7 @@
 <SiteFooter page="europe" />
 
 <style>
-  main.europe {
-    padding-block: 20px 10px;
-    /* The skip link's target, clear of the stuck masthead (`How.svelte`). */
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-  }
-  h1 {
-    margin: 0;
-  }
-  h2 {
-    font-family: var(--serif);
-    font-size: var(--fs-h2);
-    line-height: 1.2;
-    letter-spacing: -0.012em;
-    margin: 0;
-    color: var(--ink);
-    text-wrap: balance;
-  }
-  p {
+  p:where(:not(.src, .eg)) {
     margin: 10px 0 0;
     max-width: var(--measure);
     font-size: var(--fs-lead);
@@ -810,12 +793,10 @@
     color: var(--ink-2);
   }
 
-  /* The opening. The sentence is the one people repeat, so it stands a step
-     over the text around it and its two answers are the only bold in it. */
+  /* The opening, in ink: the sentence people repeat, its two answers the only
+     bold in it. */
   .lead {
-    margin-top: 14px;
-    font-size: var(--fs-h3);
-    line-height: 1.45;
+    font-size: var(--fs-strong);
     color: var(--ink);
   }
   .vh {
@@ -828,7 +809,6 @@
   }
   .lead b {
     font-weight: 600;
-    color: var(--real-ink);
     white-space: nowrap;
   }
   .hundred {
@@ -906,9 +886,7 @@
 
   /* The comparison. */
   .with {
-    margin-top: 34px;
-    padding-top: 20px;
-    border-top: 1px solid var(--line);
+    margin-top: 40px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   .pick {
@@ -936,9 +914,6 @@
       min-height: 46px;
     }
   }
-  .eg {
-    font-size: var(--fs-meta);
-  }
   .tiles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, max(17rem, 30%)), 1fr));
@@ -954,50 +929,29 @@
     font-size: var(--fs-body);
     line-height: 1.35;
     color: var(--ink);
-    text-decoration: none;
-    border-bottom: 1px solid var(--real-soft);
+    text-decoration-color: var(--control-line);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
   .tile:hover {
     color: var(--real-ink);
-    border-bottom-color: var(--real);
+    text-decoration-color: var(--real);
   }
-  .ts,
-  .cap {
-    margin-top: 6px;
-    max-width: none;
-    font-size: var(--fs-fine);
-    line-height: 1.55;
+  .note {
+    font-size: var(--fs-meta);
     color: var(--muted);
   }
-  .cap.note {
-    max-width: var(--measure);
-    font-family: inherit;
-    font-size: var(--fs-small);
-  }
-  .cap a,
-  .method a {
+  .method p:where(:not(.src)) a {
     color: var(--real-ink);
-    text-decoration: none;
-    border-bottom: 1px solid var(--real-soft);
-  }
-  .cap a:hover,
-  .method a:hover {
-    border-bottom-color: var(--real);
   }
 
   /* The six rankings, two abreast on a desk. A pair shares its rows, so two
      headings of different lengths still start their bars level. */
   section {
-    margin-top: 34px;
-    padding-top: 20px;
-    border-top: 1px solid var(--line);
+    margin-top: 40px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   @media screen and (min-width: 64em) {
-    .lead {
-      font-size: var(--fs-h2);
-      line-height: 1.4;
-    }
     .hundred {
       margin-top: 4px;
     }
@@ -1008,8 +962,8 @@
       gap: 6px 28px;
     }
     .pick,
-    .eg {
-      margin-top: 0;
+    .ask > :is(h2, .eg) {
+      margin: 0;
     }
     section {
       display: grid;
@@ -1086,7 +1040,7 @@
     grid-column: 3;
   }
   .vals li {
-    font-size: var(--fs-fine);
+    font-variant-numeric: tabular-nums;
     text-align: right;
   }
   .names li.bgrow,
@@ -1159,22 +1113,13 @@
     margin-top: 6px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
-  .method > p:not(.cap) {
+  .method > p:where(:not(.src, .note)) {
     font-size: var(--fs-meta);
     line-height: 1.6;
-  }
-  .fig-table thead th {
-    font-weight: 600;
-    color: var(--muted);
-    font-size: var(--fs-micro);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
   }
   .fig-table tr.mark th,
   .fig-table tr.mark td {
     font-weight: 600;
-    color: var(--real-ink);
-    background: var(--real-soft);
   }
   .fig-table tr.avg th,
   .fig-table tr.avg td {

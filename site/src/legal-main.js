@@ -7,6 +7,7 @@
  * the calculator's bundle in for someone who came to read the terms.
  */
 import "./lib/tokens.css";
+import "./lib/card.css";
 import "./lib/print.js";
 import Legal from "./Legal.svelte";
 import { startAnalytics } from "./lib/analytics.js";

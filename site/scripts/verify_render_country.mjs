@@ -270,8 +270,8 @@ test("every figure on the country page names a source and a period", { skip }, a
     const blocks = await page.locator("main.national .stat").evaluateAll((els) =>
       els.map((el) => ({
         label: (el.querySelector(".sl")?.textContent ?? "").trim(),
-        caption: (el.querySelector(".ss")?.textContent ?? "").trim(),
-        href: el.querySelector(".ss a")?.getAttribute("href") ?? "",
+        caption: (el.querySelector(".src")?.textContent ?? "").trim(),
+        href: el.querySelector(".src a")?.getAttribute("href") ?? "",
       }))
     );
     assert.ok(blocks.length >= 8, `/how/ rendered ${blocks.length} figures`);
@@ -294,7 +294,7 @@ test("every figure on the country page names a source and a period", { skip }, a
     // caption under it is where that figure is checked.
     const answers = await page.locator("main.national section:has(.answer)").evaluateAll((els) =>
       els.map((el) => {
-        const cite = [...el.querySelectorAll("p.cap")].find((cap) => cap.querySelector("a"));
+        const cite = [...el.querySelectorAll("p.src")].find((cap) => cap.querySelector("a"));
         return {
           id: el.id,
           caption: cite?.textContent ?? "",
@@ -404,7 +404,7 @@ test("the country page says which of its figures is not its publisher's", { skip
   // module.
   await withApp(async (page, errors) => {
     const captions = await page
-      .locator("#inflation .stat .ss")
+      .locator("#inflation .stat .src")
       .evaluateAll((els) => els.map((el) => el.textContent.replace(/\s+/g, " ").trim()));
     assert.equal(captions.length, 2, `§инфлацията rendered ${captions.length} figures`);
     const ours = captions.filter((c) => c.includes("наша сметка"));
@@ -456,7 +456,7 @@ test("whose figure it is can be read without reading the caption", { skip }, asy
   // than the period beside it, which survives the same result reached another
   // way.
   await withApp(async (page, errors) => {
-    const seen = await page.locator("main.national .stat .ss").evaluateAll((els) =>
+    const seen = await page.locator("main.national .stat .src").evaluateAll((els) =>
       els.map((el) => {
         const pub = el.querySelector(".pub");
         const per = el.querySelector(".per");
@@ -543,7 +543,7 @@ test("the country page marks a figure its publisher has not finalised", { skip }
   const preliminary = Boolean(published("region_salary").is_preliminary);
   await withApp(async (page, errors) => {
     const captions = await page
-      .locator("main.national .ss, main.national p.cap")
+      .locator("main.national .src")
       .evaluateAll((els) =>
         els.map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim()).filter(Boolean)
       );
@@ -594,11 +594,11 @@ test("each payroll figure is cited to the act that prints it", { skip }, async (
         page.locator(sel).evaluateAll((els) =>
           els.map((el) => ({
             label: el.querySelector(".sl")?.innerText.trim() ?? null,
-            links: [...el.querySelectorAll(".ss a, :scope > a, :scope > span > a")].map((a) => ({
+            links: [...el.querySelectorAll(".src a, :scope > a, :scope > span > a")].map((a) => ({
               href: a.href,
               said: a.innerText.trim(),
               // The labour-cost caption dates its act after the link.
-              line: a.closest(".ss, .cap").innerText.trim(),
+              line: a.closest(".src").innerText.trim(),
             })),
           }))
         );
@@ -635,12 +635,12 @@ test("each payroll figure is cited to the act that prints it", { skip }, async (
         if (act) cites(link, act, `«${tiles[i].label}»`);
         else statute(link, COPY.howSrcContrib, `«${tiles[i].label}»`);
       }
-      const [said] = await read("#ladder .least + .cap");
+      const [said] = await read("#ladder .least + .src");
       cites(said.links[0], acts.howKMinWage, "the minimum wage beside the average");
 
       // The 100 € and the wedge table are worked from the contributions, the
       // ceiling and the tax, so all three are named; the labour cost from the appendix it is read out of.
-      const caps = await read("#pay p.cap");
+      const caps = await read("#pay p.src");
       assert.equal(caps.length, 3, `the payroll section rendered ${caps.length} captions`);
       for (const { links } of caps.slice(0, 2)) {
         assert.equal(links.length, 3);
@@ -724,7 +724,7 @@ test(
           links: [...document.querySelectorAll('main.national a[href^="http"]')]
             .filter((a) => a.checkVisibility())
             .map((a) => a.innerText.replace(/\s+/g, " ").trim()),
-          ours: [...document.querySelectorAll("#inflation .say .cap a, #ladder .show .cap a")]
+          ours: [...document.querySelectorAll("#inflation .say .src a, #ladder .show .src a")]
             .filter((a) => a.checkVisibility())
             .map((a) => a.getAttribute("href")),
           barred: [...document.querySelectorAll("main.national .ours")].filter(
@@ -1087,7 +1087,7 @@ test("the unemployment curve is drawn, from zero, with the survey's caveat", { s
       (await chart.locator(".xyears .plot-tick").count()) >= 3,
       "the plot has no time axis"
     );
-    const caveat = await page.locator("main #work .cap").first().innerText();
+    const caveat = await page.locator("main #work .note").first().innerText();
     assert.match(caveat, /бюрата по труда|labour offices/);
     assert.deepEqual(errors, [], `the page logged errors: ${errors.join(" | ")}`);
   }, "/how/");
@@ -1348,8 +1348,8 @@ test("the 100 € and the basket are drawn to the figures beside them", { skip }
         rows: [...document.querySelectorAll("#basket tbody tr")].map((tr) => ({
           bar: wide(tr.querySelector(".track i")),
           fell: tr.querySelector(".track i").classList.contains("fell"),
-          said: tr.querySelector(".rise .mono").innerText.trim(),
-          rate: figure(tr.querySelector(".rise .mono")),
+          said: tr.querySelector(".rise .by").innerText.trim(),
+          rate: figure(tr.querySelector(".rise .by")),
         })),
       };
     });

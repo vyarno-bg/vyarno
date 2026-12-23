@@ -39,7 +39,7 @@
     <span class="l-bg">{SUPPORT_COPY.head.bg}</span>
     <span class="l-en">{SUPPORT_COPY.head.en}</span>
   </h1>
-  <p class="lead">
+  <p class="lede">
     <span class="l-bg">{SUPPORT_COPY.body.bg}</span>
     <span class="l-en">{SUPPORT_COPY.body.en}</span>
   </p>
@@ -66,8 +66,8 @@
       <p class="onward">
         <a href="mailto:{CONTACT.general}">{CONTACT.general}</a>
         <a href={REPO_ISSUES_URL} target="_blank" rel="noopener">
-          <span class="l-bg">{SUPPORT_COPY.issuesK.bg} ↗</span>
-          <span class="l-en">{SUPPORT_COPY.issuesK.en} ↗</span>
+          <span class="l-bg">{SUPPORT_COPY.issuesK.bg}</span>
+          <span class="l-en">{SUPPORT_COPY.issuesK.en}</span>
         </a>
       </p>
     </div>
@@ -117,35 +117,15 @@
 <SiteFooter page="support" />
 
 <style>
-  /* The skip link's target, offset by what is stuck at the top (`--masthead-h`)
-     plus a little: a bare `#main` jump parks the first heading under it, and a
-     reader who is told they arrived somewhere has to arrive there. */
-  main.support {
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-    /* Block axis only: `How.svelte`'s `main.national` carries why. */
-    padding-block: 20px 10px;
-  }
-  h1 {
-    margin: 0;
-  }
   h2 {
-    margin: 28px 0 0;
-    font-family: var(--serif);
-    font-size: var(--fs-h2);
-    line-height: 1.2;
-    color: var(--ink);
+    margin-top: 28px;
   }
-  p {
-    margin: 9px 0 0;
+  p:where(:not(.lede)) {
+    margin: 10px 0 0;
     max-width: var(--measure);
     font-size: var(--fs-lead);
     line-height: 1.5;
     color: var(--ink-2);
-  }
-  .lead {
-    margin-top: 10px;
-    font-size: var(--fs-strong);
-    color: var(--ink);
   }
   .note {
     font-size: var(--fs-meta);
@@ -155,11 +135,16 @@
   /* No filled background and no button: the same rule the footer's donate link
      keeps. A page about donations is where a button would look most reasonable
      and is exactly where support.js rule 1 is aimed. */
+  .onward a {
+    margin-right: 18px;
+  }
+  .ways a {
+    color: var(--real-ink);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
   .onward a,
   .ways a {
-    margin-right: 18px;
-    color: var(--real-ink);
-    text-underline-offset: 3px;
     overflow-wrap: anywhere;
   }
   .ways {
@@ -184,7 +169,6 @@
     font-size: var(--fs-body);
   }
   @media (pointer: coarse) {
-    .onward a,
     .ways a {
       padding-block: 10px;
     }

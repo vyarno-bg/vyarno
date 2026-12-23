@@ -116,7 +116,7 @@ export async function filesOffered(page, { main, route, lang }) {
     (els, main) =>
       els.map((el) => {
         // Outside a source line it cites nobody, and reads as citing nobody.
-        const line = el.closest(".ss, .cap") ?? el;
+        const line = el.closest(".src, .cap") ?? el;
         const hosts = [...line.querySelectorAll("a[href^='http']")].map(
           (a) => new URL(a.href).host
         );

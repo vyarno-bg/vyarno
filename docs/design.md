@@ -418,8 +418,9 @@ stuck under the masthead, and under both the question cards in two stacks. The
 basket is taller than a window: on its last rows the answer may have gone, and
 the basket's own strip prints it (`BasketReadout.svelte`).
 
-`--col` (48rem) is left to `/legal/`, which is text with no figure to put beside
-it.
+`--col` (48rem) holds a list of names and values with nothing beside it, `/legal/`'s
+identity rows being the case. The page itself keeps the frame, so its title
+stands where every other page's does.
 
 **A source caption is not prose and is exempt** (`.src`): holding it to the
 reading measure wraps a reference period away from the publisher it belongs to.
