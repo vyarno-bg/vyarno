@@ -69,7 +69,9 @@ test("the loan inside the comparison is the one /credit/ quotes", () => {
       limits: basis.limits,
     });
     const panel = at({ rate });
-    same(panel.payment, credit.payment, 1e-9, "the payment");
+    // `/credit/` quotes a payment in cents, as a bank charges it; the paths here
+    // run on the unrounded one and print whole euros.
+    assert.equal(Math.round(panel.payment * 100) / 100, credit.payment, "the payment");
     same(panel.buying.owed, credit.years[YEARS_DEFAULT - 1].owed, 1, "still owed");
   }
 });
@@ -102,6 +104,8 @@ test("the purchase costs are /sdelka/'s, to the cent", () => {
 test("a blank optional box is not counted and is not filled in", () => {
   const panel = at();
   assert.equal(panel.hasUpkeep, false);
+  // A sum typed where a percentage goes: thirty homes' worth of commission.
+  assert.equal(at({ commissionPct: 3000 }).costs, panel.costs);
   assert.equal(panel.hasSaving, false);
   assert.ok(!panel.lines.some((l) => l.key === "upkeep" || l.key === "earned"));
   const full = at({ upkeep: 900, savePct: basis.deposit.value });
