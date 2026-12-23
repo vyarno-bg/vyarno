@@ -375,7 +375,14 @@ test("a printed set is dated by its first day, and the next one is due after its
   const at = (as_of) =>
     row("payroll", {
       ...SHIPPED,
-      payroll: { ...now, effective_from: "2026-08-01", scheduled_changes: [], as_of, next },
+      payroll: {
+        ...now,
+        effective_year: 2026,
+        effective_from: "2026-08-01",
+        scheduled_changes: [],
+        as_of,
+        next,
+      },
     });
   assert.match(at("2026-12-22").figure.period.bg, /^от 1 януари 2027\sг\.$/);
   assert.equal(at("2026-12-22").figure.period.en, "from 1 January 2027");

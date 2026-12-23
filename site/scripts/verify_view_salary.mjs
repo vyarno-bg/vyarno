@@ -46,6 +46,30 @@ const PAYROLL = (() => {
   const { next: _next, ...one } = published("payroll") ?? {};
   return one.effective_year ? one : null;
 })();
+/** The rates of 2026, for the cases whose cents or acts were read under them. */
+const SET_2026 = PAYROLL && {
+  ...PAYROLL,
+  effective_year: 2026,
+  employee_contrib_rates: {
+    pension: 0.0658,
+    pension2: 0.022,
+    sickness_maternity: 0.014,
+    unemployment: 0.004,
+    health: 0.032,
+    total: 0.1378,
+  },
+  employer_contrib_rates: {
+    pension: 0.0822,
+    pension2: 0.028,
+    sickness_maternity: 0.021,
+    unemployment: 0.006,
+    health: 0.048,
+    total: 0.1852,
+  },
+  work_accident: { ...PAYROLL.work_accident, min: 0.004, max: 0.011 },
+  income_tax_rate: 0.1,
+  max_insurable_income_eur: 2300,
+};
 const REGIONS = published("region_salary");
 const SECTORS = published("sector_salary");
 /** The relief as ЗДДФЛ чл. 18 has had it, in the payload's shape. */
@@ -147,8 +171,8 @@ test("the employer's side is costed on the payslip's own cent gross", () => {
   // €805 net inverts to €1037.3979; the payslip's gross is the cent that pays
   // €805 back, €1037.39, and 18.52% of the two rounds to different cents.
   if (!PAYROLL) return;
-  const params = payrollParams(PAYROLL);
-  const slip = salaryPayslip({ payroll: PAYROLL, pay: net(805) });
+  const params = payrollParams(SET_2026);
+  const slip = salaryPayslip({ payroll: SET_2026, pay: net(805) });
   assert.equal(slip.net, 805);
   assert.equal(slip.gross, 1037.39);
   assert.notEqual(
@@ -162,9 +186,9 @@ test("the labour cost is the sum of the cents above it, at both ends of ТЗПБ
   // At €1000.08 the full-precision labour cost rounds a cent away from gross +
   // contributions + ТЗПБ as printed, which is the column a reader adds up.
   if (!PAYROLL) return;
-  const params = payrollParams(PAYROLL);
+  const params = payrollParams(SET_2026);
   for (const amount of [1000.08, 1000.24, 1500, 2300, 4000]) {
-    const { employer, gross: g } = salaryPayslip({ payroll: PAYROLL, pay: gross(amount) });
+    const { employer, gross: g } = salaryPayslip({ payroll: SET_2026, pay: gross(amount) });
     assert.equal(employer.labourCostLow, r2(g + employer.social + employer.accidentLow));
     assert.equal(employer.labourCostHigh, r2(g + employer.social + employer.accidentHigh));
     assert.equal(
@@ -172,7 +196,7 @@ test("the labour cost is the sum of the cents above it, at both ends of ТЗПБ
       r2(bgLabourCost(g, params, params.workAccident.min).employerAccident)
     );
   }
-  const odd = salaryPayslip({ payroll: PAYROLL, pay: gross(1000.08) }).employer;
+  const odd = salaryPayslip({ payroll: SET_2026, pay: gross(1000.08) }).employer;
   assert.notEqual(
     odd.labourCostLow,
     r2(bgLabourCost(1000.08, params, params.workAccident.min).labourCost)
@@ -183,13 +207,13 @@ test("flipping the basis puts the payslip's own counterpart in the box", () => {
   // €805 net is a €1037.39 contract on the payslip; the rounded inverse is
   // €1037.40, and the box showing that would be a figure the page never printed.
   if (!PAYROLL) return;
-  const toGross = salaryFlip({ payroll: PAYROLL, pay: net(805) });
+  const toGross = salaryFlip({ payroll: SET_2026, pay: net(805) });
   assert.deepEqual(toGross, { basis: "gross", amounts: [1037.39] });
-  assert.deepEqual(salaryFlip({ payroll: PAYROLL, pay: toGross }), {
+  assert.deepEqual(salaryFlip({ payroll: SET_2026, pay: toGross }), {
     basis: "net",
     amounts: [805],
   });
-  assert.deepEqual(salaryFlip({ payroll: PAYROLL, pay: gross(null) }), {
+  assert.deepEqual(salaryFlip({ payroll: SET_2026, pay: gross(null) }), {
     basis: "net",
     amounts: [null],
   });
@@ -249,9 +273,8 @@ test("a contribution is cited to its article only at the rate the article sets",
     return { social: social.map((a) => a.act), health: health.map((a) => a.act) };
   };
   const now = { social: ["kso6", "kso157"], health: ["zzo40", "nzok2"] };
-  const in2026 = { ...PAYROLL, effective_year: 2026 };
-  assert.deepEqual(acts(in2026), now);
-  const [, nzok] = salaryCitations(in2026).health;
+  assert.deepEqual(acts(SET_2026), now);
+  const [, nzok] = salaryCitations(SET_2026).health;
   assert.match(nzok.url, /^https:\/\/dv\.parliament\.bg\/.*idMat=244981$/);
   assert.equal(nzok.year, 2026);
 
@@ -264,16 +287,16 @@ test("a contribution is cited to its article only at the rate the article sets",
     ["health", { ...now, health: [] }],
   ]) {
     for (const side of ["employee_contrib_rates", "employer_contrib_rates"]) {
-      const moved = { ...PAYROLL[side], [line]: PAYROLL[side][line] + 0.001 };
-      assert.deepEqual(acts({ ...in2026, [side]: moved }), left, `${side}.${line}`);
+      const moved = { ...SET_2026[side], [line]: SET_2026[side][line] + 0.001 };
+      assert.deepEqual(acts({ ...SET_2026, [side]: moved }), left, `${side}.${line}`);
     }
   }
   // ЗБНЗОК sets one year's rate and each has its own address; a year nobody has
   // read one for keeps ЗЗО's split, which stands until somebody changes it.
-  const in2027 = { ...PAYROLL, effective_year: 2027 };
+  const in2027 = { ...SET_2026, effective_year: 2027 };
   assert.deepEqual(acts(in2027), now);
   assert.match(salaryCitations(in2027).health[1].url, /idMat=248406$/);
-  assert.deepEqual(acts({ ...PAYROLL, effective_year: 2028 }), { ...now, health: ["zzo40"] });
+  assert.deepEqual(acts({ ...SET_2026, effective_year: 2028 }), { ...now, health: ["zzo40"] });
   assert.deepEqual(acts(null), { social: [], health: [] }, "no payload was read, so no act was");
 });
 

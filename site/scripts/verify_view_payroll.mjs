@@ -258,22 +258,30 @@ test("payslipPanel degrades to the offline sentinel rather than crashing", () =>
 test("payslipPanel adds the households's columns AFTER taxing each contract", () => {
   if (!PAYROLL) return;
   const params = payrollParams(PAYROLL);
-  const each = bgNetSalary(2000, params).net;
+  // Whole thousands under the ceiling, whatever the law puts it at that year:
+  // each pay is insured whole, their sum is not, and the net is on the cent.
+  const pay = 1000 * Math.floor(params.maxInsurable / 1000);
+  const each = bgNetSalary(pay, params).net;
   const panel = payslipPanel({ payroll: PAYROLL, pay: { basis: "net", amounts: [each, each] } });
 
   assert.equal(panel.earners.length, 2);
   assert.ok(
-    near(panel.gross, 4000, 0.02),
-    `the household's gross came to ${panel.gross}, not the 4000 they contracted for`
+    near(panel.gross, 2 * pay, 0.02),
+    `the household's gross came to ${panel.gross}, not the ${2 * pay} they contracted for`
   );
   // The panel takes no scalar, so the only way to express the wrong answer is
   // to compute it elsewhere and pass it in as a household of one. That is what
   // this compares against, and it is the number a single-salary calculator
-  // gives a couple who add their payslips up first.
+  // gives a couple who add their payslips up first: short by the insurance on
+  // what their sum is over the ceiling.
   const asOne = payslipPanel({ payroll: PAYROLL, pay: { basis: "net", amounts: [each * 2] } });
   assert.ok(
-    panel.gross - asOne.gross > 200,
-    `the household treatment recovered only ${(panel.gross - asOne.gross).toFixed(2)}`
+    near(
+      panel.gross - asOne.gross,
+      (2 * pay - params.maxInsurable) * params.totalEmployeeRate,
+      0.02
+    ),
+    `the household treatment recovered ${(panel.gross - asOne.gross).toFixed(2)}`
   );
 
   // Each earner still carries the ceiling and the rate year, so the row that

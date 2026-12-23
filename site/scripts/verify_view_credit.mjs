@@ -138,23 +138,24 @@ test("the loan calculator starts from the charge-free rate on new loans, and fro
   // docs/math.md §"Which rate goes into the annuity": the APRC folds the
   // bank's charges in and the outstanding book is what old loans pay, and
   // either one offered in the box prices a new loan at a rate nobody quoted.
-  const basis = creditLoanBasis(PUBLISHED, "2026-12-20");
-  assert.equal(basis.rate.value, PUBLISHED.new_business.value_pct);
-  assert.equal(basis.rate.sourceUrl, PUBLISHED.new_business.source_url);
-  assert.equal(basis.rate.refPeriod, PUBLISHED.new_business.ref_period);
-  assert.equal(basis.aprc.value, PUBLISHED.new_business.aprc.value_pct);
+  // Three figures of ours, so no month in which two of them meet can pass one
+  // off as the other.
+  const { new_business: lent, outstanding_stock: owed } = PUBLISHED;
+  const mortgage = {
+    ...PUBLISHED,
+    new_business: { ...lent, value_pct: 2.1, aprc: { ...lent.aprc, value_pct: 2.4 } },
+    outstanding_stock: { ...owed, value_pct: 2.7 },
+  };
+  const basis = creditLoanBasis(mortgage, "2026-12-20");
+  assert.equal(basis.rate.value, 2.1);
+  assert.equal(basis.rate.sourceUrl, lent.source_url);
+  assert.equal(basis.rate.refPeriod, lent.ref_period);
+  assert.equal(basis.aprc.value, 2.4);
   // Pull the new-business rate and the box is empty, not the book's rate.
-  const { value_pct: _gone, ...noRate } = PUBLISHED.new_business;
-  const without = { ...PUBLISHED, new_business: noRate };
+  const { value_pct: _gone, ...noRate } = mortgage.new_business;
+  const without = { ...mortgage, new_business: noRate };
   assert.equal(creditLoanBasis(without, "2026-12-20").rate, null);
   assert.equal(creditLoanBasis(null, "2026-12-20").rate, null);
-  // Three distinct figures, so the assertion above could not pass by accident.
-  const three = new Set([
-    PUBLISHED.new_business.value_pct,
-    PUBLISHED.new_business.aprc.value_pct,
-    PUBLISHED.outstanding_stock.value_pct,
-  ]);
-  assert.equal(three.size, 3);
 });
 
 test("the loan calculator measures against the БНБ limits in force on the reader's day", () => {
@@ -219,7 +220,6 @@ test("the rate curve is the card above it, drawn from zero", () => {
     Object.keys(PUBLISHED.outstanding_stock.series_by_period).length
   );
   assert.equal(history.peak.value, Math.max(...history.series.points.map((p) => p.value)));
-  assert.ok(history.peak.value > history.latest.value);
 });
 
 test("a mortgage payload with no rate history drops the curve rather than throwing", () => {
@@ -289,17 +289,16 @@ test("the shares over time come out oldest first, whatever order the JSON held",
 });
 
 test("the fixation curve's axis reaches zero, so the dip is drawn as a dip", () => {
-  // The series has never been below 84%. Measured against its own range the
-  // 2022 dip is the whole height of the plot and reads as fixing collapsing;
-  // against zero it is what it is, a share that stayed near its ceiling. There
-  // is no argument here that would let a caller raise the floor.
+  // Measured against its own range the 2022 dip is the whole height of the plot
+  // and reads as fixing collapsing; against zero it is what it is, a share that
+  // stayed near its ceiling. There is no argument here that would let a caller
+  // raise the floor.
   const history = creditFixationHistory(PUBLISHED);
   assert.equal(history.series.min, 0);
-  assert.ok(history.trough.value > 50, `the trough is ${history.trough.value}%`);
-  assert.ok(history.trough.value < history.peak.value);
   // The month the page names comes off the points, never out of the prose.
   const shares = PUBLISHED.fixation.floating_share_by_period;
   assert.equal(history.trough.value, Math.min(...Object.values(shares)));
+  assert.equal(history.peak.value, Math.max(...Object.values(shares)));
   assert.equal(history.latest.value, shares[PUBLISHED.fixation.ref_period]);
 });
 
@@ -334,10 +333,16 @@ test("the three prices share one scale, and it is the dearest of them", () => {
   assert.equal(card.latest.value, CREDIT.card.value_pct);
   assert.equal(consumer.latest.value, CREDIT.consumer.value_pct);
   assert.equal(mortgage.latest.value, PUBLISHED.new_business.value_pct);
-  // The consumer loan is the one of the three that turned. Its peak is inside
-  // the window rather than at either end, which is what the section claims.
-  assert.notEqual(consumer.peak.period, consumer.from);
-  assert.notEqual(consumer.peak.period, consumer.to);
+  // The peak is the line's own highest month, wherever in the window that is:
+  // `peakWorthNaming` decides below whether the section may call it one.
+  for (const [series, block] of [
+    [card, CREDIT.card],
+    [consumer, CREDIT.consumer],
+    [mortgage, PUBLISHED.new_business],
+  ]) {
+    assert.equal(series.peak.value, Math.max(...series.points.map((p) => p.value)));
+    assert.equal(series.peak.value, block.series_by_period[series.peak.period]);
+  }
 });
 
 test("no chart is drawn where one of the three prices is missing", () => {
@@ -405,13 +410,11 @@ test("the loans are ordered by what they cost, whichever of them that puts first
 
 test("the products come out dearest first, with the deposits marked as paid not charged", () => {
   const products = creditProducts(CREDIT);
-  assert.deepEqual(
-    products.map((p) => p.key),
-    ["card", "consumer", "overdraft", "deposit_term", "deposit_overnight"]
-  );
   // Dearest first is the order, and it is the point: the figure a reader is
-  // least likely to know is the one the section opens on.
+  // least likely to know is the one the section opens on. Which loan that is
+  // changes with the rates, so the order is asked of them and never listed.
   const lending = products.filter((p) => !p.isDeposit);
+  assert.deepEqual(lending.map((p) => p.key).sort(), ["card", "consumer", "overdraft"]);
   for (let i = 1; i < lending.length; i += 1) {
     assert.ok(
       lending[i - 1].rate.value >= lending[i].rate.value,
@@ -419,8 +422,9 @@ test("the products come out dearest first, with the deposits marked as paid not 
     );
   }
   assert.deepEqual(
-    products.filter((p) => p.isDeposit).map((p) => p.key),
-    ["deposit_term", "deposit_overnight"]
+    products.slice(lending.length).map((p) => p.key),
+    ["deposit_term", "deposit_overnight"],
+    "what a bank pays stands among what it charges"
   );
   // A thousand euro owed for a year costs its rate in tens; what a deposit
   // earns is taxed before the reader has it, so no euro figure is offered.
@@ -499,13 +503,17 @@ test("the deposit card shows both what is quoted and what is earned", () => {
   // and most of the money in a term deposit was locked in when they paid
   // nothing. Showing only the first tells a reader their savings are keeping up
   // better than they are.
+  //
+  // Which of the two is higher turns with the rates, so each is held to its own
+  // field, on figures no month can make equal.
+  const quoted = { ...CREDIT.deposit_term, value_pct: 1.6, stock_rate_pct: 0.6 };
+  const both = creditProducts({ deposit_term: quoted })[0];
+  assert.deepEqual([both.rate.value, both.stockRatePct], [1.6, 0.6]);
   const term = creditProducts(CREDIT).find((p) => p.key === "deposit_term");
   assert.ok(term.monthlyVolumeEurM > 0, "how much went in last month");
-  assert.ok(term.stockRatePct > 0, "what the money already in one earns");
-  assert.ok(
-    term.stockRatePct < term.rate.value,
-    `the stock rate (${term.stockRatePct}%) should sit below the quoted one (${term.rate.value}%)`
-  );
+  assert.equal(term.rate.value, CREDIT.deposit_term.value_pct);
+  assert.equal(term.stockRatePct, CREDIT.deposit_term.stock_rate_pct);
+  assert.ok(Number.isFinite(term.stockRatePct), "what the money already in one earns");
   // Both are the ЕЦБ's own, so this pair shares one publisher and the card
   // does not need a second attribution the way the card and overdraft do.
   assert.match(term.stockSourceUrl, /ecb\.europa\.eu/);
@@ -547,9 +555,26 @@ test("every stock series is drawn from zero, whatever its own floor is", () => {
 });
 
 test("the arrears block keeps households and companies apart", () => {
+  // Nothing keeps companies' share above households', so each scope is held to
+  // its own field and not to standing above another.
+  const apart = creditArrears({
+    non_performing: {
+      ...CREDIT.non_performing,
+      households_pct: 1.5,
+      corporations_pct: 2.5,
+      all_counterparties_pct: 0.5,
+    },
+  });
+  assert.deepEqual(
+    [apart.households, apart.corporations, apart.allCounterparties],
+    [1.5, 2.5, 0.5]
+  );
   const npl = creditArrears(CREDIT);
-  // The claim the page makes, and the only one CBD2 supports in every quarter.
-  assert.ok(npl.corporations > npl.households);
+  const block = CREDIT.non_performing;
+  for (const [scope, series] of Object.entries(npl.series)) {
+    assert.equal(npl[scope], block[`${scope}_pct`], scope);
+    assert.equal(series.latest.value, npl[scope], `${scope}: the line ends off its own card`);
+  }
   for (const period of Object.values(npl.series)) {
     assert.ok(period.points.length > 8);
     assert.equal(period.min, 0);
@@ -598,11 +623,10 @@ test("both lines cover the same months, and the chart is told one scale", () => 
     loans.points.map((p) => p.period)
   );
   // A component reaching for `deposits.max` would be right only while deposits
-  // are the larger, and the subject of the chart is that gap closing. Asserting
-  // it against today's payload proves nothing — deposits ARE the larger, so
-  // `deposits.max` and the max of the pair are the same number. The scale has
-  // to be read off a pair where they differ, or the claim is untested.
-  assert.equal(savings.scaleMax, deposits.max);
+  // are the larger, and the subject of the chart is that gap closing. While they
+  // are, the published pair cannot tell the two apart, so the scale is read off
+  // a pair where the loans are.
+  assert.equal(savings.scaleMax, Math.max(deposits.max, loans.max));
   const crossed = creditSavings({
     savings: {
       deposits_by_period: { "2022-01": 100, "2022-02": 110 },

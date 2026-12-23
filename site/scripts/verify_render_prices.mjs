@@ -44,6 +44,8 @@ const { windows: WINDOWS, splits: SPLITS } = priceList({ hicpItems: ITEMS }, PRI
 const KINDS = ORDER.filter((w) => WINDOWS[w]);
 /** The rows the page opens on, as its ids. */
 const DAILY = ROWS.filter((r) => inGroup(r, EVERYDAY)).map((r) => r.code.toLowerCase());
+/** One of them, for a test that needs a row and not a price of its own. */
+const ITEM = DAILY.at(-3);
 const noData = skip || (!ITEMS && "no hicp_items.json");
 
 /** The ids of the item rows a reader can see, in the order they stand. */
@@ -89,7 +91,7 @@ test(
           const lede = await page.locator("main.prices .lede").innerText();
           assert.ok(lede.includes(euro(moneyAfter(SPLITS.total, w), l, 2)), `${w}: ${lede}`);
           assert.ok(lede.includes(note), `${w}: nothing says it is not a shelf price`);
-          for (const id of ["cp01141", "cp07221"]) {
+          for (const id of [DAILY[0], ITEM]) {
             const row = ROWS.find((r) => r.ids.includes(id));
             const said = await page.locator(`tr#${id} .meta`).innerText();
             assert.ok(said.includes(euro(100, l)), `${id} names no hundred: ${said}`);
@@ -115,14 +117,12 @@ test(
       await withApp(async (page, errors) => {
         await live(page);
         await page.locator("main.prices select").selectOption("weight");
-        const row = ROWS.find((r) => r.code === "CP04510");
+        const [row] = sortedRows(ROWS, "weight", KINDS[0]);
+        const at = `tr#${row.code.toLowerCase()}`;
         const wanted = `${ofHundred(row.weight, l)} ${of}`;
         const said = (sel) => page.locator(sel).innerText();
-        assert.ok(
-          (await said("tr#cp04510 .meta")).includes(wanted),
-          await said("tr#cp04510 .meta")
-        );
-        await page.locator("tr#cp04510 button.opens").click();
+        assert.ok((await said(`${at} .meta`)).includes(wanted), await said(`${at} .meta`));
+        await page.locator(`${at} button.opens`).click();
         assert.ok((await said("tr.story")).includes(wanted), await said("tr.story"));
         const halves = await page.locator("main.prices table.split .meta").allInnerTexts();
         assert.deepEqual(
@@ -206,17 +206,19 @@ test(
     }
     await withApp(async (page, errors) => {
       await live(page);
-      const story = async (id) => {
-        await page.locator(`tr#${id} button.opens`).click();
+      const story = async (row) => {
+        await page.locator(`tr#${row.code.toLowerCase()} button.opens`).click();
         return page.locator("tr.story").innerText();
       };
-      const bread = ROWS.find((r) => r.code === "CP011131");
-      const said = await story("cp011131");
-      assert.ok(said.includes("е наш превод"), said);
-      assert.ok(said.includes(`„${bread.official.en}“`), "nothing names it at Eurostat");
-      // Our own translation of a name is not its official one.
-      assert.ok(!(await story("cp011222")).includes("Официално име"));
-      const published = await story("cp04411");
+      const daily = ROWS.filter((r) => inGroup(r, EVERYDAY));
+      for (const row of daily.filter((r) => r.ours)) {
+        const said = await story(row);
+        assert.ok(said.includes("е наш превод"), said);
+        assert.ok(said.includes(`„${row.official.en}“`), "nothing names it at Eurostat");
+        // Our own translation of a name is not its official one.
+        assert.ok(!said.includes("Официално име"), said);
+      }
+      const published = await story(daily.find((r) => !r.ours && r.name.bg !== r.official.bg));
       assert.ok(published.includes("Официално име") && !published.includes("превод"), published);
       assert.doesNotMatch(await page.locator("main.prices").innerText(), /[†‡*]/);
       const notes = await page.locator("main.prices .note").allInnerTexts();
@@ -444,9 +446,13 @@ const loseItAtTheSwap = (page) =>
   });
 
 for (const [id, order, why] of [
-  ["cp07221", "rise", "an item opens the ranking"],
+  [ITEM, "rise", "an item opens the ranking"],
   ["cp07", "tree", "a group opens Eurostat's order, where what is in it follows it"],
-  ["cp0951", "rise", "a folded code lands on the row that carries it"],
+  [
+    ROWS.find((r) => r.ids.length > 1 && r.section !== "groups")?.ids[0],
+    "rise",
+    "a folded code lands on the row that carries it",
+  ],
 ]) {
   test(`/ceni/#${id} lands on its row: ${why}`, { skip: noData }, async () => {
     await withApp(
@@ -485,19 +491,22 @@ test("on a phone the row a link names lands below the masthead", { skip: noData 
   await withApp(
     async (page, errors) => {
       await live(page);
-      const { row, header } = await page.evaluate(() => ({
-        row: document.getElementById("cp04510").getBoundingClientRect().top,
-        header: parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue("--masthead-h")
-        ),
-      }));
+      const { row, header } = await page.evaluate(
+        (id) => ({
+          row: document.getElementById(id).getBoundingClientRect().top,
+          header: parseFloat(
+            getComputedStyle(document.documentElement).getPropertyValue("--masthead-h")
+          ),
+        }),
+        ITEM
+      );
       assert.ok(
         row >= header && row < header + 120,
-        `#cp04510 at ${row}px, masthead to ${header}px`
+        `#${ITEM} at ${row}px, masthead to ${header}px`
       );
       assert.deepEqual(errors, [], errors.join(" | "));
     },
-    "/ceni/#cp04510",
+    `/ceni/#${ITEM}`,
     { viewport: { width: 360, height: 740 } },
     loseItAtTheSwap
   );
@@ -517,15 +526,16 @@ test("the language switch keeps the row a link named", { skip: noData }, async (
         .click();
       await page.waitForURL((url) => url.pathname === "/en/ceni/");
       await live(page);
-      assert.equal(await page.evaluate(() => location.hash), "#cp04510");
-      assert.deepEqual(await tinted(page), ["cp04510"], "the row is not the one tinted");
+      assert.equal(await page.evaluate(() => location.hash), `#${ITEM}`);
+      assert.deepEqual(await tinted(page), [ITEM], "the row is not the one tinted");
       const top = await page.evaluate(
-        () => document.getElementById("cp04510").getBoundingClientRect().top
+        (id) => document.getElementById(id).getBoundingClientRect().top,
+        ITEM
       );
-      assert.ok(top >= 0 && top < 300, `#cp04510 is ${top}px down`);
+      assert.ok(top >= 0 && top < 300, `#${ITEM} is ${top}px down`);
       assert.deepEqual(errors, [], errors.join(" | "));
     },
-    "/ceni/#cp04510",
+    `/ceni/#${ITEM}`,
     { viewport: { width: 1280, height: 800 } }
   );
 });
@@ -975,10 +985,11 @@ test(
           (await box(menu)).right < (await box("table.plist")).left,
           "the menu is not beside the list"
         );
-        const bread = (await box("tr#cp011131")).bottom;
-        assert.ok(bread <= 900, `the first item ends at ${bread}px`);
+        const first = (await box(`tr#${DAILY[0]}`)).bottom;
+        assert.ok(first <= 900, `the first item ends at ${first}px`);
 
-        await page.locator("tr#cp01148").evaluate((tr) => tr.scrollIntoView());
+        const midway = DAILY[Math.floor(DAILY.length / 3)];
+        await page.locator(`tr#${midway}`).evaluate((tr) => tr.scrollIntoView());
         await page.waitForTimeout(100);
         assert.ok((await box("table.plist")).top < 0, "the list did not scroll");
         const { top, bottom } = await box(menu);
@@ -1007,11 +1018,18 @@ test(
   async () => {
     // Drawn behind its figure, a bar's edge cut through the digits, and a fall
     // grew the same way as a rise.
+    //
+    // A year in which one item rose 12%, another fell 6% and the rest stood
+    // still: months come in which nothing on the list has fallen.
+    const [up, down] = ROWS.filter((r) => r.section === "movers");
+    const rate = (code) => (up.codes.includes(code) ? 12 : down.codes.includes(code) ? -6 : 0);
+    const items = ITEMS.items.map((i) => ({ ...i, annual_rate_pct: rate(i.cp_code) }));
     await withApp(
       async (page, errors) => {
         await live(page);
         await page.locator("main.prices .whole button").click();
-        const drawn = await page.evaluate(() => {
+        const ids = [up, down].map((r) => r.code.toLowerCase());
+        const drawn = await page.evaluate((rows) => {
           const of = (code) => {
             const cell = document.querySelector(`tr#${code} td[style]`);
             const text = document.createRange();
@@ -1024,18 +1042,24 @@ test(
               digits: text.getBoundingClientRect().left - cell.getBoundingClientRect().left,
             };
           };
-          return { diesel: of("cp07221"), pears: of("cp01163") };
-        });
-        const { diesel, pears } = drawn;
+          return { rise: of(rows[0]), fall: of(rows[1]) };
+        }, ids);
+        const { rise, fall } = drawn;
         const said = JSON.stringify(drawn);
-        assert.ok(Math.abs(diesel.axis - pears.axis) <= 1, `two lines down one list: ${said}`);
-        assert.ok(diesel.from >= diesel.axis - 1 && diesel.to > diesel.from + 20, said);
-        assert.ok(pears.to <= pears.axis + 1 && pears.to > pears.from + 5, said);
-        assert.ok(diesel.to < diesel.digits, `the bar runs into its figure: ${said}`);
+        assert.ok(Math.abs(rise.axis - fall.axis) <= 1, `two lines down one list: ${said}`);
+        assert.ok(rise.from >= rise.axis - 1 && rise.to > rise.from + 20, said);
+        assert.ok(fall.to <= fall.axis + 1 && fall.to > fall.from + 5, said);
+        const [long, short] = [rise.to - rise.from, fall.to - fall.from];
+        assert.ok(Math.abs(long - 2 * short) <= 2, `12% is not twice 6%: ${said}`);
+        assert.ok(rise.to < rise.digits, `the bar runs into its figure: ${said}`);
         assert.deepEqual(errors, [], errors.join(" | "));
       },
       "/ceni/?g=all",
-      { viewport: { width: 1440, height: 900 } }
+      { viewport: { width: 1440, height: 900 } },
+      (page) =>
+        page.route("**/data/published/hicp_items.json", (r) =>
+          r.fulfill({ json: { ...ITEMS, items } })
+        )
     );
   }
 );
@@ -1050,7 +1074,8 @@ test(
     await withApp(async (page, errors) => {
       await live(page);
       await page.locator("main.prices .whole button").click();
-      const row = page.locator("tr#cp07221");
+      const item = ROWS.find((r) => r.code.toLowerCase() === ITEM);
+      const row = page.locator(`tr#${ITEM}`);
       const button = row.locator("button.opens");
       assert.equal(await button.getAttribute("aria-expanded"), "false");
       await button.click();
@@ -1059,10 +1084,7 @@ test(
       assert.equal(await row.evaluate((tr) => tr.nextElementSibling?.id), id);
 
       const story = page.locator(`#${id}`);
-      const want = priceStory(
-        ROWS.find((r) => r.code === "CP07221"),
-        WINDOWS
-      );
+      const want = priceStory(item, WINDOWS);
       const said = await story.innerText();
       for (const m of want.money) {
         assert.ok(
@@ -1078,13 +1100,10 @@ test(
       assert.equal(await chart.locator(".bar").count(), want.history.length);
       const check = story.locator("a[href]");
       assert.match(await check.innerText(), /Евростат$/);
-      assert.equal(
-        await check.getAttribute("href"),
-        ROWS.find((r) => r.code === "CP07221").url.index
-      );
+      assert.equal(await check.getAttribute("href"), item.url.index);
 
       // One open at a time, and the keyboard opens and closes it.
-      const other = page.locator("tr#cp04510 button.opens");
+      const other = page.locator(`tr#${DAILY[0]} button.opens`);
       await other.focus();
       await page.keyboard.press("Enter");
       assert.equal(await page.locator("tr.story").count(), 1);
@@ -1169,7 +1188,10 @@ test(
       const cited = file.head["Цитиране"].split(column)[1];
       assert.match(cited ?? "", /изчислен. от Вярно/, file.head["Цитиране"]);
       // And the rows whose name is our translation, by code: no row opens in a file.
-      assert.match(changed, /наш превод: CP00\.$/);
+      const ours = [SPLITS.total, ...ROWS.filter((r) => r.division === "CP07")].filter(
+        (r) => r.ours
+      );
+      assert.ok(changed.endsWith(`наш превод: ${ours.map((r) => r.code).join(", ")}.`), changed);
       assert.equal(file.head["Отговорност"], REUSE.eurostat.disclaimer.bg);
 
       // A search narrows the file as it narrows the screen.

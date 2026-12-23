@@ -366,14 +366,14 @@ test("a reported gross pays back its net under each year's set, across the bound
   // with BOTH moved, so each side has its own kink to be sampled across.
   const shipped = published("payroll");
   if (!shipped) return;
-  const lines = { pension2: 0.022, sickness_maternity: 0.014, unemployment: 0.004, health: 0.032 };
+  const { pension, total, ...lines } = shipped.employee_contrib_rates;
   const staged = {
     ...shipped,
     scheduled_changes: [],
     next: {
       effective_year: 2031,
       effective_from: "2031-01-01",
-      employee_contrib_rates: { ...lines, pension: 0.0758, total: 0.1478 },
+      employee_contrib_rates: { ...lines, pension: pension + 0.01, total: total + 0.01 },
       employer_contrib_rates: shipped.employer_contrib_rates,
       income_tax_rate: 0.1,
       max_insurable_income_eur: 2600,
@@ -407,6 +407,7 @@ test("the salary page's gross pays back the net it was asked for, both ways roun
   // of each ceiling.
   const shipped = published("payroll");
   if (!shipped) return;
+  const { pension, total, ...lines } = shipped.employee_contrib_rates;
   const staged = {
     ...shipped,
     scheduled_changes: [],
@@ -414,7 +415,7 @@ test("the salary page's gross pays back the net it was asked for, both ways roun
       ...shipped,
       effective_year: 2031,
       effective_from: "2031-01-01",
-      employee_contrib_rates: { ...shipped.employee_contrib_rates, pension: 0.0758, total: 0.1478 },
+      employee_contrib_rates: { ...lines, pension: pension + 0.01, total: total + 0.01 },
       max_insurable_income_eur: 2600,
     },
   };

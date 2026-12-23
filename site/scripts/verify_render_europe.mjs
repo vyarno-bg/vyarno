@@ -398,15 +398,17 @@ test(
           await plot.locator("svg.pane").focus();
           const said = async () => (await box.innerText()).split(" · ")[0];
           assert.equal(await said(), geoName("BG", "bg"), "focus does not open on Bulgaria");
-          await page.keyboard.press("ArrowDown");
-          assert.equal(await said(), geoName(r.rows[r.bgIndex + 1].geo, "bg"), "down a row");
-          await page.keyboard.press("ArrowUp");
-          await page.keyboard.press("ArrowUp");
-          assert.equal(
-            await said(),
-            geoName(r.rows[Math.max(0, r.bgIndex - 1)].geo, "bg"),
-            "up a row"
-          );
+          // A row at a time, and at either end of the list the row stays.
+          let at = r.bgIndex;
+          for (const [key, step] of [
+            ["ArrowDown", 1],
+            ["ArrowUp", -1],
+            ["ArrowUp", -1],
+          ]) {
+            await page.keyboard.press(key);
+            at = Math.min(Math.max(at + step, 0), r.rows.length - 1);
+            assert.equal(await said(), geoName(r.rows[at].geo, "bg"), key);
+          }
           assert.deepEqual(errors, [], errors.join(" | "));
         },
         "/evropa/",

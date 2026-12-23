@@ -15,7 +15,17 @@ import { join } from "node:path";
 import { DIST } from "./render-dist.mjs";
 import { openRows, shutdown, skip, withApp } from "./render-harness.mjs";
 import { periodLong } from "../src/lib/format.js";
-import { COPY } from "../src/lib/content.js";
+import { COPY, PRESETS } from "../src/lib/content.js";
+import { officialInflation, personalInflation } from "../src/lib/mirror.js";
+import { furthestRow, published } from "./published-payload.mjs";
+
+/** The ready-made basket furthest from the average one, in whatever month this is. */
+const PRESET = (() => {
+  const rows = published("hicp_categories")?.categories ?? [];
+  const off = (name) =>
+    Math.abs(personalInflation(PRESETS[name], rows, [], "y1") - officialInflation(rows, "y1"));
+  return Object.keys(PRESETS).reduce((a, b) => (off(b) > off(a) ? b : a));
+})();
 
 test("the basket's 12-month window names the divisions' month", { skip }, async () => {
   // The y1 anchor's per-division numbers ARE `categories[].annual_rate_pct`,
@@ -147,7 +157,7 @@ test(
 
           const answer = () => page.locator(".r-big").innerText();
           const before = await answer();
-          await page.locator('[data-preset="driver"]').click();
+          await page.locator(`[data-preset="${PRESET}"]`).click();
           await page.waitForTimeout(200);
           assert.notEqual(await answer(), before, `${lang}: a ready-made basket moved no answer`);
           assert.equal(await rowsShown(page), 0, `${lang}: a chip opened the rows`);
@@ -1048,7 +1058,7 @@ test("a reader moving a basket row sees the number it moves", { skip }, async ()
   await withApp(
     async (page, errors) => {
       await openRows(page);
-      const slider = page.locator("#sliders input[type=range]").first();
+      const slider = page.locator("#sliders .cat > input[type=range]").nth(furthestRow());
       await slider.focus();
       await page.waitForTimeout(300);
       const before = await shown(page, ".readout .mine");
@@ -1062,7 +1072,7 @@ test("a reader moving a basket row sees the number it moves", { skip }, async ()
       for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
       await page.waitForTimeout(300);
       const mine = await shown(page, ".readout .mine");
-      assert.notEqual(mine, before, "six steps of the first row moved nothing on screen");
+      assert.notEqual(mine, before, "six steps of a row moved nothing on screen");
       assert.equal(mine, await shown(page, ".r-big"), "the strip and the card disagree");
       assert.equal(
         await shown(page, ".readout .eur"),

@@ -136,15 +136,37 @@ test("the two surfaces that explain the gap agree about which months they have",
 // Savings — always the official since-2020 cumulative
 // ---------------------------------------------------------------------------
 
+/**
+ * Two groups that come to +50% since 2020 under an all-items index at +43%,
+ * and a twelve-month rate that is neither. How far apart Eurostat's index and
+ * our own sum of the groups stand is the weights' doing and changes every
+ * January, so what tells the two apart is a pair that cannot meet.
+ */
+const APART = {
+  head: {
+    headline_rate_pct: 6,
+    index_by_year: { 2020: 100 },
+    latest_index: { time: "2026-11", value: 143 },
+  },
+  cats: [
+    { weight_pct: 60, index_by_year: { 2020: 100 }, latest_index: { value: 170 } },
+    { weight_pct: 40, index_by_year: { 2020: 50 }, latest_index: { value: 60 } },
+  ].map((c) => ({ ...c, annual_rate_pct: 4, ref_period: "2026-11" })),
+};
+
 test("savingsSince2020 deflates by EUROSTAT'S OWN all-items index", () => {
   // The card's copy names the end of 2020 in fixed words. Passing
   // the user's own basket rate would answer a different question in the same
   // sentence — so there is no argument to pass it through.
   //
   // And the cumulative is Eurostat's published all-items index, never our
-  // reconstruction of one from the divisions. The two sit ~1.9 pp apart over
-  // this span, so showing the reconstruction under the word "official" is a
-  // false label on a number that is nearly two points out.
+  // reconstruction of one from the divisions: under the word "official" that
+  // is a false label, on a number that has been two points out.
+  const told = savingsSince2020(10000, APART.head, APART.cats);
+  assert.equal(told.basis, "all_items");
+  assert.ok(near(told.cumulativePct, 43, 1e-9), `${told.cumulativePct}`);
+  assert.ok(near(told.valueToday, 10000 / 1.43, 1e-9));
+
   const head = read("hicp_headline");
   const cats = read("hicp_categories")?.categories;
   if (!head || !cats) return;
@@ -155,21 +177,6 @@ test("savingsSince2020 deflates by EUROSTAT'S OWN all-items index", () => {
   assert.ok(near(r.cumulativePct, expected, 1e-9), `${r.cumulativePct} vs ${expected}`);
   assert.ok(near(r.valueToday, 10000 / (1 + r.cumulativePct / 100), 1e-9));
   assert.ok(near(r.eaten, 10000 - r.valueToday, 1e-9));
-
-  // A user's own basket rate is single-digit; the since-2020 cumulative is
-  // ~40%. If the two were ever swapped, `eaten` would be off by ~7x.
-  assert.ok(r.eaten > 2500, `eaten ${r.eaten} looks like a 12-month rate, not since-2020`);
-
-  // And it must be MEASURABLY the official figure, not the reconstruction.
-  // Both are in the 30-60% band, so a band check cannot tell them apart —
-  // this is the assertion that can.
-  const reconstruction = savingsSince2020(10000, null, cats).cumulativePct;
-  assert.ok(
-    Math.abs(reconstruction - r.cumulativePct) > 1,
-    `the all-items index (${r.cumulativePct}) and the divisions reconstruction ` +
-      `(${reconstruction}) are within 1 pp — this test can no longer tell which ` +
-      `one the card is showing`
-  );
 });
 
 test("savingsSince2020 falls back to the divisions, and SAYS it did", () => {
@@ -177,8 +184,15 @@ test("savingsSince2020 falls back to the divisions, and SAYS it did", () => {
   // the "Eurostat's own index" sentence, a degraded payload would reintroduce
   // exactly the mislabelling this function was changed to remove — so `basis`
   // has to change with it, and the drawer copy keys off `basis`.
-  const cats = read("hicp_categories")?.categories;
-  if (!cats) return;
+  const live = read("hicp_categories")?.categories;
+  // Each group's own index from 2020 to its latest month, at its weight.
+  const sumOf = (cats) =>
+    cats.reduce(
+      (sum, c) => sum + c.weight_pct * (c.latest_index.value / c.index_by_year["2020"] - 1),
+      0
+    ) /
+    (cats.reduce((sum, c) => sum + c.weight_pct, 0) / 100);
+  assert.ok(near(sumOf(APART.cats), 50, 1e-9));
   for (const head of [
     null,
     undefined,
@@ -187,9 +201,11 @@ test("savingsSince2020 falls back to the divisions, and SAYS it did", () => {
     { latest_index: {} },
     { index_by_year: { 2020: 0 }, latest_index: { value: 140 } },
   ]) {
-    const r = savingsSince2020(10000, head, cats);
-    assert.equal(r.basis, "average_basket", `bad basis for ${JSON.stringify(head)}`);
-    assert.ok(r.cumulativePct > 30 && r.cumulativePct < 60, r.cumulativePct);
+    for (const cats of [APART.cats, ...(live ? [live] : [])]) {
+      const r = savingsSince2020(10000, head, cats);
+      assert.equal(r.basis, "average_basket", `bad basis for ${JSON.stringify(head)}`);
+      assert.ok(near(r.cumulativePct, sumOf(cats), 1e-9), `${r.cumulativePct}`);
+    }
   }
 });
 

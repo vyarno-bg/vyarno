@@ -361,22 +361,21 @@ test("the ladder is anchored on the country's average and never on one обла�
   // mean is the only pair that describes one population.
   const dist = read("salary_dist");
   const sectors = read("sector_salary");
-  const regions = read("region_salary");
-  if (!dist || !sectors || !regions || !PAYROLL) return;
+  if (!dist || !sectors || !PAYROLL) return;
 
   const ladder = payLadder({ salaryDist: dist, sectorSalary: sectors, payroll: PAYROLL });
   const national = nationalQuarter(sectors);
   assert.equal(ladder.anchorGross, national.value);
 
-  // And it is a DIFFERENT figure from every област's, which is what makes the
-  // assertion above a real one rather than a coincidence of today's data.
-  for (const row of regions.regions) {
-    assert.notEqual(
-      ladder.anchorGross,
-      regionQuarter(regions, row.code).value,
-      `the ladder is anchored on ${row.code}'s average rather than the country's`
-    );
-  }
+  // And it is the country's cell and nobody else's: an област's average may
+  // come to the same euro, so the row carries a figure no other one has.
+  const staged = structuredClone(sectors);
+  nationalRow(staged).value_eur = 1234.5;
+  assert.equal(
+    payLadder({ salaryDist: dist, sectorSalary: staged, payroll: PAYROLL }).anchorGross,
+    1234.5,
+    "the ladder is anchored on another average than the country's"
+  );
   // The all-activities row is not a sector, and the picker must keep refusing
   // it — this function is the one place the app wants it.
   assert.ok(

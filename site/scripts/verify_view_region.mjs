@@ -175,7 +175,15 @@ test("a city with no price is told apart from a city nobody read yet", () => {
     noPage.map((c) => cityCoverage(prices, c)),
     noPage.map(() => CITY_NO_PAGE)
   );
-  assert.equal(noPage.length, 1, "the count of области имот.bg publish no city for moved");
+  // How many they are is имот.bg's to change, so the answer is also asked of a
+  // list with one city taken off it, whatever theirs holds today.
+  const [gone] = prices.city_pages;
+  const without = {
+    ...prices,
+    city_pages: prices.city_pages.filter((c) => c !== gone),
+    cities: prices.cities.filter((c) => c.code !== gone),
+  };
+  assert.equal(cityCoverage(without, gone), CITY_NO_PAGE);
   // Every code they DO serve and this run did not read is `unread`, never
   // `nopage` — that is the whole point of the two lists.
   for (const code of prices.city_pages) {
