@@ -63,6 +63,23 @@ export const SQUARES_EXAMPLE = 100_000;
  */
 const ENOUGH_DISTRICTS = 20;
 
+/**
+ * The first month in which the change on the year before may stand beside НСИ's.
+ *
+ * НСИ's is over twelve months. Ours is against имот.bg's page for last year,
+ * which in January is a few days old. That page's middle is June, so from July
+ * the two prices are about a year apart or more.
+ */
+const YEAR_APART_FROM = 7;
+
+/** Whether a price read on `day` («3.12.2026») is a year on from `before`'s page. */
+function yearApart(day, before) {
+  const [, month, year] = String(day ?? "")
+    .split(".")
+    .map(Number);
+  return year === before + 1 && month >= YEAR_APART_FROM;
+}
+
 /** A city page's Bulgarian path. The English one is `stores.js#langHref`'s. */
 export const cityHref = (code) => `/market/${code}/`;
 
@@ -179,7 +196,8 @@ export function cityPriceNow(cityPrice, code, m2 = HOME.m2Default) {
  *
  * `move` is the newest change as a reader holds it: the year before's price,
  * the euro between the two, and which way, decided here so a verb never names
- * a direction the printed figure does not show.
+ * a direction the printed figure does not show. `yearApart` says whether it may
+ * be set beside a change over twelve months.
  *
  * @param {object|null} cityPrice
  * @param {string} code
@@ -218,6 +236,7 @@ export function cityHistory(cityPrice, code) {
             eur: Math.round(last.eurPerM2) - Math.round(before.eurPerM2),
             pct: last.changePct,
             state: divisionRateState(last.changePct),
+            yearApart: yearApart(city?.snapshot_date, before.year),
           }
         : null,
     trendPublishable: trend,
@@ -279,11 +298,11 @@ export function cityNsi(nsiHousing, code) {
   const all = marketCities(nsiHousing);
   const city = all.cities.find((c) => c.code === code);
   if (!city || (!Number.isFinite(city.pricePct) && !Number.isFinite(city.dealsPct))) return null;
-  const deals = city.dealsPct;
   return {
     ...city,
     // The state is the figure's as it is printed, so «0,0% повече» is not said.
-    dealsState: Math.abs(deals ?? 0) < 0.05 ? "flat" : deals > 0 ? "up" : "down",
+    priceState: divisionRateState(city.pricePct),
+    dealsState: divisionRateState(city.dealsPct),
     priceUrl: all.priceUrl,
     dealsUrl: all.dealsUrl,
   };
@@ -330,7 +349,7 @@ export function cityPay(
     regionBg: regionDisplayName(region.bg_name, "bg"),
     regionEn: regionDisplayName(region.en_name, "en"),
     refPeriod,
-    preliminary: regionSalary?.is_preliminary === true && refPeriod === regionSalary?.ref_period,
+    preliminary: afford.preliminary && latest.year === afford.latestYear,
     gross: latest.gross,
     net: latest.net,
     years: latest.value,
@@ -426,6 +445,8 @@ export function cityLoan({ cityPrice, mortgage, code, net, today, m2 = HOME.m2De
       ? {
           net,
           sharePct: panel.sharePct,
+          // As printed, since «103 € от всеки 100 €» is not a share of a wage.
+          covers: Math.round(panel.sharePct) <= 100,
           capPct: panel.capPct,
           capEur: panel.capEur,
           verdict: panel.capVerdict,
@@ -482,7 +503,9 @@ export function cityPage(payloads, code, today = "", m2 = HOME.m2Default) {
  * Two cities' headline figures side by side, a row per figure both can carry.
  *
  * A row where either side is missing is left out rather than drawn half empty:
- * a comparison with one side blank reads as a zero.
+ * a comparison with one side blank reads as a zero. So is a change measured
+ * from two different years, which is what the days when имот.bg have started
+ * the new year for one city and not for the other would print.
  *
  * @param {ReturnType<typeof cityPage>} a
  * @param {ReturnType<typeof cityPage>} b
@@ -490,11 +513,12 @@ export function cityPage(payloads, code, today = "", m2 = HOME.m2Default) {
  */
 export function cityCompare(a, b) {
   if (!a || !b) return [];
+  const oneYear = a.history.lastChange?.year === b.history.lastChange?.year;
   const pick = {
     eurPerM2: (c) => c.price.eurPerM2,
     // Not the change since each city's baseline year: the baselines differ by
     // up to two decades between cities, so the two figures measure two windows.
-    lastChange: (c) => c.history.lastChange?.pct,
+    lastChange: (c) => (oneYear ? c.history.lastChange?.pct : null),
     homePrice: (c) => c.price.homePrice,
     payment: (c) => c.loan?.payment,
     net: (c) => c.pay?.net,
@@ -582,7 +606,10 @@ export function cityTable(payloads) {
     // quarter: `marketCityAffordability` says why the window is the overlap.
     payPeriod: afford.latestYear ? `${afford.latestYear}-${afford.quarter}` : null,
     payPreliminary: rows.some((row) => row.payPreliminary),
-    changeYear: changeYears.length === 1 ? changeYears[0] : null,
+    // The year every change in the column is against. Null while имот.bg have
+    // started the new year for some cities only, or when no city has a change.
+    changeSince: changeYears.length === 1 ? changeYears[0] - 1 : null,
+    changes: changeYears.length > 0,
     changeFrom: ENOUGH_DISTRICTS,
     nsiPricePeriod: nsi.pricePeriod,
     nsiDealsPeriod: nsi.dealsPeriod,

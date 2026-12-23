@@ -266,11 +266,26 @@
   const arrears = $derived(creditArrears(data.credit ?? null));
   const spread = $derived(creditBusinessSpread(data.credit ?? null, mortgage));
   /** One rate over the other, as the euro it comes to on 100 € in a year. */
-  const dearer = (gap, l) => {
-    const sum = euro(Math.abs(gap), l, 2);
-    if (l === "en") return `${sum} ${gap < 0 ? "less" : "more"}`;
-    return `${bgWith(sum)} ${sum} ${gap < 0 ? "по-малко" : "повече"}`;
+  const dearer = ({ value, same }, l) => {
+    const sum = euro(Math.abs(value), l, 2);
+    if (l === "en") return same ? "the same" : `${sum} ${value < 0 ? "less" : "more"}`;
+    return same ? "колкото тях" : `${bgWith(sum)} ${sum} ${value < 0 ? "по-малко" : "повече"}`;
   };
+  /** When firms paid the most and the least against a home buyer, and whether it is now. */
+  const gapSaid = $derived(
+    spread?.gap.latestIsWidest
+      ? COPY.crdGapMost
+      : spread?.gap.latestIsNarrowest
+        ? COPY.crdGapLeast
+        : COPY.crdGapEnds
+  );
+  const gapSlots = ({ from, gap }, l) => ({
+    from: periodLong(from, l),
+    mostAt: periodLong(gap.widest.period, l),
+    most: dearer(gap.widest, l),
+    leastAt: periodLong(gap.narrowest.period, l),
+    least: dearer(gap.narrowest, l),
+  });
   const termDeposit = $derived(products.find((p) => p.key === "deposit_term") ?? null);
   const overnight = $derived(products.find((p) => p.key === "deposit_overnight")?.rate ?? null);
 
@@ -372,7 +387,7 @@
 </script>
 
 {#snippet amountField(id, label, hint, value, onInput, first = false)}
-  {@const note = amountNote(value, id === "crAmount")}
+  {@const note = amountNote(value, first || id === "crPayment")}
   <div class="field">
     <label for={id}>
       <span class="l-bg">{label.bg}</span>
@@ -431,20 +446,22 @@
      from. A sum or a share of one publisher's figures is ours, and says so in
      the publisher's place (`crdOursBnb`, `crdOursEcb`). -->
 {#snippet stat(value, label, publisher, period, href, cls = "", soon = "")}
-  <div class="stat {cls}">
-    <strong class="sv">{value}</strong>
-    <span class="sl">{label}</span>
-    {#if soon}
-      <a class="soon" href={httpUrl(bnbRelease(limitsAhead.sourceUrl, $lang))} rel="noopener">
-        {t(COPY.crdSoon, $lang, { date: dateLong(limitsAhead.effectiveFrom, $lang), v: soon })}
+  {#if value !== null}
+    <div class="stat {cls}">
+      <strong class="sv">{value}</strong>
+      <span class="sl">{label}</span>
+      {#if soon}
+        <a class="soon" href={httpUrl(bnbRelease(limitsAhead.sourceUrl, $lang))} rel="noopener">
+          {t(COPY.crdSoon, $lang, { date: dateLong(limitsAhead.effectiveFrom, $lang), v: soon })}
+        </a>
+      {/if}
+      <a class="src" href={httpUrl(ecbPage(href))} rel="noopener">
+        {publisher ? `${t(publisher, $lang)}${period ? " · " : ""}` : ""}{period
+          ? periodLong(period, $lang)
+          : ""}
       </a>
-    {/if}
-    <a class="src" href={httpUrl(ecbPage(href))} rel="noopener">
-      {publisher ? `${t(publisher, $lang)}${period ? " · " : ""}` : ""}{period
-        ? periodLong(period, $lang)
-        : ""}
-    </a>
-  </div>
+    </div>
+  {/if}
 {/snippet}
 <SiteHeader page="/credit/" tagline={COPY.creditTagline ?? COPY.brandSmall} />
 
@@ -454,14 +471,8 @@
     <span class="l-en">Loan calculator and interest rates in Bulgaria</span>
   </h1>
   <p class="lede">
-    <span class="l-bg">
-      Колко ще плащаш на месец по ипотека или друг кредит, колко можеш да вземеш и какво става, ако
-      лихвата се качи.
-    </span>
-    <span class="l-en">
-      What you will pay a month on a mortgage or another loan, how much you can borrow, and what
-      happens if the rate goes up.
-    </span>
+    <span class="l-bg">Вноската ти сега и ако лихвата се качи.</span>
+    <span class="l-en">Your payment now, and if the rate goes up.</span>
   </p>
 
   <DataLate {notice} inset />
@@ -592,44 +603,11 @@
             />
           </div>
         </div>
-        <!-- Whose rate is in the box, and that a consumer loan has another; the
-               reader's own needs neither, only the way back. -->
-        {#if !rate.own}
-          <p class="note" id="crRate-src">
-            {#if basis.rate}
-              {t(COPY.crdRateSrc, $lang, { p: periodLong(basis.rate.refPeriod, $lang) })}
-              <a
-                class="src"
-                href={httpUrl(ecbPage(basis.rate.sourceUrl))}
-                rel="noopener"
-                aria-label={t(COPY.dealRateSrcK, $lang)}
-              >
-                <span class="src-mark"></span>
-              </a>
-              {#if basis.consumer}
-                {t(COPY.crdRateConsumer, $lang)}
-                <a href="#other">
-                  {t(COPY.crdRateConsumerIs, $lang, { pct: pct(basis.consumer.value, $lang) })}
-                </a>.
-              {/if}
-            {:else}
-              {t(COPY.crdRateNone, $lang)}
-            {/if}
-          </p>
-        {/if}
         {#if rateOwn && basis.rate}
           <button type="button" class="act tap back" onclick={backToAverage}>
             {t(COPY.crdRateBack, $lang, { pct: pct(basis.rate.value, $lang) })}
           </button>
         {/if}
-        <!-- Which of an offer's two numbers goes in the box, and how the one
-               in it is worked (`view/loan.js#loanRate`). -->
-        <details class="which">
-          {@render foldHead(COPY.crdRateWhich)}
-          <p id="crRate-kind">
-            {t(rate.basis === "nominal" ? COPY.crdRateNominal : COPY.crdRateOffer, $lang)}
-          </p>
-        </details>
       </div>
 
       <!-- ANSWER: one figure and its lines, what a higher rate does to it, and
@@ -658,9 +636,9 @@
                   <b>{t(COPY.crdEgK, $lang)}</b>
                   {ask === "pay"
                     ? t(COPY.crdEgPay, $lang, { loan: whole(loan.loan, $lang) })
-                    : t(COPY.crdEgBorrow, $lang, { pay: money(loan.payment, $lang) })}
+                    : t(COPY.crdEgBorrow, $lang, { pay: money(loan.payment, $lang) })}.
                   <JumpTo to={ask === "pay" ? "crAmount" : "crNet"}>
-                    {t(COPY.crdEgYours, $lang)}
+                    {t(ask === "pay" ? COPY.crdEgOwn : COPY.crdEgYours, $lang)}
                   </JumpTo>
                 </p>
               {/if}
@@ -1008,6 +986,44 @@
         {/if}
       </section>
 
+      <!-- What the rate in the box is. After the answer, so a phone's first
+           screen reaches the figure; on a desk it is back under the box. -->
+      <div class="m-card more rate">
+        <!-- Whose rate is in the box, and that a consumer loan has another; the
+               reader's own needs neither. -->
+        {#if !rate.own}
+          <p class="note" id="crRate-src">
+            {#if basis.rate}
+              {t(COPY.crdRateSrc, $lang, { p: periodLong(basis.rate.refPeriod, $lang) })}
+              <a
+                class="src"
+                href={httpUrl(ecbPage(basis.rate.sourceUrl))}
+                rel="noopener"
+                aria-label={t(COPY.dealRateSrcK, $lang)}
+              >
+                <span class="src-mark"></span>
+              </a>
+              {#if basis.consumer}
+                {t(COPY.crdRateConsumer, $lang)}
+                <a href="#other">
+                  {t(COPY.crdRateConsumerIs, $lang, { pct: pct(basis.consumer.value, $lang) })}
+                </a>.
+              {/if}
+            {:else}
+              {t(COPY.crdRateNone, $lang)}
+            {/if}
+          </p>
+        {/if}
+        <!-- Which of an offer's two numbers goes in the box, and how the one
+               in it is worked (`view/loan.js#loanRate`). -->
+        <details class="which">
+          {@render foldHead(COPY.crdRateWhich)}
+          <p id="crRate-kind">
+            {t(rate.basis === "nominal" ? COPY.crdRateNominal : COPY.crdRateOffer, $lang)}
+          </p>
+        </details>
+      </div>
+
       <!-- MORE: figures that do not change the loan, only what it is measured
            against. -->
       <div class="m-card more">
@@ -1203,7 +1219,7 @@
     <div class="show">
       <div class="stats">
         {@render stat(
-          fixation.floating.value === null ? "—" : `${number(fixation.floating.value, 1, $lang)}%`,
+          fixation.floating.value === null ? null : `${number(fixation.floating.value, 1, $lang)}%`,
           t(COPY.crdKFloating, $lang),
           COPY.crdOursBnb,
           fixation.period,
@@ -1261,18 +1277,22 @@
           {#if fixationHistory}
             {@const line = fixationHistory.series}
             {@const axis = niceTicks(0, line.max, 4)}
+            {@const low = troughWorthNaming(line) ? fixationHistory.trough : null}
             <div>
               <p class="point">
                 <span class="l-bg">
-                  От {periodLong(line.from, "bg")} насам делът на кредитите от първия ред не е падал под
-                  {number(fixationHistory.trough.value, 1, "bg")}%.
+                  От {periodLong(line.from, "bg")} насам най-ниският дял на кредитите от първия ред е
+                  {number(fixationHistory.trough.value, 1, "bg")}%, през {periodLong(
+                    fixationHistory.trough.period,
+                    "bg"
+                  )}
                 </span>
                 <span class="l-en">
-                  Since {periodLong(line.from, "en")} the share of these loans has not fallen below {number(
+                  The lowest share of these loans since {periodLong(line.from, "en")} was {number(
                     fixationHistory.trough.value,
                     1,
                     "en"
-                  )}%.
+                  )}%, in {periodLong(fixationHistory.trough.period, "en")}.
                 </span>
               </p>
               <figure class="chart">
@@ -1314,26 +1334,17 @@
                       />
                     {/each}
                     <path class="plot-line" d={path(line, axis)} />
-                    <!-- **The one quarter «Как се чете» under this chart names.** A
-                 share that never leaves 84-100% on an axis that has to contain
-                 zero is a flat line with a notch in it, and «най-ниската му
-                 стойност е през декември 2022 г.» sends a reader to find that
-                 notch across nineteen years. The axis is not cropped to fix
-                 that — it may not be — so the mark is what carries the reading
-                 instead. Guarded on the trough not being the last point, which
-                 is the case where `.plot-last` already marks it. -->
-                    {#if fixationHistory.trough && fixationHistory.trough !== line.points.at(-1)}
-                      {@const i = line.points.findIndex(
-                        (p) => p.period === fixationHistory.trough.period
-                      )}
-                      {#if i >= 0}
-                        <circle
-                          class="plot-peak"
-                          cx={xOf(i, line.points.length)}
-                          cy={yOf(fixationHistory.trough.value, axis)}
-                          aria-hidden="true"
-                        />
-                      {/if}
+                    <!-- The month the sentence over the chart names. On an axis
+                       that has to contain zero this line is flat with a notch
+                       in it, and a reader sent to find that notch needs it
+                       marked. -->
+                    {#if low}
+                      <circle
+                        class="plot-peak"
+                        cx={xOf(line.points.indexOf(low), line.points.length)}
+                        cy={yOf(low.value, axis)}
+                        aria-hidden="true"
+                      />
                     {/if}
                     {@render lastPoint(line, axis)}
                     <line class="plot-axis" x1="0" y1={yOf(0, axis)} x2={CH_W} y2={yOf(0, axis)} />
@@ -1351,13 +1362,15 @@
                   </svg>
                   {@render xYears(xTicks(line))}
                 </div>
-                <figcaption>
-                  <span class="key peak">
-                    <span class="l-bg">{COPY.crdKeyTrough.bg}</span><span class="l-en">
-                      {COPY.crdKeyTrough.en}
+                {#if low}
+                  <figcaption>
+                    <span class="key peak">
+                      <span class="l-bg">{COPY.crdKeyTrough.bg}</span><span class="l-en">
+                        {COPY.crdKeyTrough.en}
+                      </span>
                     </span>
-                  </span>
-                </figcaption>
+                  </figcaption>
+                {/if}
               </figure>
               <p class="src">
                 <a href={fixationHistory.sourceUrl} rel="noopener">{t(COPY.crdOursBnb, $lang)}</a>
@@ -1383,21 +1396,6 @@
               the year is over.
             </span>
           </p>
-          <!-- Why the dip happened, and only where the dip is history: the
-               sentence goes false the month a fresh low is the latest reading,
-               which is the test the chart's own trough marker takes. -->
-          {#if fixationHistory && troughWorthNaming(fixationHistory.series)}
-            <p>
-              <span class="l-bg">
-                Делът е бил най-нисък през {periodLong(fixationHistory.trough.period, "bg")} Тогава лихвите
-                в Европа се вдигаха и част от хората избраха фиксирана.
-              </span>
-              <span class="l-en">
-                The share was lowest in {periodLong(fixationHistory.trough.period, "en")}. Rates
-                across Europe were rising then and some borrowers fixed theirs.
-              </span>
-            </p>
-          {/if}
           <p>
             <span class="l-bg">{COPY.crdBeforeEuro.bg}</span>
             <span class="l-en">{COPY.crdBeforeEuro.en}</span>
@@ -1720,7 +1718,7 @@
           </h3>
           {@render stat(
             renegotiation.share.value === null
-              ? "—"
+              ? null
               : `${number(renegotiation.share.value, 1, $lang)}%`,
             t(COPY.crdKReneg, $lang),
             COPY.crdOursEcb,
@@ -2254,47 +2252,36 @@
                    The deposit claim is `#savings`'s own. -->
                 <p>
                   <span class="l-bg">
-                    На всеки 100&nbsp;€ кредит фирмите плащат {dearer(
-                      spread.gap.latest.value,
+                    На всеки 100&nbsp;€ кредит фирмите плащат {#if spread.gap.latest.same}толкова
+                      лихва на година, колкото и{:else}{dearer(spread.gap.latest, "bg")} лихва на година,
+                      отколкото{/if}
+                    хората, които купуват жилище (наша сметка: едната лихва минус другата, за {periodLong(
+                      spread.gap.latest.period,
                       "bg"
-                    )} лихва на година, отколкото хората, които купуват жилище (наша сметка: едната лихва
-                    минус другата, за {periodLong(spread.gap.latest.period, "bg")}). Най-голяма беше
-                    разликата през {periodLong(spread.gap.widest.period, "bg")}: {dearer(
-                      spread.gap.widest.value,
-                      "bg"
-                    )}. През {periodLong(spread.gap.narrowest.period, "bg")} фирмите плащаха {dearer(
-                      spread.gap.narrowest.value,
-                      "bg"
-                    )}.
+                    )}). {#if spread.gap.moved}{t(gapSaid, "bg", gapSlots(spread, "bg"))}{/if}
                   </span>
                   <span class="l-en">
-                    On every €100 borrowed a firm pays {dearer(spread.gap.latest.value, "en")} interest
-                    a year than a home buyer (our arithmetic: one rate minus the other, for {periodLong(
+                    On every €100 borrowed a firm pays {#if spread.gap.latest.same}as much interest
+                      a year as{:else}{dearer(spread.gap.latest, "en")} interest a year than{/if} a home
+                    buyer (our arithmetic: one rate minus the other, for {periodLong(
                       spread.gap.latest.period,
                       "en"
-                    )}). The gap was widest in {periodLong(spread.gap.widest.period, "en")}: {dearer(
-                      spread.gap.widest.value,
-                      "en"
-                    )}. In {periodLong(spread.gap.narrowest.period, "en")} a firm paid {dearer(
-                      spread.gap.narrowest.value,
-                      "en"
-                    )}.
+                    )}). {#if spread.gap.moved}{t(gapSaid, "en", gapSlots(spread, "en"))}{/if}
                   </span>
                 </p>
                 <p>
                   <span class="l-bg">
-                    Двете лихви невинаги се движат заедно. Тази за фирмите следва по-бързо лихвата
-                    на ЕЦБ. Парите за жилищни кредити банките взимат от това, което хората държат
-                    при тях, а по разплащателните сметки плащат само {overnight
-                      ? number(overnight.value, 2, "bg")
-                      : "—"}%.
+                    Двете лихви невинаги се движат заедно. Парите за жилищни кредити банките взимат
+                    от това, което хората държат при тях{#if overnight}, а по разплащателните сметки
+                      плащат {number(overnight.value, 2, "bg")}%{/if}.
                   </span>
                   <span class="l-en">
-                    The two rates do not always move together. The company rate follows the ECB's
-                    rate more quickly. Banks make home loans from the money people keep with them,
-                    and on money in a current account they pay {overnight
-                      ? number(overnight.value, 2, "en")
-                      : "—"}%.
+                    The two rates do not always move together. Banks make home loans from the money
+                    people keep with them{#if overnight}, and on money in a current account they pay {number(
+                        overnight.value,
+                        2,
+                        "en"
+                      )}%{/if}.
                   </span>
                 </p>
               </div>
@@ -2731,6 +2718,33 @@
       grid-column: 1 / -1;
     }
   }
+  /* Three cards in the boxes' column here, where `card.css` places two, and the
+     rate's two halves drawn as the one card they are on a desk. */
+  @media screen and (min-width: 64em) {
+    .ask-grid {
+      grid-template-rows: auto auto 1fr;
+      row-gap: 0;
+    }
+    .ask-grid > .answer {
+      grid-row-end: span 3;
+    }
+    .ask-grid > .ask {
+      padding-bottom: 10px;
+      border-bottom: 0;
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
+    .ask-grid > .rate {
+      padding-top: 0;
+      border-top: 0;
+      border-start-start-radius: 0;
+      border-start-end-radius: 0;
+    }
+    .ask-grid > .more:not(.rate) {
+      grid-row: 3;
+      margin-top: 14px;
+    }
+  }
   .wait {
     min-height: 100vh;
     min-height: 100svh;
@@ -2780,8 +2794,16 @@
     flex: 1 1 8rem;
     min-width: 0;
   }
-  .two + .note {
-    margin: 8px 0 0;
+  /* The arrows a browser keeps room for push the unit 35px off its number. */
+  .two input[type="number"] {
+    appearance: textfield;
+  }
+  .two input::-webkit-inner-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+  .rate > .note {
+    margin: 0;
   }
   .back {
     margin-top: 10px;
@@ -2880,6 +2902,8 @@
   .split-pane:has(:global(.is-read)) .yr:not(:global(.is-read)) {
     opacity: 0.45;
   }
+  /* Words, so in the sans: in the axes' mono these two would fetch its Cyrillic
+     for themselves alone. */
   .split-x {
     grid-column: 2;
     min-width: 0;
@@ -2887,10 +2911,11 @@
     justify-content: space-between;
     gap: 12px;
     margin-top: 4px;
-    font-family: var(--mono);
     font-size: var(--fs-micro);
+    font-variant-numeric: tabular-nums;
     color: var(--muted);
   }
+
   .split-x > span {
     min-width: 0;
     display: flex;

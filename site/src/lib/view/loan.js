@@ -61,8 +61,9 @@ const roundToCent = (eur) => Math.round(eur * 100) / 100;
  * difference are taken from the rounded one, or under two printed payments
  * stands a difference that is not theirs.
  *
- * Asked how much they can borrow, a reader who gives their pay and no payment
- * is answered at the payment our 30% line leaves them, and `fromNet` says so.
+ * Asked how much they can borrow, a reader who gives their pay and no payment,
+ * or one of nought, is answered at the payment our 30% line leaves them, and
+ * `fromNet` says so.
  *
  * @param {object} a
  * @param {"pay"|"borrow"} a.ask
@@ -80,7 +81,7 @@ const roundToCent = (eur) => Math.round(eur * 100) / 100;
 export function loanPanel(a) {
   const clamped = clampTerm(a.termYears, a.limits);
   const term = termIsUsable(clamped) ? Math.floor(clamped) : null;
-  const fromNet = a.ask === "borrow" && a.payment === null && a.netIncome > 0;
+  const fromNet = a.ask === "borrow" && (a.payment ?? 0) === 0 && a.netIncome > 0;
   const carried = fromNet ? (a.netIncome * linePctOf(a.limits)) / 100 : a.payment;
   const typed = a.ask === "borrow" ? roundToCent(carried) : a.amount;
   const { pct, basis } = a.rate ?? {};
@@ -136,7 +137,8 @@ export function loanPanel(a) {
  *
  * Null once the reader has answered, and for a box that holds something the
  * page could not read, which is an answer too: an example under it would look
- * like that figure priced.
+ * like that figure priced. A zero is not one. It has no loan in it, the note
+ * under its box says so, and taking the example away would empty the page.
  *
  * @param {{price:number|null, period:string|null}|null} home  the average sale,
  *   as `scripts/loan-example.mjs` reads it at build
@@ -144,8 +146,8 @@ export function loanPanel(a) {
  *   replaced, and the rate, the term and the limits stay the page's
  */
 export function loanExample(home, a) {
-  const answered =
-    a.ask === "borrow" ? a.payment !== null || a.netIncome !== null : a.amount !== null;
+  const boxes = a.ask === "borrow" ? [a.payment, a.netIncome] : [a.amount];
+  const answered = boxes.some((value) => value !== null && value !== 0);
   if (answered || !(home?.price > 0) || !home.period) return null;
   const price = Math.round(home.price);
   const minDownPct = a.limits?.minDownPaymentPct ?? 15;

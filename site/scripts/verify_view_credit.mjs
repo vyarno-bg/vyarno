@@ -384,6 +384,25 @@ test("every reader of a missing payload gets nulls rather than a thrown page", (
   }
 });
 
+test("the loans are ordered by what they cost, whichever of them that puts first", () => {
+  const rates = (card, consumer, overdraft) => ({
+    card: { value_pct: card },
+    consumer: { value_pct: consumer },
+    overdraft: { value_pct: overdraft },
+    deposit_term: { value_pct: 30 },
+  });
+  const keys = (credit) => creditProducts(credit).map((p) => p.key);
+  // The rates of June 2022, when an overdraft cost more than a consumer loan.
+  assert.deepEqual(keys(rates(20.39, 7.56, 7.72)), [
+    "card",
+    "overdraft",
+    "consumer",
+    "deposit_term",
+  ]);
+  assert.deepEqual(keys(rates(5, 9, 7)), ["consumer", "overdraft", "card", "deposit_term"]);
+  assert.deepEqual(keys(rates(null, 9, 10)), ["overdraft", "consumer", "card", "deposit_term"]);
+});
+
 test("the products come out dearest first, with the deposits marked as paid not charged", () => {
   const products = creditProducts(CREDIT);
   assert.deepEqual(
@@ -656,10 +675,8 @@ test("the difference is the company rate minus the home one, of the same month",
     assert.ok(Math.abs(point.value - (business.points[i].value - home.points[i].value)) < 1e-9);
   }
   assert.equal(spread.gap.latest.period, spread.to);
-  // `latestIsWidest` picks which of the section's two sentences renders, so it
-  // is read off a payload whose widest month is NOT the last one — against
-  // today's, where they coincide, a function returning `true` unconditionally
-  // would pass.
+  // The two flags pick which of the section's three sentences renders, so each
+  // is read off a payload where it holds and one where it does not.
   const past = creditBusinessSpread(
     { business_lending: { series_by_period: { "2020-01": 5, "2020-02": 3, "2020-03": 4 } } },
     { new_business: { series_by_period: { "2020-01": 2, "2020-02": 2, "2020-03": 2 } } }
@@ -667,11 +684,28 @@ test("the difference is the company rate minus the home one, of the same month",
   assert.equal(past.gap.widest.period, "2020-01");
   assert.equal(past.gap.narrowest.period, "2020-02");
   assert.equal(past.gap.latestIsWidest, false);
+  assert.equal(past.gap.latestIsNarrowest, false);
+  assert.deepEqual(
+    past.gap.points.map((p) => p.same),
+    [false, false, false]
+  );
   const nowWidest = creditBusinessSpread(
     { business_lending: { series_by_period: { "2020-01": 3, "2020-02": 5 } } },
     { new_business: { series_by_period: { "2020-01": 2, "2020-02": 2 } } }
   );
   assert.equal(nowWidest.gap.latestIsWidest, true);
+  const nowLevel = creditBusinessSpread(
+    { business_lending: { series_by_period: { "2020-01": 3, "2020-02": 2.004 } } },
+    { new_business: { series_by_period: { "2020-01": 2, "2020-02": 2 } } }
+  );
+  assert.equal(nowLevel.gap.latestIsNarrowest, true);
+  assert.equal(nowLevel.gap.latest.same, true, "«с 0,00 € повече» names a direction");
+  assert.equal(nowLevel.gap.moved, true);
+  const never = creditBusinessSpread(
+    { business_lending: { series_by_period: { "2020-01": 3, "2020-02": 3 } } },
+    { new_business: { series_by_period: { "2020-01": 2, "2020-02": 2 } } }
+  );
+  assert.equal(never.gap.moved, false);
 });
 
 test("a missing savings block drops its section rather than throwing", () => {
@@ -709,11 +743,9 @@ test("peakWorthNaming allows «с връх» only where the rate came back down"
   assert.equal(peakWorthNaming(arc(9.0, 5, 2.66)), false, "a peak at the first reading is not one");
 });
 
-test("troughWorthNaming gates the recovery, not the figure", () => {
-  // «после делът се върна нагоре» is the half that goes false with every
-  // printed digit still correct: a fresh low arriving as the latest reading
-  // leaves the trough and its date right and the verb describing a return that
-  // has not happened.
+test("the lowest month is marked only between the ends of its line", () => {
+  // The newest point of every line has a mark of its own, so a fresh low would
+  // carry two, with a key that explains one of them.
   assert.equal(troughWorthNaming(arc(87.21, 84.03, 99.59)), true);
   assert.equal(
     troughWorthNaming(arc(99.59, 90, 84.03)),

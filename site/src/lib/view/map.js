@@ -67,7 +67,7 @@ export const priceMap = (payloads) => {
       enName: city?.enName ?? names.en,
       value: city?.eurPerM2 ?? null,
       href: city ? cityHref(code) : "",
-      change: city?.lastChange ?? null,
+      change: city?.lastChange && { pct: city.lastChange.pct, since: city.lastChange.year - 1 },
       rank: city?.rank ?? null,
     };
   });

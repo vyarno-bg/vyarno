@@ -108,6 +108,22 @@ test(
   }
 );
 
+/** The published prices, with Варна's page read on another day of the newest year. */
+function pricesOn(day, { newYear = false } = {}) {
+  return {
+    ...PRICES,
+    cities: PRICES.cities.map((c) => {
+      if (c.code !== "varna") return c;
+      const last = c.historical.at(-1);
+      const year = last.year + (newYear ? 1 : 0);
+      const historical = newYear ? [...c.historical, { ...last, year }] : c.historical;
+      return { ...c, historical, snapshot_date: `${day}.${year}` };
+    }),
+  };
+}
+const serving = (json) => (page) =>
+  page.route("**/data/published/city_price.json", (route) => route.fulfill({ json }));
+
 test("what sellers ask and what buyers paid stand side by side, each named", { skip }, async () => {
   // Two rises of one city's prices, a dozen points apart: met five screens
   // from each other, or with one unnamed, they read as a mistake.
@@ -138,7 +154,25 @@ test("what sellers ask and what buyers paid stand side by side, each named", { s
       assert.deepEqual(errors, []);
     },
     "/market/varna/",
-    { viewport: { width: 390, height: 844 } }
+    { viewport: { width: 390, height: 844 } },
+    serving(pricesOn("15.10"))
+  );
+  // In January last year's page is a few days old, so the two are not a pair:
+  // the change stands in words and НСИ's year goes down to the sales.
+  await withApp(
+    async (page, errors) => {
+      await page.waitForFunction(LIVE);
+      assert.equal(await page.locator("#now .two").count(), 0);
+      assert.equal(await page.locator("#now .move").count(), 1);
+      const said = (await page.locator("#nsi .lead").allInnerTexts()).join(" ");
+      assert.match(said, /Платените цени/);
+      const size = percentSigned(Math.abs(paid), 1, "bg").replace("+", "");
+      assert.ok(Math.abs(paid) < 0.05 || said.includes(size), `«${said}» lost НСИ's ${size}`);
+      assert.deepEqual(errors, []);
+    },
+    "/market/varna/",
+    {},
+    serving(pricesOn("7.1", { newYear: true }))
   );
   // НСИ follow six cities, and the rest keep the one sentence they can carry.
   await withApp(async (page, errors) => {
