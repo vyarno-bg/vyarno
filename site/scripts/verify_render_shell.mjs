@@ -807,6 +807,9 @@ test("the footer's route to donating is a link, on every page", { skip }, async 
 test("typing a salary moves the euro figures", { skip }, async () => {
   await withApp(async (page, errors) => {
     const salary = page.locator("#inSalary");
+    // Over the longest window: a year in which prices stood still has no euro.
+    const years = page.locator("#inAnchor option");
+    await page.locator("#inAnchor").selectOption({ index: (await years.count()) - 1 });
     await salary.fill("1200");
     await page.waitForTimeout(300);
     const low = await page.locator(".r-eur").innerText();

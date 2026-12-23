@@ -560,7 +560,7 @@ test("the page opens on every everyday item the basket has, once, in Eurostat's 
   const chosen = rows.filter((r) => inGroup(r, EVERYDAY));
   const inBasket = new Set(ITEMS.items.map((it) => it.cp_code));
   assert.deepEqual(
-    chosen.map((r) => r.code),
+    chosen.map((r) => EVERYDAY_ITEMS.find((code) => r.codes.includes(code))),
     EVERYDAY_ITEMS.filter((code) => inBasket.has(code)),
     "an item is on no row of its own, or out of Eurostat's order"
   );
@@ -571,6 +571,20 @@ test("the page opens on every everyday item the basket has, once, in Eurostat's 
     [...first.rows, ...rest.rows].map((r) => r.code).sort(),
     rows.map((r) => r.code).sort()
   );
+});
+
+test("an everyday item published through its one class is on the opening list still", () => {
+  // Eurostat split and rejoin classes with a new classification: the item is
+  // then the parent of one row with its readings, and that row is drawn alone.
+  if (!ITEMS) return;
+  const code = EVERYDAY_ITEMS.at(-1);
+  const item = ITEMS.items.find((it) => it.cp_code === code);
+  const only = { ...item, cp_code: `${code}1`, parent_cp_code: code };
+  const at = ITEMS.items.indexOf(item) + 1;
+  const items = [...ITEMS.items.slice(0, at), only, ...ITEMS.items.slice(at)];
+  const everyday = (list) =>
+    priceRows({ ...ITEMS, items: list }).filter((r) => inGroup(r, EVERYDAY)).length;
+  assert.equal(everyday(items), everyday(ITEMS.items));
 });
 
 test("a division keeps its own rows and every row stands in one division", () => {
@@ -773,10 +787,9 @@ test("the whole list draws its first rows in the order on screen, and on to a na
 });
 
 test("a list is searched and ordered where it is longer than what the whole one opens on", () => {
-  const rows = [
-    ...Array.from({ length: LIST_FIRST }, (_, i) => ({ code: `A${i}`, division: "CP01" })),
-    ...Array.from({ length: LIST_FIRST + 1 }, (_, i) => ({ code: `B${i}`, division: "CP02" })),
-  ];
+  const stub = (n, division) =>
+    Array.from({ length: n }, (_, i) => ({ codes: [`${division}-${i}`], division }));
+  const rows = [...stub(LIST_FIRST, "CP01"), ...stub(LIST_FIRST + 1, "CP02")];
   assert.equal(longList(rows, "CP01"), false);
   assert.equal(longList(rows, "CP02"), true);
   assert.equal(longList(rows, null), true);

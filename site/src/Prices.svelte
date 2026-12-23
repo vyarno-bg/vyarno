@@ -27,7 +27,6 @@
   import { statusLettersUsed } from "./lib/view/market.js";
   import {
     EVERYDAY,
-    EVERYDAY_ITEMS,
     MOVER_MIN_WEIGHT_PCT,
     WINDOWS,
     barLength,
@@ -111,6 +110,8 @@
   const division = $derived(everyday ? null : group);
   const entry = $derived(list.rows.filter((r) => inGroup(r, group)));
   const scope = $derived(prerender ? list.rows : entry);
+  // Counted off the rows, so it is what the list holds when an item leaves it.
+  const boughtDaily = $derived(list.rows.filter((r) => inGroup(r, EVERYDAY)).length);
   // Whether this list has a search and an order (`view/prices.js#longList`).
   // A desk draws the box over a short one too: it has the room beside the
   // windows, and there the box looks through the whole list.
@@ -910,7 +911,7 @@
     </summary>
     <ol>
       <li>
-        {t(COPY.prcHowEveryday, $lang, { n: integer(EVERYDAY_ITEMS.length, $lang) })}
+        {t(COPY.prcHowEveryday, $lang, { n: integer(boughtDaily, $lang) })}
       </li>
       {#if list.windows.euro}
         <li>{t(COPY.prcHowEuro, $lang, span("euro"))}</li>
