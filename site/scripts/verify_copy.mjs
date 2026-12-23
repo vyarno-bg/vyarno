@@ -1921,7 +1921,7 @@ test("the country page discloses which of its figures are ours", () => {
   );
   for (const [langKey, side] of [
     ["bg", "наша сметка"],
-    ["en", "our sum"],
+    ["en", "our calculation"],
   ]) {
     assert.ok(
       COPY.howSrcOurSum[langKey].includes(side),
@@ -2022,11 +2022,10 @@ test("the country page describes and never advises", () => {
   }
 });
 
-test("the country page frames the wedge curve as uncomputed, never as concealed", () => {
-  // P11. The tax wedge is the shipped example of a figure an agency could have
-  // published and did not, and the framing is "this is computable from the
-  // official data and nobody has computed it for you" — never "they do not
-  // want you to see it".
+test("the country page says the wedge is ours, and imputes no motive to anyone", () => {
+  // P11, and nothing about who else publishes one: Eurostat do print a tax rate
+  // for eight household types (`earn_nt_taxrate`), so «никой не го публикува»
+  // beside this curve is a false sentence about them.
   for (const conspiracy of ["крие", "скрива", "не иска да", "they don't want", "hidden from"]) {
     assert.ok(
       !HOW.toLowerCase().includes(conspiracy),
@@ -2035,9 +2034,14 @@ test("the country page frames the wedge curve as uncomputed, never as concealed"
     );
   }
   assert.ok(
-    HOW.includes("никой не е длъжен") && HOW.includes("nobody is obliged"),
-    "the wedge section no longer says why the curve is unpublished, which is " +
-      "the sentence that keeps 'nobody publishes it' from reading as an accusation"
+    HOW.includes("Сметката е наша, от числата в закона") &&
+      HOW.includes("The calculation is ours, from the figures in the law"),
+    "the wedge section no longer says whose calculation it is"
+  );
+  assert.doesNotMatch(
+    HOW,
+    /никоя институция|no agency publishes/,
+    "the wedge section says no institution publishes the figure, and Eurostat do"
   );
 });
 

@@ -109,11 +109,7 @@ export function verifyUrl(row, anchor) {
  * classification is written here: thirteen divisions is Eurostat's answer for
  * Bulgaria today, not a constant.
  *
- * The other half of Σ(w·r) — the shares — is deliberately not a second link.
- * `prc_hicp_iw` answers in per mille, so «223,23» comes back for a page
- * showing 22,323%, and a reader following it lands on a figure that reads as
- * contradicting the table it was meant to confirm. The shares are on this page
- * already, one to a row, at the precision Eurostat publishes them.
+ * The other half of Σ(w·r), the shares, is `basketSharesQuery` below.
  *
  * @param {Array<{api_url?:string, cp_code?:string}>} categories
  * @returns {string} empty where no row carries an extract, so a caller falls
@@ -126,6 +122,29 @@ export function basketSumQuery(categories) {
   return rows
     .filter((c) => c !== base)
     .reduce((url, c) => `${url}&coicop18=${encodeURIComponent(c.cp_code)}`, base.api_url);
+}
+
+/**
+ * The extract that returns the shares the basket's column is drawn from.
+ *
+ * `basketSumQuery`'s request with the cube swapped for the weights' own, which
+ * has no unit and holds one reading a year. **It answers out of a thousand**
+ * («223,23» for a page showing 22 €), so whoever links it says so: Eurostat's
+ * own table opens on «1000» for every country and shows no share at all.
+ *
+ * @param {object|null} payload  data.hicpCategories
+ * @returns {string} empty where the payload names no cube or no year
+ */
+export function basketSharesQuery(payload) {
+  const { weights_dataset: cube, weights_ref_year: year } = payload?.classification ?? {};
+  const rates = basketSumQuery(payload?.categories);
+  if (!rates || !cube || !year) return "";
+  const url = new URL(rates);
+  url.pathname = url.pathname.replace(/[^/]+$/, cube);
+  url.searchParams.delete("unit");
+  url.searchParams.delete("lastTimePeriod");
+  url.searchParams.set("time", year);
+  return url.href;
 }
 
 /**
