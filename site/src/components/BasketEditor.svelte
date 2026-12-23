@@ -155,7 +155,9 @@
     <div
       class="seg"
       role="group"
-      aria-label={$lang === "bg" ? "Как искаш да въведеш разходите си" : "How to enter"}
+      aria-label={$lang === "bg"
+        ? "Как искаш да въведеш разходите си"
+        : "How you want to enter your spending"}
     >
       <button
         class="segbtn"

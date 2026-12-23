@@ -328,7 +328,7 @@ export const COPY = {
   },
   navEuropeAsks: {
     bg: "Къде сме спрямо Европа по цени и заплати?",
-    en: "How do our prices and pay compare with Europe?",
+    en: "How do Bulgaria's prices and pay compare with Europe?",
   },
   navCalendarAsks: {
     bg: "Кога излизат новите данни за цените и заплатите?",
@@ -469,7 +469,7 @@ export const COPY = {
   },
   navFigTaxback: {
     bg: "по-малко данък за едно дете, за доходите от {year} г.",
-    en: "less tax for one child, on income of {year}",
+    en: "less tax for one child, on {year} income",
   },
   navFigMarket: {
     bg: "поскъпване на жилищата в страната за една година",
@@ -538,7 +538,7 @@ export const COPY = {
   calH1: { bg: "Кога излизат новите данни", en: "When the new figures come out" },
   calLede: { bg: "Най-скоро: {when}, „{names}“.", en: "Next up: {when}, “{names}”." },
   calNextH: { bg: "Какво предстои", en: "Coming up" },
-  calLatestH: { bg: "Последно обновени данни", en: "Updated last" },
+  calLatestH: { bg: "Последно обновени данни", en: "Last updated" },
   calFor: { bg: "за {p}", en: "for {p}" },
   calNear: { bg: "чакаме ги тези дни", en: "expected about now" },
   calLate: { bg: "закъсняват", en: "running late" },
@@ -569,7 +569,7 @@ export const COPY = {
   calHowH: { bg: "Откъде знаем дните", en: "How we know the days" },
   calHowBody: {
     bg: "Гледаме в кои дни са излизали данните досега. Новите може да излязат и по-рано, и по-късно. Ако се забавят повече от седмица, до тях пише „закъсняват“. Датата над обновените данни е денят, в който сме ги изтеглили, а може да са излезли и по-рано.",
-    en: "We look at the days each figure has come out on so far. It can arrive earlier or later. If it is more than a week overdue, it is marked “running late”. The date above the updated ones is the day we collected the figures, which may have come out before that.",
+    en: "We go by the days each figure has come out on in the past. It may come out earlier or later. If it is more than a week overdue, it is marked “running late”. The date above each group of updated figures is the day we collected them. They may have come out before that.",
   },
   // «Последно обновени» as Atom (`scripts/gen-feed.mjs`). The title is also
   // every entry's `<link rel="alternate">` title, which a feed client shows.
@@ -624,10 +624,10 @@ export const COPY = {
   },
   calFigChildCare: {
     bg: "на месец за гледане на дете до 2 години",
-    en: "a month for raising a child to 2",
+    en: "a month for looking after a child up to the age of 2",
   },
   calFigOneChild: { bg: "по-малко данък за едно дете", en: "less tax for one child" },
-  calFigIncomeOf: { bg: "за доходите от {year} г.", en: "for income of {year}" },
+  calFigIncomeOf: { bg: "за доходите от {year} г.", en: "on {year} income" },
   // What the masthead's wordmark is subtitled with, page by page. A tagline is
   // a prop rather than markup inside the header because the header is shared
   // and this is the one word in it that is about WHICH page you are on — and a
@@ -716,7 +716,7 @@ export const COPY = {
   visitsHowH: { bg: "Защо няма число за месеца", en: "Why there is no number for the month" },
   visitsHow: {
     bg: "След полунощ изтриваме всичко освен сборовете, затова човек, който дойде пак на другия ден, се брои за нов. Ако съберем дните, човек, който влиза всеки ден, ще бъде преброен трийсет пъти.",
-    en: "After midnight we delete everything but the totals, so the counter does not recognise yesterday's person when they come back. If we added the days up, somebody who comes every day would be counted thirty times.",
+    en: "After midnight we delete everything but the totals, so the counter does not recognise someone from yesterday when they come back. If we added the days up, somebody who comes every day would be counted thirty times.",
   },
   visitsRough: {
     bg: "Числото е приблизително. Телефонът и компютърът на един човек се броят за двама, а хора с еднакви телефони в една мрежа може да се броят за един.",
@@ -841,7 +841,7 @@ export const COPY = {
   costEg: { bg: "Пример при {s} € на ръка", en: "An example, on €{s} take-home" },
   costExample: {
     bg: "{s} € на ръка е средната заплата в България (НСИ, {p}).",
-    en: "€{s} take-home is the average wage in Bulgaria (NSI, {p}).",
+    en: "€{s} take-home is the average wage in Bulgaria (NSI, the national statistics office, {p}).",
   },
 
   // NET OR GROSS
@@ -875,7 +875,10 @@ export const COPY = {
   },
   payslipSickness: { bg: "Общо заболяване и майчинство", en: "Sickness and maternity" },
   payslipUnemp: { bg: "Безработица", en: "Unemployment" },
-  payslipHealth: { bg: "Здравно осигуряване (НЗОК)", en: "Health insurance (NHIF)" },
+  payslipHealth: {
+    bg: "Здравно осигуряване (НЗОК)",
+    en: "Health insurance (National Health Insurance Fund)",
+  },
   // The payroll year, said beside the sums it applies to (lib/PayrollNote).
   // `payrollLag` names the year the sums use and not a reason: whether the new
   // act is unprinted or only unentered is not something the payload knows.
@@ -900,7 +903,7 @@ export const COPY = {
   payrollFrom: { bg: "от {from}", en: "from {from}" },
   raiseLabel: {
     bg: "С колко % ти вдигнаха заплатата за 12 месеца?",
-    en: "How many % has your pay gone up in 12 months?",
+    en: "By what % has your pay gone up in 12 months?",
   },
   raiseSince: {
     bg: "С колко % ти вдигнаха заплатата от края на {y} г. насам?",
@@ -978,7 +981,7 @@ export const COPY = {
   rent: { bg: "Наем на месец", en: "Monthly rent" },
   cash: {
     bg: "Пари, които държиш от края на {y} г. в брой или на сметка без лихва",
-    en: "Money you have kept since the end of {y}, in cash or at no interest",
+    en: "Money you have kept since the end of {y}, in cash or in an account that pays no interest",
   },
 
   homeToggle: {
@@ -995,13 +998,13 @@ export const COPY = {
   },
   homeReachTerms: {
     bg: "Сметнато е при лихва {r}%, срок {t} години и {d}% свои пари ({own} €).",
-    en: "At {r}% interest over {t} years, with {d}% of your own money (€{own}).",
+    en: "At {r}% interest over {t} years, with {d}% of the price paid from your own money (€{own}).",
   },
   homeUpTo: { bg: "жилище до", en: "a home up to" },
   // Under whichever of the two sentences states the share, until its day.
   homeOwnAhead: {
     bg: "От {date} ще трябва да имаш поне {d}% свои пари, тоест {own} € за това жилище.",
-    en: "From {date} you will need at least {d}% of your own money: for this home, €{own}.",
+    en: "From {date} at least {d}% of the price has to be your own money: for this home, €{own}.",
   },
   // Price source radio, for someone who has already found a home. The
   // default is "from market" — homePrice is the имот.bg median × m². Manual
@@ -1153,7 +1156,7 @@ export const COPY = {
   },
   spendShareAria: {
     bg: "дял от парите, които наистина харчиш",
-    en: "share of your money you actually spend",
+    en: "share of the money you actually spend",
   },
 
   // ---- What a slider says out loud ----------------------------------------
@@ -1383,7 +1386,7 @@ export const COPY = {
   pocket: { bg: "заплатата спрямо цените", en: "pay against prices" },
   pocketNeed: {
     bg: "За да купуваш колкото преди, увеличението трябва да е поне <b>{r}%</b>.",
-    en: "To buy as much as before, the raise has to be at least <b>{r}%</b>.",
+    en: "To buy as much as before, your pay has to go up by at least <b>{r}%</b>.",
   },
   pocketPrices: { bg: "цените при теб", en: "your prices" },
   // The verdict, one line per state the row can actually be in. The old set
@@ -1428,11 +1431,11 @@ export const COPY = {
   // mirror.js#pocketPerMonth.
   pocketMoneyUp: {
     bg: "С новата заплата купуваш с около <b>€{m}</b> повече на месец.",
-    en: "On the new pay you buy about <b>€{m}</b> more a month.",
+    en: "Your new pay buys about <b>€{m}</b> more a month.",
   },
   pocketMoneyDn: {
     bg: "Със сегашната заплата купуваш с около <b>€{m}</b> по-малко на месец.",
-    en: "On your pay now you buy about <b>€{m}</b> less a month.",
+    en: "Your pay now buys about <b>€{m}</b> less a month.",
   },
   pctK: { bg: "работещи в страната взимат повече", en: "earners in the country take home more" },
   // The top of the ladder, where «1 от 100» takes a singular verb.
@@ -1441,7 +1444,7 @@ export const COPY = {
   // and the sentence is itself the way to it (`JumpTo.svelte`).
   pctNoSalary: {
     bg: "Напиши заплатата си, за да видиш колко хора взимат повече от теб.",
-    en: "Type your pay to see how many are above you.",
+    en: "Type your pay to see how many people are paid more than you.",
   },
   // The same row when `salary_dist.json` never arrived. It names the dataset
   // the way the data panel's row does, so the reader can match the two, and it
@@ -1495,7 +1498,7 @@ export const COPY = {
   // evidences it.
   pctMethod: {
     bg: "Колко хора взимат повече и колко по-малко, знаем от изследване на Евростат за заплатите през {shapeYear} г. В него са само хора на пълен работен ден, във фирми с поне 10 души, без държавната администрация. Преизчислихме тези заплати по днешната средна на НСИ, която е за всички наети. Затова сметката е приблизителна.",
-    en: "The ranking comes from Eurostat's {shapeYear} earnings survey. It covers full-time employees only, in firms of ten or more, without public administration. We raised its figures to today's average wage from NSI, which covers every employee. So the count is approximate.",
+    en: "The ranking comes from Eurostat's {shapeYear} earnings survey. It covers only full-time employees in firms with at least 10 people, and leaves out public administration. We scaled its figures up to today's average wage from the National Statistical Institute (NSI), which covers every employee. So the count is approximate.",
   },
   // Per-card source citation — same "every figure carries a link" contract
   // as the Eurostat basket / imot.bg / NSI cards. Two sources: the SHAPE
@@ -1547,7 +1550,7 @@ export const COPY = {
   // key to the band drawn lowest is a contradiction a reader has to resolve
   // before they can read anything else. What each band IS survives the stack
   // being reordered; where it sits does not.
-  lcKeyNet: { bg: "нетна заплата", en: "net pay" },
+  lcKeyNet: { bg: "нетна заплата", en: "take-home pay" },
   lcKeyEmployee: { bg: "удържа се от заплатата", en: "deducted from the pay" },
   lcKeyEmployer: { bg: "вноски на работодателя", en: "the employer's contributions" },
   // `wedgeChartFigures`'s reason.
@@ -1597,10 +1600,10 @@ export const COPY = {
     en: "Type your pay to see how much of it the rent takes.",
   },
   // Before a pay is typed a line that names one is the average wage's.
-  payIsExample: { bg: "Пример със средната заплата.", en: "An example on the average wage." },
+  payIsExample: { bg: "Пример със средната заплата.", en: "An example using the average wage." },
   rentLineIs: {
     bg: "Сравняваме наема с 30% от заплатата. При {s} € на ръка това са <b>{c} €</b>.",
-    en: "We compare against 30% of your pay. On €{s} take-home that is <b>€{c}</b>.",
+    en: "We compare the rent with 30% of your pay. On €{s} take-home that is <b>€{c}</b>.",
   },
   // The markup is owned by the copy, not the template: a tag spliced into a
   // template literal renders as literal text.
@@ -1890,7 +1893,7 @@ export const COPY = {
   // from the figure they are being compared against.
   sectorCoverage: {
     bg: "НСИ смята средните заплати по хората на трудов договор и на държавна служба, без тези на свободна практика или със собствена фирма. Секторът се определя от дейността на фирмата, а не от професията.",
-    en: "NSI’s averages cover people on an employment contract and in the civil service, not freelancers or people paid through their own company. The sector goes by what the firm does, not by the occupation.",
+    en: "NSI’s averages cover people on an employment contract and in the civil service, not freelancers or people paid through their own company. The sector depends on what the firm does, not on the person's occupation.",
   },
   // The sector card's rule, on the card it is the twin of. НСИ publish a gross
   // per област; the value this card leads with is our payroll conversion of one
@@ -2206,7 +2209,7 @@ export const COPY = {
   },
   homeMort: {
     bg: "Вноската е <b>{pm} €</b> на месец, или <b>{s}%</b> от парите на ръка. Срок {t} години, лихва {r}%, {d}% свои пари ({own} €).",
-    en: "The payment is <b>€{pm}</b> a month, or <b>{s}%</b> of take-home pay. Over {t} years at {r}%, with {d}% of your own money (€{own}).",
+    en: "The payment is <b>€{pm}</b> a month, or <b>{s}%</b> of take-home pay. Over {t} years at {r}%, with {d}% of the price paid from your own money (€{own}).",
   },
   // **What that share is a share OF, said where the share is.** The figure
   // above is the annuity, principal and interest, because that is what an
@@ -2277,7 +2280,7 @@ export const COPY = {
   },
   limitsAheadOwn: {
     bg: "За жилище от {price} ще ти трябват поне {v} свои пари (сега {now}).",
-    en: "A home of {price} will take at least {v} of your own (now {now}).",
+    en: "For a home priced at {price} you will need at least {v} of your own money (now {now}).",
   },
   limitsAheadCap: {
     bg: "Това са горни граници, а не съвет.",
@@ -2381,7 +2384,7 @@ export const COPY = {
   },
   howKBasket: {
     bg: "сборът на 13-те групи, всяка според това колко се харчи за нея",
-    en: "the 13 groups added up, each by its share",
+    en: "the 13 groups added up, each weighted by its share",
   },
   howKContrib: {
     bg: "осигуровки, които се удържат от теб",
@@ -2492,7 +2495,7 @@ export const COPY = {
   howTenUpper: { bg: "петима взимат над {v}", en: "five take home over {v}" },
   howAxisHundred: {
     bg: "От 100 € заплата по договор",
-    en: "€100 of pay, as the contract states it",
+    en: "Out of €100 of pay in your contract",
   },
   howPartNet: { bg: "остават за теб", en: "you keep" },
   howPartContrib: {
@@ -2511,7 +2514,7 @@ export const COPY = {
   // `oursNote` for the price of a home, with the one thing the price is not.
   howHomeNote: {
     bg: "Това е цената, която искат в обявите, а не тази, на която жилищата се продават. Сметнали сме я така, че половината квартали в София са по-евтини от нея, а другата половина по-скъпи.",
-    en: "This is the price in the listings, not the price at sale. Our calculation: half of Sofia's districts are cheaper, half more expensive.",
+    en: "This is the asking price in the listings, not the price homes sell for. Our calculation: half of Sofia's districts are cheaper, half more expensive.",
   },
   // The labels of the one disclosure each section closes on: the question it
   // answers, and the table it holds.
@@ -2547,7 +2550,7 @@ export const COPY = {
   howSharesOf: { bg: "{y} г., от всеки 1000 €", en: "{y}, out of every €1,000" },
   howColYoy: { bg: "цените за 12 месеца", en: "prices over 12 months" },
   howColGross: { bg: "бруто", en: "gross" },
-  howColNet: { bg: "нето", en: "net" },
+  howColNet: { bg: "на ръка", en: "take-home" },
   howColTaken: { bg: "удържано", en: "withheld" },
   // The two columns that say what is taken, and each is named after what it is
   // a share OF rather than after the term for it. «Ефективна ставка» and
@@ -2720,7 +2723,7 @@ export const COPY = {
   mktOursShare: { bg: "делът е наша сметка", en: "the share is our arithmetic" },
   mktOursSales: {
     bg: "промяната в продажбите за страната е наша сметка",
-    en: "the national sales are our arithmetic",
+    en: "the change in national sales is our arithmetic",
   },
   mktOursNewPrice: {
     bg: "числото за новите жилища е наша сметка",
@@ -2745,7 +2748,7 @@ export const COPY = {
   },
   mktTblEuNumbers: {
     bg: "Колко струва по тримесечия жилище, което в началото е струвало 100 €: България, съседната държава и ЕС",
-    en: "What a €100 home costs in Bulgaria, the neighbour and the EU, by quarter",
+    en: "What a home that cost €100 at the start costs, by quarter: Bulgaria, the neighbouring country and the EU",
   },
   mktChartEu: {
     bg: "Колко струва жилище, което през {year} г. е струвало 100 €, {side}, в България, {nbName} и средно за ЕС, от {from} до {to}, по тримесечия. За {to}: България {bg}, {nbName} {nb}, ЕС {eu}.",
@@ -2978,7 +2981,7 @@ export const COPY = {
   },
   mktTitleHome100: {
     bg: "Колко струва жилище, което през {year} г. струваше 100 €",
-    en: "What a home that was €100 in {year} costs",
+    en: "The price of a home that cost €100 in {year}",
   },
   mktTitleVolume: { bg: "Продадени жилища за три месеца", en: "Homes sold in three months" },
   mktTitleDeal: { bg: "Средно платено за едно жилище", en: "Average paid for a home" },
@@ -3047,11 +3050,11 @@ export const COPY = {
   // two different sets of figures.
   mktOpenCityPrices: {
     bg: "виж по градове с колко се е променила цената за година, за всички {n} тримесечия",
-    en: "read the prices by city for all {n} quarters",
+    en: "see how much prices changed in a year in each city, for all {n} quarters",
   },
   mktOpenCityDeals: {
     bg: "виж по градове с колко са се променили продажбите за година, за всички {n} тримесечия",
-    en: "read the sales by city for all {n} quarters",
+    en: "see how much sales changed in a year in each city, for all {n} quarters",
   },
   mktOpenDealSums: {
     bg: "виж платеното общо и броя на жилищата",
@@ -3091,7 +3094,7 @@ export const COPY = {
   mktKeyHomes: { bg: "жилищата", en: "homes" },
   mktKeyHomesReal: {
     bg: "жилищата (без общото поскъпване)",
-    en: "homes without the general rise",
+    en: "homes with the general price rise taken out",
   },
   // The EU table's switch between two measures of the price. Each says what it
   // counts in words that need no paragraph: the price as it was paid, and the
@@ -3102,7 +3105,7 @@ export const COPY = {
   mktKeyNominal: { bg: "поскъпване", en: "price rise" },
   mktKeyReal: {
     bg: "без общото поскъпване",
-    en: "against everything else",
+    en: "without the general price rise",
   },
   mktRealBy: {
     bg: "Тук Евростат мери всичко останало по друг начин и числото не е инфлацията от другите ни страници.",
@@ -3140,11 +3143,11 @@ export const COPY = {
   // no flag copy names a period.
   mktKeyBreak: {
     bg: "оттук се мери по друг начин",
-    en: "measured a different way from here",
+    en: "measured differently from here on",
   },
   mktFlagB: {
     bg: "b: оттук нататък се мери по друг начин",
-    en: "b: measured a different way from here on",
+    en: "b: measured differently from here on",
   },
   mktFlagE: { bg: "e: приблизителна оценка", en: "e: an estimate" },
   mktFlagP: { bg: "p: още не е окончателно", en: "p: not final yet" },
@@ -3158,7 +3161,7 @@ export const COPY = {
     en: "How much of what is paid for homes is borrowed, by year",
   },
   mktBarLoan: { bg: "от кредит", en: "borrowed" },
-  mktBarMaybe: { bg: "от кредит само при едното броене", en: "depends on the count" },
+  mktBarMaybe: { bg: "от кредит само при едното броене", en: "borrowed on one count only" },
   mktBarOwn: { bg: "останалото", en: "the rest" },
   mktBarAria: {
     bg: "На всеки 100 €, платени за жилища през {period} г., се падат между {low} и {high} жилищни кредити.",
@@ -3175,7 +3178,7 @@ export const COPY = {
   // quarter-on-quarter rate. That is one click from the page's whole argument
   // to a figure that contradicts it. The query link returns this number and
   // nothing else.
-  mktSrcQuery: { bg: "виж числото в източника", en: "this exact figure" },
+  mktSrcQuery: { bg: "виж числото в източника", en: "see the figure at the source" },
   // The charts' accessible names. Built from the payload at render, because a
   // description naming a peak or a period is a figure written into prose.
   mktChartVolume: {
@@ -3232,7 +3235,7 @@ export const COPY = {
   // archive rather than about what we read out of it.
   mktAffordNoRow: {
     bg: "{places} ги няма в таблицата: за {year} г. там няма достатъчно квартали с цена, за да се сравни с днешната.",
-    en: "{places} are not in the table: for {year} too few districts there have a price to compare today's with.",
+    en: "{places} are not in the table: in {year} too few districts there had a price to compare with today's.",
   },
   // НСИ's name, for a caption that is otherwise Bulgarian. A Latin "NSI" inside
   // Bulgarian caption text is the defect `srcEurostat` exists to prevent.
@@ -3263,7 +3266,7 @@ export const COPY = {
   // full text and the non-responsibility wording.
   oursNote: {
     bg: "Това число сме го сметнали ние по публикуваните данни, а не институцията, посочена под него.",
-    en: "This figure is ours rather than the publisher's below it. It is worked out from their published data.",
+    en: "This figure is our own, not one from the institution named below it. We worked it out from the data they publish.",
   },
   oursMoreK: { bg: "Как и защо", en: "How, and why" },
   // Under a figure of ours, in `howSrc`'s `{s}` slot, where every other card
@@ -3492,7 +3495,7 @@ export const COPY = {
   // ново жилище» reads as a newly built one.
   crdKReneg: {
     bg: "от парите по новите жилищни кредити всъщност са по стари кредити, за които е договорена нова лихва",
-    en: "of the money in new home loans is old loans that agreed a new rate",
+    en: "of the money in new home loans is really in old loans on which a new rate was agreed",
   },
   // The fixation table. The label names the box for a reader who lands on it
   // by keyboard, so it says what the rows ARE rather than repeating the heading.
@@ -3529,7 +3532,7 @@ export const COPY = {
   crdPConsumer: { bg: "нов потребителски кредит", en: "a new consumer loan" },
   crdPOverdraft: {
     bg: "овърдрафт: излизаш на минус по сметката си",
-    en: "an overdraft: spending below zero in your account",
+    en: "an overdraft: your account goes below zero",
   },
   crdPDepositTerm: {
     bg: "срочен депозит: тук банката плаща на теб",
@@ -3584,7 +3587,7 @@ export const COPY = {
   crdPriceK: { bg: "Цена на жилището", en: "Price of the home" },
   crdMorePay: {
     bg: "Ако искаш, напиши и дохода си: ще видиш каква част от него отива за вноската. Напишеш ли и цената на жилището, ще видиш колко от нея трябва да са твои пари.",
-    en: "Optional. Your income shows how much of it the payment takes, and the price shows how much of your own money the bank wants.",
+    en: "Optional. Type your income to see how much of it the payment takes, and the price of the home to see how much of it has to be your own money.",
   },
   crdMoreBorrow: {
     bg: "Ако искаш, напиши и цената на жилището: ще видиш колко свои пари иска банката.",
@@ -3675,7 +3678,7 @@ export const COPY = {
   },
   crdRiseNote: {
     bg: "Това е вноската по същия кредит, ако лихвата е по-висока до края на срока. Сметка е, а не прогноза.",
-    en: "The same loan at a higher rate to the end. Arithmetic, not a forecast.",
+    en: "This is the payment on the same loan if the rate is higher until the end of the term. It is arithmetic, not a forecast.",
   },
   crdRiseShare: {
     bg: "са с лихва, която може да се промени още през първата година.",
@@ -3747,7 +3750,7 @@ export const COPY = {
   // borrow more than this home costs, and a gap in red says the opposite.
   crdLoanOverPrice: {
     bg: "Кредитът е по-голям от цената на жилището. За жилище от {price} € банката може да даде най-много {most} €, а поне {min} € трябва да са твои.",
-    en: "The loan is more than the home costs. On a home at €{price} a bank may lend at most €{most}, and at least €{min} is your own money.",
+    en: "The loan is more than the home costs. On a home at €{price} a bank may lend at most €{most}, and at least €{min} has to be your own money.",
   },
 
   // ---- /credit/ · what the bank asks for ------------------------------------
@@ -3757,7 +3760,7 @@ export const COPY = {
   crdSoonDown: { bg: "{pct}% ({on100k})", en: "{pct}% ({on100k})" },
   crdKDown: {
     bg: "поне толкова от цената трябва да са твои пари: {on100k} при жилище за 100 000 €",
-    en: "of the price, at least, is your own money: {on100k} on a €100,000 home",
+    en: "of the price, at least, has to be your own money: {on100k} on a €100,000 home",
   },
   crdKDsti: {
     bg: "най-много толкова от дохода ти на ръка може да отива за вноските по всичките ти кредити",
@@ -3795,7 +3798,7 @@ export const COPY = {
     bg: "овърдрафт, включително кредитните карти",
     en: "overdrafts, credit cards included",
   },
-  crdColBlock: { bg: "Вид кредит", en: "What it was taken for" },
+  crdColBlock: { bg: "Вид кредит", en: "Kind of loan" },
   crdColOwed: { bg: "Дължи се (млн. €)", en: "Owed (€ million)" },
   crdColOwedShare: { bg: "Дял от дълга", en: "Share of the debt" },
   crdTblOwed: {
@@ -3824,7 +3827,7 @@ export const COPY = {
   },
   crdOwedOverdraft: {
     bg: "По овърдрафти се дължат {x} млн. €, без картите. Включени са и кредитите, от които се тегли и се връща многократно до определен лимит.",
-    en: "Overdrafts carry €{x} million, cards left out. Loans drawn and repaid again and again up to one limit are in it too.",
+    en: "People owe €{x} million on overdrafts, not counting cards. That includes loans you can draw on and repay again and again up to a set limit.",
   },
   crdYearOn1000: {
     bg: "{x} лихва на година за всеки 1000 €",
@@ -3834,7 +3837,7 @@ export const COPY = {
   // template, so the English page printed a Bulgarian word beside its own
   // numerals — the failure a missing string is supposed to make visible, arriving
   // as a rendered abbreviation instead of a blank.
-  crdBn: { bg: "млрд. €", en: "billion euros" },
+  crdBn: { bg: "{x} млрд. €", en: "€{x} billion" },
   // ---- /credit/ · what households have, against what they owe -------------
   // Every rate on this page is a price, and a price says nothing about whether
   // the country can carry it. These are the two levels underneath, from one ECB
@@ -3854,7 +3857,7 @@ export const COPY = {
   // on a month, which brings its own «г.» (`explainSplitMonth`).
   crdChartSavings: {
     bg: "Пари в банката срещу дълг на домакинствата от {from} до {to}: парите в банката са от {dFrom} до {dTo} млн. евро, а дългът от {lFrom} до {lTo} млн. евро. На всеки 1 евро дълг се падат {rFrom} евро в банката в началото и {rTo} евро за {to}",
-    en: "Money in the bank against household debt, from {from} to {to}. The money in the bank runs from {dFrom} to {dTo} million euro and the debt from {lFrom} to {lTo} million euro. Every euro owed is matched by {rFrom} euro in the bank at the start and {rTo} euro in {to}.",
+    en: "Money in the bank against household debt, from {from} to {to}. The money in the bank runs from {dFrom} to {dTo} million euro and the debt from {lFrom} to {lTo} million euro. For every euro owed there was €{rFrom} in the bank at the start and €{rTo} in {to}.",
   },
   // The deposit contrast, and it may be the most useful pair on the page for an
   // ordinary saver: what a deposit opened this month is quoted, against what the
@@ -3944,7 +3947,7 @@ export const COPY = {
   },
   salLede: {
     bg: "Бруто е заплатата преди удръжките, заедно с класа и бонусите.",
-    en: "Gross is your pay before anything is taken, with the seniority supplement and the bonuses.",
+    en: "Gross is your pay before anything is taken off, including the seniority supplement and any bonuses.",
   },
   // The switch beside it says which: gross or take-home.
   salField: { bg: "Заплата на месец", en: "Monthly pay" },
@@ -3991,7 +3994,7 @@ export const COPY = {
   // the ceiling. The sums by occupation change every year, so none is named.
   salFloor: {
     bg: "За всяка професия има най-ниска сума, върху която се плащат осигуровки. Ако брутото ти е под нея, на ръка ти остава малко по-малко, отколкото пише тук.",
-    en: "For each occupation the law sets the smallest sum contributions are paid on. If your gross pay is below it, you take home a little less than it says here.",
+    en: "For each occupation there is a minimum sum on which contributions are paid. If your gross pay is below it, you take home a little less than it says here.",
   },
   // The bar's caption. «Около», because the firm's own work-accident rate
   // moves it by less than a euro (`view/salary.js#salarySplit`).
@@ -4038,7 +4041,7 @@ export const COPY = {
   },
   salAveragesIntro: {
     bg: "Това са средните заплати. Малкото хора с високи заплати вдигат средната, затова повечето взимат по-малко от нея. Брутото е от НСИ, а сумата на ръка я смятаме ние. На военните и полицаите остава повече, защото държавата плаща осигуровките им.",
-    en: "These are the average wages. The high pay of a few people lifts the average, so most earn less than it. The gross is NSI's, and the take-home figure is our own calculation. Soldiers and police keep more, because the state pays their contributions.",
+    en: "These are the average wages. The high pay of a few people lifts the average, so most earn less than it. The gross is from the National Statistical Institute (NSI), and the take-home figure is our own calculation. Soldiers and police keep more, because the state pays their contributions.",
   },
   salToPlaceK: {
     bg: "Колко хора взимат повече от теб?",
@@ -4071,7 +4074,7 @@ export const COPY = {
   // way, each saying what the other page answers, so the two stop competing.
   salToHowK: {
     bg: "Защо ти удържат толкова и защо от високите заплати взимат по-малка част",
-    en: "Why the deductions are what they are, and why a smaller part is taken from high pay",
+    en: "Why the deductions are what they are, and why a smaller share is taken from high salaries",
   },
   howToSalaryK: { bg: "Сметни своята заплата", en: "Work out your own pay" },
   howToOldMoney: {
@@ -4176,7 +4179,7 @@ export const COPY = {
   salShowAll: { bg: "Покажи всички {n}", en: "Show all {n}" },
   salPrelim: {
     bg: "Това са предварителни данни и НСИ може да ги промени.",
-    en: "These are first figures, and NSI may still revise them.",
+    en: "These are provisional figures, and NSI may still revise them.",
   },
   // ---- /obezshteteniya/ ---------------------------------------------------
   // What JavaScript picks on the benefits page: the labels of its controls and
@@ -4252,9 +4255,9 @@ export const COPY = {
   },
   benSickMonth: {
     bg: "За първите {e} дни взимаш по-малко, отколкото ако беше на работа. После НОИ плаща по {day} на работен ден, около {month} за цял месец.",
-    en: "The first {e} days pay less than your usual day. After them NOI pays {day} a working day, about {month} for a whole month.",
+    en: "For the first {e} days you get less than you would at work. After that NOI pays {day} a working day, about {month} for a whole month.",
   },
-  benSame: { bg: "Толкова взимаш на ръка и сега.", en: "That is what you take home now." },
+  benSame: { bg: "Толкова взимаш на ръка и сега.", en: "That is the same as you take home now." },
   benLess: {
     bg: "Това е с {gap} по-малко от сегашните {net} на ръка.",
     en: "That is {gap} less than the {net} you take home now.",
@@ -4273,7 +4276,7 @@ export const COPY = {
   },
   benMatStrip: {
     bg: "{before} дни преди раждането и {after} дни след него се плащат според заплатата, после до втория рожден ден сумата е една за всички.",
-    en: "{before} days before the birth and {after} after it are paid from your wage, then until the second birthday the amount is one for everybody.",
+    en: "{before} days before the birth and {after} days after it are paid according to your wage, then until the second birthday the amount is the same for everybody.",
   },
   benMatBefore: { bg: "{n} дни преди", en: "{n} days before" },
   benMatAfter: { bg: "{n} дни след раждането", en: "{n} days after the birth" },
@@ -4303,7 +4306,7 @@ export const COPY = {
   benOutLong: { bg: "ще ги взимаш", en: "is how long it is paid" },
   benOutLongRange: {
     bg: "ще ги взимаш, според годините ти с осигуровки",
-    en: "is how long it is paid, by the years insured",
+    en: "is how long you get it, depending on your years of insurance",
   },
   benOutStrip: {
     bg: "Плаща се {months} от възможните {most}.",
@@ -4354,7 +4357,7 @@ export const COPY = {
   },
   benAssume: {
     bg: "{start}, за човек на пълен работен ден без смени, с една и съща заплата през последните {n} месеца. Ако заплатата ти е растяла, парите ще са по-малко.",
-    en: "{start}, for somebody working full time and not on shifts, on the same pay for the last {n} months. If it has gone up, the money is less.",
+    en: "{start}, for somebody working full time and not on shifts, on the same pay for the last {n} months. If your pay has gone up, you will get less.",
   },
   benLow: {
     bg: "Смятаме само за пълен работен ден, а за него заплатата е поне {gross} бруто, {net} на ръка.",
@@ -4372,7 +4375,7 @@ export const COPY = {
   rbRentK: { bg: "Наем на месец", en: "Monthly rent" },
   rbPriceK: { bg: "Цена на жилището", en: "Price of the home" },
   rbOwnK: { bg: "Свои пари", en: "Own money" },
-  rbOwnHint: { bg: "за цената", en: "to put in" },
+  rbOwnHint: { bg: "за цената", en: "towards the price" },
   rbOwnLeast: { bg: "Сложи {pct}%: {m}", en: "Use {pct}%: {m}" },
   rbOwnShort: {
     bg: "По правилата на БНБ банката дава най-много {ltv}% от своята оценка на жилището, значи трябва да имаш поне {m} свои.",
@@ -4499,11 +4502,11 @@ export const COPY = {
   rbLoanEdit: { bg: "Промени лихвата или срока", en: "Change the rate or the term" },
   rbDeal: {
     bg: "За сделката ти трябват {cash} свои пари, от тях {costs} за данъци и такси. Ако си под наем, тези пари остават при теб.",
-    en: "For the deal you need {cash} of your own money, {costs} of it taxes and fees. Renting, you keep that money.",
+    en: "For the deal you need {cash} of your own money, {costs} of it taxes and fees. If you rent, you keep that money.",
   },
   rbNoUpkeep: {
     bg: "Тук не влизат ремонтите, данъкът и застраховката, които плаща собственикът.",
-    en: "The repairs, tax and insurance an owner pays are not in it.",
+    en: "The repairs, tax and insurance an owner pays are not included.",
   },
   rbNoUpkeepAdd: { bg: "Добави ги", en: "Add them" },
   rbNoSelling: {
@@ -4657,7 +4660,7 @@ export const COPY = {
   // article it comes from is one tap away (`dealCite…`, `dealWhy…`).
   dealForNotary: {
     bg: "Плаща се на нотариуса, пред когото се подписва сделката.",
-    en: "To the notary the deal is signed in front of.",
+    en: "Paid to the notary before whom the deal is signed.",
   },
   dealForNotaryDraft: {
     bg: "На нотариуса, че е написал и проекта на акта.",
@@ -4743,7 +4746,7 @@ export const COPY = {
   // What opens under a citation: one sentence on how the line is worked out.
   dealWhyNotary: {
     bg: "По таблицата в т. 8, върху по-високата от двете суми: цената или данъчната оценка. Тарифата е в левове и всяка сума от нея е превърната в евро по закона за еврото.",
-    en: "From the table in item 8, on the larger of the price and the tax valuation. The tariff is in leva and each of its figures is converted to euro under the euro act.",
+    en: "From the table in item 8, on the larger of the price and the tax valuation. The tariff is in leva and each of its figures is converted to euro under the Euro Adoption Act.",
   },
   dealWhyNotaryDraft: {
     bg: "Когато нотариусът пише и проекта на акта, за проекта се плаща още веднъж таксата по т. 8.",
@@ -4755,7 +4758,7 @@ export const COPY = {
   },
   dealWhyRegistry: {
     bg: "{rate}% от сумата, върху която е сметната таксата за акта, но не по-малко от €{min}.",
-    en: "{rate}% of the amount the deed was charged on, and no less than €{min}.",
+    en: "{rate}% of the amount the deed fee is worked out on, but no less than €{min}.",
   },
   dealWhyTransferTax: {
     bg: "Общината определя процента между {min}% и {max}%; в София е {sofia}%. Плаща го купувачът, освен ако не сте се уговорили друго.",
@@ -4763,7 +4766,7 @@ export const COPY = {
   },
   dealWhyTransferRelief: {
     bg: "{pct}% по-малко данък, ако купувачите са съпрузи, и двамата са под 30 години и имат поне едно дете. Жилището трябва да е единственото им в деня на покупката, цената и данъчната оценка да са до €{cap} и никой от двамата да няма просрочени данъци, осигуровки или други задължения към държавата и общината. Нотариусът проверява условията.",
-    en: "{pct}% less tax if the buyers are a married couple, both under 30, with at least one child, the home is their only one on the day of the purchase, the price and the tax valuation are up to €{cap}, and neither owes unpaid taxes or other public obligations open to enforcement. The notary checks the conditions.",
+    en: "{pct}% less tax if the buyers are a married couple, both under 30, with at least one child. The home must be the only one they own on the day of the purchase, the price and the tax valuation must be no more than €{cap}, and neither of them may have overdue taxes, social security contributions or other debts to the state or the municipality. The notary checks the conditions.",
   },
   // Before the condition, and only until its day: after it, a date in front
   // reads as news.
@@ -4788,7 +4791,7 @@ export const COPY = {
   // The answer, over the receipt.
   dealBuyOnTopK: {
     bg: "плащаш над цената в деня на сделката ({pct}% от нея)",
-    en: "on top of the price, due on the day ({pct}% of it)",
+    en: "to pay on top of the price on the day of the deal ({pct}% of the price)",
   },
   dealBuyInAll: { bg: "ти трябват общо, с цената", en: "is what you need in all, with the price" },
   dealBuyOwn: {
@@ -4945,7 +4948,7 @@ export const COPY = {
   // `/ceni/`, the price list.
   prcTagline: { bg: "цените", en: "prices" },
   // One line on a phone in both languages: a second is a list row off screen.
-  prcH1: { bg: "Какво поскъпна в България", en: "What costs more in Bulgaria" },
+  prcH1: { bg: "Какво поскъпна в България", en: "What went up in Bulgaria" },
   // The answer, for the window the reader chose, in the words the rows under it
   // use. 100 € and never a shop's sum: nothing on the page is a shelf price.
   prcLedeEuro: {
@@ -4958,7 +4961,7 @@ export const COPY = {
   },
   prcLedeNote: {
     bg: "Тук пише с колко са се променили цените, а не колко струват нещата в магазина.",
-    en: "These are changes in prices, not prices in a shop.",
+    en: "This page shows how much prices have changed, not what things cost in the shops.",
   },
   // Under the everyday rows, with the two rows as links after it. The line
   // about small ones is what makes «най-голямо» true (`headlineMovers`).
@@ -4974,7 +4977,7 @@ export const COPY = {
   prcExtremesFall: { bg: "Най-голямо поевтиняване:", en: "Went down most:" },
   prcExtremesLine: {
     bg: "Гледаме само неща, за които отиват поне {w} от всеки 100 € разходи.",
-    en: "We look only at things that take at least {w} of every €100.",
+    en: "We look only at things that take at least {w} of every €100 people spend.",
   },
   prcSearchLabel: { bg: "Търси", en: "Search" },
   prcSearchHint: { bg: "хляб, ток, нафта, сирене", en: "bread, electricity, diesel" },
@@ -5041,7 +5044,7 @@ export const COPY = {
   // In place of the money when the list is ordered by it, and in the opened
   // row: a bare «2,16%» under a name reads as a price change. {w} is
   // `view/prices.js#ofHundred`, which writes the three under it.
-  prcShare: { bg: "{w} от всеки 100 € разходи", en: "{w} of every €100" },
+  prcShare: { bg: "{w} от всеки 100 € разходи", en: "{w} of every €100 spent" },
   prcCents: { bg: "{n} цента", en: "{n} cents" },
   prcOneCent: { bg: "1 цент", en: "1 cent" },
   prcUnderCent: { bg: "под 1 цент", en: "less than 1 cent" },
@@ -5163,11 +5166,11 @@ export const COPY = {
   },
   prcHowLong: {
     bg: "От края на {y} г.: сравняваме цената през {to} с тази през {from} Където данните на Евростат започват по-късно, на реда пише откога. Нищо не досмятаме.",
-    en: "Since the end of {y}: the price in {to} against {from}. Where Eurostat's figures start later, the row says when. We fill nothing in.",
+    en: "Since the end of {y}: the price in {to} against {from}. Where Eurostat's figures start later, the row says from when. We do not estimate what is missing.",
   },
   prcHowWeight: {
     bg: "Колко от всеки 100 € разходи отиват за една стока или услуга, взимаме от Евростат. Със същия дял тя влиза и в общата инфлация за {wy} г. Тук числата са закръглени, а точните са в таблицата, която можеш да свалиш.",
-    en: "How much of every €100 goes on an item is from Eurostat, which counts it at that share in overall inflation for {wy}. It is rounded here, and the exact figure is in the table you can download.",
+    en: "How much of every €100 spent goes on an item comes from Eurostat. The item has the same share in overall inflation for {wy}. The figures here are rounded, and the exact ones are in the table you can download.",
   },
   prcHowAverage: {
     bg: "Всяка цена е средна за цялата страна и за всички стоки или услуги от този вид, а не цената в един магазин.",
@@ -5181,7 +5184,7 @@ export const COPY = {
   },
   prcHowOne: {
     bg: "Когато в една група има само една стока или услуга и числата им са еднакви, ги показваме на един ред.",
-    en: "Where a group holds a single item with the same figures, the two are one row.",
+    en: "Where a group has only one item in it and their figures are the same, we show them as one row.",
   },
   prcHowNames: {
     bg: "Официалните имена са от Делегиран регламент (ЕС) 2024/3159, който определя групите. Дългите сме ги съкратили, а пълното име излиза, като натиснеш реда.",
@@ -5192,7 +5195,7 @@ export const COPY = {
   // builds the index).
   prcHowSource: {
     bg: "Цените ги събира всеки месец НСИ, а Евростат публикува с колко са се променили и каква част от разходите отива за всяка стока и услуга. От връзката на всеки ред стигаш до същите числа в Евростат.",
-    en: "NSI collects the prices every month, and Eurostat publishes the changes and the shares of spending. The link on each row opens its own figures there.",
+    en: "The National Statistical Institute (NSI) collects the prices every month, and Eurostat publishes the changes and the shares of spending. The link on each row opens its own figures there.",
   },
   // The list as a file (`Prices.svelte#download`); its button is `takeTable`.
   prcCsvWhat: {
@@ -5304,7 +5307,7 @@ export const COPY = {
   euNoAverage: { bg: "няма обща", en: "has none" },
   euShortEu: { bg: "ЕС", en: "EU" },
   euUnitK: { bg: "Как да се сравнят заплатите", en: "How to compare the pay" },
-  euUnitEur: { bg: "в евро", en: "in euro" },
+  euUnitEur: { bg: "в евро", en: "in euros" },
   euUnitPps: { bg: "според цените там", en: "what it buys there" },
   euTbl: { bg: "{what}: всяка държава и ЕС", en: "{what}: every member and the EU" },
   euOpenAll: { bg: "Виж всички {n} държави", en: "See all {n} countries" },
@@ -5409,7 +5412,7 @@ export const COPY = {
   tbkKid3: { bg: "или повече", en: "or more" },
   tbkDisK: {
     bg: "Има ли дете с ТЕЛК от 50% нагоре?",
-    en: "Does one of them have a disability of 50% or more?",
+    en: "Does one of them have a medical board (TELK) decision for a disability of 50% or more?",
   },
   tbkNo: { bg: "Не", en: "No" },
   tbkYes: { bg: "Да", en: "Yes" },
@@ -5418,25 +5421,25 @@ export const COPY = {
   tbkAbout: { bg: "За {year} г. ще ти върнат около", en: "For {year} you get back about" },
   tbkMonthUpTo: {
     bg: "или до {month} към заплатата всеки месец",
-    en: "or up to {month} more in hand every month",
+    en: "or up to {month} more take-home pay every month",
   },
   tbkMonthGets: {
     bg: "или {month} към заплатата всеки месец",
-    en: "or {month} more in hand every month",
+    en: "or {month} more take-home pay every month",
   },
   // The year before, while its return can still be filed: named with no amount, so
   // that nobody files in April for the sums above it.
   tbkLastLess: {
     bg: "За доходите от {year} г. връщат по-малко.",
-    en: "For income of {year} the sums are lower.",
+    en: "For {year} income the sums are lower.",
   },
   tbkLastSame: {
     bg: "Още можеш да поискаш и парите за {year} г.",
-    en: "There is still time for income of {year} too.",
+    en: "There is still time to claim for {year} income too.",
   },
   tbkLastBoth: {
     bg: "До {until} можеш да поискаш парите от работодателя си, а {span} с годишна данъчна декларация.",
-    en: "Claim them through your employer until {until}, or with a yearly tax return {span}.",
+    en: "Claim them through your employer by {until}, or with a yearly tax return {span}.",
   },
   tbkLastFiling: {
     bg: "Можеш да поискаш парите с годишна данъчна декларация {span}",
@@ -5448,7 +5451,7 @@ export const COPY = {
   },
   tbkFullFrom: {
     bg: "За да ти върнат цялата сума, заплатата ти трябва да е поне {net} на ръка през цялата година. Ако е по-ниска, ти връщат толкова, колкото данък са ти удържали. Парите от държавата за майчинство и болнични не се броят, защото върху тях няма данък.",
-    en: "The full sum needs a salary of at least {net} take-home, all year. On less you get back the tax that was taken from you. State money for maternity and sick leave does not count: no tax is taken from it.",
+    en: "For the full sum you need a salary of at least {net} take-home all year. If you earn less, you get back as much tax as was taken from you. State money for maternity and sick leave does not count: no tax is taken from it.",
   },
   tbkFullTold: {
     bg: "Данъкът ти за годината е около {tax} и стига за цялата сума.",
@@ -5501,14 +5504,14 @@ export const COPY = {
   },
   tbkEmployer2: {
     bg: "Напиши в нея, че нямаш просрочени данъци, осигуровки или глоби.",
-    en: "Add in writing that you have no overdue taxes, contributions or fines.",
+    en: "State in it that you have no overdue taxes, contributions or fines.",
   },
   // A Bulgarian date closes on «г.», which is the full stop of a sentence that
   // ends in one: here, in `tbkEmployerWho` and in `tbkClosed`.
   tbkEmployer3: { bg: "Парите идват до {paidBy}", en: "The money arrives by {paidBy}." },
   tbkEmployerWho: {
     bg: "Декларацията се дава на работодателя, при когото е основният ти договор на {until} Ако през годината е имало и друг, вземи от него служебна бележка и я занеси на основния.",
-    en: "This is the employer on your main contract on {until}. If there was another one that year, get a certificate of what they paid you and take it to this one.",
+    en: "Give it to the employer you have your main contract with on {until}. If you had another employer that year, get a certificate from them of what they paid you and take it to this one.",
   },
   tbkFilingK: { bg: "Наведнъж, през НАП", en: "All at once, through the tax office (NRA)" },
   tbkFiling1: {
@@ -5526,7 +5529,7 @@ export const COPY = {
   tbkRulesK: { bg: "Кой може да поиска парите", en: "Who can claim it" },
   tbkRuleLimit: {
     bg: "Единият от двамата родители. Ако данъкът му не стига, другият може да поиска остатъка с годишна декларация.",
-    en: "One of the two parents. If their tax is not enough, the other claims the rest with a yearly return.",
+    en: "One of the two parents. If their tax is not enough, the other parent can claim the rest with a yearly return.",
   },
   tbkRuleApart: {
     bg: "Може и след развод, и без брак: родителят без родителски права може да поиска парите, ако другият не ги ползва.",
@@ -5542,7 +5545,7 @@ export const COPY = {
   },
   tbkRuleMonthly: {
     bg: "Ако взимаш парите всеки месец със заплатата, няма да ти ги върнат втори път в края на годината.",
-    en: "If you already use the relief every month through your employer, it is part of this sum and does not come twice.",
+    en: "If you get the money every month with your pay, it will not be paid to you a second time at the end of the year.",
   },
   tbkSpendK: {
     bg: "Връщат ти и {rate}% от парите за спорт, уроци и лекар, до {sum}",
@@ -5550,7 +5553,7 @@ export const COPY = {
   },
   tbkSpendWhat: {
     bg: "Броят се парите, които плащаш за детето през {year} г., най-много {off}. От {spent} за уроци ти връщат {back}.",
-    en: "What you pay for your child in {year} counts, up to {off}. Lessons for {spent} bring you {back}.",
+    en: "What you pay for your child in {year} counts, up to {off}. For {spent} of lessons you get back {back}.",
   },
   tbkSpendKinds: {
     bg: "Важи за лекар, зъболекар, логопед, психолог, ясла, детска градина, училище, курсове, спорт, музика и рисуване.",
@@ -5574,7 +5577,7 @@ export const COPY = {
   },
   tbkSpendLimit: {
     bg: "Заедно с облекчението за самите деца ти връщат до {both}. За цялата сума заплатата ти трябва да е поне {net} на ръка през цялата година.",
-    en: "With the relief for your children that is up to {both}. The full sum needs a salary of at least {net} take-home, all year.",
+    en: "Together with the tax relief for the children themselves, that makes up to {both}. For the full sum you need a salary of at least {net} take-home all year.",
   },
   tbkTableK: { bg: "Колко връщат за {year} г.", en: "What comes back for {year}" },
   tbkColMonth: { bg: "на месец", en: "a month" },
@@ -5596,9 +5599,9 @@ export const COPY = {
   },
   tbkWork2: {
     bg: "Сумата по твоята заплата я смятаме ние. Приемаме, че всеки месец взимаш едно и също и че нямаш други доходи и облекчения.",
-    en: "The amount from your pay is our own calculation. It takes the same pay every month and no other income or relief.",
+    en: "The amount based on your pay is our own calculation. It assumes the same pay every month and no other income or tax relief.",
   },
-  tbkActs: { bg: "Закони", en: "The acts (each link opens in Bulgarian)" },
+  tbkActs: { bg: "Закони", en: "The laws (each link opens in Bulgarian)" },
 
   // ---- /honorar/: one amount under three contracts ---------------------------
   ctrTitle: {
@@ -5608,19 +5611,19 @@ export const COPY = {
   ctrTagline: { bg: "заплата или хонорар", en: "salary or fee" },
   ctrH: {
     bg: "Как ти остава повече: на трудов, на граждански или с фактура?",
-    en: "What leaves you more: a salary, a civil contract or an invoice?",
+    en: "Which leaves you with more: a salary, a civil contract or invoicing?",
   },
   ctrLede: {
     bg: "Сравни колко остава на ръка от едни и същи пари.",
-    en: "Compare what you take home from the same money.",
+    en: "Compare what you take home from the same money. A civil contract (grazhdanski dogovor) pays you for a piece of work without making you an employee.",
   },
   ctrField: {
     bg: "Колко общо плаща фирмата за теб на месец, с всички осигуровки",
-    en: "The total they pay for you a month, contributions included",
+    en: "The total paid for you each month, all contributions included",
   },
   ctrHint: {
     bg: "Напиши всичко, което фирмата плаща за теб. В трудовия и в гражданския договор пише по-малко, защото фирмата плаща осигуровки и отгоре.",
-    en: "Type all that the company spends. A salary or a civil contract states less, because the company pays contributions on top of it.",
+    en: "Type everything the company spends. The figure in an employment contract or a civil contract is lower, because the company pays contributions on top of it.",
   },
   ctrToEmployerK: {
     bg: "Колко плаща фирмата при твоята заплата →",
@@ -5651,7 +5654,7 @@ export const COPY = {
   ctrSickK: { bg: "Болнични и майчинство", en: "Sick pay and maternity" },
   ctrPensionK: { bg: "За пенсия ти се броят", en: "Income that counts for a pension" },
   ctrPensionOn: { bg: "{base} на месец", en: "{base} a month" },
-  ctrJoblessK: { bg: "Пари, ако останеш без работа", en: "If you lose the work" },
+  ctrJoblessK: { bg: "Пари, ако останеш без работа", en: "Unemployment benefit" },
   ctrInsured: { bg: "имаш право", en: "covered" },
   ctrNotInsured: { bg: "нямаш право", en: "not covered" },
   ctrSickChoice: {
@@ -5660,10 +5663,10 @@ export const COPY = {
   },
   ctrAuthors: {
     bg: "На авторите, занаятчиите, адвокатите и нотариусите остава повече, защото законът им признава повече разходи.",
-    en: "On authors' fees, crafts, lawyers and notaries more is left: the law allows them more for expenses.",
+    en: "Authors, craftspeople, lawyers and notaries keep more, because the law allows them higher expenses.",
   },
   ctrWorkK: { bg: "Къде отиват парите", en: "Where the money goes" },
-  ctrRowPaid: { bg: "Плащат за теб", en: "They pay for you" },
+  ctrRowPaid: { bg: "Плащат за теб", en: "Paid for you" },
   ctrRowPayer: { bg: "осигуровки от фирмата", en: "contributions from the company" },
   ctrRowGross: { bg: "Брутна заплата или хонорар", en: "Gross salary or fee" },
   ctrRowOwn: { bg: "твоите осигуровки", en: "your contributions" },
@@ -5679,7 +5682,7 @@ export const COPY = {
   },
   ctrAssumeOnly: {
     bg: "Сметката е за човек с един договор през месеца. С втори договор излиза друга.",
-    en: "You have no other insurance that month. With a second contract the sum is different.",
+    en: "This is your only contract that month. With a second one the sums are different.",
   },
   ctrAssumeSteady: {
     bg: "Сметнато е с една и съща сума всеки месец. Ако работиш с фактура, веднъж в годината осигуровките се преизчисляват по истинския доход, но върху не по-малко от {min} на месец.",
@@ -5691,7 +5694,7 @@ export const COPY = {
   },
   ctrAssumeChoice: {
     bg: "На свободна практика имаш 7 дни, след като започнеш, да решиш дали да плащаш и за болнични. После можеш да го решиш само през януари.",
-    en: "The self-employed choose sick pay cover within 7 days of starting, or in January.",
+    en: "If you are self-employed, you decide whether to pay for sick pay cover within 7 days of starting, and after that only in January.",
   },
   ctrAssumeCosts: {
     bg: "Сметнато е без ДДС и без това, което харчиш за работата: техника, наем, счетоводител.",

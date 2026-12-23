@@ -436,12 +436,12 @@
           {#if page.loan}
             {@const soon = page.loan.downAhead}
             {@render sum(
-              t({ bg: "Свои пари за цената", en: "Your own money for the price" }, $lang),
+              t({ bg: "Свои пари за цената", en: "Your own money towards the price" }, $lang),
               eur(page.loan.downPayment),
               t(
                 {
                   bg: "самоучастието, поне {p}; останалото може да е с кредит. Данъкът и нотариусът се плащат отделно",
-                  en: "at least {p}, the down payment; a bank can lend up to the rest. The tax and the notary come on top",
+                  en: "the down payment, at least {p}; the rest can be a loan. The tax and the notary come on top",
                 },
                 $lang,
                 { p: share(page.loan.downPaymentPct) }
@@ -533,7 +533,7 @@
               {t(
                 {
                   bg: "Кредитът е за {k}. По-малко от {d} свои пари правилата на БНБ не допускат. Лихвата е средната по новите жилищни кредити според ЕЦБ. Застраховките и таксите са отделно, затова в банката сумата обикновено е по-голяма.",
-                  en: "The loan is for {k}. The central bank's rules allow no down payment under {d}. The interest is the average on new home loans, from the ECB. Insurance and fees are extra, so a bank's figure is usually bigger.",
+                  en: "The loan is for {k}. The rules of Bulgaria's central bank (BNB) allow no down payment under {d}. The interest is the average on new home loans, from the ECB. Insurance and fees are extra, so a bank's figure is usually bigger.",
                 },
                 $lang,
                 { k: eur(l.loan), d: share(l.downPaymentPct) }
@@ -830,7 +830,7 @@
     {#if s}
       <section id="compare" class="desk">
         <div class="say">
-          <h2>{t({ bg: "Колко е в друг град", en: "What it is in another city" }, $lang)}</h2>
+          <h2>{t({ bg: "Колко е в друг град", en: "Prices in another city" }, $lang)}</h2>
           {#if other && compared.length}
             <div class="pick">
               <label for="vs-city">
@@ -1061,7 +1061,7 @@
               {t(
                 {
                   bg: "По НСИ средната брутна заплата в областта за {q} е {g}. Ние махаме осигуровките и данъка и вземаме едни и същи месеци от всяка година.",
-                  en: "NSI gives the region's average gross pay, now {g} for {q}. We take off contributions and tax, and use the same months of every year.",
+                  en: "The region's average gross pay for {q} is {g}, according to the national statistics institute (NSI). We take off contributions and tax, and use the same months of every year.",
                 },
                 $lang,
                 { g: eur(p.gross), q: at(p.refPeriod) }

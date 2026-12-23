@@ -485,8 +485,8 @@
               <a href={httpUrl(headline.api_url_index)} target="_blank" rel="noopener">провери</a>
             </span>
             <span class="l-en">
-              <b>Prices.</b> Every month Eurostat follows the cost of what households in Bulgaria
-              buy. Its figure for December {yearText(year)} is {index(
+              <b>Prices.</b> Every month Eurostat tracks the cost of what households in Bulgaria buy
+              and records it as a single number, called an index. For December {yearText(year)} is {index(
                 headline.index_by_year[year],
                 "en"
               )}, and for {periodLong(shown.month, "en")} it is {index(
@@ -506,7 +506,8 @@
             </span>
             <span class="l-en">
               <b>Why from {yearText(years[0])}.</b> On 5 July 1999, 1,000 old leva became 1 new lev, and
-              two years earlier prices were multiplying. A sum from before that is easily wrong a thousandfold.
+              two years earlier prices were rising several times over. With a sum from before then, it
+              is easy to be out by three zeros.
             </span>
           </li>
           <li>
@@ -518,7 +519,7 @@
               )} лева.
             </span>
             <span class="l-en">
-              <b>Everything is in euros,</b> the years when Bulgaria paid in leva too: €1 is {number(
+              <b>Everything is in euros,</b> including the years when Bulgaria paid in leva: €1 is {number(
                 LEVA_PER_EURO,
                 5,
                 "en"
@@ -532,9 +533,10 @@
               малко различно, затова малка промяна около 2008 и 2020 г. може да идва само от това.
             </span>
             <span class="l-en">
-              <b>Pay.</b> To 2007 it is Eurostat's average for full-time work, from 2008 to 2019 the one
-              Eurostat compares pay across the EU with, and from 2020 NSI's. They measure almost the same
-              thing, so a small step around 2008 or 2020 need not be a real one.
+              <b>Pay.</b> Up to 2007 it is Eurostat's average for full-time work. From 2008 to 2019 it
+              is the average Eurostat uses to compare pay across the EU, and from 2020 it is the one from
+              the National Statistical Institute (NSI). The three are worked out slightly differently,
+              so a small change around 2008 or 2020 may come from that alone.
             </span>
           </li>
           <li>

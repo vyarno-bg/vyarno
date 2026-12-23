@@ -305,7 +305,7 @@
           {t(
             {
               bg: "Делим сумата на цената на квадратен метър в града. имот.bg публикува средна обявена цена за всеки квартал, а ние взимаме тази на квартала по средата: половината квартали са по-скъпи от него, половината са по-евтини.",
-              en: "The sum divided by the price per square metre in the city. imot.bg publishes an average asking price for each district, and this is the middle one's: half the districts are dearer, half cheaper.",
+              en: "We divide your sum by the price per square metre in the city. imot.bg publishes an average asking price for each district, and we take the one for the middle district: half the districts are dearer, half cheaper.",
             },
             $lang
           )}
@@ -315,7 +315,7 @@
             {t(
               {
                 bg: "Където кварталите са малко, цената не е толкова точна: {c}.",
-                en: "The price is rougher where there are few districts: {c}.",
+                en: "The price is less exact where there are few districts: {c}.",
               },
               $lang,
               { c: listed(few) }
@@ -333,7 +333,7 @@
             {t(
               {
                 bg: "Картинката е за {e} и е еднаква за всички. Твоята сума не се вижда на нея.",
-                en: "The map is drawn for {e}, the same for everybody. Your own sum is not on it.",
+                en: "The picture is for {e} and is the same for everybody. Your own sum is not on it.",
               },
               $lang,
               { e: eur(picture.amount) }

@@ -77,6 +77,7 @@
     quarterName,
     dateShort,
     httpUrl,
+    provisionText,
   } from "./lib/format.js";
   import {
     columnW,
@@ -648,7 +649,7 @@
         {#if first.unemployment}Безработицата е <b>{fmt(first.unemployment.value)}%</b>.{/if}
       </span>
       <span class="l-en">
-        In the year to {periodLong(first.inflation.refPeriod, "en")} prices {#if prices === "up"}rose
+        In the year to {periodLong(first.inflation.refPeriod, "en")}, prices {#if prices === "up"}rose
           <b>{abs1(first.inflation.value)}%</b>{:else if prices === "down"}fell
           <b>{abs1(first.inflation.value)}%</b>{:else}held level{/if}.
         {#if ten}The average wage is <b>{euro(ten.average.net, "en")}</b> a month take-home.{/if}
@@ -713,7 +714,7 @@
               на нивото си{/if}. Тези данни не показват каква част е заради самото евро.
           </span>
           <span class="l-en">
-            Since we began paying in euros prices have {#if euros === "up"}risen {abs1(
+            Since we began paying in euros, prices have {#if euros === "up"}risen {abs1(
                 first.sinceEuro.value
               )}%{:else if euros === "down"}fallen {abs1(first.sinceEuro.value)}%{:else}held level{/if}.
             These figures do not show how much of it is down to the euro itself.
@@ -737,7 +738,7 @@
             )}%.
           </span>
           <span class="l-en">
-            Since {years.from} prices have jumped most in {years.peak.period}: by {abs1(
+            The biggest jump in prices since {years.from} was in {years.peak.period}: {abs1(
               years.peak.value
             )}%.
           </span>
@@ -842,9 +843,9 @@
               удря повече.
             </span>
             <span class="l-en">
-              Your own inflation is the same sum with your spending in it. If a third of your money
-              goes on food and a fifth of the average household's does, a rise in food prices weighs
-              more for you.
+              Your own inflation is worked out the same way, but from your own spending. If a third
+              of your money goes on food and a fifth of the average household's does, a rise in food
+              prices hits you harder.
             </span>
           </p>
           <p>
@@ -855,10 +856,10 @@
               графиката сравняваме декември с предишния декември.
             </span>
             <span class="l-en">
-              NSI collects the prices every month and works out Bulgaria's index from them, by the
-              common European rules. Eurostat checks that the rules are kept and publishes the
-              index, and we take it unchanged. For each year on the chart we compare December with
-              the December before.
+              Bulgaria's National Statistical Institute (NSI) collects the prices every month and
+              works out the country's index from them, following the common European rules. Eurostat
+              checks that the rules are kept and publishes the index, and we take it unchanged. For
+              each year on the chart we compare December with the December before.
             </span>
           </p>
           {#if years}
@@ -929,15 +930,15 @@
               само днешните.
             </span>
             <span class="l-en">
-              The first figure is Eurostat's. The second is the 13 groups added up, each by the
-              share of the money that goes on it. {monthsSplit
+              The first figure is Eurostat's. The second is the 13 groups added up, each weighted by
+              the share of the money that goes on it. {monthsSplit
                 ? t(COPY.explainSplitMonth, "en", {
                     headline: periodLong(calc.headlineRefPeriod, "en"),
                     basket: periodLong(calc.basketRefPeriod, "en"),
                   })
                 : COPY.explainSameMonth.en} Sometimes they differ by a tenth or two, because
               <b>every January Eurostat refreshes the groups' shares (weights)</b>: the 12-month
-              figure catches the old ones and the new, our sum only today's.
+              figure reflects both the old shares and the new, while our sum uses only today's.
             </span>
           </p>
         </div>
@@ -1260,10 +1261,11 @@
                 и ги прилагаме към днешната средна заплата.
               </span>
               <span class="l-en">
-                The figures come from two places. Eurostat's survey says <b>
-                  how far apart wages are
-                </b>, but comes out once every four years. NSI publishes <b>today's average wage</b> every
-                quarter. We set the spread from the first against today's average.
+                The figures come from two places. Eurostat's survey shows <b>
+                  how widely wages vary
+                </b>, but it comes out only once every four years. NSI publishes
+                <b>today's average wage</b> every quarter. So we take the spread from the survey and apply
+                it to today's average.
               </span>
             </p>
             <p>
@@ -1277,8 +1279,8 @@
               <span class="l-en">
                 The survey gives three figures for Bulgaria: for the lowest-paid 10%, for the person
                 in the middle and for the highest-paid 10%. We work the rest out between them, so
-                the picture is approximate. Both are the whole country's: nobody publishes how wages
-                are spread inside one region.
+                the picture is approximate. Both sources cover the whole country: nobody publishes
+                how wages are spread within a single region.
               </span>
             </p>
             <!-- Only where the floor actually binds, read off the rungs rather
@@ -1294,8 +1296,9 @@
                 </span>
                 <span class="l-en">
                   Since {calc.payLadderRows.shapeYear} the minimum wage has risen faster than the average.
-                  The lowest pay, set against today's average, comes out below it, and a full-time job
-                  may not lawfully pay less. So the minimum wage itself stands there.
+                  Adjusted to today's average, the lowest wages come out below the minimum, and paying
+                  less than that for a full-time job is against the law. So we show the minimum wage itself
+                  there.
                 </span>
               </p>
             {/if}
@@ -1526,7 +1529,7 @@
           <span class="l-en">
             The employee's contributions come out first, and the tax is worked out on the rest. The
             contributions are set in the Social Insurance Code and the Health Insurance Act, the tax
-            in the Personal Income Tax Act. Contributions are paid only up to a line, so above it
+            in the Personal Income Tax Act. Contributions are paid only up to a ceiling, so above it
             the state takes a smaller and smaller share of the pay. The calculation is ours, from
             the figures in the law.
           </span>
@@ -1669,14 +1672,14 @@
                   която отива в сметка на самия работник.
                 </span>
                 <span class="l-en">
-                  On top of the gross the employer pays another
+                  On top of the gross pay, the employer pays another
                   {fmt(calc.systemLabourCost.employerRatePct, 2)}% into the same funds and between
                   {fmt(calc.systemLabourCost.workAccidentMinPct, 1)}% and
-                  {fmt(calc.systemLabourCost.workAccidentMaxPct, 1)}% for work accidents, depending
-                  on the activity, up to the same line. So below it
-                  <b>{fmt(calc.systemLabourCost.peakWedgePct)}%</b> of everything paid for a worker goes
-                  on contributions and tax. Part of that is the second-pension contribution, which goes
-                  to an account of the worker's own.
+                  {fmt(calc.systemLabourCost.workAccidentMaxPct, 1)}% for accidents at work,
+                  depending on what the firm does, up to the same ceiling. Below that ceiling,
+                  <b>{fmt(calc.systemLabourCost.peakWedgePct)}%</b> of everything the employer pays for
+                  a worker goes on contributions and tax. Part of that is the contribution to the second
+                  pension, which goes into the worker's own account.
                 </span>
               </p>
               <!-- P3: the ТЗПБ figures are the only ones on this page read out of a
@@ -1702,7 +1705,7 @@
                       rel="noopener"
                     >
                       State Gazette · State Social Insurance Budget Act {calc.payrollNow
-                        .effective_year}
+                        .effective_year}, {provisionText(calc.systemLabourCost.appendix, "en")}
                     </a>
                     · {tzpbWhen.en}
                   </span>
@@ -1871,8 +1874,8 @@
                 платен час през седмицата, се брои за работещ.
               </span>
               <span class="l-en">
-                Out of work means not working in the survey's week, looking for work over the past
-                month and able to start within two weeks. Somebody who has given up looking is not
+                Out of work means you did no work in the survey week, looked for work in the past
+                month and can start within two weeks. Somebody who has given up looking is not
                 counted at all, and one paid hour in the week counts as a job.
               </span>
             </p>
@@ -1883,8 +1886,8 @@
                 безработицата.
               </span>
               <span class="l-en">
-                The figure is seasonally adjusted: summer and winter work in tourism, construction
-                and farming is taken out, so that the direction shows.
+                The figure is seasonally adjusted: the effect of summer and winter work in tourism,
+                construction and farming is taken out, so you can see which way it is heading.
               </span>
             </p>
           </div>

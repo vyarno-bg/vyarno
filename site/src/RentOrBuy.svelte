@@ -1077,8 +1077,8 @@
             предстои.
           </span>
           <span class="l-en">
-            This is how much they moved a year. It has already happened and does not say what comes
-            next.
+            This is how much they changed a year, on average. It has already happened and does not
+            tell you what comes next.
           </span>
         </p>
       </div>
@@ -1158,10 +1158,12 @@
             са тези, които хората плащат, а не тези в обявите.
           </span>
           <span class="l-en">
-            Our sum from Eurostat: <a href={httpUrl(past.pricesUrl)} rel="noopener">home prices</a>
-            against the same quarter,
+            Our calculation from Eurostat data: <a href={httpUrl(past.pricesUrl)} rel="noopener">
+              home prices
+            </a>
+            are compared for the same quarter of the two years,
             <a href={httpUrl(past.rentsUrl)} rel="noopener">rents</a> from December to December. The rents
-            are the ones people pay, not the adverts.
+            are the ones people pay, not the ones in adverts.
           </span>
         </p>
       </div>
@@ -1183,7 +1185,8 @@
             слага разликата настрана.
           </span>
           <span class="l-en">
-            Either way you put in the same each month. Whoever pays less sets the difference aside.
+            We assume you put in the same amount each month either way. Whoever pays less sets the
+            difference aside.
           </span>
         </li>
         <li>
@@ -1191,7 +1194,7 @@
             Който е под наем, пази парите, които при покупка отиват в деня на сделката.
           </span>
           <span class="l-en">
-            A renter keeps the money that would otherwise go on the day of the deal.
+            A renter keeps the money they would otherwise pay on the day of the deal.
           </span>
         </li>
         <li>
@@ -1208,7 +1211,7 @@
             <a href={langHref("/sdelka/", "bg")}>Таксите при покупка ред по ред</a>.
           </span>
           <span class="l-en">
-            The local tax is the highest one, which is also Sofia's.
+            The local tax on the purchase is at the highest rate, which is also Sofia's.
             <a href={langHref("/sdelka/", "en")}>The purchase costs line by line</a>.
           </span>
         </li>
@@ -1237,8 +1240,9 @@
               взети заедно, и лихвата по тези пари, ако си избереш такава.
             </span>
             <span class="l-en">
-              <b>By renting you have</b> the money for the day of the deal, plus the difference in every
-              month the rent is below the owner's costs, plus interest on it if you choose a rate.
+              <b>If you rent, you have</b> the money you would otherwise have paid on the day of the deal.
+              Added to it is the difference from every month in which the rent is lower than the loan
+              payment and the owner's costs together, and the interest on that money if you choose a rate.
             </span>
           </p>
           <p>
@@ -1248,8 +1252,9 @@
               на собственика, взети заедно.
             </span>
             <span class="l-en">
-              <b>By buying you have</b> the price of the home at that time, less what is still owed, plus
-              the difference in the months when the rent is above the owner's costs.
+              <b>If you buy, you have</b> what the home is worth at that time, less what you still owe.
+              Added to it is the difference from every month in which the rent is higher than the loan
+              payment and the owner's costs together.
             </span>
           </p>
           <p>
@@ -1258,8 +1263,8 @@
               наем. Търсим я до {YEARS_MAX} години напред.
             </span>
             <span class="l-en">
-              <b>Even</b> is the first year that ends with buying leaving at least as much as
-              renting. We look up to {YEARS_MAX} years ahead.
+              <b>They come out even</b> in the first year at the end of which buying leaves you with
+              at least as much as renting. We look for it up to {YEARS_MAX} years ahead.
             </span>
           </p>
           <p>

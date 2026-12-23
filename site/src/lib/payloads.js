@@ -248,7 +248,7 @@ export const PAYLOADS = Object.freeze(
       lapsesAfter: (p) => p?.next?.effective_to ?? p?.effective_to ?? null,
       name: {
         bg: "Облекчение за деца и данък върху хонорари",
-        en: "Child tax relief and tax on fees",
+        en: "Child tax relief and tax on freelance fees",
       },
       feeds: {
         bg: "колко данък връщат за децата, колко остава от хонорар и облекчението за хора с ТЕЛК",
@@ -316,7 +316,7 @@ export const PAYLOADS = Object.freeze(
       name: { bg: "Как са разпределени заплатите", en: "How pay is spread" },
       feeds: {
         bg: "сметката колко хора взимат повече и колко по-малко от теб",
-        en: "the ladder showing where you stand against everyone else",
+        en: "how many people are paid more than you and how many less",
       },
       // The SES wave, which is the only vintage this file carries.
       refPeriod: (p) => p?.ref_period ?? null,
@@ -422,7 +422,7 @@ export const PAYLOADS = Object.freeze(
       name: { bg: "Жилищата и хората в тях", en: "Homes and who lives in them" },
       feeds: {
         bg: "кой живее в собствено жилище и кой под наем, колко живеят пренаселено или при родителите си, цените спрямо дохода в ЕС, колко жилища не са ничий дом и колко хора живеят във всяка област",
-        en: "who owns their home and who rents, how many live overcrowded or with their parents, prices against income across the EU, how many dwellings are nobody's home, and how many people live in each oblast",
+        en: "who owns their home and who rents, how many live in an overcrowded home or with their parents, prices against income across the EU, how many dwellings are nobody's home, and how many people live in each oblast",
       },
       // The envelope's own period, which is EU-SILC's — tenure and overburden.
       refPeriod: (p) => p?.ref_period ?? null,
@@ -477,7 +477,7 @@ export const PAYLOADS = Object.freeze(
       name: { bg: "Лихва по жилищни кредити", en: "Home loan rate" },
       feeds: {
         bg: "лихвата, с която смятаме вноската, докато не напишеш своя, и ограниченията на БНБ за кредитите",
-        en: "the rate the mortgage calculator starts from, and the BNB limits",
+        en: "the rate we use for the payment until you type your own, and the limits the central bank (BNB) sets on loans",
       },
       // Two tiers, each with its own reference month. `headline` names the one
       // the calculator defaults to, so the panel dates the figure it shows.

@@ -326,7 +326,7 @@ test("the children's tile is one child's tax for the year its page answers with"
   assert.match(on("2026-12-17").what.bg, /за доходите от 2026\sг\./);
   for (const day of ["2026-12-23", "2027-01-15", "2027-04-30", "2027-12-31"]) {
     assert.equal(on(day).value.bg, `500${NBSP}€`, day);
-    assert.match(on(day).what.en, /income of 2027/, day);
+    assert.match(on(day).what.en, /on 2027 income/, day);
   }
   assert.equal(on("2027-05-01").source.en, "State Gazette no. 110, 8 Dec 2026");
 });

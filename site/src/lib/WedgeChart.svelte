@@ -97,7 +97,7 @@
     aria-label={`${
       $lang === "bg"
         ? `Колко се удържа от цялата заплата и колко от всяко евро увеличение, според брутната заплата; осигуровки се плащат до ${fmt0(wedge.capGross)} евро на месец`
-        : `How much is taken from the whole salary and how much from a raise, by gross pay; contributions are paid up to ${fmt0(wedge.capGross)} euro a month`
+        : `How much is taken from the whole salary and how much from a raise, by gross pay; contributions are paid up to €${fmt0(wedge.capGross)} a month`
     }. ${t(COPY.wedgeChartFigures, $lang, {
       peak: fmt(wedge.peakEffectivePct),
       mar: fmt(wedge.marginalAbovePct),

@@ -939,7 +939,7 @@
         </a>{/each}.
     </span>
     <span class="l-en">
-      Whole tables: {#each items as s, i (i)}{i ? ", " : ""}<a
+      Full tables: {#each items as s, i (i)}{i ? ", " : ""}<a
           href={httpUrl(s.href)}
           target="_blank"
           rel="noopener"
@@ -1627,16 +1627,14 @@
               `The price: imot.bg publishes an average asking price for each district, and this is ` +
               `the price of the middle district: half cost more, half cost less. The change is ` +
               `against the price imot.bg shows for the year before, and only for cities with at ` +
-              `least ${m2.changeFrom} districts. In smaller ones a single new district on the list ` +
-              `moves the figure more than prices do.`,
+              `least ${m2.changeFrom} districts. In smaller ones a single new district on the list can move the figure more than prices themselves do.`,
           })}
           {@render note({
             bg:
               `Години заплата: цената на жилище от ${fmt0(m2.m2)} кв. м, разделена на средната заплата на ръка в областта за дванайсет месеца. Смятаме, все едно цялата заплата отива за жилището, затова по това число се сравняват градовете, но от него не се разбира след колко години ще купиш. НСИ публикува ` +
               `заплатите по области, не по градове${m2.payPreliminary ? ", и последните още не са окончателни" : ""}.`,
             en:
-              `Years of pay: the price of a ${fmt0(m2.m2)} m² home, divided by twelve months of the average take-home wage in the region. It assumes the whole wage goes to the home, so ` +
-              `it is for comparing cities and not for planning. NSI publishes wages by region rather ` +
+              `Years of pay: the price of a ${fmt0(m2.m2)} m² home, divided by twelve months of the average take-home wage in the region. We assume the whole wage goes on the home, so use this figure to compare cities: it does not tell you how many years it would take you to buy. The national statistics institute (NSI) publishes wages by region rather ` +
               `than by city${m2.payPreliminary ? ", and the latest are not final yet" : ""}.`,
           })}
           {@render note({
@@ -1659,7 +1657,7 @@
     <div class="say">
       <h2>
         <span class="l-bg">С колко поскъпнаха жилищата</span>
-        <span class="l-en">How much home prices moved</span>
+        <span class="l-en">How much home prices have risen</span>
       </h2>
       {#if indexSeries.latest}
         <p class="answer">
@@ -1729,8 +1727,8 @@
                 и в шестте града с над 120&nbsp;000 жители
               </span>
               <span class="l-en">
-                Prices paid and the number of sales over a year: the country and the six cities over
-                120,000 people
+                How much the prices paid and the number of sales changed in a year, across the
+                country and in the six cities with over 120,000 people
               </span>
             </caption>
             <thead>
@@ -1825,10 +1823,7 @@
         })}
         {@render note({
           bg: `В таблицата долу има и колона, в която общото поскъпване е махнато от цените на жилищата. То е от отделна сметка на Евростат за всички разходи на домакинствата и е по-голямо от инфлацията, която показваме другаде.`,
-          en:
-            `The table below also has a column without the general rise. Eurostat takes it out with ` +
-            `its own count of all household spending, which rises faster than inflation, so the ` +
-            `two are not to be compared.`,
+          en: `The table below also has a column with the general rise in prices taken out of home prices. That general rise comes from a separate Eurostat calculation covering all household spending, and it is bigger than the inflation we show elsewhere.`,
         })}
         {#if volume.changePct.value != null}
           {@render ourSum(
@@ -2053,7 +2048,7 @@
               {trough.period}&nbsp;г. {#if risingSince}Оттогава растат по-бързо от доходите.{/if}
             </span>
             <span class="l-en">
-              Against people's incomes, home prices in Bulgaria in {pti.year} were {#if offPct === 0}at{:else}<b>
+              Compared with people's incomes, home prices in Bulgaria in {pti.year} were {#if offPct === 0}at{:else}<b>
                   {fmt0(Math.abs(offPct))}%
                 </b>
                 {offPct < 0 ? "below" : "above"}{/if} their average since {from}. They were highest
@@ -2111,11 +2106,7 @@
                 `С всяка нова година леко се променят и старите числа. По това число ` +
                 `държавите не се сравняват една с друга: всяка се мери със собственото си ` +
                 `минало.`,
-              en:
-                `Eurostat divides home prices by households' income per person, after tax and with ` +
-                `benefits, and calls the average over all the years it has for the country 100. ` +
-                `Each new year shifts the older figures a little. It does not compare countries: ` +
-                `each is set against its own past.`,
+              en: `Eurostat divides home prices by household income per person, after tax and including benefits, and sets the average of all the years it has data for at 100. Each new year shifts the older figures a little. This figure does not compare one country with another: each is measured against its own past.`,
             })}
             {@render numbersTable({
               open: countLabel(COPY.mktOpenYears, bgLine.points.length),
@@ -2206,9 +2197,7 @@
               bg:
                 "сравняваме едно и също тримесечие в две поредни години, защото през " +
                 "зимата и през лятото не се продава еднакво.",
-              en:
-                "the change compares the same quarter of two years, because winter and summer do " +
-                "not sell alike.",
+              en: "we compare the same quarter in two consecutive years, because homes do not sell equally well in winter and in summer.",
             },
             volume.changePct.derivedFrom
           )}
@@ -2299,10 +2288,8 @@
                   `${euro(deal.avg.value, "bg")} са колкото средната брутна заплата в страната за ${fmt(dealYears.value)} години (НСИ, ${periodMonths(dealYears.wagePeriod, "bg")}). В таблицата по градове годините са сметнати със ` +
                   `заплатата на ръка и с обявените цени, затова са повече.`,
                 en:
-                  `by NSI's wage for ${periodMonths(dealYears.wagePeriod, "en")}, ` +
-                  `${euro(deal.avg.value, "en")} is ${fmt(dealYears.value)} years of the country's ` +
-                  `average gross wage. The years in the city table are of take-home pay and at ` +
-                  `asking prices, so there are more of them.`,
+                  `going by NSI's wage figure for ${periodMonths(dealYears.wagePeriod, "en")}, ${euro(deal.avg.value, "en")} is ${fmt(dealYears.value)} years of the country's ` +
+                  `average gross wage. The city table uses take-home pay and asking prices, so its years come out higher.`,
               },
               dealYears.derivedFrom
             )}
@@ -2350,7 +2337,7 @@
       <section id="credit">
         <h2>
           <span class="l-bg">Лихвата по жилищните кредити</span>
-          <span class="l-en">What a home loan costs</span>
+          <span class="l-en">Interest on home loans</span>
         </h2>
         {#if first.rate.value != null}
           {@const rates = first.rate.series}
@@ -2398,7 +2385,7 @@
                 `кредитите в левове, а след това тези в евро.`,
               en:
                 `The average over every bank, weighted by what each lent in the month. The bank's ` +
-                `fees are not in it. Until the euro was adopted loans in leva are counted, and from ` +
+                `fees are not included. Until the euro was adopted loans in leva are counted, and from ` +
                 `then on loans in euro.`,
             })}
             {@render numbersTable({
@@ -2461,8 +2448,10 @@
                 .period}&nbsp;г.: {fmt(annual.peak.value)} хил.
             </span>
             <span class="l-en">
-              In {annual.to} building permits went to <b>{fmt(annual.latest.value)} thousand</b> new
-              homes. The most was {fmt(annual.peak.value)} thousand, in {annual.peak.period}.
+              In {annual.to} building permits were issued for
+              <b>{fmt(annual.latest.value)} thousand</b>
+              new homes. The highest figure was {fmt(annual.peak.value)} thousand, in {annual.peak
+                .period}.
             </span>
           </p>
           {#if quarter.value != null}
@@ -2474,7 +2463,7 @@
                     : "по-малко"} жилища, отколкото{/if} година по-рано.
               </span>
               <span class="l-en">
-                In {periodMonths(quarter.refPeriod, "en")} permits went to {#if way(quarter.value) === "flat"}as
+                In {periodMonths(quarter.refPeriod, "en")} permits were issued for {#if way(quarter.value) === "flat"}as
                   many homes as{:else}{abs1(quarter.value)}% {way(quarter.value) === "up"
                     ? "more"
                     : "fewer"} homes than{/if} a year earlier.
@@ -2566,8 +2555,9 @@
               цената на жилището са и земята, ДДС и печалбата на строителя.
             </span>
             <span class="l-en">
-              These are two separate counts, not parts of one. Building is only materials and
-              labour; the price of a home also holds the land, VAT and the builder's profit.
+              These are two separate figures, not to be added together. Building work is only
+              materials and labour; the price of a home also includes the land, VAT and the
+              builder's profit.
             </span>
           </p>
           {@render lineChart({
@@ -2676,7 +2666,9 @@
           <span class="l-bg">
             Тук се сравнява колко са поскъпнали жилищата, а не къде са най-скъпи.
           </span>
-          <span class="l-en">What is compared is the rise, not where homes cost the most.</span>
+          <span class="l-en">
+            This compares how much home prices have risen, not where homes cost the most.
+          </span>
         </p>
         <div class="switches">
           <div class="switch-row" role="group" aria-label={t(COPY.mktEuGroupSpan, $lang)}>
@@ -2891,9 +2883,9 @@
           <b>{euro(high, "bg")}</b> жилищни кредити. Част от тях са за ремонт, парцел или строеж.
         </span>
         <span class="l-en">
-          For every buyer in the country together: for every €100 paid for homes in {period} there were
-          between <b>{euro(low, "en")}</b> and <b>{euro(high, "en")}</b> of home loans. Some of those
-          are for repairs, plots or self-building.
+          Across all buyers in the country, for every €100 paid for homes in {period} there were between
+          <b>{euro(low, "en")}</b>
+          and <b>{euro(high, "en")}</b> of home loans. Some of those are for repairs, plots or self-building.
         </span>
       </p>
       <p>
@@ -2902,8 +2894,8 @@
           <a href="/credit/#limits">при кредитния калкулатор</a>.
         </span>
         <span class="l-en">
-          What a bank may lend you is
-          <a href={langHref("/credit/#limits", "en")}>with the loan calculator</a>.
+          <a href={langHref("/credit/#limits", "en")}>The loan calculator</a> shows how much a bank may
+          lend you.
         </span>
       </p>
       {#if low >= 0 && high <= 100}
@@ -2944,10 +2936,7 @@
             `кредити, без старите, за които само е договорена нова лихва. И двете се делят на ` +
             `платеното от домакинствата за жилища през цялата година.`,
           en:
-            `Two counts give the two ends. The smaller is how much the banks' home loans grew, ` +
-            `which is what was lent less what was repaid, and when people repay more than they ` +
-            `borrow it falls below zero. The bigger is the sum of new home loans, leaving out old ` +
-            `ones that only agreed a new rate. Both are divided by what households paid for homes ` +
+            `The loans are counted in two ways. The smaller figure is how much the banks' home loans grew: what was lent less what was repaid. When people repay more than they borrow, it falls below zero. The bigger figure is the sum of new home loans, leaving out old ones where only a new rate was agreed. Both are divided by what households paid for homes ` +
             `over the whole year.`,
         })}
         {@render ourSum(
@@ -2958,7 +2947,7 @@
                 ? ` Преди ${periodLong(borrowed.convertedBefore, "bg")} са събрани кредитите в левове, превърнати в евро по официалния курс, и тези в евро.`
                 : ""),
             en:
-              `the lending is BNB's and the ECB's, and what was paid for homes is Eurostat's.` +
+              `the lending figures are from Bulgaria's central bank (BNB) and the ECB, and what was paid for homes is from Eurostat.` +
               (borrowed.convertedBefore
                 ? ` Before ${periodLong(borrowed.convertedBefore, "en")} the loans in leva, converted ` +
                   `at the official rate, and the ones in euro are added together.`
@@ -3093,17 +3082,14 @@
                 (missing.length ? ` Без число от Евростат: ${geoNames(missing, "bg")}.` : "") +
                 flagNotes(living.rows, "bg"),
               en:
-                `A home is overcrowded when it has fewer rooms than Eurostat's measure asks for: one ` +
-                `shared, one for each couple and for every other adult, and one for two children. ` +
+                `A home is overcrowded when it has fewer rooms than Eurostat's measure asks for: one shared room, one for each couple and for every other adult, and one for every two children. ` +
                 `Living with parents includes students in another town who live on the family's ` +
                 `money.` +
                 (half.belowPoverty != null && half.abovePoverty != null
-                  ? ` Among poor people ${of100(half.belowPoverty)} in 100 live overcrowded, among ` +
-                    `the rest ${of100(half.abovePoverty)}.`
+                  ? ` Among poor people ${of100(half.belowPoverty)} in 100 live in an overcrowded home, among the rest ${of100(half.abovePoverty)}.`
                   : "") +
                 (half.men != null && half.women != null
-                  ? ` Of men aged 25 to 34, ${of100(half.men)} in 100 live with their parents, and ` +
-                    `${of100(half.women)} in 100 women.`
+                  ? ` At ages 25 to 34, ${of100(half.men)} in 100 men and ${of100(half.women)} in 100 women live with their parents.`
                   : "") +
                 (missing.length ? ` No figure from Eurostat: ${geoNames(missing, "en")}.` : "") +
                 flagNotes(living.rows, "en"),
@@ -3178,7 +3164,7 @@
                   en:
                     `A census is taken once in ten years and is the only time anybody counts every home. ` +
                     `It asks whether the home is somebody's permanent one and not whether anyone slept ` +
-                    `there, so the homes of people abroad are in it too.`,
+                    `there, so the homes of people living abroad count as unoccupied too.`,
                 })}
                 {@render ourSum(
                   {
