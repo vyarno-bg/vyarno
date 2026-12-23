@@ -38,6 +38,10 @@ export const COUNTED_PAGES = Object.freeze(
     { id: "visits", path: "/posetiteli/" },
     { id: "taxback", path: "/za-decata/" },
     { id: "contracts", path: "/honorar/" },
+    { id: "benefits", path: "/obezshteteniya/" },
+    { id: "oldmoney", path: "/inflacia/" },
+    { id: "squares", path: "/kvadrati/" },
+    { id: "rentbuy", path: "/naem-ili-pokupka/" },
   ].map(Object.freeze)
 );
 

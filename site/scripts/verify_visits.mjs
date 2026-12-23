@@ -16,6 +16,7 @@ import {
   arrivalWord,
   pageWord,
 } from "../src/lib/visit-words.js";
+import { DIRECTORY, TOOLS } from "../src/lib/nav.js";
 import { CEILING, PER_PERSON, SAMPLE, network, per100 } from "../src/worker/visits.js";
 import { d1 } from "./d1-stand-in.mjs";
 import { countingVerdict, servedJson } from "./live-site.mjs";
@@ -336,6 +337,14 @@ test("an address becomes a page's word in either language, or none", () => {
   assert.equal(pageWord("/en/market/stara-zagora/index.html"), "cities");
   for (const other of ["/404.html", "/wp-login.php", "/market", "/ceni/x/", "/en/en/", ""]) {
     assert.equal(pageWord(other), null, other);
+  }
+});
+
+test("every page the menu opens is one the counter has a word for", () => {
+  // A page with no word sends nothing: its readers are missing from the day's
+  // people, and one who goes on from it is booked as having come from nowhere.
+  for (const { id, href } of [...TOOLS, DIRECTORY]) {
+    assert.ok(pageWord(href.split("#")[0]), `${href} («${id}») is opened and never counted`);
   }
 });
 

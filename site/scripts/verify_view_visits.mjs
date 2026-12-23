@@ -145,18 +145,18 @@ test("a share of almost nobody is «под 1», and nobody is 0", () => {
 
 test("every page the counter knows has a name and an address here", () => {
   for (const { id } of COUNTED_PAGES) {
-    const { pages } = visitsPage(answer([day(1, 9)], { pages: { [id]: 50 } }));
+    const { pages } = visitsPage(answer([day(1, 900)], { pages: { [id]: 50 } }));
     assert.equal(pages.length, 1, `«${id}» is counted and has no name on the page`);
     assert.ok(pages[0].label.bg && pages[0].label.en && /^\//.test(pages[0].href), id);
   }
   const all = Object.fromEntries(COUNTED_PAGES.map(({ id }, i) => [id, i + 1]));
-  const { pages } = visitsPage(answer([day(1, 9)], { pages: all }));
+  const { pages } = visitsPage(answer([day(1, 900)], { pages: all }));
   assert.equal(pages[0].id, COUNTED_PAGES.at(-1).id, "the most opened is not first");
   assert.equal(pages.length, 8);
 });
 
 test("every way in is listed, the ones nobody took as nobody", () => {
-  const { arrivals } = visitsPage(answer([day(1, 9)]));
+  const { arrivals } = visitsPage(answer([day(1, 900)]));
   assert.deepEqual(
     arrivals.map(({ id, share }) => [id, share]),
     [
@@ -167,6 +167,16 @@ test("every way in is listed, the ones nobody took as nobody", () => {
     ]
   );
   assert.equal(arrivals.length, ARRIVALS.length);
+});
+
+test("«от всеки 100» waits for a hundred visits to be out of", () => {
+  // Six people opened the calculator on the counter's first day, and the page
+  // said that 100 of every 100 do.
+  const few = visitsPage(answer([day(2, 6), day(1, 93)]));
+  assert.deepEqual([few.pages, few.arrivals], [[], []]);
+  assert.equal(few.last.people, 93, "the days are said however few came");
+  const enough = visitsPage(answer([day(2, 6), day(1, 94)]));
+  assert.ok(enough.pages.length > 0 && enough.arrivals.length === ARRIVALS.length);
 });
 
 test("the footer's line has a number or is not there", () => {

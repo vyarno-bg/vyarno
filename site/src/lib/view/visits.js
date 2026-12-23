@@ -22,6 +22,8 @@ import { ARRIVALS, COUNTED_PAGES, DAYS_SHOWN, dayFrom } from "../visit-words.js"
 const FEWEST_DRAWN = 14;
 /** The pages listed. The rest are opened by too few for an order to mean much. */
 const PAGES_LISTED = 8;
+/** Out of six people «100 от всеки 100» is one habit, so neither list is made. */
+const FEWEST_OUT_OF_100 = 100;
 
 /** The pages with no entry in `nav.js`, by the name this page gives them. */
 const UNLISTED = {
@@ -136,6 +138,7 @@ export function visitsPage(answer) {
   const { today, days, pages, arrivals } = answer;
   const last = days.at(-1) ?? null;
   const drawn = columns(answer);
+  const enough = days.reduce((sum, day) => sum + day.people, 0) >= FEWEST_OUT_OF_100;
   return {
     state: last ? "numbers" : "new",
     today: today.people > 0 ? today : null,
@@ -146,14 +149,14 @@ export function visitsPage(answer) {
     axis: peopleAxis(Math.max(...drawn.map((day) => day.people ?? 0))),
     hasShort: days.some((day) => day.short),
     summary: summary(days),
-    pages: Object.entries(pages)
+    pages: Object.entries(enough ? pages : {})
       .map(([id, share]) => ({ id, share, ...pageOf(id) }))
       .filter((page) => page.label)
       .sort((a, b) => b.share - a.share)
       .slice(0, PAGES_LISTED),
-    arrivals: ARRIVALS.map((id) => ({ id, share: arrivals[id] ?? 0 })).sort(
-      (a, b) => b.share - a.share
-    ),
+    arrivals: (enough ? ARRIVALS : [])
+      .map((id) => ({ id, share: arrivals[id] ?? 0 }))
+      .sort((a, b) => b.share - a.share),
   };
 }
 
