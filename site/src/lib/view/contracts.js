@@ -18,6 +18,17 @@ import { payrollNotice, payrollShown } from "./payroll.js";
 /** The page opens on a round sum, which states no claim about what work pays. */
 export const EXAMPLE_COST = 1500;
 
+/**
+ * Two terms of the acts that no payload carries, each with the day it was read:
+ * the least paid leave (КТ чл. 155, ал. 4) and the days a self-employed person
+ * has to choose what they are insured for (Наредба за обществено осигуряване на
+ * самоосигуряващите се лица, чл. 1, ал. 3; ал. 4 is the January after).
+ */
+export const CONTRACT_TERMS = Object.freeze({
+  leaveDays: Object.freeze({ days: 20, read: "2026-12-22" }),
+  choiceDays: Object.freeze({ days: 7, read: "2026-12-23" }),
+});
+
 /** Both sets for the reader's day, or null when either payload is missing. */
 export function contractRules({ rules, payroll, today = "" }) {
   const pay = payrollShown(payroll, today);
