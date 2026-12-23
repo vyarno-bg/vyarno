@@ -38,6 +38,7 @@ import {
   VAT,
   YOUNG_FAMILY_RELIEF,
 } from "../src/lib/deal-law.js";
+import { published } from "./published-payload.mjs";
 
 const NOTARY = notaryTariffEur(NOTARY_TARIFF, BGN_PER_EUR);
 const REGISTRY = {
@@ -375,6 +376,18 @@ test("the tax on a taxable sale, worked by hand", () => {
   // чл. 33, ал. 6, т. 3: no documented price counts as zero, so €100 000
   // is all gain: 90 000 after expenses, 9 000 in tax.
   assert.equal(saleTax(10000000, 0, RULE).taxCents, 900000);
+});
+
+test("a sale is taxed at the rate pay is, in the year that runs and the one printed", () => {
+  // One rate in one act (ЗДДФЛ чл. 48, ал. 1), held in two files by hand.
+  const payroll = published("payroll");
+  for (const law of [payroll, payroll.next].filter(Boolean)) {
+    assert.equal(
+      SALE_INCOME_TAX.ratePct,
+      Math.round(1e4 * law.income_tax_rate) / 100,
+      `the income tax of ${law.effective_year} in payroll.json and SALE_INCOME_TAX.ratePct in deal-law.js`
+    );
+  }
 });
 
 test("the seller's tax never falls as the price rises", () => {

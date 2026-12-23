@@ -42,6 +42,7 @@
     dayOf,
     dealExample,
     dealLawInForce,
+    dealMortgage,
     dealTariffTable,
     priceAsked,
     sellerExample,
@@ -201,6 +202,8 @@
   const table = dealTariffTable();
   const asked = $derived(priceAsked(priceText, parseAmount(priceText)));
   const mortgage = $derived(data.mortgage ?? null);
+  // Of the day and not of the price: the term is asked for beside an empty box.
+  const maxTerm = $derived(dealMortgage(mortgage, day).limits.maturityMaxYears);
 
   const buyer = $derived(
     side === "buy"
@@ -330,6 +333,7 @@
     const relief = dealLawInForce(law.reliefFrom).relief;
     return {
       pct: pct(relief.pct, l),
+      age: relief.underAge,
       cap: integer(relief.maxBaseCents / 100, l),
     };
   }
@@ -523,18 +527,20 @@
         </h3>
         <p>
           <span class="l-bg">
-            Тарифата е обнародвана в левове и още няма нова в евро. По Закона за въвеждане на еврото
-            всяка сума в левове в действащ закон, наредба или тарифа се превръща в евро по курса {number(
+            Към {dateShort(table.read, "bg")} тарифата е в левове. По Закона за въвеждане на еврото всяка
+            сума в левове в действащ закон, наредба или тарифа се превръща в евро по курса {number(
               table.bgnPerEur,
               5,
               "bg"
             )} (чл. 11, ал. 2 и чл. 12) и се закръглява до цент (чл. 13). Така е превърнат всеки ред.
           </span>
           <span class="l-en">
-            The tariff was published in leva and there is no new one in euro yet. Under the Euro
-            Adoption Act, every lev amount in a law, ordinance or tariff in force is converted to
-            euro at the rate of {number(table.bgnPerEur, 5, "en")} (art. 11(2) and 12) and rounded to
-            the cent (art. 13). Each row was converted that way.
+            As of {dateShort(table.read, "en")} the tariff is in leva. Under the Euro Adoption Act, every
+            lev amount in a law, ordinance or tariff in force is converted to euro at the rate of {number(
+              table.bgnPerEur,
+              5,
+              "en"
+            )} (art. 11(2) and 12) and rounded to the cent (art. 13). Each row was converted that way.
           </span>
         </p>
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -898,10 +904,8 @@
                   <span class="l-bg">{COPY.dealTermK.bg}</span>
                   <span class="l-en">{COPY.dealTermK.en}</span>
                   <span class="hint">
-                    <span class="l-bg">до {buyer?.credit.limits.maturityMaxYears ?? 30} г.</span>
-                    <span class="l-en">
-                      up to {buyer?.credit.limits.maturityMaxYears ?? 30} years
-                    </span>
+                    <span class="l-bg">до {maxTerm} г.</span>
+                    <span class="l-en">up to {maxTerm} years</span>
                   </span>
                 </label>
                 <span class="unit" data-u={$lang === "bg" ? "г." : "yrs"}>
@@ -910,7 +914,7 @@
                     type="number"
                     inputmode="numeric"
                     min="1"
-                    max={buyer?.credit.limits.maturityMaxYears ?? 30}
+                    max={maxTerm}
                     step="1"
                     bind:value={term}
                   />
@@ -955,8 +959,8 @@
                 "dealAcqPrice",
                 COPY.dealAcqPriceK,
                 {
-                  bg: "в евро, по нотариалния акт. Ако там е в левове, раздели на 1,95583, а ако актът е отпреди 5 юли 1999 г., първо махни три нули",
-                  en: "in euro, as in the deed. If the deed is in leva, divide by 1.95583; if it is from before 5 July 1999, take three zeros off first",
+                  bg: `в евро, по нотариалния акт. Ако там е в левове, раздели на ${number(table.bgnPerEur, 5, "bg")}, а ако актът е отпреди 5 юли 1999 г., първо махни три нули`,
+                  en: `in euro, as in the deed. If the deed is in leva, divide by ${number(table.bgnPerEur, 5, "en")}; if it is from before 5 July 1999, take three zeros off first`,
                 },
                 acquisitionText,
                 (v) => (acquisitionText = v)
@@ -1133,7 +1137,9 @@
         <div class="rest">
           {#if loan}
             <div class="loan">
-              {#if loan.termMissing}
+              {#if buyer.credit.ratePct === null}
+                <p>{t(COPY.dealRateOffline, $lang)}</p>
+              {:else if loan.termMissing}
                 <p>
                   <span class="l-bg">{COPY.homeNoTerm.bg}</span>
                   <span class="l-en">{COPY.homeNoTerm.en}</span>
@@ -1142,25 +1148,21 @@
                 <p class="pay">
                   {t(COPY.dealBuyPayment, $lang, {
                     pm: integer(loan.payment, $lang),
-                    t: integer(Math.min(term, buyer.credit.limits.maturityMaxYears), $lang),
+                    t: integer(Math.min(term, maxTerm), $lang),
                     r: pct(buyer.credit.ratePct, $lang),
                   })}
-                  {#if RATE_SOURCE[buyer.credit.rateLabel]}
-                    {t(RATE_SOURCE[buyer.credit.rateLabel], $lang, {
-                      p: periodLong(buyer.credit.rateRefPeriod, $lang),
-                    })}
-                    {#if buyer.credit.rateUrl}
-                      <a
-                        class="src"
-                        href={httpUrl(ecbPage(buyer.credit.rateUrl))}
-                        rel="noopener"
-                        aria-label={t(COPY.dealRateSrcK, $lang)}
-                      >
-                        <span class="src-mark"></span>
-                      </a>
-                    {/if}
-                  {:else}
-                    {t(COPY.dealRateOffline, $lang)}
+                  {t(RATE_SOURCE[buyer.credit.rateLabel], $lang, {
+                    p: periodLong(buyer.credit.rateRefPeriod, $lang),
+                  })}
+                  {#if buyer.credit.rateUrl}
+                    <a
+                      class="src"
+                      href={httpUrl(ecbPage(buyer.credit.rateUrl))}
+                      rel="noopener"
+                      aria-label={t(COPY.dealRateSrcK, $lang)}
+                    >
+                      <span class="src-mark"></span>
+                    </a>
                   {/if}
                 </p>
                 {#if buyer.hasNet}
@@ -1252,7 +1254,7 @@
                   )}%; попълнен е най-високият, колкото е и в София
                 </span>
                 <span class="l-en">
-                  each municipality sets its own, from {pct(law.transfer.minPct, "en")}% and {pct(
+                  each municipality sets its own, from {pct(law.transfer.minPct, "en")}% to {pct(
                     law.transfer.maxPct,
                     "en"
                   )}%; the highest is filled in, which is also Sofia's
@@ -1315,11 +1317,12 @@
             <label class="homeTog tap toggle">
               <input type="checkbox" bind:checked={reliefClaimed} />
               <span class="l-bg">
-                Семейни сме, и двамата сме под 30 години, имаме дете и това ще е единственото ни
-                жилище
+                Семейни сме, и двамата сме под {law.relief.underAge} години, имаме дете и това ще е единственото
+                ни жилище
               </span>
               <span class="l-en">
-                We are married, both under 30, with a child, and this will be our only home
+                We are married, both under {law.relief.underAge}, with a child, and this will be our
+                only home
               </span>
             </label>
             <p class="hint after">

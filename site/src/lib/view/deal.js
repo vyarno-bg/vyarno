@@ -147,6 +147,9 @@ export const DEAL_LINE_SOURCES = Object.freeze({
  * and the БНБ limits that bind on THAT day, not today. A buyer signing after a
  * decision applies gets the down payment the bank must then ask for.
  *
+ * `ratePct` is null while no published rate has loaded, and then there is no
+ * payment to print: one worked at a rate of ours would read as the market's.
+ *
  * @param {object|null} mortgage  data.mortgage, unmodified
  * @param {string} day
  */
@@ -154,8 +157,8 @@ export function dealMortgage(mortgage, day) {
   const rate = mortgageDefaultRate(mortgage);
   const tier = { new_business: "new_business", outstanding_stock: "outstanding_stock" }[rate.label];
   return {
-    ratePct: rate.pct,
-    rateLabel: rate.label,
+    ratePct: tier ? rate.pct : null,
+    rateLabel: tier ?? null,
     rateRefPeriod: rate.refPeriod,
     rateUrl: tier ? (mortgage?.[tier]?.source_url ?? null) : null,
     limits: lendingLimitsOn(mortgage, day),
@@ -219,6 +222,10 @@ export function buyerPanel(a) {
         limits: credit.limits,
       })
     : null;
+  // The loan and the fees on it are the price's and БНБ's, and hold without one.
+  if (mortgage && credit.ratePct === null) {
+    Object.assign(mortgage, { payment: null, sharePct: null, capVerdict: null });
+  }
   const loanCents = mortgage ? toCents(mortgage.loan) : 0;
 
   const costs = buyerCosts({

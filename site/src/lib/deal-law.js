@@ -109,6 +109,7 @@ export const YOUNG_FAMILY_RELIEF = Object.freeze({
   from: "2027-01-01",
   url: "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=248034",
   pct: 23,
+  underAge: 30,
   maxBaseCents: 30000000,
 });
 

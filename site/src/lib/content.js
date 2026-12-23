@@ -4551,12 +4551,12 @@ export const COPY = {
     bg: "При цена {price} разходите на купувача са {costs}, с местен данък {pct}% като в София, без кредит и без брокер.",
     en: "At a price of {price} the buyer's costs come to {costs}, with Sofia's {pct}% transfer tax, no loan and no broker.",
   },
-  dealEgBuy: { bg: "цена {price}", en: "a price of {price}" },
+  dealEgBuy: { bg: "цена {price}.", en: "a price of {price}." },
   dealEgSell: {
-    bg: "имот, купен за {from} и продаден за {to}",
-    en: "a property bought for {from} and sold for {to}",
+    bg: "имот, купен за {from} и продаден за {to}.",
+    en: "a property bought for {from} and sold for {to}.",
   },
-  dealEgSellAlone: { bg: "имот, продаден за {to}", en: "a property sold for {to}" },
+  dealEgSellAlone: { bg: "имот, продаден за {to}.", en: "a property sold for {to}." },
   dealEgYours: { bg: "Напиши своята цена", en: "Type your own price" },
   dealEgSellRule: {
     bg: "Ако имотът е твой повече от {n} години, данък няма.",
@@ -4732,8 +4732,8 @@ export const COPY = {
     en: "The municipality sets the rate between {min}% and {max}%; in Sofia it is {sofia}%. The buyer pays it unless you agreed otherwise.",
   },
   dealWhyTransferRelief: {
-    bg: "{pct}% по-малко данък, ако купувачите са съпрузи, и двамата са под 30 години и имат поне едно дете. Жилището трябва да е единственото им в деня на покупката, цената и данъчната оценка да са до €{cap} и никой от двамата да няма просрочени данъци, осигуровки или други задължения към държавата и общината. Нотариусът проверява условията.",
-    en: "{pct}% less tax if the buyers are a married couple, both under 30, with at least one child. The home must be the only one they own on the day of the purchase, the price and the tax valuation must be no more than €{cap}, and neither of them may have overdue taxes, social security contributions or other debts to the state or the municipality. The notary checks the conditions.",
+    bg: "{pct}% по-малко данък, ако купувачите са съпрузи, и двамата са под {age} години и имат поне едно дете. Жилището трябва да е единственото им в деня на покупката, цената и данъчната оценка да са до €{cap} и никой от двамата да няма просрочени данъци, осигуровки или други задължения към държавата и общината. Нотариусът проверява условията.",
+    en: "{pct}% less tax if the buyers are a married couple, both under {age}, with at least one child. The home must be the only one they own on the day of the purchase, the price and the tax valuation must be no more than €{cap}, and neither of them may have overdue taxes, social security contributions or other debts to the state or the municipality. The notary checks the conditions.",
   },
   // Before the condition, and only until its day: after it, a date in front
   // reads as news.
@@ -4772,8 +4772,8 @@ export const COPY = {
     en: "The sums take the largest loan the central bank (BNB) allows: €{loan}, or {ltv}% of the price. The down payment is €{down}.",
   },
   dealBuyPayment: {
-    bg: "Вноската е €{pm} на месец за {t} години при лихва {r}%.",
-    en: "The payment is €{pm} a month over {t} years at {r}%.",
+    bg: "Вноската е €{pm} на месец за {t} г. при лихва {r}%.",
+    en: "The payment is €{pm} a month over {t} yrs at {r}%.",
   },
   dealRateNew: {
     bg: "Лихвата е средната по новите жилищни кредити в България за {p}, по данни на ЕЦБ.",
@@ -4786,8 +4786,8 @@ export const COPY = {
   // The link mark after the rate's source sentence, named in words for a screen reader.
   dealRateSrcK: { bg: "източникът на лихвата", en: "the rate's source" },
   dealRateOffline: {
-    bg: "Данните за лихвата не се заредиха, затова засега смятаме с временно число.",
-    en: "The rate data did not load, so for now the sum uses a temporary figure.",
+    bg: "Средната лихва не се зареди, затова тук няма месечна вноска.",
+    en: "The average rate did not load, so there is no monthly payment here.",
   },
   dealBuyShare: {
     bg: "Това е {s}% от дохода ти на ръка. Нашата граница е {cap}%, по-строга от {dsti}%, които БНБ допуска.",

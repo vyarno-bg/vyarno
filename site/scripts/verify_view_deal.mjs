@@ -169,6 +169,21 @@ test("with no payload, the offline БНБ rows are picked by the deal's date too
   assert.equal(p.mortgage.downPaymentPct, later.minDownPaymentPct);
 });
 
+test("with no published rate the loan and its fees stand and no payment is worked out", () => {
+  const whole = published("mortgage");
+  const typed = { ...BUYER, withLoan: true, netSalary: 3000 };
+  const priced = buyerPanel({ ...typed, mortgage: whole });
+  assert.ok(priced.mortgage.payment > 0 && priced.mortgage.sharePct > 0);
+  const rateless = { ...whole, new_business: null, outstanding_stock: null };
+  for (const mortgage of [null, rateless]) {
+    const p = buyerPanel({ ...typed, mortgage });
+    assert.equal(p.credit.ratePct, null, "a rate nobody published");
+    assert.deepEqual([p.mortgage.payment, p.mortgage.sharePct], [null, null]);
+    assert.ok(p.loanCents > 0 && line(p, "mortgageNotary") > 0 && line(p, "mortgageRegistry") > 0);
+  }
+  assert.deepEqual(buyerPanel({ ...typed, mortgage: rateless }).lines, priced.lines);
+});
+
 test("the cash a buyer needs is the price the bank does not lend, plus every charge", () => {
   const p = buyerPanel({ ...BUYER, withLoan: true, mortgage: published("mortgage") });
   const charges = p.lines.reduce((s, l) => s + l.cents, 0);
