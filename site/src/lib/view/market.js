@@ -32,7 +32,6 @@ import {
   rankDescending,
   rebaseToYear,
   sharePctByKey,
-  shortfallPct,
   unoccupiedSharePct,
   yearEndGrowth,
   changePct,
@@ -408,6 +407,20 @@ export function marketHeadlinePrice(nsiHousing) {
 }
 
 /**
+ * Whether the country's price change at a quarter is one НСИ may still correct.
+ *
+ * Their workbook says so in a line the payload does not carry; Eurostat publish
+ * the same figure for the same quarter with a `p` on it, and that letter is.
+ *
+ * @param {object|null} houseMarket
+ * @param {string|null} period
+ */
+export function marketPricePreliminary(houseMarket, period) {
+  const flag = houseMarket?.price_index?.status_by_period?.[period ?? ""]?.total;
+  return typeof flag === "string" && flag.includes("p");
+}
+
+/**
  * A published `{period: value}` map, shaped for the plot and for the table that
  * has to sit under it.
  *
@@ -558,12 +571,9 @@ export function marketPriceIndexSeries(houseMarket, purchase = "total") {
 /**
  * The SAME index deflated, on the same base and the same quarters.
  *
- * **The one line without which the nominal one can mislead.** Nominally the
- * index sits far above its 2008 peak; deflated it sits below it, and a site
- * whose subject is the gap between a number and what it buys cannot draw
- * twenty-one years of property prices in current prices with the other line
- * unavailable — that is the correction it exists to make, applied to everything
- * except this.
+ * A column of the numbers table and never a line of the chart: a deflated level
+ * is a price nobody paid. Eurostat's deflator is their own too, so nothing on
+ * the page sets this column against the site's inflation.
  *
  * `tipsho30` has no purchase dimension: Eurostat deflate the total only, so
  * there is no split to be had and nothing here may imply one.
@@ -583,56 +593,28 @@ export function marketPriceIndexRealSeries(houseMarket) {
 }
 
 /**
- * What everything else households buy costs, on the same base and quarters:
- * the paid price over the deflated one, times a hundred.
+ * What everything people buy costs together, on the price index's own base:
+ * the site's one measure of inflation, set beside the homes line.
  *
- * `tipsho30` is the price index divided by the national accounts deflator for
- * private final consumption, so the division gives that deflator back. It is
- * drawn instead of the deflated line, which is a price nobody ever paid: set
- * under the paid one it reads as a second answer to what the home costs.
+ * Not the deflator inside `tipsho30`. That one is a national-accounts price of
+ * household spending, it stands at 180 where the consumer index stands at 149,
+ * and a reader who has been to `/inflacia/` would find two answers here to what
+ * 100 € of 2015 is. Null unless both indices are on one base year.
  *
- * @param {object|null} houseMarket
+ * @param {object|null} hicpHeadline
+ * @param {number|null} baseYear  the house price index's own
+ * @returns {null|{value: number, refPeriod: string, sourceUrl: string|null,
+ *            apiUrl: string|null}}
  */
-export function marketOtherPricesSeries(houseMarket) {
-  const paid = houseMarket?.price_index ?? null;
-  const real = houseMarket?.price_index_real ?? null;
-  const entries = Object.entries(real?.series_by_period ?? {})
-    .map(([period, level]) => [period, paid?.series_by_period?.[period]?.total / level])
-    .filter(([, ratio]) => Number.isFinite(ratio))
-    .map(([period, ratio]) => [period, ratio * 100]);
+export function marketGeneralPrices(hicpHeadline, baseYear) {
+  const latest = hicpHeadline?.latest_index ?? null;
+  if (!Number.isFinite(latest?.value) || !latest.time) return null;
+  if (!Number.isInteger(baseYear) || hicpHeadline?.index_base_year !== baseYear) return null;
   return {
-    ...plotSeries(Object.fromEntries(entries), { reference: 100 }),
-    method: "computed_from_published_levels",
-    derivedFrom: [paid?.api_url, real?.api_url].filter(Boolean),
-  };
-}
-
-/**
- * What the sentence over the index chart needs besides the two levels: the base
- * year, and where the deflated line sits against its own highest reading.
- *
- * Nominally the index is at its own highest, and deflated it is below where it
- * stood before the 2008 fall. Both come out of the two series' own extremes, so
- * **no year and no level is named anywhere but by the data**: `realPeakPeriod`
- * is read off the deflated series rather than typed, and `shortfallPct` returns
- * null where the latest reading IS the peak, which is the case that would
- * otherwise print «0,0% под него» beside two identical numbers.
- *
- * @param {object|null} houseMarket
- */
-export function marketIndexReading(houseMarket) {
-  const nominal = marketPriceIndexSeries(houseMarket);
-  const real = marketPriceIndexRealSeries(houseMarket);
-  return {
-    period: nominal.to,
-    baseYear: nominal.baseYear,
-    nominalPeakPeriod: nominal.peak?.period ?? null,
-    realPeakPeriod: real.peak?.period ?? null,
-    realBelowPeakPct: shortfallPct(real.latest?.value, real.peak?.value),
-    sourceUrl: nominal.sourceUrl,
-    apiUrl: nominal.apiUrl,
-    realSourceUrl: real.sourceUrl,
-    realApiUrl: real.apiUrl,
+    value: latest.value,
+    refPeriod: latest.time,
+    sourceUrl: hicpHeadline.source_url ?? null,
+    apiUrl: hicpHeadline.api_url_index ?? null,
   };
 }
 
@@ -1377,76 +1359,46 @@ export function marketSupply(houseMarket) {
 // ---------------------------------------------------------------------------
 
 /**
- * The precision the price-to-income ratio is printed and ranked at: a whole
- * number against 100. Exported so the page prints what the rank was taken on.
- */
-export const PRICE_TO_INCOME_DECIMALS = 0;
-
-/**
- * House prices against income per head, for Bulgaria, the EU and every member.
+ * House prices against income per head, for Bulgaria and the EU average.
  *
- * **Every country is against its own average since 2000, so the cross-section
- * ranks distance from a country's own norm and never which is cheaper**:
- * Bulgaria at 64 and Portugal at 137 say Bulgaria is far below its own
- * history and Portugal far above its own, not that a Portuguese home costs
- * twice as many incomes. Ranked among members only, highest first, at the
- * printed precision; the EU and the euro area sit beside the rank.
+ * **Every country is against its own average since 2000**, so a level says how
+ * far a country is from its own past and nothing about which is cheaper. That
+ * is why no ranking of the members leaves here: Bulgaria at 64 and Portugal at
+ * 137 in one list read as Bulgaria being the cheap one.
  *
- * **The fall from the peak is read off the 2025-based index**, because the
- * ratio's 100 is recomputed every edition and the index's base stays put. The
- * percentage is the same either way, a ratio of two years of one series.
+ * `reading` is Bulgaria's line in the words a sentence needs: how far from its
+ * average, since when, the two ends, and whether prices have outrun incomes
+ * since the lowest year, null unless that year came after the highest.
  *
  * @param {object|null} structure  house_market_structure.json
  */
 export function marketPriceToIncome(structure) {
   const block = structure?.price_to_income ?? null;
-  const series = block?.series_by_geo ?? {};
-  const year = block?.ref_period ?? null;
   const line = (geo) =>
-    series[geo]
+    block?.series_by_geo?.[geo]
       ? {
           geo,
-          ...sourcedSeries(series[geo], block, { reference: 100 }),
+          ...sourcedSeries(block.series_by_geo[geo], block, { reference: 100 }),
           flags: flagsFor(block?.status_by_geo?.[geo], null),
         }
       : null;
   const lines = [line(EU_AVERAGE), line("BG")].filter(Boolean);
-
-  const members = Object.keys(series).filter((geo) => geo !== EU_AVERAGE && geo !== EURO_AREA);
-  const at = (geo) => series[geo]?.[year ?? ""] ?? null;
-  const rows = rankDescending(
-    Object.fromEntries(members.map((geo) => [geo, at(geo)])),
-    PRICE_TO_INCOME_DECIMALS
-  ).map(({ key, value, rank }) => ({
-    geo: key,
-    value,
-    rank,
-    flag: block?.status_by_geo?.[key]?.[year ?? ""] ?? null,
-  }));
-  const aggregate = (geo) => (Number.isFinite(at(geo)) ? { geo, value: at(geo) } : null);
-
-  const fixed = block?.index_bg ?? null;
-  const index = plotSeries(fixed?.series_by_period, { reference: 100 });
+  const bg = lines.find((l) => l.geo === "BG") ?? null;
+  const { latest, peak, trough, from } = bg ?? {};
   return {
-    year,
+    year: block?.ref_period ?? null,
     lines,
     scale: sharedScale(lines),
-    rows,
-    of: rows.length,
-    bg: rows.find((r) => r.geo === "BG") ?? null,
-    eu: aggregate(EU_AVERAGE),
-    euroArea: aggregate(EURO_AREA),
-    missing: members.filter((geo) => !rows.some((r) => r.geo === geo)).sort(),
-    bgIndex: {
-      ...index,
-      unit: fixed?.unit ?? null,
-      baseYear: fixed?.base_year ?? null,
-      flags: flagsFor(fixed?.status_by_period, null),
-      sourceUrl: block?.source_url ?? null,
-      apiUrl: block?.api_url ?? null,
-      belowPeakPct: shortfallPct(index.latest?.value, index.peak?.value),
-      aboveTroughPct: changePct(index.latest?.value, index.trough?.value),
-    },
+    reading: latest
+      ? {
+          offPct: Math.round(latest.value) - 100,
+          from,
+          peak,
+          trough,
+          risingSince:
+            trough.period > peak.period && latest.value > trough.value ? trough.period : null,
+        }
+      : null,
     sourceUrl: block?.source_url ?? null,
     apiUrl: block?.api_url ?? null,
   };
@@ -1718,16 +1670,15 @@ export function marketRegionPopulationLines(structure, code) {
 }
 
 /**
- * What the first screen of `/market/` quotes: the sentence and the six tiles.
+ * What the first screen of `/market/` quotes: the sentence and the four tiles.
  *
- * Each tile is one figure at its own period. Which figure is which tile is
- * decided here, so the sentence and the tile under it cannot quote two
- * different quarters, and so is what in it is OURS, `"all"` of the figure or the
- * `"change"` beside it: Eurostat permit a derivation that is stated to the
- * reader, and a tile takes the words from `ours` rather than from whoever next
- * edits the template. The queries behind each are in the section it links to.
+ * Each figure is at its own period. Which figure is which tile is decided
+ * here, and so is whether it is OURS: Eurostat permit a derivation that is
+ * stated to the reader, and a tile takes that from `ours` rather than from
+ * whoever next edits the template. The queries behind each are in the section
+ * it links to.
  *
- * The price tile is `marketHeadlinePrice`, НСИ's. The years of pay are the
+ * The sentence is `marketHeadlinePrice`, НСИ's. The years of pay are the
  * capital's, from the same table every city's figure is in, so the page prints
  * one measure of "years of pay" and not two that disagree. The loan rate a year
  * earlier is the published month, read, and only where no currency splice lies
@@ -1748,7 +1699,6 @@ export function marketFirstScreen({
 } = {}) {
   const headline = marketHeadlinePrice(nsiHousing);
   const nominal = marketEuComparison(houseMarket, EU_NEIGHBOUR).nominal.rankings.year;
-  const volume = marketVolume(houseMarket);
   const deal = marketAverageDeal(houseMarket);
   const afford = marketCityAffordability(cityPrice, regionSalary, payroll);
   const { aar } = creditRates(mortgage);
@@ -1762,7 +1712,10 @@ export function marketFirstScreen({
   const yearAgoMonth = year && month ? `${Number(year) - 1}-${month}` : null;
   const highest = afford.rows[0] ?? null;
   return {
-    prices: { ...headline, ours: null },
+    prices: {
+      ...headline,
+      preliminary: marketPricePreliminary(houseMarket, headline.period),
+    },
     deal: { ...deal.avg, newBuild: deal.newBuild, existing: deal.existing, ours: "all" },
     years: afford.capital
       ? {
@@ -1777,14 +1730,6 @@ export function marketFirstScreen({
           ours: "all",
         }
       : null,
-    sales: {
-      ...volume.deals,
-      period: volume.period,
-      changePct: volume.changePct,
-      atPriceQuarter: volume.period !== null && volume.period === headline.period,
-      // The count is Eurostat's and the change under it is not.
-      ours: volume.changePct.value === null ? null : "change",
-    },
     rate: {
       ...aar,
       yearAgo:

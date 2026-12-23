@@ -49,8 +49,8 @@ test.after(shutdown);
  * page's, so every rule below is over it too; a closed one measures as nothing
  * and would pass without a word.
  */
-const openFolds = (page) =>
-  page.locator("main.market details.fold").evaluateAll((folds) => {
+const openFolds = (page, which = "main.market details.fold") =>
+  page.locator(which).evaluateAll((folds) => {
     for (const fold of folds) fold.open = true;
   });
 
@@ -197,7 +197,7 @@ test(
         const { eurostat, wholes } = await page.locator("main.market").evaluate((main) => ({
           eurostat: [...main.querySelectorAll('.ss a[href*="ec.europa.eu"]')].map((a) => a.href),
           // …and whoever wants the whole table is one press away from it.
-          wholes: [...main.querySelectorAll("section")]
+          wholes: [...main.querySelectorAll("section, details.fold")]
             .filter((s) => s.querySelector('.ss a[href*="ec.europa.eu"]'))
             .filter((s) => s.querySelector("details.method details.numbers"))
             .map((s) => [s.id, s.querySelectorAll('details.method a[href*="databrowser"]').length]),
@@ -296,25 +296,11 @@ test(
     const supply = marketSupply(market);
     const costLine = supply.costAgainstPrice.lines.find((l) => l.key === "cost");
 
-    // **In the order the page draws them**, which is the order a reader asks
-    // in: what homes cost, how many sell and for how much, what a loan costs,
-    // how many are permitted and what building them costs, the EU, against
-    // income, the burden, and how many people there are.
+    // **In the order the page draws them**, which is the order a reader asks in.
     const expected = [
-      // Both lines share one scale, so the paid price's extremes are drawn
-      // against whichever of the two maxima is larger.
-      [
-        "house price index",
-        ratioOf(
-          col(market.price_index.series_by_period, "total"),
-          Math.max(
-            100,
-            ...Object.entries(market.price_index_real.series_by_period).map(
-              ([q, real]) => (market.price_index.series_by_period[q].total / real) * 100
-            )
-          )
-        ),
-      ],
+      ["house price index", ratioOf(col(market.price_index.series_by_period, "total"), 100)],
+      // Bulgaria's line; the EU's is a `.second` on the same scale.
+      ["price to income", ratioOf(Object.values(structure.price_to_income.series_by_geo.BG))],
       ["dwellings sold", ratioOf(col(market.deals.series_by_period, "total"))],
       // The two deal lines share one scale, and the chart's marks are the hit
       // boxes over the NEW line — that is the series whose extremes are drawn.
@@ -332,8 +318,6 @@ test(
       // Bulgaria's line, in money, as the section opens: the neighbour and
       // the EU are drawn on the same scale as `.second` lines.
       ["Bulgaria against the EU", ratioOf(Object.values(market.price_index_eu.series_by_geo.BG))],
-      // Bulgaria's line; the EU's is a `.second` on the same scale.
-      ["price to income", ratioOf(Object.values(structure.price_to_income.series_by_geo.BG))],
       ["housing cost overburden", ratioOf(col(structure.housing_cost_overburden.series_by_period))],
       // The country's line of everybody, which the section draws until a
       // reader presses a name; the two age groups share its scale.
@@ -384,10 +368,8 @@ test(
               const d = bars.map((b) => b.getBBox().height);
               return { lo: Math.min(...d), hi: Math.max(...d) };
             }
-            // The FIRST series, never a second drawn on the same scale: the
-            // index chart puts everything else under the homes so the solid
-            // stroke reads on top, and measuring whichever path comes first in
-            // the DOM would check the wrong extremes.
+            // The FIRST series, never a second drawn on the same scale, whose
+            // path can come first in the DOM so the solid stroke is on top.
             const box = el.querySelector("path.plot-line:not(.second)").getBBox();
             const d = [Math.abs(zero - box.y), Math.abs(zero - (box.y + box.height))];
             return { lo: Math.min(...d), hi: Math.max(...d) };
@@ -466,8 +448,8 @@ test(
   { skip },
   async () => {
     // A reader arrives asking how prices moved, what a home costs in euro and in
-    // years of pay, how many sell, what a loan costs and where Bulgaria stands.
-    // Six tiles answer, above every chart, and before them on a phone the
+    // years of pay, what a loan costs and where Bulgaria stands. The sentence and
+    // four tiles answer, above every chart, and before the tiles on a phone the
     // sentence and the map are on the screen together: a price on every city,
     // each one the way to its page. A paragraph added above the map is the edit
     // that undoes this, and it reads as an improvement while making it. Coarse
@@ -478,9 +460,9 @@ test(
           const probe = await page.evaluate(firstScreen);
           assert.equal(
             probe.values.length,
-            6,
+            4,
             `${path} draws ${probe.values.length} tiles. Each answers one question a reader ` +
-              "arrives with, and a page that answers five has quietly picked one to drop."
+              "arrives with, and a page that answers three has quietly picked one to drop."
           );
           for (const value of probe.values) {
             assert.match(value, /\d/, `${path}: a tile renders "${value}" with no digit in it`);
@@ -503,16 +485,14 @@ test(
 );
 
 test("a desk's first screen has the figures and the cities to pick from", { skip }, async () => {
-  // Wide, the city list's button is gone and the map stands beside the tiles
-  // with a name on every city, so a reader's own is one press from the first
-  // screen without scrolling to the table under it.
+  // Wide, the map stands beside the tiles with a name on every city, so a
+  // reader's own is one press from the first screen without scrolling.
   for (const path of ["/market/", "/en/market/"]) {
     await withApp(
       async (page, errors) => {
         const at = await page.locator("main.market").evaluate((main) => {
           const links = [...main.querySelectorAll(".country svg a[href]")];
           return {
-            button: main.querySelector(".towns").checkVisibility(),
             tiles: Math.max(
               ...[...main.querySelectorAll(".tiles .stat")].map(
                 (t) => t.getBoundingClientRect().bottom
@@ -524,7 +504,6 @@ test("a desk's first screen has the figures and the cities to pick from", { skip
               .length,
           };
         });
-        assert.equal(at.button, false, `${path}: the list of cities is offered twice`);
         assert.ok(
           at.links > 20 && at.names === 28,
           `${path}: ${at.links} links, ${at.names} names`
@@ -628,7 +607,7 @@ test(
 );
 
 test(
-  "the city list, the section links and every switch or sort take a thumb",
+  "the section links, a city page's list and every switch or sort take a thumb",
   { skip },
   async () => {
     // The same walk as the calculator's (`verify_render_layout.mjs`), over the
@@ -639,11 +618,11 @@ test(
     for (const path of ["/market/", "/en/market/", "/market/varna/"]) {
       await withApp(
         async (page, errors) => {
-          await openFolds(page);
+          await openFolds(page, "main details");
           const { found, measured } = await page.evaluate(async () => {
             const nav = document.querySelector("nav.move");
-            const cities = document.querySelector("main .towns, nav.move details");
-            cities.open = true;
+            const cities = nav.querySelector("details");
+            if (cities) cities.open = true;
             for (const rest of document.querySelectorAll("main button.rest")) rest.click();
             await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
             const box = (el) => {
@@ -657,13 +636,10 @@ test(
             };
             const found = [];
             const controls = [
-              ...new Set([
-                ...cities.querySelectorAll("summary, a"),
-                ...nav.querySelectorAll("summary, a"),
-              ]),
+              ...nav.querySelectorAll("summary, a"),
               ...document.querySelectorAll(
                 "main .switches button, main th button.sort, main button.pick, main button.rest, " +
-                  "main .fold > summary"
+                  "main .fold > summary, main summary.disclose"
               ),
             ];
             for (const el of controls) {
@@ -719,6 +695,8 @@ test(
     await withApp(async (page, errors) => {
       const folds = page.locator("main.market details.fold");
       assert.deepEqual(await folds.evaluateAll((els) => els.map((el) => [el.id, el.open])), [
+        ["pti", false],
+        ["cost", false],
         ["borrowed", false],
         ["living", false],
         ["people", false],
@@ -734,7 +712,8 @@ test(
       }
       assert.deepEqual(errors, [], errors.join(" | "));
     }, "/market/");
-    for (const id of ["borrowed", "living", "stock", "tenure", "ratio", "people"]) {
+    const folded = ["pti", "cost", "borrowed", "living", "stock", "tenure", "ratio", "people"];
+    for (const id of folded) {
       await withApp(async (page, errors) => {
         assert.ok(await shown(page, id), `/market/#${id} lands on a closed fold`);
         assert.deepEqual(errors, [], errors.join(" | "));
@@ -1304,7 +1283,7 @@ test("every dashed line's key is drawn in its colour, and dashed", { skip }, asy
         })
       )
     );
-    assert.ok(lines.length >= 8, `${lines.length} dashed lines drawn`);
+    assert.ok(lines.length >= 7, `${lines.length} dashed lines drawn`);
     for (const line of lines) {
       assert.ok(line.dashed, `${line.where}: the line is not dashed`);
       assert.equal(line.keys.length, 1, `${line.where}: ${line.keys.length} keys name it`);
@@ -1449,7 +1428,9 @@ test("the two city tables are dated, and draw a fall as a real minus", { skip },
       assert.equal(cells.length, cityPrice.cities.length * 3, "a city or a column is missing");
 
       const six = page.locator("main.market #prices table.fig-table.year");
-      const dated = await page.locator("main.market #prices .more > .ss").innerText();
+      const dated = await page
+        .locator("main.market #prices .scroll:has(table.year) + .ss")
+        .innerText();
       assert.ok(
         dated.includes(
           periodMonths(nsi.national_price_index_yoy.ref_period, "bg").replace(/ г\.$/, "")

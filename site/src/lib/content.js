@@ -2798,6 +2798,9 @@ export const COPY = {
     bg: "Стрелките наляво и надясно четат картинката точка по точка.",
     en: "The left and right arrow keys read the chart point by point.",
   },
+  // A section and the scroll box in it are two landmarks, and under one name a
+  // screen reader says the heading twice.
+  tableOf: { bg: "{h}, таблица", en: "{h}, table" },
 
   // `/market/`'s labels — the figure cards' and the tables'. Inline prose on
   // that page is written as `.l-bg` / `.l-en` pairs in the component, the way
@@ -2832,22 +2835,16 @@ export const COPY = {
   // A snippet is read with no page around it, so the rank says which end is
   // first and the price says it is the one asked in a listing.
   cityDescription: {
-    bg: "Обявена цена на кв. м {in}: {price} (имот.bg, {date}). Място {rank} от {count} града, подредени от най-скъпия, история от {from} г., години заплата и вноска по кредит.",
-    en: "Asking price per m² {in}: {price} (imot.bg, {date}). Rank {rank} of {count} cities, most expensive first, history since {from}, years of pay and a mortgage payment.",
+    bg: "Обявена цена на кв. м {in}: {price} (имот.bg, {date}). Място {rank} от {count} града, от най-скъпия надолу. Цените от {from} г. насам и вноската по кредит.",
+    en: "Asking price per m² {in}: {price} (imot.bg, {date}). Rank {rank} of {count} cities, most expensive first. Prices since {from} and the monthly payment on a loan.",
   },
   citySummary: {
     bg: "Обявената цена на кв. м {in} и историята ѝ по имот.bg, мястото сред градовете, години заплата и вноска по кредит, всяко с източник и дата.",
     en: "The asking price per m² {in} and its history from imot.bg, its rank among the cities, years of pay and a mortgage payment, each with its source and date.",
   },
-  // The six tiles at the top of `/market/`. Each label is a statement that
+  // The four tiles at the top of `/market/`. Each label is a statement that
   // names what is counted, of whom and against what, because the figure above
   // it is a bare number and the period is in the source line under it.
-  mktTileUp: { bg: "поскъпнаха жилищата за една година", en: "rise in home prices over a year" },
-  mktTileDown: { bg: "поевтиняха жилищата за една година", en: "fall in home prices over a year" },
-  mktTileFlat: {
-    bg: "жилищата струват колкото преди година",
-    en: "homes cost what they did a year ago",
-  },
   mktTileDeal: { bg: "платено средно за едно жилище", en: "paid for a home, on average" },
   mktTileDealParts: { bg: "ново {new}, старо {old}", en: "new {new}, resale {old}" },
   mktTileYears: { bg: "години", en: "years" },
@@ -2856,10 +2853,6 @@ export const COPY = {
     en: "of average take-home pay for a {m2} m² home in Sofia",
   },
   mktTileYearsMost: { bg: "най-много {in} {city}: {n}", en: "most of all in {city}: {n}" },
-  mktTileSales: { bg: "жилища, купени за три месеца", en: "homes bought in three months" },
-  mktTileMore: { bg: "с {p}% повече от година по-рано", en: "{p}% more than a year earlier" },
-  mktTileFewer: { bg: "с {p}% по-малко от година по-рано", en: "{p}% fewer than a year earlier" },
-  mktTileSame: { bg: "колкото и година по-рано", en: "as many as a year earlier" },
   mktTileRate: {
     bg: "средна лихва по новите жилищни кредити",
     en: "average interest on new home loans",
@@ -2876,11 +2869,11 @@ export const COPY = {
      price is its town's, so whose it is comes before anything else. */
   mapPriceK: {
     bg: "Карта: обявена цена на квадратен метър във всеки областен град",
-    en: "Map: asking price per square metre in each oblast's main city",
+    en: "Map: asking price per square metre in each regional capital",
   },
   mapPriceHint: {
     bg: "Обявена цена на кв. м в областния град. Натисни своя, за да видиш всичко за него.",
-    en: "Asking price per m² in each oblast's main city. Press yours to see everything about it.",
+    en: "Asking price per m² in each regional capital. Press yours to see everything about it.",
   },
   mapPriceOf: { bg: "€ на кв. м в града", en: "€ per m² in the city" },
   mapPriceSaid: { bg: "{e} на кв. м", en: "{e} per m²" },
@@ -2906,13 +2899,11 @@ export const COPY = {
     bg: "Колко квадрата купуват {e} във всеки областен град: {u}",
     en: "The square metres {e} buys in each of Bulgaria's main cities: {u}",
   },
-  mktMovePick: { bg: "Избери град", en: "Pick a city" },
-  mktPickSays: { bg: "цена на кв. м в {n} града", en: "price per m² in {n} cities" },
   // The button under a long table on a phone, which shows a few rows until it
   // is pressed.
   mktAllCities: { bg: "Всички {n} града", en: "All {n} cities" },
   mktAllCountries: { bg: "Всички {n} държави", en: "All {n} countries" },
-  mktAllRegions: { bg: "Всички {n} области", en: "All {n} oblasts" },
+  mktAllRegions: { bg: "Всички {n} области", en: "All {n} regions" },
   mktLess: { bg: "Покажи по-малко", en: "Show fewer" },
   // The last words of a source line, where the figure over it is ours or part
   // of it is: Eurostat's terms permit a derivation that is stated to the reader
@@ -2923,10 +2914,6 @@ export const COPY = {
   mktOursSales: {
     bg: "общите продажби са наша сметка",
     en: "the national sales are our arithmetic",
-  },
-  mktOursOther: {
-    bg: "„всичко останало“ е наша сметка",
-    en: "the “everything else” line is our arithmetic",
   },
   mktOursNewPrice: {
     bg: "новите жилища са наша сметка",
@@ -2957,24 +2944,29 @@ export const COPY = {
     bg: "Колко струва жилище, което през {year} г. е струвало 100 €, {side}, в България, {nbName} и средно за ЕС, от {from} до {to}, по тримесечия. За {to}: България {bg}, {nbName} {nb}, ЕС {eu}.",
     en: "What a home that cost €100 in {year} costs, {side}, in Bulgaria, {nbName} and the EU average, from {from} to {to}, by quarter. For {to}: Bulgaria {bg}, {nbName} {nb}, the EU {eu}.",
   },
+  // The two sides inside that sentence, where the switch's own words do not parse.
+  mktChartEuPaid: { bg: "както е платено", en: "as paid" },
+  mktChartEuReal: {
+    bg: "без поскъпването на всичко останало",
+    en: "without the rise in everything else",
+  },
   // House prices against income per head. Every country's 100 is its own
   // average, so the labels that name the 100 say «собственото».
   mktTblPti: {
-    bg: "Цените на жилищата спрямо доходите във всяка държава от ЕС",
-    en: "Home prices against incomes in every EU country",
+    bg: "Цените на жилищата спрямо доходите, всяка държава срещу собственото си минало",
+    en: "Home prices against incomes, each country against its own past",
   },
   mktTblPtiNumbers: {
     bg: "Цените на жилищата спрямо доходите в България и средно за ЕС, по години",
     en: "Home prices against incomes in Bulgaria and the EU average, by year",
   },
-  mktColPti: { bg: "Обичайното е 100", en: "The usual is 100" },
   mktChartPti: {
     bg: "Цените на жилищата спрямо доходите на хората, като 100 е собственото средно на всяка държава, в България от {from} до {to} и средно за ЕС от {euFrom}. Най-високо за България: {peak} през {peakAt}. За {to}: България {bg}, ЕС {eu}.",
     en: "Home prices against people's incomes, with each country's own average as 100, in Bulgaria from {from} to {to} and the EU average from {euFrom}. Bulgaria's highest: {peak} in {peakAt}. For {to}: Bulgaria {bg}, the EU {eu}.",
   },
   mktPtiRef: {
-    bg: "100 = обичайното за съответната държава",
-    en: "100 = what is usual for that country",
+    bg: "100 = средното за държавата през всички тези години",
+    en: "100 = the country's own average over all these years",
   },
   // Dwellings given a building permit, counted in thousands a year. The caption
   // and the column say «разрешени» because the heading over them is «Ново
@@ -3067,7 +3059,7 @@ export const COPY = {
   mktColAvgPaid: { bg: "Средно платено", en: "Average paid" },
   mktColTotalPaid: { bg: "Платено общо", en: "Total paid" },
   mktColWhat: { bg: "Жилища", en: "Homes" },
-  mktColPrices: { bg: "Цени", en: "Prices" },
+  mktColPrices: { bg: "Платени цени", en: "Prices paid" },
   mktColSales: { bg: "Продажби", en: "Sales" },
   mktTblYear: {
     bg: "Промяната за година в цените и продажбите, в страната и в шестте града",
@@ -3100,7 +3092,7 @@ export const COPY = {
   mktColWorkingAge: { bg: "На 15–\u206064\u00a0г.", en: "Aged 15 to 64" },
   mktTblPeople: {
     bg: "Хората във всяка област, промяната от {from} г. и делът на 15–64-годишните",
-    en: "People in every oblast, the change since {from} and the share aged 15 to 64",
+    en: "People in every region, the change since {from} and the share aged 15 to 64",
   },
   // The chart's label names the place, because a press on the table under it
   // changes which place that is.
@@ -3110,7 +3102,7 @@ export const COPY = {
   },
   mktPeopleHint: {
     bg: "Натисни област, за да видиш нейната графика.",
-    en: "Press an oblast to see its chart.",
+    en: "Press a region to see its chart.",
   },
   mktKeyPeopleAll: { bg: "всички", en: "everybody" },
   mktKeyPeopleWorking: { bg: "на 15–64 г.", en: "aged 15 to 64" },
@@ -3177,6 +3169,10 @@ export const COPY = {
     bg: "В евро, за всеки 100 € от {year} г.",
     en: "In euro, for every €100 of {year}",
   },
+  mktTitleHome100: {
+    bg: "Колко струва жилище, което през {year} г. беше 100 €",
+    en: "What a home that was €100 in {year} costs",
+  },
   mktTitleVolume: { bg: "Продадени жилища за три месеца", en: "Homes sold in three months" },
   mktTitleDeal: { bg: "Средно платено за едно жилище", en: "Average paid for a home" },
   mktTitleRate: {
@@ -3204,6 +3200,7 @@ export const COPY = {
   // reader of either has no use for.
   mktSrcEcb: { bg: "ЕЦБ", en: "ECB" },
   mktSrcWages: { bg: "заплатите", en: "wages" },
+  mktSrcInflation: { bg: "инфлацията", en: "inflation" },
   mktSrcPrices: { bg: "цените", en: "prices" },
   mktSrcCityPrices: { bg: "цените по градове", en: "prices by city" },
   mktSrcCitySales: { bg: "продажбите по градове", en: "sales by city" },
@@ -3256,8 +3253,8 @@ export const COPY = {
   // axis is: «двеста седемдесет и две цяло шейсет и три» on its own is a number
   // read out loud and nothing told.
   mktChartIndex: {
-    bg: "Колко струва жилище, което през {base} г. е струвало 100 €, по тримесечия от {from} до {to}: най-малко {low} през {lowAt}, а за {to} {last}. Всичко останало, което домакинствата купуват, за {from} е {otherFrom}, а за {to} {otherTo}.",
-    en: "What a home that cost €100 in {base} costs, by quarter from {from} to {to}: the least is {low} in {lowAt}, and for {to} it is {last}. Everything else households buy is {otherFrom} for {from} and {otherTo} for {to}.",
+    bg: "Колко струва жилище, което през {base} г. е струвало 100 €, по тримесечия от {from} до {to}: най-малко {low} през {lowAt}, а за {to} {last}.",
+    en: "What a home that cost €100 in {base} costs, by quarter from {from} to {to}: the least was {low} in {lowAt}, and {last} for {to}.",
   },
   mktChartDeal: {
     bg: "Средно платено за жилище по тримесечия, от {from} до {to}, отделно за нови и за стари. За {to} са {new} евро за ново и {existing} евро за старо.",
@@ -3280,10 +3277,8 @@ export const COPY = {
   },
   mktStockOccupied: { bg: "обитавани", en: "occupied" },
   mktStockUnoccupied: { bg: "необитавани", en: "unoccupied" },
-  // The two lines of the price index: homes, and all the rest of what the same
-  // households buy. Two things, so nobody is left asking which one a home costs.
+  // The two columns of the price index's numbers table.
   mktKeyHomes: { bg: "жилищата", en: "homes" },
-  mktKeyOther: { bg: "всичко останало", en: "everything else" },
   mktKeyHomesReal: {
     bg: "жилищата без общото поскъпване",
     en: "homes without the general rise",
@@ -3292,17 +3287,20 @@ export const COPY = {
   // counts in words that need no paragraph: the price as it was paid, and the
   // price with the rise in everything else taken
   // out. **Not «без инфлацията»**: on this site inflation is the HICP, and
-  // Eurostat deflate this index by a near neighbour of it, so a key naming the
-  // reader's own figure invites them to find a discrepancy that is not an error.
-  mktKeyNominal: { bg: "платена цена", en: "price paid" },
-  mktKeyReal: { bg: "без общото поскъпване", en: "without the general rise" },
+  // Eurostat deflate this index by another count that has risen faster, so a key
+  // naming the reader's own figure invites them to find a discrepancy.
+  mktKeyNominal: { bg: "поскъпване", en: "price rise" },
+  mktKeyReal: {
+    bg: "над поскъпването на всичко останало",
+    en: "beyond the rise in everything else",
+  },
+  mktRealBy: {
+    bg: "Всичко останало е по друг брояч на Евростат, не по инфлацията от другите страници.",
+    en: "Everything else is by another Eurostat count, not the inflation on the other pages.",
+  },
   mktColIndexReal: {
     bg: "Без общото поскъпване, {year} г. = 100",
     en: "Without general price growth, {year} = 100",
-  },
-  mktColOther: {
-    bg: "Всичко останало, което домакинствата купуват, {year} г. = 100",
-    en: "Everything else households buy, {year} = 100",
   },
   mktColFlag: { bg: "Бележка", en: "Note" },
   // Eurostat mark their own numbers and the letters mean nothing to a reader
@@ -3351,7 +3349,7 @@ export const COPY = {
   },
   mktBarLoan: { bg: "от кредит", en: "borrowed" },
   mktBarMaybe: { bg: "зависи как се брои", en: "depends on the count" },
-  mktBarOwn: { bg: "без кредит", en: "no loan" },
+  mktBarOwn: { bg: "останалото", en: "the rest" },
   mktBarAria: {
     bg: "На всеки 100 €, платени за жилища през {period} г., се падат между {low} и {high} жилищни кредити.",
     en: "For every €100 paid for homes in {period} there were between {low} and {high} of home loans.",
@@ -3399,9 +3397,12 @@ export const COPY = {
     bg: "Обявени цени в имот.bg към {d}",
     en: "Asking prices on imot.bg on {d}",
   },
-  mktM2ColPrice: { bg: "Цена на кв.\u00a0м", en: "Price per\u00a0m²" },
-  mktM2ColChange: { bg: "За година", en: "Over a year" },
-  mktM2ColYears: { bg: "Години заплата", en: "Years of pay" },
+  mktM2ColPrice: { bg: "Обявена цена на кв.\u00a0м", en: "Asking price per\u00a0m²" },
+  mktM2ColChange: { bg: "Спрямо {year}\u00a0г.", en: "Since {year}" },
+  mktM2ColYears: {
+    bg: "Години заплата за {m}\u00a0кв.\u00a0м",
+    en: "Years of pay for {m}\u00a0m²",
+  },
   mktAffordOpenYears: {
     bg: "виж всичките {n} години за всеки град",
     en: "read all {n} years for every city",
@@ -3411,17 +3412,17 @@ export const COPY = {
     en: "Years of pay for one home, by city and year",
   },
   mktAffordCaption: {
-    bg: "Години средна заплата на ръка за едно жилище, от най-големия ръст надолу",
-    en: "Years of average take-home pay for one home, biggest rise first",
+    bg: "Години средна заплата на ръка за едно жилище",
+    en: "Years of average take-home pay for one home",
   },
   // The области with no row, in one sentence for all of them. It names what is
-  // missing — a published price at the year this table starts — and not why
+  // missing — enough districts at the year this table starts — and not why
   // имот.bg do not carry one: «не публикуват цени за Смолян» is false, they
   // publish this year's, and «архивът им не стига дотам» is a claim about their
   // archive rather than about what we read out of it.
   mktAffordNoRow: {
-    bg: "{places} ги няма в таблицата: имот.bg няма публикувана цена за {year} г., с която да се сравни днешната.",
-    en: "{places} are not in the table: imot.bg publishes no price for {year} to compare today's with.",
+    bg: "{places} ги няма в таблицата: за {year} г. там няма достатъчно квартали с цена, за да се сравни с днешната.",
+    en: "{places} are not in the table: for {year} too few districts there have a price to compare today's with.",
   },
   // НСИ's name, for a caption that is otherwise Bulgarian. A Latin "NSI" inside
   // Bulgarian caption text is the defect `srcEurostat` exists to prevent.

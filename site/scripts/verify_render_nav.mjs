@@ -979,7 +979,9 @@ test(
     for (const tool of quoted) {
       for (const lang of ["bg", "en"]) {
         const url = langHref(tool.href, lang);
-        const want = figures[tool.id].value[lang].replace(/\s+/g, " ");
+        // A change carries its sign on a tile and the word for it in a sentence:
+        // «+15,5%» is «с 15,5% по-скъпо» on the page.
+        const want = figures[tool.id].value[lang].replace(/\s+/g, " ").replace(/^[+−]/, "");
         for (const [context, firstScreen] of [
           [PHONE, false],
           [WIDE, true],

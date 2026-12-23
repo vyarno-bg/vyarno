@@ -152,19 +152,29 @@ test("each city stands among every other, dearer and cheaper counted apart", () 
 });
 
 test("a price resting on few districts says so, and the rest do not", () => {
-  // Read off the payload: ten or fewer is where a year's move strays from the
-  // year's usual one about twice as far. Both kinds have to be there, or this
-  // proves nothing about where the line sits.
+  // Under twenty is where the median and the mean of the same districts part
+  // ways about which way a year went. Both kinds of city have to be there, or
+  // this proves nothing about where the line sits.
   const few = CODES.filter((code) => cityPriceNow(PAYLOADS.cityPrice, code).few);
-  const thin = PAYLOADS.cityPrice.cities.filter((c) => c.n_districts <= 10).map((c) => c.code);
+  const thin = PAYLOADS.cityPrice.cities.filter((c) => c.n_districts < 20).map((c) => c.code);
   assert.deepEqual(few, thin);
   assert.ok(few.length > 0 && few.length < CODES.length, `${few.length} cities rest on few`);
   const bare = { cities: [{ code: "x", eur_per_m2_median: 1000 }] };
   assert.equal(cityPriceNow(bare, "x").few, false, "a count nobody has is not a small one");
 });
 
+/** A city with a trend to print: enough years, and enough districts under it. */
+const CITY_X = {
+  code: "x",
+  trend_publishable: true,
+  baseline_year: 2010,
+  since_baseline_median_pct: 50,
+  n_districts: 20,
+};
+const YEAR = (year, eur) => ({ year, eur_per_m2_median: eur });
+
 test("the year's move is the difference of the two prices as they are printed", () => {
-  const seen = new Set();
+  let seen = 0;
   for (const code of CODES) {
     const { move, years, lastChange } = cityHistory(PAYLOADS.cityPrice, code);
     if (!lastChange) {
@@ -176,9 +186,12 @@ test("the year's move is the difference of the two prices as they are printed", 
     assert.equal(move.pct, lastChange.pct);
     assert.equal(move.eur, Math.round(now.eurPerM2) - Math.round(before.eurPerM2), code);
     assert.equal(move.state, move.pct > 0 ? "up" : "down", `${code} ${move.pct}`);
-    seen.add(move.state);
+    seen += 1;
   }
-  assert.ok(seen.has("up") && seen.has("down"), `only ${[...seen]} on the committed payload`);
+  assert.ok(seen > 0, "no city on the committed payload has a move to read");
+  const fall = { ...CITY_X, historical: [YEAR(2025, 1500.4), YEAR(2026, 1400.6)] };
+  const { move } = cityHistory({ cities: [fall] }, "x");
+  assert.deepEqual([move.eur, move.state], [-99, "down"]);
 });
 
 test("one size of home runs through every sum on the page, and only through sums", () => {
@@ -213,7 +226,7 @@ test("one size of home runs through every sum on the page, and only through sums
   }
 });
 
-test("a change is printed only where the payload says a trend may be", () => {
+test("a change is printed only over enough years and enough districts", () => {
   const smolyan = (PAYLOADS.cityPrice?.cities ?? []).find((c) => c.trend_publishable === false);
   assert.ok(smolyan, "no city is below the trend window, so nothing here is exercised");
   const h = cityHistory(PAYLOADS.cityPrice, smolyan.code);
@@ -224,22 +237,8 @@ test("a change is printed only where the payload says a trend may be", () => {
   assert.equal(h.baselineYear, null);
 
   // A gap year is two years' change, and is not printed as one.
-  const gap = {
-    cities: [
-      {
-        code: "x",
-        trend_publishable: true,
-        baseline_year: 2010,
-        since_baseline_median_pct: 50,
-        historical: [
-          { year: 2012, eur_per_m2_median: 1500 },
-          { year: 2010, eur_per_m2_median: 1000 },
-          { year: 2013, eur_per_m2_median: 1650 },
-        ],
-      },
-    ],
-  };
-  const g = cityHistory(gap, "x");
+  const gap = { ...CITY_X, historical: [YEAR(2012, 1500), YEAR(2010, 1000), YEAR(2013, 1650)] };
+  const g = cityHistory({ cities: [gap] }, "x");
   assert.deepEqual(
     g.years.map((y) => y.year),
     [2010, 2012, 2013]
@@ -248,6 +247,13 @@ test("a change is printed only where the payload says a trend may be", () => {
   assert.ok(near(g.years[2].changePct, 10));
   assert.deepEqual(g.lastChange, { year: 2013, pct: g.years[2].changePct });
   assert.equal(g.sinceBaselinePct, 50);
+
+  // One district under the line and the levels stay, with no change beside them.
+  const thin = cityHistory({ cities: [{ ...gap, n_districts: 19 }] }, "x");
+  assert.equal(thin.years.length, 3);
+  assert.ok(thin.years.every((y) => y.changePct === null));
+  assert.equal(thin.move, null);
+  assert.equal(thin.lastChange, null);
 });
 
 test("НСИ's figures are on the six pages НСИ publish, and on no other", () => {
@@ -345,14 +351,15 @@ test("the loan is the AAR under the БНБ limits on the day, against our 30% li
   assert.equal(loan.downPaymentPct, mortgage.lending_limits.min_down_payment_pct);
   assert.equal(loan.afford.capPct, 30, "the line moved off 30% of net");
 
-  // A decision dated ahead binds from its day and not before. Both sets are
-  // spelled out, because the published file's top one becomes the second.
+  // A decision dated ahead binds from its day and not before. Both sets by
+  // hand: the payload's own becomes the second one on that day.
   const ahead = {
     ...mortgage,
     lending_limits: {
       ...mortgage.lending_limits,
       effective_from: "2024-10-01",
       min_down_payment_pct: 15,
+      ltv_max_pct: 85,
       dsti_max_pct: 50,
       next: {
         effective_from: "2027-02-01",

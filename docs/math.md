@@ -1220,23 +1220,19 @@ though they had not moved.
 `prc_hpi_q` at `I15_Q` is the house price index in current prices.
 `tipsho30` at the same unit is the same index divided by the national accounts
 deflator for private final consumption. **Both are Eurostat's, neither is
-computed here**, and they are published together because either one alone
-misleads: the nominal line and the deflated one stand in different relations to
-the same pre-crisis peak, and a site whose whole subject is the gap between a
-number and what it buys cannot show only the first.
+computed here.** Nominally the index is at its highest and deflated it is below
+2008, so the payload carries the two together.
 
-**`/market/` draws the deflator and never the deflated line.** A deflated level
-in euro is a price nobody paid, and beside the paid one it reads as a second
-answer to what the home costs. `view/market.js#marketOtherPricesSeries` divides
-the two published indices and gets the deflator back, so the chart sets homes
-against everything else households buy:
-
-```
-everything_else = price_index / price_index_real × 100       (marked as ours)
-```
-
-The deflated line keeps its column in the numbers table, and it is what the
-sentence about the earlier peak is measured on.
+**`/market/` puts the paid index in front and the deflated one in the numbers
+table only.** A deflated level in euro is a price nobody paid, and beside the
+paid one it reads as a second answer to what the home costs. What the section
+sets beside the homes is the site's own measure of inflation, the HICP level on
+the same base year (`view/market.js#marketGeneralPrices`): 100 € of 2015 was
+152 € on it in November 2026, against 180 € in 2026-Q2 on the deflator inside
+`tipsho30`. With
+the deflator on the page a reader who has been to `/inflacia/` would find two
+answers to what 100 € of 2015 is, so the page never derives it, and the EU
+section's deflated switch says beside itself that it is another count.
 
 The pair shares one axis with nothing rescaled, which is a property the
 pipeline gates rather than the page assumes: **the four quarters of the base year
@@ -1250,10 +1246,6 @@ there is no new-build/existing split to be had and nothing may imply one.
 
 ### The index in euro
 
-```
-below_peak = (peak − latest) / peak × 100           (shortfallPct, null if not below)
-```
-
 **An index level is an economist's object and the data was never the problem.**
 A raw level printed «при 100 за базовата година» asks a reader to hold three
 conventions at once — that an index carries no unit, that its anchor is a year
@@ -1264,14 +1256,6 @@ arithmetic of ours stands between the published cell and the sentence, and the
 axis, the chart's text alternative and the numbers table print the same euro.
 The construction-cost chart and the EU one are read the same way, each from its
 own base year.
-
-`shortfallPct` returns **null at or above the reference**, and that is the guard
-rather than a nicety. It feeds the one comparison this page can make that
-nothing else in Bulgaria publishes with sources attached — where each index
-stands against the peak it fell from — and the reference is a series maximum, so
-the quarter that matters is the one the latest reading becomes that maximum.
-There the honest output is no sentence, not «0,0% под него» printed beside two
-identical numbers.
 
 **The base year is `price_index.base_year` and is never written into a
 sentence.** Eurostat rebase, and a year typed into the chart's caption or its
@@ -1527,21 +1511,20 @@ developer's margin, and the cost index carries none of them.
 
 ```
 ratio[geo][y]  = (P[y] / Y[y]) / mean over the cube's years of (P / Y) × 100   Eurostat's own
-rank           = 1 + members printed strictly above, at whole numbers
-belowPeak      = (1 − I25[latest] / max(I25)) × 100                           Bulgaria, ours
+offAverage     = round(ratio[BG][latest]) − 100                               ours, a subtraction
+risingSince    = the lowest year, only when it came after the highest
 ```
 
 `P` is the house price index and `Y` adjusted gross disposable income per head
 (`docs/sources/eurostat.md` §"`tipsho60`"). **Each country is against its own
-average**, so the cross-section ranks how far each is from its own norm: first
-is furthest above it, and the rank says nothing about which country's homes
-take more incomes to buy. The EU and the euro area sit beside the rank.
+average since 2000**, so a level says how far a country is from its own past and
+nothing about whose homes take more incomes to buy. The page draws Bulgaria and
+the EU and ranks nobody: Bulgaria at 64 and Portugal at 137 in one list read as
+Bulgaria being the cheap one.
 
-**The fall from the peak is read off `index_bg`, the 2025-based index**, because
-the ratio's 100 moves with every edition and the index's base does not. The
-percentage is the same from either unit within rounding, as a ratio of two
-years of one series; reading it off the fixed base is what keeps a figure
-quoted from one edition true in the next.
+The sentence says how far Bulgaria is from its own average and since when prices
+have outrun incomes. The second half has no year to name while the lowest
+reading is older than the highest, or is the newest, and then it is not printed.
 
 ### Overcrowding and leaving home
 
@@ -1601,7 +1584,7 @@ or feed the staleness banner, and are not listed per block below.
 | `price_index.annual_rate_pct.{total,new,existing}` | the total, in §prices' disclosure, as the check on НСИ's copy; the split is НСИ's in the table |
 | `price_index.status_by_period` | the break rules on the INDEX chart, its flag column, and the key. Never the rate: this is `I15_Q`'s map and the rate is `RCH_A`, flagged separately |
 | `price_index.base_year` | «жилище, което през {year} г. струваше 100 €», the disclosure and the chart's text alternative |
-| `price_index_real.series_by_period` | its own column in the index numbers table, the sentence on the earlier peak, and the divisor behind the second line, «всичко останало» |
+| `price_index_real.series_by_period` | its own column in the index numbers table |
 | `price_index_real.status_by_period` | the flag key |
 | `avg_deal_eur.series_by_period.{new,existing}` | the average-deal chart and its numbers table |
 | `avg_deal_eur.series_by_period.total` | the average-deal tile, sentence and table, and the years of gross pay in §deal's disclosure |
@@ -1609,7 +1592,7 @@ or feed the staleness banner, and are not listed per block below.
 | `ref_period`, `rate_ref_period` | every period caption in the section |
 | `price_index_eu.annual_rate_pct`, `rate_ref_period` | the EU ranking over a year in money, read as published |
 | `price_index_eu.series_by_geo` | the EU ranking over five years and since the base, and the Bulgaria, neighbour and EU lines of the EU chart with its numbers table |
-| `price_index_real_eu.series_by_geo` | the same ranking and lines deflated, behind the section's switch |
+| `price_index_real_eu.series_by_geo` | the same ranking and lines deflated, behind the section's switch, which says whose deflator it is |
 | `price_index_eu.not_published`, `price_index_real_eu.not_published` | the note's sentence naming the members with no index, beside the members a span has no figure for |
 | `price_index_eu.base_year` | the «от {year} г.» switch, the chart's 100 and its text alternative |
 | `building_permits.annual_rate_pct`, `ref_period` | the quarter's change in §supply's sentence |
@@ -1649,8 +1632,8 @@ them.
 | `tenure.{owner,owner_with_mortgage,owner_no_mortgage,rent,rent_market_price,rent_reduced_or_free}_pct` | all six, the tenure table |
 | `census_dwellings.{total,occupied,unoccupied}` | the census sentence and bar; the unoccupied share is derived from two of them |
 | `housing_cost_overburden.series_by_period`, `value_pct`, `ref_period` | the overburden chart, its numbers table, and the sentence above it |
-| `price_to_income.series_by_geo`, `ref_period` | §pti's ranking of the 27 with both averages, the Bulgaria and EU lines and their numbers table, and the sentence above them |
-| `price_to_income.status_by_geo` | in words in §pti's disclosure, naming the members each letter marks, and Bulgaria's in the numbers table |
+| `price_to_income.series_by_geo.{BG,EU27_2020}`, `ref_period` | §pti's two lines, their numbers table and the sentence above them |
+| `price_to_income.status_by_geo.{BG,EU27_2020}` | the numbers table's note column |
 | `overcrowding.series_by_geo`, `with_parents.series_by_geo`, each `ref_period` | §living's sortable table, a row per member with both averages, and Bulgaria's two shares beside the EU's in the sentence above it |
 | `overcrowding.status_by_geo`, `with_parents.status_by_geo` at `ref_period` | in words in §living's disclosure, naming the members each letter marks |
 | `overcrowding.bg_halves`, `with_parents.bg_halves` | §living's disclosure, below and above the poverty line and men and women, at the headline's year only |
@@ -1659,10 +1642,10 @@ them.
 
 Not drawn: **`tenure.total_pct`**, which is 100 by construction. The two marked
 rows add to it in front of the reader, which is the check; a row reading 100.0
-is the arithmetic printed rather than shown. **`price_to_income.index_bg`**:
-the fixed-base twin of Bulgaria's line, from which the view reads a fall from
-the peak; the line above already shows that fall, and a percentage of ours
-beside it would be a second reading of one picture. **`overcrowding` and
+is the arithmetic printed rather than shown. **`price_to_income`'s other
+members**: each is against its own past, so a list of them ranks nothing a
+reader could use. **`price_to_income.index_bg`**: the fixed-base twin of
+Bulgaria's line, which already shows the fall. **`overcrowding` and
 `with_parents` before `ref_period`, and `bg_halves_status`**: the section compares
 members at one year, and the query under the table returns the history and its
 letters. **`population`'s under-15s**: what is left between the line of
@@ -1674,7 +1657,7 @@ Eurostat's code for each област, which the query under the table carries.
 
 | Field | Where it goes |
 |---|---|
-| `national_price_index_yoy.value_pct.{total,new,existing}` | the price column of §prices' table; the total also as the first tile, the opening sentence and the market tool's tile, all through `view/market.js#marketHeadlinePrice` |
+| `national_price_index_yoy.value_pct.{total,new,existing}` | the price column of §prices' table; the total also as the opening sentence and the market tool's tile, all through `view/market.js#marketHeadlinePrice` |
 | `city_price_index_yoy.cities[].{value_pct, ref_period}` | the same column, a row per city, a cell carrying its own quarter where that is not the table's |
 | `city_price_index_yoy.cities[].series_by_period` | the city price numbers table in §prices' disclosure |
 | `city_deals_yoy.cities[].{value_pct, ref_period}` | the sales column beside it |
@@ -1710,6 +1693,10 @@ average deal's own quarter (its `value_eur` and the payload's `ref_period` only
 where НСИ carry no such cell) and `source_url`, for the years of gross pay in
 §deal's disclosure. Everything else in that file belongs to the calculator's
 sector comparison.
+
+**`hicp_headline.json`** — `latest_index`, `index_base_year` and
+`api_url_index`, for what everything people buy costs beside the homes. Only
+while the two base years are the same.
 
 **`hicp_categories.json`** — `CP041`'s `annual_rate_pct`, `ref_period` and
 `api_url`, for the renters' sentence. Everything else is the calculator's
@@ -1768,7 +1755,7 @@ formulas with the article behind each, and the calculations of НОИ's own that
 | the borrowed share never divides leva by a euro figure | `mortgage.json` publishes the volume in euro and marks it, and `view/market.js#marketBorrowedShare` draws no gross line from a volume not marked `EUR` |
 | an EU rank is a member's place on the value as printed, with the aggregates beside it | `view/market.js#marketEuComparison` reads `RCH_A` for the nominal year and ranks through `mirror.js#rankDescending`, which takes the printed precision and has no default |
 | construction cost is set against the new-dwelling price index on one base, over the quarters both carry | `view/market.js#marketSupply` rebases the `new` field through `mirror.js#rebaseToYear` at `construction_cost.base_year` |
-| a price-to-income rank is distance from each member's own average, at whole numbers, with the aggregates beside it | `view/market.js#marketPriceToIncome` ranks through `mirror.js#rankDescending` at `PRICE_TO_INCOME_DECIMALS` |
+| a price-to-income level is a distance from the country's own past, so the members are never ranked by it | `view/market.js#marketPriceToIncome` returns Bulgaria and the EU average and no order of the members |
 | a change in a share is the difference a reader gets from the two printed shares | `view/market.js#marketHousingConditions` subtracts through `mirror.js#changePoints` at `CONDITIONS_DECIMALS`, which has no default |
 | an област's population is named as the picker names it | `view/market.js#marketRegionPopulation` reads the names through `view/region.js#regionDisplayName`, and carries none without `region_salary.json` |
 | a city's page counts its област's people, never the city's, and Sofia's are Sofia-city's | `view/city.js#cityPeople` reads `marketRegionPopulation`'s row under the city's own code and returns nothing without the област's name; `verify_view_city.mjs` walks every payload city through it |

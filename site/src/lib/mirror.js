@@ -2252,25 +2252,6 @@ export function rebaseToYear(series, year) {
 }
 
 /**
- * How far a reading sits BELOW a reference, as a positive percentage.
- *
- * **Null at or above it, and that is the guard rather than a nicety.** The
- * sentence this feeds says a level is below the highest one the publisher has
- * ever printed, and a reading that has just passed its own previous high has to
- * make the page say nothing rather than say «0,0% под него» — a claim the
- * digits beside it contradict, in the direction a reader is least likely to
- * check, on the one comparison this page can make that nobody else makes.
- *
- * @param {number|null|undefined} value
- * @param {number|null|undefined} reference
- * @returns {number|null} percent below, or null if it is not below
- */
-export function shortfallPct(value, reference) {
-  if (!Number.isFinite(value) || !Number.isFinite(reference) || reference <= 0) return null;
-  return value >= reference ? null : ((reference - value) / reference) * 100;
-}
-
-/**
  * How many percentage points one share moved, at the precision both are printed.
  *
  * Rounded to `decimals` because the two shares beside it are: 42.7 − 49.4 is

@@ -72,7 +72,6 @@ import {
   dealsAtQuarter,
   unoccupiedSharePct,
   dealInYearsOfPay,
-  shortfallPct,
   changePoints,
   completeYearTotals,
   yearEndGrowth,
@@ -1524,32 +1523,6 @@ test("dealsAtQuarter compares a quarter with the SAME quarter a year earlier", (
     yearAgo: null,
     changePct: null,
   });
-});
-
-test("shortfallPct says nothing at all about a reading that is not below", () => {
-  // It feeds one sentence: «нивото днес е с N% под най-високото». The reference
-  // it is measured against is a series MAXIMUM, so the case that matters is the
-  // quarter the latest reading becomes that maximum — and there the honest
-  // output is no sentence, not «0,0% под него» printed beside two identical
-  // numbers on the one comparison this page makes that nobody else makes.
-  assert.ok(near(shortfallPct(162.9, 170.17), ((170.17 - 162.9) / 170.17) * 100, 1e-12));
-  assert.ok(shortfallPct(162.9, 170.17) > 4 && shortfallPct(162.9, 170.17) < 5);
-  assert.equal(shortfallPct(170.17, 170.17), null, "a reading at its own peak reports a shortfall");
-  assert.equal(
-    shortfallPct(180, 170.17),
-    null,
-    "a reading above the reference reports a shortfall"
-  );
-
-  for (const [value, reference] of [
-    [null, 170],
-    [162.9, null],
-    [162.9, 0],
-    [162.9, -170],
-    [NaN, 170],
-  ]) {
-    assert.equal(shortfallPct(value, reference), null, `shortfallPct(${value}, ${reference})`);
-  }
 });
 
 test("changePoints subtracts two shares at the precision both are printed", () => {
