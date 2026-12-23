@@ -190,6 +190,10 @@ site/
 │   ├── verify_render_oldmoney.mjs # /inflacia/: a sum, a year three ways, nothing typed leaves
 │   ├── verify_wiring.mjs          # which value the template feeds which function
 │   ├── verify_copy.mjs            # copy invariants, against the imported COPY
+│   ├── verify_worlds.mjs          # no sentence goes wrong when the data changes
+│   ├── worlds.mjs                 # …the payloads as another day could have them
+│   ├── page-text.mjs              # …every page, the feed and llms.txt as sentences
+│   ├── typed-figures.mjs          # …and which figures in them a person typed
 │   ├── verify_payload_prose.mjs   # retired claims, across payload prose and page alike
 │   ├── live-copy.mjs              # the comment-blanking source reader, shared
 │   ├── verify_format.mjs          # how a number or a date is written

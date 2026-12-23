@@ -389,9 +389,10 @@ const DIRECTION_ALLOWED = {
 
 test("no COPY string fixes a direction the data is free to reverse", () => {
   // The guard against the class, rather than against the instances: a caption
-  // added tomorrow is checked without anybody adding a test. What it cannot see
-  // is prose inlined in a component — `docs/writing-style.md` argues that case
-  // for leaving a regex over prose to review, and the same reasoning holds here.
+  // added tomorrow is checked without anybody adding a test. Prose inlined in a
+  // component is `verify_worlds.mjs`' to read off the page. What that one never
+  // sees is a string no page opens with: after a press, on a canvas, or over a
+  // file that is late.
   const offenders = [];
   for (const [key, value] of bilingualEntries()) {
     if (key in DIRECTION_ALLOWED) continue;
