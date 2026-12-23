@@ -147,6 +147,19 @@ test("every payload a suite opens is one this repository publishes", () => {
 // deliberately not payloads.
 const SCRATCH_STEMS = ["absent", "corrupt", "fine"];
 
+test("no suite compares two figures and drops the answer", () => {
+  // `near.mjs` answers true or false. Written on a line of its own it reads like
+  // an assertion and holds nothing, whatever the two figures are.
+  const dropped = onDisk.flatMap((file) => {
+    const source = readFileSync(join(HERE, file), "utf8");
+    if (!source.includes('from "./near.mjs"')) return [];
+    return [...source.matchAll(/[;{]\s*near\(/g)].map(
+      ({ index }) => `${file}:${source.slice(0, index).split("\n").length + 1}`
+    );
+  });
+  assert.deepEqual(dropped, [], "write `assert.ok(near(…))`");
+});
+
 test("a suite file that asserted nothing is reported as having passed nothing", () => {
   // **A file can be emptied and the run stays green**: its tests are gone, the
   // runner still names it, and the total clears its floor on slack. A skip, a

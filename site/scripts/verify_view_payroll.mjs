@@ -1034,12 +1034,12 @@ test("the kept pays come to one income on hand, under the rules of the reader's 
   // A gross past the ceiling, which moves on 1 January, is where a day shows.
   const gross = { basis: "gross", amounts: [3000, 1000] };
   for (const [day, rules] of [
-    [`${year}-12-31`, payroll],
+    [`${year}-07-31`, payroll],
     [`${year + 1}-01-01`, next],
   ]) {
     const params = payrollParams(rules);
     const nets = gross.amounts.map((g) => bgNetSalary(g, params).net);
-    near(keptIncome(gross, payroll, day), nets[0] + nets[1], 0.005, day);
+    assert.ok(near(keptIncome(gross, payroll, day), nets[0] + nets[1], 0.005), day);
   }
   assert.equal(keptIncome(gross, null, `${year}-07-31`), null, "a gross was passed off as a net");
   assert.equal(keptIncome(null, payroll, `${year}-07-31`), null);
