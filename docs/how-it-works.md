@@ -221,8 +221,9 @@ Full provenance for each is in [`data-sources.md`](./data-sources.md).
 The pipeline runs on a schedule — one arm per upstream, on its own cadence, plus
 by hand when somebody wants a refresh now. It copies the official data, runs the
 gates, and writes a small JSON file per subject, each stamped with its date.
-Each run opens a pull request, because deciding whether a moved number is right
-is a person's job. Those files are committed and shipped alongside the site.
+A run that finds a new figure opens a pull request, which merges itself once
+every check on it is green, unless a person holds it. Those files are committed
+and shipped alongside the site.
 
 **Your browser downloads those files and never calls Eurostat.** Everything
 personal — your salary, your basket, your rent, your savings — is computed in
