@@ -494,20 +494,13 @@ test("whose figure it is can be read without reading the caption", { skip }, asy
 });
 
 test("the country page ends somewhere, and names both places", { skip }, async () => {
-  // A reference page that ends is a reader with nowhere to go. `/market/` was
-  // reachable from here only through a clause inside §цената в обявите — a
-  // route for somebody who read that section, and none at all for the reader
-  // who came for the wedge.
+  // A reference page that ends is a reader with nowhere to go: the calculator
+  // puts their own numbers against these, and the homes are the other subject.
   await withApp(async (page, errors) => {
     const links = await page
       .locator("main.national nav.onward a")
       .evaluateAll((els) => els.map((el) => el.getAttribute("href")));
     assert.deepEqual(links, ["/", "/market/"], `the page's routes out are ${links.join(", ")}`);
-    // Each says what it gives. «Пазарът на жилища →» answers where it goes and
-    // not why anybody would follow it.
-    const subs = await page.locator("main.national nav.onward .sub").allInnerTexts();
-    assert.equal(subs.length, 2, "a route out carries no line saying what it is for");
-    for (const s of subs) assert.ok(s.trim().split(/\s+/).length >= 4, `a bare label: «${s}»`);
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/how/");
 });

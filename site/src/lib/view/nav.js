@@ -151,7 +151,7 @@ function salaryFigure(payroll, today) {
     value: both((lang) => euro(min.net, lang, 2)),
     what: both((lang) =>
       t(ahead ? COPY.navFigSalaryFrom : COPY.navFigSalary, lang, {
-        gross: euro(min.gross, lang, 2),
+        gross: euro(min.gross, lang, min.gross % 1 ? 2 : 0),
         from: dateLong(ahead?.from, lang),
       })
     ),

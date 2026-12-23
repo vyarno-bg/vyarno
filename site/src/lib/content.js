@@ -3280,23 +3280,6 @@ export const COPY = {
     bg: "наша сметка по данни на Евростат",
     en: "our calculation from Eurostat's figures",
   },
-  // What each route out gives a reader who has read the figures. The link text
-  // alone answers "where does this go" and not "why would I", and the two
-  // destinations answer different questions — one puts the reader's own numbers
-  // against these, the other carries the same country at a different subject.
-  howToCalculatorK: { bg: "Сметни своята инфлация", en: "Work out your own inflation" },
-  // «разходите и заплатата си», not «своите разходи и своята заплата»: a
-  // possessive standing before the noun is the English shape carried across,
-  // and one clitic covers both nouns, as it would be said out loud.
-  howToCalculatorSub: {
-    bg: "по твоите разходи и твоята заплата",
-    en: "from your own spending and pay",
-  },
-  howToMarketK: { bg: "Пазарът на жилища", en: "The property market" },
-  howToMarketSub: {
-    bg: "колко жилища се продават и на какви цени",
-    en: "how many homes are sold and for how much",
-  },
 
   // --- Sharing -------------------------------------------------------------
   //
@@ -5316,7 +5299,6 @@ export const COPY = {
     bg: "Какво точно се мери и цялата таблица",
     en: "What exactly this measures, and the numbers as a table",
   },
-  euOnwardK: { bg: "Виж и", en: "See also" },
 
   // --- /inflacia/: a sum from an earlier year ------------------------------
   omTagline: { bg: "преди и сега", en: "then and now" },

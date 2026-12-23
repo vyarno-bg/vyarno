@@ -28,6 +28,7 @@
   import BulgariaMap from "./lib/BulgariaMap.svelte";
   import CityMove from "./lib/CityMove.svelte";
   import WhenNext from "./lib/WhenNext.svelte";
+  import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -3502,16 +3503,7 @@
     </details>
   {/if}
 
-  <p class="onward last">
-    <span class="l-bg">
-      <a href="/">Сметни за себе си →</a>
-      <a href="/how/">Как е сметнато всичко останало →</a>
-    </span>
-    <span class="l-en">
-      <a href={langHref("/", "en")}>Work out your own →</a>
-      <a href={langHref("/how/", "en")}>How everything else is worked out →</a>
-    </span>
-  </p>
+  <NextQuestions from="market" />
 </main>
 
 <SiteFooter page="market" />
@@ -3708,9 +3700,6 @@
     .ss:has(> a ~ a) {
       line-height: 2.2;
     }
-    .onward.last {
-      line-height: 2;
-    }
   }
   .ss a {
     color: inherit;
@@ -3758,12 +3747,6 @@
   .onward {
     margin-top: 16px;
     font-size: var(--fs-meta);
-  }
-  .onward.last {
-    margin-top: 40px;
-  }
-  .onward.last a {
-    margin-right: 18px;
   }
 
   /* One affordance for "there is more here": the section's method, and inside

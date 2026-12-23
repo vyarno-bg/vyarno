@@ -161,7 +161,8 @@ test("a line that dates the figures is one tap from /kalendar/", { skip }, async
     ["/market/", "table.m2 caption"],
     ["/market/varna/", "#now .more .ss"],
     ["/credit/", "table.glance caption"],
-    ["/evropa/", "main.europe nav.onward"],
+    ["/evropa/", "#with > .note"],
+    ["/how/", "#inflation .answer + .cap"],
   ];
   const LATE = [
     ["/", ".stale-banner"],

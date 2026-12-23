@@ -531,7 +531,11 @@ test("the loan calculator answers at the published rate, line by line", { skip }
     assert.equal(figure(/[\d,]+%/.exec(beside)[0]), published("credit").consumer.value_pct, beside);
     // A press under it says which of an offer's two numbers belongs in the box.
     const kind = await rateKind(page);
-    assert.match(kind, /Тук напиши лихвата\. Другият, ГПР,/, `the line under the box: «${kind}»`);
+    assert.match(
+      kind,
+      /Тук напиши лихвата\. ГПР е заедно с таксите/,
+      `the line under the box: «${kind}»`
+    );
     assert.doesNotMatch(kind, /една дванадесета/);
     // The split under it reads year by year from the keyboard, the newest
     // year first, and every column is one year.
