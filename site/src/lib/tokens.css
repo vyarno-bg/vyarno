@@ -515,19 +515,6 @@ main.wrap {
   padding-block: 20px 10px;
   scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
 }
-/* A page shorter than the window still ends at its foot: the footer sinks to the
-   bottom of a box that is never less than the screen over the phone's bar, and
-   on a page longer than that it is where it was. */
-@media screen {
-  #app {
-    min-height: calc(100vh - var(--tabbar-h, 0px));
-    min-height: calc(100svh - var(--tabbar-h, 0px));
-  }
-  #app > footer.site {
-    position: sticky;
-    top: 100vh;
-  }
-}
 /* A page under no tab, or under one with no row, keeps the row's 59px
    (`SiteHeader.svelte`) empty, or its title stands that much higher than every
    other. A phone has no room to give away, and there the row is what moves. */

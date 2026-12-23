@@ -339,9 +339,6 @@
     width: min-content;
     text-align: center;
   }
-  .figure .mono {
-    font-weight: 500;
-  }
   .who {
     display: none;
   }

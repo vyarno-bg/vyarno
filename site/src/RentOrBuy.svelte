@@ -471,68 +471,68 @@
     </div>
   {:else}
     <div class="ask-grid" id="paths" use:typing={".answer"}>
-        <!-- ASK: the figures the answer turns on. -->
-        <div class="m-card ask">
-          <div class="two">
-            {@render field({
-              id: "rbRent",
-              needed: true,
-              label: COPY.rbRentK,
-              value: rentText,
-              set: (v) => (rentText = v),
-            })}
-            {@render field({
-              id: "rbPrice",
-              needed: true,
-              label: COPY.rbPriceK,
-              value: priceText,
-              set: (v) => (priceText = v),
-            })}
-          </div>
-          <div class="two">
-            {@render field({
-              id: "rbOwn",
-              label: COPY.rbOwnK,
-              hint: COPY.rbOwnHint,
-              value: ownText,
-              set: (v) => (ownText = v),
-            })}
-            {@render yearsField("rbYears", COPY.rbYearsK, years, YEARS_MAX, (v) => (years = v))}
-          </div>
-          {#if least.length}
-            <div class="offer">
-              {#each least as row (row.from)}
-                <!-- Today's rule is said only to somebody under it; the next
+      <!-- ASK: the figures the answer turns on. -->
+      <div class="m-card ask">
+        <div class="two">
+          {@render field({
+            id: "rbRent",
+            needed: true,
+            label: COPY.rbRentK,
+            value: rentText,
+            set: (v) => (rentText = v),
+          })}
+          {@render field({
+            id: "rbPrice",
+            needed: true,
+            label: COPY.rbPriceK,
+            value: priceText,
+            set: (v) => (priceText = v),
+          })}
+        </div>
+        <div class="two">
+          {@render field({
+            id: "rbOwn",
+            label: COPY.rbOwnK,
+            hint: COPY.rbOwnHint,
+            value: ownText,
+            set: (v) => (ownText = v),
+          })}
+          {@render yearsField("rbYears", COPY.rbYearsK, years, YEARS_MAX, (v) => (years = v))}
+        </div>
+        {#if least.length}
+          <div class="offer">
+            {#each least as row (row.from)}
+              <!-- Today's rule is said only to somebody under it; the next
                      one to everybody it moves, since the day it starts is what
                      the reader cannot see from the sum. -->
-                {#if row.from}
+              {#if row.from}
                 <p class="note soon">
-                    {t(COPY.rbOwnSoon, $lang, {
-                      date: dateLong(row.from, $lang),
-                      ltv: integer(100 - row.pct, $lang),
-                      m: euro(row.eur, $lang),
-                    })}
-                  </p>
-                {:else if asked.own !== null}
-                <p class="note" role="status">
-                    {t(COPY.rbOwnShort, $lang, {
-                      ltv: integer(100 - row.pct, $lang),
-                      m: euro(row.eur, $lang),
-                    })}
-                  </p>
-                {/if}
-              {/each}
-              {#each least as row (row.from)}
-              <button type="button" class="act tap put" onclick={() => (ownText = String(row.eur))}>
-                  {t(COPY.rbOwnLeast, $lang, {
-                    pct: integer(row.pct, $lang),
+                  {t(COPY.rbOwnSoon, $lang, {
+                    date: dateLong(row.from, $lang),
+                    ltv: integer(100 - row.pct, $lang),
                     m: euro(row.eur, $lang),
                   })}
-                </button>
-              {/each}
-            </div>
-          {/if}
-        </div>
+                </p>
+              {:else if asked.own !== null}
+                <p class="note" role="status">
+                  {t(COPY.rbOwnShort, $lang, {
+                    ltv: integer(100 - row.pct, $lang),
+                    m: euro(row.eur, $lang),
+                  })}
+                </p>
+              {/if}
+            {/each}
+            {#each least as row (row.from)}
+              <button type="button" class="act tap put" onclick={() => (ownText = String(row.eur))}>
+                {t(COPY.rbOwnLeast, $lang, {
+                  pct: integer(row.pct, $lang),
+                  m: euro(row.eur, $lang),
+                })}
+              </button>
+            {/each}
+          </div>
+        {/if}
+      </div>
 
       <!-- ANSWER: when the two are even, what each leaves, the picture of it,
            and the assumption it all rests on. -->

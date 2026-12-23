@@ -21,14 +21,7 @@
 
 <style>
   .onward {
-    margin: 32px 0 0;
-  }
-  h2 {
-    margin: 0 0 6px;
-    font-family: var(--serif);
-    font-size: var(--fs-h3);
-    font-weight: 700;
-    line-height: 1.25;
+    margin: 40px 0 0;
   }
   /* A way to another page is nothing on a sheet of paper. */
   @media print {

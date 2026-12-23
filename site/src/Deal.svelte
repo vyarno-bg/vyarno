@@ -1307,8 +1307,8 @@
               тази втора такса я няма.
             </span>
             <span class="l-en">
-              The draft then costs the deed fee once more. When a lawyer writes the draft, this fee
-              drops out.
+              You then pay the deed fee a second time, for the draft. If a lawyer writes the draft,
+              there is no second fee.
             </span>
           </p>
           {#if buyer?.reliefOffered}

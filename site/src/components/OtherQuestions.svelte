@@ -31,39 +31,25 @@
       </div>
     {/each}
     <!-- In the grid, so it closes the list in the place five groups leave. -->
-    <p>
+    <p class="onward">
       {#each ["bg", "en"] as l (l)}
-        <a class="all tap l-{l}" href={langHref(DIRECTORY.href, l)}>{COPY.othersAll[l]} →</a>
+        <a class="l-{l}" href={langHref(DIRECTORY.href, l)}>{COPY.othersAll[l]} →</a>
       {/each}
     </p>
   </div>
 </nav>
 
 <style>
-  h2 {
-    margin: 0;
-  }
   /* As many columns as hold a question on a line or two. */
   .groups {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-    column-gap: 32px;
+    gap: 8px 32px;
   }
   .groups h3 {
-    margin: 18px 0 4px;
-    font-size: var(--fs-strong);
-    font-weight: 600;
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--ink);
+    margin: 8px 0 4px;
   }
   p {
-    margin: 18px 0 0;
-  }
-  .all {
-    display: inline-block;
-    font-size: var(--fs-body);
-    color: var(--real-ink);
-    text-underline-offset: 3px;
+    margin: 10px 0 0;
   }
 </style>

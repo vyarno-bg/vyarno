@@ -292,70 +292,70 @@
           </a>
         </p>
 
-      <figure class="chart path">
-        <p class="ctitle" id="omPath">{t(COPY.omPathK, $lang, { sum: ROUND_SUM })}</p>
-        <div class="plot">
-          <div class="yaxis" aria-hidden="true">
-            {#each chart.axis.values as v (v)}
-              <span class="plot-tick" style="top:{tickAt(v, chart.axis)}%">{euro(v, $lang)}</span>
-            {/each}
-          </div>
-          <svg class="pane" viewBox="0 0 {W} {H}" role="img" aria-labelledby="omPath" use:picks>
-            {#each chart.axis.values as v (v)}
+        <figure class="chart path">
+          <p class="ctitle" id="omPath">{t(COPY.omPathK, $lang, { sum: ROUND_SUM })}</p>
+          <div class="plot">
+            <div class="yaxis" aria-hidden="true">
+              {#each chart.axis.values as v (v)}
+                <span class="plot-tick" style="top:{tickAt(v, chart.axis)}%">{euro(v, $lang)}</span>
+              {/each}
+            </div>
+            <svg class="pane" viewBox="0 0 {W} {H}" role="img" aria-labelledby="omPath" use:picks>
+              {#each chart.axis.values as v (v)}
+                <line
+                  class={v === 0 ? "plot-axis" : "plot-grid"}
+                  x1="0"
+                  x2={W}
+                  y1={plotY(v, chart.axis, H)}
+                  y2={plotY(v, chart.axis, H)}
+                />
+              {/each}
+              {#each chart.bars as bar (bar.year)}
+                <rect
+                  class="bar"
+                  class:on={bar.year === year}
+                  x={bar.x}
+                  y={bar.y}
+                  width={columnW(chart.n, W)}
+                  height={H - bar.y}
+                />
+              {/each}
               <line
-                class={v === 0 ? "plot-axis" : "plot-grid"}
-                x1="0"
-                x2={W}
-                y1={plotY(v, chart.axis, H)}
-                y2={plotY(v, chart.axis, H)}
+                class="stem"
+                x1={(chart.x / 100) * W}
+                x2={(chart.x / 100) * W}
+                y1={(chart.y / 100) * H}
+                y2={chart.bars[chart.at].y}
               />
-            {/each}
-            {#each chart.bars as bar (bar.year)}
-              <rect
-                class="bar"
-                class:on={bar.year === year}
-                x={bar.x}
-                y={bar.y}
-                width={columnW(chart.n, W)}
-                height={H - bar.y}
-              />
-            {/each}
-            <line
-              class="stem"
-              x1={(chart.x / 100) * W}
-              x2={(chart.x / 100) * W}
-              y1={(chart.y / 100) * H}
-              y2={chart.bars[chart.at].y}
-            />
-            <rect class="plot-hit" x="0" y="0" width={W} height={H} />
-          </svg>
-          <div class="over" aria-hidden="true">
-            <span
-              class="tip"
-              style="left:{chart.x}%;top:{chart.y}%;transform:translate({shift(chart.x)}%,-100%)"
-            >
-              {euro(chart.value, $lang)}
-            </span>
-          </div>
-          <div class="xyears" aria-hidden="true">
-            {#each chart.ticks as tick (tick.year)}
+              <rect class="plot-hit" x="0" y="0" width={W} height={H} />
+            </svg>
+            <div class="over" aria-hidden="true">
               <span
-                class="plot-tick"
-                style="left:{tick.at}%;transform:translateX({under(tick.at)}%)"
+                class="tip"
+                style="left:{chart.x}%;top:{chart.y}%;transform:translate({shift(chart.x)}%,-100%)"
               >
-                {yearText(tick.year)}
+                {euro(chart.value, $lang)}
               </span>
-            {/each}
-            <span
-              class="plot-tick chosen"
-              style="left:{chart.x}%;transform:translateX({under(chart.x)}%)"
-            >
-              {yearText(year)}
-            </span>
+            </div>
+            <div class="xyears" aria-hidden="true">
+              {#each chart.ticks as tick (tick.year)}
+                <span
+                  class="plot-tick"
+                  style="left:{tick.at}%;transform:translateX({under(tick.at)}%)"
+                >
+                  {yearText(tick.year)}
+                </span>
+              {/each}
+              <span
+                class="plot-tick chosen"
+                style="left:{chart.x}%;transform:translateX({under(chart.x)}%)"
+              >
+                {yearText(year)}
+              </span>
+            </div>
           </div>
-        </div>
-        {#if !prerender}<p class="hint">{t(COPY.omPathHint, $lang)}</p>{/if}
-      </figure>
+          {#if !prerender}<p class="hint">{t(COPY.omPathHint, $lang)}</p>{/if}
+        </figure>
       </div>
     </section>
 

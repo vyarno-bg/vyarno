@@ -93,9 +93,8 @@
     answer of this site, a legal document and an address on somebody else's
     service are three kinds of destination, and drawn identically they are thirty
     things a reader has to read to find the one they came for. The label
-    column is the register `Legal.svelte` gives a `dt` — 11px mono, uppercase,
-    `--muted` — because that is already this site's way of saying "what follows is
-    of this kind", and a footer is not the place to invent a second one.
+    column is small, `--muted` and semibold, so a kind is told from the items it
+    names by its weight and not by a second colour.
 
     The landmarks underneath: the `nav` labels serve a screen reader and the
     visible headings serve everybody. The site's own answers are one landmark,
@@ -116,7 +115,7 @@
         <span class="l-en">{COPY.othersAll.en}</span>
       </a>
       {#each TABS as tab (tab.id)}
-        <p class="glabel mono">
+        <p class="glabel">
           <span class="l-bg">{tab.label.bg}</span>
           <span class="l-en">{tab.label.en}</span>
         </p>
@@ -135,7 +134,7 @@
       {/each}
     </nav>
 
-    <p class="glabel mono">
+    <p class="glabel">
       <span class="l-bg">{COPY.footerGroupLegalK.bg}</span>
       <span class="l-en">{COPY.footerGroupLegalK.en}</span>
     </p>
@@ -159,7 +158,7 @@
       </a>
     </nav>
 
-    <p class="glabel mono">
+    <p class="glabel">
       <span class="l-bg">{COPY.footerGroupProjectK.bg}</span>
       <span class="l-en">{COPY.footerGroupProjectK.en}</span>
     </p>
@@ -255,7 +254,7 @@
     nobody.
   -->
   <div class="wrap">
-    <div class="credits mono">
+    <div class="credits">
       <span class="l-bg">{t(COPY.footerNote, "bg", { year: YEAR })}</span>
       <span class="l-en">{t(COPY.footerNote, "en", { year: YEAR })}</span>
     </div>
@@ -273,7 +272,7 @@
     exactly one channel is open, so this stays one sentence and one link
     whatever else is declared in support.js.
   -->
-  <div class="wrap support mono">
+  <div class="wrap support">
     <span class="line">
       <span class="l-bg">{SUPPORT_COPY.line.bg}</span>
       <span class="l-en">{SUPPORT_COPY.line.en}</span>
@@ -343,15 +342,9 @@
       margin-top: 0;
     }
   }
-  /* The register `Legal.svelte` gives an identity row's `dt`, and deliberately
-     the same one: this site already says "what follows is of this kind" in 11px
-     uppercase mono, and a footer inventing a second way to say it is one more
-     thing for a reader to learn. */
   .glabel {
     margin: 0;
-    font-size: var(--fs-micro);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    font-weight: 600;
     color: var(--muted);
     white-space: nowrap;
   }
@@ -499,13 +492,12 @@
     color: var(--real-ink);
     border-bottom-color: var(--real);
   }
-  /* The build stamp is already the quietest thing in the row — `--muted` at
-     12px mono, inherited from `.foot`. It carries no `opacity` for the reason
+  /* The build stamp is already the quietest thing in the row, `--muted` at the
+     smallest size. It carries no `opacity` for the reason
      `.support` below spells out: a fade on `--muted` is arithmetic on a
      contrast ratio, and 0.75 here composites to 3.34:1 on `--paper-2` in the
      light theme and 3.93:1 in the dark one. */
   .build {
-    letter-spacing: 0.03em;
     flex: 0 0 auto;
     margin-left: auto;
   }
@@ -534,7 +526,7 @@
        the end by its own `margin-left: auto`. It had a line of its own between the
        navigation and the attribution, which is the footer's most prominent
        position given to its least useful item. `baseline` and not `center`: they
-       are two runs of the same 12px mono and a centred stamp sits a pixel off the
+       are two runs of the same small type and a centred stamp sits a pixel off the
        sentence beside it. */
     display: flex;
     flex-wrap: wrap;
