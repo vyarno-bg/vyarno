@@ -16,12 +16,18 @@ import { payloadsFor } from "./payloads.js";
 
 const BASE = "/data/published";
 
-/**
- * Where one payload is served. The built pages preload these addresses
- * (`prerender.mjs#preloadPayloads`), and a preload is only taken over by a
- * fetch for the same URL, so both ends spell it here.
- */
+/** Where one payload is served. */
 export const payloadUrl = (name) => `${BASE}/${name}.json`;
+
+/**
+ * The address this page's head preloaded a payload from, so the fetch takes
+ * that response over (`prerender.mjs#preloadPayloads`). It carries a stamp of
+ * the contents, so no browser can answer it with an older file. The plain
+ * address in dev, whose pages preload nothing.
+ */
+const askedUrl = (name) =>
+  globalThis.document?.querySelector(`link[data-payload="${name}"]`)?.getAttribute("href") ??
+  payloadUrl(name);
 
 /**
  * How long one payload may take, body included, before it counts as missing.
@@ -45,13 +51,15 @@ const RETRY_AFTER_MS = 600;
 /**
  * One payload, asked for twice at most, or null.
  *
- * A file that never arrived is taken from the browser's own copy, whatever its
- * age: the figures carry their dates, so an older one says so, and a missing
- * one costs the reader the card. A server's own error passes in a moment. A
+ * A file that never arrived is taken from the browser's own copy, if it has one
+ * of the contents this page was served with (`askedUrl`): a missing one costs
+ * the reader the card. A server's own error passes in a moment. A
  * 404 and a file that is not JSON are the same the second time.
  */
 async function fetchJson(name) {
-  const first = await ask(name, FETCH_TIMEOUT_MS, { cache: "no-cache" });
+  // The options the preload sends. With the default `cors`, or with a cache
+  // mode of its own, Safari and Firefox download every payload a second time.
+  const first = await ask(name, FETCH_TIMEOUT_MS, { mode: "no-cors", credentials: "include" });
   if (first.body !== undefined) return first.body;
   let again = null;
   if (first.status >= 500) {
@@ -73,11 +81,7 @@ async function ask(name, timeoutMs, how) {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), timeoutMs);
   try {
-    // On a built page this takes over the response its preload already asked
-    // for (`payloadUrl`). The default mode and credentials are what the
-    // preload's `crossorigin` gives it; changing either here makes them two
-    // requests, and every payload downloads twice.
-    const res = await fetch(payloadUrl(name), { ...how, signal: abort.signal });
+    const res = await fetch(askedUrl(name), { ...how, signal: abort.signal });
     if (!res.ok) return { status: res.status, why: `HTTP ${res.status}` };
     return { body: await res.json() };
   } catch (e) {

@@ -73,7 +73,7 @@ import { priceList } from "../src/lib/view/prices.js";
 // <lastmod> carries, so the assertion computes it the same way rather than
 // restating the rule.
 import { LEGAL_LASTMOD, dataLastmod } from "./gen-sitemap.mjs";
-import { CITY_LOADS, PRERENDERED } from "./prerender.mjs";
+import { CITY_LOADS, PRERENDERED, payloadStamps, readPayloads } from "./prerender.mjs";
 import { cityPagePaths } from "./city-pages.mjs";
 import { cityHead, cityPage } from "../src/lib/view/city.js";
 import { euro } from "../src/lib/format.js";
@@ -1200,13 +1200,17 @@ test(
       ...PRERENDERED.flatMap(({ loads, pages }) => pages.map((page) => ({ page, loads }))),
       ...CITY_PAGES.map(({ page }) => ({ page, loads: CITY_LOADS })),
     ];
+    // Stamped with the contents of the files in the SAME dist/.
+    const stamps = payloadStamps(await readPayloads(join(DIST, "data", "published")));
     for (const { page, loads } of rows) {
       const html = await readFile(join(DIST, ...page), "utf8");
       const head = html.slice(0, html.indexOf("</head>"));
       const links = head.match(/<link rel="preload" as="fetch"[^>]*>/g) ?? [];
       assert.deepEqual(
         links.map((link) => /href="([^"]+)"/.exec(link)[1]),
-        loads ? payloadsFor(loads).map((row) => `/data/published/${row.file}.json`) : [],
+        loads
+          ? payloadsFor(loads).map((row) => `/data/published/${row.file}.json?v=${stamps[row.key]}`)
+          : [],
         `${page.join("/")} preloads the wrong payloads`
       );
       if (!links.length) continue;

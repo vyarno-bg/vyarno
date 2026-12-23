@@ -276,12 +276,25 @@ function sharedContext() {
   return shared;
 }
 
+/**
+ * A test names a payload by its file, and a built page asks for it with a stamp
+ * of the contents behind the name (`prerender.mjs#payloadStamps`). A pattern
+ * that missed for want of it would leave the test reading the real figures.
+ */
+function routeByFile(page) {
+  const route = page.route.bind(page);
+  page.route = (url, ...rest) => route(/\.json$/.test(url) ? `${url}*` : url, ...rest);
+  return page;
+}
+
 /** A page in the shared context, or in one of its own where it has to be. */
 async function newPage(options) {
   const alone = Object.keys(options).some((option) => !(option in PER_PAGE));
-  const page = alone
-    ? await browser.newPage({ viewport: VIEWPORT, ...options })
-    : await (await sharedContext()).newPage();
+  const page = routeByFile(
+    alone
+      ? await browser.newPage({ viewport: VIEWPORT, ...options })
+      : await (await sharedContext()).newPage()
+  );
   if (alone) {
     await keepRecord(page.context());
     if (held) await page.clock.setFixedTime(Date.now());

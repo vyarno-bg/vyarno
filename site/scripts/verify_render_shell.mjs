@@ -525,6 +525,27 @@ test("the page that could not load says so and states no date", { skip }, async 
   );
 });
 
+test("a page downloads each of its data files once", { skip }, async () => {
+  // The preload and the fetch are one request only while the fetch asks for the
+  // address the head names, and a page that asks twice draws the same.
+  for (const path of ["/", "/market/varna/"]) {
+    await withApp(async (page) => {
+      const { asked, preloaded } = await page.evaluate(() => ({
+        asked: performance
+          .getEntriesByType("resource")
+          .map(({ name }) => new URL(name))
+          .filter(({ pathname }) => pathname.startsWith("/data/published/"))
+          .map(({ pathname, search }) => pathname + search),
+        preloaded: [...document.querySelectorAll("link[data-payload]")].map((link) =>
+          link.getAttribute("href")
+        ),
+      }));
+      assert.ok(preloaded.length, `${path} preloads nothing`);
+      assert.deepEqual(asked.sort(), preloaded.sort(), path);
+    }, path);
+  }
+});
+
 /**
  * Age every payload on the wire, so the reader's own clock makes them overdue.
  *

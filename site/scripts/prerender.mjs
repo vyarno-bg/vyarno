@@ -89,6 +89,7 @@
  * shipped stylesheet carries.
  */
 import { build } from "vite";
+import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve, join } from "node:path";
@@ -365,25 +366,50 @@ export function injectPrerender(html, body) {
 }
 
 /**
+ * What each payload's address says about its contents, by payload key.
+ *
+ * Safari answers a preload from its memory without asking the server whether
+ * the file changed, `must-revalidate` or not. At a plain address, a second visit
+ * after a refresh would draw the old figures over a page served with the new
+ * ones. The page itself is asked for again, so an address that changes with the
+ * contents is always the right file.
+ *
+ * @param {Record<string, object>} payloads  the `readPayloads()` result
+ */
+export function payloadStamps(payloads) {
+  const stamp = (payload) =>
+    createHash("sha256").update(JSON.stringify(payload)).digest("hex").slice(0, 12);
+  return Object.fromEntries(Object.entries(payloads).map(([key, p]) => [key, stamp(p)]));
+}
+
+/**
  * `html` with a preload, last in its head, for each payload `page` loads.
  *
  * Left to the bundle, the requests start a round trip after its last byte has
  * arrived and run, which on a slow phone is a page that answers no tap for that
  * long. Preloaded, they travel beside the script, behind the stylesheets, and
- * `data.js#fetchJson` takes each response over. `as="fetch"` and `crossorigin`
- * make the two one request; without either every payload downloads twice.
+ * `data.js#fetchJson` takes each response over. It asks with the options this
+ * link sends, and a `crossorigin` here would make Safari and Firefox download
+ * every payload twice.
+ *
+ * `data-payload` is how the fetch finds the link. It also stops Cloudflare from
+ * repeating the link as a `Link` header, which it does for one with no
+ * attribute of its own, and which would put the data ahead of the stylesheet.
  *
  * @param {string} html  the built entry
  * @param {string|null} page  a `payloadsFor` page, or null for none
+ * @param {Record<string, string>} stamps  the `payloadStamps()` result
  * @returns {string}
  */
-export function preloadPayloads(html, page) {
+export function preloadPayloads(html, page, stamps) {
   if (!page) return html;
   if (!html.includes("</head>")) {
     throw new Error("prerender: the built entry has no </head> to preload its payloads in");
   }
   const links = payloadsFor(page).map(
-    (row) => `    <link rel="preload" as="fetch" crossorigin href="${payloadUrl(row.file)}" />\n`
+    ({ key, file }) =>
+      `    <link rel="preload" as="fetch" data-payload="${file}" ` +
+      `href="${payloadUrl(file)}?v=${stamps[key]}" />\n`
   );
   return html.replace(/[ \t]*<\/head>/, () => `${links.join("")}  </head>`);
 }
@@ -675,12 +701,13 @@ export async function writeCityPages(payloads, dist) {
     }
   }
   const pages = cityPagePaths(payloads.cityPrice);
+  const stamps = payloadStamps(payloads);
   for (const { code, lang, page } of pages) {
     const body = render(City, {
       props: { prerender: true, payloads, servedLang: lang, code },
     }).body;
     const html = injectPrerender(
-      preloadPayloads(fillCityHead(templates[lang], payloads, code, lang), CITY_LOADS),
+      preloadPayloads(fillCityHead(templates[lang], payloads, code, lang), CITY_LOADS, stamps),
       dropOtherLanguages(body, lang)
     );
     const file = join(dist, ...page);
@@ -704,6 +731,7 @@ export async function writeCityPages(payloads, dist) {
 // the artefact afterwards.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const payloads = await readPayloads();
+  const stamps = payloadStamps(payloads);
   const rendered = await renderPages(payloads);
   for (const { loads, pages, bodies } of rendered) {
     for (const path of pages) {
@@ -712,7 +740,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const lang = entryLang(html);
       const body = bodies[lang];
       const one = dropOtherLanguages(body, lang);
-      const page = injectPrerender(preloadPayloads(html, loads), one);
+      const page = injectPrerender(preloadPayloads(html, loads, stamps), one);
       await writeFile(file, withoutComments(page), "utf8");
       console.log(
         `[prerender] wrote dist/${path.join("/")} — ${one.length} bytes, ` +
