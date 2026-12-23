@@ -169,11 +169,12 @@
     value={calc.anchor === "y1" ? "y1" : String(calc.anchor)}
     onchange={calc.onAnchorChange}
   >
-    <option value="y1">{t(COPY.winY1, $lang)}</option>
-    <!-- Second: it is the window a reader arrives asking about. -->
-    {#if calc.euroWindow}
-      <option value={String(EURO_BASE_YEAR)}>{t(COPY.winEuro, $lang)}</option>
-    {/if}
+    <!-- The euro second: it is the window a reader arrives asking about. -->
+    {#each calc.shortWindows as kind (kind)}
+      <option value={kind === "euro" ? String(EURO_BASE_YEAR) : kind}>
+        {t(kind === "euro" ? COPY.winEuro : COPY.winY1, $lang)}
+      </option>
+    {/each}
     {#each calc.anchorYears as y (y)}
       <option value={String(y)}>{t(COPY.winYear, $lang, { y: yearText(y) })}</option>
     {/each}

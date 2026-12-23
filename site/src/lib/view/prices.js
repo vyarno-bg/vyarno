@@ -16,7 +16,7 @@
 import { COPY, t } from "../content.js";
 import { euro, number } from "../format.js";
 import { rateFor } from "../mirror.js";
-import { EURO_BASE_YEAR, euroWindow, verifyUrl } from "./basket.js";
+import { EURO_BASE_YEAR, euroWindow, isAYear, verifyUrl } from "./basket.js";
 import { statusLettersUsed } from "./market.js";
 
 /**
@@ -182,7 +182,7 @@ export function priceWindows(payload) {
   const y1 = { from: `${Number(to.slice(0, 4)) - 1}${to.slice(4)}`, to };
   const euro = euroWindow(rows);
   return {
-    euro: euro?.from === y1.from && euro.to === y1.to ? null : euro,
+    euro: euro && !isAYear(euro) ? euro : null,
     y1,
     long: first < EURO_BASE_YEAR ? { year: first, from: `${first}-12`, to } : null,
   };

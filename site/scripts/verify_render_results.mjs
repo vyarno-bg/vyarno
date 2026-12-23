@@ -9,9 +9,6 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import { DIST } from "./render-dist.mjs";
 import { READY, openRows, searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
 import { furthestRow, payrollToday, published } from "./published-payload.mjs";
 import { COPY, PRESETS } from "../src/lib/content.js";
@@ -26,7 +23,7 @@ import {
   rentBurden,
 } from "../src/lib/mirror.js";
 import { payloadsFor } from "../src/lib/payloads.js";
-import { EURO_BASE_YEAR, anchorYears, euroWindow } from "../src/lib/view/basket.js";
+import { EURO_BASE_YEAR, anchorYears } from "../src/lib/view/basket.js";
 import { sofiaDay } from "../src/lib/view/freshness.js";
 import { lendingLimitsOn } from "../src/lib/view/home.js";
 import { averageRate } from "../src/lib/view/results.js";
@@ -185,17 +182,25 @@ test("the window the figure is measured over is a control beside it", { skip }, 
   });
 });
 
+/** The basket's file as it reads in the release for `month`. */
+const releasedFor = async (page, month) => {
+  const file = published("hicp_categories");
+  for (const row of file.categories.flatMap((c) => [c, ...c.groups])) {
+    row.ref_period = month;
+    row.latest_index.time = month;
+  }
+  await page.unroute("**/hicp_categories.json*");
+  await page.route("**/hicp_categories.json", (r) => r.fulfill({ json: file }));
+};
+
 test("a figure measured since the euro names both of its months", { skip }, async () => {
   // «от еврото насам» is an event, and the figure under it covers however many
   // months Eurostat has published since: eleven is not a year, and a reader
   // who takes it for one compares it with the 12-month rate in the strip. So
   // the line under the window carries both ends, in the language of the page,
-  // read against the payload the page fetched rather than a month typed here.
-  const { categories } = JSON.parse(
-    await readFile(join(DIST, "data", "published", "hicp_categories.json"), "utf8")
-  );
-  const months = euroWindow(categories);
-  assert.ok(months, "the built payload does not offer the since-the-euro window");
+  // read against the payload the page fetched. Thirteen months of it, since in
+  // the release at twelve the window is on offer under the other name.
+  const months = { from: `${EURO_BASE_YEAR}-12`, to: `${EURO_BASE_YEAR + 2}-01` };
 
   for (const [path, lang] of [
     ["/", "bg"],
@@ -203,39 +208,79 @@ test("a figure measured since the euro names both of its months", { skip }, asyn
   ]) {
     // The page's text is read with its spaces made plain, so the month's is too.
     const month = (period) => periodLong(period, lang).replace(/\s+/g, " ");
-    await withApp(async (page, errors) => {
-      await page.locator("#inAnchor").selectOption(String(EURO_BASE_YEAR));
-      await page.waitForTimeout(400);
+    await withApp(
+      async (page, errors) => {
+        await page.locator("#inAnchor").selectOption(String(EURO_BASE_YEAR));
+        await page.waitForTimeout(400);
 
-      const label = await said(page.locator(".m-window .when"));
-      for (const end of [months.from, months.to]) {
+        const label = await said(page.locator(".m-window .when"));
+        for (const end of [months.from, months.to]) {
+          assert.ok(
+            label.includes(month(end)),
+            `${path}: the window reads "${label}" and never says ${month(end)}`
+          );
+        }
+        // The sentence a reader sends on is the one place the window leaves the
+        // page, with no select beside it to say how long it is.
+        const sent = (await page.locator("section.share").innerText()).replace(/\s+/g, " ");
         assert.ok(
-          label.includes(month(end)),
-          `${path}: the window reads "${label}" and never says ${month(end)}`
+          sent.includes(month(months.from)) && sent.includes(month(months.to)),
+          `${path}: the share block does not carry the window's months: "${sent.slice(0, 160)}"`
         );
-      }
-      // The sentence a reader sends on is the one place the window leaves the
-      // page, with no select beside it to say how long it is.
-      const sent = (await page.locator("section.share").innerText()).replace(/\s+/g, " ");
-      assert.ok(
-        sent.includes(month(months.from)) && sent.includes(month(months.to)),
-        `${path}: the share block does not carry the window's months: "${sent.slice(0, 160)}"`
-      );
-      // The one-column layout repeats the window over the basket, and there
-      // "since 2025" calls these months a year.
-      for (const repeat of [".readout .when", ".readout .line"]) {
-        const text = (await page.locator(repeat).textContent()).replace(/\s+/g, " ");
-        assert.ok(
-          text.toLowerCase().includes(COPY.sinceEuro[lang]) &&
-            !text.includes(String(EURO_BASE_YEAR)),
-          `${path}: ${repeat} words the since-the-euro window as a year: "${text.trim()}"`
-        );
-      }
-      assert.equal(await said(page.locator(".m-gap-note")), COPY.anchorEuroHint[lang]);
-      assert.deepEqual(errors, [], errors.join(" | "));
-    }, path);
+        // The one-column layout repeats the window over the basket, and there
+        // "since 2025" calls these months a year.
+        for (const repeat of [".readout .when", ".readout .line"]) {
+          const text = (await page.locator(repeat).textContent()).replace(/\s+/g, " ");
+          assert.ok(
+            text.toLowerCase().includes(COPY.sinceEuro[lang]) &&
+              !text.includes(String(EURO_BASE_YEAR)),
+            `${path}: ${repeat} words the since-the-euro window as a year: "${text.trim()}"`
+          );
+        }
+        assert.equal(await said(page.locator(".m-gap-note")), COPY.anchorEuroHint[lang]);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      path,
+      {},
+      (page) => releasedFor(page, months.to)
+    );
   }
 });
+
+test(
+  "a remembered window since the euro outlives the release it is a year in",
+  { skip },
+  async () => {
+    // One release lists the two windows as one, and a select whose own value has
+    // left its list is drawn blank over a figure nobody can name.
+    const euro = String(EURO_BASE_YEAR);
+    const select = (page) => page.locator("#inAnchor");
+    const listed = (page) =>
+      select(page).evaluate((el) => [...el.options].slice(0, 2).map((o) => o.value));
+    await withApp(
+      async (page, errors) => {
+        assert.deepEqual(await listed(page), ["y1", euro]);
+        await select(page).selectOption(euro);
+        await page.locator("#inSalary").fill("1500");
+        await page.locator(".remember input").check();
+        await page.waitForTimeout(300);
+
+        await releasedFor(page, `${EURO_BASE_YEAR + 1}-12`);
+        await page.reload();
+        await page.waitForFunction(READY["/"]);
+        assert.equal(await select(page).inputValue(), euro);
+        assert.ok(!(await listed(page)).includes("y1"), "the same months are listed twice");
+        await select(page).selectOption({ index: 1 });
+        assert.equal((await listed(page))[0], "y1");
+        assert.ok(!(await listed(page)).includes(euro), "the same months are listed twice");
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/",
+      {},
+      (page) => releasedFor(page, `${EURO_BASE_YEAR + 2}-01`)
+    );
+  }
+);
 
 test("the average basket's rate is one figure, whichever page is asked", { skip }, async () => {
   // The strip, this card and `/inflacia/` are read minutes apart and all three
