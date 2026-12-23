@@ -9,9 +9,9 @@
   holds the same rule from the other direction — no upstream is cited that feeds
   nothing.
 
-  A single date cannot answer "how fresh is this page" honestly, because there
-  are eight of them on three different release rhythms. So the answer is the
-  eight, visible.
+  A single date cannot answer "how fresh is this page" honestly, because each
+  payload has its own and they come out on different rhythms. So the answer is
+  all of them, visible.
 
   Rows come from `view/freshness.js#dataAge`, computed from the manifest in `payloads.js`.
   This component picks words and colours and nothing else.
@@ -95,7 +95,7 @@
     <span class="l-en">{COPY.dataPanelTitle.en}</span>
   </h2>
 
-  <!-- A real table: eight rows of four parallel facts is tabular data, and a
+  <!-- A real table: rows of four parallel facts are tabular data, and a
        screen reader announcing "период, юни 2026" beats a bare string. The
        scroll sits on the wrapper so the page body never scrolls sideways, and
        the wrapper is a named tab stop: between the phone stack and about 700px

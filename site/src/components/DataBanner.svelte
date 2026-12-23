@@ -58,9 +58,6 @@
      * alarm condition.
      */
     notice = { late: [], lateSince: "", gone: [], count: 0, show: false },
-    /** Drawn as a card in the calculator's column, on a phone, and not as a
-        band across the window under the masthead. */
-    inset = false,
     /** One row per payload, for the panel. See view/freshness.js#dataAge. */
     dataRows = [],
     /** Bound: the panel's open state, persisted by App alongside the drawer's. */
@@ -110,10 +107,9 @@
 
 <!-- As-of data banner -->
 {#if dataReady}
-  <!-- A named region: the strip is drawn between the masthead and `main`, and
-       outside every landmark a reader moving by landmark never reaches the
-       dates the whole page is measured to. -->
-  <section class="data-strip" class:inset aria-label={t(COPY.dataStripLabel, $lang)}>
+  <!-- A named region, so that a reader moving by landmark reaches the dates the
+       whole page is measured to. -->
+  <section class="data-strip" aria-label={t(COPY.dataStripLabel, $lang)}>
     <!-- **Above the disclosure, because the disclosure is the answer to it.**
          Drawn after the panel, the reader met "7 of the figures are late" with
          the control that says WHICH seven already behind them, and opening it
@@ -186,18 +182,14 @@
 
 <style>
   .data-strip {
-    background: var(--paper-2);
-    border-top: 1px solid var(--line-2);
-    border-bottom: 1px solid var(--line-2);
-    font-size: var(--fs-small);
-    color: var(--ink-2);
-  }
-  .inset {
     border: 1px solid var(--line-2);
     border-radius: 6px;
     overflow: hidden;
+    background: var(--paper-2);
+    font-size: var(--fs-small);
+    color: var(--ink-2);
   }
-  .inset .wrap {
+  .data-strip .wrap {
     padding-inline: 14px;
   }
   /* `DataPanel`'s summary, restated for the build, which has no panel to draw:

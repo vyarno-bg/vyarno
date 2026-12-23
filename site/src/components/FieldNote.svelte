@@ -7,7 +7,7 @@
 -->
 <script module>
   import { COPY } from "../lib/content.js";
-  import { parseAmount, unreadable } from "../lib/format.js";
+  import { amountTooBig, parseAmount, unreadable } from "../lib/format.js";
 
   /**
    * What an amount box owes the reader, or `null`. `needed`: the answer is
@@ -18,6 +18,7 @@
    * @param {boolean} [needed]
    */
   export function amountNote(text, needed = false) {
+    if (amountTooBig(text)) return COPY.fieldTooBig;
     if (unreadable(text, parseAmount)) return COPY.fieldNotNumber;
     return needed && parseAmount(text) === 0 ? COPY.fieldZero : null;
   }

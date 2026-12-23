@@ -10,8 +10,8 @@
   **Two states, because a figure can be wrong in two ways and they are not the
   same news.** Late means the figure is real and old, and the last officially
   published one is still on the page. Absent means it is not on the page: a 404
-  on `house_market.json` takes nine of `/market/`'s eighteen tables off it under
-  headings that still promise them. `view/freshness.js#dataNotice` decides both
+  on `house_market.json` takes `/market/`'s tables off it under headings that
+  still promise them. `view/freshness.js#dataNotice` decides both
   and this takes the whole verdict, because taking one list is exactly what let
   every surface report the first and none report the second.
 

@@ -9,8 +9,8 @@
   import { COPY, t } from "../lib/content.js";
   import { SAVINGS_BASE_YEAR, SAVINGS_EXAMPLE_EUR } from "../lib/view/results.js";
 
-  /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
-  const { calc } = $props();
+  /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator, aloud?: boolean }} */
+  const { calc, aloud = false } = $props();
 
   const fmt0 = (x) => integer(x, $lang);
   const money = (x, d = 0) => euro(x, $lang, d);
@@ -28,7 +28,7 @@
       <span class="rr-v" style="color: var(--erode)">{money(eroded.eaten)}</span>
     </div>
   {/if}
-  <div class="rr-t" aria-live="polite">
+  <div class="rr-t" aria-live={aloud ? "polite" : "off"}>
     <span class="l-bg">
       {@html t(COPY.cashTxt, "bg", {
         y: yearText(SAVINGS_BASE_YEAR),

@@ -496,7 +496,8 @@ the rendered text against the payload the page fetched.
 4. `data.js` does `Promise.all` of one `fetch('/data/published/<name>.json',
 { cache: 'no-cache' })` per manifest row and returns whichever succeeded; failures,
    and a request still open after `FETCH_TIMEOUT_MS`, become `null` and the page
-   renders whatever subset loaded. The list is
+   renders whatever subset loaded. Four seconds in, `CalcWait` says that the
+   calculator is still on its way. The list is
    `payloads.js#PAYLOADS`, not a copy of it (below).
 5. `Calculator#load` computes `dataAge` over the route's own manifest rows
    (`payloadsFor(PAGE)`, not the whole manifest — a page is not stale for a
@@ -1188,7 +1189,7 @@ whose pay, what rate that is, which groups weigh most. `InputsCard` (with
 `BasketEditor` under it) is where the reader makes it theirs. On a desk the
 answer is sticky beside both, because it is what the reader is changing;
 on one column the three read ask, answer, basket, with the data strip under the
-answer instead of over the title. `OtherQuestions` is the last thing in `main`:
+answer instead of over the calculator. `OtherQuestions` is the last thing in `main`:
 a list of links reads as the end of a page, and a card under it is not found.
 Where the answer has left the window, `BasketReadout` follows the basket with
 its figures.
@@ -1224,7 +1225,7 @@ code it constrains.
 | `OtherQuestions`      | Out of `nav.js`, with no figure in it, and last in `main`. Served by the build too, so a crawler and a reader without JavaScript get the links                                           |
 | `CalcWait`            | What the build serves where the cards will mount: no figure, a window tall, and a first card that opens where `PayField`'s does. `DataBanner` keeps the panel's row to match             |
 | `ResultsSummary`      | The euro runs on НСИ's average wage until a pay is typed, and says so with the amount (`view/payroll.js#payOrExample`). Every sentence in the second person waits for `earnersDirty`     |
-| `MoreAnswers`         | Two stacks and not a grid of rows, so a card that opens pushes only what is under it. `.q-*` names a card by its question, for the suites                                                |
+| `MoreAnswers`         | Two stacks and not a grid, so a card that opens pushes only what is under it. `.q-*` names a card, for the suites. Only the card the reader is in is read aloud                          |
 | `FieldNote`           | Always in the DOM, with only its sentence coming and going: a live region inserted together with its text is not announced                                                               |
 | `JumpTo`              | A sentence that asks for a figure is the route to its box: focus before scroll, so the keyboard rises, and centred, so it clears the sticky bars. Enter in the box goes back to the card |
 | `ExampleLine`         | «Пример», what it is an example of and the way to the box, over a figure nobody typed for (`docs/design.md` §"One box asks")                                                             |

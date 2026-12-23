@@ -17,10 +17,10 @@
    */
   import { tick } from "svelte";
   import { lang } from "../lib/stores.js";
-  import { integer, amountText, parseAmount, unreadable } from "../lib/format.js";
+  import { integer, amountText, parseAmount } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
   import { typing } from "../lib/typing.js";
-  import FieldNote from "./FieldNote.svelte";
+  import FieldNote, { amountNote } from "./FieldNote.svelte";
   import PrivacyLine from "./PrivacyLine.svelte";
   import PayrollNote from "$lib/PayrollNote.svelte";
 
@@ -58,11 +58,7 @@
   // Which sentence a pay box owes, if any. Zero has its own because it parses:
   // every row then asks for a salary while one is sitting in the field.
   const payNote = (earner) =>
-    unreadable(earner.amountText, parseAmount)
-      ? COPY.fieldNotNumber
-      : earner.amount === 0
-        ? COPY.fieldPayZero
-        : null;
+    earner.amount === 0 ? COPY.fieldPayZero : amountNote(earner.amountText);
   const firstNote = $derived(payNote(calc.earners[0]));
 
   // The question follows the switch. A box holding a gross under «на ръка» is

@@ -537,7 +537,13 @@
 {#snippet marks(list)}
   <div class="marks" aria-hidden="true">
     {#each list as m (m.text)}
-      <span class={m.side} style="--at:{m.at.toFixed(2)}%; top:{m.top.toFixed(2)}%">{m.text}</span>
+      <span
+        class={m.side}
+        class:rose={m.rose}
+        style="--at:{m.at.toFixed(2)}%; top:{m.top.toFixed(2)}%"
+      >
+        {m.text}
+      </span>
     {/each}
   </div>
 {/snippet}
@@ -802,6 +808,7 @@
               {#each years.points as p, i (p.period)}
                 <rect
                   class="plot-bar"
+                  class:fell={p.value < 0}
                   x={colX(i, n)}
                   y={colTop(p.value, axis)}
                   width={colW(n)}
@@ -817,15 +824,20 @@
                 at: overColumn(peakAt, n),
                 top: tickAt(years.peak.value, axis),
                 side: "dated",
+                rose: years.peak.value > 0,
                 text: said(years.peak),
               },
-              ...(years.latest.value > 0 && years.latest.period !== years.peak.period
+              ...(years.latest.period !== years.peak.period
                 ? [
                     {
                       at: overColumn(placeOf(years, years.latest.period), n),
-                      ...(clearUnder(years, axis)
-                        ? { top: tickAt(0, axis), side: "dated under" }
+                      ...(years.latest.value <= 0 || clearUnder(years, axis)
+                        ? {
+                            top: tickAt(Math.min(0, years.latest.value), axis),
+                            side: "dated under",
+                          }
                         : { top: tickAt(years.latest.value, axis), side: "dated" }),
+                      rose: years.latest.value > 0,
                       text: said(years.latest),
                     },
                   ]
@@ -1786,6 +1798,7 @@
     {#if unemployment && first.unemployment}
       {@const axis = niceTicks(0, unemployment.max, 4)}
       {@const n = unemployment.points.length}
+      {@const peakAt = onLine(placeOf(unemployment, unemployment.peak.period), n)}
       {@const span = both(
         (l) => `${periodLong(unemployment.from, l)} – ${periodLong(unemployment.to, l)}`
       )}
@@ -1872,19 +1885,26 @@
                 </rect>
               {/each}
             </svg>
+            <!-- The peak is written on its far side from the edge, and today's
+                 figure only where the peak's own words leave it room: the
+                 sentence beside the chart says it either way. -->
             {@render marks([
               {
-                at: onLine(placeOf(unemployment, unemployment.peak.period), n),
+                at: peakAt,
                 top: tickAt(unemployment.peak.value, axis),
-                side: "after",
+                side: peakAt > 60 ? "before" : "after",
                 text: `${periodLong(unemployment.peak.period, $lang)}: ${number(unemployment.peak.value, 1, $lang)}%`,
               },
-              {
-                at: 100,
-                top: tickAt(unemployment.latest.value, axis),
-                side: "before",
-                text: `${number(unemployment.latest.value, 1, $lang)}%`,
-              },
+              ...(peakAt > 80
+                ? []
+                : [
+                    {
+                      at: 100,
+                      top: tickAt(unemployment.latest.value, axis),
+                      side: "before",
+                      text: `${number(unemployment.latest.value, 1, $lang)}%`,
+                    },
+                  ]),
             ])}
             {@render xYears(xTicks(unemployment))}
           </div>
@@ -2174,6 +2194,9 @@
   .marks .dated {
     --reach: 6ch;
   }
+  .marks .rose {
+    color: var(--erode-ink);
+  }
   .marks .under {
     transform: translate(-50%, 7px);
   }
@@ -2434,11 +2457,20 @@
       font-size: var(--fs-body);
     }
   }
-  /* The years' columns, in the hue every series on these pages is drawn in: an
-     SVG rect with no fill is painted black, and black on the dark theme's paper
-     is no chart at all. */
+  /* A year prices rose in is money lost and one they fell in is money kept, as
+     in the table of groups under it. The pointer's column takes the darker of
+     its own hue. */
   .plot-bar {
+    fill: var(--erode);
+  }
+  .plot-bar.fell {
     fill: var(--real);
+  }
+  .chart .plot-bar:global(.is-read) {
+    fill: var(--erode-ink);
+  }
+  .chart .plot-bar.fell:global(.is-read) {
+    fill: var(--real-ink);
   }
   .stat {
     flex: 1 1 9.375rem;

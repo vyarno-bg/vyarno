@@ -622,12 +622,11 @@
     padding: 8px var(--card-x) 10px;
     border-bottom: 1px solid var(--rule);
   }
-  /* The ledger band, and it is `--rule` rather than `--gain-band`. The stripe
-     says nothing about the row it falls on — it is there so the eye keeps its
-     place down thirteen near-identical lines — and `--gain-band` is the green
-     this app spends on «your number is the good one», so every second division
-     was tinted with a verdict nobody made. `--rule` is the neutral ledger tint
-     and `.cat.open` keeps `--paper-2`, so an opened row is still told from a
+  /* The ledger band, and it is `--rule` rather than a green. The stripe says
+     nothing about the row it falls on — it is there so the eye keeps its place
+     down thirteen near-identical lines — and in the colour of «your number is
+     the good one» it tints every second division with a verdict nobody made.
+     `--rule` is the neutral ledger tint and `.cat.open` keeps `--paper-2`, so an opened row is still told from a
      banded one. */
   .cat:nth-child(even) {
     background: var(--rule);
@@ -856,15 +855,16 @@
      different places on every row — and a reader comparing what two divisions
      cost them is reading a column, which is the whole reason the figures are in
      tabular figures. Tracks in `ch` off the row's own face: 4 for
-     «100%», 7 for «≈ €1234», which `small` draws a size down. Every pixel
-     here is one the name loses beside the source-link column. */
+     «100%», 7 for «≈ €1234», which `small` draws a size down, and more for a
+     longer sum rather than over the share. Every pixel here is one the name
+     loses beside the source-link column. */
   .cat .top .pc {
     /* At the right edge on a line of its own too: the column is the point. */
     margin-left: auto;
     display: inline-grid;
-    grid-template-columns: 4ch 7ch;
+    grid-template-columns: 4ch minmax(7ch, auto);
     justify-items: end;
-    column-gap: 4px;
+    column-gap: 8px;
     font-size: var(--fs-meta);
     font-variant-numeric: tabular-nums;
     color: var(--ink);

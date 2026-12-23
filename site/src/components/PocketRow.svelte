@@ -11,8 +11,8 @@
   import { pocketVerdictState } from "../lib/view/results.js";
   import JumpTo, { raiseFieldId } from "./JumpTo.svelte";
 
-  /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
-  const { calc } = $props();
+  /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator, aloud?: boolean }} */
+  const { calc, aloud = false } = $props();
 
   const fmt = (x, d = 1) => number(x, d, $lang);
   const fmt0 = (x) => integer(x, $lang);
@@ -99,7 +99,7 @@
      the reader's own rate, and it is what a raise gets compared with. No label
      and no «—» over it, since there is no figure of theirs yet. -->
 <div class="r-row">
-  <div aria-live="polite">
+  <div aria-live={aloud ? "polite" : "off"}>
     {#if !Number.isFinite(calc.raise)}
       <div class="rr-t">
         {#if divisionRateState(calc.pi) === "up"}

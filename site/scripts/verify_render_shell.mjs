@@ -22,6 +22,7 @@ import { DIST, SITE, attribution } from "./render-dist.mjs";
 import { READY, searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
 import { payrollToday, published } from "./published-payload.mjs";
 import { bgNetSalary, payrollParams, wageGap } from "../src/lib/mirror.js";
+import { COPY } from "../src/lib/content.js";
 import { amountText } from "../src/lib/format.js";
 
 test("the built page mounts over the shell rather than beside it", { skip }, async () => {
@@ -73,6 +74,47 @@ const FIRST_PAINT = (page) =>
       }
     });
   });
+
+test(
+  "a calculator that is slow to arrive says so, and a printed one does not",
+  { skip },
+  async () => {
+    // One stalled file leaves grey boxes on the screen for as long as a request
+    // may take, and a script that never came leaves them for ever.
+    await withApp(
+      async (page) => {
+        let release;
+        const stalled = new Promise((resolve) => (release = resolve));
+        await page.route("**/data/published/region_salary.json", async (route) => {
+          await stalled;
+          await route.abort();
+        });
+        await page.goto(new URL("/", page.url()).href, { waitUntil: "domcontentloaded" });
+        const late = page.locator(".wait .late");
+        const wordsOf = () =>
+          late.evaluate((el) =>
+            [...el.children]
+              .filter((one) => one.getClientRects().length)
+              .map((one) => getComputedStyle(one, "::before").content)
+              .join()
+          );
+        assert.equal(await late.isVisible(), false, "said before there is anything to say");
+        await late.waitFor({ state: "visible", timeout: 6000 });
+        assert.equal(await wordsOf(), `"${COPY.calcLate.bg}"`);
+        assert.ok((await late.boundingBox()).height > 10, "drawn with no height");
+        await page.emulateMedia({ media: "print" });
+        assert.equal(await late.isVisible(), false, "on paper it never arrives");
+        await page.emulateMedia({ media: "screen" });
+        release();
+        await page.waitForSelector("#app[data-live]", { state: "attached" });
+        assert.equal(await late.count(), 0, "still there under the calculator");
+      },
+      "/legal/",
+      // The stylesheet switches every animation off for these readers.
+      { reducedMotion: "reduce" }
+    );
+  }
+);
 
 for (const [width, height] of [
   [360, 740],
@@ -194,14 +236,15 @@ test("a link to one of the calculator's cards opens the page on it", { skip }, a
 });
 
 test(
-  "what dates the page is under the answer on a phone and over the title on a desk",
+  "what dates the page is under the answer on a phone and over the calculator on a desk",
   {
     skip,
   },
   async () => {
-    for (const [width, under] of [
-      [390, ".m-results"],
-      [1440, "header"],
+    // Never over the title, which stands where every other page's does.
+    for (const [width, under, over] of [
+      [390, ".m-results", ".m-inputs"],
+      [1440, ".lede", ".m-pay"],
     ]) {
       await withApp(
         async (page) => {
@@ -212,10 +255,13 @@ test(
             `${width}px draws the strip ${await strip.count()}x`
           );
           const box = await strip.boundingBox();
-          const over = await page.locator(under).first().boundingBox();
-          const basket = await page.locator(width < 820 ? ".m-inputs" : "main h1").boundingBox();
-          assert.ok(box.y >= over.y + over.height - 1, `${width}px: the strip is over ${under}`);
-          assert.ok(box.y + box.height <= basket.y, `${width}px: the strip is under what it leads`);
+          const before = await page.locator(under).first().boundingBox();
+          const after = await page.locator(over).boundingBox();
+          assert.ok(
+            box.y >= before.y + before.height - 1,
+            `${width}px: the strip is over ${under}`
+          );
+          assert.ok(box.y + box.height <= after.y, `${width}px: the strip is under ${over}`);
         },
         "/",
         { viewport: { width, height: 844 } }

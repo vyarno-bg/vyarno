@@ -569,7 +569,7 @@ test("every box says aloud what it changed", { skip }, async () => {
   // Without a live region a screen reader's user types a rent and hears their
   // own digits: the answer is in a card they have not reached.
   await withApp(async (page, errors) => {
-    const spoken = () => page.locator("[aria-live]:visible").allInnerTexts();
+    const spoken = () => page.locator('[aria-live="polite"]:visible').allInnerTexts();
     const heard = async (what, act) => {
       const before = await spoken();
       await act();
@@ -586,6 +586,39 @@ test("every box says aloud what it changed", { skip }, async () => {
     await page.locator(".homeTog input").check();
     await heard("#region-select", () => page.selectOption("#region-select", "sofiya"));
     await heard("#inM2", () => page.locator("#inM2").fill("90"));
+    assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
+
+test("a digit in a box is read out by the answer beside it and by no other", { skip }, async () => {
+  // Every row on the page moves with the pay. Read out together, the rent, the
+  // home and the raise of somebody who has typed none of them stand between a
+  // screen reader's user and the one answer they asked for.
+  await withApp(async (page, errors) => {
+    // Each text that arrives while its region is live, by the card it is in.
+    await page.evaluate(() => {
+      window.__said = [];
+      new MutationObserver((records) => {
+        const live = records.map(({ target }) =>
+          (target.nodeType === 1 ? target : target.parentElement)?.closest("[aria-live]")
+        );
+        for (const region of new Set(live)) {
+          if (region?.getAttribute("aria-live") !== "polite" || !region.innerText.trim()) continue;
+          window.__said.push(region.closest("[data-card]")?.dataset.card ?? "answer");
+        }
+      }).observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
+    const heard = async (box, digit) => {
+      await page.locator(box).click();
+      await page.evaluate(() => (window.__said = []));
+      await page.keyboard.type(digit);
+      await page.waitForTimeout(300);
+      return page.evaluate(() => [...new Set(window.__said)]);
+    };
+    assert.deepEqual(await heard("#inSalary", "1850"), ["answer"]);
+    assert.deepEqual(await heard("#inRent", "600"), ["rent"]);
+    assert.deepEqual(await heard("#inCash", "4000"), ["cash"]);
+    assert.deepEqual(await heard("#inSalary", "5"), ["answer"], "after the others were filled in");
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });

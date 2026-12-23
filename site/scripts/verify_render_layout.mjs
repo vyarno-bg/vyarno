@@ -13,6 +13,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { openRows, searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
+import { COPY } from "../src/lib/content.js";
+import { AMOUNT_MAX } from "../src/lib/format.js";
 
 test("the country page is reachable from the masthead and from the footer", { skip }, async () => {
   // `/how/` carries every figure the site runs on, with its publisher and its
@@ -469,6 +471,43 @@ test("the method drawer fits a phone, and its table scrolls inside it", { skip }
   );
 });
 
+test("the largest sum a box takes fits a phone, a longer one is refused", { skip }, async () => {
+  // A key held down in the pay box made the page 333px wider than the phone.
+  const boxes = ["#inSalary", "#inRent", "#inCash", "#inManualPrice"];
+  await withApp(
+    async (page, errors) => {
+      // The share and its euro keep apart at any sum.
+      await openRows(page);
+      await page.locator("#inSalary").fill(String(AMOUNT_MAX));
+      const apart = await page.locator("#sliders .cat .pc").evaluateAll((pairs) =>
+        pairs.map((pair) => {
+          const [share, sum] = [...pair.children].map((el) => el.getBoundingClientRect());
+          return Math.round(sum.left - share.right);
+        })
+      );
+      assert.ok(apart.length > 10 && apart.every((px) => px >= 4), `${apart} px`);
+      await page.locator(".homeTog input").check();
+      await page.locator('input[name="priceMode"][value="manual"]').check();
+      await page.locator(".m-inputs .seg .segbtn").nth(1).click();
+      for (const [sum, note] of [
+        [String(AMOUNT_MAX), ""],
+        ["9".repeat(24), COPY.fieldTooBig.bg],
+      ]) {
+        for (const box of [...boxes, ".eurin input >> nth=0"]) await page.locator(box).fill(sum);
+        await page.waitForTimeout(300);
+        const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+        assert.ok(wide <= 360, `«${sum}» makes the page ${wide}px wide in a 360px viewport`);
+        for (const box of boxes) {
+          assert.equal((await page.locator(`${box}-note`).innerText()).trim(), note, box);
+        }
+      }
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/",
+    { viewport: { width: 360, height: 800 } }
+  );
+});
+
 test("the sector picker is laid out like every other control in its card", { skip }, async () => {
   // It used to be the one side-by-side label-and-control pair here, with the
   // select shrinking into whatever was left beside its label. At 360px
@@ -523,25 +562,41 @@ test("a phone is asked before it is told", { skip }, async () => {
   // Asserted as an ordering rather than against pixel numbers, which move with
   // every copy edit. What must hold is the sequence, and that the field is
   // reachable without a scroll on the shortest phone we design for.
-  await withApp(async (page, errors) => {
-    await page.setViewportSize({ width: 390, height: 664 });
-    await page.waitForTimeout(300);
-
-    const y = await page.evaluate(() => {
-      const top = (sel) =>
-        document.querySelector(sel)?.getBoundingClientRect().top + window.scrollY;
-      return { pay: top(".m-pay"), results: top(".m-results"), inputs: top(".m-inputs") };
-    });
-    assert.ok(
-      y.pay < y.results && y.results < y.inputs,
-      `the phone order is not ask/answer/refine: pay=${y.pay} results=${y.results} inputs=${y.inputs}`
+  for (const path of ["/", "/en/"])
+    await withApp(
+      async (page, errors) => {
+        const y = await page.evaluate(() => {
+          const top = (sel) =>
+            document.querySelector(sel)?.getBoundingClientRect().top + window.scrollY;
+          return { pay: top(".m-pay"), results: top(".m-results"), inputs: top(".m-inputs") };
+        });
+        assert.ok(
+          y.pay < y.results && y.results < y.inputs,
+          `the phone order is not ask/answer/refine: pay=${y.pay} results=${y.results} inputs=${y.inputs}`
+        );
+        assert.ok(
+          y.pay < 664,
+          `the salary field is ${Math.round(y.pay)}px down — off the first screen of a 664px phone`
+        );
+        // The figure too, whole: cut by the tab bar it reads as a form, and
+        // nothing says that there is an answer under it.
+        const edge = async (sel, side) => {
+          const { y, height } = await page.locator(sel).boundingBox();
+          return Math.round(side === "top" ? y : y + height);
+        };
+        const [ends, bar] = [
+          await edge(".r-eur", "bottom"),
+          await edge("header.site .routes", "top"),
+        ];
+        assert.ok(
+          ends <= bar,
+          `${path}: the first answer ends at y=${ends}, under the tab bar at y=${bar}`
+        );
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      path,
+      { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true }
     );
-    assert.ok(
-      y.pay < 664,
-      `the salary field is ${Math.round(y.pay)}px down — off the first screen of a 664px phone`
-    );
-    assert.deepEqual(errors, [], errors.join(" | "));
-  });
 });
 
 for (const path of ["/", "/en/"]) {
@@ -860,6 +915,40 @@ test("the two input cards stack with no hole between them on a wide screen", { s
     assert.ok(seam.aligned, "the two input cards do not share both edges");
     assert.deepEqual(errors, [], errors.join(" | "));
   });
+});
+
+test("the keyboard goes down the calculator as the eye does", { skip }, async () => {
+  // Drawn in one order and written in another, the page took the keyboard from
+  // the foot of the basket back up a screen to the answer it had passed over.
+  for (const width of [390, 1280]) {
+    await withApp(
+      async (page, errors) => {
+        const cards = await page.evaluate(() => {
+          const stops = "a[href], button, input, select, summary, [tabindex='0']";
+          const seen = [...document.querySelectorAll(stops)]
+            .filter((el) => el.getClientRects().length && !el.disabled)
+            .map((el) => el.closest(".m-grid .m-card, .m-more .m-card"))
+            .filter(Boolean);
+          return [...new Set(seen)].map((card) => {
+            const { top, left, right } = card.getBoundingClientRect();
+            return { name: card.className, top: Math.round(top), left, right };
+          });
+        });
+        assert.ok(cards.length > 5, `only ${cards.length} cards hold a control`);
+        cards.reduce((from, to) => {
+          const beside = to.left >= from.right || to.right <= from.left;
+          assert.ok(
+            beside || to.top >= from.top,
+            `${width}px: from «${from.name}» at y=${from.top} up to «${to.name}» at y=${to.top}`
+          );
+          return to;
+        });
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/",
+      { viewport: { width, height: 800 } }
+    );
+  }
 });
 
 /** `/credit/` with every part of its answer drawn, the button back included. */
