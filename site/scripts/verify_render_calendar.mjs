@@ -159,7 +159,7 @@ test("a line that dates the figures is one tap from /kalendar/", { skip }, async
     ["/market/", "table.m2 caption"],
     ["/market/varna/", "#now .more .ss"],
     ["/credit/", "table.glance caption"],
-    ["/evropa/", "main.europe section p.cap:not(.note)"],
+    ["/evropa/", "main.europe nav.onward"],
   ];
   const LATE = [
     ["/", ".stale-banner"],
@@ -186,7 +186,6 @@ test("a line that dates the figures is one tap from /kalendar/", { skip }, async
             await page.evaluate(() => {
               for (const fold of document.querySelectorAll("details")) fold.open = true;
             });
-            // Per line, because /evropa/ dates each of its six rankings apart.
             const shown = await page
               .locator(where)
               .evaluateAll(

@@ -61,6 +61,7 @@
     fastestRisingDivision,
     heaviestDivision,
     basketSharesQuery,
+    basketSumQuery,
   } from "./lib/view/basket.js";
   import { labelFrom } from "./lib/view/payroll.js";
   import { groupQuery } from "./lib/view/prices.js";
@@ -574,8 +575,8 @@
      because only one of the three has a single one. A licence discharged one
      paragraph above the number does nothing for the reader who thinks the
      number is invented, so where a sum can be reproduced from one extract the
-     disclosure carries it — Σ over the divisions is that case, and
-     `view/basket.js#basketSumQuery` says why the shares are not a second link.
+     disclosure carries it: Σ over the divisions, whose shares are linked under
+     their own table.
      The ladder's two inputs are already linked, one each, in the caption
      directly above it; the €/m² median's is the card's own link, which is the
      district page the median was taken across. -->
@@ -655,15 +656,15 @@
      it (calculator.svelte.js). -->
 <DataLate notice={calc.dataNotice} />
 
-<main id="main" class="wrap how">
+<main id="main" class="wrap national">
   <h1>
     <span class="l-bg">Инфлация, заплати и данъци в България</span>
     <span class="l-en">Inflation, wages and tax in Bulgaria</span>
   </h1>
 
   <!-- What a reader came to ask, out of the tiles under it, so the sentence and
-       a tile cannot quote two periods. The average and the middle are both after
-       tax: one before it and one after read as one person's gross and net. -->
+       a tile cannot quote two periods. The tile has the average before tax, as
+       НСИ publish it; this has what reaches the hand. -->
   {#if first.inflation}
     {@const prices = way(first.inflation.value)}
     <p class="lead">
@@ -671,22 +672,16 @@
         За една година, до {periodLong(first.inflation.refPeriod, "bg")}, цените {#if prices === "up"}се
           вдигнаха с <b>{abs1(first.inflation.value)}%</b>{:else if prices === "down"}паднаха с
           <b>{abs1(first.inflation.value)}%</b>{:else}останаха на нивото си{/if}.
-        {#if ten}Средната заплата е <b>{euro(ten.average.net, "bg")}</b> на ръка на месец ({euro(
-            ten.average.gross,
-            "bg"
-          )} бруто), а около половината хора на заплата взимат под
-          <b>{euro(ten.middleNet, "bg")}</b>.{:else if first.wage}Средната заплата е
+        {#if ten}Средната заплата е <b>{euro(ten.average.net, "bg")}</b> на месец на ръка.{:else if first.wage}Средната
+          заплата е
           <b>{euro(first.wage.value, "bg")}</b> на месец преди данъци и осигуровки.{/if}
       </span>
       <span class="l-en">
         In the year to {periodLong(first.inflation.refPeriod, "en")} prices {#if prices === "up"}rose
           <b>{abs1(first.inflation.value)}%</b>{:else if prices === "down"}fell
           <b>{abs1(first.inflation.value)}%</b>{:else}held level{/if}.
-        {#if ten}The average wage is <b>{euro(ten.average.net, "en")}</b> a month take-home ({euro(
-            ten.average.gross,
-            "en"
-          )} gross), and about half the people on a salary take home less than
-          <b>{euro(ten.middleNet, "en")}</b>.{:else if first.wage}The average wage is
+        {#if ten}The average wage is <b>{euro(ten.average.net, "en")}</b> a month take-home.{:else if first.wage}The
+          average wage is
           <b>{euro(first.wage.value, "en")}</b> a month before tax and contributions.{/if}
       </span>
     </p>
@@ -1187,11 +1182,16 @@
             </tbody>
           </table>
         </div>
-        <!-- **The caption is the share column's citation and nothing else is.**
-             The rises are `prc_hicp_minr` and every row carries its own link into
-             it; the shares are another cube, which no row links. -->
+        <!-- Two cubes, two links: every row carries its own into the first, and
+             the shares are in another that no row links. -->
         <p class="cap">
-          {@render cited(COPY.srcEurostat, basketSharesQuery(calc.data.hicpCategories), sharesWhen)}
+          {@render cited(
+            COPY.srcEurostat,
+            basketSumQuery(calc.categories),
+            when(calc.basketRefPeriod)
+          )}
+          <span class="l-bg">и</span><span class="l-en">and</span>
+          {@render cited(COPY.howShares, basketSharesQuery(calc.data.hicpCategories), sharesWhen)}
           <TakeAway file={fileBasket.file} csv={fileBasket.csv} cite={fileBasket.cite} />
         </p>
       {/if}
@@ -2108,7 +2108,7 @@
 <SiteFooter page="how" />
 
 <style>
-  main.how {
+  main.national {
     /* Block axis only: this rule outranks `.wrap`, so a shorthand's inline `0`
        deletes the gutter and sets every line at a phone's edge. */
     padding-block: 20px 10px;
@@ -2164,7 +2164,6 @@
   .lead b,
   .answer b {
     font-weight: 600;
-    color: var(--real-ink);
     white-space: nowrap;
   }
   .vh {
@@ -2208,8 +2207,7 @@
   }
 
   /* How a figure was made, one interaction away. Closed on screen and open on
-     paper (`print.css`); the summary is alone on its line, so under a thumb it
-     grows to 44px. A link lands on a note as it does on a section
+     paper (`print.css`). A link lands on a note as it does on a section
      (`lib/fragment.js`), so it clears the same stuck bars. */
   .method {
     margin-top: 8px;
@@ -2330,10 +2328,10 @@
     top: 0;
     bottom: 0;
     min-width: 1px;
-    background: var(--real);
+    background: var(--erode);
   }
   .track i.fell {
-    background: var(--series-2);
+    background: var(--real);
   }
   .rise .mono {
     flex: 0 0 auto;

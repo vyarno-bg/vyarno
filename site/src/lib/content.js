@@ -2457,6 +2457,7 @@ export const COPY = {
   // Table column headings.
   howColGroup: { bg: "група", en: "group" },
   howColWeight: { bg: "от 100 €", en: "out of €100" },
+  howShares: { bg: "дяловете", en: "the shares" },
   howSharesOf: { bg: "{y} г., от всеки 1000 €", en: "{y}, out of every €1,000" },
   howColYoy: { bg: "цените за 12 месеца", en: "prices over 12 months" },
   howColGross: { bg: "бруто", en: "gross" },
@@ -5151,10 +5152,10 @@ export const COPY = {
   // `/evropa/`, Bulgaria among the 27 (`src/Europe.svelte`).
   euTagline: { bg: "България в ЕС", en: "Bulgaria in the EU" },
   // Each figure's name over its three bars, in its file and in its chart's name.
-  // БВП and инфлация are said after what they are, never instead of it.
+  // БВП and инфлация stand beside what they are, never instead of it.
   euFigPriceLevel: { bg: "Каквото в ЕС струва 100 €", en: "What costs €100 in the EU" },
   euFigNetEarnings: { bg: "Заплата на ръка за година", en: "Take-home pay for a year" },
-  euFigMinimumWage: { bg: "Минимална заплата на месец", en: "Minimum wage a month" },
+  euFigMinimumWage: { bg: "Минимална заплата на месец", en: "Monthly minimum wage" },
   euFigInflation: {
     bg: "Поскъпване за година (инфлация)",
     en: "Price rises in a year (inflation)",
@@ -5163,14 +5164,17 @@ export const COPY = {
     bg: "Хора без работа (безработица)",
     en: "People out of work (unemployment)",
   },
-  euFigGdp: { bg: "Производство на човек (БВП)", en: "Output per person (GDP)" },
+  euFigGdp: {
+    bg: "БВП на човек (колко произвежда страната)",
+    en: "GDP per person (what the country produces)",
+  },
   // What a ranking's bars are, over the chart: its axis said in words.
   euAxisPriceLevel: {
     bg: "цените, ако средните в ЕС са 100%",
     en: "prices, with the EU average as 100%",
   },
-  euAxisNetEarnings: { bg: "евро на ръка за година", en: "euro take-home a year" },
-  euAxisMinimumWage: { bg: "евро на месец, преди данъка", en: "euro a month, before tax" },
+  euAxisNetEarnings: { bg: "евро на ръка за година", en: "euros a year, take-home" },
+  euAxisMinimumWage: { bg: "евро на месец, преди данъка", en: "euros a month, before tax" },
   euAxisMinimumPps: {
     bg: "на месец, преизчислено по цените във всяка държава",
     en: "a month, adjusted for prices in each country",
@@ -5184,8 +5188,8 @@ export const COPY = {
     en: "out of work, of everyone working or looking for work",
   },
   euAxisGdp: {
-    bg: "произведеното на човек, ако средното в ЕС е 100%",
-    en: "output per person, with the EU average as 100%",
+    bg: "БВП на човек, ако средният в ЕС е 100%",
+    en: "GDP per person, with the EU average as 100%",
   },
   // The unit a table's figures are in, as its column says it.
   euColShareEu: { bg: "% от средното за ЕС", en: "% of the EU average" },
@@ -5201,7 +5205,7 @@ export const COPY = {
   euNounMinimum: { bg: "минимална заплата", en: "minimum wage" },
   euNounInflation: { bg: "инфлация", en: "inflation" },
   euNounWork: { bg: "безработица", en: "unemployment" },
-  euNounGdp: { bg: "производство на човек", en: "output per person" },
+  euNounGdp: { bg: "БВП на човек", en: "GDP per person" },
   euAmongAll: { bg: "в ЕС", en: "in the EU" },
   euAmongPaid: {
     bg: "от {n}-те държави, които имат такава",
@@ -5228,11 +5232,11 @@ export const COPY = {
   euWithExample: { bg: "Пример: {name}", en: "Example: {name}" },
   euNoFigure: { bg: "няма данни", en: "no figure" },
   euNoMinimum: { bg: "няма такава", en: "has none" },
-  euNoAverage: { bg: "не се смята", en: "not worked out" },
+  euNoAverage: { bg: "няма обща", en: "has none" },
   euShortEu: { bg: "ЕС", en: "EU" },
   euUnitK: { bg: "Как да се сравнят заплатите", en: "How to compare the pay" },
   euUnitEur: { bg: "в евро", en: "in euro" },
-  euUnitPps: { bg: "според цените там", en: "by prices there" },
+  euUnitPps: { bg: "колко купува там", en: "what it buys there" },
   euTbl: { bg: "{what}: всяка държава и ЕС", en: "{what}: every member and the EU" },
   euOpenAll: { bg: "Виж всички {n} държави", en: "See all {n} countries" },
   euFileWhat: { bg: "{what}, по държави от ЕС", en: "{what}, by EU member" },

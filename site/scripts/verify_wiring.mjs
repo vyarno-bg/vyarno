@@ -1032,7 +1032,7 @@ test("the country page cites every Eurostat dataset it renders, and no others", 
   // the link to a cube with no figure of ours in it. The quieter direction is
   // omission: `earn_ses_monthly` is the entire shape of the pay ladder, and a
   // ladder rendered without it reads as ours rather than as a survey's.
-  assert.match(HOW, /cited\(COPY\.srcEurostat, basketSharesQuery\(/, "the shares lost their link");
+  assert.match(HOW, /cited\(COPY\.howShares, basketSharesQuery\(/, "the shares lost their link");
   const cited = new Set(
     // The shares' link is built off the payload, so its cube is not in the source.
     [...(HOW + basketSharesQuery(published("hicp_categories"))).matchAll(ID_IN_URL)].map(

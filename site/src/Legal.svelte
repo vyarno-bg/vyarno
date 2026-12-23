@@ -200,7 +200,7 @@
      than anywhere. */
   .legal {
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-    /* Block axis only: `How.svelte`'s `main.how` carries why. */
+    /* Block axis only: `How.svelte`'s `main.national` carries why. */
     padding-block: 26px 10px;
     max-width: var(--col-box);
   }
