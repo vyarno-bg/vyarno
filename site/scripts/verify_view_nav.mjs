@@ -13,7 +13,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { FIGURED } from "../src/lib/nav.js";
+import { ALSO, currentness, nextFrom, TABS, tabAt, toolAt, TOOLS } from "../src/lib/nav.js";
 import { DEAL_EXAMPLE_PRICE, quotable, toolFigures } from "../src/lib/view/nav.js";
 import { dealLawInForce } from "../src/lib/view/deal.js";
 import { TRANSFER_TAX } from "../src/lib/deal-law.js";
@@ -156,29 +156,73 @@ const ALL = {
 };
 const TODAY = "2026-12-21";
 
-test("the line held for a figure is held for the tools that have one", () => {
-  // A list of its own, so that a page does not download the figures to draw a
-  // closed menu: a tool in one and not the other leaves a gap or a jump.
-  assert.deepEqual([...FIGURED], Object.keys(toolFigures(null)));
+test("an address marks one answer and the word it is under", () => {
+  const marks = (page, hash, wide) => [
+    tabAt(page, hash)?.id ?? null,
+    toolAt(page, hash, wide)?.id ?? null,
+  ];
+  assert.deepEqual(marks("/", ""), ["prices", "calc"]);
+  // A reader who taps under one word stays under it.
+  assert.deepEqual(marks("/", "#q-rent-h"), ["homes", "rent"]);
+  assert.deepEqual(marks("/salary/", "#telk"), ["family", "telk"]);
+  // An anchor of the page's own is the page's own answer.
+  assert.deepEqual(marks("/", "#main"), ["prices", "calc"]);
+  assert.deepEqual(marks("/credit/", "#owed"), ["loans", "credit"]);
+  // `/vsichko/` names it under «Заплата», where the reader came from.
+  assert.deepEqual(marks("/", "#q-place-h"), ["salary", "averages"]);
+  assert.deepEqual(marks("/market/varna/", ""), ["homes", "market"]);
+  // A phone's row has no word for a wide entry, so its page's own is marked.
+  assert.deepEqual(marks("/salary/", "#min-wage", true), ["salary", "minwage"]);
+  assert.deepEqual(marks("/salary/", "#min-wage", false), ["salary", "salary"]);
+  for (const page of [null, "/legal/", "/support/", "/posetiteli/", "/vsichko/"]) {
+    assert.equal(tabAt(page), null, `${page} is under a word of the menu`);
+  }
+  // The page a link goes to, and the section it is in, are two things to a
+  // screen reader.
+  const homes = TABS.find((tab) => tab.id === "homes");
+  assert.equal(currentness(homes, "/market/"), "page");
+  assert.equal(currentness(homes, "/sdelka/"), "true");
+  assert.equal(currentness(homes, "/credit/"), null);
+});
+
+test("every entry is one address, and every page leads to two others", () => {
+  const hrefs = [...TOOLS, ...Object.values(ALSO).flat()].map(({ href }) => href);
+  assert.deepEqual([...new Set(hrefs)], hrefs, "an address is offered under two names");
+  for (const tool of TOOLS.filter(({ href }) => !href.includes("#") && href !== "/")) {
+    const next = nextFrom(tool.id);
+    assert.equal(new Set(next).size, 2, `${tool.href} asks ${next.length} next questions`);
+    for (const each of next) assert.notEqual(each?.href ?? tool.href, tool.href, tool.id);
+  }
+  // Somebody reading about pay by region is asked something else than somebody
+  // typing their own, on the one page.
+  assert.notDeepEqual(nextFrom("salary", "#averages"), nextFrom("salary"));
+});
+
+test("the line held for a figure is held for the entries that have one", () => {
+  // `nav.js` names each entry's figure, so that a page does not download the
+  // figures to draw a closed menu: a name in one and not the other leaves a gap
+  // or a jump. The cities' price is on no entry, and stands beside their names.
+  const named = TOOLS.flatMap((tool) => tool.figure ?? []);
+  assert.deepEqual([...named, "cities"].sort(), Object.keys(toolFigures(null)).sort());
 });
 
 test("each tool's figure is the plainest reading of its own field", () => {
   const f = toolFigures(ALL, TODAY);
-  assert.equal(f.calc.value.bg, "6,0%");
-  assert.equal(f.calc.value.en, "6.0%");
+  assert.equal(f.inflation.value.bg, "6,0%");
+  assert.equal(f.inflation.value.en, "6.0%");
   // (152.25 / 143.83 - 1), December 2025 to the newest month: the rate
   // beside it would give +6,0%.
   assert.equal(f.prices.value.bg, "+5,9%");
   assert.equal(f.prices.value.en, "+5.9%");
   // 100 × 152.25 / 73.2, from the December twenty years before the newest.
   assert.equal(f.oldmoney.value.bg, `208${NBSP}€`);
-  assert.equal(f.oldmoney.what.bg, `са днес 100${NBSP}€ от края на 2005 г.`);
-  assert.equal(f.oldmoney.what.en, "is what €100 from the end of 2005 is today");
+  assert.equal(f.oldmoney.what.bg, `днес са колкото 100${NBSP}€ в края на 2005 г.`);
+  assert.equal(f.oldmoney.what.en, "today buys what €100 did at the end of 2005");
   assert.equal(f.market.value.bg, "+15,5%");
   assert.equal(f.cities.value.bg, `2505${NBSP}€`);
   assert.equal(f.cities.value.en, "€2,505");
-  assert.equal(f.cities.what.bg, "на м² в обявите, София");
-  assert.equal(f.cities.what.en, "asking price per m², Sofia");
+  assert.equal(f.cities.what.bg, "за квадратен метър в София, по обявите");
+  assert.equal(f.cities.what.en, "a square metre in Sofia, asking price");
   assert.equal(f.credit.value.bg, "2,43%", "the tile quotes the AAR, not the APRC or the book");
   assert.equal(f.credit.value.en, "2.43%");
   assert.equal(f.europe.value.bg, "63,2%", "the tile quotes the price level, EU = 100");
@@ -191,14 +235,14 @@ test("the squares tile is a figure /kvadrati/ opens on", () => {
   const sofia = squaresPage(PAGE, null, "sofiya").mine.row;
   assert.equal(tile.value.bg, `${printedM2(sofia.value)}${NBSP}кв.${NBSP}м`);
   assert.equal(tile.value.en, `${printedM2(sofia.value)}${NBSP}m²`);
-  assert.equal(tile.what.bg.replaceAll(NBSP, " "), "за 100 000 € в обявите, София");
+  assert.equal(tile.what.bg.replaceAll(NBSP, " "), "в София за 100 000 €, по цените в обявите");
   assert.equal(tile.source.bg, toolFigures(PAGE, "").cities.source.bg);
 });
 
 test("every figure names its publisher and the period it describes", () => {
   const f = toolFigures(ALL, TODAY);
-  assert.equal(f.calc.source.bg, "Евростат, ноември 2026\u00a0г.");
-  assert.equal(f.calc.source.en, "Eurostat, November 2026");
+  assert.equal(f.inflation.source.bg, "Евростат, ноември 2026\u00a0г.");
+  assert.equal(f.inflation.source.en, "Eurostat, November 2026");
   assert.equal(f.prices.source.bg, "Евростат, ноември 2026\u00a0г.");
   assert.equal(f.market.source.bg, "НСИ, април–юни 2026\u00a0г.");
   assert.equal(f.market.source.en, "NSI, April–June 2026");
@@ -210,7 +254,7 @@ test("every figure names its publisher and the period it describes", () => {
   assert.equal(f.benefits.source.bg, "КСО, чл. 40 и 41");
   assert.equal(f.taxback.source.bg, "ДВ бр. 110 от 8.12.2026 г.");
   assert.equal(
-    toolFigures({ hicpHeadline: { ...HEADLINE, is_flash: true } }, TODAY).calc.source.bg,
+    toolFigures({ hicpHeadline: { ...HEADLINE, is_flash: true } }, TODAY).inflation.source.bg,
     "Евростат, ноември 2026\u00a0г. (първа оценка)"
   );
 });
@@ -237,7 +281,7 @@ test("the salary tile is the minimum wage's net under the rules shown that day",
   // 620.20 less 13.78% contributions, less 10% tax on the rest.
   assert.equal(f.salary.value.bg, `481,27${NBSP}€`);
   assert.equal(f.salary.value.en, "€481.27");
-  assert.equal(f.salary.what.en, "take-home from the €620.20 gross minimum wage");
+  assert.equal(f.salary.what.en, "take-home on a minimum wage of €620.20 gross");
   // The decree that sets it, and not the issue the year's ceiling is in.
   assert.match(f.salary.source.en, /no\. 98/);
 
@@ -318,14 +362,14 @@ test("the deal tile is the receipt at a round price, by the law in force that da
   }
   // The line says the rate is Sofia's, and so does the page's own hint.
   assert.equal(TRANSFER_TAX.maxPct, TRANSFER_TAX.sofia.pct);
-  assert.equal(toolFigures(null, TODAY).deal.what.en, "buyer's costs on a €150,000 home");
+  assert.equal(toolFigures(null, TODAY).deal.what.en, "on top for the buyer of a €150,000 home");
 });
 
 test("a missing payload gives no figure, and takes no other tile with it", () => {
   // The all-items index is three tiles', so losing it costs all three; every
   // other payload is one tile's.
   const quotedBy = {
-    hicpHeadline: ["calc", "prices", "oldmoney"],
+    hicpHeadline: ["inflation", "prices", "oldmoney"],
     payroll: ["salary", "benefits"],
     benefits: ["benefits"],
     taxRules: ["taxback"],

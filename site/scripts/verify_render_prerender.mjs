@@ -80,7 +80,7 @@ import { euro } from "../src/lib/format.js";
 import { published } from "./published-payload.mjs";
 import { dateLong } from "../src/lib/format.js";
 import { payrollNotice, payrollShown } from "../src/lib/view/payroll.js";
-import { DIRECTORY, TOOLS } from "../src/lib/nav.js";
+import { ALSO, DIRECTORY, TOOLS } from "../src/lib/nav.js";
 import { langHref } from "../src/lib/stores.js";
 import { COPY, DIST, attribution, needsBuild, servedText, shipped, t } from "./render-dist.mjs";
 
@@ -1134,16 +1134,21 @@ test("no page the build writes is hidden from the navigation", { skip: needsBuil
     `the build writes ${hidden.join(", ")}, and neither nav.js nor /vsichko/ links it`
   );
 
-  // And from the other end: every entry is a page, or an id on one.
+  // And from the other end: every entry is a page, or an id that page serves.
+  // An id only the live page has is one the browser cannot jump to while the
+  // page loads. All of them at once, since one renamed section is often three.
+  const nowhere = [];
   for (const lang of ["bg", "en"]) {
-    for (const { id, href } of [...TOOLS, DIRECTORY]) {
+    for (const { href } of [...TOOLS, ...Object.values(ALSO).flat(), DIRECTORY]) {
       const [path, fragment] = langHref(href, lang).split("#");
-      assert.ok(pages.has(path), `nav.js sends «${id}» to ${path}, which the build never writes`);
-      if (!fragment) continue;
-      const html = await servedText(...path.split("/").filter(Boolean), "index.html");
-      assert.ok(html.includes(`id="${fragment}"`), `${path} has no #${fragment} for «${id}»`);
+      const html = pages.has(path)
+        ? await servedText(...path.split("/").filter(Boolean), "index.html")
+        : "";
+      const there = fragment ? html.includes(`id="${fragment}"`) : Boolean(html);
+      if (!there) nowhere.push(langHref(href, lang));
     }
   }
+  assert.deepEqual(nowhere, [], "nav.js sends a reader to what no page serves");
 });
 
 test("a page waits for its own words, and for no other page's", { skip: needsBuild }, async () => {

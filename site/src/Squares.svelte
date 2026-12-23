@@ -96,7 +96,7 @@
       : `${names.slice(0, -1).join(", ")} ${$lang === "en" ? "and" : "и"} ${names.at(-1)}`;
 </script>
 
-<SiteHeader page="/kvadrati/" tagline={COPY.taglineMarket} />
+<SiteHeader page="/kvadrati/" tagline={COPY.taglineSquares} />
 
 <main id="main" class="wrap squares">
   <div class="desk front">

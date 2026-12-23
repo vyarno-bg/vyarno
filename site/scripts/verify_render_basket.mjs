@@ -1010,7 +1010,10 @@ test("a reader moving a basket row sees the number it moves", { skip }, async ()
       };
       return {
         strip: box(document.querySelector(".readout")),
-        bar: box(document.querySelector("header.site")),
+        // The masthead and the row of answers under it, whichever ends lower.
+        bar: [...document.querySelectorAll("header.site, nav.sub")]
+          .map(box)
+          .reduce((a, b) => (b.bottom > a.bottom ? b : a)),
         focus: box(document.activeElement),
         answer: box(document.querySelector(".r-eur")),
         rate: box(document.querySelector(".r-big")),

@@ -503,8 +503,8 @@ test("the calculator and the salary page link to each other", { skip }, async ()
   for (const [from, to] of [
     ["/", "/salary/"],
     ["/en/", "/en/salary/"],
-    ["/salary/", "/"],
-    ["/en/salary/", "/en/"],
+    ["/salary/", "/#q-raise-h"],
+    ["/en/salary/", "/en/#q-raise-h"],
   ]) {
     await withApp(async (page, errors) => {
       const where = from.includes("salary") ? "main.salary .onward" : "main .q-place";

@@ -9,30 +9,30 @@ calculator. The user's browser never calls an upstream API.
 with no router and no rewrite rules (`vite.config.js#rollupOptions.input`, which
 is the list to read this off — a count written here is a count nothing checks):
 
-| Entry                                                                                                                                                                                                                                                                                                                                          | URL                  | What it is                                                                         |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------- |
-| `index.html` → `src/main.js` → `App.svelte`                                                                                                                                                                                                                                                                                                    | `/`                  | the calculator                                                                     |
-| `how/index.html` → `src/how-main.js` → `How.svelte`                                                                                                                                                                                                                                                                                            | `/how/`              | the country's figures, with their sources                                          |
-| `market/index.html` → `src/market-main.js` → `Market.svelte`                                                                                                                                                                                                                                                                                   | `/market/`           | the residential property market, with every figure sourced                         |
-| `market/_city/index.html` → `src/city-main.js` → `City.svelte`                                                                                                                                                                                                                                                                                 | `/market/<city>/`    | a city's asking price, a home of any size in it, its years, another city; per city |
-| `credit/index.html` → `src/credit-main.js` → `Credit.svelte`                                                                                                                                                                                                                                                                                   | `/credit/`           | what borrowing costs, and how long a mortgage's rate is fixed for                  |
-| `salary/index.html` → `src/salary-main.js` → `Salary.svelte`                                                                                                                                                                                                                                                                                   | `/salary/`           | gross to net and back, the payslip and the НСИ averages                            |
-| `obezshteteniya/index.html` → `src/benefits-main.js` → `Benefits.svelte`                                                                                                                                                                                                                                                                       | `/obezshteteniya/`   | what comes on sick leave, on maternity leave and out of work                       |
-| `honorar/index.html` → `src/contracts-main.js` → `Contracts.svelte`                                                                                                                                                                                                                                                                            | `/honorar/`          | one amount as a salary, a civil contract and a fee                                 |
-| `za-decata/index.html` → `src/taxback-main.js` → `Taxback.svelte`                                                                                                                                                                                                                                                                              | `/za-decata/`        | the tax a parent gets back for the children, and by when                           |
-| `sdelka/index.html` → `src/deal-main.js` → `Deal.svelte`                                                                                                                                                                                                                                                                                       | `/sdelka/`           | what a property deal costs the buyer and leaves the seller                         |
-| `naem-ili-pokupka/index.html` → `src/rent-or-buy-main.js` → `RentOrBuy.svelte`                                                                                                                                                                                                                                                                 | `/naem-ili-pokupka/` | renting and buying as two sums, and the year they are even                         |
-| `kvadrati/index.html` → `src/squares-main.js` → `Squares.svelte`                                                                                                                                                                                                                                                                               | `/kvadrati/`         | how many square metres a sum buys in every city                                    |
-| `ceni/index.html` → `src/prices-main.js` → `Prices.svelte`                                                                                                                                                                                                                                                                                     | `/ceni/`             | every good and service in the basket, its share and its price change               |
-| `evropa/index.html` → `src/europe-main.js` → `Europe.svelte`                                                                                                                                                                                                                                                                                   | `/evropa/`           | Bulgaria beside one other member, then among the 27, on six measures               |
-| `inflacia/index.html` → `src/old-money-main.js` → `OldMoney.svelte`                                                                                                                                                                                                                                                                            | `/inflacia/`         | what a sum from an earlier year is worth today, and what stood beside it           |
-| `legal/index.html` → `src/legal-main.js` → `Legal.svelte`                                                                                                                                                                                                                                                                                      | `/legal/`            | terms, privacy, ЗЕТ чл. 4 identity, sources                                        |
-| `support/index.html` → `src/support-main.js` → `Support.svelte`                                                                                                                                                                                                                                                                                | `/support/`          | how the project is paid for                                                        |
-| `vsichko/index.html` → `src/directory-main.js` → `Directory.svelte`                                                                                                                                                                                                                                                                            | `/vsichko/`          | every page, by group, each tool with its live figure and each city with its price  |
-| `kalendar/index.html` → `src/calendar-main.js` → `Calendar.svelte`                                                                                                                                                                                                                                                                             | `/kalendar/`         | the days the next of each figure is due, by month, beside what was refreshed last  |
-| `posetiteli/index.html` → `src/visits-main.js` → `Visits.svelte`                                                                                                                                                                                                                                                                               | `/posetiteli/`       | how many people use the site, off our own counter (`visits.md`)                    |
-| `en/index.html`, `en/how/…`, `en/market/…`, `en/market/_city/…`, `en/credit/…`, `en/salary/…`, `en/obezshteteniya/…`, `en/honorar/…`, `en/za-decata/…`, `en/sdelka/…`, `en/kvadrati/…`, `en/naem-ili-pokupka/…`, `en/ceni/…`, `en/evropa/…`, `en/inflacia/…`, `en/legal/…`, `en/support/…`, `en/vsichko/…`, `en/kalendar/…`, `en/posetiteli/…` | `/en/…`              | every one of those again, declaring `en`                                           |
-| `404.html` → `src/notfound-main.js` → `NotFound.svelte`                                                                                                                                                                                                                                                                                        | `/404.html`          | served for any unmatched path by name                                              |
+| Entry                                                                                                                                                                                                                                                                                                                                          | URL                  | What it is                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------- |
+| `index.html` → `src/main.js` → `App.svelte`                                                                                                                                                                                                                                                                                                    | `/`                  | the calculator                                                                                    |
+| `how/index.html` → `src/how-main.js` → `How.svelte`                                                                                                                                                                                                                                                                                            | `/how/`              | the country's figures, with their sources                                                         |
+| `market/index.html` → `src/market-main.js` → `Market.svelte`                                                                                                                                                                                                                                                                                   | `/market/`           | the residential property market, with every figure sourced                                        |
+| `market/_city/index.html` → `src/city-main.js` → `City.svelte`                                                                                                                                                                                                                                                                                 | `/market/<city>/`    | a city's asking price, a home of any size in it, its years, another city; per city                |
+| `credit/index.html` → `src/credit-main.js` → `Credit.svelte`                                                                                                                                                                                                                                                                                   | `/credit/`           | what borrowing costs, and how long a mortgage's rate is fixed for                                 |
+| `salary/index.html` → `src/salary-main.js` → `Salary.svelte`                                                                                                                                                                                                                                                                                   | `/salary/`           | gross to net and back, the payslip and the НСИ averages                                           |
+| `obezshteteniya/index.html` → `src/benefits-main.js` → `Benefits.svelte`                                                                                                                                                                                                                                                                       | `/obezshteteniya/`   | what comes on sick leave, on maternity leave and out of work                                      |
+| `honorar/index.html` → `src/contracts-main.js` → `Contracts.svelte`                                                                                                                                                                                                                                                                            | `/honorar/`          | one amount as a salary, a civil contract and a fee                                                |
+| `za-decata/index.html` → `src/taxback-main.js` → `Taxback.svelte`                                                                                                                                                                                                                                                                              | `/za-decata/`        | the tax a parent gets back for the children, and by when                                          |
+| `sdelka/index.html` → `src/deal-main.js` → `Deal.svelte`                                                                                                                                                                                                                                                                                       | `/sdelka/`           | what a property deal costs the buyer and leaves the seller                                        |
+| `naem-ili-pokupka/index.html` → `src/rent-or-buy-main.js` → `RentOrBuy.svelte`                                                                                                                                                                                                                                                                 | `/naem-ili-pokupka/` | renting and buying as two sums, and the year they are even                                        |
+| `kvadrati/index.html` → `src/squares-main.js` → `Squares.svelte`                                                                                                                                                                                                                                                                               | `/kvadrati/`         | how many square metres a sum buys in every city                                                   |
+| `ceni/index.html` → `src/prices-main.js` → `Prices.svelte`                                                                                                                                                                                                                                                                                     | `/ceni/`             | every good and service in the basket, its share and its price change                              |
+| `evropa/index.html` → `src/europe-main.js` → `Europe.svelte`                                                                                                                                                                                                                                                                                   | `/evropa/`           | Bulgaria beside one other member, then among the 27, on six measures                              |
+| `inflacia/index.html` → `src/old-money-main.js` → `OldMoney.svelte`                                                                                                                                                                                                                                                                            | `/inflacia/`         | what a sum from an earlier year is worth today, and what stood beside it                          |
+| `legal/index.html` → `src/legal-main.js` → `Legal.svelte`                                                                                                                                                                                                                                                                                      | `/legal/`            | terms, privacy, ЗЕТ чл. 4 identity, sources                                                       |
+| `support/index.html` → `src/support-main.js` → `Support.svelte`                                                                                                                                                                                                                                                                                | `/support/`          | how the project is paid for                                                                       |
+| `vsichko/index.html` → `src/directory-main.js` → `Directory.svelte`                                                                                                                                                                                                                                                                            | `/vsichko/`          | every answer under the menu's five words, each with its live figure, and each city with its price |
+| `kalendar/index.html` → `src/calendar-main.js` → `Calendar.svelte`                                                                                                                                                                                                                                                                             | `/kalendar/`         | the days the next of each figure is due, by month, beside what was refreshed last                 |
+| `posetiteli/index.html` → `src/visits-main.js` → `Visits.svelte`                                                                                                                                                                                                                                                                               | `/posetiteli/`       | how many people use the site, off our own counter (`visits.md`)                                   |
+| `en/index.html`, `en/how/…`, `en/market/…`, `en/market/_city/…`, `en/credit/…`, `en/salary/…`, `en/obezshteteniya/…`, `en/honorar/…`, `en/za-decata/…`, `en/sdelka/…`, `en/kvadrati/…`, `en/naem-ili-pokupka/…`, `en/ceni/…`, `en/evropa/…`, `en/inflacia/…`, `en/legal/…`, `en/support/…`, `en/vsichko/…`, `en/kalendar/…`, `en/posetiteli/…` | `/en/…`              | every one of those again, declaring `en`                                                          |
+| `404.html` → `src/notfound-main.js` → `NotFound.svelte`                                                                                                                                                                                                                                                                                        | `/404.html`          | served for any unmatched path by name                                                             |
 
 **The `en/` entries name the same bootstraps and the same components as their
 Bulgarian counterparts.** What separates a pair is the `data-lang` on `<html>`,
@@ -222,8 +222,8 @@ site/
 │   ├── verify_render_results.mjs  # headline · verdict · ladder · working
 │   ├── verify_render_layout.mjs   # phone · tablet · wide, the routes, the keyboard journey
 │   ├── verify_render_swap.mjs     # what a reader did to the served page is there on the live one
-│   ├── verify_render_nav.mjs      # the tab bar, the row of a tab's pages, the menus, the
-│   │                              # calculator's questions, the directory's tiles
+│   ├── verify_render_nav.mjs      # the tab bar, the row of a tab's answers, the menus, the
+│   │                              # landing on an answer, the directory's tiles
 │   ├── verify_render_calendar.mjs # /kalendar/: each figure on its page, late by the reader's clock, the feed parsed
 │   ├── verify_render_visits.mjs   # a visit counted and refused in a browser, /posetiteli/, the footer's line
 │   ├── verify_render_print.mjs    # what a printer receives: light ground, every address on it
@@ -295,7 +295,7 @@ site/
         │   ├── prices.js     # …and on /ceni/, the price list
         │   ├── europe.js     # …and on /evropa/, each member's place
         │   ├── oldmoney.js   # …and on /inflacia/, a sum from an earlier year
-        │   ├── nav.js        # which live figure a tool's tile may quote
+        │   ├── nav.js        # which live figure a menu entry may quote
         │   ├── releases.js   # /kalendar/'s rows: page, figure, next period, its days
         │   ├── calendar.js   # …and what the page does with them in the reader's tab
         │   ├── visits.js     # what the counter's answer may be printed as
@@ -309,7 +309,7 @@ site/
         ├── oldmoney-card.js  # …and /inflacia/'s, for a round 100 €
         ├── squares-card.js # …and /kvadrati/'s, the same for every reader
         ├── format.js     # how a number or a date is written
-        ├── fragment.js   # the section a URL names, kept across the swap
+        ├── fragment.js   # the answer a URL names: opened, pressed, landed on
         ├── scrollCue.js  # a table's edge fade where there is no scroll timeline
         ├── typing.js     # the answer kept over a phone's keyboard
         ├── swap.js       # the live page over the served one, and what the
@@ -325,10 +325,10 @@ site/
         ├── share-links.js  # the chat addresses a share opens
         ├── stores.js     # lang · theme · област · the opt-in memory
         ├── build.js      # the build stamp (__BUILD_ID__, or "dev")
-        ├── nav.js        # the site's tools and their groups: the ONE list
-        │                 # every way between pages reads
-        ├── SiteHeader.svelte  # wordmark + bar or tab bar + housing row +
-        │                      # theme + language
+        ├── nav.js        # the site's answers under five words: the ONE list
+        │                 # every menu reads
+        ├── SiteHeader.svelte  # wordmark + bar or tab bar + the row of
+        │                      # the tab's answers + theme + language
         ├── SiteFooter.svelte  # attribution + legal links + build stamp
         ├── Icon.svelte        # the one set of icons, drawn on a 24 grid
         ├── WedgeChart.svelte  # the tax wedge as a curve, with nobody on it
@@ -380,32 +380,58 @@ and `tagline` (the `{bg, en}` under the wordmark). A masthead that needs a third
 prop is a page asking for a second header — `site/AGENTS.md`
 §"`components/` is the calculator's" is why.
 
-**Every way between pages reads `src/lib/nav.js`**: the masthead, the phone's
-tab bar, the housing row, the questions beside the calculator's answer,
-`/vsichko/` and the footer. A new page is one entry there, and
-`verify_render_prerender.mjs` fails a page the build writes that neither
-`nav.js` nor `/vsichko/` reaches. **An entry's `asks` is the question the page
-answers, in the asker's voice** («Колко ще взема на ръка?»): it is the one line a
-page is offered with everywhere, so it holds no figure and no term the asker
-would have to know first.
+**Every menu reads `src/lib/nav.js`**: the masthead and its panels, the phone's
+tab bar, the row under them, the list on the calculator's page, the two
+questions under every other answer, `/vsichko/` and the footer. **An entry is an
+answer and not a page.** `/salary/` answers four questions people come with under
+four words, so «ТЕЛК» stands under «Болнични и деца» and goes to `/salary/#telk`.
+A page whose entries stand under two words is filed twice, which a menu of pages
+cannot do. `verify_render_prerender.mjs` fails a built page that neither
+`nav.js` nor `/vsichko/` reaches, and lists every entry whose id no served page
+has.
+
+**The five words are what people press, not what we call the pages.** They were
+picked by putting questions («колко ще взема, ако остана без работа») to
+simulated readers and counting which word each pressed; these took nine in ten
+of them to the answer, and a word that replaces one is put to the same test. A
+label is short, because five share a 320px bar and five a 360px row. **An
+entry's `asks` is the question it answers, in the asker's voice**: the one line
+it is offered with everywhere, so it holds no figure and no term the asker would
+have to know first.
 
 **Every destination is a word, and nothing is folded behind a `☰`.** On a wide
-screen the bar is one sticky row of words, with «Жилище» and «Числата» as
-labelled disclosures of their groups' pages, so a page joins the bar by its
-group in `nav.js` and `verify_render_nav.mjs` fails one that is in no group on
-it. Below 960px the same links are a tab bar fixed to the bottom, five icons
-each above its word, and the top bar scrolls away. The housing pages carry a row that moves between them, sticky on both. The
-current entry is a filled shape and carries `aria-current`, and every target is
-at least 44×44 CSS px. `--masthead-h` is what stays stuck at the top and
-`--tabbar-h` what the tab bar takes at the bottom; `SiteHeader.svelte` sets the
-one and states the other, and says why nothing sticks once it would take more
-than a fifth of the window.
+screen the bar is one sticky row of words, each a labelled button over its
+answers with their questions and figures. Below 960px the same five are a tab
+bar fixed to the bottom, an icon above each word, and the top bar scrolls away
+with «Всичко», the way to `/vsichko/`. Under the bar on both is the row of the
+tab's answers, sticky, on every page a word leads to. A phone's row leaves out
+the entries marked `wide`, and there the page's own entry is marked, if it has
+one. The current entry is a filled shape and carries `aria-current`, and every
+target is at least 44×44 CSS px. `--masthead-h` is what stays stuck at the top
+and `--tabbar-h` what the tab bar takes at the bottom; `SiteHeader.svelte` sets
+the one and states the other, and says why nothing sticks once it would take
+more than a fifth of the window.
+
+**The mark follows the whole address**, anchor included: `/#q-rent-h` is «Наем»
+under «Имоти», though the page is the calculator's, or a reader who tapped one
+word would find another one lit.
+
+**An address that names an answer lands on it** (`fragment.js`), on a page that
+is drawn twice and grows as it is. The id goes on a section, on a note in a
+fold, which is opened, or on the page's own switch: a `button[aria-pressed]`, a
+checkbox or a radio, which is pressed. The reader is held on it while the page
+settles and let go at the first wheel, touch, press or key. A page does nothing
+but call `landOnFragment` once it is live. A press on a button with an id writes
+the id into the address, so the menu's mark follows the switch as the switch
+follows the menu.
 
 ### The footer is a table of labelled groups, then an imprint
 
-Eleven links in one undifferentiated row is a list of eleven things to read. A
-page of this site, a legal document and an address on somebody else's service
-are three kinds of destination, so each gets a labelled row.
+Thirty links in one undifferentiated row is a list of thirty things to read. An
+answer of this site, a legal document and an address on somebody else's service
+are three kinds of destination, so each gets a labelled row. Under 960px the
+menu's own rows are not drawn, because the menu is under the thumb: a phone gets
+the way to `/vsichko/`, the documents, the project and the imprint.
 `SiteFooter.svelte` carries why the label column takes the register it does, why
 the three `nav` landmarks are unchanged, and what happens to the grid below
 560px.
@@ -791,7 +817,7 @@ holds the pairing in both directions, so neither half can be added alone.
 | `prices.js`    | Which published field feeds which figure on `/ceni/`?                                            | `verify_view_prices.mjs`    |
 | `europe.js`    | Where does Bulgaria stand among the 27, and does it agree with the site's own?                   | `verify_view_europe.mjs`    |
 | `oldmoney.js`  | What is a sum from an earlier year worth today, by which two readings?                           | `verify_view_oldmoney.mjs`  |
-| `nav.js`       | Which live figure may a tool's tile quote, and from which publisher and period?                  | `verify_view_nav.mjs`       |
+| `nav.js`       | Which live figure may a menu entry quote, and from which publisher and period?                   | `verify_view_nav.mjs`       |
 | `releases.js`  | Which page and figure does each payload lead with, and which window is its next due in?          | `verify_view_releases.mjs`  |
 | `calendar.js`  | Which release comes next on `/kalendar/`, is it expected now or late, and how are its days said? | `verify_view_calendar.mjs`  |
 | `visits.js`    | Which day is the big number, which days are drawn, and what may an incomplete one not claim?     | `verify_view_visits.mjs`    |
@@ -1152,9 +1178,9 @@ passing a method bare hands over a detached function whose `this` is
 
 ### The components
 
-**Ask, answer, refine.** `PayField` asks one thing. `ResultsCard` answers it,
-in the order a person wants it: over what period, how many euro more a month,
-on whose pay, what rate that is, which groups weigh most. `InputsCard` (with
+**Ask, answer, refine.** `PayField` asks one thing. `ResultsCard` answers it, in
+the order a person wants it: over what period, how many euro more a month, on
+whose pay, what rate that is, which groups weigh most. `InputsCard` (with
 `BasketEditor` under it) is where the reader makes it theirs. On a desk the
 answer is sticky beside both, because it is what the reader is changing;
 on one column the three read ask, answer, basket, with the data strip under the

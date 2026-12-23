@@ -269,7 +269,7 @@ const tileCity = ({ cityPrice = null }) => {
  * with one would date НСИ's figure by a 2022 survey.
  */
 export const LEADS = Object.freeze({
-  hicpHeadline: { href: "/", figure: (_, tiles) => retold(tiles.calc, COPY.calFigYear) },
+  hicpHeadline: { href: "/", figure: (_, tiles) => retold(tiles.inflation, COPY.calFigYear) },
   hicpCategories: { href: "/how/#basket", figure: fastestGroup },
   hicpItems: { href: "/ceni/", figure: riser },
   payroll: { href: "/salary/", figure: minWage },

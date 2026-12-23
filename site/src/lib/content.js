@@ -262,110 +262,194 @@ export const COPY = {
   buildK: { bg: "версия на сайта", en: "build" },
 
   // ---- The site's tools, as `nav.js` lists them -----------------------------
-  // ONE NAME PER THING, and it is the same word in the masthead, the phone's
-  // tab bar, the housing row, the tiles, `/vsichko/` and the footer. A page
-  // called «нето» in one place and «Заплатата: нето и бруто» in another is two
-  // things to a reader until they open both.
-  //
-  // Every name is ONE SHORT NOUN in both languages, because five of them share
-  // a 320px tab bar at 12px and nothing on this site goes under 11px to make a
-  // word fit. "Loan" rather than "Credit" for the reason «кредит» is the
-  // Bulgarian: it is what the contract calls it, and "credit" is what a card has.
-  navCalc: { bg: "Калкулатор", en: "Calculator" },
+  // The five words a reader chooses between and the short word of each entry
+  // under them, the same on every surface. They are the words people come with
+  // and not our names for the pages: five share a 320px tab bar and five a 360px
+  // row, and `verify_render_nav.mjs` measures both in both languages. A `Short`
+  // is what a phone's row has room for; every other surface has the whole label.
   navPrices: { bg: "Цени", en: "Prices" },
-  navOldMoney: { bg: "Тогава и сега", en: "Then and now" },
   navSalary: { bg: "Заплата", en: "Salary" },
-  navContracts: { bg: "Хонорар", en: "Salary or fee" },
-  navTaxback: { bg: "За децата", en: "For children" },
-  navBenefits: { bg: "Обезщетения", en: "Benefits" },
-  // Both the masthead's entry and the group's heading: the pages under it
-  // are what a reader buying or renting a home moves between.
-  navHousing: { bg: "Жилище", en: "Housing" },
-  navMarket: { bg: "Пазар", en: "Market" },
-  navCities: { bg: "Градове", en: "Cities" },
-  navSquares: { bg: "Квадрати", en: "Space" },
-  navRent: { bg: "Наем", en: "Rent" },
-  navDeal: { bg: "Сделка", en: "Deal" },
-  navCredit: { bg: "Кредит", en: "Loan" },
-  // Both the masthead's entry and the group's heading, as «Жилище» is: the
-  // pages under it are the official figures, which is what the calculator
-  // computes with. «Как смятаме» would promise the method, and the method is
-  // in the calculator's own drawer.
-  navNumbers: { bg: "Числата", en: "Numbers" },
-  // `/how/` by what it holds, since «Числата» is the group: a reader opening
-  // the menu for the inflation rate reads the word they came for.
-  navHow: { bg: "Инфлация, заплати и данъци", en: "Inflation, pay and tax" },
-  navEurope: { bg: "България в ЕС", en: "Bulgaria in the EU" },
+  navFamily: { bg: "Болнични и деца", en: "Sick pay & kids" },
+  navHomes: { bg: "Имоти", en: "Homes" },
+  navLoans: { bg: "Кредит", en: "Loans" },
   navAll: { bg: "Всичко", en: "Everything" },
+  // Under «Цени».
+  navMine: { bg: "Моите разходи", en: "My costs" },
+  navMineShort: { bg: "Моите\nразходи", en: "My costs" },
+  navGoods: { bg: "Стоки", en: "Goods" },
+  navInflation: { bg: "Инфлация", en: "Inflation" },
+  navBefore: { bg: "Преди и сега", en: "Then and now" },
+  navEurope: { bg: "Европа", en: "Europe" },
   navCalendar: { bg: "Календар", en: "Calendar" },
-  navGroupMoney: { bg: "Твоите пари", en: "Your money" },
-  // The question each page answers, in the asker's own voice: a visitor who has
-  // never thought about a statistic still knows whether this is theirs. One a
-  // page's first screen answers, one line of a phone or little over it, and with
-  // no figure in it, since the figure is the answer. Every surface that offers
-  // a page prints this one string.
-  navCalcAsks: { bg: "Колко поскъпна животът ми?", en: "How much more does my life cost?" },
-  navPricesAsks: { bg: "Кое с колко поскъпна?", en: "What went up, and by how much?" },
-  navOldMoneyAsks: {
-    bg: "Колко са днес парите от едно време?",
+  // Under «Заплата».
+  navNet: { bg: "На ръка", en: "Take-home" },
+  navMinWage: { bg: "Минимална", en: "Minimum wage" },
+  navRaise: { bg: "Увеличение", en: "My raise" },
+  navAverage: { bg: "Средна", en: "Average" },
+  navContract: { bg: "Договор", en: "Contract" },
+  navJobless: { bg: "Без работа", en: "Out of work" },
+  // Under «Болнични и деца».
+  navSick: { bg: "Болничен", en: "Sick pay" },
+  navMaternity: { bg: "Майчинство", en: "Maternity" },
+  navTaxback: { bg: "Облекчение за деца", en: "Child tax relief" },
+  navTelk: { bg: "ТЕЛК", en: "Disability" },
+  // Under «Имоти».
+  navHomePrices: { bg: "Цени", en: "Prices" },
+  navSpace: { bg: "Квадрати", en: "Size" },
+  navBudget: { bg: "По джоба ми", en: "My budget" },
+  navRent: { bg: "Наем", en: "Rent" },
+  navDeal: { bg: "Нотариус и данъци", en: "Fees and taxes" },
+  navDealShort: { bg: "Нотариус", en: "Fees" },
+  navSelling: { bg: "Продажба", en: "Selling" },
+  // Under «Кредит».
+  navPayment: { bg: "Вноска", en: "Payment" },
+  navBorrow: { bg: "Колко да взема", en: "How much to borrow" },
+  navRentOrBuy: { bg: "Наем или кредит", en: "Rent or buy" },
+  navRates: { bg: "Лихви", en: "Rates" },
+  // The question each entry answers, in the asker's own voice: a visitor who has
+  // never thought about a statistic still knows whether this is theirs. With no
+  // figure in it, since the figure is the answer. Every surface that offers an
+  // entry prints this one string.
+  navMineAsks: {
+    bg: "С колко ми поскъпна животът?",
+    en: "How much has my cost of living gone up?",
+  },
+  navGoodsAsks: {
+    bg: "Кое с колко поскъпна, от хляба до бензина?",
+    en: "What went up, and by how much, from bread to petrol?",
+  },
+  navInflationAsks: {
+    bg: "Колко е инфлацията сега и каква беше през годините?",
+    en: "How high is inflation now, and what was it over the years?",
+  },
+  navBeforeAsks: {
+    bg: "На колко се равняват днес парите отпреди години?",
     en: "What is money from years ago worth today?",
   },
-  navSalaryAsks: {
+  navEuropeAsks: {
+    bg: "Къде сме спрямо Европа по цени и заплати?",
+    en: "How do our prices and pay compare with Europe?",
+  },
+  navCalendarAsks: {
+    bg: "Кога излизат новите данни за цените и заплатите?",
+    en: "When does the new data on prices and pay come out?",
+  },
+  navNetAsks: {
     bg: "Колко остава на ръка от заплатата ми?",
     en: "How much of my salary do I take home?",
   },
-  navBenefitsAsks: {
-    bg: "Колко ще взема в болничен или майчинство?",
-    en: "How much will I get on sick or maternity leave?",
+  navMinWageAsks: {
+    bg: "Колко е минималната заплата и колко остава на ръка?",
+    en: "How much is the minimum wage, and how much of it is take-home?",
   },
-  navContractsAsks: {
-    bg: "Колко ми остава от хонорар?",
-    en: "How much of a fee do I keep?",
+  navRaiseAsks: {
+    bg: "Догонва ли заплатата ми цените?",
+    en: "Is my salary keeping up with prices?",
+  },
+  navAverageAsks: {
+    bg: "Колко взимат другите в моя край и в моя бранш?",
+    en: "What do others earn in my area and my line of work?",
+  },
+  navContractAsks: {
+    bg: "Как ми остава повече: на трудов, на граждански или с фактура?",
+    en: "How do I keep more: on a job contract, on a civil contract or with an invoice?",
+  },
+  navJoblessAsks: {
+    bg: "Колко ще взимам, ако остана без работа, и докога?",
+    en: "How much will I get if I lose my job, and for how long?",
+  },
+  navSickAsks: { bg: "Колко ще взема за болничния?", en: "How much will I get for my sick leave?" },
+  navMaternityAsks: {
+    bg: "Колко ще взимам по майчинство и докога?",
+    en: "How much will I get on maternity leave, and for how long?",
   },
   navTaxbackAsks: {
-    bg: "Колко данък ми се връща за децата?",
-    en: "How much tax do I get back for my children?",
+    bg: "Колко данък ще ми върнат за децата?",
+    en: "How much tax will I get back for my children?",
   },
-  navMarketAsks: { bg: "Поскъпват ли жилищата?", en: "Are home prices going up?" },
-  navCitiesAsks: {
-    bg: "Колко струва метърът в моя град?",
-    en: "What does a square metre cost in my city?",
+  navTelkAsks: {
+    bg: "Колко повече ми остава от заплатата, ако имам ТЕЛК?",
+    en: "How much more of my salary do I keep if I have a disability certificate (TELK)?",
   },
-  navSquaresAsks: {
-    bg: "Колко квадрата купуват парите ми?",
-    en: "How many square metres does my money buy?",
+  navHomePricesAsks: {
+    bg: "Колко струва квадратът в моя град и поскъпват ли имотите?",
+    en: "What does a square metre cost in my city, and are prices rising?",
   },
-  navRentAsks: { bg: "Да купя или да съм под наем?", en: "Should I buy or rent?" },
-  // Both, because the figure beside it is every cost and most of that is tax.
+  navSpaceAsks: {
+    bg: "За колко квадрата ми стигат парите?",
+    en: "How many square metres can I afford?",
+  },
+  navBudgetAsks: {
+    bg: "Какво жилище мога да си купя с моята заплата?",
+    en: "What home can I buy on my salary?",
+  },
+  navRentAsks: {
+    bg: "Много ли от заплатата ми отива за наем?",
+    en: "Does too much of my salary go on rent?",
+  },
   navDealAsks: {
-    bg: "Колко са нотариалните такси и данъкът?",
-    en: "How much are the notary fees and tax?",
+    bg: "Колко пари отиват за нотариус и данъци, ако купя или продам?",
+    en: "How much goes on the notary and taxes if I buy or sell?",
   },
-  navCreditAsks: { bg: "Колко ще е вноската ми по кредита?", en: "What will my loan payment be?" },
-  navNumbersAsks: { bg: "Колко е инфлацията сега?", en: "How high is inflation now?" },
-  navEuropeAsks: { bg: "Как сме спрямо Европа?", en: "How do we compare with Europe?" },
-  navCalendarAsks: {
-    bg: "Кога излизат следващите числа?",
-    en: "When do the next figures come out?",
+  navSellingAsks: {
+    bg: "Ако продам жилището, колко ми остава и плащам ли данък?",
+    en: "If I sell my home, how much am I left with, and do I pay tax?",
+  },
+  navPaymentAsks: {
+    bg: "Колко ще ми е вноската и колко ще стане, ако вдигнат лихвата?",
+    en: "What will my payment be, and what will it be if the rate goes up?",
+  },
+  navBorrowAsks: { bg: "Колко голям кредит мога да взема?", en: "How large a loan can I take?" },
+  navRentOrBuyAsks: {
+    bg: "Да купя с кредит или да остана под наем?",
+    en: "Should I buy with a loan or keep renting?",
+  },
+  navRatesAsks: {
+    bg: "Какви са сега лихвите по кредитите и влоговете?",
+    en: "What are the rates on loans and deposits now?",
+  },
+  // What `/vsichko/` links under a tab: answers inside a page that no entry
+  // goes to, as the questions they answer.
+  navAlsoSavings: {
+    bg: "Колко изяде инфлацията от спестяванията ми?",
+    en: "How much of my savings has inflation eaten?",
+  },
+  navAlsoUnemployment: {
+    bg: "Колко хора са без работа в България?",
+    en: "How many people are out of work in Bulgaria?",
+  },
+  navAlsoPlace: {
+    bg: "Колко хора взимат повече от мен?",
+    en: "How many people earn more than me?",
+  },
+  navAlsoEmployer: {
+    bg: "Колко плаща работодателят за мен?",
+    en: "How much do I cost my employer?",
+  },
+  navAlsoDeposits: { bg: "Каква лихва дават по влоговете?", en: "What do deposits pay?" },
+  navAlsoCards: {
+    bg: "Какви са лихвите по картите и потребителските кредити?",
+    en: "What are the rates on cards and consumer loans?",
   },
   // The live figure a tile carries, each beside what it counts and over whose
   // it is. `view/nav.js` decides which figure and whether it is fresh enough to
   // show; these only say it. The period is a slot, never a word in the string.
   // A tile is read without its page, so each says over what span, where and
   // whose: a bare «6,0%» reads as this year's, a bare «2505 €» as a sale price.
-  navFigCalc: { bg: "официална инфлация за 12 месеца", en: "official inflation over 12 months" },
-  navFigPrices: {
-    bg: "средно за всичко, от еврото насам",
-    en: "on average for everything, since the euro",
+  // Figure and line are read as one sentence, so the line finishes one.
+  navFigInflation: {
+    bg: "официална инфлация за 12 месеца",
+    en: "official inflation over 12 months",
   },
+  navFigPrices: { bg: "средно поскъпване от еврото насам", en: "average rise since the euro" },
   navFigSalary: {
     bg: "на ръка при минимална заплата {gross} бруто",
-    en: "take-home from the {gross} gross minimum wage",
+    en: "take-home on a minimum wage of {gross} gross",
   },
   // While that minimum wage's first day has not come (`payrollNotice`).
   navFigSalaryFrom: {
-    bg: "на ръка от {from} при минимална заплата {gross} бруто",
-    en: "take-home at the minimum wage from {from}, {gross} gross",
+    bg: "на ръка при минимална заплата {gross} бруто, от {from}",
+    en: "take-home on a minimum wage of {gross} gross, from {from}",
   },
   navFigBenefits: {
     bg: "за {n} работни дни в болничен при заплата {pay} на ръка",
@@ -373,8 +457,8 @@ export const COPY = {
   },
   // While the law it is worked under has not started (`caseDay`).
   navFigBenefitsFrom: {
-    bg: "за {n} работни дни в болничен от {from}, при заплата {pay} на ръка",
-    en: "for {n} working days off sick from {from}, on {pay} take-home pay",
+    bg: "за {n} работни дни в болничен при заплата {pay} на ръка, от {from}",
+    en: "for {n} working days off sick on {pay} take-home pay, from {from}",
   },
   navFigBenefitsSource: {
     bg: "КСО, чл. 40 и 41",
@@ -385,40 +469,41 @@ export const COPY = {
     en: "less tax for one child, on income of {year}",
   },
   navFigMarket: {
-    bg: "цените на жилищата в страната за година",
-    en: "home prices across the country, over a year",
+    bg: "поскъпване на жилищата в страната за една година",
+    en: "rise in home prices across the country over a year",
   },
-  navFigCities: { bg: "на м² в обявите, {city}", en: "asking price per m², {city}" },
+  navFigCities: {
+    bg: "за квадратен метър в {city}, по обявите",
+    en: "a square metre in {city}, asking price",
+  },
   navFigSquares: {
-    bg: "за {sum} в обявите, {city}",
-    en: "for {sum} at asking prices, {city}",
+    bg: "в {city} за {sum}, по цените в обявите",
+    en: "in {city} for {sum}, at asking prices",
   },
   navFigSquaresM2: { bg: "{m}\u00a0кв.\u00a0м", en: "{m}\u00a0m²" },
   navFigCredit: {
     bg: "средна лихва по новите жилищни кредити",
     en: "average rate on new home loans",
   },
-  // How to read the unit goes with the figure, or 63,2% is a share of
-  // something the reader has to guess.
   navFigOldMoney: {
-    bg: "са днес {sum} € от края на {y} г.",
-    en: "is what €{sum} from the end of {y} is today",
+    bg: "днес са колкото {sum} € в края на {y} г.",
+    en: "today buys what €{sum} did at the end of {y}",
   },
-  navFigEurope: {
-    bg: "цените у нас, ако в ЕС средно са 100%",
-    en: "prices here, if the EU average is 100%",
-  },
+  navFigEurope: { bg: "от средните за ЕС са цените у нас", en: "of the EU's average prices" },
   // The deal's sample, in the words of the boxes a reader would leave as they
   // are on `/sdelka/` to get the same receipt, and the four acts its lines
   // cite, short enough for a tile half a phone wide.
-  navFigDeal: { bg: "разходи на купувача при цена {price}", en: "buyer's costs on a {price} home" },
+  navFigDeal: {
+    bg: "плаща отгоре купувачът при цена {price}",
+    en: "on top for the buyer of a {price} home",
+  },
   navFigDealAssumes: {
     bg: "данък {pct}% като в София, без кредит и брокер",
     en: "Sofia's {pct}% transfer tax, no loan, no broker",
   },
   navFigDealSource: {
     bg: "Нотариалната тарифа, тарифата за вписванията, ЗМДТ, ЗДДС",
-    en: "Notary and Registry Agency fee tariffs, Local Taxes Act, VAT Act",
+    en: "Notary and Registry Agency fee tariffs, Local Taxes and Fees Act, VAT Act",
   },
   navFigSource: { bg: "{who}, {when}", en: "{who}, {when}" },
   navFigGazette: { bg: "ДВ бр. {issue} от {date}", en: "State Gazette no. {issue}, {date}" },
@@ -426,18 +511,20 @@ export const COPY = {
   navWhoNsi: { bg: "НСИ", en: "NSI" },
   navWhoEcb: { bg: "ЕЦБ", en: "ECB" },
   navWhoImot: { bg: "имот.bg", en: "imot.bg" },
-  // The list beside the calculator's answer, whose rows are `nav*Asks`.
-  othersHead: { bg: "Отговаряме и на това", en: "Also answered here" },
-  othersAll: { bg: "Всичко във Вярно", en: "Everything on Vyarno" },
+  // Under a line that names the day a figure was fetched (`WhenNext.svelte`).
+  whenNext: { bg: "Кога излизат следващите данни?", en: "When does the next data come out?" },
+  // Over every list of questions, whose rows are `nav*Asks`.
+  othersHead: { bg: "Още въпроси", en: "More questions" },
+  othersAll: { bg: "Виж всичко", en: "See everything" },
   // `/vsichko/`. The lede says what the page is for a reader who arrived from
   // a search result, where the masthead's «Всичко» explained nothing.
-  dirH1: { bg: "Всичко във Вярно", en: "Everything on Vyarno" },
+  dirH1: { bg: "Всичко на сайта", en: "Everything on the site" },
   dirLede: {
-    bg: "Всяка сметка, всеки град и всяко число, на едно място.",
-    en: "Every sum, every city and every figure, in one place.",
+    bg: "Всички сметки, градове и числа, събрани на едно място.",
+    en: "Every calculator, city and figure, gathered in one place.",
   },
   dirCitiesK: {
-    bg: "Колко искат продавачите за квадратен метър в твоя град",
+    bg: "Колко искат за квадратен метър в твоя град",
     en: "What sellers ask for a square metre in your city",
   },
   // `/kalendar/`. Its days are where a publisher's releases have landed so
@@ -546,20 +633,12 @@ export const COPY = {
   // nothing, so naming a subject it does not have would be a subtitle that
   // lies.
   //
-  // EVERY OTHER ENTRY NAMES ITS OWN SUBJECT, and on a phone the tagline is the
-  // only thing at the top of the screen that does: the tab bar names the
-  // section, so a reader who lands on `/credit/` from a search result sees
-  // «Жилище» marked and needs this word to know which page of it. A key
-  // shared with `/how/` left two pages of different figures — the country's
-  // statistics and what housing costs — subtitled the same, which is a header
-  // that does not answer the question it is there for.
-  taglineFigures: { bg: "инфлация, заплати, данъци", en: "inflation, pay, tax" },
-  // Two words where the route chip is one: the chip shares a 360px bar with
-  // three other routes and two toggles, and this line has the wordmark's own
-  // column to itself. «имоти» is the topic a reader would name out loud;
-  // «имотен пазар» is what the page actually measures, which is prices, rents
-  // and years of pay rather than homes.
-  taglineMarket: { bg: "имотен пазар", en: "the property market" },
+  // Every other page names its own subject, in a word or two: the line shares a
+  // 360px bar with three controls. The row under the masthead marks the entry
+  // the reader is on, and this is what a page outside the menu has instead.
+  taglineFigures: { bg: "инфлация и заплати", en: "inflation and pay" },
+  taglineMarket: { bg: "имоти", en: "homes" },
+  taglineSquares: { bg: "квадрати", en: "size" },
   taglineLegal: { bg: "правна информация", en: "legal information" },
   taglineSupport: { bg: "подкрепа", en: "support" },
   taglineAll: { bg: "всичко на едно място", en: "everything in one place" },
@@ -617,6 +696,7 @@ export const COPY = {
   visitsFromH: { bg: "Откъде идват", en: "Where they come from" },
   visitsPer100: { bg: "От всеки 100 души на ден", en: "Out of every 100 people a day" },
   visitsUnder1: { bg: "под 1", en: "under 1" },
+  visitsPageCities: { bg: "Имоти: един град", en: "Homes: one city" },
   visitsPageLegal: { bg: "Правна информация", en: "Legal information" },
   visitsPageSupport: { bg: "Подкрепа", en: "Support" },
   visitsFromFacebook: { bg: "От Facebook", en: "From Facebook" },
@@ -2276,7 +2356,7 @@ export const COPY = {
   // legal nav beside it is labelled "legal"; this one holds the site's own
   // pages, which is a different landmark and needs a different name.
   footerRoutesK: { bg: "страниците на Вярно", en: "Vyarno's pages" },
-  // The group labels a reader SEES in the footer beside the three `nav.js`
+  // The group labels a reader SEES in the footer beside the five `nav.js`
   // groups, drawn in the register `Legal.svelte`'s identity rows draw a `dt` in.
   // A page of this site, a legal document and an address somewhere else are
   // different kinds of destination, and saying which is which costs a word.
@@ -3393,7 +3473,7 @@ export const COPY = {
   // place for a view to get onto a page that must not carry one. The page
   // TITLE is not here: it lives in the two `index.html` entries, which is where
   // a crawler and an unfurler read it from.
-  creditTagline: { bg: "кредитите", en: "borrowing" },
+  creditTagline: { bg: "кредит", en: "loans" },
   // The headline. «плаваща» is the word a Bulgarian uses out loud; the bucket
   // it names also holds one-year fixations, and the sentence under the figure
   // says so rather than the label carrying the caveat into eight lines at
@@ -4100,7 +4180,7 @@ export const COPY = {
     bg: "Болнични, майчинство и безработица: калкулатор | Вярно",
     en: "Bulgaria sick pay, maternity and unemployment calculator | Vyarno",
   },
-  benTagline: { bg: "обезщетенията", en: "benefits" },
+  benTagline: { bg: "болнични, майчинство", en: "sick pay, maternity" },
   benCaseK: { bg: "Какво се е случило", en: "What happened" },
   benCaseSick: { bg: "Болничен", en: "Sick leave" },
   benCaseMaternity: { bg: "Майчинство", en: "Maternity" },
@@ -4282,7 +4362,7 @@ export const COPY = {
   // The words for up and down stand alone and the figure is set beside them,
   // so which of the two is said is decided by the sign and never typed into a
   // sentence. The page states two sums and never which path to take (P6).
-  rbTagline: { bg: "наем или покупка", en: "rent or buy" },
+  rbTagline: { bg: "наем или кредит", en: "rent or buy" },
   rbRentK: { bg: "Наем на месец", en: "Monthly rent" },
   rbPriceK: { bg: "Цена на жилището", en: "Price of the home" },
   rbOwnK: { bg: "Свои пари", en: "Own money" },
@@ -4488,7 +4568,7 @@ export const COPY = {
   // `deal-law.js`, so the sentence and the sum cannot cite two different laws.
   // «сделка» because the buyer and the seller both call the day at the notary
   // that; «покупка» would leave the seller out of the masthead.
-  dealTagline: { bg: "сделката с имот", en: "a property deal" },
+  dealTagline: { bg: "нотариус и данъци", en: "fees and taxes" },
   // The receipt at a round price with the boxes as the page opens them, said
   // in their words, so the order of the sum is known before a price is typed.
   dealExampleLine: {
@@ -5308,7 +5388,7 @@ export const COPY = {
     bg: "Данъчно облекчение за деца: колко е и докога се подава | Вярно",
     en: "Child tax relief in Bulgaria: how much and by when | Vyarno",
   },
-  tbkTagline: { bg: "облекчение за деца", en: "relief for children" },
+  tbkTagline: { bg: "облекчение за деца", en: "child tax relief" },
   tbkH: {
     bg: "Колко данък ще ти върнат за децата?",
     en: "How much tax do you get back for your children?",

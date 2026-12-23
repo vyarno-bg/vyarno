@@ -1,13 +1,13 @@
 /**
- * Which live figure a tool's tile carries, and whether it may carry one.
+ * Which live figure an entry of the menu carries, and whether it may carry one.
  *
- * The tiles of `/vsichko/` and the masthead's housing panel each show one
- * published number beside the question a tool answers: the reason to open it,
- * and the proof that what is behind it is live. A figure on
- * a tile is quoted out of the context its page gives it, so each one is the
- * plainest reading of its payload, with its publisher and its period, and a
- * reader who opens the page finds the same digits on its first screen: each
- * is read through the function the page itself prints it with.
+ * The tiles of `/vsichko/` and the masthead's panels show one published number
+ * beside the question an entry answers: the reason to open it, and the proof
+ * that what is behind it is live. A figure on a tile is quoted out of the
+ * context its page gives it, so each one is the plainest reading of its
+ * payload, with its publisher and its period, and a reader who opens the page
+ * finds the same digits on its first screen: each is read through the function
+ * the page itself prints it with. `nav.js#TOOLS` says which entry shows which.
  *
  * **A payload that is missing or overdue gives no figure**, rather than an old
  * one. A tile is a promise about the page behind it, and a stale number on it
@@ -17,9 +17,7 @@
  * the way `prerender.mjs` leaves every clock-dependent verdict to the tab.
  *
  * The deal's figure is the one no payload carries: a receipt at a round
- * price, by the law in force on `today`. `/how/` has none: it is a dozen
- * figures, none of which is its subject alone, and the date of a refresh is
- * the day our pipeline ran rather than a fact about any of them.
+ * price, by the law in force on `today`.
  *
  * One of the modules under `src/lib/view/`, paired with
  * `scripts/verify_view_nav.mjs`.
@@ -96,14 +94,14 @@ const gazette = (act) =>
       )
     : null;
 
-/** Official inflation, the calculator's yardstick. */
-function calcFigure(headline) {
+/** Official inflation, which `/how/` opens on. */
+function inflationFigure(headline) {
   const rate = headline?.headline_rate_pct;
   if (!Number.isFinite(rate) || !headline?.ref_period) return null;
   const flash = headline.is_flash ? COPY.srcFlash : { bg: "", en: "" };
   return {
     value: both((lang) => `${number(rate, 1, lang)}%`),
-    what: COPY.navFigCalc,
+    what: COPY.navFigInflation,
     source: both(
       (lang) =>
         t(COPY.navFigSource, lang, {
@@ -297,7 +295,9 @@ function europeFigure(euCompare) {
 }
 
 /**
- * Every tool's figure, by tool id; a tool with none is absent or null.
+ * Every figure by its name, null where its payload cannot be quoted. `cities`
+ * is under no entry: it says whether имот.bg's prices may stand beside the
+ * cities on `/vsichko/`, and it is a row of `/kalendar/`.
  *
  * @param {Record<string, object|null>|null} payloads  a `loadAll()` result
  * @param {string} [today]  `view/freshness.js#sofiaDay`, "" at build
@@ -307,7 +307,7 @@ function europeFigure(euCompare) {
 export function toolFigures(payloads, today = "") {
   const read = (key) => quotable(payloads, key, today);
   return {
-    calc: calcFigure(read("hicpHeadline")),
+    inflation: inflationFigure(read("hicpHeadline")),
     prices: pricesFigure(read("hicpHeadline")),
     oldmoney: oldMoneyFigure(read("hicpHeadline")),
     salary: salaryFigure(read("payroll"), today),

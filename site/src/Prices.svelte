@@ -941,7 +941,7 @@
      phone one row of them, 44px tall, that scrolls under a thumb and fades at
      the edge it hides pills behind (`scrollCue.js`); wider, they wrap. Round,
      with the current one filled and hover a tint, because they are a way to go
-     (`docs/design.md` §"Two corners"): the housing row's family. */
+     (`docs/design.md` §"Two corners"): the masthead's family. */
   .groups {
     margin: 0 0 12px;
     overscroll-behavior-x: contain;

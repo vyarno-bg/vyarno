@@ -288,7 +288,7 @@
     <nav class="crumbs" aria-label={t({ bg: "Къде си", en: "Where you are" }, $lang)}>
       <a class="tap" href={href("/")}>{t({ bg: "Вярно", en: "Vyarno" }, $lang)}</a>
       <span aria-hidden="true">›</span>
-      <a class="tap" href={href("/market/")}>{t(COPY.navMarket, $lang)}</a>
+      <a class="tap" href={href("/market/")}>{t(COPY.navHomes, $lang)}</a>
       <span aria-hidden="true">›</span>
       <span aria-current="page">{name}</span>
     </nav>

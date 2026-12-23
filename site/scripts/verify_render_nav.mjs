@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 /**
- * The way between pages, in a browser: the phone's tab bar, the row of one
- * tab's pages, the wide screen's menus and the calculator's tiles.
+ * The way between answers, in a browser: the phone's tab bar, the row of one
+ * tab's answers, the wide screen's menus, and the calculator's list.
  *
  * `verify_render_prerender.mjs` holds that `nav.js` reaches every page the
  * build writes. This holds that what a reader is handed to get there works:
  * the right entry is current on every kind of page in both languages, the tab
- * bar never sits over what it leads to, every page is on the wide bar or in
- * one of its menus, and each menu opens and closes the way a disclosure has to.
+ * bar never sits over what it leads to, a link to an answer inside a page lands
+ * on it and never moves a reader who has gone elsewhere, every answer is in one
+ * of the wide bar's menus, and each opens and closes the way a disclosure has to.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { shipped } from "./render-dist.mjs";
-import { BAR, DIRECTORY, TOOLS, toolsIn } from "../src/lib/nav.js";
+import { DIRECTORY, OTHERS, TABS, toolAt, TOOLS, toolsIn } from "../src/lib/nav.js";
 import { payloadsFor } from "../src/lib/payloads.js";
 import { langHref } from "../src/lib/stores.js";
 import { sofiaDay } from "../src/lib/view/freshness.js";
@@ -25,50 +26,49 @@ test.after(shutdown);
 const PHONE = { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true };
 const WIDE = { viewport: { width: 1280, height: 800 } };
 
-/**
- * Every kind of page: the tab it sits under, its entry in that tab's row, and
- * the wide bar's word for it, which differs from the tab where a group has a
- * word on the wide bar and no tab on a phone.
- */
+/** Every kind of page: the tab it is under, and its entry in that tab's row. */
 const PAGES = [
-  ["/", "calc", null, "calc"],
-  ["/ceni/", "prices", "prices", "prices"],
-  ["/inflacia/", "prices", "oldmoney", "prices"],
-  ["/salary/", "salary", "salary", "salary"],
-  ["/obezshteteniya/", "salary", "benefits", "salary"],
-  ["/market/", "housing", "market", "housing"],
-  ["/market/varna/", "housing", "cities", "housing"],
-  ["/naem-ili-pokupka/", "housing", "rentbuy", "housing"],
-  ["/kvadrati/", "housing", "squares", "housing"],
-  ["/sdelka/", "housing", "deal", "housing"],
-  ["/credit/", "housing", "credit", "housing"],
-  ["/how/", "all", null, "numbers"],
-  ["/evropa/", "all", null, "numbers"],
-  ["/za-decata/", "salary", "taxback", "salary"],
-  ["/honorar/", "salary", "contracts", "salary"],
-  ["/kalendar/", "all", null, "numbers"],
-  ["/legal/", "all", null, null],
-  ["/support/", "all", null, null],
-  ["/posetiteli/", "all", null, null],
-  ["/vsichko/", "all", null, null],
+  ["/", "prices", "calc"],
+  ["/ceni/", "prices", "prices"],
+  ["/how/", "prices", "how"],
+  ["/inflacia/", "prices", "oldmoney"],
+  ["/evropa/", "prices", "europe"],
+  ["/kalendar/", "prices", "calendar"],
+  ["/salary/", "salary", "salary"],
+  ["/honorar/", "salary", "contracts"],
+  ["/obezshteteniya/", "family", "benefits"],
+  ["/za-decata/", "family", "taxback"],
+  ["/market/", "homes", "market"],
+  ["/market/varna/", "homes", "market"],
+  ["/kvadrati/", "homes", "squares"],
+  ["/sdelka/", "homes", "deal"],
+  ["/credit/", "loans", "credit"],
+  ["/naem-ili-pokupka/", "loans", "rentbuy"],
+  ["/legal/", null, null],
+  ["/support/", null, null],
+  ["/posetiteli/", null, null],
+  ["/vsichko/", null, null],
 ];
 
 /**
  * The least two labels in a row of them are drawn apart: over twice a word
- * space, so «Заплата» and «Жилище» never read as one phrase.
+ * space, so «Заплата» and «Болнични и деца» never read as one phrase.
  */
 const APART = 8;
+/** And in the row on a 360px phone, where two of five labels are phrases. */
+const ROW_APART = 10;
 
 /**
  * Where labels on one line are drawn too close, or a link runs over another.
- * By line, because at 200% text the housing row takes a second one.
+ * By line, because at 200% text the row takes a second one.
  */
 function crowded([links, word, apart]) {
   const drawn = [...document.querySelectorAll(links)]
     .filter((a) => a.getClientRects().length && !a.closest("[hidden]"))
     .map((a) => {
       const range = document.createRange();
-      range.selectNodeContents(a.querySelector(word));
+      const said = [...a.querySelectorAll(word)].find((el) => el.getClientRects().length);
+      range.selectNodeContents(said);
       return {
         text: a.innerText.trim(),
         link: a.getBoundingClientRect(),
@@ -94,16 +94,17 @@ function crowded([links, word, apart]) {
 }
 const ROWS = [
   ["header.site nav.routes a.route", ".word"],
-  ["nav.sub a.part", "span:last-child"],
+  ["nav.sub a.part", ":scope > span:not(.glyph)"],
 ];
 
-const TABS = BAR.filter((item) => item.on !== "wide");
-const WORDS = BAR.filter((item) => item.on !== "phone");
-const MENUS = BAR.filter((item) => item.menu);
-// The group's last page, so the entry its panel marks is not the one the
-// served link goes to.
-const insideOf = (menu) => toolsIn(menu.id).findLast((tool) => !tool.href.includes("#")).href;
+/** What a tab's row holds on a phone, which leaves the wide screen's own out. */
+const narrow = (tab) => toolsIn(tab).filter((tool) => !tool.wide);
+/** What a phone's row says for an entry. */
+const phoneWord = (tool, lang) => (tool.short ?? tool.label)[lang].replace(/\s+/g, " ");
 const hrefOf = (list, id, lang) => langHref(list.find((item) => item.id === id).href, lang);
+const path = (href) => href.split("#")[0];
+/** The tab's last page, so the entry its panel marks is not the one the served link goes to. */
+const insideOf = (tab) => toolsIn(tab.id).findLast((tool) => !tool.href.includes("#"));
 
 /** What the reader is shown of a nav: its drawn links, in order. */
 function drawn(selector) {
@@ -128,11 +129,11 @@ function drawn(selector) {
   return { top: box.top, bottom: box.bottom, position: getComputedStyle(nav).position, links };
 }
 
-for (const [path, tab, part] of PAGES) {
+for (const [at, tab, part] of PAGES) {
   for (const lang of ["bg", "en"]) {
-    const url = langHref(path, lang);
+    const url = langHref(at, lang);
     test(
-      `on a phone, ${url} is under «${tab}»${part ? ` and «${part}»` : ""}`,
+      `on a phone, ${url} is under ${tab ? `«${tab}» and «${part}»` : "no tab"}`,
       { skip },
       async () => {
         await withApp(
@@ -142,7 +143,7 @@ for (const [path, tab, part] of PAGES) {
             assert.equal(bar.position, "fixed", `${url}: the tab bar is not fixed`);
             assert.ok(Math.abs(bar.bottom - vh) <= 1, `${url}: the tab bar is not at the bottom`);
             // Five: the most a thumb tells apart at a glance, and what the labels
-            // are sized to fit at 320px. A sixth page belongs on `/vsichko/`.
+            // are sized to fit at 320px. A sixth word is an entry under one of them.
             assert.equal(bar.links.length, 5, `${url}: the tab bar has ${bar.links.length} tabs`);
             assert.deepEqual(
               bar.links.map((l) => [l.href, l.text]),
@@ -151,7 +152,7 @@ for (const [path, tab, part] of PAGES) {
             );
             assert.deepEqual(
               bar.links.filter((l) => l.current).map((l) => l.href),
-              [hrefOf(TABS, tab, lang)],
+              tab ? [hrefOf(TABS, tab, lang)] : [],
               `${url}: the wrong tab is current`
             );
             for (const l of bar.links) {
@@ -159,20 +160,36 @@ for (const [path, tab, part] of PAGES) {
             }
 
             const row = await page.evaluate(drawn, "nav.sub");
-            if (!part) {
-              assert.equal(row, null, `${url} draws a row of pages and its tab has one`);
+            if (!tab) {
+              assert.equal(row, null, `${url} is under no tab and draws one's row`);
             } else {
               assert.deepEqual(
-                row.links.map((l) => l.href),
-                toolsIn(tab).map((tool) => langHref(tool.href, lang)),
-                `${url}: the row is not the pages under «${tab}»`
+                row.links.map((l) => [l.href, l.text]),
+                narrow(tab).map((tool) => [langHref(tool.href, lang), phoneWord(tool, lang)]),
+                `${url}: the row is not the answers under «${tab}»`
               );
               assert.deepEqual(
                 row.links.filter((l) => l.current).map((l) => l.href),
-                [hrefOf(TOOLS, part, lang)],
-                `${url}: the wrong page is current in the row`
+                narrow(tab).some((tool) => tool.id === part) ? [hrefOf(TOOLS, part, lang)] : [],
+                `${url}: the wrong entry is current in the row`
               );
+              // Two lines of it are a line less of the answer.
+              assert.equal(new Set(row.links.map((l) => l.top)).size, 1, `${url}: two lines`);
+              assert.deepEqual(await page.evaluate(crowded, [...ROWS[1], ROW_APART]), [], url);
             }
+
+            // The page that lists every answer, one tap from every page.
+            const all = await page.evaluate(drawn, "header.site .controls");
+            const [every] = all.links;
+            assert.deepEqual(
+              [every.href, every.text, every.current],
+              [
+                langHref(DIRECTORY.href, lang),
+                DIRECTORY.label[lang],
+                at === DIRECTORY.href ? "page" : null,
+              ],
+              `${url}: the top bar has no way to every answer`
+            );
             assert.deepEqual(errors, [], errors.join(" | "));
           },
           url,
@@ -212,19 +229,17 @@ test("the 404 is under no tab, and still has all five", { skip }, async () => {
 });
 
 test("on a wide screen the bar marks each page, as a filled shape", { skip }, async () => {
-  // One row of words, and a group as the button over its pages, so the current
-  // entry on a housing or a numbers page is the button. The filled shape is the
-  // mark a reader finds from across a desk, and it is checked as a background
-  // that is not the bar's own.
-  for (const [path, , part, want] of PAGES) {
+  // The filled shape is the mark a reader finds from across a desk, and it is
+  // checked as a background that is not the bar's own.
+  for (const [at, tab, part] of PAGES) {
     for (const lang of ["bg", "en"]) {
-      const url = langHref(path, lang);
+      const url = langHref(at, lang);
       await withApp(
         async (page, errors) => {
           const bar = await page.evaluate(drawn, "header.site nav.routes");
           assert.deepEqual(
             bar.links.map((l) => l.text),
-            WORDS.map((item) => item.label[lang]),
+            TABS.map((item) => item.label[lang]),
             `${url}: the bar is not its words`
           );
           const current = await page.evaluate(() =>
@@ -232,7 +247,7 @@ test("on a wide screen the bar marks each page, as a filled shape", { skip }, as
               .filter((el) => el.getClientRects().length)
               .map((el) => [el.innerText.trim(), getComputedStyle(el).backgroundColor])
           );
-          const label = want && WORDS.find((item) => item.id === want).label[lang];
+          const label = tab && TABS.find((item) => item.id === tab).label[lang];
           assert.deepEqual(
             current.map(([text]) => text),
             label ? [label] : [],
@@ -245,8 +260,13 @@ test("on a wide screen the bar marks each page, as a filled shape", { skip }, as
             );
           }
           const row = await page.evaluate(drawn, "nav.sub");
-          assert.equal(Boolean(row), Boolean(part), `${url}: the row of pages is wrong`);
-          if (part) {
+          assert.equal(Boolean(row), Boolean(tab), `${url}: the row of answers is wrong`);
+          if (tab) {
+            assert.deepEqual(
+              row.links.map((l) => l.href),
+              toolsIn(tab).map((tool) => langHref(tool.href, lang)),
+              `${url}: the row is not every answer under «${tab}»`
+            );
             const hit = row.links.filter((l) => l.current).map((l) => l.href);
             assert.deepEqual(hit, [hrefOf(TOOLS, part, lang)], `${url}: wrong entry in the row`);
           }
@@ -260,9 +280,8 @@ test("on a wide screen the bar marks each page, as a filled shape", { skip }, as
 });
 
 test("at 960px, the narrowest wide bar, the masthead is one row", { skip }, async () => {
-  // A sixth word on the bar put the theme and language buttons on a second
-  // row under it in both languages, so the bar holds what fits here
-  // (`nav.js#BAR`) and the directory holds the rest.
+  // A sixth word on the bar puts the theme and language buttons on a second
+  // row under it in both languages, so the bar holds five (`nav.js#TABS`).
   for (const url of ["/", "/en/"]) {
     await withApp(
       async (page, errors) => {
@@ -334,9 +353,9 @@ test(
   "at 200% text a phone gets the whole masthead, its labels apart, and nothing past the edge",
   { skip },
   async () => {
-    const cases = [...PAGES, ["/404.html"]].flatMap(([path]) =>
-      (path === "/404.html" ? ["bg"] : ["bg", "en"]).flatMap((lang) =>
-        [360, 320].map((width) => [langHref(path, lang), width])
+    const cases = [...PAGES, ["/404.html"]].flatMap(([at]) =>
+      (at === "/404.html" ? ["bg"] : ["bg", "en"]).flatMap((lang) =>
+        [360, 320].map((width) => [langHref(at, lang), width])
       )
     );
     for (const [url, width] of cases) {
@@ -473,29 +492,216 @@ test("the tab bar is never over the page's last line, a field or a stop", { skip
       PHONE
     );
   }
+});
 
-  // A link to a section lands it under the housing row, not behind it.
+/** Where `#id` stands against what is stuck over the page, and the marks. */
+const landed = (page) =>
+  page.evaluate(() => {
+    const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const box = el?.getBoundingClientRect();
+    const bars = [...document.querySelectorAll("header.site, nav.sub")]
+      .filter((bar) => /sticky|fixed/.test(getComputedStyle(bar).position))
+      .map((bar) => bar.getBoundingClientRect().bottom);
+    const shown = (sel) =>
+      [...document.querySelectorAll(sel)]
+        .filter((a) => a.getClientRects().length && !a.closest("[hidden]"))
+        .map((a) => a.innerText.replace(/\s+/g, " ").trim());
+    return {
+      y: Math.round(scrollY),
+      found: Boolean(el),
+      top: box && Math.round(box.top - Math.max(0, ...bars)),
+      foot: box && Math.round(innerHeight - box.bottom),
+      last: Math.round(document.documentElement.scrollHeight - innerHeight - scrollY),
+      on: el?.checked ?? (el?.getAttribute("aria-pressed") === "true" || null),
+      marks: shown("header.site nav.routes [aria-current], nav.sub [aria-current]"),
+    };
+  });
+
+for (const context of [PHONE, WIDE]) {
+  const phone = context === PHONE;
+  test(
+    `an entry that is an answer inside a page lands on it, on a ${phone ? "phone" : "desk"}`,
+    { skip },
+    async () => {
+      // The served page is shorter than the live one, whose answer card alone
+      // grows by two screens on a phone, so a place the browser found in the
+      // first is nowhere near it in the second.
+      const inside = TOOLS.filter((tool) => tool.href.includes("#"));
+      for (const tool of inside) {
+        for (const lang of ["bg", "en"]) {
+          const url = langHref(tool.href, lang);
+          await withApp(
+            async (page, errors) => {
+              await page.waitForTimeout(500);
+              const at = await landed(page);
+              // A phone's row has no word for a wide entry, so its page's own is
+              // the one marked.
+              const marked = toolAt(path(tool.href), url.slice(url.indexOf("#")), !phone);
+              const tab = TABS.find((each) => each.id === tool.tab);
+              assert.deepEqual(
+                at.marks,
+                [tab.label[lang], phone ? phoneWord(marked, lang) : marked.label[lang]],
+                `${url}: the menu marks something else`
+              );
+              // An id no page serves is `verify_render_prerender.mjs`'s to list.
+              if (!at.found) return;
+              if (at.on !== null) {
+                assert.equal(at.on, true, `${url}: the switch it names is not on`);
+                assert.ok(at.top >= -1 && at.foot >= 0, `${url}: the switch is off the screen`);
+              } else {
+                assert.ok(at.top >= -1, `${url} lands ${-at.top}px under the bars`);
+                // Or as far down as the page goes.
+                assert.ok(at.top < 90 || at.last < 2, `${url} stops ${at.top}px short`);
+              }
+              assert.deepEqual(errors, [], errors.join(" | "));
+            },
+            url,
+            context
+          );
+        }
+      }
+    }
+  );
+}
+
+test("a reader who has gone somewhere themselves is not taken back", { skip }, async () => {
+  // Before the page is live, while it is on its way, and once it has landed and
+  // something over the place changes height.
+  const slow = (page) =>
+    page.route("**/*.json", async (route) => {
+      await new Promise((done) => setTimeout(done, 1500));
+      await route.continue().catch(() => {});
+    });
+  const live = (page) =>
+    page.waitForFunction(() => "live" in document.getElementById("app").dataset);
+  const grow = (page) =>
+    page.evaluate(async () => {
+      const pad = document.createElement("div");
+      pad.style.height = "400px";
+      document.querySelector("main").prepend(pad);
+      await new Promise((done) => setTimeout(done, 200));
+    });
   await withApp(
     async (page, errors) => {
-      await page.waitForTimeout(300);
-      const at = await page.evaluate(() => ({
-        target: document.getElementById("m2").getBoundingClientRect().top,
-        row: document.querySelector("nav.sub").getBoundingClientRect().bottom,
-      }));
-      assert.ok(
-        at.target >= at.row - 1,
-        `#m2 lands ${Math.round(at.row - at.target)}px under the row`
-      );
-      assert.ok(at.target < 200, `#m2 is ${Math.round(at.target)}px down: the link did not land`);
+      const before = await landed(page);
+      assert.ok(before.top < 90, `the link did not land: ${before.top}px`);
+      await grow(page);
+      assert.equal((await landed(page)).top, before.top, "a page still settling lost its reader");
+      await page.mouse.wheel(0, 300);
+      await page.waitForTimeout(200);
+      const { y } = await landed(page);
+      assert.ok(y !== before.y, "the wheel did not move the page");
+      await grow(page);
+      // The browser holds the lines in view itself, which is a scroll of the
+      // page's growth and no more.
+      const after = await landed(page);
+      assert.ok([0, 400].includes(Math.abs(after.y - y)), `moved from ${y} to ${after.y}`);
       assert.deepEqual(errors, [], errors.join(" | "));
     },
-    "/market/#m2",
+    "/credit/#glance",
+    WIDE
+  );
+  await withApp(
+    async (page, errors) => {
+      await live(page);
+      await page.waitForTimeout(300);
+      const { y } = await landed(page);
+      assert.ok(y < 200, `the reader went to the top and was put at ${y}px`);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/credit/#glance",
+    WIDE,
+    async (page) => {
+      await slow(page);
+      // As early as a hand can be on the page: the served copy is all there is.
+      await page.addInitScript(() =>
+        addEventListener("DOMContentLoaded", () => {
+          dispatchEvent(new WheelEvent("wheel", { bubbles: true }));
+          setTimeout(() => scrollTo(0, 0), 300);
+        })
+      );
+    }
+  );
+});
+
+test(
+  "a tap on the page's own entry goes to its top and keeps what was typed",
+  { skip },
+  async () => {
+    // A link to the address the reader is on loads the page again, and with it
+    // goes everything in its boxes. From an answer inside the page the address
+    // and the marks go back to the page's own, and «Назад» returns them.
+    await withApp(
+      async (page, errors) => {
+        await page.locator("#inSalary").fill("1500");
+        await page.locator("#inSalary").blur();
+        await page.locator('nav.sub a.l-bg[href="/"]').click();
+        await page.waitForTimeout(200);
+        assert.equal(await page.locator("#inSalary").inputValue(), "1500", "the page loaded again");
+
+        await page.evaluate(() => (location.hash = "#q-rent-h"));
+        await page.waitForFunction(() => scrollY > 1000);
+        await page.waitForTimeout(100);
+        const inside = await landed(page);
+        assert.deepEqual(inside.marks, [COPY.navHomes.bg, COPY.navRent.bg]);
+
+        await page.locator("header.site .route", { hasText: COPY.navPrices.bg }).first().click();
+        await page.waitForFunction(() => scrollY === 0);
+        assert.equal(await page.evaluate(() => location.pathname + location.hash), "/");
+        assert.deepEqual((await landed(page)).marks, [COPY.navPrices.bg, COPY.navMine.bg]);
+        assert.equal(await page.locator("#inSalary").inputValue(), "1500", "the page loaded again");
+
+        await page.goBack();
+        await page.waitForFunction(() => location.hash === "#q-rent-h");
+        assert.deepEqual((await landed(page)).marks, inside.marks);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/",
+      PHONE
+    );
+  }
+);
+
+test("a page's switch and the address say the same half", { skip }, async () => {
+  // The ids are on the pages' own switches, which are other files' to draw, so
+  // the rule is held on a switch of this suite's own.
+  const add = (page) =>
+    page.evaluate(() => {
+      const box = document.createElement("div");
+      box.innerHTML =
+        '<button aria-pressed="true">a</button><button id="half-b" aria-pressed="false">b</button>';
+      box.addEventListener("click", ({ target }) => {
+        for (const each of box.children) each.ariaPressed = String(each === target);
+      });
+      document.querySelector("main").prepend(box);
+    });
+  const said = (page) =>
+    page.evaluate(() => [
+      location.hash,
+      document.getElementById("half-b").ariaPressed,
+      Math.round(scrollY),
+    ]);
+  await withApp(
+    async (page, errors) => {
+      await add(page);
+      await page.locator("#half-b").click();
+      assert.deepEqual(await said(page), ["#half-b", "true", 0], "the address did not follow");
+      await page.locator("#half-b").locator("..").locator("button").first().click();
+      assert.deepEqual(await said(page), ["", "false", 0], "the address kept the other half");
+
+      await page.evaluate(() => (location.hash = "#half-b"));
+      await page.waitForFunction(() => document.getElementById("half-b").ariaPressed === "true");
+      await page.goBack();
+      await page.waitForFunction(() => document.getElementById("half-b").ariaPressed === "false");
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/honorar/",
     PHONE
   );
 });
 
 test(
-  "the housing row stays at the top of a phone and under the bar on a wide screen",
+  "the row of answers stays at the top of a phone and under the bar on a wide screen",
   { skip },
   async () => {
     for (const [context, stuckUnder] of [
@@ -531,7 +737,7 @@ test(
 );
 
 test(
-  "on paper there is no tab bar, no housing row and no space kept for them",
+  "on paper there is no tab bar, no row of answers and no space kept for them",
   { skip },
   async () => {
     await withApp(
@@ -552,13 +758,12 @@ test(
 );
 
 test(
-  "every page in the manifest is a word on the wide bar or an entry in one of its menus",
+  "every answer is in one of the wide bar's menus, and every menu leads to all of them",
   { skip },
   async () => {
-    // A page reaches the bar through its group's entry in TOOLS, with nothing in
-    // the header to edit, so this is what fails when a group stops being drawn
-    // or a page joins none. At 960px, where a panel has the least room to stay
-    // on screen. The directory is the phone's tab and the footer's last link.
+    // An answer reaches a menu by its entry in TOOLS, with nothing in the header
+    // to edit, so this is what fails when a tab stops being drawn or an entry
+    // names none. At 960px, where a panel has the least room to stay on screen.
     for (const lang of ["bg", "en"]) {
       const url = langHref("/legal/", lang);
       await withApp(
@@ -575,7 +780,7 @@ test(
             });
           const reached = new Set((await shown()).map((a) => a.href));
           let before = null;
-          for (const menu of MENUS) {
+          for (const menu of TABS) {
             const button = page.locator(`header.site button[aria-controls="${menu.id}-panel"]`);
             await button.click();
             assert.equal(await button.getAttribute("aria-expanded"), "true", `${url}: ${menu.id}`);
@@ -590,12 +795,14 @@ test(
               assert.ok(a.on, `${url}: ${a.href} is off the screen`);
               reached.add(a.href);
             }
+            const last = page.locator(`#${menu.id}-panel a`).last();
+            assert.equal(await last.getAttribute("href"), langHref(DIRECTORY.href, lang), url);
             before = button;
           }
           for (const tool of TOOLS) {
             assert.ok(
               reached.has(langHref(tool.href, lang)),
-              `${url}: «${tool.label[lang]}» is neither on the wide bar nor in a menu on it`
+              `${url}: «${tool.label[lang]}» is in no menu`
             );
           }
           assert.deepEqual(errors, [], errors.join(" | "));
@@ -607,8 +814,8 @@ test(
   }
 );
 
-for (const menu of MENUS) {
-  const at = insideOf(menu);
+for (const menu of TABS) {
+  const at = insideOf(menu).href;
   test(
     `«${menu.label.bg}» on a wide screen opens and closes like a disclosure`,
     { skip },
@@ -630,7 +837,11 @@ for (const menu of MENUS) {
 
           assert.equal(await expanded(), "false");
           assert.equal(await panel.isVisible(), false, "the panel is open before anyone asked");
-          assert.equal(await button.getAttribute("aria-current"), "true", `${at} is in ${menu.id}`);
+          assert.equal(
+            await button.getAttribute("aria-current"),
+            at === menu.href ? "page" : "true",
+            `${at} is in ${menu.id}`
+          );
 
           await button.hover();
           await page.waitForTimeout(250);
@@ -642,7 +853,7 @@ for (const menu of MENUS) {
           assert.ok(await panel.isVisible());
           assert.deepEqual(
             await panel.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href"))),
-            tools.map((tool) => langHref(tool.href, "bg"))
+            [...tools, DIRECTORY].map((tool) => langHref(tool.href, "bg"))
           );
           assert.equal(
             await panel.locator('a[aria-current="page"]').getAttribute("href"),
@@ -650,7 +861,7 @@ for (const menu of MENUS) {
             "the page a reader is on is not marked in the menu"
           );
           for (const tool of tools) {
-            const fig = figures[tool.id];
+            const fig = figures[tool.figure];
             if (!fig) continue;
             const entry = panel.locator(`a[href="${tool.href}"]`);
             await entry.locator(".fig b").waitFor();
@@ -663,7 +874,7 @@ for (const menu of MENUS) {
 
           await page.keyboard.press(" ");
           assert.equal(await expanded(), "true", "Space did not open it");
-          for (let i = 0; i <= tools.length; i++) await page.keyboard.press("Tab");
+          for (let i = 0; i <= tools.length + 1; i++) await page.keyboard.press("Tab");
           assert.equal(await expanded(), "false", "focus left the menu and it stayed open");
 
           await button.click();
@@ -702,7 +913,10 @@ for (const menu of MENUS) {
               await link.isVisible(),
               `${url}: with no JavaScript there is no way to ${menu.href}`
             );
-            assert.equal(await link.getAttribute("aria-current"), "true");
+            assert.equal(
+              await link.getAttribute("aria-current"),
+              at === menu.href ? "page" : "true"
+            );
             served = await link.boundingBox();
           },
           url,
@@ -770,13 +984,10 @@ test(
     skip,
   },
   async () => {
-    // A visitor who came for one of the other pages has to see that it is here
-    // before they give up on this one, so the list is straight after the answer
-    // and beside the basket on a desk. On a phone the basket is first, because
-    // it is what makes that answer theirs, and the list is straight after it. Out of
-    // `nav.js`, so a page added there is on it. The calendar's question is about
-    // our figures, and every line that dates one links to it.
-    const asked = TOOLS.filter((tool) => tool.id !== "calc" && tool.id !== "calendar");
+    // A visitor who came for one of the other answers has to see that it is here
+    // before they give up on this one, under the word they will look for it
+    // next time. Out of `nav.js`, so an answer added there is on it, and
+    // without the ones on this page, which stand over the list.
     const questions = (page) =>
       page.evaluate(() =>
         [...document.querySelectorAll(".m-others a")]
@@ -786,8 +997,8 @@ test(
     const places = (page) =>
       page.evaluate(() => {
         const box = (sel) => {
-          const { left, top, bottom } = document.querySelector(sel).getBoundingClientRect();
-          return { left: Math.round(left), top: Math.round(top), bottom: Math.round(bottom) };
+          const { top, bottom } = document.querySelector(sel).getBoundingClientRect();
+          return { top: Math.round(top), bottom: Math.round(bottom) };
         };
         return {
           tall: Math.min(
@@ -796,12 +1007,16 @@ test(
           answer: box(".m-results"),
           others: box(".m-others"),
           basket: box(".m-inputs"),
+          heads: [...document.querySelectorAll(".m-others h3")].map((el) => el.innerText.trim()),
         };
       });
     for (const lang of ["bg", "en"]) {
       const url = langHref("/", lang);
       const want = [
-        ...asked.map((tool) => [langHref(tool.href, lang), tool.asks[lang]]),
+        ...OTHERS.flatMap((tab) => tab.tools).map((tool) => [
+          langHref(tool.href, lang),
+          tool.asks[lang],
+        ]),
         [langHref(DIRECTORY.href, lang), `${COPY.othersAll[lang]} →`],
       ];
       const phone = { ...PHONE, viewport: { width: 390, height: 844 } };
@@ -809,20 +1024,17 @@ test(
         await withApp(
           async (page, errors) => {
             assert.deepEqual(await questions(page), want);
-            const { tall, answer, others, basket } = await places(page);
-
-            const after = context === phone ? basket : answer;
-            const gap = others.top - after.bottom;
-            assert.ok(gap > 0 && gap <= 40, `${url}: the questions are ${gap}px off what is over`);
+            const { tall, answer, others, basket, heads } = await places(page);
+            assert.deepEqual(
+              heads,
+              TABS.map((tab) => tab.label[lang]),
+              `${url}: the list is not under the menu's words`
+            );
+            assert.ok(others.top > answer.bottom, `${url}: the questions are over the answer`);
             if (context === phone) {
-              assert.ok(others.top < 2.25 * 844, `${url}: they start at y=${others.top}`);
               assert.ok(basket.top > answer.bottom, `${url}: the basket is over the answer`);
+              assert.ok(others.top > basket.bottom, `${url}: the questions are over the basket`);
               assert.ok(tall >= 44, `${url}: a question is ${tall}px to a thumb`);
-            } else {
-              assert.equal(others.left, answer.left, `${url}: they are not in the answer's column`);
-              // A page or two more may pass the basket's end; a second column's worth
-              // may not.
-              assert.ok(others.bottom < basket.bottom + 150, `${url}: they run past the basket`);
             }
             assert.deepEqual(errors, [], errors.join(" | "));
           },
@@ -846,7 +1058,7 @@ test("every tool's answer leads to the next question", { skip }, async () => {
   // A reader who has the fee on a home has the loan to ask about next, and a
   // page with no way on sends them back to a search box. The calendar is not
   // counted: it answers for our figures and not for anybody's money.
-  const pages = [...new Set(TOOLS.map((tool) => tool.href.split("#")[0]))];
+  const pages = [...new Set(TOOLS.map((tool) => path(tool.href)))];
   for (const lang of ["bg", "en"]) {
     const others = TOOLS.filter((tool) => tool.id !== "calendar" && !tool.href.includes("#"));
     for (const href of pages) {
@@ -916,7 +1128,7 @@ test(
       async (page, errors) => {
         assert.deepEqual(
           await read(page),
-          TOOLS.map((tool) => [langHref(tool.href, "en"), figures[tool.id]?.value.en ?? null])
+          TOOLS.map((tool) => [langHref(tool.href, "en"), figures[tool.figure]?.value.en ?? null])
         );
         assert.deepEqual(errors, [], errors.join(" | "));
       },
@@ -930,7 +1142,7 @@ test(
       async (page, errors) => {
         const shown = Object.fromEntries(await read(page));
         assert.equal(shown["/market/"], null, "a payload that never arrived still has a figure");
-        assert.equal(shown["/market/#m2"], figures.cities.value.bg, "the other tiles lost theirs");
+        assert.equal(shown["/kvadrati/"], figures.squares.value.bg, "the other tiles lost theirs");
         assert.deepEqual(
           errors.filter((e) => !e.includes(refused) && !e.includes("404")),
           [],
@@ -956,11 +1168,9 @@ test(
     const payloads = {};
     for (const { key, file } of payloadsFor("directory")) payloads[key] = await shipped(file);
     const figures = toolFigures(payloads, today);
-    // Which pages quote a figure is the view's decision: one it gives no key
-    // has none to hold, and one it keys must have its figure here.
-    const quoted = TOOLS.filter((tool) => tool.id in figures);
+    const quoted = TOOLS.filter((tool) => tool.figure);
     for (const tool of quoted) {
-      assert.ok(figures[tool.id], `${tool.href} has no figure: is a payload late?`);
+      assert.ok(figures[tool.figure], `${tool.href} has no figure: is a payload late?`);
     }
 
     // The topmost box that prints the figure, below the masthead and above the
@@ -991,7 +1201,7 @@ test(
         const url = langHref(tool.href, lang);
         // A change carries its sign on a tile and the word for it in a sentence:
         // «+15,5%» is «с 15,5% по-скъпо» on the page.
-        const want = figures[tool.id].value[lang].replace(/\s+/g, " ").replace(/^[+−]/, "");
+        const want = figures[tool.figure].value[lang].replace(/\s+/g, " ").replace(/^[+−]/, "");
         for (const [context, firstScreen] of [
           [PHONE, false],
           [WIDE, true],
@@ -1023,7 +1233,7 @@ test(
 );
 
 test(
-  "«Сделка»'s figure is what /sdelka/ prints for its price, with nothing else touched",
+  "«Нотариус и данъци»'s figure is what /sdelka/ prints for its price, with nothing else touched",
   { skip },
   async () => {
     for (const lang of ["bg", "en"]) {

@@ -21,6 +21,14 @@
   document.head.append(bar);
 })();
 
+/* Whether the reader has put a hand on the page before its script is here. An
+   address with a fragment lands them on it once the live page is in, unless the
+   place they are at is one they went to themselves (`lib/fragment.js`). */
+["wheel", "touchmove", "keydown"].forEach(function (hand) {
+  const touched = () => (document.documentElement.dataset.hands = "");
+  addEventListener(hand, touched, { capture: true, passive: true, once: true });
+});
+
 /* Around a release a page can be of one build and its files of another, and the
    one missing is the calculator or its style. The page is asked for again, once,
    where the host said a file is not there: with the line down, the page already

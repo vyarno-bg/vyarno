@@ -561,7 +561,7 @@ export const PAYLOADS = Object.freeze(
     {
       key: "euCompare",
       file: "eu_compare",
-      // `/vsichko/`'s row and the masthead's «Числата» quote its price level
+      // `/vsichko/`'s row and the masthead's «Цени» quote its price level
       // (`view/nav.js`).
       pages: ["europe", "directory", "menu", "oldmoney"],
       // Six cubes on four clocks, and the inflation rate is monthly: a month

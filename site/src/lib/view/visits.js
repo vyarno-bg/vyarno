@@ -14,9 +14,9 @@
  */
 import { COPY, t } from "../content.js";
 import { integer } from "../format.js";
-import { DIRECTORY, TOOLS } from "../nav.js";
+import { TABS, TOOLS } from "../nav.js";
 import { niceTicks } from "../plot.js";
-import { ARRIVALS, COUNTED_PAGES, DAYS_SHOWN, dayFrom } from "../visit-words.js";
+import { ARRIVALS, DAYS_SHOWN, dayFrom } from "../visit-words.js";
 
 /** A chart of three columns is three slabs, so a young counter draws two weeks. */
 const FEWEST_DRAWN = 14;
@@ -25,18 +25,26 @@ const PAGES_LISTED = 8;
 /** Out of six people «100 от всеки 100» is one habit, so neither list is made. */
 const FEWEST_OUT_OF_100 = 100;
 
-/** The pages with no entry in `nav.js`, by the name this page gives them. */
+/** The pages with no entry in the menu, by the name this page gives them. */
 const UNLISTED = {
-  legal: COPY.visitsPageLegal,
-  support: COPY.visitsPageSupport,
-  visits: COPY.visitsH1,
+  cities: { label: COPY.visitsPageCities, href: "/vsichko/#cities" },
+  all: { label: COPY.dirH1, href: "/vsichko/" },
+  legal: { label: COPY.visitsPageLegal, href: "/legal/" },
+  support: { label: COPY.visitsPageSupport, href: "/support/" },
+  visits: { label: COPY.visitsH1, href: "/posetiteli/" },
 };
 
-const pageOf = (id) =>
-  [...TOOLS, DIRECTORY].find((tool) => tool.id === id) ?? {
-    label: UNLISTED[id],
-    href: COUNTED_PAGES.find((page) => page.id === id)?.path,
-  };
+/**
+ * A page by name. An entry's word is short because it stands under its tab: on
+ * its own «Цени» could be the shops or the homes, so here it brings the tab.
+ */
+function pageOf(id) {
+  const tool = TOOLS.find((each) => each.id === id);
+  if (!tool) return UNLISTED[id];
+  const tab = TABS.find((each) => each.id === tool.tab).label;
+  const named = (lang) => `${tab[lang]}: ${tool.label[lang]}`;
+  return { label: { bg: named("bg"), en: named("en") }, href: tool.href };
+}
 
 const LOCALE = { bg: "bg-BG", en: "en-GB" };
 

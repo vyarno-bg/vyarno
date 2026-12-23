@@ -251,9 +251,9 @@ one number the answer is the next thing under the box, and what fills the box,
 qualifies the figure or keeps it on the device comes after that. `typing.js`
 brings the box to the top of the window with its name over it, which leaves the
 answer in the part that shows. `/`'s pay card is kept whole between the two:
-the second salary and the promise belong to the box. A finger drawn over the
-page anywhere else puts the keyboard away and brings the tab bar back, which is
-out of sight for as long as a box has the focus.
+the second salary and the promise belong to the box. The tab bar and the row
+under the masthead go for as long as a box has the focus, and a finger drawn
+over the page anywhere else puts the keyboard away and brings them back.
 
 Where several boxes decide the answer it cannot be over the keyboard with all of
 them, so Enter puts the keyboard away and brings the answer. Nothing is pinned
@@ -576,17 +576,20 @@ a field, a card, a picker, a table's box. **The way between pages is round, and
 nothing else is**, so a reader sorts "go there" from "read this" by shape before
 reading a word:
 
-| Token           | Where                                                                                                                        |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `--radius-pill` | the bar's words, the tab bar's current mark, the housing row, the two switches, city chips, `/ceni/`'s menu below a desk     |
-| `--radius-tile` | an icon's badge, `/ceni/`'s menu on a desk, a column                                                                         |
-| `--radius-card` | a tool's tile, an open masthead menu                                                                                         |
+| Token           | Where                                                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `--radius-pill` | the bar's words, the tab bar's current mark, the row of answers, the two switches, city chips, `/ceni/`'s menu below a desk |
+| `--radius-tile` | an icon's badge, `/ceni/`'s menu on a desk, a column                                                                        |
+| `--radius-card` | a tab's sheet on `/vsichko/`, an open masthead menu                                                                         |
 
 **The current page is a filled shape and hover is a tint** (`--wash`), so a
 pointer resting on a link never looks like the page a reader is on. On the tab
 bar the fill is `--real-soft` behind the icon, with the word in `--real-ink` and
 heavier: three marks, because the tab bar is the one place the current state is
-read at arm's length. `--lift` is the site's one shadow, under the masthead's menus.
+read at arm's length. Its words get as much air beside each as beside every
+other, rather than five equal cells: «Болнични и деца» is three words among single
+ones, and in a cell of its own width it touches its neighbours while «Цени»
+floats. `--lift` is the site's one shadow, under the masthead's menus.
 `--wash` and `--lift` paint no text, so `verify_contrast.mjs` does not read them
 and `verify_render_contrast.mjs` measures the text drawn over them.
 
@@ -597,6 +600,14 @@ a reader sees first. `/ceni/`'s menu is drawn to the same rules
 in `Prices.svelte`, the one page that shows them, and each is an address
 (`?g=cp07`), which is why its menu is round. An icon is never a control's only
 name: every one sits beside its word, or inside a control named in words.
+
+**The row under the masthead is one line on a phone**, since a second is a line
+less of the answer. It holds five words at 14, 13 or 12px, whichever keeps 10px
+between them, and where the text is raised or the phone is under 357px it is two
+lines of two or three. The steps are container queries in `rem`: a media query
+does not see raised text. A label too long for it has a `short` in `nav.js`, the
+same words on two lines before a shorter one: «Разходи» for «Моите разходи» sent
+readers to «Преди и сега».
 
 ## `src/lib/print.css` — the format P9 already anticipated
 
@@ -619,14 +630,14 @@ Loaded last by every entry, through `print.js`, after `tokens.css` and any
 shared sheet, so its `@media print` block wins on cascade order rather than on
 selector weight.
 
-| On paper                                                         | Why                                                                                                                                                                                                                  |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The dark theme comes out light                                   | Gated in `tokens.css` with `@media screen`; the three grounds go white here, because browsers drop backgrounds by default and half of readers would otherwise get a green-grey wash and half would not               |
-| The masthead keeps its wordmark, loses its nav and switches      | Sticky prints over the first page break; links that do nothing are the top of the sheet a reader looks at most, and the tab bar and the housing row go with them                                                     |
+| On paper                                                         | Why                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The dark theme comes out light                                   | Gated in `tokens.css` with `@media screen`; the three grounds go white here, because browsers drop backgrounds by default and half of readers would otherwise get a green-grey wash and half would not                                                                                         |
+| The masthead keeps its wordmark, loses its nav and switches      | Sticky prints over the first page break; links that do nothing are the top of the sheet a reader looks at most, and the tab bar and the row under it go with them                                                                                                                              |
 | Buttons go, and a choice nobody made goes with its label         | Nothing acts on paper, and «избери дейност» printed under «Твоят сектор» reads as the answer. A button whose words are content carries `data-prints`: the ranked list's group names. The pressed half of a switch prints as its words, on every page: it is the answer to the question over it |
-| Disclosures print open, except `.numbers`                        | The `.method` ones hold the derivations, which is the method this project publishes. A `.numbers` one holds the upstream's own series — hundreds of rows on `/market/` — which the printed URL beside it fetches     |
-| `white-space`, `overflow` and `max-height` are released together | An element past the page box is LOST, not scrolled. Releasing the overflow of a scroll box without its height prints its rows **on top of** the prose under it                                                       |
-| `break-inside: avoid` only on things that fit a sheet            | On a block taller than the page box the browser cannot satisfy it: it ejects the block, overflows it anyway, and leaves the previous sheet blank. The calculator's cards run to three sheets each                    |
+| Disclosures print open, except `.numbers`                        | The `.method` ones hold the derivations, which is the method this project publishes. A `.numbers` one holds the upstream's own series — hundreds of rows on `/market/` — which the printed URL beside it fetches                                                                               |
+| `white-space`, `overflow` and `max-height` are released together | An element past the page box is LOST, not scrolled. Releasing the overflow of a scroll box without its height prints its rows **on top of** the prose under it                                                                                                                                 |
+| `break-inside: avoid` only on things that fit a sheet            | On a block taller than the page box the browser cannot satisfy it: it ejects the block, overflows it anyway, and leaves the previous sheet blank. The calculator's cards run to three sheets each                                                                                              |
 
 `verify_render_print.mjs` drives all of it under
 `emulateMedia({media: "print"})`, which measures what a printer receives rather
