@@ -135,7 +135,8 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         # A `data/*` pull request merges itself minutes after CI, so one still
         # open the next day is red or was never armed, and its figures reach no
-        # reader. One with a label `automerge.py` holds is a person's decision.
+        # reader. One with a label `automerge.py` holds is a person's decision,
+        # and after a week it is a decision nobody has taken.
         with:
           script: |
             const HELD = ['hold', 'needs-review'];
@@ -150,7 +151,8 @@ jobs:
               const days = Math.floor((Date.now() - Date.parse(pr.created_at)) / 86400000);
               const held = pr.labels.map((label) => label.name).find((name) => HELD.includes(name));
               const line = `${pr.head.ref}, #${pr.number}, open for ${days} d: ${pr.html_url}`;
-              if (held) core.info(`${line} (held: ${held})`);
+              if (held && days >= 7) core.setFailed(`Labelled ${held} and still waiting for a person. ${line}`);
+              else if (held) core.info(`${line} (held: ${held})`);
               else if (days >= 1) core.setFailed(`Red on CI, or not armed to merge. ${line}`);
               else core.info(line);
             }
