@@ -93,13 +93,6 @@ export function deployVerdict({ live, head, headAt, now, published }) {
 }
 
 /**
- * The day a missing database turns the check red. Making one is a person's to
- * do in the host's dashboard, and a red run a day until then teaches whoever
- * reads them to look past it.
- */
-export const DATABASE_DUE = "2027-01-05";
-
-/**
  * Is the visit counter counting people?
  *
  * Every way it can stop is silent by design: the browser ignores a count that
@@ -110,13 +103,12 @@ export const DATABASE_DUE = "2027-01-05";
  * @param {{counting: boolean, since?: string, today?: {day: string},
  *   days?: {day: string, people: number, opened: number, short: boolean}[]}} said
  *   what `/api/posetiteli` answered.
- * @param {string} today  the day it is asked on, `YYYY-MM-DD`
  * @returns {{ok: boolean, lines: string[]}}
  */
-export function countingVerdict(said, today) {
+export function countingVerdict(said) {
   if (!said.counting) {
     return {
-      ok: today < DATABASE_DUE,
+      ok: false,
       lines: [
         "The counter answers, and has no database to count in.",
         "In the Cloudflare dashboard open the Pages project, Settings > Bindings, and see",

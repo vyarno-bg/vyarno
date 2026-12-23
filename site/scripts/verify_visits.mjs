@@ -18,7 +18,7 @@ import {
 } from "../src/lib/visit-words.js";
 import { CEILING, PER_PERSON, SAMPLE, network, per100 } from "../src/worker/visits.js";
 import { d1 } from "./d1-stand-in.mjs";
-import { DATABASE_DUE, countingVerdict, servedJson } from "./live-site.mjs";
+import { countingVerdict, servedJson } from "./live-site.mjs";
 
 const URL_ = `https://vyarno.bg${API_PATH}`;
 const PHONE = "Mozilla/5.0 (Linux; Android 10; K) Chrome/143.0.0.0 Mobile Safari/537.36";
@@ -363,15 +363,12 @@ test("a referrer becomes one of the words, and its address goes no further", () 
 test("the daily check goes red when counting stops, and on no working day", async () => {
   const said = [];
   const asked = (body) => {
-    const { ok, lines } = countingVerdict(body, DATABASE_DUE);
+    const { ok, lines } = countingVerdict(body);
     said.push(lines.join("\n"));
     return ok;
   };
   assert.equal(asked({ counting: false }), false);
   assert.match(said.at(-1), /VISITS/, "a missing database is not named");
-  const early = countingVerdict({ counting: false }, "2026-12-31");
-  assert.equal(early.ok, true, "red before anybody could have made the database");
-  assert.match(early.lines.join("\n"), /VISITS/, "the missing database goes unsaid while it waits");
 
   const { post, get } = await counter();
   const morning = at("2026-12-23T05:20:00Z");
