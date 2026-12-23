@@ -4094,33 +4094,33 @@ export const COPY = {
   benCaseSick: { bg: "Болничен", en: "Sick leave" },
   benCaseMaternity: { bg: "Майчинство", en: "Maternity" },
   benCaseUnemployment: { bg: "Без работа", en: "Out of work" },
-  benPayK: { bg: "Заплата на месец", en: "Pay a month" },
+  benPayK: { bg: "Заплата на месец", en: "Monthly pay" },
   benPayNet: { bg: "на ръка", en: "take-home" },
   benPayGross: { bg: "бруто", en: "gross" },
   benExample: { bg: "Пример: {pay} на ръка.", en: "Example: {pay} take-home." },
-  // While a printed law waits for its first day (`view/benefits.js#caseDay`).
-  benAhead: { bg: "Важи от {from}", en: "In force from {from}" },
   benExampleGo: { bg: "Напиши своята", en: "Type your own" },
-  benDaysK: { bg: "Работни дни в болничния", en: "Working days off sick" },
-  benDaysGo: { bg: "Смени дните", en: "Change the days" },
-  benYearsGo: { bg: "Избери своя стаж", en: "Pick your years insured" },
+  benDaysK: {
+    bg: "Колко работни дни е болничният?",
+    en: "How many working days is the sick note?",
+  },
+  benDaysHint: {
+    bg: "10 календарни дни обикновено са 6 до 8 работни.",
+    en: "10 calendar days are usually 6 to 8 working days.",
+  },
   benDaysLess: { bg: "Един ден по-малко", en: "One day fewer" },
   benDaysMore: { bg: "Един ден повече", en: "One day more" },
   benDaysNote: {
     bg: "Напиши цяло число от 1 до {n}. По-дълъг болничен се плаща по същия начин.",
     en: "Type a whole number from 1 to {n}. A longer sick note is paid the same way.",
   },
-  benWhenSick: { bg: "Кога започва болничният", en: "When the sick note starts" },
-  benWhenMaternity: { bg: "Кога започва отпускът", en: "When the leave starts" },
-  benWhenOut: { bg: "Кога свършва договорът", en: "When the contract ends" },
   benYearsPick: { bg: "избери", en: "pick" },
   benYearsTo: { bg: "до {to} години", en: "up to {to} years" },
   benYearsBetween: { bg: "над {from} до {to} години", en: "over {from} and up to {to} years" },
   benYearsOver: { bg: "над {from} години", en: "over {from} years" },
   benAbout: { bg: "около", en: "about" },
-  // Beside each sum: who pays it, for which days, and whether tax and
-  // contributions still come off it. «Преди удръжките» because the employer's
-  // days are pay and НОИ's are not (docs/sources/benefits.md).
+  // Beside each sum: who pays it and for which days. Every one is on hand
+  // (`docs/sources/benefits.md` §"What reaches the reader's account"). НОИ is
+  // the state the first time each case names it.
   benSickTotal: {
     bg: "на ръка за {n} работни дни в болничен",
     en: "take-home for {n} working days off sick",
@@ -4138,29 +4138,26 @@ export const COPY = {
     en: "from the employer for the first {n} days",
   },
   benSickNoiOne: {
-    bg: "от НОИ за следващия ден",
-    en: "from the state (NOI) for the next day",
+    bg: "от държавата (НОИ) за следващия ден",
+    en: "from the state social insurance office (NOI) for the next day",
   },
   benSickNoi: {
-    bg: "от НОИ за следващите {n} дни",
-    en: "from the state (NOI) for the next {n} days",
+    bg: "от държавата (НОИ) за следващите {n} дни",
+    en: "from the state social insurance office (NOI) for the next {n} days",
   },
   benSickNoiNone: {
-    bg: "НОИ плаща след първите {n} работни дни.",
-    en: "The state (NOI) pays after the first {n} working days.",
+    bg: "След първите {n} работни дни плаща държавата (НОИ).",
+    en: "After the first {n} working days the state social insurance office (NOI) pays.",
   },
   benSickStrip: {
     bg: "Работни дни: {e} плаща работодателят, {n} плаща НОИ.",
     en: "Working days: the employer pays {e}, the state (NOI) pays {n}.",
   },
   benSickMonth: {
-    bg: "НОИ плаща по {day} на работен ден. За цял месец са около {month} на ръка.",
-    en: "NOI pay {day} a working day. For a whole month that is about {month}, nothing deducted.",
+    bg: "За първите {e} дни взимаш по-малко от обичайното. След тях НОИ плаща по {day} на работен ден, около {month} за цял месец.",
+    en: "The first {e} days pay less than your usual day. After them NOI pays {day} a working day, about {month} for a whole month.",
   },
-  benSame: {
-    bg: "Колкото е и заплатата ти на ръка.",
-    en: "That is the same as your take-home pay.",
-  },
+  benSame: { bg: "Толкова взимаш на ръка и сега.", en: "That is what you take home now." },
   benLess: {
     bg: "Това е с {gap} по-малко от сегашните {net} на ръка.",
     en: "That is {gap} less than the {net} you take home now.",
@@ -4170,8 +4167,8 @@ export const COPY = {
     en: "That is {gap} more than the {net} you take home now.",
   },
   benMatFirst: {
-    bg: "на месец от НОИ през първите {days} дни, на ръка",
-    en: "a month from the state (NOI) for the first {days} days, nothing deducted",
+    bg: "на месец от държавата (НОИ) през първите {days} дни, на ръка",
+    en: "a month from the state social insurance office (NOI) for the first {days} days, nothing deducted",
   },
   benMatSecond: {
     bg: "на месец след това, докато детето стане на 2 години",
@@ -4185,39 +4182,30 @@ export const COPY = {
   benMatAfter: { bg: "{n} дни след раждането", en: "{n} days after the birth" },
   benMatTwo: { bg: "до 2 години", en: "to age 2" },
   benMatFloor: {
-    bg: "По-малко от минималната заплата, {min}, не може да бъде.",
+    bg: "Не може да е по-малко от минималната заплата, {min}.",
     en: "It cannot be less than the minimum wage, {min}.",
   },
-  benMatSecondFrom: {
-    bg: "на месец след това, от {from}, докато детето стане на 2 години",
-    en: "a month after that, from {from}, until the child is 2",
-  },
-  benMatOld: {
-    bg: "До {from} тя е {old}.",
-    en: "Until {from} it is {old}.",
-  },
-  benMatReturnOld: { bg: "До {from} са {old}%.", en: "Until {from} it is {old}%." },
   benMatEverybody: {
-    bg: "След първите {days} дни сумата е една за всички, тук е тази за {year} г.",
-    en: "After the first {days} days the amount is one for everybody, here the {year} one.",
+    bg: "След първите {days} дни сумата е еднаква за всички. {sum} е за {year} г. и всяка година законът я определя наново. Ако детето тръгне на ясла, докато си в отпуск, тези пари спират.",
+    en: "After the first {days} days the amount is the same for everybody. {sum} is for {year}, and the law sets it again every year. If the child starts nursery while you are on leave, this money stops.",
   },
   benMatReturn: {
-    bg: "Ако се върнеш на работа по-рано, взимаш заплатата си и {pct}% от обезщетението.",
-    en: "If you go back to work early, you get your pay and {pct}% of the benefit.",
+    bg: "Ако се върнеш на работа по-рано, взимаш заплатата си и още {pct}% от парите, които щеше да получаваш вкъщи за същия месец.",
+    en: "If you go back to work early, you get your pay and {pct}% of the money you would have got at home for that month.",
   },
   benMatFather: {
-    bg: "Бащата има до {n} дни отпуск при раждането, платени по същия начин от неговата заплата.",
-    en: "The father has up to {n} days of leave at the birth, paid the same way from his wage.",
+    bg: "Бащата има до {n} дни отпуск при раждането. Плаща ги НОИ, според неговата заплата.",
+    en: "The father has up to {n} days of leave at the birth. NOI pays for them, based on his wage.",
   },
   benOutMonth: {
-    bg: "на месец от НОИ, на ръка",
-    en: "a month from the state (NOI), nothing deducted",
+    bg: "на месец от държавата (НОИ), на ръка",
+    en: "a month from the state social insurance office (NOI), nothing deducted",
   },
   benOutMonths: { bg: "{n} месеца", en: "{n} months" },
   benOutRange: { bg: "{min} до {max} месеца", en: "{min} to {max} months" },
   benOutLong: { bg: "толкова време се плаща", en: "is how long it is paid" },
   benOutLongRange: {
-    bg: "се плаща, според осигурителния стаж",
+    bg: "се плаща, според годините с осигуровки",
     en: "is how long it is paid, by the years insured",
   },
   benOutStrip: {
@@ -4225,38 +4213,35 @@ export const COPY = {
     en: "Paid for {months} out of a possible {most}.",
   },
   benOutIfLeft: {
-    bg: "Толкова е, ако те съкратят или договорът ти изтече. Ако сам напуснеш или се разделите по взаимно съгласие, са {sum} на месец за {n} месеца.",
-    en: "This is for a layoff or a contract that ran out. If you resign or agree to end it, it is {sum} a month for {n} months.",
-  },
-  benOutWhy: { bg: "Избери своята причина", en: "Pick your reason" },
-  benOutShare: {
-    bg: "Това са {pct}% от сегашните {net} на ръка: с {gap} по-малко на месец.",
-    en: "That is {pct}% of the {net} you take home now: {gap} less a month.",
+    bg: "Толкова е, ако те съкратят или договорът ти изтече. Ако напуснеш с предизвестие или по взаимно съгласие, са {sum} на месец за {n} месеца.",
+    en: "This is for a layoff or a contract that ran out. If you give notice or agree to end it, it is {sum} a month for {n} months.",
   },
   benOutMax: {
-    bg: "Повече няма как да бъде: законът спира на {day} на работен ден за {year} г.",
-    en: "It cannot be more: the law stops at {day} a working day for {year}.",
+    bg: "Това е най-високото обезщетение за {year} г.: {day} на работен ден.",
+    en: "This is the highest benefit for {year}: {day} a working day.",
   },
   benOutMin: {
-    bg: "По-малко няма как да бъде: законът дава поне {day} на работен ден за {year} г.",
-    en: "It cannot be less: the law gives at least {day} a working day for {year}.",
+    bg: "Това е най-ниското обезщетение за {year} г.: {day} на работен ден.",
+    en: "This is the lowest benefit for {year}: {day} a working day.",
   },
   benOutReduced: {
-    bg: "Тук законът дава най-малкия размер за {year} г., {day} на работен ден, каквато и да е заплатата.",
-    en: "Here the law gives the smallest amount for {year}, {day} a working day, whatever the pay was.",
+    bg: "В този случай се плаща най-ниското обезщетение за {year} г., {day} на работен ден, каквато и да е била заплатата.",
+    en: "In this case the lowest benefit for {year} is paid, {day} a working day, whatever the pay was.",
   },
-  benNeedSick: {
-    bg: "Трябва да имаш поне {n} месеца осигурителен стаж. Ако нямаш 18 години, това не важи.",
-    en: "You need at least {n} months of insurance. Under 18, this does not apply.",
+  benNeed: {
+    bg: "Трябва да имаш поне {n} месеца работа с осигуровки (осигурителен стаж).",
+    en: "You need at least {n} months of social insurance contributions.",
   },
-  benNeedMaternity: {
-    bg: "Трябва да имаш поне {n} месеца осигурителен стаж.",
-    en: "You need at least {n} months of insurance.",
-  },
+  benNeedYoung: { bg: "Ако нямаш 18 години, това не важи.", en: "Under 18, this does not apply." },
   benNeedOut: {
-    bg: "Трябва да имаш поне {n} месеца осигурителен стаж през последните {within}. Плаща се от края на договора, ако се регистрираш в бюрото по труда до {days} работни дни и подадеш заявление в НОИ до {months} месеца.",
-    en: "You need at least {n} months of insurance in the last {within}. It is paid from the day the contract ended if you register at the job centre within {days} working days and apply to NOI within {months} months.",
+    bg: "Трябва да имаш поне {n} месеца работа с осигуровки през последните {within} месеца. Регистрирай се в бюрото по труда до {days} работни дни след края на договора и подай заявление за НОИ до {months} месеца. Закъснееш ли, пак се плаща, но за по-малко време.",
+    en: "You need at least {n} months of social insurance contributions in the last {within} months. Register at the Labour Office (Byuro po truda) within {days} working days of the end of the contract and apply to NOI within {months} months. If you are late it is still paid, for a shorter time.",
   },
+  benOutEmployer: {
+    bg: "Отделно работодателят може да ти дължи пари за съкращението и за неизползвания отпуск. Те не са в тази сметка.",
+    en: "Your employer may also owe you money for the redundancy and for unused leave. That is not in this sum.",
+  },
+  benToHowK: { bg: "Колко хора са без работа", en: "How many people are out of work" },
   // The one assumption, with the month every sum is worked out for.
   benStartSick: {
     bg: "Сметнато е за болничен, който започва през {month}",
@@ -4271,12 +4256,12 @@ export const COPY = {
     en: "Worked out for a contract that ends in {month}",
   },
   benAssume: {
-    bg: "{start}, при една и съща заплата през последните {n} месеца. Ако е растяла, парите са по-малко.",
-    en: "{start}, with the same pay over the last {n} months. If it has gone up, the money is less.",
+    bg: "{start}, за човек на пълен работен ден без смени, с една и съща заплата през последните {n} месеца. Ако е растяла, парите са по-малко.",
+    en: "{start}, for somebody working full time and not on shifts, on the same pay for the last {n} months. If it has gone up, the money is less.",
   },
   benLow: {
-    bg: "Сметката е за пълен работен ден, а там заплатата е поне {gross} бруто, {net} на ръка.",
-    en: "This is for full-time work, where pay is at least {gross} gross, {net} take-home.",
+    bg: "Тази сметка е само за пълен работен ден. За него заплатата е поне {gross} бруто, {net} на ръка.",
+    en: "This is for full-time pay only. That is at least {gross} gross, {net} take-home.",
   },
   benLag: {
     bg: "Сумите по закон са за {year} г. Тези за {now} г. още не са въведени тук.",

@@ -55,6 +55,8 @@ prints amendments and never the code as it stands.
 | Three quarters of it from 2027 | ЗБДОО 2027 § 5, т. 5 and 7 | 1.01.2027 | «В чл. 50а, ал. 1 … думите „50 на сто“ се заменят със „75 на сто“» |
 | Then a fixed monthly amount until the child is two | КСО чл. 53, ал. 1; ЗБДОО 2026 чл. 12 | 1.01.2026 | «…за 2026 г. – 398,81 евро» |
 | The amount for 2027 | ЗБДОО 2027 чл. 12 | 1.01.2027 | «…за 2027 г. – 450 евро» |
+| It stops when the child goes to a nursery while the parent is on leave | КСО чл. 53, ал. 4 | 1.07.2025 | «…не се изплаща … при настаняване на детето … в детско заведение, включително и детски ясли» |
+| What is kept on an early return is of the benefit that was running | КСО чл. 50а, ал. 1 and чл. 54, ал. 1 | 1.07.2018 | «…от обезщетението по чл. 49», and after the 410 days «…от обезщетението по чл. 53» |
 
 **The floor beats the cap.** For pay near the minimum wage the net cap falls
 under the minimum daily wage and ал. 1 names both. A floor that lost there would
@@ -70,12 +72,14 @@ monthly minimum wage and not to a day of it.
 |---|---|---|---|
 | 12 months insured of the last 18 | КСО чл. 54а, ал. 1 | 1.01.2018 | «…най-малко 12 месеца през последните 18 месеца преди прекратяване на осигуряването» |
 | From the day the insurance ended, if registered in 7 working days and claimed in 3 months | КСО чл. 54а, ал. 4 | 1.01.2011 | «…в тримесечен срок от тази дата; … в срок 7 работни дни от тази дата» |
+| Later than that it is paid from the later of the two, for the period less the delay | КСО чл. 54а, ал. 5 and 6 | 1.01.2013 | «…се изплаща от датата на заявлението … период, намален със закъснението» |
 | 60% of the average over 24 months, between the year's two limits | КСО чл. 54б, ал. 1 | 1.01.2018 | «…в размер 60 на сто от среднодневното възнаграждение … за последните 24 календарни месеца, предхождащи месеца на прекратяване на осигуряването, и не може да бъде по-малко от минималния и по-голямо от максималния дневен размер» |
 | 9,21 € and 54,78 € a day | ЗБДОО 2026 чл. 11 | 1.01.2026 | «дневен минимален размер … – 9,21 евро; … дневен максимален размер … – 54,78 евро» |
 | 13,00 € and 60,76 € a day | ЗБДОО 2027 чл. 11 | 1.01.2027 | «дневен минимален размер … – 13,00 евро; … дневен максимален размер … – 60,76 евро» |
 | A month is the daily amount times its working days | КСО чл. 54б, ал. 5 | 1.01.2009 | «…се умножи по броя на работните дни в месеца, за който се отнася» |
 | 4, 6, 8, 10 or 12 months, for up to 3, 7, 11, 15 and over 15 years insured since 2002 | КСО чл. 54в, ал. 1 | 1.01.2018 | the table in the article |
 | Resignation, mutual consent, an agreed payment to leave, or dismissal for fault: the minimum, for 4 months | КСО чл. 54б, ал. 3 | 5.01.2024 | «…прекратени по тяхно желание или с тяхно съгласие, или поради виновното им поведение, на основание чл. 325, т. 1 и 2, чл. 326, 330 и 331 от Кодекса на труда … получават минималния размер … за срок 4 месеца» |
+| **Not** leaving without notice because the pay was late: чл. 327 is not in that list | КТ чл. 327, ал. 1, т. 2 | 30.07.2010 | «…може да прекрати трудовия договор писмено, без предизвестие, когато … работодателят забави изплащането на трудовото възнаграждение» |
 | The same after a benefit in the last three years | КСО чл. 54б, ал. 4 | 1.01.2002 | «…преди изтичането на три години от предходно упражняване на правото … получават минималния размер на обезщетението за срок 4 месеца» |
 
 ## What reaches the reader's account
@@ -153,16 +157,16 @@ decision under ал. 3 is a new row there**, and nothing fetches one:
 
 `build_benefits_payload` publishes a printed year as `next`, and the page takes it
 up by the reader's own date (`view/benefits.js#caseDay`). From two weeks before 1
-January it works by the new amounts, says «от 1 януари» beside them and asks
-whether the case starts this month or the next; from 1 January it says neither.
-The two weeks are `view/payroll.js#SHOWN_AHEAD_DAYS`, the same as for pay.
+January it works out a case that begins in January, by the new amounts, and says
+from which day they apply; from 1 January that line goes. The two weeks are
+`view/payroll.js#SHOWN_AHEAD_DAYS`, the same as for pay.
 
 A case is worked out under the law of the month it begins in, and the page names
 that month, and the year beside each limit on unemployment. **No act read here
 says whether a benefit already being paid moves to the new year's limits, so the
-page claims nothing about it.** Two amounts go by the calendar instead: the month
-until the child is two, which чл. 12 sets for a year, and the share kept on an
-early return, which § 5 moves on 1 January.
+page claims nothing about it.** The month until the child is two goes by the
+calendar instead: чл. 12 sets it for a year, and a leave that begins now reaches
+it only in a later one, so the page says the law sets it again.
 
 `effective_to` is the last day an entry's amounts are the year's. After it, and
 until there is a new entry, the page says which year its amounts are for.
@@ -184,6 +188,9 @@ The ceiling on insurable income is `BG_PAYROLL_TABLE`'s and is not typed twice.
 
 ## Left out, and why
 
+- **What the employer owes at the end of a contract**, for redundancy (КТ чл.
+  222) and for unused leave (чл. 224). Bulgarian calls those обезщетения too, so
+  the unemployment case says they are apart.
 - **Anyone but an employee on an employment contract, full time, five days a
   week.** The self-insured choose their own base, civil servants pay another
   personal share, and shifts are paid by the hour (НПОПДОО чл. 34).

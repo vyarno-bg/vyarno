@@ -3,9 +3,9 @@
    * `/obezshteteniya/`: how much comes when somebody cannot work, from whom and
    * for how long, against the pay they take home now.
    *
-   * THE CALCULATOR IS THE PAGE, as on `/sdelka/`: what happened, the pay, the
-   * answer with its days drawn as a strip, one condition and one assumption.
-   * The law behind it folds under «Как е сметнато» with its links.
+   * THE CALCULATOR IS THE PAGE, as on `/sdelka/`: what happened, the pay, what
+   * else the sum turns on, and the answer with its days drawn as a strip. The
+   * law behind it folds under «Как е сметнато» with its links.
    *
    * Nothing is filled in for the reader. Until they type a pay the answer is
    * worked on a round one and says so (`docs/principles.md` P7), which is also
@@ -21,6 +21,7 @@
     keepPay,
     keptPay,
     lang,
+    langHref,
     offerToLanguageSwitch,
     rememberInputs,
     takeCarriedFor,
@@ -32,6 +33,7 @@
   import DataLate from "./components/DataLate.svelte";
   import FieldNote from "./components/FieldNote.svelte";
   import JumpTo from "./components/JumpTo.svelte";
+  import PayrollNote from "./lib/PayrollNote.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
   import RememberInputs from "./components/RememberInputs.svelte";
   import { COPY, t } from "./lib/content.js";
@@ -48,22 +50,20 @@
     benefitsLag,
     benefitsPay,
     benefitsRules,
-    caseDay,
     maternityPanel,
-    provisionText,
     serviceBands,
     sickPanel,
     unemploymentPanel,
   } from "./lib/view/benefits.js";
   import {
     amountText,
-    dateLong,
     euro,
     httpUrl,
     integer,
     number,
     parseAmount,
     periodLong,
+    provisionText,
     unreadable,
     yearText,
   } from "./lib/format.js";
@@ -86,7 +86,6 @@
   let basis = $state("net");
   let typed = $state("");
   let days = $state(EXAMPLE_DAYS);
-  let start = $state("next");
   let ended = $state("not-mine");
   let repeat = $state(false);
   let band = $state("");
@@ -103,12 +102,10 @@
     benefits: data.benefits ?? null,
     payroll: data.payroll ?? null,
     today,
-    start,
     pay,
   });
   const paid = $derived(benefitsPay(now));
   const law = $derived(benefitsRules(now));
-  const at = $derived(caseDay(now));
   const lag = $derived(benefitsLag(now.benefits, today));
   const bands = $derived(serviceBands(now));
   const sick = $derived(
@@ -163,13 +160,10 @@
 
   const cents = (x, l = $lang) => euro(x, l, 2);
   const whole = (x, l = $lang) => euro(x, l);
+  /** An amount the act prints: cents only where it has them. */
+  const sum = (x, l = $lang) => euro(x, l, Number.isInteger(x) ? 0 : 2);
   const say = (copy, args = {}) => t(copy, $lang, args);
 
-  const WHEN_COPY = {
-    sick: COPY.benWhenSick,
-    maternity: COPY.benWhenMaternity,
-    unemployment: COPY.benWhenOut,
-  };
   const CASE_COPY = {
     sick: COPY.benCaseSick,
     maternity: COPY.benCaseMaternity,
@@ -198,8 +192,6 @@
     );
     return Array.from({ length: Math.ceil(all.length / 5) }, (_, w) => all.slice(5 * w, 5 * w + 5));
   });
-  /** Whether the case asks anything besides the pay. */
-  const asksMore = $derived(!prerender && (kind !== "maternity" || at.ahead !== null));
   const assumed = $derived(
     law &&
       say(COPY.benAssume, {
@@ -238,18 +230,14 @@
 <!-- What the sum was worked on, last under every one of them. -->
 {#snippet whence()}
   <p class="note">{assumed}</p>
+  {@render late()}
+{/snippet}
+
+{#snippet late()}
   {#if lag}
     <p class="note lag">
       {say(COPY.benLag, { year: yearText(lag.year), now: yearText(lag.now) })}
     </p>
-  {/if}
-{/snippet}
-
-<!-- On a phone the question a sum turns on is a screen under it, so the sum is
-     the way there. Beside it on a desk, it needs none (`.finer`). -->
-{#snippet finer(id, words)}
-  {#if !prerender}
-    <p class="finer"><JumpTo to={id}>{say(words)}</JumpTo></p>
   {/if}
 {/snippet}
 
@@ -291,205 +279,176 @@
   <DataLate {notice} inset />
 
   <div class="ben-grid">
-    <div class="left">
-      <section class="m-card ask" aria-label={t(COPY.benCaseK, $lang)} use:typing>
-        {#if prerender}
-          <!-- The controls' place, held by the build at their height: an answer
-             to somebody has nobody to be about yet. -->
-          <div class="wait" aria-hidden="true">
-            <span class="shape seg-shape"></span>
-            <span class="shape label"></span>
-            <span class="shape box"></span>
-            <span class="shape label"></span>
-            <span class="shape box"></span>
-          </div>
-          <noscript>
-            <p class="nojs">
-              {@render both(
-                "Сметката за твоята заплата става в браузъра ти и иска JavaScript. Примерът и правилата се четат и без него.",
-                "The sum for your own pay is done in your browser and needs JavaScript. The example and the rules read without it."
-              )}
-            </p>
-          </noscript>
-        {:else}
-          <div class="seg cases" role="group" aria-label={t(COPY.benCaseK, $lang)}>
-            {#each CASES as id (id)}
+    <section class="m-card ask" aria-label={t(COPY.benCaseK, $lang)} use:typing>
+      <!-- Each case is an address of its own (`fragment.js`), so its button is
+             on the served page too, for the browser to find. -->
+      <div class="seg cases" role="group" aria-label={t(COPY.benCaseK, $lang)}>
+        {#each CASES as id (id)}
+          <button
+            type="button"
+            class="segbtn"
+            {id}
+            disabled={prerender}
+            aria-pressed={kind === id}
+            onclick={() => (kind = id)}
+          >
+            {@render copy(CASE_COPY[id])}
+          </button>
+        {/each}
+      </div>
+      {#if prerender}
+        <!-- The fields' place, held by the build at their height: an answer to
+             somebody has nobody to be about yet. -->
+        <div class="wait" aria-hidden="true">
+          <span class="shape label"></span>
+          <span class="shape box"></span>
+          <span class="shape label"></span>
+          <span class="shape box"></span>
+        </div>
+        <noscript>
+          <p class="nojs">
+            {@render both(
+              "Сметката за твоята заплата става в браузъра ти и иска JavaScript. Примерът и правилата се четат и без него.",
+              "The sum for your own pay is done in your browser and needs JavaScript. The example and the rules read without it."
+            )}
+          </p>
+        </noscript>
+      {:else}
+        <div class="field">
+          <div class="over">
+            <label for="benPay">{@render copy(COPY.benPayK)}</label>
+            <div class="seg" role="group" aria-label={t(COPY.basisGroup, $lang)}>
               <button
                 type="button"
                 class="segbtn"
-                aria-pressed={kind === id}
-                onclick={() => (kind = id)}
+                aria-pressed={basis === "net"}
+                onclick={() => setBasis("net")}
               >
-                {@render copy(CASE_COPY[id])}
+                {@render copy(COPY.benPayNet)}
               </button>
-            {/each}
+              <button
+                type="button"
+                class="segbtn"
+                aria-pressed={basis === "gross"}
+                onclick={() => setBasis("gross")}
+              >
+                {@render copy(COPY.benPayGross)}
+              </button>
+            </div>
           </div>
+          <span class="unit first" data-u="€">
+            <input
+              id="benPay"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              value={typed}
+              oninput={(e) => {
+                typed = e.currentTarget.value;
+                keep();
+              }}
+              aria-invalid={payNote ? "true" : undefined}
+              aria-describedby={payNote ? "benPay-note" : undefined}
+            />
+          </span>
+          <FieldNote id="benPay-note" copy={payNote} />
+        </div>
 
+        {#if kind === "sick"}
           <div class="field">
-            <div class="over">
-              <label for="benPay">{@render copy(COPY.benPayK)}</label>
-              <div class="seg" role="group" aria-label={t(COPY.basisGroup, $lang)}>
-                <button
-                  type="button"
-                  class="segbtn"
-                  aria-pressed={basis === "net"}
-                  onclick={() => setBasis("net")}
-                >
-                  {@render copy(COPY.benPayNet)}
-                </button>
-                <button
-                  type="button"
-                  class="segbtn"
-                  aria-pressed={basis === "gross"}
-                  onclick={() => setBasis("gross")}
-                >
-                  {@render copy(COPY.benPayGross)}
-                </button>
-              </div>
-            </div>
-            <span class="unit first" data-u="€">
+            <label for="benDays">
+              {@render copy(COPY.benDaysK)}
+              <span class="hint">{@render copy(COPY.benDaysHint)}</span>
+            </label>
+            <div class="stepper">
+              <button
+                type="button"
+                aria-label={t(COPY.benDaysLess, $lang)}
+                disabled={days <= 1}
+                onclick={() => step(-1)}
+              >
+                −
+              </button>
               <input
-                id="benPay"
-                type="text"
-                inputmode="decimal"
+                id="benDays"
+                type="number"
+                min="1"
+                max={SICK_DAYS_MAX}
+                step="1"
+                inputmode="numeric"
                 autocomplete="off"
-                value={typed}
-                oninput={(e) => {
-                  typed = e.currentTarget.value;
-                  keep();
-                }}
-                aria-invalid={payNote ? "true" : undefined}
-                aria-describedby={payNote ? "benPay-note" : undefined}
+                bind:value={days}
+                aria-invalid={daysFit ? undefined : "true"}
+                aria-describedby={daysFit ? undefined : "benDays-note"}
               />
-            </span>
-            <FieldNote id="benPay-note" copy={payNote} />
-          </div>
-        {/if}
-      </section>
-
-      {#if !prerender && (typed || $rememberInputs)}
-        <div class="m-card kept"><RememberInputs onkeep={keep} /></div>
-      {/if}
-
-      <section class="m-card more" class:bare={!asksMore}>
-        {#if !prerender}
-          {#if kind === "sick"}
-            <div class="field">
-              <label for="benDays">
-                {@render copy(COPY.benDaysK)}
-                <span class="hint">
-                  {@render both("без събота, неделя и празници", "no weekends, no holidays")}
-                </span>
-              </label>
-              <div class="stepper">
-                <button
-                  type="button"
-                  aria-label={t(COPY.benDaysLess, $lang)}
-                  disabled={days <= 1}
-                  onclick={() => step(-1)}
-                >
-                  −
-                </button>
-                <input
-                  id="benDays"
-                  type="number"
-                  min="1"
-                  max={SICK_DAYS_MAX}
-                  step="1"
-                  inputmode="numeric"
-                  autocomplete="off"
-                  bind:value={days}
-                  aria-invalid={daysFit ? undefined : "true"}
-                  aria-describedby={daysFit ? undefined : "benDays-note"}
-                />
-                <button
-                  type="button"
-                  aria-label={t(COPY.benDaysMore, $lang)}
-                  disabled={days >= SICK_DAYS_MAX}
-                  onclick={() => step(1)}
-                >
-                  +
-                </button>
-              </div>
-              <FieldNote
-                id="benDays-note"
-                copy={daysFit ? null : COPY.benDaysNote}
-                args={{ n: SICK_DAYS_MAX }}
-              />
+              <button
+                type="button"
+                aria-label={t(COPY.benDaysMore, $lang)}
+                disabled={days >= SICK_DAYS_MAX}
+                onclick={() => step(1)}
+              >
+                +
+              </button>
             </div>
-          {:else if kind === "unemployment"}
-            <fieldset class="field">
-              <legend>{@render both("Защо свърши договорът", "Why the contract ended")}</legend>
-              <label class="pick tap">
-                <input id="benEnd" type="radio" name="benEnd" value="not-mine" bind:group={ended} />
-                <span>
-                  {@render both(
-                    "Съкратиха ме, договорът изтече или друга причина",
-                    "I was laid off, the contract ran out, or another reason"
-                  )}
-                </span>
-              </label>
-              <label class="pick tap">
-                <input type="radio" name="benEnd" value="mine" bind:group={ended} />
-                <span>
-                  {@render both(
-                    "Аз напуснах, разделихме се по взаимно съгласие или срещу обезщетение, или ме уволниха дисциплинарно",
-                    "I resigned, we agreed to end it, I was paid to leave, or I was dismissed for misconduct"
-                  )}
-                </span>
-              </label>
-            </fieldset>
-            <!-- Each is asked only while its answer still changes the sum. -->
-            {#if ended === "not-mine"}
-              <label class="pick tap alone">
-                <input type="checkbox" bind:checked={repeat} />
-                <span>
-                  {@render both(
-                    "Взимах такова обезщетение и през последните 3 години",
-                    "I got this benefit in the last 3 years too"
-                  )}
-                </span>
-              </label>
-              {#if !repeat}
-                <div class="field">
-                  <label for="benYears">
-                    {@render both("Осигурителен стаж", "Years insured")}
-                    <span class="hint">{@render both("от 2002 г. насам", "since 2002")}</span>
-                  </label>
-                  <select id="benYears" bind:value={band}>
-                    <option value="">{t(COPY.benYearsPick, $lang)}</option>
-                    {#each bands as b (b.index)}
-                      <option value={String(b.index)}>{bandText(b)}</option>
-                    {/each}
-                  </select>
-                </div>
-              {/if}
+            <FieldNote
+              id="benDays-note"
+              copy={daysFit ? null : COPY.benDaysNote}
+              args={{ n: SICK_DAYS_MAX }}
+            />
+          </div>
+        {:else if kind === "unemployment"}
+          <fieldset class="field">
+            <legend>{@render both("Защо свърши договорът", "Why the contract ended")}</legend>
+            <label class="pick tap">
+              <input id="benEnd" type="radio" name="benEnd" value="not-mine" bind:group={ended} />
+              <span>
+                {@render both(
+                  "Съкратиха ме, договорът изтече, напуснах заради забавена заплата или има друга причина",
+                  "I was laid off, the contract ran out, I left because my pay was late, or another reason"
+                )}
+              </span>
+            </label>
+            <label class="pick tap">
+              <input type="radio" name="benEnd" value="mine" bind:group={ended} />
+              <span>
+                {@render both(
+                  "Напуснах с предизвестие, разделихме се по взаимно съгласие или срещу обезщетение, или ме уволниха дисциплинарно",
+                  "I gave notice, we agreed to end it, I was paid to leave, or I was dismissed for misconduct"
+                )}
+              </span>
+            </label>
+          </fieldset>
+          <!-- Each is asked only while its answer still changes the sum. -->
+          {#if ended === "not-mine"}
+            <label class="pick tap alone">
+              <input type="checkbox" bind:checked={repeat} />
+              <span>
+                {@render both(
+                  "През последните 3 години вече взимах обезщетение за безработица",
+                  "I already got unemployment benefit in the last 3 years"
+                )}
+              </span>
+            </label>
+            {#if !repeat}
+              <div class="field">
+                <label for="benYears">
+                  {@render both("Години с осигуровки", "Years insured")}
+                  <span class="hint">
+                    {@render both("осигурителен стаж от 2002 г. насам", "since 2002")}
+                  </span>
+                </label>
+                <select id="benYears" bind:value={band}>
+                  <option value="">{t(COPY.benYearsPick, $lang)}</option>
+                  {#each bands as b (b.index)}
+                    <option value={String(b.index)}>{bandText(b)}</option>
+                  {/each}
+                </select>
+              </div>
             {/if}
           {/if}
-
-          <!-- For the two weeks a printed law waits for its first day: a case
-             that begins before it is paid under this one. -->
-          {#if at.ahead}
-            <div class="field when">
-              <span class="q" id="benWhen">{@render copy(WHEN_COPY[kind])}</span>
-              <div class="seg" role="group" aria-labelledby="benWhen">
-                {#each [["now", at.today], ["next", at.shown]] as [id, day] (id)}
-                  <button
-                    type="button"
-                    class="segbtn"
-                    aria-pressed={start === id}
-                    onclick={() => (start = id)}
-                  >
-                    {periodLong(day.slice(0, 7), $lang)}
-                  </button>
-                {/each}
-              </div>
-            </div>
-          {/if}
         {/if}
-        <PrivacyLine />
-      </section>
-    </div>
+      {/if}
+    </section>
 
     <div class="tell">
       {#if paid}
@@ -503,13 +462,9 @@
             </p>
           {/if}
 
-          {#if paid.from && !paid.low}
-            <p class="ahead">{say(COPY.benAhead, { from: dateLong(paid.from, $lang) })}</p>
-          {/if}
-
           {#if paid.low}
             <p class="said">
-              {say(COPY.benLow, { gross: cents(paid.minWageNow), net: cents(paid.minWageNowNet) })}
+              {say(COPY.benLow, { gross: sum(paid.minWage), net: cents(paid.minWageNet) })}
             </p>
           {:else if sick}
             {@const alone = sick.employerDays === 1 ? COPY.benSickAloneOne : COPY.benSickAlone}
@@ -521,6 +476,7 @@
                   : say(alone, { n: sick.employerDays })
               )}
             </div>
+            <PayrollNote note={{ ahead: law.ahead }} />
             <div
               class="days"
               role="img"
@@ -551,17 +507,23 @@
                 </li>
               </ul>
             {/if}
-            {@render finer("benDays", COPY.benDaysGo)}
             <div class="why">
               <p class="said">
                 {#if sick.noiDays}
-                  {say(COPY.benSickMonth, { day: cents(sick.daily), month: whole(sick.benefit) })}
+                  {say(COPY.benSickMonth, {
+                    e: sick.employerDays,
+                    day: cents(sick.daily),
+                    month: whole(sick.benefit),
+                  })}
                   {against(sick)}
                 {:else}
                   {say(COPY.benSickNoiNone, { n: law.sick.employer_days })}
                 {/if}
               </p>
-              <p class="need">{say(COPY.benNeedSick, { n: law.sick.insured_months })}</p>
+              <p class="need">
+                {say(COPY.benNeed, { n: law.sick.insured_months })}
+                {say(COPY.benNeedYoung)}
+              </p>
               {@render whence()}
             </div>
           {:else if mother}
@@ -572,17 +534,9 @@
                 true,
                 "noi"
               )}
-              {@render figure(
-                cents(mother.later.childCare),
-                mother.later.before && !paid.from
-                  ? say(COPY.benMatSecondFrom, {
-                      from: dateLong(mother.later.before.from, $lang),
-                    })
-                  : say(COPY.benMatSecond),
-                false,
-                "flat"
-              )}
+              {@render figure(sum(mother.childCare), say(COPY.benMatSecond), false, "flat")}
             </div>
+            <PayrollNote note={{ ahead: law.ahead }} />
             <div
               class="span"
               role="img"
@@ -604,32 +558,21 @@
               <p class="said">
                 {against(mother)}
                 {#if mother.floored}
-                  {say(COPY.benMatFloor, { min: cents(mother.minWage) })}
+                  {say(COPY.benMatFloor, { min: sum(mother.minWage) })}
                 {/if}
               </p>
               <p class="said">
                 {say(COPY.benMatEverybody, {
                   days: mother.days,
-                  year: yearText(mother.later.year),
+                  sum: sum(mother.childCare),
+                  year: yearText(mother.amountsYear),
                 })}
-                {#if mother.later.before}
-                  {say(COPY.benMatOld, {
-                    from: dateLong(mother.later.before.from, $lang),
-                    old: cents(mother.later.before.childCare),
-                  })}
-                {/if}
               </p>
               <p class="said">
-                {say(COPY.benMatReturn, { pct: integer(mother.later.returnPct, $lang) })}
-                {#if mother.later.before && mother.later.before.returnPct !== mother.later.returnPct}
-                  {say(COPY.benMatReturnOld, {
-                    from: dateLong(mother.later.before.from, $lang),
-                    old: integer(mother.later.before.returnPct, $lang),
-                  })}
-                {/if}
+                {say(COPY.benMatReturn, { pct: integer(mother.returnPct, $lang) })}
               </p>
               <p class="said">{say(COPY.benMatFather, { n: mother.fatherDays })}</p>
-              <p class="need">{say(COPY.benNeedMaternity, { n: law.maternity.insured_months })}</p>
+              <p class="need">{say(COPY.benNeed, { n: law.maternity.insured_months })}</p>
               {@render whence()}
             </div>
           {:else if out}
@@ -641,6 +584,7 @@
               {@render figure(whole(out.benefit), say(COPY.benOutMonth), true, "noi")}
               {@render figure(months, say(range ? COPY.benOutLongRange : COPY.benOutLong))}
             </div>
+            <PayrollNote note={{ ahead: law.ahead }} />
             <div
               class="days months"
               role="img"
@@ -657,9 +601,7 @@
                   n: resigned.monthsMin,
                 })}
               </p>
-              {@render finer("benEnd", COPY.benOutWhy)}
             {/if}
-            {#if range}{@render finer("benYears", COPY.benYearsGo)}{/if}
             <div class="why">
               <p class="said">
                 {#if out.reduced}
@@ -668,15 +610,7 @@
                     year: yearText(out.amountsYear),
                   })}
                 {/if}
-                {#if out.direction === "less"}
-                  {say(COPY.benOutShare, {
-                    pct: integer(out.sharePct, $lang),
-                    net: whole(out.net),
-                    gap: whole(out.gap),
-                  })}
-                {:else}
-                  {against(out)}
-                {/if}
+                {against(out)}
                 {#if out.limit}
                   {say(out.limit === "max" ? COPY.benOutMax : COPY.benOutMin, {
                     day: cents(out.daily),
@@ -692,13 +626,17 @@
                   months: law.unemployment.apply_months,
                 })}
               </p>
+              <p class="said">{say(COPY.benOutEmployer)}</p>
+              <p class="said">
+                <a href={langHref("/how/", $lang) + "#work"}>{say(COPY.benToHowK)} →</a>
+              </p>
               {@render whence()}
             </div>
+          {:else if lag}
+            {@render late()}
           {/if}
         </section>
       {/if}
-
-      <NextQuestions from="benefits" />
 
       {#if law}
         <details class="how" id="method">
@@ -713,7 +651,7 @@
 
             <h2>{@render copy(COPY.benCaseMaternity)}</h2>
             <p>{@render methodMaternity()}</p>
-            {@render cited([...law.sources.maternity, law.laterSource])}
+            {@render cited([...law.sources.maternity, law.amounts_source])}
 
             <h2>{@render both("Обезщетение за безработица", "Unemployment benefit")}</h2>
             <p>{@render methodOut()}</p>
@@ -737,27 +675,34 @@
         </details>
       {/if}
     </div>
+
+    <div class="kept">
+      {#if !prerender && (typed || $rememberInputs)}<RememberInputs onkeep={keep} />{/if}
+      <PrivacyLine />
+    </div>
   </div>
+
+  <NextQuestions from="benefits" />
 </main>
 
 {#snippet methodSick()}
   {@render both(
-    `Първите ${law.sick.employer_days} работни дни плаща работодателят: ${integer(100 * law.sick.employer_rate, "bg")}% от брутната заплата за един работен ден в този месец. От тях се удържат осигуровките (${number(law.employeePct, 2, "bg")}%, до тавана за месеца), а данък не се дължи. След това НОИ взема последните ${law.sick.average_months} месеца, всеки до тавана за осигуровки (${euro(law.ceiling, "bg")} бруто през ${periodLong(law.month, "bg")}), и дели сбора на работните дни в тях. Плаща ${integer(100 * law.sick.rate, "bg")}% от този ден, но не повече от заплатата на ръка за него. На ръка остават около ${integer(law.netSharePct, "bg")}% от брутото, затова за повечето заплати излиза точно колкото на ръка. От парите на НОИ не се удържа нищо.`,
-    `The employer pays the first ${law.sick.employer_days} working days: ${integer(100 * law.sick.employer_rate, "en")}% of the gross pay for one working day of that month. Contributions come off it (${number(law.employeePct, 2, "en")}%, up to the month's ceiling) and no tax is due. Then NOI take the last ${law.sick.average_months} months, each up to the insurance ceiling (${euro(law.ceiling, "en")} gross in ${periodLong(law.month, "en")}), and divide the total by the working days in them. They pay ${integer(100 * law.sick.rate, "en")}% of that day, but never more than its take-home pay. About ${integer(law.netSharePct, "en")}% of gross is taken home, so for most wages it comes to exactly the take-home pay. Nothing is deducted from what NOI pay.`
+    `Първите ${law.sick.employer_days} работни дни плаща работодателят: ${integer(100 * law.sick.employer_rate, "bg")}% от брутната заплата за един работен ден в този месец. От тях се удържат осигуровките (${number(law.employeePct, 2, "bg")}%, до тавана за месеца), а данък не се дължи. След това НОИ взема последните ${law.sick.average_months} месеца, всеки до тавана за осигуровки (${euro(law.ceiling, "bg")} бруто през ${periodLong(law.ceilingMonth, "bg")}), и дели сбора на работните дни в тях. Плаща ${integer(100 * law.sick.rate, "bg")}% от този ден, но не повече от заплатата на ръка за него. На ръка остават около ${integer(law.netSharePct, "bg")}% от брутото, затова за повечето заплати излиза точно колкото на ръка. От парите на НОИ не се удържа нищо.`,
+    `The employer pays the first ${law.sick.employer_days} working days: ${integer(100 * law.sick.employer_rate, "en")}% of the gross pay for one working day of that month. Contributions come off it (${number(law.employeePct, 2, "en")}%, up to the month's ceiling) and no tax is due. Then NOI takes the last ${law.sick.average_months} months, each up to the insurance ceiling (${euro(law.ceiling, "en")} gross in ${periodLong(law.ceilingMonth, "en")}), and divides the total by the working days in them. It pays ${integer(100 * law.sick.rate, "en")}% of that day, but never more than its take-home pay. About ${integer(law.netSharePct, "en")}% of gross is taken home, so for most wages it comes to exactly the take-home pay. Nothing is deducted from what NOI pays.`
   )}
 {/snippet}
 
 {#snippet methodMaternity()}
   {@render both(
-    `Същата сметка, но за ${law.maternity.average_months} месеца и с ${integer(100 * law.maternity.rate, "bg")}%: не повече от заплатата на ръка и не по-малко от минималната заплата. ${law.maternity.days} са календарни дни, ${law.maternity.days_before_birth} от тях преди раждането. След тях до втория рожден ден на детето сумата е ${euro(law.later.childCare, "bg", 2)} на месец за ${yearText(law.later.year)} г. и всяка година законът я определя наново. По-рано на работа може да се върне майка, на която са изтекли болничните за раждането. Бащата трябва да има ${law.maternity.father_insured_months} месеца осигурителен стаж.`,
-    `The same sum, over ${law.maternity.average_months} months and at ${integer(100 * law.maternity.rate, "en")}%: never more than the take-home pay and never less than the minimum wage. The ${law.maternity.days} days are calendar days, ${law.maternity.days_before_birth} of them before the birth. After them, until the child's second birthday, the amount is ${euro(law.later.childCare, "en", 2)} a month for ${yearText(law.later.year)}, and the law sets it again every year. A mother can go back to work early once her sick notes for the birth have run out. The father needs ${law.maternity.father_insured_months} months of insurance.`
+    `Същата сметка, но за ${law.maternity.average_months} месеца и с ${integer(100 * law.maternity.rate, "bg")}%: не повече от заплатата на ръка и не по-малко от минималната заплата. ${law.maternity.days} са календарни дни, ${law.maternity.days_before_birth} от тях преди раждането. След тях до втория рожден ден на детето се плащат ${sum(law.maternity.child_care_month_eur, "bg")} на месец за ${yearText(law.effective_year)} г. По-рано на работа може да се върне майка, на която са изтекли болничните за раждането. Бащата трябва да има ${law.maternity.father_insured_months} месеца работа с осигуровки.`,
+    `The same sum, over ${law.maternity.average_months} months and at ${integer(100 * law.maternity.rate, "en")}%: never more than the take-home pay and never less than the minimum wage. The ${law.maternity.days} days are calendar days, ${law.maternity.days_before_birth} of them before the birth. After them ${sum(law.maternity.child_care_month_eur, "en")} a month is paid for ${yearText(law.effective_year)}, until the child's second birthday. A mother can go back to work early once her sick notes for the birth have run out. The father needs ${law.maternity.father_insured_months} months of contributions.`
   )}
 {/snippet}
 
 {#snippet methodOut()}
   {@render both(
-    `${integer(100 * law.unemployment.rate, "bg")}% от средния брутен работен ден за последните ${law.unemployment.average_months} месеца, но между ${euro(law.unemployment.day_min_eur, "bg", 2)} и ${euro(law.unemployment.day_max_eur, "bg", 2)} на ден за ${yearText(law.effective_year)} г. Плаща се по работни дни, затова месеците се различават, а тук е средният. Когато договорът свършва със съгласието на човека или по негова вина, или ако е взимал същото обезщетение през последните ${law.unemployment.repeat_within_years} години, се плаща най-малкият размер за ${law.unemployment.reduced_months} месеца. Във всички други случаи срокът зависи от осигурителния стаж от 2002 г. насам:`,
-    `${integer(100 * law.unemployment.rate, "en")}% of the average gross working day over the last ${law.unemployment.average_months} months, but between ${euro(law.unemployment.day_min_eur, "en", 2)} and ${euro(law.unemployment.day_max_eur, "en", 2)} a day for ${yearText(law.effective_year)}. It is paid by working day, so months differ, and this is the average one. When the contract ends with the person's consent or through their fault, or they had the same benefit in the last ${law.unemployment.repeat_within_years} years, the smallest amount is paid for ${law.unemployment.reduced_months} months. In every other case the length depends on the years insured since 2002:`
+    `${integer(100 * law.unemployment.rate, "bg")}% от средния брутен работен ден за последните ${law.unemployment.average_months} месеца, но между ${sum(law.unemployment.day_min_eur, "bg")} и ${sum(law.unemployment.day_max_eur, "bg")} на ден за ${yearText(law.effective_year)} г. Плаща се по работни дни, затова месеците се различават, а тук е средният. Ако договорът свърши по твое желание, със съгласието ти или по твоя вина, или ако вече ти е плащано такова обезщетение през последните ${law.unemployment.repeat_within_years} години, се плаща най-ниският размер за ${law.unemployment.reduced_months} месеца. Напускането без предизвестие заради забавена заплата (КТ чл. 327, ал. 1, т. 2) не е сред тези случаи. Във всички останали срокът зависи от годините с осигуровки (осигурителния стаж) от 2002 г. насам:`,
+    `${integer(100 * law.unemployment.rate, "en")}% of the average gross working day over the last ${law.unemployment.average_months} months, but between ${sum(law.unemployment.day_min_eur, "en")} and ${sum(law.unemployment.day_max_eur, "en")} a day for ${yearText(law.effective_year)}. It is paid by working day, so months differ, and this is the average one. If the contract ends by your wish, with your consent or through your fault, or you were paid this benefit in the last ${law.unemployment.repeat_within_years} years, the lowest amount is paid for ${law.unemployment.reduced_months} months. Leaving without notice over late pay (Labour Code art. 327, para. 1, item 2) is not one of these cases. In every other case the length depends on the years insured since 2002:`
   )}
 {/snippet}
 
@@ -770,93 +715,43 @@
        `--masthead-h` says is stuck. */
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
-  /* The calculator's own order (`card.css`): on a phone ask, answer, refine,
-     and on a wide screen the two asking cards are one beside the answer. */
   .ben-grid {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
-  .left,
-  .tell {
-    display: contents;
-  }
-  .ask {
-    order: 1;
-  }
-  .answer {
-    order: 2;
-  }
-  .more {
-    order: 3;
-    /* Holds in the margin of the line it may open on. */
-    display: flow-root;
-  }
-  .kept {
-    order: 4;
-  }
-  .tell > :global(.onward) {
-    order: 5;
-    margin: 14px 0;
-  }
-  .how {
-    order: 6;
-  }
-  .kept,
-  .more.bare {
-    padding-block: 0;
-    background: none;
-    border-color: transparent;
-  }
-  .more :global(.keeps) {
+  .ask .field:last-child,
+  .kept :global(.keeps) {
     margin-bottom: 0;
   }
-  .ask .field {
-    margin-bottom: 0;
-  }
-  .kept :global(.remember) {
-    margin: 0;
+  /* A phone opens on the days and the sum they come to, both over its bar. */
+  @media screen and (max-width: 51.99em) {
+    .ben-grid {
+      gap: 10px;
+    }
+    .ask,
+    .answer {
+      padding: 14px 16px;
+    }
+    .ask .cases,
+    .ask .field {
+      margin-bottom: 12px;
+    }
+    .answer .example {
+      margin-bottom: 8px;
+    }
   }
   /* In `em`, as `desk.css` breaks: a reader who raised the font keeps the one
      column for longer. */
   @media screen and (min-width: 52em) {
     .ben-grid {
-      display: grid;
       grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
-      gap: 18px;
+      grid-template-rows: auto 1fr;
+      column-gap: 24px;
       align-items: start;
     }
-    .left,
     .tell {
-      display: block;
-      min-width: 0;
-    }
-    .ask {
-      border-bottom: 0;
-      border-radius: 6px 6px 0 0;
-      padding-bottom: 14px;
-    }
-    .more,
-    .more.bare {
-      padding: 0 20px 20px;
-      background: var(--surface);
-      border-color: var(--line);
-      border-top: 0;
-      border-radius: 0 0 6px 6px;
-    }
-    .kept {
-      margin-top: -4px;
-      padding: 0 20px 14px;
-      background: var(--surface);
-      border-color: var(--line);
-      border-block: 0;
-      border-radius: 0;
-    }
-    .how {
-      margin-top: 14px;
-    }
-    .finer {
-      display: none;
+      grid-area: 1 / 2 / span 2;
     }
   }
 
@@ -866,7 +761,7 @@
   @media screen and (min-width: 70em) {
     .answer {
       display: grid;
-      grid-template: repeat(10, auto) 1fr / minmax(0, 1fr) minmax(0, 19rem);
+      grid-template: repeat(10, auto) 1fr / minmax(0, 1fr) minmax(0, 1fr);
       column-gap: 2.5rem;
     }
     .answer > :global(*) {
@@ -978,52 +873,15 @@
   .pick.alone {
     margin-bottom: 14px;
   }
-  .when .q {
-    display: block;
-    font-size: var(--fs-meta);
-    font-weight: 600;
-    color: var(--ink-2);
-    margin-bottom: 5px;
-  }
-  .when .seg {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .when .segbtn {
-    min-height: 44px;
-    padding: 7px 4px;
-  }
-
   .example {
     margin: 0 0 14px;
     font-size: var(--fs-meta);
     color: var(--ink-2);
   }
-  .ahead {
-    margin: 0 0 12px;
-    font-size: var(--fs-meta);
-    font-weight: 600;
-    color: var(--ink);
-  }
   .figures {
     display: flex;
     flex-wrap: wrap;
     gap: 14px;
-  }
-  /* On a phone the sums first and then the day they start from, or that line
-     sends the end of them under the tab bar. */
-  @media screen and (max-width: 51.99em) {
-    .answer {
-      display: flex;
-      flex-direction: column;
-    }
-    .answer > :is(.example, .figures) {
-      order: -2;
-    }
-    .answer > .ahead {
-      order: -1;
-      margin: 10px 0 0;
-    }
   }
   /* Hung from a rule, as every answer on the site is (`docs/site.md` §"A figure
      is hung from a rule, not drawn in a box"). */
@@ -1070,6 +928,11 @@
 
   /* Who pays which day. НОИ's are solid and the employer's hatched, so the two
      differ without colour; a sum that is one for everybody is a third fill. */
+  .swatch,
+  .days i,
+  .span i {
+    print-color-adjust: exact;
+  }
   .swatch {
     display: inline-block;
     width: 12px;
@@ -1166,10 +1029,6 @@
     font-size: var(--fs-fine);
     color: var(--ink-2);
   }
-  .finer {
-    margin: -4px 0 14px;
-    font-size: var(--fs-meta);
-  }
   .said,
   .need,
   .note {
@@ -1228,7 +1087,8 @@
   .wait {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    justify-content: space-between;
+    min-height: 13.125rem;
   }
   .shape {
     display: block;

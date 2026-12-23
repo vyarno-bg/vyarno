@@ -10,7 +10,7 @@
  * caller hands over a rate, a limit or a month.
  *
  * **Every sum is for a case that begins in one month**, the reader's own or,
- * while a printed law waits for its first day, the month it starts in
+ * in the two weeks before a printed law's first day, the month it starts in
  * (`caseDay`). The month fixes the law, the window of the average and the length
  * of the employer's day, and it is in every answer so the page can say it.
  *
@@ -27,7 +27,7 @@ import {
   sickLeave,
   unemploymentDay,
 } from "../benefits.js";
-import { bgNetSalary, payrollParams } from "../mirror.js";
+import { bgPayrollBreakdown, payrollParams } from "../mirror.js";
 import { SHOWN_AHEAD_DAYS, payrollInForce, payslipPanel } from "./payroll.js";
 
 const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -62,27 +62,22 @@ export function benefitsInForce(benefits, day) {
 }
 
 /**
- * The day a case is worked out on.
- *
- * Within `SHOWN_AHEAD_DAYS` of a printed law's first day that is the first day
- * itself, as `/salary/` has it, and `ahead` says so until it comes. A right that
- * begins before it is paid under the law in force now, so there `start: "now"`
- * asks for today; the rest of the year there is nothing to ask. The build has no
- * reader and reads the payload's own day.
+ * The day a case is worked out on: the reader's own, or within
+ * `SHOWN_AHEAD_DAYS` of a printed law's first day that day itself, as
+ * `payrollShown` has it for pay. `ahead` says so until it comes. The build has
+ * no reader and reads the payload's own day.
  *
  * @param {object} args
  * @param {object|null} args.benefits  data.benefits, unmodified
  * @param {string} args.today  `view/freshness.js#sofiaDay`, "" at build
- * @param {'next'|'now'} [args.start]
- * @returns {{day:string, today:string, shown:string, ahead:null|{from:string}}}
+ * @returns {{day:string, today:string, ahead:null|{from:string}}}
  */
-export function caseDay({ benefits, today, start = "next" }) {
+export function caseDay({ benefits, today }) {
   const own = isDay(today) ? today : (benefits?.as_of ?? "");
   const from = benefits?.next?.effective_from;
   const away = isDay(own) && isDay(from) ? (Date.parse(from) - Date.parse(own)) / 86400000 : 0;
   const ahead = away > 0 && away <= SHOWN_AHEAD_DAYS ? { from } : null;
-  const shown = ahead ? from : own;
-  return { day: start === "now" ? own : shown, today: own, shown, ahead };
+  return { day: ahead ? from : own, today: own, ahead };
 }
 
 /**
@@ -107,39 +102,34 @@ export function benefitsLag(benefits, today) {
  * paid that way. `caseGross` is the pay of that month, which the new minimum
  * wage lifts where it passes it.
  *
- * `low` is a pay under the minimum wage: a shorter working day, which the page
- * does not work out. A euro of slack, because 481 typed as net comes back a few
- * cents under the minimum gross it was rounded from.
+ * `low` is a pay under today's minimum wage: a shorter working day, which the
+ * page does not work out. A euro of slack, because a net typed in whole euro
+ * comes back a few cents under the minimum gross it was rounded from.
  *
  * @param {object} args
  * @param {object|null} args.benefits  data.benefits, unmodified
  * @param {object|null} args.payroll   data.payroll (payroll.json), unmodified
  * @param {string} args.today
- * @param {'next'|'now'} [args.start]  `caseDay`'s
  * @param {{basis:'net'|'gross', amounts:Array<number|null>}} args.pay
- * @returns {null|object} null with no positive amount or no payload. `from` is
- *   the first day of the law it is under while that day has not come
+ * @returns {null|object} null with no positive amount or no payload
  */
-export function benefitsPay({ benefits, payroll, today, start, pay }) {
-  const at = caseDay({ benefits, today, start });
+export function benefitsPay({ benefits, payroll, today, pay }) {
+  const at = caseDay({ benefits, today });
   const law = benefitsInForce(benefits, at.day);
   const now = payrollInForce(payroll, at.today);
   const slip = payslipPanel({ payroll: now, pay })?.earners[0];
   if (!law || !slip) return null;
-  const params = payrollParams(now);
-  const minWageNow = params.minWageGross;
-  const minWage = payrollParams(payrollInForce(payroll, at.day)).minWageGross;
+  const params = payrollParams(payrollInForce(payroll, at.day));
+  const minWage = params.minWageGross;
   return {
     law,
     month: at.day.slice(0, 7),
-    from: at.day > at.today ? at.day : null,
     gross: slip.gross,
     caseGross: Math.max(slip.gross, minWage),
     net: slip.net,
     minWage,
-    minWageNow,
-    minWageNowNet: bgNetSalary(minWageNow, params).net,
-    low: slip.gross < minWageNow - SAME_PAY_EUR,
+    minWageNet: bgPayrollBreakdown(minWage, params).net,
+    low: slip.gross < payrollParams(now).minWageGross - SAME_PAY_EUR,
   };
 }
 
@@ -194,25 +184,6 @@ export function sickPanel({ daysOff, ...args }) {
 }
 
 /**
- * What a law pays by the calendar and not by when the case began: the month of
- * childcare and what is left of the benefit after an early return. A leave that
- * starts this month reaches both under a later law, so they are the shown one's,
- * and `before` is what they are until its first day.
- */
-function byCalendar(args) {
-  const { today, shown, ahead } = caseDay(args);
-  const read = (day) => {
-    const law = benefitsInForce(args.benefits, day);
-    return {
-      childCare: law.maternity.child_care_month_eur,
-      returnPct: 100 * law.maternity.return_rate,
-      year: law.effective_year,
-    };
-  };
-  return { ...read(shown), before: ahead ? { ...read(today), from: ahead.from } : null };
-}
-
-/**
  * Maternity: the 410 days, then the year's fixed amount until the child is two.
  */
 export function maternityPanel(args) {
@@ -232,8 +203,9 @@ export function maternityPanel(args) {
     daysBefore: rule.days_before_birth,
     daysAfter: rule.days - rule.days_before_birth,
     fatherDays: rule.father_days,
-    fatherMonths: rule.father_insured_months,
-    later: byCalendar(args),
+    childCare: rule.child_care_month_eur,
+    returnPct: 100 * rule.return_rate,
+    amountsYear: law.effective_year,
     ...against(first.month, net),
   };
 }
@@ -293,42 +265,23 @@ export function serviceBands(args) {
  * a reader without scripts get in place of a sum.
  *
  * `netSharePct` is what is left of a pay under the ceiling, which is why sick
- * leave and maternity come to the usual take-home pay.
+ * leave and maternity come to the usual take-home pay. `ceilingMonth` is the
+ * law's own last month once its year is over: no act has set a later one.
  */
 export function benefitsRules(args) {
-  const { day, shown, ahead } = caseDay(args);
+  const { day, ahead } = caseDay(args);
   const law = benefitsInForce(args.benefits, day);
   if (!law) return null;
   const month = day.slice(0, 7);
-  const step = payStep(law, month);
+  const ceilingMonth = (law.effective_to < day ? law.effective_to : day).slice(0, 7);
+  const step = payStep(law, ceilingMonth);
   return {
     ...law,
     month,
     ahead,
-    later: byCalendar(args),
-    laterSource: benefitsInForce(args.benefits, shown).amounts_source,
+    ceilingMonth,
     ceiling: step.max_insurable_income_eur,
     employeePct: 100 * step.employee_rate,
     netSharePct: 100 * (1 - step.employee_rate) * (1 - step.income_tax_rate),
   };
 }
-
-const ENGLISH = [
-  [/ЗБДОО (\d{4})/g, "Social Insurance Budget Act $1"],
-  [/КСО/g, "Social Insurance Code"],
-  [/ЗДДФЛ/g, "Personal Income Tax Act"],
-  [/НЕВДПОВ/g, "Ordinance on Insurable Income"],
-  [/чл\. /g, "art. "],
-  [/ал\. /g, "para. "],
-  [/т\. /g, "item "],
-  [/ и /g, " and "],
-  [/(\d)а/g, "$1a"],
-  [/(\d)б/g, "$1b"],
-  [/(\d)в/g, "$1v"],
-];
-
-/** An act and its articles as the payload cites them, in the page's language. */
-export const provisionText = (provision, lang) =>
-  lang === "bg"
-    ? provision
-    : ENGLISH.reduce((text, [from, to]) => text.replace(from, to), provision);
