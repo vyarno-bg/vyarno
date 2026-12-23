@@ -3269,6 +3269,9 @@
     max-width: var(--measure);
   }
   /* Clear of the chip's 44px hit area, so a tap beside it opens nothing else. */
+  .read > :global(summary + *) {
+    margin-top: 12px;
+  }
   .read-body,
   .read > .scroll {
     margin-top: 12px;
