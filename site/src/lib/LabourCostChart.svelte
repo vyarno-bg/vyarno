@@ -27,16 +27,6 @@
   const {
     /** `points`, `capGross`, `peakWedgePct`, `workAccident` — from view/employer.js. */
     cost,
-    /**
-     * One `{index, gross, wedgeSharePct}` per contract, or none at all.
-     *
-     * The same arrangement `WedgeChart` uses and for the same reason: `/how/`
-     * renders no input and passes nothing, while a page that has a reader marks
-     * them. Unmarked, the calculator draws the system's partition beside a
-     * sentence stating this reader's own rate — above the ceiling 34.7% on the
-     * plot against 32.8% in the text, with nothing saying why.
-     */
-    markers = [],
     /** The readout's hint, on the terms `WedgeChart` takes it. */
     read = "",
   } = $props();
@@ -184,11 +174,6 @@
     </text>
     <text class="lc-lbl" x={x(cost.capGross) + 5} y={BASE + 13}>{money(cost.capGross)}</text>
     <text class="lc-lbl" x={W - PAD_X} y={BASE + 13} text-anchor="end">{money(maxGross)}</text>
-    <!-- One marker per contract, on the boundary between what arrives and what
-       does not — the line this chart is drawn to show. -->
-    {#each markers as m (m.index)}
-      <circle class="lc-you" cx={x(Math.min(m.gross, maxGross))} cy={y(m.wedgeSharePct)} r="4" />
-    {/each}
     {#if read}
       {#each bandsOf(places) as [from, to], i (cost.points[i].gross)}
         <rect class="plot-hit" x={from * W} y="0" width={(to - from) * W} height={H}>
@@ -287,13 +272,6 @@
     stroke: var(--muted);
     stroke-width: 1;
     stroke-dasharray: 3 3;
-  }
-  /* A pointer, not a fourth series, so it wears ink rather than a data colour
-     — with a surface ring so it stays legible on the band edge it sits on. */
-  .lc-you {
-    fill: var(--ink);
-    stroke: var(--surface);
-    stroke-width: 2;
   }
   .lc-lbl {
     font-size: var(--fs-micro);

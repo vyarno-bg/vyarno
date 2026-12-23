@@ -44,9 +44,8 @@ export function sectorWorkAccident(payroll, sectorKey) {
 /**
  * Everything the «колко струвам на работодателя» disclosure shows, from one call.
  *
- * **It takes the published payload, not a params object**, under the same rule
- * as `payroll.js#taxWedgePanel`: a caller who cannot hand over rates cannot
- * hand over last year's. Taking the payload rather than a pre-resolved ТЗПБ
+ * **It takes the published payload, not a params object**: a caller who cannot
+ * hand over rates cannot hand over last year's. Taking the payload rather than a pre-resolved ТЗПБ
  * range also stops a caller passing one rate for a sector that spans several.
  *
  * **Per earner, and there is no argument through which a household total could
@@ -98,12 +97,6 @@ export function employerCostPanel({ payroll, pay, sectorKey = "" }) {
       labourCostHigh: high.labourCost,
       wedgePctLow: low.wedgePct,
       wedgePctHigh: high.wedgePct,
-      // Where this contract's wedge tops out on the chart's own y-axis — the
-      // same quantity as `wedgePctLow`, named for the axis rather than for the
-      // sentence. Carried rather than subtracted in the component, because a
-      // marker drawn off the band it belongs to reads as the chart disagreeing
-      // with the text beside it.
-      wedgeSharePct: low.employerSharePct + low.employeeSharePct,
       overCap: gross >= params.maxInsurable,
     });
   });
@@ -117,10 +110,9 @@ export function employerCostPanel({ payroll, pay, sectorKey = "" }) {
   const householdNet = sum("net");
 
   return {
-    // The curve and the panel come from ONE call, the way `taxWedgePanel`
-    // returns the wedge spread beside its earners: a chart drawn from a second
-    // `bgLabourWedge` call would be a second place the ТЗПБ range is chosen,
-    // and the one that drifts is the picture rather than the sentence.
+    // The curve and the panel come from ONE call: a chart drawn from a second
+    // would be a second place the ТЗПБ range is chosen, and the one that
+    // drifts is the picture rather than the sentence.
     ...bgLabourWedge({ params, workAccident: band }),
     workAccident: band,
     ambiguous: band.max > band.min,

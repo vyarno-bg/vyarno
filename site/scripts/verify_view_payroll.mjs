@@ -20,7 +20,6 @@ import assert from "node:assert/strict";
 
 import {
   pctAhead,
-  taxWedgePanel,
   payslipPanel,
   earnerRanks,
   rankRange,
@@ -33,15 +32,12 @@ import {
   keptIncome,
   convertPay,
   householdRaise,
-  scheduledMaxInsurable,
-  scheduledMaxInsurableFrom,
   payrollInForce,
   payrollNotice,
   payrollShown,
   SHOWN_AHEAD_DAYS,
   labelFrom,
   payOrExample,
-  paySplit,
 } from "../src/lib/view/payroll.js";
 import { regionQuarter, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
 import { SECTOR_HINTS } from "../src/lib/content.js";
@@ -84,30 +80,6 @@ test("the published wage stands in for a pay nobody typed, and never beside one"
   assert.equal(payOrExample({ pay: empty, answered: false, anchorGross: NaN }), empty);
 });
 
-test("one pay cut in three adds up, and the next 100 euro crosses the ceiling", () => {
-  if (!PAYROLL) return;
-  const split = (amounts) => {
-    const pay = { basis: "gross", amounts };
-    return paySplit({
-      payslip: payslipPanel({ payroll: PAYROLL, pay }),
-      wedge: taxWedgePanel({ payroll: PAYROLL, pay }),
-    });
-  };
-  const cap = PAYROLL.max_insurable_income_eur;
-  const net = (gross) => bgNetSalary(gross, payrollParams(PAYROLL)).net;
-  for (const gross of [900, 1438, cap - 40, cap, cap + 500]) {
-    const s = split([gross]);
-    assert.ok(near(s.net + s.insurance + s.tax, s.gross, 0.011), `${gross} does not add up`);
-    assert.ok(near(s.taken, s.gross - s.net, 0.011), `${gross}: what is taken is not the rest`);
-    // The sentence is «от 100 € увеличение на ръка идват {k}», so it is held to
-    // the payroll function itself, straddling the ceiling included.
-    assert.ok(near(s.keepPer100, net(gross + 100) - net(gross), 0.02), `${gross}: ${s.keepPer100}`);
-  }
-  // Two contracts have two next hundreds.
-  assert.equal(split([1438, 900]).keepPer100, null);
-  assert.equal(paySplit({ payslip: null, wedge: {} }), null);
-});
-
 // ---------------------------------------------------------------------------
 // Percentile — position from the bottom
 // ---------------------------------------------------------------------------
@@ -144,222 +116,6 @@ test("a low income renders low and a high income renders high, end to end", () =
   assert.equal(ladder.length, 11, "the two payloads no longer compose into a ladder");
   assert.ok(pctAhead(percentile(ladder[0] - 100, ladder)) <= 5);
   assert.ok(pctAhead(percentile(ladder[ladder.length - 1] + 1000, ladder)) >= 95);
-});
-
-// ---------------------------------------------------------------------------
-// THE TAX WEDGE PANEL — the tax wedge
-//
-// The formula is covered in verify_mirror_math.mjs. What is covered HERE is
-// what it gets fed: the published payroll payload rather than hand-written
-// rates, the user's GROSS rather than the net they typed, and the scheduled
-// cap out of the payload rather than a constant. Each of those is a wrong
-// number that lands inside every plausible band (docs/site.md §"A correct
-// formula fed the wrong number").
-// ---------------------------------------------------------------------------
-
-test("taxWedgePanel reads the cap and the rates out of the PUBLISHED payload", () => {
-  if (!PAYROLL) return;
-  const panel = taxWedgePanel({ payroll: PAYROLL, pay: { basis: "net", amounts: [] } });
-  assert.ok(
-    near(panel.capGross, PAYROLL.max_insurable_income_eur, 1e-9),
-    `the panel's cap (${panel.capGross}) is not payroll.json's ` +
-      `(${PAYROLL.max_insurable_income_eur}) — the kink is drawn in the wrong place`
-  );
-  // And it genuinely follows the payload: a hypothetical raised cap must move
-  // it. A panel closed over BG_PAYROLL_DEFAULT would pass the line above and
-  // fail this one.
-  const raised = taxWedgePanel({
-    payroll: { ...PAYROLL, max_insurable_income_eur: 3000 },
-    pay: { basis: "net", amounts: [] },
-  });
-  assert.ok(near(raised.capGross, 3000, 1e-9), "the cap is hardcoded, not read");
-});
-
-test("taxWedgePanel places the user by their GROSS, not the net they typed", () => {
-  if (!PAYROLL) return;
-  const params = payrollParams(PAYROLL);
-  // A net that converts to a gross ABOVE the cap. Placing the user by their
-  // net would put them under it and show the wrong marginal rate — plausible,
-  // and wrong by 12.4 pp.
-  const grossOverCap = params.maxInsurable + 300;
-  const net = bgNetSalary(grossOverCap, params).net;
-  assert.ok(net < params.maxInsurable, "test premise: the net is below the cap");
-
-  const panel = taxWedgePanel({ payroll: PAYROLL, pay: { basis: "net", amounts: [net] } });
-  assert.equal(panel.earners.length, 1, "no earner point was produced for a positive salary");
-  const [you] = panel.earners;
-  assert.ok(
-    near(you.gross, grossOverCap, 0.01),
-    `placed the earner at ${you.gross} instead of ${grossOverCap}`
-  );
-  assert.equal(you.overCap, true, "the earner was placed below a cap they are over");
-  assert.ok(near(you.marginalPct, 10, 1e-9), you.marginalPct);
-  // With one earner the corner figure is that earner's own rate, unchanged
-  // from before households existed.
-  assert.ok(near(panel.headlineEffectivePct, you.effectivePct, 1e-9));
-
-  // **And the other basis, where there is nothing to recover.** The pay field
-  // takes gross as readily as net and this is the only suite that reaches the
-  // function at all — no browser test calls it with a basis either. Recovering
-  // a gross from a figure that already IS one runs the conversion backwards:
-  // €2,000 gross, comfortably under the €2,300 ceiling, is placed at €2,539,
-  // flagged as over the cap and told its next euro costs 10% when it costs
-  // 22.4%. Every number on the row stays a plausible Bulgarian salary.
-  const typedGross = params.maxInsurable - 300;
-  assert.ok(typedGross > 0, "test premise: the gross probe sits under the ceiling");
-  const asGross = taxWedgePanel({
-    payroll: PAYROLL,
-    pay: { basis: "gross", amounts: [typedGross] },
-  });
-  assert.equal(asGross.earners.length, 1);
-  assert.equal(asGross.earners[0].gross, typedGross, "the typed gross was converted from itself");
-  assert.equal(asGross.earners[0].overCap, false, "a salary under the ceiling was placed over it");
-  assert.ok(near(asGross.earners[0].marginalPct, 22.402, 1e-3), asGross.earners[0].marginalPct);
-  // The same figure typed on the two bases is two different people, which is
-  // what the basis is for.
-  const asNet = taxWedgePanel({ payroll: PAYROLL, pay: { basis: "net", amounts: [typedGross] } });
-  assert.ok(
-    asNet.earners[0].gross > asGross.earners[0].gross,
-    "the two bases place the same typed figure at the same gross"
-  );
-});
-
-test("an earner exactly at the insurance ceiling is over it, not under", () => {
-  // The boundary belongs to the upper branch, and `mirror.js#bgMarginalRatePct`
-  // says why in as many words: at the cap the next euro is already outside the
-  // insurance base, so the rate there is 10% and `bgTaxWedge`'s
-  // `peakEffectivePct` is measured AT the cap and is the maximum of the curve.
-  // The panel's own flag has to agree with the rate beside it — an earner shown
-  // a 10% marginal rate and «under the ceiling» in the same row is being told
-  // two things, and only one of them is true. A probe at cap + €300 cannot see
-  // the disagreement, because the two branches only differ on the boundary.
-  if (!PAYROLL) return;
-  const params = payrollParams(PAYROLL);
-  const panel = taxWedgePanel({
-    payroll: PAYROLL,
-    pay: { basis: "gross", amounts: [params.maxInsurable] },
-  });
-  const [atCap] = panel.earners;
-  assert.equal(atCap.gross, params.maxInsurable);
-  assert.equal(atCap.overCap, true, "an earner standing on the ceiling was placed under it");
-  assert.ok(
-    near(atCap.marginalPct, 10, 1e-9),
-    `the rate at the ceiling is ${atCap.marginalPct}%, so the flag and the rate disagree`
-  );
-  assert.ok(near(atCap.effectivePct, panel.peakEffectivePct, 1e-9), "the peak is not at the kink");
-  // One euro below it, both halves flip together.
-  const [under] = taxWedgePanel({
-    payroll: PAYROLL,
-    pay: { basis: "gross", amounts: [params.maxInsurable - 1] },
-  }).earners;
-  assert.equal(under.overCap, false);
-  assert.ok(under.marginalPct > 20);
-});
-
-test("taxWedgePanel says nothing about a user who has typed nothing", () => {
-  // P7: no unsourced default. An empty salary field must not silently render
-  // someone at the median, or at zero.
-  for (const v of [0, -100, NaN, undefined, null]) {
-    const panel = taxWedgePanel({ payroll: PAYROLL, pay: { basis: "net", amounts: [v] } });
-    assert.deepEqual(panel.earners, [], String(v));
-    assert.equal(panel.headlineEffectivePct, null, String(v));
-  }
-  assert.deepEqual(
-    taxWedgePanel({ payroll: PAYROLL, pay: { basis: "net", amounts: [] } }).earners,
-    []
-  );
-});
-
-test("scheduledMaxInsurable reads the right row, or nothing", () => {
-  assert.equal(scheduledMaxInsurable(null), null);
-  assert.equal(scheduledMaxInsurable({}), null);
-  assert.equal(scheduledMaxInsurable({ scheduled_changes: [] }), null);
-  // A change to a DIFFERENT field must not be read as the cap.
-  assert.equal(
-    scheduledMaxInsurable({ scheduled_changes: [{ field: "min_wage", value_eur: 700 }] }),
-    null,
-    "a min-wage change was read as the insurance ceiling"
-  );
-  assert.equal(
-    scheduledMaxInsurable({
-      scheduled_changes: [{ field: "max_insurable_income", value_eur: 2300 }],
-    }),
-    2300
-  );
-});
-
-test("the legislated cap rise comes from payroll.json and is priced, not guessed", () => {
-  if (!PAYROLL) return;
-  const scheduled = scheduledMaxInsurable(PAYROLL);
-  const panel = taxWedgePanel({ payroll: PAYROLL, netSalary: 0 });
-  if (scheduled == null) {
-    assert.equal(panel.capRisePerMonth, null);
-    return;
-  }
-  const expected =
-    (scheduled - PAYROLL.max_insurable_income_eur) * PAYROLL.employee_contrib_rates.total;
-  assert.ok(
-    near(panel.capRisePerMonth, expected, 1e-9),
-    `priced the cap rise at ${panel.capRisePerMonth}, not ${expected}`
-  );
-  // Sanity band, reached only while a change is actually pending: a ceiling
-  // step is worth tens of euros a month at 13.78%. A figure in the hundreds
-  // means the rates or the caps got crossed. `payroll.json` carries no pending
-  // change today, so this branch is dormant — it fires again at the next ЗБДОО
-  // and has to be right then without being edited for it.
-  assert.ok(panel.capRisePerMonth > 1 && panel.capRisePerMonth < 100, panel.capRisePerMonth);
-});
-
-test("the panel degrades to the offline sentinel rather than crashing", () => {
-  // First paint, before payroll.json resolves.
-  const panel = taxWedgePanel({ payroll: null, netSalary: 0 });
-  assert.ok(panel.points.length > 0 && panel.capGross > 0);
-  assert.equal(panel.capRisePerMonth, null, "invented a scheduled change with no payload");
-});
-
-test("scheduledMaxInsurableFrom returns a real date or nothing at all", () => {
-  // `effective_from` was prose — "2026 (pending the regular state budget)" —
-  // so the panel could only say "when it does". It is an ISO date now, but a
-  // regression to prose must degrade to the dateless wording rather than
-  // render the condition string as if it were a date.
-  // The published rows are whatever acts are dated ahead today, and not always
-  // the ceiling's: where there is a ceiling row its date reads back, and every
-  // row of any field carries one.
-  const live = read("payroll");
-  for (const row of live?.scheduled_changes ?? []) {
-    assert.match(row.effective_from ?? "", /^\d{4}-\d{2}-\d{2}$/, `${row.field} is undated`);
-    if (row.field === "max_insurable_income") {
-      assert.equal(scheduledMaxInsurableFrom(live), row.effective_from);
-    }
-  }
-  const mk = (effective_from) => ({
-    scheduled_changes: [{ field: "max_insurable_income", value_eur: 2300, effective_from }],
-  });
-  assert.equal(scheduledMaxInsurableFrom(mk("2026-08-01")), "2026-08-01");
-  for (const junk of [
-    "2026 (pending the regular state budget)",
-    "2026",
-    "2026-08",
-    "soon",
-    "",
-    null,
-    undefined,
-    20260801,
-    "2026-13-01",
-  ]) {
-    assert.equal(scheduledMaxInsurableFrom(mk(junk)), null, `accepted ${JSON.stringify(junk)}`);
-  }
-  // And the usual defensive shapes.
-  for (const p of [
-    null,
-    undefined,
-    {},
-    { scheduled_changes: [] },
-    { scheduled_changes: "x" },
-    { scheduled_changes: [{ field: "min_wage", effective_from: "2026-08-01" }] },
-  ]) {
-    assert.equal(scheduledMaxInsurableFrom(p), null);
-  }
 });
 
 // ---------------------------------------------------------------------------
@@ -634,36 +390,6 @@ test("standStillPay refuses the states it cannot answer for", () => {
   // row that renders it drops out on the euro figure rather than on a null.
   const level = standStillPay({ payroll: PAYROLL, pay, pocketPct: 0 });
   assert.equal(level.grossGap, 0);
-});
-
-test("taxWedgePanel marks every earner, and states the household's own rate", () => {
-  if (!PAYROLL) return;
-  const params = payrollParams(PAYROLL);
-  const big = bgNetSalary(params.maxInsurable + 700, params).net;
-  const small = bgNetSalary(800, params).net;
-  const panel = taxWedgePanel({ payroll: PAYROLL, pay: { basis: "net", amounts: [big, small] } });
-
-  assert.equal(panel.earners.length, 2, "an earner was dropped off the curve");
-  assert.equal(panel.earners[0].overCap, true);
-  assert.equal(panel.earners[1].overCap, false);
-  assert.deepEqual(
-    panel.earners.map((e) => e.index),
-    [0, 1]
-  );
-
-  // The corner figure is pay-weighted, not the average of the two lines under
-  // it. A marker at their COMBINED gross would also stand where nobody in the
-  // household does, which is why there is no such marker to test for.
-  const mean = (panel.earners[0].effectivePct + panel.earners[1].effectivePct) / 2;
-  assert.ok(
-    Math.abs(panel.headlineEffectivePct - mean) > 0.1,
-    `the household rate (${panel.headlineEffectivePct.toFixed(3)}) is the plain ` +
-      `average of its earners (${mean.toFixed(3)})`
-  );
-  assert.ok(
-    panel.householdGross > panel.earners[0].gross,
-    "the stated household gross is not the whole household"
-  );
 });
 
 test("earnerRanks ranks PEOPLE, never the household total", () => {

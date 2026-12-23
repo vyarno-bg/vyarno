@@ -1842,26 +1842,15 @@ export function bgMarginalRatePct(gross, params = BG_PAYROLL_DEFAULT) {
  * curve whose only kink is skipped by the sampler is a straight line, which
  * would be a wrong picture rather than a coarse one.
  *
- * `capRisePerMonth` prices the legislated change `payroll.json` has carried,
- * dated and unrendered, since it was published: when the ceiling rises the
- * insurance base widens, and anyone earning above the NEW cap pays
- * `(newCap − cap) × R` more per month. Null when no such change is scheduled.
- *
  * @param {object} args
  * @param {{totalEmployeeRate:number, incomeTaxRate:number, maxInsurable:number}} args.params
  * @param {number} [args.maxGross]   right-hand end of the curve, EUR/month
  * @param {number} [args.steps]      sample count (excluding the forced cap point)
- * @param {number|null} [args.nextCap]  a legislated future max insurable income
  * @returns {{capGross:number, peakEffectivePct:number, marginalBelowPct:number,
- *            marginalAbovePct:number, capRisePerMonth:number|null,
+ *            marginalAbovePct:number,
  *            points:Array<{gross:number, effectivePct:number, marginalPct:number}>}}
  */
-export function bgTaxWedge({
-  params = BG_PAYROLL_DEFAULT,
-  maxGross = 6000,
-  steps = 60,
-  nextCap = null,
-} = {}) {
+export function bgTaxWedge({ params = BG_PAYROLL_DEFAULT, maxGross = 6000, steps = 60 } = {}) {
   const cap = params.maxInsurable;
   const top = Math.max(maxGross, cap * 1.5);
 
@@ -1876,9 +1865,6 @@ export function bgTaxWedge({
     marginalPct: bgMarginalRatePct(gross, params),
   }));
 
-  const rise =
-    Number.isFinite(nextCap) && nextCap > cap ? (nextCap - cap) * params.totalEmployeeRate : null;
-
   return {
     capGross: cap,
     // The effective rate at the cap IS the maximum of the curve: below it the
@@ -1889,7 +1875,6 @@ export function bgTaxWedge({
     // to the boundary convention shows up here as a failing test.
     marginalBelowPct: bgMarginalRatePct(cap - 1, params),
     marginalAbovePct: bgMarginalRatePct(cap + 1, params),
-    capRisePerMonth: rise,
     points,
   };
 }

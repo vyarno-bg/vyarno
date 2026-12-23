@@ -18,9 +18,7 @@
 import {
   bgGrossFromNet,
   bgHouseholdPayroll,
-  bgMarginalRatePct,
   bgNetSalary,
-  bgTaxWedge,
   householdNet,
   householdNetRaisePct,
   ladderPosition,
@@ -53,8 +51,8 @@ export function pctAhead(rank) {
  * The itemised payslip behind the one-line gross figure under the salary
  * input — every deduction, its statutory rate, and the totals it rolls into.
  *
- * **It takes the published payroll payload, not a params object**, for the
- * same reason `taxWedgePanel` does: the wrong wiring here is a breakdown
+ * **It takes the published payroll payload, not a params object**: the wrong
+ * wiring here is a breakdown
  * itemised at last year's rates, which is wrong by a few euro a line and
  * looks entirely plausible. A caller who cannot hand over rates cannot hand
  * over the wrong ones.
@@ -159,116 +157,6 @@ export function standStillPay({ payroll, pay, pocketPct }) {
     netNow: now.net,
     netNeeded: target.net,
     netGap: target.net - now.net,
-  };
-}
-
-/**
- * Everything the "flat tax is not flat" row shows, from one call.
- *
- * **It takes the published payroll payload, not a params object**, and derives
- * the parameters itself with `payrollParams`. That is the §3.3 rule applied to
- * a new panel: the wrong wiring here would be passing hand-written rates, or
- * the previous year's cap, and a caller that cannot supply either cannot make
- * that mistake. It is also why `nextCap` is read out of the payload's own
- * `scheduled_changes` rather than accepted as an argument — a hardcoded €2300
- * would keep rendering a stale "coming change" long after it arrived.
- *
- * **Each earner's position is derived from their GROSS**, recovered from the
- * net they typed with `bgGrossFromNet`. Feeding the net straight in would place
- * someone earning €2,400 gross, €1,874.75 net, below a €2,300 cap they are over —
- * a wrong answer inside every plausible band, exactly the class of error
- * `docs/data-sources.md` §"A plausible number is not a verified number"
- * exists for.
- *
- * **Every earner gets their own point on the curve, and the curve is where the
- * household stops being a single reader.** The whole finding this row exists to
- * show — the effective rate peaks at the ceiling and falls above it — is a
- * statement about one contract. Two people on €1,200 and one on €2,400 sit at
- * three different places on it, and marking their combined pay would put a
- * marker where nobody in the household stands.
- *
- * @param {object} args
- * @param {object|null} args.payroll   data.payroll (payroll.json), unmodified
- * @param {{basis:'net'|'gross', amounts:Array<number|null|undefined>}} args.pay
- * @returns {{capGross:number, peakEffectivePct:number, marginalBelowPct:number,
- *            marginalAbovePct:number, capRisePerMonth:number|null,
- *            points:Array<{gross:number, effectivePct:number, marginalPct:number}>,
- *            earners:Array<{index:number, gross:number, effectivePct:number,
- *                           marginalPct:number, overCap:boolean}>,
- *            headlineEffectivePct:number|null}}
- */
-export function taxWedgePanel({ payroll, pay }) {
-  const params = payrollParams(payroll);
-  const wedge = bgTaxWedge({ params, nextCap: scheduledMaxInsurable(payroll) });
-
-  const earners = [];
-  (pay?.amounts ?? []).forEach((n, index) => {
-    const amount = Number(n);
-    if (!Number.isFinite(amount) || amount <= 0) return;
-    // In gross mode the reader already typed the figure this curve is drawn
-    // against, so there is nothing to recover.
-    const gross = pay?.basis === "gross" ? amount : bgGrossFromNet(amount, params);
-    earners.push({
-      index,
-      ordinal: index + 1,
-      gross,
-      effectivePct: bgNetSalary(gross, params).effectiveRatePct,
-      marginalPct: bgMarginalRatePct(gross, params),
-      overCap: gross >= params.maxInsurable,
-    });
-  });
-
-  // The household aggregates come from `bgHouseholdPayroll` rather than being
-  // re-added here, so the corner of this row and the payslip under the pay
-  // field cannot disagree about either figure. A second implementation of the
-  // weighted rate is also where the obvious wrong one lives — the plain average
-  // of the per-earner rates, which is off by whole points the moment the
-  // earners are unequal.
-  const household = bgHouseholdPayroll(pay?.amounts, params, pay?.basis);
-
-  return {
-    ...wedge,
-    earners,
-    // What the row's corner states. One earner: their own rate at full
-    // precision, which is the figure this row has always shown. Several: the
-    // household's, total deductions over total gross.
-    headlineEffectivePct: earners.length
-      ? earners.length === 1
-        ? earners[0].effectivePct
-        : household.effectiveRatePct
-      : null,
-    // Stated in the household sentence. Summing `earners[].gross` in the
-    // template would put arithmetic in the render layer, where no test reaches
-    // it — docs/site.md §"A correct formula fed the wrong number".
-    householdGross: household.gross,
-  };
-}
-
-/**
- * One pay cut in three, for the sentence and the bar that say it in euro.
- *
- * `keepPer100` is what reaches the person out of the next €100 gross: the
- * marginal rate, which stops being the average one above the ceiling. Null for
- * a household, whose next €100 depends on whose contract it lands on.
- *
- * @param {object} args
- * @param {ReturnType<typeof payslipPanel>} args.payslip
- * @param {{capGross:number, marginalBelowPct:number, marginalAbovePct:number}} args.wedge
- */
-export function paySplit({ payslip, wedge }) {
-  if (!payslip) return null;
-  const { gross, net, insurance, tax, totalDeductions: taken, earners } = payslip;
-  // A raise that crosses the ceiling is insured up to it and only taxed above.
-  const insured = Math.min(100, Math.max(0, wedge.capGross - gross));
-  const taken100 =
-    (insured * wedge.marginalBelowPct + (100 - insured) * wedge.marginalAbovePct) / 100;
-  return {
-    gross,
-    net,
-    insurance,
-    tax,
-    taken,
-    keepPer100: earners.length === 1 ? 100 - taken100 : null,
   };
 }
 
@@ -789,52 +677,4 @@ export function labelFrom(label, { ahead }) {
   const said = (lang) =>
     `${label[lang]}, ${t(COPY.payrollFrom, lang, { from: dateLong(ahead.from, lang) })}`;
   return { bg: said("bg"), en: said("en") };
-}
-
-/**
- * The `scheduled_changes` row describing the insurance ceiling, or undefined.
- *
- * `scheduled_changes` is a published, dated, sourced list. Both readers below
- * pick the row by field name rather than by position, so an entry for a
- * different field cannot supply the ceiling's value or its date.
- *
- * @param {object|null} payload  data.payroll
- */
-function maxInsurableChange(payload) {
-  const rows = payload?.scheduled_changes;
-  return Array.isArray(rows) ? rows.find((r) => r?.field === "max_insurable_income") : undefined;
-}
-
-/**
- * The legislated next maximum insurable income, if `payroll.json` carries one.
- *
- * Read defensively: a row whose value is not a number must produce `null`
- * rather than a figure the panel would render as a euro amount.
- *
- * @param {object|null} payload  data.payroll
- * @returns {number|null} EUR/month
- */
-export function scheduledMaxInsurable(payload) {
-  const v = maxInsurableChange(payload)?.value_eur;
-  return Number.isFinite(v) ? v : null;
-}
-
-/**
- * The date that scheduled change takes effect, as an ISO string, or `null`.
- *
- * **`effective_from` is an ISO date and never prose**, held by
- * `test_a_scheduled_change_carries_a_real_date_not_a_condition`. Prose like
- * "2026 (pending the regular state budget)" leaves the panel able to say only
- * "when it does", and it rots twice over the moment the budget passes: undated,
- * and wrong about the change still being conditional. This returns the value
- * only when it parses, so prose arriving anyway degrades to the dateless
- * wording rather than rendering "pending the regular state budget" as a date.
- *
- * @param {object|null} payload  data.payroll
- * @returns {string|null} "YYYY-MM-DD"
- */
-export function scheduledMaxInsurableFrom(payload) {
-  const from = maxInsurableChange(payload)?.effective_from;
-  if (typeof from !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(from)) return null;
-  return Number.isNaN(Date.parse(from)) ? null : from;
 }

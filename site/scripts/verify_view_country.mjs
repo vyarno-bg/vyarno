@@ -39,7 +39,7 @@ import {
   tenPeople,
 } from "../src/lib/view/country.js";
 import { EURO_BASE_YEAR } from "../src/lib/view/basket.js";
-import { sectorOptions, SECTOR_TOTAL_KEY, taxWedgePanel } from "../src/lib/view/payroll.js";
+import { sectorOptions, SECTOR_TOTAL_KEY } from "../src/lib/view/payroll.js";
 import { regionQuarter, regionRow, cityRow, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
 import { HOME } from "../src/lib/content.js";
 import { bgNetSalary, flooredCuts, payrollParams, rateFor } from "../src/lib/mirror.js";
@@ -191,30 +191,9 @@ test("the wedge ladder's share falls above the ceiling and its parts add up", ()
   );
 });
 
-test("wedgeCurve draws the same curve the results card does, with nobody on it", () => {
-  // One statute, two pages, one sampler. Drawn from a second implementation
-  // the country page and the results card would be two pictures of one law —
-  // correctable in one place and stale in the other, and no assertion about
-  // either drawing could see the disagreement, because each would be right
-  // about itself.
-  if (!PAYROLL) return;
-  const country = wedgeCurve({ payroll: PAYROLL });
-  const personal = taxWedgePanel({ payroll: PAYROLL, pay: { basis: "net", amounts: [1500] } });
-  assert.deepEqual(
-    country.points,
-    personal.points,
-    "the country page and the results card sample the wedge differently"
-  );
-  assert.equal(country.capGross, payrollParams(PAYROLL).maxInsurable);
-  assert.equal(country.peakEffectivePct, personal.peakEffectivePct);
-});
-
 test("wedgeCurve has no parameter a reader's own figure could arrive through", () => {
-  // The whole of the difference between this and `taxWedgePanel`, and the
-  // reason `/how/` calls this one. `WedgeChart` draws whatever markers it is
-  // handed and cannot tell whose they are, so what keeps a personal effective
-  // rate off a page with no input is that there is nothing here to pass it
-  // through — P2, made unexpressible rather than merely untested.
+  // What keeps a personal effective rate off a page with no input is that there
+  // is nothing here to pass it through: P2, made unexpressible.
   assert.equal(wedgeCurve.length, 1, "wedgeCurve takes more than its one options bag");
   const arg = String(wedgeCurve).slice(0, String(wedgeCurve).indexOf(")") + 1);
   assert.ok(

@@ -7,7 +7,7 @@
    * lost to a reference, and a distance from an average has no good end: with a
    * few high salaries pulling it up, most people are under it (P6).
    */
-  import { lang } from "../lib/stores.js";
+  import { lang, langHref } from "../lib/stores.js";
   import {
     integer,
     label,
@@ -316,6 +316,10 @@
       </p>
     </div>
   </details>
+  <p class="on">
+    <a class="l-bg" href={langHref("/salary/", "bg")}>{COPY.salFromCalcK.bg} →</a>
+    <a class="l-en" href={langHref("/salary/", "en")}>{COPY.salFromCalcK.en} →</a>
+  </p>
 </div>
 
 <style>
@@ -374,5 +378,9 @@
   }
   .caveat {
     margin: 10px 0 0;
+  }
+  .on {
+    margin: 12px 0 0;
+    font-size: var(--fs-small);
   }
 </style>

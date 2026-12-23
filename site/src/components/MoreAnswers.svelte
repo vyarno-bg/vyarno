@@ -22,7 +22,6 @@
   import RaiseFields from "./RaiseFields.svelte";
   import RentRow from "./RentRow.svelte";
   import SavingsRow from "./SavingsRow.svelte";
-  import TaxWedgeRow from "./TaxWedgeRow.svelte";
 
   /**
    * @type {{
@@ -81,11 +80,6 @@
     </div>
 
     <div class="m-stack">
-      <section class="m-card q-wedge" aria-labelledby="q-wedge-h">
-        {@render head(COPY.qWedge, "q-wedge-h")}
-        <TaxWedgeRow {calc} />
-      </section>
-
       <section class="m-card q-rent" aria-labelledby="q-rent-h">
         {@render head(COPY.qRent, "q-rent-h")}
         <AmountField {calc} field="rent" id="inRent" label={COPY.rent} />

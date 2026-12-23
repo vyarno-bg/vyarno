@@ -375,22 +375,14 @@ test("the price rise is charged only on money that is actually spent", () => {
 });
 
 // ---------------------------------------------------------------------------
-// The payslip breakdown
+// The pay behind the figures
 // ---------------------------------------------------------------------------
 
-test("the payslip renders view/payroll.js#payslipPanel and does no arithmetic of its own", () => {
+test("the gross comes from view/payroll.js#payslipPanel and from nowhere else", () => {
   // Composing `bgNetSalary(bgGrossFromNet(salary))` inline in a `$derived` puts
   // arithmetic in the render layer, where nothing can test it (docs/site.md
-  // §"A correct formula fed the wrong number"). With the same numbers shown
-  // line by line the stakes are higher: a second call site that itemised the
-  // typed NET instead of the recovered gross would put a plausible,
-  // uniformly-light column on
-  // screen.
-  assert.ok(
-    LIVE.includes("payslipPanel({"),
-    "the breakdown must come from view/payroll.js#payslipPanel"
-  );
-  assert.ok(LIVE.includes("payslip.lines"), "the fund rows are not rendered from the panel");
+  // §"A correct formula fed the wrong number").
+  assert.ok(LIVE.includes("payslipPanel({"), "the gross must come from payslipPanel");
   for (const forbidden of ["bgGrossFromNet(", "bgPayrollBreakdown(", "bgPayslipFromNet("]) {
     assert.ok(
       !LIVE.includes(forbidden),
@@ -400,30 +392,13 @@ test("the payslip renders view/payroll.js#payslipPanel and does no arithmetic of
   }
 });
 
-test("every published contribution line gets a labelled row", () => {
-  // The rows come from `mirror.js#BG_CONTRIB_LINES` via an `{#each}`, so a
-  // contribution cannot be deducted from someone's pay without appearing in the
-  // column that explains the deduction. The label map is the other half: a key
-  // with no entry renders a nameless row, and a row labelled `sicknessMaternity`
-  // is a bug that ships silently.
-  assert.ok(
-    LIVE.includes("{#each payslip.lines as line"),
-    "the fund rows are hardcoded, not iterated"
-  );
-  assert.equal(
-    BG_CONTRIB_LINES.length,
-    5,
-    `expected five contribution lines, found ${BG_CONTRIB_LINES.join(", ")}`
-  );
-
-  const labels = /PAYSLIP_LABEL = \{([\s\S]*?)\n {2}\};/.exec(APP);
-  assert.ok(labels, "PAYSLIP_LABEL is gone");
+test("every published contribution line has its label on the page that lists them", () => {
+  // `/salary/` draws the rows in an `{#each}`, so a contribution cannot be
+  // deducted without a row, and a key with no label renders a nameless one.
+  const page = read("Salary.svelte");
+  assert.equal(BG_CONTRIB_LINES.length, 5);
   for (const key of BG_CONTRIB_LINES) {
-    assert.match(
-      labels[1],
-      new RegExp(`\\b${key}:\\s*COPY\\.\\w+`),
-      `the contribution line \`${key}\` has no label in PAYSLIP_LABEL — it would render as a nameless row`
-    );
+    assert.match(page, new RegExp(`\\b${key}:\\s*COPY\\.\\w+`), `\`${key}\` has no label`);
   }
 });
 
@@ -538,30 +513,11 @@ test("a gross becomes a net in exactly one place", () => {
   // Every per-person panel takes a `pay` OBJECT, which carries the basis with
   // the amounts, so an amount cannot arrive anywhere without saying what it is.
   //
-  // The wedge is fed `wedgePay` rather than `pay` itself: `pay` falls back to
-  // the example wage, and a marker on the curve is a claim about a reader, so
-  // the amounts are withheld until one is typed. That is still a pay object and
-  // is asserted to be one below — what the rule forbids is a bare amount, not a
-  // second object. Naming the accepted feeds rather than accepting any
-  // expression is what keeps this from passing `pay: nets` or
-  // `pay: earners[0].amount`.
-  for (const [panel, feed] of [
-    ["payslipPanel", "pay"],
-    ["taxWedgePanel", "wedgePay"],
-  ]) {
-    const call = `${panel}({ payroll: payrollNow, pay: ${feed} })`;
-    assert.ok(LIVE.includes(call), `${call} is no longer how the panel is fed`);
-  }
-  // `wedgePay` is the alternative feed, so what it IS gets pinned here too —
-  // otherwise the loop above is satisfied by a name and the object behind it is
-  // free to become the amounts alone. Both halves: the reader's own pay once
-  // they have typed, and a pay object with no amounts before that.
-  assert.match(
-    FLAT,
-    /wedgePay = \$derived\(\s*earnersDirty \? typedPay : \{ basis: payBasis, amounts: \[\] \}\s*\)/,
-    "the wedge's pay object is no longer the reader's own pay gated on having " +
-      "typed one — either the gate went, or what stands in for it stopped " +
-      "carrying the basis"
+  // Naming the accepted feed rather than accepting any expression is what keeps
+  // this from passing `pay: nets` or `pay: earners[0].amount`.
+  assert.ok(
+    LIVE.includes("payslipPanel({ payroll: payrollNow, pay: pay })"),
+    "payslipPanel({ payroll: payrollNow, pay: pay }) is no longer how the panel is fed"
   );
   // And the household total is built from the CONVERTED nets, never from what
   // was typed — the one line where a gross would reach the basket and the rent.

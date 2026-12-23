@@ -222,27 +222,6 @@ test("an unambiguous sector collapses to one figure", () => {
   assert.ok(near(panel.earners[0].labourCostHigh, panel.earners[0].labourCostLow));
 });
 
-test("a contract's marker sits on the upper edge of the band drawn under it", () => {
-  // The chart stacks the employer's share and then the employee's, puts the
-  // reader's dot at `wedgeSharePct`, and the sentence beside it states the
-  // wedge. Short of the two shares' sum the dot lands inside the stack, at a
-  // height nothing on the page says.
-  if (!PAYROLL) return;
-  const params = payrollParams(PAYROLL);
-  const panel = employerCostPanel({
-    payroll: PAYROLL,
-    pay: { basis: "gross", amounts: [1500, params.maxInsurable + 900] },
-    sectorKey: "Education",
-  });
-  assert.equal(panel.earners.length, 2);
-  for (const e of panel.earners) {
-    assert.ok(
-      near(e.wedgeSharePct, e.wedgePctLow, 1e-9),
-      `the dot for €${e.gross} is drawn at ${e.wedgeSharePct}% and the wedge is ${e.wedgePctLow}%`
-    );
-  }
-});
-
 test("the panel and the curve it spreads collide only where the panel means to", () => {
   // `employerCostPanel` spreads `bgLabourWedge(...)` and then writes its own
   // keys over the top, so the two share one namespace and the spread order

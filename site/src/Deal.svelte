@@ -1696,8 +1696,7 @@
     border-top: 2px solid var(--ink);
     border-bottom: 0;
   }
-  /* On screen each row is a line that wraps, as the payslip's are
-     (`PayslipTable.svelte`): at 200% text on a phone a line's longest word
+  /* On screen each row is a line that wraps: at 200% text on a phone a line's longest word
      and its amount do not fit side by side, and as two table columns they
      push the page sideways. The rules go on the row so a wrapped amount sits
      inside them. Paper keeps the table and its own layout below. */

@@ -17,7 +17,6 @@ import { payrollToday, published } from "./published-payload.mjs";
 import { COPY, PRESETS } from "../src/lib/content.js";
 import { integer, number, percentSigned, periodLong } from "../src/lib/format.js";
 import {
-  bgGrossFromNet,
   bgNetSalary,
   homeYears,
   payrollParams,
@@ -866,40 +865,6 @@ test("no row's figure is printed over its own label", { skip }, async () => {
     "/",
     { viewport: { width: 360, height: 780 } }
   );
-});
-
-test("the deductions are an example's until there is a pay, and say so", { skip }, async () => {
-  // The card opens on НСИ's average wage cut in three, because the question
-  // «колко не стига до теб» has an answer worth seeing before anybody types.
-  // What it may not do is put that on the reader (P7): the example is named,
-  // and the curve marks nobody.
-  await withApp(async (page, errors) => {
-    const wedge = card(page, "wedge");
-    const idle = await said(wedge);
-    assert.match(idle, /Пример със средната заплата в България/i, `whose pay is it? ${idle}`);
-    assert.equal(await wedge.locator("svg.wedge").count(), 1, "the system curve is not drawn");
-    assert.equal(await wedge.locator(".wedge-earners").count(), 0);
-    const markers = () => wedge.locator("svg.wedge .wedge-you").count();
-    const none = await markers();
-
-    await page.locator("#inSalary").fill("2400");
-    await page.waitForTimeout(400);
-    const answered = await said(wedge);
-    assert.doesNotMatch(answered, /Пример/, `the example outlived a pay: ${answered}`);
-    const gross = Math.round(bgGrossFromNet(2400, payrollParams(payrollToday())));
-    assert.ok(answered.includes(`${integer(gross, "bg")} € бруто`), `not this pay's: ${answered}`);
-    // The three parts are the whole: what the bar draws adds up on screen.
-    const parts = (await wedge.locator(".split-key b:visible").allInnerTexts()).map((x) =>
-      Number(x.replace(/\D/g, ""))
-    );
-    assert.equal(parts.length, 3);
-    assert.ok(
-      Math.abs(parts.reduce((a, b) => a + b, 0) - gross) <= 1,
-      `${parts.join(" + ")} is not ${gross}`
-    );
-    assert.ok((await markers()) > none, "the curve does not mark the reader once there is one");
-    assert.deepEqual(errors, [], errors.join(" | "));
-  });
 });
 
 test("nothing that makes a figure checkable is folded out of view", { skip }, async () => {

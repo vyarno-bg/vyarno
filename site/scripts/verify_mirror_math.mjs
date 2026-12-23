@@ -1077,23 +1077,6 @@ test("the stated figures are computed, not read off the sample", () => {
   }
 });
 
-test("a scheduled cap rise is priced from the two caps, or is null", () => {
-  // `payroll.json` carries no scheduled change today — the ЗБДОО 2026 rise is
-  // in force and the list is empty — so the rise here is a hypothetical, taken
-  // relative to whatever ceiling is live. That is the point: the panel has to
-  // price the NEXT one correctly without this test being edited for it.
-  const cap = BG_PAYROLL_DEFAULT.maxInsurable;
-  const nextCap = cap + 200;
-  const w = bgTaxWedge({ nextCap });
-  assert.ok(near(w.capRisePerMonth, (nextCap - cap) * 0.1378, 1e-9));
-  assert.ok(near(w.capRisePerMonth, 27.56, 1e-3), w.capRisePerMonth);
-  // No scheduled change, or one that is not a rise, prices nothing rather than
-  // rendering a negative "coming cost".
-  assert.equal(bgTaxWedge().capRisePerMonth, null);
-  assert.equal(bgTaxWedge({ nextCap: cap - 100 }).capRisePerMonth, null);
-  assert.equal(bgTaxWedge({ nextCap: null }).capRisePerMonth, null);
-});
-
 test("the effective rate agrees with bgNetSalary at every sampled point", () => {
   // The curve and the payslip must never disagree: they are the same money.
   for (const pt of bgTaxWedge().points) {
@@ -1110,9 +1093,7 @@ test("below the cap the effective and marginal rates are the SAME number", () =>
   // If it ever stopped holding, the sentence would be false while every
   // number on screen stayed plausible.
   // STRICTLY below: at the cap itself the next euro is already outside the
-  // insurance base, which is the boundary convention asserted above — and it
-  // matches `taxWedgePanel`'s `overCap: gross >= cap`, so the sentence and the
-  // branch that shows it agree.
+  // insurance base, which is the boundary convention asserted above.
   for (const pt of bgTaxWedge().points) {
     if (pt.gross >= BG_PAYROLL_DEFAULT.maxInsurable) continue;
     assert.ok(
