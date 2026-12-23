@@ -3540,6 +3540,11 @@
     line-height: 1.55;
     color: var(--ink-2);
   }
+  /* As near the title as the sentence under any other. */
+  .lead {
+    margin-top: 6px;
+    line-height: 1.45;
+  }
   /* The answer to the heading over it, and what a reader takes away. */
   .answer {
     font-size: var(--fs-strong);
@@ -3561,6 +3566,10 @@
   /* The map beside the words and the figures, so a desk opens on all three. The
      left column is two tiles wide and never less than the sentence needs. */
   @media screen and (min-width: 64em) {
+    /* A grid keeps the title's own margin beside this one. */
+    .lead {
+      margin-top: 0;
+    }
     .front {
       display: grid;
       grid-template-columns: minmax(0, 25rem) minmax(0, 1fr);
