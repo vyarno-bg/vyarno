@@ -50,9 +50,12 @@ const read = published;
 
 test("headlineRate returns Eurostat's all-items figure verbatim", () => {
   assert.equal(headlineRate({ headline_rate_pct: 5.2 }), 5.2);
-  assert.equal(headlineRate(null), 0);
-  assert.equal(headlineRate({}), 0);
-  assert.equal(headlineRate({ headline_rate_pct: null }), 0);
+  assert.equal(headlineRate({ headline_rate_pct: -0.3 }), -0.3);
+  // Zero is a month of still prices, and it has a tile. No figure has none.
+  assert.equal(headlineRate({ headline_rate_pct: 0 }), 0);
+  assert.equal(headlineRate(null), null);
+  assert.equal(headlineRate({}), null);
+  assert.equal(headlineRate({ headline_rate_pct: null }), null);
 });
 
 test("the flash marker is read off the payload, not off its two months", () => {

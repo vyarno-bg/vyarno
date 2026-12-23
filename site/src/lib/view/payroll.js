@@ -90,6 +90,7 @@ export function pctAhead(rank) {
  */
 export function payslipPanel({ payroll, pay }) {
   const params = payrollParams(payroll);
+  if (!params) return null;
   const household = bgHouseholdPayroll(pay?.amounts, params, pay?.basis);
   if (!household.earners.length) return null;
 
@@ -142,6 +143,7 @@ export function payslipPanel({ payroll, pay }) {
 export function standStillPay({ payroll, pay, pocketPct }) {
   if (!Number.isFinite(pocketPct) || pocketPct <= -100) return null;
   const params = payrollParams(payroll);
+  if (!params) return null;
   const now = bgHouseholdPayroll(pay?.amounts, params, pay?.basis);
   if (!now.earners.length) return null;
 
@@ -172,7 +174,8 @@ export function standStillPay({ payroll, pay, pocketPct }) {
  * `AGENTS.md` forbids in as many words.
  *
  * Blanks stay blank rather than becoming zero: a second income field nobody has
- * filled in yet is a person not yet described, and `householdNet` skips it.
+ * filled in yet is a person not yet described, and `householdNet` skips it. So
+ * does a gross with no law to work it out by; a net needs none.
  *
  * @param {{basis:'net'|'gross', amounts:Array<number|null|undefined>}} pay
  * @param {object|null} payroll  data.payroll (payroll.json), unmodified
@@ -183,7 +186,8 @@ export function netsOf(pay, payroll) {
   return (pay?.amounts ?? []).map((n) => {
     const v = Number(n);
     if (!Number.isFinite(v) || v <= 0) return null;
-    return pay?.basis === "gross" ? bgNetSalary(v, params).net : v;
+    if (pay?.basis !== "gross") return v;
+    return params ? bgNetSalary(v, params).net : null;
   });
 }
 
@@ -197,7 +201,6 @@ export function netsOf(pay, payroll) {
  * @returns {number|null}  to the cent
  */
 export function keptIncome(kept, payload, today) {
-  if (kept?.basis === "gross" && !payload) return null;
   const total = householdNet(netsOf(kept, payrollShown(payload, today)));
   return total > 0 ? Math.round(total * 100) / 100 : null;
 }
@@ -248,7 +251,7 @@ export function convertPay(pay, payroll) {
   const to = pay?.basis === "gross" ? "net" : "gross";
   return (pay?.amounts ?? []).map((n) => {
     const v = Number(n);
-    if (!Number.isFinite(v) || v <= 0) return null;
+    if (!params || !Number.isFinite(v) || v <= 0) return null;
     const out = to === "gross" ? bgGrossFromNet(v, params) : bgNetSalary(v, params).net;
     return Math.round(out * 100) / 100;
   });
@@ -286,11 +289,13 @@ export function householdRaise({ pay, raises, payroll }) {
       stated === null || stated === undefined || stated === "" || !Number.isFinite(r) || r <= -100;
     if (unanswered) missing.push({ index, ordinal: index + 1 });
   });
+  const basis = pay?.basis ?? "net";
+  const params = payrollParams(payroll);
   return {
-    pct: householdNetRaisePct(
-      { basis: pay?.basis ?? "net", amounts: pay?.amounts, raises },
-      payrollParams(payroll)
-    ),
+    pct:
+      basis === "gross" && !params
+        ? NaN
+        : householdNetRaisePct({ basis, amounts: pay?.amounts, raises }, params),
     missing,
   };
 }
@@ -427,6 +432,7 @@ export function sectorComparison({ sectorSalary, key, nets, payroll }) {
   if (!row || !Number.isFinite(gross) || gross <= 0) return null;
 
   const params = payrollParams(payroll);
+  if (!params) return null;
   const net = bgNetSalary(gross, params).net;
   const gaps = [];
   (nets ?? []).forEach((n, index) => {

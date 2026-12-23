@@ -30,9 +30,8 @@
  * statute — recorded, dated and cited, in
  * `pipeline/src/vyarno_pipeline/payroll.py#BG_PAYROLL_TABLE`, which is also
  * what `payroll.json` is built from. That table is the reference; every
- * expected figure below is the statutory parameter applied by hand, and
- * `test_payroll.py` asserts this file's constants against it in both
- * directions.
+ * expected figure below is the statutory parameter applied by hand, on the one
+ * set `payroll-2027.mjs` types, which `test_payroll.py` holds to that table.
  *
  * Deliberately NOT against another calculator. A third-party answer is
  * evidence of nothing on its own — one of the defects guarded against here
@@ -44,68 +43,22 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { bgLabourCost, payrollParams, BG_CONTRIB_LINES } from "../src/lib/mirror.js";
 import {
-  bgLabourCost,
   bgLabourWedge,
   bgNetSalary,
   bgGrossFromNet,
   bgPayrollBreakdown,
   bgPayslipFromNet,
-  payrollParams,
-  BG_PAYROLL_DEFAULT,
   BG_RATES,
   BG_INCOME_TAX_RATE,
   BG_MAX_INSURABLE,
   BG_TOTAL_EMPLOYEE_RATE,
-  BG_CONTRIB_LINES,
-} from "../src/lib/mirror.js";
+  LAW_2027,
+} from "./payroll-2027.mjs";
 import { payrollInForce } from "../src/lib/view/payroll.js";
 import { salaryPayslip } from "../src/lib/view/salary.js";
 import { published } from "./published-payload.mjs";
-
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
-test("BG_TOTAL_EMPLOYEE_RATE = 13.78% (sum of pension + 2nd pillar + sickness + unemployment + health)", () => {
-  // Sum the five lines manually and assert the constant equals 13.78%.
-  // ЗБДОО sets the five employee lines; the total is what the SPA actually
-  // applies, so the total must be right and the split is what the payslip
-  // view itemises. Both are pinned, because a split that drifts shows a
-  // reader a breakdown that does not add up to their own deduction.
-  const expected = 0.1378;
-  assert.ok(
-    Math.abs(BG_TOTAL_EMPLOYEE_RATE - expected) < 1e-9,
-    `got ${BG_TOTAL_EMPLOYEE_RATE}, expected ${expected}`
-  );
-});
-
-test("BG_INCOME_TAX_RATE = 10% (BG flat personal income tax)", () => {
-  assert.equal(BG_INCOME_TAX_RATE, 0.1);
-});
-
-test("BG_MAX_INSURABLE = €2400 (ЗБДОО 2027, in force 2027-01-01)", () => {
-  // «Максимален месечен размер на осигурителния доход», чл. 9, т. 3, ДВ бр. 115
-  // от 22.12.2026. The parity tests hold the sentinel to the payload; this one
-  // pins the value, so a sentinel edited to match a payload that was itself
-  // wrong still has to face the statute.
-  assert.equal(BG_MAX_INSURABLE, 2400.0);
-});
-
-test("BG_RATES are non-zero + sum to the total", () => {
-  const lines = [
-    BG_RATES.pension,
-    BG_RATES.pension2,
-    BG_RATES.sicknessMaternity,
-    BG_RATES.unemployment,
-    BG_RATES.health,
-  ];
-  for (const r of lines) {
-    assert.ok(r > 0 && r < 0.1, `rate out of band: ${r}`);
-  }
-  const sum = lines.reduce((a, b) => a + b, 0);
-  assert.ok(Math.abs(sum - BG_TOTAL_EMPLOYEE_RATE) < 1e-12);
-});
 
 // ---------------------------------------------------------------------------
 // bgNetSalary
@@ -375,6 +328,7 @@ test("a reported gross pays back its net under each year's set, across the bound
       effective_from: "2031-01-01",
       employee_contrib_rates: { ...lines, pension: pension + 0.01, total: total + 0.01 },
       employer_contrib_rates: shipped.employer_contrib_rates,
+      work_accident: shipped.work_accident,
       income_tax_rate: 0.1,
       max_insurable_income_eur: 2600,
       min_wage_gross_eur: 700,
@@ -553,7 +507,7 @@ test("the payslip column balances: gross − deductions = net, in cents", () => 
 test("half a cent goes up, on every gross and not where the float allows", () => {
   // Checked in whole cents. In floating point a tenth of 731.15 is 73.11499…,
   // and a plain Math.round prints that payslip, €848 gross, a cent low.
-  const params = payrollParams(null);
+  const params = LAW_2027;
   for (let cents = 60000; cents <= 260000; cents += 1) {
     const base = Math.min(cents, 100 * params.maxInsurable);
     const insurance = Math.floor((base * 1378 + 5000) / 10000);
@@ -616,7 +570,7 @@ test("bgPayslipFromNet lands on the typed net exactly, not a cent away", () => {
 
 test("a tax relief lowers the base and never the tax past nought, both ways", () => {
   // ЗДДФЛ чл. 18, ал. 2 for 2027: 440 € off the month's taxable base.
-  const relieved = { ...payrollParams(null), taxRelief: 440 };
+  const relieved = { ...LAW_2027, taxRelief: 440 };
   const slip = (gross) => {
     const { relief, tax, net } = bgPayrollBreakdown(gross, relieved);
     return { relief, tax, net };
@@ -696,59 +650,6 @@ test("bgPayslipFromNet(0) is an empty column, not a crash", () => {
 });
 
 // ---------------------------------------------------------------------------
-// payrollParams — the per-fund rates now come off the payload too
-// ---------------------------------------------------------------------------
-
-test("payrollParams reads the five fund lines out of the published payload", () => {
-  const params = payrollParams({
-    employee_contrib_rates: {
-      pension: 0.07,
-      pension2: 0.03,
-      sickness_maternity: 0.01,
-      unemployment: 0.005,
-      health: 0.04,
-      total: 0.155,
-    },
-    income_tax_rate: 0.1,
-    max_insurable_income_eur: 2111.64,
-    min_wage_gross_eur: 620.2,
-  });
-  assert.equal(params.rates.pension, 0.07);
-  assert.equal(params.rates.sicknessMaternity, 0.01, "snake_case key was not mapped");
-  assert.equal(params.rates.health, 0.04);
-  // And the breakdown genuinely follows them — a params object closed over
-  // BG_RATES would pass the reads above and fail this.
-  const b = bgPayrollBreakdown(1000, params);
-  assert.ok(Math.abs(b.insurance - 155) < 0.01, `insurance ${b.insurance}, expected 155`);
-  const health = b.lines.find((l) => l.key === "health");
-  assert.ok(Math.abs(health.amount - 40) < 0.01, `health ${health.amount}, expected 40`);
-});
-
-test("payrollParams falls back to ALL FIVE sentinel rates when one is missing", () => {
-  // All-or-nothing: a partial read would itemise four funds under a total that
-  // charges five, and the column would be short by the missing line.
-  const params = payrollParams({
-    employee_contrib_rates: {
-      pension: 0.07,
-      pension2: 0.03,
-      unemployment: 0.005,
-      health: 0.04,
-      total: 0.1378,
-    },
-  });
-  for (const key of BG_CONTRIB_LINES) {
-    assert.equal(
-      params.rates[key],
-      BG_RATES[key],
-      `${key} was not restored to the sentinel after a partial payload`
-    );
-  }
-  const b = bgPayrollBreakdown(1000, params);
-  const sum = b.lines.reduce((a, l) => a + l.amount, 0);
-  assert.ok(Math.abs(sum - b.insurance) < 1e-9, "a partial payload broke the column");
-});
-
-// ---------------------------------------------------------------------------
 // Print
 // ---------------------------------------------------------------------------
 
@@ -766,7 +667,7 @@ console.log("Run with: node --test scripts/verify_net_salary.mjs");
 
 test("labour cost is gross plus the employer's own contributions", () => {
   // €1000 gross, ТЗПБ 0.4%: employer 18.52% + 0.4% = 18.92% → €189.20.
-  const c = bgLabourCost(1000, BG_PAYROLL_DEFAULT, 0.004);
+  const c = bgLabourCost(1000, LAW_2027, 0.004);
   assert.ok(Math.abs(c.employerSocial - 185.2) < 0.01);
   assert.ok(Math.abs(c.employerAccident - 4.0) < 0.01);
   assert.ok(Math.abs(c.labourCost - 1189.2) < 0.01);
@@ -777,7 +678,7 @@ test("the wedge over labour cost is 34.75% at the ТЗПБ floor", () => {
   // 1 − 775.98 / 1189.20. Below the ceiling it is a constant, so the same
   // figure has to come back at any gross up to the ceiling.
   for (const gross of [700, 1000, 2000, BG_MAX_INSURABLE]) {
-    const c = bgLabourCost(gross, BG_PAYROLL_DEFAULT, 0.004);
+    const c = bgLabourCost(gross, LAW_2027, 0.004);
     assert.ok(
       Math.abs(c.wedgePct - 34.748) < 0.01,
       `${gross}: wedge ${c.wedgePct.toFixed(3)}% is not the constant below the ceiling`
@@ -786,7 +687,7 @@ test("the wedge over labour cost is 34.75% at the ТЗПБ floor", () => {
 });
 
 test("the wedge over labour cost is 35.13% at the ТЗПБ ceiling rate", () => {
-  const c = bgLabourCost(1000, BG_PAYROLL_DEFAULT, 0.011);
+  const c = bgLabourCost(1000, LAW_2027, 0.011);
   assert.ok(Math.abs(c.wedgePct - 35.13) < 0.01, `got ${c.wedgePct.toFixed(3)}%`);
 });
 
@@ -795,8 +696,8 @@ test("the two denominators do not agree, and both are right", () => {
   // of labour cost are the same euros. A caller handed the wrong one gets a
   // figure inside every plausible band.
   const gross = 1000;
-  const employee = bgNetSalary(gross, BG_PAYROLL_DEFAULT).effectiveRatePct;
-  const wedge = bgLabourCost(gross, BG_PAYROLL_DEFAULT, 0.004).wedgePct;
+  const employee = bgNetSalary(gross, LAW_2027).effectiveRatePct;
+  const wedge = bgLabourCost(gross, LAW_2027, 0.004).wedgePct;
   assert.ok(Math.abs(employee - 22.402) < 0.01);
   assert.ok(Math.abs(wedge - 34.748) < 0.01);
   assert.ok(wedge > employee + 10, "the two rates must not be interchangeable");
@@ -806,14 +707,14 @@ test("both sides of the contribution stop at the one ceiling", () => {
   // КСО чл. 6, ал. 3 caps the осигурителен доход before splitting it, and чл.
   // 157, ал. 6 and ЗЗО чл. 40 put ДЗПО and health on that same base. At €6000
   // the employer pays 18.92% of €2400, not of €6000 — €454.08, not €1135.20.
-  const c = bgLabourCost(6000, BG_PAYROLL_DEFAULT, 0.004);
+  const c = bgLabourCost(6000, LAW_2027, 0.004);
   assert.ok(Math.abs(c.employerTotal - 454.08) < 0.01, `got ${c.employerTotal.toFixed(2)}`);
   assert.ok(Math.abs(c.wedgePct - 20.944) < 0.01, `got ${c.wedgePct.toFixed(3)}%`);
 });
 
 test("the three shares partition the labour cost exactly", () => {
   for (const gross of [660, 1000, BG_MAX_INSURABLE, BG_MAX_INSURABLE + 1, 6000, 20000]) {
-    const c = bgLabourCost(gross, BG_PAYROLL_DEFAULT, 0.007);
+    const c = bgLabourCost(gross, LAW_2027, 0.007);
     const total = c.netSharePct + c.employeeSharePct + c.employerSharePct;
     assert.ok(Math.abs(total - 100) < 1e-9, `${gross}: bands sum to ${total}`);
   }
@@ -850,7 +751,7 @@ test("an unambiguous sector reports one figure twice rather than a range", () =>
 
 test("a salary of zero or less costs nothing and reports no rate", () => {
   for (const bad of [0, -1, NaN, null, undefined]) {
-    const c = bgLabourCost(bad, BG_PAYROLL_DEFAULT, 0.004);
+    const c = bgLabourCost(bad, LAW_2027, 0.004);
     assert.equal(c.labourCost, 0);
     assert.equal(c.wedgePct, 0);
   }
@@ -861,17 +762,14 @@ test("an omitted ТЗПБ rate costs nothing, and that is a degradation not a de
   // what it CAN do is not pretend zero was chosen. This pins the degradation so
   // a future caller that forgets the rate fails here rather than shipping a
   // labour cost that is short by up to 1.1% of gross and looks finished.
-  const withRate = bgLabourCost(2000, BG_PAYROLL_DEFAULT, 0.011);
-  const without = bgLabourCost(2000, BG_PAYROLL_DEFAULT);
+  const withRate = bgLabourCost(2000, LAW_2027, 0.011);
+  const without = bgLabourCost(2000, LAW_2027);
   assert.equal(without.employerAccident, 0);
   assert.ok(withRate.employerAccident > 0);
   assert.ok(
     withRate.labourCost > without.labourCost,
     "a contract with an accident contribution has to cost more than one without"
   );
-  // The two callers in the tree both resolve a band first, so neither can
-  // reach this state — `sectorWorkAccident` answers the act's span for an
-  // unknown sector rather than answering nothing.
-  const span = bgLabourWedge({ workAccident: undefined });
-  assert.ok(span.workAccident.max > 0, "the curve must not fall back to no accident rate at all");
+  // The curve takes the band and has no rate of its own to put in its place.
+  assert.throws(() => bgLabourWedge({ workAccident: undefined }));
 });

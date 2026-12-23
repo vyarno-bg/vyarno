@@ -837,18 +837,10 @@ test("the home row quotes no payment while the term box holds no term", { skip }
 });
 
 test("the home block prices nothing before a €/m² has a source", { skip }, async () => {
-  // **The state this is for looks exactly like a working one.** With no place
-  // chosen, `cityEurPerM2` falls back to
-  // `HOME.eurPerM2_offlineFallback` — a round constant имот.bg never published
-  // — and the row printed «70 м² в  ≈ 175 000 €», a 661 € payment and a "44%
-  // of take-home" verdict off it, with an empty <b> where the city goes.
-  // Every figure was internally consistent, which is why nothing else here
-  // caught it.
-  //
-  // It also reached past the row: `monthlyMort` is carved out of the money the
-  // basket's € column is computed from, so an invented mortgage moved thirteen
-  // category figures the reader would never have connected to it. Hence the
-  // second half — the carve-out sentence has to be absent too.
+  // With no place chosen there is no €/m², and a sum worked without one looks
+  // exactly like a working card: a price, a payment and a share of the pay, all
+  // consistent with each other, and an empty <b> where the city goes. The
+  // second half is the carve-out sentence, which has to be absent too.
   await withApp(async (page, errors) => {
     await page.locator("#inSalary").fill("2500");
     const homeToggle = page.locator(".homeTog input[type=checkbox]").first();
@@ -1082,6 +1074,35 @@ test("a remembered official basket comes back as the one published today", { ski
     await reopen(page);
     assert.deepEqual((await stored()).weights, lastYear, "the reader's own basket was replaced");
     assert.equal(await firstWeight.inputValue(), String(Math.round(lastYear[0])));
+    assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
+
+test("a remembered rate comes back only when the reader typed it", { skip }, async () => {
+  // БНБ publish a rate every month. A saved one nobody typed is the month the
+  // box was ticked in, and the row would call it today's.
+  await withApp(async (page, errors) => {
+    const box = page.locator("#inRate");
+    await page.locator("#inSalary").fill("1234");
+    await page.locator(".homeTog input[type=checkbox]").first().check();
+    await rememberBox(page).check();
+    await page.waitForTimeout(300);
+    const published = await box.inputValue();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("vyarno_inputs")));
+    assert.equal(saved.rateTouched, false, "the untouched rate was saved as the reader's");
+
+    for (const [rateTouched, expected] of [
+      [false, published],
+      [true, "7,77"],
+    ]) {
+      await page.evaluate((blob) => localStorage.setItem("vyarno_inputs", JSON.stringify(blob)), {
+        ...saved,
+        rate: 7.77,
+        rateTouched,
+      });
+      await reopen(page);
+      assert.equal(await box.inputValue(), expected, `rateTouched ${rateTouched}`);
+    }
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });

@@ -1,10 +1,11 @@
 """Tests for the BG payroll parameter table and its published payload.
 
 These parameters drive the SPA's gross→net math. The table
-(`payroll.BG_PAYROLL_TABLE`) is the single source of truth; the frozen
-constants in `site/src/lib/mirror.js` must stay in parity with it (they
-are only an offline sentinel). The parity assertions below are the guard:
-if the law changes and only one side is updated, a test fails.
+(`payroll.BG_PAYROLL_TABLE`) is the single source of truth, and the site has
+no copy of it: `mirror.js#payrollParams` reads the published payload or answers
+nothing. One set is typed a second time, in the site's own tests, for the sums
+worked by hand there, and the parity assertions below hold it to the entry of
+its own date.
 """
 
 from __future__ import annotations
@@ -34,7 +35,7 @@ from vyarno_pipeline.validate import ValidationError, validate_payroll
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
-MIRROR_JS = PROJECT_ROOT / "site" / "src" / "lib" / "mirror.js"
+SITE_FIXTURE = PROJECT_ROOT / "site" / "scripts" / "payroll-2027.mjs"
 PUBLISHED_PAYROLL = PROJECT_ROOT / "data" / "published" / "payroll.json"
 
 
@@ -43,44 +44,43 @@ def _published_payroll() -> dict:
 
     `data/published/payroll.json` is tracked, so a missing one is not a fresh
     clone or a machine that has never run a refresh — it is a committed file
-    somebody deleted or moved, and the two tests below are the only things that
-    compare the shipped ceiling against `mirror.js`'s sentinel and against the
-    law in force. Standing them down there exits 0 and reads exactly like
-    having run them.
+    somebody deleted or moved, and the test below is the only thing that
+    compares the shipped figures against the law in force. Standing it down
+    there exits 0 and reads exactly like having run it.
     """
     if not PUBLISHED_PAYROLL.exists():
         pytest.fail(
             "data/published/payroll.json is missing. It is committed to the "
             "repository — its absence is the bug, not a reason to stand the "
-            "parity and staleness checks down. Restore it with "
+            "staleness check down. Restore it with "
             "`git checkout -- data/published/payroll.json`."
         )
     return json.loads(PUBLISHED_PAYROLL.read_text(encoding="utf-8"))
 
 
-def _mirror_const(name: str) -> float:
-    """Read a numeric `export const NAME = <number>;` out of mirror.js.
-
-    The parity test below has to read the SPA's actual sentinel. An earlier
-    version hardcoded the same numbers on the Python side and called that a
-    parity check — it would have stayed green through any drift in
-    mirror.js, which is the only direction the check exists to catch.
-    """
-    src = MIRROR_JS.read_text(encoding="utf-8")
-    m = re.search(rf"export const {re.escape(name)}\s*=\s*([0-9.]+)\s*;", src)
-    assert m is not None, (
-        f"mirror.js no longer exports a numeric `{name}`. The SPA's offline "
-        f"payroll sentinel is gone or was renamed — update both sides."
-    )
-    return float(m.group(1))
+def _site_const(name: str) -> str:
+    """The value of `export const NAME = <number or "text">;` in the fixture."""
+    src = SITE_FIXTURE.read_text(encoding="utf-8")
+    m = re.search(rf'export const {re.escape(name)}\s*=\s*"?([0-9.-]+)"?\s*;', src)
+    assert m is not None, f"{SITE_FIXTURE.name} no longer exports a literal `{name}`"
+    return m.group(1)
 
 
-def _mirror_rate_lines() -> dict[str, float]:
-    """The five `BG_RATES` employee contribution lines from mirror.js."""
-    src = MIRROR_JS.read_text(encoding="utf-8")
-    block = re.search(r"BG_RATES = Object\.freeze\(\{(.*?)\}\)", src, re.DOTALL)
-    assert block is not None, "mirror.js no longer defines BG_RATES"
+def _site_rate_lines(name: str) -> dict[str, float]:
+    """The five fund lines of one side, `BG_RATES` or `BG_EMPLOYER_RATES`."""
+    src = SITE_FIXTURE.read_text(encoding="utf-8")
+    block = re.search(rf"{name} = Object\.freeze\(\{{(.*?)\}}\)", src, re.DOTALL)
+    assert block is not None, f"{SITE_FIXTURE.name} no longer defines {name}"
     return {k: float(v) for k, v in re.findall(r"(\w+):\s*([0-9.]+),", block.group(1))}
+
+
+def _fixture_set() -> dict:
+    """The table's own entry for the day the fixture says it is from.
+
+    Never the newest one: the table is appended to, so the entry of a past date
+    stands, and a new act owes the site's tests nothing.
+    """
+    return build_payroll_payload(date.fromisoformat(_site_const("EFFECTIVE_FROM")))
 
 
 TZPB_FIXTURES = {244982: "dv_zbdoo_2026_tzpb.html", 248405: "dv_zbdoo_2027_tzpb.html"}
@@ -153,39 +153,34 @@ def test_employee_rates_sum_to_1378() -> None:
     assert r["total"] == pytest.approx(0.1378)
 
 
-def test_parity_with_spa_frozen_constants() -> None:
-    """The published values MUST equal the SPA's offline sentinel.
+def test_the_site_s_worked_examples_are_on_the_law_of_their_date() -> None:
+    """`payroll-2027.mjs` is what the site's hand-worked payslips are sums on.
 
-    `mirror.js#BG_PAYROLL_DEFAULT` is what the SPA computes with until
-    `payroll.json` resolves. If the two disagree, the user's net pay changes
-    under them mid-paint — and after a legislative change, whichever side
-    was forgotten keeps computing last year's law.
-
-    This reads the constants OUT of mirror.js rather than restating them
-    here, so drift on either side fails.
-
-    `BG_PAYROLL_DEFAULT` is one frozen set and mirrors the table's newest
-    entry, so entering an act fails here until the sentinel moves in the same
-    commit, and no date passing by can fail it.
+    Read OUT of the file rather than restated here, so drift on either side
+    fails.
     """
-    p = build_payroll_payload(BG_PAYROLL_TABLE[-1]["effective_from"])
-    assert p["income_tax_rate"] == pytest.approx(_mirror_const("BG_INCOME_TAX_RATE"))
+    p = _fixture_set()
+    assert p["effective_from"] == _site_const("EFFECTIVE_FROM")
+    assert p["income_tax_rate"] == pytest.approx(float(_site_const("BG_INCOME_TAX_RATE")))
     assert p["max_insurable_income_eur"] == pytest.approx(
-        _mirror_const("BG_MAX_INSURABLE"), abs=0.01
+        float(_site_const("BG_MAX_INSURABLE")), abs=0.01
     )
-    assert p["min_wage_gross_eur"] == pytest.approx(_mirror_const("BG_MIN_WAGE_GROSS"), abs=0.01)
+    assert p["min_wage_gross_eur"] == pytest.approx(
+        float(_site_const("BG_MIN_WAGE_GROSS")), abs=0.01
+    )
 
 
-def test_parity_of_every_contribution_line_with_the_spa() -> None:
-    """Each of the five employee contribution lines must match mirror.js.
-
-    The SPA applies the total, but it displays the split; a line that drifts
-    shows the user a breakdown that doesn't add up to their deduction.
-    """
-    newest = BG_PAYROLL_TABLE[-1]["effective_from"]
-    rates = build_payroll_payload(newest)["employee_contrib_rates"]
-    mirror = _mirror_rate_lines()
-    # mirror.js is camelCase, payroll.py is snake_case — same five lines.
+@pytest.mark.parametrize(
+    ("side", "name"),
+    [("employee_contrib_rates", "BG_RATES"), ("employer_contrib_rates", "BG_EMPLOYER_RATES")],
+)
+def test_the_site_s_worked_examples_split_the_contributions_as_the_law_does(
+    side: str, name: str
+) -> None:
+    """Each fund line, because the payslip prints the split and not the total."""
+    rates = _fixture_set()[side]
+    site = _site_rate_lines(name)
+    # The fixture is camelCase, payroll.py is snake_case — same five lines.
     pairs = {
         "pension": "pension",
         "pension2": "pension2",
@@ -193,14 +188,10 @@ def test_parity_of_every_contribution_line_with_the_spa() -> None:
         "unemployment": "unemployment",
         "health": "health",
     }
-    assert set(mirror) == set(pairs.values()), (
-        f"mirror.js BG_RATES lines {sorted(mirror)} no longer match the pipeline's {sorted(pairs)}"
-    )
+    assert set(site) == set(pairs.values())
     for py_key, js_key in pairs.items():
-        assert rates[py_key] == pytest.approx(mirror[js_key], abs=1e-9), (
-            f"{py_key}: payroll.py {rates[py_key]} vs mirror.js {mirror[js_key]}"
-        )
-    assert rates["total"] == pytest.approx(sum(mirror.values()), abs=1e-9)
+        assert rates[py_key] == pytest.approx(site[js_key], abs=1e-9), py_key
+    assert rates["total"] == pytest.approx(sum(site.values()), abs=1e-9)
 
 
 def test_eur_derived_from_bgn_at_fixed_rate() -> None:
@@ -517,25 +508,6 @@ def test_the_2027_set_is_what_its_acts_print_and_unknown_before_they_did() -> No
     assert sum(old[c]["rate_pct"] != fresh[c]["rate_pct"] for c in fresh) == 8
 
 
-def test_the_spa_sentinel_matches_the_payroll_json_actually_shipped() -> None:
-    """Parity against the file on disk, and not only against the table.
-
-    The set to match is `next` while the payload carries one: the pages are on
-    it from two weeks before its day (`view/payroll.js#payrollShown`), and the
-    refresh that promotes it on 1 January writes the same set to the top.
-    """
-    published = _published_payroll()
-    p = published.get("next") or published
-    assert p["max_insurable_income_eur"] == pytest.approx(
-        _mirror_const("BG_MAX_INSURABLE"), abs=0.01
-    ), "data/published/payroll.json and mirror.js's sentinel disagree — bump the sentinel"
-    assert p["min_wage_gross_eur"] == pytest.approx(_mirror_const("BG_MIN_WAGE_GROSS"), abs=0.01)
-    assert p["income_tax_rate"] == pytest.approx(_mirror_const("BG_INCOME_TAX_RATE"))
-    assert p["employee_contrib_rates"]["total"] == pytest.approx(
-        sum(_mirror_rate_lines().values()), abs=1e-9
-    )
-
-
 def _applied_from(payload: dict, today: date) -> date:
     """The set the site computes with on `today`: `next` from its own day on.
 
@@ -632,8 +604,7 @@ def test_the_published_payroll_is_a_pipeline_output_and_never_behind_the_law(
         f"{applied_from}, but {in_force_from} is the one in force today. Every "
         "net pay on the site is being computed under superseded law, and "
         "payroll's 366-day cadence means the staleness banner will not say so. "
-        "Run `vyarno-pipeline refresh --source payroll` and bump the mirror.js "
-        "sentinel to match."
+        "Run `vyarno-pipeline refresh --source payroll`."
     )
 
 

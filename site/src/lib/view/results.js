@@ -33,12 +33,14 @@ import { divisionRateState } from "./basket.js";
  * reconciliations") — 0.16 pp apart in one month and 0.02 pp in another — so
  * the strip carries the official figure whichever way that gap happens to fall.
  *
+ * Null where there is no figure, because 0 is one: prices that stood still.
+ *
  * @param {{headline_rate_pct?: number} | null | undefined} payload
- * @returns {number}
+ * @returns {number|null}
  */
 export function headlineRate(payload) {
   const v = payload?.headline_rate_pct;
-  return Number.isFinite(v) ? v : 0;
+  return Number.isFinite(v) ? v : null;
 }
 
 /**
@@ -298,8 +300,10 @@ export function costLine({ ratePct, extraEur }) {
  *
  * The two differ by the December chain link, and on some months by a rounding
  * no reader can see. A sentence offering to explain the gap is false over two
- * figures that read the same, so it is asked of the digits on screen.
+ * figures that read the same, so it is asked of the digits on screen, and it is
+ * false over one figure alone.
  */
 export function ratesPrintApart(headlinePct, averagePct) {
+  if (!Number.isFinite(headlinePct) || !Number.isFinite(averagePct)) return false;
   return percentSigned(headlinePct, 1, "en") !== percentSigned(averagePct, 1, "en");
 }

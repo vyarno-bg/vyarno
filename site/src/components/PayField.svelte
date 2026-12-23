@@ -87,23 +87,26 @@
   </h2>
 
   <!-- Which figure the box carries. The amounts convert in place, so the number
-       in the box changes and nothing worked out from it does. -->
-  <div class="seg basis" role="group" aria-label={t(COPY.basisGroup, $lang)}>
-    <button
-      class="segbtn"
-      aria-pressed={calc.payBasis === "net"}
-      onclick={() => calc.setPayBasis("net")}
-    >
-      <span class="l-bg">{COPY.basisNet.bg}</span><span class="l-en">{COPY.basisNet.en}</span>
-    </button>
-    <button
-      class="segbtn"
-      aria-pressed={calc.payBasis === "gross"}
-      onclick={() => calc.setPayBasis("gross")}
-    >
-      <span class="l-bg">{COPY.basisGross.bg}</span><span class="l-en">{COPY.basisGross.en}</span>
-    </button>
-  </div>
+       in the box changes and nothing worked out from it does.
+       Without the law there is no converting, and no switch. -->
+  {#if calc.payroll}
+    <div class="seg basis" role="group" aria-label={t(COPY.basisGroup, $lang)}>
+      <button
+        class="segbtn"
+        aria-pressed={calc.payBasis === "net"}
+        onclick={() => calc.setPayBasis("net")}
+      >
+        <span class="l-bg">{COPY.basisNet.bg}</span><span class="l-en">{COPY.basisNet.en}</span>
+      </button>
+      <button
+        class="segbtn"
+        aria-pressed={calc.payBasis === "gross"}
+        onclick={() => calc.setPayBasis("gross")}
+      >
+        <span class="l-bg">{COPY.basisGross.bg}</span><span class="l-en">{COPY.basisGross.en}</span>
+      </button>
+    </div>
+  {/if}
 
   <div class="field">
     <!-- `inSalary` is what every «Напиши заплатата си» on the page focuses by

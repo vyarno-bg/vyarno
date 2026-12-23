@@ -31,7 +31,7 @@
    */
   import { lang, region } from "../lib/stores.js";
   import { COPY, t } from "../lib/content.js";
-  import { CITY_PRICED } from "../lib/view/region.js";
+  import { CITY_NO_PAGE, CITY_UNREAD } from "../lib/view/region.js";
 
   /**
    * @type {{
@@ -50,6 +50,10 @@
   // publish none» may be said in имот.bg's name — but on a 28-item list at
   // 360px both are the same fact to a reader choosing: there is no €/m² behind
   // this one. The distinction is drawn where the sentence is.
+  //
+  // Neither is said when the price file itself is missing: that is a fact about
+  // this visit, and the banner says it once instead of twenty-eight times.
+  const unpriced = (coverage) => coverage === CITY_NO_PAGE || coverage === CITY_UNREAD;
 </script>
 
 <div class="region">
@@ -61,7 +65,7 @@
     <option value="">{$lang === "bg" ? COPY.regionNone.bg : COPY.regionNone.en}</option>
     {#each options as o (o.code)}
       <option value={o.code}>
-        {o.name}{o.coverage === CITY_PRICED ? "" : ` ${t(COPY.regionNoPriceSuffix, $lang)}`}
+        {o.name}{unpriced(o.coverage) ? ` ${t(COPY.regionNoPriceSuffix, $lang)}` : ""}
       </option>
     {/each}
   </select>

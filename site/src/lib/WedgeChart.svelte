@@ -48,9 +48,13 @@
   function wedgeX(gross) {
     return WEDGE_PAD_X + (gross / wedgeMaxGross) * (WEDGE_W - 2 * WEDGE_PAD_X);
   }
+  // The highest rate drawn, with a tenth of the plot over it for its own label.
+  // Read off the points, so rates that rise are drawn and never cut at the top.
+  const wedgeTop = $derived(
+    1.1 * Math.max(0, ...wedge.points.flatMap((p) => [p.effectivePct, p.marginalPct])) || 1
+  );
   function wedgeY(pct) {
-    // 0..25% maps to the plot height, so the 22.4 → 10 drop is legible.
-    return WEDGE_BASE - (Math.min(pct, 25) / 25) * (WEDGE_BASE - WEDGE_PAD_T);
+    return WEDGE_BASE - (pct / wedgeTop) * (WEDGE_BASE - WEDGE_PAD_T);
   }
   function wedgeTrace(key) {
     return wedge.points
@@ -62,7 +66,7 @@
   const wedgePath = $derived(wedgeTrace("effectivePct"));
   // The line's value where the frame cuts it. The curve is still falling
   // there, so without this number the eye finishes the curve on the nearest
-  // one below it — the wash's 10% — and reads a landing the line never makes.
+  // one below it, the wash's, and reads a landing the line never makes.
   const wedgeEndEffectivePct = $derived(wedge.points.at(-1)?.effectivePct ?? 0);
   // Closed back down to the baseline, so the marginal step reads as a filled
   // band rather than a line that spends a third of the plot underneath the
@@ -132,13 +136,9 @@
        WHERE a label sits is what says WHICH series it belongs to. The two
        series share one hue on purpose, so colour cannot do it: a label
        riding above the line belongs to the line, a label inside the wash
-       belongs to the wash. **Keep the 10% label inside the wash.** Floated
-       just above it instead, it lands a dozen units under the line's own
-       right-hand end, close enough to read as the value the line falls to —
-       and the line does not fall to it. The effective rate approaches 10%
-       asymptotically and is still 14.8% at €6000 and 11.4% at €20,000, so
-       that misreading turns the one counter-intuitive fact on the chart
-       into a false one. -->
+       belongs to the wash. **Keep the marginal label inside the wash.** Over
+       it, it sits just under the line's right-hand end and reads as the value
+       the line falls to, which the line only approaches. -->
     <text class="wedge-lbl" x={WEDGE_PAD_X + 2} y={wedgeY(wedge.peakEffectivePct) - 6}>
       {fmt(wedge.peakEffectivePct)}%
     </text>

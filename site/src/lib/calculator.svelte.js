@@ -83,6 +83,7 @@ import {
   officialBasketWeights,
   restoredBasket,
   verifyUrl,
+  wholeShares,
 } from "./view/basket.js";
 import {
   payLadder,
@@ -145,7 +146,6 @@ import {
   clampSpendShare,
   exposedSpend,
   leftoverIfHeldAsCash,
-  wholeParts,
 } from "./view/spend.js";
 
 /**
@@ -197,6 +197,8 @@ export class Calculator {
     if (payloads) {
       this.data = payloads;
       this.dataReady = true;
+      this.weights = officialBasketWeights(this.categories);
+      this.splits = this.weights.map(() => null);
     }
   }
 
@@ -315,7 +317,8 @@ export class Calculator {
   // The home block.
   homeOn = $state(false);
   m2 = $state(HOME.m2Default);
-  rate = $state(HOME.rateDefaultPct);
+  /** `null` until a published rate or the reader's own is here. */
+  rate = $state(null);
   // Whether the user has typed over the live rate. Until they have, the
   // published ECB figure wins on every refresh; after, their number is theirs.
   rateTouched = $state(false);
@@ -340,7 +343,9 @@ export class Calculator {
   // as "€330, €90, €60, …" produce the same personal inflation. That is what
   // lets the mode toggle be a pure display choice rather than a second
   // calculator.
-  weights = $state([...PRESETS.official]);
+  //
+  // Empty until the payload is: the starting basket is the published one.
+  weights = $state([]);
   activePreset = $state("official");
   /** "pct" = share sliders · "eur" = actual euros per month. */
   spendMode = $state("pct");
@@ -374,7 +379,7 @@ export class Calculator {
    * published rate, so opening a division to look inside never moves the
    * user's number. Only editing a group does. See mirror.js#divisionRate.
    */
-  splits = $state(PRESETS.official.map(() => null));
+  splits = $state([]);
   /**
    * The basket as it stood in the OTHER mode, or `null` once the reader has
    * edited the one they are in — the same contract `earners[].stashed` keeps
@@ -477,11 +482,7 @@ export class Calculator {
    */
   syncWithData = () => {
     if (this.dataReady && this.data.hicpCategories && !this.basketSeeded) {
-      // Seed from the LIVE published weights, not the PRESETS copy, and NOT
-      // rounded — rounding each division to a whole percent made the default
-      // basket sum to 97 and put a third inflation figure (5.30%) on screen
-      // next to Eurostat's 5.20% and the official basket's 5.36%. See
-      // view/basket.js#officialBasketWeights.
+      // Seeded unrounded: view/basket.js#officialBasketWeights says why.
       this.weights = officialBasketWeights(this.data.hicpCategories.categories);
       this.splits = this.data.hicpCategories.categories.map(() => null);
       // eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -530,7 +531,8 @@ export class Calculator {
     cash: this.cash,
     homeOn: this.homeOn,
     m2: this.m2,
-    rate: this.rate,
+    // The store takes a number here, and `restore` reads it for a typed one only.
+    rate: this.rate ?? 0,
     // A box emptied and left is a rate nobody typed, so it is not kept as one.
     rateTouched: this.rateIsOwn,
     term: this.term,
@@ -590,7 +592,8 @@ export class Calculator {
     this.cash = saved.cash;
     this.homeOn = saved.homeOn;
     this.m2 = saved.m2;
-    this.rate = saved.rate;
+    // Untyped, it is the published rate of the day it was saved on.
+    this.rate = saved.rateTouched ? saved.rate : this.mortgageRateData.pct;
     this.rateTouched = saved.rateTouched;
     this.rateIsOwn = saved.rateTouched;
     // Through the clamp, not verbatim: the BNB maturity cap is published, so a
@@ -693,9 +696,8 @@ export class Calculator {
   // are not the thing to read it from.
   headlineIsFlash = $derived(headlineIsFlash(this.data.hicpHeadline));
 
-  // Derived: mortgage default rate (live, with fallback chain). Wired from
-  // mortgage.json when available, otherwise HOME.rateDefaultPct is the offline
-  // sentinel. See data.js#mortgageDefaultRate for the chain.
+  // The rate the home block opens on, or none where nothing published reached
+  // the page: data.js#mortgageDefaultRate has the order.
   mortgageRateData = $derived(mortgageDefaultRate(this.data.mortgage));
 
   // APRC (ГПР) on the same new loans — interest plus fees. Displayed next to
@@ -715,19 +717,10 @@ export class Calculator {
   /** The announced set that has not started, for `lib/LimitsNote`. */
   limitsAhead = $derived(lendingLimitsAhead(this.data.mortgage, this.today));
 
-  // €/m² reading for the home block: prefers the chosen city's own
-  // `eur_per_m2_median` row, and falls back to HOME.eurPerM2_offlineFallback
-  // when the JSON hasn't loaded yet (first paint, offline build).
-  //
-  // `cityPriceIsLive` says WHICH of the two is on screen, and every consumer
-  // has to ask. The fallback is a round constant with no measurement behind
-  // it; presented as имот.bg's median it is a plausible number wearing someone
-  // else's provenance, which is worse than showing nothing at all.
+  // The chosen city's own €/m², and 0 where there is none: nobody has picked a
+  // city, имот.bg publish none for it, or the file did not load.
   cityRowNow = $derived(cityRow(this.data.cityPrice, this.cityCode));
-  cityPriceIsLive = $derived(Boolean(this.cityRowNow?.eur_per_m2_median));
-  cityEurPerM2 = $derived(
-    this.cityRowNow?.eur_per_m2_median || (HOME.eurPerM2_offlineFallback ?? 2500)
-  );
+  cityEurPerM2 = $derived(this.cityRowNow?.eur_per_m2_median || 0);
   cityPriceAsOf = $derived(this.data.cityPrice?.as_of ?? "");
   cityPricePageDate = $derived(this.cityRowNow?.snapshot_date ?? "");
   cityNDistricts = $derived(this.cityRowNow?.n_districts ?? 0);
@@ -841,12 +834,7 @@ export class Calculator {
   // `view/region.js#regionQuarter` selects the headline rather than computing one —
   // that function carries why it is a quarter (the March bonus spike) and why
   // nothing here is allowed to average it (docs/legal.md §НСИ).
-  // The offline sentinel goes through the same function as the live payload,
-  // because it is the same shape. One implementation, so the offline figure
-  // cannot drift from the online one.
-  regionQuarter = $derived(
-    publishedRegionQuarter(this.data.regionSalary || HOME.regionSalaryFallback, this.regionCode)
-  );
+  regionQuarter = $derived(publishedRegionQuarter(this.data.regionSalary, this.regionCode));
   // **A MEAN, and the name has to keep saying so.** НСИ publish an average
   // gross wage, and `mirror.js#composeLadder` divides it by `shape.ses_mean` —
   // Eurostat's own mean — to get the scalar every rung is multiplied by. Feed
@@ -857,12 +845,8 @@ export class Calculator {
   // can detect the swap, because a rescaled ladder is still a monotonic
   // ladder — so the guard is that the two ends agree by name.
   regionMeanGrossEur = $derived(this.regionQuarter?.value || 0);
-  // The provenance URL for the comparator card. When the live JSON is loaded,
-  // link to its source_url (the NSI XLSX endpoint — same place the connector
-  // fetched from). Otherwise fall back to the human-readable landing page.
-  regionMeanGrossUrl = $derived(
-    this.data.regionSalary?.source_url || HOME.regionMeanGrossSourceUrl
-  );
+  // The workbook the comparator's figure is in, off the payload it is read from.
+  regionMeanGrossUrl = $derived(this.data.regionSalary?.source_url ?? "");
   // The quarter the figure describes ("2026-Q1"), not НСИ's latest single
   // month — the caption has to date the number actually shown.
   //
@@ -888,10 +872,9 @@ export class Calculator {
   /** What the reader is owed about the payroll year. See view/payroll.js#payrollNotice. */
   payrollNote = $derived(payrollNotice(this.data.payroll, this.today));
 
-  // Payroll parameters — live from the pipeline-published payroll.json when
-  // loaded, else the frozen offline sentinel (BG_PAYROLL_DEFAULT). All
-  // gross↔net math below flows through these, so a BG law change only needs a
-  // pipeline re-run, no SPA code change.
+  // The law every gross and net below is worked out by, read off payroll.json,
+  // so a new one needs a pipeline run and no change here. Null without the
+  // file, and then nothing that needs it is a number (mirror.js#payrollParams).
   payroll = $derived(payrollParams(this.payrollNow));
 
   // ---------------------------------------------------------------------
@@ -994,7 +977,7 @@ export class Calculator {
   // ceiling, then the columns are added. The panel takes no scalar, so the
   // total cannot be passed here even by accident.
   payslip = $derived(payslipPanel({ payroll: this.payrollNow, pay: this.pay }));
-  regionNet = $derived(bgNetSalary(this.regionMeanGrossEur, this.payroll).net);
+  regionNet = $derived(this.payroll ? bgNetSalary(this.regionMeanGrossEur, this.payroll).net : 0);
 
   // How each earner compares with the chosen област's average wage — per
   // earner, because НСИ publish a wage rather than a household income. See
@@ -1267,11 +1250,11 @@ export class Calculator {
   // It also has to be independent of the reader's choice for a plainer reason:
   // the rank is on `/how/` as well as here, and that page renders at build
   // time with nobody in it.
-  ladderAnchorGross = $derived(
-    publishedNationalQuarter(this.data.sectorSalary || HOME.nationalWageFallback)?.value || 0
-  );
+  ladderAnchorGross = $derived(publishedNationalQuarter(this.data.sectorSalary).value);
+  // Empty without either half: a spread with no level under it ranks nobody.
+  // And without the law, since its rungs are take-home.
   ladder = $derived(
-    this.data.salaryDist
+    this.data.salaryDist && this.ladderAnchorGross > 0 && this.payroll
       ? buildLadder(this.data.salaryDist, this.ladderAnchorGross, this.payroll)
       : []
   );
@@ -1287,7 +1270,7 @@ export class Calculator {
   rankRange = $derived(earnerRankRange(this.ranks));
   // Provenance for the percentile-card source line (same source-link contract as
   // the basket cards). SHAPE = Eurostat SES; LEVEL = НСИ's national average.
-  salaryShapeUrl = $derived(this.data.salaryDist?.shape?.source_url ?? "");
+  salaryShapeUrl = $derived(this.payLadderRows.shapeUrl);
   salaryShapeYear = $derived(this.data.salaryDist?.shape?.ref_year ?? "");
   // The LEVEL's provenance comes from the НСИ payload itself. It must not be
   // read from salary_dist.json: copying НСИ's url and period into a Eurostat
@@ -1300,12 +1283,15 @@ export class Calculator {
   // is that they can find the cell (P3).
   salaryAnchorUrl = $derived(this.data.sectorSalary?.source_url ?? "");
   salaryAnchorPeriod = $derived(this.payLadderRows.anchorPeriod);
+  salaryAnchorIsPreliminary = $derived(this.payLadderRows.anchorIsPreliminary);
   // What the country's average takes home, for the one line that sets the
   // modelled median beside a mean. It has to be the mean of the SAME
   // population the median is read off: a national median against an област's
   // mean is «средната е по-висока» beside a Видин average that is lower, and
   // the sentence would simply be false there.
-  nationalNet = $derived(bgNetSalary(this.payLadderRows.anchorGross, this.payroll).net);
+  nationalNet = $derived(
+    this.payroll ? bgNetSalary(this.payLadderRows.anchorGross, this.payroll).net : 0
+  );
 
   /** The square metres the home is priced at (`view/home.js#homeArea`). */
   area = $derived(homeArea(this.m2));
@@ -1317,7 +1303,6 @@ export class Calculator {
       manualPrice: this.manualPrice,
       eurPerM2: this.cityEurPerM2,
       m2: this.area,
-      eurPerM2IsReal: this.cityPriceIsLive,
     })
   );
   /** The €/m² the price on screen is built from, and whether it is the
@@ -1329,16 +1314,13 @@ export class Calculator {
       manualPrice: this.manualPrice,
       eurPerM2: this.cityEurPerM2,
       m2: this.area,
-      eurPerM2IsReal: this.cityPriceIsLive,
     })
   );
   /** Whether the home block has a price with a source behind it — имот.bg's
-      median for the reader's own град, or one they typed. There is no third
-      answer: `cityEurPerM2` falls back to a round constant, and everything
-      built on it, down to the basket's € column, is then a figure nobody
-      published. `HomeRow` says what it is waiting for instead. */
+      median for the reader's own град, or one they typed. Without one
+      `HomeRow` says what it is waiting for. */
   homePriceIsSourced = $derived(
-    this.cityPriceIsLive || (this.priceMode === "manual" && this.manualPrice > 0)
+    this.cityEurPerM2 > 0 || (this.priceMode === "manual" && this.manualPrice > 0)
   );
   // €/m² reading shown to the user as feedback in manual mode:
   // "your €150,000 ÷ 60 m² = €2,500/m² (the Варна median is €1,100/m²)"
@@ -1365,13 +1347,11 @@ export class Calculator {
       // denominator raises the cap, so the alternative would understate what a
       // couple can carry rather than overstate it.
       netSalary: this.householdNet,
-      // Zero where the €/m² is the offline constant, so the "and that buys you
-      // N m²" reading cannot be built out of it either. `homePrice` above is
-      // already zero there and every consumer gates on the figure.
-      eurPerM2: this.cityPriceIsLive ? this.cityEurPerM2 : 0,
+      eurPerM2: this.cityEurPerM2,
       limits: this.limits,
     })
   );
+  homeRateMissing = $derived(this.home.rateMissing);
   homeTermMissing = $derived(this.home.termMissing);
   downPayPct = $derived(this.home.downPaymentPct);
   monthlyMort = $derived(this.home.payment);
@@ -1607,19 +1587,12 @@ export class Calculator {
   };
 
   applyPreset = (name) => {
-    // "official" must mean the LIVE published basket, not the frozen copy in
-    // content.js — that copy is a first-paint sentinel and its drift check
-    // tolerates ±3 pp, so after an annual Eurostat rebalance this chip would
-    // have handed the user last year's basket labelled as the official one
-    // (math.md invariant #5: weights are pulled live, never hardcoded).
-    const pct =
-      name === "official" && this.categories.length > 0
-        ? officialBasketWeights(this.categories)
-        : PRESETS[name];
+    // "official" is the published basket and never a copy of it (math.md
+    // invariant #5): Eurostat change the shares every year.
+    const pct = name === "official" ? officialBasketWeights(this.categories) : PRESETS[name];
     // In € mode a preset means "spread my actual money this way", so the
     // percentages are converted to euros against what's left after housing.
-    this.weights =
-      this.spendMode === "eur" ? wholeParts(pct.map((p) => (this.spendable * p) / 100)) : [...pct];
+    this.weights = this.spendMode === "eur" ? wholeShares(this.spendable, pct) : [...pct];
     this.splits = pct.map(() => null);
     this.activePreset = name;
     this.basketStash = null;
@@ -1698,10 +1671,7 @@ export class Calculator {
     } else {
       const total = this.weights.reduce((s, x) => s + (x > 0 ? x : 0), 0);
       if (total > 0) {
-        const next =
-          mode === "eur"
-            ? wholeParts(this.weights.map((w) => (this.budget.spendBase * Math.max(0, w)) / total))
-            : wholeParts(this.weights.map((w) => (100 * Math.max(0, w)) / total));
+        const next = wholeShares(mode === "eur" ? this.budget.spendBase : 100, this.weights);
         if (mode === "pct") {
           this.spendSharePct = clampSpendShare(
             this.spendable > 0 ? (100 * this.budget.spendBase) / this.spendable : 100
@@ -1762,18 +1732,14 @@ export class Calculator {
     this.basketStash = null;
   };
 
-  /** Switch the home block to a hand-typed asking price, seeding it once.
+  /**
+   * Switch the home block to the reader's own price, and leave the box empty.
    *
-   * **The seed needs a €/m² somebody published.** `cityEurPerM2` falls back to
-   * `HOME.eurPerM2_offlineFallback` where the chosen град has no median, and a
-   * field pre-filled from that shows the reader €175,000 as a starting point
-   * for a home nobody priced — the defect the blank raise field exists to
-   * avoid (P7). With no median the box stays empty and the reader types.
+   * A price written into it for them is «твоята цена» about a figure they never
+   * typed, and it stays when they change the city or the size. Until they type,
+   * `view/home.js#homePriceFor` goes on pricing off their city.
    */
   useManualPrice = () => {
-    if (this.manualPrice === 0 && this.cityPriceIsLive) {
-      this.manualPrice = Math.round(this.cityEurPerM2 * this.m2);
-    }
     this.priceMode = "manual";
   };
 

@@ -98,9 +98,8 @@ async function ask(name, timeoutMs, how) {
  * reader:
  *
  * - `cityPrice` — per-district €/m² scraped from imot.bg/sredni-ceni. On a
- *   miss the home block falls back to a placeholder pill; there is no canonical
- *   Eurostat €/m² to fall back to (it publishes an hpi_ndh_q RATE-OF-CHANGE
- *   index, no absolute level).
+ *   miss the home block prices nothing: Eurostat's hpi_ndh_q is a rate of
+ *   change, so there is no other €/m² to take instead.
  * - `regionSalary` — average monthly GROSS wage per област, by quarter (НСИ
  *   Labour_1.1.2.2_EUR_EN.xlsx, the "{year}trimes" sheets, all 28 rows). On a
  *   miss the comparator declines rather than substituting a region
@@ -141,33 +140,31 @@ export async function loadAll(page, { timeoutMs = FETCH_TIMEOUT_MS } = {}) {
  *                                    question (what existing borrowers
  *                                    average), so the UI must relabel — the
  *                                    returned `label` is how it knows.
- *   3. HOME.rateDefaultPct           offline sentinel, reached only if
- *                                    mortgage.json didn't load at all
+ *   3. no rate                       nothing published reached the page. Every
+ *                                    field is null, and the caller asks the
+ *                                    reader for theirs: a rate nobody loaded
+ *                                    is not one to price a loan at.
  *
  * `refPeriod` rides along with the tier: the ECB (or БНБ) reference month the
  * figure describes, so the caption can date the rate rather than calling it
  * "current". That word is exactly what the README's provenance section holds
  * the page away from — every number carries the publisher's date, not a vague
- * "current" — and this line was the last one still leaning on it. Null for the
- * offline sentinel, which has no publisher date because nothing was fetched.
+ * "current".
  *
- * @returns {{pct: number, label: string, refPeriod: string|null}} `label`
- *   drives the provenance caption, so the user always sees which tier the
- *   number came from, and `refPeriod` dates it.
+ * @returns {{pct: number|null, label: "new_business"|"outstanding_stock"|null,
+ *   refPeriod: string|null}} `label` drives the provenance caption, so the user
+ *   always sees which tier the number came from, and `refPeriod` dates it.
  */
 export function mortgageDefaultRate(mortgage) {
-  const offline = { pct: HOME.rateDefaultPct, label: "offline_sentinel", refPeriod: null };
-  if (!mortgage) return offline;
-
-  const nb = mortgage.new_business;
+  const nb = mortgage?.new_business;
   if (nb && nb.value_pct != null) {
     return { pct: nb.value_pct, label: "new_business", refPeriod: nb.ref_period ?? null };
   }
-  const os = mortgage.outstanding_stock;
+  const os = mortgage?.outstanding_stock;
   if (os && os.value_pct != null) {
     return { pct: os.value_pct, label: "outstanding_stock", refPeriod: os.ref_period ?? null };
   }
-  return offline;
+  return { pct: null, label: null, refPeriod: null };
 }
 
 /**

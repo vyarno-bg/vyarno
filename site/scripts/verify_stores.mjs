@@ -526,6 +526,10 @@ test("a pay typed on another page goes into the one record, and only while asked
       { amount: 500, raiseText: "" },
     ],
   });
+  // With no law on the page to convert it by, the second income stays as it
+  // was rather than being written back empty.
+  mod.keepPay({ basis: "net", amount: 900 }, () => [null]);
+  assert.deepEqual(mod.keptPay(), { basis: "gross", amounts: [2000, 500] });
   // An emptied box is an answer taken back, not the last one kept.
   mod.keepPay({ basis: "gross", amount: null }, halve);
   assert.equal(mod.keptPay(), null);

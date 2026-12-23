@@ -24,6 +24,7 @@ import {
   sharePayload,
   shareSentence,
   barCeiling,
+  barShare,
   SHARE_FIELDS,
   SHARE_COPY_KEYS,
   SHARE_ORIGIN,
@@ -295,6 +296,15 @@ test("the comparison bars are scaled against one ceiling, with a floor", () => {
   // Never zero: a ceiling of zero divides every bar width into infinity.
   assert.equal(barCeiling({ piPct: NaN, officialPct: NaN, anchor: "y1" }), 8);
   assert.equal(barCeiling({ piPct: 0, officialPct: 0, anchor: 2020 }), 1);
+});
+
+test("a bar is the length of a rise, and a fall has none", () => {
+  assert.equal(barShare(4, 8), 0.5);
+  assert.equal(barShare(12, 8), 1);
+  // A negative width is a declaration a browser drops, which leaves the bar at
+  // whatever width the stylesheet or the last render gave it.
+  assert.equal(barShare(-3, 8), 0);
+  assert.equal(barShare(NaN, 8), 0);
 });
 
 // ---------------------------------------------------------------------------

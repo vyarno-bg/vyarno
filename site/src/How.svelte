@@ -65,6 +65,7 @@
     basketSharesQuery,
     basketSumQuery,
   } from "./lib/view/basket.js";
+  import { oldMoneyYears, openingYear } from "./lib/view/oldmoney.js";
   import { labelFrom } from "./lib/view/payroll.js";
   import { groupQuery } from "./lib/view/prices.js";
   import { monthsSplit as monthsAreSplit } from "./lib/view/results.js";
@@ -73,6 +74,7 @@
     euro,
     number,
     integer,
+    decimalText,
     percentShare,
     percentSigned,
     periodLong,
@@ -81,6 +83,7 @@
     dateShort,
     httpUrl,
     provisionText,
+    yearText,
   } from "./lib/format.js";
   import {
     columnW,
@@ -209,8 +212,6 @@
   // not contain it.
   const ESTAT_UNEMPLOYMENT_URL =
     "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?geo=BG&s_adj=SA&sex=T&age=TOTAL&unit=PC_ACT&sinceTimePeriod=2000-01";
-  const ESTAT_SES_URL =
-    "https://ec.europa.eu/eurostat/databrowser/view/earn_ses_monthly/default/table?lang=en";
   const DV_URL = "https://dv.parliament.bg/";
   /** A figure in both languages at once, for a `{bg, en}` slot. */
   const both = (write) => ({ bg: write("bg"), en: write("en") });
@@ -235,6 +236,7 @@
     return both((l) => t(COPY.howSharesOf, l, { y }));
   });
   const unemployment = $derived(unemploymentHistory(calc.data.unemployment));
+  const oldYear = $derived(openingYear(oldMoneyYears(calc.data.hicpHeadline)));
 
   /** The opening sentence and the answers, `view/country.js#countryFirstScreen`. */
   const first = $derived(
@@ -706,7 +708,12 @@
         </p>
         <!-- Whoever kept cash or lent money years ago comes to this page first,
              and one year's rate is no answer to them. -->
-        {@render route("/inflacia/", COPY.howToOldMoney)}
+        {#if oldYear}
+          {@render route(
+            "/inflacia/",
+            both((l) => t(COPY.howToOldMoney, l, { y: yearText(oldYear) }))
+          )}
+        {/if}
       {/if}
       {#if first.sinceEuro}
         {@const euros = way(first.sinceEuro.value)}
@@ -850,13 +857,13 @@
           <p>
             <span class="l-bg">
               Твоята инфлация се смята по същия начин, но с твоите разходи. Ако за храна ти отива
-              една трета от парите, а на средното домакинство една пета, поскъпването на храната те
-              удря повече.
+              по-голяма част от парите, отколкото на средното домакинство, поскъпването на храната
+              те удря повече.
             </span>
             <span class="l-en">
-              Your own inflation is worked out the same way, but from your own spending. If a third
-              of your money goes on food and a fifth of the average household's does, a rise in food
-              prices hits you harder.
+              Your own inflation is worked out the same way, but from your own spending. If more of
+              your money goes on food than the average household's does, a rise in food prices hits
+              you harder.
             </span>
           </p>
           <p>
@@ -900,7 +907,7 @@
           <div class="stats">
             {#if calc.data.hicpHeadline}
               {@render stat(
-                `${fmt(calc.headline)}%`,
+                percentShare(calc.headline, 1, $lang),
                 COPY.howKHeadline,
                 COPY.srcEurostat,
                 ESTAT_HEADLINE_URL,
@@ -917,7 +924,7 @@
                  all-items rate. Named «Евростат» it is their number, in their
                  voice, contradicting their published one. -->
               {@render stat(
-                `${fmt(calc.off)}%`,
+                percentShare(calc.off, 1, $lang),
                 COPY.howKBasket,
                 COPY.howSrcOurSum,
                 calc.basketSumUrl || calc.data.hicpCategories.source_url,
@@ -939,7 +946,7 @@
                     headline: periodLong(calc.headlineRefPeriod, "bg"),
                     basket: periodLong(calc.basketRefPeriod, "bg"),
                   })
-                : COPY.explainSameMonth.bg} Понякога се различават с една-две десети, защото
+                : COPY.explainSameMonth.bg} Понякога малко се различават, защото
               <b>всеки януари Евростат обновява дяловете на групите</b>, тоест каква част от парите
               отива за всяка. Числото за 12 месеца хваща и старите дялове, и новите, а нашият сбор
               само днешните.
@@ -951,7 +958,7 @@
                     headline: periodLong(calc.headlineRefPeriod, "en"),
                     basket: periodLong(calc.basketRefPeriod, "en"),
                   })
-                : COPY.explainSameMonth.en} Sometimes they differ by a tenth or two, because
+                : COPY.explainSameMonth.en} Sometimes they differ slightly, because
               <b>every January Eurostat refreshes the groups' shares (weights)</b>: the 12-month
               figure reflects both the old shares and the new, while our sum uses only today's.
             </span>
@@ -1114,13 +1121,13 @@
           <span class="l-bg">
             Евростат дели всичко, което домакинствата купуват, на тринадесет групи и веднъж годишно
             преизчислява каква част от парите отива за всяка. Тук частта е закръглена до цяло евро,
-            затова сборът в колоната не излиза точно 100&nbsp;€. Точните дялове са във файла, който
-            се сваля под таблицата.
+            затова сборът в колоната може да не излезе точно 100&nbsp;€. Точните дялове са във
+            файла, който се сваля под таблицата.
           </span>
           <span class="l-en">
             Eurostat divides everything households buy into thirteen groups and once a year updates
             how much of the money goes on each. Here that is rounded to a whole euro, so the column
-            does not add up to exactly €100; the exact shares are in the file under the table.
+            may not add up to exactly €100; the exact shares are in the file under the table.
           </span>
         </p>
         <p>
@@ -1159,16 +1166,36 @@
             <b>{money(ten.middleNet)}</b>.
           </span>
         </p>
-        {#if first.wage?.yearAgo}
-          <p>
-            <span class="l-bg">
-              Преди година средната беше {money(first.wage.yearAgo.value)} преди данъци и осигуровки.
-            </span>
-            <span class="l-en">
-              A year earlier the average was {money(first.wage.yearAgo.value)} before tax and contributions.
-            </span>
-          </p>
-        {/if}
+      {:else if first.wage}
+        <!-- НСИ's figure needs neither the survey nor the law, so it stands
+             where one of those files did not arrive. -->
+        <p class="answer">
+          <span class="l-bg">
+            Средната заплата е <b>{money(first.wage.value)}</b> на месец преди данъци и осигуровки.
+          </span>
+          <span class="l-en">
+            The average wage is <b>{money(first.wage.value)}</b> a month before tax and contributions.
+          </span>
+        </p>
+        <p class="src">
+          {@render cited(
+            COPY.srcNsiWages,
+            calc.payLadderRows.anchorUrl,
+            when(calc.payLadderRows.anchorPeriod, wagesArePreliminary)
+          )}
+        </p>
+      {/if}
+      {#if first.wage?.yearAgo}
+        <p>
+          <span class="l-bg">
+            Преди година средната беше {money(first.wage.yearAgo.value)} преди данъци и осигуровки.
+          </span>
+          <span class="l-en">
+            A year earlier the average was {money(first.wage.yearAgo.value)} before tax and contributions.
+          </span>
+        </p>
+      {/if}
+      {#if calc.payroll}
         <!-- The day it starts, while that day is ahead: nobody is owed it before. -->
         <p class="least">
           <!-- A Bulgarian date ends in a full stop of its own. -->
@@ -1178,18 +1205,18 @@
         <p class="src">
           {@render cited(COPY.howSrcDv, acts.minWage.url, acts.minWage.when)}
         </p>
-        {#if ten.underAverage > 5}
-          <p>
-            <span class="l-bg">
-              Поне {ten.underAverage} от всеки 10 души взимат по-малко от средната, защото най-високите
-              заплати я вдигат.
-            </span>
-            <span class="l-en">
-              At least {ten.underAverage} in every 10 people earn less than the average, because the highest
-              pay pulls it up.
-            </span>
-          </p>
-        {/if}
+      {/if}
+      {#if ten?.underAverage > 5}
+        <p>
+          <span class="l-bg">
+            Поне {ten.underAverage} от всеки 10 души взимат по-малко от средната, защото най-високите
+            заплати я вдигат.
+          </span>
+          <span class="l-en">
+            At least {ten.underAverage} in every 10 people earn less than the average, because the highest
+            pay pulls it up.
+          </span>
+        </p>
       {/if}
     </div>
 
@@ -1241,7 +1268,7 @@
           <span class="l-en">our calculation:</span>
           {@render cited(
             COPY.srcEurostat,
-            calc.payLadderRows.shapeUrl || ESTAT_SES_URL,
+            calc.payLadderRows.shapeUrl,
             asIs(calc.payLadderRows.shapeYear)
           )}
           <span class="l-bg">и</span>
@@ -1266,7 +1293,7 @@
       {@render route("/evropa/#pay", COPY.howToEuPay)}
     </div>
 
-    {#if calc.payLadderRows.anchorGross > 0 && calc.data.salaryDist}
+    {#if calc.payLadderRows.anchorGross > 0 && calc.data.salaryDist && calc.payroll}
       <details class="method" id="ladder-how">
         {@render summary(COPY.howMoreNumbers)}
         <div class="pair">
@@ -1308,16 +1335,14 @@
             {#if calc.payLadderRows.rungs.some((r) => r.atMinWage)}
               <p>
                 <span class="l-bg">
-                  От {calc.payLadderRows.shapeYear} г. насам минималната заплата се вдигна по-бързо от
-                  средната. Затова най-ниските заплати от изследването, преизчислени към днешната средна,
-                  излизат под минималната, а за пълен работен ден законът не позволява да се плаща по-малко
-                  от нея. На тяхно място сме сложили самата минимална заплата.
+                  Някои от най-ниските заплати в изследването, преизчислени към днешната средна,
+                  излизат под днешната минимална, а за пълен работен ден законът не позволява да се
+                  плаща по-малко от нея. На тяхно място сме сложили самата минимална заплата.
                 </span>
                 <span class="l-en">
-                  Since {calc.payLadderRows.shapeYear} the minimum wage has risen faster than the average.
-                  Adjusted to today's average, the lowest wages come out below the minimum, and paying
-                  less than that for a full-time job is against the law. So we show the minimum wage itself
-                  there.
+                  Some of the survey's lowest wages, adjusted to today's average, come out below
+                  today's minimum wage, and paying less than that for a full-time job is against the
+                  law. So we show the minimum wage itself there.
                 </span>
               </p>
             {/if}
@@ -1481,19 +1506,20 @@
       {#if split}
         <p class="answer">
           <span class="l-bg">
-            От всеки 100&nbsp;€ заплата ти остават <b>{money(split.net, 2)}</b>.
+            От всеки 100&nbsp;€ брутна заплата на ръка ти остават <b>{money(split.net, 2)}</b>.
           </span>
           <span class="l-en">
-            Of every €100 of pay, you keep <b>{money(split.net, 2)}</b>.
+            Of every €100 of gross pay, you take home <b>{money(split.net, 2)}</b>.
           </span>
         </p>
         <p>
           <span class="l-bg">
-            Така е за заплати до {money(split.upTo)} на месец. От парите над тази сума се взима само данък.
+            Така е за заплати до {money(split.upTo)} бруто на месец. От парите над тази сума се взима
+            само данък.
           </span>
           <span class="l-en">
-            That holds for pay up to {money(split.upTo)} a month. Only income tax comes out of the money
-            above it.
+            That holds for pay up to {money(split.upTo)} gross a month. Only income tax comes out of the
+            money above it.
           </span>
         </p>
       {/if}
@@ -1534,7 +1560,7 @@
       {@render route("/salary/", COPY.howToSalaryK)}
     </div>
 
-    {#if calc.data.payroll}
+    {#if calc.payroll}
       <details class="method" id="pay-how">
         {@render summary(COPY.howMoreNumbers)}
         <p>
@@ -1562,7 +1588,7 @@
             acts.contrib.when
           )}
           {@render stat(
-            `${fmt(calc.systemWedge.incomeTaxRatePct, 0)}%`,
+            `${decimalText(calc.systemWedge.incomeTaxRatePct, $lang)}%`,
             COPY.howKTax,
             COPY.howSrcDv,
             acts.tax.url,
@@ -1948,12 +1974,14 @@
         <span class="l-en">The interest rate on home loans</span>
       </h2>
       <div class="stats">
-        {#if calc.data.mortgage}
+        <!-- The outstanding book's rate is another question's answer, so it
+             does not stand in under this label when the new-loan one is out. -->
+        {#if calc.mortgageRateData.label === "new_business"}
           {@render stat(
             `${fmt(calc.mortgageRateData.pct, 2)}%`,
             COPY.howKAar,
             COPY.mktSrcEcb,
-            calc.data.mortgage.new_business?.source_url,
+            calc.data.mortgage.new_business.source_url,
             when(calc.mortgageRateData.refPeriod)
           )}
         {/if}

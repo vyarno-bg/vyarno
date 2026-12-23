@@ -662,9 +662,26 @@ const REGION_SALARY = Object.freeze({
 });
 
 const PAYROLL = Object.freeze({
-  employee_contrib_rates: { total: 0.1378 },
+  employee_contrib_rates: {
+    pension: 0.0658,
+    pension2: 0.022,
+    sickness_maternity: 0.014,
+    unemployment: 0.004,
+    health: 0.032,
+    total: 0.1378,
+  },
+  employer_contrib_rates: {
+    pension: 0.0822,
+    pension2: 0.028,
+    sickness_maternity: 0.021,
+    unemployment: 0.006,
+    health: 0.048,
+    total: 0.1852,
+  },
+  work_accident: { min: 0.004, max: 0.011 },
   income_tax_rate: 0.1,
   max_insurable_income_eur: 2300,
+  min_wage_gross_eur: 620.2,
 });
 
 /** One row out of the answer, by код. */

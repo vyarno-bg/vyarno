@@ -461,7 +461,7 @@ export function percentile(monthlySalary, ladder) {
  *
  * @param {{shape?: {ladder_ses?: Record<string, number>, ses_mean?: number}}} dist
  * @param {number} anchorGrossMean  today's national mean gross, EUR/month
- * @param {object} [params]  payroll params (from `payrollParams(data.payroll)`)
+ * @param {object} params  payroll params (from `payrollParams(data.payroll)`)
  * @returns {Record<string, number>} GROSS EUR/month per cut, or {} if unusable
  */
 function scaledRungs(dist, anchorGrossMean) {
@@ -478,7 +478,7 @@ function scaledRungs(dist, anchorGrossMean) {
   return out;
 }
 
-export function composeLadder(dist, anchorGrossMean, params = BG_PAYROLL_DEFAULT) {
+export function composeLadder(dist, anchorGrossMean, params) {
   const scaled = scaledRungs(dist, anchorGrossMean);
   if (!scaled) return {};
   const out = {};
@@ -505,10 +505,10 @@ export function composeLadder(dist, anchorGrossMean, params = BG_PAYROLL_DEFAULT
  *
  * @param {object} dist  salary_dist.json payload
  * @param {number} anchorGrossMean  today's national mean gross, EUR/month
- * @param {object} [params]  payroll params
+ * @param {object} params  payroll params
  * @returns {Set<number>} the cuts in SALARY_LADDER_CUTS the floor replaced
  */
-export function flooredCuts(dist, anchorGrossMean, params = BG_PAYROLL_DEFAULT) {
+export function flooredCuts(dist, anchorGrossMean, params) {
   const scaled = scaledRungs(dist, anchorGrossMean) ?? {};
   return new Set(
     SALARY_LADDER_CUTS.filter((p) => {
@@ -529,10 +529,10 @@ export function flooredCuts(dist, anchorGrossMean, params = BG_PAYROLL_DEFAULT) 
  *
  * @param {object} dist  salary_dist.json payload
  * @param {number} anchorGrossMean  today's national mean gross, EUR/month
- * @param {object} [params]  payroll params (from `payrollParams(data.payroll)`)
+ * @param {object} params  payroll params (from `payrollParams(data.payroll)`)
  * @returns {number[]} 11 NET monthly EUR values at cuts 1,10,...,90,99
  */
-export function buildLadder(dist, anchorGrossMean, params = BG_PAYROLL_DEFAULT) {
+export function buildLadder(dist, anchorGrossMean, params) {
   const gross = composeLadder(dist, anchorGrossMean, params);
   if (!Object.keys(gross).length) return [];
   return SALARY_LADDER_CUTS.map((p) => {
@@ -1154,28 +1154,8 @@ export function sellerKeeps({ priceCents, taxCents, commissionBp }) {
 // ---------------------------------------------------------------------------
 
 /**
- * Bulgarian employee social-contribution + income-tax rates, the offline
- * sentinel's (`BG_PAYROLL_DEFAULT`).
- * Category 01 (III категория труд, born after 1959) — the default for
- * a typical Sofia office worker. Rates are decimal fractions; the five
- * employee lines sum to 13.78%.
- */
-export const BG_RATES = Object.freeze({
-  /** ДОО Пенсии, фонд Пенсии (1st pillar), born after 1959, III категория */
-  pension: 0.0658,
-  /** ДЗПО, Универсален пенсионен фонд (2nd pillar, supplementary), born after 1959 */
-  pension2: 0.022,
-  /** ОЗМ, общо заболяване и майчинство (general sickness & maternity) */
-  sicknessMaternity: 0.014,
-  /** Безработица (unemployment fund) */
-  unemployment: 0.004,
-  /** ЗОВ, здравно осигуряване (health insurance, NHIF) */
-  health: 0.032,
-});
-
-/**
  * The five employee contribution lines in payslip order, keyed as
- * `BG_RATES` keys. This array is what makes the itemised breakdown
+ * `payrollParams().rates` keys. This array is what makes the itemised breakdown
  * enumerable: the renderer walks it, so a line can never be silently
  * dropped from the display while still being deducted from the pay.
  */
@@ -1202,172 +1182,68 @@ const CONTRIB_KEY_BY_PUBLISHED = Object.freeze({
   health: "health",
 });
 
+/** The five fund lines of one side, or null when any of them is missing. */
+function fundLines(published) {
+  const lines = {};
+  for (const [name, key] of Object.entries(CONTRIB_KEY_BY_PUBLISHED)) {
+    if (!Number.isFinite(published?.[name])) return null;
+    lines[key] = published[name];
+  }
+  return Object.freeze(lines);
+}
+
 /**
- * The осигурител's side of the same five funds, same insured person — III
- * категория труд, born after 1959. Offline sentinel only; the live figures come
- * from `payroll.json`, and `test_payroll.py` holds these against the pipeline's
- * dated table.
+ * Map the published `payroll.json` payload into the params shape the payroll
+ * functions expect. When the law changes, the pipeline republishes the payload
+ * and the SPA needs no code change.
  *
- * Фонд „Пенсии“ is 8.22% and not 8.88%: three of the five funds are split
- * 60:40 and this one is not (КСО чл. 6, ал. 3, т. 9 plus the two rises in чл.
- * 6, ал. 1, т. 4). ДЗПО-УПФ is the other exception, at 2.8/2.2 under чл. 157,
- * ал. 3. `pipeline/.../payroll.py#EMPLOYER_RATE_DERIVATION` is where that
- * reasoning lives, and it is named here rather than restated.
- */
-export const BG_EMPLOYER_RATES = Object.freeze({
-  pension: 0.0822,
-  pension2: 0.028,
-  sicknessMaternity: 0.021,
-  unemployment: 0.006,
-  health: 0.048,
-});
-
-/**
- * Sum of the five employer lines — 18.52%, and ТЗПБ is deliberately NOT in it.
- * That contribution is set per economic activity (0.4%–1.1%), so there is no
- * one number to add; it arrives separately and is a range until a sector says
- * otherwise.
- */
-export const BG_TOTAL_EMPLOYER_RATE = Object.freeze(
-  BG_EMPLOYER_RATES.pension +
-    BG_EMPLOYER_RATES.pension2 +
-    BG_EMPLOYER_RATES.sicknessMaternity +
-    BG_EMPLOYER_RATES.unemployment +
-    BG_EMPLOYER_RATES.health
-);
-
-/**
- * The ТЗПБ span КСО чл. 6, ал. 1, т. 7 sets, as the offline sentinel's fallback
- * for a reader whose sector is unknown. Both ends, never a midpoint — a single
- * figure here would be a rate no statute names.
- */
-export const BG_WORK_ACCIDENT = Object.freeze({ min: 0.004, max: 0.011 });
-
-/** Sum of all employee contributions — should equal 13.78%. */
-export const BG_TOTAL_EMPLOYEE_RATE = Object.freeze(
-  BG_RATES.pension +
-    BG_RATES.pension2 +
-    BG_RATES.sicknessMaternity +
-    BG_RATES.unemployment +
-    BG_RATES.health
-);
-
-/** Flat personal income tax rate (no tax-free allowance), ЗДДФЛ чл. 48. */
-export const BG_INCOME_TAX_RATE = 0.1;
-
-/**
- * Maximum monthly insurable income, ЗБДОО 2027 чл. 9, т. 3, ДВ бр. 115 от
- * 22.12.2026. Contributions are charged up to here and no further; the income
- * tax is charged on the whole salary.
- */
-export const BG_MAX_INSURABLE = 2400.0;
-
-/** Statutory minimum GROSS monthly wage, EUR, ПМС № 235, ДВ бр. 100 от 3.11.2026. */
-export const BG_MIN_WAGE_GROSS = 660.0;
-
-/**
- * OFFLINE SENTINEL — frozen payroll parameters, for the moment before
- * `payroll.json` has loaded. The live source is that payload: map it with
- * `payrollParams(data.payroll)` and pass the result to `bgNetSalary` /
- * `bgGrossFromNet` / `buildLadder`. The numbers are the newest set in
- * pipeline/src/vyarno_pipeline/payroll.py, and a test on each side holds them.
- */
-export const BG_PAYROLL_DEFAULT = Object.freeze({
-  rates: BG_RATES,
-  totalEmployeeRate: BG_TOTAL_EMPLOYEE_RATE,
-  employerRates: BG_EMPLOYER_RATES,
-  totalEmployerRate: BG_TOTAL_EMPLOYER_RATE,
-  workAccident: BG_WORK_ACCIDENT,
-  incomeTaxRate: BG_INCOME_TAX_RATE,
-  maxInsurable: BG_MAX_INSURABLE,
-  minWageGross: BG_MIN_WAGE_GROSS,
-});
-
-/**
- * Map the published `payroll.json` payload into the params shape the
- * payroll functions expect, falling back to `BG_PAYROLL_DEFAULT` for any
- * missing field (so a partial or absent JSON degrades gracefully). This is
- * what makes the gross→net math data-driven: when BG law changes, the
- * pipeline republishes payroll.json and the SPA needs no code change.
+ * **Null when the payload is absent, and null when any part of the set is.**
+ * There is no table of rates here to fall back on: one typed today prints a
+ * believable net under next year's law, beside a line saying the figures never
+ * arrived. And half a set is worse than none, because an itemised payslip one
+ * line short still looks added up. So every caller answers nothing for null.
  *
  * @param {object|null|undefined} payload  data.payroll (payroll.json)
- * @returns {{totalEmployeeRate:number, incomeTaxRate:number, maxInsurable:number, minWageGross:number}}
+ * @returns {null | {rates:object, totalEmployeeRate:number, employerRates:object,
+ *            totalEmployerRate:number, workAccident:{min:number, max:number},
+ *            incomeTaxRate:number, maxInsurable:number, minWageGross:number,
+ *            taxRelief:number}}
  */
 export function payrollParams(payload) {
-  if (!payload) return BG_PAYROLL_DEFAULT;
-  const rates = payload.employee_contrib_rates || {};
-  const num = (v, fallback) => (Number.isFinite(v) ? v : fallback);
-  // The five per-fund lines are taken from the payload only if ALL FIVE are
-  // present and numeric. A partial read is the failure mode that matters: it
-  // would render an itemised breakdown whose rows sum to less than the total
-  // deduction printed under them, which is precisely the defect the itemised
-  // view exists to expose. All-or-nothing keeps the sentinel's five lines
-  // together with the sentinel's total.
-  const lines = {};
-  let complete = true;
-  for (const [published, key] of Object.entries(CONTRIB_KEY_BY_PUBLISHED)) {
-    const v = rates[published];
-    if (!Number.isFinite(v)) {
-      complete = false;
-      break;
-    }
-    lines[key] = v;
-  }
-  // The employer's five lines, read all-or-nothing for the same reason as the
-  // employee's above: a partial read renders a labour-cost breakdown whose rows
-  // sum to less than the total printed under them.
-  const employerLines = {};
-  let employerComplete = true;
-  for (const [published, key] of Object.entries(CONTRIB_KEY_BY_PUBLISHED)) {
-    const v = (payload.employer_contrib_rates || {})[published];
-    if (!Number.isFinite(v)) {
-      employerComplete = false;
-      break;
-    }
-    employerLines[key] = v;
-  }
-
-  // ТЗПБ's span, from the payload's own `work_accident` block. Both ends or
-  // neither: a `min` that resolved and a `max` that did not would render as a
-  // sector charged exactly its floor, which is a claim the act does not make
-  // for any sector spanning more than one rate.
-  const wa = payload.work_accident || {};
-  const workAccident =
-    Number.isFinite(wa.min) && Number.isFinite(wa.max) && wa.min <= wa.max
-      ? Object.freeze({ min: wa.min, max: wa.max })
-      : BG_PAYROLL_DEFAULT.workAccident;
-
-  return {
-    rates: complete ? Object.freeze(lines) : BG_PAYROLL_DEFAULT.rates,
-    totalEmployeeRate: num(rates.total, BG_PAYROLL_DEFAULT.totalEmployeeRate),
-    employerRates: employerComplete
-      ? Object.freeze(employerLines)
-      : BG_PAYROLL_DEFAULT.employerRates,
-    totalEmployerRate: num(
-      (payload.employer_contrib_rates || {}).total,
-      BG_PAYROLL_DEFAULT.totalEmployerRate
-    ),
-    workAccident,
-    incomeTaxRate: num(payload.income_tax_rate, BG_PAYROLL_DEFAULT.incomeTaxRate),
-    maxInsurable: num(payload.max_insurable_income_eur, BG_PAYROLL_DEFAULT.maxInsurable),
-    minWageGross: num(payload.min_wage_gross_eur, BG_PAYROLL_DEFAULT.minWageGross),
-    taxRelief: num(payload.tax_relief_month_eur, 0),
+  const wa = payload?.work_accident;
+  const set = {
+    rates: fundLines(payload?.employee_contrib_rates),
+    totalEmployeeRate: payload?.employee_contrib_rates?.total,
+    employerRates: fundLines(payload?.employer_contrib_rates),
+    totalEmployerRate: payload?.employer_contrib_rates?.total,
+    // Both ends or neither: a `min` alone reads as a sector charged exactly its
+    // floor, which the act says of no sector spanning more than one rate.
+    workAccident:
+      Number.isFinite(wa?.min) && wa.min <= wa.max
+        ? Object.freeze({ min: wa.min, max: wa.max })
+        : null,
+    incomeTaxRate: payload?.income_tax_rate,
+    maxInsurable: payload?.max_insurable_income_eur,
+    minWageGross: payload?.min_wage_gross_eur,
   };
+  const whole = Object.values(set).every((v) => (typeof v === "object" ? v : Number.isFinite(v)));
+  if (!whole) return null;
+  const relief = payload.tax_relief_month_eur;
+  return { ...set, taxRelief: Number.isFinite(relief) ? relief : 0 };
 }
 
 /**
  * Bulgarian net take-home pay from gross monthly salary.
  *
  * @param {number} gross   gross monthly salary in EUR
- * @param {{totalEmployeeRate:number, incomeTaxRate:number, maxInsurable:number}} [params]
- *   payroll parameters (from `payrollParams(data.payroll)`); defaults to the
- *   frozen `BG_PAYROLL_DEFAULT` offline sentinel
+ * @param {{totalEmployeeRate:number, incomeTaxRate:number, maxInsurable:number}} params
+ *   payroll parameters (from `payrollParams(data.payroll)`)
  * @returns {{gross, insurableBase, insurance, taxable, tax, net,
  *           effectiveRatePct, insuranceCapped}}
  *
  * Where:
  *   gross            input salary, unchanged
- *   insurableBase    min(gross, BG_MAX_INSURABLE) — cap for
+ *   insurableBase    min(gross, params.maxInsurable), a cap for
  *                     social-contribution purposes only
  *   insurance        insurableBase × 13.78%
  *   taxable          gross − insurance (income tax base; NOT capped)
@@ -1393,7 +1269,7 @@ export function payrollParams(payload) {
  *   net           = 3000 − 330.72 − 266.93 = 2402.35
  *   effective     = 19.92%
  */
-export function bgNetSalary(gross, params = BG_PAYROLL_DEFAULT) {
+export function bgNetSalary(gross, params) {
   const g = Number(gross);
   if (!Number.isFinite(g) || g <= 0) {
     return {
@@ -1460,7 +1336,7 @@ export function bgNetSalary(gross, params = BG_PAYROLL_DEFAULT) {
  * @param {number} net  target net monthly salary in EUR
  * @returns {number}    gross monthly salary that produces this net
  */
-export function bgGrossFromNet(net, params = BG_PAYROLL_DEFAULT) {
+export function bgGrossFromNet(net, params) {
   const n = Number(net);
   if (!Number.isFinite(n) || n <= 0) return 0;
 
@@ -1542,7 +1418,7 @@ function allocateToCents(total, weights) {
  * downstream comparison uses; this is the display layer of the same maths.)
  *
  * @param {number} gross  gross monthly salary in EUR
- * @param {{rates:object, totalEmployeeRate:number, incomeTaxRate:number, maxInsurable:number}} [params]
+ * @param {{rates:object, totalEmployeeRate:number, incomeTaxRate:number, maxInsurable:number}} params
  * @returns {{gross:number, insurableBase:number, insuranceCapped:boolean,
  *            lines:Array<{key:string, ratePct:number, amount:number}>,
  *            insurance:number, taxable:number, relief:number,
@@ -1550,9 +1426,9 @@ function allocateToCents(total, weights) {
  *            net:number, effectiveRatePct:number}}  `relief` is what came off
  *            `taxable` before the tax, never more than all of it
  */
-export function bgPayrollBreakdown(gross, params = BG_PAYROLL_DEFAULT) {
+export function bgPayrollBreakdown(gross, params) {
   const exact = bgNetSalary(gross, params);
-  const rates = params.rates || BG_PAYROLL_DEFAULT.rates;
+  const { rates } = params;
 
   const g = round2(exact.gross > 0 ? exact.gross : 0);
   const insurance = round2(exact.insurance);
@@ -1615,10 +1491,10 @@ export function bgPayrollBreakdown(gross, params = BG_PAYROLL_DEFAULT) {
  * does.
  *
  * @param {number} net  target monthly NET take-home in EUR
- * @param {{rates:object, totalEmployeeRate:number, incomeTaxRate:number, maxInsurable:number}} [params]
+ * @param {{rates:object, totalEmployeeRate:number, incomeTaxRate:number, maxInsurable:number}} params
  * @returns {ReturnType<typeof bgPayrollBreakdown>}
  */
-export function bgPayslipFromNet(net, params = BG_PAYROLL_DEFAULT) {
+export function bgPayslipFromNet(net, params) {
   const n = Number(net);
   if (!Number.isFinite(n) || n <= 0) return bgPayrollBreakdown(0, params);
 
@@ -1686,13 +1562,13 @@ export function householdNet(nets) {
  * position in a filtered array would mislabel every earner after a blank one.
  *
  * @param {Array<number|null|undefined>} amounts  one monthly figure per earner
- * @param {{rates:object, totalEmployeeRate:number, incomeTaxRate:number, maxInsurable:number}} [params]
+ * @param {{rates:object, totalEmployeeRate:number, incomeTaxRate:number, maxInsurable:number}} params
  * @param {'net'|'gross'} [basis]  which figure `amounts` carries
  * @returns {{earners:Array<ReturnType<typeof bgPayrollBreakdown> & {index:number}>,
  *            gross:number, insurance:number, tax:number, totalDeductions:number,
  *            net:number, effectiveRatePct:number, anyCapped:boolean}}
  */
-export function bgHouseholdPayroll(amounts, params = BG_PAYROLL_DEFAULT, basis = "net") {
+export function bgHouseholdPayroll(amounts, params, basis = "net") {
   const earners = [];
   (amounts ?? []).forEach((n, index) => {
     const v = Number(n);
@@ -1759,13 +1635,10 @@ export function bgHouseholdPayroll(amounts, params = BG_PAYROLL_DEFAULT, basis =
  * @param {'net'|'gross'} pay.basis
  * @param {Array<number|null|undefined>} pay.amounts  one per earner
  * @param {Array<number|null|undefined>} pay.raises   percent, one per earner
- * @param {object} [params]  payroll parameters
+ * @param {object} [params]  payroll parameters, read only where the pay is a gross
  * @returns {number} percent, or NaN when the household is not fully described
  */
-export function householdNetRaisePct(
-  { basis = "net", amounts, raises },
-  params = BG_PAYROLL_DEFAULT
-) {
+export function householdNetRaisePct({ basis = "net", amounts, raises }, params) {
   let now = 0;
   let before = 0;
   const list = amounts ?? [];
@@ -1816,10 +1689,10 @@ export function householdNetRaisePct(
  * the entire point of the figure.
  *
  * @param {number} gross  gross monthly salary in EUR
- * @param {{totalEmployeeRate:number, incomeTaxRate:number, maxInsurable:number}} [params]
+ * @param {{totalEmployeeRate:number, incomeTaxRate:number, maxInsurable:number}} params
  * @returns {number} percent (22.402 means 22.402%)
  */
-export function bgMarginalRatePct(gross, params = BG_PAYROLL_DEFAULT) {
+export function bgMarginalRatePct(gross, params) {
   const g = Number(gross);
   const Rtax = params.incomeTaxRate;
   if (!Number.isFinite(g) || g < 0) return 0;
@@ -1846,7 +1719,7 @@ export function bgMarginalRatePct(gross, params = BG_PAYROLL_DEFAULT) {
  *            marginalAbovePct:number,
  *            points:Array<{gross:number, effectivePct:number, marginalPct:number}>}}
  */
-export function bgTaxWedge({ params = BG_PAYROLL_DEFAULT, maxGross = 6000, steps = 60 } = {}) {
+export function bgTaxWedge({ params, maxGross = 6000, steps = 60 }) {
   const cap = params.maxInsurable;
   const top = Math.max(maxGross, cap * 1.5);
 
@@ -1918,14 +1791,14 @@ export function bgTaxWedge({ params = BG_PAYROLL_DEFAULT, maxGross = 6000, steps
  * where that breaks. A caller holding a range calls this twice.
  *
  * @param {number} gross  gross monthly salary in EUR
- * @param {object} [params]  from `payrollParams(data.payroll)`
+ * @param {object} params  from `payrollParams(data.payroll)`
  * @param {number} workAccidentRate  ТЗПБ as a fraction, e.g. 0.005
  * @returns {{gross:number, insurableBase:number, employerSocial:number,
  *            employerAccident:number, employerTotal:number, labourCost:number,
  *            net:number, employeeDeductions:number, wedgePct:number,
  *            netSharePct:number, employeeSharePct:number, employerSharePct:number}}
  */
-export function bgLabourCost(gross, params = BG_PAYROLL_DEFAULT, workAccidentRate) {
+export function bgLabourCost(gross, params, workAccidentRate) {
   const g = Number(gross);
   const z = Number.isFinite(workAccidentRate) && workAccidentRate > 0 ? workAccidentRate : 0;
   if (!Number.isFinite(g) || g <= 0) {
@@ -1999,16 +1872,10 @@ export function bgLabourCost(gross, params = BG_PAYROLL_DEFAULT, workAccidentRat
  *            points:Array<{gross:number, wedgePct:number, netSharePct:number,
  *                          employeeSharePct:number, employerSharePct:number}>}}
  */
-export function bgLabourWedge({
-  params = BG_PAYROLL_DEFAULT,
-  workAccident = BG_PAYROLL_DEFAULT.workAccident,
-  maxGross = 6000,
-  steps = 60,
-} = {}) {
+export function bgLabourWedge({ params, workAccident, maxGross = 6000, steps = 60 }) {
   const cap = params.maxInsurable;
   const top = Math.max(maxGross, cap * 1.5);
-  const lo = workAccident?.min ?? 0;
-  const hi = workAccident?.max ?? lo;
+  const { min: lo, max: hi } = workAccident;
 
   const sampled = [];
   for (let i = 1; i <= steps; i += 1) sampled.push((top * i) / steps);

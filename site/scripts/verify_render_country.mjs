@@ -15,6 +15,7 @@ import { READY, shutdown, skip, withApp } from "./render-harness.mjs";
 import { chartsRead, filesOffered } from "./render-figures.mjs";
 import { dateLong } from "../src/lib/format.js";
 import { countryFirstScreen, payLadder } from "../src/lib/view/country.js";
+import { oldMoneyYears, openingYear } from "../src/lib/view/oldmoney.js";
 import { priceGroups, priceRows, startGroup } from "../src/lib/view/prices.js";
 import { payrollToday, published } from "./published-payload.mjs";
 
@@ -702,6 +703,31 @@ test("a minimum wage nobody is owed yet says its first day, until it comes", { s
       }
     );
   }
+});
+
+test("the way to /inflacia/ names the year that page will open on", { skip }, async () => {
+  // It opens twenty years before the newest whole one, so the year moves on
+  // the day January's index lands, and a typed one asks about a year the
+  // reader does not then meet.
+  const headline = published("hicp_headline");
+  const last = Math.max(...Object.keys(headline.index_by_year).map(Number));
+  const later = {
+    ...headline,
+    index_by_year: { ...headline.index_by_year, [last + 1]: headline.latest_index.value },
+    latest_index: { ...headline.latest_index, time: `${last + 2}-01` },
+  };
+  const opens = openingYear(oldMoneyYears(later));
+  assert.notEqual(opens, openingYear(oldMoneyYears(headline)), "the later world is not later");
+  await withApp(
+    async (page) => {
+      const link = page.locator('#inflation a[href^="/inflacia/"]');
+      const said = (await link.innerText()).replace(/\s+/g, " ");
+      assert.match(said, new RegExp(`100 € от ${opens} г\\.`));
+    },
+    "/how/",
+    {},
+    (page) => page.route("**/data/published/hicp_headline.json", (r) => r.fulfill({ json: later }))
+  );
 });
 
 test(

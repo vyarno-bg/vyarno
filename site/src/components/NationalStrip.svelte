@@ -13,8 +13,8 @@
   import {
     bgIn,
     euro,
-    number,
     integer,
+    percentShare,
     percentSigned,
     periodLong,
     periodMonths,
@@ -31,7 +31,6 @@
     up: COPY.statFastK,
     down: COPY.statFastKDown,
     flat: COPY.statFastKFlat,
-    unsaid: COPY.statFastKFlat,
   };
   import { CITY_PRICED, CITY_UNREAD, CITY_NO_PAGE, CITY_UNKNOWN } from "$lib/view/region.js";
 
@@ -41,7 +40,7 @@
     /** The loaded payloads, for the two cards that read them directly. */
     data = {},
     /** Official annual HICP rate; the strip's first card. */
-    headline = 0,
+    headline = null,
     /** True when that rate is Eurostat's flash estimate for the month — their
         early all-items reading, ahead of the index and the divisions. The
         card's source line carries the marker, beside the month it qualifies. */
@@ -67,6 +66,7 @@
     salaryShapeUrl = "",
     salaryShapeYear = "",
     salaryAnchorPeriod = "",
+    salaryAnchorIsPreliminary = false,
     /** The chosen city's €/m² median and its provenance. */
     cityEurPerM2 = 0,
     /** имот.bg's own name for that град, in each language. Distinct from the
@@ -89,8 +89,6 @@
     /** НСИ star the year until they finalise it; the card has to say so. */
     regionWageIsPreliminary = false,
     cityNDistricts = 0,
-    /** True when the €/m² came from city_price.json, not the offline constant. */
-    cityPriceIsLive = false,
     cityPriceDated = "",
     /** That city's own per-year €/m² medians, oldest first, for the sparkline.
         How far back they run is per city and is not a constant — имот.bg's
@@ -109,9 +107,12 @@
     estatCatUrl,
   } = $props();
 
-  const fmt = (x, d = 1) => number(x, d, $lang);
   const fmt0 = (x) => integer(x, $lang);
   const money = (x, d = 0) => euro(x, $lang, d);
+  const fastest = $derived(fastestRisingDivision(categories));
+  const fastState = $derived(divisionRateState(fastest?.annual_rate_pct));
+  const fastK = $derived(FAST_K[fastState]);
+
   /** НСИ's name for the chosen област, in one language. */
   const regionName = (l) => safeText(l === "bg" ? regionNameBg : regionNameEn);
   /** имот.bg's name for the chosen град, in one language. */
@@ -163,10 +164,10 @@
        always full, whether a place is picked or not. The housing card goes last
        and takes a row, because it carries a chart of two decades. -->
   <div class="stats" class:placed={regionChosen}>
-    {#if headline > 0}
+    {#if headline !== null}
       <div class="stat">
         <div class="sv">
-          <span>{fmt(headline)}%</span>
+          <span>{percentShare(headline, 1, $lang)}</span>
         </div>
         <div class="sl">
           <span class="l-bg">{COPY.statInfK.bg}</span><span class="l-en">{COPY.statInfK.en}</span>
@@ -205,7 +206,7 @@
                 {t(COPY.statMedianSrc, $lang, {
                   shapeYear: salaryShapeYear,
                   anchorPeriod: periodMonths(salaryAnchorPeriod, $lang),
-                })}
+                })}{salaryAnchorIsPreliminary ? t(COPY.srcPrelim, $lang) : ""}
               </a>
             </div>
           {/if}
@@ -227,11 +228,9 @@
         </div>
       </div>
     {/if}
-    {#if categories.length > 0}
-      {@const fastest = fastestRisingDivision(categories)}
-      {@const fastK = FAST_K[divisionRateState(fastest.annual_rate_pct)]}
+    {#if fastK}
       <div class="stat">
-        <div class="sv" style="color: var(--erode)">
+        <div class="sv" style:color={fastState === "up" ? "var(--erode)" : null}>
           <!-- Signed: `fastestRisingDivision` returns the highest rate
                there is, which in a broad price fall is still a negative
                one. Nothing guarantees the maximum is above zero. -->
@@ -253,11 +252,11 @@
     {#if data.unemployment}
       <div class="stat">
         <div class="sv">
-          <span>{fmt(data.unemployment.value)}%</span>
+          <span>{percentShare(data.unemployment.value, 1, $lang)}</span>
         </div>
         <div class="sl">
-          <span class="l-bg">{COPY.statUnempK.bg}</span>
-          <span class="l-en">{COPY.statUnempK.en}</span>
+          <span class="l-bg">{COPY.howKUnempShare.bg}</span>
+          <span class="l-en">{COPY.howKUnempShare.en}</span>
         </div>
         <div class="src">
           <a href={estatUnempUrl} target="_blank" rel="noopener">
@@ -295,13 +294,6 @@
          and follows the same value → label → chart → source anatomy as
          its neighbours instead of stuffing the sparkline into the source
          caption, which is what starved it of width. -->
-    <!-- Gated on the payload being LIVE, not merely on the number being
-         non-zero. The offline fallback is a round constant; this card
-         captions it «средата на обявите за {град}» and cites
-         imot.bg/sredni-ceni under it, so rendering it from the sentinel
-         attributed a figure имот.bg never published to имот.bg — with «0
-         квартала» as the only tell. The strip's own rule is that every card
-         is gated on its own payload; this restores it. -->
     <!-- The same split as the wage card, plus two states only this one has:
          an област имот.bg publish no city page for, and one they do publish
          that this refresh did not reach. Both are P11 — a figure nobody
@@ -341,13 +333,15 @@
           <span class="l-en">{t(COPY.statHomeAwaited, "en", { city: regionName("en") })}</span>
         </div>
       </div>
-    {:else if cityPriceIsLive && cityEurPerM2 > 0}
+    {:else if cityEurPerM2 > 0}
       {@const hP = cityEurPerM2 * HOME.m2Default}
       <div class="stat wide">
         <div class="sv" style="color: var(--erode)">
           <span>{money(hP)}</span>
           <span class="sd">
-            {$lang === "bg" ? "70 м², по обявите" : "70 m², asking prices"}
+            {$lang === "bg"
+              ? `${HOME.m2Default} кв.\u00a0м, по обявите`
+              : `${HOME.m2Default} m², asking prices`}
           </span>
         </div>
         <div class="sl">
@@ -464,9 +458,9 @@
           </div>
         {/if}
         <div class="src">
-          <div title={HOME.eurPerM2_source}>
+          <div>
             <span class="l-bg">
-              ≈{fmt0(cityEurPerM2)}&nbsp;€/м² · {t(COPY.statHomeMedianOf, "bg", {
+              ≈{fmt0(cityEurPerM2)}&nbsp;€ на кв.&nbsp;м · {t(COPY.statHomeMedianOf, "bg", {
                 city: cityName("bg"),
               })}
             </span>

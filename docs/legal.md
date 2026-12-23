@@ -359,7 +359,7 @@ the payload's own `ref_period`, and `view/region.js#regionQuarter` selects that
 headline rather than computing one. `sector_salary.json` is the same arrangement over their sibling
 by-activity table `Labour_1.1.2.1`: twenty rows, each carrying the quarters НСИ
 printed and a headline that IS one of them. Every figure this project calls НСИ's
-— payload, offline sentinel, screen — is a cell НСИ published.
+— payload and screen — is a cell НСИ published.
 
 - The Sofia level the site quotes is 1915 EUR at 2026-Q1 because that is what
   НСИ print. It is also more accurate than the alternative: the mean of their

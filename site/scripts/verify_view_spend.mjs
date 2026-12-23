@@ -16,6 +16,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
+import { wholeShares } from "../src/lib/view/basket.js";
 import { headlineRate } from "../src/lib/view/results.js";
 import {
   housingCarveOut,
@@ -23,7 +24,6 @@ import {
   clampSpendShare,
   exposedSpend,
   leftoverIfHeldAsCash,
-  wholeParts,
 } from "../src/lib/view/spend.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
@@ -203,28 +203,34 @@ test("over-allocating is reported as over, and still measured on what was typed"
   assert.equal(b.spendBase, 1400);
 });
 
-test("a leftover under €1 is rounding, and says nothing", () => {
-  // «0 € не са разпределени» on a basket that happens to balance is noise
-  // on a card that is otherwise all signal.
+test("under €1 either way is rounding, and says nothing", () => {
+  // «0 € още без група» on a basket that happens to balance is noise on a
+  // card that is otherwise all signal, and so is a bar painted as a loss.
   const b = basketBudget({ spendMode: "eur", amounts: [1249.4], spendable: 1250 });
   assert.equal(b.hasLeftover, false);
   assert.ok(b.leftover < 1);
+  assert.equal(basketBudget({ spendMode: "eur", amounts: [1250.6], spendable: 1250 }).over, 0);
+  assert.equal(basketBudget({ spendMode: "eur", amounts: [1251], spendable: 1250 }).over, 1);
 });
 
 test("a preset in euros spends the money there is and not a euro more", () => {
   // Thirteen shares rounded one by one came to more than the budget, and the
   // page told a reader who had only pressed a preset that they overspend.
   const shares = published("hicp_categories").categories.map((c) => c.weight_pct);
+  const all = shares.reduce((a, b) => a + b, 0);
   for (let spendable = 500; spendable <= 3000; spendable += 1.25) {
-    const exact = shares.map((pct) => (spendable * pct) / 100);
-    const euros = wholeParts(exact);
-    const { over, leftover } = basketBudget({ spendMode: "eur", amounts: euros, spendable });
-    assert.equal(over, 0, `${spendable} € is overspent by ${over}`);
-    assert.ok(leftover < 1.01, `${spendable} € leaves ${leftover} nobody left out`);
+    const exact = shares.map((pct) => (spendable * pct) / all);
+    const euros = wholeShares(spendable, shares);
+    const { over, hasLeftover } = basketBudget({ spendMode: "eur", amounts: euros, spendable });
+    assert.ok(euros.reduce((a, b) => a + b, 0) <= spendable, `${spendable} € is overspent`);
+    assert.equal(over, 0);
+    assert.equal(hasLeftover, false, `${spendable} € leaves a euro nobody left out`);
     euros.forEach((v, i) => assert.ok(Math.abs(v - exact[i]) < 1, `row ${i} moved a euro`));
   }
-  assert.deepEqual(wholeParts([33.4, 33.3, 33.3]), [34, 33, 33]);
-  assert.deepEqual(wholeParts([0, -5, NaN]), [0, 0, 0]);
+  assert.deepEqual(wholeShares(100, [33.4, 33.3, 33.3]), [34, 33, 33]);
+  // Shares that do not add up to a hundred still divide the whole of it.
+  assert.deepEqual(wholeShares(1250, [33.333, 33.333, 33.333]), [417, 417, 416]);
+  assert.deepEqual(wholeShares(100, [0, -5, NaN]), [0, 0, 0]);
 });
 
 test("basketBudget survives an empty basket and a salary nobody typed", () => {
@@ -341,11 +347,11 @@ test("leftoverIfHeldAsCash uses the SHIPPED headline rate when handed the payloa
   assert.ok(fell.eaten < 0 && fell.valueThen > fell.total, `${fell.eaten} at -1%`);
 });
 
-test("leftoverIfHeldAsCash degrades to zero rather than NaN", () => {
-  // No headline payload → rate 0 → the money keeps its value. A NaN here
-  // would render "€NaN less" on a card people are asked to trust.
+test("leftoverIfHeldAsCash names no rate where there is no headline, and no NaN", () => {
+  // The row reads its sentence off the rate, so null draws none; the sums stay
+  // numbers, because "€NaN less" is a card nobody can trust.
   const r = leftoverIfHeldAsCash({ leftoverPerMonth: 250, headline: null });
-  assert.equal(r.ratePct, 0);
+  assert.equal(r.ratePct, null);
   assert.equal(r.valueThen, 3000);
   assert.equal(r.eaten, 0);
   assert.equal(leftoverIfHeldAsCash({ leftoverPerMonth: -5, headline: null }).valueThen, 0);

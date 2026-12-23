@@ -254,6 +254,105 @@ test("a strip card names its period in the source line and nowhere else", { skip
   });
 });
 
+test(
+  "a month with no inflation, or with falling prices, still has its figures",
+  { skip },
+  async () => {
+    // Zero is a reading and not a missing file, and the largest of thirteen falls
+    // is not the group that rose most. Each world is the published file with its
+    // rates moved, so nothing else about the page is invented.
+    const world = (headline, rate) => async (page) => {
+      const serve = (file, payload) =>
+        page.route(`**/data/published/${file}.json`, (r) => r.fulfill({ json: payload }));
+      const divisions = published("hicp_categories");
+      await serve("hicp_headline", { ...published("hicp_headline"), headline_rate_pct: headline });
+      await serve("hicp_categories", {
+        ...divisions,
+        categories: divisions.categories.map((c, i) => ({ ...c, annual_rate_pct: rate(i) })),
+      });
+    };
+    const seen = async (headline, rate, look) =>
+      withApp(
+        async (page, errors) => {
+          const text = async (sel) =>
+            (await page.locator(sel).first().innerText()).replace(/\s+/g, " ");
+          await look({ tiles: await text(".strip .stats"), page, text });
+          // The bars are a comparison, so they are drawn once there are two.
+          await page.locator('[data-preset="driver"]').click();
+          await page.waitForTimeout(300);
+          const bars = await page
+            .locator(".vbars .fill")
+            .evaluateAll((els) => els.map((el) => el.style.width));
+          assert.equal(bars.length, 2, "the result has no pair of bars to measure");
+          for (const w of bars) assert.match(w, /^\d/, `a bar of width «${w}»`);
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        "/",
+        {},
+        world(headline, rate)
+      );
+
+    await seen(
+      0,
+      () => 0,
+      async ({ tiles, page }) => {
+        assert.match(tiles, /^0,0% инфлация за година/, `the headline has no tile: ${tiles}`);
+        assert.match(tiles, /0,0% за година при „[^“]+“: нито една от 13-те групи не е поскъпнала/);
+        const body = (await page.locator("body").innerText()).replace(/\s+/g, " ");
+        assert.match(body, /Инфлация[^.]{0,40}0,0%/, "the banner drops a rate of zero");
+        assert.match(body, /Цените при теб не са се вдигнали/, "the page asks for a raise of 0,0%");
+      }
+    );
+    await seen(
+      -0.3,
+      (i) => -0.2 - i / 10,
+      async ({ tiles, page, text }) => {
+        assert.match(tiles, /^\u22120,3% инфлация за година/, `a fall has no tile: ${tiles}`);
+        assert.match(tiles, /\u22120,2% за година при „[^“]+“, най-малко поевтиняване/);
+        assert.match(await text(".r-big"), /^\u2212\d,\d%$/, "the answer loses its minus");
+        const fig = page.locator(".strip .stat", { hasText: "поевтиняване" }).locator(".sv");
+        const plain = page.locator(".strip .stat .sv").first();
+        const ink = (el) => el.evaluate((n) => getComputedStyle(n).color);
+        assert.equal(await ink(fig), await ink(plain), "a fall is drawn in the colour of a rise");
+      }
+    );
+  }
+);
+
+test(
+  "the average wage says it is preliminary wherever its quarter is named",
+  { skip },
+  async () => {
+    // НСИ star a quarter until they finalise it. A figure marked in one place and
+    // bare in the next reads as two figures, one of them settled.
+    const wage = published("sector_salary");
+    const quarter = periodMonths(wage.ref_period, "bg").replace(/\s+/g, " ");
+    for (const starred of [true, false]) {
+      await withApp(
+        async (page, errors) => {
+          const said = async (at) => (await at.first().innerText()).replace(/\s+/g, " ");
+          const median = page.locator(".strip .stat", { hasText: "Наша сметка по данни" });
+          const seen = [await said(page.locator(".src.example")), await said(median)];
+          await page.locator("#inSalary").fill("1850");
+          await page.waitForTimeout(300);
+          seen.push(await said(page.locator(".rr-note", { hasText: "преизчислено по" })));
+          for (const text of seen) {
+            assert.ok(text.includes(quarter), `no quarter in: ${text}`);
+            assert.equal(text.includes("предварителни данни"), starred, text);
+          }
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        "/",
+        {},
+        (page) =>
+          page.route("**/data/published/sector_salary.json", (r) =>
+            r.fulfill({ json: { ...wage, is_preliminary: starred } })
+          )
+      );
+    }
+  }
+);
+
 test("the strip shows the same cards whatever the reader typed", { skip }, async () => {
   // Gating the Sofia average-wage card on a typed salary makes the section a
   // reader sees depend on their own input, while the card carries no figure
@@ -632,6 +731,51 @@ test("the wedge's right-edge labels belong to the series they sit on", { skip },
     );
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/how/");
+});
+
+test("the wedge draws its rates to scale under a law nobody has passed yet", { skip }, async () => {
+  // A top typed for today's rates draws every higher one at the frame's edge,
+  // so the year the law moves the plateau and the ceiling's cut go missing.
+  const law = published("payroll");
+  const dearer = (year) => ({
+    ...year,
+    income_tax_rate: 0.2,
+    employee_contrib_rates: Object.fromEntries(
+      Object.entries(year.employee_contrib_rates).map(([k, v]) => [k, v * 2])
+    ),
+  });
+  const body = {
+    ...dearer(law),
+    ...(law.next ? { next: { ...law.next, ...dearer(law.next) } } : {}),
+  };
+  await withApp(
+    async (page, errors) => {
+      const svg = page.locator("svg.wedge").first();
+      const labels = (await svg.locator("text.wedge-lbl").allTextContents()).filter((x) =>
+        x.trim().endsWith("%")
+      );
+      const [peak, end] = labels.map((x) => parseFloat(x.replace(",", ".")));
+      assert.ok(peak > 30, `the page is not reading the law it was served: ${labels}`);
+      const drawn = await svg.evaluate((el) => {
+        const line = el.querySelector("path.wedge-effective");
+        const base = Number(el.querySelector("line.wedge-base").getAttribute("y1"));
+        return {
+          top: line.getBBox().y,
+          peak: base - line.getBBox().y,
+          end: base - line.getPointAtLength(line.getTotalLength()).y,
+        };
+      });
+      assert.ok(
+        Math.abs(drawn.peak / drawn.end - peak / end) < 0.02,
+        `${peak}% and ${end}% are drawn ${drawn.peak} and ${drawn.end} tall`
+      );
+      assert.ok(drawn.top >= 0, `the line starts ${-drawn.top} over the frame's edge`);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/how/",
+    {},
+    (page) => page.route("**/data/published/payroll.json", (r) => r.fulfill({ json: body }))
+  );
 });
 
 test(

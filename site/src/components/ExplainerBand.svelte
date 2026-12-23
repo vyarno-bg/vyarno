@@ -79,20 +79,16 @@
             Евростат е официалната статистическа служба на Европейския съюз. Цените в България
             (хляб, ток, наеми, гориво, лекарства) ги събира всеки месец НСИ, българската статистика,
             и НСИ сглобява от тях българския индекс. Единните европейски правила и проверката дали
-            са спазени са на Евростат, който публикува резултата безплатно за всички. Ние не
-            измисляме цени, а показваме официалните числа на Евростат. Затова до всяко число има
-            връзка (иконата <span class="src-mark"></span>) към точната таблица на източника му, за
-            да го провериш и ти.
+            са спазени са на Евростат, който публикува резултата безплатно за всички. До всяко число
+            има връзка (иконата <span class="src-mark"></span>) към точната таблица на източника му.
           </span>
           <span class="l-en">
             Eurostat is the official statistics office of the European Union. The prices in Bulgaria
             (bread, electricity, rent, fuel, medicine) are collected every month by NSI, the
             Bulgarian statistics office, which builds Bulgaria's index from them. The one common
             European method, and the check that it was followed, are Eurostat's, and Eurostat
-            publishes the result free for everyone. We invent no prices, we show Eurostat's official
-            numbers. That's why every figure carries a link (the
-            <span class="src-mark"></span> icon) to the exact table at its source, so you can check it
-            yourself.
+            publishes the result free for everyone. The link beside every figure (the
+            <span class="src-mark"></span> icon) opens the exact table at its source.
           </span>
         </p>
 
@@ -107,23 +103,23 @@
           <a class="l-en" href={langHref("/how/", "en")}>{COPY.howMoreK.en} →</a>
         </p>
 
-        <!-- The figures stay recognisable against the published payload: a reader
-             who follows the row's link lands on the index this teaches. -->
+        <!-- Round numbers and no group named: a pair near a published index is
+             read as that index, and the next month's makes it a wrong one. -->
         <h3>
           <span class="l-bg">Какво е „индекс“?</span><span class="l-en">What is an “index”?</span>
         </h3>
         <p>
           <span class="l-bg">
-            Индексът е число, с което Евростат следи цените. Ако за храната е бил <b>115</b> в края
-            на 2020 г., а сега е <b>184</b>, храната е с <b>60% по-скъпа</b> (184 ÷ 115 = 1,6).
-            Точно това сравнение правим за периода, който избереш. Връзката
-            <span class="src-mark"></span> до реда отваря същите числа в Евростат.
+            Индексът е число, с което Евростат следи цените. Пример с измислени числа: ако е бил
+            100, а сега е 120, цените са се вдигнали с <b>20%</b> (120 ÷ 100 = 1,2). Точно това
+            сравнение правим за периода, който избереш. Връзката
+            <span class="src-mark"></span> до реда отваря истинските числа в Евростат.
           </span>
           <span class="l-en">
-            An index is a number Eurostat uses to follow prices. If food's was <b>115</b> at the end
-            of 2020 and is <b>184</b> now, food is <b>60% more expensive</b> (184 ÷ 115 = 1.6). That
-            is the comparison we make for the period you pick. The link
-            <span class="src-mark"></span> beside a row opens the same numbers at Eurostat.
+            An index is a number Eurostat uses to follow prices. An invented example: if it was 100
+            and is 120 now, prices have gone up by <b>20%</b> (120 ÷ 100 = 1.2). That is the
+            comparison we make for the period you pick. The link
+            <span class="src-mark"></span> beside a row opens the real numbers at Eurostat.
           </span>
         </p>
 

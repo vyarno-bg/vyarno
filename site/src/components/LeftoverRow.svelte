@@ -90,10 +90,12 @@
               })}{/if}
           </span>
         </div>
-        <div class="rr-note">
-          <span class="l-bg">{COPY.leftAssume.bg}</span>
-          <span class="l-en">{COPY.leftAssume.en}</span>
-        </div>
+        {#if cashState !== "unsaid"}
+          <div class="rr-note">
+            <span class="l-bg">{COPY.leftAssume.bg}</span>
+            <span class="l-en">{COPY.leftAssume.en}</span>
+          </div>
+        {/if}
       </div>
     </details>
   </div>

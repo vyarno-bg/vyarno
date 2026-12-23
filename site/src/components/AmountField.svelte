@@ -45,7 +45,7 @@
     <span class="l-bg">{label.bg}</span>
     <span class="l-en">{label.en}</span>
   </label>
-  <span class="unit" data-u={unit}>
+  <span class="unit" class:long={unit.length > 2} data-u={unit}>
     <input
       {id}
       type="text"

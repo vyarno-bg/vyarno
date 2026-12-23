@@ -160,14 +160,22 @@
           .replace("{shapeUrl}", httpUrl(calc.salaryShapeUrl))
           .replace("{shapeYear}", period(calc.salaryShapeYear))
           .replace("{anchorUrl}", httpUrl(calc.salaryAnchorUrl))
-          .replace("{anchorPeriod}", periodMonths(calc.salaryAnchorPeriod, "bg"))}
+          .replace(
+            "{anchorPeriod}",
+            periodMonths(calc.salaryAnchorPeriod, "bg") +
+              (calc.salaryAnchorIsPreliminary ? COPY.srcPrelim.bg : "")
+          )}
       </span>
       <span class="l-en">
         {@html COPY.pctSrc.en
           .replace("{shapeUrl}", httpUrl(calc.salaryShapeUrl))
           .replace("{shapeYear}", period(calc.salaryShapeYear))
           .replace("{anchorUrl}", httpUrl(calc.salaryAnchorUrl))
-          .replace("{anchorPeriod}", periodMonths(calc.salaryAnchorPeriod, "en"))}
+          .replace(
+            "{anchorPeriod}",
+            periodMonths(calc.salaryAnchorPeriod, "en") +
+              (calc.salaryAnchorIsPreliminary ? COPY.srcPrelim.en : "")
+          )}
       </span>
     </div>
   {:else if calc.ladder.length === 0}

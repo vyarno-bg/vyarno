@@ -66,7 +66,7 @@
    */
   import { lang, theme } from "../lib/stores.js";
   import { COPY, t } from "../lib/content.js";
-  import { number } from "../lib/format.js";
+  import { percentShare } from "../lib/format.js";
   import { SHARE_ORIGIN, shareSentence } from "../lib/view/share.js";
   import { CHAT_ADDRESS } from "../lib/share-links.js";
   import { SHARE_CARD, drawShareCard, readPalette } from "../lib/share-card.js";
@@ -272,8 +272,8 @@
         class="sh-card"
         role="img"
         aria-label={t(share.ownBasket ? COPY.shareCardAlt : COPY.shareCardAltNoBasket, $lang, {
-          p: number(share.piPct, 1, $lang),
-          o: number(share.officialPct, 1, $lang),
+          p: percentShare(share.piPct, 1, $lang),
+          o: percentShare(share.officialPct, 1, $lang),
         })}
       >
         <canvas

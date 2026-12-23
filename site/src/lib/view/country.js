@@ -163,10 +163,12 @@ function ownAct(source) {
  *            incomeTaxGazette:Act|null, minWageGazette:Act|null,
  *            rungs:Array<{gross:number, net:number, deductions:number,
  *                         effectivePct:number, marginalPct:number,
- *                         atCeiling:boolean, overCeiling:boolean}>}}
+ *                         atCeiling:boolean, overCeiling:boolean}>}|null}
+ *            null with no payroll set
  */
 export function systemWedgeLadder({ payroll, grossLevels = WEDGE_LADDER_LEVELS }) {
   const params = payrollParams(payroll);
+  if (!params) return null;
   const levels = [...new Set([...grossLevels, params.maxInsurable])].sort((a, b) => a - b);
   return {
     effectiveYear: payroll?.effective_year ?? null,
@@ -219,10 +221,11 @@ export function systemWedgeLadder({ payroll, grossLevels = WEDGE_LADDER_LEVELS }
  * @returns {{capGross:number, peakEffectivePct:number, marginalBelowPct:number,
  *            marginalAbovePct:number,
  *            points:Array<{gross:number, effectivePct:number,
- *                          marginalPct:number}>}}
+ *                          marginalPct:number}>}|null}  null with no payroll set
  */
 export function wedgeCurve({ payroll }) {
-  return bgTaxWedge({ params: payrollParams(payroll) });
+  const params = payrollParams(payroll);
+  return params && bgTaxWedge({ params });
 }
 
 /**
@@ -265,22 +268,25 @@ export function wedgeCurve({ payroll }) {
  *                                        for its all-activities «Общо» row
  * @param {object|null} args.payroll      data.payroll (payroll.json)
  * @returns {{anchorGross:number, anchorPeriod:string, anchorUrl:string,
- *            shapeYear:string, shapeUrl:string,
+ *            anchorIsPreliminary:boolean, shapeYear:string, shapeUrl:string,
  *            rungs:Array<{cut:number, gross:number, net:number,
  *                         surveyed:boolean, atMinWage:boolean}>}}
  */
 export function payLadder({ salaryDist, sectorSalary, payroll }) {
   const params = payrollParams(payroll);
   const anchor = nationalQuarter(sectorSalary);
-  const gross = composeLadder(salaryDist, anchor.value, params);
-  const net = buildLadder(salaryDist, anchor.value, params);
-  const floored = flooredCuts(salaryDist, anchor.value, params);
+  const gross = params ? composeLadder(salaryDist, anchor.value, params) : {};
+  const net = params ? buildLadder(salaryDist, anchor.value, params) : [];
+  const floored = params ? flooredCuts(salaryDist, anchor.value, params) : new Set();
   return {
     anchorGross: anchor.value,
     anchorPeriod: anchor.refPeriod,
+    anchorIsPreliminary: anchor.isPreliminary,
     anchorUrl: sectorSalary?.source_url ?? "",
     shapeYear: String(salaryDist?.shape?.ref_year ?? ""),
-    shapeUrl: salaryDist?.shape?.source_url ?? "",
+    // The query and not the table's page: that one opens on the mean pay for
+    // every working time, a different figure under the same name.
+    shapeUrl: salaryDist?.shape?.api_url ?? salaryDist?.shape?.source_url ?? "",
     rungs: SALARY_LADDER_CUTS.map((cut, i) => ({
       cut,
       gross: gross[`P${cut}`] ?? 0,
@@ -344,7 +350,8 @@ export function cityHomeAtAverageWage({
   const eurPerM2Min = city?.eur_per_m2_min ?? 0;
   const eurPerM2Max = city?.eur_per_m2_max ?? 0;
   const anchor = regionQuarter(regionSalary, regionCode);
-  const netMonthly = bgNetSalary(anchor.value, payrollParams(payroll)).net;
+  const params = payrollParams(payroll);
+  const netMonthly = params ? bgNetSalary(anchor.value, params).net : 0;
   const price = eurPerM2 > 0 && m2 > 0 ? eurPerM2 * m2 : 0;
   return {
     eurPerM2,
@@ -757,9 +764,10 @@ export function tenPeople({ ladder, payroll }) {
   const ends = [10, 20, 30, 40, 50, 60, 70, 80, 90].map((cut) =>
     (ladder?.rungs ?? []).find((r) => r.cut === cut)
   );
-  if (!(ladder?.anchorGross > 0) || ends.some((r) => !(r?.net > 0))) return null;
+  const params = payrollParams(payroll);
+  if (!params || !(ladder?.anchorGross > 0) || ends.some((r) => !(r?.net > 0))) return null;
   const tall = ends[8].net * HEADROOM;
-  const net = bgNetSalary(ladder.anchorGross, payrollParams(payroll)).net;
+  const net = bgNetSalary(ladder.anchorGross, params).net;
   return {
     people: [...ends, ends[8]].map((r, i) => ({
       nth: i + 1,
@@ -787,8 +795,8 @@ export function tenPeople({ ladder, payroll }) {
  *            employer:{min:number, max:number}, employerAbout:number}|null}
  */
 export function hundredOfPay(payroll) {
-  if (!payroll) return null;
   const params = payrollParams(payroll);
+  if (!params) return null;
   const { insurance, tax } = bgNetSalary(100, params);
   const contributions = cents(insurance);
   const taken = cents(tax);

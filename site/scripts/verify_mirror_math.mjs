@@ -36,9 +36,6 @@ import {
   divisionRate,
   officialSplit,
   contributions,
-  buildLadder,
-  composeLadder,
-  flooredCuts,
   meanRungPosition,
   wageGap,
   rentBurden,
@@ -52,16 +49,7 @@ import {
   metresOfPay,
   monthlySavingsErosion,
   payrollParams,
-  bgNetSalary,
-  bgMarginalRatePct,
-  bgTaxWedge,
-  bgGrossFromNet,
-  bgPayslipFromNet,
-  bgPayrollBreakdown,
   householdNet,
-  bgHouseholdPayroll,
-  householdNetRaisePct,
-  BG_PAYROLL_DEFAULT,
   changePct,
   quarterYearAgo,
   rankDescending,
@@ -75,6 +63,20 @@ import {
   sharePctByKey,
   lessSharePct,
 } from "../src/lib/mirror.js";
+import {
+  buildLadder,
+  composeLadder,
+  flooredCuts,
+  bgNetSalary,
+  bgMarginalRatePct,
+  bgTaxWedge,
+  bgGrossFromNet,
+  bgPayslipFromNet,
+  bgPayrollBreakdown,
+  bgHouseholdPayroll,
+  householdNetRaisePct,
+  LAW_2027,
+} from "./payroll-2027.mjs";
 import { near } from "./near.mjs";
 
 /**
@@ -417,7 +419,7 @@ test("no composed rung is below the statutory minimum wage", () => {
   // in `under` sit below the €660 floor and the eight in `over` clear it.
   const gross = composeLadder(dist, 1000);
   for (const p of Object.keys(under)) {
-    assert.equal(gross[p], BG_PAYROLL_DEFAULT.minWageGross, `${p} was published below it`);
+    assert.equal(gross[p], LAW_2027.minWageGross, `${p} was published below it`);
   }
   for (const [p, v] of Object.entries(over)) {
     assert.equal(gross[p], v, `${p} was floored when it did not need to be`);
@@ -433,7 +435,7 @@ test("no composed rung is below the statutory minimum wage", () => {
     [1, 10, 20],
     "the floor does not name the cuts it replaced"
   );
-  assert.deepEqual([...flooredCuts(dist, 1000, { ...BG_PAYROLL_DEFAULT, minWageGross: 0 })], []);
+  assert.deepEqual([...flooredCuts(dist, 1000, { ...LAW_2027, minWageGross: 0 })], []);
   assert.deepEqual([...flooredCuts(null, 1000)], [], "an absent shape names floored cuts");
   // Weakly rising, and `percentile` has to stay safe on the flat run the floor
   // makes: an interpolation across two equal rungs divides by zero.
@@ -457,7 +459,7 @@ test("the floored rung is a bound, and a cent never moves the rank by more than 
   const dist = distOf({ P1: 300, P10: 500, P20: 700, P30: 800, P40: 900, P50: 1000 });
   Object.assign(dist.shape.ladder_ses, { P60: 1150, P70: 1300, P80: 1500, P90: 1900, P99: 3500 });
   // €620.20 because its payslip rounds up, to a cent above the exact rung.
-  const law = { ...BG_PAYROLL_DEFAULT, minWageGross: 620.2 };
+  const law = { ...LAW_2027, minWageGross: 620.2 };
   const ladder = buildLadder(dist, 1000, law);
   const floor = bgNetSalary(law.minWageGross).net;
   assert.equal(ladder[1], floor, "the fixture no longer floors P10");
@@ -482,14 +484,12 @@ test("buildLadder uses the payroll params it is given, not a frozen copy", () =>
   const dist = distOf(
     Object.fromEntries([1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 99].map((p) => [`P${p}`, 1000]))
   );
-  const doubledTax = { ...BG_PAYROLL_DEFAULT, incomeTaxRate: 0.2 };
+  const doubledTax = { ...LAW_2027, incomeTaxRate: 0.2 };
   assert.ok(buildLadder(dist, 1000, doubledTax)[0] < buildLadder(dist, 1000)[0]);
   // The tax rate reaches the ladder through `bgNetSalary` alone. The minimum
   // wage reaches it through `composeLadder`, which is a second hand-off and the
-  // one that can be dropped on its own — and the sentinel's is the published
-  // one, so a ladder built off the sentinel is indistinguishable from a correct
-  // one until an act moves it.
-  const raisedFloor = { ...BG_PAYROLL_DEFAULT, minWageGross: 1500 };
+  // one that can be dropped on its own.
+  const raisedFloor = { ...LAW_2027, minWageGross: 1500 };
   assert.equal(buildLadder(dist, 1000, raisedFloor)[0], bgNetSalary(1500, raisedFloor).net);
   assert.equal(buildLadder(dist, 1000)[0], bgNetSalary(1000).net);
 });
@@ -688,98 +688,78 @@ test("monthlySavingsErosion holds each month's part only from the day it is save
 });
 
 // ---------------------------------------------------------------------------
-// payrollParams — payroll.json is the source of truth, mirror.js the sentinel
+// payrollParams — payroll.json is the law, and there is no other copy
 // ---------------------------------------------------------------------------
 
+/** No real year's figures, so nothing here can agree with a table by accident. */
+const LAW_FILE = Object.freeze({
+  employee_contrib_rates: {
+    pension: 0.07,
+    pension2: 0.03,
+    sickness_maternity: 0.01,
+    unemployment: 0.005,
+    health: 0.04,
+    total: 0.155,
+  },
+  employer_contrib_rates: {
+    pension: 0.09,
+    pension2: 0.03,
+    sickness_maternity: 0.02,
+    unemployment: 0.007,
+    health: 0.05,
+    total: 0.197,
+  },
+  work_accident: { min: 0.005, max: 0.009 },
+  income_tax_rate: 0.12,
+  max_insurable_income_eur: 2111.64,
+  min_wage_gross_eur: 700,
+});
+
 test("payrollParams maps the published payroll.json into the math params", () => {
-  const params = payrollParams({
-    employee_contrib_rates: { total: 0.1378 },
-    income_tax_rate: 0.1,
-    max_insurable_income_eur: 2111.64,
-    min_wage_gross_eur: 620.2,
-  });
-  // `rates` — the five per-fund lines the itemised payslip is built from —
-  // joined this shape when the breakdown shipped. This payload carries only
-  // the `total`, so the five lines fall back to the sentinel TOGETHER: a
-  // per-field fallback would itemise some funds at the published rate and
-  // others at last year's, and the rows would still sum to the total.
-  //
-  // The employer's five lines and the ТЗПБ span fall back the same way and for
-  // the same reason, and this payload carries neither. A partial employer read
-  // would render a labour-cost breakdown whose rows sum to less than the total
-  // printed under them; a ТЗПБ `min` without its `max` would report a sector as
-  // charged exactly its floor, which is a claim the act makes for no sector
-  // spanning more than one rate.
-  assert.deepEqual(params, {
-    rates: BG_PAYROLL_DEFAULT.rates,
-    totalEmployeeRate: 0.1378,
-    employerRates: BG_PAYROLL_DEFAULT.employerRates,
-    totalEmployerRate: BG_PAYROLL_DEFAULT.totalEmployerRate,
-    workAccident: BG_PAYROLL_DEFAULT.workAccident,
-    incomeTaxRate: 0.1,
+  assert.deepEqual(payrollParams(LAW_FILE), {
+    rates: {
+      pension: 0.07,
+      pension2: 0.03,
+      sicknessMaternity: 0.01,
+      unemployment: 0.005,
+      health: 0.04,
+    },
+    totalEmployeeRate: 0.155,
+    employerRates: {
+      pension: 0.09,
+      pension2: 0.03,
+      sicknessMaternity: 0.02,
+      unemployment: 0.007,
+      health: 0.05,
+    },
+    totalEmployerRate: 0.197,
+    workAccident: { min: 0.005, max: 0.009 },
+    incomeTaxRate: 0.12,
     maxInsurable: 2111.64,
-    minWageGross: 620.2,
+    minWageGross: 700,
     // Nobody's until a reader of /salary/ says it is theirs.
     taxRelief: 0,
   });
 });
 
-test("the employer's lines and the ТЗПБ span are read from the payload when it has them", () => {
-  // The other direction of the same guard: the sentinel exists for first paint,
-  // and a `payrollParams` that ignored the payload would keep computing last
-  // year's employer cost for as long as nobody noticed.
-  const params = payrollParams({
-    employee_contrib_rates: { total: 0.1378 },
-    employer_contrib_rates: {
-      pension: 0.09,
-      pension2: 0.03,
-      sickness_maternity: 0.02,
-      unemployment: 0.007,
-      health: 0.05,
-      total: 0.197,
-    },
-    work_accident: { min: 0.005, max: 0.009 },
-    income_tax_rate: 0.1,
-    max_insurable_income_eur: 2300,
-    min_wage_gross_eur: 620.2,
-  });
-  assert.equal(params.totalEmployerRate, 0.197);
-  assert.equal(params.employerRates.pension, 0.09);
-  assert.deepEqual(params.workAccident, { min: 0.005, max: 0.009 });
-});
-
-test("half a ТЗПБ span falls back to the sentinel rather than to its own floor", () => {
-  // A `min` that resolved beside a `max` that did not would render as a sector
-  // charged exactly its lowest rate — the cheapest of the readings available,
-  // presented as the only one.
-  for (const wa of [{ min: 0.005 }, { max: 0.009 }, { min: 0.009, max: 0.005 }, {}]) {
-    const params = payrollParams({ employee_contrib_rates: { total: 0.1378 }, work_accident: wa });
-    assert.deepEqual(params.workAccident, BG_PAYROLL_DEFAULT.workAccident, JSON.stringify(wa));
+test("a payload short of any part of the law gives no law at all", () => {
+  // One line missing is a payslip whose rows no longer add up to what it says
+  // was taken, and a figure put in its place is last year's. Half a ТЗПБ span
+  // reads as a sector charged exactly its floor.
+  assert.equal(payrollParams(null), null);
+  assert.equal(payrollParams(undefined), null);
+  const without = (key, part) => {
+    const block = part === undefined ? undefined : { ...LAW_FILE[key], [part]: undefined };
+    return payrollParams({ ...LAW_FILE, [key]: block });
+  };
+  for (const [key, value] of Object.entries(LAW_FILE)) {
+    assert.equal(without(key), null, `without ${key}`);
+    for (const part of Object.keys(typeof value === "object" ? value : {})) {
+      assert.equal(without(key, part), null, `without ${key}.${part}`);
+    }
   }
-});
-
-test("payrollParams uses the LIVE values, not the frozen sentinel", () => {
-  // A BG law change must reach the SPA through payroll.json with no code
-  // change. If this ever returned the sentinel, the app would silently
-  // keep computing last year's net pay.
-  const params = payrollParams({
-    employee_contrib_rates: { total: 0.15 },
-    income_tax_rate: 0.12,
-    max_insurable_income_eur: 2300,
-    min_wage_gross_eur: 700,
-  });
-  assert.equal(params.totalEmployeeRate, 0.15);
-  assert.equal(params.maxInsurable, 2300);
-  assert.ok(bgNetSalary(3000, params).net < bgNetSalary(3000).net);
-});
-
-test("payrollParams falls back per-field on a partial or absent payload", () => {
-  assert.deepEqual(payrollParams(null), BG_PAYROLL_DEFAULT);
-  assert.deepEqual(payrollParams(undefined), BG_PAYROLL_DEFAULT);
-  const partial = payrollParams({ income_tax_rate: 0.12 });
-  assert.equal(partial.incomeTaxRate, 0.12);
-  assert.equal(partial.totalEmployeeRate, BG_PAYROLL_DEFAULT.totalEmployeeRate);
-  assert.equal(partial.maxInsurable, BG_PAYROLL_DEFAULT.maxInsurable);
+  const upsideDown = { ...LAW_FILE, work_accident: { min: 0.009, max: 0.005 } };
+  assert.equal(payrollParams(upsideDown), null);
 });
 
 // ---------------------------------------------------------------------------
@@ -985,7 +965,7 @@ test("personalInflation ignores negative amounts rather than crediting them", ()
 // ---------------------------------------------------------------------------
 
 test("the marginal rate is 22.40% below the cap and 10.00% above it", () => {
-  const p = BG_PAYROLL_DEFAULT;
+  const p = LAW_2027;
   // 13.78% insurance, then 10% tax on the remaining 86.22% → 22.402%, which
   // displays as 22.40% and must not be asserted as 22.40 (see §3.1: a rounded
   // constant in a test is a tolerance nobody chose).
@@ -1001,7 +981,7 @@ test("the marginal rate is 22.40% below the cap and 10.00% above it", () => {
 });
 
 test("the marginal rate FALLS at the ceiling — the whole point of the figure", () => {
-  const p = BG_PAYROLL_DEFAULT;
+  const p = LAW_2027;
   assert.ok(
     bgMarginalRatePct(p.maxInsurable - 1, p) > bgMarginalRatePct(p.maxInsurable + 1, p),
     "the marginal rate no longer drops at the insurance cap, so the panel's " +
@@ -1016,15 +996,15 @@ test("the marginal rate follows the PUBLISHED cap, not a hardcoded one", () => {
   // and a hypothetical — it stops testing anything the day the law catches up
   // with the hypothetical and the two coincide.
   const probe = 2200;
-  const below = { ...BG_PAYROLL_DEFAULT, maxInsurable: probe + 300 };
-  const above = { ...BG_PAYROLL_DEFAULT, maxInsurable: probe - 200 };
+  const below = { ...LAW_2027, maxInsurable: probe + 300 };
+  const above = { ...LAW_2027, maxInsurable: probe - 200 };
   assert.ok(near(bgMarginalRatePct(probe, below), 22.402, 1e-9));
   assert.ok(near(bgMarginalRatePct(probe, above), 10, 1e-12));
 });
 
 test("the effective rate peaks exactly at the cap and declines after it", () => {
   const w = bgTaxWedge();
-  const cap = BG_PAYROLL_DEFAULT.maxInsurable;
+  const cap = LAW_2027.maxInsurable;
   assert.ok(near(w.capGross, cap, 1e-12));
   assert.ok(near(w.peakEffectivePct, 22.402, 1e-9), `peak was ${w.peakEffectivePct}`);
   // The curve is a PLATEAU up to the cap and falls after it, so the cap is the
@@ -1088,7 +1068,7 @@ test("below the cap the effective and marginal rates are the SAME number", () =>
   // STRICTLY below: at the cap itself the next euro is already outside the
   // insurance base, which is the boundary convention asserted above.
   for (const pt of bgTaxWedge().points) {
-    if (pt.gross >= BG_PAYROLL_DEFAULT.maxInsurable) continue;
+    if (pt.gross >= LAW_2027.maxInsurable) continue;
     assert.ok(
       near(pt.effectivePct, pt.marginalPct, 1e-9),
       `at ${pt.gross}: effective ${pt.effectivePct} != marginal ${pt.marginalPct}`
@@ -1117,7 +1097,7 @@ test("a household's gross is the sum of its contracts, NOT one salary inverted",
   // THE DEFECT THIS FILE EXISTS TO HOLD SHUT. Two people at €2000 gross are
   // both under the €2300 ceiling and pay 13.78% on every euro. Add their nets
   // first and invert once, and one ceiling is applied to two people.
-  const params = BG_PAYROLL_DEFAULT;
+  const params = LAW_2027;
   const each = bgNetSalary(2000, params).net;
   assert.ok(each * 2 > params.maxInsurable, "test premise: the pair clears the ceiling together");
   assert.ok(2000 < params.maxInsurable, "test premise: neither of them clears it alone");
@@ -1147,7 +1127,7 @@ test("the household column balances to the cent, like each column in it", () => 
   // holds only because the totals are sums of already-rounded cent figures
   // rather than a second rounding of full-precision ones.
   for (const nets of [[900], [900, 750], [2100, 640, 1500], [3000, 3000]]) {
-    const h = bgHouseholdPayroll(nets, BG_PAYROLL_DEFAULT);
+    const h = bgHouseholdPayroll(nets, LAW_2027);
     assert.ok(
       near(h.gross - h.totalDeductions, h.net, 1e-9),
       `${nets}: ${h.gross} − ${h.totalDeductions} ≠ ${h.net}`
@@ -1159,7 +1139,7 @@ test("the household column balances to the cent, like each column in it", () => 
 });
 
 test("each earner in a household keeps their own ceiling", () => {
-  const params = BG_PAYROLL_DEFAULT;
+  const params = LAW_2027;
   const over = bgNetSalary(params.maxInsurable + 800, params).net;
   const under = bgNetSalary(1200, params).net;
   const h = bgHouseholdPayroll([over, under], params);
@@ -1171,7 +1151,7 @@ test("each earner in a household keeps their own ceiling", () => {
 });
 
 test("the household's effective rate is weighted by pay, not one vote each", () => {
-  const params = BG_PAYROLL_DEFAULT;
+  const params = LAW_2027;
   const big = bgNetSalary(3000, params).net;
   const small = bgNetSalary(700, params).net;
   const h = bgHouseholdPayroll([big, small], params);
@@ -1193,7 +1173,7 @@ test("earners carry the index they were typed at, blanks and all", () => {
   // The card draws one row per income and has to say WHICH income a column
   // belongs to. Re-deriving that from the position in a filtered list
   // mislabels every earner after a blank one.
-  const h = bgHouseholdPayroll([null, 1200, 0, 800], BG_PAYROLL_DEFAULT);
+  const h = bgHouseholdPayroll([null, 1200, 0, 800], LAW_2027);
   assert.deepEqual(
     h.earners.map((e) => e.index),
     [1, 3]
@@ -1202,7 +1182,7 @@ test("earners carry the index they were typed at, blanks and all", () => {
 
 test("a household of nobody computes nothing rather than dividing by zero", () => {
   for (const nets of [[], [0], [null, NaN], undefined]) {
-    const h = bgHouseholdPayroll(nets, BG_PAYROLL_DEFAULT);
+    const h = bgHouseholdPayroll(nets, LAW_2027);
     assert.deepEqual(h.earners, [], String(nets));
     assert.equal(h.gross, 0);
     assert.equal(h.effectiveRatePct, 0, "a rate was reported for a household with no pay");
@@ -1240,7 +1220,7 @@ test("a gross raise above the ceiling is worth more than it says in the pocket",
   // contract that clears it lifts take-home by MORE than 10%. Converting the
   // before and after separately is the only way that stays true; applying the
   // gross percentage to the net would understate the gain.
-  const params = BG_PAYROLL_DEFAULT;
+  const params = LAW_2027;
   const grossNow = 3300;
   const r = 10;
   assert.ok(grossNow / 1.1 > params.maxInsurable, "test premise: both ends clear the ceiling");
@@ -1278,7 +1258,7 @@ test("a household payslip can be read from the gross side without a round trip",
   // In gross mode the reader typed the contract amount, so it must appear in
   // the breakdown unchanged. Going gross → net → gross to reuse one code path
   // lands a cent away on the one line they can check against their contract.
-  const h = bgHouseholdPayroll([2000, 1350], BG_PAYROLL_DEFAULT, "gross");
+  const h = bgHouseholdPayroll([2000, 1350], LAW_2027, "gross");
   assert.ok(near(h.gross, 3350, 1e-9), `the typed grosses came back as ${h.gross}`);
   assert.ok(near(h.gross - h.totalDeductions, h.net, 1e-9), "the column stopped balancing");
   // And each earner is still taxed on their own contract.

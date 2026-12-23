@@ -72,11 +72,10 @@ payloads and are prerendered; the payslip for the figure a reader types exists
 only in their tab, after they type it. Its `<title>` and `<h1>` carry the
 payroll year from the payload, filled at build by `gen-jsonld.mjs` (`seo.md`).
 It has one set of rules at a time, the one `payrollShown` gives the whole site,
-and with no `payroll.json` it has no calculator: `mirror.js`'s offline rates
-would print sums under a band that says none was put in their place. It shares
-the calculator's formulas and none of its state: `view/salary.js` decides which
-day's law each figure is under, and `verify_net_salary.mjs` round-trips the
-page's inverse beside the calculator's.
+and with no `payroll.json` it has no calculator. It shares the calculator's
+formulas and none of its state: `view/salary.js` decides which day's law each
+figure is under, and `verify_net_salary.mjs` round-trips the page's inverse
+beside the calculator's.
 Its first screen is the tool: the box, two buttons that fill it with a published
 gross (`salaryPresets`: the minimum wage in force and НСИ's all-activities
 average), and the answer with the cost of the job split four ways under it
@@ -129,6 +128,7 @@ site/
 │   ├── strip-sourcemaps.mjs   # moves maps OUT of dist/; fails if source survives
 │   ├── check-identity.mjs     # release guard on the ЗЕТ чл. 4 identity
 │   ├── published-payload.mjs  # the suites' reader for data/published/*.json
+│   ├── payroll-2027.mjs       # one year's payroll law, for the sums worked by hand
 │   ├── payload-cadence.mjs    # the manifest's cadenceDays as JSON, and the weekly alert's line
 │   ├── release-rows.mjs       # /kalendar/'s rows from the committed data, at build
 │   ├── loan-example.mjs       # the home /credit/'s worked example buys, at build
@@ -566,8 +566,8 @@ match the fetch's, and `/data/published/*` is revalidated on every use
 Three helpers on the same module:
 
 - **`mortgageDefaultRate(mortgage)`** — the rate the calculator starts from:
-  `new_business.value_pct` → `outstanding_stock.value_pct` →
-  `HOME.rateDefaultPct` (offline sentinel). Returns `{ pct, label, refPeriod }`
+  `new_business.value_pct` → `outstanding_stock.value_pct` → none, and the page
+  asks for the reader's. Returns `{ pct, label, refPeriod }`, all null at the end
   — the period is what dates the rate on screen, so it travels with it rather
   than being looked up again; the label
   drives the provenance caption, because tier 2 answers a _different_ question
@@ -592,9 +592,13 @@ Three helpers on the same module:
 
 The wage comparator reads the chosen област's row out of
 `data.regionSalary` through `view/region.js#regionQuarter`, in
-`calculator.svelte.js#regionMeanGrossEur`, falling back to
-`HOME.regionSalaryFallback` — which goes through that same function, so the
-offline figure cannot be selected differently from the live one.
+`calculator.svelte.js#regionMeanGrossEur`.
+
+**A payload that did not arrive takes its figures off the page, and no typed one
+stands in.** A copy of a published figure in `content.js` is wrong from the next
+release on and has no date to say so with, and a test that holds the copy to the
+payload stops the refresh that moved it. `verify_render_results.mjs` opens `/`
+with each file missing in turn.
 
 The percentile ladder takes a **different** level, and the two must not be
 crossed: `calculator.svelte.js#ladderAnchorGross` reads НСИ's all-activities
@@ -698,9 +702,11 @@ sector percentile nobody publishes. The wiring layer does the same — `view/res
 refuses `categories`, so it cannot become Σ(w·r). Where a wrong call would be a
 wrong number, the parameter list is the guard.
 
-`payroll.json` is the source of truth for BG payroll and `BG_PAYROLL_DEFAULT` is
-an offline sentinel for first paint only — **a law change is a pipeline table
-edit and a re-run**, with the sentinel moved in the same commit.
+`payroll.json` is the only copy of BG payroll law the site has, so **a law change
+is a pipeline table edit and a re-run**. `payrollParams` answers null without the
+file, and for a set short of any part, and every view answers nothing for null: a
+table typed here would print a believable net beside a band that says the figures
+never arrived.
 
 **Which of the payload's sets applies is decided by the reader's date, once.**
 `view/payroll.js#payrollShown(payload, today)` is the set the pages compute
@@ -1112,19 +1118,18 @@ Three constraints, all argued at length in `stores.js` itself:
   which `persistOnChange` skips; it leaves the address on load, or a reload
   would undo a city the reader picked after it.
 
-## `src/lib/content.js` — copy, presets, offline sentinels
+## `src/lib/content.js` — copy, presets, defaults
 
 `COPY` is the BG/EN dictionary — **everything JavaScript has to select,
 interpolate or hand to an attribute**. Long bilingual prose does not live here;
 it is written inline as paired `.l-bg` / `.l-en` spans in the component that
 renders it (`site/AGENTS.md` §Copy has the rule and why).
 
-`PRESETS` is five starting baskets. Only `official` is Eurostat's; the other
-four are **hand-made illustrative starting points, not survey data**, which is
-why `presetActive` travels with the number and the `official` chip is
-deliberately not caveated. `HOME` holds offline sentinels for first paint, each
-banded by `verify_data_contracts.mjs` so it cannot drift far from the published
-value it stands in for.
+`PRESETS` is four starting baskets, **hand-made and not survey data**, which is
+why `presetActive` travels with the number. The fifth chip, `official`, is
+Eurostat's: it is read off `hicp_categories.json` and not caveated. `HOME` holds
+our own defaults and the БНБ limits by the day each set starts, which
+`test_mortgage.py` holds to the pipeline's.
 
 The rule the copy has to keep is to **write for someone who does not know the
 vocabulary, and never at the cost of the number** — every term is either
@@ -1409,7 +1414,8 @@ the rendered number
 
 The mortgage path is the same shape with one extra hazard:
 `data.js#mortgageDefaultRate` walks the fallback chain and returns a **label**
-with the rate, so tier 2 re-captions the UI; `view/home.js#mortgagePanel` then feeds
+with the rate, so tier 2 re-captions the UI and no rate at all asks for the
+reader's; `view/home.js#mortgagePanel` then feeds
 `annuityPayment` the **AAR and only the AAR**, reads the LTV/DSTI/maturity caps
 out of the published `lending_limits`, and cannot be handed the APRC or a 0%
 down payment.

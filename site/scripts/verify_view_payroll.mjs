@@ -111,7 +111,8 @@ test("a low income renders low and a high income renders high, end to end", () =
   const dist = read("salary_dist");
   const regions = read("region_salary");
   if (!dist || !regions) return;
-  const gross = composeLadder(dist, regionQuarter(regions, SOFIA_CITY_CODE).value);
+  const law = payrollParams(PAYROLL);
+  const gross = composeLadder(dist, regionQuarter(regions, SOFIA_CITY_CODE).value, law);
   const ladder = Object.values(gross);
   assert.equal(ladder.length, 11, "the two payloads no longer compose into a ladder");
   assert.ok(pctAhead(percentile(ladder[0] - 100, ladder)) <= 5);
@@ -165,8 +166,8 @@ test("payslipPanel reads the rates and the ceiling out of the PUBLISHED payload"
     "the provenance caption's year is not the payload's"
   );
 
-  // And it genuinely follows the payload. A panel closed over the offline
-  // sentinel would pass every assertion above and fail all of these.
+  // And it follows the payload. A panel closed over one set of rates would
+  // pass every assertion above and fail all of these.
   const raised = payslipPanel({
     payroll: { ...PAYROLL, max_insurable_income_eur: 4000 },
     pay: { basis: "net", amounts: [2100] },
@@ -237,11 +238,25 @@ test("payslipPanel says nothing about a user who has typed nothing", () => {
   );
 });
 
-test("payslipPanel degrades to the offline sentinel rather than crashing", () => {
-  // First paint, before payroll.json resolves.
-  const p = payslipPanel({ payroll: null, pay: { basis: "net", amounts: [2100] } });
-  assert.ok(p && p.gross > 0 && p.earners[0].lines.length === 5);
-  assert.equal(p.effectiveYear, null, "invented an effective year with no payload");
+test("with no payroll.json only the pay a reader typed on hand is a figure", () => {
+  // The page says beside these that a file is missing and nothing stands in
+  // for it, so a sum under a table of rates of our own would be the lie.
+  const payroll = null;
+  const net = { basis: "net", amounts: [2100, null] };
+  const gross = { basis: "gross", amounts: [2706, null] };
+  for (const pay of [net, gross]) {
+    assert.equal(payslipPanel({ payroll, pay }), null);
+    assert.equal(standStillPay({ payroll, pay, pocketPct: -2 }), null);
+    assert.deepEqual(convertPay(pay, payroll), [null, null]);
+  }
+  assert.deepEqual(netsOf(net, payroll), [2100, null]);
+  assert.deepEqual(netsOf(gross, payroll), [null, null]);
+  // A rise in take-home typed as take-home is a percentage of itself.
+  assert.ok(near(householdRaise({ pay: net, raises: [5, null], payroll }).pct, 5));
+  assert.ok(Number.isNaN(householdRaise({ pay: gross, raises: [5, null], payroll }).pct));
+  const sectorSalary = read("sector_salary");
+  const key = sectorSalary?.sectors.at(-1).en_name;
+  assert.equal(sectorComparison({ sectorSalary, key, nets: [2100], payroll }), null);
 });
 
 // ---------------------------------------------------------------------------
@@ -822,6 +837,7 @@ const NEXT = Object.freeze({
     health: 0.048,
     total: 0.193,
   },
+  work_accident: { min: 0.005, max: 0.012 },
   income_tax_rate: 0.1,
   max_insurable_income_eur: 3000,
   max_insurable_income_bgn: 5867.49,
@@ -851,15 +867,14 @@ test("the set dated ahead replaces every parameter on its own day and not before
   assert.ok(near(after.totalEmployeeRate, 0.152, 1e-12), after.totalEmployeeRate);
   assert.ok(near(after.totalEmployerRate, 0.193, 1e-12), after.totalEmployerRate);
 
-  // Nothing of the old set survives beside the new one. NEXT carries no ТЗПБ
-  // block and no ceiling citation, so each must be absent rather than
-  // inherited: last year's accident range under this year's rates is two acts
-  // in one figure, and a permalink to the act that set 2300 beside 3000 is a
-  // citation for a different number.
+  // Nothing of the old set survives beside the new one: last year's accident
+  // range under this year's rates is two acts in one figure. NEXT carries no
+  // ceiling citation, so it must be absent rather than inherited, because a
+  // permalink to the act that set 2300 beside 3000 cites a different number.
   const resolved = payrollInForce(WITH_NEXT, "2031-06-01");
   assert.equal(resolved.effective_year, 2031);
   assert.equal(resolved.gazette_issue, 7);
-  assert.equal("work_accident" in resolved, false);
+  assert.deepEqual(resolved.work_accident, NEXT.work_accident);
   assert.equal("max_insurable_income_source" in resolved, false);
   assert.equal("next" in resolved, false);
   // The envelope is the payload's own and stays.
