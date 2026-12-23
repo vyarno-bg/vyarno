@@ -4971,10 +4971,20 @@ export const COPY = {
   },
   prcExtremesFall: { bg: "Най-голямо поевтиняване:", en: "Went down most:" },
   prcExtremesLine: {
-    bg: "Гледаме само неща, за които отиват поне {w} от всеки 100 € разходи.",
-    en: "We look only at things that take at least {w} of every €100 people spend.",
+    bg: "Над списъка посочваме само неща, за които отиват поне {w} от всеки 100 € разходи.",
+    en: "Above the list we name only things that take at least {w} of every €100 people spend.",
   },
   prcSearchLabel: { bg: "Търси", en: "Search" },
+  // Only in the served page, whose buttons wait for the bundle: the first for a
+  // reader without scripts, the second where the list's file did not arrive.
+  prcNoScript: {
+    bg: "За да търсиш и да сменяш периода, трябва JavaScript.",
+    en: "Searching and changing the period need JavaScript.",
+  },
+  prcUnloaded: {
+    bg: "Списъкът е пълен, но търсенето и смяната на периода не се заредиха. Презареди страницата.",
+    en: "The list is complete, but the search and the choice of period did not load. Reload the page.",
+  },
   prcSearchHint: { bg: "хляб, ток, нафта, сирене", en: "bread, electricity, diesel" },
   // The rows on screen, a folded parent and child counted once. Rows, because
   // the groups that sum the others are counted with the goods and services.

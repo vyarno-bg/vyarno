@@ -533,13 +533,13 @@ export async function withApp(fn, path = "/", context = {}, before = null) {
   }
 }
 /**
- * Search `/ceni/`, from whichever entry of its menu the address opened. The box
- * stands over the long lists alone (`view/prices.js#longList`), so from a short
- * one the way to it is a reader's: «Всички», the second entry.
+ * Search `/ceni/`, from whichever entry of its menu the address opened. On a
+ * phone the box stands over the long lists alone (`view/prices.js#longList`), so
+ * from a short one the way to it is a reader's: «Всички», the second entry.
  */
 export async function searchPrices(page, query) {
   const box = page.locator("#prc-q");
-  if (!(await box.count())) await page.locator("main.prices .groups a").nth(1).click();
+  if (!(await box.isVisible())) await page.locator("main.prices .groups a").nth(1).click();
   await box.fill(query);
 }
 

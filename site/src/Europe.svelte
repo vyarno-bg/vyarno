@@ -31,6 +31,7 @@
     EU_FIGURES,
     EU_FIRST_ASKED,
     euFigureText,
+    euHundredWidth,
     euGeo as geo,
     euNames as names,
     euOthers,
@@ -484,6 +485,7 @@
     {@const pp = (l) => euPeriodText(first.prices.period, l)}
     {@const wp = (l) => euPeriodText(first.pay.period, l)}
     {@const here = { prices: first.prices.value, pay: first.pay.value }}
+    {@const wide = (v) => euHundredWidth(v, Object.values(here))}
     <div class="pair opening">
       <div>
         <h1>
@@ -511,8 +513,8 @@
               <span class="l-en">{title.en}</span>
             </p>
             <ul class="bars">
-              {@render bar(COPY.euShortEu, 100, euro(100, $lang), "eu")}
-              {@render bar(COPY.geoBG, here[key], euro(here[key], $lang), "bg")}
+              {@render bar(COPY.euShortEu, wide(100), euro(100, $lang), "eu")}
+              {@render bar(COPY.geoBG, wide(here[key]), euro(here[key], $lang), "bg")}
             </ul>
           </div>
         {/each}

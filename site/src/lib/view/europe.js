@@ -247,6 +247,13 @@ export function euStandingText(ranking, lang) {
 }
 
 /**
+ * How long an opening bar is drawn, in per cent of its rail: against the EU's
+ * 100 € while Bulgaria is under them, and against the longest of `drawn` after,
+ * or the bar runs off the page the year prices or pay here pass the average.
+ */
+export const euHundredWidth = (value, drawn) => (100 * value) / Math.max(100, ...drawn);
+
+/**
  * The comparison's three shortcuts: the two members Bulgaria borders and the
  * largest one. The first is also the example it opens on, said to be one.
  */

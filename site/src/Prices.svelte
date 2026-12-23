@@ -111,6 +111,8 @@
   const entry = $derived(list.rows.filter((r) => inGroup(r, group)));
   const scope = $derived(prerender ? list.rows : entry);
   // Whether this list has a search and an order (`view/prices.js#longList`).
+  // A desk draws the box over a short one too: it has the room beside the
+  // windows, and there the box looks through the whole list.
   const tools = $derived(longList(list.rows, group));
   const ordered = $derived(sortedRows(list.rows, sort, win));
   const parts = $derived(
@@ -267,6 +269,10 @@
     sort = code === null ? "rise" : "tree";
     mark = "";
     history.replaceState(history.state, "", `${location.pathname}${groupQuery(code)}`);
+  }
+  /** A search over a list too short to need one is for something not on it. */
+  function searchAll() {
+    if (terms.length && !tools) choose(null);
   }
   /** A plain click narrows in place; a modified one opens the address it names. */
   function pick(event, code) {
@@ -573,15 +579,27 @@
       <div class="bar">
         <div class="seg" role="group" aria-label={t(COPY.prcWinLabel, $lang)}>
           {#each windows as w (w)}
-            <button type="button" class="segbtn" aria-pressed={win === w} onclick={() => (win = w)}>
+            <button
+              type="button"
+              class="segbtn"
+              aria-pressed={win === w}
+              disabled={prerender}
+              onclick={() => (win = w)}
+            >
               {windowName(w)}
             </button>
           {/each}
         </div>
-        {#if tools}
+        {#if prerender}
+          <noscript>
+            <p class="note">{t(COPY.prcNoScript, $lang)}</p>
+          </noscript>
+          <!-- Shown by `swap.js#showPage` when the list's file did not arrive. -->
+          <p class="note" data-unloaded hidden>{t(COPY.prcUnloaded, $lang)}</p>
+        {:else}
           <!-- `blank` takes the box off paper: an empty one prints its hint, which
              is a prompt and not what the sheet was filtered by. -->
-          <div class="finder" class:blank={!terms.length}>
+          <div class="finder" class:blank={!terms.length} class:beside={!tools}>
             <label for="prc-q">{t(COPY.prcSearchLabel, $lang)}</label>
             <span class="box">
               <input
@@ -589,6 +607,7 @@
                 type="search"
                 bind:this={field}
                 bind:value={priceQuery}
+                oninput={searchAll}
                 placeholder={t(COPY.prcSearchHint, $lang)}
                 autocomplete="off"
                 spellcheck="false"
@@ -654,6 +673,19 @@
           </label>
         {/if}
       </div>
+
+      {#if everyday && (top.riser || top.faller)}
+        <p class="extremes">
+          {#if top.riser}
+            {t(EXTREMES[win], $lang, span(win))}
+            {@render mover(top.riser)}
+          {/if}
+          {#if top.faller}
+            {t(COPY.prcExtremesFall, $lang)}
+            {@render mover(top.faller)}
+          {/if}
+        </p>
+      {/if}
 
       {#if list.rows.length}
         <table
@@ -776,17 +808,7 @@
         </table>
         {#if everyday && !prerender}
           {#if top.riser || top.faller}
-            <p class="extremes">
-              {#if top.riser}
-                {t(EXTREMES[win], $lang, span(win))}
-                {@render mover(top.riser)}
-              {/if}
-              {#if top.faller}
-                {t(COPY.prcExtremesFall, $lang)}
-                {@render mover(top.faller)}
-              {/if}
-              {t(COPY.prcExtremesLine, $lang, { w: line })}
-            </p>
+            <p class="note floor">{t(COPY.prcExtremesLine, $lang, { w: line })}</p>
           {/if}
           <p class="whole">
             <button type="button" class="btn wide" onclick={seeAll}>
@@ -1049,6 +1071,16 @@
   .finder label {
     font-weight: 600;
   }
+  /* Over a short list, only where it stands beside the windows: on a phone it
+     is a row of its own, and what it pushes off the screen is the first price. */
+  .finder.beside {
+    display: none;
+  }
+  @media screen and (min-width: 64em) {
+    .finder.beside {
+      display: flex;
+    }
+  }
   .finder .box {
     position: relative;
     display: flex;
@@ -1120,8 +1152,11 @@
     .bar .seg {
       flex: 0 1 auto;
     }
+    /* Beside the windows on the narrowest desk, in either language: a row of
+       its own there comes with the script and pushes the list down. */
     .bar .finder {
-      flex: 0 1 19rem;
+      flex: 1 1 17rem;
+      max-width: 19rem;
     }
     /* Too wide for the row above, so the count and the order take the next. */
     .bar .count {
@@ -1434,7 +1469,7 @@
   }
   .extremes {
     max-width: var(--measure);
-    margin: 14px 0 0;
+    margin: 6px 0;
     font-size: var(--fs-small);
     line-height: 1.6;
     color: var(--ink-2);

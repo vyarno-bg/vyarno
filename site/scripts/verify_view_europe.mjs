@@ -18,6 +18,7 @@ import {
   EU_FIGURES,
   EU_FIRST_ASKED,
   euFigureText,
+  euHundredWidth,
   euOthers,
   euPeriodText,
   euRanking,
@@ -336,6 +337,21 @@ test("the newer minimum wage is said with its day, until Eurostat's ranking has 
     null
   );
   assert.equal(minimumWageSince(PAYLOAD, null, ""), null);
+});
+
+test("no opening bar is longer than its rail, on either side of the EU's 100", () => {
+  for (const here of [
+    [63.2, 34.8],
+    [104, 71],
+    [142, 185],
+  ]) {
+    const longest = Math.max(100, ...here);
+    for (const v of [100, ...here]) {
+      const width = euHundredWidth(v, here);
+      assert.ok(width <= 100, `${v} beside ${here} is ${width}% long`);
+      assert.equal(width, (100 * v) / longest);
+    }
+  }
 });
 
 test("the page's view reads its two payloads and the reader's one switch", () => {
