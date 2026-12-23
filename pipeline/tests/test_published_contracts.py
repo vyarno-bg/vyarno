@@ -338,8 +338,8 @@ def test_published_hicp_reconciles_within_tolerance():
     a half-finished refresh is caught by `pytest` with no network.
 
     NB this is the LOOSE band, not the tight one: Σ(w·r) is not an identity
-    (the 12-month window straddles December's chain link), so it sits ~0.16 pp
-    above the headline on correct BG data.
+    (the 12-month window straddles December's chain link), so on correct data it
+    sits up to a few tenths of a point away from the headline.
 
     **The rate half of this cannot run during a flash**, and nothing can make
     it: Σ(w·r) is the divisions' month and the headline is a month ahead, so

@@ -95,10 +95,10 @@ CHAIN_TOLERANCE_PP: float = 0.02
 # point in some months, by method and not by error.
 #
 # This band is therefore deliberately loose. It catches a gross failure (a
-# division dropped, a weight vector off by 10×) while gate 2 catches the
-# subtle ones with 25× the precision. Read docs/math.md §"Two reconciliations"
-# before touching it; widening THIS number hides nothing that gate 2 would
-# not still catch, and tightening it would fail on correct data.
+# division dropped, a weight vector off by 10×); gate 2 holds the weights and
+# the indices finely, and `validate_rates_from_index` the rates. Read
+# docs/math.md §"Two reconciliations" before touching it: tightening it would
+# fail on correct data.
 BASKET_SUM_TOLERANCE_PP: float = 0.5
 
 # Gate 3 — each published 12-month rate against the row's own index.
