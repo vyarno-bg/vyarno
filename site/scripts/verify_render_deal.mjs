@@ -231,14 +231,17 @@ test("each side opens on a labelled example that gives way to a price", { skip }
     const figure = page.locator(".answer .figure strong");
     assert.equal(await page.inputValue("#dealPrice"), "");
     const named = async () => (await eg.innerText()).replace(/\s+/g, " ");
-    assert.match(await named(), /^Пример: цена 150 000 €/);
+    assert.match(await named(), /^Пример: цена 150 000 €\. Напиши/);
     assert.equal(cents(await figure.textContent()), dealExample(today).costsCents);
     // It moves with the boxes that are filled: a loan is a bigger deal to pay for.
     await page.locator(".ask .homeTog input").check();
     assert.ok(cents(await figure.textContent()) > dealExample(today).costsCents);
 
     await page.click(".side .segbtn >> nth=1");
-    assert.match(await named(), /^Пример: имот, купен за 100 000 € и продаден за 150 000 €/);
+    assert.match(
+      await named(),
+      /^Пример: имот, купен за 100 000 € и продаден за 150 000 €\. Напиши/
+    );
     const sold = sellerPanel(
       sellerExample({
         price: DEAL_EXAMPLE_PRICE,
@@ -304,6 +307,34 @@ test(
       );
       assert.deepEqual(errors, [], errors.join(" | "));
     }, "/sdelka/");
+  }
+);
+
+test(
+  "without a published rate the page keeps the loan and prints no payment",
+  { skip },
+  async () => {
+    for (const [path, lang] of [
+      ["/sdelka/", "bg"],
+      ["/en/sdelka/", "en"],
+    ]) {
+      await withApp(
+        async (page) => {
+          await typeBuyer(page, lang);
+          const said = await page.locator(".answer .loan p").allTextContents();
+          assert.equal(said[0].trim(), COPY.dealRateOffline[lang]);
+          assert.doesNotMatch(said.join(" "), /€|NaN|—/, "a payment at a rate nobody published");
+          const loan = (await receipt(page)).find((row) => row.label === COPY.dealRowLoan[lang]);
+          assert.ok(
+            cents(loan.amount) !== 0,
+            "the loan is the price's and БНБ's, and went with it"
+          );
+        },
+        path,
+        {},
+        (page) => page.route("**/data/published/mortgage.json", (r) => r.fulfill({ status: 404 }))
+      );
+    }
   }
 );
 
