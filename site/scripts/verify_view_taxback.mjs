@@ -57,7 +57,7 @@ test("the page answers for the newest year that has begun or is days away", () =
   assert.deepEqual(at("2032-01-01"), [2032, null]);
   assert.deepEqual(at("2032-04-30"), [2032, null]);
   assert.deepEqual(at("2033-01-01"), [2033, null]);
-  // Built before anybody reads it: the payload's own day.
+  // With no reader's day and no build's, the payload's own.
   assert.deepEqual(at("", law("2031-12-30")), [2032, "2032-01-01"]);
   // Past everything published the last year stands, and before it the first.
   assert.deepEqual(at("2040-01-01"), [2033, null]);

@@ -18,6 +18,7 @@
 import { HOME } from "../content.js";
 import { mortgageLendingLimits } from "../data.js";
 import { annuityPayment, annuityReverse } from "../mirror.js";
+import { lawDay } from "./freshness.js";
 import { lineVerdict } from "./results.js";
 
 /** Past this a size is a price typed into the wrong box, not a home. */
@@ -80,13 +81,14 @@ const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
  * passes the result where it passed the payload.
  *
  * @param {object|null} mortgage  data.mortgage, unmodified
- * @param {string} today  `view/freshness.js#sofiaDay`, "" when there is no reader
+ * @param {string} today  `view/freshness.js#sofiaDay`, "" at build (`lawDay`)
  * @returns {object|null}
  */
 export function mortgageInForce(mortgage, today) {
   const next = mortgage?.lending_limits?.next;
-  if (!next || !isDay(today) || !isDay(next.effective_from)) return mortgage ?? null;
-  if (next.effective_from > today) return mortgage;
+  const day = lawDay(mortgage, today);
+  if (!next || !day || !isDay(next.effective_from)) return mortgage ?? null;
+  if (next.effective_from > day) return mortgage;
   return { ...mortgage, lending_limits: next };
 }
 
@@ -126,9 +128,8 @@ export function lendingLimitsOn(mortgage, day) {
  * planning a purchase months out, and the figure it is saving towards is the
  * one in force on that day, which is why this is said before the day comes.
  *
- * With no reader's day, which is the build, the day is the payload's own: the
- * limits it prints are the ones in force on `as_of`, so the served page can say
- * what follows them, with the date it follows on.
+ * At build the day is the build's own (`lawDay`), as it is for the limits in
+ * force, so the served page says what follows them until it has come.
  *
  * @param {object|null} mortgage  data.mortgage, unmodified
  * @param {string} today  `view/freshness.js#sofiaDay`, "" at build
@@ -138,8 +139,8 @@ export function lendingLimitsOn(mortgage, day) {
 export function lendingLimitsAhead(mortgage, today) {
   const now = mortgage?.lending_limits;
   const next = now?.next;
-  const day = isDay(today) ? today : mortgage?.as_of;
-  if (!next || !isDay(day) || !isDay(next.effective_from)) return null;
+  const day = lawDay(mortgage, today);
+  if (!next || !day || !isDay(next.effective_from)) return null;
   if (next.effective_from <= day) return null;
   const changes = [
     ["down", "min_down_payment_pct"],

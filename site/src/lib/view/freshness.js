@@ -95,6 +95,22 @@ export function sofiaDay(now = Date.now()) {
 let SOFIA_DAY = null;
 
 /**
+ * The day a dated rule is looked up for: the reader's own, or in a build, which
+ * has no reader, the day it was built on (`scripts/read-payloads.mjs`, the one
+ * place that sets `read_on`). The payload's own day alone would serve a limit
+ * or a wage that has ended for as long as its publisher keeps a refresh out.
+ *
+ * @param {object|null} payload
+ * @param {string} today  `sofiaDay` in a reader's tab, "" in a build
+ * @returns {string} "" when there is nothing to tell the day by
+ */
+export function lawDay(payload, today) {
+  const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  if (isDay(today)) return today;
+  return [payload?.as_of, payload?.read_on].filter(isDay).sort().at(-1) ?? "";
+}
+
+/**
  * One payload's freshness against ITS OWN cadence: fresh, due, or overdue.
  *
  * `absent` is its own verdict rather than a silent pass. A payload that failed

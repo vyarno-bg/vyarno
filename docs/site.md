@@ -130,6 +130,7 @@ site/
 │   ├── published-payload.mjs  # the suites' reader for data/published/*.json
 │   ├── payroll-2027.mjs       # one year's payroll law, for the sums worked by hand
 │   ├── payload-cadence.mjs    # the manifest's cadenceDays as JSON, and the weekly alert's line
+│   ├── read-payloads.mjs      # the payloads as a build reads them, with its day on each
 │   ├── release-rows.mjs       # /kalendar/'s rows from the committed data, at build
 │   ├── loan-example.mjs       # the home /credit/'s worked example buys, at build
 │   ├── priced-towns.mjs       # the towns /salary/'s map links to a row of, at build
@@ -740,7 +741,7 @@ December payslip follows.
 `Calculator#payrollNow` is the only payroll object a formula is handed;
 `verify_wiring.mjs` holds that no `$derived` reads `data.payroll` past it.
 `today` is `view/freshness.js#sofiaDay(Date.now())`, and empty at build, which
-reads the payload on its own `as_of`: one commit builds one page.
+goes by the day it runs on (`freshness.js#lawDay`; `seo.md` §"The rule" says why).
 `payrollNotice` is the other half, drawn by `lib/PayrollNote.svelte`: `lag`, when
 the newest set is for an earlier year than the calendar's, under every payroll
 figure, and `ahead`, the shown set's first day while it has not come. **A page on

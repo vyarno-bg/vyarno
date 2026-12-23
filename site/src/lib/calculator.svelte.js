@@ -221,9 +221,8 @@ export class Calculator {
   /**
    * The reader's calendar day in Sofia, "" until `load()` runs.
    *
-   * Empty at build for the reason the freshness verdict is: the build's clock
-   * is not the reader's, and a statutory date compared against it would freeze
-   * whichever side of 1 January the deploy happened to fall on into the HTML.
+   * Empty at build, whose clock is not the reader's. A dated rule goes by the
+   * build's own day there (`view/freshness.js#lawDay`), and by this one here.
    */
   today = $state("");
   reloading = $state(false);

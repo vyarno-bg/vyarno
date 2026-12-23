@@ -2,7 +2,7 @@
   The payroll year, said beside the sums it governs, when it is not simply the
   calendar's (`view/payroll.js#payrollNotice`): the sums run on an earlier
   year's law, or on a printed one whose first day has not come. The build has no
-  reader's date and can only be ahead, by the payload's own.
+  reader's date and goes by its own day (`view/freshness.js#lawDay`).
 
   The day a law starts is one sentence a page, beside its answer. The lag goes
   under every payroll figure, so a row hands over `{ lag }` alone.

@@ -12,6 +12,7 @@ import { dirname, resolve, join } from "node:path";
 
 import { integer, number, periodLong } from "../src/lib/format.js";
 import { ORIGIN } from "./gen-sitemap.mjs";
+import { readPayloads } from "./read-payloads.mjs";
 import { CITY_CODE } from "../src/lib/city-path.js";
 import { cityHref } from "../src/lib/view/city.js";
 import { payrollShown } from "../src/lib/view/payroll.js";
@@ -271,7 +272,6 @@ export function fillFigures(text, block) {
 
 // The build step itself; `pathToFileURL` for the reason `gen-sitemap.mjs` gives.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { readPayloads } = await import("./prerender.mjs");
   const file = join(SITE, "dist", "llms.txt");
   const block = figuresBlock(await readPayloads());
   await writeFile(file, fillFigures(await readFile(file, "utf8"), block), "utf8");

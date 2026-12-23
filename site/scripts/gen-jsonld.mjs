@@ -50,7 +50,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve, join } from "node:path";
 
 import { LEGAL_LASTMOD, dataLastmod } from "./gen-sitemap.mjs";
-import { readPayloads } from "./prerender.mjs";
+import { readPayloads } from "./read-payloads.mjs";
 import { cityPagePaths } from "./city-pages.mjs";
 import { payrollShown } from "../src/lib/view/payroll.js";
 

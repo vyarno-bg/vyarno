@@ -293,6 +293,17 @@ than serving four column headings above an empty table, keeping the panel's row
 empty so the mount moves nothing under it. The bundle computes both in the
 reader's own tab.
 
+**Which law is in force is decided, and by the build's own day.** A payload can
+hold a rule that has not started yet beside the one it follows: БНБ's limits, the
+payroll year, the benefits, the child relief. `scripts/read-payloads.mjs` puts
+the day of the build, in Sofia, on every payload as `read_on`, and
+`view/freshness.js#lawDay` goes by it where there is no reader, so a build after
+that start serves the new rule even while the publisher's refresh is late. A page
+called fresh can turn false while it is served; a rule that has started stays
+started. In a reader's tab the same function goes by the reader's day. What
+nothing here does is change a page already served: until the next build, its HTML
+carries the rule of the day it was built.
+
 ### Why not the wider rule
 
 The stricter version — **refuse every figure a payload decides**, on the

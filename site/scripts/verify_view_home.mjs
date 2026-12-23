@@ -510,8 +510,7 @@ test("a decision ahead is announced with today's figure beside each one it moves
   ]);
   // From its day it is the law in force and no longer news.
   assert.equal(lendingLimitsAhead(ANNOUNCED, "2030-06-01"), null);
-  // The build has no reader's day, so it is the payload's own: the served page
-  // prints the limits of that day and says what follows them.
+  // With no reader's day and no build's, the payload's own.
   assert.deepEqual(lendingLimitsAhead(ANNOUNCED, ""), ahead);
   assert.equal(lendingLimitsAhead({ ...ANNOUNCED, as_of: "2030-06-01" }, ""), null);
   assert.equal(lendingLimitsAhead(null, "2030-05-31"), null);

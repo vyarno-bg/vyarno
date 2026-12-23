@@ -28,6 +28,7 @@ import {
   unemploymentDay,
 } from "../benefits.js";
 import { bgPayrollBreakdown, payrollParams } from "../mirror.js";
+import { lawDay } from "./freshness.js";
 import { SHOWN_AHEAD_DAYS, payrollInForce, payslipPanel } from "./payroll.js";
 
 const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -64,8 +65,7 @@ export function benefitsInForce(benefits, day) {
 /**
  * The day a case is worked out on: the reader's own, or within
  * `SHOWN_AHEAD_DAYS` of a printed law's first day that day itself, as
- * `payrollShown` has it for pay. `ahead` says so until it comes. The build has
- * no reader and reads the payload's own day.
+ * `payrollShown` has it for pay. `ahead` says so until it comes.
  *
  * @param {object} args
  * @param {object|null} args.benefits  data.benefits, unmodified
@@ -73,7 +73,7 @@ export function benefitsInForce(benefits, day) {
  * @returns {{day:string, today:string, ahead:null|{from:string}}}
  */
 export function caseDay({ benefits, today }) {
-  const own = isDay(today) ? today : (benefits?.as_of ?? "");
+  const own = lawDay(benefits, today);
   const from = benefits?.next?.effective_from;
   const away = isDay(own) && isDay(from) ? (Date.parse(from) - Date.parse(own)) / 86400000 : 0;
   const ahead = away > 0 && away <= SHOWN_AHEAD_DAYS ? { from } : null;
@@ -89,9 +89,10 @@ export function caseDay({ benefits, today }) {
  * @returns {null|{year:number, now:number}}
  */
 export function benefitsLag(benefits, today) {
-  const law = benefitsInForce(benefits, today);
-  if (!law || !isDay(today) || !(law.effective_to < today)) return null;
-  return { year: law.effective_year, now: Number(today.slice(0, 4)) };
+  const day = lawDay(benefits, today);
+  const law = benefitsInForce(benefits, day);
+  if (!law || !(law.effective_to < day)) return null;
+  return { year: law.effective_year, now: Number(day.slice(0, 4)) };
 }
 
 /**

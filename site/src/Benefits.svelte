@@ -76,7 +76,7 @@
 
   let data = $state(payloads ?? {});
   let notice = $state(null);
-  // The build has no reader and so no day: it prints the law as published.
+  // The build has no reader: it prints the law of its own day (`lawDay`).
   const today = prerender ? "" : sofiaDay(Date.now());
 
   onMount(async () => {

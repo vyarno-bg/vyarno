@@ -28,6 +28,7 @@ import {
 } from "../mirror.js";
 import { COPY, SECTOR_HINTS, t } from "../content.js";
 import { dateLong } from "../format.js";
+import { lawDay } from "./freshness.js";
 
 /**
  * The rendered percentile position, clamped to [1, 99].
@@ -516,6 +517,7 @@ export const SECTOR_TOTAL_KEY = "Total";
 const ENVELOPE_KEYS = [
   "schema_version",
   "as_of",
+  "read_on",
   "source",
   "source_url",
   "payload_name",
@@ -604,9 +606,6 @@ export function payrollInForce(payload, today) {
  */
 export const SHOWN_AHEAD_DAYS = 14;
 
-/** The reader's day, or at build, which has no reader, the payload's own. */
-const dayFor = (payload, today) => (isDay(today) ? today : payload?.as_of);
-
 /**
  * The set the pages compute with: the one in force, and once the next one is
  * printed and at most `SHOWN_AHEAD_DAYS` away, that one.
@@ -620,7 +619,7 @@ const dayFor = (payload, today) => (isDay(today) ? today : payload?.as_of);
  * @returns {object|null}
  */
 export function payrollShown(payload, today) {
-  const day = dayFor(payload, today);
+  const day = lawDay(payload, today);
   const from = payload?.next?.effective_from;
   const away = isDay(day) && isDay(from) ? (Date.parse(from) - Date.parse(day)) / 86400000 : 0;
   return payrollInForce(payload, away > 0 && away <= SHOWN_AHEAD_DAYS ? from : day);
@@ -639,7 +638,8 @@ export function payrollShown(payload, today) {
  * the new one, and each figure looks ordinary. It says which year the sums use
  * and nothing about why: whether the act is unprinted or merely unentered is
  * not something the payload knows. It clears itself when a refreshed payload
- * carries the year.
+ * carries the year. Said at build too, by the build's own day: a year that is
+ * over is still over when the page is read.
  *
  * @param {object|null} payload  data.payroll (payroll.json), unmodified
  * @param {string} today  `view/freshness.js#sofiaDay`, "" at build
@@ -648,18 +648,18 @@ export function payrollShown(payload, today) {
  */
 export function payrollNotice(payload, today) {
   const now = payrollShown(payload, today);
-  const day = dayFor(payload, today);
+  const day = lawDay(payload, today);
   const from = now?.effective_from;
   const ahead = isDay(day) && isDay(from) && from > day ? { from } : null;
-  if (!payload || !isDay(today)) return { lag: null, ahead };
-  const currentYear = Number(today.slice(0, 4));
+  if (!payload || !day) return { lag: null, ahead };
+  const currentYear = Number(day.slice(0, 4));
   // The one figure that can already be this year's while the set is not.
   const minWageCurrent = (payload.scheduled_changes ?? []).some(
     (row) =>
       row?.field === "min_wage_gross" &&
       isDay(row.effective_from) &&
-      row.effective_from.slice(0, 4) === today.slice(0, 4) &&
-      row.effective_from <= today
+      row.effective_from.slice(0, 4) === day.slice(0, 4) &&
+      row.effective_from <= day
   );
 
   const lag =

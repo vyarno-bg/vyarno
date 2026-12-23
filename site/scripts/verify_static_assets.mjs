@@ -1008,6 +1008,11 @@ test("the payload preloads are the fetch's own request, after everything else in
     links.map((link) => /href="([^"]+)"/.exec(link)[1]),
     payloadsFor("credit").map((row) => `/data/published/${row.file}.json?v=${stamps[row.key]}`)
   );
+  // Built again tomorrow, the same file is still the one a reader has.
+  assert.deepEqual(
+    payloadStamps({ ...payloads, credit: { ...payloads.credit, read_on: "2031-01-01" } }),
+    stamps
+  );
   // A figure that moved moves its file's address, and only that file's: Safari
   // answers an address it has preloaded before from memory, without asking.
   const moved = payloadStamps({ ...payloads, credit: { ...payloads.credit, as_of: "" } });

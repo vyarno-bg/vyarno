@@ -94,13 +94,15 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve, join } from "node:path";
 
-import { PAYLOADS, payloadsFor } from "../src/lib/payloads.js";
+import { payloadsFor } from "../src/lib/payloads.js";
 import { payloadUrl } from "../src/lib/data.js";
 import { CITY_TEMPLATES, cityPagePaths, fillCityHead } from "./city-pages.mjs";
+import { readPayloads } from "./read-payloads.mjs";
+
+export { readPayloads };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = resolve(HERE, "..");
-const DATA = resolve(SITE, "..", "data", "published");
 
 /**
  * Where the SSR bundle lands.
@@ -377,8 +379,12 @@ export function injectPrerender(html, body) {
  * @param {Record<string, object>} payloads  the `readPayloads()` result
  */
 export function payloadStamps(payloads) {
+  // Of the published file alone: a build a day later has the same one to offer.
   const stamp = (payload) =>
-    createHash("sha256").update(JSON.stringify(payload)).digest("hex").slice(0, 12);
+    createHash("sha256")
+      .update(JSON.stringify({ ...payload, read_on: undefined }))
+      .digest("hex")
+      .slice(0, 12);
   return Object.fromEntries(Object.entries(payloads).map(([key, p]) => [key, stamp(p)]));
 }
 
@@ -537,41 +543,6 @@ function closeOf(body, name, from) {
       "rendered body is Svelte's own output, so unbalanced markup here is a " +
       "broken build rather than a page to serve truncated."
   );
-}
-
-/**
- * The `loadAll()` result, read off disk instead of fetched.
- *
- * The manifest, never a directory listing, so this cannot hand a component a
- * payload the page has no row for — and `data.js` stays the only place a
- * `fetch` happens, because there is no fetch in a Node build step.
- *
- * A payload that will not parse **fails the build**. They are committed files
- * and the pipeline's own CI job parses every one, so an unreadable payload is a
- * broken checkout rather than a degraded network — and the alternative is
- * writing a page with a figure quietly missing from it, which is the failure
- * every other line of this file is arranged against.
- *
- * @param {string} dir  where the published JSONs live
- * @returns {Promise<Record<string, object>>} keyed by `PAYLOADS[].key`
- */
-export async function readPayloads(dir = DATA) {
-  const entries = await Promise.all(
-    PAYLOADS.map(async (entry) => {
-      const file = join(dir, `${entry.file}.json`);
-      try {
-        return [entry.key, JSON.parse(await readFile(file, "utf8"))];
-      } catch (cause) {
-        throw new Error(
-          `prerender: cannot read ${file}. The published payloads are committed ` +
-            "and the page is rendered from them at build time, so a missing one " +
-            "is a broken checkout — not something to render around.",
-          { cause }
-        );
-      }
-    })
-  );
-  return Object.fromEntries(entries);
 }
 
 /**
