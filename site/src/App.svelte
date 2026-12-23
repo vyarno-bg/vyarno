@@ -427,7 +427,6 @@
   }
   .load-fail .retry:disabled {
     opacity: 0.55;
-    cursor: default;
   }
 
   /* As far under the masthead as another page's title is under its own. */

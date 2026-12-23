@@ -817,7 +817,6 @@
   }
   .stepper .btn:disabled {
     color: var(--muted);
-    cursor: default;
   }
   fieldset {
     border: 0;
