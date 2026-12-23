@@ -880,7 +880,8 @@
           p: s.when[lang],
         }))
       : s.what}
-    {#if i}{" · "}{/if}<a href={httpUrl(s.href)} target="_blank" rel="noopener">
+    {#if i}&nbsp;·
+    {/if}<a href={httpUrl(s.href)} target="_blank" rel="noopener">
       {@render both(text)}
     </a>
   {/each}
@@ -3520,14 +3521,6 @@
   section {
     scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
   }
-  h2 {
-    font-family: var(--serif);
-    font-size: var(--fs-h2);
-    line-height: 1.2;
-    letter-spacing: -0.012em;
-    margin: 0;
-    color: var(--ink);
-  }
   section {
     margin-top: 40px;
   }
@@ -3664,10 +3657,6 @@
     font-size: var(--fs-meta);
     line-height: 1.5;
     color: var(--muted);
-  }
-  .ours {
-    padding-left: 10px;
-    border-left: 2px solid var(--line);
   }
   p:where(:not(.src, .onward)) a {
     color: var(--real-ink);

@@ -2489,12 +2489,6 @@
 <SiteFooter page="credit" />
 
 <style>
-  .credit {
-    padding-bottom: 64px;
-    /* The skip link's target: a bare `#main` jump parks the h1 under what
-       `--masthead-h` says is stuck. */
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-  }
   /* The page's own sections and their headings, and only those: the loan
      tool's cards wear `card.css`'s labels, and a bare `h2` here would outrank
      them by coming later in the cascade. */

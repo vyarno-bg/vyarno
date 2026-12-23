@@ -925,13 +925,6 @@
   .lede {
     color: var(--ink);
   }
-  h2 {
-    font-family: var(--serif);
-    font-size: var(--fs-h2);
-    line-height: 1.2;
-    letter-spacing: -0.012em;
-    margin: 0 0 10px;
-  }
   .lede b {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
