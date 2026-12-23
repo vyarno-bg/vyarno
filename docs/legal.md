@@ -1249,6 +1249,11 @@ redesign, and re-date the quotes above.** `freshness-check.yml` asks for it from
 the day in `release_calendar.py#HAND_READ`. Eurostat's wording changed under this
 project once already, and an undated quote is exactly what that costs.
 
+**In the same sitting, compare both supervisors' addresses in
+`legal.js#SUPERVISORS` with kzp.bg and cpdp.bg.** An authority moves office, no
+test here can see it, and the page exists to tell a reader where to complain.
+Read 2026-12-23.
+
 ## Settled — do not re-open
 
 - **There is no company**, registering one is not a pending task, and there will

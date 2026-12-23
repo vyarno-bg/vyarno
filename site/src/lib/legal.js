@@ -48,8 +48,8 @@
  * Bump, always. The shortcut is only ever available before anything has been
  * served at all, and that moment has passed.
  */
-export const LEGAL_VERSION = "1.13";
-export const LEGAL_EFFECTIVE = { bg: "23 декември 2026 г.", en: "23 December 2026" };
+export const LEGAL_VERSION = "1.14";
+export const LEGAL_EFFECTIVE = { bg: "24 декември 2026 г.", en: "24 December 2026" };
 
 import { COPY } from "./content.js";
 import { CONTACT, LEGAL_NAV, REPO_ISSUES_URL, REPO_SLUG } from "./legal-nav.js";
@@ -263,8 +263,8 @@ export const IDENTITY = [
     value: "Кирил Аламуров",
     dueWhen: "always",
     note: {
-      bg: "физическо лице, което е и носител на авторските права. Вярно е личен проект: няма дружество, няма съдружници и никой не е плащал за нищо. Ако това се промени, се променя и този раздел.",
-      en: "a natural person, who is also the copyright holder. Vyarno is a personal project: there is no company, no partners, and nobody has paid for anything. If that changes, this section changes with it.",
+      bg: "физическо лице, което е и носител на авторските права. Вярно е личен проект: няма дружество, няма съдружници и нищо не се продава. Ако това се промени, се променя и този раздел.",
+      en: "a natural person, who is also the copyright holder. Vyarno is a personal project: there is no company, no partners, and nothing is sold. If that changes, this section changes with it.",
     },
   },
   {
@@ -379,8 +379,8 @@ export const SUPERVISORS = [
       en: "supervision of e-commerce and consumer protection",
     },
     address: {
-      bg: "гр. София 1000, пл. „Славейков“ № 4А, ет. 3, 4 и 6",
-      en: "4A Slaveykov Sq., floors 3, 4 and 6, Sofia 1000, Bulgaria",
+      bg: "гр. София 1000, ул. „Врабча“ № 1, ет. 3, 4 и 5",
+      en: "1 Vrabcha St., floors 3, 4 and 5, Sofia 1000, Bulgaria",
     },
     url: "https://kzp.bg/",
   },
@@ -440,8 +440,8 @@ export const UPSTREAMS = [
     // disclosure saying «новоотпуснати» names a population the ЕЦБ do not
     // publish and the panel does not show.
     provides: {
-      bg: "Лихвата по новите договори за жилищни кредити в България (включително предоговарянето на съществуващ кредит) и годишният процент на разходите (ГПР) по тях. Също лихвите по потребителски кредити, овърдрафт, кредитни карти и депозити.",
-      en: "The interest rate on new Bulgarian home-loan agreements, renegotiations of existing loans included, and the annual percentage rate of charge (APRC) on them. Also the rates on consumer loans, overdrafts, credit cards and deposits.",
+      bg: "Лихвата по новите договори за жилищни кредити в България (включително предоговарянето на съществуващ кредит) и годишният процент на разходите (ГПР) по тях. Лихвите по потребителски кредити, овърдрафт, кредитни карти, депозити и кредити за фирми. Колко пари се дават по нови жилищни кредити и каква част от тях е по стари кредити с нова лихва. Колко пари имат домакинствата в банките и колко дължат. Каква част от кредитите на хората и на фирмите не се връща редовно.",
+      en: "The interest rate on new Bulgarian home-loan agreements, renegotiations of existing loans included, and the annual percentage rate of charge (APRC) on them. The rates on consumer loans, overdrafts, credit cards, deposits and loans to companies. How much is lent in new home loans and how much of it is in old loans given a new rate. How much households have in the banks and how much they owe. What share of the loans to people and to companies is not being paid back on time.",
     },
     requires: {
       bg: "Информацията трябва да се възпроизвежда точно и ЕЦБ да е посочена като източник. Всяка промяна в нея се обявява. Данните са публично достъпни и безплатни на страницата на ЕЦБ.",
@@ -608,8 +608,8 @@ const DOC_BODIES = [
         h: { bg: "Какво не можеш", en: "What you may not do" },
         p: [
           {
-            bg: "Да натоварваш сайта по начин, различен от нормално ползване от човек с браузър: обхождане с бот, скриптово изтегляне в цикъл, повтарящо се теглене на файловете с данни. Вярно се доставя от мрежа за съдържание, а не от собствена машина, затова просто те молим да не го натоварваш: тук няма нищо тайно. Виж следващия абзац за по-добрия начин.",
-            en: "Loading the site in any way other than ordinary use by a person with a browser: crawling with a bot, scripted downloading in a loop, repeatedly pulling the data files. Vyarno is delivered by a content network rather than a machine of its own, so we simply ask you not to overload it: nothing here is secret. The next paragraph has the better route.",
+            bg: "Да натоварваш сайта повече, отколкото би го натоварил човек с браузър: например със скрипт, който тегли в цикъл, или като теглиш файловете с данни отново и отново. Търсачките и другите роботи са добре дошли, стига да спазват robots.txt. Нищо тук не е тайно. Ако данните ти трябват за програма, малко по-долу пише откъде да ги вземеш.",
+            en: "Loading the site more heavily than a person with a browser would: with a script that downloads in a loop, for example, or by pulling the data files again and again. Search engines and other crawlers are welcome, as long as they follow robots.txt. Nothing here is secret. If you need the data for a program, a little further down is where to get it.",
           },
           {
             bg: "Представяне на наши числа като чужди или на чужди като наши, вграждане на съдържание оттук, което премахва посочването на източника, както и ползване на името „Вярно“, домейна или знака по начин, който създава впечатление за връзка или одобрение. Можеш да напишеш, че ползваш числа от Вярно, и ще се радваме. Не можеш да наречеш своя версия „Вярно“.",
@@ -998,8 +998,8 @@ const DOC_BODIES = [
             en: "Everything marked as our own calculation we worked out from the published data: the change in prices since the euro, sums in today's money, the euro comparisons with the EU average, take-home pay and the pay ladder, the years of pay a home takes. The ladder is worked out from the three figures in Eurostat's Structure of Earnings Survey: what the lowest-paid 10% earn up to, what the person in the middle earns, and what the highest-paid 10% earn from. Eurostat publishes nothing in between. Eurostat bears no responsibility for that work of ours, nor for any conclusion drawn from it. The responsibility is ours.",
           },
           {
-            bg: "Числата на НСИ, БНБ и ЕЦБ се показват така, както са публикувани. Кварталните цени на имот.bg също, но имот.bg не публикува обща стойност за нито един град. Числото за целия град е медианата на техните квартални цени, а промяната спрямо базовата година сравнява същата медиана с медианата за онази година. Двете числа са наши.",
-            en: "The figures from NSI, BNB and the ECB are shown as published. So are imot.bg's per-district prices, but imot.bg publishes no city-wide figure for any city. The €/m² for a whole city is the median across their districts, and the change since its baseline year compares that same median against the one for that year. Both of those figures are ours.",
+            bg: "Числата на НСИ, БНБ и ЕЦБ са такива, каквито са публикувани, освен ако до тях не пише „наша сметка“. Кварталните цени на имот.bg също, но имот.bg не публикува обща стойност за нито един град. Числото за целия град е медианата на техните квартални цени, а промяната спрямо базовата година сравнява същата медиана с медианата за онази година. Двете числа са наши.",
+            en: "The figures from NSI, BNB and the ECB are shown as published, except where they are marked as our own calculation. So are imot.bg's per-district prices, but imot.bg publishes no city-wide figure for any city. The €/m² for a whole city is the median across their districts, and the change since its baseline year compares that same median against the one for that year. Both of those figures are ours.",
           },
         ],
       },
