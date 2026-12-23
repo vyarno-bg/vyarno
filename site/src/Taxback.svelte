@@ -11,8 +11,9 @@
    * by the tick under it (`stores.js#keepPay`).
    *
    * Which year's relief it is, and which road to it is open on the reader's
-   * day, are `view/taxback.js`'s. The next year's sums stand under it with the
-   * day they start (`docs/math.md` §"The child tax relief").
+   * day, are `view/taxback.js`'s. The year before, while its return can still
+   * be filed, is one line with no amount (`docs/math.md` §"The child tax
+   * relief").
    */
   import { onMount } from "svelte";
   import {
@@ -29,6 +30,7 @@
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
   import FieldNote, { amountNote } from "./components/FieldNote.svelte";
+  import PayrollNote from "./lib/PayrollNote.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
   import RememberInputs from "./components/RememberInputs.svelte";
   import { COPY, t } from "./lib/content.js";
@@ -40,8 +42,8 @@
   import {
     reliefAnswer,
     reliefRoads,
+    reliefShown,
     reliefTable,
-    reliefYears,
     spendingAnswer,
   } from "./lib/view/taxback.js";
   import {
@@ -53,6 +55,7 @@
     integer,
     number,
     parseAmount,
+    provisionText,
     yearText,
   } from "./lib/format.js";
 
@@ -124,23 +127,14 @@
   const rules = $derived(data.taxRules ?? null);
   const family = $derived({ children, disability });
   const pay = $derived({ basis, amount: parseAmount(typed), months });
-  const years = $derived(reliefYears(rules, today));
-  const ask = (year, about = pay) =>
-    reliefAnswer({ year, rules, payroll: data.payroll ?? null, family, pay: about });
-  const now = $derived(years.length ? ask(years[0]) : null);
-  // Next year's pay is not the one typed for this year, so its sum is the act's.
-  const next = $derived(years[1] ? ask(years[1], null) : null);
-  const spending = $derived(spendingAnswer({ rules, today, family }));
-  const roads = $derived(years.length ? reliefRoads(years[0], today) : null);
-  const tables = $derived(
-    years.map((y) => ({
-      year: y.income_year,
-      rows: reliefTable(y, rules.child_relief.income_tax_rate),
-    }))
+  const shown = $derived(reliefShown(rules, today));
+  const now = $derived(
+    shown && reliefAnswer({ year: shown.year, rules, payroll: data.payroll ?? null, family, pay })
   );
+  const roads = $derived(shown && reliefRoads(shown.year, today));
+  const spending = $derived(shown && spendingAnswer({ year: shown.year, rules, family }));
+  const table = $derived(shown ? reliefTable(shown.year, rules.child_relief.income_tax_rate) : []);
   const taxPct = $derived(100 * (rules?.child_relief.income_tax_rate ?? 0));
-  const firstDay = (year) => `${year}-01-01`;
-  const starts = $derived(next && !(today >= firstDay(next.year)) ? firstDay(next.year) : null);
 
   const says = (copy, args = {}) => t(copy, $lang, args);
   /** Whole euro where the figure is one, cents where it is not. */
@@ -160,9 +154,23 @@
     if (!now) return "";
     if (!now.told) return says(COPY.tbkFullFrom, { net: euro(now.fullFrom, $lang) });
     if (!now.limited) return says(COPY.tbkFullTold, { tax: euro(now.tax, $lang) });
-    return now.back > 0
-      ? says(COPY.tbkLimited, { left: euro(now.left, $lang) })
-      : says(COPY.tbkNone, { most: sum(now.most) });
+    if (!(now.back > 0)) return says(COPY.tbkNone, { most: sum(now.most) });
+    // Under a euro there is nothing to send another parent to the tax office for.
+    const left = now.left < 1 ? "" : ` ${says(COPY.tbkLeft, { left: sum(now.left) })}`;
+    return says(COPY.tbkLimited) + left;
+  });
+  /** The year before the one shown, for as long as it can still be claimed. */
+  const last = $derived.by(() => {
+    if (!shown?.last) return "";
+    const { year, lower } = shown.last;
+    const { employer, filing } = reliefRoads(year, today);
+    const days = span(filing.from, filing.until);
+    const less = lower ? COPY.tbkLastLess : COPY.tbkLastSame;
+    const how =
+      employer.state === "closed"
+        ? says(COPY.tbkLastFiling, { span: days })
+        : says(COPY.tbkLastBoth, { until: dateLong(employer.until, $lang), span: days });
+    return `${says(less, { year: yearText(year.income_year) })} ${how}`;
   });
 
   const KIDS = [
@@ -176,6 +184,16 @@
     c3: COPY.tbkRow3,
     disability: COPY.tbkRowDis,
   };
+  const acts = $derived(
+    shown
+      ? [
+          shown.year.source,
+          ...Object.values(shown.year.spending?.rules ?? {}),
+          ...Object.values(rules.child_relief.rules),
+          ...(shown.last ? [shown.last.year.source] : []),
+        ]
+      : []
+  );
   const RULES = [
     ["limit", COPY.tbkRuleLimit],
     ["apart", COPY.tbkRuleApart],
@@ -209,7 +227,7 @@
               <button
                 type="button"
                 class="kid"
-                data-prints
+                data-prints={children === k.n || undefined}
                 aria-pressed={children === k.n}
                 onclick={() => (children = k.n)}
               >
@@ -240,8 +258,35 @@
             </button>
           </div>
         </fieldset>
+      {/if}
+    </div>
+
+    <div class="show">
+      {#if now}
+        <div class="result">
+          <p class="lead" aria-live="polite">
+            <span>{says(lead, { year: yearText(now.year) })}</span>
+            <strong data-answer>{sum(now.back)}</strong>
+            {#if now.back > 0 && roads.monthly.state !== "closed"}
+              <span data-month>
+                {says(now.told ? COPY.tbkMonthGets : COPY.tbkMonthUpTo, { month: sum(now.month) })}
+              </span>
+            {/if}
+          </p>
+          <PayrollNote note={{ ahead: shown.ahead }} />
+          <p class="why">{why}</p>
+          {#if disability && children > 1}<p class="why">{says(COPY.tbkDisMore)}</p>{/if}
+          {#if last}<p class="why last">{last}</p>{/if}
+        </div>
+      {/if}
+    </div>
+
+    {#if !prerender}
+      <div class="more">
         <details class="fold" bind:open={exact}>
-          <summary>{says(COPY.tbkExactK)}</summary>
+          <summary class="disclose">
+            {says(COPY.tbkExactK)}<span class="dc-caret" aria-hidden="true">›</span>
+          </summary>
           <PrivacyLine />
           <div class="field">
             <div class="top">
@@ -294,132 +339,130 @@
             </select>
           </div>
         </details>
-      {/if}
-    </div>
-
-    <div class="show">
-      {#if now}
-        <div class="result">
-          <p class="lead" aria-live="polite">
-            <span>{says(lead, { year: yearText(now.year) })}</span>
-            <strong data-answer>{now.limited ? euro(now.back, $lang) : sum(now.back)}</strong>
-          </p>
-          <p class="why">{why}</p>
-        </div>
-
-        <h2 id="tbk-how">{says(COPY.tbkHowK)}</h2>
-        <ol class="roads" class:late={roads.employer.state === "closed"}>
-          <li class="road employer" data-state={roads.employer.state}>
-            <p class="when">
-              {#if roads.employer.state === "open"}
-                {says(COPY.tbkBy, { until: dateLong(roads.employer.until, $lang) })}
-                <span class="now">{says(COPY.tbkOpen)}</span>
-              {:else}
-                {span(roads.employer.from, roads.employer.until)}
-              {/if}
-            </p>
-            <h3>{says(COPY.tbkEmployerK)}</h3>
-            {#if roads.employer.state === "closed"}
-              <p>{says(COPY.tbkClosed, { until: dateLong(roads.employer.until, $lang) })}</p>
-            {:else}
-              <ul>
-                <li>{says(disability ? COPY.tbkEmployer1Dis : COPY.tbkEmployer1)}</li>
-                <li>{says(COPY.tbkEmployer2)}</li>
-                <li>
-                  {says(COPY.tbkEmployer3, { paidBy: dateLong(roads.employer.paidBy, $lang) })}
-                </li>
-              </ul>
-              <p class="note">
-                {says(COPY.tbkEmployerWho, { until: dateLong(roads.employer.until, $lang) })}
-              </p>
-            {/if}
-            <p class="cites">
-              {@render cite(rules.child_relief.rules.employer)}
-              {@render cite(rules.child_relief.rules.employer_pays)}
-            </p>
-          </li>
-          <li class="road filing" data-state={roads.filing.state}>
-            <p class="when">
-              {span(roads.filing.from, roads.filing.until)}
-              {#if roads.filing.state === "open"}<span class="now">{says(COPY.tbkOpen)}</span>{/if}
-            </p>
-            <h3>{says(COPY.tbkFilingK)}</h3>
-            <ul>
-              <li>{says(COPY.tbkFiling1, { year: yearText(now.year) })}</li>
-              {#if roads.employer.state !== "closed"}
-                <li>{says(COPY.tbkFiling2)}</li>
-              {/if}
-            </ul>
-            <p class="cites">{@render cite(rules.child_relief.rules.return)}</p>
-          </li>
-        </ol>
-
-        <details class="fold">
-          <summary>{says(COPY.tbkRulesK)}</summary>
-          <ul class="rules">
-            {#each RULES as [key, copy] (key)}
-              <li>{says(copy)} {@render cite(rules.child_relief.rules[key])}</li>
-            {/each}
-            <li>{says(COPY.tbkRuleMonthly)} {@render cite(years[0].source)}</li>
-          </ul>
-        </details>
-      {/if}
-    </div>
+      </div>
+    {/if}
   </section>
 
   {#if now}
-    <section class="desk" aria-labelledby="tbk-next">
-      <div class="say">
-        {#if next}
-          <h2 id="tbk-next">
-            {says(COPY.tbkNextK, { year: yearText(next.year), sum: sum(next.most) })}
-          </h2>
-          {#if starts}
-            <p class="when">{says(COPY.tbkNextFrom, { from: dateLong(starts, $lang) })}</p>
-          {/if}
-          <p>{says(COPY.tbkNextMonth, { month: sum(next.month) })}</p>
-          <p class="cites">{@render cite(years[1].source)}</p>
-        {:else}
-          <h2 id="tbk-next">{says(COPY.tbkTableK)}</h2>
-          <p>{says(COPY.tbkNextMonth, { month: sum(now.month) })}</p>
-          <p class="cites">{@render cite(years[0].source)}</p>
+    <section aria-labelledby="tbk-how">
+      <h2 id="tbk-how">{says(COPY.tbkHowK)}</h2>
+      <ol class="roads" class:late={roads.employer.state === "closed"}>
+        <!-- A year that is over has no more pays to take its relief with. -->
+        {#if roads.monthly.state !== "closed"}
+          <li class="road monthly" data-state={roads.monthly.state}>
+            <p class="when">
+              {says(COPY.tbkMonthlyWhen, { year: yearText(now.year) })}
+              {#if roads.monthly.state === "open"}{@render open()}{/if}
+            </p>
+            <h3>{says(COPY.tbkMonthlyK)}</h3>
+            <ul>
+              <li>{says(COPY.tbkMonthly1)}</li>
+              <li>{says(COPY.tbkMonthly2, { month: sum(now.month) })}</li>
+            </ul>
+            <p class="cites">{@render cite(shown.year.source, "paper")}</p>
+          </li>
         {/if}
-      </div>
-      <div class="show">
+        <li class="road employer" data-state={roads.employer.state}>
+          <p class="when">
+            {#if roads.employer.state === "open"}
+              {says(COPY.tbkBy, { until: dateLong(roads.employer.until, $lang) })}
+              {@render open()}
+            {:else}
+              {span(roads.employer.from, roads.employer.until)}
+            {/if}
+          </p>
+          <h3>{says(COPY.tbkEmployerK)}</h3>
+          {#if roads.employer.state === "closed"}
+            <p>
+              {says(COPY.tbkClosed, { until: dateLong(roads.employer.until, $lang) })}
+              {#if roads.employer.paying}
+                {says(COPY.tbkPaying, { paidBy: dateLong(roads.employer.paidBy, $lang) })}
+              {/if}
+            </p>
+          {:else}
+            <ul>
+              <li>{says(disability ? COPY.tbkEmployer1Dis : COPY.tbkEmployer1)}</li>
+              <li>{says(COPY.tbkEmployer2)}</li>
+              <li>
+                {says(COPY.tbkEmployer3, { paidBy: dateLong(roads.employer.paidBy, $lang) })}
+              </li>
+            </ul>
+            <p class="note">
+              {says(COPY.tbkEmployerWho, { until: dateLong(roads.employer.until, $lang) })}
+            </p>
+          {/if}
+          <p class="cites">
+            {@render cite(rules.child_relief.rules.employer)}
+            {@render cite(rules.child_relief.rules.employer_pays)}
+          </p>
+        </li>
+        <li class="road filing" data-state={roads.filing.state}>
+          <p class="when">
+            {span(roads.filing.from, roads.filing.until)}
+            {#if roads.filing.state === "open"}{@render open()}{/if}
+          </p>
+          <h3>{says(COPY.tbkFilingK)}</h3>
+          <ul>
+            <li>{says(COPY.tbkFiling1, { year: yearText(now.year) })}</li>
+            {#if roads.employer.state !== "closed"}
+              <li>{says(COPY.tbkFiling2)}</li>
+            {/if}
+          </ul>
+          <p class="cites">{@render cite(rules.child_relief.rules.return)}</p>
+        </li>
+      </ol>
+
+      <details class="fold">
+        <summary class="disclose">
+          {says(COPY.tbkRulesK)}<span class="dc-caret" aria-hidden="true">›</span>
+        </summary>
+        <ul class="rules">
+          {#each RULES as [key, copy] (key)}
+            <li>{says(copy)} {@render cite(rules.child_relief.rules[key])}</li>
+          {/each}
+          <li>{says(COPY.tbkRuleMonthly)} {@render cite(shown.year.source, "paper")}</li>
+        </ul>
+      </details>
+    </section>
+
+    <div class="pair">
+      <section aria-labelledby="tbk-table">
+        <h2 id="tbk-table">{says(COPY.tbkTableK, { year: yearText(now.year) })}</h2>
         <div
           class="scroll"
           role="region"
           tabindex="0"
-          aria-label={says(COPY.tbkTableK)}
+          aria-label={says(COPY.salTableOf, {
+            what: says(COPY.tbkTableK, { year: yearText(now.year) }),
+          })}
           use:scrollCue
         >
           <table class="fig-table sums">
-            <caption>{says(COPY.tbkTableK)}</caption>
             <thead>
               <tr>
                 <td></td>
-                {#each tables as y (y.year)}<th scope="col" class="num">
-                    {yearText(y.year)}
-                  </th>{/each}
+                <th scope="col" class="num">{says(COPY.tbkColMonth)}</th>
+                <th scope="col" class="num">{says(COPY.tbkColYear)}</th>
               </tr>
             </thead>
             <tbody>
-              {#each tables[0].rows as row, i (row.key)}
+              {#each table as row (row.key)}
                 <tr
                   class:mine={!prerender &&
                     (row.key === `c${children}` || (row.key === "disability" && disability))}
                 >
                   <th scope="row">{says(ROW[row.key])}</th>
-                  {#each tables as y (y.year)}
-                    <td class="num">{euro(y.rows[i].back, $lang, 2)}</td>
-                  {/each}
+                  <td class="num">{euro(row.month, $lang, 2)}</td>
+                  <td class="num">{euro(row.back, $lang)}</td>
                 </tr>
               {/each}
             </tbody>
           </table>
         </div>
         <details class="fold">
-          <summary>{says(COPY.tbkWorkK)}</summary>
+          <summary class="disclose">
+            {says(COPY.tbkWorkK)}<span class="dc-caret" aria-hidden="true">›</span>
+          </summary>
           <p>
             {says(COPY.tbkWork1, {
               rate: number(taxPct, 0, $lang),
@@ -429,43 +472,31 @@
             })}
           </p>
           <p>{says(COPY.tbkWork2)}</p>
-          <p>{says(COPY.tbkWork3)}</p>
           <p>{says(COPY.tbkActs)}:</p>
           <ul class="rules">
-            {#each years as y (y.income_year)}
-              <li>{@render cite(y.source, true)}</li>
-              {#each Object.values(y.spending?.rules ?? {}) as c (c.provision)}
-                <li>{@render cite(c, true)}</li>
-              {/each}
-            {/each}
-            {#each Object.values(rules.child_relief.rules) as c (c.provision)}
-              <li>{@render cite(c, true)}</li>
-            {/each}
+            {#each acts as c (c.provision)}<li>{@render cite(c, "both")}</li>{/each}
           </ul>
         </details>
-      </div>
-    </section>
+      </section>
 
-    {#if spending}
-      <section class="desk" data-spending aria-labelledby="tbk-spend">
-        <div class="say">
-          <h2 id="tbk-spend">{says(COPY.tbkSpendK, { sum: sum(spending.most) })}</h2>
-          {#if spending.from}
-            <p class="when">{says(COPY.tbkSpendFrom, { from: dateLong(spending.from, $lang) })}</p>
-          {/if}
+      {#if spending}
+        <section data-spending aria-labelledby="tbk-spend">
+          <h2 id="tbk-spend">
+            {says(COPY.tbkSpendK, {
+              rate: number(100 * spending.taxRate, 0, $lang),
+              sum: sum(spending.most),
+            })}
+          </h2>
           <p>
             {says(COPY.tbkSpendWhat, {
-              rate: number(100 * spending.taxRate, 0, $lang),
+              year: yearText(now.year),
               spent: sum(spending.bill.spent),
               back: sum(spending.bill.back),
               off: sum(spending.relief),
             })}
           </p>
-          <p class="cites">{@render cite(spending.source)}</p>
-        </div>
-        <div class="show">
           <p>{says(COPY.tbkSpendKinds)}</p>
-          <ul class="rules todo">
+          <ul class="rules">
             {#each TO_DO as copy (copy)}<li>{says(copy)}</li>{/each}
             <li>
               {says(COPY.tbkSpendLimit, {
@@ -474,35 +505,33 @@
               })}
             </li>
           </ul>
-        </div>
-      </section>
-    {/if}
-
-    <NextQuestions from="taxback" />
+          <p class="cites">{@render cite(spending.source)}</p>
+        </section>
+      {/if}
+    </div>
   {/if}
+
+  <NextQuestions from="taxback" />
 </main>
 
 <SiteFooter page="taxback" />
 
-<!-- An act by its Bulgarian name in both languages: it is what the link opens. -->
-{#snippet cite(c, issue = false)}
+{#snippet open()}<span class="now">{says(COPY.tbkOpen)}</span>{/snippet}
+
+<!-- `paper` where the sum is in an article of the act that the payload does not name. -->
+{#snippet cite(c, show = "act")}
   <!-- «г.» stays with its year at the end of a line. -->
-  {@const said = (
-    issue
-      ? `${c.provision} · ${t(COPY.salCiteDv, $lang, {
-          issue: integer(c.gazette_issue, $lang),
-          year: yearText(c.gazette_date.slice(0, 4)),
-        })}`
-      : c.provision
-  ).replaceAll(" г.", "\u00a0г.")}
-  {@const title = `${t(COPY.salCiteDv, $lang, {
+  {@const act = provisionText(c.provision, $lang).replaceAll(" г.", "\u00a0г.")}
+  {@const paper = says(COPY.salCiteDv, {
     issue: integer(c.gazette_issue, $lang),
     year: yearText(c.gazette_date.slice(0, 4)),
-  })}, ${dateShort(c.gazette_date, $lang)}`}
+  })}
+  {@const said = { act, paper, both: `${act} · ${paper}` }[show]}
+  {@const title = `${paper}, ${dateShort(c.gazette_date, $lang)}`}
   {#if httpUrl(c.source_url)}
-    <a class="cite" lang="bg" href={httpUrl(c.source_url)} {title} rel="noopener">{said} ↗</a>
+    <a class="cite" href={httpUrl(c.source_url)} {title} rel="noopener">{said} ↗</a>
   {:else}
-    <span class="cite" lang="bg" {title}>{said}</span>
+    <span class="cite" {title}>{said}</span>
   {/if}
 {/snippet}
 
@@ -523,10 +552,7 @@
     font-size: var(--fs-h2);
     line-height: 1.2;
     letter-spacing: -0.012em;
-    margin: 32px 0 12px;
-  }
-  .say > h2 {
-    margin-top: 0;
+    margin: 0 0 12px;
   }
   h3 {
     font-size: var(--fs-h3);
@@ -545,7 +571,8 @@
   /* What the two questions come to, so the served answer does not move when
      they arrive. */
   .hold {
-    min-height: 15.5rem;
+    min-height: 13.7rem;
+    margin-bottom: 20px;
   }
   fieldset {
     border: 0;
@@ -591,10 +618,13 @@
     line-height: 1.2;
     text-align: center;
   }
-  .kid[aria-pressed="true"] {
-    color: var(--paper);
-    background: var(--ink);
-    border-color: var(--ink);
+  /* `screen`: paper drops the ground and would keep the pale words on it. */
+  @media screen {
+    .kid[aria-pressed="true"] {
+      color: var(--paper);
+      background: var(--ink);
+      border-color: var(--ink);
+    }
   }
   .result {
     border-top: 2px solid var(--ink);
@@ -605,20 +635,23 @@
     font-size: var(--fs-h3);
     line-height: 1.3;
   }
-  .lead span {
+  .lead > span {
     display: block;
   }
   .lead strong {
     display: block;
     /* Held to a phone's width at 200% text. */
-    font-size: min(calc(var(--fs-hero) * 1.25), 17vw);
+    font-size: min(var(--fs-hero), 14vw);
     line-height: 1.1;
     letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
   }
   .why {
-    margin: 6px 0 0;
+    margin: 10px 0 0;
     text-wrap: pretty;
+  }
+  .last {
+    color: var(--ink-2);
   }
   .roads {
     display: grid;
@@ -648,6 +681,12 @@
     padding-left: 1.1rem;
     line-height: 1.45;
   }
+  .taxback ul {
+    list-style: disc;
+  }
+  .taxback ul li::marker {
+    color: var(--muted);
+  }
   .road li + li {
     margin-top: 6px;
   }
@@ -658,9 +697,6 @@
     margin: 0;
     font-weight: 600;
     color: var(--real-ink);
-  }
-  .say .when {
-    margin-bottom: 8px;
   }
   .now {
     display: inline-block;
@@ -687,26 +723,9 @@
     max-width: var(--measure);
     margin: 0 0 12px;
   }
-  .fold > summary {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    font-size: var(--fs-meta);
-    color: var(--real-ink);
-    cursor: pointer;
-  }
-  .fold > summary:hover {
-    color: var(--ink);
-  }
-  /* The caret a flex summary loses. */
-  .fold > summary::before {
-    content: "›";
-    width: 1rem;
-    font-size: var(--fs-h3);
-    line-height: 1;
-  }
-  .fold[open] > summary::before {
-    transform: rotate(90deg) translate(1px, 4px);
+  .more,
+  .scroll + .fold {
+    margin-top: 12px;
   }
   .fold .field {
     margin-bottom: 14px;
@@ -733,18 +752,9 @@
   .rules .cite {
     font-size: var(--fs-fine);
   }
-  .todo {
-    max-width: var(--measure);
-  }
   .scroll {
     max-width: 40rem;
     overflow-x: auto;
-  }
-  .sums caption {
-    text-align: left;
-    font-size: var(--fs-small);
-    color: var(--muted);
-    padding-bottom: 6px;
   }
   .sums tbody th {
     font-weight: 400;

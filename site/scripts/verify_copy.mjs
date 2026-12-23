@@ -373,6 +373,7 @@ const DIRECTION_ALLOWED = {
   calFigFastest: "state: view/releases.js shows it only where divisionRateState is up",
   calFigRiser: "state: headlineMovers' riser, which is null unless its change is above zero",
   prcExtremesLong: "state: the same riser, and no sentence without one",
+  tbkLastLess: "state: view/taxback.js#reliefShown says whether a year's sums are under the next's",
 };
 
 test("no COPY string fixes a direction the data is free to reverse", () => {

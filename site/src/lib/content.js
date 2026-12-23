@@ -5292,7 +5292,7 @@ export const COPY = {
   omHowK: { bg: "Как е сметнато", en: "How it is worked out" },
 
   // ---- /za-decata/: the child tax relief -----------------------------------
-  // The words people search with. No year: the page answers for two of them.
+  // The words people search with, and nobody types the year.
   tbkTitle: {
     bg: "Данъчно облекчение за деца: колко ти се връща и докога | Вярно",
     en: "Child tax relief in Bulgaria: how much and by when | Vyarno",
@@ -5303,8 +5303,8 @@ export const COPY = {
     en: "Child tax relief: how much you get back",
   },
   tbkLede: {
-    bg: "Работещ родител може да си върне част от данъка. Иска се веднъж за всяка година.",
-    en: "A working parent can get part of their tax back. It is claimed once for each year.",
+    bg: "Всеки месец със заплатата или наведнъж след края на годината.",
+    en: "Every month with your pay, or all at once after the year ends.",
   },
   tbkKidsK: { bg: "Колко деца под 18 години имаш?", en: "How many children under 18 do you have?" },
   tbkKid1: { bg: "дете", en: "child" },
@@ -5319,33 +5319,81 @@ export const COPY = {
   tbkUpTo: { bg: "За {year} г. ще си върнеш до", en: "For {year} you get back up to" },
   tbkGets: { bg: "За {year} г. ще си върнеш", en: "For {year} you get back" },
   tbkAbout: { bg: "За {year} г. ще си върнеш около", en: "For {year} you get back about" },
+  tbkMonthUpTo: {
+    bg: "или до {month} повече на ръка всеки месец",
+    en: "or up to {month} more in hand every month",
+  },
+  tbkMonthGets: {
+    bg: "или {month} повече на ръка всеки месец",
+    en: "or {month} more in hand every month",
+  },
+  // The year before, while its return can still be filed: named with no amount, so
+  // that nobody files in April for the sums above it.
+  tbkLastLess: {
+    bg: "За доходите от {year} г. сумите са по-ниски.",
+    en: "For income of {year} the sums are lower.",
+  },
+  tbkLastSame: {
+    bg: "Има време и за доходите от {year} г.",
+    en: "There is still time for income of {year} too.",
+  },
+  tbkLastBoth: {
+    bg: "До {until} ги искаш от работодателя си, а {span} с годишна данъчна декларация.",
+    en: "Claim them through your employer until {until}, or with a yearly tax return {span}.",
+  },
+  tbkLastFiling: {
+    bg: "Искаш ги с годишна данъчна декларация {span}",
+    en: "Claim them with a yearly tax return {span}.",
+  },
+  tbkPaying: {
+    bg: "Ако декларацията ти вече е при работодателя, парите идват до {paidBy}",
+    en: "If your employer already has your declaration, the money arrives by {paidBy}.",
+  },
   tbkFullFrom: {
-    bg: "Толкова се връща при поне {net} на месец на ръка през цялата година. Под тази заплата се връща колкото е данъкът ти.",
-    en: "That is for take-home pay of at least {net} a month, all year. Under that pay you get back as much as your tax was.",
+    bg: "За цялата сума трябва да си на заплата поне {net} на ръка през цялата година. С по-малко ти се връща колкото е данъкът ти. Парите от държавата за майчинство и болнични не се броят: от тях не се взима данък.",
+    en: "The full sum needs a salary of at least {net} take-home, all year. On less you get back as much as your tax was. State money for maternity and sick leave does not count: no tax is taken from it.",
   },
   tbkFullTold: {
     bg: "Данъкът ти за годината е около {tax} и стига за цялата сума.",
     en: "Your tax for the year is about {tax}, which covers the full sum.",
   },
   tbkLimited: {
-    bg: "Толкова е данъкът ти за годината, а повече от него не се връща. Останалите {left} може да поиска другият родител.",
-    en: "That is all your tax for the year, and no more than your tax comes back. The other parent can claim the remaining {left}.",
+    bg: "Толкова е данъкът ти за годината, а повече от него не се връща.",
+    en: "That is all your tax for the year, and no more than your tax comes back.",
+  },
+  tbkLeft: {
+    bg: "Останалите {left} може да поиска другият родител.",
+    en: "The other parent can claim the remaining {left}.",
   },
   tbkNone: {
     bg: "Без заплата няма данък, който да ти се върне. Другият родител може да поиска {most}.",
     en: "With no pay there is no tax to give back. The other parent can claim {most}.",
   },
-  tbkExactK: {
-    bg: "Взимаш по-малко или не работиш цялата година?",
-    en: "You earn less, or did not work all year?",
+  tbkDisMore: {
+    bg: "Сметнато е за едно дете с увреждане. Законът не казва как се събират сумите за второ, затова питай НАП.",
+    en: "This is for one child with a disability. The act does not say how the sums add up for a second, so ask the tax office (NRA).",
   },
-  tbkPay: { bg: "Заплатата ти на месец", en: "Your pay a month" },
-  tbkMonths: { bg: "Колко месеца от {year} г. работиш", en: "Months you work in {year}" },
+  tbkExactK: { bg: "Ниска заплата или непълна година?", en: "Low pay, or not all year?" },
+  tbkPay: { bg: "Заплатата ти на месец", en: "Your monthly pay" },
+  tbkMonths: {
+    bg: "Месеци на заплата през {year} г., без майчинството",
+    en: "Months on a salary in {year}, maternity leave not counted",
+  },
   tbkHowK: { bg: "Как да си вземеш парите", en: "How to claim the money" },
   tbkBy: { bg: "до {until}", en: "by {until}" },
   tbkSpan: { bg: "от {from} до {until}", en: "from {from} to {until}" },
   tbkOpen: { bg: "сега", en: "now" },
-  tbkEmployerK: { bg: "През работодателя", en: "Through your employer" },
+  tbkMonthlyK: { bg: "Всеки месец, със заплатата", en: "Every month, with your pay" },
+  tbkMonthlyWhen: { bg: "през {year} г.", en: "during {year}" },
+  tbkMonthly1: {
+    bg: "Дай една декларация на работодателя си.",
+    en: "Give your employer one declaration.",
+  },
+  tbkMonthly2: {
+    bg: "После взимаш до {month} повече на ръка всеки месец.",
+    en: "Then you take home up to {month} more every month.",
+  },
+  tbkEmployerK: { bg: "Наведнъж, през работодателя", en: "All at once, through your employer" },
   tbkEmployer1: {
     bg: "Дай му декларация за децата.",
     en: "Give them a declaration for your children.",
@@ -5362,10 +5410,10 @@ export const COPY = {
   // ends in one: here, in `tbkEmployerWho` and in `tbkClosed`.
   tbkEmployer3: { bg: "Парите идват до {paidBy}", en: "The money arrives by {paidBy}." },
   tbkEmployerWho: {
-    bg: "Това е работодателят, при когото е основният ти договор на {until} Ако през годината има и друг, носиш служебна бележка от него.",
-    en: "This is the employer on your main contract on {until}. If there was another one that year, bring their certificate of what they paid you.",
+    bg: "Това е работодателят, при когото е основният ти договор на {until} Ако през годината е имало и друг, вземи от него служебна бележка и я занеси на този.",
+    en: "This is the employer on your main contract on {until}. If there was another one that year, get a certificate of what they paid you and take it to this one.",
   },
-  tbkFilingK: { bg: "През НАП", en: "Through the tax office" },
+  tbkFilingK: { bg: "Наведнъж, през НАП", en: "All at once, through the tax office (NRA)" },
   tbkFiling1: {
     bg: "Подай годишна данъчна декларация за {year} г. и добави децата в нея.",
     en: "File a yearly tax return for {year} and add your children to it.",
@@ -5385,7 +5433,7 @@ export const COPY = {
   },
   tbkRuleApart: {
     bg: "Важи и след развод или без брак: родителят без родителски права може да ги поиска, ако другият не ги ползва.",
-    en: "It holds after a divorce or without a marriage too: the parent without custody can claim it if the other one does not.",
+    en: "The same goes after a divorce or if you are not married: the parent without custody can claim it if the other one does not.",
   },
   tbkRuleAges: {
     bg: "Детето се брои и за годината, в която се ражда, и за годината, в която става на 18.",
@@ -5399,20 +5447,13 @@ export const COPY = {
     bg: "Ако вече ползваш облекчението всеки месец през работодателя, то е част от тази сума и не идва втори път.",
     en: "If you already use the relief every month through your employer, it is part of this sum and does not come twice.",
   },
-  tbkNextK: { bg: "За {year} г.: до {sum}", en: "For {year}: up to {sum}" },
-  tbkNextFrom: { bg: "по закона от {from}", en: "under the law from {from}" },
-  tbkNextMonth: {
-    bg: "Не е нужно да чакаш края на годината: с една декларация при работодателя получаваш до {month} повече на ръка всеки месец.",
-    en: "You need not wait for the end of the year: with one declaration to your employer you take home up to {month} more every month.",
-  },
   tbkSpendK: {
-    bg: "И до {sum} за спорт, уроци и лекар",
-    en: "And up to {sum} for sport, lessons and doctors",
+    bg: "Още {rate}% от платеното за спорт, уроци и лекар, до {sum}",
+    en: "Also {rate}% of what you pay for sport, lessons and doctors, up to {sum}",
   },
-  tbkSpendFrom: { bg: "за платеното от {from}", en: "for what you pay from {from}" },
   tbkSpendWhat: {
-    bg: "Връщат ти се само {rate}% от това, което плащаш за детето. От {spent} за уроци получаваш {back}. Броят се най-много {off} на година.",
-    en: "Only {rate}% of what you pay for your child comes back. Lessons for {spent} bring you {back}. At most {off} a year counts.",
+    bg: "Брои се това, което плащаш за детето през {year} г., най-много {off}. От {spent} за уроци получаваш {back}.",
+    en: "What you pay for your child in {year} counts, up to {off}. Lessons for {spent} bring you {back}.",
   },
   tbkSpendKinds: {
     bg: "Важи за лекар, зъболекар, логопед, психолог, ясла, детска градина, училище, курсове, спорт, музика и рисуване.",
@@ -5435,10 +5476,12 @@ export const COPY = {
     en: "What somebody else paid or gave back does not count: a health fund, an employer, the state or a municipality.",
   },
   tbkSpendLimit: {
-    bg: "Двете суми заедно са до {both}. Толкова се връща при поне {net} на месец на ръка през цялата година. Под тази заплата се връща колкото е данъкът ти.",
-    en: "The two sums together are up to {both}. That is for take-home pay of at least {net} a month, all year. Under that pay you get back as much as your tax was.",
+    bg: "Заедно с облекчението за децата са до {both}. За цялата сума трябва да си на заплата поне {net} на ръка през цялата година.",
+    en: "With the relief for your children that is up to {both}. The full sum needs a salary of at least {net} take-home, all year.",
   },
-  tbkTableK: { bg: "Колко се връща за година", en: "What comes back for a year" },
+  tbkTableK: { bg: "Колко се връща за {year} г.", en: "What comes back for {year}" },
+  tbkColMonth: { bg: "на месец", en: "a month" },
+  tbkColYear: { bg: "за годината", en: "for the year" },
   tbkRow1: { bg: "1 дете", en: "1 child" },
   tbkRow2: { bg: "2 деца", en: "2 children" },
   tbkRow3: { bg: "3 или повече деца", en: "3 or more children" },
@@ -5455,14 +5498,10 @@ export const COPY = {
     en: "For {year} the law takes {off} off your income before the tax is worked out. The tax is {rate}%, so at most {back} comes back.",
   },
   tbkWork2: {
-    bg: "Сметката със заплата е наша: една и съща всеки месец, без други доходи и облекчения.",
-    en: "The sum from a pay is ours: the same every month, with no other income or relief.",
+    bg: "Сумата по твоята заплата е наша сметка: взима една и съща заплата всеки месец, без други доходи и облекчения.",
+    en: "The amount from your pay is our own calculation. It takes the same pay every month and no other income or relief.",
   },
-  tbkWork3: {
-    bg: "Не сме включили второ дете с увреждане: законът не казва как се събират двете суми.",
-    en: "Left out: a second child with a disability. The act does not say how the two sums add up.",
-  },
-  tbkActs: { bg: "Закони", en: "The acts, in Bulgarian" },
+  tbkActs: { bg: "Закони", en: "The acts (each link opens in Bulgarian)" },
 
   // ---- /honorar/: one amount under three contracts ---------------------------
   ctrTitle: {

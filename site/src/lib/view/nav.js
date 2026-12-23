@@ -44,7 +44,7 @@ import { EXAMPLE_DAYS, EXAMPLE_PAY, caseDay, sickPanel } from "./benefits.js";
 import { payrollNotice, payrollShown } from "./payroll.js";
 import { sinceEuro } from "./prices.js";
 import { minimumWageNet } from "./salary.js";
-import { reliefTable, reliefYears } from "./taxback.js";
+import { reliefShown, reliefTable } from "./taxback.js";
 import { SOFIA_CITY_CODE } from "./region.js";
 import { SQUARES_EXAMPLE } from "./city.js";
 import { DEAL_EXAMPLE_PRICE, dealExample } from "./deal.js";
@@ -182,12 +182,12 @@ function benefitsFigure(benefits, payroll, today) {
 }
 
 /**
- * What comes back for one child, for the oldest year still open to claim.
+ * What comes back for one child, for the year `/za-decata/` answers with.
  *
  * @returns {null | {eur: number, year: number, act: object}}
  */
 export function oneChildBack(taxRules, today = "") {
-  const [year] = reliefYears(taxRules, today);
+  const year = reliefShown(taxRules, today)?.year;
   if (!year) return null;
   const [one] = reliefTable(year, taxRules.child_relief.income_tax_rate);
   return { eur: one.back, year: year.income_year, act: year.source };
@@ -198,7 +198,7 @@ function taxbackFigure(taxRules, today) {
   const cite = gazette(child?.act);
   if (!cite) return null;
   return {
-    value: both((lang) => euro(child.eur, lang, 2)),
+    value: both((lang) => euro(child.eur, lang, Number.isInteger(child.eur) ? 0 : 2)),
     what: both((lang) => t(COPY.navFigTaxback, lang, { year: yearText(child.year) })),
     source: cite,
   };

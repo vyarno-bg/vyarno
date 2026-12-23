@@ -4,20 +4,20 @@
  * pay.
  *
  * The arithmetic is `verify_taxback.mjs`'s. The wrong numbers here are a right
- * formula fed the wrong year: a parent filing in April for the year before,
- * shown the sums that took effect in January, would be told of money the act
- * does not give them.
+ * formula fed the wrong year: a parent filing in April for the year before, who
+ * reads the sums above as that return's, expects money the act does not give.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   reliefAnswer,
   reliefRoads,
+  reliefShown,
   reliefTable,
-  reliefYears,
   spendingAnswer,
 } from "../src/lib/view/taxback.js";
 import { bgNetSalary, payrollParams } from "../src/lib/mirror.js";
+import { SHOWN_AHEAD_DAYS } from "../src/lib/view/payroll.js";
 import { published } from "./published-payload.mjs";
 
 const RULES = published("payroll_tax_rules");
@@ -30,16 +30,54 @@ const ONE = { children: 1, disability: false };
 const answer = (year, family, pay = { basis: "net", amount: null, months: 12 }) =>
   reliefAnswer({ year, rules: RULES, payroll: PAYROLL, family, pay });
 
-test("the new year does not move a relief for income already earned", () => {
-  if (!YEAR[2026]) return;
-  const first = (today) => reliefYears(RULES, today)[0].income_year;
-  assert.equal(first(""), 2026);
-  assert.equal(first("2026-12-31"), 2026);
-  assert.equal(first("2027-01-01"), 2026);
-  assert.equal(first("2027-04-30"), 2026);
-  assert.equal(first("2027-05-01"), 2027);
-  // Past everything published the last year stands, never an empty page.
-  assert.equal(first("2031-01-01"), 2027);
+/** Three years a year apart, of which `RAISED` alone gives more than the one before. */
+const RAISED = 2032;
+const yearly = (income_year) => ({
+  income_year,
+  children_eur: income_year < RAISED ? [3000, 6000, 9000] : [5000, 10000, 15000],
+  disability_eur: income_year < RAISED ? 6000 : 12000,
+  return_until: `${income_year + 1}-04-30`,
+});
+const law = (as_of, years = [2031, 2032, 2033]) => ({
+  as_of,
+  child_relief: { years: years.map(yearly) },
+});
+const dayBefore = (day, n) => new Date(Date.parse(day) - n * 86400000).toISOString().slice(0, 10);
+
+test("the page answers for the newest year that has begun or is days away", () => {
+  const at = (today, rules = law("2031-06-01")) => {
+    const { year, ahead } = reliefShown(rules, today);
+    return [year.income_year, ahead?.from ?? null];
+  };
+  const eve = dayBefore("2032-01-01", SHOWN_AHEAD_DAYS);
+  assert.deepEqual(at(dayBefore(eve, 1)), [2031, null]);
+  assert.deepEqual(at(eve), [2032, "2032-01-01"]);
+  assert.deepEqual(at("2031-12-31"), [2032, "2032-01-01"]);
+  // The day itself: the sums stay and the note about them goes.
+  assert.deepEqual(at("2032-01-01"), [2032, null]);
+  assert.deepEqual(at("2032-04-30"), [2032, null]);
+  assert.deepEqual(at("2033-01-01"), [2033, null]);
+  // Built before anybody reads it: the payload's own day.
+  assert.deepEqual(at("", law("2031-12-30")), [2032, "2032-01-01"]);
+  // Past everything published the last year stands, and before it the first.
+  assert.deepEqual(at("2040-01-01"), [2033, null]);
+  assert.deepEqual(at("2030-01-01"), [2031, "2031-01-01"]);
+  assert.equal(reliefShown({ child_relief: { years: [] } }, "2031-01-01"), null);
+  assert.equal(reliefShown(null), null);
+});
+
+test("the year before is named until its return closes, as lower only where it is", () => {
+  const at = (today) => {
+    const { last } = reliefShown(law("2031-06-01"), today);
+    return last && [last.year.income_year, last.lower];
+  };
+  assert.deepEqual(at("2031-12-31"), [2031, true]);
+  assert.deepEqual(at("2032-04-30"), [2031, true]);
+  assert.equal(at("2032-05-01"), null);
+  // The same sums two years running: there is time, and nothing is lower.
+  assert.deepEqual(at("2033-01-01"), [2032, false]);
+  assert.equal(at("2033-05-01"), null);
+  assert.equal(reliefShown(law("2031-06-01"), "2031-06-01").last, null);
 });
 
 test("a year's answer is its own act's, whichever pay set is in force", () => {
@@ -104,24 +142,45 @@ test("the pay named for the whole sum is the first that brings it", () => {
 });
 
 test("a road is open on the act's first and last day, and on neither side", () => {
-  if (!YEAR[2026]) return;
-  const at = (day) => {
-    const { employer, filing } = reliefRoads(YEAR[2026], day);
-    return [employer.state, filing.state];
+  const year = {
+    income_year: 2031,
+    employer_from: "2031-11-30",
+    employer_until: "2031-12-31",
+    employer_pays_by: "2032-01-31",
+    return_from: "2032-01-10",
+    return_until: "2032-04-30",
   };
-  assert.deepEqual(at(""), [null, null]);
-  assert.deepEqual(at("2026-11-29"), ["ahead", "ahead"]);
-  assert.deepEqual(at("2026-11-30"), ["open", "ahead"]);
-  assert.deepEqual(at("2026-12-31"), ["open", "ahead"]);
-  assert.deepEqual(at("2027-01-01"), ["closed", "ahead"]);
-  assert.deepEqual(at("2027-01-10"), ["closed", "open"]);
-  assert.deepEqual(at("2027-05-01"), ["closed", "closed"]);
+  const at = (day) => {
+    const { monthly, employer, filing } = reliefRoads(year, day);
+    return [monthly.state, employer.state, filing.state];
+  };
+  assert.deepEqual(at(""), [null, null, null]);
+  assert.deepEqual(at("2030-12-31"), ["ahead", "ahead", "ahead"]);
+  assert.deepEqual(at("2031-01-01"), ["open", "ahead", "ahead"]);
+  assert.deepEqual(at("2031-11-30"), ["open", "open", "ahead"]);
+  assert.deepEqual(at("2031-12-31"), ["open", "open", "ahead"]);
+  assert.deepEqual(at("2032-01-01"), ["closed", "closed", "ahead"]);
+  assert.deepEqual(at("2032-01-10"), ["closed", "closed", "open"]);
+  assert.deepEqual(at("2032-05-01"), ["closed", "closed", "closed"]);
+  // Whoever met the employer's deadline is paid through January.
+  const paying = (day) => reliefRoads(year, day).employer.paying;
+  assert.deepEqual(["", "2031-12-31", "2032-01-01", "2032-01-31", "2032-02-01"].map(paying), [
+    false,
+    false,
+    true,
+    true,
+    false,
+  ]);
 });
 
 test("the table's rows are the sums the answers come from", () => {
   for (const year of RULES.child_relief.years) {
     const rows = reliefTable(year, RULES.child_relief.income_tax_rate);
     assert.equal(rows.length, 4);
+    assert.deepEqual(
+      rows.slice(0, 3).map((row) => row.month),
+      [1, 2, 3].map((children) => answer(year, { children, disability: false }).month)
+    );
     for (const [i, row] of rows.slice(0, 3).entries()) {
       assert.equal(row.back, answer(year, { children: i + 1, disability: false }).back);
     }
@@ -135,7 +194,7 @@ test("money paid for the child brings a tenth back, up to the act's sum", () => 
   const year = years.find((y) => y.spending);
   if (!year) return;
   const on = (children, disability = false) =>
-    spendingAnswer({ rules: RULES, family: { children, disability } });
+    spendingAnswer({ year, rules: RULES, family: { children, disability } });
   assert.deepEqual(
     [1, 2, 3].map((n) => on(n).most),
     [200, 400, 600]
@@ -156,14 +215,15 @@ test("money paid for the child brings a tenth back, up to the act's sum", () => 
   }
 });
 
-test("lessons paid before the act are never offered, and the day stands while asked", () => {
-  if (!YEAR[2026]) return;
-  const from = (today) => spendingAnswer({ rules: RULES, today, family: ONE })?.from;
-  assert.equal(from(""), "2027-01-01");
-  assert.equal(from("2026-12-22"), "2027-01-01");
-  // In March the page answers for 2026, whose lessons bring nothing back.
-  assert.equal(from("2027-03-10"), "2027-01-01");
-  assert.equal(from("2027-05-01"), null);
-  const before = { child_relief: { ...RULES.child_relief, years: [YEAR[2026]] } };
-  assert.equal(spendingAnswer({ rules: before, family: ONE }), null);
+test("a year whose act knows no relief for lessons offers none", () => {
+  const { spending: _spending, ...before } = RULES.child_relief.years.at(-1);
+  assert.equal(spendingAnswer({ year: before, rules: RULES, family: ONE }), null);
+  assert.equal(spendingAnswer({ year: undefined, rules: RULES, family: ONE }), null);
+});
+
+test("a pay is not worked out without the payroll it was taxed under", () => {
+  const year = RULES.child_relief.years.at(-1);
+  const pay = { basis: "net", amount: 300, months: 12 };
+  const without = reliefAnswer({ year, rules: RULES, payroll: null, family: ONE, pay });
+  assert.deepEqual([without.told, without.back], [false, without.most]);
 });

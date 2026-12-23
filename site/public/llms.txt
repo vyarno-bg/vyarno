@@ -104,11 +104,12 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   cereals or of car fuel has become. Past prices only, never a forecast.
 - https://vyarno.bg/za-decata/ — the child tax relief: how much tax a working
   parent gets back for one, two, three or more children and for a child with a
-  disability, with the days it is claimed on through an employer and by a
-  yearly return, and what comes back of money paid for a child's health,
-  lessons, culture and sport. Every sum and rule links its act in the State
-  Gazette. A reader whose year's tax is less
-  sees the smaller sum; that part runs in their browser.
+  disability, by the month and by the year, with the days it is claimed on
+  through an employer and by a yearly return, and what comes back of money paid
+  for a child's health, lessons, culture and sport. The sums are the newest
+  income year's, and a year whose return is still open is named beside them.
+  Every sum and rule links its act in the State Gazette. A reader whose year's
+  tax is less sees the smaller sum; that part runs in their browser.
 - https://vyarno.bg/honorar/ — one monthly amount as a salary, under a civil
   contract and as a self-employed person's fee: what they take home of each
   after contributions and tax, and which of pension, sick pay, unemployment and
