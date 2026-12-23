@@ -60,15 +60,10 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-      # `actions: write` is what dispatches CI onto the branch this job
-      # pushes when there is no deploy key; see the "Dispatch CI" step.
-      actions: write
     # Every script reads the arm's name from here and none has it pasted into
     # its source, so no input value can ever be parsed as shell or JavaScript.
-    # HAS_KEY is a boolean: the key itself never reaches this job.
     env:
       SOURCE: ${{ inputs.source }}
-      HAS_KEY: ${{ secrets.PUSH_DEPLOY_KEY != '' }}
 
     steps:
       - name: Checkout
@@ -366,24 +361,6 @@ jobs:
           STALE_LIST: ${{ steps.meta.outputs.stale_list }}
           DETECTED: ${{ inputs.detected }}
           CHANGED: ${{ steps.diff.outputs.changed }}
-
-      - name: Dispatch CI
-        if: steps.diff.outputs.changed != '' && steps.meta.outputs.real_change == 'yes' && env.HAS_KEY != 'true'
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        # Without the deploy key, the one way CI reaches this commit at all. A
-        # dispatched run reports on the commit and never on the PR, so the PR
-        # waits for a person to approve its own run; with the key, `ci-push`
-        # makes this unnecessary. Not fatal: the payload is already pushed.
-        continue-on-error: true
-        with:
-          script: |
-            await github.rest.actions.createWorkflowDispatch({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              workflow_id: 'ci.yml',
-              ref: `data/${process.env.SOURCE}`,
-            });
-            core.info(`Dispatched CI on data/${process.env.SOURCE}`);
 
       - name: Merge once CI is green, unless held
         if: steps.diff.outputs.changed != '' && steps.meta.outputs.real_change == 'yes'

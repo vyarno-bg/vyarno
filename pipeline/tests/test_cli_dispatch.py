@@ -1092,33 +1092,18 @@ def test_nothing_commits_pushes_or_opens_a_pull_request_without_a_real_change() 
         )
 
 
-def test_the_workflow_the_refresh_dispatches_ci_onto_exists() -> None:
-    """Without the deploy key, a refresh pull request has no other way to get a check run.
+def test_a_red_ci_run_on_a_data_branch_is_run_again_by_name_and_only_once() -> None:
+    """`workflow_run` finds a workflow by its `name:`, and one that matches nothing never fires.
 
-    The pull request this job opens does raise a `pull_request` run, and it is
-    one that waits for approval, runs zero jobs and closes red (run 42256855147
-    on `data/credit`, 2026-11-06). So `refresh.yml` dispatches `ci.yml` by name,
-    and that step is `continue-on-error: true` because a payload already pushed
-    is worth more than a red run over a good refresh. Both halves are right and
-    together they are silent: rename or move the workflow and every refresh
-    opens a pull request carrying zero checks, unmergeable against five required
-    by name, with nothing anywhere reporting a fault.
-
-    Only the file's existence is checked here. That the five job NAMES still
-    match the contexts branch protection requires is not readable from the tree
-    at all, and is the other half of the same hole.
+    A rename would leave a layout test that slipped holding a new figure until a
+    person looks, with nothing red to say why. The attempt is what stops a page
+    that is really broken from being run for ever.
     """
     workflows = Path(__file__).resolve().parents[2] / ".github" / "workflows"
-    refresh = (workflows / "refresh.yml").read_text("utf-8")
-
-    dispatched = re.findall(r"workflow_id: '([^']+\.yml)'", refresh)
-    assert dispatched, (
-        "refresh.yml dispatches no workflow. Without it a refresh pull request "
-        "carries no check that runs: its own pull_request run executes zero jobs."
-    )
-    for name in dispatched:
-        assert (workflows / name).exists(), (
-            f"refresh.yml dispatches `{name}`, which is not in .github/workflows. "
-            f"The step is continue-on-error, so this fails as a green run over a "
-            f"pull request no check will ever reach."
-        )
+    ci = re.search(r"^name: (.+)$", (workflows / "ci.yml").read_text("utf-8"), re.M)[1]
+    text = (workflows / "rerun-data-ci.yml").read_text("utf-8")
+    assert f"workflows: [{ci}]" in text and 'branches: ["data/**"]' in text
+    assert "workflow_run.conclusion == 'failure'" in text
+    assert "workflow_run.run_attempt == 1" in text
+    assert re.findall(r"^ +(\S+: write)$", text, re.M) == ["actions: write"]
+    assert "actions/checkout" not in text
