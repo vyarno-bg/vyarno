@@ -139,20 +139,37 @@ test(
 );
 
 test(
-  "only a long list has a search and an order over it, and a short one keeps no search",
+  "a short list has no order, and a search only on a desk, where it is the whole list's",
   { skip: noData },
   async () => {
     // Nineteen rows need neither, and on a phone the two pushed the first price
-    // to the foot of the screen.
+    // to the foot of the screen. A desk has the room beside the windows, and a
+    // reader after sugar should not have to know to press «Всички» first.
     const short = [...new Set(ROWS.map((r) => r.division))].filter((d) => !longList(ROWS, d));
     assert.ok(short.length > 0, "every division is long");
-    const tools = "main.prices .finder, main.prices .sorter";
+    const tools = "main.prices .finder:visible, main.prices .sorter:visible";
     for (const query of ["", ...short.map((d) => `?g=${d.toLowerCase()}`)]) {
-      await withApp(async (page, errors) => {
-        await live(page);
-        assert.equal(await page.locator(tools).count(), 0, `/ceni/${query}`);
-        assert.deepEqual(errors, [], errors.join(" | "));
-      }, `/ceni/${query}`);
+      await withApp(
+        async (page, errors) => {
+          await live(page);
+          assert.equal(await page.locator(tools).count(), 0, `/ceni/${query}`);
+          await page.setViewportSize({ width: 1024, height: 768 });
+          assert.equal(await page.locator(tools).count(), 1, `/ceni/${query} on a desk`);
+          const level = await page.evaluate(() => {
+            const at = (q) => document.querySelector(`main.prices ${q}`).getBoundingClientRect();
+            return at(".finder").top < at(".seg").bottom;
+          });
+          assert.ok(level, `/ceni/${query}: the box stands under the windows, not beside them`);
+          assert.equal(await page.locator("main.prices .sorter").count(), 0);
+          await page.locator("#prc-q").pressSequentially("захар");
+          assert.deepEqual(new Set(await visibleRows(page)), expected("захар"));
+          assert.equal(await page.inputValue("#prc-q"), "захар");
+          assert.equal(new URL(page.url()).search, "?g=all");
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        `/ceni/${query}`,
+        { viewport: { width: 390, height: 740 } }
+      );
     }
     // Out of a search and into a short list: what the box held cannot stay
     // behind to hide rows with nothing on the page to clear it.
@@ -387,6 +404,25 @@ test("a row that arrives late moves no column of the long table", { skip }, asyn
           });
           assert.deepEqual(few, all, `${path} at ${width}`);
         }
+      },
+      path,
+      { javaScriptEnabled: false }
+    );
+  }
+});
+
+test("until its script is in, the page has no button that looks ready", { skip }, async () => {
+  // A press on one is lost, and with no script at all they never come alive.
+  for (const [path, why] of [
+    ["/ceni/", /трябва JavaScript/],
+    ["/en/ceni/", /need JavaScript/],
+  ]) {
+    await withApp(
+      async (page) => {
+        assert.ok((await page.locator("main.prices button").count()) > 0, `${path} serves none`);
+        assert.equal(await page.locator("main.prices button:enabled").count(), 0, path);
+        assert.match(await page.locator("main.prices .bar").innerText(), why, path);
+        assert.equal(await page.locator("[data-unloaded]:visible").count(), 0, path);
       },
       path,
       { javaScriptEnabled: false }
@@ -634,11 +670,12 @@ test(
 );
 
 test(
-  "the biggest rise and fall are named under the everyday rows, and lead to theirs",
+  "the biggest rise and fall are named over the everyday rows, and lead to theirs",
   { skip: noData },
   async () => {
-    // Past the everyday rows the two are in a list that is not drawn yet, so
-    // the link has to open it, and the tint has to move with the reader.
+    // They answer the page's title, and the everyday list stands in shelf order,
+    // so neither is near its top. Past those rows the two are in a list that is
+    // not drawn yet: the link has to open it, and the tint to follow the reader.
     for (const w of KINDS) {
       const { riser, faller } = headlineMovers(ROWS, w);
       await withApp(
@@ -647,7 +684,13 @@ test(
           await page.locator("main.prices .seg button").nth(KINDS.indexOf(w)).click();
           const line = page.locator("main.prices .extremes");
           const said = await line.innerText();
-          assert.match(said, /поне 10 цента от всеки 100/, `${w}: ${said}`);
+          const ends = await line.evaluate((el) => el.getBoundingClientRect().bottom);
+          const table = await page
+            .locator("#list")
+            .evaluate((el) => el.getBoundingClientRect().top);
+          assert.ok(ends <= table, `${w}: it ends at ${ends}px and the list starts at ${table}px`);
+          const floor = await page.locator("main.prices .note.floor").innerText();
+          assert.match(floor, /поне 10 цента от всеки 100/, `${w}: ${floor}`);
           for (const row of [riser, faller].filter(Boolean)) {
             assert.ok(said.includes(row.name.bg), `${w}: ${said}`);
             assert.ok(said.includes(percentSigned(row.change[w], 1, "bg")), `${w}: ${said}`);
@@ -685,7 +728,7 @@ test(
         async (page, errors) => {
           await live(page);
           // A short list has no search to be hidden by, and is one itself.
-          if (await page.locator("#prc-q").count()) await page.fill("#prc-q", "zzzz");
+          if (await page.locator("#prc-q").isVisible()) await page.fill("#prc-q", "zzzz");
           await page.evaluate(() => (location.hash = "#cp05312"));
           await page.waitForTimeout(250);
           const top = await page.evaluate(

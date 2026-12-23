@@ -276,7 +276,7 @@
             <span class="k" id="omSaid">
               {t(COPY.omThen, $lang, { sum: asTyped(shown.sum, $lang), y: yearText(shown.year) })}
             </span>
-            <strong>{money(shown.now, $lang)}</strong>
+            <strong style:--long={money(shown.now, $lang).length}>{money(shown.now, $lang)}</strong>
           </div>
           <p>
             {t(COPY.omBack, $lang, {
@@ -619,7 +619,14 @@
     color: var(--ink-2);
   }
   .answer .figure {
+    container-type: inline-size;
     margin-bottom: 10px;
+  }
+  /* On one line whatever was typed: past the card's width a million's «€» stood
+     on a line of its own. 0.55em is the widest a character of a sum comes to. */
+  .answer .figure strong {
+    font-size: min(var(--fs-hero), calc(100cqi / (0.55 * var(--long))));
+    white-space: nowrap;
   }
   .answer .src {
     margin: 0;
