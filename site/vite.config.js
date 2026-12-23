@@ -139,9 +139,11 @@ export default defineConfig({
     headFirst(),
     dataMiddleware(),
     cityPagesInDev(),
-    // `/kalendar/`'s rows, and the home `/credit/`'s worked example buys.
+    // `/kalendar/`'s rows, the home `/credit/`'s worked example buys, and the
+    // towns `/salary/`'s map may link to.
     builtData("release-rows", "release-rows.mjs", "rows", "buildReleaseRows"),
     builtData("loan-example", "loan-example.mjs", "home", "buildExampleHome"),
+    builtData("priced-towns", "priced-towns.mjs", "towns", "buildPricedTowns"),
   ],
   root: ".",
   publicDir: "public",

@@ -12,10 +12,11 @@
   import { euro, integer, periodMonths } from "../lib/format.js";
   import { lang } from "../lib/stores.js";
   import { wageMap } from "../lib/view/map.js";
+  import { towns } from "virtual:priced-towns";
 
   const { /** data.regionSalary (region_salary.json) */ regionSalary = null } = $props();
 
-  const map = $derived(wageMap(regionSalary));
+  const map = $derived(wageMap(regionSalary, towns));
 </script>
 
 {#if map.most !== null}

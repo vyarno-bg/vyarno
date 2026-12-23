@@ -11,7 +11,6 @@
  * Paired with `scripts/verify_view_map.mjs`.
  */
 import { OUTLINES } from "../bulgaria.js";
-import { TOWN_AT } from "../map.js";
 import { naturalCuts, shadeOf } from "../plot.js";
 import { cityHref, cityTable } from "./city.js";
 import { regionNames, regionQuarter } from "./region.js";
@@ -78,14 +77,13 @@ export const priceMap = (payloads) => {
  * НСИ's average gross monthly wage, which is the whole област's.
  *
  * A tap lands on the town's row of the property table, which says how many
- * years of this pay a home there takes. The row and not the town's page: the
- * wages are published without the prices, so a page reading only the first
- * cannot know which towns the second skipped, and a missing row is a table
- * where a missing page is a 404.
+ * years of this pay a home there takes. A town имот.bg publishes no price for
+ * has no such row, and its област no link.
  *
  * @param {object|null} regionSalary  data.regionSalary (region_salary.json)
+ * @param {string[]} priced  the towns with a row (`scripts/priced-towns.mjs`)
  */
-export const wageMap = (regionSalary) => {
+export const wageMap = (regionSalary, priced) => {
   const rows = Object.keys(OUTLINES).map((code) => {
     const quarter = regionQuarter(regionSalary, code);
     const names = regionNames(regionSalary, code);
@@ -94,7 +92,7 @@ export const wageMap = (regionSalary) => {
       bgName: names.bg,
       enName: names.en,
       value: quarter.value > 0 ? quarter.value : null,
-      href: TOWN_AT[code] ? `/market/#m2-${code}` : "",
+      href: priced.includes(code) ? `/market/#m2-${code}` : "",
     };
   });
   return {
