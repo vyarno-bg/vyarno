@@ -33,6 +33,7 @@
   import PayrollNote from "./lib/PayrollNote.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
   import RememberInputs from "./components/RememberInputs.svelte";
+  import Unloaded from "./components/Unloaded.svelte";
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
@@ -220,6 +221,7 @@
   <section class="ask-grid" aria-labelledby="tbk-h">
     <div class="m-card ask" class:hold={prerender}>
       {#if prerender}
+        <Unloaded />
         <noscript><p class="note">{says(COPY.noScript)}</p></noscript>
       {:else}
         <fieldset>

@@ -21,6 +21,7 @@
   import JumpTo from "./components/JumpTo.svelte";
   import FieldNote, { amountNote } from "./components/FieldNote.svelte";
   import SquaresPicture from "./components/SquaresPicture.svelte";
+  import Unloaded from "./components/Unloaded.svelte";
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
@@ -133,6 +134,7 @@
           />
         </span>
         <FieldNote id="sqrSum-note" copy={note} args={{ max: eur(SQUARES_MAX) }} />
+        {#if prerender}<Unloaded />{/if}
       </div>
       <div
         class="quick"

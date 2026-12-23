@@ -36,6 +36,7 @@
   import PayrollNote from "./lib/PayrollNote.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
   import RememberInputs from "./components/RememberInputs.svelte";
+  import Unloaded from "./components/Unloaded.svelte";
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
@@ -312,6 +313,7 @@
             )}
           </p>
         </noscript>
+        <Unloaded />
       {:else}
         <div class="field">
           <div class="over">

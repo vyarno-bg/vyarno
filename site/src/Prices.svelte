@@ -16,6 +16,7 @@
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
   import JumpTo from "./components/JumpTo.svelte";
+  import Unloaded from "./components/Unloaded.svelte";
   import { COPY, PRICE_GROUP_NAMES, t } from "./lib/content.js";
   import { PRICE_NAMES } from "./lib/price-names.js";
   import { loadAll } from "./lib/data.js";
@@ -594,8 +595,7 @@
           <noscript>
             <p class="note">{t(COPY.prcNoScript, $lang)}</p>
           </noscript>
-          <!-- Shown by `swap.js#showPage` when the list's file did not arrive. -->
-          <p class="note" data-unloaded hidden>{t(COPY.prcUnloaded, $lang)}</p>
+          <Unloaded copy={COPY.prcUnloaded} />
         {:else}
           <!-- `blank` takes the box off paper: an empty one prints its hint, which
              is a prompt and not what the sheet was filtered by. -->

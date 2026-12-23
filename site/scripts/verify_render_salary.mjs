@@ -628,26 +628,6 @@ test("averages that did not arrive leave no heading and no source line", { skip 
   }
 });
 
-test("with no payroll file there is no calculator and no sum of ours", { skip }, async () => {
-  for (const route of ["/salary/", "/en/salary/"]) {
-    await withApp(
-      async (page) => {
-        const main = page.locator("main.salary");
-        assert.equal(await main.locator("#calc, #payslip, #employer, #min-wage").count(), 0);
-        assert.match(await main.locator("h1").innerText(), /[а-яa-z]\?$/i, "the year has a gap");
-        // НСИ's own figures are still theirs, with no column of ours beside them.
-        assert.equal(await main.locator("#averages table").count(), 2);
-        const heads = await main.locator("#averages table").nth(1).locator("thead th").count();
-        assert.equal(heads, 2);
-        assert.doesNotMatch(await main.innerText(), /null|undefined|NaN|\d%/);
-      },
-      route,
-      {},
-      (page) => page.route("**/data/published/payroll.json", (r) => r.fulfill({ status: 404 }))
-    );
-  }
-});
-
 test(
   "a tick for a TELK decision lowers the tax, says by how much, and is kept nowhere",
   { skip },

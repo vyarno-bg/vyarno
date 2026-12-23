@@ -19,6 +19,7 @@
   import FieldNote, { amountNote } from "./components/FieldNote.svelte";
   import ExampleLine from "./components/ExampleLine.svelte";
   import OldMoneyShare from "./components/OldMoneyShare.svelte";
+  import Unloaded from "./components/Unloaded.svelte";
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
@@ -228,6 +229,7 @@
               <span class="l-en">Your own sum needs JavaScript. Without it, see the table.</span>
             </p>
           </noscript>
+          <Unloaded />
         {:else}
           <div class="field">
             <label for="omSum">{t(COPY.omSumK, $lang)}</label>

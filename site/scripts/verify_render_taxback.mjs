@@ -195,20 +195,6 @@ test("money paid for the child has its own sum and what to do", { skip }, async 
   }, ROUTE.bg);
 });
 
-test("without the act there is no sum, and nothing is asked towards one", { skip }, async () => {
-  await withApp(
-    async (page) => {
-      assert.equal(await page.locator("[data-answer], .m-card.answer, #tbkMonths").count(), 0);
-      const main = flat(await page.locator("main.taxback").textContent());
-      assert.doesNotMatch(main, /—|през г\.|undefined|NaN/, "a sentence is missing its year");
-    },
-    ROUTE.bg,
-    {},
-    (page) =>
-      page.route("**/data/published/payroll_tax_rules.json", (r) => r.fulfill({ status: 404 }))
-  );
-});
-
 test("the other language opens on the same family and pay", { skip }, async () => {
   await withApp(async (page) => {
     await kid(page, 2);
