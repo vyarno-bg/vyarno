@@ -727,20 +727,19 @@
               {:else if r.key === "minimum_wage"}
                 <p>
                   <span class="l-bg">
-                    Заплатата е бруто, към 1 януари или 1 юли, в цели евро. „Според цените там“
-                    значи, че сумата е преизчислена в стандарт на покупателната способност (СПС): с
-                    1 СПС във всяка държава се купува едно и също, толкова, колкото с 1&nbsp;€ при
-                    средните цени в ЕС. Евростат не смята средна минимална заплата за ЕС. <a
-                      href={langHref("/salary/", $lang)}
-                    >
+                    Заплатата е бруто, към 1&nbsp;януари или 1&nbsp;юли, в цели евро. „Според цените
+                    там“ значи, че сумата е преизчислена в стандарт на покупателната способност
+                    (СПС): с 1 СПС във всяка държава се купува едно и също, толкова, колкото с
+                    1&nbsp;€ при средните цени в ЕС. Евростат не смята средна минимална заплата за
+                    ЕС. <a href={langHref("/salary/", $lang)}>
                       Колко остава на ръка от минималната
                     </a>
                   </span>
                   <span class="l-en">
-                    Pay is gross, as at 1 January or 1 July, in whole euros. “What it buys there” is
-                    in the purchasing power standard (PPS): 1 PPS buys the same in every country, as
-                    much as €1 at average EU prices. Eurostat does not work out an average minimum
-                    wage for the EU.
+                    Pay is gross, as at 1&nbsp;January or 1&nbsp;July, in whole euros. “What it buys
+                    there” is in the purchasing power standard (PPS): 1 PPS buys the same in every
+                    country, as much as €1 at average EU prices. Eurostat does not work out an
+                    average minimum wage for the EU.
                     <a href={langHref("/salary/", $lang)}>
                       How much of the minimum wage you take home
                     </a>

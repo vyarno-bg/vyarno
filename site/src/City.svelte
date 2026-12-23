@@ -965,7 +965,9 @@
                 f.sourceUrl,
                 t(COPY.howSrc, $lang, {
                   s: t({ bg: "Население: Евростат", en: "Population: Eurostat" }, $lang),
-                  p: t({ bg: "1 януари {y} г.", en: "1 January {y}" }, $lang, { y: f.year }),
+                  p: t({ bg: "1\u00a0януари {y} г.", en: "1\u00a0January {y}" }, $lang, {
+                    y: f.year,
+                  }),
                 })
               )}
               {#if f.apiUrl}

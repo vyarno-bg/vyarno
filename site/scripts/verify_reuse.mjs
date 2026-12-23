@@ -112,6 +112,15 @@ test("a citation names the figure, its period, the publisher and the section", (
   );
 });
 
+test("a year in a citation has its «г.», held to it, and English has none", () => {
+  const c = { what: "Инфлация", publisher: "Евростат", path: "/how/", anchor: "inflation" };
+  for (const period of ["2025", "1997–2025"]) {
+    const said = citation({ ...c, period }, "bg");
+    assert.ok(said.startsWith(`Инфлация, ${period}\u00a0г. Евростат`), said);
+    assert.ok(citation({ ...c, period }, "en").startsWith(`Инфлация, ${period}. Евростат`));
+  }
+});
+
 test("a citation names the columns we worked out, and says whose they are", () => {
   const c = {
     what: "Средно платено",
