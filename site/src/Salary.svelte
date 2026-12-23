@@ -395,20 +395,23 @@
                 </span>
                 <strong>{cents(slip.basis === "net" ? split.gross : split.net)}</strong>
               </p>
-              {#if !prerender}
-                <div class="seg period" role="group" aria-label={t(COPY.salPeriodK, $lang)}>
-                  {#each [[1, COPY.salPerMonth], [12, COPY.salPerYear]] as [many, word] (many)}
-                    <button
-                      class="segbtn"
-                      aria-pressed={months === many}
-                      data-prints={months === many || undefined}
-                      onclick={() => (months = many)}
-                    >
-                      {t(word, $lang)}
-                    </button>
-                  {/each}
-                </div>
-              {/if}
+              <div
+                class="seg period"
+                class:waits={prerender}
+                role="group"
+                aria-label={t(COPY.salPeriodK, $lang)}
+              >
+                {#each [[1, COPY.salPerMonth], [12, COPY.salPerYear]] as [many, word] (many)}
+                  <button
+                    class="segbtn"
+                    aria-pressed={months === many}
+                    data-prints={months === many || undefined}
+                    onclick={() => (months = many)}
+                  >
+                    {t(word, $lang)}
+                  </button>
+                {/each}
+              </div>
             </div>
             <PayrollNote {note} />
             {#if !slip.insuranceCapped}<p class="floor">{t(COPY.salFloor, $lang)}</p>{/if}
@@ -1019,6 +1022,11 @@
   .more.hold {
     min-height: 5.75rem;
   }
+  @media screen and (min-width: 64em) {
+    .say.hold {
+      min-height: 9.8rem;
+    }
+  }
   /* The box at the calculator's own width rather than the page's: a box 760px
      wide puts the digits a desk away from their label. */
   .field {
@@ -1180,6 +1188,10 @@
   .period {
     flex: 0 1 auto;
     flex-wrap: wrap;
+  }
+  /* Served out of sight, so what is under it does not move once it works. */
+  .period.waits {
+    visibility: hidden;
   }
   @media screen and (max-width: 63.99em) {
     .result {

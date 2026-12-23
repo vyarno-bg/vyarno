@@ -574,6 +574,11 @@
     min-height: 12.3rem;
     margin-bottom: 20px;
   }
+  @media screen and (min-width: 64em) {
+    .hold {
+      min-height: 12.9rem;
+    }
+  }
   fieldset {
     border: 0;
     padding: 0;

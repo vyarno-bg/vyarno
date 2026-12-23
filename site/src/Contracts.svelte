@@ -454,6 +454,11 @@
     margin: 12px 0 0;
     line-height: 1.5;
   }
+  @media screen and (min-width: 80em) {
+    .hold {
+      min-height: 5.6rem;
+    }
+  }
   /* Three columns once each holds its longest line, and their rows level. What
      the box does not mean stands beside it, with the promise about it. */
   @media screen and (min-width: 56em) {
@@ -476,9 +481,6 @@
     }
     .tool > .promise {
       grid-area: 2 / 2;
-    }
-    .hold {
-      min-height: 5.6rem;
     }
     .head :global(.payroll-note) {
       flex: none;
