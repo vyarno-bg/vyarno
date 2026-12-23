@@ -24,6 +24,7 @@ import {
   officialCalendars,
   releaseIsLate,
   releaseIsNear,
+  soonest,
 } from "../src/lib/view/calendar.js";
 
 const name = (s) => ({ bg: s, en: s });
@@ -120,6 +121,30 @@ test("an entry is expected now on its own days, and until it is late", () => {
     assert.equal(releaseIsNear(entry, day), near, day || "at build");
   }
   assert.equal(releaseIsNear({ lateAfter: null, days: [] }, "2027-01-01"), false);
+});
+
+test("the first sentence names what is still to come, not a release that is late", () => {
+  const entries = [
+    { key: "late", lateAfter: "2027-01-10", days: [span("2026-12-18", "2026-12-28")] },
+    // A first count that is past, and the full one that is not.
+    {
+      key: "twice",
+      lateAfter: "2027-02-10",
+      days: [span("2026-12-24", "2027-01-07"), span("2027-01-15", "2027-01-20")],
+    },
+    { key: "open", lateAfter: "2027-02-10", days: [span("2027-01-01", "2027-01-14")] },
+    { key: "undated", lateAfter: null, days: [] },
+  ];
+  const named = (today) => {
+    const entry = soonest(entries, today);
+    return entry && [entry.key, ...entry.days.map(({ from }) => from)];
+  };
+  assert.deepEqual(named(""), ["late", "2026-12-18"], "the build has no day");
+  assert.deepEqual(named("2026-12-28"), ["late", "2026-12-18"]);
+  assert.deepEqual(named("2027-01-05"), ["twice", "2026-12-24", "2027-01-15"]);
+  assert.deepEqual(named("2027-01-12"), ["open", "2027-01-01"]);
+  assert.deepEqual(named("2027-01-15"), ["twice", "2027-01-15"]);
+  assert.equal(named("2027-01-21"), null, "nothing ahead and the sentence says something");
 });
 
 test("an entry's days read as days, in both languages", () => {

@@ -98,6 +98,18 @@ export const releaseIsNear = (entry, today) =>
   !releaseIsLate(entry, today) &&
   (entry.days.some(({ from, to }) => from <= today && today <= to) || today > entry.days.at(-1).to);
 
+/**
+ * The entry the page's first sentence names: the first still to come on
+ * `today`, by the days it has left, with a late one left to its own row. The
+ * build has no day, and names the first.
+ */
+export const soonest = (entries, today) =>
+  entries
+    .filter((entry) => !releaseIsLate(entry, today))
+    .map((entry) => ({ ...entry, days: entry.days.filter(({ to }) => to >= today) }))
+    .filter((entry) => entry.days.length)
+    .sort((a, b) => byDay(a.days[0].from, b.days[0].from))[0] ?? null;
+
 /** An ISO day as its day and month, with the year only where asked for. */
 export const dayWords = (iso, lang, year = false) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString(lang === "bg" ? "bg-BG" : "en-GB", {

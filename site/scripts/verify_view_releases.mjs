@@ -174,6 +174,27 @@ test("a figure that is early or two months behind is looked for on its own days"
   ]);
 });
 
+test("inflation's next days hold the day Eurostat names, on the windows watched", () => {
+  // Their release calendar, read on 23 December 2026. January's full release
+  // waits for the year's weights and comes a week after every other month's.
+  for (const { read, asOf, first, full } of [
+    { read: "2026-11", asOf: "2026-12-17", first: "2027-01-06", full: "2027-01-19" },
+    { read: "2026-12", asOf: "2027-01-19", first: "2027-02-02", full: "2027-02-24" },
+  ]) {
+    for (const [key, day] of [
+      ["hicpHeadline", first],
+      ["hicpCategories", full],
+      ["hicpItems", full],
+      ["euCompare", full],
+    ]) {
+      const payload = { ...SHIPPED[key], ref_period: read, as_of: asOf };
+      const row = releaseRows({ ...SHIPPED, [key]: payload }, WINDOWS).find((r) => r.key === key);
+      const [{ from, to }] = row.next.days;
+      assert.ok(from <= day && day <= to, `${key} after ${read}: ${from}..${to}, not ${day}`);
+    }
+  }
+});
+
 /** One payload of each kind a window can apply to, and the table that watches them. */
 const FIXTURE_WINDOWS = {
   watched: [
