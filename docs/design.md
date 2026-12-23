@@ -251,7 +251,9 @@ one number the answer is the next thing under the box, and what fills the box,
 qualifies the figure or keeps it on the device comes after that. `typing.js`
 brings the box to the top of the window with its name over it, which leaves the
 answer in the part that shows. `/`'s pay card is kept whole between the two:
-the second salary and the promise belong to the box.
+the second salary and the promise belong to the box. A finger drawn over the
+page anywhere else puts the keyboard away and brings the tab bar back, which is
+out of sight for as long as a box has the focus.
 
 Where several boxes decide the answer it cannot be over the keyboard with all of
 them, so Enter puts the keyboard away and brings the answer. Nothing is pinned

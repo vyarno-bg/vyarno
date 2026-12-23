@@ -438,7 +438,9 @@ test("the tab bar is never over the page's last line, a field or a stop", { skip
     PHONE
   );
 
-  // A field being typed into: the bar leaves rather than riding the keyboard.
+  // A field being typed into: the bar leaves rather than riding the keyboard,
+  // and comes back with the finger that reads on, though not with one that moves
+  // about in the box.
   for (const [url, field] of [
     ["/", "#inSalary"],
     ["/en/salary/", "#salPay"],
@@ -451,7 +453,15 @@ test("the tab bar is never over the page's last line, a field or a stop", { skip
           () => getComputedStyle(document.querySelector("header.site nav.routes")).visibility
         );
         assert.equal(shown, "hidden", `${url}: the tab bar stays up while ${field} is typed into`);
-        await page.locator(field).blur();
+        const drag = (sel) =>
+          page
+            .locator(sel)
+            .first()
+            .evaluate((el) => el.dispatchEvent(new TouchEvent("touchmove", { bubbles: true })));
+        await drag(field);
+        const kept = await page.evaluate(() => `#${document.activeElement.id}`);
+        assert.equal(kept, field, `${url}: a finger in ${field} put the keyboard away`);
+        await drag("main h1");
         await page.waitForTimeout(300);
         const back = await page.evaluate(
           () => getComputedStyle(document.querySelector("header.site nav.routes")).visibility
