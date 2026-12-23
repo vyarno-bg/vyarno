@@ -1550,7 +1550,7 @@ export const COPY = {
   // key to the band drawn lowest is a contradiction a reader has to resolve
   // before they can read anything else. What each band IS survives the stack
   // being reordered; where it sits does not.
-  lcKeyNet: { bg: "нетна заплата", en: "take-home pay" },
+  lcKeyNet: { bg: "заплата на ръка", en: "take-home pay" },
   lcKeyEmployee: { bg: "удържа се от заплатата", en: "deducted from the pay" },
   lcKeyEmployer: { bg: "вноски на работодателя", en: "the employer's contributions" },
   // `wedgeChartFigures`'s reason.
@@ -2448,8 +2448,8 @@ export const COPY = {
   },
   // The two pay charts' tables: a row for each gross pay the curve is drawn at.
   howOpenPays: {
-    bg: "виж всички числа от графиката",
-    en: "see all the numbers on the chart",
+    bg: "виж числата за {n} различни заплати",
+    en: "see the numbers for {n} different salaries",
   },
   howFileYears: {
     bg: "Инфлация в България по години, декември спрямо декември",

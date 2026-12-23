@@ -455,9 +455,9 @@ test("the notice names every page that keeps or hands over what was typed", () =
     "Deal.svelte": ["за сделката с имот", "property deal page"],
     "OldMoney.svelte": ["за парите от едно време", "old money page"],
     "RentOrBuy.svelte": ["за наем и покупка", "page on renting or buying"],
-    "Salary.svelte": ["за нетната заплата", "net pay page"],
+    "Salary.svelte": ["за заплатата на ръка", "take-home pay page"],
     "Squares.svelte": ["за квадратните метри", "page on square metres"],
-    "Taxback.svelte": ["за данъка за децата", "tax back for children"],
+    "Taxback.svelte": ["за облекчението за деца", "tax relief for children"],
   };
   const paragraphs = docById("privacy").sections.flatMap((s) => s.p);
   const about = (words) => paragraphs.find((p) => p.bg.includes(words));
