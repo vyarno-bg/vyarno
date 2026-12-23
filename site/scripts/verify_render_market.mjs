@@ -108,7 +108,7 @@ test("every figure on the market page carries a source under it", { skip }, asyn
           `card ${i} renders "${value}" with no digit in it — a blank payload ` +
             "field reaches the page as an empty stat rather than as an error"
         );
-        const source = stat.locator(".ss a");
+        const source = stat.locator(".src a");
         assert.ok(
           (await source.count()) >= 1,
           `the figure "${value}" has no source link. Every digit on this page ` +
@@ -134,7 +134,7 @@ test("every figure on the market page carries a source under it", { skip }, asyn
             // read on different dates or from different files could not share
             // one caption, so the provenance sits on the row it belongs to.
             const rows = [...el.querySelectorAll("tbody tr")];
-            if (rows.length && rows.every((r) => r.querySelector(".ss a[href^='http']"))) {
+            if (rows.length && rows.every((r) => r.querySelector(".src a[href^='http']"))) {
               return null;
             }
 
@@ -145,7 +145,7 @@ test("every figure on the market page carries a source under it", { skip }, asyn
             // link.** A paragraph linking Eurostat's methodology reads as a
             // citation to a walk that asks for an outbound `<a>` alone, while
             // the table beside it cites nobody.
-            const cites = near?.matches(".ss") && near.querySelector("a[href^='http']") !== null;
+            const cites = near?.matches(".src") && near.querySelector("a[href^='http']") !== null;
             return cites ? null : `table ${i} beside "${near?.className ?? "nothing"}"`;
           })
           .filter(Boolean)
@@ -195,10 +195,10 @@ test(
     await withApp(
       async (page, errors) => {
         const { eurostat, wholes } = await page.locator("main.market").evaluate((main) => ({
-          eurostat: [...main.querySelectorAll('.ss a[href*="ec.europa.eu"]')].map((a) => a.href),
+          eurostat: [...main.querySelectorAll('.src a[href*="ec.europa.eu"]')].map((a) => a.href),
           // …and whoever wants the whole table is one press away from it.
           wholes: [...main.querySelectorAll("section, details.fold")]
-            .filter((s) => s.querySelector('.ss a[href*="ec.europa.eu"]'))
+            .filter((s) => s.querySelector('.src a[href*="ec.europa.eu"]'))
             .filter((s) => s.querySelector("details.method details.numbers"))
             .map((s) => [s.id, s.querySelectorAll('details.method a[href*="databrowser"]').length]),
         }));
@@ -237,8 +237,8 @@ test("a figure has one line under it, and a section one thing to open", { skip }
           ];
           return {
             at: fig.closest("section, details.fold").id,
-            line: Boolean(first?.matches("p.ss")),
-            stacked: Boolean(second?.matches(".ss, .cap, .ours")),
+            line: Boolean(first?.matches("p.src")),
+            stacked: Boolean(second?.matches(".src, .cap, .ours")),
           };
         }),
         sections: [...main.querySelectorAll("section[id], details.fold")].map((section) => ({
@@ -1362,7 +1362,7 @@ test("every figure of ours says so, and links what reproduces it", { skip }, asy
           text: el.textContent.replace(/\s+/g, " ").trim(),
           queries: el.querySelectorAll('a[href*="ec.europa.eu"]').length,
           // The words beside the figure, with nothing in the section opened.
-          beside: [...el.closest("section, details.fold").querySelectorAll(".ss .mine")]
+          beside: [...el.closest("section, details.fold").querySelectorAll(".src .mine")]
             .filter((mine) => mine.checkVisibility() && !mine.closest("details:not(.fold)"))
             .map((mine) => mine.innerText.trim()),
         }))
@@ -1419,7 +1419,7 @@ test("the two city tables are dated, and draw a fall as a real minus", { skip },
       const table = m2.locator("table.fig-table.m2");
       const caption = await table.locator("caption").innerText();
       assert.ok(caption.includes(`${day}.${month}.${year}`), `the prices are undated: ${caption}`);
-      const line = await m2.locator(".show > .ss").innerText();
+      const line = await m2.locator(".show > .src").innerText();
       assert.ok(
         line.includes(periodMonths(pay.ref_period, "bg").replace(/ г\.$/, "")),
         `the wage quarter is not under the table: ${line}`
@@ -1429,7 +1429,7 @@ test("the two city tables are dated, and draw a fall as a real minus", { skip },
 
       const six = page.locator("main.market #prices table.fig-table.year");
       const dated = await page
-        .locator("main.market #prices .scroll:has(table.year) + .ss")
+        .locator("main.market #prices .scroll:has(table.year) + .src")
         .innerText();
       assert.ok(
         dated.includes(

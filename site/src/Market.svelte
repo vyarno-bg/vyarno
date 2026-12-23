@@ -864,7 +864,7 @@
   that is ours whole.
 -->
 {#snippet src(items, ours = null, spec = null)}
-  <p class="ss line">
+  <p class="src line">
     <span>
       {@render cited(items)}
       {#if ours}<span class="mine">· {@render both(ours)}</span>{/if}
@@ -880,8 +880,9 @@
           p: s.when[lang],
         }))
       : s.what}
-    {#if i}<span class="sep">·</span>{/if}
-    <a href={httpUrl(s.href)} target="_blank" rel="noopener">{@render both(text)}</a>
+    {#if i}{" · "}{/if}<a href={httpUrl(s.href)} target="_blank" rel="noopener">
+      {@render both(text)}
+    </a>
   {/each}
 {/snippet}
 
@@ -968,9 +969,9 @@
     </div>
     <a class="sl" href={to}>{@render both(label)}</a>
     {#if aside}<div class="sd">{@render both(aside)}</div>{/if}
-    <div class="ss">
+    <div class="src">
       {@render cited(items)}
-      {#if ours}<span class="mine">{@render both(ours)}</span>{/if}
+      {#if ours}<span class="mine">· {@render both(ours)}</span>{/if}
     </div>
   </div>
 {/snippet}
@@ -1187,11 +1188,11 @@
         <tbody>
           {#each rows as r (r.period)}
             <tr>
-              <th scope="row" class={r.label ? "" : "mono"}>
+              <th scope="row">
                 {#if r.label}{@render both(r.label)}{:else}{periodLong(r.period, $lang)}{/if}
               </th>
-              {#each r.values as v, i (i)}<td class="num mono">{format(v, i)}</td>{/each}
-              {#if flagged}<td class="mono flag">{r.flag ?? ""}</td>{/if}
+              {#each r.values as v, i (i)}<td class="num">{format(v, i)}</td>{/each}
+              {#if flagged}<td class="flag">{r.flag ?? ""}</td>{/if}
             </tr>
           {/each}
         </tbody>
@@ -1344,7 +1345,7 @@
     <p class="ends cap">
       {#each parts as part, i (i)}
         <span class="end {part.cls}">
-          {@render both(part.label)} <b class="mono">{part.value}</b>
+          {@render both(part.label)} <b>{part.value}</b>
         </span>
       {/each}
     </p>
@@ -1554,7 +1555,7 @@
               {@render both({ bg: row.bgName, en: row.enName })}
             </a>
           </th>
-          <td class="num mono">
+          <td class="num">
             <a
               class="from"
               href={httpUrl(row.sourceUrl)}
@@ -1568,13 +1569,13 @@
               {money(row.eurPerM2)}
             </a>
           </td>
-          <td class="num mono">
+          <td class="num">
             {pct(row.lastChange?.pct ?? null)}
             {#if row.lastChange && row.lastChange.year !== m2.changeYear}
               {@render cellPeriod(yearCol(row.lastChange.year))}
             {/if}
           </td>
-          <td class="num mono">
+          <td class="num">
             {fmt(row.years)}
             {#if row.payPeriod && row.payPeriod !== m2.payPeriod}
               {@render cellPeriod(row.payPeriod)}
@@ -1747,8 +1748,8 @@
               {#each [[COPY.mktRowTotal, nsiNational.value, volume.changePct.value], [COPY.mktRowNew, nsiNational.newBuild, volume.changeNewPct], [COPY.mktRowExisting, nsiNational.existing, volume.changeExistingPct]] as [label, price, sales], i (i)}
                 <tr class:mark={i === 0}>
                   <th scope="row">{@render both(label)}</th>
-                  <td class="num mono">{pct(price)}</td>
-                  <td class="num mono">
+                  <td class="num">{pct(price)}</td>
+                  <td class="num">
                     {pct(sales)}
                     {#if sales != null && volume.period !== nsiNational.refPeriod}
                       {@render cellPeriod(volume.period)}
@@ -1759,13 +1760,13 @@
               {#each cities.cities as c (c.code)}
                 <tr>
                   <th scope="row">{@render both({ bg: c.nameBg, en: c.nameEn })}</th>
-                  <td class="num mono">
+                  <td class="num">
                     {pct(c.pricePct)}
                     {#if c.pricePeriod !== nsiNational.refPeriod}{@render cellPeriod(
                         c.pricePeriod
                       )}{/if}
                   </td>
-                  <td class="num mono">
+                  <td class="num">
                     {pct(c.dealsPct)}
                     {#if c.dealsPeriod !== nsiNational.refPeriod}{@render cellPeriod(
                         c.dealsPeriod
@@ -1947,9 +1948,9 @@
       <div class="show">
         {#snippet affordCells(row)}
           <th scope="row">{@render both({ bg: row.bgName, en: row.enName })}</th>
-          <td class="num mono">{fmt(row.base.value)}</td>
-          <td class="num mono">{fmt(row.latest.value)}</td>
-          <td class="num mono">{pct(row.changePct)}</td>
+          <td class="num">{fmt(row.base.value)}</td>
+          <td class="num">{fmt(row.latest.value)}</td>
+          <td class="num">{pct(row.changePct)}</td>
         {/snippet}
         {#snippet affordCaption()}{@render both(COPY.mktAffordCaption)}{/snippet}
         {@render listTable({
@@ -2708,9 +2709,9 @@
     <div class="show">
       {#if euRank.bg}
         {#snippet euCells(row)}
-          <td class="num mono">{row.rank ?? "—"}</td>
+          <td class="num">{row.rank ?? "—"}</td>
           <th scope="row">{@render both(geo(row.geo))}</th>
-          <td class="num mono">
+          <td class="num">
             {@render signedBar(row.value, euTable.scale)}<span class="v">{pct(row.value)}</span>
           </td>
         {/snippet}
@@ -3026,8 +3027,8 @@
         <div class="show">
           {#snippet livingCells(row)}
             <th scope="row">{@render both(geo(row.geo))}</th>
-            <td class="num mono">{share(row.overcrowding)}</td>
-            <td class="num mono">{share(row.withParents)}</td>
+            <td class="num">{share(row.overcrowding)}</td>
+            <td class="num">{share(row.withParents)}</td>
           {/snippet}
           {@render listTable({
             id: "living",
@@ -3227,7 +3228,7 @@
                 {#each [[COPY.mktRowOwn, structure.owner, true], [COPY.mktRowOwnNoLoan, structure.ownerNoMortgage], [COPY.mktRowOwnLoan, structure.ownerWithMortgage], [COPY.mktRowRent, structure.renter, true], [COPY.mktRowRentReduced, structure.renterReducedOrFree], [COPY.mktRowRentMarket, structure.renterAtMarketPrice]] as [label, figure, whole], i (i)}
                   <tr class:mark={whole}>
                     <th scope="row" class:sub={!whole}>{@render both(label)}</th>
-                    <td class="num mono">{share(figure.value)}</td>
+                    <td class="num">{share(figure.value)}</td>
                   </tr>
                 {/each}
               </tbody>
@@ -3429,9 +3430,9 @@
                 {@render both({ bg: row.bgName ?? row.code, en: row.enName ?? row.code })}
               </button>
             </th>
-            <td class="num mono">{fmt0(row.population)}</td>
-            <td class="num mono">{pct(row.changePct)}</td>
-            <td class="num mono">{share(row.workingAgePct)}</td>
+            <td class="num">{fmt0(row.population)}</td>
+            <td class="num">{pct(row.changePct)}</td>
+            <td class="num">{share(row.workingAgePct)}</td>
           {/snippet}
           {#snippet peopleCaption()}{@render both(COPY.mktPeopleHint)}{/snippet}
           {@render listTable({
@@ -3513,19 +3514,11 @@
 <SiteFooter page="market" />
 
 <style>
-  main.market {
-    /* Block axis only: `How.svelte`'s `main.national` carries why. */
-    padding-block: 20px 10px;
-  }
   /* Every place a link lands, the skip link's `#main` included: a bare jump
      parks the heading under whatever the two stuck bars say they cover. */
   main.market,
-  .fold,
   section {
     scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
-  }
-  h1 {
-    margin: 0;
   }
   h2 {
     font-family: var(--serif);
@@ -3535,21 +3528,14 @@
     margin: 0;
     color: var(--ink);
   }
-  section,
-  .fold {
-    margin-top: 44px;
-    padding-top: 22px;
-    border-top: 1px solid var(--line);
-  }
-  .fold + .fold {
-    margin-top: 18px;
+  section {
+    margin-top: 40px;
   }
   /* The strip that stays on screen draws a line under itself. */
   :global(.move.stuck) + section {
-    margin-top: 18px;
-    border-top-color: transparent;
+    margin-top: 24px;
   }
-  p {
+  p:where(:not(.src)) {
     margin: 12px 0 0;
     max-width: var(--measure);
     font-size: var(--fs-lead);
@@ -3565,11 +3551,6 @@
     font-weight: 600;
     white-space: nowrap;
   }
-  /* A source line dates the figure over it, so it takes the figure's width. */
-  p.ss {
-    max-width: none;
-  }
-
   .where {
     margin-top: 16px;
   }
@@ -3591,9 +3572,11 @@
     .front > * {
       grid-column: 1;
     }
+    .front > h1 {
+      grid-column: 1 / -1;
+    }
     .front > .where {
-      grid-area: 1 / 2 / span 5;
-      margin-top: 0;
+      grid-area: 2 / 2 / span 3;
     }
   }
 
@@ -3619,42 +3602,20 @@
       margin-top: 24px;
     }
   }
-  /* Hung from a rule rather than drawn as a box (`docs/site.md` §"A figure is
-     hung from a rule, not drawn in a box"). */
   .stat {
-    min-width: 0;
-    border-top: 2px solid var(--ink);
-    padding-top: 10px;
-    display: flex;
-    flex-direction: column;
     align-items: flex-start;
   }
-  .stat .sv {
-    font-family: var(--sans);
-    font-size: clamp(1.5rem, 0.75rem + 1.2vw, 1.75rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.05;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
   .stat .unit {
-    font-family: var(--sans);
     font-size: var(--fs-lead);
     letter-spacing: 0;
   }
-  .stat .sl {
-    margin-top: calc(6px - var(--over-link));
-    font-size: var(--fs-meta);
-    line-height: 1.35;
-    color: var(--ink);
+  .stat a.sl {
+    margin-top: calc(8px - var(--over-link));
     text-decoration: none;
-    border-bottom: 0;
   }
-  .stat .sl:hover {
+  .stat a.sl:hover {
     color: var(--real-ink);
     text-decoration: underline;
-    text-underline-offset: 3px;
   }
   .stat .sd {
     margin-top: 4px;
@@ -3664,25 +3625,17 @@
   }
   /* Pinned to the foot, so the sources line up across a row of tiles whatever
      the labels over them wrapped to. */
-  .stat .ss {
+  .stat .src {
     margin-top: auto;
     padding-top: 8px;
   }
 
-  .ss {
-    font-size: var(--fs-fine);
-    line-height: 1.5;
-    color: var(--muted);
-  }
-  p.ss {
-    margin-top: 10px;
-  }
   /* Clear of the button that unfolds the table, whose thumb-sized area the
      file's own would lie over. */
-  .abreast + p.ss {
+  .abreast + .src {
     margin-top: 18px;
   }
-  .ss.line {
+  .src.line {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -3690,43 +3643,21 @@
   }
   /* The line has its own gaps here, and most of the room a thumb needs between
      the buttons and the disclosure under them. */
-  .ss.line > :global(.takeaway)::before {
+  .src.line > :global(.takeaway)::before {
     content: none;
   }
   @media (pointer: coarse) {
-    .ss.line {
+    .src.line {
       row-gap: 14px;
     }
-    .ss.line :global(.takes) {
+    .src.line :global(.takes) {
       margin-bottom: 10px;
     }
-    .ss :has(> a ~ a),
-    .ss:has(> a ~ a) {
+    .src :has(> a ~ a),
+    .src:has(> a ~ a) {
       line-height: 2.2;
     }
   }
-  .ss a {
-    color: inherit;
-    text-decoration: none;
-    border-bottom: 1px dotted var(--muted);
-  }
-  .ss a:hover {
-    color: var(--real-ink);
-    border-bottom-color: var(--real);
-  }
-  .ss .sep {
-    margin-left: 6px;
-  }
-  /* That a figure is ours, in the ink of the figure and not of its source. */
-  .ss .mine {
-    color: var(--ink);
-  }
-  /* A line of its own in a tile, which is too narrow to keep it in one piece
-     after the date. */
-  .stat .ss .mine {
-    display: block;
-  }
-
   .cap,
   .ours {
     margin-top: 10px;
@@ -3738,19 +3669,11 @@
     padding-left: 10px;
     border-left: 2px solid var(--line);
   }
-  section p:not(.ss) a,
-  .onward a {
+  p:where(:not(.src, .onward)) a {
     color: var(--real-ink);
-    text-decoration: none;
-    border-bottom: 1px solid var(--real-soft);
-  }
-  section p:not(.ss) a:hover,
-  .onward a:hover {
-    border-bottom-color: var(--real);
   }
   .onward {
     margin-top: 16px;
-    font-size: var(--fs-meta);
   }
 
   /* One affordance for "there is more here": the section's method, and inside
@@ -3765,19 +3688,8 @@
     margin-top: 6px;
   }
 
-  .fig-table thead th {
-    font-weight: 600;
-    font-size: var(--fs-fine);
-    line-height: 1.25;
-    color: var(--muted);
-    vertical-align: bottom;
-    border-bottom: 2px solid var(--line);
-  }
   .fig-table thead th.num {
     white-space: normal;
-  }
-  .fig-table caption {
-    font-size: var(--fs-small);
   }
   /* A part of the row above it: the step is what says of which. */
   .fig-table tbody th.sub {
@@ -3791,16 +3703,10 @@
   }
   .fig-table tbody th a {
     color: var(--real-ink);
-    text-decoration: none;
-    border-bottom: 1px solid var(--real-soft);
-  }
-  .fig-table tbody th a:hover {
-    border-bottom-color: var(--real);
   }
   .fig-table a.from {
     color: inherit;
-    text-decoration: none;
-    border-bottom: 1px dotted var(--muted);
+    text-decoration-style: dotted;
   }
   tr.avg th,
   tr.avg td {
@@ -3816,7 +3722,6 @@
   /* A cell that is behind its column, or its column's own date. */
   .q {
     display: block;
-    font-family: var(--mono);
     font-size: var(--fs-micro);
     font-weight: 400;
     color: var(--muted);
@@ -3951,9 +3856,11 @@
     cursor: pointer;
   }
   .fig-table th button.pick[aria-pressed="true"] {
-    color: var(--ink);
     font-weight: 600;
     text-decoration: none;
+  }
+  .fig-table tr:has(button.pick[aria-pressed="true"]) {
+    background: var(--real-soft);
   }
 
   /* `preserveAspectRatio="none"` is safe on a bar and on nothing else here: it
@@ -4035,7 +3942,6 @@
     color: var(--ink);
   }
   .sort .dir {
-    font-family: var(--mono);
     color: var(--muted);
   }
   @media print {
