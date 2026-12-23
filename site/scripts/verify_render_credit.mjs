@@ -20,6 +20,7 @@ import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { published } from "./published-payload.mjs";
 import { lendingLimitsOn } from "../src/lib/view/home.js";
 import { sofiaDay } from "../src/lib/view/freshness.js";
+import { AMOUNT_MAX } from "../src/lib/format.js";
 
 /**
  * A rendered figure back to a number, in either language. `format.js#number`
@@ -708,8 +709,8 @@ test("at the edge of every box the answer is one loan, top to bottom", { skip },
     assert.equal(await answer(page), 833.33);
     await type("crAmount", "0,01");
     await agrees(1, "a cent");
-    await type("crAmount", "999999999");
-    await agrees(1, "a billion");
+    await type("crAmount", String(AMOUNT_MAX));
+    await agrees(1, "the largest sum");
     await type("crYears", "31");
     await agrees(30, "past the longest term");
     await type("crYears", "");

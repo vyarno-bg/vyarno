@@ -1504,194 +1504,199 @@
   {/if}
 
   <!-- 4 · what the other loans cost ---------------------------------------- -->
-  <section id="other" class="desk">
-    <div class="say">
-      <h2>
-        <span class="l-bg">Какви са лихвите по другите кредити</span>
-        <span class="l-en">The rates on other loans</span>
-      </h2>
-      <!-- The REASON, never the ordering: which is dearest is a fact about this
+  {#if products.some((p) => !p.isDeposit)}
+    <section id="other" class="desk">
+      <div class="say">
+        <h2>
+          <span class="l-bg">Какви са лихвите по другите кредити</span>
+          <span class="l-en">The rates on other loans</span>
+        </h2>
+        <!-- The REASON, never the ordering: which is dearest is a fact about this
            month's payload, and a secured loan being priced below an unsecured
            one is not. -->
-      <p>
-        <span class="l-bg">
-          При жилищния кредит самото жилище е гаранция за банката, затова обикновено това е
-          най-евтиният начин да вземеш пари назаем.
-        </span>
-        <span class="l-en">
-          With a home loan the home itself is the bank's security, which is why it is usually the
-          cheapest way to borrow.
-        </span>
-      </p>
-    </div>
-    <div class="show">
-      <div class="stats">
-        {#each products.filter((p) => !p.isDeposit) as product (product.key)}
-          <div class="stat">
-            <strong class="sv">{number(product.rate.value, 2, $lang)}%</strong>
-            <span class="sl">{t(PRODUCT_LABEL[product.key], $lang)}</span>
-            {#if product.yearOn1000Eur !== null}
-              <span class="qty">
-                {t(COPY.crdYearOn1000, $lang, { x: euro(product.yearOn1000Eur, $lang) })}
-              </span>
-            {/if}
-            <a class="src" href={httpUrl(ecbPage(product.rate.sourceUrl))} rel="noopener">
-              {t(COPY.crdWhoseEcb, $lang)} · {periodLong(product.rate.refPeriod, $lang)}
-            </a>
-          </div>
-        {/each}
+        <p>
+          <span class="l-bg">
+            При жилищния кредит самото жилище е гаранция за банката, затова обикновено това е
+            най-евтиният начин да вземеш пари назаем.
+          </span>
+          <span class="l-en">
+            With a home loan the home itself is the bank's security, which is why it is usually the
+            cheapest way to borrow.
+          </span>
+        </p>
       </div>
-      {#if productHistory}
-        {@const axis = niceTicks(0, productHistory.scaleMax, 5)}
-        {@const card = productHistory.series.card}
-        {@const consumer = productHistory.series.consumer}
-        {@const mortgageLine = productHistory.series.mortgage}
-        <div>
-          <p class="point">
-            <span class="l-bg">Лихвата по нов договор, месец по месец</span>
-            <span class="l-en">The rate on a new agreement, month by month</span>
-          </p>
-          <figure class="chart">
-            <div
-              class="plot"
-              use:readout={readAt(card.points, [
-                [COPY.crdKeyCard, null, pct2],
-                [COPY.crdKeyConsumerLoan, consumer, pct2],
-                [COPY.crdKeyMortgage, mortgageLine, pct2],
-              ])}
-            >
-              {@render yAxis(
-                axis.values.map((v) => ({ at: tickAt(v, axis), label: `${number(v, 0, $lang)}%` }))
-              )}
-              <svg
-                class="pane"
-                viewBox="0 0 {CH_W} {CH_TALL}"
-                role="img"
-                aria-label={t(
-                  peakWorthNaming(consumer) ? COPY.crdChartPrices : COPY.crdChartPricesNoPeak,
-                  $lang,
-                  {
-                    from: periodLong(productHistory.from, $lang),
-                    to: periodLong(productHistory.to, $lang),
-                    cardFrom: number(card.first.value, 2, $lang),
-                    cardTo: number(card.latest.value, 2, $lang),
-                    consFrom: number(consumer.first.value, 2, $lang),
-                    consTo: number(consumer.latest.value, 2, $lang),
-                    consPeak: number(consumer.peak.value, 2, $lang),
-                    consPeakAt: periodLong(consumer.peak.period, $lang),
-                    mortFrom: number(mortgageLine.first.value, 2, $lang),
-                    mortTo: number(mortgageLine.latest.value, 2, $lang),
-                  }
-                )}
+      <div class="show">
+        <div class="stats">
+          {#each products.filter((p) => !p.isDeposit) as product (product.key)}
+            <div class="stat">
+              <strong class="sv">{number(product.rate.value, 2, $lang)}%</strong>
+              <span class="sl">{t(PRODUCT_LABEL[product.key], $lang)}</span>
+              {#if product.yearOn1000Eur !== null}
+                <span class="qty">
+                  {t(COPY.crdYearOn1000, $lang, { x: euro(product.yearOn1000Eur, $lang) })}
+                </span>
+              {/if}
+              <a class="src" href={httpUrl(ecbPage(product.rate.sourceUrl))} rel="noopener">
+                {t(COPY.crdWhoseEcb, $lang)} · {periodLong(product.rate.refPeriod, $lang)}
+              </a>
+            </div>
+          {/each}
+        </div>
+        {#if productHistory}
+          {@const axis = niceTicks(0, productHistory.scaleMax, 5)}
+          {@const card = productHistory.series.card}
+          {@const consumer = productHistory.series.consumer}
+          {@const mortgageLine = productHistory.series.mortgage}
+          <div>
+            <p class="point">
+              <span class="l-bg">Лихвата по нов договор, месец по месец</span>
+              <span class="l-en">The rate on a new agreement, month by month</span>
+            </p>
+            <figure class="chart">
+              <div
+                class="plot"
+                use:readout={readAt(card.points, [
+                  [COPY.crdKeyCard, null, pct2],
+                  [COPY.crdKeyConsumerLoan, consumer, pct2],
+                  [COPY.crdKeyMortgage, mortgageLine, pct2],
+                ])}
               >
-                {#each axis.values as v (v)}
-                  <line
-                    class="plot-grid"
-                    x1="0"
-                    y1={yOf(v, axis, CH_TALL)}
-                    x2={CH_W}
-                    y2={yOf(v, axis, CH_TALL)}
-                  />
-                {/each}
-                {#each xTicks(card) as tick (tick.year)}
-                  <line
-                    class="plot-year"
-                    x1={yearX(tick.at)}
-                    y1="0"
-                    x2={yearX(tick.at)}
-                    y2={CH_TALL}
-                  />
-                {/each}
-                <!-- The mortgage is the floor the other two are read against, and it
+                {@render yAxis(
+                  axis.values.map((v) => ({
+                    at: tickAt(v, axis),
+                    label: `${number(v, 0, $lang)}%`,
+                  }))
+                )}
+                <svg
+                  class="pane"
+                  viewBox="0 0 {CH_W} {CH_TALL}"
+                  role="img"
+                  aria-label={t(
+                    peakWorthNaming(consumer) ? COPY.crdChartPrices : COPY.crdChartPricesNoPeak,
+                    $lang,
+                    {
+                      from: periodLong(productHistory.from, $lang),
+                      to: periodLong(productHistory.to, $lang),
+                      cardFrom: number(card.first.value, 2, $lang),
+                      cardTo: number(card.latest.value, 2, $lang),
+                      consFrom: number(consumer.first.value, 2, $lang),
+                      consTo: number(consumer.latest.value, 2, $lang),
+                      consPeak: number(consumer.peak.value, 2, $lang),
+                      consPeakAt: periodLong(consumer.peak.period, $lang),
+                      mortFrom: number(mortgageLine.first.value, 2, $lang),
+                      mortTo: number(mortgageLine.latest.value, 2, $lang),
+                    }
+                  )}
+                >
+                  {#each axis.values as v (v)}
+                    <line
+                      class="plot-grid"
+                      x1="0"
+                      y1={yOf(v, axis, CH_TALL)}
+                      x2={CH_W}
+                      y2={yOf(v, axis, CH_TALL)}
+                    />
+                  {/each}
+                  {#each xTicks(card) as tick (tick.year)}
+                    <line
+                      class="plot-year"
+                      x1={yearX(tick.at)}
+                      y1="0"
+                      x2={yearX(tick.at)}
+                      y2={CH_TALL}
+                    />
+                  {/each}
+                  <!-- The mortgage is the floor the other two are read against, and it
                  is drawn at full weight rather than faded the way §6's debt total
                  is. That total is context behind its own components; this line is
                  the section's opening claim, and at 390px a 55%-opacity hairline
                  lying on the zero rule is a claim a phone cannot check. -->
-                <path class="plot-line floor" d={path(mortgageLine, axis, CH_TALL)} />
-                <path class="plot-line second" d={path(consumer, axis, CH_TALL)} />
-                <path class="plot-line" d={path(card, axis, CH_TALL)} />
-                {@render lastPoint(mortgageLine, axis, CH_TALL, "floor")}
-                {@render lastPoint(consumer, axis, CH_TALL, "second")}
-                {@render lastPoint(card, axis, CH_TALL)}
-                <line
-                  class="plot-axis"
-                  x1="0"
-                  y1={yOf(0, axis, CH_TALL)}
-                  x2={CH_W}
-                  y2={yOf(0, axis, CH_TALL)}
-                />
-                {#each card.points as p, i (p.period)}
-                  <rect
-                    class="plot-hit"
-                    x={xOf(i, card.points.length) - 2}
-                    y="0"
-                    width="4"
-                    height={CH_TALL}
-                  >
-                    <title>
-                      {periodLong(p.period, $lang)}: {number(p.value, 2, $lang)}% ·
-                      {number(consumer.points[i]?.value, 2, $lang)}% ·
-                      {number(mortgageLine.points[i]?.value, 2, $lang)}%
-                    </title>
-                  </rect>
-                {/each}
-              </svg>
-              {@render xYears(xTicks(card))}
-            </div>
-            <figcaption>
-              <span class="key">{t(COPY.crdKeyCard, $lang)}</span>
-              <span class="key consumer">{t(COPY.crdKeyConsumerLoan, $lang)}</span>
-              <span class="key floor">{t(COPY.crdKeyMortgage, $lang)}</span>
-            </figcaption>
-          </figure>
-          <p class="src">
-            <a href={productHistory.sourceUrl} rel="noopener">{t(COPY.crdWhoseEcb, $lang)}</a>
-            · {periodLong(productHistory.from, $lang)} – {periodLong(productHistory.to, $lang)} ·
-            <span class="l-bg">до края на 2025 г. кредитите в левове, след това в евро</span>
-            <span class="l-en">loans in leva until 2026, in euro since</span>
-          </p>
-        </div>
-      {/if}
-    </div>
-    <div class="more">
-      <details class="read">
-        {@render foldHead(HOW_READ)}
-        <div class="read-body">
-          <p>
-            <span class="l-bg">
-              Лихвата за всеки 1000 € е наша сметка: толкова плащаш, ако ги дължиш цяла година.
-            </span>
-            <span class="l-en">
-              The interest on every €1,000 is our arithmetic: it is what they cost if you owe them
-              for a whole year.
-            </span>
-          </p>
-          <!-- The amounts are a second publisher's: the ЕЦБ carry no
-               outstanding volume for BG, so each brings its own source. -->
-          {#each products.filter((p) => p.stockEurM !== null) as product (product.key)}
+                  <path class="plot-line floor" d={path(mortgageLine, axis, CH_TALL)} />
+                  <path class="plot-line second" d={path(consumer, axis, CH_TALL)} />
+                  <path class="plot-line" d={path(card, axis, CH_TALL)} />
+                  {@render lastPoint(mortgageLine, axis, CH_TALL, "floor")}
+                  {@render lastPoint(consumer, axis, CH_TALL, "second")}
+                  {@render lastPoint(card, axis, CH_TALL)}
+                  <line
+                    class="plot-axis"
+                    x1="0"
+                    y1={yOf(0, axis, CH_TALL)}
+                    x2={CH_W}
+                    y2={yOf(0, axis, CH_TALL)}
+                  />
+                  {#each card.points as p, i (p.period)}
+                    <rect
+                      class="plot-hit"
+                      x={xOf(i, card.points.length) - 2}
+                      y="0"
+                      width="4"
+                      height={CH_TALL}
+                    >
+                      <title>
+                        {periodLong(p.period, $lang)}: {number(p.value, 2, $lang)}% ·
+                        {number(consumer.points[i]?.value, 2, $lang)}% ·
+                        {number(mortgageLine.points[i]?.value, 2, $lang)}%
+                      </title>
+                    </rect>
+                  {/each}
+                </svg>
+                {@render xYears(xTicks(card))}
+              </div>
+              <figcaption>
+                <span class="key">{t(COPY.crdKeyCard, $lang)}</span>
+                <span class="key consumer">{t(COPY.crdKeyConsumerLoan, $lang)}</span>
+                <span class="key floor">{t(COPY.crdKeyMortgage, $lang)}</span>
+              </figcaption>
+            </figure>
+            <p class="src">
+              <a href={productHistory.sourceUrl} rel="noopener">{t(COPY.crdWhoseEcb, $lang)}</a>
+              · {periodLong(productHistory.from, $lang)} – {periodLong(productHistory.to, $lang)} ·
+              <span class="l-bg">до края на 2025 г. кредитите в левове, след това в евро</span>
+              <span class="l-en">loans in leva until 2026, in euro since</span>
+            </p>
+          </div>
+        {/if}
+      </div>
+      <div class="more">
+        <details class="read">
+          {@render foldHead(HOW_READ)}
+          <div class="read-body">
             <p>
               <span class="l-bg">
-                {t(product.key === "card" ? COPY.crdOwedCard : COPY.crdOwedOverdraft, "bg", {
-                  x: integer(product.stockEurM, "bg"),
-                })}
+                Лихвата за всеки 1000 € е наша сметка: толкова плащаш, ако ги дължиш цяла година.
               </span>
               <span class="l-en">
-                {t(product.key === "card" ? COPY.crdOwedCard : COPY.crdOwedOverdraft, "en", {
-                  x: integer(product.stockEurM, "en"),
-                })}
+                The interest on every €1,000 is our arithmetic: it is what they cost if you owe them
+                for a whole year.
               </span>
-              <a class="src" href={httpUrl(product.stockSourceUrl)} rel="noopener">
-                {t(product.key === "card" ? COPY.crdWhoseBnb : COPY.crdOursBnb, $lang)} · {periodLong(
-                  product.stockRefPeriod,
-                  $lang
-                )}
-              </a>
             </p>
-          {/each}
-        </div>
-      </details>
-    </div>
-  </section>
+            <!-- The amounts are a second publisher's: the ЕЦБ carry no
+               outstanding volume for BG, so each brings its own source. -->
+            {#each products.filter((p) => p.stockEurM !== null) as product (product.key)}
+              <p>
+                <span class="l-bg">
+                  {t(product.key === "card" ? COPY.crdOwedCard : COPY.crdOwedOverdraft, "bg", {
+                    x: integer(product.stockEurM, "bg"),
+                  })}
+                </span>
+                <span class="l-en">
+                  {t(product.key === "card" ? COPY.crdOwedCard : COPY.crdOwedOverdraft, "en", {
+                    x: integer(product.stockEurM, "en"),
+                  })}
+                </span>
+                <a class="src" href={httpUrl(product.stockSourceUrl)} rel="noopener">
+                  {t(product.key === "card" ? COPY.crdWhoseBnb : COPY.crdOursBnb, $lang)} · {periodLong(
+                    product.stockRefPeriod,
+                    $lang
+                  )}
+                </a>
+              </p>
+            {/each}
+          </div>
+        </details>
+      </div>
+    </section>
+  {/if}
 
   <!-- 5 · the country, for the curious: closed under one heading, since none of
        it answers somebody asking for a loan. Each opens on its figure, its
@@ -1704,10 +1709,12 @@
           <span class="l-bg">Още за кредитите в България</span>
           <span class="l-en">More on borrowing in Bulgaria</span>
         </h2>
-        <span class="in">
-          <span class="l-bg">дълг, спестявания, фирмени кредити, просрочени плащания</span>
-          <span class="l-en">debt, savings, company loans, late payments</span>
-        </span>
+        {#if data.credit}
+          <span class="in">
+            <span class="l-bg">дълг, спестявания, фирмени кредити, просрочени плащания</span>
+            <span class="l-en">debt, savings, company loans, late payments</span>
+          </span>
+        {/if}
       </summary>
       <div class="bits">
         <section id="renegotiation">

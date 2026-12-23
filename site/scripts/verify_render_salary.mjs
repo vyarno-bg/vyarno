@@ -707,6 +707,7 @@ test("each source line opens, for each figure, the act that prints it", { skip }
     ["/salary/", "bg"],
     ["/en/salary/", "en"],
   ]) {
+    const say = (copy, slots) => t(copy, lang, slots).replace(/\s/g, " ");
     await withApp(async (page, errors) => {
       const read = (section) =>
         page.locator(`${section} .src .cited`).evaluateAll((all) =>
@@ -730,19 +731,16 @@ test("each source line opens, for each figure, the act that prints it", { skip }
           if (own[of]) {
             const { gazette_issue: issue, gazette_date: date, source_url: url } = own[of];
             assert.deepEqual(links, [url], `${route}${section}: «${said}»`);
-            const act = t(COPY.salCiteDv, lang, { issue, year: date.slice(0, 4) }).replace(
-              /\s/g,
-              " "
-            );
+            const act = say(COPY.salCiteDv, { issue, year: date.slice(0, 4) });
             assert.ok(said.includes(act), `${route}${section}: «${said}» is not ${act}`);
           } else {
             assert.doesNotMatch(said, /вестник|Gazette/, `${route}${section}: «${said}»`);
           }
         }
         const [social, health] = line.map((e) => e.said);
-        assert.ok(social.includes(t(COPY.salActKso6, lang)), social);
-        assert.ok(social.includes(t(COPY.salActKso157, lang)), social);
-        assert.ok(health.includes(t(COPY.salActZzo40, lang)), health);
+        assert.ok(social.includes(say(COPY.salActKso6)), social);
+        assert.ok(social.includes(say(COPY.salActKso157)), social);
+        assert.ok(health.includes(say(COPY.salActZzo40)), health);
       }
       const [wage] = await read("#min-wage");
       assert.deepEqual(wage.links, [law.min_wage_gross_source.source_url]);

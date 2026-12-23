@@ -647,6 +647,25 @@ test("no file a browser reads looks behind in a regular expression", () => {
   assert.deepEqual(behind, [], "these stop on every iPhone below iOS 16.4");
 });
 
+test("a size that needs a newer browser leaves the older one the size it had", () => {
+  // Safari 15 has no container units. Alone in a declaration they are refused
+  // while it is read, and the rule above stands. Beside a `var()` it finds out
+  // only when it computes, and by then what is left is the inherited size: the
+  // answer of a page, drawn as body text. `@supports` asks first.
+  const askedFirst = /@supports[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/g;
+  const late = readdirSync(SRC, { recursive: true })
+    .map(String)
+    .filter((f) => /\.(?:svelte|css)$/.test(f))
+    .flatMap((f) =>
+      readFileSync(join(SRC, f), "utf8")
+        .replace(askedFirst, "")
+        .split(/[;{}]/)
+        .filter((line) => /\dcq(?:w|h|i|b|min|max)\b/.test(line) && line.includes("var("))
+        .map((line) => `${f}: ${line.trim()}`)
+    );
+  assert.deepEqual(late, [], "wrap it in `@supports (width: 1cqi)`");
+});
+
 test("the {@html} detector actually detects the bug it is written for", () => {
   // A contract test that cannot fail is worse than no test. Feed the detector
   // the exact broken shape, the fixed one, and the nested-ternary case that a

@@ -1518,7 +1518,7 @@
       {#if split}
         <p class="answer">
           <span class="l-bg">
-            От всеки 100&nbsp;€ брутна заплата на ръка ти остават <b>{money(split.net, 2)}</b>.
+            От всеки 100&nbsp;€ бруто ти остават <b>{money(split.net, 2)}</b> на ръка.
           </span>
           <span class="l-en">
             Of every €100 of gross pay, you take home <b>{money(split.net, 2)}</b>.

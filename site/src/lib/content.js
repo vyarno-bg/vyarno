@@ -1310,8 +1310,8 @@ export const COPY = {
   },
   // Their own prices stood still or fell, where the need above is a raise of 0.
   pocketNoNeed: {
-    bg: "Цените при теб не са се вдигнали, затова и без увеличение купуваш колкото преди.",
-    en: "Your prices have not risen, so even without a raise you can buy as much as before.",
+    bg: "Цените при теб не са се вдигнали, затова и без увеличение купуваш поне колкото преди.",
+    en: "Your prices have not risen, so even without a raise you can buy at least as much as before.",
   },
   pocketPrices: { bg: "цените при теб", en: "your prices" },
   // The verdict, one line per state the row can actually be in. The old set
