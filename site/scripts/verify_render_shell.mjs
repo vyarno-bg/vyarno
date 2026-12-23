@@ -2760,6 +2760,14 @@ test("a page without a file it is about keeps the served one", { skip }, async (
     (essential ?? []).map((route) => [pathOf(route), file])
   );
   assert.ok(pairs.length > 0, "no page is about any file");
+  // On these a reader types, so the page itself has to say why nothing answers.
+  const typedInto = ["salary", "contracts", "benefits", "taxback", "oldmoney", "credit", "squares"];
+  const calculators = typedInto.map(pathOf);
+  for (const path of calculators)
+    assert.ok(
+      pairs.some(([at]) => at === path),
+      path
+    );
   // What the page says, and whether the notes it holds for this case are shown.
   const read = (app) => {
     const notes = [...app.querySelectorAll("[data-unloaded]")];
@@ -2771,11 +2779,15 @@ test("a page without a file it is about keeps the served one", { skip }, async (
   };
   await withApp(async (page) => {
     for (const [path, file] of pairs) {
+      const calculator = calculators.includes(path);
       await page.route(`**${path}`, async (route) => {
         const response = await route.fetch();
         const note = '<div id="app"><p data-unloaded hidden>The controls did not load.</p>';
-        const body = (await response.text()).replace('<div id="app">', note);
-        await route.fulfill({ response, body });
+        const body = await response.text();
+        await route.fulfill({
+          response,
+          body: calculator ? body : body.replace('<div id="app">', note),
+        });
       });
       await page.route(`**/${file}.json*`, (route) => route.abort());
       const lost = page.waitForEvent("console", (m) => m.text().includes(`[vyarno] ${file}`));
@@ -2787,6 +2799,11 @@ test("a page without a file it is about keeps the served one", { skip }, async (
       const kept = await page.locator("#app").evaluate(read);
       assert.equal(kept.text, served.text, `${path} without ${file}`);
       assert.ok(kept.shown.length && kept.shown.every(Boolean), `${path} says nothing of it`);
+      if (calculator) {
+        // In a region that stood there silent, or a screen reader is not told.
+        const said = page.locator('main [role="status"] [data-unloaded]');
+        assert.equal((await said.innerText()).trim(), COPY.calcUnloaded.bg, path);
+      }
 
       // The tool on it is dead until then, so it is not left at that.
       await page.unrouteAll();

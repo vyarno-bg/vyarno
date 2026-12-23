@@ -24,6 +24,7 @@
   import ExampleLine from "./components/ExampleLine.svelte";
   import PayrollNote from "./lib/PayrollNote.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
+  import Unloaded from "./components/Unloaded.svelte";
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
@@ -173,6 +174,7 @@
       <div class="m-card box" use:typing>
         <div class:hold={prerender}>
           {#if prerender}
+            <Unloaded />
             <noscript><p class="note">{says(COPY.noScript)}</p></noscript>
           {:else}
             <div class="field">

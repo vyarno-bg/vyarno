@@ -171,6 +171,8 @@ const HOLES = [
   /\{[a-z]\w*\}/i,
   /\p{L}{2}[^—]*—|—[^—]*\p{L}{2}/u,
   /(?<!колко|what)(?<=\p{L}|[,:(])\s+(?:%|€(?![\d/]))|\(\s*\)|„\s*“|\s,(?!\d)|\s\.(?=\s|$)/u,
+  // A year that was not there: «през г.».
+  /\p{L}\s+г\.(?!\p{L})/u,
   // A list counted before its file came: «0 стоки и сметки».
   /^0 \p{L}{3}/u,
   // A direction in words and a sign, or a change of nought, say two things. Not
@@ -192,12 +194,15 @@ for (const [world, sentences] of Object.entries(WORLDS)) {
   });
 }
 
+const TABLES_OF_ONE_FILE = new Set(["market", "credit", "prices"]);
+
 test("no sentence has a hole in it when a file did not arrive", async () => {
   const found = [];
   for (const page of PAGES) {
     for (const { key, essential } of page.loads ? payloadsFor(page.loads) : []) {
-      // Kept as it was served, and never drawn without the file (`swap.js#showPage`).
-      if (essential?.includes(page.loads) && page.name !== "app") continue;
+      // Lists and tables of the one file. No reader gets them without it: the
+      // served page stays (`swap.js#showPage`), and a build has it on disk.
+      if (essential?.includes(page.loads) && TABLES_OF_ONE_FILE.has(page.name)) continue;
       const left = await read(without(published, key), { pages: [page] });
       found.push(...holesIn(left).map(({ at, s }) => ({ at: `${at}, without ${key}`, s })));
     }
@@ -209,6 +214,23 @@ test("no sentence has a hole in it when a file did not arrive", async () => {
       "out, or mark the file `essential` in `payloads.js` and the served page stays:" +
       lines(found)
   );
+});
+
+test("without the law a sum is worked from, a page prints no such sum", async () => {
+  const euro = /\d\s?€|€\s?\d/;
+  for (const [name, key, sum] of [
+    // The wages НСИ publish are still theirs; a share taken from one is ours.
+    ["salary", "payroll", /\d\s?%/],
+    ["taxback", "taxRules", euro],
+    ["contracts", "payroll", euro],
+    ["benefits", "benefits", euro],
+  ]) {
+    const page = PAGES.filter((p) => p.name === name);
+    const worked = (found) => found.filter(({ s }) => sum.test(s));
+    assert.ok(worked(await read(published, { pages: page })).length, `${name} works nothing out`);
+    const left = worked(await read(without(published, key), { pages: page }));
+    assert.equal(left.length, 0, `with no ${key}, and still a sum:${lines(left)}`);
+  }
 });
 
 // ─── 2 · nothing typed ───────────────────────────────────────────────────────

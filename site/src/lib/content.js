@@ -2065,6 +2065,11 @@ export const COPY = {
     bg: "Калкулаторът още се зарежда. Ако не се появи, презареди страницата.",
     en: "The calculator is still loading. If it does not appear, reload the page.",
   },
+  // In a calculator's place, when the figures it works with did not come.
+  calcUnloaded: {
+    bg: "Калкулаторът не се зареди докрай и засега не може да смята. Щом връзката ти се върне, ще опита пак. Можеш и да презаредиш страницата.",
+    en: "The calculator did not load fully, so it cannot work anything out yet. It tries again once your connection is back, or you can reload the page.",
+  },
   // Drawn where the calculator is missing from, for a reader without scripts.
   // It says what still works, because the country's figures under it are
   // served as text and that reader can read every one of them.

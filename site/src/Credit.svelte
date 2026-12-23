@@ -42,6 +42,7 @@
   import JumpTo from "./components/JumpTo.svelte";
   import KeptIncome from "./components/KeptIncome.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
+  import Unloaded from "./components/Unloaded.svelte";
   import { COPY, HOME, t } from "./lib/content.js";
   import { scrollCue } from "./lib/scrollCue.js";
   import { loadAll } from "./lib/data.js";
@@ -497,6 +498,7 @@
             </span>
           </p>
         </noscript>
+        <Unloaded />
       </div>
     </div>
   {:else}

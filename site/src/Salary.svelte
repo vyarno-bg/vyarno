@@ -39,6 +39,7 @@
   import FieldNote, { amountNote } from "./components/FieldNote.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
   import RememberInputs from "./components/RememberInputs.svelte";
+  import Unloaded from "./components/Unloaded.svelte";
   import { scrollCue } from "./lib/scrollCue.js";
   import { typing } from "./lib/typing.js";
   import { COPY, SECTOR_HINTS, t } from "./lib/content.js";
@@ -307,6 +308,7 @@
     <section id="calc" class="ask-grid" aria-labelledby="salary-h">
       <div class="m-card ask" class:hold={prerender} use:typing>
         {#if prerender}
+          <Unloaded />
           <noscript>
             <p class="nojs">
               <span class="l-bg">{COPY.noScript.bg}</span>
