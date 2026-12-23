@@ -292,8 +292,10 @@ published number is arithmetic over БНБ's cells rather than one of them, and
   БНБ to the ЕЦБ, agreeing to 0.021 pp.
 
 The house rule above is what satisfies both: the transformation is stated in the
-payload and in [`math.md`](./math.md). What would NOT be covered is publishing
-the subtraction without saying it is one, or the total without its addends.
+payload and in [`math.md`](./math.md), and `/credit/` captions the figure as ours
+(`crdOursBnb`), as it does the shares of new lending БНБ and the ЕЦБ print only
+as amounts. What would NOT be covered is publishing the subtraction without
+saying it is one, or the total without its addends.
 
 **The two workbooks added on 2026-08-17** — `s_ir_loan_oa_hh_bg.xlsx`'s volume
 half and `s_ir_ovdr_cc_oa_hh_bg.xlsx` — are the same publisher under the same

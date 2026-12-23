@@ -427,8 +427,9 @@
   </summary>
 {/snippet}
 
-<!-- A published figure: the number, what it is, and the way out to the page it
-     came from. Never one of ours, which has no such page. -->
+<!-- One figure: the number, what it is, and the way out to the page it came
+     from. A sum or a share of one publisher's figures is ours, and says so in
+     the publisher's place (`crdOursBnb`, `crdOursEcb`). -->
 {#snippet stat(value, label, publisher, period, href, cls = "", soon = "")}
   <div class="stat {cls}">
     <strong class="sv">{value}</strong>
@@ -1204,7 +1205,7 @@
         {@render stat(
           fixation.floating.value === null ? "—" : `${number(fixation.floating.value, 1, $lang)}%`,
           t(COPY.crdKFloating, $lang),
-          COPY.crdWhoseBnb,
+          COPY.crdOursBnb,
           fixation.period,
           fixation.floating.sourceUrl,
           "wide"
@@ -1359,7 +1360,7 @@
                 </figcaption>
               </figure>
               <p class="src">
-                <a href={fixationHistory.sourceUrl} rel="noopener">{t(COPY.crdWhoseBnb, $lang)}</a>
+                <a href={fixationHistory.sourceUrl} rel="noopener">{t(COPY.crdOursBnb, $lang)}</a>
                 · {periodLong(line.from, $lang)} – {periodLong(line.to, $lang)} ·
                 <span class="l-bg">дял от сумите, а не от броя на договорите</span>
                 <span class="l-en">
@@ -1683,7 +1684,10 @@
                 })}
               </span>
               <a class="src" href={httpUrl(product.stockSourceUrl)} rel="noopener">
-                {t(COPY.crdWhoseBnb, $lang)} · {periodLong(product.stockRefPeriod, $lang)}
+                {t(product.key === "card" ? COPY.crdWhoseBnb : COPY.crdOursBnb, $lang)} · {periodLong(
+                  product.stockRefPeriod,
+                  $lang
+                )}
               </a>
             </p>
           {/each}
@@ -1719,7 +1723,7 @@
               ? "—"
               : `${number(renegotiation.share.value, 1, $lang)}%`,
             t(COPY.crdKReneg, $lang),
-            COPY.crdWhoseEcb,
+            COPY.crdOursEcb,
             renegotiation.share.refPeriod,
             renegotiation.share.sourceUrl,
             "wide"
@@ -1753,7 +1757,7 @@
             {@render stat(
               owed.totalEurM === null ? "—" : t(COPY.crdBn, $lang, { x: bn(owed.totalEurM) }),
               t(COPY.crdKOwed, $lang),
-              COPY.crdWhoseBnb,
+              COPY.crdOursBnb,
               owed.refPeriod,
               owed.sourceUrl,
               "wide"
@@ -1892,12 +1896,12 @@
                 {/if}
                 <p>
                   <span class="l-bg">
-                    Сумите и лихвите са от БНБ. Картите са включени в овърдрафта, така че нищо не е
-                    броено два пъти.
+                    Сумите и лихвите са от БНБ, дяловете са наша сметка. Картите са включени в
+                    овърдрафта, така че нищо не е броено два пъти.
                   </span>
                   <span class="l-en">
-                    The amounts and the rates are BNB's. Cards are inside the overdraft row, so
-                    nothing is counted twice.
+                    The amounts and the rates are BNB's, the shares are our calculation. Cards are
+                    inside the overdraft row, so nothing is counted twice.
                   </span>
                 </p>
                 <p>

@@ -56,6 +56,12 @@ test(
           `«${block.label.slice(0, 40)}» links to "${block.href}" rather than out to its publisher`
         );
       }
+      // `/legal/#sources` says БНБ's and the ЕЦБ's figures are as published
+      // unless they are marked as ours, so a share or a sum of theirs says it.
+      for (const id of ["fixation", "renegotiation", "owed"]) {
+        const caption = await page.locator(`#${id} .stat .src`).first().textContent();
+        assert.match(caption, /наша сметка/, `#${id} credits our calculation to its publisher`);
+      }
       // Both publishers whose figures this page carries, reachable from it. The
       // footer's attribution is a licence condition and these make it checkable —
       // the assertion `verify_render_country.mjs` makes for its own four.
