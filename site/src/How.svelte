@@ -2218,7 +2218,7 @@
     text-align: right;
   }
   .rises .of {
-    width: 3rem;
+    width: 4rem;
     font-variant-numeric: tabular-nums;
     text-align: right;
   }

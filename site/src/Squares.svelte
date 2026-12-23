@@ -380,10 +380,11 @@
   .front {
     margin-top: 14px;
   }
-  /* Four abreast on a phone, two and two on the smallest and in a desk's card. */
+  /* Four abreast on a phone, two and two on the smallest and in a desk's card.
+     In rem, so enlarged text drops to two abreast before it is cut. */
   .quick {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(4.3rem, 1fr));
     gap: 6px;
     margin-top: 10px;
   }

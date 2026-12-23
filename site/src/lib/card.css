@@ -100,12 +100,16 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 6px;
-  /* Tighter on a phone, whose first screen has the box and its answer to hold. */
-  padding: 14px 16px;
+  /* Tighter on a phone, whose first screen has the box and its answer to hold.
+     By name, for what runs to the card's edge: the basket's rows and its strip. */
+  --card-y: 14px;
+  --card-x: 16px;
+  padding: var(--card-y) var(--card-x);
 }
 @media screen and (min-width: 40em) {
   .m-card {
-    padding: 20px;
+    --card-y: 20px;
+    --card-x: 20px;
   }
 }
 /**
