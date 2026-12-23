@@ -80,6 +80,11 @@
    that rules a page, and the hairlines below it are then free to stay as faint as
    a ledger wants. */
 .fig-table thead th {
+  font-weight: 600;
+  font-size: var(--fs-fine);
+  line-height: 1.25;
+  color: var(--muted);
+  vertical-align: bottom;
   border-bottom: 1px solid var(--line);
 }
 .fig-table tbody th {
@@ -102,6 +107,11 @@
 .fig-table tr.mark {
   background: var(--real-soft);
 }
+/* A link in a table draws a line one pixel thick, under a name or a figure. */
+.fig-table a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
 /* A table's own name, above it and in the page's quiet register. It is what a
    screen reader announces on entering the table and what a crawler quotes it
    by, so where the cells need a fetch date to be checkable, the date is here. */
@@ -109,6 +119,7 @@
   caption-side: top;
   text-align: left;
   padding-bottom: 8px;
+  font-size: var(--fs-small);
   color: var(--muted);
 }
 
