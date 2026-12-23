@@ -578,15 +578,19 @@ test("a file that failed once is asked for again, and the browser's copy is the 
     ["a file that is not there", async () => ({ ok: false, status: 404 }), null],
     ["a file that is not JSON", async () => ({ ok: true, json: () => JSON.parse("<") }), null],
   ];
+  // The first is the request the page's preload already made, so it names that
+  // link's mode and credentials and no cache mode. Anything else and Safari
+  // and Firefox download every payload twice (`prerender.mjs#preloadPayloads`).
+  const first = { mode: "no-cors", credentials: "include" };
   for (const [what, fails, second] of cases) {
     const asked = [];
-    globalThis.fetch = async (url, { cache }) => {
+    globalThis.fetch = async (url, { signal: _signal, ...how }) => {
       if (!url.endsWith(`/${entry.file}.json`)) return good;
-      asked.push(cache);
+      asked.push(asked.length ? how.cache : how);
       return asked.length === 1 ? fails() : good;
     };
     const loaded = await loadAll("home");
-    assert.deepEqual(asked, second ? ["no-cache", second] : ["no-cache"], what);
+    assert.deepEqual(asked, second ? [first, second] : [first], what);
     assert.equal(loaded[entry.key] !== null, second !== null, what);
     assert.ok(rest.every((other) => loaded[other.key]));
   }

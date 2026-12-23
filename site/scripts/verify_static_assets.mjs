@@ -43,6 +43,7 @@ import {
   dropOtherLanguages,
   entryLang,
   injectPrerender,
+  payloadStamps,
   preloadPayloads,
   withoutComments,
 } from "./prerender.mjs";
@@ -995,26 +996,40 @@ test("the payload preloads are the fetch's own request, after everything else in
   const head =
     '<head><link rel="stylesheet" href="/a.css"><script type="module" src="/m.js"></script></head>';
   const page = `<html>${head}<body>${MOUNT_POINT}</body></html>`;
-  assert.equal(preloadPayloads(page, null), page, "a page that loads nothing preloads nothing");
+  assert.equal(preloadPayloads(page, null, {}), page, "a page that loads nothing preloads nothing");
 
-  const out = preloadPayloads(page, "credit");
+  const payloads = Object.fromEntries(
+    payloadsFor("credit").map(({ key, file }) => [key, published(file)])
+  );
+  const stamps = payloadStamps(payloads);
+  const out = preloadPayloads(page, "credit", stamps);
   const links = out.match(/<link rel="preload"[^>]*>/g) ?? [];
   assert.deepEqual(
     links.map((link) => /href="([^"]+)"/.exec(link)[1]),
-    payloadsFor("credit").map((row) => `/data/published/${row.file}.json`)
+    payloadsFor("credit").map((row) => `/data/published/${row.file}.json?v=${stamps[row.key]}`)
+  );
+  // A figure that moved moves its file's address, and only that file's: Safari
+  // answers an address it has preloaded before from memory, without asking.
+  const moved = payloadStamps({ ...payloads, credit: { ...payloads.credit, as_of: "" } });
+  assert.deepEqual(
+    Object.keys(stamps).filter((key) => stamps[key] !== moved[key]),
+    ["credit"]
   );
   for (const link of links) {
-    // Without either attribute the preload is a different request from
-    // `data.js`'s fetch (no-cors, or no `fetch` destination), and the browser
-    // downloads the file a second time when the bundle asks.
+    // `data.js` asks with this link's own mode and credentials
+    // (`verify_data_contracts.mjs`). A `crossorigin` changes both, and the
+    // browser downloads the file a second time when the bundle asks.
     assert.match(link, /\bas="fetch"/);
-    assert.match(link, /\scrossorigin[\s/>]/);
+    assert.doesNotMatch(link, /\bcrossorigin\b/);
+    // How `data.js` finds the link. A link with nothing beyond `rel`, `as` and
+    // `href` is also repeated by Cloudflare as a header, ahead of the styles.
+    assert.match(link, /\bdata-payload="\w+"/);
   }
   // Last, so the stylesheets and the bundle are asked for first.
   assert.ok(out.indexOf(links[0]) > out.indexOf('src="/m.js"'));
   assert.ok(out.indexOf(links.at(-1)) < out.indexOf("</head>"));
 
-  assert.throws(() => preloadPayloads("<body></body>", "credit"), /no <\/head>/);
+  assert.throws(() => preloadPayloads("<body></body>", "credit", stamps), /no <\/head>/);
 });
 
 test("the crawler's copy is served in the language its entry declares", () => {
@@ -1376,10 +1391,7 @@ test("the two cache lifetimes that ship stale numbers if reversed", () => {
   assert.ok(
     /max-age=0\b/.test(data) && /must-revalidate/.test(data),
     "/data/published/* is no longer revalidated on every use. It is the whole " +
-      "product and a refresh has to reach people the same day it lands; and each " +
-      "page preloads its payloads, a preload obeys this header rather than " +
-      "data.js's `no-cache`, so any lifetime here lets a page mount figures " +
-      "older than the ones it was served with."
+      "product and a refresh has to reach people the same day it lands."
   );
   assert.ok(
     !/immutable/.test(data),

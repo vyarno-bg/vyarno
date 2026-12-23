@@ -97,10 +97,10 @@
 
 # The published data. NOT immutable — this is the whole product, and a refresh
 # has to reach people the same day it lands. Revalidated on every use, as the
-# pages are: each page preloads its payloads (scripts/prerender.mjs), a preload
-# takes whatever this header allows, and `data.js`'s own `cache: "no-cache"`
-# then takes the preloaded copy over. A lifetime here would let that copy be
-# older than the page it fills in.
+# pages are. The address a page asks for carries a stamp of the contents
+# (scripts/prerender.mjs#payloadStamps), so a lifetime here would be safe for a
+# reader; the plain address is what a check of the live site and anybody reading
+# the file by hand ask for, and those would be told an old figure.
 #
 # `X-Robots-Tag` is belt and braces on top of robots.txt's `Disallow`: a
 # Disallow stops a crawler fetching the file, but a URL linked from elsewhere

@@ -503,12 +503,12 @@ the rendered text against the payload the page fetched.
    leaves the served page as it is and asks again once the line is back.
 3. `App.svelte` constructs a `Calculator` seeded with them, and its `onMount`
    calls `calc.load(payloads)`, which dates them against the reader's clock.
-4. `data.js` does `Promise.all` of one `fetch('/data/published/<name>.json',
-{ cache: 'no-cache' })` per manifest row and returns whichever succeeded; failures,
-   and a request still open after `FETCH_TIMEOUT_MS`, become `null` and the page
-   renders whatever subset loaded. Four seconds in, `CalcWait` says that the
-   calculator is still on its way. The list is
-   `payloads.js#PAYLOADS`, not a copy of it (below).
+4. `data.js` does `Promise.all` of one `fetch('/data/published/<name>.json')`
+   per manifest row and returns whichever succeeded; failures, and a request
+   still open after `FETCH_TIMEOUT_MS`, become `null` and the page renders
+   whatever subset loaded. Four seconds in, `CalcWait` says that the calculator
+   is still on its way. The list is `payloads.js#PAYLOADS`, not a copy of it
+   (below).
 5. `Calculator#load` computes `dataAge` over the route's own manifest rows
    (`payloadsFor(PAGE)`, not the whole manifest — a page is not stale for a
    payload it never reads) and raises the staleness
@@ -568,14 +568,22 @@ percentile ladder, neither rendering a figure from it. Defaulting the argument t
 so `payloadsFor` throws on a route no row names.
 
 **A built page has already asked for them.** `prerender.mjs#preloadPayloads`
-writes a `<link rel="preload" as="fetch" crossorigin>` per payload of the page's
-route, last in its head, and the `fetch` above takes each response over. On a
-slow phone the bundle arrives seconds after the HTML, and without the preload
-the payload requests start only once it has run, a whole round trip later. Two
-things keep it one request rather than two: the preload's mode and credentials
-match the fetch's, and `/data/published/*` is revalidated on every use
-(`_headers`), because a preload obeys the header rather than the fetch's
-`no-cache`.
+writes a `<link rel="preload" as="fetch">` per payload of the page's route, last
+in its head, and the `fetch` above takes each response over. On a slow phone the
+bundle arrives seconds after the HTML, and without the preload the payload
+requests start only once it has run, a whole round trip later. Two things keep it
+one request rather than two in Safari and Firefox as well as in Chrome: the link
+carries no `crossorigin`, and the fetch asks the way such a link does (`no-cors`,
+credentials included, no cache mode of its own).
+
+**The address carries a stamp of the contents** (`payloadStamps`), because such a
+preload is answered by WebKit from memory with no question to the server,
+whatever `_headers` says. Unstamped, a second visit after a refresh draws
+yesterday's figures over a page served with today's. The page itself is always
+asked for again, so its addresses are always today's. `data.js` reads the
+address off the link, by its `data-payload`, which also keeps Cloudflare Pages
+from repeating the link as a `Link` header: it does so for a preload with no
+attribute of its own, and the data would then go out ahead of the stylesheet.
 
 Three helpers on the same module:
 
