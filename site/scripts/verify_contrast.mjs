@@ -26,7 +26,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -254,6 +254,26 @@ test("the two themes are both defined, so neither can be silently dropped", () =
     token(":root {", name);
     token('html[data-theme="dark"] {', name);
   }
+});
+
+test("the bar a phone draws over the page is the page's own colour, in both themes", () => {
+  // Three places no stylesheet reaches: the tag every entry is served with, the
+  // one `head-first.js` puts ahead of it in the dark, and what the manifest
+  // gives a site kept on the home screen. `stores.js` reads the token itself.
+  const site = (...p) => readFileSync(join(HERE, "..", ...p), "utf-8");
+  const light = token(":root {", "paper");
+  const dark = token('html[data-theme="dark"] {', "paper");
+  const entries = readdirSync(join(HERE, ".."), { recursive: true }).filter(
+    (f) => /(^|\/)(index|404)\.html$/.test(f) && !/^(dist|node_modules)\//.test(f)
+  );
+  assert.ok(entries.length > 1, "no entry was read");
+  for (const entry of entries) {
+    const tags = site(entry).match(/<meta name="theme-color"[^>]*>/g);
+    assert.deepEqual(tags, [`<meta name="theme-color" content="${light}" />`], entry);
+  }
+  assert.ok(site("src", "head-first.js").includes(`bar.content = "${dark}"`), "head-first.js");
+  const manifest = JSON.parse(site("public", "site.webmanifest"));
+  assert.deepEqual([manifest.theme_color, manifest.background_color], [light, light]);
 });
 
 test("text painted ON the accent fill clears AA too, in both themes", () => {

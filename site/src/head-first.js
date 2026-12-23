@@ -1,6 +1,8 @@
 /* The reader's dark or light, before the first paint. The page is served light
    and its script is a module, which runs after that paint: a reader in the dark
-   got a white flash on every page. The rule is `stores.js#initialTheme`'s. */
+   got a white flash on every page. The rule is `stores.js#initialTheme`'s.
+   The bar a phone draws over the page is the page's own colour too: a browser
+   takes the first tag that names one, and this is ahead of the light one. */
 (function () {
   let theme;
   try {
@@ -12,6 +14,11 @@
     theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
   document.documentElement.setAttribute("data-theme", theme);
+  if (theme === "light") return;
+  const bar = document.createElement("meta");
+  bar.name = "theme-color";
+  bar.content = "#10140f";
+  document.head.append(bar);
 })();
 
 /* Around a release a page can be of one build and its files of another, and the
