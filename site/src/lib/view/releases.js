@@ -319,12 +319,28 @@ function lastDay(period) {
  * openings carry it.
  */
 const LANDS = Object.freeze({
-  // A first count in the month's own last days, then the full one.
-  hicpHeadline: { opens: -6, spans: 2 },
+  // A first count from the 24th of the month itself, then the full one. At -6 a
+  // 31-day month starts inside that window, and `landingDays` passes it over.
+  hicpHeadline: { opens: -7, spans: 2 },
   // The window right after the period still carries the one before it.
   unemployment: { opens: 20 },
   houseMarket: { opens: 30 },
 });
+
+/**
+ * January's inflation alone: Eurostat hold the full release back for the year's
+ * new weights, to 25 February in 2026 and the 24th in 2027. Mid-month brings
+ * nothing, so the first count is the headline's only stretch.
+ */
+const LANDS_JANUARY = Object.freeze({
+  hicpHeadline: { opens: -7 },
+  hicpCategories: { opens: 24 },
+  hicpItems: { opens: 24 },
+  euCompare: { opens: 24 },
+});
+
+const landsFor = (key, period) =>
+  (String(period).endsWith("-01") && LANDS_JANUARY[key]) || LANDS[key];
 
 /** The table's longest gap between two windows of one release is a year's. */
 const WALK_DAYS = 800;
@@ -418,7 +434,7 @@ export function releaseRows(payloads, windows) {
       next?.step > 1
         ? []
         : release
-          ? landingDays(release, next?.period, asOf, LANDS[entry.key])
+          ? landingDays(release, next?.period, asOf, landsFor(entry.key, next?.period))
           : lapse
             ? [{ from: due, to: due }]
             : due

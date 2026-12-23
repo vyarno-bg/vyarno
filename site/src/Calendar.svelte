@@ -28,6 +28,7 @@
     officialCalendars,
     releaseIsLate,
     releaseIsNear,
+    soonest,
   } from "./lib/view/calendar.js";
 
   const { servedLang = null } = $props();
@@ -45,7 +46,7 @@
   const months = aheadByMonth(ahead);
   const latest = latestByDay(rows);
   const calendars = officialCalendars(rows);
-  const soonest = ahead[0];
+  const first = $derived(soonest(ahead, today));
 
   /** Several names as one quoted list: «A“, „B» inside the sentence's own quotes. */
   const quoted = (names, l) => names.map((name) => name[l]).join(l === "bg" ? "“, „" : "”, “");
@@ -63,13 +64,13 @@
     <span class="l-bg">{COPY.calH1.bg}</span>
     <span class="l-en">{COPY.calH1.en}</span>
   </h1>
-  {#if soonest?.days.length}
+  {#if first}
     <p class="lede">
       {#each LANGS as l (l)}
         <span class="l-{l}">
           {t(COPY.calLede, l, {
-            when: daysWords(soonest.days, l),
-            names: quoted(soonest.names, l),
+            when: daysWords(first.days, l),
+            names: quoted(first.names, l),
           })}
         </span>
       {/each}
