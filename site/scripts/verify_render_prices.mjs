@@ -71,7 +71,7 @@ test(
     // somebody looking for bread.
     for (const [route, l, note] of [
       ["/ceni/", "bg", "не колко струват нещата в магазина"],
-      ["/en/ceni/", "en", "not prices in a shop"],
+      ["/en/ceni/", "en", "not what things cost in the shops"],
     ]) {
       await withApp(async (page, errors) => {
         await live(page);
