@@ -260,16 +260,21 @@ test("each side opens on a labelled example that gives way to a price", { skip }
     assert.equal(sold.tax.gainCents, (DEAL_EXAMPLE_PRICE - DEAL_EXAMPLE_BOUGHT) * 100);
     assert.equal(cents(await figure.textContent()), sold.keptCents);
 
-    // A price alone is not a sale the law can place, and the page says both
-    // ways it can go rather than leaving the example's purchase in.
+    // A price alone is not a sale the law can place, so the figure is what is
+    // kept once the years are in, and says so, over the tax until then.
     await page.fill("#dealPrice", "200000");
     assert.equal(await eg.count(), 0, "the example is still labelled over the reader's price");
-    assert.equal(await figure.count(), 0);
-    assert.match(await page.locator(".answer .said").innerText(), /повече от 3 години.*90\s€/s);
+    assert.equal(cents(await figure.textContent()), 200000 * 100);
+    const kept = async () => (await page.locator(".answer .figure .k").innerText()).trim();
+    assert.match(await kept(), /повече от 3 години$/);
+    assert.match(await page.locator(".answer .said").innerText(), /90\s€ на всеки 1000\s€/);
+    await page.locator(".ask .homeTog.toggle input").uncheck();
+    assert.match(await kept(), /повече от 5 години$/);
 
-    await page.click(".side .segbtn >> nth=0");
+    // A zero is asked about under its box, and the example stays beside it.
     await page.fill("#dealPrice", "0");
-    assert.equal(await page.locator(".answer [data-jump]").count(), 1, "a price of 0 asks nothing");
+    assert.equal(await page.locator("#dealPrice-note").count(), 1, "a price of 0 asks nothing");
+    assert.match(await named(), /^Пример: /);
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/sdelka/");
 });

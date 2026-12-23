@@ -358,10 +358,7 @@
 
         {#if kind === "sick"}
           <div class="field">
-            <label for="benDays">
-              {@render copy(COPY.benDaysK)}
-              <span class="hint">{@render copy(COPY.benDaysHint)}</span>
-            </label>
+            <label for="benDays">{@render copy(COPY.benDaysK)}</label>
             <div class="stepper">
               <button
                 type="button"
@@ -382,7 +379,7 @@
                 autocomplete="off"
                 bind:value={days}
                 aria-invalid={daysFit ? undefined : "true"}
-                aria-describedby={daysFit ? undefined : "benDays-note"}
+                aria-describedby={daysFit ? "benDays-hint" : "benDays-note benDays-hint"}
               />
               <button
                 type="button"
@@ -393,6 +390,7 @@
               >
                 +
               </button>
+              <p class="hint" id="benDays-hint">{@render copy(COPY.benDaysHint)}</p>
             </div>
             <FieldNote
               id="benDays-note"
@@ -784,12 +782,23 @@
   .over label {
     margin: 0;
   }
+  /* What the number means stands beside it, and under it once the text is too
+     large for the two. */
   .stepper {
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 6px;
   }
+  .stepper .hint {
+    flex: 1 1 6.75rem;
+    margin: 0;
+    font-size: var(--fs-small);
+    line-height: 1.35;
+  }
   .stepper input {
+    flex: none;
+    width: 4rem;
     text-align: center;
     appearance: textfield;
   }
@@ -797,9 +806,15 @@
     appearance: none;
   }
   .stepper .btn {
+    flex: none;
+    width: 44px;
     min-height: 44px;
     padding: 0;
     font-size: var(--fs-lead);
+  }
+  /* Room before the words where they stand beside it, and no indent under it. */
+  .stepper .btn:last-of-type {
+    margin-right: 6px;
   }
   .stepper .btn:disabled {
     color: var(--muted);
@@ -1023,11 +1038,11 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: 13.125rem;
+    min-height: 11.7rem;
   }
   @media screen and (min-width: 48em) {
     .wait {
-      min-height: 11.8rem;
+      min-height: 11.2rem;
     }
   }
   @media screen and (min-width: 64em) {

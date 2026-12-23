@@ -120,7 +120,7 @@ export function reliefAnswer({ year, rules, payroll, family, pay }) {
     taxRate,
   };
   const told = Boolean(payroll) && Number.isFinite(pay?.amount) && pay.amount >= 0;
-  const params = payrollParams(setOf(payroll, year.income_year));
+  const params = told ? payrollParams(setOf(payroll, year.income_year)) : null;
   const gross =
     told && pay.basis === "net" ? bgGrossFromNet(pay.amount, params) : (pay?.amount ?? 0);
   const base = told ? yearTaxable(gross, 1, params) : null;

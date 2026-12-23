@@ -36,7 +36,9 @@ const cards = (page) =>
   Promise.all(KEYS.map((key) => card(page, key).locator("[data-answer]").allTextContents())).then(
     (all) => all.map(([figure]) => (figure === undefined ? null : flat(figure)))
   );
-const lead = (page) => page.locator(".head .lead").textContent().then(flat);
+const lead = (page) => page.locator(".head .lead > :not(.sr)").textContent().then(flat);
+/** What a screen reader is told when an amount is typed: each name, then its answer. */
+const spoken = (page) => page.locator("[aria-live] [data-spoken]").textContent().then(flat);
 
 /** The three figures for `cost`, as the page prints them. */
 function expected(cost, lang, day) {
@@ -66,6 +68,13 @@ for (const lang of ["bg", "en"]) {
       await page.fill("#ctrCost", "2400");
       assert.equal(await lead(page), say(COPY.ctrYours, lang, { cost: euro(2400, lang) }));
       assert.deepEqual(await cards(page), expected(2400, lang));
+      const names = [COPY.ctrSalaryK, COPY.ctrCivilK, COPY.ctrSelfK].map((k) => k[lang]);
+      assert.equal(
+        await spoken(page),
+        expected(2400, lang)
+          .map((sum, i) => `${names[i]}: ${sum} ${COPY.salBasisNet[lang]}.`)
+          .join(" ")
+      );
 
       // The receipt under the fold ends on the figure of its own card.
       await page.locator(".folds summary").first().click();
@@ -198,12 +207,16 @@ test(
       [390, 844, "bg"],
       [390, 844, "en"],
       [1024, 768, "bg"],
+      [1280, 800, "en"],
       [1440, 900, "bg"],
     ]) {
       await withApp(
         async (page) => {
           await page.fill("#ctrCost", "12500");
-          const box = await page.evaluate(() => {
+          await page.locator("#ctrCost").blur();
+          const box = await page.evaluate(async () => {
+            // The tab bar leaves while a box is typed in and slides back after.
+            await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
             const bar = [...document.querySelectorAll("nav")]
               .map((nav) => nav.getBoundingClientRect())
               .find((r) => r.top > innerHeight / 2 && r.height > 0);
@@ -217,6 +230,15 @@ test(
               says: drawn.map((el) => el.textContent.replace(/\s+/g, " ").trim()),
               below: all.filter((r) => r.bottom > fold).length,
               tops: new Set(all.map((r) => Math.round(r.top))).size,
+              // The nth fact of each card, by where it starts.
+              uneven: [...document.querySelectorAll("[data-contract=self] [data-row]")]
+                .map((el) => el.dataset.row)
+                .filter((row) => {
+                  const same = [...document.querySelectorAll(`[data-row=${row}]`)];
+                  return (
+                    new Set(same.map((el) => Math.round(el.getBoundingClientRect().top))).size > 1
+                  );
+                }),
               spill: [...document.querySelectorAll("[data-contract]")].some(
                 (li) => li.scrollWidth > li.clientWidth
               ),
@@ -226,6 +248,7 @@ test(
           assert.equal(box.below, 0, `figures under the first screen at ${width} in ${lang}`);
           assert.equal(box.tops, width > 900 ? 1 : 3, `at ${width}`);
           assert.equal(box.spill, false, `a figure leaves its card at ${width}`);
+          if (width > 900) assert.deepEqual(box.uneven, [], `facts out of line at ${width}`);
           await page.evaluate(() =>
             document.querySelectorAll("main details").forEach((d) => (d.open = true))
           );

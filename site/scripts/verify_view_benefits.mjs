@@ -361,6 +361,7 @@ test("nothing typed and nothing loaded give no answer", () => {
   assert.equal(benefitsPay(ask(gross(null))), null);
   assert.equal(sickPanel(ask(gross(null), { daysOff: 5 })), null);
   assert.equal(benefitsPay(ask(gross(1000), { benefits: null })), null);
+  assert.equal(benefitsPay(ask(net(1000), { payroll: null })), null, "a typed law stood in");
   assert.deepEqual(serviceBands({ benefits: null, today: DAY }), []);
 });
 

@@ -276,13 +276,33 @@ test("a sale with no dates still knows the two ways it can go", () => {
   assert.equal(p.taxFreeYears, 3);
   assert.equal(p.taxPer1000Cents, 9000);
   assert.equal(sellerPanel({ ...SELLER, acquired: "", home: false }).taxFreeYears, 5);
+  // 200 000 € less a 2% commission, and no figure where the dates are reversed.
+  const kept = (more) => sellerPanel({ ...SELLER, commissionPct: 2, ...more }).untaxedCents;
+  assert.equal(kept({ acquired: "", acquisitionPrice: null }), 19600000);
+  assert.equal(kept({ acquired: "2027-01-01" }), null);
+});
+
+test("a sale past the year's count is taxed whenever the place was bought", () => {
+  // чл. 13, ал. 1, т. 1 frees one home and two other properties a year. A home
+  // past its one still has the letter for any property, after five years.
+  const undated = (more) => sellerPanel({ ...SELLER, acquired: "", ...more });
+  assert.equal(undated({ homesUsed: 1 }).taxFreeYears, 5);
+  for (const spent of [
+    { homesUsed: 1, anyUsed: 2 },
+    { home: false, anyUsed: 2 },
+  ]) {
+    const p = undated({ ...spent, acquisitionPrice: null });
+    assert.deepEqual([p.taxFreeYears, p.needsDates, p.untaxedCents], [null, false, null]);
+    assert.equal(p.needsAcquisition, true);
+    assert.equal(undated(spent).tax.taxCents > 0, true);
+  }
 });
 
 test("an empty price box is the example, and an unreadable one is not", () => {
   assert.deepEqual(priceAsked("", null), { example: true, price: DEAL_EXAMPLE_PRICE });
   assert.deepEqual(priceAsked("  ", null), { example: true, price: DEAL_EXAMPLE_PRICE });
   assert.deepEqual(priceAsked("150000 лв.", null), { example: false, price: null });
-  assert.deepEqual(priceAsked("0", 0), { example: false, price: 0 });
+  assert.deepEqual(priceAsked("0", 0), { example: true, price: DEAL_EXAMPLE_PRICE });
   // What the page opens on is what the deal tile quotes, to the cent.
   const opens = buyerPanel({ ...BUYER, price: priceAsked("", null).price });
   assert.equal(opens.costsCents, dealExample(BUYER.day).costsCents);

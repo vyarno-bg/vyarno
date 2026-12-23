@@ -175,6 +175,9 @@ test("what was typed before the page was ready is still in the box after", { ski
     async (page) => {
       await page.locator("#sqrSum").pressSequentially("85000");
       assert.equal(await page.locator("#app[data-live]").count(), 0, "the page was not held");
+      // The box keeps what goes in it; a button that cannot answer says so.
+      assert.ok((await page.locator("main button").count()) > 0);
+      assert.equal(await page.locator("main button:enabled").count(), 0, "a press would be lost");
       free();
       await page.waitForFunction(READY[URL]);
       assert.equal(await page.locator("#sqrSum").inputValue(), "85000");

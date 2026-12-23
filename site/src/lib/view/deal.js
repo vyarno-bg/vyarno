@@ -275,14 +275,15 @@ export const DEAL_EXAMPLE_BOUGHT = 100000;
 
 /**
  * The price the page works with: the reader's, or the example's while the box
- * is empty. A box holding something the page cannot read is not empty, and
- * its price is null: the example under it would look like that text priced.
+ * is empty or holds a zero, which the note under it asks about. A box holding
+ * something the page cannot read is not empty, and its price is null: the
+ * example under it would look like that text priced.
  *
  * @param {string} text        the box as typed
  * @param {number|null} read   `format.js#parseAmount` of it
  */
 export function priceAsked(text, read) {
-  const example = text.trim() === "";
+  const example = text.trim() === "" || read === 0;
   return { example, price: example ? DEAL_EXAMPLE_PRICE : read };
 }
 
@@ -347,16 +348,26 @@ export function sellerPanel(a) {
   const inherited = a.how === "inherited";
   const rule = SALE_INCOME_TAX;
   const priceCents = toCents(a.price);
+  // The years after which this sale owes nothing. Null once the year's sales
+  // without tax are used up: it is taxed then, whenever the place was bought.
+  const taxFreeYears =
+    a.home && a.homesUsed < rule.homesPerYear
+      ? rule.homeYears
+      : a.anyUsed < rule.anyPerYear
+        ? rule.anyYears
+        : null;
   const exemption = inherited
     ? "inherited"
-    : saleExemption({
-        home: Boolean(a.home),
-        acquired: a.acquired,
-        sold: a.sold,
-        homesUsed: a.homesUsed,
-        anyUsed: a.anyUsed,
-        rule,
-      });
+    : taxFreeYears === null && !isDay(a.acquired)
+      ? ""
+      : saleExemption({
+          home: Boolean(a.home),
+          acquired: a.acquired,
+          sold: a.sold,
+          homesUsed: a.homesUsed,
+          anyUsed: a.anyUsed,
+          rule,
+        });
   const hasAcquisition = a.acquisitionPrice !== null && a.acquisitionPrice >= 0;
   // Without both dates there is no telling whether the sale is taxed at all,
   // and without the price there is nothing to tax: the page asks for what is
@@ -374,24 +385,26 @@ export function sellerPanel(a) {
     .filter((l) => ready || l.key !== "incomeTax")
     .map((l) => (inherited && l.key === "incomeTax" ? { ...l, key: "inheritedTax" } : l))
     .map((line) => ({ ...line, sources: DEAL_LINE_SOURCES[line.key] ?? [] }));
+  // Both picked and in the wrong order, which asks for a different sentence
+  // than a date not picked yet.
+  const datesReversed = !inherited && isDay(a.acquired) && isDay(a.sold) && a.sold < a.acquired;
   return {
     covered: true,
     priceCents,
     ready,
     needsDates: exemption === null,
-    // Both picked and in the wrong order, which asks for a different sentence
-    // than a date not picked yet.
-    datesReversed: !inherited && isDay(a.acquired) && isDay(a.sold) && a.sold < a.acquired,
+    datesReversed,
     needsAcquisition: exemption === "" && !hasAcquisition,
     exemption,
     tax,
     // The two ways a sale can go, for a reader who has not said when they
-    // bought: the years after which there is no tax, and what it is until then.
-    taxFreeYears: a.home ? rule.homeYears : rule.anyYears,
+    // bought: what is kept once those years are in, and the tax until then.
+    taxFreeYears,
+    untaxedCents: exemption === null && !datesReversed ? keeps.keptCents : null,
     taxPer1000Cents: saleTax(toCents(1000), 0, rule).taxCents,
     lines,
     keptCents: ready ? keeps.keptCents : null,
-    taxFreeFrom: exemption === "" ? firstTaxFreeDay(a, rule) : null,
+    taxFreeFrom: exemption === "" && isDay(a.acquired) ? firstTaxFreeDay(a, rule) : null,
   };
 }
 

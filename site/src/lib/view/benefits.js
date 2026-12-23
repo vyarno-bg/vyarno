@@ -117,7 +117,7 @@ export function benefitsPay({ benefits, payroll, today, pay }) {
   const at = caseDay({ benefits, today });
   const law = benefitsInForce(benefits, at.day);
   const now = payrollInForce(payroll, at.today);
-  const slip = payslipPanel({ payroll: now, pay })?.earners[0];
+  const slip = now && payslipPanel({ payroll: now, pay })?.earners[0];
   if (!law || !slip) return null;
   const params = payrollParams(payrollInForce(payroll, at.day));
   const minWage = params.minWageGross;

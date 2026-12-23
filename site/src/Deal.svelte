@@ -1027,6 +1027,11 @@
                 <strong>{money(seller.keptCents, $lang)}</strong>
                 <span class="k">{t(COPY.dealSellKeptK, $lang)}</span>
               </div>
+            {:else if seller.untaxedCents !== null}
+              <div class="figure" aria-live="polite" aria-atomic="true">
+                <strong>{money(seller.untaxedCents, $lang)}</strong>
+                <span class="k">{t(COPY.dealSellFreeK, $lang, { n: seller.taxFreeYears })}</span>
+              </div>
             {/if}
             <p class="said">
               {#if seller.exemption === "inherited"}
@@ -1035,7 +1040,6 @@
                 {t(COPY.dealSaleReversed, $lang)}
               {:else if seller.needsDates}
                 {t(COPY.dealSaleNeedsDates, $lang, {
-                  n: seller.taxFreeYears,
                   per: cents(seller.taxPer1000Cents, $lang),
                 })}
               {:else if seller.exemption === "a"}
@@ -1054,7 +1058,7 @@
                   rate: pct(law.sale.ratePct, $lang),
                 })}
               {/if}
-              {#if asked.example && how === "bought" && !dayOf(acq)}
+              {#if asked.example && how === "bought" && !dayOf(acq) && seller.taxFreeYears}
                 {t(COPY.dealEgSellRule, $lang, { n: seller.taxFreeYears })}
               {:else if seller.taxFreeFrom && seller.tax?.taxCents > 0}
                 {t(COPY.dealSaleFreeFrom, $lang, { date: dateShort(seller.taxFreeFrom, $lang) })}
@@ -1504,6 +1508,9 @@
   }
   .toggle {
     margin: 2px 0 0;
+  }
+  .toggle + .field {
+    margin-top: 12px;
   }
   @media (pointer: coarse) {
     .homeTog {

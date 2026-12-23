@@ -381,11 +381,7 @@
           <div class="result" class:example>
             {#if example}
               <ExampleLine
-                said={t(COPY.salExample, $lang, {
-                  source: t(COPY.salPresetNsi, $lang, {
-                    period: periodMonths(example.refPeriod, $lang),
-                  }),
-                })}
+                said={t(COPY.salExample, $lang)}
                 to="salPay"
                 yours={t(COPY.salEgYours, $lang)}
                 served={prerender}
@@ -420,6 +416,9 @@
                 {/each}
               </div>
             </div>
+            <!-- Whose average it is, under the figure: over it, these are three
+                 lines of a phone's first screen. -->
+            {#if example}{@render nsiLine(averages.sectors)}{/if}
             <PayrollNote {note} />
             {#if !slip.insuranceCapped}<p class="floor">{t(COPY.salFloor, $lang)}</p>{/if}
             {@render costBar(split)}
@@ -901,7 +900,9 @@
         <span class={PAINT[x.key]} style="flex-grow: {x.sharePct}"></span>
       {/each}
     </div>
-    <ul class="pay-key">
+    <!-- One column for the amounts, wide enough for a year of them, so the
+         words beside them stay put when the switch goes to a year. -->
+    <ul class="pay-key" style:--amount="{cents((12 / months) * sp.labourCost, l).length}ch">
       {#each sp.parts as x (x.key)}
         <li class={PAINT[x.key]}>
           <b>{cents(x.amount, l)}</b>
@@ -1167,6 +1168,9 @@
   }
   .cost {
     margin: 12px 0 8px;
+  }
+  .pay-key b {
+    min-width: var(--amount);
   }
   .cost figcaption {
     font-size: var(--fs-body);
