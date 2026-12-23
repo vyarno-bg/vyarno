@@ -94,21 +94,18 @@ const gazette = (act) =>
       )
     : null;
 
+/** The headline's month, marked while it is Eurostat's first estimate. */
+const headlineMonth = (headline, lang) =>
+  periodLong(headline.ref_period, lang) + (headline.is_flash ? COPY.srcFlash[lang] : "");
+
 /** Official inflation, which `/how/` opens on. */
 function inflationFigure(headline) {
   const rate = headline?.headline_rate_pct;
   if (!Number.isFinite(rate) || !headline?.ref_period) return null;
-  const flash = headline.is_flash ? COPY.srcFlash : { bg: "", en: "" };
   return {
     value: both((lang) => `${number(rate, 1, lang)}%`),
     what: COPY.navFigInflation,
-    source: both(
-      (lang) =>
-        t(COPY.navFigSource, lang, {
-          who: COPY.navWhoEurostat[lang],
-          when: periodLong(headline.ref_period, lang),
-        }) + flash[lang]
-    ),
+    source: source(COPY.navWhoEurostat, (lang) => headlineMonth(headline, lang)),
   };
 }
 
@@ -121,7 +118,7 @@ function pricesFigure(headline) {
   return {
     value: both((lang) => euro(now, lang, 2)),
     what: COPY.navFigPrices,
-    source: source(COPY.navWhoEurostat, (lang) => periodLong(headline.ref_period, lang)),
+    source: source(COPY.navWhoEurostat, (lang) => headlineMonth(headline, lang)),
   };
 }
 

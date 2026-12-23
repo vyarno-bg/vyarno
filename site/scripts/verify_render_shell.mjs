@@ -818,6 +818,12 @@ test(
       const row = await page.locator(".m-more .q-home .r-row").innerText();
       assert.match(row, /лихва 3,50%/, `the rate is not in the sentence: ${row}`);
       assert.match(row, /20 години/, `the term is not in the sentence: ${row}`);
+      // Ticked off and on again, the box still holds the rate the sentence says.
+      await homeToggle.uncheck();
+      await homeToggle.check();
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator("#inRate").inputValue(), "3,5");
+      assert.match(await page.locator(".m-more .q-home .r-row").innerText(), /лихва 3,50%/);
       assert.deepEqual(errors, [], errors.join(" | "));
     });
   }

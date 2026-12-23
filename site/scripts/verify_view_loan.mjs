@@ -79,6 +79,14 @@ test("a €100,000 loan over 25 years at 2.43% is the receipt worked by hand", (
   assert.ok(near(p.years[0].interest, 2370.95, 0.005), "the first year's interest");
 });
 
+test("a loan at 0% costs nothing, to the cent", () => {
+  // 100000 / 300 rounds down to 333.33, and three hundred of those are a euro
+  // short of the loan: «Лихва за целия срок −1,00 €».
+  const p = ask({ rate: loanRate(0, 2.43) });
+  assert.equal(p.payment, 333.33);
+  assert.deepEqual([p.interest, p.totalPaid], [0, 100000]);
+});
+
 test("the two questions are one loan read from either end, at either kind of rate", () => {
   for (const rate of [loanRate(null, 2.43), loanRate(2.43, 3)]) {
     const forward = ask({ rate });

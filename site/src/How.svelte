@@ -904,7 +904,11 @@
                 COPY.howKHeadline,
                 COPY.srcEurostat,
                 ESTAT_HEADLINE_URL,
-                when(calc.headlineRefPeriod)
+                both(
+                  (l) =>
+                    periodLong(calc.headlineRefPeriod, l) +
+                    (calc.headlineIsFlash ? t(COPY.srcFlash, l) : "")
+                )
               )}
             {/if}
             {#if calc.categories.length > 0}

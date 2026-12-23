@@ -25,7 +25,7 @@ export function contractRules({ rules, payroll, today = "" }) {
   if (!pay || !fee) return null;
   return {
     year: fee.effective_year,
-    ahead: payrollNotice(rules, today).ahead,
+    notice: payrollNotice(rules, today),
     minWage: pay.min_wage_gross_eur,
     ceiling: pay.max_insurable_income_eur,
     params: payrollParams(pay),

@@ -139,9 +139,9 @@ export const PAYLOADS = Object.freeze(
     {
       key: "hicpHeadline",
       file: "hicp_headline",
-      // «Цени»'s tile reads its index since the euro, the figure `/ceni/` prints
-      // first, rather than fetch that page's payload for one row
-      // (`view/prices.js#sinceEuro`). `/market/` sets it beside what homes did.
+      // «Стоки»'s tile reads its yearly rate, the figure `/ceni/` opens on, rather
+      // than fetch that page's payload for one row (`view/nav.js#pricesFigure`).
+      // `/market/` sets its index since the euro beside what homes did.
       pages: ["home", "market", "directory", "menu", "oldmoney"],
       // Eurostat's HICP release is monthly, mid-month, not pinned to a date.
       cadenceDays: 31,

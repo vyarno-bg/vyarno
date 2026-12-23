@@ -31,14 +31,17 @@ test("the pay rules and the fee rules are never of two years", () => {
   const rules = two(RULES, "self_employed_min_eur");
   const payroll = two(PAYROLL, "min_wage_gross_eur");
   const at = (today) => {
-    const { year, ahead, minWage, fee } = contractRules({ rules, payroll, today });
-    return [year, ahead, minWage, fee.selfMin];
+    const { year, notice, minWage, fee } = contractRules({ rules, payroll, today });
+    return [year, notice.ahead, minWage, fee.selfMin];
   };
   const eve = (n) => new Date(Date.parse(from) - n * 86400000).toISOString().slice(0, 10);
   // Days ahead the printed set is shown and dated; before that it is not.
   assert.deepEqual(at(eve(SHOWN_AHEAD_DAYS + 1)), [2031, null, 700, 700]);
   assert.deepEqual(at(eve(SHOWN_AHEAD_DAYS)), [2032, { from }, 800, 800]);
   assert.deepEqual(at(from), [2032, null, 800, 800]);
+  // A year nobody entered is said, not passed off as this one's.
+  const late = contractRules({ rules, payroll, today: "2033-01-01" }).notice.lag;
+  assert.deepEqual([late.year, late.currentYear], [2032, 2033]);
   assert.equal(contractRules({ rules: null, payroll }), null);
   assert.equal(contractRules({ rules, payroll: null }), null);
 });
