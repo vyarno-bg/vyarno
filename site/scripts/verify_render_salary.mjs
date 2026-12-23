@@ -576,7 +576,7 @@ test("the page is on the new rules before and after their first midnight", { ski
         async (page, errors) => {
           await page.locator("#salPay").fill(String(over));
           assert.equal(await answered(page), bgPayrollBreakdown(over, eve.next).net);
-          assert.match(await text(page, "h1"), new RegExp(`${eve.year + 1}$`));
+          assert.match(await text(page, "h1"), new RegExp(` ${eve.year + 1}( г\\.)?\\?$`));
           assert.match(await page.title(), new RegExp(`${eve.year + 1}`));
           const cap = euro(eve.next.maxInsurable, lang);
           assert.ok((await text(page, "#payslip .intro")).includes(flat(cap)));
@@ -606,7 +606,7 @@ test("with no payroll file there is no calculator and no sum of ours", { skip },
       async (page) => {
         const main = page.locator("main.salary");
         assert.equal(await main.locator("#calc, #payslip, #employer, #min-wage").count(), 0);
-        assert.match(await main.locator("h1").innerText(), /[а-яa-z]$/i, "the year has a gap");
+        assert.match(await main.locator("h1").innerText(), /[а-яa-z]\?$/i, "the year has a gap");
         // НСИ's own figures are still theirs, with no column of ours beside them.
         assert.equal(await main.locator("#averages table").count(), 2);
         const heads = await main.locator("#averages table").nth(1).locator("thead th").count();

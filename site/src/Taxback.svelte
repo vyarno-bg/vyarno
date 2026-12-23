@@ -571,7 +571,7 @@
   /* What the two questions come to, so the served answer does not move when
      they arrive. */
   .hold {
-    min-height: 13.7rem;
+    min-height: 12.3rem;
     margin-bottom: 20px;
   }
   fieldset {

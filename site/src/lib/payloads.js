@@ -251,7 +251,7 @@ export const PAYLOADS = Object.freeze(
         en: "Child tax relief and tax on fees",
       },
       feeds: {
-        bg: "колко данък ти се връща за децата, какво остава от хонорар и облекчението с решение от ТЕЛК",
+        bg: "колко данък връщат за децата, колко остава от хонорар и облекчението за хора с ТЕЛК",
         en: "how much tax you get back for children, what is left of a fee and the relief with a TELK decision",
       },
       refPeriod: newestSetYear,

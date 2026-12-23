@@ -471,7 +471,7 @@
     .tool > .note {
       grid-area: 1 / 2;
       align-self: end;
-      max-width: 34rem;
+      max-width: 37rem;
       font-size: var(--fs-meta);
     }
     .tool > .promise {

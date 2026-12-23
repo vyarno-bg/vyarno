@@ -554,16 +554,16 @@ test(
         await page.locator("#inSalary").fill("2400");
         await page.waitForTimeout(400);
         const said = (await page.locator(".m-pay .payroll-note").innerText()).replace(/\s+/g, " ");
-        assert.match(said, new RegExp(`ставките и границите за ${staged.year} г\\.`));
-        assert.match(said, new RegExp(`за ${staged.year + 1} г\\. още не са въведени`));
+        assert.match(said, new RegExp(`още по правилата за ${staged.year} г\\.`));
+        assert.match(said, new RegExp(`за ${staged.year + 1} г\\., ги няма тук`));
         // The one figure that WAS promulgated is in force, and said to be.
-        assert.match(said, new RegExp(`Минималната заплата вече е тази за ${staged.year + 1}`));
+        assert.match(said, new RegExp(`минималната заплата е новата, за ${staged.year + 1} г\\.`));
         // Under the answers a payroll rate feeds too, at the length one can carry.
         const short = page.locator(".payroll-note.lag:not(.full)");
         assert.ok((await short.count()) >= 1, "no other answer says which year it is on");
         assert.match(
           await short.first().innerText(),
-          new RegExp(`ставките за ${staged.year} г\\.`)
+          new RegExp(`правилата за ${staged.year} г\\.`)
         );
         // The stale strip is up over it, and the row says which day it lapsed
         // on. `textContent`, because the table sits in a closed disclosure.
