@@ -611,12 +611,11 @@ test(
   "the English tree is written, and it is written in English",
   { skip: needsBuild },
   async () => {
-    // The four entries the `/en/` tree adds, read back one by one. The step
-    // that fills them is a loop over `PRERENDERED[].pages`, and a loop that
-    // wrote only the first address of each row would leave four documents
-    // shipping `<div id="app"></div>` and a `<noscript>` — a page whose `<h1>`
-    // Bing reports as missing, at the four URLs the whole change exists to
-    // create. `npm run build` exits 0 either way.
+    // Entries of the `/en/` tree, read back one by one. The step that fills
+    // them is a loop over `PRERENDERED[].pages`, and a loop that wrote only the
+    // first address of each row would leave every English document shipping
+    // `<div id="app"></div>` and a `<noscript>` — a page whose `<h1>` Bing
+    // reports as missing. `npm run build` exits 0 either way.
     //
     // Asserted against `COPY` and the shipped payloads rather than against
     // quoted sentences, the way the Bulgarian assertions above are: the rule is
@@ -701,17 +700,18 @@ test(
       await Promise.all(PAYLOADS.map(async ({ key, file }) => [key, await shipped(file)]))
     );
 
-    // Parsed, not grepped: a date belongs to a node, and the home page has two.
+    // Parsed, not grepped: a date belongs to a node, and some pages have two.
     const dated = async (...page) => {
       const html = await readFile(join(DIST, ...page), "utf8");
       const found = [];
       for (const [, body] of html.matchAll(
         /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g
       )) {
-        // The home page's WebSite node names the site, not this page, and so
-        // carries no date of its own.
+        // The home page's WebSite node names the site and a city's path names
+        // the way to it. Neither is this page, so neither carries its date.
         const node = JSON.parse(body);
-        if (node["@type"] !== "WebSite") found.push(node.dateModified ?? null);
+        if (!["WebSite", "BreadcrumbList"].includes(node["@type"]))
+          found.push(node.dateModified ?? null);
       }
       assert.equal(found.length, 1, `${page.join("/")} carries ${found.length} JSON-LD blocks`);
       return found[0];

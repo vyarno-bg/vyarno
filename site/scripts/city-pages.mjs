@@ -10,6 +10,7 @@
  * Pure apart from the paths: `verify_static_assets.mjs` fills the real
  * templates against the real payload without a build.
  */
+import { COPY } from "../src/lib/content.js";
 import { cityHead, cityHref, cityPage, cityRoster } from "../src/lib/view/city.js";
 
 /** The template entries, as `join()` segments under `dist/` and under `site/`. */
@@ -55,9 +56,18 @@ export function fillCityHead(html, payloads, code, lang) {
   if (!page) throw new Error(`city-pages: ${code} has no price, so it has no page`);
   const head = cityHead(page, lang);
   const path = cityHref(code);
-  const url = `${ORIGIN}${lang === "en" ? `/en${path}` : path}`;
-  const jsonld = JSON.stringify(
-    {
+  const root = lang === "en" ? `${ORIGIN}/en` : ORIGIN;
+  const url = `${root}${path}`;
+  const node = (value) => JSON.stringify(value, null, 2).replaceAll("<", "\\u003c");
+  const crumb = (position, name, item) => ({ "@type": "ListItem", position, name, item });
+  const slots = {
+    __CITY_TITLE__: attr(head.title),
+    __CITY_DESCRIPTION__: attr(head.description),
+    __CITY_SUMMARY__: attr(head.summary),
+    __CITY_URL__: url,
+    __CITY_URL_BG__: `${ORIGIN}${path}`,
+    __CITY_URL_EN__: `${ORIGIN}/en${path}`,
+    __CITY_JSONLD__: node({
       "@context": "https://schema.org",
       "@type": "WebPage",
       name: head.heading,
@@ -73,18 +83,16 @@ export function fillCityHead(html, payloads, code, lang) {
         license: "https://www.apache.org/licenses/LICENSE-2.0",
       },
       description: head.summary,
-    },
-    null,
-    2
-  ).replaceAll("<", "\\u003c");
-  const slots = {
-    __CITY_TITLE__: attr(head.title),
-    __CITY_DESCRIPTION__: attr(head.description),
-    __CITY_SUMMARY__: attr(head.summary),
-    __CITY_URL__: url,
-    __CITY_URL_BG__: `${ORIGIN}${path}`,
-    __CITY_URL_EN__: `${ORIGIN}/en${path}`,
-    __CITY_JSONLD__: jsonld,
+    }),
+    // A result then reads «Имоти › Варна» where it would show the address.
+    __CITY_CRUMBS__: node({
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        crumb(1, COPY.navHomes[lang], `${root}/market/`),
+        crumb(2, lang === "en" ? page.enName : page.bgName, url),
+      ],
+    }),
   };
   let out = html;
   for (const [slot, value] of Object.entries(slots)) {

@@ -69,9 +69,9 @@
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  # No camera, mic, geolocation, payment or interest-cohort access is used or
-  # wanted. A privacy-first product should not merely decline to use them.
-  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), interest-cohort=()
+  # No camera, mic, geolocation or payment access is used or wanted. A
+  # privacy-first product should not merely decline to use them.
+  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
 
 # --- Caching ---------------------------------------------------------------
 # Two different lifetimes, and getting them the wrong way round is the classic
@@ -253,10 +253,9 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 # The English tree. A document per page above rather than a rendering of it:
-# each is a separate entry with its own canonical, and `/en/`, `/en/how/`,
-# `/en/market/`, `/en/credit/`, `/en/salary/`, `/en/kvadrati/`, `/en/ceni/`, `/en/evropa/`, `/en/inflacia/`, `/en/za-decata/`, `/en/honorar/`, `/en/vsichko/` and `/en/kalendar/` carry the published figures in their markup
-# exactly as their Bulgarian counterparts do, so the same pairing with
-# `/data/published/*` applies to them.
+# each is a separate entry with its own canonical, and it carries the published
+# figures in its markup exactly as its Bulgarian counterpart does, so the same
+# pairing with `/data/published/*` applies to it.
 /en/
   Cache-Control: public, max-age=0, must-revalidate
 

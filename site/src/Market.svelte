@@ -661,9 +661,9 @@
       read: readMarket,
       source: euRank.sourceUrl,
       datasets: datasetsOf([euRank]),
-      columns: [GEO_CODE, COPY.mktColCountry, COPY.mktColChange, COPY.mktColRank],
-      rows: geoRows(euTable.rows, (row) => [round1(row.value), row.rank]),
-      ours: euRank.method ? [COPY.mktColChange] : [],
+      columns: [GEO_CODE, COPY.mktColCountry, COPY.mktColChange, COPY.mktColRank, COPY.mktColFlag],
+      rows: geoRows(euTable.rows, (row) => [round1(row.value), row.rank, row.flag]),
+      ours: euRank.method ? [COPY.mktColChange, COPY.mktColRank] : [COPY.mktColRank],
     })
   );
   const takeDeal = $derived(

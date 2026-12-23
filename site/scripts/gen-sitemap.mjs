@@ -10,8 +10,8 @@
  * HICP refresh moves `/` and leaves `/credit/` where its rates are. The legal
  * page's is its effective date.
  *
- * Ten routes, each at a Bulgarian and an English address, and a page per city
- * in both (`citySitemapPages`): that is the whole site. `/404.html` is
+ * Every route at a Bulgarian and an English address, and a page per city in
+ * both (`citySitemapPages`): that is the whole site. `/404.html` is
  * deliberately absent (it is `noindex`, and listing an error page is a
  * crawl-budget bug), and `/data/published/*` is absent because `robots.txt`
  * disallows it — a sitemap that lists a disallowed path is a contradiction a

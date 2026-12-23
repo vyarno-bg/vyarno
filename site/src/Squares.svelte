@@ -194,8 +194,8 @@
         marked={page.mine ? mine : ""}
         label={t(
           {
-            bg: "Карта: за колко квадратни метра стигат {e} във всеки областен град",
-            en: "Map: the square metres {e} buys in each regional capital",
+            bg: "Карта: за колко квадратни метра стигат {e} по областни градове",
+            en: "Map: the square metres {e} buys by regional capital",
           },
           $lang,
           { e: eur(page.amount) }

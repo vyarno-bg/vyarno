@@ -18,7 +18,7 @@
  *
  * **`npm run dev` therefore serves the token verbatim.** It is a wart and it is
  * the cheap side of the trade: dev has no post-build step to run, and the
- * alternative is a date maintained by hand in three files.
+ * alternative is a date maintained by hand in every entry.
  *
  * ## What decides the value
  *
@@ -42,8 +42,8 @@
  * the token is already inside its JSON-LD, so a step that declined to run
  * serves `"dateModified": "__DATA_LASTMOD__"` to every parser that reads the
  * node. Failing is unreachable in practice: `prerender.mjs` runs first and
- * fails the build on a payload it cannot read, so by the time this runs the
- * eight have parsed.
+ * fails the build on a payload it cannot read, so by the time this runs they
+ * have all parsed.
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";

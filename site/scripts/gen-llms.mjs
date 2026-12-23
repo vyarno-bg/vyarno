@@ -100,7 +100,8 @@ export function latestFigures(payloads) {
     (v) => `€${number(v, 2, "en")}`,
     {
       period: payroll?.effective_year ? String(payroll.effective_year) : null,
-      url: payroll?.source_url,
+      // The decree that sets the gross, not the gazette's front page.
+      url: decree?.source_url || payroll?.source_url,
       asOf: payroll?.as_of,
       page: "/salary/#min-wage",
       note: ["our arithmetic: the gross less the worker's contributions and income tax", since()]
@@ -150,6 +151,7 @@ export function latestFigures(payloads) {
       url: fix?.source_url,
       asOf: mortgage?.as_of,
       page: "/credit/#fixation",
+      note: "our arithmetic from БНБ's amounts",
     }
   );
   for (const [key, label] of [
