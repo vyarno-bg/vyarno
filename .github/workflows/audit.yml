@@ -7,7 +7,7 @@
 # vyarno.bg serves rather than the checkout, because that is what a reader sees
 # and a deploy that never happened is invisible to every other check of a figure.
 #
-# **A red run means a figure differs, and the run's page names it.** A publisher
+# **A red audit means a figure differs, and the run's page names it.** A publisher
 # that is down, or that sent a workbook this cannot read, leaves its figures
 # «not checked» on the same page and the run green: it says nothing about them,
 # and an alarm that cries «wrong» for an outage is one nobody opens. A layout
