@@ -23,7 +23,7 @@ import pytest
 import respx
 from click.testing import CliRunner
 
-from vyarno_pipeline import cli
+from vyarno_pipeline import cli, clock
 from vyarno_pipeline.sources.eurostat import (
     EU_COMPARE,
     EU_MEMBER_STATES,
@@ -55,6 +55,12 @@ DATASETS = {
     "unemployment": "une_rt_m",
     "gdp_per_head": "tec00114",
 }
+
+
+@pytest.fixture(autouse=True)
+def _run_on_the_day_the_cubes_were_captured(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The gate refuses a month too old for the run's date, and these never age."""
+    monkeypatch.setattr(clock, "today", lambda: AS_OF)
 
 
 def _fixture(key: str, probe: bool = False) -> dict:
