@@ -602,7 +602,7 @@
      accounting printout — full-bleed to the card edge, alternating faint
      green bands, hairline rules between. The subject's own material. */
   #sliders {
-    margin: 2px -20px 0;
+    margin: 2px calc(-1 * var(--card-x)) 0;
     border-top: 1px solid var(--line-2);
   }
   /* Where somebody sent to the rows, or to one of them, has to land. */
@@ -614,7 +614,7 @@
   }
   .cat {
     margin: 0;
-    padding: 8px 20px 10px;
+    padding: 8px var(--card-x) 10px;
     border-bottom: 1px solid var(--rule);
   }
   /* The ledger band, and it is `--rule` rather than `--gain-band`. The stripe
@@ -888,7 +888,7 @@
       grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) auto auto;
       align-items: center;
       column-gap: 14px;
-      padding: 5px 12px 5px 20px;
+      padding: 5px 12px 5px var(--card-x);
     }
     .cat > .top {
       display: contents;

@@ -177,7 +177,7 @@
     flex-wrap: wrap;
     align-items: flex-end;
     gap: 0 16px;
-    padding: 7px 20px 8px;
+    padding: 7px var(--card-x) 8px;
     background: var(--surface);
     border-bottom: 1px solid var(--control-line);
   }
@@ -192,7 +192,7 @@
     }
     .readout {
       position: absolute;
-      inset: 0 -20px auto;
+      inset: 0 calc(-1 * var(--card-x)) auto;
       visibility: hidden;
     }
     .readout:global([data-away]:not([data-fit="loose"])) {
@@ -207,7 +207,7 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      margin: -20px -20px 16px;
+      margin: calc(-1 * var(--card-y)) calc(-1 * var(--card-x)) 16px;
       border-radius: 6px 6px 0 0;
     }
     .readout:global([data-fit="loose"]) {

@@ -1251,7 +1251,7 @@ test(
         async (page, errors) => {
           await page.fill("#dealPrice", String(DEAL_EXAMPLE_PRICE));
           const costs = page
-            .locator(".receipt tbody tr")
+            .locator(".answer tbody tr")
             .filter({ has: page.locator("th", { hasText: COPY.dealRowCosts[lang] }) })
             .locator("td");
           assert.equal(
@@ -1259,7 +1259,7 @@ test(
             tile.value,
             `${lang}: the tile and the page disagree`
           );
-          const price = await page.locator(".receipt tbody tr").first().locator("td").innerText();
+          const price = await page.locator(".answer tbody tr").first().locator("td").innerText();
           assert.ok(
             tile.says.includes(price.replace(/[.,]00(?=\D|$)/, "")),
             `${lang}: the tile names a price other than the one typed (${price})`
