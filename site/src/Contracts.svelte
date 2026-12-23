@@ -31,6 +31,7 @@
   import { typing } from "./lib/typing.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import {
+    CONTRACT_TERMS,
     contractAnswers,
     contractReceipt,
     contractRules,
@@ -41,9 +42,11 @@
     euroSpan,
     httpUrl,
     integer,
+    moneyExact,
     number,
     parseAmount,
     provisionText,
+    rateText,
     yearText,
   } from "./lib/format.js";
 
@@ -80,7 +83,7 @@
   const says = (copy, args = {}) => t(copy, $lang, args);
   const whole = (x) => euro(x, $lang);
   /** Whole euro where the amount is one, cents where it is not. */
-  const sum = (x) => euro(x, $lang, Number.isInteger(x) ? 0 : 2);
+  const sum = (x) => moneyExact(x, $lang);
   const span = (low, high) => euroSpan(low, high, $lang);
   const monthly = (base) => says(COPY.ctrPensionOn, { base });
 
@@ -97,7 +100,7 @@
         name: COPY.ctrSalaryK,
         keep: salary.from ? null : span(salary.low.onHand, salary.high.onHand),
         stands: salary.from ? says(COPY.ctrSalaryFrom, { from: whole(salary.from) }) : "",
-        leave: says(COPY.ctrLeaveYes),
+        leave: says(COPY.ctrLeaveYes, { n: CONTRACT_TERMS.leaveDays.days }),
         sick: says(COPY.ctrInsured),
         states: [COPY.ctrStatesK, salary.from ? null : span(salary.low.gross, salary.high.gross)],
         pension: salary.from ? null : span(salary.low.insuredOn, salary.high.insuredOn),
@@ -159,27 +162,31 @@
   <DataLate {notice} inset />
 
   <section class="tool" aria-labelledby="ctr-h">
-    <div class="m-card ask" use:typing>
-      <div class:hold={prerender}>
-        {#if prerender}
-          <noscript><p class="note">{says(COPY.noScript)}</p></noscript>
-        {:else}
-          <div class="field">
-            <label for="ctrCost">{says(COPY.ctrField)}</label>
-            <span class="unit first" data-u="€">
-              <input
-                id="ctrCost"
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-                bind:value={typed}
-                aria-invalid={note ? "true" : undefined}
-                aria-describedby={note ? "ctrCost-note" : "ctrCost-hint"}
-              />
-            </span>
-            <FieldNote id="ctrCost-note" copy={note} />
-          </div>
-        {/if}
+    <!-- One card on a desk, with what the box does not mean beside it. On a
+         phone that comes after the three figures the box is there for. -->
+    <div class="m-card ask">
+      <div class="m-card box" use:typing>
+        <div class:hold={prerender}>
+          {#if prerender}
+            <noscript><p class="note">{says(COPY.noScript)}</p></noscript>
+          {:else}
+            <div class="field">
+              <label for="ctrCost">{says(COPY.ctrField)}</label>
+              <span class="unit first" data-u="€">
+                <input
+                  id="ctrCost"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  bind:value={typed}
+                  aria-invalid={note ? "true" : undefined}
+                  aria-describedby={note ? "ctrCost-note" : "ctrCost-hint"}
+                />
+              </span>
+              <FieldNote id="ctrCost-note" copy={note} />
+            </div>
+          {/if}
+        </div>
       </div>
       <p class="note" id="ctrCost-hint">
         {says(COPY.ctrHint)}
@@ -203,9 +210,26 @@
         </div>
         <PayrollNote note={law.notice} />
       </div>
+      <!-- A phone has a line for each of the three, over its bar, and the cards
+           under them say what comes with it. A desk has them side by side. -->
+      <ul class="sums">
+        {#each three as c (c.key)}
+          <li>
+            <span>{says(c.name)}</span>
+            {#if c.keep}
+              <span class="sum">
+                <strong data-answer>{c.keep}</strong>
+                {says(COPY.salBasisNet)}
+              </span>
+            {:else}
+              <p class="stands">{c.stands}</p>
+            {/if}
+          </li>
+        {/each}
+      </ul>
       <ul class="three" style:--longest={longest}>
         {#each three as c (c.key)}
-          <li class="m-card" data-contract={c.key}>
+          <li class="m-card" class:only={!c.keep} data-contract={c.key}>
             <h2>{says(c.name)}</h2>
             {#if c.keep}
               <p class="keep">
@@ -273,7 +297,7 @@
                   {#each LINES as [key, copy, kind] (key)}
                     <tr class={kind}>
                       <th scope="row">
-                        {says(copy, { rate: number(100 * law.fee.taxRate, 0, $lang) })}
+                        {says(copy, { rate: rateText(law.fee.taxRate, $lang) })}
                       </th>
                       {#each receipts as c (c.key)}
                         <td class="num">
@@ -291,7 +315,7 @@
             </div>
             <p>
               {says(COPY.ctrAssumeSpan, {
-                rate: number(100 * law.params.workAccident.min, 1, $lang),
+                rate: rateText(law.params.workAccident.min, $lang),
               })}
             </p>
           </details>
@@ -306,11 +330,11 @@
             <li>{says(COPY.ctrAssumeSteady, { min: sum(law.fee.selfMin) })}</li>
             <li>
               {says(COPY.ctrAssumeExpenses, {
-                rate: number(100 * law.fee.expensesRate, 0, $lang),
+                rate: rateText(law.fee.expensesRate, $lang),
               })}
             </li>
             <li>{says(COPY.salFloor)}</li>
-            <li>{says(COPY.ctrAssumeChoice)}</li>
+            <li>{says(COPY.ctrAssumeChoice, { n: CONTRACT_TERMS.choiceDays.days })}</li>
             <li>{says(COPY.ctrAssumeCosts)}</li>
           </ul>
           <p class="src">
@@ -386,6 +410,63 @@
     flex: 1 0 100%;
     margin: 0;
   }
+  .sums {
+    display: none;
+    list-style: none;
+    padding: 0;
+    margin: 10px 0 0;
+    border-top: 2px solid var(--ink);
+  }
+  .sums li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 6px;
+    padding: 8px 0;
+  }
+  .sums li + li {
+    border-top: 1px solid var(--rule);
+  }
+  .sums .sum {
+    margin-left: auto;
+    font-size: var(--fs-fine);
+    color: var(--ink-2);
+  }
+  .sums strong {
+    font-size: var(--fs-h3);
+    color: var(--ink);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+  .sums .stands {
+    flex: 1 0 100%;
+    margin: 0;
+    font-size: var(--fs-meta);
+  }
+  @media screen and (max-width: 55.99em) {
+    .tool {
+      display: flex;
+      flex-direction: column;
+    }
+    .ask {
+      display: contents;
+    }
+    .ask .note,
+    .three,
+    .authors,
+    .promise,
+    .folds {
+      order: 1;
+    }
+    .sums {
+      display: block;
+    }
+    .three .keep,
+    .three .only {
+      display: none;
+    }
+  }
   .three {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -448,6 +529,10 @@
       grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
       column-gap: 2.5rem;
       align-items: end;
+    }
+    .box {
+      border: 0;
+      padding: 0;
     }
     .ask .note {
       max-width: 37rem;
@@ -515,6 +600,11 @@
   .receipt thead th {
     text-align: right;
     white-space: normal;
+  }
+  /* The figures end where the rules do, which is also what lets five digits a
+     column stand on the narrowest phone. */
+  .receipt :is(th, td):last-child {
+    padding-right: 0;
   }
   .receipt .less th {
     padding-left: 8px;

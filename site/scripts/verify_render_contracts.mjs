@@ -15,6 +15,7 @@ import { COPY, needsBuild, servedText, shipped, t } from "./render-dist.mjs";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { sofiaDay } from "../src/lib/view/freshness.js";
 import {
+  CONTRACT_TERMS,
   contractAnswers,
   contractReceipt,
   contractRules,
@@ -141,7 +142,7 @@ test(
       );
       assert.deepEqual(
         [salary[sick], salary[jobless], salary[leave]],
-        [yes, yes, COPY.ctrLeaveYes.bg]
+        [yes, yes, say(COPY.ctrLeaveYes, "bg", { n: CONTRACT_TERMS.leaveDays.days })]
       );
       const civil = await says("civil");
       assert.equal(civil[COPY.ctrStatesK.bg], states(euro(fee.gross, "bg")));
@@ -188,14 +189,16 @@ test("the other language opens on the amount typed in this one", { skip }, async
 });
 
 test(
-  "the three stand side by side on a desk, and no width scrolls sideways",
+  "the three figures share the first screen, side by side on a desk, and no width scrolls",
   { skip },
   async () => {
-    for (const [width, height, seen] of [
-      [360, 740, 1],
-      [390, 844, 1],
-      [1024, 768, 3],
-      [1440, 900, 3],
+    for (const [width, height, lang] of [
+      [360, 740, "bg"],
+      [360, 740, "en"],
+      [390, 844, "bg"],
+      [390, 844, "en"],
+      [1024, 768, "bg"],
+      [1440, 900, "bg"],
     ]) {
       await withApp(
         async (page) => {
@@ -205,18 +208,22 @@ test(
               .map((nav) => nav.getBoundingClientRect())
               .find((r) => r.top > innerHeight / 2 && r.height > 0);
             const fold = bar?.top ?? innerHeight;
-            const all = [...document.querySelectorAll("[data-answer]")].map((el) =>
-              el.getBoundingClientRect()
+            // Drawn once at any width: in the cards, or in the lines over them.
+            const drawn = [...document.querySelectorAll("[data-answer]")].filter(
+              (el) => el.getClientRects().length
             );
+            const all = drawn.map((el) => el.getBoundingClientRect());
             return {
-              seen: all.filter((r) => r.bottom <= fold).length,
+              says: drawn.map((el) => el.textContent.replace(/\s+/g, " ").trim()),
+              below: all.filter((r) => r.bottom > fold).length,
               tops: new Set(all.map((r) => Math.round(r.top))).size,
               spill: [...document.querySelectorAll("[data-contract]")].some(
                 (li) => li.scrollWidth > li.clientWidth
               ),
             };
           });
-          assert.ok(box.seen >= seen, `${box.seen} of the figures on the first screen at ${width}`);
+          assert.deepEqual(box.says, expected(12500, lang), `at ${width} in ${lang}`);
+          assert.equal(box.below, 0, `figures under the first screen at ${width} in ${lang}`);
           assert.equal(box.tops, width > 900 ? 1 : 3, `at ${width}`);
           assert.equal(box.spill, false, `a figure leaves its card at ${width}`);
           await page.evaluate(() =>
@@ -232,7 +239,7 @@ test(
           });
           assert.ok(Math.max(...over) <= 0, `${over}px too wide at ${width}`);
         },
-        ROUTE.bg,
+        ROUTE[lang],
         { viewport: { width, height } }
       );
     }

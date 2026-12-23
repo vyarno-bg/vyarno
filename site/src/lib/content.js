@@ -5621,7 +5621,7 @@ export const COPY = {
   ctrSelfK: { bg: "Свободна практика", en: "Self-employed" },
   ctrSalaryFrom: {
     bg: "Това е под минималната заплата: за нея работодателят плаща общо {from} на месец.",
-    en: "This does not pay for a full working day: the minimum wage costs the employer {from} a month.",
+    en: "This is below the minimum wage, which costs the employer {from} a month in all.",
   },
   ctrCivilFrom: {
     bg: "Смятаме от {from} нагоре. Под тях не ти внасят за пенсия, а здравната осигуровка си я плащаш ти.",
@@ -5634,7 +5634,7 @@ export const COPY = {
   ctrLeaveK: { bg: "Платен отпуск", en: "Paid leave" },
   ctrStatesK: { bg: "В договора пише", en: "The contract says" },
   ctrFeeK: { bg: "Пишеш фактура за", en: "You invoice" },
-  ctrLeaveYes: { bg: "поне 20 работни дни в годината", en: "at least 20 working days a year" },
+  ctrLeaveYes: { bg: "поне {n} работни дни в годината", en: "at least {n} working days a year" },
   ctrLeaveNo: { bg: "няма", en: "none" },
   ctrSickK: { bg: "Болнични и майчинство", en: "Sick pay and maternity" },
   ctrPensionK: { bg: "За пенсия ти се броят", en: "Income that counts for a pension" },
@@ -5678,8 +5678,8 @@ export const COPY = {
     en: "The law counts {rate}% of a fee as expenses, with no papers needed.",
   },
   ctrAssumeChoice: {
-    bg: "На свободна практика имаш 7 дни, след като започнеш, да решиш дали да плащаш и за болнични. После можеш да го решиш само през януари.",
-    en: "If you are self-employed, you decide whether to pay for sick pay cover within 7 days of starting, and after that only in January.",
+    bg: "На свободна практика имаш {n} дни, след като започнеш, да решиш дали да плащаш и за болнични. После можеш да го решиш само през януари.",
+    en: "If you are self-employed, you decide whether to pay for sick pay cover within {n} days of starting, and after that only in January.",
   },
   ctrAssumeCosts: {
     bg: "Сметнато е без ДДС и без това, което харчиш за работата: техника, наем, счетоводител.",
