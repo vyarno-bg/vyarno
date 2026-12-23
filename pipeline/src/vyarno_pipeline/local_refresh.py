@@ -57,7 +57,7 @@ IMOT_TERMS_URL = "https://www.imot.bg/obshti-uslovia"
 #: workflow never has to read prose to decide.
 FLAGS_TRAILER = "Refresh-Flags"
 
-# local-development.md §"--source city-price", checks 3 and 6. A district count
+# The table in local-development.md §"`make refresh-local`". A district count
 # falling by a tenth is worth opening the page for (gabrovo went 17 -> 15 on
 # 2026-11-15); a baseline moving by a year is ordinary, by a decade it means
 # имот.bg's archive changed shape and every «since YEAR» on /market/ with it.

@@ -163,10 +163,10 @@ def write_hicp_categories(
     """Write the ECOICOP ver.2 divisions, each with its groups nested.
 
     The site reads `categories[*].index_by_year` to compute cumulative rates
-    against any anchor year back to 2020 — that's the whole reason this
-    payload is bulky instead of pre-computed. Each division also carries
-    `groups[]` (ECOICOP level 2), which drives the SPA's detailed mode; no
-    sub-category number is ever hardcoded in the front end.
+    against any anchor year back to `INDEX_SINCE_YEAR` — that's the whole
+    reason this payload is bulky instead of pre-computed. Each division also
+    carries `groups[]` (ECOICOP level 2), which drives the SPA's detailed mode;
+    no sub-category number is ever hardcoded in the front end.
 
     `ref_period` is the month the rates and the latest index describe — the same
     month every category carries and `hicp_headline.json` reports. It sits on the
@@ -286,16 +286,15 @@ def write_hicp_headline(
 ) -> Path:
     """Write the CP00 all-items headline — the 12-month rate AND the index.
 
-    Used by the national-strip dashboard. Kept separate from categories.json
-    so the strip can render without loading the full categories payload.
+    Used by the national-strip dashboard. Kept separate from
+    `hicp_categories.json` so the strip renders without loading all of it.
 
     **Why the index is here too.** The savings card asks "what does money kept
     since 2020 buy now", which is a cumulative, not a 12-month rate. Without an
-    all-items index the SPA had to rebuild one as Σ wᵢ·(Iᵢ(now)/Iᵢ(2020) − 1)
-    at the current weights — about 41.8% on today's data, where Eurostat's own
-    chain-linked all-items index gives 39.9%. Both are honest arithmetic over
-    published figures, but only one of them is a figure Eurostat publishes, and
-    on a card about somebody's savings that difference is €960 per €100k.
+    all-items index the SPA has to rebuild one as Σ wᵢ·(Iᵢ(now)/Iᵢ(2020) − 1)
+    at the current weights, which lands points away from Eurostat's own
+    chain-linked all-items index. Both are honest arithmetic over published
+    figures, and only one of them is a figure Eurostat publish.
 
     `index_by_year` and `latest_index` come through the same `index_fields` the
     categories use, so a since-year figure computed from this payload and one
@@ -414,7 +413,7 @@ def write_salary_distribution_payload(
     multiplication happens in their browser — `mirror.js#composeLadder` — over
     НСИ's own published quarter in `sector_salary.json`. The spread here is
     Bulgaria's and nobody publishes one below that, so the level it meets has to
-    be Bulgaria's too (docs/data-sources.md §"Salary distribution").
+    be Bulgaria's too (docs/sources/eurostat.md §"Salary distribution").
 
     Splitting it costs nothing in accuracy: the re-level is a scalar multiply,
     so `rung(f) == f * rung(1)` exactly, which is why the rungs below carry
@@ -442,7 +441,7 @@ def write_salary_distribution_payload(
             "unmodified in sector_salary.json. The shape is Bulgaria's and no "
             "publisher measures one below that, so the ranking it supports is "
             "the country's rather than any one област's. "
-            "GROSS EUR/month. See docs/data-sources.md."
+            "GROSS EUR/month. See docs/sources/eurostat.md."
         ),
     )
     payload = {
@@ -529,10 +528,9 @@ def write_mortgage_payload(
     the three spliced series: the step at the changeover join against the
     series' own month-to-month moves.
 
-    Schema 2.0 replaced 1.0's three sections
-    (`sector_average` / `aggregate_outstanding` / `indicative_offer`). The
-    scraped `indicative_offer` tier is gone for good; see
-    `docs/data-sources.md` §"Not available (do not cite as a working source)".
+    No tier carries an offered rate scraped from a comparison site, and none
+    may: `docs/data-sources.md` §"Not available (do not cite as a working
+    source)".
     """
     payload = _envelope(
         as_of=as_of,

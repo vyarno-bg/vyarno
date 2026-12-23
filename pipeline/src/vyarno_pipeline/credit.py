@@ -14,9 +14,9 @@ under the wrong label, where the value is perfectly plausible for what it is and
 wrong for where it was put.
 
 **A euro amount needs its own band and cannot borrow a rate's.** The stock
-blocks run from €0.2 bn to €18.6 bn, so one range over all of them admits every
-cell in the workbook. What actually catches a wrong volume is the last gate
-here: four amounts and four rates blend to a figure the ЕЦБ publish
+blocks differ by two orders of magnitude, so one range over all of them admits
+every cell in the workbook. What actually catches a wrong volume is the last
+gate here: four amounts and four rates blend to a figure the ЕЦБ publish
 independently, and a volume in the wrong slot moves that blend.
 """
 
@@ -176,10 +176,10 @@ def at_bnb_precision(row: dict[str, Any]) -> dict[str, Any]:
 # carried past the interest-free period €0.17–0.48 bn.
 #
 # **The two large blocks overlap because over nineteen years they have occupied
-# the same range**, and a band tight enough to separate today's €11.3 bn from
-# today's €18.6 bn would have tripped somewhere in 2015. What no band here
-# admits is another block's ORDER OF MAGNITUDE: «Други кредити» read into the
-# consumer slot is forty times too small, and that is the swap this catches.
+# the same range**, and a band tight enough to separate their current levels
+# would have tripped somewhere in 2015. What no band here admits is another
+# block's ORDER OF MAGNITUDE: «Други кредити» read into the consumer slot is
+# forty times too small, and that is the swap this catches.
 #
 # It does not catch a maturity bucket read as its block's total, and nothing
 # here pretends to — `bnb.py` asserts the block's own column carries a blank
@@ -254,8 +254,8 @@ def overdraft_excluding_cards(row: dict[str, Any]) -> tuple[float, float]:
     block includes it, so the amount that belongs beside the ЕЦБ's overdraft
     rate is the block less its own sub-block. The rate is what the remaining
     balance is charged: the block's interest less the cards', over what is
-    left. €205 m at 6.46% looks no more right than €695 m at 13.2%, which is
-    why `cross_check_stock_rate` holds the result to A2Z1.
+    left. The whole block beside its own rate looks as right, which is why
+    `cross_check_stock_rate` holds the result to A2Z1.
     """
     cells = {
         name: row[name]
@@ -299,9 +299,9 @@ def cross_check_stock_rate(
 
     **The overdraft one is a subtraction and that is why it is worth a gate.**
     ЕЦБ A2Z1 excludes card credit and БНБ's «Овърдрафт» includes it, so the
-    figure the page prints is the block minus its own sub-block. Nothing about
-    €205 m at 6.46% looks wrong; what proves the subtraction happened is that
-    the rate it leaves behind is the one the ЕЦБ publish.
+    figure the page prints is the block minus its own sub-block. Neither half
+    looks wrong on its own; what proves the subtraction happened is that the
+    rate it leaves behind is the one the ЕЦБ publish.
     """
     if not isinstance(bnb_pct, (int, float)):
         raise MortgageValidationError(
@@ -345,19 +345,17 @@ NPL_MAX_STALENESS_DAYS = 300
 def validate_npl_scopes(scopes: dict[str, dict[str, float]]) -> None:
     """The NPL ratios are ratios, and companies default more than households.
 
-    **The ordering is the gate worth having, and it is the page's whole claim.**
-    A portfolio-wide ratio in a headline is read as the household one, and the
-    reason that is wrong is that corporate lending sits above it — 4.74% against
-    households' 2.37% at 2026-Q1, and higher in every one of the 25 quarters
-    CBD2 publishes. Swap the two counterparty codes and both figures stay
-    entirely plausible while the page says the opposite of the truth; nothing
-    else here would notice.
+    **The ordering is the gate worth having, and it is the page's whole
+    claim.** A portfolio-wide ratio in a headline is read as the household one,
+    and the reason that is wrong is that corporate lending sits above it, in
+    every quarter CBD2 have published for Bulgaria. Swap the two counterparty
+    codes and both figures stay entirely plausible while the page says the
+    opposite of the truth; nothing else here would notice.
 
     **What is NOT asserted: that households sit below the whole-portfolio
-    figure.** They do at 2026-Q1 and they did not before 2024 — households ran
-    above the all-counterparty ratio in sixteen of these quarters, because that
-    denominator carries balances with central banks that default on nothing. So
-    no gate claims it and no copy may either.
+    figure.** Before 2024 they ran above the all-counterparty ratio, because
+    that denominator carries balances with central banks that default on
+    nothing. So no gate claims it and no copy may either.
     """
     low, high = NPL_BAND_PCT
     for scope, series in scopes.items():
@@ -471,10 +469,10 @@ def validate_savings_window(deposits: dict[str, float], loans: dict[str, float])
 
 
 # BSI counts S.14+S.15 and БНБ's consumer and housing blocks count S.14 alone,
-# so BSI sits above БНБ by the NPISH lending in between: 2.2% at 2026-06, 6.1%
-# at 2022-01, above it in all 54 months. The ceiling is a wide multiple of that
-# rather than a fit to it, because the gap is a real quantity that moves and
-# only its SIGN is structural.
+# so BSI sits above БНБ by the NPISH lending in between, in every month both
+# publish: 6.1% at 2022-01, 2.2% at 2026-06. The ceiling is a wide multiple of
+# that rather than a fit to it, because the gap is a real quantity that moves
+# and only its SIGN is structural.
 STOCK_AGREEMENT_MAX_PCT = 12.0
 
 

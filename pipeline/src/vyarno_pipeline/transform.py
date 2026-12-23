@@ -327,9 +327,8 @@ def index_fields(
     Both index fields are Eurostat's own values off one cube at one unit, so
     they share a base by construction rather than by an arithmetic step
     somebody has to keep matched. That is the whole safety argument: the SPA
-    divides one by the other, and the way that division used to be able to go
-    wrong was one of them being rescaled and the other not. There is now
-    nothing to rescale (docs/math.md invariant #1).
+    divides one by the other, and rescaling either alone is the one way that
+    division goes wrong (docs/math.md invariant #1).
 
     `index_by_year` is year-end only (see `rows_to_yearly_index`);
     `latest_index` is the freshest monthly reading, December or not.
@@ -562,8 +561,7 @@ def build_region_salary_payload(
         # СЛУЖЕБНО ПРАВООТНОШЕНИЕ» and the English one shortens that to "under
         # labour contract", dropping the civil service. The shorter reading
         # understates what the figure averages over, and it does so most in the
-        # област where the civil service concentrates, which is the one the
-        # ladder used to be anchored on.
+        # област where the civil service concentrates.
         "disclaimer": (
             "An област is НСИ's district, not a city. The number is the average "
             "GROSS wage across all employees on a labour contract or in the "
@@ -600,11 +598,10 @@ def _rows_to_period_map(rows: list[dict]) -> dict[str, float]:
 # Salary distribution — fresh, individual-earnings percentile ladder
 # ---------------------------------------------------------------------------
 
-# The 1st-percentile floor is NOT here any more. It has to be applied after the
-# ladder is re-levelled to today's Sofia average, and that now happens in the
-# reader's browser (`mirror.js#composeLadder`), which takes the minimum wage
-# from payroll.json. Flooring an unlevelled rung would floor a number that is
-# not a wage.
+# The 1st-percentile floor is not here. It goes on after the ladder is
+# re-levelled to НСИ's national average, which happens in the reader's browser
+# (`mirror.js#composeLadder`, minimum wage out of payroll.json): an unlevelled
+# rung is not a wage, so there is nothing here to floor.
 
 # Percentile cut points of the published ladder. MUST stay in lockstep with
 # the frontend's `percentile()` cuts in site/src/lib/mirror.js.
@@ -617,10 +614,10 @@ def build_ses_shape_ladder(ses: dict[str, Any]) -> dict[str, Any]:
     **The ladder stays at SES's level and takes no second publisher's figure.**
     Everything here comes from three Eurostat aggregates — D1, the median and D9
     — so the file this produces carries one publisher's data and one
-    publisher's terms. The re-levelling onto the current Sofia average happens
-    in the reader's browser (`site/src/lib/mirror.js#composeLadder`), where the
-    scalar it needs is read from НСИ's own monthly figures. Same numbers on
-    screen, one publisher per file.
+    publisher's terms. The re-levelling onto НСИ's national all-activities
+    average, a quarter's, happens in the reader's browser
+    (`site/src/lib/mirror.js#composeLadder`). Same numbers on screen, one
+    publisher per file.
 
     **The re-levelling is exactly a scalar multiply, which is what makes the
     split lossless.** Every rung below is `exp(ln_at(z))`, and `ln_at` is built
@@ -702,10 +699,9 @@ def rows_to_unemployment_observation(
       here — that spelling belongs to the annual cube.
     - `unit=PC_ACT`: `THS_PER` is thousands of people.
 
-    The previous version filtered `age == "Y15-74"` against `une_rt_a` and
-    fell back to `PC_POP` — a percentage of the whole population, including
-    everyone not in the labour force, which is a materially lower number
-    wearing the same label.
+    There is no fallback to `PC_POP` where a row is missing: a percentage of
+    the whole population, everyone outside the labour force included, is a
+    materially lower number under the same label.
     """
     filtered = [
         r
@@ -803,8 +799,8 @@ def build_sector_salary_payload(
     J with seven others, and only the whole-economy one is populated at the
     2022 vintage. An average is the finest thing that exists, so
     a contributor looking for a sector median to add here will not find one
-    upstream — `docs/data-sources.md` §"НСИ — average wage by economic activity"
-    has the probe and the date.
+    upstream — `docs/sources/nsi.md` §"gross wage by economic activity" has the
+    probe and the date.
 
     Both URLs are НСИ's: one table, two language editions, read together
     because the section NAMES are half of what this payload is for.
@@ -884,7 +880,8 @@ def build_sector_salary_payload(
 # Eurostat's own purchase codes → the field names the payload uses. Publishing
 # `new` and `existing` rather than `DW_NEW` and `DW_EXST` keeps the two
 # spellings that differ by one letter out of the site entirely, where a typo
-# reads as a missing figure rather than as an error.
+# reads as a missing figure rather than as an error. It is `DW_EXST` and not
+# `DW_EXIST`: a code the cube lacks matches no row and raises nothing by itself.
 PURCHASE_FIELDS: dict[str, str] = {
     "TOTAL": "total",
     "DW_NEW": "new",
@@ -1617,7 +1614,7 @@ def build_house_market_structure_payload(
             # allowances, and an owner's mortgage INTEREST is what counts
             # towards it — never the capital they are repaying, which is what
             # a reader of this file would otherwise assume from "spending on
-            # housing" (`docs/data-sources.md` §"The structure cubes").
+            # housing" (`docs/sources/eurostat.md` §"The structure cubes").
             "_role": (
                 "BURDEN: share of people in households paying over 40% of "
                 "disposable income for housing, an owner's mortgage interest "

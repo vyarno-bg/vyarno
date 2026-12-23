@@ -81,7 +81,7 @@ RETRIES = 2
 RETRY_WAIT = 3.0
 
 # A host that names its own wait in `Retry-After` is given it, up to here: a
-# tick has ten minutes, and 25 probes each waiting as long as asked has not.
+# tick has ten minutes, and every probe waiting as long as it is asked has not.
 RETRY_AFTER_MAX = 30.0
 
 # One publisher is asked at most this often. НСИ's seven files went out 0.4 s

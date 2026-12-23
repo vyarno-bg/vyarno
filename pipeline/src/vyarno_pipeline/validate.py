@@ -25,7 +25,7 @@ Seven gates guard the HICP publish:
    one either calls a settled figure an estimate or lets an estimate render as
    settled.
 
-Two more guard other payloads, and they are listed apart because each gates a
+The rest guard other payloads, and they are listed apart because each gates a
 different file rather than an eighth property of the same one:
 
 8. **Sector wages** — every activity carries both language names and a value at
@@ -73,13 +73,12 @@ from vyarno_pipeline.sources.eurostat import (
 #     I_total(m) / I_total(Dec, y-1)  ==  Σ_i w_i(y) · I_i(m) / I_i(Dec, y-1)
 #
 # That is an identity, not an approximation: measured against live BG data for
-# every month of 2021-01…2026-06 (66 months), the largest deviation is
-# 0.0091 pp, at 2021-02 and 2021-05. Fourteen of the 66 exceed 0.005 pp, so
-# 0.005 is NOT the ceiling — an earlier version of this comment said it was,
-# and re-running the measurement is the only way that gets caught. 0.02 pp
-# leaves ~2.2x headroom over the observed worst case, which is Eurostat's
-# 2-decimal index rounding and nothing else. Do NOT widen it — if this trips,
-# the weights, the rates and the index are not describing the same basket.
+# every month of 2021-01…2026-06 (66 months), the largest deviation is 0.0091
+# pp, at 2021-02 and 2021-05. Fourteen of the 66 exceed 0.005 pp, so 0.005 is
+# NOT the ceiling. 0.02 pp leaves ~2.2x headroom over the observed worst case,
+# which is Eurostat's 2-decimal index rounding and nothing else. Do NOT widen
+# it — if this trips, the weights, the rates and the index are not describing
+# the same basket.
 #
 # To re-measure: pull prc_hicp_iw for every vintage and prc_hicp_minr I15 for
 # CP00 + the divisions, then run this gate month by month with the weights
@@ -91,10 +90,9 @@ CHAIN_TOLERANCE_PP: float = 0.02
 # Σ(weight × annual rate) is what the SPA computes for the user's basket, so
 # it is worth sanity-checking, but it is NOT an identity: the 12-month window
 # straddles the December chain-link, and the official aggregate re-weights at
-# that link. The residual grows with the dispersion of category rates. On BG
-# 2026-06 data — correct ver.2 weights, correct ver.2 rates — Σ(w·r) is
-# 5.356% against a 5.2% headline: a genuine 0.16 pp methodological gap, not
-# an error.
+# that link. The residual grows with the dispersion of category rates, so on
+# correct weights and correct rates the two differ by up to a few tenths of a
+# point in some months, by method and not by error.
 #
 # This band is therefore deliberately loose. It catches a gross failure (a
 # division dropped, a weight vector off by 10×) while gate 2 catches the
@@ -309,8 +307,8 @@ def validate_reconciliation(
 
     This mirrors the arithmetic the SPA does for the user's basket, so a gross
     error here would be visible on screen. It is NOT an identity — see
-    `BASKET_SUM_TOLERANCE_PP` for why a ~0.16 pp gap is correct on today's BG
-    data, and `validate_chain_reconciliation` for the exact check.
+    `BASKET_SUM_TOLERANCE_PP` for why a gap is correct on correct data, and
+    `validate_chain_reconciliation` for the exact check.
     """
     tw = sum(c.weight_pct for c in categories)
     if abs(tw - 100.0) > 0.05:
@@ -835,13 +833,13 @@ def validate_city_price(cities: list[dict], covered_codes: list[str]) -> None:
 # What an average Bulgarian dwelling transaction can plausibly be, in euro.
 #
 # **Measured on the real series before it was written, which is the only way a
-# band means anything.** The published nine-year run is €30,250 (2017-Q3) to
-# €82,786 (2026-Q1), so the floor sits a third below the low and the ceiling
-# six times above the high. That is deliberately loose: this gate is not
-# watching the market, it is watching for a unit error. Dividing euro by nothing,
-# reading the count cube as the value cube, or picking up a value in the
-# hundreds of millions without its denominator all land orders of magnitude
-# outside it, and every one of those looks like an ordinary number on screen.
+# band means anything.** From 2017 to 2026-Q1 it ran from about €30,000 to
+# about €83,000, so the floor is a third of the low and the ceiling six times
+# the high. That is deliberately loose: this gate is not watching the market,
+# it is watching for a unit error. Dividing euro by nothing, reading the count
+# cube as the value cube, or picking up a value in the hundreds of millions
+# without its denominator all land orders of magnitude outside it, and every
+# one of those looks like an ordinary number on screen.
 #
 # Tightening it around the current level would make it fail on a genuine market
 # move, which is the failure that teaches people to widen tolerances.

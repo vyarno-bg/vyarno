@@ -56,7 +56,6 @@ from typing import Any
 
 import httpx
 
-SOURCE_HOST = "dv.parliament.bg"
 MATERIAL_URL_TEMPLATE = "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat={material_id}"
 
 # One retry on a transport failure, for the reason `_get_page` gives. ДВ
@@ -125,7 +124,7 @@ def _appendix_slice(page: str, appendix: str) -> str:
     table of the same shape: ЗБДОО 2026 carries Приложение № 2 (1 Jan – 31 Jul)
     and № 2А (1 Aug – 31 Dec), differing on seven activities. Parsing "the
     ТЗПБ table" out of the whole page would silently pick the first, which is
-    the wrong one for eleven months of the year it is published in.
+    the wrong one from 1 August.
     """
     start = page.find(appendix)
     if start < 0:

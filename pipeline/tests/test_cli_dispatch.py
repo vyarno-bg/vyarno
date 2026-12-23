@@ -820,8 +820,7 @@ def test_neither_workflow_decides_for_itself_how_old_is_too_old() -> None:
     is one nobody opens, and it is the only thing watching for a refresh arm
     that has quietly stopped firing.
 
-    Holding the two to each other is what this used to do and it is not enough:
-    a number they agree on still drifts from the manifest both of them are
+    Holding the two to each other is not enough: a number they agree on still drifts from the manifest both of them are
     describing. So each has to READ `payload-cadence.mjs`, which prints
     `PAYLOADS`' own `cadenceDays`. The site's banner is the same table at 1.5×
     (`view/freshness.js#payloadStatus`), which is the headroom between the alert

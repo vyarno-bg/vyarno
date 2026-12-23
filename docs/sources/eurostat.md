@@ -362,15 +362,15 @@ it had been:
 same source read differently, which is what makes the comparison tempting: НСИ's
 national metadata for the index says «The HPI uses the real transaction prices
 registered in Property Register of Registry Agency». The register's «Продажби»
-column counts every sale deed — land, garages, shops, offices — and runs to
-roughly twice Eurostat's dwelling count for the same quarter.
+column counts every sale deed — land, garages, shops, offices — and runs far
+above Eurostat's dwelling count for the same quarter.
 
-Four traps sit in `eurostat.py` beside the constants that encode them
-(`#PURCHASE_CODES` and the block under it): the purchase code is `DW_EXST` and a
-misspelling filters the cube to nothing behind a 200; the two sales cubes are
-published over different windows and the transform pairs them on the quarters
-they share; no `sinceTimePeriod` is pinned; and `EUR` is pinned even though `NAC`
-currently returns the same figures.
+Four traps sit beside the constants that encode them, in `eurostat.py` under its
+property-market heading and in `transform.py#PURCHASE_FIELDS`: the purchase code
+is `DW_EXST` and a misspelling matches no row behind a 200; the two sales cubes
+are published over different windows and the transform pairs them on the
+quarters they share; no `sinceTimePeriod` is pinned; and `EUR` is pinned even
+though `NAC` currently returns the same figures.
 
 **The rate is read, never computed from the index.** НСИ rebased to 2025=100 from
 the start of 2026 under Regulation (EU) 2025/1182 and warn that rates recomputed

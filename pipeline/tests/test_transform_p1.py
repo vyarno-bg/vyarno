@@ -90,10 +90,9 @@ def test_rows_to_unemployment_observation_takes_the_latest_month():
 def test_rows_to_unemployment_observation_raises_rather_than_substituting(missing):
     """No fallback branch, on purpose.
 
-    The previous version fell back to `PC_POP` — a percentage of the WHOLE
-    population, everyone outside the labour force included — which is a
-    materially lower number wearing the same label. `une_rt_m` does not even
-    carry `PC_POP`. Publishing any neighbour here would put a different
+    `PC_POP` is the tempting one: a percentage of the WHOLE population, everyone
+    outside the labour force included, which is a materially lower number under
+    the same label. Publishing any neighbour here would put a different
     statistic under the word «безработица», so the transform raises and the
     CLI exits 2.
     """

@@ -2,7 +2,8 @@
 
 Every published series carries provenance (dataset code, source URL, as-of date)
 and a payload. CategoryObservation additionally carries index history keyed by year
-so the site can compute cumulative rates against any anchor year back to 2020.
+so the site can compute cumulative rates against any anchor year back to
+`transform.py#INDEX_SINCE_YEAR`.
 """
 
 from __future__ import annotations

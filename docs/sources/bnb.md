@@ -161,7 +161,7 @@ no purpose row, because there is one purpose, and the blocks NEST.
 | 4 | 3 / 9 | `в т.ч. кредитни карти` | **inside** the overdraft block |
 | 6 | 4 / 10 | `в т.ч. извън безлихвен гратисен период` | **inside** the card block |
 
-**€695 m ⊃ €490 m ⊃ €371 m, and every one of the three is a believable card
+**Each amount contains the next, and every one of the three is a believable card
 balance.** Read flat they would be added up to roughly twice what is owed, so
 `credit.py#validate_card_nesting` holds the containment for every published
 month. БНБ print footnote digits against these labels, in this workbook and in the
@@ -177,10 +177,10 @@ added above the table renumbers them and moves no column.
 | `A20` all household loans, outstanding | the four purpose blocks blended by volume | about 0.05 pp |
 
 The A2Z1 row is a **subtraction**, because the ЕЦБ's item excludes card credit
-and БНБ's block includes it. Nothing about €205 m at 6.46% looks wrong on its own;
-what proves the subtraction happened is that the rate it leaves is the one the
-ЕЦБ publish. All three ride in the payload as `stock_cross_check`, and
-[`legal.md`](./legal.md) §БНБ is where the derivation is disclosed.
+and БНБ's block includes it. Neither the amount nor the rate looks wrong on its
+own; what proves the subtraction happened is that the rate it leaves is the one
+the ЕЦБ publish. All three ride in the payload as `stock_cross_check`, and
+[`legal.md`](../legal.md) §БНБ is where the derivation is disclosed.
 
 **БНБ write «nc» in cells they did not compute**, right through the early 2000s.
 `bnb.py#_number` returns None for those rather than 0, because a zero-filled rate

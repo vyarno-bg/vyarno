@@ -18,8 +18,8 @@ rather than adding a key that does not exist.
 **Do not use `s_ir_loan_oa_rm_hh_bg.xlsx`.** That workbook covers "loans other
 than overdraft for the household sector" — every purpose blended, consumer
 credit included, with no housing breakdown at all. Two tells: its column volume
-is €28.7 bn (all household lending) against housing's €18.2 bn, and the
-neighbouring column reads 14.83%, a rate no mortgage carries.
+is half as large again as housing's, and the neighbouring column carries a rate
+no mortgage does.
 
 Cross-checked against ЕЦБ MIR `M.BG.B.A22.A.R.A.2250.EUR.O`: 2.6717% vs 2.67%,
 0.002 pp apart, because they are the same data — БНБ is the institution that
@@ -166,10 +166,10 @@ LABEL_EUR = "в евро"  # the currency sub-block we want
 # lets `credit.py` add them up and check the total against a rate the ЕЦБ
 # publish independently.
 #
-# «Други кредити» is the residual and it is small (~€0.3 bn against consumer
-# credit's €11 bn). It is carried anyway rather than folded into consumer,
-# because folding it would put loans for education, business and everything else
-# a household borrows for under a heading that says «за потребление».
+# «Други кредити» is the residual and a few hundredths of consumer credit. It
+# is carried anyway rather than folded into consumer, because folding it would
+# put loans for education, business and everything else a household borrows for
+# under a heading that says «за потребление».
 LOAN_PURPOSES: dict[str, str] = {
     "consumer": "Кредити за потребление",
     "housing": LABEL_HOUSING,
@@ -378,7 +378,7 @@ def parse_loan_stock_xlsx(body: bytes, purpose: str = "housing") -> list[dict[st
             raise ValueError(
                 f"BNB: {purpose} EUR rate cell (col {rate_col}) is "
                 f"{rate!r} for {row[0]:%Y-%m}, expected a number. "
-                f"Re-verify the layout against docs/data-sources.md."
+                f"Re-verify the layout against docs/sources/bnb.md."
             )
         volume = row[volume_col] if volume_col < len(row) else None
         out.append(
@@ -406,10 +406,10 @@ def _locate_overdraft_card_columns(rows: list[tuple]) -> dict[str, tuple[int, in
 
     Returns a key per block: `overdraft`, `card`, `card_outside_grace`.
 
-    **The nesting is the thing to get right, and it is not visible in a value.**
-    «в т.ч. кредитни карти» is INSIDE «Овърдрафт», and «в т.ч. извън безлихвен
-    гратисен период» is inside that again, so the three volumes are €695 m ⊃
-    €490 m ⊃ €371 m rather than three amounts to add up. Every one of them is a
+    **The nesting is the thing to get right, and it is not visible in a
+    value.** «в т.ч. кредитни карти» is INSIDE «Овърдрафт», and «в т.ч. извън
+    безлихвен гратисен период» is inside that again, so each volume holds the
+    next rather than being three amounts to add up. Every one of them is a
     plausible card balance on its own, which is why the labels are asserted
     instead of the columns being counted off.
     """

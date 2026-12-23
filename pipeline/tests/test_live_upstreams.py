@@ -104,7 +104,7 @@ def _newest_month_carrying(cube, required: set[str]) -> str:
     the regime this site is built for, where `hicp_headline.json` moves to the
     flash month and `hicp_categories.json` stays exactly where the last full
     release left it (`docs/validation-gates.md` §"Gate 2", `docs/math.md`
-    §"Eurostat's flash release separates them").
+    §"Per-field provenance").
 
     A probe reading the newest month and expecting detail under it therefore
     reports "upstream reshaped the cube" on roughly a fifth of all days, against
@@ -448,7 +448,7 @@ def test_nsi_workbook_still_carries_every_oblast_row():
     try:
         result = fetch_region_salaries_eu()
     except httpx.HTTPError as e:
-        _skip_if_blocked_here(e, "NSI", "See docs/data-sources.md §NSI regional wage.")
+        _skip_if_blocked_here(e, "NSI", "See docs/sources/nsi.md §Labour_1.1.2.2.")
 
     assert [r["code"] for r in result["regions"]] == [r.code for r in REGIONS], (
         "the live workbook no longer resolves to regions.py#REGIONS in order"
@@ -514,11 +514,11 @@ def test_nsi_still_publishes_both_editions_of_the_by_activity_table():
                 f"together, since the two editions have to stay the same table."
             ) from e
         _skip_if_blocked_here(
-            e, "NSI", "See docs/data-sources.md §'gross wage by economic activity'."
+            e, "NSI", "See docs/sources/nsi.md §'gross wage by economic activity'."
         )
     except httpx.TransportError as e:
         _skip_if_blocked_here(
-            e, "NSI", "See docs/data-sources.md §'gross wage by economic activity'."
+            e, "NSI", "See docs/sources/nsi.md §'gross wage by economic activity'."
         )
 
     sectors = result["sectors"]
@@ -589,7 +589,7 @@ def test_bnb_workbook_still_parses_and_agrees_with_the_ecb():
         _skip_if_blocked_here(
             e,
             "BNB",
-            "BNB omits an intermediate certificate; see docs/data-sources.md §'BNB TLS setup'.",
+            "BNB omits an intermediate certificate; see docs/sources/bnb.md §'TLS setup'.",
         )
     latest = rows[-1]
     assert 0.25 <= latest["rate_pct"] <= 12.0, latest
@@ -620,7 +620,7 @@ def test_imot_pages_still_carry_the_district_price_block():
 
     Three cities rather than all 27, and these three: the largest, so the parse
     meets the widest value range; the smallest, because it is the one a flat
-    district floor used to reject; and one in between. A full sweep belongs to
+    district floor would reject; and one in between. A full sweep belongs to
     the refresh, not to a test.
     """
     for code in ("sofiya", "targovishte", "ruse"):

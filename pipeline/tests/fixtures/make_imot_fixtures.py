@@ -98,7 +98,7 @@ def main() -> None:
     big = {f"Квартал {i}": 1100 + i * 33 for i in range(141)}
     (HERE / "imot_city_large.html").write_bytes(_page("Средни цени в София", big))
 
-    # The smallest, which is what the flat 20-district floor used to reject
+    # The smallest, which is what a flat 20-district floor would reject
     # outright. Търговище served 8 districts at 1002-1342.
     small = {f"Район {i}": 1002 + i * 48 for i in range(8)}
     (HERE / "imot_city_small.html").write_bytes(_page("Средни цени в Търговище", small))

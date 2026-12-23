@@ -1153,11 +1153,10 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
             # every group row carries its own pair, so checking `api_url`
             # alone would skip the links the reader actually clicks.
             #
-            # Sampling one group per division rather than all 46 keeps the
-            # gate at 54 calls instead of 120: the group URLs are
-            # built by the same two functions as the divisions', so a shape
-            # change breaks them together, and a per-code failure would already
-            # have tripped the classification gate.
+            # One group per division is sampled rather than every group, which halves
+            # the calls: the group URLs are built by the same two functions as the
+            # divisions', so a shape change breaks them together, and a per-code failure
+            # would already have tripped the classification gate.
             urls: list[str] = [*headline_api_urls(), *(row["api_url_index"] for row in everyday)]
             for c in cats.values():
                 urls += [str(c.api_url), str(c.api_url_index)]
@@ -1216,14 +1215,13 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
             weights_year=weights_year,
             ref_period=headline_period,
         )
-    # `total_latest` is the freshest month in the INDEX cube, which on a flash
-    # is the month before the headline's. That gap is the point: the June index
-    # is a figure Eurostat has published, and carrying it keeps the savings card
-    # on Eurostat's own chain-linked all-items series. Dropping the key instead
-    # would send the SPA down its fallback, which rebuilds the cumulative from
-    # the divisions at current weights — 41.8% where the official index gives
-    # 39.9%, about €960 per €100k, under prose that tells the reader the index
-    # failed to load. Each field states its own month; nothing here is derived.
+    # `total_latest` is the freshest month in the INDEX cube, which on a flash is the
+    # month before the headline's. That gap is the point: the June index is a figure
+    # Eurostat has published, and carrying it keeps the savings card on Eurostat's own
+    # chain-linked all-items series. Dropping the key instead would send the SPA down
+    # its fallback, which rebuilds the cumulative from the divisions at current weights
+    # and lands points away from it, under prose that tells the reader the index failed
+    # to load. Each field states its own month; nothing here is derived.
     write_hicp_headline(
         as_of=as_of,
         headline_rate_pct=headline_rate,
@@ -1748,7 +1746,7 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
         click.echo(
             f"ERROR: BNB fetch failed: {e}\n"
             f"       If this is a TLS 'unable to get local issuer certificate' "
-            f"error, see docs/data-sources.md §'BNB TLS setup'.",
+            f"error, see docs/sources/bnb.md §'TLS setup'.",
             err=True,
         )
         sys.exit(4)
@@ -1995,7 +1993,7 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
     fix_ref = fixation_by_period[fix_period]
     fixation = {
         # The one figure on this page a reader can act on without knowing any
-        # economics: almost every Bulgarian mortgage repriceS with the ЕЦБ, so
+        # economics: almost every Bulgarian mortgage reprices with the ЕЦБ, so
         # the payment on the calculator is a payment for now rather than for the
         # term. Describing that is P6's «comparison plus a number»; what to do
         # about it is not ours to say.
@@ -2127,9 +2125,9 @@ def _refresh_credit(out: Path, as_of: date) -> None:
                          outstanding-amount VOLUME key for BG is a 404
       what is NOT PAID   ЕЦБ CBD2, the household-scoped NPL ratio
 
-    The card figure is the one worth the arm: 21% on a balance carried past the
-    interest-free period is the highest price a Bulgarian household routinely
-    pays for money, and €371 m of it is being paid on.
+    The card figure is the one worth the arm: the rate on a balance carried past
+    the interest-free period is the highest price a Bulgarian household routinely
+    pays for money.
 
     Exits: 4 on network, 2 on a changed upstream shape, 3 on a gate.
     """
@@ -2140,9 +2138,9 @@ def _refresh_credit(out: Path, as_of: date) -> None:
             for name, key in CONSUMER_KEYS.items()
             if "term_bgn" not in name and not key.endswith(".O")
         }
-        # The outstanding-stock legs start at 2022-01 rather than 2020-01, and
-        # asking for a 2020 start returns the same 54 months rather than
-        # failing, so the argument is documentation more than necessity.
+        # The outstanding-stock legs start at 2022-01 rather than 2020-01, and asking
+        # for a 2020 start returns the same months rather than failing, so the argument
+        # is documentation more than necessity.
         for name in ("deposit_term_stock_eur", "household_stock_eur"):
             raw[name] = fetch_mir_series(CONSUMER_KEYS[name], start_period=OUTSTANDING_SERIES_START)
         # The mortgage rate for the gate below, fetched rather than read off the
@@ -2183,7 +2181,7 @@ def _refresh_credit(out: Path, as_of: date) -> None:
         click.echo(
             f"ERROR: BNB fetch failed: {e}\n"
             f"       If this is a TLS 'unable to get local issuer certificate' "
-            f"error, see docs/data-sources.md §'BNB TLS setup'.",
+            f"error, see docs/sources/bnb.md §'TLS setup'.",
             err=True,
         )
         sys.exit(4)
@@ -2435,12 +2433,11 @@ def _refresh_credit(out: Path, as_of: date) -> None:
                     "newest month; the two are one series reported by one "
                     "institution, not two measurements to average"
                 ),
-                # **No `stock_eur_m` here, and the absence is the point.** The
-                # rate above is NEW BUSINESS — what a consumer loan signed last
-                # month costs — while what is owed on consumer credit is an
-                # €11.3 bn book at 6.91%. Printing the two together would read as
-                # «8.76% on €11.3 bn», which is a rate over a population it does
-                # not describe. The stock is published in `outstanding.blocks`
+                # **No `stock_eur_m` here, and the absence is the point.** The rate
+                # above is NEW BUSINESS — what a consumer loan signed last month costs —
+                # while what is owed is a book of older loans at another rate. Printed
+                # together, the new rate reads as charged on the whole balance, which it
+                # does not describe. The stock is published in `outstanding.blocks`
                 # beside its own rate instead.
                 #
                 # Card and overdraft carry both because for them the ЕЦБ's rate
@@ -2538,11 +2535,10 @@ def _refresh_credit(out: Path, as_of: date) -> None:
                 "monthly_volume_eur_m": deposit_term_volume_eur_m,
                 "monthly_volume_source_url": series_url(CONSUMER_KEYS["deposit_term_volume_eur"]),
                 # **The two rates answer two questions and the second is the one
-                # most people are living in.** 1.58% is what a deposit opened
-                # last month was quoted; 0.55% is what the money already in one
-                # is earning, because most of it was locked in when deposits paid
-                # nothing. A page showing only the first tells a reader their
-                # savings are keeping up better than they are.
+                # most people are living in.** The first is what a deposit opened
+                # last month was quoted, the second what the money already in one
+                # earns, at whatever deposits paid when it was locked in. A page
+                # showing only the first answers a saver with somebody else's rate.
                 "stock_rate_pct": raw["deposit_term_stock_eur"][max(raw["deposit_term_stock_eur"])],
                 "stock_ref_period": max(raw["deposit_term_stock_eur"]),
                 "stock_source_url": series_url(CONSUMER_KEYS["deposit_term_stock_eur"]),
@@ -2673,9 +2669,8 @@ def _refresh_credit(out: Path, as_of: date) -> None:
 
     outstanding = {
         # The question the rest of this payload does not answer. Every figure
-        # beside it is a price; this is the quantity, and «21% на кредитна
-        # карта» means something different once a reader knows €371 m of the
-        # country's card balances are being charged it.
+        # beside it is a price; this is the quantity, and a card's rate means
+        # something different beside how much of the country's money is charged it.
         "_role": (
             "what Bulgarian households owe, block by block, and what the "
             "balance in each is being charged. The four blocks partition the "
@@ -2953,29 +2948,27 @@ def _refresh_house_market(out: Path, geo: str, skip_link_check: bool, as_of: dat
             # published so a reader can re-run the exact query behind a figure,
             # and a link that answers 200 with an error payload proves nothing —
             # which is why this checks the body, the same way the HICP arm does.
-            validate_link_status(
-                [
-                    payload["deals"]["api_url"],
-                    payload["value"]["api_url"],
-                    payload["price_index"]["api_url"],
-                    payload["price_index_real"]["api_url"],
-                    payload["price_index_eu"]["api_url"],
-                    payload["price_index_eu"]["api_url_rate"],
-                    payload["price_index_real_eu"]["api_url"],
-                    payload["building_permits"]["api_url"],
-                    payload["building_permits"]["annual"]["api_url"],
-                    payload["construction_cost"]["api_url"],
-                    structure_payload["tenure"]["api_url"],
-                    structure_payload["census_dwellings"]["api_url"],
-                    structure_payload["housing_cost_overburden"]["api_url"],
-                    structure_payload["price_to_income"]["api_url"],
-                    structure_payload["overcrowding"]["api_url"],
-                    structure_payload["with_parents"]["api_url"],
-                    structure_payload["population"]["api_url"],
-                ],
-                _is_real_estat_cube,
-            )
-            click.echo("  gate: all seventeen published api_urls return a real cube")
+            urls = [
+                payload["deals"]["api_url"],
+                payload["value"]["api_url"],
+                payload["price_index"]["api_url"],
+                payload["price_index_real"]["api_url"],
+                payload["price_index_eu"]["api_url"],
+                payload["price_index_eu"]["api_url_rate"],
+                payload["price_index_real_eu"]["api_url"],
+                payload["building_permits"]["api_url"],
+                payload["building_permits"]["annual"]["api_url"],
+                payload["construction_cost"]["api_url"],
+                structure_payload["tenure"]["api_url"],
+                structure_payload["census_dwellings"]["api_url"],
+                structure_payload["housing_cost_overburden"]["api_url"],
+                structure_payload["price_to_income"]["api_url"],
+                structure_payload["overcrowding"]["api_url"],
+                structure_payload["with_parents"]["api_url"],
+                structure_payload["population"]["api_url"],
+            ]
+            validate_link_status(urls, _is_real_estat_cube)
+            click.echo(f"  gate: all {len(urls)} published api_urls return a real cube")
     except ValidationError as e:
         click.echo(f"ERROR: validation failed: {e}", err=True)
         sys.exit(3)

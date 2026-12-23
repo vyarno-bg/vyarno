@@ -139,9 +139,9 @@ def gone_back(published: dict, committed: dict | None) -> list[str]:
 def owns(source: str, stem: str) -> bool:
     """Does `--source <source>` write `<stem>.json`?
 
-    A `--source` name is not a filename: the option is hyphenated and the payload
-    is not. A prefix rather than an equality because `hicp` and `house-market`
-    write two files each. Get it wrong and a run owns nothing, which reads below
+    A `--source` name is not a filename: the option is hyphenated and the
+    payload is not. A prefix rather than an equality because some arms write
+    more than one file. Get it wrong and a run owns nothing, which reads below
     as "the upstream republished nothing" and publishes a payload never.
     """
     return stem.startswith(source.replace("-", "_"))

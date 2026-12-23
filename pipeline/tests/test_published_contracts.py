@@ -810,11 +810,11 @@ def test_the_committed_payload_still_passes_its_own_gate(name: str) -> None:
     subject is an identity INSIDE one payload are exactly the ones a later edit
     can break without touching a number that looks wrong.
 
-    Measured before this test existed: `nsi_housing`'s national change, its
-    Sofia city change, `region_salary`'s Sofia-city wage, `sector_salary`'s
-    all-activities wage and `house_market`'s latest average deal could each be
-    edited on disk to a figure that reaches the page, and `pytest -q` plus
-    `npm run verify:math` stayed green on all five.
+    Without it `nsi_housing`'s national change, its Sofia city change,
+    `region_salary`'s Sofia-city wage, `sector_salary`'s all-activities wage and
+    `house_market`'s latest average deal can each be edited on disk to a figure
+    that reaches the page, and `pytest -q` plus `npm run verify:math` stay green
+    on all five.
 
     The identities are not restated here. Each gate is called with the
     published shape, so a tolerance or a rule that moves in `validate.py` moves

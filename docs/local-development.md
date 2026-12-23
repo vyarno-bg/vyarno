@@ -423,13 +423,13 @@ the gates and CI are green, so a moved number nobody looked at is published;
 label it `hold` to keep it for a person ([`architecture.md`](./architecture.md)
 §"What happens to a data pull request").
 
-`--skip-link-check` skips **gate 6** (the published-URL body inspection — 52
-calls). Use it only where outbound HTTP is genuinely blocked, and **never for
-`--source hicp` in production**: it is the only check that the links we publish
-still resolve, and those links are the ones the reader clicks.
+`--skip-link-check` skips **gate 6** (the published-URL body inspection). Use it
+only where outbound HTTP is genuinely blocked, and **never for `--source hicp`
+in production**: it is the only check that the links we publish still resolve,
+and those links are the ones the reader clicks.
 
 **`--source mortgage` needs the БНБ TLS fix on a fresh machine** — see
-[`data-sources.md`](./sources/bnb.md) §"TLS setup". Never disable verification.
+[`bnb.md`](./sources/bnb.md) §"TLS setup". Never disable verification.
 
 ### `make refresh-local` — the arms a runner may not reach
 

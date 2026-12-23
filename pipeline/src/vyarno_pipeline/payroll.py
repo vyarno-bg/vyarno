@@ -427,8 +427,8 @@ BG_PAYROLL_TABLE: list[dict[str, Any]] = [
         # Per figure rather than on the entry, because the entry's `source_url`
         # covers ten contribution rates, a flat tax and a minimum wage that
         # THIS ACT DOES NOT SET. Pointing one permalink at all of them would be
-        # a link that looks checkable and is not, which is worse than the
-        # landing page it replaced.
+        # a link that looks checkable and is not, which is worse than a landing
+        # page.
         #
         # Read out of the act at ДВ material 244982 on 2026-08-23: «Чл. 9.
         # Определят се следните размери на месечния осигурителен доход за 2026

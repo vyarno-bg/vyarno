@@ -302,7 +302,7 @@ def test_a_period_loaded_for_others_first_is_not_our_newest(carried: int):
 @respx.mock
 def test_fetch_raises_when_a_required_code_is_missing():
     """A truncated or reshaped response must fail loudly, never publish a
-    partial basket. This is the guard that replaced the per-code fan-out."""
+    partial basket. It is what makes one unfiltered call safe."""
     respx.get(MINR_URL).mock(side_effect=_minr_by_unit)
 
     with pytest.raises(ValueError, match="missing"):

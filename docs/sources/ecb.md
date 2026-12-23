@@ -190,8 +190,8 @@ all. So the ГПР is the total cost of the **credit** and not of the purchase, 
 composition of the fees to be taken into account in the APRC may differ across
 countries», so the Bulgarian set cannot be enumerated here from anything either
 publisher has written. The boundary above is what can be stated, and it is what
-[`math.md`](../math.md) §"The payment is the annuity and nothing else" reasons
-from.
+[`math.md`](../math.md) §"The affordability line is deliberately unflattering"
+reasons from.
 
 ## The address a reader opens, and the one we fetch
 
@@ -218,21 +218,20 @@ guards over it as over MIR.
 loans and advances]», quarterly, and `BS_COUNT_SECTOR` is what makes it worth the
 connector: **`S1M` households and NPISH · `S11` non-financial corporations · `_Z`
 every counterparty.** A portfolio-wide ratio is read as the household one and is
-not: corporates have run above households in all 25 published quarters (4.74%
-against 2.37% at 2026-Q1), so most of the portfolio-wide denominator is the half
-with the higher ratio.
+not: corporates have run above households in every published quarter, so most of
+the portfolio-wide denominator is the half with the higher ratio.
 
-**`CB_REP_SECTOR=67` and not `11`, and the choice moves the number by 1.6 pp.**
-11 is domestic banking groups and stand-alone banks ALONE, and BG's banking
-system is majority foreign-owned, so 11 reports 3.97% for the same households at
-2026-Q1 because it is looking at a minority of their loans. 67 adds the
-foreign-controlled subsidiaries and branches — every bank a Bulgarian actually
-borrows from. `non_performing.reporting_population` says which is published.
+**`CB_REP_SECTOR=67` and not `11`, and the choice moves the number by 1.6 pp**
+(at 2026-Q1, 2.37% against 3.97%). 11 is domestic banking groups and stand-alone
+banks ALONE, and BG's banking system is majority foreign-owned, so 11 is looking
+at a minority of the same households' loans. 67 adds the foreign-controlled
+subsidiaries and branches — every bank a Bulgarian actually borrows from.
+`non_performing.reporting_population` says which is published.
 
 **What is NOT claimed: that households sit below the whole-portfolio figure.**
-They do at 2026-Q1 and did not before 2024 — the all-counterparty denominator
-carries central-bank balances that default on nothing — so the gate asserts only
-the corporates-above-households ordering and no copy may go further.
+Before 2024 they ran above it — the all-counterparty denominator carries
+central-bank balances that default on nothing — so the gate asserts only the
+corporates-above-households ordering and no copy may go further.
 
 **БНБ's own «Банките в България» ratio is a different measure**, on a different
 denominator, quarterly in a PDF. It is not reconciled here and must not be

@@ -63,7 +63,7 @@ what comes back.
 | **€/m² by city** — `imot.bg/sredni-ceni` | VERIFIED | `city_price.json`. 27 cities, each with its own district count and its own year window. |
 | **Unemployment rate** — `une_rt_m` | VERIFIED | `unemployment.json → value_pct`. **Monthly**, seasonally adjusted, from the cube's first month. |
 | **НСИ house price index, national** — `HPI_1.3.xlsx` | VERIFIED | `nsi_housing.json`. Change on the same quarter a year earlier. **The cross-publisher reconciliation reads this** against Eurostat's `RCH_A`. |
-| **НСИ house price index, six cities** — `HPI_2.6.xlsx` | VERIFIED | `nsi_housing.json`. The six cities over 120,000 people, y/y. A percentage, never a level. |
+| **НСИ house price index, six cities** — `HPI_2.6.xlsx` | VERIFIED | `nsi_housing.json`. The cities НСИ publish one for, y/y. A percentage, never a level. |
 | **НСИ sales count, six cities** — `HSI_2.4.5.xlsx` | VERIFIED | `nsi_housing.json`. The change in the NUMBER of sales in those cities, y/y. |
 | **Dwellings sold** — `prc_hpi_hsnq` (unit=NR) | VERIFIED | `house_market.json → deals`. Quarterly, split `TOTAL` / `DW_NEW` / `DW_EXST`. Purchases by households at **market** prices — gifts, inheritances, discounted family sales and self-build are outside it. |
 | **Value of those sales** — `prc_hpi_hsvq` (unit=EUR) | VERIFIED | `house_market.json → value`, and the numerator of `avg_deal_eur`. The consideration for the population the count counts — land in, VAT in on new builds, notary and agency out. Reaches further back than the count cube, so the two are paired on the quarters they share. |
@@ -102,7 +102,7 @@ what comes back.
 | **ЕЦБ MIR volumes for cards and overdrafts** — `A2Z3`/`A2Z1` with `.B.` | WRONG | Probed 2026-08-17, 404 on both, as is `DATA_TYPE_MIR=C` for them. БНБ's `s_ir_ovdr_cc_oa_hh_bg.xlsx` publishes both balances, so this is "not from the ЕЦБ" rather than "nobody" — and it is the only reason the card figure now carries a quantity. |
 | **ЕЦБ MIR total household lending** — `A2A` | WRONG | Probed 2026-08-17, 404. `A20` is the code that carries all household loans on the outstanding leg. |
 | **ЕЦБ BSI deposit breakdown on the domestic counterparty** — `M.BG.N.A.{L21,L22,L23}.A.1.U6.…` | WRONG | Probed 2026-08-17: **404 on all three.** Overnight, agreed-maturity and at-notice deposits are published for BG on the whole-euro-area counterparty (`U2`) alone. A split of one population charted against a total of another is not a split, so `savings` carries the two totals and no breakdown. `A21` and `A23` do not exist for BG on any counterpart area. |
-| **ЕЦБ BSI history before 2022-01** | WRONG | Enumerating the whole `BS_ITEM` dimension with a bare `.` and `firstNObservations=1` returns fourteen BG household series, thirteen of them starting 2022-01 (probed 2026-08-17). There is no deeper ЕЦБ history for this counterparty, which is why the savings chart is 54 months and not nineteen years. |
+| **ЕЦБ BSI history before 2022-01** | WRONG | Enumerating the whole `BS_ITEM` dimension with a bare `.` and `firstNObservations=1` returns fourteen BG household series, thirteen of them starting 2022-01 (probed 2026-08-17). There is no deeper ЕЦБ history for this counterparty, which is why the savings chart starts there and not in 2007. |
 | **A БНБ deposits workbook under `s_ir_dep*`** | WRONG | Every guessed spelling 404s. The real files are `s_ir_time_*` (срочни депозити) and `s_ir_ddm_*` (депозити с договорен матуритет), found via `sitenavigation.js`. Neither is used: they do not resolve unambiguously to ЕЦБ `L22` — the term-deposit stock rate blended from `s_ir_time_oa` lands 0.005 pp from the ЕЦБ's own figure and from `s_ir_ddm_oa` 0.005 pp the other side — and the ЕЦБ publish both the term-deposit volume and the stock rate directly, so the deposit card stays single-publisher. |
 | A **borrower** count, for banks or non-banks | WRONG | БНБ publish the number of household LOANS quarterly by size bracket and by product (`loan_dyn_qcat_eur_bg.xlsx`, `2026_cred_type_eur_bg.xlsx` — 2,884,325 loans worth €31.5 bn at 2026-Q2). Nothing divides that by people: one household holds a card, an overdraft and a mortgage as three loans. So loans per capita is computable and borrowers per capita is not, and the two must never be printed under one word. |
 | `lex.bg` as a statute source | BLOCKED | Cloudflare managed challenge on every path including `/robots.txt`, from a hosted runner. Statute text comes from ДВ by `idMat` (`sources/dv.py`), which works. |
@@ -151,9 +151,9 @@ two individually-correct series can still be wrong.
    number.** Before retuning a tolerance, check whether you are measuring the
    identity the data actually satisfies. HICP's real identity (chain-linked at
    December) holds to hundredths of a pp; Σ(w·r) is not an identity at all and
-   sits a full 0.156 pp out on correct data. Both are measurements rather than
-   constants — [`math.md`](./math.md) §"Two reconciliations" carries the
-   current figures and how they were taken.
+   sits up to a few tenths of a point out on correct data. Both are measurements
+   rather than constants — [`math.md`](./math.md) §"Two reconciliations" carries
+   the current figures and how they were taken.
 4. **When an upstream dataset disappears, list the catalogue — never guess the
    new code.** One `curl` of `/api/dissemination/catalogue/toc/txt` answers it
    definitively; the guessable name does not exist.
@@ -179,9 +179,9 @@ Three valid responses:
    list value. Probed 2026-12-20 on `prc_hpi_q` and `tipsho30`: every named
    country comes back, and a code the cube does not carry is **dropped without
    an error**, so this too is only safe with a presence assertion
-   (`_require_geos`). Two connectors use it: the EU house-price comparison
-   over `geo`, and the construction cubes over `unit`, where `_require_periods`
-   runs once per unit asked for.
+   (`_require_geos`). The EU comparisons use it over `geo`, the population cube
+   over `geo` and `age`, and the construction cubes over `unit`, where
+   `_require_periods` runs once per unit asked for.
 
 Diagnosing an empty cube: try a single-value filter. If single works and multi
 does not, this is the quirk — drop the filter, fan out or repeat the parameter.
@@ -322,13 +322,12 @@ Dated or conditional changes we already know are coming.
 | **A BG MIR series is recoded** | ЕЦБ recoding | `parse_mir_series` raises rather than guessing, and the CLI exits 2. Re-enumerate BG's available series; never loosen a key to a wildcard. |
 | **The HICP–CPI gap widens** | Structural | The two share a basket and prices and differ in weights (`math.md` §"HICP vs the national CPI"), so the gap moves with what visitors buy. Nothing to do: the explainer states the reason and no size, and the app stays on HICP either way. |
 | **SES shape is national** | Structural | The ladder's dispersion is Bulgaria's, and it is levelled onto НСИ's national all-activities average, so the rank it reports is a national one. No sub-national distribution exists at any vintage from any publisher, so the shape cannot follow the reader's област — applying the national spread to Ruse would assert Ruse's dispersion, which nothing measures. Disclosed in the payload and the SPA. |
-| **имот.bg's per-city coverage changes** | Any refresh | Two things move independently and both are data rather than constants. A district count drifting a few per cent is normal — София went 143 → 141 — and is absorbed by the 60% floor; a count below it fails that city's read and the dated `regions.py#imot_districts` is updated in the same commit as the finding. A city gaining or losing archive years moves its own `baseline_year`, which is recomputed every run. A city added or retired upstream fails the live dropdown test, which is the only witness there is. |
+| **имот.bg's per-city coverage changes** | Any refresh | Two things move independently and both are data rather than constants. A district count drifting a few per cent is normal and is absorbed by the 60% floor; a count below it fails that city's read and the dated `regions.py#imot_districts` is updated in the same commit as the finding. A city gaining or losing archive years moves its own `baseline_year`, which is recomputed every run. A city added or retired upstream fails the live dropdown test, which is the only witness there is. |
 
 ## What breaks and how we detect it
 
 | Upstream change | Detection | Recovery |
 |---|---|---|
-| Multi-value filters start working | Tests pass with a single-fetch mock | Collapse fan-out to one call per dataset |
 | A new `unit` appears | Tests fail because we filter to specific units | Add the unit; update the transform if the base year changed |
 | A dimension is added or removed | `_cube_to_rows` decodes the wrong arity, or `KeyError` | Adjust the decoder |
 | A dataset is deprecated | 404 | List the catalogue, find the replacement, patch the connector |
