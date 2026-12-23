@@ -787,7 +787,7 @@
 {#snippet rulesSaid()}
   {rules.old
     ? t(COPY.salRulesNow, $lang, { until: dateLong(rules.until, $lang) })
-    : t(COPY.payrollAheadShort, $lang, { from: dateLong(rules.from, $lang) })}
+    : t(COPY.lawFrom, $lang, { from: dateLong(rules.from, $lang) })}
 {/snippet}
 
 {#snippet columns()}

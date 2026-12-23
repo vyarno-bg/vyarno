@@ -518,14 +518,13 @@ test("sums under rules that have not started say so, until the day", { skip }, a
         await page.waitForTimeout(400);
         const pay = (await page.locator(".m-pay").innerText()).replace(/\s/g, "");
         assert.ok(pay.includes(`${gross}`), `${clock}: 2400 net is not a ${gross} contract`);
-        const full = page.locator(".m-pay .payroll-note.ahead");
-        const short = page.locator(".payroll-note.ahead:not(.full)");
         if (ahead) {
           const from = dateLong(next.effective_from, "bg");
           const said = (s) => s.replace(/\s+/g, " ").trim();
-          assert.equal(said(await full.innerText()), said(t(COPY.payrollAhead, "bg", { from })));
-          assert.ok((await short.count()) >= 1, "no result row says which rules it is under");
-          assert.ok(said(await short.first().innerText()).includes(said(from)));
+          // Once on the page, by the pay it is about, and not under every row.
+          const notes = (await page.locator(".payroll-note").allInnerTexts()).map(said);
+          assert.deepEqual(notes, [said(t(COPY.lawFrom, "bg", { from }))]);
+          assert.equal(await page.locator(".m-pay .payroll-note.ahead").count(), 1);
         } else {
           assert.equal(await page.locator(".payroll-note").count(), 0);
         }

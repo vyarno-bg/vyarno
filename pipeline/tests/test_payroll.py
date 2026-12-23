@@ -76,10 +76,10 @@ def _mirror_const(name: str) -> float:
 
 
 def _mirror_rate_lines() -> dict[str, float]:
-    """The five `BG_2026_RATES` employee contribution lines from mirror.js."""
+    """The five `BG_RATES` employee contribution lines from mirror.js."""
     src = MIRROR_JS.read_text(encoding="utf-8")
-    block = re.search(r"BG_2026_RATES = Object\.freeze\(\{(.*?)\}\)", src, re.DOTALL)
-    assert block is not None, "mirror.js no longer defines BG_2026_RATES"
+    block = re.search(r"BG_RATES = Object\.freeze\(\{(.*?)\}\)", src, re.DOTALL)
+    assert block is not None, "mirror.js no longer defines BG_RATES"
     return {k: float(v) for k, v in re.findall(r"(\w+):\s*([0-9.]+),", block.group(1))}
 
 
@@ -164,22 +164,16 @@ def test_parity_with_spa_frozen_constants() -> None:
     This reads the constants OUT of mirror.js rather than restating them
     here, so drift on either side fails.
 
-    The date pinned here is not arbitrary and is not "today": it is the
-    `effective_from` of the entry the sentinel mirrors. `BG_PAYROLL_DEFAULT`
-    is a single frozen parameter set, so it can only ever mirror one entry of
-    a dated table, and the one it has to mirror is whichever is in force in
-    the payload being shipped. Move this date in the same commit that moves
-    the sentinel, or this test compares the SPA against a superseded law and
-    passes while first paint computes the wrong net pay.
+    `BG_PAYROLL_DEFAULT` is one frozen set and mirrors the table's newest
+    entry, so entering an act fails here until the sentinel moves in the same
+    commit, and no date passing by can fail it.
     """
-    p = build_payroll_payload(date(2026, 8, 1))
-    assert p["income_tax_rate"] == pytest.approx(_mirror_const("BG_2026_INCOME_TAX_RATE"))
+    p = build_payroll_payload(BG_PAYROLL_TABLE[-1]["effective_from"])
+    assert p["income_tax_rate"] == pytest.approx(_mirror_const("BG_INCOME_TAX_RATE"))
     assert p["max_insurable_income_eur"] == pytest.approx(
-        _mirror_const("BG_2026_MAX_INSURABLE"), abs=0.01
+        _mirror_const("BG_MAX_INSURABLE"), abs=0.01
     )
-    assert p["min_wage_gross_eur"] == pytest.approx(
-        _mirror_const("BG_2026_MIN_WAGE_GROSS"), abs=0.01
-    )
+    assert p["min_wage_gross_eur"] == pytest.approx(_mirror_const("BG_MIN_WAGE_GROSS"), abs=0.01)
 
 
 def test_parity_of_every_contribution_line_with_the_spa() -> None:
@@ -188,7 +182,8 @@ def test_parity_of_every_contribution_line_with_the_spa() -> None:
     The SPA applies the total, but it displays the split; a line that drifts
     shows the user a breakdown that doesn't add up to their deduction.
     """
-    rates = build_payroll_payload(date(2026, 7, 24))["employee_contrib_rates"]
+    newest = BG_PAYROLL_TABLE[-1]["effective_from"]
+    rates = build_payroll_payload(newest)["employee_contrib_rates"]
     mirror = _mirror_rate_lines()
     # mirror.js is camelCase, payroll.py is snake_case — same five lines.
     pairs = {
@@ -199,8 +194,7 @@ def test_parity_of_every_contribution_line_with_the_spa() -> None:
         "health": "health",
     }
     assert set(mirror) == set(pairs.values()), (
-        f"mirror.js BG_2026_RATES lines {sorted(mirror)} no longer match the "
-        f"pipeline's {sorted(pairs)}"
+        f"mirror.js BG_RATES lines {sorted(mirror)} no longer match the pipeline's {sorted(pairs)}"
     )
     for py_key, js_key in pairs.items():
         assert rates[py_key] == pytest.approx(mirror[js_key], abs=1e-9), (
@@ -524,22 +518,19 @@ def test_the_2027_set_is_what_its_acts_print_and_unknown_before_they_did() -> No
 
 
 def test_the_spa_sentinel_matches_the_payroll_json_actually_shipped() -> None:
-    """Parity against the file on disk, not against a frozen build date.
+    """Parity against the file on disk, and not only against the table.
 
-    The other parity tests pin `date(2026, 7, 24)`, which is right for what
-    they check but blind to the case that matters: `data/published/payroll.json`
-    is republished with a new ceiling and `mirror.js`'s offline sentinel is
-    forgotten. Both would stay green while first paint computed a net pay the
-    page then corrected a moment later.
+    The set to match is `next` while the payload carries one: the pages are on
+    it from two weeks before its day (`view/payroll.js#payrollShown`), and the
+    refresh that promotes it on 1 January writes the same set to the top.
     """
-    p = _published_payroll()
+    published = _published_payroll()
+    p = published.get("next") or published
     assert p["max_insurable_income_eur"] == pytest.approx(
-        _mirror_const("BG_2026_MAX_INSURABLE"), abs=0.01
+        _mirror_const("BG_MAX_INSURABLE"), abs=0.01
     ), "data/published/payroll.json and mirror.js's sentinel disagree — bump the sentinel"
-    assert p["min_wage_gross_eur"] == pytest.approx(
-        _mirror_const("BG_2026_MIN_WAGE_GROSS"), abs=0.01
-    )
-    assert p["income_tax_rate"] == pytest.approx(_mirror_const("BG_2026_INCOME_TAX_RATE"))
+    assert p["min_wage_gross_eur"] == pytest.approx(_mirror_const("BG_MIN_WAGE_GROSS"), abs=0.01)
+    assert p["income_tax_rate"] == pytest.approx(_mirror_const("BG_INCOME_TAX_RATE"))
     assert p["employee_contrib_rates"]["total"] == pytest.approx(
         sum(_mirror_rate_lines().values()), abs=1e-9
     )

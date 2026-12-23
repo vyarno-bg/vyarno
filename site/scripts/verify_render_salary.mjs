@@ -123,7 +123,7 @@ for (const lang of ["bg", "en"]) {
     // Rules that have not started are served with their day, and with no switch:
     // it has nothing to switch with, and the reader may open this after the day.
     const { ahead } = payrollNotice(payroll, "");
-    const said = ahead && t(COPY.payrollAheadShort, lang, { from: dateLong(ahead.from, lang) });
+    const said = ahead && t(COPY.lawFrom, lang, { from: dateLong(ahead.from, lang) });
     const times = said ? html.split(said).length - 1 : 3;
     assert.ok(times >= 3, `«${said}» is not beside the answer and over both tables of ${route}`);
     assert.doesNotMatch(html, /class="seg years/, "a dead switch was served");
@@ -585,7 +585,7 @@ test(
               flat(euro(law.minWageGross, lang, cents))
             );
           };
-          const next = t(COPY.payrollAheadShort, lang, { from });
+          const next = t(COPY.lawFrom, lang, { from });
           const now = t(COPY.salRulesNow, lang, { until });
           await open(eve.next, will, eve.year + 1, flat(next));
           // One sentence says what the day changes for this contract, on either side.

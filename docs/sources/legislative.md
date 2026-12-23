@@ -12,8 +12,9 @@ The percentile ladder, the област comparator and the salary verdict all co
 gross↔net using Bulgarian payroll rules, which are legislative constants with no
 machine-readable feed. One dated table is the source of truth; the SPA reads it
 via `mirror.js#payrollParams(data.payroll)` and threads the result through
-`bgNetSalary` / `bgGrossFromNet` / `buildLadder`. The `mirror.js` `BG_2026_*`
-constants are an **offline sentinel only**, parity-tested by `test_payroll.py`.
+`bgNetSalary` / `bgGrossFromNet` / `buildLadder`. The `mirror.js`
+`BG_PAYROLL_DEFAULT` is an **offline sentinel only**, parity-tested by
+`test_payroll.py`.
 
 An entry carries the five contribution lines **on both sides** — pension,
 pension2, sickness-maternity, unemployment, health, once for the осигурено лице
@@ -146,8 +147,10 @@ on neither. As a required check the same assertion holds every other figure back
 until it is stale too, over the one that already says it is late.
 
 An entry added in December reaches the payload as `next`, is what the pages show
-from two weeks before its day, and applies on it, so on 1 January nothing is
-owed and nothing has to run.
+from two weeks before its day, and applies on it, so on 1 January no reader
+waits for a run. That night's refresh only moves the set to the top of the file.
+A suite that needs two sets stages them itself and never reads one off the top
+of the published payload, or that refresh is red on the day it is due.
 
 1. **Find the acts in ДВ, and read only what is printed.** An issue's contents
    are at `https://dv.parliament.bg/DVWeb/materiali.faces?idObj=<n>`, with `n`
@@ -174,7 +177,7 @@ owed and nothing has to run.
 4. **If a rate or its split moved**, `EMPLOYER_RATE_DERIVATION` is one working
    for the whole table and has to become the entry's own before the sums check
    passes, and the figures restated outside the table move in the same commit:
-   the `BG_2026_*` sentinel in `mirror.js`, the rate prose in `content.js` and
+   the sentinel's rates in `mirror.js`, the rate prose in `content.js` and
    `How.svelte`, `docs/math.md`, and the payload's `notes`. The year's ЗБНЗОК goes into
    `view/salary.js#CONTRIB_ACTS` every January, whether its rate moved or not.
 5. **Add the same year to `BG_BENEFITS_TABLE`** from the same act, as
