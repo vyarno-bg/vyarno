@@ -149,7 +149,7 @@ export const COPY = {
   },
   // What the page answers, in the words somebody would ask it in. Not the search
   // title's words: `docs/seo.md` puts the query there and the promise here.
-  h1: { bg: "С колко ти поскъпна животът?", en: "How much more does your life cost?" },
+  h1: { bg: "С колко ти поскъпна животът?", en: "How much more is life costing you?" },
   // The one thing to do and the one thing it gives back.
   lede: {
     bg: "Напиши заплатата или пенсията си и виж с колко евро повече ти излиза месецът.",
@@ -5312,7 +5312,7 @@ export const COPY = {
   omTagline: { bg: "преди и сега", en: "then and now" },
   // The currency in words: a sum remembered from before 2026 was in leva.
   omSumK: { bg: "Сума в евро", en: "Sum in euros" },
-  omMine: { bg: "С колко ми поскъпна животът? →", en: "How much more does my life cost? →" },
+  omMine: { bg: "С колко ми поскъпна животът? →", en: "How much more is life costing me? →" },
   omYearK: { bg: "От коя година", en: "From which year" },
   omYear: { bg: "{y} г.", en: "{y}" },
   omEg: { bg: "Пример: {sum} €.", en: "Example: €{sum}." },

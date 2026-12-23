@@ -26,6 +26,7 @@ import { crc32 } from "node:zlib";
 import { format, resolveConfig } from "prettier";
 import { parse } from "svelte/compiler";
 import { COPY } from "../src/lib/content.js";
+import { TOOLS } from "../src/lib/nav.js";
 import { launchChromium } from "./find-chromium.mjs";
 import { PRERENDERED } from "./prerender.mjs";
 
@@ -97,7 +98,7 @@ const drawnBy = (page) =>
   ).source;
 
 /**
- * A card per page and language: its picture's file and its icon. The artwork is
+ * A card per page and language, and its picture's file. The artwork is
  * pixels, so an English title over the Bulgarian card is Cyrillic sent to
  * somebody who cannot read it. `verify_static_assets.mjs` holds the list to the
  * pages, and each title to the picture and to the `og:image:alt` a chat reads
@@ -105,23 +106,25 @@ const drawnBy = (page) =>
  */
 export const CARDS = Object.freeze(
   [
-    ["/", "og-image", "calc"],
-    ["/how/", "og-how", "bars"],
-    ["/market/", "og-market", "house"],
-    ["/credit/", "og-credit", "percent"],
-    ["/salary/", "og-salary", "payslip"],
-    ["/obezshteteniya/", "og-benefits", "umbrella"],
-    ["/sdelka/", "og-deal", "key"],
-    ["/naem-ili-pokupka/", "og-rent-or-buy", "fork"],
-    ["/kvadrati/", "og-squares", "square"],
-    ["/za-decata/", "og-taxback", "child"],
-    ["/honorar/", "og-contracts", "contract"],
-    ["/ceni/", "og-ceni", "tag"],
-    ["/evropa/", "og-evropa", "eu"],
-    ["/inflacia/", "og-inflacia", "past"],
-  ].map(([page, file, icon]) => {
+    ["/", "og-image"],
+    ["/how/", "og-how"],
+    ["/market/", "og-market"],
+    ["/credit/", "og-credit"],
+    ["/salary/", "og-salary"],
+    ["/obezshteteniya/", "og-benefits"],
+    ["/sdelka/", "og-deal"],
+    ["/naem-ili-pokupka/", "og-rent-or-buy"],
+    ["/kvadrati/", "og-squares"],
+    ["/za-decata/", "og-taxback"],
+    ["/honorar/", "og-contracts"],
+    ["/ceni/", "og-ceni"],
+    ["/evropa/", "og-evropa"],
+    ["/inflacia/", "og-inflacia"],
+  ].map(([page, file]) => {
     const source = read(drawnBy(page));
     const title = Object.fromEntries(LANGS.map((lang) => [lang, headline(source, lang)]));
+    // The menu's own icon for the page, so a renamed one cannot part them.
+    const { icon } = TOOLS.find(({ href }) => href === page);
     return { page, file, icon, title };
   })
 );
@@ -147,13 +150,13 @@ const icons = async () => {
   return (await import(`data:text/javascript,${encodeURIComponent(module)}`)).ICONS;
 };
 
-/** One of them. The ring of dots is drawn heavier, or a chat shows no ring. */
+/** One of them. */
 const icon = (drawn, name) =>
   `<svg class="icon ${name}" viewBox="0 0 24 24">` +
   `${drawn[name].map((d) => `<path d="${d}"/>`).join("")}</svg>`;
 
-/** A title's size, the largest it fits three lines at. The last is 18 px in a chat. */
-const SIZES = [98, 88, 80, 72];
+/** A title's size, the largest it fits three lines at. The last is 16 px in a chat. */
+const SIZES = [98, 88, 80, 72, 64];
 
 /** A line never ends on «и», «в», «с» or their like, in either language. */
 const words = (title) => title.replace(/(?<=(^|\s)\p{L}{1,2}) /gu, "\u00a0");
@@ -172,8 +175,6 @@ const STYLE = `
     padding: 58px 30px 60px 62px; }
   .card > .icon { align-self: stretch; box-sizing: border-box; width: 290px; height: 100%;
     padding: 0 37px; background: var(--real); color: var(--paper); }
-
-  .icon.eu { stroke-width: 2.5; }
 
   .banner { display: grid; place-content: center; gap: 22px; height: 100vh; }
   .banner .lockup { font-size: 104px; }
@@ -258,13 +259,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   // An origin of its own, since `tokens.css` asks for its fonts from the root.
   // `optional` is right for a reader and a coin toss for a photograph.
   const origin = "http://cards";
-  const css = read("src", "lib", "tokens.css").replace(/font-display: \w+/g, "font-display: block");
+  const css = (name) =>
+    read("src", "lib", name).replace(/font-display: \w+/g, "font-display: block");
   let html = "";
   await page.route(`${origin}/**`, (route) => {
     const { pathname } = new URL(route.request().url());
     if (pathname === "/")
       return route.fulfill({ contentType: "text/html; charset=utf-8", body: html });
-    if (pathname === "/tokens.css") return route.fulfill({ contentType: "text/css", body: css });
+    if (pathname.endsWith(".css"))
+      return route.fulfill({ contentType: "text/css", body: css(pathname.slice(1)) });
     return route.fulfill({ body: readFileSync(join(SITE, "public", pathname)) });
   });
   for (const { out, size, title, lang, body } of await pictures()) {
