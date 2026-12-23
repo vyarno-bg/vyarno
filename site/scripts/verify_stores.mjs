@@ -78,22 +78,30 @@ async function loadStores({
   // the module now reads: which language this entry declares, and whether the
   // address is the site root. The defaults model the Bulgarian calculator at
   // `/`, which is what every case that says nothing about either is about.
-  globalThis.document = {
-    documentElement: {
-      attrs: {},
-      dataset: { lang: declared },
-      setAttribute(k, v) {
-        this.attrs[k] = v;
-      },
+  const element = (own = {}) => ({
+    ...own,
+    attrs: {},
+    setAttribute(k, v) {
+      this.attrs[k] = v;
     },
+  });
+  const docEl = element({ dataset: { lang: declared } });
+  const bar = element();
+  globalThis.document = {
+    documentElement: docEl,
+    querySelector: (selector) => (selector.includes("theme-color") ? bar : null),
   };
+  // The page's paper in each theme, as `tokens.css` answers for the attribute.
+  globalThis.getComputedStyle = ({ attrs }) => ({
+    getPropertyValue: () => (attrs["data-theme"] === "dark" ? " #10140f" : " #eceee8"),
+  });
   Object.defineProperty(globalThis, "location", {
     value: { pathname: path, search },
     configurable: true,
     writable: true,
   });
   const mod = await import(`../src/lib/stores.js?case=${++caseId}`);
-  return { mod, storage, docEl: globalThis.document.documentElement };
+  return { mod, storage, docEl, bar };
 }
 
 const read = (s, k) => (s.map.has(k) ? s.map.get(k) : null);
@@ -320,7 +328,8 @@ test("choosing a language records it; being served one does not", async () => {
 
 test("the toggles write through to storage and to the DOM attributes", async () => {
   const storage = fakeStorage({});
-  const { mod, docEl } = await loadStores({ storage, language: "bg-BG" });
+  const { mod, docEl, bar } = await loadStores({ storage, language: "bg-BG" });
+  assert.equal(bar.attrs.content, "#eceee8");
 
   mod.chooseLang("en");
   mod.toggleTheme();
@@ -331,6 +340,8 @@ test("the toggles write through to storage and to the DOM attributes", async () 
   // the control is a link and the counterpart document declares its own.
   assert.equal(docEl.attrs["data-lang"], "bg");
   assert.equal(docEl.attrs["data-theme"], "dark");
+  // And the bar a phone draws over the page goes with it.
+  assert.equal(bar.attrs.content, "#10140f");
 });
 
 test("arriving at the page writes nothing at all", async () => {

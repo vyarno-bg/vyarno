@@ -216,7 +216,12 @@ export const theme = writable(initialTheme());
 
 if (typeof document !== "undefined") {
   persistOnChange(theme, THEME_KEY, (v) => {
-    document.documentElement.setAttribute("data-theme", v);
+    const page = document.documentElement;
+    page.setAttribute("data-theme", v);
+    // The bar a phone draws over the page. The first tag is the one a browser
+    // reads, and in the dark `head-first.js` put one ahead of the page's own.
+    const paper = getComputedStyle(page).getPropertyValue("--paper").trim();
+    if (paper) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", paper);
   });
 }
 
