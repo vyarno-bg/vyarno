@@ -76,7 +76,7 @@ test("officialBasketWeights degrades to an empty basket, not a crash", () => {
 });
 
 test("a remembered official basket comes back as today's published one", () => {
-  // Saved verbatim, an «официалната кошница» chip over last year's weights
+  // Saved verbatim, an «средно за България» chip over last year's weights
   // goes on after Eurostat's annual reweighting, and the headline calls a
   // basket nobody publishes any more the official one. A basket the reader
   // shaped stays theirs, to the cent.

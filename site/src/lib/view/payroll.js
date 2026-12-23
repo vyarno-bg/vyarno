@@ -308,13 +308,15 @@ export function householdRaise({ pay, raises, payroll }) {
  * So this ranks earner by earner and returns one row apiece. There is no
  * argument through which a total could be passed, which is the point.
  *
- * `bottom` marks a pay on the ladder's lowest rung, where `ahead` is a bound
- * ("in the bottom {ahead}%") rather than a position (`mirror.js#ladderPosition`).
+ * `more` is how many of 100 take home more, the question the card asks, and
+ * `ahead` places the marker. The two hold on the lowest rung too, where `ahead`
+ * is a bound (`mirror.js#ladderPosition`): everybody paid that same wage is
+ * inside it, so nobody tied with the reader is counted as paid more.
  *
  * @param {object} args
  * @param {Array<number|null|undefined>} args.nets  monthly NET take-home per earner
  * @param {number[]} args.ladder  the 11 NET rungs from mirror.js#buildLadder
- * @returns {Array<{index:number, net:number, rank:number, ahead:number, bottom:boolean}>}
+ * @returns {Array<{index:number, ordinal:number, net:number, ahead:number, more:number}>}
  */
 export function earnerRanks({ nets, ladder }) {
   if (!ladder?.length) return [];
@@ -322,27 +324,22 @@ export function earnerRanks({ nets, ladder }) {
   (nets ?? []).forEach((n, index) => {
     const net = Number(n);
     if (!Number.isFinite(net) || net <= 0) return;
-    const { rank, bottom } = ladderPosition(net, ladder);
-    if (rank > 0) out.push({ index, ordinal: index + 1, net, rank, ahead: pctAhead(rank), bottom });
+    const ahead = pctAhead(ladderPosition(net, ladder).rank);
+    if (ahead > 0) out.push({ index, ordinal: index + 1, net, ahead, more: 100 - ahead });
   });
   return out;
 }
 
 /**
- * The span a household's positions cover, for the surfaces that state one.
+ * How many of 100 take home more, across a household: one figure per earner,
+ * so the span between the best and the worst paid of them.
  *
- * `bottom` says the low end is a bound rather than a position. A bounded rank
- * is the lowest rung's top cut and every interpolated rank starts there, so the
- * earners on the bottom rung are always the ones at `low`.
- *
- * @param {Array<{ahead:number, bottom?:boolean}>} ranks  `earnerRanks` output
- * @returns {{low:number, high:number, bottom:boolean} | null}
+ * @param {Array<{more:number}>} ranks  `earnerRanks` output
+ * @returns {{low:number, high:number} | null}
  */
 export function rankRange(ranks) {
-  const rows = ranks ?? [];
-  if (!rows.length) return null;
-  const ahead = rows.map((r) => r.ahead);
-  return { low: Math.min(...ahead), high: Math.max(...ahead), bottom: rows.some((r) => r.bottom) };
+  const more = (ranks ?? []).map((r) => r.more);
+  return more.length ? { low: Math.min(...more), high: Math.max(...more) } : null;
 }
 
 /**

@@ -362,8 +362,9 @@
           {:else if capVerdict.onLine}
             Вноската е <b style="color:var(--erode)">точно на нея</b>.
           {:else}
-            Вноската е <b style="color:var(--erode)">на нея</b>, с {gapText} €
-            {mortCapGap > 0 ? "отгоре" : "отдолу"}.
+            Вноската е <b style="color:var(--erode)">почти на нея</b>, с {gapText} € {mortCapGap > 0
+              ? "отгоре"
+              : "по-малко"}.
           {/if}
         </span>
         <span class="l-en">

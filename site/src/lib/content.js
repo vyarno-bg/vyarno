@@ -144,16 +144,16 @@ export const COPY = {
   // entry's static <title> is the same string, since a crawler that runs the
   // bundle reads this one.
   title: {
-    bg: "Калкулатор за лична инфлация: колко поскъпна животът ти | Вярно",
+    bg: "Калкулатор за лична инфлация: с колко ти поскъпна животът | Вярно",
     en: "Personal inflation calculator for Bulgaria | Vyarno",
   },
   // What the page answers, in the words somebody would ask it in. Not the search
   // title's words: `docs/seo.md` puts the query there and the promise here.
-  h1: { bg: "Колко поскъпна животът ти?", en: "How much more does your life cost?" },
+  h1: { bg: "С колко ти поскъпна животът?", en: "How much more does your life cost?" },
   // The one thing to do and the one thing it gives back.
   lede: {
-    bg: "Калкулатор за инфлация: напиши заплатата или пенсията си и виж с колко евро повече плащаш на месец за същия живот.",
-    en: "An inflation calculator: type your pay or pension and see how many more euros a month the same life costs you.",
+    bg: "Напиши заплатата или пенсията си и виж с колко евро повече ти излиза месецът.",
+    en: "Type your pay or pension and see how many more euros a month the same life costs you.",
   },
   // P1 IN THE APP'S OWN VOICE, AND UNCONDITIONALLY: a reader's figures never
   // leave their device, which `mirror.js` makes so. This is the one place a
@@ -167,8 +167,8 @@ export const COPY = {
   // is what `rememberHint` qualifies two elements below. The privacy notice
   // quotes this key, so new words here are a new notice version.
   privacy: {
-    bg: "Числата ти не напускат това устройство. Няма регистрация.",
-    en: "Your figures never leave this device. No sign-up.",
+    bg: "Числата ти остават само на това устройство. Няма регистрация.",
+    en: "Your figures stay on this device. No sign-up.",
   },
   brandSmall: { bg: "икономиката, честно", en: "the economy, honestly" },
   // The switch that keeps the reader's figures on this device, and the line
@@ -185,8 +185,8 @@ export const COPY = {
   // says the same thing at length; this is the version that arrives in time to
   // change the answer.
   rememberHint: {
-    bg: "Остават само в този браузър. На общо устройство ги вижда и следващият.",
-    en: "They stay in this browser only. On a shared device the next person sees them too.",
+    bg: "Остават само в този браузър. Ако устройството го ползва и друг, и той ще ги вижда.",
+    en: "They stay in this browser only. Anyone else who uses the device will see them too.",
   },
   // Under a box `/credit/` or `/sdelka/` filled with what the device keeps.
   keptOne: {
@@ -219,7 +219,7 @@ export const COPY = {
   // one attribute and ARIA has no bilingual form, so it follows `$lang` the way
   // the share card's alt text does. The prerender therefore serves the Bulgarian
   // name, which is the default language a reader arrives in.
-  howTblBasket: { bg: "13-те групи на кошницата", en: "the 13 basket groups" },
+  howTblBasket: { bg: "13-те групи разходи", en: "the 13 spending groups" },
   howTblWedge: {
     bg: "данък и осигуровки по нива на брутната заплата",
     en: "tax and contributions by gross pay level",
@@ -696,16 +696,19 @@ export const COPY = {
   // person asks and the one box its answer needs.
   moreAnswersHead: { bg: "Още за твоите пари", en: "More about your money" },
   moreAnswersLead: {
-    bg: "Попълни само каквото те интересува.",
+    bg: "Попълни само това, което те интересува.",
     en: "Fill in only what interests you.",
   },
-  qRaise: {
-    bg: "Стига ли ти увеличението на заплатата?",
-    en: "Has your raise kept up with prices?",
+  qRaise: { bg: "Догонва ли заплатата ти цените?", en: "Is your pay keeping up with prices?" },
+  qPlace: { bg: "Колко хора взимат повече от теб?", en: "How many people earn more than you?" },
+  qRent: {
+    bg: "Много ли от заплатата ти отива за наем?",
+    en: "Does too much of your pay go on rent?",
   },
-  qPlace: { bg: "Взимаш ли колкото другите?", en: "Are you paid as much as others?" },
-  qRent: { bg: "Голям ли е наемът за заплатата ти?", en: "Is your rent too big for your pay?" },
-  qCash: { bg: "Колко загубиха спестяванията ти?", en: "How much have your savings lost?" },
+  qCash: {
+    bg: "Колко изяде инфлацията от спестяванията ти?",
+    en: "How much of your savings has inflation eaten?",
+  },
   qHome: { bg: "Какво жилище ти е по джоба?", en: "What home fits your budget?" },
   // The answer, finishing the sentence the window select opens. Three, because
   // `extraPerMonth` is signed: a rise word over a basket that got cheaper would
@@ -863,8 +866,8 @@ export const COPY = {
     en: "since the euro ({from} to {to})",
   },
   anchorEuroHint: {
-    bg: "Каква част се дължи на самото евро, тези данни не казват.",
-    en: "How much of it is due to the euro itself, these figures do not say.",
+    bg: "Тези данни не показват каква част е заради самото евро.",
+    en: "This data does not show how much of it is because of the euro itself.",
   },
   rent: { bg: "Наем на месец", en: "Monthly rent" },
   cash: {
@@ -891,8 +894,8 @@ export const COPY = {
   homeUpTo: { bg: "жилище до", en: "a home up to" },
   // Under whichever of the two sentences states the share, until its day.
   homeOwnAhead: {
-    bg: "От {date} ще ти трябват поне {d}% свои пари, за същото жилище {own} €.",
-    en: "From {date} you will need at least {d}% of your own money, €{own} for the same home.",
+    bg: "От {date} ще трябва да имаш поне {d}% свои пари: за това жилище са {own} €.",
+    en: "From {date} you will need at least {d}% of your own money: for this home, €{own}.",
   },
   // Price source radio, for someone who has already found a home. The
   // default is "from market" — homePrice is the имот.bg median × m². Manual
@@ -927,7 +930,10 @@ export const COPY = {
   },
 
   // Sliders / basket
-  basketHead: { bg: "Кое е най-близо до теб?", en: "Which is closest to you?" },
+  basketHead: {
+    bg: "Кое прилича най-много на твоите разходи?",
+    en: "Which is most like your spending?",
+  },
   // Over the thirteen rows, and on a phone the button that opens them. «Или»,
   // because a chip above has already answered for whoever stops there.
   basketFit: { bg: "Или сметни с твоите разходи", en: "Or work it out with your own spending" },
@@ -944,12 +950,12 @@ export const COPY = {
   // sign, while «+41%» beside a division reads as the annual rate whatever the
   // anchor is set to, and the anchor select is up in the results card heading.
   basketLegend: {
-    bg: "Премести каквото при теб е различно. До името пише колко е поскъпнало.",
+    bg: "Премести това, което при теб е различно. До името пише колко е поскъпнало.",
     en: "Move whatever is different for you. Next to each name is how much it has gone up.",
   },
   // With a rent typed, the € column is what is left after it.
   rentCarved: {
-    bg: "Сумите долу са от парите след наема от <b>{rent} €</b> на месец.",
+    bg: "Сумите долу са от парите, които остават след наема от <b>{rent} €</b>.",
     en: "The sums below are from the money left after <b>€{rent}</b> a month in rent.",
   },
   // **The chips name a basket, never a person.** In the first person - «карам
@@ -960,22 +966,22 @@ export const COPY = {
   // feeds a family, because the row he was reading only lets one be true. The
   // thirteen sliders are where a mixed life is described, so nothing here may
   // sound like a claim about the reader.
-  presetOfficial: { bg: "средната кошница за България", en: "the average Bulgarian basket" },
+  presetOfficial: { bg: "средно за България", en: "average for Bulgaria" },
   presetDriver: { bg: "с кола всеки ден", en: "a car every day" },
   presetFamily: { bg: "със семейство", en: "with a family" },
   presetNoCar: { bg: "без кола", en: "no car" },
   presetPensioner: { bg: "на пенсия", en: "on a pension" },
   // Names the row for a screen reader, which otherwise meets five unexplained
   // buttons after the thirteen sliders.
-  presetsAria: { bg: "готови кошници", en: "ready-made baskets" },
+  presetsAria: { bg: "примерни разходи", en: "example spending" },
   // Labels the row AND carries its provenance, because the four are invented
   // and the number they produce is read in the same voice as a Eurostat figure
   // (P3, P7). It states what the baskets are; what to do with the sliders is
   // the interface's job, not a sentence's - two sentences already tried and
   // lost to a chip row that looked like the answer.
   presetsHint: {
-    bg: "Кошница е това, за което отиват парите ти за месец. Първите четири са наши примери, последната е средната по Евростат.",
-    en: "A basket is what your money goes on in a month. The first four are our own examples, the last is Eurostat's average.",
+    bg: "Първите четири са примери, които сме измислили ние. Последното е средното за България по Евростат.",
+    en: "The first four are examples we made up. The last is the average for Bulgaria, from Eurostat.",
   },
   // Shown in the RESULTS card while a hand-made preset is active. The hint
   // above sits by the chips, but the number it produces ends up 400 px away in
@@ -983,8 +989,8 @@ export const COPY = {
   // figure inherits the obligation to say where it came from (docs/principles.md P3), so
   // the caveat travels with it.
   presetActive: {
-    bg: "Сметнато е с готовата кошница „{p}“, която измислихме за пример.",
-    en: "Worked out with the ready-made basket “{p}”, which we made up as an example.",
+    bg: "Сметнато е по пример, който сме измислили ние: „{p}“.",
+    en: "Worked out on an example we made up: “{p}”.",
   },
   // The same caveat for the basket EVERY reader starts on, and it was the one
   // basket without one. `presetActive` covers the four we invented; the
@@ -993,20 +999,15 @@ export const COPY = {
   // "official" a place in PRESET_LABEL_KEY). What is wrong with them is not
   // their provenance but whose they are.
   //
-  // Measured, before this existed: a reader who typed a salary and nothing
-  // else met «5,4% твоята инфлация», a bar labelled «твоята кошница» at 5,4%
-  // and a second labelled «средностатистическата кошница» at 5,4%, both fills
-  // 191px wide, under «Кошницата ти е близо до средностатистическата.» Every
-  // figure was Eurostat's own and the sentence over them reported a
-  // coincidence as a finding — the card comparing the official basket with
-  // itself and calling the result a verdict.
+  // Without it a reader who typed only a salary meets two bars at one length
+  // and a verdict comparing the country with itself.
   //
   // It says whose the number is and what would make it theirs, and stops
   // there. The basket is not wrong: it is the country's answer to a question
   // the reader has not answered yet, which is the only defensible thing to
   // stand on before they do (docs/principles.md P7).
   officialBasketActive: {
-    bg: "Сметнато е с това, за което хората в България харчат средно (Евростат), не с твоите разходи.",
+    bg: "Сметнато е по средните разходи на хората в България (Евростат), а не по твоите.",
     en: "Worked out on what people in Bulgaria spend on average (Eurostat), not on your spending.",
   },
   // The route to the sliders, and it is the whole reason the sentence above is
@@ -1076,13 +1077,10 @@ export const COPY = {
     en: "{p}% of take-home pay after €{h} of rent",
   },
   divisionValue: {
-    bg: "{p}% от кошницата, около €{e} на месец",
-    en: "{p}% of the basket, about €{e} a month",
+    bg: "{p}% от разходите, около €{e} на месец",
+    en: "{p}% of spending, about €{e} a month",
   },
-  divisionValueNoEuro: {
-    bg: "{p}% от кошницата",
-    en: "{p}% of the basket",
-  },
+  divisionValueNoEuro: { bg: "{p}% от разходите", en: "{p}% of spending" },
   // The group rail is the one whose bare number misleads most: its maximum is
   // its own division's weight, so 22 there is 22 of something the reader has to
   // have seen to know the size of. Naming the division is what turns it back
@@ -1104,10 +1102,7 @@ export const COPY = {
     bg: "разпределени са <b>€{a}</b> от <b>€{s}</b> на месец",
     en: "you've placed <b>€{a}</b> of <b>€{s}</b> a month",
   },
-  modeEurLeft: {
-    bg: "<b>€{r}</b> остават извън кошницата",
-    en: "<b>€{r}</b> stays outside the basket",
-  },
+  modeEurLeft: { bg: "<b>€{r}</b> не са разпределени", en: "<b>€{r}</b> not placed yet" },
   modeEurOver: {
     bg: "с <b>{r} €</b> повече, отколкото взимаш",
     en: "<b>€{r}</b> more than you take home",
@@ -1130,36 +1125,36 @@ export const COPY = {
   // older "after housing" phrasing read as a lie to anyone who never
   // entered any housing (verify_copy pins both rules).
   leftLeadNoHousing: {
-    bg: "<b>{m} €</b> на месец остават извън групите. Няма нужда да разпределиш всичко: числото ти се смята само върху това, което харчиш.",
-    en: "<b>€{m}</b> a month stays outside the groups. You need not place all of it: your figure is worked out only on what you spend.",
+    bg: "<b>{m} €</b> на месец не са разпределени по групите. Не е нужно да разпределяш всичко: смятаме само с това, което харчиш.",
+    en: "<b>€{m}</b> a month is not placed in any group. You need not place all of it: we work only with what you spend.",
   },
   leftLeadWithHousing: {
-    bg: "След <b>{h} €</b> наем <b>{m} €</b> на месец остават извън групите. Няма нужда да разпределиш всичко: числото ти се смята само върху това, което харчиш.",
-    en: "After <b>€{h}</b> of rent, <b>€{m}</b> a month stays outside the groups. You need not place all of it: your figure is worked out only on what you spend.",
+    bg: "След <b>{h} €</b> наем <b>{m} €</b> на месец не са разпределени по групите. Не е нужно да разпределяш всичко: смятаме само с това, което харчиш.",
+    en: "After <b>€{h}</b> of rent, <b>€{m}</b> a month is not placed in any group. You need not place all of it: we work only with what you spend.",
   },
   leftYear: {
-    bg: "Ако това се повтаря всеки месец, за година са <b>€{y}</b>.",
-    en: "If that repeats every month, it comes to <b>€{y}</b> over a year.",
+    bg: "Ако всеки месец ти остава толкова, за година стават <b>€{y}</b>.",
+    en: "If that much is left every month, it comes to <b>€{y}</b> over a year.",
   },
   leftCash: {
-    bg: "Държани в брой, при инфлация {i}% тези пари в края на годината ще купуват с <b>€{e}</b> по-малко, отколкото когато ги отделяш. С лихва под {i}% на година пак изостават от цените, само по-бавно.",
-    en: "Kept as cash at {i}% inflation, at the end of the year this money will buy <b>€{e}</b> less than when you put it aside. Earning less than {i}% a year, it still trails prices, only more slowly.",
+    bg: "Ако ги държиш в брой при инфлация {i}%, в края на годината ще купиш с <b>€{e}</b> по-малко. На влог с лихва под {i}% пак губиш, но по-малко.",
+    en: "Kept as cash at {i}% inflation, this money will buy <b>€{e}</b> less at the end of the year. In a deposit paying under {i}% you still lose, but less.",
   },
   // The same sentence for a year in which prices fell, and one in which they
   // stood still: «губят стойност» is a direction the rate can reverse, so
   // LeftoverRow picks among the three by `divisionRateState`. {i} and {e} are
   // magnitudes here; the words carry the sign.
   leftCashDown: {
-    bg: "Държани в брой, при спад на цените с {i}% тези пари в края на годината ще купуват с <b>€{e}</b> повече, отколкото когато ги отделяш.",
-    en: "Kept as cash while prices fall {i}%, at the end of the year this money will buy <b>€{e}</b> more than when you put it aside.",
+    bg: "Ако ги държиш в брой, а цените паднат с {i}%, в края на годината ще купиш с <b>€{e}</b> повече.",
+    en: "Kept as cash while prices fall {i}%, this money will buy <b>€{e}</b> more at the end of the year.",
   },
   leftCashFlat: {
-    bg: "Оставени в брой, при цени, които почти не се движат, парите запазват стойността си: в края на годината с тях ще купиш колкото и когато ги спести.",
-    en: "Kept as cash while prices barely move, the money holds its value: at the end of the year it buys what it did when it was saved.",
+    bg: "Ако ги държиш в брой, а цените почти не мръднат, в края на годината ще купиш с тях колкото и днес.",
+    en: "Kept as cash while prices barely move, this money will buy as much at the end of the year as it does today.",
   },
   leftAssume: {
-    bg: "допускане: цените се движат следващата година както през последната, а парите се отделят в края на всеки месец. Това е сметка, не прогноза. Евростат не прогнозира.",
-    en: "assumption: prices move over the next year as they did over the last, and the money is put aside at the end of each month. This is arithmetic, not a forecast. Eurostat does not publish one.",
+    bg: "Смятаме, че цените ще се движат както през последната година и че отделяш парите в края на всеки месец. Това е сметка, а не прогноза.",
+    en: "We assume that prices move as they did over the last year and that you put the money aside at the end of each month. This is a sum, not a forecast.",
   },
   // Same two-variant pattern as `leftLead*`: the over-budget branch fires
   // regardless of whether the home block is on, and the wording must hold in
@@ -1181,16 +1176,16 @@ export const COPY = {
   // A group's link to the Eurostat extract its rate comes from draws no word,
   // so it is named by the group; the code it was named by is in the address.
   detailEstatK: { bg: "„{d}“ в данните на Евростат", en: "“{d}” in Eurostat's data" },
-  detailEdited: { bg: "по твоето разпределение", en: "your own split" },
-  detailReset: { bg: "върни официалното", en: "reset to official" },
+  detailEdited: { bg: "по твоите числа", en: "by your own numbers" },
+  detailReset: { bg: "върни средното", en: "back to the average" },
 
   // Ranked contribution view. No «твоето» here: the column is drawn on the
   // country's basket too, under a note saying the figure is not the reader's,
   // and the headline earns the possessive only once a basket is described.
-  rankHead: { bg: "Откъде идва", en: "Where it comes from" },
+  rankHead: { bg: "Откъде идва разликата", en: "Where the difference comes from" },
   rankLead: {
-    bg: "Всеки ред е колко даваш сега минус колко е струвало същото преди. Събери ги и излиза горната сума.",
-    en: "Each row is what you spend now minus what the same things cost before. Add them up and you get the sum above.",
+    bg: "С толкова се е променила месечната ти сметка за всяка група. Събрани, правят сумата горе, с евро-две разлика от закръглянето.",
+    en: "This is how much your monthly bill for each group has changed. Added up, they make the sum above, give or take a euro or two of rounding.",
   },
   // `/credit/`'s chart readout: two rates apart, and never a per cent of one.
   rankPp: { bg: "пункта разлика", en: "points apart" },
@@ -1204,7 +1199,7 @@ export const COPY = {
   // The accessible name for a ranked row's own name, which is a control: a
   // screen reader otherwise meets «Транспорт и гориво, бутон» beside a link to
   // Eurostat and has no way to tell the two destinations apart.
-  rankToRow: { bg: "Към „{c}“ в кошницата", en: "Go to “{c}” in the basket" },
+  rankToRow: { bg: "Към „{c}“ в разходите", en: "Go to “{c}” in the spending" },
   // What the folded rows come to, so the column always reaches the sum over it.
   rankRest: { bg: "останалите {n} групи", en: "the other {n} groups" },
   // A rent has no rate of its own here: the headline counts it as spending like
@@ -1227,21 +1222,21 @@ export const COPY = {
     bg: "Сумата излиза тук, щом напишеш заплатата си с цифри.",
     en: "The sum shows here once your pay is typed in digits.",
   },
-  yourBasket: { bg: "твоята кошница", en: "your basket" },
+  yourBasket: { bg: "при теб", en: "for you" },
   // The strip that follows a phone reader through the basket. It names the
   // window because «43,1%» since 2020 beside a slider reads as a year's
   // inflation, and the nouns are the comparison bars' own.
   readoutY1: { bg: "за последните 12 месеца", en: "over the past 12 months" },
   readoutSince: { bg: "от края на {y} г. насам", en: "since the end of {y}" },
   readoutEuro: { bg: "от еврото насам", en: "since the euro" },
-  readoutAverage: { bg: "средната кошница", en: "the average basket" },
+  readoutAverage: { bg: "средно за България", en: "average for Bulgaria" },
   // The strip on one line, at a text size the three rows above are over a
   // fifth of the window at. The window's name is the window select's own.
   readoutLineSince: { bg: "от края на {y} г.", en: "since the end of {y}" },
   readoutUp: { bg: "повече плащаш на месец", en: "more to pay a month" },
   readoutDown: { bg: "по-малко плащаш на месец", en: "less to pay a month" },
-  readoutLineMine: { bg: "твоята", en: "yours" },
-  readoutLineAverage: { bg: "средната", en: "average" },
+  readoutLineMine: { bg: "при теб", en: "you" },
+  readoutLineAverage: { bg: "средно", en: "average" },
   // For the two weeks a month Eurostat's all-items rate is out and its groups
   // are not: the strip's figure is then a month ahead of the average basket's
   // here, and this leads to the sentence that says so. A question and no size,
@@ -1252,20 +1247,20 @@ export const COPY = {
   },
   rateCap: { bg: "Поскъпване в проценти", en: "The rise in per cent" },
   verdictDearer: {
-    bg: "Твоята кошница поскъпна повече от средната.",
-    en: "Your basket rose more than the average one.",
+    bg: "При теб поскъпването е над средното.",
+    en: "For you prices rose by more than the average.",
   },
   verdictCheaper: {
-    bg: "Твоята кошница поскъпна по-малко от средната.",
-    en: "Your basket rose less than the average one.",
+    bg: "При теб поскъпването е под средното.",
+    en: "For you prices rose by less than the average.",
   },
   verdictSame: {
-    bg: "Твоята кошница поскъпна почти колкото средната.",
-    en: "Your basket rose about as much as the average one.",
+    bg: "При теб поскъпването е почти колкото средното.",
+    en: "For you prices rose about as much as the average.",
   },
   // Eurostat's all-items figure for the window (`view/results.js#averageRate`),
-  // called what it is beside a reader's basket: another basket, the country's.
-  averageBasket: { bg: "средната кошница за България", en: "the average Bulgarian basket" },
+  // called what it is beside a reader's own.
+  averageBasket: { bg: "средно за България", en: "average for Bulgaria" },
 
   // ---------------------------------------------------------------------
   // The labels on the "one tap further in" controls inside the receipt rows.
@@ -1274,15 +1269,9 @@ export const COPY = {
   discloseByEarner: { bg: "заплата по заплата", en: "wage by wage" },
   discloseRankWhy: { bg: "как е сметнато", en: "how it is worked out" },
   discloseRankWhyHide: { bg: "скрий сметката", en: "hide the sums" },
-  discloseLeftYear: { bg: "за година, и в брой", en: "over a year, and as cash" },
-  discloseAfford: {
-    bg: "какво жилище излиза с вноска от 30%",
-    en: "what home a 30% payment covers",
-  },
-  disclosePctHow: {
-    bg: "как е сметнато и кой е броен",
-    en: "how it is worked out, and who is counted",
-  },
+  discloseLeftYear: { bg: "колко стават за година", en: "what it comes to in a year" },
+  discloseAfford: { bg: "какво жилище можеш да си позволиш", en: "what home you can afford" },
+  disclosePctHow: { bg: "как е сметнато и за кои хора", en: "how it is worked out, and for whom" },
 
   // Rows
   pocket: { bg: "заплатата спрямо цените", en: "pay against prices" },
@@ -1290,7 +1279,7 @@ export const COPY = {
     bg: "За да купуваш колкото преди, увеличението трябва да е поне <b>{r}%</b>.",
     en: "To buy as much as before, the raise has to be at least <b>{r}%</b>.",
   },
-  pocketPrices: { bg: "цените ти", en: "your prices" },
+  pocketPrices: { bg: "цените при теб", en: "your prices" },
   // The verdict, one line per state the row can actually be in. The old set
   // had three and the middle one said «увеличението ТОЧНО покрива твоите
   // цени» for anything inside ±1 pp — so a screen reading «−0,3%» claimed to
@@ -1298,22 +1287,25 @@ export const COPY = {
   // right (without it the verdict flips on rounding noise); the word «точно»
   // inside it was not. It now belongs to the one case that earns it, and the
   // near-zero band says which side of the line it is on.
-  pocketOk: { bg: "Изпреварваш собствените си цени.", en: "You are outrunning your own prices." },
+  pocketOk: {
+    bg: "Заплатата ти расте по-бързо от цените.",
+    en: "Your pay is rising faster than prices.",
+  },
   pocketBad: {
-    bg: "Цените ти растат по-бързо от заплатата.",
-    en: "Your prices are rising faster than your pay.",
+    bg: "Цените растат по-бързо от заплатата ти.",
+    en: "Prices are rising faster than your pay.",
   },
   pocketZero: {
-    bg: "Точно на нула: увеличението ти покрива цените в кошницата ти.",
-    en: "Exactly level: your raise covers your prices.",
+    bg: "Точно на нула: увеличението покрива поскъпването.",
+    en: "Exactly level: the raise covers the rise in prices.",
   },
   pocketNearUp: {
-    bg: "Почти на нула. Увеличението ти съвсем малко изпреварва цените в кошницата ти.",
-    en: "Practically level. Your raise is a touch ahead of your prices.",
+    bg: "Почти на нула: увеличението е съвсем малко над поскъпването.",
+    en: "Practically level: the raise is a touch above the rise in prices.",
   },
   pocketNearDn: {
-    bg: "Почти на нула. Увеличението ти съвсем малко изостава от цените в кошницата ти.",
-    en: "Practically level. Your raise falls a touch short of your prices.",
+    bg: "Почти на нула: увеличението е съвсем малко под поскъпването.",
+    en: "Practically level: the raise is a touch below the rise in prices.",
   },
   // NO raise is the most common state of all — and «увеличението е изядено»
   // was being told to people who never got one. The money clause after it
@@ -1322,68 +1314,44 @@ export const COPY = {
   // A pay CUT is typeable (the field takes any number, and people do move to
   // a worse-paid job). «Увеличението е изядено» is the wrong sentence for it
   // too: there was no raise to eat.
-  pocketCut: {
-    bg: "Заплатата ти е намаляла, не се е вдигнала.",
-    en: "Your pay went down, not up.",
-  },
+  pocketCut: { bg: "Заплатата ти е намаляла.", en: "Your pay went down." },
   // The percentage in money, appended to the verdict — this was the only row
   // on the card that never landed in euro, and «−0,3%» is an abstraction
   // where «≈ €6 на месец» is a fact about the reader's month. Dropped when it
   // rounds to zero rather than printed as «≈ €0». Sign and amount come from
   // mirror.js#pocketPerMonth.
   pocketMoneyUp: {
-    bg: "Заплатата ти купува с ≈ <b>€{m}</b> повече всеки месец.",
-    en: "Your pay buys about <b>€{m}</b> more every month.",
+    bg: "С новата заплата купуваш с около <b>€{m}</b> повече на месец.",
+    en: "On the new pay you buy about <b>€{m}</b> more a month.",
   },
   pocketMoneyDn: {
-    bg: "За да купуваш колкото преди, не ти достигат ≈ <b>€{m}</b> на месец.",
-    en: "To buy as much as before you are about <b>€{m}</b> a month short.",
+    bg: "Със сегашната заплата купуваш с около <b>€{m}</b> по-малко на месец.",
+    en: "On your pay now you buy about <b>€{m}</b> less a month.",
   },
-  pctK: { bg: "работещи в страната", en: "earners in the country" },
+  pctK: { bg: "работещи в страната взимат повече", en: "earners in the country take home more" },
+  // The top of the ladder, where «1 от 100» takes a singular verb.
+  pctKOne: { bg: "работещи в страната взима повече", en: "earners in the country takes home more" },
   // Names no direction: where the pay box is from here depends on the layout,
   // and the sentence is itself the way to it (`JumpTo.svelte`).
   pctNoSalary: {
-    bg: "Напиши своята заплата, за да видиш къде си.",
-    en: "Type your own pay to see where you stand.",
+    bg: "Напиши заплатата си, за да видиш колко са над теб.",
+    en: "Type your pay to see how many are above you.",
   },
   // The same row when `salary_dist.json` never arrived. It names the dataset
   // the way the data panel's row does, so the reader can match the two, and it
   // closes the way `dataGoneHint` does: a gap, said to be a gap.
   pctNoLadder: {
-    bg: "Разпределението на заплатите не се зареди, затова тук няма с какво да се сравни заплатата ти. Нищо не е заместено с приблизителна стойност.",
-    en: "The pay distribution did not load, so there is nothing here to compare your pay with. Nothing has been replaced with an estimate.",
+    bg: "Данните за заплатите не се заредиха и няма с какво да сравним твоята.",
+    en: "The pay data did not load, so there is nothing to compare your pay with.",
   },
-  // Said from the BOTTOM, «пред 34 от 100» and never «топ 66%», which for a pay
-  // under the middle reads as an achievement. The people compared with are the
-  // country's earners by net pay (`mirror.js#percentile`), and `pctMedian` is
-  // the middle by its definition: half take home less.
-  // With several incomes the sentence stops being second person, because the
-  // ladder ranks PEOPLE. «Изпреварвате 61%» addressed to a household is a claim
-  // about a person who does not exist: the rungs are individual full-time
-  // earnings, and a household total read off them is the unit mismatch that
-  // once put every Sofia salary in the 99th percentile. So each income gets its
-  // own line and the median is stated once underneath.
+  // Counted UPWARD, as the card asks it: how many of 100 take home more. The
+  // people counted are the country's earners by net pay, one at a time: a
+  // household total read off this ladder is a person who does not exist.
   pctEarnerLine: {
-    bg: "заплата {n}, {s} € на ръка: пред <b>{r}</b> от 100",
-    en: "wage {n}, €{s} take-home: ahead of <b>{r}</b> in 100",
+    bg: "заплата {n}, {s} € на ръка: повече взимат <b>{r}</b> от 100",
+    en: "wage {n}, €{s} take-home: <b>{r}</b> in 100 take home more",
   },
-  // A pay on the ladder's lowest rung has no position, only a bound: the
-  // minimum-wage floor makes several cuts one rung, and a pay on it ties with
-  // everyone there (`mirror.js#ladderPosition`). «изпреварваш 10%» claims a lead
-  // over people paid the same, so these say «сред най-ниско платените».
-  pctEarnerLineBottom: {
-    bg: "заплата {n}, {s} € на ръка: сред най-ниско платените <b>{r}</b> от 100",
-    en: "wage {n}, €{s} take-home: among the lowest paid <b>{r}</b> in 100",
-  },
-  pctCornerBottom: {
-    bg: "сред най-ниско платените {r} от 100",
-    en: "among the lowest paid {r} in 100",
-  },
-  pctCorner: { bg: "пред {r} от 100", en: "ahead of {r} in 100" },
-  pctCornerFromBottom: {
-    bg: "от най-ниско платените {low} до пред {high} от 100",
-    en: "from the lowest paid {low} to ahead of {high} in 100",
-  },
+  pctCorner: { bg: "{r} от 100", en: "{r} in 100" },
   pctMedian: {
     bg: "Половината взимат под <b>{m} €</b> на ръка.",
     en: "Half take home less than <b>€{m}</b>.",
@@ -1391,8 +1359,8 @@ export const COPY = {
   pctBarLow: { bg: "взимат по-малко от теб", en: "paid less than you" },
   pctBarHigh: { bg: "взимат повече", en: "paid more" },
   pctHouseholdNote: {
-    bg: "Всяка заплата се сравнява поотделно, защото мярката е за хора, а не за домакинства.",
-    en: "Each wage is compared on its own, because the measure is of people, not households.",
+    bg: "Всяка заплата се сравнява отделно, защото данните са за хора, а не за домакинства.",
+    en: "Each wage is compared on its own, because the figures are of people, not households.",
   },
   // **The rank is the country's, and this is the only sentence on screen that
   // says so.** The picker two cards up moves other figures by област; in
@@ -1420,8 +1388,8 @@ export const COPY = {
   // which quarter, is `pctSrc`'s to say** one line down, on the link that
   // evidences it.
   pctMethod: {
-    bg: "Подредбата е от изследване на Евростат за заплатите през {shapeYear} г. В него са само хора на пълен работен ден, във фирми с поне 10 души, без държавната администрация. Нагласихме я към днешната средна заплата на НСИ, която е за всички наети. Затова мястото ти е приблизително.",
-    en: "The ranking comes from Eurostat's {shapeYear} earnings survey. It covers full-time employees only, in firms of ten or more, without public administration. We set it to today's average wage from NSI, which covers every employee. So your place is approximate.",
+    bg: "Подредбата е от изследване на Евростат за заплатите през {shapeYear} г. В него са само хора на пълен работен ден, във фирми с поне 10 души, без държавната администрация. Вдигнахме числата до днешната средна заплата на НСИ, която е за всички наети. Затова сметката е приблизителна.",
+    en: "The ranking comes from Eurostat's {shapeYear} earnings survey. It covers full-time employees only, in firms of ten or more, without public administration. We raised its figures to today's average wage from NSI, which covers every employee. So the count is approximate.",
   },
   // Per-card source citation — same "every figure carries a link" contract
   // as the Eurostat basket / imot.bg / NSI cards. Two sources: the SHAPE
@@ -1486,7 +1454,7 @@ export const COPY = {
     en: "Shares are of the <b>total cost of employment</b>: gross plus the employer's contributions. Drawn at a work-accident rate of {z}%.",
   },
 
-  standStillK: { bg: "за да не изоставаш", en: "to stand still" },
+  standStillK: { bg: "каква заплата ти трябва", en: "what pay you need" },
   // **The answer here is in euro on the CONTRACT, and no percentage in it may
   // be one the row above already printed.** A target reading «трябва да е
   // +5,6%, точно колкото се вдигнаха цените ти» is π written out a second
@@ -1544,8 +1512,8 @@ export const COPY = {
     en: "Until the <b>{day}</b> you work just for the rent.",
   },
   rentDramaAll: {
-    bg: "Целият месец отива за наема, и пак не стига.",
-    en: "The whole month goes to the rent, and it still is not enough.",
+    bg: "Цялата заплата отива за наема и пак не стига.",
+    en: "All of your pay goes on the rent, and it still is not enough.",
   },
   // Under the line the day is still the fact to state, and no more: whether
   // the rest of the month suffices is nothing any figure here knows (P6).
@@ -1554,14 +1522,14 @@ export const COPY = {
     en: "Until the <b>{day}</b> you work for the rent, then for everything else.",
   },
   homeK: { bg: "жилището", en: "a home" },
-  cashK: { bg: "изядено от цените", en: "eaten by prices" },
+  cashK: { bg: "изядено от инфлацията", en: "eaten by inflation" },
   // {y} is the method's start (`view/results.js#SAVINGS_BASE_YEAR`),
   // not a date the reader gave, so the sentence makes it the premise. Read as a
   // statement about the reader's own money, a sum saved last month is told it
   // has already lost three tenths of its value.
   cashTxt: {
-    bg: "<b>{c} €</b>, оставени настрана в края на {y} г., днес купуват колкото <b>{t} €</b> тогава.",
-    en: "<b>€{c}</b> put aside at the end of {y} buys today what <b>€{t}</b> bought then.",
+    bg: "С <b>{c} €</b>, пазени от края на {y} г., днес купуваш толкова, колкото тогава с <b>{t} €</b>.",
+    en: "<b>€{c}</b> kept since the end of {y} buys today what <b>€{t}</b> bought then.",
   },
 
   // "How does this work / what is Eurostat" explainer (plain-language,
@@ -1569,8 +1537,8 @@ export const COPY = {
   // card). Body copy is inlined in App.svelte as .l-bg/.l-en blocks —
   // same pattern the drawer uses for rich bilingual prose.
   explainK: {
-    bg: "Как работи това и какво е Евростат?",
-    en: "How does this work, and what is Eurostat?",
+    bg: "Как се смята и какво е Евростат?",
+    en: "How is it worked out, and what is Eurostat?",
   },
   explainLead: {
     bg: "Не измисляме нито едно число. Взимаме публикуваните данни на Евростат, НСИ, ЕЦБ и БНБ и обявените цени от имот.bg, показваме ги и до всяко число слагаме връзка, за да го провериш и ти.",
@@ -1630,8 +1598,8 @@ export const COPY = {
     en: "How it is worked out, with the table and sources",
   },
   drawerPrecision: {
-    bg: "Сметките се правят с пълна точност. Закръгляме само това, което показваме: процентите до един знак след запетаята, евровите суми до цяло число. Затова понякога сборът на показаните числа се разминава в последната цифра.",
-    en: "The maths runs at full precision. Only what we display is rounded: percentages to one decimal, euro amounts to whole euros. That is why the figures on screen can disagree in the last digit when you add them up.",
+    bg: "Смятаме с точните числа и закръгляме само това, което показваме: процентите до един знак след запетаята, сумите до цяло евро. Затова сборът на показаните числа понякога се разминава с евро-две.",
+    en: "We work with the exact numbers and round only what we display: percentages to one decimal, sums to whole euros. That is why the figures on screen can be a euro or two out when you add them up.",
   },
 
   // Footer
@@ -1683,7 +1651,7 @@ export const COPY = {
   facebookK: { bg: "Вярно във Facebook", en: "Vyarno on Facebook" },
 
   // National strip
-  stripHead: { bg: "Страната накратко", en: "The country at a glance" },
+  stripHead: { bg: "България накратко", en: "Bulgaria in brief" },
   // The row above the page: Eurostat's all-items annual rate and its month, the
   // one figure here a reader can check word for word against the publisher.
   // «за година» because the month follows the figure: «6,0%, ноември» alone
@@ -1772,8 +1740,8 @@ export const COPY = {
     en: "NSI, {period}{prelim}: €{gross} gross. We worked out the take-home figure.",
   },
   averageCaveat: {
-    bg: "Средната не е средата. Най-високите заплати я дърпат нагоре и повечето хора в страната взимат по-малко от нея.",
-    en: "An average is not the middle. The highest salaries pull it up, and most people in the country take home less than it.",
+    bg: "Най-високите заплати вдигат средната, затова повечето хора в страната взимат по-малко от нея.",
+    en: "The highest salaries pull the average up, so most people in the country take home less than it.",
   },
   // НСИ mark a whole year preliminary until they finalise it, and 2026 is. A
   // figure they will revise, shown as though it were settled, is the reader
@@ -1967,16 +1935,16 @@ export const COPY = {
   // own element, so a release moving the month moves the figure and not the
   // sentence around it. A single interpolated string cannot be split that way:
   // the figure would have to be inside the sentence or outside it.
-  dataAsOfLead: { bg: "Числата са към", en: "Figures for" },
+  dataAsOfLead: { bg: "Данните са към", en: "Data as of" },
   // The strip's name as a landmark, for a reader moving through the page by
   // region rather than by eye.
-  dataStripLabel: { bg: "Към кога са числата", en: "How current the figures are" },
+  dataStripLabel: { bg: "От кога са данните", en: "When the data is from" },
   dataPanelToggle: { bg: "източници", en: "sources" },
   dataPanelTitle: { bg: "Данните на тази страница", en: "The data on this page" },
   // Why the panel has two date columns, said once, in the reader's words.
   dataPanelNote: {
-    bg: "„Период“ е това, което числото описва. „Изтеглено“ е денят, в който сме го взели от източника. Различни са, и когато цитираш число, важният е периодът.",
-    en: "“Period” is what the figure describes. “Fetched” is the day we took it from the source. They are not the same, and when you quote a figure the period is the one that matters.",
+    bg: "„Период“ е времето, за което е числото. „Изтеглено“ е денят, в който сме го взели. Ако цитираш числото, пиши периода.",
+    en: "“Period” is the time the figure is for. “Fetched” is the day we took it. If you quote a figure, give the period.",
   },
   dataPanelHeadWhat: { bg: "за какво се ползва", en: "what it is used for" },
   dataPanelHeadPeriod: { bg: "период", en: "period" },
@@ -1994,24 +1962,13 @@ export const COPY = {
   // A statute past the last day its own text applies on (payloads.js
   // `lapsesAfter`). The day and not an age: it can have been fetched yesterday.
   dataRowLapsed: { bg: "важеше до {date}", en: "applied until {date}" },
-  // The staleness banner. `n` is the COUNT OF OVERDUE PAYLOADS, not a day count:
-  // one late payload out of nine is a different situation from all nine, and a
-  // sentence about "the data" not being refreshed claims the latter. The date is
-  // the oldest fetch, so a reader can see how far back the laggard goes.
-  // The Bulgarian ends on its date, whose «г.» is already the full stop.
+  // The staleness banner. «Част от данните», because one late payload out of
+  // nine is not all of them, and a count would need a sentence of its own for
+  // one. The date is the oldest fetch. The Bulgarian ends on its date, whose
+  // «г.» is already the full stop.
   dataStale: {
-    bg: "{n} от числата са закъснели. Най-старото е обновено на {date}",
-    en: "{n} of the figures are overdue. The oldest was updated on {date}.",
-  },
-  // One overdue payload out of nine is the commonest way this banner fires, and
-  // the plural sentence does not survive it: «1 от числата са закъснели» is not
-  // a sentence a Bulgarian would write, and "1 of the figures are overdue" is
-  // not one an English speaker would either. Bulgarian also needs the neuter
-  // singular agreement on the participle, so this is a separate string rather
-  // than a suffix stitched on.
-  dataStaleOne: {
-    bg: "Едно от числата е закъсняло. Обновено е на {date}",
-    en: "One of the figures is overdue. It was updated on {date}.",
+    bg: "Част от данните закъсняват, най-старите са обновени на {date}",
+    en: "Some of the data is late. The oldest was updated on {date}.",
   },
   // A late payload is as often our refresh failing as the publisher's delay, so
   // this never says that nothing newer is out. No promise of a next date either:
@@ -2022,15 +1979,10 @@ export const COPY = {
   },
 
   // The same warning for `/market/` and `/how/`, which have no data panel to
-  // open — so it NAMES what is late instead of counting it. See DataLate.svelte
-  // for why that is a second sentence rather than a parameter on the first.
-  dataLateOne: {
-    bg: "Едно от числата на тази страница е закъсняло: {names}.",
-    en: "One of the figures on this page is overdue: {names}.",
-  },
-  dataLateSome: {
-    bg: "{n} от числата на тази страница са закъснели: {names}.",
-    en: "{n} of the figures on this page are overdue: {names}.",
+  // open — so it NAMES what is late.
+  dataLate: {
+    bg: "Част от данните на тази страница закъсняват: {names}.",
+    en: "Some of this page's data is late: {names}.",
   },
   // A payload's own name and its own age. «(последно преди {n} дни)» rather than a
   // participle agreeing with the name, which every one of the twelve would
@@ -2040,7 +1992,7 @@ export const COPY = {
   dataLateAge: { bg: "{name} (последно преди {n} дни)", en: "{name} (last updated {n} days ago)" },
   dataLateLapsed: { bg: "{name} (важеше до {date})", en: "{name} (applied until {date})" },
   dataLateHint: {
-    bg: "Може вече да има по-ново. Под всяко число пише за кой период е.",
+    bg: "Може вече да има по-нови. Под всяко число пише за кой период е.",
     en: "There may be something newer by now. Under each figure is the period it is for.",
   },
 
@@ -2054,24 +2006,15 @@ export const COPY = {
   // NO AGE ON THESE NAMES. An absent payload has no `as_of` to count from —
   // `dataLateAge` would print «(преди null дни)» — and its age is not the
   // finding anyway.
-  dataGoneOne: {
-    bg: "Един от наборите данни за тази страница не се зареди: {names}.",
-    en: "One of this page's datasets did not load: {names}.",
+  dataGone: {
+    bg: "Част от данните на тази страница не се заредиха: {names}.",
+    en: "Some of this page's data did not load: {names}.",
   },
-  dataGoneSome: {
-    bg: "{n} от наборите данни за тази страница не се заредиха: {names}.",
-    en: "{n} of this page's datasets did not load: {names}.",
-  },
-  // The calculator's banner COUNTS where these NAME, for the reason
-  // `DataLate` carries: `/` has a panel listing every payload with its own
-  // state, and the two pages with no panel have to name them inline.
-  dataGoneBannerOne: {
-    bg: "Един от наборите данни не се зареди · виж кой по-долу",
-    en: "One dataset did not load · see which below",
-  },
+  // The calculator's banner names none of them: the panel under it lists every
+  // payload with its own state.
   dataGoneBanner: {
-    bg: "{n} от наборите данни не се заредиха · виж кои по-долу",
-    en: "{n} datasets did not load · see which below",
+    bg: "Част от данните не се заредиха, виж кои по-долу.",
+    en: "Some of the data did not load, see which below.",
   },
   // What is still true while it is up, and it is the opposite of the late
   // hint's: there is no last-published figure standing in, because nothing is
@@ -2084,19 +2027,15 @@ export const COPY = {
   // load. THEIR figures" does the same. One late payload is the commonest shape
   // this takes, so the singular is the sentence most readers would get.
   dataGoneHint: {
-    bg: "Числата от тях липсват от страницата. Нищо не е заместено с приблизителна стойност.",
-    en: "Their figures are missing from the page. Nothing has been replaced with an estimate.",
-  },
-  dataGoneHintOne: {
-    bg: "Числата от него липсват от страницата. Нищо не е заместено с приблизителна стойност.",
-    en: "Its figures are missing from the page. Nothing has been replaced with an estimate.",
+    bg: "Тези числа липсват и не сме сложили други вместо тях.",
+    en: "Those figures are missing, and we have put nothing in their place.",
   },
 
   // Loading and failure states. A person who has just typed their salary into
   // a page that then failed needs three things: what happened, that nothing of
   // theirs was lost or sent anywhere, and a way to try again. A bare "reload
   // the page" is the voice of a debug string and says none of them.
-  loadingK: { bg: "Зареждане на официалните данни…", en: "Loading the official data…" },
+  loadingK: { bg: "Зареждаме данните…", en: "Loading the data…" },
   // Drawn where the calculator is missing from, for a reader without scripts.
   // It says what still works, because the country's figures under it are
   // served as text and that reader can read every one of them.
@@ -2156,7 +2095,10 @@ export const COPY = {
   // to caption. «по обявите» there would say that a price the reader invented
   // came off имот.bg's districts.
   homeBasisOwn: { bg: "твоята цена", en: "your price" },
-  homeBasisPlaceholder: { bg: "ориентировъчна стойност, без данни", en: "placeholder, no data" },
+  homeBasisPlaceholder: {
+    bg: "примерна цена, данните липсват",
+    en: "an example price, the data is missing",
+  },
   homeYearsSrc: {
     bg: "Цената е от <b>{src}</b>",
     en: "The price is from <b>{src}</b>",
@@ -2272,7 +2214,7 @@ export const COPY = {
   // Each by its publisher and what we take from them. The dataset's code is in
   // the address, for the one reader in a thousand who wants it.
   srcEuPrices: { bg: "Евростат, цени", en: "Eurostat, prices" },
-  srcEuBasket: { bg: "Евростат, средна кошница", en: "Eurostat, average basket" },
+  srcEuBasket: { bg: "Евростат, разходи", en: "Eurostat, spending" },
   srcEuPay: { bg: "Евростат, заплати", en: "Eurostat, pay" },
   srcEuJobless: { bg: "Евростат, безработица", en: "Eurostat, unemployment" },
   srcNsiWages: { bg: "НСИ, заплати", en: "NSI, wages" },
@@ -3259,11 +3201,11 @@ export const COPY = {
   //
   // The rest of the app says «ти» because it is talking to the reader. These
   // sentences are spoken BY the reader TO somebody who has never opened the
-  // site, so «твоята кошница поскъпна» arrives in a stranger's chat addressing
-  // the wrong person. The reader is the author here, not the audience.
+  // site, so «при теб» arrives in a stranger's chat addressing the wrong
+  // person. The reader is the author here, not the audience.
   //
   // The invitation is the deliberate exception and is checked for being one:
-  // «Сметни своята» is aimed at whoever is reading, and it is what turns a
+  // «А при теб?» is aimed at whoever is reading, and it is what turns a
   // statement into a reason to open the site.
   //
   // Nothing here carries a € amount, and that is a privacy boundary rather
@@ -3280,22 +3222,22 @@ export const COPY = {
   // happened.
   shareWindowY1: { bg: "за последните 12 месеца", en: "over the past 12 months" },
   shareWindowSince: { bg: "от края на {y} г. насам", en: "since the end of {y}" },
-  // The second figure is called a basket, as on the card: «средната за
-  // България» alone says average of what to nobody.
+  // The second figure is the country's by name: «средно» alone says average of
+  // what to nobody.
   //
   // A question and two figures, because it is a message to a friend. The verb
   // is in the question and never beside a figure, so a basket whose groups are
   // FALLING does not print «поскъпна с −1,2%».
   shareLineMine: {
-    bg: "Колко поскъпна животът {w}? При мен {p}%, при средната кошница за България {o}%.",
-    en: "How much did the cost of living go up {w}? For me {p}%, for the average Bulgarian basket {o}%.",
+    bg: "С колко поскъпна животът {w}? При мен {p}%, средно за България {o}%.",
+    en: "How much did the cost of living go up {w}? For me {p}%, on average in Bulgaria {o}%.",
   },
   // ONE rate, because before a basket is described the two are the same number
   // and the sentence above would print it twice. The four chips still say «при
   // мен»: clicking one is a claim somebody makes, arriving is not.
   shareLineNoBasket: {
-    bg: "Колко поскъпна животът {w}? При средната кошница за България: {o}%.",
-    en: "How much did the cost of living go up {w}? For the average Bulgarian basket: {o}%.",
+    bg: "С колко поскъпна животът {w}? Средно за България: {o}%.",
+    en: "How much did the cost of living go up {w}? On average in Bulgaria: {o}%.",
   },
   // The full address, not the bare domain: this is the one surface that CAN
   // carry a link, and P9 asks a format to scale verifiability down only where
@@ -3307,19 +3249,20 @@ export const COPY = {
   //
   // Read by a stranger, at a glance, with no link to click — so the source
   // name, the period and the domain are on the picture itself (P9).
-  shareCardKicker: { bg: "моята кошница · {w}", en: "my basket · {w}" },
+  shareCardKicker: {
+    bg: "С колко ми поскъпна животът {w}",
+    en: "How much my cost of living went up {w}",
+  },
   // What the picture is of when the sender has not described a basket. The
   // kicker names the figure below it, so it has to change with the figure's
-  // owner — a card headed «моята кошница» over the country's number says the
-  // one thing the sentence beside it is being rewritten to stop saying.
+  // owner: a card headed «С колко ми поскъпна» over the country's number
+  // claims it for a sender who has described nothing.
   shareCardKickerOfficial: {
-    bg: "средната кошница за България · {w}",
-    en: "the average Bulgarian basket · {w}",
+    bg: "С колко поскъпна животът в България {w}",
+    en: "How much the cost of living in Bulgaria went up {w}",
   },
-  shareCardMine: { bg: "моята кошница", en: "my basket" },
-  // The bar label, under the same rule as the sentences above: it names a
-  // basket because that is what the figure beside it is.
-  shareCardAverage: { bg: "средната кошница за България", en: "the average Bulgarian basket" },
+  shareCardMine: { bg: "при мен", en: "for me" },
+  shareCardAverage: { bg: "средно за България", en: "average for Bulgaria" },
   // The same three verdicts the results card states in the second person. They
   // are written out again rather than shared with `m-verdict` because the
   // person changes; keeping the wording otherwise identical is what stops the
@@ -3378,8 +3321,8 @@ export const COPY = {
   // why: a product whose claim is that a reader's figures stay on their device
   // should show the whole of what leaves it, not put it behind a button.
   shareNote: {
-    bg: "Тръгват само тези думи и картинката. Заплата, наем и спестявания не са в тях.",
-    en: "Only these words and the picture go. Salary, rent and savings are not in them.",
+    bg: "Изпращаш само тези думи и картинката. Заплатата, наемът и спестяванията ти не са в тях.",
+    en: "You send only these words and the picture. Your salary, rent and savings are not in them.",
   },
   shareWait: {
     bg: "Картинката ще е готова, щом числата се заредят.",
@@ -3420,12 +3363,12 @@ export const COPY = {
   // the picture does. A screen-reader user is the one reader who gets this
   // sentence INSTEAD of the bars, not alongside them.
   shareCardAlt: {
-    bg: "Картинка за споделяне: моята кошница {p}% срещу средната кошница за България {o}%.",
-    en: "Share image: my basket {p}% against the average Bulgarian basket {o}%.",
+    bg: "Картинка за споделяне: при мен {p}%, средно за България {o}%.",
+    en: "Share image: for me {p}%, average for Bulgaria {o}%.",
   },
   shareCardAltNoBasket: {
-    bg: "Картинка за споделяне: средната кошница за България, {o}%.",
-    en: "Share image: the average Bulgarian basket, {o}%.",
+    bg: "Картинка за споделяне: средно за България {o}%.",
+    en: "Share image: average for Bulgaria {o}%.",
   },
 
   // ---- /credit/ -----------------------------------------------------------
@@ -4033,10 +3976,7 @@ export const COPY = {
   },
   salTagline: { bg: "заплатата", en: "pay" },
   // Under the reader's pay on `/`, and the way back from the page to it.
-  salFromCalcK: {
-    bg: "Какво се удържа от заплатата, ред по ред",
-    en: "What is taken out of your pay, line by line",
-  },
+  salFromCalcK: { bg: "Какво се удържа от заплатата ти", en: "What is taken out of your pay" },
   minWageFromCalcK: { bg: "Колко е минималната заплата?", en: "How much is the minimum wage?" },
   rentBuyFromCalcK: {
     bg: "Да купя с кредит или да остана под наем?",
@@ -4574,8 +4514,8 @@ export const COPY = {
     en: "If the property has been yours for more than {n} years, there is no tax.",
   },
   dealMoreK: {
-    bg: "Колко струва самото купуване, ред по ред",
-    en: "What the buying itself costs, line by line",
+    bg: "Колко са таксите и данъците при покупка",
+    en: "What the fees and taxes on buying come to",
   },
   dealSideK: { bg: "Купуваш или продаваш", en: "Buying or selling" },
   dealPriceK: { bg: "Цена по договора", en: "Price in the contract" },
@@ -4930,11 +4870,11 @@ export const COPY = {
   // The answer, for the window the reader chose, in the words the rows under it
   // use. 100 € and never a shop's sum: nothing on the page is a shelf price.
   prcLedeEuro: {
-    bg: "Каквото струваше 100 € през {from}, месеца преди еврото, през {to} струва средно {v}.",
+    bg: "Това, което струваше 100 € през {from}, месеца преди еврото, през {to} струва средно {v}.",
     en: "What cost €100 in {from}, the month before the euro, costs {v} on average in {to}.",
   },
   prcLede: {
-    bg: "Каквото струваше 100 € през {from}, през {to} струва средно {v}.",
+    bg: "Това, което струваше 100 € през {from}, през {to} струва средно {v}.",
     en: "What cost €100 in {from} costs {v} on average in {to}.",
   },
   prcLedeNote: {
@@ -4944,18 +4884,12 @@ export const COPY = {
   // Under the everyday rows, with the two rows as links after it. The line
   // about small ones is what makes «най-голямо» true (`headlineMovers`).
   prcExtremesEuro: {
-    bg: "От еврото насам най-голямо поскъпване:",
-    en: "Since the euro, the biggest rise:",
+    bg: "Най-много поскъпна от еврото насам:",
+    en: "Went up most since the euro:",
   },
-  prcExtremesY1: {
-    bg: "За 12 месеца най-голямо поскъпване:",
-    en: "Over 12 months, the biggest rise:",
-  },
-  prcExtremesLong: {
-    bg: "От {from} насам най-голямо поскъпване:",
-    en: "Since {from}, the biggest rise:",
-  },
-  prcExtremesFall: { bg: "Най-голямо поевтиняване:", en: "The biggest fall:" },
+  prcExtremesY1: { bg: "Най-много поскъпна за 12 месеца:", en: "Went up most over 12 months:" },
+  prcExtremesLong: { bg: "Най-много поскъпна от {from} насам:", en: "Went up most since {from}:" },
+  prcExtremesFall: { bg: "Най-много поевтиня:", en: "Went down most:" },
   prcExtremesLine: {
     bg: "Гледаме само неща, за които отиват поне {w} от всеки 100 €.",
     en: "We look only at things that take at least {w} of every €100.",
@@ -4969,7 +4903,7 @@ export const COPY = {
   prcCount: { bg: "{k} от {n}", en: "{k} of {n} rows" },
   // Never echoes the query: what a reader typed goes to the input and to
   // `view/prices.js#queryTerms`, and nowhere else (`site/AGENTS.md`).
-  prcNone: { bg: "Нищо не отговаря.", en: "Nothing matches." },
+  prcNone: { bg: "Няма такава стока или услуга.", en: "There is no such good or service." },
   // Under the first rows of the whole list (`view/prices.js#listCut`).
   prcShowAll: { bg: "Покажи всичките {n} реда", en: "Show all {n} rows" },
   // Under the everyday rows: the way to the rest, by what the reader gets.
@@ -4986,11 +4920,14 @@ export const COPY = {
   // The menu the list is browsed by; each division is named the way the
   // calculator names it (`PRICE_GROUP_NAMES`).
   prcGroupsLabel: { bg: "Групи", en: "Groups" },
-  prcGroupEveryday: { bg: "Всеки ден", en: "Everyday" },
+  prcGroupEveryday: { bg: "За всеки ден", en: "Everyday" },
   prcGroupAll: { bg: "Всички", en: "All" },
   prcCountGroup: { bg: "{n} реда в „{g}“", en: "{n} rows in “{g}”" },
   prcCountIn: { bg: "{k} от {n} в „{g}“", en: "{k} of {n} rows in “{g}”" },
-  prcNoneIn: { bg: "В „{g}“ нищо не отговаря.", en: "Nothing in “{g}” matches." },
+  prcNoneIn: {
+    bg: "В „{g}“ няма такава стока или услуга.",
+    en: "There is no such good or service in “{g}”.",
+  },
   prcNoneAll: { bg: "Търси във всички групи", en: "Search every group" },
   prcWinLabel: { bg: "Период", en: "Period" },
   // «Насам», as the calculator names it: a bare «от еврото» reads as «because
@@ -5034,16 +4971,16 @@ export const COPY = {
   // 100 € stands for any amount: the index is a ratio of two readings.
   // The sentence a reader quotes, so it carries the euro's caveat itself.
   prcMoneyEuro: {
-    bg: "Каквото струваше 100 € през {from}, месеца преди еврото, през {to} струва {v}. Колко от разликата е заради еврото, числата не казват.",
-    en: "What cost €100 in {from}, the month before the euro, costs {v} in {to}. The figures do not say how much of the difference is down to the euro.",
+    bg: "Това, което струваше 100 € през {from}, месеца преди еврото, през {to} струва {v}. Данните не показват каква част от разликата е заради еврото.",
+    en: "What cost €100 in {from}, the month before the euro, costs {v} in {to}. The data does not show how much of the difference is because of the euro.",
   },
   prcMoneyLong: {
-    bg: "Каквото струваше 100 € през {from}, през {to} струва {v}.",
+    bg: "Това, което струваше 100 € през {from}, през {to} струва {v}.",
     en: "What cost €100 in {from} costs {v} in {to}.",
   },
   prcHistHead: {
-    bg: "Колко струва всеки декември това, което през {from} струваше 100 €",
-    en: "What cost €100 in {from}, December by December",
+    bg: "Цената всеки декември, ако през {from} е била 100 €",
+    en: "The price each December, if it was €100 in {from}",
   },
   prcHistLate: {
     bg: "Евростат публикува този ред от {m}, затова графика от {y} г. няма.",
@@ -5057,7 +4994,7 @@ export const COPY = {
   prcStoryOfficial: { bg: "Официално име: {name}", en: "Official name: {name}" },
   // The readings the sentences above are worked out from (P3).
   prcStoryInputs: {
-    bg: "Сметката е наша. Евростат води цената като число, при 100 за {b}: {list}.",
+    bg: "Сметката е наша. Евростат следи цената с число, което е 100 за {b}: {list}.",
     en: "The sum is ours. Eurostat tracks the price as a number, with {b} at 100: {list}.",
   },
   prcStoryReading: { bg: "{v} за {m}", en: "{v} for {m}" },
@@ -5077,7 +5014,7 @@ export const COPY = {
     en: "Groups. Each one combines several of the items above.",
   },
   // The served list only: with the bundle the menu says it.
-  prcPartEveryday: { bg: "Всеки ден", en: "Everyday" },
+  prcPartEveryday: { bg: "За всеки ден", en: "Everyday" },
   prcPartRest: { bg: "Всичко останало, по групи", en: "Everything else, by group" },
   // Eurostat's reuse terms ask that a translation say it is one (docs/legal.md
   // §"The ECOICOP names"): under the list, in the opened row beside the name
@@ -5123,19 +5060,19 @@ export const COPY = {
     en: "Every item in this group and how its price has changed",
   },
   prcFromHow: {
-    bg: "Всяка стока и услуга в кошницата и как се е променила цената ѝ",
-    en: "Every item in the basket and how its price has changed",
+    bg: "Всяка стока и услуга и как се е променила цената ѝ",
+    en: "Every good and service and how its price has changed",
   },
   // Under the calculator's ranked groups, for the one that weighs most; {c}
   // is the group's name.
   prcFromRank: { bg: "Цените в „{c}“ стока по стока", en: "Prices in “{c}”, item by item" },
   prcHowHead: { bg: "Как е сметнато", en: "How it is worked out" },
   prcHowEuro: {
-    bg: "От еврото насам: цената през {to} срещу {from}, последния месец преди еврото. Колко от промяната се дължи на еврото, числата не казват.",
+    bg: "От еврото насам: цената през {to} срещу {from}, последния месец преди еврото. Данните не показват каква част от промяната е заради еврото.",
     en: "Since the euro: the price in {to} against {from}, the last month before the euro. The figures do not say how much of the change is due to the euro.",
   },
   prcHowEveryday: {
-    bg: "„Всеки ден“ са {n} стоки и сметки, които се купуват или плащат редовно. Подборът е наш, един и същ всеки месец, и не зависи от това кое е поскъпнало.",
+    bg: "„За всеки ден“ са {n} стоки и сметки, които се купуват или плащат редовно. Подборът е наш, един и същ всеки месец, и не зависи от това кое е поскъпнало.",
     en: "“Everyday” is {n} goods and bills that people buy or pay regularly. The choice is ours, the same every month, and does not depend on what has risen.",
   },
   prcHowY1: {
@@ -5185,7 +5122,7 @@ export const COPY = {
     en: "Price changes in Bulgaria, “{g}”",
   },
   prcCsvCode: { bg: "Код", en: "Code" },
-  prcCsvWeight: { bg: "Тегло в кошницата {y}, ‰", en: "Basket weight {y}, ‰" },
+  prcCsvWeight: { bg: "Дял от разходите {y}, ‰", en: "Share of spending {y}, ‰" },
   prcCsvBase: { bg: "Индексът е 100 през", en: "Index is 100 in" },
   prcCsvIndex: { bg: "Индекс, {m}", en: "Index, {m}" },
   prcCsvChange: { bg: "Промяна, {w}, %", en: "Change, {w}, %" },
@@ -5294,22 +5231,21 @@ export const COPY = {
   euOnwardK: { bg: "Още за числата", en: "More on the numbers" },
 
   // --- /inflacia/: a sum from an earlier year ------------------------------
-  omTagline: { bg: "пари отпреди години", en: "money from years ago" },
+  omTagline: { bg: "преди и сега", en: "then and now" },
   // The currency in words: a sum remembered from before 2026 was in leva.
   omSumK: { bg: "Сума в евро", en: "Sum in euros" },
-  omMine: { bg: "Колко поскъпна моят месец? →", en: "How much more does my month cost? →" },
+  omMine: { bg: "С колко ми поскъпна животът? →", en: "How much more does my life cost? →" },
   omYearK: { bg: "От коя година", en: "From which year" },
   omYear: { bg: "{y} г.", en: "{y}" },
-  omEg: { bg: "Пример със {sum} €.", en: "An example with €{sum}." },
-  omEgYours: { bg: "Впиши своята сума", en: "Enter your own sum" },
-  // «Каквото струваше» rather than «купуваха колкото»: the verb agrees with
-  // «каквото» whatever sum is typed, and no preposition stands before the sum.
+  omEg: { bg: "Пример: {sum} €.", en: "Example: €{sum}." },
+  omEgYours: { bg: "Напиши своята сума", en: "Type your own sum" },
+  // «Това, което струваше», because money does not buy: a thing cost so much.
   omThen: {
-    bg: "Каквото струваше {sum} € в края на {y} г., днес струва",
+    bg: "Това, което струваше {sum} € в края на {y} г., днес струва",
     en: "What cost €{sum} at the end of {y} now costs",
   },
   omBack: {
-    bg: "А каквото днес струва {sum} €, тогава струваше {v}.",
+    bg: "А това, което днес струва {sum} €, тогава струваше {v}.",
     en: "And what costs €{sum} today cost {v} back then.",
   },
   omUp: {
@@ -5325,34 +5261,34 @@ export const COPY = {
     en: "We compare prices in December {y} with those in {m}, the latest month with data.",
   },
   omPathK: {
-    bg: "Колко днешни пари са {sum} € от всяка година",
-    en: "What €{sum} from each year is in today's money",
+    bg: "На колко се равняват днес {sum} € от всяка година",
+    en: "What €{sum} from each year is worth today",
   },
   omPathHint: { bg: "Натисни година, за да я избереш.", en: "Tap a year to choose it." },
   omTableK: { bg: "Всички години в таблица", en: "Every year in a table" },
   omTableYear: { bg: "Година", en: "Year" },
   omTableNow: { bg: "{sum} € тогава са днес", en: "€{sum} then is today" },
-  omTableThen: { bg: "{sum} € днес са тогава", en: "€{sum} today was then" },
+  omTableThen: { bg: "{sum} € днес са били тогава", en: "€{sum} today was then" },
   omBesideK: { bg: "{y} г. и сега", en: "{y} and now" },
   omPayK: { bg: "Средна заплата на месец", en: "Average monthly pay" },
   omPaySub: { bg: "преди данъци и осигуровки", en: "before tax and contributions" },
   omHomeK: { bg: "Квадратен метър жилище", en: "A square metre of home" },
   omHomeCity: { bg: "Град", en: "City" },
-  omHomeSub: { bg: "по обяви", en: "at asking prices" },
+  omHomeSub: { bg: "по цените в обявите", en: "at asking prices" },
   omBreadK: { bg: "Хляб и зърнени храни", en: "Bread and cereals" },
   omFuelK: { bg: "Гориво за колата", en: "Car fuel" },
   // The euro is a measure and never a price: we hold no price of a loaf.
-  omPerEuro: { bg: "каквото струваше {v}", en: "what used to cost {v}" },
+  omPerEuro: { bg: "ако тогава даваше {v}", en: "if you paid {v} back then" },
   omThenK: { bg: "тогава", en: "then" },
   omNowK: { bg: "сега", en: "now" },
   omYearAverage: { bg: "средно за {y} г.", en: "the {y} average" },
   omSay: {
-    bg: "Каквото струваше {sum} € в края на {y} г., през {m} струва {now} €.",
+    bg: "Това, което струваше {sum} € в края на {y} г., през {m} струва {now} €.",
     en: "What cost €{sum} at the end of {y} cost €{now} in {m}.",
   },
   // Gross and asking are said inside the sentence: it is read without the page.
   omMetres: {
-    bg: "През {y} г. една средна брутна заплата стигаше за {then} кв.\u00a0м жилище {where} по цените в обявите, сега за {now} кв.\u00a0м.",
+    bg: "През {y} г. една средна брутна заплата стигаше за {then} кв.\u00a0м жилище {where} по цените в обявите, а сега стига за {now} кв.\u00a0м.",
     en: "In {y} one month's average gross pay bought {then} m² of home {where} at asking prices; now it buys {now} m².",
   },
   omShareK: { bg: "Изпрати на някого", en: "Send it to someone" },
@@ -5360,13 +5296,8 @@ export const COPY = {
     bg: "Сумата, която пишеш, не влиза нито в картинката, нито в текста.",
     en: "The sum you type goes into neither the picture nor the text.",
   },
-  omCardKicker: {
-    bg: "Каквото струваше {sum} € в края на {y} г.",
-    en: "What cost €{sum} at the end of {y}",
-  },
-  omCardNow: { bg: "струва днес", en: "is what it costs today" },
   omCardAlt: {
-    bg: "Картинка: каквото струваше {sum} € в края на {y} г., днес струва {now} €. По данни на Евростат.",
+    bg: "Картинка: това, което струваше {sum} € в края на {y} г., днес струва {now} €. По данни на Евростат.",
     en: "Picture: what cost €{sum} at the end of {y} costs €{now} today. From Eurostat data.",
   },
   omCardSource: { bg: "Евростат, цени до {m}", en: "Eurostat, prices to {m}" },

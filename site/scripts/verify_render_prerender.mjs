@@ -514,8 +514,8 @@ test("no served page carries a comment", { skip: needsBuild }, async () => {
 
 test("the served pages carry one language, not two", { skip: needsBuild }, async () => {
   // The class, counted over the raw file, on every entry. A crawler that
-  // strips tags reads a `.l-bg` / `.l-en` pair as one run of text — «Колко
-  // поскъпна животът ти? How much more does your life cost?» is the `<h1>` of
+  // strips tags reads a `.l-bg` / `.l-en` pair as one run of text — «С колко
+  // ти поскъпна животът? How much more does your life cost?» is the `<h1>` of
   // `/` and every heading under it doubles the same way. An agent that quotes a
   // page executes nothing and applies no stylesheet, so it is precisely the
   // consumer that reads it that way.

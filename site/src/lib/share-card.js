@@ -422,7 +422,7 @@ export function drawShareCard(canvas, { share, copy, lang = "bg", palette }) {
 
   ctx.textAlign = "left";
   ctx.fillStyle = palette.muted;
-  ctx.font = `400 25px ${palette.mono}`;
+  ctx.font = `400 28px ${palette.sans}`;
   ctx.fillText(text.kicker, PAD, Y.kicker);
 
   drawFigure(ctx, palette, {

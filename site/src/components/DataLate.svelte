@@ -71,15 +71,6 @@
   const late = $derived(notice?.late ?? []);
   const gone = $derived(notice?.gone ?? []);
 
-  /**
-   * The plural or the singular sentence, chosen by the count.
-   *
-   * One late payload out of five is the commonest shape of this, and both
-   * languages break on it — Bulgarian needs the participle in the singular,
-   * English needs "is". Picked here rather than inside the string because
-   * neither language builds its singular by editing its plural.
-   */
-  const copy = $derived(late.length === 1 ? COPY.dataLateOne : COPY.dataLateSome);
   // A lapsed statute names its last day: its age is when we fetched it, which
   // can be yesterday and is not what is wrong with it.
   const named = (lang) =>
@@ -92,15 +83,9 @@
       .join(", ");
 
   /**
-   * The same choice for the absent ones, and their names WITHOUT an age.
-   *
-   * A payload that never arrived carries no `as_of`, so `daysOld` is null and
-   * `dataLateAge` would render «(преди null дни)» beside every name.
+   * The absent ones by name and WITHOUT an age: a payload that never arrived
+   * carries no `as_of`, and `dataLateAge` would print «(преди null дни)».
    */
-  const goneCopy = $derived(gone.length === 1 ? COPY.dataGoneOne : COPY.dataGoneSome);
-  // The hint refers back to the count in the sentence above it, so it is picked
-  // by the same number: both languages carry a pronoun that has to agree.
-  const goneHint = $derived(gone.length === 1 ? COPY.dataGoneHintOne : COPY.dataGoneHint);
   const goneNamed = (lang) => gone.map((r) => r.name[lang]).join(", ");
 </script>
 
@@ -115,21 +100,21 @@
       <span class="said">
         {#if gone.length}
           <span class="l-bg">
-            {t(goneCopy, "bg", { n: gone.length, names: goneNamed("bg") })}
-            {t(goneHint, "bg")}
+            {t(COPY.dataGone, "bg", { names: goneNamed("bg") })}
+            {t(COPY.dataGoneHint, "bg")}
           </span>
           <span class="l-en">
-            {t(goneCopy, "en", { n: gone.length, names: goneNamed("en") })}
-            {t(goneHint, "en")}
+            {t(COPY.dataGone, "en", { names: goneNamed("en") })}
+            {t(COPY.dataGoneHint, "en")}
           </span>
         {/if}
         {#if late.length}
           <span class="l-bg">
-            {t(copy, "bg", { n: late.length, names: named("bg") })}
+            {t(COPY.dataLate, "bg", { names: named("bg") })}
             {t(COPY.dataLateHint, "bg")}
           </span>
           <span class="l-en">
-            {t(copy, "en", { n: late.length, names: named("en") })}
+            {t(COPY.dataLate, "en", { names: named("en") })}
             {t(COPY.dataLateHint, "en")}
           </span>
           <WhenNext />

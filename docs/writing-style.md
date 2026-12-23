@@ -172,8 +172,8 @@ a sentence arrived as three hundred lines, most of them are a draft.
   word for word, and a calque reads as translated even when every word in it is
   already Bulgarian. Grammar the copy cannot dodge belongs in a formatter, not in
   the string — the day of the month takes four different ordinal endings
-  (`format.js#ordinalDay`) and «закъсняло»/«закъснели» is a second sentence
-  rather than a substituted number.
+  (`format.js#ordinalDay`) and a count of payloads is dodged rather than declined:
+  «Част от данните закъсняват» is true of one late payload and of eight.
 - No emoji. Not in headings, commits, UI, code or PR bodies. Nothing in the
   tree has one today.
 - No gradient-and-glow decoration in the SPA either, and no badge that nothing

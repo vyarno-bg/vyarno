@@ -225,7 +225,7 @@ test("the share sentence speaks the reader's own numbers in their own locale", (
 test("a basket the reader has not described is not sent as theirs", () => {
   // Arriving is not a claim. On the official weights `pi` and `official` are
   // the same number, so the reader's sentence would print one rate twice,
-  // «При мен 5,2%, при средната кошница за България 5,2%», and none of it is
+  // «При мен 5,2%, средно за България 5,2%», and none of it is
   // about the sender.
   const official = sharePayload(shareArgs({ activePreset: "official", pi: 5.2, verdict: "close" }));
   assert.equal(official.ownBasket, false);

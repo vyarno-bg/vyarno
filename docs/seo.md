@@ -215,7 +215,7 @@ Every string is authored as a pair, `<span class="l-bg">` beside
 one `html[data-lang]` does not name. A stylesheet is what a browser applies and
 what Googlebot applies. It is not what an agent applies: one that
 quotes a page fetches the HTML and strips the tags, so the `<h1>` of `/` reaches
-it as «Колко поскъпна животът ти? How much more does your life cost?», and every
+it as «С колко ти поскъпна животът? How much more does your life cost?», and every
 heading and sentence under it doubles the same way. That is the worst input for exactly the
 consumer note 3 of `robots.txt` asks to quote a period, and on `/legal/` — the
 page a citing agent has most reason to parse — 37% of the served bytes are the

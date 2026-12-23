@@ -181,8 +181,8 @@ export const PAYLOADS = Object.freeze(
       cadenceDays: 31,
       name: { bg: "Цените на стоките и услугите", en: "Prices of goods and services" },
       feeds: {
-        bg: "всяка стока и услуга в кошницата, делът ѝ и колко е поскъпнала",
-        en: "every item in the basket, its share and how much its price has changed",
+        bg: "с колко е поскъпнала всяка стока и услуга и каква част от разходите е",
+        en: "how much every good and service has gone up and its share of the spending",
       },
       refPeriod: (p) => p?.ref_period ?? null,
     },

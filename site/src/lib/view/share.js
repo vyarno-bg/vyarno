@@ -205,8 +205,8 @@ export function shareWindowLabel({ share, copy, lang = "bg", short = false }) {
  *
  * Written in the FIRST person, where every other sentence in the app says
  * «ти». The reader is the author of this one — it is spoken by them to
- * somebody who has never opened the site — and «твоята кошница поскъпна»
- * arriving in a stranger's chat addresses the wrong person.
+ * somebody who has never opened the site — and «при теб» arriving in a
+ * stranger's chat addresses the wrong person.
  *
  * The words live in `content.js` like all the others and are handed in, so
  * this stays the layer that decides which number goes where and the copy stays

@@ -105,14 +105,10 @@ test("the rate says whose basket it is until the reader says otherwise", { skip 
     const before = (await label.innerText()).replace(/\s+/g, " ").trim();
     assert.doesNotMatch(
       before,
-      /тво[яей]/i,
+      /тво[яей]|при теб/i,
       `the headline claims the country's basket as the reader's: "${before}"`
     );
-    assert.match(
-      before,
-      /средната кошница за България/,
-      `the headline names no basket at all: "${before}"`
-    );
+    assert.match(before, /средно за България/, `the headline names no basket at all: "${before}"`);
     assert.equal(await note.count(), 1, "nothing on the card says whose basket the figure is");
     assert.match(
       (await note.innerText()).replace(/\s+/g, " ").trim(),
@@ -135,14 +131,14 @@ test("the rate says whose basket it is until the reader says otherwise", { skip 
     );
 
     // And the claim is earned the moment the reader describes anything: the
-    // label takes «твоята» back and the note goes, because what it caveats has
+    // label says «при теб» and the note goes, because what it caveats has
     // stopped being true.
     await openRows(page);
     await page.locator("#sliders .cat > input[type=range]").nth(6).fill("40");
     await page.waitForTimeout(400);
     assert.match(
       (await label.innerText()).replace(/\s+/g, " ").trim(),
-      /тво[яей]/i,
+      /при теб/i,
       "the headline still disowns a basket the reader has edited"
     );
     assert.equal(await note.count(), 0, "the note outlived the basket it was a caveat about");
@@ -367,7 +363,7 @@ test(
       );
 
       const words = await said(verdict);
-      assert.match(words, /повече|по-малко/, `the verdict states no direction: "${words}"`);
+      assert.match(words, /над|под/, `the verdict states no direction: "${words}"`);
       assert.doesNotMatch(
         words,
         /\d/,
@@ -771,21 +767,21 @@ test("a strip a month ahead of the groups has a route to why", { skip }, async (
 });
 
 test("the ladder ranks nobody who has not typed a salary", { skip }, async () => {
-  // «Пред 34 от 100 работещи» is a claim about the READER, and until there is a
+  // «66 от 100 взимат повече» is a claim about the READER, and until there is a
   // pay of theirs it is a claim about whoever earns the example wage. The euro
   // answers can stand on an example that says it is one; a rank cannot, so the
   // card says the country's middle and asks.
   await withApp(async (page, errors) => {
     const place = card(page, "place");
     const idle = await said(place);
-    assert.doesNotMatch(idle, /пред \d|сред най-ниско/i, `an example was ranked: ${idle}`);
+    assert.doesNotMatch(idle, /\d от 100/i, `an example was ranked: ${idle}`);
     assert.equal(await place.locator(".pctbar").count(), 0, "the ladder drew an example's marker");
     assert.match(idle, /Половината взимат под/i, `the card says nothing yet: ${idle}`);
 
     await page.locator("#inSalary").fill("2400");
     await page.waitForTimeout(400);
     const answered = await said(place);
-    assert.match(answered, /пред \d+ от 100/i, `silent after a salary was typed: ${answered}`);
+    assert.match(answered, /\d+ от 100/i, `silent after a salary was typed: ${answered}`);
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
@@ -859,7 +855,7 @@ test(
         await page.waitForTimeout(300);
         const text = await said(home);
         assert.match(text, /или 30% от парите на ръка/, `mortgage at ${pct}%: ${text}`);
-        assert.match(text, /Вноската е (точно )?на нея/, `mortgage at ${pct}%: ${text}`);
+        assert.match(text, /Вноската е (точно|почти) на нея/, `mortgage at ${pct}%: ${text}`);
         assert.doesNotMatch(text, UNDER, `mortgage at ${pct}%: ${text}`);
       }
       // Well under the line the sentence is there, so the pattern above is one
@@ -1024,7 +1020,7 @@ test("the ladder's caveat never travels without the rank it qualifies", { skip }
     // `innerText` skips a closed `<details>`, which is the whole point: this
     // fails if the caveat is folded even though the string is still in the DOM.
     const shown = await said(place);
-    assert.match(shown, /пред \d+ от 100/i, "the ladder states no rank to qualify");
+    assert.match(shown, /\d+ от 100/i, "the ladder states no rank to qualify");
     assert.match(shown, /Приблизително/, `the rank is on screen and its caveat is not: ${shown}`);
     // The other half, and the one the picker under it makes necessary: a
     // reader who has just named their област reads the rank as local, and in

@@ -1281,7 +1281,7 @@
     scroll-margin-top: calc(var(--masthead-h, 100px) + 8px);
   }
   /* A column's name may take two lines and break inside a long word: held
-     whole, «кошницата» or a window's name is what widens the split table
+     whole, «разходите» or a window's name is what widens the split table
      past a phone at 200% text. */
   .figs :global(thead th) {
     white-space: normal;

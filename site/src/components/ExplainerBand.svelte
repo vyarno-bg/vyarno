@@ -79,18 +79,18 @@
             Евростат е официалната статистическа служба на Европейския съюз. Цените в България
             (хляб, ток, наеми, гориво, лекарства) ги събира всеки месец НСИ, българската статистика,
             и НСИ сглобява от тях българския индекс. Единните европейски правила и проверката дали
-            са спазени са на Евростат, който публикува резултата безплатно за всички. Това
-            приложение не измисля цени: то копира официалните числа на Евростат и ти ги показва.
-            Затова до всяко число има връзка (иконата <span class="src-mark"></span>) към точната
-            таблица на източника му, за да го провериш и ти.
+            са спазени са на Евростат, който публикува резултата безплатно за всички. Ние не
+            измисляме цени, а показваме официалните числа на Евростат. Затова до всяко число има
+            връзка (иконата <span class="src-mark"></span>) към точната таблица на източника му, за
+            да го провериш и ти.
           </span>
           <span class="l-en">
             Eurostat is the official statistics office of the European Union. The prices in Bulgaria
             (bread, electricity, rent, fuel, medicine) are collected every month by NSI, the
             Bulgarian statistics office, which builds Bulgaria's index from them. The one common
             European method, and the check that it was followed, are Eurostat's, and Eurostat
-            publishes the result free for everyone. This app invents no prices: it copies Eurostat's
-            official numbers and shows them to you. That's why every figure carries a link (the
+            publishes the result free for everyone. We invent no prices, we show Eurostat's official
+            numbers. That's why every figure carries a link (the
             <span class="src-mark"></span> icon) to the exact table at its source, so you can check it
             yourself.
           </span>
@@ -137,9 +137,9 @@
         </h3>
         <p>
           <span class="l-bg">
-            Официалната инфлация е колко е поскъпнала средната кошница: онова, което купува цяла
-            България. Твоето число е по твоите разходи. Харчиш ли повече за неща, които поскъпват
-            бързо, то е по-високо, и обратно. {monthsSplit
+            Официалната инфлация показва с колко са поскъпнали средно нещата, за които хората в
+            България дават парите си. Твоето число е по твоите разходи. Ако повече от парите ти
+            отиват за неща, които поскъпват бързо, то е по-високо, и обратното. {monthsSplit
               ? t(COPY.explainSplitMonth, "bg", {
                   headline: periodLong(headlineMonth, "bg"),
                   basket: periodLong(basketMonth, "bg"),
@@ -147,9 +147,9 @@
               : ""}
           </span>
           <span class="l-en">
-            Official inflation is how much the average basket rose: what the whole of Bulgaria buys.
-            Your number goes by what you spend. If more of your money goes on things that rise fast,
-            it is higher, and the other way round.
+            Official inflation is how much, on average, the things people in Bulgaria spend their
+            money on have gone up. Your number goes by what you spend. If more of your money goes on
+            things that rise fast, it is higher, and the other way round.
             {monthsSplit
               ? t(COPY.explainSplitMonth, "en", {
                   headline: periodLong(headlineMonth, "en"),
@@ -168,8 +168,8 @@
         </h3>
         <p>
           <span class="l-bg">
-            НСИ обявява две инфлации. Стоките и цените в тях са едни и същи, но в едната влиза само
-            харченето на българските домакинства, а в другата и това на чужденците у нас. По
+            НСИ обявява две инфлации. Стоките и цените в тях са едни и същи, но в едната се броят
+            само разходите на българските домакинства, а в другата и тези на чужденците у нас. По
             новините обикновено чуваш първата (ИПЦ). Тук е втората, <b>хармонизираната</b> (ХИПЦ), защото
             се смята еднакво в целия Европейски съюз.
           </span>
@@ -185,12 +185,12 @@
         <h3><span class="l-bg">А моите данни?</span><span class="l-en">And your data?</span></h3>
         <p>
           <span class="l-bg">
-            Заплатата и разходите ти <b>никога</b> не напускат устройството ти. Сметката се прави изцяло
-            в браузъра ти. Ние не виждаме и не съхраняваме нищо лично.
+            Заплатата и разходите ти остават <b>само</b> на това устройство. Сметката се прави изцяло
+            в браузъра ти. Ние не виждаме и не пазим нищо лично.
           </span>
           <span class="l-en">
-            Your salary and spending <b>never</b> leave your device. The whole calculation runs in your
-            browser. We never see or store anything personal.
+            Your salary and spending stay <b>only</b> on this device. The whole sum is done in your browser.
+            We never see or keep anything personal.
           </span>
         </p>
 
@@ -250,18 +250,18 @@
                 на индекса се съкращава при делението, затова не я пипаме.
                 {#if anchorKind(anchor) === "euro"}
                   При „от еврото насам“ I<sub>i</sub>({anchor}) е индексът за декември {anchor} г., последния
-                  месец преди еврото. Сметката показва с колко са се променили цените оттогава. Каква
-                  част от промяната се дължи на еврото, индексът не казва.
+                  месец преди еврото. Сметката показва с колко са се променили цените оттогава. Индексът
+                  не показва каква част от промяната е заради еврото.
                 {/if}
               {/if}
-              <br /><b>Средната кошница.</b> Докато не промениш разходите, показваме общото число на
-              Евростат за всички групи (prc_hicp_minr, TOTAL), както е публикувано.
-              <br /><b>В джоба.</b> Увеличението не се вади от инфлацията, а се дели на нея, защото
-              новите пари също се харчат по новите цени.
+              <br /><b>Средното за България.</b> Докато не промениш разходите, показваме общото
+              число на Евростат за всички групи (prc_hicp_minr, TOTAL), както е публикувано.
+              <br /><b>Заплатата спрямо цените.</b> От увеличението не вадим поскъпването, а делим
+              на него, защото и новите пари се харчат по новите цени.
               <code>реално = (1 + увеличение) ÷ (1 + π) − 1</code>
-              <br /><b>Спестеното.</b> Сумата, оставена настрана в края на 2020 г., се дели на
-              поскъпването оттогава, така че остава стойността ѝ по днешни цени.
-              <code>стойност днес = сума ÷ (1 + поскъпване от 2020)</code>, където поскъпването е {#if cashEroded.basis === "all_items"}<code>
+              <br /><b>Спестяванията.</b> Сумата, пазена от края на 2020 г., делим на поскъпването
+              оттогава и излиза на колко пари от тогава се равнява днес.
+              <code>равнява се на = сума ÷ (1 + поскъпване от 2020)</code>, където поскъпването е {#if cashEroded.basis === "all_items"}<code>
                   I(сега) ÷ I(2020) − 1
                 </code> по общия индекс на Евростат (prc_hicp_minr, TOTAL), както е публикуван{:else}сборът
                 на 13-те групи с официалните им тегла{/if}
@@ -274,7 +274,8 @@
                 100 - downPayPct
               )}% от цената ({fmt0(downPayPct)}% свои пари), n = срокът × 12 и
               <code>m = (1 + i)<sup>1/12</sup> − 1</code>, където i е публикуваната годишна лихва,
-              така че m е месечната лихва, която за 12 месеца се натрупва до i.
+              така че m е месечната лихва, която за 12 месеца се натрупва до i. Напишеш ли своя
+              лихва, m е една дванадесета от нея, както смята банката.
             </span>
             <span class="l-en">
               <b>Your inflation.</b> Each of the 13 groups has its own official price rise. We use
@@ -293,17 +294,17 @@
                 {#if anchorKind(anchor) === "euro"}
                   For “since the euro”, I<sub>i</sub>({anchor}) is the index for December {anchor},
                   the last month before the euro. The sum shows how much prices have changed since
-                  then. How much of that change is due to the euro, the index does not say.
+                  then. The index does not show how much of that change is because of the euro.
                 {/if}
               {/if}
-              <br /><b>The average basket.</b> Until you change the spending, the figure is
+              <br /><b>The average for Bulgaria.</b> Until you change the spending, the figure is
               Eurostat's own for all the groups together (prc_hicp_minr, TOTAL), as published.
-              <br /><b>In your pocket.</b> The raise is not subtracted from inflation, it is divided
-              by it, because the new money is spent at the new prices too.
+              <br /><b>Pay against prices.</b> We do not subtract the rise in prices from the raise,
+              we divide by it, because the new money is spent at the new prices too.
               <code>real = (1 + raise) ÷ (1 + π) − 1</code>
-              <br /><b>Your savings.</b> Money set aside at the end of 2020 is divided by the rise
-              since then, which leaves its value in today's prices.
-              <code>value today = amount ÷ (1 + the rise since 2020)</code>, where the rise is {#if cashEroded.basis === "all_items"}<code>
+              <br /><b>Your savings.</b> Money kept since the end of 2020 is divided by the rise
+              since then, which gives the sum it equals in the money of that time.
+              <code>equals = amount ÷ (1 + the rise since 2020)</code>, where the rise is {#if cashEroded.basis === "all_items"}<code>
                   I(now) ÷ I(2020) − 1
                 </code> on Eurostat's all-items index (prc_hicp_minr, TOTAL) as published{:else}the
                 13 groups summed at their official weights{/if}
@@ -316,7 +317,8 @@
                 100 - downPayPct
               )}% of the price ({fmt0(downPayPct)}% down), n = term × 12 and
               <code>m = (1 + i)<sup>1/12</sup> − 1</code>, where i is the published annual rate, so
-              m is the monthly rate that compounds over 12 months to i.
+              m is the monthly rate that compounds over 12 months to i. Type a rate of your own and
+              m is a twelfth of it, as the bank works it.
             </span>
           </details>
         {/if}

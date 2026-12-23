@@ -158,7 +158,7 @@ test(
       assert.equal(await page.locator(tools).count(), 2);
       await page.fill("#prc-q", "ябълки");
       const entry = (name) => page.locator("main.prices .groups a", { hasText: name });
-      await entry("Всеки ден").click();
+      await entry("За всеки ден").click();
       assert.deepEqual(await visibleRows(page), DAILY);
       await entry("Всички").click();
       assert.equal(await page.inputValue("#prc-q"), "");
@@ -232,7 +232,7 @@ test("search looks through every row, and says how many it found", { skip: noDat
 
     await page.fill("#prc-q", "zzzz");
     assert.deepEqual(await visibleRows(page), []);
-    assert.match(await count.innerText(), /^Нищо не отговаря/);
+    assert.match(await count.innerText(), /^Няма такава стока/);
     await page.selectOption("main.prices select", "rise");
     const heads = await page
       .locator("table.plist tr.part")
@@ -770,7 +770,7 @@ test(
         const chips = menu.locator("a");
         const divisions = new Set(ROWS.map((r) => r.division));
         assert.equal(await chips.count(), 2 + divisions.size);
-        assert.equal(await chips.first().innerText(), "Всеки ден");
+        assert.equal(await chips.first().innerText(), "За всеки ден");
         assert.equal(await chips.first().getAttribute("aria-current"), "page");
         const drawn = await chips.evaluateAll((as) =>
           as.filter((a) => !a.querySelector("path")).map((a) => a.innerText)

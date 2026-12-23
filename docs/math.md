@@ -188,8 +188,8 @@ the headline — a real methodological gap. `validate_reconciliation` allows
 **0.5 pp**. Tightening it would fail on correct data; the precise check is gate
 2, which catches strictly more.
 
-**The calculator never prints it.** What stands beside a reader's basket as «средната
-кошница» is Eurostat's own all-items figure (`view/results.js#averageRate`), the
+**The calculator never prints it.** What stands beside a reader's basket as «средно за
+България» is Eurostat's own all-items figure (`view/results.js#averageRate`), the
 one in the strip and on `/inflacia/`. Three shapes keep that honest:
 
 - The sliders are seeded with the **exact** published `weight_pct`
