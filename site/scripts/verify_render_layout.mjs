@@ -1501,34 +1501,41 @@ test("the footer marks the answer the reader is on, as the menu does", { skip },
 
 test("a table folded on a desk opens whole, and moves nothing above it", { skip }, async () => {
   // The words' 20rem cuts a table of cities and scrolls it sideways, with an
-  // empty page beside it.
-  for (const path of ["/market/", "/market/sofiya/", "/credit/", "/how/"]) {
-    await withApp(async (page, errors) => {
-      const folds = page.locator("main .desk details:not(.fold):has(.scroll)");
-      assert.ok(await folds.count(), `${path} folds no table under a section`);
-      const { cut, moved } = await page.evaluate(() => {
-        for (const fold of document.querySelectorAll("main details.fold")) fold.open = true;
-        const tops = () =>
-          [...document.querySelectorAll("main .desk > .show")].map((el) =>
-            Math.round(
-              el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top
-            )
-          );
-        const before = tops();
-        for (const fold of document.querySelectorAll("main details")) fold.open = true;
-        return {
-          moved: tops().filter((top, i) => top !== before[i]).length,
-          cut: [...document.querySelectorAll("main .desk .scroll")]
-            .filter((box) => box.scrollWidth > box.clientWidth + 2)
-            .map(
-              (box) => `${box.getAttribute("aria-label")}: ${box.clientWidth} of ${box.scrollWidth}`
-            ),
-        };
-      });
-      assert.deepEqual(cut, [], `${path} opens a table too narrow for it: ${cut.join(" | ")}`);
-      assert.equal(moved, 0, `${path}: opening a fold moved the figure beside it`);
-      assert.deepEqual(errors, [], errors.join(" | "));
-    }, path);
+  // empty page beside it. Columns side by side cut theirs first where they are
+  // narrowest: two as the page takes them, at 64em, and three at the frame's end.
+  const folding = ["/market/", "/market/sofiya/", "/credit/", "/how/"];
+  for (const [path, width] of folding.flatMap((p) => [1024, 1280].map((w) => [p, w]))) {
+    await withApp(
+      async (page, errors) => {
+        const folds = page.locator("main .desk details:not(.fold):has(.scroll)");
+        assert.ok(await folds.count(), `${path} folds no table under a section`);
+        const { cut, moved } = await page.evaluate(() => {
+          for (const fold of document.querySelectorAll("main details.fold")) fold.open = true;
+          const tops = () =>
+            [...document.querySelectorAll("main .desk > .show")].map((el) =>
+              Math.round(
+                el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top
+              )
+            );
+          const before = tops();
+          for (const fold of document.querySelectorAll("main details")) fold.open = true;
+          return {
+            moved: tops().filter((top, i) => top !== before[i]).length,
+            cut: [...document.querySelectorAll("main .scroll")]
+              .filter((box) => box.scrollWidth > box.clientWidth + 2)
+              .map(
+                (box) =>
+                  `${box.getAttribute("aria-label")}: ${box.clientWidth} of ${box.scrollWidth}`
+              ),
+          };
+        });
+        assert.deepEqual(cut, [], `${path} at ${width} cuts a table: ${cut.join(" | ")}`);
+        assert.equal(moved, 0, `${path}: opening a fold moved the figure beside it`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      path,
+      { viewport: { width, height: 800 } }
+    );
   }
 });
 

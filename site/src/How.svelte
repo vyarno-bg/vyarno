@@ -2493,17 +2493,16 @@
     max-width: 420px;
   }
 
-  /* A column of short figures under a long name is as wide as the figures. */
-  .fig-table thead .num {
-    white-space: normal;
-  }
   .fig-table .soft {
     color: var(--muted);
   }
+  /* Under its figure: beside it the first column was half the table, and the
+     last was cut on a desk that puts the chart next to it. */
   .fig-table .tag {
+    display: block;
     font-size: var(--fs-fine);
+    white-space: normal;
     color: var(--real-ink);
-    margin-left: 6px;
   }
   /* A group's name is a way to its items on `/ceni/`, in the row's own ink. */
   .fig-table th a {

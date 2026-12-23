@@ -97,6 +97,10 @@
   text-align: right;
   white-space: nowrap;
 }
+/* A column of short figures under a long name is as wide as the figures. */
+.fig-table thead .num {
+  white-space: normal;
+}
 .fig-table tr.mark {
   background: var(--real-soft);
 }
