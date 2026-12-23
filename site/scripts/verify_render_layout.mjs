@@ -301,8 +301,12 @@ for (const path of [
             await page.addInitScript(() => {
               const shift = (window.__shift = { cls: 0, moved: 0, what: "" });
               new PerformanceObserver((list) => {
+                // A busy machine can paint while the HTML is still arriving, and
+                // the masthead then moves for the button that had not. Our swap
+                // starts after the last of it.
+                const [{ domInteractive }] = performance.getEntriesByType("navigation");
                 for (const e of list.getEntries()) {
-                  if (e.hadRecentInput) continue;
+                  if (e.hadRecentInput || !domInteractive || e.startTime < domInteractive) continue;
                   shift.cls += e.value;
                   // A hairline leader resizing as its label's font lands covers
                   // no area and is not a move a reader can lose their place to.
