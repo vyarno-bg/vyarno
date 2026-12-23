@@ -570,7 +570,7 @@ export const PAYLOADS = Object.freeze(
       name: { bg: "България в ЕС", en: "Bulgaria in the EU" },
       feeds: {
         bg: "мястото на България сред 27-те държави по цени, заплати, безработица и БВП на човек",
-        en: "where Bulgaria stands among the 27 members on prices, pay, unemployment and GDP per head",
+        en: "where Bulgaria stands among the 27 members on prices, pay, unemployment and GDP per person",
       },
       refPeriod: (p) => p?.ref_period ?? null,
       refPeriodsBeside: (p) =>
@@ -579,7 +579,7 @@ export const PAYLOADS = Object.freeze(
           [p?.net_earnings, { bg: "нетна заплата", en: "net earnings" }],
           [p?.minimum_wage, { bg: "минимална заплата", en: "minimum wage" }],
           [p?.unemployment, { bg: "безработица", en: "unemployment" }],
-          [p?.gdp_per_head, { bg: "БВП на човек", en: "GDP per head" }],
+          [p?.gdp_per_head, { bg: "БВП на човек", en: "GDP per person" }],
         ]),
     },
   ].map(Object.freeze)

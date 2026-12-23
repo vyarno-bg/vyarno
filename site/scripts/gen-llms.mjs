@@ -189,7 +189,7 @@ export function latestFigures(payloads) {
   // Eurostat's own index against the EU's 100, so no arithmetic of ours.
   for (const [key, label, anchor] of [
     ["price_level", "Price level of household consumption, EU27 = 100", "prices"],
-    ["gdp_per_head", "GDP per head in purchasing power standards, EU27 = 100", "gdp"],
+    ["gdp_per_head", "GDP per person in purchasing power standards, EU27 = 100", "gdp"],
   ]) {
     const block = euCompare?.[key];
     add(label, block?.values?.BG, (v) => number(v, key === "price_level" ? 1 : 0, "en"), {
