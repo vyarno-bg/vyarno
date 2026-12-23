@@ -49,6 +49,17 @@ PR_135_BEFORE = FIXTURES / "hicp_categories_2026_08_19.json"
 PR_135_AFTER = FIXTURES / "hicp_categories_2026_08_21.json"
 
 
+# Days an act names, which the run's own day can meet and not move: a payroll
+# refresh runs on 1 January and on the last days of November, January and April.
+SET_BY_AN_ACT = {"gazette_date", "effective_from", "effective_to"} | {
+    "employer_from",
+    "employer_until",
+    "employer_pays_by",
+    "return_from",
+    "return_until",
+}
+
+
 def _load(path: Path) -> dict:
     return json.loads(path.read_text("utf-8"))
 
@@ -153,9 +164,7 @@ def test_no_committed_payload_carries_a_run_stamp_the_comparison_keeps() -> None
         surviving = [
             path_
             for path_ in _paths_holding(strip_run_stamps(payload), as_of)
-            # Държавен вестник's own date: an act entered on the day it was
-            # printed holds the run's date and does not move with the next run.
-            if not path_.endswith(".gazette_date")
+            if path_.rsplit(".", 1)[-1] not in SET_BY_AN_ACT
         ]
         assert not surviving, (
             f"{path.name} still carries its own as_of at {surviving} after the run "

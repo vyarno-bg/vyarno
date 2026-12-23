@@ -345,11 +345,14 @@ test("the loan is the AAR under the БНБ limits on the day, against our 30% li
   assert.equal(loan.downPaymentPct, mortgage.lending_limits.min_down_payment_pct);
   assert.equal(loan.afford.capPct, 30, "the line moved off 30% of net");
 
-  // A decision dated ahead binds from its day and not before.
+  // A decision dated ahead binds from its day and not before. Both sets are
+  // spelled out, because the published file's top one becomes the second.
   const ahead = {
     ...mortgage,
     lending_limits: {
       ...mortgage.lending_limits,
+      effective_from: "2024-10-01",
+      min_down_payment_pct: 15,
       dsti_max_pct: 50,
       next: {
         effective_from: "2027-02-01",
@@ -374,7 +377,7 @@ test("the loan is the AAR under the БНБ limits on the day, against our 30% li
     net: 1000,
     today: "2027-02-01",
   });
-  assert.equal(before.downPaymentPct, mortgage.lending_limits.min_down_payment_pct);
+  assert.equal(before.downPaymentPct, 15);
   assert.ok(before.ahead, "a coming change is not said before its day");
   assert.equal(before.downAhead.eur, before.price * 0.2, "the coming sum is another home's");
   assert.equal(after.downPaymentPct, 20);

@@ -133,12 +133,17 @@ test("the loan is the calculator's: the AAR, at the down payment the deal day's 
 
 test("a БНБ decision dated before the deal binds the deal, even if it is not in force today", () => {
   // The payload carries the announced set under `next`; a deal signed on or
-  // after its day must be priced on it.
+  // after its day must be priced on it. Both sets are spelled out: the refresh
+  // of 1 February 2027 puts the second at the top of the published file.
   const base = published("mortgage");
   const mortgage = {
     ...base,
     lending_limits: {
       ...base.lending_limits,
+      effective_from: "2024-10-01",
+      ltv_max_pct: 85,
+      min_down_payment_pct: 15,
+      dsti_max_pct: 50,
       next: {
         ...base.lending_limits,
         effective_from: "2027-02-01",
