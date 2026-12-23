@@ -2989,7 +2989,7 @@ export const COPY = {
   // The two columns of the price index's numbers table.
   mktKeyHomes: { bg: "жилищата", en: "homes" },
   mktKeyHomesReal: {
-    bg: "жилищата, ако махнем общото поскъпване",
+    bg: "жилищата (без общото поскъпване)",
     en: "homes without the general rise",
   },
   // The EU table's switch between two measures of the price. Each says what it
@@ -4882,12 +4882,15 @@ export const COPY = {
   // Under the everyday rows, with the two rows as links after it. The line
   // about small ones is what makes «най-голямо» true (`headlineMovers`).
   prcExtremesEuro: {
-    bg: "Най-много поскъпна от еврото насам:",
+    bg: "Най-голямо поскъпване от еврото насам:",
     en: "Went up most since the euro:",
   },
-  prcExtremesY1: { bg: "Най-много поскъпна за 12 месеца:", en: "Went up most over 12 months:" },
-  prcExtremesLong: { bg: "Най-много поскъпна от {from} насам:", en: "Went up most since {from}:" },
-  prcExtremesFall: { bg: "Най-много поевтиня:", en: "Went down most:" },
+  prcExtremesY1: { bg: "Най-голямо поскъпване за 12 месеца:", en: "Went up most over 12 months:" },
+  prcExtremesLong: {
+    bg: "Най-голямо поскъпване от {from} насам:",
+    en: "Went up most since {from}:",
+  },
+  prcExtremesFall: { bg: "Най-голямо поевтиняване:", en: "Went down most:" },
   prcExtremesLine: {
     bg: "Гледаме само неща, за които отиват поне {w} от всеки 100 € разходи.",
     en: "We look only at things that take at least {w} of every €100.",
@@ -5078,7 +5081,7 @@ export const COPY = {
     en: "12 months: the annual change for {to}, as Eurostat publishes it.",
   },
   prcHowLong: {
-    bg: "От края на {y} г.: сравняваме цената през {to} с тази през {from}. Където данните на Евростат започват по-късно, на реда пише откога. Нищо не досмятаме.",
+    bg: "От края на {y} г.: сравняваме цената през {to} с тази през {from} Където данните на Евростат започват по-късно, на реда пише откога. Нищо не досмятаме.",
     en: "Since the end of {y}: the price in {to} against {from}. Where Eurostat's figures start later, the row says when. We fill nothing in.",
   },
   prcHowWeight: {

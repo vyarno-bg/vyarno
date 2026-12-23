@@ -230,7 +230,10 @@
   const windowName = (w) => t(WINDOW_NAME[w], $lang, { y: list.windows.long?.year ?? "" });
   const span = (w) => {
     const at = list.windows[w];
-    return { from: at?.from ? month(at.from) : "", to: at?.to ? month(at.to) : "" };
+    return {
+      from: at?.from ? periodLong(at.from, $lang) : "",
+      to: at?.to ? periodLong(at.to, $lang) : "",
+    };
   };
   /** A menu entry's name; a division by the calculator's, or Eurostat's where it has none. */
   const groupName = (code) => {
