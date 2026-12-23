@@ -153,8 +153,8 @@ summary.disclose {
   cursor: pointer;
   list-style: none;
   display: inline-flex;
-  /* The teaser drops under the label where the two do not fit (200% text on
-     a phone). Held on one line, the chip's least width set its card's. */
+  /* A label's second part drops under it where the two do not fit (200% text
+     on a phone). Held on one line, the chip's least width set its card's. */
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: flex-start;
@@ -177,7 +177,7 @@ summary.disclose {
     color 0.12s ease;
 }
 /* Wrapped from its narrowest, so the label stays beside the caret and the
-   teaser is what moves. `flex` and not `display`, for the toggle's reason. */
+   second part is what moves. `flex` and not `display`, for the toggle's reason. */
 summary.disclose > .l-bg,
 summary.disclose > .l-en {
   flex: 1 1 0;
@@ -210,17 +210,6 @@ summary.disclose:hover .dc-caret {
 summary.disclose:focus-visible {
   outline: 2px solid var(--real);
   outline-offset: 1px;
-}
-/* The teaser. A label that states what the control DOES is weaker than one
-   that shows what is behind it, so the payslip's summary carries the figure
-   the reader came for — the total coming out of their pay. */
-.dc-teaser {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-summary.disclose:hover .dc-teaser {
-  color: var(--real);
 }
 /* What a pill opens onto, where it is a paragraph or two and no box: the room
    under it and the line a reader can hold. `<div class="opened">`. */

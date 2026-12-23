@@ -753,6 +753,28 @@ test("«с» before a figure takes the form the figure is read with", () => {
   assert.deepEqual(offenders, [], "a bare «с» before a figure:\n  " + offenders.join("\n  "));
 });
 
+test("no Bulgarian sentence breaks a line inside a sum or before its unit", () => {
+  // «…при жилище за 100» ends a line and «000 €» starts the next, at another
+  // width every time a figure gains a digit. The spaces belong to `t()`, so every
+  // string is read through it, with a grouped figure in each of its slots.
+  const LOOSE = /[\d.](?:<\/b>)? (?:\d{3}(?!\d)|(?:г|кв|млн|млрд|хил)\.|€|%)/;
+  const offenders = [];
+  let read = 0;
+  for (const [key, value] of bilingualEntries()) {
+    const slots = [...value.bg.matchAll(/\{(\w+)\}/g)].map(([, slot]) => [slot, "12 345"]);
+    const text = t(value, "bg", Object.fromEntries(slots));
+    if (/\d\u00a0/.test(text)) read += 1;
+    if (LOOSE.test(text)) offenders.push(`COPY.${key}: ${LOOSE.exec(text)[0]}`);
+  }
+  assert.ok(read > 100, `only ${read} strings carry a held figure: the slots are not filled`);
+  assert.deepEqual(offenders, [], "a line can end inside a figure:\n  " + offenders.join("\n  "));
+  const say = (bg) => t({ bg, en: "" }, "bg");
+  assert.equal(say("бр. 115, чл. 22"), "бр.\u00a0115, чл.\u00a022");
+  assert.equal(say("0,32 кв. м за 5 млн. €"), "0,32\u00a0кв.\u00a0м за 5\u00a0млн.\u00a0€");
+  // Held, a year at the head of a column makes the column as wide as the pair.
+  assert.equal(say("2026 г."), "2026 г.");
+});
+
 test("no sentence gives the reader a gender", () => {
   // «си въвел», «Стигнал си», «си сигурен» agree with a man the app was never
   // told it is talking to. «си» beside an -л participle is the second person

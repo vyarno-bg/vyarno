@@ -98,9 +98,7 @@ function opaqueTokens(block) {
  * remembered on the day they wrote it, and the omission is invisible from both
  * ends — the file's own header claims the ratios are pinned in both themes,
  * and a token nobody enumerated is painted at whatever ratio it likes while
- * that sentence stays up. `--stamp` is the one that shows the cost: it paints
- * DataBanner's text, the line telling a reader their figures are stale, and it
- * takes 2.79:1 without argument. What a token IS decides whether it is checked:
+ * that sentence stays up. What a token IS decides whether it is checked:
  * a six-digit hex in a theme block is a colour something is painted with, and
  * everything that is not a surface and not a ruling is text.
  */
@@ -141,8 +139,8 @@ test("--muted specifically stays readable — it carries the smallest type", () 
   // It is held ABOVE the floor rather than on it, at 5.47:1 at worst in the
   // light theme and 5.61:1 at worst in the dark one. A token at exactly 4.5
   // passes this assertion and still reads thin, because the page composites
-  // on top of it: a `--gain-band` or `--real-soft` row behind a caption is a
-  // translucent layer, and it costs about 1.5 of ratio all by itself.
+  // on top of it: a `--real-soft` row behind a caption is a translucent layer,
+  // and it costs about 1.5 of ratio all by itself.
   for (const [themeName, block] of [
     ["light", ":root {"],
     ["dark", 'html[data-theme="dark"] {'],

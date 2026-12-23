@@ -323,10 +323,10 @@ test("the message carries both ends of the pay line, or not the line", () => {
   const share = oldMoneyShare(HEADLINE, 2005);
   const remembered = rememberedFor(PAYLOADS, 2005, "burgas");
   const said = oldMoneyMessage({ share, remembered, lang: "bg" });
-  assert.match(said, /2005 г\./);
+  assert.match(said, /2005\u00a0г\./);
   assert.match(said, /200\u00a0€/);
-  assert.match(said, /0,50 кв\.\u00a0м жилище в Бургас/);
-  assert.match(said, /0,60 кв\.\u00a0м/);
+  assert.match(said, /0,50\u00a0кв\.\u00a0м жилище в Бургас/);
+  assert.match(said, /0,60\u00a0кв\.\u00a0м/);
   assert.ok(said.endsWith("https://vyarno.bg/inflacia/#2005"), said);
   assert.doesNotMatch(said, /[{}]/);
 

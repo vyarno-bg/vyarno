@@ -1334,41 +1334,111 @@ test("every control on the calculator answers a click on its own middle", { skip
   }
 });
 
-test("the two marked links in the footer stay on one row", { skip }, async () => {
-  // They are one flex item so that `justify-content: space-between` cannot
-  // place them independently. Left as two, the row count decided where each
-  // went: at 1100px the source finished one line and the Facebook page opened
-  // the next, alone at the left edge beside the build stamp, reading as a
-  // stray rather than as the pair it is.
-  //
-  // Asserted as "same row", not as coordinates, because the widths move with
-  // every copy edit — and checked at a width where the row is genuinely tight,
-  // since a wide viewport fits everything and proves nothing.
-  //
-  // NOT a gutter check. `--gutter` computes to 0 on a phone, so a footer link
-  // ending at the viewport edge is the content edge and not an overflow; a
-  // check written against the padding box there can never go red. What guards
-  // `flex: 0 1 auto` is the pair of `the header fits a 320px phone` cases on
-  // the English routes, whose longer labels push the document wide the moment
-  // the pair may not shrink.
-  await withApp(
-    async (page, errors) => {
-      const rows = await page.evaluate(() => {
-        const marked = [...document.querySelectorAll("footer.site .marks a")];
-        return marked.map((a) => Math.round(a.getBoundingClientRect().top));
-      });
-      assert.equal(rows.length, 2, `the footer carries ${rows.length} marked links, expected 2`);
-      assert.equal(
-        rows[0],
-        rows[1],
-        `the source and the Facebook page are drawn on different rows (${rows.join(" vs ")}), ` +
-          "so one of them is alone at the end of the footer"
-      );
+test("the two marked links in the footer stay together", { skip }, async () => {
+  // The source and the Facebook page are one item of the footer's grid. Apart,
+  // the row count decided where each went: one finished a line and the other
+  // opened the next alone, a stray rather than the pair it is. In rows they
+  // share a line, at a width where the line is tight; in a desk's columns one
+  // stands right under the other.
+  for (const [width, columns] of [
+    [700, false],
+    [1100, true],
+  ]) {
+    await withApp(
+      async (page, errors) => {
+        const at = await page.evaluate(() =>
+          [...document.querySelectorAll("footer.site .marks a")].map((a) => {
+            const { left, top, bottom } = a.getBoundingClientRect();
+            return { left: Math.round(left), top: Math.round(top), bottom: Math.round(bottom) };
+          })
+        );
+        const said = `${width}px: ${JSON.stringify(at)}`;
+        assert.equal(at.length, 2, `the footer carries not two marked links: ${said}`);
+        if (columns) {
+          assert.equal(at[0].left, at[1].left, `the pair is not one column: ${said}`);
+          assert.ok(at[1].top >= at[0].bottom && at[1].top - at[0].bottom < 12, said);
+        } else {
+          assert.equal(at[0].top, at[1].top, `one of the pair is alone on its row: ${said}`);
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/",
+      { viewport: { width, height: 800 } }
+    );
+  }
+});
+
+test("the footer marks the answer the reader is on, as the menu does", { skip }, async () => {
+  // A page holds several answers, told apart by the address's fragment. Reading
+  // the page's name alone, the footer kept «Болничен» marked under a page whose
+  // menu and whose figure both said «Майчинство».
+  for (const path of ["/obezshteteniya/", "/obezshteteniya/#maternity", "/sdelka/#sell"]) {
+    await withApp(async (page, errors) => {
+      const at = (box) =>
+        page
+          .locator(`${box} a[aria-current]`)
+          .evaluateAll((links) =>
+            links.filter((a) => a.getClientRects().length).map((a) => a.getAttribute("href"))
+          );
+      assert.deepEqual(await at("footer.site .pages"), [path]);
+      assert.deepEqual(await at("nav.sub"), [path]);
       assert.deepEqual(errors, [], errors.join(" | "));
-    },
-    "/",
-    { viewport: { width: 1100, height: 800 } }
-  );
+    }, path);
+  }
+});
+
+test("a table folded on a desk opens whole, and moves nothing above it", { skip }, async () => {
+  // The words' 20rem cuts a table of cities and scrolls it sideways, with an
+  // empty page beside it.
+  for (const path of ["/market/", "/market/sofiya/", "/credit/", "/how/"]) {
+    await withApp(async (page, errors) => {
+      const folds = page.locator("main .desk details:not(.fold):has(.scroll)");
+      assert.ok(await folds.count(), `${path} folds no table under a section`);
+      const { cut, moved } = await page.evaluate(() => {
+        for (const fold of document.querySelectorAll("main details.fold")) fold.open = true;
+        const tops = () =>
+          [...document.querySelectorAll("main .desk > .show")].map((el) =>
+            Math.round(
+              el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top
+            )
+          );
+        const before = tops();
+        for (const fold of document.querySelectorAll("main details")) fold.open = true;
+        return {
+          moved: tops().filter((top, i) => top !== before[i]).length,
+          cut: [...document.querySelectorAll("main .desk .scroll")]
+            .filter((box) => box.scrollWidth > box.clientWidth + 2)
+            .map(
+              (box) => `${box.getAttribute("aria-label")}: ${box.clientWidth} of ${box.scrollWidth}`
+            ),
+        };
+      });
+      assert.deepEqual(cut, [], `${path} opens a table too narrow for it: ${cut.join(" | ")}`);
+      assert.equal(moved, 0, `${path}: opening a fold moved the figure beside it`);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, path);
+  }
+});
+
+test("the two halves of a long table have one head", { skip }, async () => {
+  // The rows run down two columns under a repeated head, and a head drawn with
+  // another rule or at another height reads as a second table.
+  await withApp(async (page, errors) => {
+    const heads = await page.evaluate(() =>
+      [...document.querySelectorAll("main .abreast thead")]
+        .filter((head) => head.getClientRects().length)
+        .map((head) =>
+          [...head.rows].map((row) => {
+            const { borderBottomWidth, alignItems } = getComputedStyle(row);
+            const { bottom } = row.getBoundingClientRect();
+            return `${borderBottomWidth} ${alignItems} ${Math.round(bottom)}`;
+          })
+        )
+    );
+    assert.ok(heads.length >= 2, `only ${heads.length} long tables were drawn`);
+    for (const [left, right] of heads) assert.equal(right, left);
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/market/");
 });
 
 test(
@@ -1529,6 +1599,74 @@ test("every keyboard stop draws the site's own focus ring, in both themes", { sk
         { viewport: { width: 1280, height: 900 } }
       );
     }
+  }
+});
+
+test("a chart or a map that is pressed draws no ring round itself", { skip }, async () => {
+  // The browser's own sheet rings anything in an SVG on plain `:focus`: 5px of
+  // near-black round the plot a reader has just tapped, until they tap elsewhere.
+  // The ring belongs to the keyboard, and `:focus-visible` is what draws it.
+  const ring = (page) =>
+    page.evaluate(() => {
+      const el = document.activeElement;
+      return { in: Boolean(el?.closest("svg")), outline: getComputedStyle(el).outlineStyle };
+    });
+  for (const [path, mark] of [
+    ["/market/", "figure.chart svg.pane"],
+    ["/kvadrati/", "svg a"],
+  ]) {
+    for (const context of [{ viewport: { width: 1280, height: 900 } }, THUMB]) {
+      await withApp(
+        async (page) => {
+          // The press is what is measured, not the page an област leads to.
+          await page.evaluate(() => addEventListener("click", (e) => e.preventDefault(), true));
+          const el = page.locator(`main ${mark}`).locator("visible=true").first();
+          const said = `${path} at ${context.viewport.width}px`;
+          await el.scrollIntoViewIfNeeded();
+          await (context.hasTouch ? el.tap({ force: true }) : el.click({ force: true }));
+          const pressed = await ring(page);
+          assert.ok(pressed.in, `${said} did not take the press`);
+          assert.equal(pressed.outline, "none", `${said} is ringed when pressed`);
+          await page.keyboard.press("Tab");
+          await page.keyboard.press("Shift+Tab");
+          const reached = await ring(page);
+          assert.ok(reached.in, `${said} is no stop for the keyboard`);
+          assert.notEqual(reached.outline, "none", `${said} has no keyboard ring`);
+        },
+        path,
+        context
+      );
+    }
+  }
+});
+
+test("high contrast keeps the bars, the swatches and the page's mark", { skip }, async () => {
+  // The browser drops every ground there, so a part that is nothing but a ground
+  // is gone: the key of a map that kept its shades, the bars of a comparison, the
+  // fill that says which page this is.
+  for (const [path, parts] of [
+    ["/market/", ["main .step i"]],
+    ["/evropa/", ["main .rail i"]],
+    ["/salary/", ["main .pay-bar > *"]],
+  ]) {
+    await withApp(
+      async (page, errors) => {
+        const seen = await page.evaluate((selectors) => {
+          const ground = getComputedStyle(document.body).backgroundColor;
+          const blank = selectors.filter((selector) => {
+            const all = [...document.querySelectorAll(selector)];
+            return !all.length || all.some((el) => getComputedStyle(el).backgroundColor === ground);
+          });
+          const here = document.querySelector("nav.sub [aria-current]");
+          return { blank, here: getComputedStyle(here).outlineStyle };
+        }, parts);
+        assert.deepEqual(seen.blank, [], `${path}: drawn in the colour of the page`);
+        assert.equal(seen.here, "solid", `${path}: nothing marks the page in its menu`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      path,
+      { forcedColors: "active" }
+    );
   }
 });
 

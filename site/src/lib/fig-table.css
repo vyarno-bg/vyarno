@@ -107,6 +107,33 @@
 .fig-table tr.mark {
   background: var(--real-soft);
 }
+/* The tint goes 10px past the row's first letter, as it does past its last
+   figure, so the words neither touch its edge nor leave their column. On a
+   phone there is no margin to go into, so every row of the table is set in by
+   a little. `/salary/` marks a totals row (`.avg`) with weight alone. */
+@media (max-width: 47.99em) {
+  .scroll .fig-table:not(.avg):has(tr.mark) tr > :first-child {
+    padding-left: 6px;
+  }
+}
+@media (min-width: 48em) {
+  .scroll:has(.fig-table:not(.avg) tr.mark) {
+    margin-left: -10px;
+    padding-left: 10px;
+  }
+  .fig-table:not(.avg) tr.mark > :first-child {
+    box-shadow: -10px 0 var(--real-soft);
+  }
+}
+/* A head that sorts its column says so under a pointer. */
+@media (hover: hover) {
+  .fig-table th button.sort:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+}
 /* A link in a table draws a line one pixel thick, under a name or a figure. */
 .fig-table a {
   text-decoration-thickness: 1px;
@@ -169,7 +196,15 @@
       padding-right: 6px;
       border-bottom: 1px solid var(--rule);
     }
-    .abreast .fig-table thead tr {
+    /* A row here is a box taller than its cells, so the tint is the row's. */
+    .abreast .fig-table:not(.avg) tr.mark {
+      box-shadow: -10px 0 var(--real-soft);
+    }
+    .abreast .fig-table:not(.avg) tr.mark > :first-child {
+      box-shadow: none;
+    }
+    .abreast .fig-table thead tr,
+    .abreast .fig-table thead tr.again {
       align-items: end;
       border-bottom: 2px solid var(--line);
     }

@@ -5846,6 +5846,22 @@ export const SECTOR_HINTS = Object.freeze({
 });
 
 /**
+ * The spaces a Bulgarian line may not end at: inside «100 000», between a figure
+ * and its unit, and between «чл.» and its number. A year that is the whole label
+ * may still break: it heads a column no wider than its digits.
+ */
+const HELD = new RegExp(
+  [
+    "(?<=\\d) (?=\\d{3}(?!\\d))",
+    "(?<=\\d(?:</b>)?)(?<!^\\d{4}) (?=г\\.)",
+    "(?<=\\d(?:</b>)?) (?=(?:кв|хил|млн|млрд)\\.|м²|€|%)",
+    "(?<=(?:кв|млн|млрд)\\.) (?=[м€])",
+    "(?<=(?<!\\p{L})(?:чл|ал|т|бр)\\.|№) (?=\\d)",
+  ].join("|"),
+  "gu"
+);
+
+/**
  * Returns the BG or EN string from a {bg, en} pair, with optional
  * {placeholder} substitution.
  */
@@ -5857,5 +5873,5 @@ export function t(bgEnObj, lang = "bg", subs = {}) {
   // Where the euro sign sits, and whether «с» is «със» before a figure, are the
   // formatter's to decide, in every sentence.
   s = euroOrder(s, lang);
-  return lang === "bg" ? agreeWith(s) : s;
+  return lang === "bg" ? agreeWith(s).replace(HELD, "\u00a0") : s;
 }

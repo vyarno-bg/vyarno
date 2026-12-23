@@ -193,14 +193,6 @@
   line-height: 1.3;
   color: var(--ink);
 }
-.headrow {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
 
 .f-row {
   display: grid;
@@ -367,6 +359,16 @@
 .field .unit input {
   padding-right: calc(12px + 1.625rem);
   text-align: right;
+}
+/* No arrows: the browser keeps their room whether it draws them or not, and
+   «25» stood that much further from its «г.» than any other figure from its
+   unit. The arrow keys still step it. */
+.field .unit input[type="number"] {
+  appearance: textfield;
+}
+.field .unit input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
 }
 .field .unit::after {
   content: attr(data-u);

@@ -40,7 +40,8 @@
   import { CONTACT, FACEBOOK_URL, LEGAL_NAV, REPO_URL } from "./legal-nav.js";
   import { SUPPORT_COPY, footerDonateLink } from "./support.js";
   import { BUILD_ID } from "./build.js";
-  import { DIRECTORY, TABS, toolsIn } from "./nav.js";
+  import { currentness, DIRECTORY, TABS, TOOLS, toolsIn } from "./nav.js";
+  import { fragment } from "./fragment.js";
   import { sofiaDay } from "./view/freshness.js";
   import VisitsLine from "./VisitsLine.svelte";
 
@@ -49,10 +50,10 @@
    * `/vsichko/`), `"legal"`, `"support"`, or `""` — which is `/404.html` and a
    * city's page, neither of them an entry in the list.
    *
-   * It marks that page in the list as the masthead marks it, with
-   * `aria-current`, rather than dropping it: a list that loses a different
-   * entry on every page is one a reader cannot learn, and on `/legal/` the
-   * document links become in-page fragments. One name rather than a boolean
+   * It marks the answer the reader is on as the masthead marks it, anchor
+   * included, with `aria-current`, rather than dropping it: a list that loses a
+   * different entry on every page is one a reader cannot learn, and on `/legal/`
+   * the document links become in-page fragments. One name rather than a boolean
    * per page: several booleans make "on the legal page AND the support page"
    * expressible, which means nothing, and anything expressible eventually
    * gets written.
@@ -67,7 +68,8 @@
    */
   const DONATE = footerDonateLink();
 
-  const here = (id) => (id === page ? "page" : undefined);
+  const path = $derived([DIRECTORY, ...TOOLS].find((each) => each.id === page)?.href ?? null);
+  const here = $derived((item) => currentness(item, path, $fragment) ?? undefined);
 
   /**
    * The year in the attribution line: the reader's clock, on Sofia's day as
@@ -85,24 +87,10 @@
 <footer class="site">
   <!--
     TWO ZONES, AND THE ORDER IS THE POINT: where a reader can go, then whose the
-    data is and who pays for it. They were one flex row, and at 1280px that row
-    carried the attribution, four document links, support, contact, two content
-    routes, two marked links and the build stamp — ten items under
-    `space-between`, so the licence-condition credit competed for space with a
-    build hash and lost it first at every width.
-
-    **The navigation zone is a table of labelled rows, not links in a line.** An
-    answer of this site, a legal document and an address on somebody else's
-    service are three kinds of destination, and drawn identically they are thirty
-    things a reader has to read to find the one they came for. The label
-    column is small, `--muted` and semibold, so a kind is told from the items it
-    names by its weight and not by a second colour.
-
-    The landmarks underneath: the `nav` labels serve a screen reader and the
-    visible headings serve everybody. The site's own answers are one landmark,
-    laid on the footer's grid as a subgrid so its labels share the column every
-    other label is in: the menu's words in the menu's order, under the way to the
-    page that lists them with their questions.
+    data is and who pays for it. In one row the licence-condition credit competes
+    for space with a build hash. The first zone is groups, each under its name,
+    or thirty links are read for one: rows on a phone, columns on a desk. The
+    site's own are one landmark, a subgrid so all the names stand level.
   -->
   <div class="wrap foot">
     <!--
@@ -112,7 +100,7 @@
       distinction the marked links below are kept out of it for.
     -->
     <nav class="pages" aria-label={t(COPY.footerRoutesK, $lang)}>
-      <a class="every tap" href={langHref(DIRECTORY.href, $lang)} aria-current={here(DIRECTORY.id)}>
+      <a class="every tap" href={langHref(DIRECTORY.href, $lang)} aria-current={here(DIRECTORY)}>
         <span class="l-bg">{COPY.othersAll.bg}</span>
         <span class="l-en">{COPY.othersAll.en}</span>
       </a>
@@ -123,11 +111,7 @@
         </p>
         <div class="routes">
           {#each toolsIn(tab.id) as tool (tool.id)}
-            <a
-              class="route-link tap"
-              href={langHref(tool.href, $lang)}
-              aria-current={here(tool.id)}
-            >
+            <a class="route-link tap" href={langHref(tool.href, $lang)} aria-current={here(tool)}>
               <span class="l-bg">{tool.label.bg}</span>
               <span class="l-en">{tool.label.en}</span>
             </a>
@@ -150,7 +134,11 @@
           <span class="l-en">{doc.nav.en}</span>
         </a>
       {/each}
-      <a class="tap" href={langHref("/support/", $lang)} aria-current={here("support")}>
+      <a
+        class="tap"
+        href={langHref("/support/", $lang)}
+        aria-current={page === "support" ? "page" : undefined}
+      >
         <span class="l-bg">{SUPPORT_COPY.navK.bg}</span>
         <span class="l-en">{SUPPORT_COPY.navK.en}</span>
       </a>
@@ -416,6 +404,57 @@
       margin-top: 22px;
     }
   }
+  /* A desk has room for every group side by side, each a column under its name,
+     as the masthead's menus draw them. Down the page they are seven rows in the
+     left half and nothing in the right. In `em`, like the pages' own columns. */
+  @media (min-width: 64em) {
+    .foot {
+      grid-template-rows: repeat(3, auto);
+      grid-template-columns: repeat(7, auto);
+      grid-auto-flow: column;
+      justify-content: space-between;
+      align-items: start;
+      gap: 0 20px;
+      padding-bottom: 20px;
+    }
+    .pages {
+      grid-row: 1 / -1;
+      grid-column: span 5;
+      grid-template-rows: subgrid;
+      grid-auto-flow: column;
+      align-items: start;
+    }
+    .every {
+      margin-bottom: 14px;
+    }
+    .glabel {
+      grid-row: 2;
+      margin-bottom: 6px;
+    }
+    .routes,
+    .legal-links,
+    .marks {
+      grid-row: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+  }
+  /* A mouse needs no more than the row it points at, and 44px round each would
+     answer for the link above. */
+  @media (min-width: 64em) and (pointer: fine) {
+    .foot :is(.routes, .legal-links, .marks) a::after {
+      inset-block: -2px;
+    }
+  }
+  @media (min-width: 64em) and (pointer: coarse) {
+    .routes,
+    .legal-links,
+    .marks {
+      gap: 22px;
+    }
+  }
   .legal-links a {
     color: var(--ink-2);
     text-decoration: none;
@@ -477,6 +516,11 @@
   }
   .marks .marked + .marked {
     margin-left: 14px;
+  }
+  @media (min-width: 64em) {
+    .marks .marked + .marked {
+      margin-left: 0;
+    }
   }
   .marked {
     color: var(--ink-2);

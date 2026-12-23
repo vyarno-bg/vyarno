@@ -13,8 +13,9 @@
     display: grid;
     grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
     /* The words take their own height and the second row the rest, so `.more`
-       sits right under them however tall the figure is. */
-    grid-template-rows: auto 1fr;
+       sits right under them however tall the figure is. The third is for what
+       opens under both. */
+    grid-template-rows: auto 1fr auto;
     column-gap: 3rem;
   }
   .desk > .say {
@@ -22,6 +23,17 @@
   }
   .desk > .more {
     grid-area: 2 / 1;
+  }
+  /* A fold with a table in it opens under the whole section, never in the 20rem
+     its columns are cut by. It stands there closed as well, so opening it moves
+     nothing above it. With a chart beside it, it stays with the chart. */
+  .desk > .more:has(> details .scroll):not(:has(> .chart)) {
+    grid-area: 3 / 1 / auto / -1;
+    margin-top: 12px;
+  }
+  /* Three columns over the whole frame put a figure a hand's width from its name. */
+  .desk > .more .scroll {
+    max-width: var(--col);
   }
   .desk > .show {
     grid-area: 1 / 2 / span 2;
