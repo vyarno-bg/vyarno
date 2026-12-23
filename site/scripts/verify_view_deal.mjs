@@ -138,6 +138,7 @@ test("a БНБ decision dated before the deal binds the deal, even if it is not 
   const base = published("mortgage");
   const mortgage = {
     ...base,
+    // Both sets by hand: the payload's own becomes the second on that day.
     lending_limits: {
       ...base.lending_limits,
       effective_from: "2024-10-01",
@@ -217,6 +218,25 @@ const SELLER = {
 
 test("a sale the page does not price says so instead of pricing it", () => {
   assert.deepEqual(sellerPanel({ ...SELLER, how: "other" }), { covered: false });
+});
+
+test("an inherited property is sold without tax, whatever it cost and since when", () => {
+  // чл. 13, ал. 1, т. 26: 200 000 € less a 2% commission, by hand.
+  for (const acquired of ["", "2026-01-01"]) {
+    const p = sellerPanel({
+      ...SELLER,
+      how: "inherited",
+      acquired,
+      acquisitionPrice: null,
+      commissionPct: 2,
+    });
+    assert.equal(p.exemption, "inherited");
+    assert.deepEqual([p.needsDates, p.needsAcquisition, p.datesReversed], [false, false, false]);
+    assert.equal(p.keptCents, 19600000);
+    const tax = p.lines.find((l) => l.key === "inheritedTax");
+    assert.equal(Math.abs(tax.cents), 0);
+    assert.deepEqual(tax.sources, ["incomeTax"]);
+  }
 });
 
 test("without both dates there is no verdict and no tax", () => {

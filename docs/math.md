@@ -646,15 +646,21 @@ sold for €150 000: round prices, because an example states no claim about what
 home costs. Every other box counts as the reader set it. A box holding text the
 page cannot read is not empty and is not priced (`view/deal.js#priceAsked`).
 
+**An inherited property is sold without tax**, whatever it fetches and however
+long it has been the seller's (ЗДДФЛ, чл. 13, ал. 1, т. 26), so the page asks
+for neither the date nor the price of the purchase. A gift and an inheritance
+do not share that answer: a gift counts from the day it was given and at a
+purchase price of nothing.
+
 **A taxed sale is told the first day it would not be.** `view/deal.js` takes, for
 each letter the property can reach, the day after its anniversary, and moves it
 to 1 January of the next year when the letter's places for the sale's year are
 already used. The earlier of the two is the day the page names.
 
 **What the page leaves out, and says so:** a purchase the seller charges VAT on,
-fees the parties agreed the seller pays, a gift, an inheritance or a self-built
-home, a share of a property, a non-resident seller, a trader's sale, a purchase
-from before 1998 whose price the law restates for inflation, the notary's
+fees the parties agreed the seller pays, a gift, a self-built home or one
+inherited only in part, a share of a property, a non-resident seller, a
+trader's sale, a purchase from before 1998 whose price the law restates for inflation, the notary's
 surcharges for work outside the office (Тарифа т. 23), and the bank's fees, the
 valuation, the certificates and the loan's insurance. Each is either a different
 rule or a figure no act sets for everybody.

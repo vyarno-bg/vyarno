@@ -47,9 +47,11 @@
     sellerExample,
     sellerPanel,
   } from "./lib/view/deal.js";
+  import { rateIsUsable } from "./lib/view/loan.js";
   import {
     dateShort,
     decimalText,
+    ecbPage,
     euro,
     httpUrl,
     integer,
@@ -131,7 +133,7 @@
     notaryDrafts: flag,
     reliefClaimed: flag,
     buyCommissionText: text,
-    how: (x) => x === "bought" || x === "other",
+    how: (x) => x === "bought" || x === "inherited" || x === "other",
     acquisitionText: text,
     acq: date,
     home: flag,
@@ -262,6 +264,7 @@
       COPY.dealCiteRegistry,
     ],
     incomeTax: [COPY.dealLnIncomeTax, COPY.dealForIncomeTax, COPY.dealCiteIncomeTax],
+    inheritedTax: [COPY.dealLnIncomeTax, COPY.dealForInherited, COPY.dealCiteInherited],
   };
   /** What a line is for. The municipal tax says which amount it was charged on. */
   const purpose = (key, l) => {
@@ -325,11 +328,19 @@
   function reliefArgs(l) {
     const relief = dealLawInForce(law.reliefFrom).relief;
     return {
-      from: dateShort(law.reliefFrom, l),
       pct: pct(relief.pct, l),
       cap: integer(relief.maxBaseCents / 100, l),
     };
   }
+  const reliefSaid = (l) =>
+    [
+      today < law.reliefFrom
+        ? t(COPY.dealReliefFrom, l, { from: dateShort(law.reliefFrom, l) })
+        : "",
+      t(COPY.dealWhyTransferRelief, l, reliefArgs(l)),
+    ]
+      .join(" ")
+      .trim();
 
   // ---- the notes under the boxes --------------------------------------------
   const transferNote = $derived(
@@ -345,7 +356,9 @@
     max: pct(law.transfer.maxPct, $lang),
   });
   const commissionNote = (text) =>
-    unreadable(text, parsePercent) ? COPY.dealCommissionUnread : null;
+    unreadable(text, (x) => (rateIsUsable(parsePercent(x)) ? 1 : null))
+      ? COPY.commissionUnread
+      : null;
   const dealDayNote = $derived(deal.y && deal.m && deal.d && !picked ? COPY.dealNoSuchDay : null);
   const acqDayNote = $derived(acq.y && acq.m && acq.d && !dayOf(acq) ? COPY.dealNoSuchDay : null);
 
@@ -649,8 +662,8 @@
           </span>
         </p>
         <p>
-          <span class="l-bg">{t(COPY.dealWhyTransferRelief, "bg", reliefArgs("bg"))}</span>
-          <span class="l-en">{t(COPY.dealWhyTransferRelief, "en", reliefArgs("en"))}</span>
+          <span class="l-bg">{reliefSaid("bg")}</span>
+          <span class="l-en">{reliefSaid("en")}</span>
         </p>
 
         <h3>
@@ -667,12 +680,12 @@
             таксите растат.
           </span>
           <span class="l-en">
-            The loan is the largest share of the price BNB allows on the date of the deal. The
-            payment uses the same formula as the calculator, with the annual rate on new home loans
-            in Bulgaria according to the ECB. The APRC is not in the formula: it includes the loan's
-            charges and is for comparing offers. The mortgage deed is priced on the amount of the
-            loan (Notaries Act, art. 97(1)(7)). If the bank registers a larger sum covering interest
-            and costs, the fees grow.
+            The loan is the largest share of the price the central bank (BNB) allows on the date of
+            the deal. The payment uses the same formula as the calculator, with the annual rate on
+            new home loans in Bulgaria according to the ECB. The APRC is not in the formula: it
+            includes the loan's charges and is for comparing offers. The mortgage deed is priced on
+            the amount of the loan (Notaries Act, art. 97(1)(7)). If the bank registers a larger sum
+            covering interest and costs, the fees grow.
           </span>
         </p>
 
@@ -694,7 +707,8 @@
               "bg"
             )}% като разходи (чл. 33, ал. 1). Освобождаването не важи за доход от стопанска дейност
             като търговец, включително едноличен. Местният данък не е на продавача, освен ако не сте
-            се уговорили друго или купувачът е в чужбина (ЗМДТ, чл. 45).
+            се уговорили друго или купувачът е в чужбина (ЗМДТ, чл. 45). Наследен имот се продава
+            без данък (ЗДДФЛ, чл. 13, ал. 1, т. 26).
           </span>
           <span class="l-en">
             Income from the sale is not taxed (Personal Income Tax Act, art. 13(1)(1)) if in the
@@ -707,7 +721,8 @@
             law deducts {pct(law.sale.expensesPct, "en")}% of it as expenses (art. 33(1)). The
             exemption does not cover income from business as a trader, sole traders included. The
             municipal tax is not the seller's unless you agreed otherwise or the buyer is abroad
-            (Local Taxes and Fees Act, art. 45).
+            (Local Taxes and Fees Act, art. 45). An inherited property is sold without tax (Personal
+            Income Tax Act, art. 13(1)(26)).
           </span>
         </p>
       </div>
@@ -735,8 +750,10 @@
           </span>
         </li>
         <li>
-          <span class="l-bg">Наследен, подарен или построен имот.</span>
-          <span class="l-en">An inherited, gifted or self-built property.</span>
+          <span class="l-bg">Подарен или построен имот и имот, наследен само отчасти.</span>
+          <span class="l-en">
+            A property that was a gift, that you built, or that you inherited only in part.
+          </span>
         </li>
         <li>
           <span class="l-bg">Продажба на част от имот.</span>
@@ -806,7 +823,7 @@
          bundle mounts. -->
     <div class="deal-grid wait">
       <div class="m-card">
-        <span class="shape seg-shape" aria-hidden="true"></span>
+        <span class="shape seg-shape" id="sell" aria-hidden="true"></span>
         <span class="shape label" aria-hidden="true"></span>
         <span class="shape box" aria-hidden="true"></span>
         {#if example}
@@ -829,7 +846,6 @@
         </noscript>
       </div>
     </div>
-    <NextQuestions from="deal" />
     {@render method()}
   {:else}
     <DataLate {notice} inset />
@@ -850,6 +866,7 @@
             <button
               type="button"
               class="segbtn"
+              id="sell"
               aria-pressed={side === "sell"}
               onclick={() => (side = "sell")}
             >
@@ -928,28 +945,37 @@
                 <span class="l-en">I bought it</span>
               </label>
               <label class="homeTog tap">
+                <input type="radio" name="dealHow" value="inherited" bind:group={how} />
+                <span class="l-bg">Наследих го</span>
+                <span class="l-en">I inherited it</span>
+              </label>
+              <label class="homeTog tap">
                 <input type="radio" name="dealHow" value="other" bind:group={how} />
-                <span class="l-bg">Наследих го, получих го като подарък или го построих</span>
-                <span class="l-en">I inherited it, was given it, or built it</span>
+                <span class="l-bg">Подариха ми го или го построих</span>
+                <span class="l-en">It was a gift or I built it</span>
               </label>
             </fieldset>
             {#if how === "bought"}
               {@render datePick("dealAcq", COPY.dealAcqDateK, acq, acqYears, acqDayNote)}
-              {@render amountField(
-                "dealAcqPrice",
-                COPY.dealAcqPriceK,
-                {
-                  bg: "по нотариалния акт; ако е в левове, раздели на 1,95583",
-                  en: "as in the deed; if it is in leva, divide by 1.95583",
-                },
-                acquisitionText,
-                (v) => (acquisitionText = v)
-              )}
               <label class="homeTog tap toggle">
                 <input type="checkbox" bind:checked={home} />
                 <span class="l-bg">Жилище е, а не парцел, магазин или офис</span>
                 <span class="l-en">It is a home, not land, a shop or an office</span>
               </label>
+              <!-- Gone once the date alone settles it: somebody who bought in
+                   1995 owes nothing whatever the deed says. -->
+              {#if !["a", "b"].includes(seller?.exemption) || acquisitionText.trim()}
+                {@render amountField(
+                  "dealAcqPrice",
+                  COPY.dealAcqPriceK,
+                  {
+                    bg: "в евро, по нотариалния акт; ако там е в левове, раздели на 1,95583",
+                    en: "in euro, as in the deed; if the deed is in leva, divide by 1.95583",
+                  },
+                  acquisitionText,
+                  (v) => (acquisitionText = v)
+                )}
+              {/if}
             {/if}
           {/if}
         </div>
@@ -967,8 +993,8 @@
               "dealValuation",
               COPY.dealValuationK,
               {
-                bg: "само ако е над цената: тогава таксите и данъкът са върху нея; пише я в удостоверението от общината",
-                en: "only if it is above the price: the fees and the tax are then charged on it; it is on the municipality's certificate",
+                bg: "само ако е над цената: тогава таксите и данъкът са върху нея; пише я в удостоверението от общината за годината на сделката",
+                en: "only if it is above the price: the fees and the tax are then charged on it; it is on the municipality's certificate for the year of the deal",
               },
               valuationText,
               (v) => (valuationText = v)
@@ -1055,8 +1081,8 @@
                 </span>
               </label>
               <p class="hint after">
-                <span class="l-bg">{t(COPY.dealWhyTransferRelief, "bg", reliefArgs("bg"))}</span>
-                <span class="l-en">{t(COPY.dealWhyTransferRelief, "en", reliefArgs("en"))}</span>
+                <span class="l-bg">{reliefSaid("bg")}</span>
+                <span class="l-en">{reliefSaid("en")}</span>
               </p>
             {/if}
           {:else}
@@ -1084,35 +1110,37 @@
               </span>
               <FieldNote id="dealSellCommission-note" copy={commissionNote(sellCommissionText)} />
             </div>
-            <div class="field">
-              <label for="dealHomesUsed">
-                <span class="l-bg">
-                  {t(COPY.dealHomesUsedK, "bg", { y: day.slice(0, 4), n: law.sale.homeYears })}
-                </span>
-                <span class="l-en">
-                  {t(COPY.dealHomesUsedK, "en", { y: day.slice(0, 4), n: law.sale.homeYears })}
-                </span>
-              </label>
-              <select id="dealHomesUsed" bind:value={homesUsed}>
-                <option value={0}>0</option>
-                <option value={1}>1</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="dealAnyUsed">
-                <span class="l-bg">
-                  {t(COPY.dealAnyUsedK, "bg", { y: day.slice(0, 4), n: law.sale.anyYears })}
-                </span>
-                <span class="l-en">
-                  {t(COPY.dealAnyUsedK, "en", { y: day.slice(0, 4), n: law.sale.anyYears })}
-                </span>
-              </label>
-              <select id="dealAnyUsed" bind:value={anyUsed}>
-                <option value={0}>0</option>
-                <option value={1}>1</option>
-                <option value={2}>2</option>
-              </select>
-            </div>
+            {#if how === "bought"}
+              <div class="field">
+                <label for="dealHomesUsed">
+                  <span class="l-bg">
+                    {t(COPY.dealHomesUsedK, "bg", { y: day.slice(0, 4), n: law.sale.homeYears })}
+                  </span>
+                  <span class="l-en">
+                    {t(COPY.dealHomesUsedK, "en", { y: day.slice(0, 4), n: law.sale.homeYears })}
+                  </span>
+                </label>
+                <select id="dealHomesUsed" bind:value={homesUsed}>
+                  <option value={0}>0</option>
+                  <option value={1}>1</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="dealAnyUsed">
+                  <span class="l-bg">
+                    {t(COPY.dealAnyUsedK, "bg", { y: day.slice(0, 4), n: law.sale.anyYears })}
+                  </span>
+                  <span class="l-en">
+                    {t(COPY.dealAnyUsedK, "en", { y: day.slice(0, 4), n: law.sale.anyYears })}
+                  </span>
+                </label>
+                <select id="dealAnyUsed" bind:value={anyUsed}>
+                  <option value={0}>0</option>
+                  <option value={1}>1</option>
+                  <option value={2}>2</option>
+                </select>
+              </div>
+            {/if}
           {/if}
           <PrivacyLine />
         </div>
@@ -1131,7 +1159,7 @@
               <b>{t(COPY.crdEgK, $lang)}</b>
               {buyer
                 ? t(COPY.dealEgBuy, $lang, { price: euro(asked.price, $lang) })
-                : t(COPY.dealEgSell, $lang, {
+                : t(how === "bought" ? COPY.dealEgSell : COPY.dealEgSellAlone, $lang, {
                     from: euro(sale.acquisitionPrice, $lang),
                     to: euro(asked.price, $lang),
                   })}
@@ -1156,17 +1184,17 @@
                   ltv: integer(100 - loan.downPaymentPct, $lang),
                   down: cents(buyer.downCents, $lang),
                 })}
+                {t(COPY.limitsValuation, $lang)}
               </p>
             {/if}
           {:else if seller && !seller.covered}
             <p class="said">
               <span class="l-bg">
-                Наследен, подарен или построен имот: законът има отделни правила за него и тази
-                страница не ги смята.
+                Подарен или построен имот тази страница не смята: за него законът има други правила.
               </span>
               <span class="l-en">
-                An inherited, gifted or self-built property: the law has separate rules for it and
-                this page does not compute them.
+                This page does not work out a property that was a gift or that you built: the law
+                has other rules for it.
               </span>
             </p>
           {:else if seller}
@@ -1177,7 +1205,9 @@
               </div>
             {/if}
             <p class="said">
-              {#if seller.datesReversed}
+              {#if seller.exemption === "inherited"}
+                {t(COPY.dealSaleInherited, $lang)}
+              {:else if seller.datesReversed}
                 {t(COPY.dealSaleReversed, $lang)}
               {:else if seller.needsDates}
                 {t(COPY.dealSaleNeedsDates, $lang, {
@@ -1200,7 +1230,7 @@
                   rate: pct(law.sale.ratePct, $lang),
                 })}
               {/if}
-              {#if asked.example && !dayOf(acq)}
+              {#if asked.example && how === "bought" && !dayOf(acq)}
                 {t(COPY.dealEgSellRule, $lang, { n: seller.taxFreeYears })}
               {:else if seller.taxFreeFrom && seller.tax?.taxCents > 0}
                 {t(COPY.dealSaleFreeFrom, $lang, { date: dateShort(seller.taxFreeFrom, $lang) })}
@@ -1274,6 +1304,10 @@
               {/if}
             </tbody>
           </table>
+          <button type="button" class="print" onclick={() => window.print()}>
+            <span class="l-bg">Отпечатай сметката</span>
+            <span class="l-en">Print the breakdown</span>
+          </button>
         {/if}
 
         <div class="rest">
@@ -1298,7 +1332,7 @@
                     {#if buyer.credit.rateUrl}
                       <a
                         class="src"
-                        href={httpUrl(buyer.credit.rateUrl)}
+                        href={httpUrl(ecbPage(buyer.credit.rateUrl))}
                         rel="noopener"
                         aria-label={t(COPY.dealRateSrcK, $lang)}
                       >
@@ -1361,19 +1395,16 @@
                 {/each}
               </ul>
             </details>
-            <button type="button" class="print" onclick={() => window.print()}>
-              <span class="l-bg">Отпечатай сметката</span>
-              <span class="l-en">Print the breakdown</span>
-            </button>
           {/if}
         </div>
       </section>
       <div class="after">
-        <NextQuestions from="deal" />
         {@render method()}
       </div>
     </div>
   {/if}
+
+  <NextQuestions from="deal" />
 </main>
 
 <SiteFooter page="deal" />
@@ -1400,34 +1431,15 @@
   .deal-col {
     grid-row: 1 / span 2;
   }
-  .after > :global(.onward) {
-    margin: 14px 0 24px;
-  }
   .answer,
   .after {
     grid-column: 2;
   }
-  /* The boxes at the width `desk.css` gives words, and the answer the rest: its
-     figure on the left, the receipt it adds up from beside it. */
+  /* The boxes at the width `desk.css` gives words, and the answer the rest,
+     wide enough that what a line of the receipt is for stands in one row. */
   @media screen and (min-width: 72em) {
     .deal-grid {
       grid-template-columns: 20rem minmax(0, 1fr);
-    }
-    .answer {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: auto 1fr;
-      column-gap: 2.5rem;
-    }
-    .answer > .head {
-      grid-area: 1 / 1;
-    }
-    .answer > .rest {
-      grid-area: 2 / 1;
-    }
-    .answer > .receipt {
-      grid-area: 1 / 2 / span 2;
-      align-self: start;
     }
   }
   .deal-col {
@@ -1545,6 +1557,9 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+  }
+  .how-got .homeTog {
+    margin: 0;
   }
   .homeTog {
     min-height: 34px;

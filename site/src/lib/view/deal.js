@@ -36,6 +36,7 @@ import {
 } from "../deal-law.js";
 import { mortgageDefaultRate } from "../data.js";
 import { lendingLimitsAhead, lendingLimitsOn, mortgagePanel } from "./home.js";
+import { rateIsUsable } from "./loan.js";
 
 const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
@@ -138,6 +139,7 @@ export const DEAL_LINE_SOURCES = Object.freeze({
   mortgageNotaryVat: ["vat"],
   mortgageRegistry: ["registryTariff"],
   incomeTax: ["incomeTax", "incomeTax2009", "incomeTaxRate"],
+  inheritedTax: ["incomeTax"],
 });
 
 /**
@@ -204,7 +206,7 @@ export function buyerPanel(a) {
   const transfer = pctInRange(a.transferPct, law.transfer.minPct, law.transfer.maxPct);
   const reliefOffered = Boolean(law.relief) && baseCents <= law.relief.maxBaseCents;
   const reliefApplied = reliefOffered && Boolean(a.reliefClaimed);
-  const commission = a.commissionPct > 0 ? Math.round(a.commissionPct * 100) : 0;
+  const commission = rateIsUsable(a.commissionPct) ? Math.round(a.commissionPct * 100) : 0;
 
   const credit = dealMortgage(a.mortgage ?? null, a.day);
   const mortgage = a.withLoan
@@ -316,13 +318,14 @@ export function dealExample(day) {
 }
 
 /**
- * Everything the seller's side shows. `covered: false` for an acquisition this
- * page does not price (an inheritance, a gift, a home built rather than
- * bought), where ЗДДФЛ reads a different price and the page says so instead.
+ * Everything the seller's side shows. An inherited property is sold without
+ * tax whatever its price and its dates (чл. 13, ал. 1, т. 26), so neither is
+ * asked for. `covered: false` for one that was a gift or was built, where
+ * ЗДДФЛ reads another price and the page says so instead.
  *
  * @param {object} a
  * @param {number|null} a.price
- * @param {"bought"|"other"} a.how
+ * @param {"bought"|"inherited"|"other"} a.how
  * @param {number|null} a.acquisitionPrice   the deed's price, €; blank is unanswered
  * @param {boolean} a.home
  * @param {string} a.acquired                ISO day, "" until all three parts are picked
@@ -333,17 +336,20 @@ export function dealExample(day) {
  */
 export function sellerPanel(a) {
   if (!(a.price > 0)) return null;
-  if (a.how !== "bought") return { covered: false };
+  if (a.how !== "bought" && a.how !== "inherited") return { covered: false };
+  const inherited = a.how === "inherited";
   const rule = SALE_INCOME_TAX;
   const priceCents = toCents(a.price);
-  const exemption = saleExemption({
-    home: Boolean(a.home),
-    acquired: a.acquired,
-    sold: a.sold,
-    homesUsed: a.homesUsed,
-    anyUsed: a.anyUsed,
-    rule,
-  });
+  const exemption = inherited
+    ? "inherited"
+    : saleExemption({
+        home: Boolean(a.home),
+        acquired: a.acquired,
+        sold: a.sold,
+        homesUsed: a.homesUsed,
+        anyUsed: a.anyUsed,
+        rule,
+      });
   const hasAcquisition = a.acquisitionPrice !== null && a.acquisitionPrice >= 0;
   // Without both dates there is no telling whether the sale is taxed at all,
   // and without the price there is nothing to tax: the page asks for what is
@@ -351,15 +357,16 @@ export function sellerPanel(a) {
   const ready = exemption !== null && (exemption !== "" || hasAcquisition);
   const tax =
     ready && exemption === "" ? saleTax(priceCents, toCents(a.acquisitionPrice), rule) : null;
-  const commission = a.commissionPct > 0 ? Math.round(a.commissionPct * 100) : 0;
+  const commission = rateIsUsable(a.commissionPct) ? Math.round(a.commissionPct * 100) : 0;
   const keeps = sellerKeeps({
     priceCents,
     taxCents: tax ? tax.taxCents : 0,
     commissionBp: commission,
   });
-  const lines = (ready ? keeps.lines : keeps.lines.filter((l) => l.key !== "incomeTax")).map(
-    (line) => ({ ...line, sources: DEAL_LINE_SOURCES[line.key] ?? [] })
-  );
+  const lines = keeps.lines
+    .filter((l) => ready || l.key !== "incomeTax")
+    .map((l) => (inherited && l.key === "incomeTax" ? { ...l, key: "inheritedTax" } : l))
+    .map((line) => ({ ...line, sources: DEAL_LINE_SOURCES[line.key] ?? [] }));
   return {
     covered: true,
     priceCents,
@@ -367,7 +374,7 @@ export function sellerPanel(a) {
     needsDates: exemption === null,
     // Both picked and in the wrong order, which asks for a different sentence
     // than a date not picked yet.
-    datesReversed: isDay(a.acquired) && isDay(a.sold) && a.sold < a.acquired,
+    datesReversed: !inherited && isDay(a.acquired) && isDay(a.sold) && a.sold < a.acquired,
     needsAcquisition: exemption === "" && !hasAcquisition,
     exemption,
     tax,
