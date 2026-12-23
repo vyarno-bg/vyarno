@@ -42,6 +42,7 @@ import {
   decimalText,
   amountText,
   bgIn,
+  agreeWith,
   bgWith,
   safeText,
   yearText,
@@ -767,6 +768,13 @@ test("«със» stands before the amounts read with a с, and «с» before the
   for (const shown of ["7 €", "7,1", `17\u00a0500 €`, `106\u00a0400 €`])
     assert.equal(bgWith(shown), "със", shown);
   for (const shown of ["6,9", `1\u00a0700 €`, "—", ""]) assert.equal(bgWith(shown), "с", shown);
+  // In a sentence: every «с» that is a word of its own, and no other letter.
+  for (const [said, reads] of [
+    ["с 100 € или с 200 €", "със 100 € или с 200 €"],
+    ["С 7 %, (с <b>700</b>)", "Със 7 %, (със <b>700</b>)"],
+    ["вас 7, 5с 7 и с колко", "вас 7, 5с 7 и с колко"],
+  ])
+    assert.equal(agreeWith(said), reads);
 });
 
 test("a pair of sums carries one currency sign, on its outside", () => {
