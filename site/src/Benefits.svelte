@@ -31,7 +31,7 @@
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
-  import FieldNote from "./components/FieldNote.svelte";
+  import FieldNote, { amountNote } from "./components/FieldNote.svelte";
   import ExampleLine from "./components/ExampleLine.svelte";
   import PayrollNote from "./lib/PayrollNote.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
@@ -66,7 +66,6 @@
     periodLong,
     provisionText,
     rateText,
-    unreadable,
     yearText,
   } from "./lib/format.js";
 
@@ -95,9 +94,7 @@
   const amount = $derived(parseAmount(typed));
   const example = $derived(!(amount > 0));
   const pay = $derived(example ? EXAMPLE_PAY : { basis, amounts: [amount] });
-  const payNote = $derived(
-    unreadable(typed, parseAmount) ? COPY.fieldNotNumber : amount === 0 ? COPY.fieldPayZero : null
-  );
+  const payNote = $derived(amount === 0 ? COPY.fieldPayZero : amountNote(typed));
   const daysFit = $derived(Number.isInteger(days) && days >= 1 && days <= SICK_DAYS_MAX);
 
   const now = $derived({

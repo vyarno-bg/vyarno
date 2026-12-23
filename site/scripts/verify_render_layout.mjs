@@ -699,6 +699,10 @@ test(
         const note = await first.getAttribute("aria-describedby");
         assert.equal(await first.getAttribute("aria-invalid"), "true", `${route} takes a zero`);
         assert.match(await page.locator(`#${note}`).innerText(), /нула/, route);
+        // And a key held down is a number, so a page that asks for one is wrong.
+        await first.fill("9".repeat(24));
+        const tooBig = (await page.locator(`#${note}`).innerText()).trim();
+        assert.equal(tooBig, COPY.fieldTooBig.bg, route);
       }, route);
     }
   }
