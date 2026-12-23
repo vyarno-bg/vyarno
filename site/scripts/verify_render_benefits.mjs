@@ -23,7 +23,7 @@ import {
   sickPanel,
   unemploymentPanel,
 } from "../src/lib/view/benefits.js";
-import { dateLong, euro, yearText } from "../src/lib/format.js";
+import { dateLong, euro, rateText, yearText } from "../src/lib/format.js";
 
 const benefits = skip ? null : await shipped("payroll_benefits");
 const payroll = skip ? null : await shipped("payroll");
@@ -195,6 +195,38 @@ const onDay = (day, law, fn, path = ROUTE.bg) =>
       route.fulfill({ json: law })
     );
   });
+
+test("the page asks and answers in the terms of the act it was given", { skip }, async () => {
+  const { next: _, ...now } = benefits;
+  const [years, employerRate] = [now.unemployment.repeat_within_years + 2, 0.725];
+  const law = {
+    ...now,
+    sick: { ...now.sick, employer_days: 1, employer_rate: employerRate },
+    unemployment: { ...now.unemployment, repeat_within_years: years },
+  };
+  for (const lang of ["bg", "en"]) {
+    await onDay(
+      benefits.as_of,
+      law,
+      async (page) => {
+        const first = await page.locator(".parts li").first().textContent().then(flat);
+        assert.ok(first.includes(say(COPY.benSickEmployerOne, lang)), first);
+        const method = await page.locator("#method").textContent().then(flat);
+        assert.ok(method.includes(`${rateText(employerRate, lang)}%`), "a rate lost its decimal");
+        const risen = say(COPY.benAssumeRisen, lang);
+        assert.ok((await answer(page)).includes(risen));
+
+        await pick(page, "unemployment");
+        const asked = await page.locator(".ask .alone").innerText().then(flat);
+        assert.equal(asked, say(COPY.benRepeat, lang, { n: years }));
+        await page.locator('input[name="benEnd"][value="mine"]').check();
+        const least = await answer(page);
+        assert.ok(!least.includes(risen), "the least is paid whatever the pay was, and is said to");
+      },
+      ROUTE[lang]
+    );
+  }
+});
 
 test("a law shown before its day says which, once, and until midnight", { skip }, async () => {
   const law = twoLaws();

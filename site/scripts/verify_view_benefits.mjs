@@ -264,11 +264,11 @@ test("maternity comes to the usual take-home pay and is never under the minimum 
 test("the amounts beside the maternity benefit are the shown year's", () => {
   const amounts = (today) => {
     const m = maternityPanel(ask(gross(1000), { today }));
-    return [m.childCare, m.returnPct, m.amountsYear];
+    return [m.childCare, m.returnRate, m.amountsYear];
   };
-  assert.deepEqual(amounts(DAY), [398.81, 50, 2026]);
+  assert.deepEqual(amounts(DAY), [398.81, 0.5, 2026]);
   for (const today of ["2026-12-18", "2027-01-01"]) {
-    assert.deepEqual(amounts(today), [450, 75, 2027], today);
+    assert.deepEqual(amounts(today), [450, 0.75, 2027], today);
   }
 });
 
@@ -299,6 +299,32 @@ test("the reader's own wish, or a benefit in the last three years, pays the mini
     // The years insured do not lengthen it.
     assert.deepEqual([got.monthsMin, got.monthsMax], [4, 4], JSON.stringify(how));
   }
+});
+
+test("a sum the pay of earlier months cannot move is not said to go by it", () => {
+  const out = (pay, over) => unemploymentPanel(ask(gross(pay), { ...jobLost, ...over })).byAverage;
+  const sick = (daysOff) => sickPanel(ask(gross(1000), { daysOff })).byAverage;
+  const mother = (pay) => maternityPanel(ask(gross(pay))).byAverage;
+  assert.deepEqual([out(1000), out(4000), sick(3), mother(1438)], [true, true, true, true]);
+  assert.equal(out(1000, { ownWill: true }), false, "the least, whatever the pay was");
+  assert.equal(out(1000, { repeat: true }), false, "the least, whatever the pay was");
+  const highMin = { ...LAW, unemployment: unemployment(40, 54.78) };
+  assert.equal(out(1000, { benefits: highMin }), false, "the year's own least");
+  assert.equal(mother(620.2), false, "the minimum wage");
+  assert.equal(sick(2), false, "the employer's days, on this month's pay");
+});
+
+test("what a sick note is said to come to follows the law's own rates", () => {
+  const under = (sick, over = {}) => ({ ...LAW, sick: { ...SICK, ...sick }, ...over });
+  const says = (benefits) => [
+    sickPanel(ask(gross(1000), { benefits, daysOff: 5 })).firstDaysLess,
+    benefitsRules({ benefits, today: DAY }).sickKeepsNet,
+  ];
+  assert.deepEqual(says(LAW), [true, true]);
+  assert.deepEqual(says(under({ employer_rate: 1, rate: 0.75 })), [false, false]);
+  // A lower tax leaves more on hand than 80% of the gross.
+  const untaxed = LAW.pay_steps.map((s) => ({ ...s, income_tax_rate: 0 }));
+  assert.deepEqual(says(under({}, { pay_steps: untaxed })), [true, false]);
 });
 
 test("the years insured decide the months, and unasked they are a range", () => {
