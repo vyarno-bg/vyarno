@@ -71,11 +71,12 @@ published in, both НСИ tables and the payslip of НСИ's average gross come 
 payloads and are prerendered; the payslip for the figure a reader types exists
 only in their tab, after they type it. Its `<title>` and `<h1>` carry the
 payroll year from the payload, filled at build by `gen-jsonld.mjs` (`seo.md`).
-While two sets are printed `payRules` hands the whole page one of them, by a
-switch that goes on the new set's day, and `rulesChange` says what the day does
-to the pay in the answer. It shares the calculator's formulas and none of its
-state: `view/salary.js` decides which day's law each figure is under, and
-`verify_net_salary.mjs` round-trips the page's inverse beside the calculator's.
+It has one set of rules at a time, the one `payrollShown` gives the whole site,
+and with no `payroll.json` it has no calculator: `mirror.js`'s offline rates
+would print sums under a band that says none was put in their place. It shares
+the calculator's formulas and none of its state: `view/salary.js` decides which
+day's law each figure is under, and `verify_net_salary.mjs` round-trips the
+page's inverse beside the calculator's.
 Its first screen is the tool: the box, two buttons that fill it with a published
 gross (`salaryPresets`: the minimum wage in force and НСИ's all-activities
 average), and the answer with the cost of the job split four ways under it
@@ -85,9 +86,10 @@ example it is (`salaryShown`): a tool that opens on blanks says nothing about
 what it does, and an amount in the box would be a guess about the reader. The
 first digit puts the example away, and the comparison with the averages waits
 for it. `verify_render_salary.mjs` holds the box, the buttons and the answer
-above the tab bar of a 360×740 phone. Both НСИ tables open on the best paid and
-sort by any of their heads; a phone opens ten rows of each. `/how/#pay` explains
-the same wedge and computes nobody's; each page links the other once, from the
+above the tab bar of a 360×740 phone. The map carries all 28 области, so their
+table is folded under it; the activities open on the seven rows that stand
+beside the map, and paper gets every row. Both open on the best paid and sort by
+any of their heads. `/how/#pay` explains the same wedge and computes nobody's; each page links the other once, from the
 section where it is the next question.
 
 `/support/` is a page rather than a section of `/legal/` because it is not a

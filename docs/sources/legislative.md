@@ -222,6 +222,19 @@ is this table's own pair. ЗИД на ЗДДФЛ, обн. ДВ бр. 110 от 8.
 does add an advance use of the child reliefs through the employer (чл. 22г1),
 which changes a parent's monthly net and is outside what this table models.
 
+### What the table leaves out
+
+- **The minimum insurable income by occupation** (КСО чл. 6, ал. 2, т. 3 and
+  ал. 3; ЗБДОО чл. 9, т. 1 and Приложение № 1). Contributions are due on no less
+  than it, so a full-time pay under it leaves less than the page prints, by 5 to
+  37 € a month in 2027. The appendix is a grid of activities by nine groups of
+  occupations: modelling it means asking the reader for both. `/salary/` says
+  the rule in words and names no sum, because the grid is new every year. It
+  does not bind employers funded by the budget.
+- **Whose contributions the state pays** (КСО чл. 6, ал. 5: the army, МВР and the
+  services). Nothing of theirs is deducted, so the sector table's net for
+  «Държавно управление» is low for them, and the page says so over the tables.
+
 ## Държавен вестник — `sources/dv.py`
 
 Two things are read from ДВ on every payroll run: the one figure that is

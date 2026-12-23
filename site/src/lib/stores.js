@@ -655,13 +655,12 @@ export function takeCarriedFor(page, fields) {
   return carried;
 }
 
-/** `/salary/`'s amount, which side of the payslip it is, month or year, and which rules. */
+/** `/salary/`'s amount, which side of the payslip it is, and month or year. */
 export const takeCarriedPay = () =>
   takeCarriedFor("salary", {
     basis: (x) => x === "gross" || x === "net",
     amount: (x) => Number.isFinite(x) && x > 0,
     months: (x) => x === 1 || x === 12,
-    oldRules: (x) => typeof x === "boolean",
   });
 
 // ---------------------------------------------------------------------------

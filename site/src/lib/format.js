@@ -229,6 +229,21 @@ export function euro(x, lang = "bg", digits = 0) {
   return lang === "bg" ? `${sign}${magnitude}\u00a0€` : `${sign}€${magnitude}`;
 }
 
+/**
+ * Two ends of a sum with one currency sign, on the outside of the pair: «69–70 €»
+ * and "€69–70". One figure where both ends print the same.
+ *
+ * @param {number} low
+ * @param {number} high
+ * @param {'bg'|'en'} [lang]
+ * @param {number} [digits]
+ */
+export function euroSpan(low, high, lang = "bg", digits = 0) {
+  const [a, b] = [euro(low, lang, digits), euro(high, lang, digits)];
+  if (a === b) return a;
+  return lang === "bg" ? `${a.replace("\u00a0€", "")}–${b}` : `${a}–${b.replace("€", "")}`;
+}
+
 /** A figure as `integer`/`number` print it in each language, ending on a digit. */
 const FIGURE_BG = "[−-]?\\d(?:[\\d\\u00a0\\u202f ]*\\d)?(?:,\\d+)?";
 const MAGNITUDE_EN = "\\d(?:[\\d,]*\\d)?(?:\\.\\d+)?";
@@ -645,3 +660,50 @@ export function yearText(value) {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? String(Math.trunc(n)) : "";
 }
+
+/**
+ * An act's name and the letters of its articles, in the order they apply: the
+ * act before the letters it is made of. The Bulgarian letter is spelled, «22ж»
+ * as 22zh, because it is the article to look for in the text the link opens.
+ */
+const ENGLISH_LAW = [
+  [
+    /Наредба за обществено осигуряване на самоосигуряващите се лица/g,
+    "Ordinance on the Social Insurance of the Self-Employed",
+  ],
+  [/ЗБДОО (\d{4})/g, "State Social Insurance Budget Act $1"],
+  [/ЗДБРБ (\d{4})/g, "State Budget Act $1"],
+  [/НЕВДПОВ/g, "Ordinance on Insurable Income"],
+  [/ЗДДФЛ/g, "Personal Income Tax Act"],
+  [/ЗЗО/g, "Health Insurance Act"],
+  [/КСО/g, "Social Insurance Code"],
+  [/КТ/g, "Labour Code"],
+  [/ПМС № (\d+) от ([\d.]+) г\./g, "Council of Ministers Decree No. $1 of $2"],
+  [/Приложение № (\d+)/g, "Appendix $1"],
+  [/ към /g, " to "],
+  [/ от преходните и заключителните разпоредби/g, " of the transitional and final provisions"],
+  [/изм\. от ([\d.]+) г\./g, "as amended from $1"],
+  [/член единствен/g, "sole article"],
+  [/б\. „(.)“/g, "point ($1)"],
+  [/чл\. /g, "art. "],
+  [/ал\. /g, "para. "],
+  [/т\. /g, "item "],
+  [/ и /g, " and "],
+  [/А/g, "A"],
+  [/а/g, "a"],
+  [/б/g, "b"],
+  [/в/g, "v"],
+  [/г/g, "g"],
+  [/ж/g, "zh"],
+];
+
+/**
+ * An act and its articles as the payload cites them, in the page's language.
+ *
+ * @param {string} provision  as the statute book has it, «ЗДДФЛ чл. 22в, ал. 1»
+ * @param {'bg'|'en'} lang
+ */
+export const provisionText = (provision, lang) =>
+  lang === "bg"
+    ? provision
+    : ENGLISH_LAW.reduce((text, [from, to]) => text.replace(from, to), provision);

@@ -19,6 +19,7 @@ import {
   bgPayrollBreakdown,
   bgPayslipFromNet,
   payrollParams,
+  round2,
   wageGap,
 } from "../src/lib/mirror.js";
 import { payrollNotice, payrollShown } from "../src/lib/view/payroll.js";
@@ -40,7 +41,6 @@ const ends = (text) => {
 };
 /** A whole-euro figure, whose separators are all grouping in either language. */
 const whole = (text) => Number(String(text).replace(/[^\d]/g, ""));
-const round2 = (x) => Math.round(x * 100) / 100;
 const flat = (s) => String(s).replace(/\s+/g, " ").trim();
 
 const payroll = skip ? null : await shipped("payroll");
@@ -120,13 +120,10 @@ for (const lang of ["bg", "en"]) {
     assert.match(html, new RegExp(`<title>[^<]*${year}[^<]*</title>`), "the title has no year");
     assert.doesNotMatch(html, /__[A-Z_]+__/, "a build slot reached the served page");
     assert.match(html, new RegExp(`<h1[^>]*>[\\s\\S]*?${year}[\\s\\S]*?</h1>`));
-    // Rules that have not started are served with their day, and with no switch:
-    // it has nothing to switch with, and the reader may open this after the day.
+    // Rules that have not started are served with their day, said once.
     const { ahead } = payrollNotice(payroll, "");
     const said = ahead && t(COPY.lawFrom, lang, { from: dateLong(ahead.from, lang) });
-    const times = said ? html.split(said).length - 1 : 3;
-    assert.ok(times >= 3, `«${said}» is not beside the answer and over both tables of ${route}`);
-    assert.doesNotMatch(html, /class="seg years/, "a dead switch was served");
+    if (said) assert.equal(html.split(said).length - 1, 1, `«${said}» on ${route}`);
     // One language per document, as every prerendered entry.
     assert.doesNotMatch(html, lang === "bg" ? /class="l-en"/ : /class="l-bg"/);
     // The field needs scripts and is not served; НСИ's average does not, so its
@@ -137,7 +134,7 @@ for (const lang of ["bg", "en"]) {
       `${route} does not serve the worked example`
     );
     // The minimum wage under the law's own name, gross and in hand: the button
-    // that carries both needs scripts, and a crawler runs none.
+    // with the first of them needs scripts, and a crawler runs none.
     const wage = params.minWageGross;
     const minimum = /<section id="min-wage"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
     assert.ok(
@@ -238,6 +235,8 @@ for (const lang of ["bg", "en"]) {
     await withApp(async (page, errors) => {
       await page.locator("#salPay").fill("1500");
       await page.waitForSelector("main.salary .answer");
+      await page.locator("#averages .table summary").click();
+      await page.locator("#averages button.all").click();
       const params = inForce();
       const own = bgNetSalary(1500, params).net;
       const tables = [
@@ -330,6 +329,12 @@ for (const lang of ["bg", "en"]) {
         await page.waitForSelector("main.salary .answer");
         const width = await page.evaluate(() => document.documentElement.scrollWidth);
         assert.equal(width, 360, `${route} scrolls ${width - 360}px sideways at 360px`);
+        // Nor does a table: the last column is the reader's own.
+        await page.locator("#averages .table summary").click();
+        const cut = await page
+          .locator("main.salary .scroll")
+          .evaluateAll((all) => all.map((box) => box.scrollWidth - box.clientWidth));
+        assert.deepEqual(cut, [0, 0, 0, 0], `${route} hides ${cut}px of its tables at 360px`);
         assert.deepEqual(errors, [], errors.join(" | "));
       },
       route,
@@ -365,6 +370,7 @@ for (const lang of ["bg", "en"]) {
         );
 
         assert.equal(await page.locator("main.salary .preset").count(), 2);
+        assert.equal(await page.locator("#averages .table").getAttribute("open"), null);
         const screen = await page.evaluate(
           () => document.querySelector("nav.routes").getBoundingClientRect().top
         );
@@ -383,13 +389,16 @@ for (const lang of ["bg", "en"]) {
         const now = shownLaw();
         for (const [i, gross] of [now.min_wage_gross_eur, average].entries()) {
           const preset = page.locator("main.salary .preset").nth(i);
-          const { net } = bgPayrollBreakdown(gross, params);
           const cents = Number.isInteger(gross) ? 0 : 2;
-          assert.equal(await preset.locator(".pv").innerText(), euro(gross, lang, cents));
-          assert.ok((await preset.locator(".pn").innerText()).includes(euro(net, lang, 2)));
+          assert.equal(await preset.locator("b").innerText(), euro(gross, lang, cents));
+          const net = euro(bgPayrollBreakdown(gross, params).net, lang, 2);
+          assert.equal(
+            await preset.locator("small").innerText(),
+            t(COPY.salPresetNet, lang, { net })
+          );
           await preset.click();
           assert.equal(figure(await page.locator("#salPay").inputValue()), gross);
-          assert.equal(await answered(page), net, `${gross}`);
+          assert.equal(await answered(page), bgPayrollBreakdown(gross, params).net, `${gross}`);
         }
         assert.deepEqual(errors, [], errors.join(" | "));
       },
@@ -398,33 +407,37 @@ for (const lang of ["bg", "en"]) {
     );
   });
 
-  test(
-    `a phone opens the averages on ${route} on ten rows, and a tap opens the rest`,
-    { skip },
-    async () => {
-      await withApp(
-        async (page, errors) => {
-          const rows = page.locator("#averages table").first().locator("tbody tr:visible");
-          assert.equal(await rows.count(), 10);
-          await page.locator("#averages button.all").first().click();
-          assert.equal(
-            await rows.count(),
-            regionSalary.regions.filter((x) => x.value_eur > 0).length
-          );
-          // A desk has both tables side by side and no use for the button.
-          await page.setViewportSize({ width: 1280, height: 900 });
-          assert.equal(
-            await page.locator("#averages tbody tr:visible").count(),
-            await page.locator("#averages tbody tr").count()
-          );
-          assert.equal(await page.locator("#averages button.all:visible").count(), 0);
-          assert.deepEqual(errors, [], errors.join(" | "));
-        },
-        route,
-        { viewport: { width: 360, height: 740 } }
-      );
-    }
-  );
+  test(`${route} opens on part of the averages, and a tap has the rest`, { skip }, async () => {
+    // 28 области the map already carries, and 19 activities, are a phone's five
+    // screens. The served page and a sheet of paper have every row.
+    await withApp(
+      async (page, errors) => {
+        const table = (i) => page.locator("#averages table").nth(i).locator("tbody tr:visible");
+        const all = (rows) => rows.filter((x) => x.value_eur > 0).length;
+        assert.equal(await table(0).count(), 0);
+        await page.locator("#averages .table summary").click();
+        assert.equal(await table(0).count(), all(regionSalary.regions));
+
+        assert.ok((await table(1).count()) < all(sectorSalary.sectors));
+        await page.emulateMedia({ media: "print" });
+        assert.equal(await table(1).count(), all(sectorSalary.sectors), "rows left off paper");
+        await page.emulateMedia({ media: "screen" });
+        await page.locator("#averages button.all").click();
+        assert.equal(await table(1).count(), all(sectorSalary.sectors));
+        assert.equal(await page.locator("#averages button.all").count(), 0);
+        // The button is gone, and the keyboard is on what it opened.
+        assert.ok(
+          await page
+            .locator("#averages .scroll")
+            .nth(1)
+            .evaluate((el) => el.matches(":focus"))
+        );
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      route,
+      { viewport: { width: 360, height: 740 } }
+    );
+  });
 
   test(
     `the bar on ${route} splits the cost of the job, and a year is twelve months of it`,
@@ -536,7 +549,6 @@ const twoSets = (utc) => {
   const body = JSON.stringify({ ...now, scheduled_changes: [], next });
   return {
     year,
-    now: payrollParams(now),
     next: payrollParams(next),
     before: async (page) => {
       await page.clock.setFixedTime(new Date(`${year}-${utc}`));
@@ -547,96 +559,66 @@ const twoSets = (utc) => {
   };
 };
 
-test(
-  "until the new rules start the page is on them and a tap gives the old",
-  { skip },
-  async () => {
-    for (const [route, lang] of [
-      ["/salary/", "bg"],
-      ["/en/salary/", "en"],
+test("the page is on the new rules before and after their first midnight", { skip }, async () => {
+  for (const [route, lang] of [
+    ["/salary/", "bg"],
+    ["/en/salary/", "en"],
+  ]) {
+    // Half past eleven at night in Sofia on 31 December, then half past midnight.
+    for (const [utc, notes] of [
+      ["12-31T21:30:00Z", 1],
+      ["12-31T22:30:00Z", 0],
     ]) {
-      // Half past eleven at night in Sofia on 31 December, then half past midnight.
-      const eve = twoSets("12-31T21:30:00Z");
-      const from = dateLong(`${eve.year + 1}-01-01`, lang);
-      const until = dateLong(`${eve.year}-12-31`, lang);
+      const eve = twoSets(utc);
       const over = eve.next.maxInsurable + 600;
-      const [was, will] = [eve.now, eve.next].map((law) => bgPayrollBreakdown(over, law).net);
       const text = (page, sel) => page.locator(`main.salary ${sel}`).first().innerText().then(flat);
-
       await withApp(
         async (page, errors) => {
-          const year = page.locator("main.salary .years .segbtn");
-          assert.deepEqual(await year.allInnerTexts(), [`${eve.year + 1}`, `${eve.year}`]);
           await page.locator("#salPay").fill(String(over));
-
-          const open = async (law, net, named, said) => {
-            assert.match(await text(page, "h1"), new RegExp(`${named}$`));
-            assert.match(await page.title(), new RegExp(`${named}`));
-            assert.equal(await answered(page), net);
-            assert.ok((await text(page, ".rules")).includes(said), `no «${said}» by the answer`);
-            for (const section of ["#payslip .under", "#employer .under"]) {
-              assert.ok((await text(page, section)).includes(said), `${section}: no «${said}»`);
-            }
-            const cap = euro(law.maxInsurable, lang);
-            assert.ok((await text(page, "#payslip .intro")).includes(flat(cap)));
-            const cents = Number.isInteger(law.minWageGross) ? 0 : 2;
-            assert.equal(
-              await text(page, ".preset .pv"),
-              flat(euro(law.minWageGross, lang, cents))
-            );
-          };
-          const next = t(COPY.lawFrom, lang, { from });
-          const now = t(COPY.salRulesNow, lang, { until });
-          await open(eve.next, will, eve.year + 1, flat(next));
-          // One sentence says what the day changes for this contract, on either side.
-          const change = flat(
-            t(COPY.salChangeCap, lang, {
-              gross: euro(over, lang),
-              from,
-              diff: euro(round2(was - will), lang, 2),
-              now: euro(eve.now.maxInsurable, lang),
-              next: euro(eve.next.maxInsurable, lang),
-            })
-          );
-          assert.equal(await text(page, ".change"), change);
-          assert.ok((await text(page, ".preset .pl")).includes(flat(from)), "the wage has no day");
-
-          const named = (y) =>
-            page.getByRole("button", { name: t(COPY.salRulesYear, lang, { year: `${y}` }) });
-          await named(eve.year).click();
-          await open(eve.now, was, eve.year, flat(now));
-          assert.equal(await text(page, ".change"), change);
-          assert.ok(!(await text(page, ".preset .pl")).includes(flat(from)));
-
-          await named(eve.year + 1).click();
-          await page.locator("main.salary .preset").first().click();
-          assert.ok(
-            (await text(page, ".change")).includes(flat(euro(eve.next.minWageGross, lang)))
-          );
+          assert.equal(await answered(page), bgPayrollBreakdown(over, eve.next).net);
+          assert.match(await text(page, "h1"), new RegExp(`${eve.year + 1}$`));
+          assert.match(await page.title(), new RegExp(`${eve.year + 1}`));
+          const cap = euro(eve.next.maxInsurable, lang);
+          assert.ok((await text(page, "#payslip .intro")).includes(flat(cap)));
+          const cents = Number.isInteger(eve.next.minWageGross) ? 0 : 2;
+          const wage = flat(euro(eve.next.minWageGross, lang, cents));
+          assert.equal(await text(page, ".preset b"), wage);
+          assert.ok((await text(page, "#min-wage")).includes(wage));
+          // The day is said once, beside the answer, and gone with it.
+          const from = dateLong(`${eve.year + 1}-01-01`, lang);
+          const said = flat(t(COPY.lawFrom, lang, { from }));
+          const page_ = flat(await page.locator("main.salary").innerText());
+          assert.equal(page_.split(said).length - 1, notes, `${route} at ${utc}`);
+          assert.equal(page_.split(flat(from)).length - 1, notes, `${route} at ${utc}`);
           assert.deepEqual(errors, [], errors.join(" | "));
         },
         route,
         {},
         eve.before
       );
-
-      await withApp(
-        async (page, errors) => {
-          await page.locator("#salPay").fill(String(over));
-          assert.equal(await answered(page), will);
-          assert.match(await text(page, "h1"), new RegExp(`${eve.year + 1}$`));
-          const gone = page.locator("main.salary").locator(".rules, .years, .change, .under");
-          assert.equal(await gone.count(), 0, `${route}: rules in force are still dated ahead`);
-          assert.ok(!(await text(page, "#calc")).includes(flat(from)));
-          assert.deepEqual(errors, [], errors.join(" | "));
-        },
-        route,
-        {},
-        twoSets("12-31T22:30:00Z").before
-      );
     }
   }
-);
+});
+
+test("with no payroll file there is no calculator and no sum of ours", { skip }, async () => {
+  for (const route of ["/salary/", "/en/salary/"]) {
+    await withApp(
+      async (page) => {
+        const main = page.locator("main.salary");
+        assert.equal(await main.locator("#calc, #payslip, #employer, #min-wage").count(), 0);
+        assert.match(await main.locator("h1").innerText(), /[а-яa-z]$/i, "the year has a gap");
+        // НСИ's own figures are still theirs, with no column of ours beside them.
+        assert.equal(await main.locator("#averages table").count(), 2);
+        const heads = await main.locator("#averages table").nth(1).locator("thead th").count();
+        assert.equal(heads, 2);
+        assert.doesNotMatch(await main.innerText(), /null|undefined|NaN|\d%/);
+      },
+      route,
+      {},
+      (page) => page.route("**/data/published/payroll.json", (r) => r.fulfill({ status: 404 }))
+    );
+  }
+});
 
 test(
   "a tick for a TELK decision lowers the tax, says by how much, and is kept nowhere",
@@ -667,7 +649,10 @@ test(
           less: euro(saved, lang, Number.isInteger(saved) ? 0 : 2),
           per: t(COPY.salPerMonth, lang),
         });
-        assert.ok(flat(await page.locator("#calc .show").innerText()).includes(flat(said)));
+        assert.ok(flat(await page.locator("#calc .telk").innerText()).includes(flat(said)));
+        // The minimum wage is everybody's and says whose relief is not in it.
+        const wage = page.locator("#min-wage .intro");
+        assert.ok(flat(await wage.innerText()).endsWith(t(COPY.salMinWageNoTelk, lang)));
         const act = page.locator("#payslip [data-of='relief'] a");
         assert.equal(await act.getAttribute("href"), row.source.source_url);
         const kept = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
@@ -728,8 +713,7 @@ test("each source line opens, for each figure, the act that prints it", { skip }
         assert.ok(social.includes(t(COPY.salActKso157, lang)), social);
         assert.ok(health.includes(t(COPY.salActZzo40, lang)), health);
       }
-      // Under the buttons, the act that prints the minimum wage on the first.
-      const [wage] = await read("#calc");
+      const [wage] = await read("#min-wage");
       assert.deepEqual(wage.links, [law.min_wage_gross_source.source_url]);
       assert.deepEqual(errors, [], errors.join(" | "));
     }, route);

@@ -5,8 +5,7 @@
    * The fill is honest here in a way it cannot be for a price: the figure is the
    * whole област's. A tap goes to the town's row on `/market/`, which divides a
    * home's price there by this same pay, so the hint says that is what opens.
-   * The table under it is the same twenty-eight figures as text and carries
-   * НСИ's link, so nothing is sourced twice.
+   * The line under it carries НСИ's link, so nothing is sourced twice.
    */
   import BulgariaMap from "../lib/BulgariaMap.svelte";
   import { t } from "../lib/content.js";
@@ -28,22 +27,22 @@
       label={t(
         {
           bg: "Карта: средна брутна заплата във всяка област",
-          en: "Map: average gross wage in each oblast",
+          en: "Map: average gross wage in each region",
         },
         $lang
       )}
       hint={t(
         {
           bg: "Натисни област и виж колко години заплата струва жилище там.",
-          en: "Press an oblast to see how many years of pay a home there costs.",
+          en: "Press a region to see how many years of pay a home there costs.",
         },
         $lang
       )}
-      of={t({ bg: "€ на месец, брутно, {p}", en: "€ a month, gross, {p}" }, $lang, {
+      of={t({ bg: "€ на месец, бруто, {p}", en: "€ a month, gross, {p}" }, $lang, {
         p: periodMonths(map.refPeriod, $lang),
       })}
       say={(row) =>
-        t({ bg: "{e} брутно на месец", en: "{e} gross a month" }, $lang, {
+        t({ bg: "{e} бруто на месец", en: "{e} gross a month" }, $lang, {
           e: euro(row.value, $lang),
         })}
       short={(row) => integer(row.value, $lang)}
