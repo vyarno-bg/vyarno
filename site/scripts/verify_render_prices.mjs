@@ -70,7 +70,7 @@ test(
     // Led by whatever moved most, the page showed gas and plane tickets to
     // somebody looking for bread.
     for (const [route, l, note] of [
-      ["/ceni/", "bg", "не цени от магазина"],
+      ["/ceni/", "bg", "не колко струват нещата в магазина"],
       ["/en/ceni/", "en", "not prices in a shop"],
     ]) {
       await withApp(async (page, errors) => {
@@ -201,7 +201,7 @@ test(
       assert.doesNotMatch(await page.locator("main.prices").innerText(), /[†‡*]/);
       const notes = await page.locator("main.prices .note").allInnerTexts();
       assert.equal(
-        notes.filter((x) => /наш превод|превели ние/.test(x)).length,
+        notes.filter((x) => /наш превод|преведохме сами/.test(x)).length,
         2,
         notes.join(" | ")
       );
