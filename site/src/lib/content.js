@@ -506,8 +506,8 @@ export const COPY = {
     en: "“{name}”: the group that rose most over a year",
   },
   calFigRiser: {
-    bg: "{name}: най-голямото поскъпване от еврото насам, без най-дребните разходи",
-    en: "{name}: the biggest rise since the euro, leaving out the smallest expenses",
+    bg: "{name}: най-голямото поскъпване за 12 месеца, без най-дребните разходи",
+    en: "{name}: the biggest rise over 12 months, leaving out the smallest expenses",
   },
   calFigWageIn: { bg: "средна брутна заплата, {region}", en: "average gross wage, {region}" },
   calFigWageAll: {

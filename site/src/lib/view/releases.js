@@ -85,16 +85,16 @@ export const UNWATCHED = Object.freeze({
 });
 
 /**
- * The biggest riser since the euro, as `/ceni/` names it under its first rows.
+ * The biggest riser over the window `/ceni/` opens on, as that page names it.
  * `of` is the one thing the figure is about: under the payload's own name
- * alone, piped gas's +49,5% reads as what all prices did.
+ * alone, diesel's +47,5% reads as what all prices did.
  */
 function riser({ hicpItems = null }) {
-  const top = headlineMovers(priceList({ hicpItems }, PRICE_NAMES).rows, "euro").riser;
+  const top = headlineMovers(priceList({ hicpItems }, PRICE_NAMES).rows, "y1").riser;
   if (!top) return null;
   return {
     of: both((lang) => top.name[lang]),
-    value: both((lang) => percentSigned(top.change.euro, 1, lang)),
+    value: both((lang) => percentSigned(top.change.y1, 1, lang)),
     what: both((lang) => t(COPY.calFigRiser, lang, { name: top.name[lang] })),
   };
 }
