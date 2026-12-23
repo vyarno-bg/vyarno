@@ -106,7 +106,14 @@ const EU_COMPARE = {
 };
 
 // The rules as published: a sick note is averaged over eighteen months of them.
-const BENEFITS = { ...published("payroll_benefits"), as_of: "2026-12-20" };
+// A law with another behind it from 1 January, whichever of the two the
+// published file is on when this runs.
+const { next: LATER, ...LAW } = published("payroll_benefits");
+const BENEFITS = {
+  ...LAW,
+  as_of: "2026-12-20",
+  next: { ...(LATER ?? LAW), effective_from: "2027-01-01" },
+};
 
 // One child's relief beside two's, and a year whose return closes later.
 const TAX_RULES = {
@@ -258,9 +265,9 @@ test("the salary tile is the minimum wage's net under the rules shown that day",
 });
 
 test("the benefits tile is the sick note its page opens on, with its day while it is ahead", () => {
-  const LAW = { benefits: BENEFITS, payroll: { ...published("payroll"), as_of: "2026-12-20" } };
-  const on = (day) => toolFigures(LAW, day).benefits;
-  const note = (today) => sickPanel({ ...LAW, today, pay: EXAMPLE_PAY, daysOff: 5 });
+  const data = { benefits: BENEFITS, payroll: { ...published("payroll"), as_of: "2026-12-20" } };
+  const on = (day) => toolFigures(data, day).benefits;
+  const note = (today) => sickPanel({ ...data, today, pay: EXAMPLE_PAY, daysOff: 5 });
   for (const day of ["2026-12-01", "2026-12-31", "2027-01-02"]) {
     assert.equal(on(day).value.en, euro(note(day).total, "en", 2), day);
   }
