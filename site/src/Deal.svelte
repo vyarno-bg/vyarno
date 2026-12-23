@@ -453,12 +453,12 @@
       <span class="l-en">{why(line.key, "en")}</span>
     </p>
     {#if line.sources.length}
-      <ul class="acts">
+      <ul class="acts src">
         {#each line.sources as id (id)}
           <li>
             <a href={httpUrl(DEAL_ACTS[id])} target="_blank" rel="noopener noreferrer">
               <span class="l-bg">{ACT[id].bg}</span>
-              <span class="l-en">{ACT[id].en}</span> ↗
+              <span class="l-en">{ACT[id].en}</span>
             </a>
           </li>
         {/each}
@@ -473,7 +473,7 @@
       <span class="l-bg">{label.bg}</span>
       <span class="l-en">{label.en}</span>
     </th>
-    <td class="num mono">{amount}</td>
+    <td class="num">{amount}</td>
   </tr>
 {/snippet}
 
@@ -565,13 +565,13 @@
             <tbody>
               {#each table.rows as r (r.overSt)}
                 <tr>
-                  <td class="num mono">{euro(r.overCents / 100, $lang, 2)}</td>
-                  <td class="mono">
+                  <td class="num">{euro(r.overCents / 100, $lang, 2)}</td>
+                  <td class="num">
                     {euro(r.fixedCents / 100, $lang, 2)}{r.rateMilli
                       ? ` + ${pct(r.rateMilli / 10, $lang)}%`
                       : ""}
                   </td>
-                  <td class="mono">
+                  <td class="num">
                     {number(r.overSt / 100, 2, $lang)} · {number(
                       r.fixedSt / 100,
                       2,
@@ -814,7 +814,7 @@
          why). A window tall, so the method under it starts below the first
          screen either way and nothing a reader is looking at moves when the
          bundle mounts. -->
-    <div class="deal-grid wait">
+    <div class="ask-grid wait">
       <div class="m-card">
         <span class="shape seg-shape" id="sell" aria-hidden="true"></span>
         <span class="shape label" aria-hidden="true"></span>
@@ -842,302 +842,128 @@
     {@render method()}
   {:else}
     <DataLate {notice} inset />
-    <div class="deal-grid" use:typing={".answer"}>
-      <div class="deal-col">
-        <!-- ASK: the side, the price and the day, and what decides the rest. -->
-        <div class="m-card ask">
-          <div class="seg side" role="group" aria-label={t(COPY.dealSideK, $lang)}>
-            <button
-              type="button"
-              class="segbtn"
-              aria-pressed={side === "buy"}
-              onclick={() => (side = "buy")}
-            >
-              <span class="l-bg">Купувам</span>
-              <span class="l-en">I am buying</span>
-            </button>
-            <button
-              type="button"
-              class="segbtn"
-              id="sell"
-              aria-pressed={side === "sell"}
-              onclick={() => (side = "sell")}
-            >
-              <span class="l-bg">Продавам</span>
-              <span class="l-en">I am selling</span>
-            </button>
-          </div>
+    <div class="ask-grid" use:typing={".answer"}>
+      <!-- ASK: the side, the price and the day, and what decides the rest. -->
+      <div class="m-card ask">
+        <div class="seg side" role="group" aria-label={t(COPY.dealSideK, $lang)}>
+          <button
+            type="button"
+            class="segbtn"
+            aria-pressed={side === "buy"}
+            onclick={() => (side = "buy")}
+          >
+            <span class="l-bg">Купувам</span>
+            <span class="l-en">I am buying</span>
+          </button>
+          <button
+            type="button"
+            class="segbtn"
+            id="sell"
+            aria-pressed={side === "sell"}
+            onclick={() => (side = "sell")}
+          >
+            <span class="l-bg">Продавам</span>
+            <span class="l-en">I am selling</span>
+          </button>
+        </div>
 
-          {@render amountField(
-            "dealPrice",
-            COPY.dealPriceK,
-            null,
-            priceText,
-            (v) => (priceText = v)
-          )}
-          {#if side === "sell"}
-            <!-- The seller's verdict turns on this day, so it is asked first;
-                 the buyer's figures only move with it at a change in the law,
-                 so it waits under «Уточнения» with today in it. -->
-            {@render datePick("dealDay", COPY.dealDateK, deal, dealYears, dealDayNote)}
-          {/if}
+        {@render amountField("dealPrice", COPY.dealPriceK, null, priceText, (v) => (priceText = v))}
+        {#if side === "sell"}
+          <!-- The seller's verdict turns on this day, so it is asked first;
+               the buyer's figures only move with it at a change in the law,
+               so it waits under «Уточнения» with today in it. -->
+          {@render datePick("dealDay", COPY.dealDateK, deal, dealYears, dealDayNote)}
+        {/if}
 
-          {#if side === "buy"}
-            <label class="homeTog tap toggle">
-              <input type="checkbox" bind:checked={withLoan} />
-              <span class="l-bg">С ипотечен кредит</span>
-              <span class="l-en">With a mortgage</span>
-            </label>
-            {#if withLoan}
-              <div class="f-row">
-                {@render amountField(
-                  "dealNet",
-                  COPY.dealNetK,
-                  {
-                    bg: "по желание: каква част от нея е вноската",
-                    en: "optional: how much of it the payment takes",
-                  },
-                  netText,
-                  (v) => (netText = v)
-                )}
-                <div class="field">
-                  <label for="dealTerm">
-                    <span class="l-bg">{COPY.dealTermK.bg}</span>
-                    <span class="l-en">{COPY.dealTermK.en}</span>
-                    <span class="hint">
-                      <span class="l-bg">до {buyer?.credit.limits.maturityMaxYears ?? 30} г.</span>
-                      <span class="l-en">
-                        up to {buyer?.credit.limits.maturityMaxYears ?? 30} years
-                      </span>
+        {#if side === "buy"}
+          <label class="homeTog tap toggle">
+            <input type="checkbox" bind:checked={withLoan} />
+            <span class="l-bg">С ипотечен кредит</span>
+            <span class="l-en">With a mortgage</span>
+          </label>
+          {#if withLoan}
+            <div class="f-row">
+              {@render amountField(
+                "dealNet",
+                COPY.dealNetK,
+                {
+                  bg: "по желание: каква част от нея е вноската",
+                  en: "optional: how much of it the payment takes",
+                },
+                netText,
+                (v) => (netText = v)
+              )}
+              <div class="field">
+                <label for="dealTerm">
+                  <span class="l-bg">{COPY.dealTermK.bg}</span>
+                  <span class="l-en">{COPY.dealTermK.en}</span>
+                  <span class="hint">
+                    <span class="l-bg">до {buyer?.credit.limits.maturityMaxYears ?? 30} г.</span>
+                    <span class="l-en">
+                      up to {buyer?.credit.limits.maturityMaxYears ?? 30} years
                     </span>
-                  </label>
-                  <span class="unit" data-u={$lang === "bg" ? "г." : "yrs"}>
-                    <input
-                      id="dealTerm"
-                      type="number"
-                      inputmode="numeric"
-                      min="1"
-                      max={buyer?.credit.limits.maturityMaxYears ?? 30}
-                      step="1"
-                      bind:value={term}
-                    />
                   </span>
-                </div>
+                </label>
+                <span class="unit" data-u={$lang === "bg" ? "г." : "yrs"}>
+                  <input
+                    id="dealTerm"
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    max={buyer?.credit.limits.maturityMaxYears ?? 30}
+                    step="1"
+                    bind:value={term}
+                  />
+                </span>
               </div>
-              <KeptIncome text={netText} fill={(v) => (netText = v)} />
-            {/if}
-          {:else}
-            <fieldset class="field how-got">
-              <legend>
-                <span class="l-bg">Как имотът стана твой</span>
-                <span class="l-en">How you came to own it</span>
-              </legend>
-              <label class="homeTog tap">
-                <input type="radio" name="dealHow" value="bought" bind:group={how} />
-                <span class="l-bg">Купих го</span>
-                <span class="l-en">I bought it</span>
-              </label>
-              <label class="homeTog tap">
-                <input type="radio" name="dealHow" value="inherited" bind:group={how} />
-                <span class="l-bg">Наследих го</span>
-                <span class="l-en">I inherited it</span>
-              </label>
-              <label class="homeTog tap">
-                <input type="radio" name="dealHow" value="other" bind:group={how} />
-                <span class="l-bg">Подариха ми го или го построих</span>
-                <span class="l-en">It was a gift or I built it</span>
-              </label>
-            </fieldset>
-            {#if how === "bought"}
-              {@render datePick("dealAcq", COPY.dealAcqDateK, acq, acqYears, acqDayNote)}
-              <label class="homeTog tap toggle">
-                <input type="checkbox" bind:checked={home} />
-                <span class="l-bg">Жилище е, а не парцел, магазин или офис</span>
-                <span class="l-en">It is a home, not land, a shop or an office</span>
-              </label>
-              <!-- Gone once the date alone settles it: somebody who bought in
-                   1995 owes nothing whatever the deed says. -->
-              {#if !["a", "b"].includes(seller?.exemption) || acquisitionText.trim()}
-                {@render amountField(
-                  "dealAcqPrice",
-                  COPY.dealAcqPriceK,
-                  {
-                    bg: "в евро, по нотариалния акт. Ако там е в левове, раздели на 1,95583, а ако актът е отпреди 5 юли 1999 г., първо махни три нули",
-                    en: "in euro, as in the deed. If the deed is in leva, divide by 1.95583; if it is from before 5 July 1999, take three zeros off first",
-                  },
-                  acquisitionText,
-                  (v) => (acquisitionText = v)
-                )}
-              {/if}
-            {/if}
+            </div>
+            <KeptIncome text={netText} fill={(v) => (netText = v)} />
           {/if}
-        </div>
-
-        <!-- MORE: what has a stated default, so a reader who skips it still
-             gets a figure and is told which way the default leans. -->
-        <div class="m-card more">
-          <h2>
-            <span class="l-bg">Уточнения</span>
-            <span class="l-en">Details</span>
-          </h2>
-          {#if side === "buy"}
-            {@render datePick("dealDay", COPY.dealDateK, deal, dealYears, dealDayNote)}
-            {@render amountField(
-              "dealValuation",
-              COPY.dealValuationK,
-              {
-                bg: "попълни я само ако е по-висока от цената: тогава таксите и данъкът се смятат върху нея; пише я в удостоверението от общината за годината на сделката",
-                en: "fill it in only if it is above the price: the fees and the tax are then charged on it; it is on the municipality's certificate for the year of the deal",
-              },
-              valuationText,
-              (v) => (valuationText = v)
-            )}
-            <div class="field">
-              <label for="dealTransfer">
-                <span class="l-bg">{COPY.dealTransferK.bg}</span>
-                <span class="l-en">{COPY.dealTransferK.en}</span>
-                <span class="hint">
-                  <span class="l-bg">
-                    всяка община определя своя, от {pct(law.transfer.minPct, "bg")}% до {pct(
-                      law.transfer.maxPct,
-                      "bg"
-                    )}%; попълнен е най-високият, колкото е и в София
-                  </span>
-                  <span class="l-en">
-                    each municipality sets its own, from {pct(law.transfer.minPct, "en")}% and {pct(
-                      law.transfer.maxPct,
-                      "en"
-                    )}%; the highest is filled in, which is also Sofia's
-                  </span>
-                </span>
-              </label>
-              <span class="unit" data-u="%">
-                <input
-                  id="dealTransfer"
-                  type="text"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  bind:value={transferText}
-                  aria-invalid={transferNote ? "true" : undefined}
-                  aria-describedby={transferNote ? "dealTransfer-note" : undefined}
-                />
-              </span>
-              <FieldNote id="dealTransfer-note" copy={transferNote} args={transferArgs} />
-            </div>
-            <div class="field">
-              <label for="dealBuyCommission">
-                <span class="l-bg">{COPY.dealCommissionK.bg}</span>
-                <span class="l-en">{COPY.dealCommissionK.en}</span>
-                <span class="hint">
-                  <span class="l-bg"> остави празно, ако няма брокер </span>
-                  <span class="l-en"> leave blank if there is no broker </span>
-                </span>
-              </label>
-              <span class="unit" data-u="%">
-                <input
-                  id="dealBuyCommission"
-                  type="text"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  bind:value={buyCommissionText}
-                  aria-invalid={commissionNote(buyCommissionText) ? "true" : undefined}
-                  aria-describedby={commissionNote(buyCommissionText)
-                    ? "dealBuyCommission-note"
-                    : undefined}
-                />
-              </span>
-              <FieldNote id="dealBuyCommission-note" copy={commissionNote(buyCommissionText)} />
-            </div>
-            <label class="homeTog tap toggle">
-              <input type="checkbox" bind:checked={notaryDrafts} />
-              <span class="l-bg">Нотариусът пише и проекта на акта</span>
-              <span class="l-en">The notary also writes the draft of the deed</span>
+        {:else}
+          <fieldset class="field how-got">
+            <legend>
+              <span class="l-bg">Как имотът стана твой</span>
+              <span class="l-en">How you came to own it</span>
+            </legend>
+            <label class="homeTog tap">
+              <input type="radio" name="dealHow" value="bought" bind:group={how} />
+              <span class="l-bg">Купих го</span>
+              <span class="l-en">I bought it</span>
             </label>
-            <p class="hint after">
-              <span class="l-bg">
-                Тогава таксата за акта се плаща още веднъж, за проекта. Когато проектът е от
-                адвокат, тази втора такса я няма.
-              </span>
-              <span class="l-en">
-                You then pay the deed fee a second time, for the draft. If a lawyer writes the
-                draft, there is no second fee.
-              </span>
-            </p>
-            {#if buyer?.reliefOffered}
-              <label class="homeTog tap toggle">
-                <input type="checkbox" bind:checked={reliefClaimed} />
-                <span class="l-bg">
-                  Семейни сме, и двамата сме под 30 години, имаме дете и това ще е единственото ни
-                  жилище
-                </span>
-                <span class="l-en">
-                  We are married, both under 30, with a child, and this will be our only home
-                </span>
-              </label>
-              <p class="hint after">
-                <span class="l-bg">{reliefSaid("bg")}</span>
-                <span class="l-en">{reliefSaid("en")}</span>
-              </p>
-            {/if}
-          {:else}
-            <div class="field">
-              <label for="dealSellCommission">
-                <span class="l-bg">{COPY.dealCommissionK.bg}</span>
-                <span class="l-en">{COPY.dealCommissionK.en}</span>
-                <span class="hint">
-                  <span class="l-bg">остави празно, ако няма брокер</span>
-                  <span class="l-en">leave blank if there is no broker</span>
-                </span>
-              </label>
-              <span class="unit" data-u="%">
-                <input
-                  id="dealSellCommission"
-                  type="text"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  bind:value={sellCommissionText}
-                  aria-invalid={commissionNote(sellCommissionText) ? "true" : undefined}
-                  aria-describedby={commissionNote(sellCommissionText)
-                    ? "dealSellCommission-note"
-                    : undefined}
-                />
-              </span>
-              <FieldNote id="dealSellCommission-note" copy={commissionNote(sellCommissionText)} />
-            </div>
-            {#if how === "bought"}
-              <div class="field">
-                <label for="dealHomesUsed">
-                  <span class="l-bg">
-                    {t(COPY.dealHomesUsedK, "bg", { y: day.slice(0, 4), n: law.sale.homeYears })}
-                  </span>
-                  <span class="l-en">
-                    {t(COPY.dealHomesUsedK, "en", { y: day.slice(0, 4), n: law.sale.homeYears })}
-                  </span>
-                </label>
-                <select id="dealHomesUsed" bind:value={homesUsed}>
-                  <option value={0}>0</option>
-                  <option value={1}>1</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="dealAnyUsed">
-                  <span class="l-bg">
-                    {t(COPY.dealAnyUsedK, "bg", { y: day.slice(0, 4), n: law.sale.anyYears })}
-                  </span>
-                  <span class="l-en">
-                    {t(COPY.dealAnyUsedK, "en", { y: day.slice(0, 4), n: law.sale.anyYears })}
-                  </span>
-                </label>
-                <select id="dealAnyUsed" bind:value={anyUsed}>
-                  <option value={0}>0</option>
-                  <option value={1}>1</option>
-                  <option value={2}>2</option>
-                </select>
-              </div>
+            <label class="homeTog tap">
+              <input type="radio" name="dealHow" value="inherited" bind:group={how} />
+              <span class="l-bg">Наследих го</span>
+              <span class="l-en">I inherited it</span>
+            </label>
+            <label class="homeTog tap">
+              <input type="radio" name="dealHow" value="other" bind:group={how} />
+              <span class="l-bg">Подариха ми го или го построих</span>
+              <span class="l-en">It was a gift or I built it</span>
+            </label>
+          </fieldset>
+          {#if how === "bought"}
+            {@render datePick("dealAcq", COPY.dealAcqDateK, acq, acqYears, acqDayNote)}
+            <label class="homeTog tap toggle">
+              <input type="checkbox" bind:checked={home} />
+              <span class="l-bg">Жилище е, а не парцел, магазин или офис</span>
+              <span class="l-en">It is a home, not land, a shop or an office</span>
+            </label>
+            <!-- Gone once the date alone settles it: somebody who bought in
+                 1995 owes nothing whatever the deed says. -->
+            {#if !["a", "b"].includes(seller?.exemption) || acquisitionText.trim()}
+              {@render amountField(
+                "dealAcqPrice",
+                COPY.dealAcqPriceK,
+                {
+                  bg: "в евро, по нотариалния акт. Ако там е в левове, раздели на 1,95583, а ако актът е отпреди 5 юли 1999 г., първо махни три нули",
+                  en: "in euro, as in the deed. If the deed is in leva, divide by 1.95583; if it is from before 5 July 1999, take three zeros off first",
+                },
+                acquisitionText,
+                (v) => (acquisitionText = v)
+              )}
             {/if}
           {/if}
-          <PrivacyLine />
-        </div>
+        {/if}
       </div>
 
       <!-- ANSWER: one figure and what it is, then the receipt it adds up from. -->
@@ -1168,7 +994,7 @@
               </span>
             </div>
             <p class="also">
-              <b class="mono">{money(buyer.cashCents, $lang)}</b>
+              <b>{money(buyer.cashCents, $lang)}</b>
               {t(loan ? COPY.dealBuyOwn : COPY.dealBuyInAll, $lang)}
             </p>
             {#if loan}
@@ -1254,7 +1080,7 @@
               <span class="l-en">Seller, deal dated {dateShort(day, "en")}</span>
             {/if}
           </p>
-          <table class="receipt">
+          <table class="tally">
             <caption>
               {t(buyer ? COPY.dealReceiptBuy : COPY.dealReceiptSell, $lang)}
             </caption>
@@ -1279,7 +1105,7 @@
                     </span>
                     {@render basis(line)}
                   </th>
-                  <td class="num mono">{money(line.cents, $lang)}</td>
+                  <td class="num">{money(line.cents, $lang)}</td>
                 </tr>
               {/each}
               {#if buyer}
@@ -1298,7 +1124,7 @@
               {/if}
             </tbody>
           </table>
-          <button type="button" class="print" onclick={() => window.print()}>
+          <button type="button" class="btn print" onclick={() => window.print()}>
             <span class="l-bg">Отпечатай сметката</span>
             <span class="l-en">Print the breakdown</span>
           </button>
@@ -1376,7 +1202,7 @@
                 </span>
                 <span class="l-en">The laws, as read on {dateShort(table.read, "en")}</span>
               </summary>
-              <ul>
+              <ul class="src">
                 {#each cited as id (id)}
                   <li>
                     <a href={httpUrl(DEAL_ACTS[id])} target="_blank" rel="noopener noreferrer">
@@ -1394,10 +1220,174 @@
           {/if}
         </div>
       </section>
-      <div class="after">
-        {@render method()}
+
+      <!-- MORE: what has a stated default, so a reader who skips it still
+           gets a figure and is told which way the default leans. -->
+      <div class="m-card more">
+        <h2>
+          <span class="l-bg">Уточнения</span>
+          <span class="l-en">Details</span>
+        </h2>
+        {#if side === "buy"}
+          {@render datePick("dealDay", COPY.dealDateK, deal, dealYears, dealDayNote)}
+          {@render amountField(
+            "dealValuation",
+            COPY.dealValuationK,
+            {
+              bg: "попълни я само ако е по-висока от цената: тогава таксите и данъкът се смятат върху нея; пише я в удостоверението от общината за годината на сделката",
+              en: "fill it in only if it is above the price: the fees and the tax are then charged on it; it is on the municipality's certificate for the year of the deal",
+            },
+            valuationText,
+            (v) => (valuationText = v)
+          )}
+          <div class="field">
+            <label for="dealTransfer">
+              <span class="l-bg">{COPY.dealTransferK.bg}</span>
+              <span class="l-en">{COPY.dealTransferK.en}</span>
+              <span class="hint">
+                <span class="l-bg">
+                  всяка община определя своя, от {pct(law.transfer.minPct, "bg")}% до {pct(
+                    law.transfer.maxPct,
+                    "bg"
+                  )}%; попълнен е най-високият, колкото е и в София
+                </span>
+                <span class="l-en">
+                  each municipality sets its own, from {pct(law.transfer.minPct, "en")}% and {pct(
+                    law.transfer.maxPct,
+                    "en"
+                  )}%; the highest is filled in, which is also Sofia's
+                </span>
+              </span>
+            </label>
+            <span class="unit" data-u="%">
+              <input
+                id="dealTransfer"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                bind:value={transferText}
+                aria-invalid={transferNote ? "true" : undefined}
+                aria-describedby={transferNote ? "dealTransfer-note" : undefined}
+              />
+            </span>
+            <FieldNote id="dealTransfer-note" copy={transferNote} args={transferArgs} />
+          </div>
+          <div class="field">
+            <label for="dealBuyCommission">
+              <span class="l-bg">{COPY.dealCommissionK.bg}</span>
+              <span class="l-en">{COPY.dealCommissionK.en}</span>
+              <span class="hint">
+                <span class="l-bg"> остави празно, ако няма брокер </span>
+                <span class="l-en"> leave blank if there is no broker </span>
+              </span>
+            </label>
+            <span class="unit" data-u="%">
+              <input
+                id="dealBuyCommission"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                bind:value={buyCommissionText}
+                aria-invalid={commissionNote(buyCommissionText) ? "true" : undefined}
+                aria-describedby={commissionNote(buyCommissionText)
+                  ? "dealBuyCommission-note"
+                  : undefined}
+              />
+            </span>
+            <FieldNote id="dealBuyCommission-note" copy={commissionNote(buyCommissionText)} />
+          </div>
+          <label class="homeTog tap toggle">
+            <input type="checkbox" bind:checked={notaryDrafts} />
+            <span class="l-bg">Нотариусът пише и проекта на акта</span>
+            <span class="l-en">The notary also writes the draft of the deed</span>
+          </label>
+          <p class="hint after">
+            <span class="l-bg">
+              Тогава таксата за акта се плаща още веднъж, за проекта. Когато проектът е от адвокат,
+              тази втора такса я няма.
+            </span>
+            <span class="l-en">
+              The draft then costs the deed fee once more. When a lawyer writes the draft, this fee
+              drops out.
+            </span>
+          </p>
+          {#if buyer?.reliefOffered}
+            <label class="homeTog tap toggle">
+              <input type="checkbox" bind:checked={reliefClaimed} />
+              <span class="l-bg">
+                Семейни сме, и двамата сме под 30 години, имаме дете и това ще е единственото ни
+                жилище
+              </span>
+              <span class="l-en">
+                We are married, both under 30, with a child, and this will be our only home
+              </span>
+            </label>
+            <p class="hint after">
+              <span class="l-bg">{reliefSaid("bg")}</span>
+              <span class="l-en">{reliefSaid("en")}</span>
+            </p>
+          {/if}
+        {:else}
+          <div class="field">
+            <label for="dealSellCommission">
+              <span class="l-bg">{COPY.dealCommissionK.bg}</span>
+              <span class="l-en">{COPY.dealCommissionK.en}</span>
+              <span class="hint">
+                <span class="l-bg">остави празно, ако няма брокер</span>
+                <span class="l-en">leave blank if there is no broker</span>
+              </span>
+            </label>
+            <span class="unit" data-u="%">
+              <input
+                id="dealSellCommission"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                bind:value={sellCommissionText}
+                aria-invalid={commissionNote(sellCommissionText) ? "true" : undefined}
+                aria-describedby={commissionNote(sellCommissionText)
+                  ? "dealSellCommission-note"
+                  : undefined}
+              />
+            </span>
+            <FieldNote id="dealSellCommission-note" copy={commissionNote(sellCommissionText)} />
+          </div>
+          {#if how === "bought"}
+            <div class="field">
+              <label for="dealHomesUsed">
+                <span class="l-bg">
+                  {t(COPY.dealHomesUsedK, "bg", { y: day.slice(0, 4), n: law.sale.homeYears })}
+                </span>
+                <span class="l-en">
+                  {t(COPY.dealHomesUsedK, "en", { y: day.slice(0, 4), n: law.sale.homeYears })}
+                </span>
+              </label>
+              <select id="dealHomesUsed" bind:value={homesUsed}>
+                <option value={0}>0</option>
+                <option value={1}>1</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="dealAnyUsed">
+                <span class="l-bg">
+                  {t(COPY.dealAnyUsedK, "bg", { y: day.slice(0, 4), n: law.sale.anyYears })}
+                </span>
+                <span class="l-en">
+                  {t(COPY.dealAnyUsedK, "en", { y: day.slice(0, 4), n: law.sale.anyYears })}
+                </span>
+              </label>
+              <select id="dealAnyUsed" bind:value={anyUsed}>
+                <option value={0}>0</option>
+                <option value={1}>1</option>
+                <option value={2}>2</option>
+              </select>
+            </div>
+          {/if}
+        {/if}
+        <PrivacyLine />
       </div>
     </div>
+    {@render method()}
   {/if}
 
   <NextQuestions from="deal" />
@@ -1414,61 +1404,6 @@
   }
   .method details {
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-  }
-  .deal-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    /* The second row takes what the boxes are taller by, so what follows the
-       answer sits right under it. */
-    grid-template-rows: auto 1fr;
-    gap: 18px;
-    align-items: start;
-  }
-  .deal-col {
-    grid-row: 1 / span 2;
-  }
-  .answer,
-  .after {
-    grid-column: 2;
-  }
-  /* The boxes at the width `desk.css` gives words, and the answer the rest,
-     wide enough that what a line of the receipt is for stands in one row. */
-  @media screen and (min-width: 72em) {
-    .deal-grid {
-      grid-template-columns: 20rem minmax(0, 1fr);
-    }
-  }
-  .deal-col {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-  }
-  /* One column on a phone, and the answer between the two cards: the price
-     and the side decide it, the details only refine it. `display: contents`
-     is what lets one DOM order serve both layouts (`card.css` §".m-col"). */
-  @media (max-width: 820px) {
-    .deal-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .deal-col {
-      display: contents;
-    }
-    .ask {
-      order: 1;
-    }
-    .answer {
-      order: 2;
-    }
-    .more {
-      order: 3;
-    }
-    .after {
-      order: 4;
-    }
-    .answer,
-    .after {
-      grid-column: 1;
-    }
   }
   .wait {
     min-height: 100vh;
@@ -1600,14 +1535,6 @@
     margin: 0;
     color: var(--muted);
   }
-  .eg {
-    margin: 0 0 10px;
-    font-size: var(--fs-meta);
-    color: var(--ink-2);
-  }
-  .eg :global([data-jump]) {
-    margin-left: 0.4em;
-  }
   .also {
     margin: 12px 0 18px;
     font-size: var(--fs-meta);
@@ -1617,24 +1544,6 @@
     font-size: var(--fs-strong);
     color: var(--ink);
   }
-  .figure {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    border-top: 2px solid var(--ink);
-    padding-top: 10px;
-  }
-  .figure strong {
-    font-size: min(var(--fs-hero), 13vw);
-    line-height: 1.05;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-  }
-  .figure .k {
-    font-size: var(--fs-meta);
-    color: var(--ink-2);
-  }
   .said {
     margin: 10px 0 14px;
     font-size: var(--fs-meta);
@@ -1642,104 +1551,29 @@
     max-width: var(--measure);
   }
 
-  .receipt {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--fs-meta);
-  }
-  .receipt caption {
-    text-align: left;
-    font-size: var(--fs-small);
-    color: var(--muted);
-    padding-bottom: 6px;
-  }
-  .receipt thead th {
-    font-size: var(--fs-fine);
-    font-weight: 600;
-    color: var(--muted);
-    text-align: left;
-    border-bottom: 1px solid var(--line);
-    padding: 0 0 4px;
-  }
-  .receipt th,
-  .receipt td {
-    vertical-align: top;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .receipt tbody th {
-    font-weight: 400;
-    text-align: left;
-    padding-right: 12px;
-  }
-  .receipt .num {
-    text-align: right;
-    white-space: nowrap;
-  }
-  .receipt .ln {
+  .tally .ln {
     display: block;
     color: var(--ink);
   }
-  .receipt .for {
+  .tally .for {
     display: block;
     font-size: var(--fs-small);
     line-height: 1.4;
     color: var(--muted);
   }
-  .receipt .sum th,
-  .receipt .sum td {
-    font-weight: 600;
-  }
-  .receipt .grand th,
-  .receipt .grand td {
-    border-top: 2px solid var(--ink);
-    border-bottom: 0;
-  }
-  /* On screen each row is a line that wraps: at 200% text on a phone a line's longest word
-     and its amount do not fit side by side, and as two table columns they
-     push the page sideways. The rules go on the row so a wrapped amount sits
-     inside them. Paper keeps the table and its own layout below. */
-  @media screen {
-    .receipt thead,
-    .receipt tbody {
-      display: block;
-    }
-    .receipt tr {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      border-bottom: 1px solid var(--line);
-    }
-    .receipt th,
-    .receipt td,
-    .receipt thead th,
-    .receipt .grand th,
-    .receipt .grand td {
-      border: 0;
-    }
-    .receipt th:first-child {
-      flex: 1 1 0;
-    }
-    .receipt .num {
-      margin-left: auto;
-    }
-    .receipt tr.grand {
-      border-top: 2px solid var(--ink);
-      border-bottom: 0;
-    }
-  }
-
-  /* The legal basis, one tap under the line: what opens is the article, how
-     the line is worked out and the links to the acts. */
+  /* The legal basis, one tap under the line, and drawn as the source line it is:
+     what opens is the article, how the line is worked out and the acts. */
   .basis {
     margin-top: 2px;
   }
   .basis summary {
     display: inline;
     cursor: pointer;
-    font-size: var(--fs-small);
+    font-size: var(--fs-fine);
     color: var(--muted);
-    border-bottom: 1px dotted var(--muted);
+    text-decoration: underline dotted;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
     list-style: none;
   }
   .basis summary::-webkit-details-marker {
@@ -1748,7 +1582,6 @@
   .basis summary:hover,
   .basis[open] summary {
     color: var(--real-ink);
-    border-bottom-color: var(--real);
   }
   .basis .cite {
     margin: 6px 0 0;
@@ -1766,12 +1599,9 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: var(--fs-small);
-    line-height: 1.5;
   }
-  .basis .acts a,
-  .cited a {
-    color: var(--real-ink);
+  .cited ul {
+    margin-top: 8px;
   }
   @media (pointer: coarse) {
     .basis .acts li + li,
@@ -1801,35 +1631,20 @@
     font-size: var(--fs-small);
     color: var(--muted);
   }
-  .src {
-    font-size: var(--fs-fine);
-    color: var(--muted);
-  }
   .cited {
     margin-top: 16px;
   }
-  .cited ul {
-    margin-top: 8px;
-  }
   .print {
-    display: block;
+    display: flex;
+    width: fit-content;
     margin-top: 14px;
-    font: inherit;
-    font-size: var(--fs-meta);
-    color: var(--ink-2);
-    background: var(--paper-2);
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius);
-    padding: 8px 14px;
-    min-height: 44px;
-    cursor: pointer;
   }
   .print-only {
     display: none;
   }
 
   .advice {
-    margin: 0;
+    margin: 18px 0 0;
     font-size: var(--fs-small);
     color: var(--muted);
     max-width: var(--measure);
@@ -1870,14 +1685,14 @@
     .ask,
     .more,
     .print,
-    .receipt .for,
+    .tally .for,
     .basis summary,
     .basis .why,
     .basis .acts,
     :global(.limits-note) {
       display: none !important;
     }
-    .deal-grid {
+    .ask-grid {
       display: block;
     }
     .print-only {
@@ -1924,21 +1739,21 @@
     }
     /* The facts line above names the table on paper and says on which day,
        and a column of euro amounts needs no heading saying so. */
-    .receipt caption,
-    .receipt thead {
+    .tally caption,
+    .tally thead {
       display: none;
     }
     /* A citation beside its line rather than under it halves the receipt's
        height, and the receipt is most of the sheet. */
-    .receipt {
+    .tally {
       font-size: var(--fs-small);
       line-height: 1.25;
     }
-    .receipt th,
-    .receipt td {
+    .tally th,
+    .tally td {
       padding: 1px 0;
     }
-    .receipt .ln {
+    .tally .ln {
       float: left;
       margin-right: 0.75em;
     }

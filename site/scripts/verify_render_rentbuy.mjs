@@ -144,7 +144,7 @@ test(
       await page.fill("#rbUpkeep", "900");
       await page.fill("#rbBroker", "2");
       // The official average, one tap, and it is the figure that goes in.
-      await page.locator(".more .put").click();
+      await page.locator(".finer .put").click();
       assert.equal(await page.inputValue("#rbSave"), String(basis.deposit.value).replace(".", ","));
       // A drag of the second slider is the rents' and not the prices'.
       await page.locator("#rbRents").fill("4");

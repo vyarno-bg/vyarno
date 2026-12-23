@@ -348,7 +348,7 @@ test("nothing on paper only acts, and an unmade choice prints no prompt", { skip
         }
         if (path === "/credit/") {
           const sheet = await page.evaluate(() =>
-            [".answer .figure", ".answer .receipt", ".split-fig", ".meter", "#crAmount"].map(
+            [".answer .figure", ".answer .tally", ".split-fig", ".meter", "#crAmount"].map(
               (sel) => document.querySelector(sel)?.checkVisibility() ?? false
             )
           );

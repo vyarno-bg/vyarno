@@ -57,7 +57,7 @@ async function typeSeller(page, { year = "2024", acquisition = "120000" } = {}) 
 
 /** The receipt as drawn: every row's label, whether it cites a law, and its amount. */
 const receipt = (page) =>
-  page.locator(".receipt tbody tr").evaluateAll((rows) =>
+  page.locator(".tally tbody tr").evaluateAll((rows) =>
     rows.map((tr) => ({
       label: (tr.querySelector("th .ln") ?? tr.querySelector("th")).innerText.trim(),
       plain: tr.querySelector("th .for")?.innerText.trim() ?? null,
@@ -125,9 +125,9 @@ for (const lang of ["bg", "en"]) {
           assert.equal(cents(payment.trim()) / 100, Math.round(want.mortgage.payment), sentence);
 
           // One tap opens a line's basis: its sentence and a link to the act.
-          await page.locator(".receipt .basis summary").first().click();
+          await page.locator(".tally .basis summary").first().click();
           const opened = await page
-            .locator(".receipt .basis")
+            .locator(".tally .basis")
             .first()
             .evaluate((d) => ({
               open: d.open,
@@ -350,7 +350,7 @@ test("the longest receipt prints on one sheet, and the working after it", { skip
       await page.waitForTimeout(250);
 
       const printed = await page.evaluate(() => ({
-        rows: document.querySelectorAll(".receipt tbody tr").length,
+        rows: document.querySelectorAll(".tally tbody tr").length,
         breaks: getComputedStyle(document.querySelector(".method")).breakBefore,
         method: document.querySelector("#how-computed > :not(summary)").checkVisibility({
           contentVisibilityAuto: true,

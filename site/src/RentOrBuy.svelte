@@ -378,20 +378,20 @@
     />
     <!-- Under the slider: its two ends, and the way back to where it starts. -->
     <div class="ends">
-      <span class="mono">{percentSigned(a.range.min, 0, $lang)}</span>
+      <span>{percentSigned(a.range.min, 0, $lang)}</span>
       <button
         type="button"
-        class="tap"
+        class="chip tap"
         aria-pressed={a.value === 0}
         aria-label="{t(a.label, $lang)}: {t(COPY.rbSame, $lang)}"
         onclick={() => a.set(0)}
       >
         {t(COPY.rbSame, $lang)}
       </button>
-      <span class="mono">{percentSigned(a.range.max, 0, $lang)}</span>
+      <span>{percentSigned(a.range.max, 0, $lang)}</span>
     </div>
     {#if a.past.length}
-      <p class="was" id="{a.id}-was">
+      <p class="src was" id="{a.id}-was">
         {t(COPY.rbWas, $lang)}
         <a href="#past">{t(COPY.rbEurostat, $lang)}</a>
       </p>
@@ -450,7 +450,7 @@
   {#if prerender}
     <!-- The tool's place, held by the build. A window tall, so nothing a reader
          is looking at moves when the bundle mounts. -->
-    <div class="rb-grid wait" id="rise">
+    <div class="ask-grid wait" id="rise">
       <div class="m-card">
         <span class="shape label" aria-hidden="true"></span>
         <span class="shape box" aria-hidden="true"></span>
@@ -470,8 +470,7 @@
       </div>
     </div>
   {:else}
-    <div class="rb-grid" id="paths" use:typing={".answer"}>
-      <div class="rb-col">
+    <div class="ask-grid" id="paths" use:typing={".answer"}>
         <!-- ASK: the figures the answer turns on. -->
         <div class="m-card ask">
           <div class="two">
@@ -507,7 +506,7 @@
                      one to everybody it moves, since the day it starts is what
                      the reader cannot see from the sum. -->
                 {#if row.from}
-                  <p class="src-line soon">
+                <p class="note soon">
                     {t(COPY.rbOwnSoon, $lang, {
                       date: dateLong(row.from, $lang),
                       ltv: integer(100 - row.pct, $lang),
@@ -515,7 +514,7 @@
                     })}
                   </p>
                 {:else if asked.own !== null}
-                  <p class="src-line" role="status">
+                <p class="note" role="status">
                     {t(COPY.rbOwnShort, $lang, {
                       ltv: integer(100 - row.pct, $lang),
                       m: euro(row.eur, $lang),
@@ -524,7 +523,7 @@
                 {/if}
               {/each}
               {#each least as row (row.from)}
-                <button type="button" class="put" onclick={() => (ownText = String(row.eur))}>
+              <button type="button" class="act tap put" onclick={() => (ownText = String(row.eur))}>
                   {t(COPY.rbOwnLeast, $lang, {
                     pct: integer(row.pct, $lang),
                     m: euro(row.eur, $lang),
@@ -534,130 +533,6 @@
             </div>
           {/if}
         </div>
-
-        <!-- LOAN: filled before the reader gets here, so on a phone it comes
-             after the answer. -->
-        <div class="m-card loan">
-          <h2>{t(COPY.rbLoanK, $lang)}</h2>
-          <div class="two">
-            <div class="field">
-              <label for="rbRate">{t(COPY.rbRateK, $lang)}</label>
-              <span class="unit" data-u="%">
-                <input
-                  id="rbRate"
-                  type="text"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  value={rateText}
-                  oninput={(e) => {
-                    rateText = e.currentTarget.value;
-                    rateOwn = true;
-                  }}
-                  aria-invalid={rateNote ? "true" : undefined}
-                  aria-describedby={rateNote ? "rbRate-note" : rate.own ? undefined : "rbRate-src"}
-                />
-              </span>
-              <FieldNote
-                id="rbRate-note"
-                copy={rateNote}
-                args={{ rate: basis.rate ? pct(basis.rate.value, $lang) : "" }}
-              />
-            </div>
-            {@render yearsField(
-              "rbTerm",
-              COPY.rbTermK,
-              term,
-              basis.limits.maturityMaxYears,
-              (v) => (term = v)
-            )}
-          </div>
-          {#if !rate.own}
-            <p class="src-line" id="rbRate-src">
-              {#if basis.rate}
-                {t(COPY.rbRateSrc, $lang, { p: periodLong(basis.rate.refPeriod, $lang) })}
-                <a
-                  class="go"
-                  href={httpUrl(ecbPage(basis.rate.sourceUrl))}
-                  rel="noopener"
-                  aria-label={t(COPY.dealRateSrcK, $lang)}
-                >
-                  <span class="src-mark"></span>
-                </a>
-              {:else}
-                {t(COPY.crdRateNone, $lang)}
-              {/if}
-            </p>
-          {/if}
-          {#if rateOwn && basis.rate}
-            <button
-              type="button"
-              class="put"
-              onclick={() => {
-                rateOwn = false;
-                focusOn("rbRate");
-              }}
-            >
-              {t(COPY.crdRateBack, $lang, { pct: pct(basis.rate.value, $lang) })}
-            </button>
-          {/if}
-        </div>
-
-        <!-- MORE: what the page has no figure for, so it is out of the sums
-             until the reader types one, and said to be (P7). -->
-        <div class="m-card more">
-          <h2>{t(COPY.rbMoreK, $lang)}</h2>
-          {@render field({
-            id: "rbUpkeep",
-            label: COPY.rbUpkeepK,
-            hint: COPY.rbUpkeepHint,
-            value: upkeepText,
-            set: (v) => (upkeepText = v),
-          })}
-          {@render field({
-            id: "rbSave",
-            label: COPY.rbSaveK,
-            hint: COPY.rbSaveHint,
-            percent: true,
-            value: saveText,
-            set: (v) => (saveText = v),
-          })}
-          {#if basis.deposit && !saveText.trim()}
-            <div class="offer">
-              <button
-                type="button"
-                class="put"
-                onclick={() => {
-                  saveText = decimalText(basis.deposit.value, $lang);
-                  focusOn("rbSave");
-                }}
-              >
-                {t(COPY.rbSaveOffer, $lang, {
-                  pct: pct(basis.deposit.value, $lang),
-                  p: periodLong(basis.deposit.refPeriod, $lang),
-                })}
-              </button>
-              <a
-                class="go"
-                href={httpUrl(ecbPage(basis.deposit.sourceUrl))}
-                rel="noopener"
-                aria-label={t(COPY.rbSaveSrcK, $lang)}
-              >
-                <span class="src-mark"></span>
-              </a>
-            </div>
-          {/if}
-          {@render field({
-            id: "rbBroker",
-            label: COPY.rbBrokerK,
-            hint: COPY.rbBrokerHint,
-            percent: true,
-            unread: COPY.commissionUnread,
-            value: brokerText,
-            set: (v) => (brokerText = v),
-          })}
-          <PrivacyLine />
-        </div>
-      </div>
 
       <!-- ANSWER: when the two are even, what each leaves, the picture of it,
            and the assumption it all rests on. -->
@@ -707,7 +582,7 @@
           </div>
           <!-- Beside the answer and not under the table: left out, both lean
                the answer towards buying. -->
-          <p class="src-line lacks">
+          <p class="note lacks">
             {#if !shown.hasUpkeep}
               {t(COPY.rbNoUpkeep, $lang)}
               <JumpTo to="rbUpkeep">{t(COPY.rbNoUpkeepAdd, $lang)}</JumpTo>.
@@ -720,7 +595,7 @@
             {#each shown.steps as step (step.pct)}
               <button
                 type="button"
-                class="step"
+                class="chip step"
                 aria-pressed={pricePct === step.pct}
                 onclick={() => (pricePct = step.pct)}
               >
@@ -893,7 +768,7 @@
           </div>
 
           <div class="made">
-            <p class="src-line">
+            <p class="note">
               {#if example}
                 {t(COPY.rbEgWhence, $lang, {
                   p: periodMonths(example.period, $lang),
@@ -920,7 +795,7 @@
                 {t(COPY.rbNoLoan, $lang)}
               {/if}
             </p>
-            <p class="src-line">
+            <p class="note">
               {t(COPY.rbDeal, $lang, {
                 cash: euro(shown.cash, $lang),
                 costs: euro(shown.costs, $lang),
@@ -957,6 +832,131 @@
           </details>
         {/if}
       </section>
+
+      <div class="more">
+        <!-- LOAN: filled before the reader gets here, so on a phone it comes
+             after the answer. -->
+        <div class="m-card loan">
+          <h2>{t(COPY.rbLoanK, $lang)}</h2>
+          <div class="two">
+            <div class="field">
+              <label for="rbRate">{t(COPY.rbRateK, $lang)}</label>
+              <span class="unit" data-u="%">
+                <input
+                  id="rbRate"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  value={rateText}
+                  oninput={(e) => {
+                    rateText = e.currentTarget.value;
+                    rateOwn = true;
+                  }}
+                  aria-invalid={rateNote ? "true" : undefined}
+                  aria-describedby={rateNote ? "rbRate-note" : rate.own ? undefined : "rbRate-src"}
+                />
+              </span>
+              <FieldNote
+                id="rbRate-note"
+                copy={rateNote}
+                args={{ rate: basis.rate ? pct(basis.rate.value, $lang) : "" }}
+              />
+            </div>
+            {@render yearsField(
+              "rbTerm",
+              COPY.rbTermK,
+              term,
+              basis.limits.maturityMaxYears,
+              (v) => (term = v)
+            )}
+          </div>
+          {#if !rate.own}
+            <p class="note" id="rbRate-src">
+              {#if basis.rate}
+                {t(COPY.rbRateSrc, $lang, { p: periodLong(basis.rate.refPeriod, $lang) })}
+                <a
+                  class="go"
+                  href={httpUrl(ecbPage(basis.rate.sourceUrl))}
+                  rel="noopener"
+                  aria-label={t(COPY.dealRateSrcK, $lang)}
+                >
+                  <span class="src-mark"></span>
+                </a>
+              {:else}
+                {t(COPY.crdRateNone, $lang)}
+              {/if}
+            </p>
+          {/if}
+          {#if rateOwn && basis.rate}
+            <button
+              type="button"
+              class="act tap put"
+              onclick={() => {
+                rateOwn = false;
+                focusOn("rbRate");
+              }}
+            >
+              {t(COPY.crdRateBack, $lang, { pct: pct(basis.rate.value, $lang) })}
+            </button>
+          {/if}
+        </div>
+
+        <!-- MORE: what the page has no figure for, so it is out of the sums
+             until the reader types one, and said to be (P7). -->
+        <div class="m-card finer">
+          <h2>{t(COPY.rbMoreK, $lang)}</h2>
+          {@render field({
+            id: "rbUpkeep",
+            label: COPY.rbUpkeepK,
+            hint: COPY.rbUpkeepHint,
+            value: upkeepText,
+            set: (v) => (upkeepText = v),
+          })}
+          {@render field({
+            id: "rbSave",
+            label: COPY.rbSaveK,
+            hint: COPY.rbSaveHint,
+            percent: true,
+            value: saveText,
+            set: (v) => (saveText = v),
+          })}
+          {#if basis.deposit && !saveText.trim()}
+            <div class="offer">
+              <button
+                type="button"
+                class="act tap put"
+                onclick={() => {
+                  saveText = decimalText(basis.deposit.value, $lang);
+                  focusOn("rbSave");
+                }}
+              >
+                {t(COPY.rbSaveOffer, $lang, {
+                  pct: pct(basis.deposit.value, $lang),
+                  p: periodLong(basis.deposit.refPeriod, $lang),
+                })}
+              </button>
+              <a
+                class="go"
+                href={httpUrl(ecbPage(basis.deposit.sourceUrl))}
+                rel="noopener"
+                aria-label={t(COPY.rbSaveSrcK, $lang)}
+              >
+                <span class="src-mark"></span>
+              </a>
+            </div>
+          {/if}
+          {@render field({
+            id: "rbBroker",
+            label: COPY.rbBrokerK,
+            hint: COPY.rbBrokerHint,
+            percent: true,
+            unread: COPY.commissionUnread,
+            value: brokerText,
+            set: (v) => (brokerText = v),
+          })}
+          <PrivacyLine />
+        </div>
+      </div>
     </div>
 
     {#if !shown.missing.length}
@@ -1301,8 +1301,7 @@
     margin-top: 40px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
-  main > section h2,
-  .fold h2 {
+  main > section h2 {
     font-family: var(--serif);
     font-size: var(--fs-h2);
     line-height: 1.2;
@@ -1312,52 +1311,22 @@
   }
 
   /* ---- the tool ---------------------------------------------------------- */
-  /* `/credit/`'s grid: what is asked on the left, the answer on the right, and
-     on a phone the answer between the boxes that decide it and the ones that
-     only refine it. */
-  .rb-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 18px;
-    align-items: start;
-    margin-top: 14px;
+  .ask-grid,
+  .more > .m-card {
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
-  .rb-col {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
+  /* The boxes that only refine the answer: the loan, filled in advance, then what
+     the page has no figure for. */
+  .more {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
   }
   /* The card's own width decides whether the sums and the picture stand side
      by side: at 1024px it is narrower than on a tablet held upright. */
   .answer {
     min-width: 0;
     container-type: inline-size;
-  }
-  @media screen and (min-width: 64em) {
-    .rb-grid {
-      grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
-    }
-  }
-  @media (max-width: 820px) {
-    .rb-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .rb-col {
-      display: contents;
-    }
-    .ask {
-      order: 1;
-    }
-    .answer {
-      order: 2;
-    }
-    .loan {
-      order: 3;
-    }
-    .more {
-      order: 4;
-    }
   }
   .wait {
     min-height: 100vh;
@@ -1414,14 +1383,12 @@
     flex: 1 1 7rem;
     min-width: 0;
   }
-  .more > :global(.field) {
-    margin-bottom: 14px;
+  /* Its labels are longer: abreast on a phone, one to a row in a desk's card. */
+  .ask .two > :global(.field) {
+    flex-basis: 8.5rem;
   }
-  .src-line {
-    margin: 0;
-    font-size: var(--fs-small);
-    line-height: 1.5;
-    color: var(--muted);
+  .finer > :global(.field) {
+    margin-bottom: 14px;
   }
   .go {
     color: inherit;
@@ -1447,41 +1414,17 @@
     flex: 0 1 auto;
     max-width: calc(100% - 52px);
   }
-  .offer .src-line {
+  .offer .note {
     flex: 1 1 100%;
   }
-  .put {
-    font: inherit;
-    font-size: var(--fs-small);
-    text-align: left;
-    color: var(--ink-2);
-    background: transparent;
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius);
-    padding: 6px 12px;
-    min-height: 34px;
-    cursor: pointer;
+  .loan > .note {
+    margin: 0;
   }
   .loan > .put {
     margin-top: 10px;
   }
-  .put:hover,
-  .step:hover,
-  .chip:hover,
-  .ends button:hover {
-    border-color: var(--real);
-    color: var(--real-ink);
-  }
 
   /* ---- the answer -------------------------------------------------------- */
-  .eg {
-    max-width: none;
-    font-size: var(--fs-meta);
-    color: var(--ink-2);
-  }
-  .eg b {
-    color: var(--ink);
-  }
   .need {
     max-width: none;
     margin: 0 0 8px;
@@ -1491,15 +1434,15 @@
     margin: 0;
     font-size: var(--fs-meta);
   }
-  .eg {
-    padding-bottom: 12px;
-    border-bottom: 2px solid var(--ink);
-  }
+  /* Hung from the rule every answer hangs from; here it is a sentence. */
   .verdict {
     margin-bottom: 4px;
+    border-top: 2px solid var(--ink);
+    padding-top: 10px;
   }
   .lacks {
     max-width: none;
+    margin: 0;
   }
   .head {
     max-width: 46rem;
@@ -1539,32 +1482,18 @@
   .steps > .k {
     grid-column: 1 / -1;
   }
-  .step,
-  .chip {
+  .step {
     display: flex;
     flex-direction: column;
     gap: 1px;
+    padding: 8px 10px;
     text-align: left;
-    font: inherit;
-    font-size: var(--fs-small);
     line-height: 1.35;
     color: var(--ink-2);
-    background: var(--paper-2);
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-  .step {
-    padding: 8px 10px;
   }
   .step b {
     font-size: var(--fs-strong);
     color: var(--ink);
-  }
-  .step[aria-pressed="true"],
-  .chip[aria-pressed="true"] {
-    border-color: var(--ink);
-    box-shadow: inset 0 0 0 1px var(--ink);
   }
 
   /* The two sums and their picture. */
@@ -1833,47 +1762,37 @@
   }
   /* Under the slider's own zero: the thumb is 22px, so its middle runs from
      11px inside one end to 11px inside the other. */
-  .ends button {
+  .ends .chip {
     position: absolute;
     left: calc(11px + (100% - 22px) * var(--pos));
     transform: translateX(-50%);
+    min-height: 24px;
     padding: 0 8px;
-    font: inherit;
     font-size: var(--fs-fine);
-    line-height: 20px;
-    color: var(--ink-2);
-    background: transparent;
-    border: 1px solid var(--control-line);
-    border-radius: 10px;
-    cursor: pointer;
-  }
-  .ends button[aria-pressed="true"] {
-    color: var(--ink);
-    border-color: var(--ink);
   }
   .was {
     max-width: none;
     margin: 0 0 6px;
-    font-size: var(--fs-small);
-    color: var(--muted);
   }
   .chips {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
   }
-  .chip {
+  .chips .chip {
+    display: flex;
+    flex-direction: column;
     flex: 1 1 calc(50% - 3px);
+    gap: 1px;
+    align-items: center;
     padding: 5px 2px;
-    text-align: center;
+    line-height: 1.35;
     white-space: nowrap;
   }
-  .chip > span {
+  .chips span {
     font-size: var(--fs-fine);
+    font-weight: 400;
     color: var(--muted);
-  }
-  .chip b {
-    color: var(--ink);
   }
 
   /* ---- under the tool ---------------------------------------------------- */
@@ -1941,6 +1860,9 @@
     .steps {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+    .step b {
+      font-size: var(--fs-lead);
+    }
     .head {
       font-size: var(--fs-h3);
     }
@@ -1959,11 +1881,6 @@
     }
   }
   @media (pointer: coarse) {
-    .put,
-    .step,
-    .chip {
-      min-height: 44px;
-    }
     .assume input[type="range"] {
       height: 44px;
     }
