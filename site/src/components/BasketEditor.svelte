@@ -885,7 +885,8 @@
   @media (min-width: 64em) {
     .cat {
       display: grid;
-      grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) auto auto;
+      /* The share keeps the rail one to drag at 1024px, the narrowest two columns. */
+      grid-template-columns: minmax(0, min(17rem, 45%)) minmax(0, 1fr) auto auto;
       align-items: center;
       column-gap: 14px;
       padding: 5px 12px 5px var(--card-x);
