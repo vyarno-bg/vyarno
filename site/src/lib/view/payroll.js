@@ -36,9 +36,8 @@ import { lawDay } from "./freshness.js";
  * `mirror.js#percentile` returns a position FROM THE BOTTOM. This is the only
  * place the SPA is allowed to turn it into a display number, and it is
  * monotonic by construction: more money never produces a smaller output. The
- * inverted framing ("top N%") once rendered a €300/mo income as an
- * achievement; expressing that inversion now requires editing this function,
- * where the test lives.
+ * inverted framing ("top N%") renders a very low income as an achievement, and
+ * expressing it takes editing this function, where the test lives.
  *
  * @param {number} rank  mirror.js#percentile output, 0 when unknown
  * @returns {number} 0 when unknown, else 1..99
@@ -130,9 +129,8 @@ export function payslipPanel({ payroll, pay }) {
  * **It takes `pay` and the real change, never a gross and never π.** Handed a
  * gross it could not tell which basis it held; handed π it would answer for a
  * reader whose raise it never saw, which is the whole question. Today's figures
- * come from the same call `payslipPanel` makes, so the «€2,706 today» in this
- * sentence is the €2,706 the pay card prints rather than a second inversion of
- * it.
+ * come from the same call `payslipPanel` makes, so the gross named in this
+ * sentence is the one the pay card prints rather than a second inversion of it.
  *
  * @param {object} args
  * @param {object|null} args.payroll   data.payroll (payroll.json), unmodified

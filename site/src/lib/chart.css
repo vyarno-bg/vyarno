@@ -1,5 +1,5 @@
 /**
- * The chart frame `/market/` and `/credit/` share.
+ * The chart frame every page with a chart shares.
  *
  * Inline SVG, no chart library and no third-party script: `site/package.json`
  * declares no runtime dependencies and the CSP the privacy notice rests on
@@ -10,11 +10,10 @@
  *
  * The same answer `fig-table.css` gives, for the same reason. `/market/` draws
  * columns with a seasonal tint, sparklines and a signed pair;
- * `/credit/` draws stacked levels over nineteen years. A component would have to
- * take every one of those differences as a prop, and `Market.svelte`'s own
- * `numbersTable` snippet already takes seven parameters for a table.
+ * `/credit/` draws stacked levels over two decades. A component would have to
+ * take every one of those differences as a prop.
  *
- * What the two pages agree on is the FURNITURE: the two gutters that hold the
+ * What the pages agree on is the FURNITURE: the two gutters that hold the
  * text — tick labels down the left, each series' current figure down the right —
  * the box between them that holds marks and no text, and what a gridline, a year
  * rule, a zero axis and a base rule look like. So the furniture is shared and
@@ -25,7 +24,7 @@
  * ## The two rules that are not cosmetic
  *
  * **Every mark is `.plot-*`, and the prefix is a namespace rather than
- * tidiness.** These selectors are global wherever this file is loaded, and both
+ * tidiness.** These selectors are global wherever this file is loaded, and the
  * pages also carry their own furniture — `.cap`, `.num`, `.scroll`, `.stat`. A
  * mark that shared one of those names would take its rule and draw a chart that
  * renders, looks plausible and is not the data.

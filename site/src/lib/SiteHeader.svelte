@@ -4,13 +4,14 @@
   pages under one tab.
 
   Shared by every page because it is a CONTROL BAR, and a control that behaves
-  differently on one page than on another is one a reader learns twice. Two
-  props, the two things a page knows about itself:
+  differently on one page than on another is one a reader learns twice. Its
+  props are what a page knows about itself:
 
     page     the Bulgarian path, which decides what is current, where the
              language link points and where the wordmark goes. `null` on
              /404.html, which has no counterpart in the other tree.
     tagline  the {bg, en} pair under the wordmark.
+    query    what the page's address says it shows, where it says something.
 
   The five words are `nav.js#TABS`, and this file draws them twice over from ONE
   list of links: as a row of words on a wide screen, and as a tab bar fixed to

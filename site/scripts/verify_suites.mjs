@@ -105,9 +105,6 @@ test("every payload a suite opens is one this repository publishes", () => {
   // nothing, and the count barely moves because one test out of hundreds went
   // quiet.
   //
-  // That is not hypothetical here: `sofia_salary` and `sofia_price` became
-  // `region_salary` and `city_price`, and six suites read one or the other.
-  // Nothing but this notices the day it happens again.
   // **The scan has to follow the local alias, or it reads almost nothing.**
   // Most suites here do `const read = published;` and then call `read("…")`,
   // which is the whole of `verify_data_contracts.mjs` and of every

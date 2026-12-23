@@ -272,8 +272,8 @@
        and the €/m². Citing a source we do not use costs exactly what
        failing to cite one we do costs: the claim is that every number
        traces somewhere real, and it is checked one line at a time.
-       `test_the_sources_line_names_only_upstreams_this_page_uses`
-       holds it. -->
+       `verify_wiring.mjs` §"the source line names every Eurostat dataset the
+       page uses, and no others" holds it. -->
   <div class="src">
     <span class="l-bg">източници:</span>
     <span class="l-en">sources:</span>

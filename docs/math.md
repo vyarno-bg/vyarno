@@ -426,7 +426,7 @@ new agreements and fresh lending are not the same population. Nothing about the
 formula changes; what changes is what may be said about the input, and `/how/`
 says it.
 
-**It is not established that this is the AAR**, and the payload no longer claims
+**It is not established that this is the AAR**, and the payload does not claim
 it is. The ЕЦБ's own codelist names `R` «Annualised agreed rate (AAR) /
 Narrowly defined effective rate (NDER)» — one code, two concepts — and Reg (EU)
 1072/2013 lets each national central bank choose: «Instead of the annualised
@@ -1588,10 +1588,8 @@ renamer, so the two Софии print as the picker prints them.
 ### Every field the page loads, and what happens to it
 
 Every payload the page loads is below, field by field: **drawn, or not drawn
-with the reason.** A field that is neither is a gap, and the way one appears is
-that nobody ever wrote the list down — `nsi_housing.city_deals_yoy` carried
-seventeen quarters per city for as long as the page existed and only the newest
-cell of it ever reached a reader.
+with the reason.** A field that is neither is a gap, and this list is where one
+shows.
 
 Envelope fields — `schema_version`, `as_of`, `source`, `payload_name`, `notes`,
 `disclaimer`, `_role`, `dataset`, `unit`, `method`, `note` — are machine-facing

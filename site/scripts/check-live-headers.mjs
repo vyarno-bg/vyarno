@@ -222,10 +222,7 @@ const DISCLOSED = new Map([
  * The routes whose address has to resolve to exactly one canonical form.
  *
  * Every page of the site, both language trees, because the failure is per route:
- * `/credit/` shipped as the sixth route and `https://vyarno.bg/credit` 404'd
- * until the host learned about it, while `/how` had redirected for months. A
- * list stated once here is a route covered the day it is added, which is the
- * same lesson `verify_render_layout.mjs` records for the footer.
+ * one can answer 404 without its slash while its neighbour redirects.
  */
 const ROUTES = [
   "/how/",

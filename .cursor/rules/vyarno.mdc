@@ -37,8 +37,8 @@ essentials, because they apply to every message you write:
   counts. No `## Summary` scaffolding, no bullet list of the changed files.
 - PR bodies fill `.github/pull_request_template.md` and stop. No per-file
   walkthrough; the Files tab is the walkthrough.
-- Comments explain the reasoning, never the mechanics. Long why-comments are
-  house style here.
+- Comments explain the reasoning, never the mechanics. Five lines or fewer, and
+  never more than the code under them.
 - A comment states the constraint, never the diff. No comment may describe an
   earlier version of the code — "it used to be X", "this previously read Y".
   **Nothing enforces this; it is on you and on review**, because a regex over

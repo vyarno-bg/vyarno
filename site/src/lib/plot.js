@@ -272,10 +272,10 @@ const YEAR_STEPS = [1, 2, 5, 10, 25];
  * wrong columns while the picture stayed correct.
  *
  * **The step is chosen from the number of years, not from the viewport.** Six
- * labels is what a phone holds, and twenty-one years of an index at one label
- * each is an unreadable smear at that width — so the same rule that keeps the
- * phone legible thins the desk's axis too, and both get the same picture rather
- * than one getting a second layout to maintain.
+ * labels is what a phone holds, and two decades of an index at one label each
+ * is an unreadable smear at that width — so the same rule that keeps the phone
+ * legible thins the desk's axis too, and both get the same picture rather than
+ * one getting a second layout to maintain.
  *
  * **Counted back from the NEWEST year, never forward from the oldest.** The two
  * differ whenever the step does not divide the span, and what they differ about

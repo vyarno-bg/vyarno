@@ -271,7 +271,7 @@
     font-size: var(--fs-lead);
     color: var(--ink);
   }
-  /* There is no "pending" state any more: a row this legal form does not owe
+  /* There is no "pending" state: a row this legal form does not owe
      is absent from the page rather than rendered as an unkept promise, and a
      row it does owe carries a value or fails the release build — see
      legal.js#identityRows and scripts/check-identity.mjs. */

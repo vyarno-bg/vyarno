@@ -4,7 +4,7 @@
  * The picker is the one control whose contents nothing downstream decides, so
  * its failure is silent on both sides: «София» and «София(столица)» are НСИ's
  * own labels for Софийска област and for the capital, they sort adjacent, and
- * a reader who takes the wrong one is compared against a wage 32% lower and
+ * a reader who takes the wrong one is compared against a far lower wage and
  * told имот.bg publish no price where they live. Both are real области with
  * real figures, so no gate anywhere can catch it.
  *
@@ -95,7 +95,7 @@ function coversCities(cityPrice) {
  * Exported so `verify_view_region.mjs` can hold the keys against the live
  * payload: a key that matches no row is НСИ having renamed one, and the rename
  * then stops applying silently — «София» would render for the ОБЛАСТ, adjacent
- * to the capital in the same list, with a wage 32% lower behind it.
+ * to the capital in the same list, with a far lower wage behind it.
  */
 export const REGION_RENAMES = Object.freeze({
   bg: Object.freeze({ "София(столица)": "София", София: "Софийска област" }),
@@ -108,7 +108,7 @@ export const REGION_RENAMES = Object.freeze({
  * НСИ's own label is the base and stays the base for twenty-six of the
  * twenty-eight; the pair above is renamed, and it is the pair that costs most.
  * The picker sorts the two Софии adjacent, and a reader who takes the wrong one
- * is compared against a wage 32% lower and told nobody publishes a €/m² where
+ * is compared against a far lower wage and told nobody publishes a €/m² where
  * they live.
  *
  * **A table of two needs a rule over the whole collection beside it, and that
@@ -247,7 +247,7 @@ export function cityRow(payload, code) {
  *
  * The single place a region code becomes a row, so "which област's figures" is
  * answered once rather than by every caller doing its own `.find`. That is the
- * `view.js` rule in `AGENTS.md` — which number feeds which formula lives here
+ * `lib/view/` rule in `AGENTS.md` — which number feeds which formula lives here
  * and never inside a `$derived` — applied to a lookup rather than a formula,
  * and it is the same rule for the same reason: a second `.find` elsewhere is a
  * second place that can silently answer with a different област.
@@ -271,10 +271,9 @@ export function regionRow(payload, code) {
  *
  * WHY A QUARTER AND NOT A MONTH
  *
- * Bulgarian wages spike in March on annual bonuses — March 2026 alone was
- * €2061 against a Sofia Q1 average of €1915 — so quoting the latest single
- * month would overstate the average by 7.6% every spring and understate it
- * every April. НСИ report quarterly for the same reason, and the payload
+ * Bulgarian wages spike in March on annual bonuses, so quoting the latest
+ * single month would overstate the average every spring and understate it every
+ * April. НСИ report quarterly for the same reason, and the payload
  * carries their quarters.
  *
  * WHY THIS READS RATHER THAN COMPUTES

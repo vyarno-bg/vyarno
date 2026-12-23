@@ -464,9 +464,9 @@ test("city_price is refreshed by hand, and the banner is what says it is due", (
   // The only payload no job can refresh and no check can verify: имот.bg answer
   // a datacenter IP with 403, so there is no refresh-city-price.yml and the 28
   // citations report UNCHECKED every week. `docs/sources/imot.md` §"How this
-  // payload gets refreshed" decides the process — by hand, quarterly — and this
-  // is the machinery that process leans on, so it is asserted rather than
-  // assumed. Nothing else here would go red if the row lost its cadence: the
+  // payload gets refreshed" decides the process, by hand and once a month, and
+  // this is what a reader is told by when nobody runs it, so it is asserted
+  // rather than assumed. Nothing else here would go red if the row lost its cadence: the
   // fallback is 45 days and a shipped payload that young looks fine.
   const city = PAYLOADS.find((p) => p.key === "cityPrice");
   assert.equal(city.cadenceDays, 92, "the documented cadence is a quarter");

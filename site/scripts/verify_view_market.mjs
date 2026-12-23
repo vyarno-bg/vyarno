@@ -262,7 +262,7 @@ test("marketStructure derives only the share, and dates each cube by its own clo
   // it does not share.
   assert.equal(marketOverburdenSeries(STRUCTURE).refPeriod, "2025");
   assert.equal(marketOverburdenSeries(STRUCTURE).value, 6.9);
-  // …and it is not in `marketStructure` any more, so nothing can read it from
+  // …and it is not in `marketStructure`, so nothing can read it from
   // there and caption it with the tenure survey's year.
   assert.equal(s.overburden, undefined);
   // The share is ours and says so; the counts are Eurostat's and do not.

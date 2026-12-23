@@ -8,7 +8,7 @@
  *
  * **Nothing here is in the served HTML, and nothing has to be.** The box is
  * made at mount and drawn over the plot rather than in the flow, so the page
- * does not move when it arrives (`verify_render_layout.mjs` §"nothing moves");
+ * does not move when it arrives (`verify_render_layout.mjs` §"moves under the reader");
  * every figure it can show is already text in the numbers table under the
  * chart, which is what a crawler and a reader without script get.
  *

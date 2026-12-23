@@ -7,7 +7,7 @@
    * that replace the calculator entirely (loading, and load-failed).
    *
    * The state everything reads lives in `$lib/calculator.svelte.js`, and its
-   * header explains why it is not in this file any more. Math lives in
+   * header explains why it is not in this file. Math lives in
    * `$lib/mirror` (pure), the wiring between a formula and its inputs in
    * `$lib/view`, BG/EN copy in `$lib/content`, and the fetch in `$lib/data`.
    */
@@ -172,9 +172,8 @@
   // published snapshot, read off that city's own date list — when the SOURCE
   // published the figure. `as_of` is when OUR pipeline fetched it. They are
   // different facts, so printing whichever is available with no qualifier lets
-  // our fetch date read as the source's. That is not hypothetical: a page that
-  // serves no parseable list leaves the field null, which is the case for the
-  // payload published today. Say which one is on screen.
+  // our fetch date read as the source's, and a page that serves no parseable
+  // list leaves the field null. Say which one is on screen.
   //
   // It is derived here rather than in the calculator because it picks WORDS,
   // and the calculator is deliberately language-agnostic. Two subtrees need

@@ -173,9 +173,9 @@ export function creditFixation(mortgage) {
  * The floating share as a series, for the curve under the headline.
  *
  * **The axis has to be the whole 0–100%, which `plotLevels` gives it, and the
- * flat line that produces IS the finding.** The series has never been below
- * 84% in nineteen years, so cropping to its own band would draw the one dip as
- * a collapse in fixing and hide what the chart is for: on this scale a reader
+ * flat line that produces IS the finding.** The series has stayed near the top
+ * of it since 2007, so cropping to its own band would draw the one dip as a
+ * collapse in fixing and hide what the chart is for: on this scale a reader
  * sees that the dip never got far from the ceiling it returned to.
  *
  * `trough` is carried as well as `peak` because the dip is the event — the
@@ -324,9 +324,9 @@ export function creditOutstanding(credit) {
           ? (100 * b.volume_eur_m) / block.total_eur_m
           : null,
     })),
-    // One series per block plus the total, oldest first. `stockSeries` is what
-    // the chart draws and the keys are the payload's own, so a block appearing
-    // upstream arrives here rather than being dropped by a list.
+    // One series per block plus the total, oldest first. The keys are the
+    // payload's own, so a block appearing upstream arrives here rather than
+    // being dropped by a list.
     series: Object.fromEntries(
       Object.keys(byPeriod).map((key) => [key, plotLevels(byPeriod[key])])
     ),
@@ -340,7 +340,7 @@ export function creditOutstanding(credit) {
  *
  * **`min` is clamped at or below zero and there is no way to raise it**, the
  * same contract `view/market.js#plotSeries` holds and for the same reason: an
- * axis cropped to a debt series' own range turns nineteen years of ordinary
+ * axis cropped to a debt series' own range turns two decades of ordinary
  * growth into a cliff. These are euro amounts, so zero is the floor that means
  * something — «nobody owes anything» — and a chart of what a country owes that
  * does not start there is drawing a slope rather than a level.

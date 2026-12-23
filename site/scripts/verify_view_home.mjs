@@ -5,9 +5,9 @@
  * Every input the annuity takes is a wrong number waiting to be plausible.
  * The AAR is what the payment is amortised from — the APRC is for comparing
  * offers and the outstanding-stock rate answers a third question (docs/math.md
- * §"Three rates"). The down payment comes from the published БНБ minimum
- * rather than from the caller, the term is clamped to the published maturity
- * ceiling before anything is quoted, and the affordability line is drawn at
+ * §"Which rate goes into the annuity"). The down payment comes from the
+ * published БНБ minimum rather than from the caller, the term is clamped to
+ * the published maturity ceiling before anything is quoted, and the affordability line is drawn at
  * our 30% of net rather than the 50% the regulator permits. A €/m² has to
  * price the home the bracket beside it names, or the total and the rate it was
  * built from describe two different cities.

@@ -57,8 +57,7 @@ const read = (...p) => readFileSync(join(SRC, ...p), "utf8");
  * These tests are about the page a visitor sees, not about which file a given
  * element ended up in, so they read the whole tree. Otherwise moving markup
  * into a component — or the reactive graph into `$lib/calculator.svelte.js` —
- * would silently drop the invariant guarding it. Both of those moves have
- * happened, and both were found by hand.
+ * would silently drop the invariant guarding it.
  *
  * **Both directories are read off the disk, and that is what makes the negative
  * assertions here mean anything.** A guard spelled "this pattern appears

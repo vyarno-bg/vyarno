@@ -10,13 +10,11 @@
  * by the SPA**. So they are read by nobody in the normal course of things, and
  * a sentence in one can go false and stay false while every gate is green.
  *
- * That is not hypothetical. `transform.py` wrote «'unoccupied' there means
- * unoccupied on census night» into `house_market_structure.json` and went on
- * writing it after `/market/` had been corrected to the usual-residence test
- * the census actually applies — the page and the payload contradicted each
- * other inside one repository for a full round. The `og:description` on
- * `/market/` carried «празен фонд» through the same round, for a second reason:
- * `verify_copy.mjs` walks `src/` and the entry shells are not in `src/`.
+ * A claim corrected on the page can go on being written into a payload, as
+ * «'unoccupied' there means unoccupied on census night» did beside a page that
+ * states the usual-residence test the census applies. An entry's head is a
+ * second way past review: `verify_copy.mjs` walks `src/` and the entry shells
+ * are not in `src/`.
  *
  * ## Why the general check is not buildable, and what is
  *
@@ -29,16 +27,16 @@
  * `docs/testing-strategy.md` rejects under "a guard that fires on legitimate
  * text is one somebody silences".
  *
- * What IS buildable is narrower and has teeth on exactly the failure that
- * shipped: **a claim retired for being false may not survive anywhere.** Both
- * halves are inside the repository, so unlike the upstream-definition guard
- * (`docs/data-sources.md` §"Why there is no gate on any of this") there is
- * something real to read. The rule is the one
- * `docs/testing-strategy.md` §"When a prose test IS right" already argues for:
- * **ban the construction, never the co-occurrence.** A list of phrasings that
- * MAKE a retired claim needs no exception list; a rule over words that appear
- * near each other needs one immediately, and its first entry is the sentence
- * written to correct the claim.
+ * What IS buildable is narrower and has teeth on exactly that failure: **a
+ * claim retired for being false may not survive anywhere.** Both halves are
+ * inside the repository, so unlike the upstream-definition guard
+ * (`docs/sources/eurostat.md` §"Why there is no gate on any of this") there is
+ * something real to read. The rule is the one `docs/testing-strategy.md` §"When
+ * a prose test IS right" already argues for: **ban the construction, never the
+ * co-occurrence.** A list of phrasings that MAKE a retired claim needs no
+ * exception list; a rule over words that appear near each other needs one
+ * immediately, and its first entry is the sentence written to correct the
+ * claim.
  *
  * ## What it costs, and what it does not catch
  *

@@ -614,12 +614,9 @@ const COPY_MODULES = [
 ];
 
 test("neither language quotes with guillemets, nor with a straight quote in prose", () => {
-  // Bulgarian quotes with „…“ and English with “…”. Guillemets belong to
-  // neither, and seventeen reader-facing lines carried them — six inside the
-  // privacy notice, which quoted a switch as «Запомни числата ми» in one
-  // paragraph and a promise as „не събираме нищо“ in the next. Nothing renders
-  // wrong, which is how it lasted: a reader does not report mixed quotes, they
-  // read the page as translated and trust the figures on it less.
+  // Bulgarian quotes with „…“ and English with “…”; guillemets belong to
+  // neither. Nothing renders wrong and no reader reports it: they read the page
+  // as translated and trust the figures on it less.
   //
   // **`«` is the whole rule for the templates**, because it appears in no
   // Svelte expression and in no attribute, so a match there is prose. The
@@ -1229,20 +1226,18 @@ test("the over-budget line describes rather than advises", () => {
 });
 
 test("no surface says Eurostat build Bulgaria's index, and the explainer credits НСИ with the prices", () => {
-  // Two halves of one chain, and the rule used to cover only the first. НСИ
-  // collect the prices AND compile the Bulgarian index; Eurostat set the
-  // method, check it was followed, produce the European aggregates and
-  // disseminate. `prc_hicp_esms`, read 2026-08-13: "National HICPs are produced
-  // by National Statistical Institutes (NSIs), while European aggregates (EU,
-  // EA and EEA) are produced by Eurostat."
+  // Two halves of one chain. НСИ collect the prices AND compile the Bulgarian
+  // index; Eurostat set the method, check it was followed, produce the European
+  // aggregates and disseminate. `prc_hicp_esms`, read 2026-08-13: "National
+  // HICPs are produced by National Statistical Institutes (NSIs), while
+  // European aggregates (EU, EA and EEA) are produced by Eurostat."
   //
-  // Asserting only the collecting half left «Евростат ги сглобява» standing on
-  // two surfaces — /how/ §инфлацията and the explainer band — because a page
-  // can credit НСИ with the prices in one clause and hand Eurostat the
-  // compilation in the next, which is exactly what both did. So the second
-  // assertion bans the construction rather than requiring a phrasing: a verb
-  // putting Eurostat in charge of assembling, computing or compiling the index.
-  // Naming the phrasings that make the claim needs no exception list, where a
+  // Asserting only the collecting half lets «Евростат ги сглобява» stand,
+  // because a page can credit НСИ with the prices in one clause and hand
+  // Eurostat the compilation in the next. So the second assertion bans the
+  // construction rather than requiring a phrasing: a verb putting Eurostat in
+  // charge of assembling, computing or compiling the index. Naming the
+  // phrasings that make the claim needs no exception list, where a
   // co-occurrence rule over «Евростат» and «индекс» would fire on every honest
   // sentence about who publishes what.
   assert.ok(
@@ -1423,8 +1418,8 @@ test("every formula in the published method is read out loud first, in both lang
 
 test("the savings copy does not call our reconstruction the official figure", () => {
   // Without Eurostat's index the card adds up the thirteen divisions at today's
-  // weights, about two points over their all-items rise since 2020: built from
-  // official figures, and not an official figure.
+  // weights, which is not their all-items rise since 2020: built from official
+  // figures, and not an official figure.
   const block = savingsItem();
   for (const banned of [
     "общото официално поскъпване за страната",
@@ -1435,7 +1430,7 @@ test("the savings copy does not call our reconstruction the official figure", ()
     assert.ok(
       !block.includes(banned),
       `the savings copy calls our weighted reconstruction "${banned}". It is ` +
-        "~1.9 pp from Eurostat's published all-items cumulative; name it for what it is."
+        "not Eurostat's published all-items cumulative; name it for what it is."
     );
   }
   for (const required of [
@@ -2004,11 +1999,11 @@ test("the country page says the НСИ series is selected, never averaged", () =
 });
 
 test("the country page accounts for the headline-versus-basket gap", () => {
-  // Σ(w·r) over the published divisions runs about 0.16 pp above Eurostat's
-  // all-items headline, because HICP re-weights the basket every January and a
-  // 12-month window crosses that link. This page prints both figures side by
-  // side — which is exactly where a reader stops and asks — so it may not
-  // claim the basket is the only difference, and it has to name the cause.
+  // Σ(w·r) over the published divisions is not Eurostat's all-items headline,
+  // because HICP re-weights the basket every January and a 12-month window
+  // crosses that link. This page prints both figures side by side — which is
+  // exactly where a reader stops and asks — so it may not claim the basket is
+  // the only difference, and it has to name the cause.
   const body = HOW.toLowerCase();
   assert.ok(
     !body.includes("разликата е само кошницата"),
@@ -2356,15 +2351,9 @@ test("every НСИ credit line marks a preliminary quarter as preliminary", () =
       `srcFlash reads as НСИ's provisional-quarter marker: ${text}`
     );
   }
-  // The marker's slot used to be a `{flash}` placeholder inside
-  // `COPY.headlineRate`, and that is the behaviour that moved: the strip's
-  // sentence is now three copy keys with the payload's three figures between
-  // them, so the marker is appended to the rendered period instead of
-  // substituted into a string. What has to hold is unchanged — the strip can
-  // still say the month is a flash — so the assertion follows it to the
-  // component. The split is why the sentence was taken apart at all: the
-  // period is a payload's figure and the words around it are copy, and the
-  // two are checked by different things.
+  // The strip's sentence is copy keys with the payload's figures between them,
+  // and the marker is appended to the rendered period, so what says the month
+  // is a flash is asserted on the component.
   const banner = readFileSync(join(SRC, "components", "DataBanner.svelte"), "utf8");
   assert.match(
     banner,

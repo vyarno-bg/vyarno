@@ -1,8 +1,13 @@
 #!/usr/bin/env node
 /**
- * `docs/site.md`'s directory tree names the files that are actually there.
+ * What the docs say about this repository that a file listing can settle:
+ * `docs/site.md`'s directory tree and route table, the count of payloads, the
+ * pairing of modules with suites, and every §-citation, in a doc, a comment, a
+ * workflow or a stylesheet.
  *
- * That tree is where a contributor meets this directory, and it is a list, so
+ * ## The tree
+ *
+ * The tree is where a contributor meets this directory, and it is a list, so
  * it goes stale the way every hand-kept list goes stale: silently, in the
  * direction of omission. Nothing renders it, nothing imports it, and a file
  * added without a line in it looks exactly like a file that was never meant to
@@ -39,7 +44,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { basename, dirname, extname, join, relative } from "node:path";
 import { PAYLOADS } from "../src/lib/payloads.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -48,22 +53,13 @@ const REPO = join(SITE, "..");
 const SITE_MD = join(REPO, "docs", "site.md");
 
 /**
- * The gate count is deliberately NOT checked here, and the reason is the rule.
+ * The gate count is deliberately NOT checked here: there is no single number.
  *
- * There is no single number to check it against. `docs/validation-gates.md`
- * numbers nine; seven of those block a full HICP release, and the other two
- * run only under `--source sector-salary` and `--source unemployment`; ten
- * more gate the mortgage panel from another module; `validate.py` defines more
- * `validate_*` functions than either, because the numbered table is the HICP
- * set and every other `--source` carries gates the table does not number. So
- * "eight gate lines is the pass condition", "the ten mortgage gates" and "the
- * nine gates in validation-gates.md" are three different true sentences, and a
- * scan matching a numeral against the word `gate` calls two of them wrong.
- *
- * That is the failure `docs/testing-strategy.md` §"`docs/` is outside its
- * roots" describes — a guard that fires on legitimate text is one somebody
- * silences — and it is what separates this from the payload count below, where
- * there is one directory, one manifest and one right answer.
+ * `docs/validation-gates.md` numbers the HICP set and a gate or two of other
+ * sources, the mortgage gates live in another module, and `validate.py` defines
+ * more `validate_*` functions than either, so three sentences with three
+ * numerals can all be true. The payload count below has one directory, one
+ * manifest and one right answer.
  */
 
 /** Extensions the tree spells out. A directory entry carries none of them. */
@@ -157,10 +153,8 @@ test("the docs/site.md tree names no file that is not there", () => {
  *
  * The digits are here because prose is not the only place a payload gets
  * counted. A repo map draws its tree in a fenced block and a README draws its
- * flowchart in mermaid, and neither spells a number out: `← 8 files, committed`
- * and `data/published/*.json<br/>8 payloads` both sat two payloads behind the
- * directory while every spelled-out sentence in the same files was corrected.
- * A diagram is the first thing a contributor reads and the last thing anybody
+ * flowchart in mermaid, and neither spells a number out: `← 8 files, committed`,
+ * `data/published/*.json<br/>8 payloads`. A diagram is the first thing a contributor reads and the last thing anybody
  * re-reads, so it is exactly where a stale count survives longest.
  */
 const NUMERALS = new Map([
@@ -227,8 +221,6 @@ const WORD = [...NUMERALS.keys()].join("|");
  * A pattern anchored with `\b` therefore matches every English and digit form
  * in these files and **not one Bulgarian one**, which is the worst shape a
  * guard can take: it reports green over the half it never looked at.
- * `README.bg.md` carried «дванадесет JSON файла» against thirteen published
- * payloads while the English sentence three lines away was correct and checked.
  *
  * Lookarounds on letters-or-digits do what `\b` was meant to do here, in both
  * scripts, and keep the adjacency rule the whole scan rests on.
@@ -304,13 +296,7 @@ function markdownFiles(dir, out = []) {
 /**
  * Source files, because a count in a comment goes stale the same way.
  *
- * The docs were not where the worst of these were hiding. `payloads.js` argued
- * against publishing `cadenceDays` because it would put "a second copy in nine
- * JSON files"; `content.js` explained the staleness banner by "the nine
- * payloads"; `legal.js` justified the per-payload panel because "one date
- * across nine payloads" can only describe one of them. Each is the sentence
- * the markdown scan was written to catch, in a file it never opened — and each
- * sits directly above the code somebody edits when they add a payload, which
+ * It sits directly above the code somebody edits when they add a payload, which
  * is when it is read and believed.
  *
  * The adjacency rule is what makes this safe to point at code: the numeral has
@@ -410,13 +396,9 @@ test("no doc or comment counts the view modules", () => {
 /**
  * Every connector is written up, and every write-up is reachable.
  *
- * `docs/data-sources.md` was one 2,000-line file, which is the shape a
- * per-upstream reference reaches on its own: nobody reads it end to end, so a
- * new connector's section gets added wherever the writer happened to be and an
- * old one's endpoints rot in the middle where nothing points at them. Split per
- * publisher, the failure moves rather than going away — a connector lands with
- * no doc at all, or a doc is written and the index never learns about it, and
- * both are silent.
+ * One file per publisher under `docs/sources/` fails in two silent ways: a
+ * connector lands with no doc at all, or a doc is written and the index never
+ * learns about it.
  *
  * Checked in both directions for the reason the file tree above is: a connector
  * nobody documented is invisible, and a doc nothing links to is worse, because
@@ -469,10 +451,7 @@ test("every connector has a doc under docs/sources, and every doc is indexed", (
  * That table is the first thing a reader meets in the SPA doc and it is the
  * only place the routes are listed with what each one is FOR, so a route
  * missing from it is a page nobody knows exists. It fails the way the file
- * tree above fails — silently, by omission — and it had: `/credit/` was in the
- * Bulgarian half and the English row beside it still read "those five again"
- * over five paths, so the one page a reader would have had to go looking for
- * was the one the table did not have.
+ * tree above fails, silently and by omission.
  *
  * The comparison is against `vite.config.js#rollupOptions.input`, which is what
  * decides the answer: an entry there is a file the build emits and a URL a
@@ -481,7 +460,7 @@ test("every connector has a doc under docs/sources, and every doc is indexed", (
  *
  * **A route is looked for by its DIRECTORY, not by its full path**, because the
  * table legitimately abbreviates the English half to `en/how/…` rather than
- * writing six more `index.html`s that say nothing. `en/how/` is in that string
+ * writing the same `index.html`s out again. `en/how/` is in that string
  * either way, and it is the part that identifies the route.
  */
 test("the docs/site.md route table names every entry the build emits", () => {
@@ -515,12 +494,8 @@ test("the docs/site.md route table names every entry the build emits", () => {
  * Every `view/` module has the suite of the same stem, and every suite a module.
  *
  * This pairing is what four docs describe the wiring layer BY — one module per
- * subject, one suite per module — and until now the only thing holding it was
- * that somebody had written a matching count into each of them. Counts are the
- * wrong instrument: they were all reading eleven against twelve modules, none
- * of them could go red, and the number was never the claim anybody relied on.
- * The claim is that a subject cannot be added without the suite that covers it,
- * and that is checkable exactly.
+ * subject, one suite per module — and the claim behind it is that a subject
+ * cannot be added without the suite that covers it, which is checkable exactly.
  *
  * Both directions, because they fail differently. A module with no suite is a
  * subject nothing tests while the docs say every subject is tested. A suite
@@ -565,85 +540,105 @@ test("every view/ module is paired with the suite of the same stem", () => {
 // §-CITATIONS
 // ---------------------------------------------------------------------------
 //
-// These docs cite each other, and the suites, by quoting a title: `math.md`
+// A doc, a comment and a test cite each other by quoting a title: `math.md`
 // §"Which rate goes into the annuity", `verify_copy.mjs` §"the market page
-// writes no year". The quoted string is the whole address — there is no link to
-// follow and nothing resolves it — so a rename anywhere silently turns every
-// citation of it into a dead end that still reads as authoritative.
+// writes no year". The quoted string is the whole address, so a rename turns
+// every citation of it into a dead end that still reads as authoritative, and
+// one introduced with "holds it" asserts a guard that is not there.
 //
-// That is not hypothetical. Renaming one test to cover the masthead as well as
-// the footer left `site.md` citing a name no suite had; two more citations named
-// tests that had never existed under those names, each introduced with "holds
-// it", which is the failure worth catching — a doc asserting a guard that is not
-// there is worse than a doc saying nothing, because it retires the question.
-//
-// The check is deliberately the weakest one that catches a rename: does the
-// quoted string appear in the file it names, anywhere, at all? Not "is it a
-// heading", because these citations legitimately point at a `//` line comment,
-// at a numbered heading whose number the citation drops, and at a bold sentence
-// inside a section. Not "does it match exactly", because the house style
-// abbreviates a long title down to its distinctive half. Every one of those
-// resolves for a reader who searches the file, and a check that failed them
-// would be a check somebody turns off — which `docs/testing-strategy.md`
-// §"`docs/` is outside its roots" is the standing argument about.
+// A title may be shortened to its distinctive half, so this asks for the words
+// and not the whole line. In a `.md` file they have to stand in a heading or a
+// bold run, which is what a reader scanning for them meets; in anything else
+// they may be a test's name, a comment or a docstring.
 
-/** Every file the citations can address, indexed by basename. */
-function pathsUnder(dir, out = new Map()) {
+/** Every file outside build output, vendored code and the tools' caches. */
+function everyFile(dir, out = []) {
   for (const entry of readdirSync(dir)) {
-    if (SKIP.has(entry) || entry === ".git" || entry === ".venv" || entry === "__pycache__")
-      continue;
+    if (SKIP.has(entry) || /^(?:\.git|\.venv|\.\w+_cache|__pycache__)$/.test(entry)) continue;
     const path = join(dir, entry);
-    if (statSync(path).isDirectory()) pathsUnder(path, out);
-    else if (!out.has(entry)) out.set(entry, path);
+    if (statSync(path).isDirectory()) everyFile(path, out);
+    else out.push(path);
   }
   return out;
 }
 
-/**
- * Backticks stripped, whitespace flattened, case folded.
- *
- * The flattening is what makes this work on prose wrapped at 80 columns: a
- * quoted title routinely straddles a newline, so anything comparing line by line
- * reads half a title and reports every long citation as broken.
- */
+/** What a person writes a sentence in. A name with no dot is a hook, the Makefile, `_headers`. */
+const CARRIES_PROSE = /\.(?:mdc?|m?js|py|svelte|css|ya?ml|html|sh|toml|txt)$|(?:^|[\\/])[^.\\/]+$/;
+
+/** Backticks stripped, whitespace flattened, case folded. */
 const flat = (s) => s.replace(/[`*]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 
-/** `name.ext` immediately before a `§"…"`, and the title it quotes. */
-const CITATION = /(?:([A-Za-z0-9_./-]+\.(?:md|mjs|js|py|svelte|css))[`)\]]*\s*)?§\s*"([^"]+)"/g;
+/**
+ * One line of prose, however the file wraps it: a quoted title straddles a
+ * comment's line break and a string's `" +` as easily as a paragraph's, and
+ * anything reading line by line reports every long citation as broken.
+ */
+const joined = (text) =>
+  text
+    .replace(/["'`]\s*\+\s*\n\s*["'`]|["']\s*\n\s*f?["'](?=\S)/g, "")
+    .replace(/\\(["'])/g, "$1")
+    .replace(/\s*\n\s*(?:\/\/+|\/?\*+\/?|#+(?=\s)|>)?\s*/g, " ");
 
-test("every §-citation in the docs resolves to something in the file it names", () => {
-  const byName = pathsUnder(REPO);
+const QUOTED = `§\\s*(?:"([^"]+)"|“([^”]+)”|„([^“”]+)[“”]|«([^»]+)»)`;
+
+/** `name.ext` immediately before a quoted title, and the title. */
+const CITATION = new RegExp(
+  "(?:([A-Za-z0-9_./-]+\\.(?:mdc?|m?js|py|svelte|css|ya?ml|html|toml))[`)\\]]*[\\s,(]*)?" + QUOTED,
+  "g"
+);
+
+/** A `.md` file's headings and bold runs, each inside one paragraph. */
+const titlesOf = (markdown) =>
+  [...markdown.matchAll(/^#+ (.+)$|\*\*((?:(?!\n\s*\n|\*\*)[^])+)\*\*/gm)]
+    .map((m) => flat(m[1] ?? m[2]))
+    .join("\n");
+
+test("every §-citation resolves to something in the file it names", () => {
+  const files = everyFile(REPO);
+  const byName = new Map(files.map((path) => [basename(path), path]).reverse());
+  const docs = files.filter((path) => path.endsWith(".md"));
+
   const bodies = new Map();
-  // Every `§"…"` comes out first, or a citation is its own target: the quoted
-  // title is in the file that quotes it, and a renamed heading went unnoticed.
-  const body = (path) => {
-    if (!bodies.has(path))
-      bodies.set(path, flat(readFileSync(path, "utf8")).replace(/§\s*"[^"]*"/g, "§"));
-    return bodies.get(path);
+  // Outside a `.md` every citation comes out first, or it is its own target:
+  // the quoted title is in the file that quotes it, whatever was renamed.
+  const carries = (path, title) => {
+    if (!bodies.has(path)) {
+      const text = readFileSync(path, "utf8");
+      bodies.set(
+        path,
+        path.endsWith(".md")
+          ? titlesOf(text)
+          : flat(joined(text).replace(new RegExp(QUOTED, "g"), " "))
+      );
+    }
+    return bodies.get(path).includes(title);
   };
 
   const dangling = [];
-  let checked = 0;
+  const checked = new Map();
 
-  for (const file of markdownFiles(REPO)) {
-    const here = file.slice(REPO.length + 1);
-    const prose = readFileSync(file, "utf8").replace(/\s*\n\s*/g, " ");
+  for (const file of files.filter((path) => CARRIES_PROSE.test(path))) {
+    const here = relative(REPO, file);
+    const prose = joined(readFileSync(file, "utf8"));
 
     let previous = null;
     for (const match of prose.matchAll(CITATION)) {
-      const [, named, quoted] = match;
-      checked += 1;
+      const [, named, ...forms] = match;
+      const quoted = forms.find(Boolean);
+      // A message below is built around a title rather than quoting one.
+      if (quoted.includes("${")) continue;
+      checked.set(extname(file), (checked.get(extname(file)) ?? 0) + 1);
       const want = flat(quoted);
 
       // A citation naming no file addresses this one, or a file named just
       // before it in the same sentence — both spellings are in use, so a bare
       // one is satisfied by that file or by any doc carrying the title.
       if (!named) {
-        if (body(file).includes(want)) continue;
+        if (carries(file, want)) continue;
         const between = previous && prose.slice(previous.end, match.index);
-        if (between !== null && !/[.!?]\s/.test(between) && body(previous.target).includes(want))
+        if (between !== null && !/[.!?]\s/.test(between) && carries(previous.target, want))
           continue;
-        if (markdownFiles(REPO).some((f) => body(f).includes(want))) continue;
+        if (docs.some((path) => carries(path, want))) continue;
         dangling.push(`${here}: §"${quoted}" — no doc carries that title`);
         continue;
       }
@@ -655,23 +650,24 @@ test("every §-citation in the docs resolves to something in the file it names",
       // `site/AGENTS.md` from matching the root `AGENTS.md`, which is a
       // different file with different rules in it.
       const candidates = [join(dirname(file), named), join(REPO, named)];
-      const target = candidates.find(existsSync) ?? byName.get(named.split("/").pop());
+      const target = candidates.find(existsSync) ?? byName.get(basename(named));
       if (!target) {
         dangling.push(`${here}: ${named} §"${quoted}" — ${named} is not in the repository`);
         continue;
       }
       previous = { target, end: match.index + match[0].length };
-      if (body(target).includes(want)) continue;
+      if (carries(target, want)) continue;
       dangling.push(
-        `${here}: ${named} §"${quoted}" — ${target.slice(REPO.length + 1)} does not ` +
-          "contain that string, so the section or test was renamed and the citation was not"
+        `${here}: ${named} §"${quoted}" — ${relative(REPO, target)} has no ` +
+          `${target.endsWith(".md") ? "heading or bold run" : "text"} saying that`
       );
     }
   }
 
-  // A regex that stopped matching is a green test for every dead citation in
-  // the tree, which is the shape every empty assertion in this repo takes.
-  assert.ok(checked >= 90, `the citation scan matched only ${checked} references`);
+  // A scan that lost a kind of file is a green test for every dead citation in
+  // it, so each kind that cites today has to have been read.
+  for (const kind of [".md", ".mjs", ".js", ".py", ".svelte", ".css", ".yml", ".html", ""])
+    assert.ok(checked.get(kind) > 0, `no citation read in any ${kind || "extensionless"} file`);
   assert.deepEqual(
     dangling,
     [],

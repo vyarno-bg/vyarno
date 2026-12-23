@@ -28,10 +28,10 @@ import { divisionRateState } from "./basket.js";
  * Eurostat's official all-items 12-month rate, exactly as published.
  *
  * This function takes the headline payload and nothing else, on purpose: it
- * physically cannot be handed the category list and quietly become Σ(w·r).
- * The two differ by the December chain link (docs/math.md §"Two
- * reconciliations") — 0.16 pp apart in one month and 0.02 pp in another — so
- * the strip carries the official figure whichever way that gap happens to fall.
+ * physically cannot be handed the category list and quietly become Σ(w·r). The
+ * two differ by the December chain link (docs/math.md §"Two reconciliations"),
+ * by a different amount every month, so the strip carries the official figure
+ * whichever way that gap happens to fall.
  *
  * Null where there is no figure, because 0 is one: prices that stood still.
  *
@@ -74,14 +74,14 @@ export function headlineIsFlash(payload) {
  * provenance"). Both figures are theirs at the months they name, and every page
  * that prints them side by side states each period beside its own number.
  *
- * **The PROSE over them is what this exists for.** The gap Σ(w·r) − headline is
- * ~0.16 pp when the two describe one month, which is the January re-weighting
- * and the December chain link and nothing else. During the flash it is several
- * times that and the extra is the month, so a paragraph explaining the whole
- * difference as the re-weighting is false exactly when a reader is most likely
- * to stop and check — the same failure `COPY.explainSameMonth` would be. Static
- * copy cannot be right in both states, so both surfaces branch here rather than
- * each carrying its own comparison to keep in step.
+ * **The PROSE over them is what this exists for.** While the two describe one
+ * month the gap Σ(w·r) − headline is the January re-weighting and the December
+ * chain link and nothing else. During the flash it is mostly the month, so a
+ * paragraph explaining the whole difference as the re-weighting is false
+ * exactly when a reader is most likely to stop and check — the same failure
+ * `COPY.explainSameMonth` would be. Static copy cannot be right in both states,
+ * so both surfaces branch here rather than each carrying its own comparison to
+ * keep in step.
  *
  * Two months or neither: with one payload missing there is nothing to compare,
  * and false is the safer answer — it claims nothing about a month the page
@@ -108,14 +108,13 @@ export function monthsSplit({ headlineMonth, basketMonth }) {
  * `latest_index / index_by_year["2020"]`, both their published values), and
  * falls back to rebuilding the
  * cumulative from the divisions only when the headline payload has no index.
- * The two differ by ~1.9 pp over this span — 39.9% vs 41.8% today — and only
- * the first is a figure Eurostat publishes.
+ * The two are points apart over this span, and only the first is a figure
+ * Eurostat publishes.
  *
  * **`basis` is returned, and the copy must follow it.** The fallback is a
  * legitimate number but a different one, so it must not inherit the sentence
- * that calls the figure Eurostat's. Labelling our reconstruction as the
- * official rate is the exact defect this function was changed to fix; a silent
- * fallback would reintroduce it whenever the payload degraded.
+ * that calls the figure Eurostat's: labelled as the official rate, our
+ * reconstruction is a false claim whenever the payload degrades.
  *
  * @param {number} cash
  * @param {object|null} headline    published hicp_headline.json

@@ -112,10 +112,8 @@ const THOUSANDS = /^([1-9]\d{0,2})((?:([.,])\d{3})(?:\3\d{3})*)(?:([.,])(\d{1,2}
  * difference is not cosmetic. A raise that will not parse is NaN, because an
  * unsaid raise is genuinely unknown and every row downstream declines to
  * answer about it. An empty pay or rent box is `null`, which is what
- * `bind:value` on an emptied number input used to produce and what
- * `stores.js#isAmount` accepts on the way back off the disk — so a reader who
- * clears a field lands in the state the rest of the page already handles
- * rather than in a new one.
+ * `stores.js#isAmount` accepts on the way back off the disk, so a reader who
+ * clears a field lands in a state the rest of the page already handles.
  *
  * **The unit comes off first, and only here.** These are the boxes a figure
  * gets PASTED into — off a payslip, a rental listing, or the results card on
@@ -300,13 +298,12 @@ export function euroOrder(text, lang = "bg") {
  *
  * **A magnitude that rounds to zero takes no sign**, because the sign would be
  * claiming something the digits beside it do not support. Eurostat publishes
- * the divisions' annual rates to one decimal and «Облекло и обувки» is 0.0
- * right now, which the basket rendered as «+0,0%» — prices rose by nothing.
- * The unsigned pair is worse: +0.04 and −0.04 both print «0,0%» of magnitude,
- * so a signed rendering put «+0,0%» beside «−0,0%» and asked a reader to read
- * a difference out of two identical digits. Where the rate is genuinely zero
- * and where it is too small to show at this precision, «0,0%» is the same true
- * statement, and it is the one the published figure will support.
+ * the divisions' annual rates to one decimal and one of them can be 0.0, which
+ * «+0,0%» would report as prices rising by nothing. +0.04 and −0.04 both print
+ * «0,0%» of magnitude, and signed they would ask a reader to read a difference
+ * out of two identical digits. Where the rate is genuinely zero and where it is
+ * too small to show at this precision, «0,0%» is the same true statement, and
+ * it is the one the published figure will support.
  *
  * The minus is U+2212, matching the table and the pocket figure; the locale's
  * own hyphen is narrower and reads as a dash mid-sentence.

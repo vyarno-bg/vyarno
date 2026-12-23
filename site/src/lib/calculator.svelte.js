@@ -688,7 +688,7 @@ export class Calculator {
 
   // Eurostat's all-items figure, verbatim. `headlineRate` takes only the
   // headline payload so it cannot be handed `categories` and quietly become
-  // Σ(w·r) — a different number by ~0.16 pp. See view/results.js#headlineRate.
+  // Σ(w·r), a different number. See view/results.js#headlineRate.
   headline = $derived(headlineRate(this.data.hicpHeadline));
   // Whether that figure is Eurostat's early estimate for the month. Off the
   // payload's own field — see view/results.js#headlineIsFlash for why the two months
@@ -1208,10 +1208,10 @@ export class Calculator {
   // 2020 г.» / "since 2020" in fixed words, so there is deliberately no
   // argument through which the user's own basket rate could be substituted for
   // the official cumulative. It deflates by Eurostat's own all-items index out
-  // of hicp_headline.json (~39.9% today) and only rebuilds the cumulative from
-  // the divisions (~41.8%) if that payload has no index — `basis` says which,
-  // and the drawer copy follows it rather than claiming the official figure
-  // either way. See view/results.js#savingsSince2020.
+  // of hicp_headline.json and only rebuilds the cumulative from the divisions
+  // if that payload has no index — `basis` says which, and the drawer copy
+  // follows it rather than claiming the official figure either way. See
+  // view/results.js#savingsSince2020.
   cashEroded = $derived(savingsSince2020(this.cash, this.data.hicpHeadline, this.categories));
   cashExample = $derived(
     savingsSince2020(SAVINGS_EXAMPLE_EUR, this.data.hicpHeadline, this.categories)
@@ -1244,7 +1244,7 @@ export class Calculator {
   // false sentence, and nothing on screen would show it, because a rescaled
   // ladder is still a monotonic ladder of plausible Bulgarian wages. A
   // national spread times a national mean is the like-for-like pair
-  // (`docs/data-sources.md` §"Salary distribution").
+  // (`docs/sources/eurostat.md` §"Salary distribution").
   //
   // It also has to be independent of the reader's choice for a plainer reason:
   // the rank is on `/how/` as well as here, and that page renders at build
