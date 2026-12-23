@@ -631,12 +631,7 @@
    * the one publisher on this page whose terms let a file carry a column of
    * ours (`lib/reuse.js#eurostatFile`).
    */
-  const take = (spec) => {
-    // Away from the page the year is in a sentence, so it takes its «г.».
-    const { bg, en } = spec.period;
-    const period = { bg: bg.replace(/(\d{4})$/, "$1\u00a0г."), en };
-    return eurostatFile({ ...spec, period }, "/market/");
-  };
+  const take = (spec) => eurostatFile(spec, "/market/");
   const PERIOD = { bg: "период", en: "period" };
   const GEO_CODE = { bg: "код", en: "code" };
   const readMarket = $derived(data.houseMarket?.as_of ?? null);
@@ -3410,7 +3405,7 @@
         <div class="say">
           <p class="answer">
             <span class="l-bg">
-              <b>{fmt0(n.population)}</b> души на 1 януари {people.year}&nbsp;г., {#if moved === "flat"}колкото{:else}{bgWith(
+              <b>{fmt0(n.population)}</b> души на 1&nbsp;януари {people.year}&nbsp;г., {#if moved === "flat"}колкото{:else}{bgWith(
                   abs1(n.changePct)
                 )}
                 {abs1(n.changePct)}% {moved === "up" ? "повече" : "по-малко"}, отколкото{/if} през {people.from}&nbsp;г.
@@ -3420,7 +3415,7 @@
                 всяка област са по-малко, отколкото тогава.{/if}
             </span>
             <span class="l-en">
-              <b>{fmt0(n.population)}</b> people on 1 January {people.year}, {#if moved === "flat"}as
+              <b>{fmt0(n.population)}</b> people on 1&nbsp;January {people.year}, {#if moved === "flat"}as
                 many as{:else}{abs1(n.changePct)}% {moved === "up" ? "more" : "fewer"} than{/if} in {people.from}.
               {#if grew.length > 3}In {grew.length} of {people.of} regions there are more people than
                 then.{:else if named && grew.length}Only {namesJoined(grew, "en")}
@@ -3513,20 +3508,19 @@
             {@render howHead()}
             {@render note({
               bg:
-                `Хората, които живеят постоянно в страната на 1 януари. „София“ е столицата с ` +
+                `Хората, които живеят постоянно в страната на 1\u00a0януари. „София“ е столицата с ` +
                 `областта ѝ, а „Софийска област“ е отделната област около нея.`,
               en:
-                `People who live here permanently on 1 January. “Sofia” is the capital with its own ` +
+                `People who live here permanently on 1\u00a0January. “Sofia” is the capital with its own ` +
                 `region, and “Sofia region” is the one around it.`,
             })}
             {@render ourSum(
               {
                 bg:
-                  `промяната е броят на 1 януари ${people.year}\u00a0г. спрямо броя на 1 ` +
-                  `януари ` +
-                  `${people.from}\u00a0г., а делът на 15–64-годишните е от всички в областта.`,
+                  `промяната е броят на 1\u00a0януари ${people.year}\u00a0г. спрямо броя на ` +
+                  `1\u00a0януари ${people.from}\u00a0г., а делът на 15–64-годишните е от всички в областта.`,
                 en:
-                  `the change is the count on 1 January ${people.year} against the count on 1 January ` +
+                  `the change is the count on 1\u00a0January ${people.year} against the count on 1\u00a0January ` +
                   `${people.from}, and the share aged 15 to 64 is of everybody in the region.`,
               },
               people.derivedFrom

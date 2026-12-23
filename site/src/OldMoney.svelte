@@ -507,14 +507,14 @@
           </li>
           <li>
             <span class="l-bg">
-              <b>Защо от {yearText(years[0])} г.</b> На 5 юли 1999 г. 1000 стари лева станаха 1 нов, а
-              две години по-рано цените скачаха в пъти. При сума отпреди това лесно можеш да сбъркаш с
-              три нули.
+              <b>Защо от {yearText(years[0])} г.</b> На 5&nbsp;юли 1999&nbsp;г. 1000 стари лева станаха
+              1 нов, а две години по-рано цените скачаха в пъти. При сума отпреди това лесно можеш да
+              сбъркаш с три нули.
             </span>
             <span class="l-en">
-              <b>Why from {yearText(years[0])}.</b> On 5 July 1999, 1,000 old leva became 1 new lev, and
-              two years earlier prices were rising several times over. With a sum from before then, it
-              is easy to be out by three zeros.
+              <b>Why from {yearText(years[0])}.</b> On 5&nbsp;July 1999, 1,000 old leva became 1 new lev,
+              and two years earlier prices were rising several times over. With a sum from before then,
+              it is easy to be out by three zeros.
             </span>
           </li>
           <li>

@@ -164,11 +164,14 @@ export function citation(c, lang) {
   const via = lang === "en" ? "via Vyarno" : "цитирано по Вярно";
   const where = `${ORIGIN}${lang === "en" ? "/en" : ""}${c.path}#${c.anchor}`;
   const by = c.dataset ? `${c.publisher} (${c.dataset})` : c.publisher;
-  const stop = c.period.endsWith(".") ? "" : ".";
+  // A bare year heads a column; in a sentence, away from the page, it has its «г.».
+  const period =
+    lang === "bg" ? c.period.replace(/^(?:\d{4}\s?–\s?)?\d{4}$/, "$&\u00a0г.") : c.period;
+  const stop = period.endsWith(".") ? "" : ".";
   const names = (c.ours ?? []).map((name) => quote(name, lang));
   const cols = [names.slice(0, -1).join(", "), names.at(-1)].filter(Boolean).join(AND[lang]);
   const ours = names.length ? WORKED_OUT[lang](cols, names.length > 1) : "";
-  return `${c.what}, ${c.period}${stop} ${by}, ${via}${ours}: ${where}`;
+  return `${c.what}, ${period}${stop} ${by}, ${via}${ours}: ${where}`;
 }
 
 /**

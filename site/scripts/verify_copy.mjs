@@ -749,8 +749,11 @@ test("«с» before a figure takes the form the figure is read with", () => {
 test("no Bulgarian sentence breaks a line inside a sum or before its unit", () => {
   // «…при жилище за 100» ends a line and «000 €» starts the next, at another
   // width every time a figure gains a digit. The spaces belong to `t()`, so every
-  // string is read through it, with a grouped figure in each of its slots.
+  // string is read through it, with a grouped figure in each of its slots. A day
+  // and its month are typed that way, since some strings reach a page without it.
   const LOOSE = /[\d.](?:<\/b>)? (?:\d{3}(?!\d)|(?:г|кв|млн|млрд|хил)\.|€|%)/;
+  const DAY =
+    /(?<!\d)\d{1,2} (?:януари|февруари|март|април|май|ю[нл]и|август|(?:септем|октом|ноем|декем)ври|January|February|March|April|May|June|July|August|(?:Septem|Octo|Novem|Decem)ber)(?!\p{L})/u;
   const offenders = [];
   let read = 0;
   for (const [key, value] of bilingualEntries()) {
@@ -758,6 +761,8 @@ test("no Bulgarian sentence breaks a line inside a sum or before its unit", () =
     const text = t(value, "bg", Object.fromEntries(slots));
     if (/\d\u00a0/.test(text)) read += 1;
     if (LOOSE.test(text)) offenders.push(`COPY.${key}: ${LOOSE.exec(text)[0]}`);
+    for (const said of [value.bg, value.en])
+      if (DAY.test(said)) offenders.push(`COPY.${key}: ${DAY.exec(said)[0]}`);
   }
   assert.ok(read > 100, `only ${read} strings carry a held figure: the slots are not filled`);
   assert.deepEqual(offenders, [], "a line can end inside a figure:\n  " + offenders.join("\n  "));

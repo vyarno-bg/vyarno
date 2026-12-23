@@ -2816,7 +2816,7 @@ export const COPY = {
   },
   // §people. The three age bands are Eurostat's, and they add up to the total.
   mktColPeople: { bg: "Хора", en: "People" },
-  mktOnJanFirst: { bg: "1 януари {year} г.", en: "1 January {year}" },
+  mktOnJanFirst: { bg: "1\u00a0януари {year} г.", en: "1\u00a0January {year}" },
   mktColSince: { bg: "Промяна от {from}\u00a0г.", en: "Change since {from}" },
   mktColWorkingAge: { bg: "На 15–\u206064\u00a0г.", en: "Aged 15 to 64" },
   mktTblPeople: {
@@ -2826,8 +2826,8 @@ export const COPY = {
   // The chart's label names the place, because a press on the table under it
   // changes which place that is.
   mktPeopleHead: {
-    bg: "Хората {in} {place} на 1 януари, по години",
-    en: "People in {place} on 1 January, by year",
+    bg: "Хората {in} {place} на 1\u00a0януари, по години",
+    en: "People in {place} on 1\u00a0January, by year",
   },
   mktPeopleHint: {
     bg: "Натисни област, за да видиш нейната графика.",
@@ -2837,8 +2837,8 @@ export const COPY = {
   mktKeyPeopleWorking: { bg: "на 15–64 г.", en: "aged 15 to 64" },
   mktKeyPeopleOld: { bg: "на 65 г. и повече", en: "aged 65 and over" },
   mktChartPeople: {
-    bg: "Хората {in} {place} на 1 януари, от {from} до {to}: всички от {allFrom} до {allTo}, на 15–64 години от {wFrom} до {wTo}, на 65 и повече години от {oFrom} до {oTo}.",
-    en: "People in {place} on 1 January, from {from} to {to}: everybody from {allFrom} to {allTo}, aged 15 to 64 from {wFrom} to {wTo}, aged 65 and over from {oFrom} to {oTo}.",
+    bg: "Хората {in} {place} на 1\u00a0януари, от {from} до {to}: всички от {allFrom} до {allTo}, на 15–64 години от {wFrom} до {wTo}, на 65 и повече години от {oFrom} до {oTo}.",
+    en: "People in {place} on 1\u00a0January, from {from} to {to}: everybody from {allFrom} to {allTo}, aged 15 to 64 from {wFrom} to {wTo}, aged 65 and over from {oFrom} to {oTo}.",
   },
   mktMillions: { bg: "{n} млн.", en: "{n}m" },
   // The two controls at the end of a figure's source line, and the head row
@@ -2912,7 +2912,7 @@ export const COPY = {
     bg: "Дял на хората, които дават над 40%",
     en: "Share of people who spend over 40%",
   },
-  mktTitlePeople: { bg: "Хора на 1 януари", en: "People on 1 January" },
+  mktTitlePeople: { bg: "Хора на 1\u00a0януари", en: "People on 1\u00a0January" },
   // What a source line cites, where one publisher is in it twice, and what a
   // link to a whole table opens.
   mktTblRateNumbers: {
@@ -4899,8 +4899,8 @@ export const COPY = {
     en: "Local Taxes and Fees Act, art. 47, State Gazette No. 95 of 2009",
   },
   dealActSofia: {
-    bg: "Решение № 1036 на Столичния общински съвет от 18 декември 2025 г.",
-    en: "Sofia Municipal Council Decision No. 1036 of 18 December 2025",
+    bg: "Решение № 1036 на Столичния общински съвет от 18\u00a0декември 2025 г.",
+    en: "Sofia Municipal Council Decision No. 1036 of 18\u00a0December 2025",
   },
   dealActRelief: {
     bg: "ЗМДТ, чл. 47а, ДВ бр. 110 от 2026 г.",
