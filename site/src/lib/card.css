@@ -104,13 +104,78 @@
   border-radius: 6px;
   padding: 20px;
 }
-.m-card :is(h2, h3) {
-  font-weight: 600;
+/**
+ * A calculator with one question: the box on the left, what it answers on the
+ * right, and what fills or refines the box under it. Written in the order a
+ * phone reads, `.ask` then `.answer` then `.more`, the first two each an
+ * `.m-card`. The same 20rem `desk.css` gives a section's words, so the box and
+ * the sections under it share an edge.
+ */
+.ask-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+@media screen and (min-width: 64em) {
+  .ask-grid {
+    grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 1.5rem;
+    align-items: start;
+  }
+  .ask-grid > .ask {
+    grid-area: 1 / 1;
+  }
+  .ask-grid > .answer {
+    grid-area: 1 / 2 / span 2;
+  }
+  .ask-grid > .more {
+    grid-area: 2 / 1;
+  }
+}
+/* The one figure a page answers with: hung from a rule, at the one size every
+   answer on the site is, and what it is under it. Under `.answer` alone, since
+   the map's own figures are `.figure` too. */
+:where(.answer) .figure {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 2px solid var(--ink);
+  padding-top: 10px;
+}
+:where(.answer) .figure strong {
+  font-family: var(--sans);
+  font-size: var(--fs-hero);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+:where(.answer) .figure .k {
   font-size: var(--fs-meta);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin: 0 0 14px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+/* A card's name, in the voice of the page and not of a form: it is what a reader
+   scans the page for. The headings of the parts inside it are a step down and
+   in the face of the figures they stand over. Neither is in capitals, on any
+   page: a sentence set in them is the slowest thing on it to read. */
+.m-card > :is(h2, h3) {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.m-card > * :is(h2, h3) {
+  margin: 0 0 8px;
+  font-size: var(--fs-lead);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
 }
 .headrow {
   display: flex;
@@ -186,19 +251,14 @@
 .m-pay > .keeps {
   margin: 2px 0 0;
 }
-/* A question's own heading, in the voice of the page and not of a form: these
-   are what a reader scans the page for. */
-.m-stack > .m-card > h3,
-.m-pay > :is(h2, .ask),
-.m-others > h2,
+/* A name that shares its row with a switch, or is a label. */
+.m-pay > .ask,
 .m-inputs :is(#basket, .fit-h) {
   margin: 0 0 10px;
   font-family: var(--serif);
   font-size: var(--fs-h3);
   font-weight: 700;
-  letter-spacing: 0;
   line-height: 1.25;
-  text-transform: none;
   color: var(--ink);
 }
 .m-pay > :is(h2, .ask) {
@@ -239,7 +299,7 @@
 .field select,
 .m-window select {
   width: 100%;
-  font-family: var(--mono);
+  font-family: var(--sans);
   font-size: var(--fs-lead);
   color: var(--ink);
   background: var(--paper-2);
@@ -305,7 +365,7 @@
   right: 11px;
   top: 50%;
   transform: translateY(-50%);
-  font-family: var(--mono);
+  font-family: var(--sans);
   font-size: var(--fs-meta);
   color: var(--muted);
   pointer-events: none;
@@ -370,7 +430,7 @@
    pointer target, and these two decide what every number below them means, so
    they are not held at the minimum. Under a thumb they take the full 44. */
 .segbtn {
-  font-family: var(--mono);
+  font-family: var(--sans);
   font-size: var(--fs-small);
   border: 0;
   background: var(--paper-2);

@@ -14,12 +14,10 @@
  * figure and every provenance line would be on the page twice — once frozen at
  * build time and once live — and every "at least one of these is present"
  * assertion would still pass.
- * `card.css` and `disclosure.css` for the reason `deal-main.js` gives: the
- * loan calculator at the top is a calculator's anatomy, and every section's
- * «Как се чете» is the shared disclosure.
+ * `card.css` for the reason `deal-main.js` gives: the loan calculator at the top
+ * is a calculator's anatomy.
  */
 import "./lib/tokens.css";
-import "./lib/disclosure.css";
 import "./lib/card.css";
 import "./lib/fig-table.css";
 import "./lib/chart.css";

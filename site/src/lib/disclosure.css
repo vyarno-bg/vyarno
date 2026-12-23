@@ -1,19 +1,26 @@
 /**
- * The `<details>` patterns, shared by more than one component.
+ * What opens in place, in three shapes and no fourth.
  *
- * Four places in the app open something in place: the method drawer under the
- * results, the explainer band at the foot of the page, the itemised payslip
- * under the salary input, and the working under each row of the receipt. They
- * are one visual pattern with one set of rules, and Svelte scopes a component's
- * `<style>` to that component — so keeping these here is what lets the markup
- * live wherever it belongs without the rules being copied alongside it.
+ *   `summary.disclose`  the pill with «›»: anything that opens inside a section
+ *   `details.how`       the box with «+»: the page's one «Как е сметнато», last
+ *   `details.fold`      a whole section folded under its own serif heading
  *
- * Loaded once per entry point, next to tokens.css.
+ * The sign stands before the words in all three, so it is found where the words
+ * start. SHAPE carries the affordance and never colour: `--real` is the verdict
+ * colour, and a green disclosure under a green verdict asks the reader which
+ * green is which.
+ *
+ * `tokens.css` imports this, so every page has it and no entry loads it twice.
+ * No rule here sets `display` on a `.l-bg`/`.l-en` span: the language toggle
+ * works by hiding one of the pair, and a rule that outranks it shows both.
  */
 
-/* Drawer */
-.how {
-  border: 1px dashed var(--line);
+/* ---------- The method box ---------- */
+
+/* `:where(details)` and not a bare `.how`, which is also what `/how/`'s own
+   `main` is called; `:where` so the rules under it weigh what they did. */
+:where(details).how {
+  border: 1px dashed var(--control-line);
   border-radius: 6px;
   background: var(--paper-2);
   margin-top: 14px;
@@ -22,7 +29,7 @@
      box wider than the page and cause horizontal scroll on mobile. */
   overflow-x: auto;
 }
-.how summary {
+:where(details).how summary {
   cursor: pointer;
   padding: 11px 14px;
   font-weight: 600;
@@ -31,19 +38,49 @@
   list-style: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
 }
-.how summary::-webkit-details-marker {
+:where(details).how summary::-webkit-details-marker {
   display: none;
 }
-.how summary .plus {
+:where(details).how summary:hover {
+  color: var(--real-ink);
+}
+:where(details).how summary .plus {
+  order: -1;
+  font-size: var(--fs-strong);
+  line-height: 1;
   color: var(--muted);
 }
-.how[open] summary .plus {
+:where(details).how[open] summary .plus {
   transform: rotate(45deg);
 }
-.how ol {
+/* What is inside, where it is words: `<div class="body">`. */
+:where(details).how :where(.body) {
+  padding: 0 14px 14px;
+  font-size: var(--fs-meta);
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+:where(details).how :where(.body > :is(p, ul, ol)) {
+  max-width: var(--measure);
+  margin: 0 0 10px;
+}
+:where(details).how :where(.body > :is(ul, ol)) {
+  padding-left: 18px;
+}
+:where(details).how :where(.body > :last-child) {
+  margin-bottom: 0;
+}
+:where(details).how :where(.body > :is(h2, h3)) {
+  margin: 14px 0 4px;
+  font-family: var(--sans);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+:where(details).how > ol {
   margin: 0;
   padding: 0 14px 4px 30px;
   font-size: var(--fs-meta);
@@ -55,19 +92,13 @@
 }
 /* The method block, at the end of the explainer band and closed. It is the
    single place the formulas are published — the results drawer carries no
-   algebra, so there is one block here rather than one per drawer item.
-   The summary is styled by `.disclose` below and must not take a muted,
-   dotted-underline treatment of its own: that is the app's CAPTION
-   vocabulary, and it reads as a label rather than as a control. */
+   algebra, so there is one block here rather than one per drawer item. */
 .how .fx {
   margin-top: 14px;
 }
 .how .fx[open] > summary {
   margin-bottom: 3px;
 }
-/* No `display` here on purpose: these spans are .l-bg/.l-en, and the
-   language toggle in tokens.css works by setting `display: none` on the
-   hidden one. A scoped rule here outranks it and would show both. */
 .how .fx > span {
   font-size: var(--fs-small);
   color: var(--muted);
@@ -88,25 +119,22 @@
   margin: 10px 14px 0;
   line-height: 1.6;
 }
-.how table {
+:where(details).how table {
   border-collapse: collapse;
   margin: 10px 14px;
   font-size: var(--fs-fine);
 }
-.how td,
-.how th {
+:where(details).how td,
+:where(details).how th {
   text-align: left;
   padding: 2.5px 12px 2.5px 0;
   font-weight: 400;
   color: var(--ink-2);
 }
-.how th {
+:where(details).how th {
   color: var(--muted);
-  text-transform: uppercase;
-  font-size: var(--fs-micro);
-  letter-spacing: 0.05em;
 }
-.how td a,
+:where(details).how td a,
 .how .srcline a {
   color: var(--real);
   text-decoration: none;
@@ -119,45 +147,15 @@
   line-height: 1.5;
 }
 
-/* -------------------------------------------------------------------------
-   INLINE DISCLOSURE — the shared treatment for every "one click further in"
-   control: «виж формулата» in the drawer (×4) and «виж разбивката» under the
-   salary field.
+/* ---------- The pill ---------- */
 
-   These were all 11.5px in `--muted` under a dotted underline, which is this
-   app's CAPTION vocabulary — the same colour and weight as source lines,
-   hints and the wordmark tagline. They were camouflaged by the design system
-   rather than by accident: nothing about them said "control". A reveal
-   nobody notices is a reveal nobody opens, and for the payslip that means
-   the gross figure stays a number you cannot check, which is the whole thing
-   the breakdown exists to fix.
+/* An outline, not a fill, and no motion past the caret's turn: it sits beside
+   the salary box and under the figures it explains, and a reader has to find it
+   without being drawn off the number. A reveal nobody notices is one nobody
+   opens, which is why it is never set as a caption either.
 
-   Two tiers, deliberately kept apart. Section bars (`.how`, `.how.explain`)
-   stay boxed with a right-aligned `+`; inline reveals become an outlined
-   chip with a leading caret.
-
-   SHAPE, not colour, carries the affordance — and that is the load-bearing
-   decision here. The obvious move is to paint these `--real`, since that is
-   what links and buttons use. But in THIS app `--real` is the verdict
-   colour: it means the user's own number is the good one — gaining on
-   inflation, within the mortgage line, above the Sofia average. The Sofia
-   comparison renders in `--real` two lines below this control. A green
-   disclosure there sits directly under a green verdict meaning something
-   entirely different, and the reader has to learn which green is which. So
-   the resting state borrows no semantic colour at all: a border and a
-   caret say "control", `--real` appears only on hover and focus, where an
-   accent is unambiguously about the interaction rather than about the
-   money.
-
-   Restraint is part of the spec. This sits inside the inputs card and must
-   not compete with the salary field: an outline, not a fill; no bold; and
-   no motion beyond the caret's rotation — anything that animated here would
-   re-fire on every keystroke of the salary input, next to a number the
-   reader is trying to read.
-
-   Written as `summary.disclose` to outrank `.how summary`, and placed after
-   it: the drawer's own summary rule is (0,1,1) and would otherwise repaint
-   the four formula toggles back to the section-bar treatment. */
+   Written as `summary.disclose` and after the box's rules, to outrank
+   `.how summary` where a pill stands inside one. */
 summary.disclose {
   cursor: pointer;
   list-style: none;
@@ -168,18 +166,15 @@ summary.disclose {
   align-items: baseline;
   justify-content: flex-start;
   gap: 6px;
-  /* A real hit area. The old inline text was ~14px tall, well under any
-     tap-target guidance. */
   padding: 5px 9px;
   border: 1px solid var(--control-line);
   /* A pill on one line: half its height. Wrapped, a pill's ends are half the
      whole chip and cut through the words; these stay a line's. */
   border-radius: 999px;
   border-radius: calc(0.5lh + 6px);
-  /* Transparent, not a surface token: this chip renders both on the inputs
-     card (`--surface`) and inside the drawer (`--paper-2`), so any fill that
-     reads as raised on one reads as invisible on the other. The border is
-     the part that works on both. */
+  /* Transparent, not a surface token: this chip stands on `--surface`, on
+     `--paper-2` and on the page, so a fill that reads as raised on one is
+     invisible on another. The border works on all three. */
   background: transparent;
   font-size: var(--fs-meta);
   font-weight: 500;
@@ -208,7 +203,7 @@ summary.disclose::-webkit-details-marker {
     transform 0.15s ease,
     color 0.12s ease;
 }
-[open] > summary.disclose .dc-caret {
+[open] > summary .dc-caret {
   transform: translateY(1px) rotate(90deg);
 }
 summary.disclose:hover {
@@ -219,39 +214,76 @@ summary.disclose:hover {
 summary.disclose:hover .dc-caret {
   color: var(--real);
 }
-/* Until now NO summary in the app had a focus style — a keyboard user could
-   not see which control they were on. Matches the ring already used by the
-   inputs and the sliders. */
+/* Matches the ring already used by the inputs and the sliders. */
 summary.disclose:focus-visible {
   outline: 2px solid var(--real);
   outline-offset: 1px;
 }
-/* -------------------------------------------------------------------------
-   IN-ROW DISCLOSURE — the third place this pattern appears, inside a receipt
-   row in the results card.
+/* The teaser. A label that states what the control DOES is weaker than one
+   that shows what is behind it, so the payslip's summary carries the figure
+   the reader came for — the total coming out of their pay. */
+.dc-teaser {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+summary.disclose:hover .dc-teaser {
+  color: var(--real);
+}
+/* What a pill opens onto, where it is a paragraph or two and no box: the room
+   under it and the line a reader can hold. `<div class="opened">`. */
+.opened {
+  max-width: var(--measure);
+  margin-top: 10px;
+  font-size: var(--fs-meta);
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.opened > :where(p) {
+  margin: 0 0 10px;
+}
+.opened > :last-child {
+  margin-bottom: 0;
+}
 
-   Each results row states one figure, one plain sentence about what it means,
-   its caveat, its source caption and its verify link — and underneath that,
-   the working: the per-earner breakdown, the target raise, the reason the
-   curve bends. The working is what a reader checks the figure against, so it
-   stays on the page; it is not what they came for, so it stops arriving
-   uninvited between the figure and the next row.
+/* ---------- A section under its own heading ---------- */
 
-   **A source caption and a verify link never go behind one of these.** The
-   product's claim is that every number is checkable, and a caption a reader
-   has to find first is a caption that has been quietly downgraded — the trade
-   backwards (docs/principles.md §"Publish the method"). Nor does a caveat that
-   belongs to a claim still on screen: «пред 34%» with its sentence folded away
-   is the exact arrangement `PercentileRow` was written to prevent.
-   `verify_render.mjs` checks both.
+/* The heading is the control, and the caret is the pill's, right before the
+   words: at the far end of a desk's row nobody joins the two. */
+.fold > summary:has(> .dc-caret) {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+.fold > summary:has(> .dc-caret)::-webkit-details-marker {
+  display: none;
+}
+.fold > summary > .dc-caret {
+  flex: none;
+  font-size: var(--fs-h2);
+}
+.fold > summary > :is(h2, h3) {
+  margin: 0;
+}
+.fold > summary:has(> .dc-caret):hover :is(h2, h3) {
+  color: var(--real-ink);
+}
 
-   The chip itself is `summary.disclose` above, unrestyled here. It renders on
-   `--surface` in this card and on `--paper-2` in the drawer, which is why that
-   rule takes a transparent fill rather than a surface token.
+/* ---------- In a receipt row ---------- */
 
-   No `display` on the `.l-bg`/`.l-en` spans, for the reason the drawer's own
-   block gives: the language toggle in tokens.css hides one of the pair with
-   `display: none`, and a scoped rule here outranks it and shows both. */
+/* Each results row states one figure, one plain sentence about what it means,
+   its caveat and its source, and under that the working. The working is what a
+   reader checks the figure against, so it stays on the page; it is not what
+   they came for, so it does not stand between the figure and the next row.
+
+   **A source caption, a verify link and a caveat never go behind one of
+   these** (docs/principles.md §"Publish the method"): a caption a reader has to
+   find first has been downgraded, and «пред 34%» with its sentence folded away
+   is the arrangement `PercentileRow` was written to prevent.
+   `verify_render_results.mjs` holds both. */
 .r-row .rr-more {
   margin-top: 8px;
 }
@@ -264,16 +296,4 @@ summary.disclose:focus-visible {
    one they would inherit from sitting inside a single block. */
 .r-row .rr-more-body > * + * {
   margin-top: 5px;
-}
-
-/* The teaser. A label that states what the control DOES is weaker than one
-   that shows what is behind it, so the payslip's summary carries the figure
-   the reader came for — the total coming out of their pay. */
-.dc-teaser {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-summary.disclose:hover .dc-teaser {
-  color: var(--real);
 }

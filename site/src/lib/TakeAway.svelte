@@ -42,11 +42,11 @@
 
 <span class="takeaway">
   <span class="takes">
-    <button type="button" class="take tap" onclick={save}>
+    <button type="button" class="act tap" onclick={save}>
       <span class="l-bg">{COPY.takeTable.bg}</span>
       <span class="l-en">{COPY.takeTable.en}</span>
     </button>
-    <button type="button" class="take tap" onclick={copy}>
+    <button type="button" class="act tap" onclick={copy}>
       {#if copied === file}
         <span class="l-bg">{COPY.mktCited.bg}</span>
         <span class="l-en">{COPY.mktCited.en}</span>
@@ -71,18 +71,6 @@
      margin would indent the buttons. */
   .takeaway::before {
     content: "\2003";
-  }
-  .take {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--real-ink);
-    font: inherit;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .take:hover {
-    color: var(--ink);
   }
   /* What the buttons' thumb-sized areas reach over is a source's link on the
      line above, and on `/how/` a table's disclosure right under. */

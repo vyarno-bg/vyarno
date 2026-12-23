@@ -1472,7 +1472,7 @@ test(
         for (const b of g.buttons) {
           assert.match(
             b.font,
-            /Plex Mono/,
+            /Plex Sans/,
             `"${g.label}" draws "${b.text}" in ${b.font} — no stylesheet reached it, which is what ` +
               "a class name copied into a second component gets when the rules are scoped to the first"
           );

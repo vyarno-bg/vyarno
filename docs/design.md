@@ -314,7 +314,7 @@ other pages. Three properties of it are load-bearing rather than cosmetic:
   number has to outrank the heading of a section carrying twenty of them, so the
   two sizes move in opposite directions the moment either is tuned.
 - **The floor is 11px, and 16px is a floor for form controls.** The ledger look
-  leans on small mono captions and should, but the floor is what decides
+  puts a caption under every figure and should, but the floor is what decides
   whether source lines, unit suffixes and the "≈ €128" column stay inside what
   ordinary middle-aged eyesight reads comfortably — on a page whose whole
   subject is what a person's groceries cost. A floor below 11px puts them
@@ -325,7 +325,21 @@ other pages. Three properties of it are load-bearing rather than cosmetic:
   card's heading row is the one control set below it, and a `<select>` is what
   the zoom rule does not touch.
 
+- **A heading and a big figure stop at a share of the window.** At 200% text on
+  a 320px phone the longest word of a title is wider than the page, so from
+  `--fs-h3` up each step is held under a `vw` cap. Only raised text meets it.
+
 A new size is a new token or an existing one — never a fresh `px` value.
+
+### Which face a figure takes
+
+A figure a reader is meant to read is in the sans face with tabular numerals:
+the answer, a tile, a field, the value on a bar, a switch. Mono is for figures
+read against each other down a column or along an axis: a table's numeric column,
+an axis tick, a map's label. In mono a space is a whole digit wide, so
+«175 350 €» at the size of an answer reads as three numbers.
+
+An answer is `--fs-hero` on every page and a tile's figure is `--fs-figure`.
 
 ### Only one of the two families declares a `unicode-range`
 
@@ -410,10 +424,9 @@ the basket's own strip prints it (`BasketReadout.svelte`).
 `--col` (48rem) is left to `/legal/`, which is text with no figure to put beside
 it.
 
-**A source caption is not prose and is exempt** (`p.ss` on `/market/`, `.cap` on
-`/how/` and `/credit/`): it is one string of mono at the 11px floor, and holding
-it to the reading measure wraps a reference period away from the publisher it
-belongs to. It takes the width of the figure it dates.
+**A source caption is not prose and is exempt** (`.src`): holding it to the
+reading measure wraps a reference period away from the publisher it belongs to.
+It takes the width of the figure it dates.
 
 ### The segmented control lives in `card.css`, and why that matters
 
@@ -459,23 +472,90 @@ opens with something else. `/naem-ili-pokupka/` asks three figures of one weight
 and has no such box. `verify_render_layout.mjs` and `verify_render_nav.mjs` hold
 both.
 
+**On a desk the title is at one distance from the top of the window**, whether
+or not the page has a row of its group over it: a page without the row leaves
+its height empty, or the title jumps between two pages a reader goes back and
+forth on. A phone has no height to leave, so there it follows what is over it.
+
+**The box, the answer and the rest are `.ask-grid`** (`card.css`), three
+children in the order a phone reads them: `.ask`, `.answer`, `.more`. From
+`64em` the box takes the 20rem that `.desk` gives a section's words, so the box
+and the sections under it share an edge, with `.more` under it and the answer
+beside both. `/` is the exception, since its basket is wider than its answer.
+
+**An answer worked from a figure nobody typed says so first**, in `.eg` over the
+figure: the word «Пример», what it is an example of, and the way to the box. It
+is one line in one place because it is the difference between our number and
+theirs. On paper the way to the box goes.
+
+### Two headings in a card
+
+A card's own name is in the serif at `--fs-h3`, and the name of a part inside it
+is a step down in the sans. Neither is in capitals and neither is letter-spaced:
+a sentence in capitals loses the shapes of its words, which is what a reader
+scanning a page goes by, and Bulgarian ones run long.
+
+### Red costs, green is yours
+
+`--erode` is what a reader pays or loses, a rise in a price included, and
+`--real` is what they keep, gain or save. That holds in a bar, a map and a word,
+on every page. A series that is neither, a second city or the level a
+rate is compared with, is `--muted` or `--series-2`, or a reader takes it for a
+verdict. `--real` is also the colour of what can be pressed; a figure is never
+in it for emphasis, which is what weight is for.
+
+**Where a pay goes is four parts with one paint each**: `.pay-net`, `.pay-ins`,
+`.pay-tax` and `.pay-boss` in `tokens.css`, on a `.pay-bar` and on the squares
+of its `.pay-key`. Three of them are red because three of them do not reach the
+reader, so what tells those apart is a pale fill, a full one and a hatch, which
+is also what survives a grey printer and a reader who does not see red. Each has
+an edge or a fill at 3:1 on its card; `verify_contrast.mjs` holds that.
+
+### Three links
+
+Each has one look, so what a link does is known before it is read:
+
+| Class       | What it does                                | Look                                           |
+| ----------- | ------------------------------------------- | ---------------------------------------------- |
+| `.onward a` | goes to another of our pages, ends in « →»  | body size, green, a solid line under it        |
+| `.src a`    | shows where the figure over it comes from   | caption size, grey, a dotted line              |
+| `.act`      | does something here: a file, a copy, a jump | small, green, a solid line; a link or a button |
+
+A source line is one line: «Източник:», the publisher and the period as the
+link's own words, parts joined by « · », and «наша сметка» where the figure is
+worked out here.
+
+### What opens
+
+Three shapes in `disclosure.css`, by what is inside, and `tokens.css` brings the
+sheet so no page has to:
+
+- **`summary.disclose`**, a pill with a caret, for anything that opens inside a
+  section: how a chart is read, every year in a table. What it opens onto is
+  `.opened`.
+- **`details.how`**, a dashed box with a «+», for how the page's figures are
+  worked out. One a page, at its foot, so a reader who looked for it once knows
+  where it is.
+- **`details.fold`**, a caret before a heading, where the whole section is what
+  folds.
+
+The sign stands before the words in all three, since after them it lands at a
+different place on every line.
+
 ### A figure is hung from a rule, not drawn in a box
 
-The `.stat` tile is the unit all three of `/market/`, `/credit/` and the
-calculator's «Страната накратко» strip are built from, and each drew it the same
-way: `--surface`, a 1px `--line` border, a 6–8px radius. **The border was doing
-no work.** `--line` against `--paper` is 1.40:1 and `--surface` against `--paper`
-is 1.08:1, so six tiles in a row were six rectangles a reader could only just
-find, and what they added was a rectangle rather than a boundary.
+The `.stat` tile (`tokens.css`) is what `/market/`, `/credit/`, `/how/` and the
+calculator's «Страната накратко» strip are built from: a 2px `--ink` rule across
+the top, the figure in `.sv` hung under it, its label in `.sl`, and its `.src`
+last. A calculator's answer is hung the same way, `.figure` inside `.answer`.
 
-What replaces it is the treatment a ruled document already implies: a 2px
-`--ink` rule across the top of each tile with the figure hung under it, the
-label at `--fs-meta` below that, and the source caption last behind its own
-hairline. The rules across a row read as one broken line, which is what a table
-of figures looks like in print, and the tile's own extent is given by the rule
-plus the gap rather than by four edges. The row gap goes to 22px in the same
-change: with no box, the gap is the only thing keeping two tiles' labels from
-reading as one paragraph.
+A box round each would do no work. `--line` against `--paper` is 1.40:1 and
+`--surface` against `--paper` is 1.08:1, so six tiles in a row are six
+rectangles a reader can only just find. The rules across a row read as one
+broken line, which is what a table of figures looks like in print, and the
+tile's own extent is given by the rule plus the gap. The row gap is 22px: with
+no box, it is the only thing keeping two tiles' labels from reading as one
+paragraph.
 
 **On a phone `/credit/` lays the tile on its side**: what it is on the left, how
 much on the right, a hairline between rows. Hung, five rates are five screens of
@@ -542,7 +622,7 @@ selector weight.
 | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The dark theme comes out light                                   | Gated in `tokens.css` with `@media screen`; the three grounds go white here, because browsers drop backgrounds by default and half of readers would otherwise get a green-grey wash and half would not               |
 | The masthead keeps its wordmark, loses its nav and switches      | Sticky prints over the first page break; links that do nothing are the top of the sheet a reader looks at most, and the tab bar and the housing row go with them                                                     |
-| Buttons go, and a choice nobody made goes with its label         | Nothing acts on paper, and «избери дейност» printed under «Твоят сектор» reads as the answer. A button whose words are content carries `data-prints`: the ranked list's group names                                  |
+| Buttons go, and a choice nobody made goes with its label         | Nothing acts on paper, and «избери дейност» printed under «Твоят сектор» reads as the answer. A button whose words are content carries `data-prints`: the ranked list's group names. The pressed half of a switch prints as its words, on every page: it is the answer to the question over it |
 | Disclosures print open, except `.numbers`                        | The `.method` ones hold the derivations, which is the method this project publishes. A `.numbers` one holds the upstream's own series — hundreds of rows on `/market/` — which the printed URL beside it fetches     |
 | `white-space`, `overflow` and `max-height` are released together | An element past the page box is LOST, not scrolled. Releasing the overflow of a scroll box without its height prints its rows **on top of** the prose under it                                                       |
 | `break-inside: avoid` only on things that fit a sheet            | On a block taller than the page box the browser cannot satisfy it: it ejects the block, overflows it anyway, and leaves the previous sheet blank. The calculator's cards run to three sheets each                    |

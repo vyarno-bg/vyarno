@@ -66,6 +66,10 @@
  * That was the one thing actually missing.
  */
 
+/* Every page opens something in place, so every page gets the two shapes that
+   do it: the pill inside a section and the method box at its foot. */
+@import "./disclosure.css";
+
 /* ---------- @font-face (all local, no third-party CSS) ---------- */
 
 /* The body face, both subsets: `optional` and preloaded on every page, for the
@@ -428,18 +432,21 @@
   --fs-body: 0.9375rem; /* 15px — secondary body copy */
   --fs-lead: 1rem; /* 16px — primary body copy AND every form control */
   --fs-strong: 1.0625rem; /* 17px — emphasised body, big-figure sub-labels */
-  --fs-h3: 1.25rem; /* 20px — the wordmark, sub-headings */
-  --fs-h2: 1.5rem; /* 24px — section headings */
-  --fs-title: clamp(1.625rem, 1.35rem + 1.4vw, 2.375rem); /* 26→38px — one h1 per page */
+  /* The headings stop growing where a thirteen-letter word fills a phone: past
+     that «безработицата» breaks inside itself. At 100% no window is that
+     narrow, so only a reader who raised the text size meets the cap. */
+  --fs-h3: min(1.25rem, 10vw); /* 20px — the wordmark, sub-headings */
+  --fs-h2: min(1.5rem, 11vw); /* 24px — section headings */
+  --fs-title: min(clamp(1.625rem, 1.35rem + 1.4vw, 2.375rem), 11.5vw); /* 26→38px — one h1 a page */
   /* The figure on a stat card, and it is a step of its own rather than
      `--fs-h2` reused. A card's number has to outrank the heading of the
      section holding twenty of them, so the two sizes move in opposite
      directions the moment either is tuned. */
-  --fs-figure: clamp(1.75rem, 1.5rem + 1.25vw, 2.25rem); /* 28→36px */
+  --fs-figure: min(clamp(1.75rem, 1.5rem + 1.25vw, 2.25rem), 12vw); /* 28→36px */
   /* The one number the calculator exists to produce. A step above `--fs-figure`
      rather than the same one: a stat tile is a figure among five, and this is
      the answer with a whole card built round it. */
-  --fs-hero: clamp(2.5rem, 2rem + 2.5vw, 3.5rem); /* 40→56px */
+  --fs-hero: min(clamp(2.5rem, 2rem + 2.5vw, 3.5rem), 14vw); /* 40→56px */
 
   /* Layout */
   /* One frame for the masthead, every page and the footer, so the logo, the
@@ -569,17 +576,28 @@ body {
 /**
  * A page's title and the sentence under it, alike on every page.
  *
- * Going from one calculator to the next moves nothing above the first box. A
- * page that opens with something else (a crumb, a column) sets its own margins.
+ * Going from one page to the next moves nothing above the first box: the space
+ * over the title is the page's own, and a title sets no margin on top. `/`, whose
+ * `main` is not the frame, sets its own.
  */
+main.wrap {
+  padding-block: 20px 10px;
+  scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
+}
+/* A page under no tab, or under one with no row, keeps the row's 59px
+   (`SiteHeader.svelte`) empty, or its title stands that much higher than every
+   other. A phone has no room to give away, and there the row is what moves. */
+@media screen and (min-width: 960px) {
+  header.site + main.wrap {
+    padding-top: calc(20px + 59px);
+  }
+}
 h1 {
+  margin: 0 0 6px;
   font-family: var(--serif);
   font-size: var(--fs-title);
   line-height: 1.12;
   letter-spacing: -0.018em;
-}
-main > h1 {
-  margin: 20px 0 6px;
 }
 main > .lede {
   max-width: var(--measure);
@@ -717,6 +735,199 @@ summary.disclose::after {
     padding-top: var(--over-link);
   }
 }
+/**
+ * Three links and no fourth, each one look on every page: the way to another
+ * page (`.onward a`), what a control under a figure does (`.act`) and who
+ * published it (`.src a`). The first two are the reader's to press and are green
+ * with a line under them; the third is a caption that happens to be a link, so
+ * it keeps the caption's grey. `docs/design.md` §"Three links".
+ *
+ * `:where` because a list of questions inside an `.onward` draws its own rows.
+ */
+:where(.onward) a,
+:is(a, button).act {
+  color: var(--real-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--real);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+:where(.onward) a {
+  font-size: var(--fs-body);
+}
+:where(.onward) a:hover,
+:is(a, button).act:hover {
+  color: var(--ink);
+  text-decoration-color: var(--ink);
+}
+:is(a, button).act {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-small);
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  :where(.onward a) {
+    display: inline-block;
+    padding-block: 11px;
+  }
+}
+/* The line under a figure: who published it, the period it is of, and whether
+   the sum is ours, joined by « · ». The dots under it are what says a grey
+   caption can be opened. */
+.src {
+  margin: 8px 0 0;
+  font-size: var(--fs-fine);
+  line-height: 1.5;
+  color: var(--muted);
+}
+.src a,
+a.src {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--muted);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.src a:hover,
+a.src:hover {
+  color: var(--real-ink);
+  text-decoration-color: var(--real);
+}
+
+/* «Пример: 1000 € на ръка. Напиши своята»: the line that keeps an example from
+   being read as the reader's own. Always straight over the figure. Its way to
+   the box drops to the next line whole, and breaks only where a raised text size
+   leaves it no line of its own; the margin takes back a thumb's padding. */
+.eg {
+  max-width: none;
+  margin: 0 0 10px;
+  font-size: var(--fs-meta);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.eg b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.eg a {
+  display: inline-block;
+  margin-top: calc(-1 * var(--over-link));
+}
+
+/* A figure in a row of them: hung from a rule, the figure, what it is, its
+   source (`docs/design.md` §"A figure is hung from a rule"). */
+.stat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-top: 2px solid var(--ink);
+  padding-top: 11px;
+}
+.stat .sv {
+  font-family: var(--sans);
+  font-size: var(--fs-figure);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.stat .sl {
+  margin-top: 8px;
+  font-size: var(--fs-meta);
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+
+/**
+ * One pay in its four parts, painted once for every page that draws it.
+ *
+ * Green is what stays with the worker and red what goes, so the three that go
+ * are three reds: the insurance pale, the tax solid, and what the employer adds
+ * on top hatched, as it never was on the payslip. A key and its bar take the
+ * same class, and the names mean nothing outside a `.pay-bar` and a `.pay-key`.
+ */
+.pay-bar {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+}
+.pay-bar > * {
+  flex: 1 1 0;
+  min-width: 3px;
+  border-radius: 1px;
+}
+:is(.pay-bar, .pay-key) {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.pay-bar .pay-net,
+.pay-key .pay-net::before {
+  background: var(--real);
+}
+.pay-bar .pay-ins,
+.pay-key .pay-ins::before {
+  background: var(--erode-soft);
+  box-shadow: inset 0 0 0 1px var(--erode);
+}
+.pay-bar .pay-tax,
+.pay-key .pay-tax::before {
+  background: var(--erode);
+}
+.pay-bar .pay-boss,
+.pay-key .pay-boss::before {
+  background:
+    repeating-linear-gradient(45deg, var(--erode) 0 1px, transparent 1px 5px), var(--erode-soft);
+  box-shadow: inset 0 0 0 1px var(--erode);
+}
+/* The key is the bar's sum: an amount and what it is, one to a line. The words
+   go under the amount where a raised text size leaves them no room beside it. */
+.pay-key {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-meta);
+}
+.pay-key li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.pay-key li::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 1px;
+  transform: translateY(1px);
+}
+.pay-key b {
+  flex: none;
+  min-width: 4.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.pay-key span {
+  flex: 1 1 9ch;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+/* What the parts add up to, which is no part and has no colour. */
+.pay-key .sum {
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+}
+.pay-key .sum span {
+  color: var(--ink);
+}
+
 /* A link to a figure's source, where the figure is its only neighbour: a
    chain link, never an arrow, because beside «−3,2%» an arrow pointing up is
    read as the price rising. One shape for every page, in the link's own

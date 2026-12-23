@@ -6,7 +6,6 @@
  * the mount for the same reason as there, because `mount()` appends.
  */
 import "./lib/tokens.css";
-import "./lib/disclosure.css";
 import "./lib/card.css";
 import "./lib/fig-table.css";
 import "./lib/chart.css";
