@@ -1160,6 +1160,16 @@
     border-radius: var(--radius);
     cursor: pointer;
   }
+  /* One row at a phone's own text size, each name over two lines if it must;
+     at 200% the third takes a row of its own and not the page's margin. */
+  @media (max-width: 639.98px) {
+    .seg {
+      flex-wrap: wrap;
+    }
+    .seg button {
+      flex: 1 1 5.5em;
+    }
+  }
   .seg button[aria-pressed="true"] {
     color: var(--real-ink);
     background: var(--real-soft);

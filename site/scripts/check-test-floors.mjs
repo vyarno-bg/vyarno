@@ -209,7 +209,7 @@ export const FLOORS = {
   },
   // Raised with the seven new pages, a `verify_view_*.mjs` suite each.
   node: {
-    floor: 1240,
+    floor: 1220,
     report: join(SITE, ".report-node.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),

@@ -594,7 +594,7 @@
     max-width: 46rem;
   }
   .lede a {
-    white-space: nowrap;
+    display: inline-block;
   }
 
   /* ---- the tool ---------------------------------------------------------- */

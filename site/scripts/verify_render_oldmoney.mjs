@@ -66,7 +66,7 @@ test(
       const sum = page.getByLabel("Сума в евро");
       const aid = page.locator(".ask .aid");
       assert.equal(await sum.inputValue(), "", "the box opened with somebody's sum in it");
-      assert.match(await aid.innerText(), /^Пример със 100/);
+      assert.match(await aid.innerText(), /^Пример: 100\s€/);
       const stands = () => page.locator(".answer").evaluate((el) => el.offsetTop);
       const before = await stands();
 
@@ -84,7 +84,7 @@ test(
       // under its own label, rather than an answer to a sum nobody typed.
       await sum.fill("сто");
       assert.equal(await sum.getAttribute("aria-invalid"), "true");
-      assert.match(await aid.innerText(), /^Пример със 100/);
+      assert.match(await aid.innerText(), /^Пример: 100\s€/);
       assert.equal(await big(page), answer(ROUND_SUM, OPENS));
       assert.deepEqual(errors, [], errors.join(" | "));
     }, "/inflacia/");

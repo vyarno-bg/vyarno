@@ -795,7 +795,10 @@ test(
         // A word the division does not hold: the way on is every division.
         await page.fill("#prc-q", "хляб");
         assert.deepEqual(await visibleRows(page), []);
-        assert.match(await count.innerText(), /^В „Транспорт и гориво“ нищо не отговаря/);
+        assert.match(
+          await count.innerText(),
+          /^В „Транспорт и гориво“ няма такава стока или услуга/
+        );
         const tall = await count
           .locator("button")
           .evaluate((b) => parseFloat(getComputedStyle(b, "::after").height));
