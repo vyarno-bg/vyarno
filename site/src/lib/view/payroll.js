@@ -544,8 +544,7 @@ const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
  *   its citation becomes the row's: left behind, they describe another number.
  *
  * The pages draw `payrollShown` below, which reaches a printed set two weeks
- * early. This is for a question about a day: what a December payslip follows,
- * and which minimum wage a dated Eurostat row is about (`view/europe.js`).
+ * early. This is for a question about a day, what a December payslip follows.
  *
  * @param {object|null} payload  data.payroll (payroll.json), unmodified
  * @param {string} today  `view/freshness.js#sofiaDay`, "" when there is no reader

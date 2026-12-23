@@ -53,7 +53,7 @@ test("the country page is reachable from the masthead and from the footer", { sk
     // And it actually goes there rather than merely being drawn.
     await inHeader.click();
     await page.waitForURL(/\/how\/?$/);
-    assert.ok(await page.locator("main.how").count(), "the header link did not land on /how/");
+    assert.ok(await page.locator("main.national").count(), "the header link did not land on /how/");
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });

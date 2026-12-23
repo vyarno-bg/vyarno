@@ -25,9 +25,10 @@ import {
   euSideBySide,
   euStandingText,
   europeFirstScreen,
-  minimumWageAgainstLaw,
+  minimumWageSince,
 } from "../src/lib/view/europe.js";
-import { euro, number } from "../src/lib/format.js";
+import { dateLong, euro, number } from "../src/lib/format.js";
+import { sofiaDay } from "../src/lib/view/freshness.js";
 
 test.after(shutdown);
 
@@ -263,8 +264,14 @@ test(
         assert.equal(await eg.count(), 1, "the example is not said to be one");
         assert.equal(await marked.count(), 0, "a country nobody picked is marked in the rankings");
 
+        const said = page.locator("#with .ask [aria-live]");
+        assert.equal((await said.textContent()).trim(), "", "the example is read out as an answer");
         await page.locator(".pick .segbtn").nth(2).click();
         await drawn(EU_FIRST_ASKED[2]);
+        assert.ok(
+          (await said.textContent()).includes(geoName(EU_FIRST_ASKED[2], lang)),
+          "the bars were redrawn and a screen reader was told nothing"
+        );
         assert.equal(await eg.count(), 0, "a country a reader picked is still called an example");
         assert.equal(await marked.count(), EU_FIGURES.length);
 
@@ -433,18 +440,19 @@ test(
   async () => {
     const pps = euRanking(EU, "minimum_wage", "pps");
     assert.ok(pps, "the payload carries no minimum wage in purchasing power");
-    const against = minimumWageAgainstLaw(EU, published("payroll"));
+    const since = minimumWageSince(EU, published("payroll"), sofiaDay(Date.now()));
     for (const lang of ["bg", "en"]) {
       await withApp(async (page, errors) => {
         const section = page.locator("#min-wage");
-        const law = against ? euro(against.law, lang, 2) : null;
+        const newer = since ? euro(since.wage, lang, Number.isInteger(since.wage) ? 0 : 2) : null;
         // `textContent`: a head drawn in capitals is innerText in capitals.
         const head = () => section.locator("table thead").textContent();
         await openAll(page);
         assert.ok((await head()).includes(COPY.euColEurMonth[lang]));
-        if (law) {
-          const said = await section.locator(".reading").innerText();
-          assert.ok(said.includes(law), `the euro sentence does not set the law's ${law} by it`);
+        if (newer) {
+          const said = flat(await section.locator(".reading").innerText());
+          const from = flat(dateLong(since.from, lang));
+          assert.ok(said.includes(flat(newer)) && said.includes(from), `${newer} from ${from}`);
         }
 
         const pressed = section.locator(".seg button").nth(1);
@@ -457,7 +465,7 @@ test(
         const bg = euFigureText("minimum_wage", pps.bg.value, lang, "pps");
         const buys = euro(pps.bg.value, lang);
         assert.ok(flat(reading).includes(flat(buys)), `the sentence does not say ${buys}`);
-        if (law) assert.ok(!reading.includes(law), "the sentence sets the law's euro by PPS");
+        if (newer) assert.ok(!reading.includes(newer), "the sentence sets the law's euro by PPS");
         assert.equal(
           await section.locator("ol.vals li").count(),
           pps.of,

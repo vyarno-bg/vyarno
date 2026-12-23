@@ -680,7 +680,7 @@ with: the one in force, and from `SHOWN_AHEAD_DAYS` before its day the printed
 `next`, because after the budget act is out the pay people ask about is
 January's. `payrollInForce` under it goes by the calendar to the day, applies a
 `scheduled_changes` row, and is asked alone only about a dated question: what a
-December payslip follows, and the wage beside Eurostat's July row on `/evropa/`.
+December payslip follows.
 `Calculator#payrollNow` is the only payroll object a formula is handed;
 `verify_wiring.mjs` holds that no `$derived` reads `data.payroll` past it.
 `today` is `view/freshness.js#sofiaDay(Date.now())`, and empty at build, which

@@ -3532,7 +3532,7 @@
 
 <style>
   main.market {
-    /* Block axis only: `How.svelte`'s `main.how` carries why. */
+    /* Block axis only: `How.svelte`'s `main.national` carries why. */
     padding-block: 20px 10px;
   }
   /* Every place a link lands, the skip link's `#main` included: a bare jump

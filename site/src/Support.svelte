@@ -122,7 +122,7 @@
      reader who is told they arrived somewhere has to arrive there. */
   main.support {
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-    /* Block axis only: `How.svelte`'s `main.how` carries why. */
+    /* Block axis only: `How.svelte`'s `main.national` carries why. */
     padding-block: 20px 10px;
   }
   h1 {

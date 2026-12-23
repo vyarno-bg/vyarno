@@ -20,25 +20,25 @@ import { COPY, t } from "../content.js";
 import { rankDescending } from "../mirror.js";
 import { euro, integer, percentShare, periodLong } from "../format.js";
 import { rankedWithAverages } from "./market.js";
-import { payrollInForce } from "./payroll.js";
+import { payrollShown } from "./payroll.js";
 
 export const EU_AGGREGATE = "EU27_2020";
 
 /**
- * The six, in the order the page draws them: prices and pay first, the pair
- * the page opens on, then the minimum wage, the two monthly rates, and the
- * economy's output per head. `anchor` is the section's id, which other pages
+ * The six, in the order the page draws them: what answers «are we the poorest»
+ * first, pay and then GDP per person, which the opening's two figures do not
+ * settle, and the two monthly rates last. `anchor` is the section's id, which other pages
  * link to; `decimals` is the precision the figure is printed and ranked at;
  * `noun` is what a place is said of, in the gender Bulgarian says it in.
  */
 export const EU_FIGURES = Object.freeze(
   [
-    { key: "price_level", anchor: "prices", decimals: 1, noun: COPY.euNounPrices, form: "pl" },
     { key: "net_earnings", anchor: "pay", decimals: 0, noun: COPY.euNounPay, form: "f" },
+    { key: "gdp_per_head", anchor: "gdp", decimals: 0, noun: COPY.euNounGdp, form: "m" },
     { key: "minimum_wage", anchor: "min-wage", decimals: 0, noun: COPY.euNounMinimum, form: "f" },
+    { key: "price_level", anchor: "prices", decimals: 1, noun: COPY.euNounPrices, form: "pl" },
     { key: "inflation", anchor: "inflation", decimals: 1, noun: COPY.euNounInflation, form: "f" },
     { key: "unemployment", anchor: "unemployment", decimals: 1, noun: COPY.euNounWork, form: "f" },
-    { key: "gdp_per_head", anchor: "gdp", decimals: 0, noun: COPY.euNounGdp, form: "n" },
   ].map(Object.freeze)
 );
 
@@ -202,11 +202,11 @@ const ORDINAL = {
     ...["eleventh", "twelfth", "thirteenth"],
   ],
 };
-const ENDING = { f: "ата", n: "ото", pl: "ите" };
+const ENDING = { f: "ата", m: "ият", pl: "ите" };
 /** «Най-ниските», then «вторите най-ниски»: the ordinal takes the article. */
 const SUPERLATIVE = {
-  high: { f: ["високата", "висока"], n: ["високото", "високо"], pl: ["високите", "високи"] },
-  low: { f: ["ниската", "ниска"], n: ["ниското", "ниско"], pl: ["ниските", "ниски"] },
+  high: { f: ["високата", "висока"], m: ["високият", "висок"], pl: ["високите", "високи"] },
+  low: { f: ["ниската", "ниска"], m: ["ниският", "нисък"], pl: ["ниските", "ниски"] },
 };
 
 /**
@@ -329,28 +329,29 @@ export function europeFirstScreen(euCompare) {
 }
 
 /**
- * Eurostat's minimum wage for Bulgaria beside the one the law sets on the same
- * day, which `/salary/` and `/how/` print.
+ * Bulgaria's minimum wage from a year Eurostat's half-year is still before:
+ * the one `/how/` and `/salary/` print, and its first day.
  *
- * Eurostat give every member's minimum wage in whole euro, so Bulgaria's
- * €620.20 reaches the ranking as €620: `agrees` is the two within a euro. A day
- * before the payroll table's own year is one it does not describe, and is
- * compared with nothing.
+ * Eurostat read the wage on 1 January and 1 July and publish the reading weeks
+ * later, so around every new year the ranking has the old one. In whole euro,
+ * hence nothing under a euro is a difference. The day is the year's first,
+ * whatever month the set itself is from: Кодекс на труда чл. 244 has the wage
+ * set for the next year.
  *
  * @param {object|null} euCompare
- * @param {object|null} payroll
- * @returns {{eurostat: number, law: number, day: string, agrees: boolean}|null}
+ * @param {object|null} payroll  data.payroll (payroll.json), unmodified
+ * @param {string} today  `view/freshness.js#sofiaDay`, "" at build
+ * @returns {{wage: number, from: string}|null} null while the ranking has it
  */
-export function minimumWageAgainstLaw(euCompare, payroll) {
+export function minimumWageSince(euCompare, payroll, today) {
   const block = euCompare?.minimum_wage;
   const day = halfYearDay(block?.ref_period);
   const eurostat = block?.values?.BG;
-  if (!day || !Number.isFinite(eurostat) || !(day >= `${payroll?.effective_year}-01-01`)) {
-    return null;
-  }
-  const law = payrollInForce(payroll, day)?.min_wage_gross_eur;
-  if (!Number.isFinite(law)) return null;
-  return { eurostat, law, day, agrees: Math.abs(law - eurostat) < 1 };
+  const shown = payrollShown(payroll, today);
+  const wage = shown?.min_wage_gross_eur;
+  const from = `${shown?.effective_year}-01-01`;
+  if (!day || !Number.isFinite(eurostat) || !Number.isFinite(wage) || !(from > day)) return null;
+  return Math.abs(wage - eurostat) < 1 ? null : { wage, from };
 }
 
 /**
@@ -362,15 +363,16 @@ export function minimumWageAgainstLaw(euCompare, payroll) {
  *
  * @param {Record<string, object|null>} data  `loadAll("europe")`
  * @param {Record<string, "eur"|"pps">} [units]
+ * @param {string} [today]  `view/freshness.js#sofiaDay`, "" at build
  */
-export function europeView(data, units = {}) {
+export function europeView(data, units = {}, today = "") {
   const euCompare = data.euCompare ?? null;
   return {
     first: europeFirstScreen(euCompare),
     rankings: Object.fromEntries(
       EU_FIGURES.map(({ key }) => [key, euRanking(euCompare, key, units[key])])
     ),
-    minimumWage: minimumWageAgainstLaw(euCompare, data.payroll ?? null),
+    minimumWage: minimumWageSince(euCompare, data.payroll ?? null, today),
     asOf: euCompare?.as_of ?? null,
   };
 }

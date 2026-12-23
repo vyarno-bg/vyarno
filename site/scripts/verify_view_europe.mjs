@@ -27,8 +27,9 @@ import {
   europeFirstScreen,
   europeView,
   halfYearDay,
-  minimumWageAgainstLaw,
+  minimumWageSince,
 } from "../src/lib/view/europe.js";
+import { payrollInForce } from "../src/lib/view/payroll.js";
 import { COPY } from "../src/lib/content.js";
 import { published } from "./published-payload.mjs";
 const NBSP = "\u00a0";
@@ -175,7 +176,7 @@ test("a place is said from the end it is nearer to, and out of how many", () => 
   assert.equal(said("price_level", { above: 1, below: 25 }), "Вторите най-високи цени в ЕС");
   assert.equal(
     said("gdp_per_head", { above: 24, below: 2 }),
-    "Третото най-ниско производство на човек в ЕС"
+    "Третият най-нисък БВП на човек в ЕС"
   );
   assert.equal(
     said("unemployment", { above: 12, below: 14 }),
@@ -204,7 +205,7 @@ test("members level with Bulgaria are named, and a shared place counts from both
   const [name] = last.ties;
   assert.equal(
     euStandingText(last, "bg"),
-    `Най-ниското производство на човек в ЕС, наравно с ${COPY[`geo${name}`].bg}`
+    `Най-ниският БВП на човек в ЕС, наравно с ${COPY[`geo${name}`].bg}`
   );
   assert.equal(
     euStandingText(placed("inflation", { above: 1, level: 5, below: 20 }), "en"),
@@ -239,7 +240,7 @@ test("«в ЕС» is claimed only while every member has a figure", () => {
 });
 
 test("the comparison sets Bulgaria, one member and the EU on one scale per figure", () => {
-  const [prices, pay, minimum, inflation] = euSideBySide(PAYLOAD, "RO");
+  const [pay, minimum, prices, inflation] = euSideBySide(PAYLOAD, "RO");
   assert.deepEqual(
     pay.rows.map((row) => [row.geo, row.value]),
     [
@@ -254,7 +255,7 @@ test("the comparison sets Bulgaria, one member and the EU on one scale per figur
   assert.deepEqual([prices.rows[1].value, prices.rows[1].bar], [null, 0]);
   assert.equal(minimum.rows[2].value, null, "there is no EU minimum wage");
   assert.equal(minimum.excused, false);
-  assert.equal(euSideBySide(PAYLOAD, "AT")[2].excused, true);
+  assert.equal(euSideBySide(PAYLOAD, "AT")[1].excused, true);
   assert.equal(inflation.rows[1].bar, 100);
   assert.deepEqual(euSideBySide(null, "RO"), []);
 });
@@ -276,7 +277,7 @@ test("the opening pair is the price index as published and our share of the EU's
   );
   assert.deepEqual(
     first.tiles.map((tile) => tile.key),
-    ["price_level", "net_earnings", "minimum_wage", "inflation"],
+    ["net_earnings", "minimum_wage", "price_level", "inflation"],
     "the tiles keep the page's order"
   );
 });
@@ -307,30 +308,43 @@ test("a half-year is the day its minimum wage is in force", () => {
   assert.equal(euPeriodText("2026-11", "bg"), "ноември 2026\u00a0г.");
 });
 
-test("Eurostat's minimum wage and the law's are one figure only within a euro", () => {
-  const payroll = { min_wage_gross_eur: 620.2, effective_year: 2026 };
-  assert.deepEqual(minimumWageAgainstLaw(PAYLOAD, payroll), {
-    eurostat: 620,
-    law: 620.2,
-    day: "2026-07-01",
-    agrees: true,
-  });
+test("the newer minimum wage is said with its day, until Eurostat's ranking has it", () => {
+  // The ranking is of 1 July 2026. `/salary/` moves onto the 2027 set two weeks
+  // before its day, and from then this page names the same wage.
+  const payroll = {
+    as_of: "2026-12-22",
+    min_wage_gross_eur: 620.2,
+    effective_year: 2026,
+    effective_from: "2026-08-01",
+    next: { effective_year: 2027, effective_from: "2027-01-01", min_wage_gross_eur: 660 },
+  };
+  const since = { wage: 660, from: "2027-01-01" };
+  assert.equal(minimumWageSince(PAYLOAD, payroll, "2026-11-20"), null, "€620.20 is Eurostat's 620");
+  assert.deepEqual(minimumWageSince(PAYLOAD, payroll, ""), since, "at build");
+  assert.deepEqual(minimumWageSince(PAYLOAD, payroll, "2026-12-23"), since);
+  assert.deepEqual(minimumWageSince(PAYLOAD, payroll, "2027-02-20"), since);
+  // A set amended in August still carries the wage of the year's first day.
+  const amended = { ...payroll.next, effective_from: "2027-08-01" };
+  assert.deepEqual(minimumWageSince(PAYLOAD, amended, "2027-08-05"), since);
+  // Once their half-year is the law's own there is nothing to add, and a law
+  // older than their reading is no news about it.
+  const wage = { ...PAYLOAD.minimum_wage, ref_period: "2027-S1" };
+  const caught = { minimum_wage: { ...wage, values: { ...wage.values, BG: 660 } } };
+  assert.equal(minimumWageSince(caught, payroll, "2027-03-01"), null);
   assert.equal(
-    minimumWageAgainstLaw(PAYLOAD, { ...payroll, min_wage_gross_eur: 660 }).agrees,
-    false
+    minimumWageSince({ minimum_wage: { ...wage, ref_period: "2028-S1" } }, payroll, "2028-02-01"),
+    null
   );
-  // The 2027 table says nothing about July 2026.
-  assert.equal(minimumWageAgainstLaw(PAYLOAD, { ...payroll, effective_year: 2027 }), null);
-  assert.equal(minimumWageAgainstLaw(PAYLOAD, null), null);
+  assert.equal(minimumWageSince(PAYLOAD, null, ""), null);
 });
 
 test("the page's view reads its two payloads and the reader's one switch", () => {
-  const payroll = { min_wage_gross_eur: 620.2, effective_year: 2026 };
-  const view = europeView({ euCompare: PAYLOAD, payroll }, { minimum_wage: "pps" });
+  const payroll = { min_wage_gross_eur: 660, effective_year: 2027 };
+  const view = europeView({ euCompare: PAYLOAD, payroll }, { minimum_wage: "pps" }, "2027-01-05");
   assert.equal(view.rankings.minimum_wage.unit, "pps");
   assert.equal(view.rankings.inflation.unit, "eur");
   assert.equal(view.rankings.gdp_per_head, null);
-  assert.equal(view.minimumWage.law, 620.2);
+  assert.equal(view.minimumWage.wage, 660);
   assert.deepEqual(europeView({ euCompare: null, payroll: null }).first.tiles, []);
 });
 
@@ -386,29 +400,12 @@ test("Bulgaria's unemployment is /how/'s at the month both carry", () => {
   if (Number.isFinite(own)) assert.equal(r.bg.value, own);
 });
 
-test("the law beside Eurostat's half-year is that half-year's, however near the next is", () => {
-  // Every other page moves onto a printed set two weeks before its day. This
-  // one answers for a day Eurostat name, and theirs is 1 July.
-  const payroll = {
-    as_of: "2026-12-22",
-    min_wage_gross_eur: 620.2,
-    effective_year: 2026,
-    effective_from: "2026-08-01",
-    next: { effective_year: 2027, effective_from: "2027-01-01", min_wage_gross_eur: 660 },
-  };
-  const both = minimumWageAgainstLaw(PAYLOAD, payroll);
-  assert.equal(
-    both.law,
-    620.2,
-    `${both.day} is set beside a wage from ${payroll.next.effective_from}`
-  );
-});
-
-test("Bulgaria's minimum wage is the law's, in whole euro", () => {
+test("Bulgaria's minimum wage is the law's of the same day, in whole euro", () => {
   const payroll = published("payroll");
-  if (!euCompare || !payroll) return;
-  const both = minimumWageAgainstLaw(euCompare, payroll);
-  if (!both) return;
-  assert.ok(both.agrees, `Eurostat say €${both.eurostat} and the law €${both.law} on ${both.day}`);
-  assert.equal(both.eurostat, Math.round(both.law));
+  const block = euCompare?.minimum_wage;
+  const day = halfYearDay(block?.ref_period);
+  // A day before the payroll table's own year is one it does not describe.
+  if (!day || !payroll || day < `${payroll.effective_year}-01-01`) return;
+  const law = payrollInForce(payroll, day).min_wage_gross_eur;
+  assert.equal(block.values.BG, Math.round(law), `the law says €${law} on ${day}`);
 });

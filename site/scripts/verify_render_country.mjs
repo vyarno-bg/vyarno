@@ -39,7 +39,7 @@ const servedStale = (stem) => async (page) => {
     `<details>` has no text, no boxes and nothing a pointer can reach. */
 const openNotes = (page) =>
   page.evaluate(() => {
-    for (const note of document.querySelectorAll("main.how details.method")) note.open = true;
+    for (const note of document.querySelectorAll("main.national details.method")) note.open = true;
   });
 
 test("a payload that stopped refreshing says so on the country page", { skip }, async () => {
@@ -107,19 +107,19 @@ test("the country page mounts over its prerender rather than beside it", { skip 
     }
     // Every section the row under the sentence promises, drawn, in its order.
     const ids = await page
-      .locator("main.how section[id]")
+      .locator("main.national section[id]")
       .evaluateAll((els) => els.map((el) => `#${el.id}`));
     assert.ok(ids.length >= 7, `/how/ rendered ${ids.length} sections`);
     assert.deepEqual(
       await page
-        .locator("main.how nav.move a")
+        .locator("main.national nav.move a")
         .evaluateAll((els) => els.map((el) => el.getAttribute("href"))),
       ids,
       "the section row and the sections have parted company: one of them names " +
         "something that is not there, or names them in another order"
     );
     assert.ok(
-      (await page.locator("main.how table tbody tr").count()) >= 20,
+      (await page.locator("main.national table tbody tr").count()) >= 20,
       "the tables on /how/ drew almost no rows, so a payload is not reaching them"
     );
     assert.deepEqual(errors, [], `the page logged errors: ${errors.join(" | ")}`);
@@ -134,7 +134,7 @@ test("the country page mounts over its prerender rather than beside it", { skip 
  * Self-contained, because `page.evaluate` ships it to the browser as source.
  */
 const firstScreen = () => {
-  const main = document.querySelector("main.how");
+  const main = document.querySelector("main.national");
   const tiles = [...main.querySelectorAll(".tiles .stat")];
   const order = (el) => (el ? [...main.querySelectorAll("*")].indexOf(el) : Infinity);
   const bottom = (el) => (el ? el.getBoundingClientRect().bottom : Infinity);
@@ -217,7 +217,7 @@ test("a link to a method note opens it, on arrival and from the page", { skip },
       // `READY` is keyed by route, and this address carries a fragment.
       await page.waitForFunction(READY["/how/"]);
       const ids = await page
-        .locator("main.how details.method[id]")
+        .locator("main.national details.method[id]")
         .evaluateAll((els) => els.map((el) => el.id));
       assert.ok(ids.includes("ladder-how") && ids.length >= 4, `named notes: ${ids.join(", ")}`);
       // On screen and on top: a note scrolled to the window's edge sits under
@@ -241,7 +241,7 @@ test("a link to a method note opens it, on arrival and from the page", { skip },
       );
       // Every other note is left as it was: opening one is not opening all.
       const others = await page.evaluate(() =>
-        [...document.querySelectorAll("main.how details.method")]
+        [...document.querySelectorAll("main.national details.method")]
           .filter((d) => d.id !== "ladder-how")
           .some((d) => d.open)
       );
@@ -267,7 +267,7 @@ test("every figure on the country page names a source and a period", { skip }, a
   // number they cannot date, which is also the only thing that would make a
   // page outliving its data visibly behind rather than silently wrong (P4).
   await withApp(async (page, errors) => {
-    const blocks = await page.locator("main.how .stat").evaluateAll((els) =>
+    const blocks = await page.locator("main.national .stat").evaluateAll((els) =>
       els.map((el) => ({
         label: (el.querySelector(".sl")?.textContent ?? "").trim(),
         caption: (el.querySelector(".ss")?.textContent ?? "").trim(),
@@ -312,7 +312,7 @@ test("every figure on the country page names a source and a period", { skip }, a
     // outstanding book and the lending limits render on `/credit/`, where
     // `verify_render_credit.mjs` makes the same assertion over the same host.
     const hrefs = await page
-      .locator("main.how a[href^='https://']")
+      .locator("main.national a[href^='https://']")
       .evaluateAll((els) => els.map((el) => el.getAttribute("href")).join(" "));
     for (const host of ["ec.europa.eu", "nsi.bg", "imot.bg", "ecb.europa.eu"]) {
       assert.ok(
@@ -439,7 +439,7 @@ test("whose figure it is can be read without reading the caption", { skip }, asy
   // than the period beside it, which survives the same result reached another
   // way.
   await withApp(async (page, errors) => {
-    const seen = await page.locator("main.how .stat .ss").evaluateAll((els) =>
+    const seen = await page.locator("main.national .stat .ss").evaluateAll((els) =>
       els.map((el) => {
         const pub = el.querySelector(".pub");
         const per = el.querySelector(".per");
@@ -483,12 +483,12 @@ test("the country page ends somewhere, and names both places", { skip }, async (
   // who came for the wedge.
   await withApp(async (page, errors) => {
     const links = await page
-      .locator("main.how nav.onward a")
+      .locator("main.national nav.onward a")
       .evaluateAll((els) => els.map((el) => el.getAttribute("href")));
     assert.deepEqual(links, ["/", "/market/"], `the page's routes out are ${links.join(", ")}`);
     // Each says what it gives. «Пазарът на жилища →» answers where it goes and
     // not why anybody would follow it.
-    const subs = await page.locator("main.how nav.onward .sub").allInnerTexts();
+    const subs = await page.locator("main.national nav.onward .sub").allInnerTexts();
     assert.equal(subs.length, 2, "a route out carries no line saying what it is for");
     for (const s of subs) assert.ok(s.trim().split(/\s+/).length >= 4, `a bare label: «${s}»`);
     assert.deepEqual(errors, [], errors.join(" | "));
@@ -509,7 +509,7 @@ test("no figure on the country page is drawn as an em dash", { skip }, async () 
   // The text as served, not as painted: the headline-and-sum pair sits in a
   // closed method note, where `innerText` is empty whatever the read did.
   await withApp(async (page, errors) => {
-    const values = await page.locator("main.how .stats .sv").allTextContents();
+    const values = await page.locator("main.national .stats .sv").allTextContents();
     assert.ok(values.length > 4, "the country page's stat cards are missing");
     for (const v of values) {
       assert.ok(
@@ -535,7 +535,7 @@ test("the country page marks a figure its publisher has not finalised", { skip }
   const preliminary = Boolean(published("region_salary").is_preliminary);
   await withApp(async (page, errors) => {
     const captions = await page
-      .locator("main.how .ss, main.how p.cap")
+      .locator("main.national .ss, main.national p.cap")
       .evaluateAll((els) =>
         els.map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim()).filter(Boolean)
       );
@@ -628,7 +628,7 @@ test("each payroll figure is cited to the act that prints it", { skip }, async (
       }
       // The same minimum wage is one of the six at the top, where the day it
       // starts may follow its name.
-      const top = (await read("main.how .tiles .stat")).filter((t) =>
+      const top = (await read("main.national .tiles .stat")).filter((t) =>
         t.label.startsWith(COPY.howKMinWage[lang])
       );
       assert.equal(top.length, 1, "the minimum wage is not at the top of the page");
@@ -721,13 +721,13 @@ test(
       await withApp(async (page, errors) => {
         await openNotes(page);
         const seen = await page.evaluate(() => ({
-          links: [...document.querySelectorAll('main.how a[href^="http"]')]
+          links: [...document.querySelectorAll('main.national a[href^="http"]')]
             .filter((a) => a.checkVisibility())
             .map((a) => a.innerText.replace(/\s+/g, " ").trim()),
           ours: [...document.querySelectorAll('#tiles-how a[href^="http"]')]
             .filter((a) => a.checkVisibility())
             .map((a) => a.getAttribute("href")),
-          barred: [...document.querySelectorAll("main.how .ours")].filter(
+          barred: [...document.querySelectorAll("main.national .ours")].filter(
             (p) => getComputedStyle(p).borderLeftWidth !== "0px"
           ).length,
         }));
@@ -759,8 +759,8 @@ test("the country page answers in the reader's language, both ways", { skip }, a
   // heading at both addresses and every count on this page stays right.
   const headings = {};
   for (const [path, where] of [
-    ["/how/", "main.how .l-bg, main.how .l-en"],
-    ["/en/how/", "main.how .l-bg, main.how .l-en"],
+    ["/how/", "main.national .l-bg, main.national .l-en"],
+    ["/en/how/", "main.national .l-bg, main.national .l-en"],
   ]) {
     await withApp(async (page, errors) => {
       const empty = await page.evaluate(
@@ -771,7 +771,7 @@ test("the country page answers in the reader's language, both ways", { skip }, a
         where
       );
       assert.deepEqual(empty, [], `blank language spans on ${path}: ${empty.join(", ")}`);
-      headings[path] = (await page.locator("main.how h1").innerText()).trim();
+      headings[path] = (await page.locator("main.national h1").innerText()).trim();
       assert.deepEqual(errors, [], `the page logged errors: ${errors.join(" | ")}`);
     }, path);
   }
@@ -801,7 +801,7 @@ test("the country page fits a phone, and its wide tables scroll inside it", { sk
         const seen = await page.evaluate(() => ({
           docScroll: document.documentElement.scrollWidth,
           docClient: document.documentElement.clientWidth,
-          boxes: [...document.querySelectorAll("main.how .scroll")].map((el) => ({
+          boxes: [...document.querySelectorAll("main.national .scroll")].map((el) => ({
             over: el.scrollWidth - el.clientWidth,
             inViewport:
               el.getBoundingClientRect().right <= document.documentElement.clientWidth + 1,
@@ -837,7 +837,7 @@ test("a keyboard reader can reach every column of every table", { skip }, async 
   await withApp(
     async (page, errors) => {
       await openNotes(page);
-      const boxes = await page.locator("main.how .scroll").evaluateAll((els) =>
+      const boxes = await page.locator("main.national .scroll").evaluateAll((els) =>
         els.map((el) => ({
           tabIndex: el.tabIndex,
           role: el.getAttribute("role"),
@@ -864,7 +864,7 @@ test("a keyboard reader can reach every column of every table", { skip }, async 
       // attribute rather than a property of having it. One a reader can reach:
       // a chart's own table is in a second `<details>`, still closed.
       const moved = await page.evaluate(async () => {
-        const box = [...document.querySelectorAll("main.how .scroll")].find(
+        const box = [...document.querySelectorAll("main.national .scroll")].find(
           (el) => el.scrollWidth > el.clientWidth && !el.closest("details:not([open])")
         );
         if (!box) return null;
@@ -932,7 +932,7 @@ test("the country page's stat rows leave no orphaned cell", { skip }, async () =
     await withApp(
       async (page, errors) => {
         await openNotes(page);
-        const groups = await page.locator("main.how .stats").evaluateAll((els) =>
+        const groups = await page.locator("main.national .stats").evaluateAll((els) =>
           els.map((el) =>
             [...el.children].map((k) => {
               const r = k.getBoundingClientRect();
@@ -1104,8 +1104,8 @@ test(
       await withApp(
         async (page, errors) => {
           await openNotes(page);
-          const plots = await page.locator("main.how figure.chart .plot").count();
-          const tables = page.locator("main.how details.numbers");
+          const plots = await page.locator("main.national figure.chart .plot").count();
+          const tables = page.locator("main.national details.numbers");
           assert.equal(await tables.count(), plots, `${plots} charts and their tables`);
           for (let i = 0; i < plots; i += 1) {
             assert.ok((await tables.nth(i).locator("tbody tr").count()) > 4, `table ${i}`);
@@ -1119,16 +1119,18 @@ test(
             document.body.append(probe);
             const real = getComputedStyle(probe).color;
             probe.remove();
-            const bars = [...document.querySelectorAll("main.how .plot-bar")];
+            const bars = [...document.querySelectorAll("main.national .plot-bar")];
             return { real, fills: [...new Set(bars.map((b) => getComputedStyle(b).fill))] };
           });
           assert.deepEqual(paint.fills, [paint.real], "the columns are not drawn in --real");
           // The inflation years, unemployment, and the two pay curves.
-          await chartsRead(page, { main: "main.how", width, charts: 4 });
+          await chartsRead(page, { main: "main.national", width, charts: 4 });
           // The pay curves are read on their own scale (`readout.js#nearest`),
           // and below the ceiling every sample has the same rates, so the pay
           // is what says which sample the readout took.
-          for (const plot of await page.locator("main.how .plot:has(svg.wedge, svg.lc)").all()) {
+          for (const plot of await page
+            .locator("main.national .plot:has(svg.wedge, svg.lc)")
+            .all()) {
             const marks = plot.locator("rect.plot-hit");
             const count = await marks.count();
             await plot.scrollIntoViewIfNeeded();
@@ -1162,7 +1164,9 @@ test(
       await withApp(
         async (page, errors) => {
           const seen = await page.evaluate(() => {
-            const figure = document.querySelector("main.how svg.pane .plot-bar").closest("figure");
+            const figure = document
+              .querySelector("main.national svg.pane .plot-bar")
+              .closest("figure");
             const bars = [...figure.querySelectorAll(".plot-bar")].map((el) => ({
               year: el.querySelector("title").textContent.slice(0, 4),
               box: el.getBoundingClientRect(),
@@ -1204,7 +1208,7 @@ test(
       await withApp(
         async (page, errors) => {
           await openNotes(page);
-          const anchors = await filesOffered(page, { main: "main.how", route: "/how/", lang });
+          const anchors = await filesOffered(page, { main: "main.national", route: "/how/", lang });
           assert.deepEqual(anchors, ["inflation", "basket", "work"]);
           assert.deepEqual(errors, [], errors.join(" | "));
         },
@@ -1248,7 +1252,7 @@ test("every section says its answer in a sentence with the figure in it", { skip
   // reader to work the answer out, which is what the notes under it are for.
   for (const path of ["/how/", "/en/how/"]) {
     await withApp(async (page, errors) => {
-      const said = await page.locator("main.how section.desk").evaluateAll((els) =>
+      const said = await page.locator("main.national section.desk").evaluateAll((els) =>
         els.map((el) => ({
           id: el.id,
           answer: el.querySelector(".say > h2 + .answer")?.innerText.trim() ?? "",

@@ -1923,7 +1923,7 @@ test("the market page is reachable from the calculator, and links back", { skip 
 // `fig-table.css` is one stylesheet mounted by two entries, and the three
 // assertions below are about it rather than about `/market/`. They live here
 // because this is the page that draws fifty-one of these tables, so a rule that
-// stopped working has fifty-one places to show — and because a `main.how`
+// stopped working has fifty-one places to show — and because a `main.national`
 // selector and a `main.market` one measure the same rule twice. The first of
 // them walks every page with a scroll box, because a hidden column is reached
 // or lost the same way whichever stylesheet drew the box.
