@@ -3716,7 +3716,7 @@
       row-gap: 14px;
     }
     .ss.line :global(.takes) {
-      margin-bottom: 4px;
+      margin-bottom: 10px;
     }
     .ss :has(> a ~ a),
     .ss:has(> a ~ a) {
