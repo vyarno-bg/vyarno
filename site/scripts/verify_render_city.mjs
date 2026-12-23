@@ -99,8 +99,8 @@ test(
       // nor the pay the years of pay are worked from.
       const count = block.series_by_region.sofiya.TOTAL[block.ref_period];
       assert.ok(drawn.row.includes(integer(count, "en")), `no count of Sofia's in «${drawn.row}»`);
-      assert.match(drawn.row, /whole oblast/);
-      assert.match(drawn.caption, /oblast · Sofia$/, `whose pay is «${drawn.caption}»`);
+      assert.match(drawn.row, /whole region/);
+      assert.match(drawn.caption, /region's average: Sofia$/, `whose pay is «${drawn.caption}»`);
       for (const href of [block.source_url, block.api_url])
         assert.ok(drawn.links.includes(href), `the count is not linked to ${href}`);
       assert.deepEqual(errors, []);
@@ -134,7 +134,7 @@ test("what sellers ask and what buyers paid stand side by side, each named", { s
       assert.equal(ask.top, buy.top, "the two are not on one line on a phone");
       assert.ok(buy.hrefs[0].startsWith("https://"), "the paid change has no source");
       // Once on the page: the section under it is the number of sales.
-      assert.equal(await page.locator("#nsi .v").count(), 1);
+      assert.match(await page.locator("#nsi .lead").innerText(), /по-(малко|много)|повече|колкото/);
       assert.deepEqual(errors, []);
     },
     "/market/varna/",
@@ -146,12 +146,12 @@ test("what sellers ask and what buyers paid stand side by side, each named", { s
     assert.equal(await page.locator("#now .two").count(), 0);
     assert.match(await page.locator("#now .move").innerText(), /през \d{4}.*%/s);
     assert.deepEqual(errors, []);
-  }, "/market/veliko-tarnovo/");
+  }, "/market/shumen/");
 });
 
 test("a city whose price rests on few districts says so beside the price", { skip }, async () => {
-  // A quarter dearer in a year, on eight districts: read without the note it
-  // is a boom. The note is on the pages that need it and on no other.
+  // Eight districts say what is asked today and not what a year did, so the page
+  // prints no change and says why. The note is on the pages that need it alone.
   const thin = PRICES.cities.find((c) => c.code === "silistra");
   assert.ok(thin.n_districts <= 10, "Силистра no longer rests on few; pick another");
   for (const [path, want] of [
@@ -162,7 +162,11 @@ test("a city whose price rests on few districts says so beside the price", { ski
       await page.waitForFunction(LIVE);
       const notes = await page.locator("#now .say .few").allTextContents();
       assert.equal(notes.length, want ? 1 : 0, `${path} carries ${notes.length} such notes`);
-      if (want) assert.match(notes[0], want, `«${notes[0].trim()}» does not say how few`);
+      if (want) {
+        assert.match(notes[0], want, `«${notes[0].trim()}» does not say how few`);
+        const now = await page.locator("#now .say").innerText();
+        assert.doesNotMatch(now, /[+−]\d/, `${path} prints a change on few districts: ${now}`);
+      }
       assert.deepEqual(errors, []);
     }, path);
   }
@@ -217,11 +221,15 @@ test(
     await withApp(async (page, errors) => {
       await page.waitForFunction(LIVE);
       const href = await page.locator("#home .cta a").getAttribute("href");
-      assert.equal(href, "/?city=burgas", "the link names something besides the city");
+      assert.equal(href, "/?city=burgas#q-home-h", "the link names something besides the city");
       await page.locator("#home .cta a").click();
       await page.waitForFunction(() => document.querySelector("#app[data-live] #region-select"));
       assert.equal(await page.locator("#region-select").inputValue(), "burgas");
       assert.equal(new URL(page.url()).search, "", "the city stayed in the address");
+      // Pressed under one home's payment, it opens on the card that works out a
+      // home. At the top of the calculator the answer is about a life's prices.
+      const card = await page.locator("#q-home-h").evaluate((h) => h.getBoundingClientRect().top);
+      assert.ok(card > -1 && card < 700, `the home card is ${Math.round(card)}px from the top`);
       const kept = await page.evaluate(() => localStorage.getItem("vyarno_region"));
       assert.equal(kept, null, "following the link was stored as the reader's choice");
       assert.deepEqual(errors, []);

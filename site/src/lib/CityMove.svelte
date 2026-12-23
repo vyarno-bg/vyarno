@@ -171,8 +171,6 @@
     cursor: pointer;
   }
   .switch > summary {
-    border-color: var(--real);
-    color: var(--real-ink);
     font-weight: 600;
   }
   .switch[open] > summary {

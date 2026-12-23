@@ -351,7 +351,7 @@ site/
         ├── NextQuestions.svelte # the two an answer leads to, off `nav.js`
         ├── VisitsLine.svelte  # yesterday's visitors, the footer's last line
         └── tokens.css · print.css · card.css · result-row.css ·
-            disclosure.css · fig-table.css · chart.css · desk.css
+            disclosure.css · fold.css · fig-table.css · chart.css · desk.css
 ```
 
 **The components under `lib/` are the ones more than one entry mounts**, and
@@ -635,7 +635,7 @@ what is a warning a reader can do nothing with.
 Both compute the verdict in `onMount` and never from the prerender prop, for the
 reason `calculator.svelte.js`'s constructor gives: it is a function of the clock,
 and a page stamped fresh at build time goes on saying so for as long as it is
-served. On `/market/` the band sits under the six tiles rather than above the
+served. On `/market/` the band sits under the four tiles rather than above the
 page, which was measured rather than chosen: at 360px the map of every city ends
 602px down a 740px screen that a tab bar covers from 680, so a band of any height
 above the sentence puts part of the country off it.

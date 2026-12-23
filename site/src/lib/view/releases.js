@@ -46,7 +46,7 @@ import { divisionRateState, fastestRisingDivision } from "./basket.js";
 import { payrollNotice } from "./payroll.js";
 import { salaryAverages, salaryPresets } from "./salary.js";
 import { SOFIA_CITY_CODE } from "./region.js";
-import { marketFirstScreen, marketStructure } from "./market.js";
+import { marketStructure, marketVolume } from "./market.js";
 import { creditGlance } from "./credit.js";
 import { countryFirstScreen } from "./country.js";
 import { euFigureText, euPeriodText, europeFirstScreen } from "./europe.js";
@@ -184,11 +184,11 @@ function nationalWage(payloads) {
   return { value: both((lang) => euro(total.gross, lang)), what: COPY.calFigWageAll };
 }
 
-/** The dwellings sold in the quarter: `/market/`'s second answer card. */
-function deals(payloads) {
-  const { sales } = marketFirstScreen(payloads);
-  if (!(sales.value > 0)) return null;
-  return { value: both((lang) => integer(sales.value, lang)), what: COPY.calFigDeals };
+/** The dwellings sold in the quarter: the sentence `/market/#volume` opens on. */
+function deals({ houseMarket = null }) {
+  const { value } = marketVolume(houseMarket).deals;
+  if (!(value > 0)) return null;
+  return { value: both((lang) => integer(value, lang)), what: COPY.calFigDeals };
 }
 
 /** The share of people in a home they own: the sentence `/market/#tenure` opens on. */

@@ -37,8 +37,10 @@
     compareDefault,
   } from "./lib/view/city.js";
   import {
+    bnbRelease,
     dateLong,
     dateShort,
+    ecbPage,
     euro,
     httpUrl,
     integer,
@@ -90,6 +92,7 @@
   const pct = (x) => percentSigned(x, 1, $lang);
   const fmt = (x, d = 1) => number(x, d, $lang);
   const share = (x) => percentShare(x, 0, $lang);
+  const share1 = (x) => percentShare(x, 1, $lang);
   const at = (p) => periodMonths(p, $lang);
   const imot = $derived($lang === "en" ? "imot.bg" : "имот.bg");
   // A unit stays on the line of the number it measures: «70 кв. м» breaks
@@ -160,7 +163,7 @@
       show: eur,
     },
     net: {
-      label: { bg: "Средна заплата на ръка в областта", en: "Average take-home pay, oblast" },
+      label: { bg: "Средна заплата на ръка в областта", en: "Average take-home pay, region" },
       show: eur,
     },
     years: {
@@ -168,7 +171,7 @@
       show: (x) => fmt(x),
     },
     people: {
-      label: { bg: "Хора в цялата област", en: "People in the whole oblast" },
+      label: { bg: "Хора в цялата област", en: "People in the whole region" },
       show: (x) => integer(x, $lang),
     },
   };
@@ -179,6 +182,20 @@
       up: { bg: "{e} повече, отколкото през {y} г.", en: "{e} more than in {y}" },
       down: { bg: "{e} по-малко, отколкото през {y} г.", en: "{e} less than in {y}" },
       flat: { bg: "почти колкото през {y} г.", en: "about the same as in {y}" },
+    },
+    sales: {
+      up: {
+        bg: "През {q} {w} са продадени с {p} повече жилища, отколкото година по-рано.",
+        en: "In {q}, {p} more homes were sold {w} than a year earlier.",
+      },
+      down: {
+        bg: "През {q} {w} са продадени с {p} по-малко жилища, отколкото година по-рано.",
+        en: "In {q}, {p} fewer homes were sold {w} than a year earlier.",
+      },
+      flat: {
+        bg: "През {q} {w} са продадени толкова жилища, колкото и година по-рано.",
+        en: "In {q}, as many homes were sold {w} as a year earlier.",
+      },
     },
     gap: {
       more: { bg: "Това е {e} повече, отколкото {w}.", en: "That is {e} more than {w}." },
@@ -268,7 +285,7 @@
     <nav class="crumbs" aria-label={t({ bg: "Къде си", en: "Where you are" }, $lang)}>
       <a class="tap" href={href("/")}>{t({ bg: "Вярно", en: "Vyarno" }, $lang)}</a>
       <span aria-hidden="true">›</span>
-      <a class="tap" href={href("/market/")}>{t({ bg: "Имоти", en: "Property" }, $lang)}</a>
+      <a class="tap" href={href("/market/")}>{t(COPY.navMarket, $lang)}</a>
       <span aria-hidden="true">›</span>
       <span aria-current="page">{name}</span>
     </nav>
@@ -302,8 +319,8 @@
           <span class="of">
             {t(
               {
-                bg: "искат продавачите за квадратен метър {w}",
-                en: "is what sellers ask for a square metre {w}",
+                bg: "искат продавачите за квадратен метър {w}, в средния по цена квартал",
+                en: "is what sellers ask for a square metre {w}, in the middle district by price",
               },
               $lang,
               { w: where }
@@ -348,14 +365,14 @@
         {:else if moved}
           <p class="move">{moved} ({pct(history.move.pct)})</p>
         {/if}
-        <!-- Few districts, before anything leans on the figure: the price is
-             the middle district's, and one new listing area moves it. -->
+        <!-- Why this page has no change beside its price, which every larger
+             city's has: `view/city.js#ENOUGH_DISTRICTS`. -->
         {#if page.price.few}
           <p class="few">
             {t(
               {
-                bg: "Внимавай с това число: имот.bg има цена само за {n} квартала тук, затова то може да скача много от година на година.",
-                en: "Handle this figure with care: imot.bg have a price for only {n} districts here, so it can jump a lot from one year to the next.",
+                bg: "имот.bg има цени само за {n} квартала тук. Това е малко, за да се каже с колко се е променила цената за година.",
+                en: "imot.bg has prices for only {n} districts here. That is too few to say how much the price changed in a year.",
               },
               $lang,
               { n: page.price.districts }
@@ -421,7 +438,7 @@
               t(
                 {
                   bg: "поне {p}, самоучастието; банка може да даде най-много останалото. Данъкът и нотариусът са отделно",
-                  en: "at least {p}, the down payment; a bank can lend the rest at most. The tax and the notary come on top",
+                  en: "at least {p}, the down payment; a bank can lend up to the rest. The tax and the notary come on top",
                 },
                 $lang,
                 { p: share(page.loan.downPaymentPct) }
@@ -435,7 +452,7 @@
               }
             )}
             {@render sum(
-              t({ bg: "Вноска на месец", en: "Payment a month" }, $lang),
+              t({ bg: "Вноска на месец", en: "Monthly payment" }, $lang),
               eur(page.loan.payment),
               t(
                 {
@@ -454,7 +471,7 @@
               t(
                 {
                   bg: "ако цялата средна заплата в областта, {n} на ръка, отива за жилището",
-                  en: "if the whole average pay in the oblast, {n} take-home, goes on the home",
+                  en: "if the whole average pay in the region, {n} take-home, goes on the home",
                 },
                 $lang,
                 { n: eur(page.pay.net) }
@@ -471,8 +488,8 @@
             {tight(
               t(
                 {
-                  bg: "При една такава заплата вноската взема {s} от всеки 100 €. Границата, с която сравняваме, е {c}, а това стига за жилище до {m} кв. м {w}.",
-                  en: "On one such wage the payment takes {s} of every €100. The line we compare with is {c}, which is enough for a home of up to {m} m² {w}.",
+                  bg: "При една такава заплата вноската взема {s} от всеки 100 €. Нашата граница е {c} от 100 €: с нея жилището {w} е до {m} кв. м.",
+                  en: "On one such wage the payment takes {s} of every €100. Our line is {c} of €100: that means a home of up to {m} m² {w}.",
                 },
                 $lang,
                 {
@@ -487,18 +504,21 @@
         {/if}
 
         <p class="cta">
-          <a href="{href('/')}?city={code}">
+          <a href="{href('/')}?city={code}#q-home-h">
             {t({ bg: "Сметни със своята заплата →", en: "Work it out with your own pay →" }, $lang)}
           </a>
         </p>
 
-        <details class="how">
-          <summary>{t({ bg: "Как е сметнато", en: "How it is worked out" }, $lang)}</summary>
+        <details class="method">
+          <summary class="disclose">
+            <span class="dc-caret" aria-hidden="true">›</span>
+            {t({ bg: "Как е сметнато", en: "How it is worked out" }, $lang)}
+          </summary>
           <p>
             {t(
               {
                 bg: "Имот.bg дава средна обявена цена за всеки квартал. Подреждаме кварталите по цена и вземаме този по средата, колкото и обяви да има в него. Сега кварталите са {n}. Сметката е наша, както и промяната спрямо миналата година.",
-                en: "Imot.bg give an average asking price for each district. We put the districts in order of price and take the middle one, however many listings it has. There are {n} districts now. The sum is ours, and so is the change on last year.",
+                en: "Imot.bg gives an average asking price for each district. We put the districts in order of price and take the middle one, however many listings it has. There are {n} districts now. The sum is ours, and so is the change on last year.",
               },
               $lang,
               { n: page.price.districts ?? "" }
@@ -529,7 +549,7 @@
             <LimitsNote ahead={l.ahead} />
             <p class="ss">
               {@render src(
-                l.rate.sourceUrl,
+                ecbPage(l.rate.sourceUrl),
                 t(COPY.howSrc, $lang, {
                   s: t({ bg: "Лихва от ЕЦБ", en: "Interest from the ECB" }, $lang),
                   p: at(l.rate.refPeriod),
@@ -538,7 +558,7 @@
               {#if l.limits.sourceUrl}
                 <br />
                 {@render src(
-                  l.limits.sourceUrl,
+                  bnbRelease(l.limits.sourceUrl, $lang),
                   t({ bg: "Правилата на БНБ", en: "The central bank's rules" }, $lang)
                 )}
               {/if}
@@ -553,6 +573,16 @@
                one coloured. The sentence says it, so the picture is a second
                way to read it and never the only one. -->
           <figure class="chart rank">
+            <figcaption class="cap">
+              {t(
+                {
+                  bg: "Обявена цена на кв. м в {n} града",
+                  en: "Asking price per m² in {n} cities",
+                },
+                $lang,
+                { n: s.count }
+              )}
+            </figcaption>
             <div
               class="plot"
               use:readout={{
@@ -587,9 +617,9 @@
                 {/each}
               </svg>
             </div>
-            <figcaption class="ends">
+            <p class="ends">
               <span>{nameOf(s.dearest)}</span><span>{nameOf(s.cheapest)}</span>
-            </figcaption>
+            </p>
           </figure>
           <p>
             {t(
@@ -615,7 +645,7 @@
         <p class="ss">
           {@render src(
             page.price.sourceUrl,
-            t({ bg: "Цени от обяви · {s} · {d}", en: "Listed prices · {s} · {d}" }, $lang, {
+            t({ bg: "Цени от обяви · {s} · {d}", en: "Asking prices · {s} · {d}" }, $lang, {
               s: imot,
               d: dateShort(page.price.pageDate, $lang),
             })
@@ -655,8 +685,8 @@
           <p>
             {t(
               {
-                bg: "Сумите са такива, каквито са били тогава.",
-                en: "These are the sums of the time.",
+                bg: "Сумите са от онова време, без поправка за инфлацията.",
+                en: "The sums are of the time, not adjusted for inflation.",
               },
               $lang
             )}
@@ -669,7 +699,13 @@
                 $lang
               )}
               <a href="#pay">
-                {t({ bg: "колко заплати струва жилището", en: "how much pay a home takes" }, $lang)}
+                {t(
+                  {
+                    bg: "колко години заплата струва жилището",
+                    en: "how many years of pay a home costs",
+                  },
+                  $lang
+                )}
               </a>.
             {/if}
           </p>
@@ -777,8 +813,9 @@
           )}
         </p>
         {#if series.points.length > 2}
-          <details class="how">
-            <summary>
+          <details class="method">
+            <summary class="disclose">
+              <span class="dc-caret" aria-hidden="true">›</span>
               {t({ bg: "Всички години в таблица", en: "Every year as a table" }, $lang)}
             </summary>
             {@render yearsTable()}
@@ -902,7 +939,7 @@
                 f.sourceUrl,
                 t(COPY.howSrc, $lang, {
                   s: t({ bg: "Хора от Евростат", en: "People from Eurostat" }, $lang),
-                  p: `1.1.${f.year}`,
+                  p: t({ bg: "1 януари {y} г.", en: "1 January {y}" }, $lang, { y: f.year }),
                 })
               )}
               {#if f.apiUrl}
@@ -920,7 +957,13 @@
       <section id="pay" class="desk">
         <div class="say">
           <h2>
-            {t({ bg: "Колко заплати струва жилището", en: "How much pay a home takes" }, $lang)}
+            {t(
+              {
+                bg: "Колко години заплата струва жилището",
+                en: "How many years of pay a home costs",
+              },
+              $lang
+            )}
           </h2>
           <p class="lead">
             {t(
@@ -948,17 +991,17 @@
             aria-label={t({ bg: "Години заплата", en: "Years of pay" }, $lang)}
             use:scrollCue
           >
-            <!-- The place apart from «област» and "oblast", as `COPY.statRegionSrc`
-                 argues: "Sofia oblast" is what this site calls Софийска област. -->
+            <!-- The place after a colon, as `COPY.statRegionSrc` argues: «област
+                 София» is a step from «Софийска област», which is another one. -->
             <table class="fig-table years">
               <caption>
                 {t(
                   {
-                    bg: "Години средна заплата за жилище от {m}, цялата област · {r}",
-                    en: "Years of average pay for a home of {m}, the whole oblast · {r}",
+                    bg: "Години средна заплата за жилище от {m} {w}. Заплатата е средната за областта: {r}",
+                    en: "Years of average pay for a home of {m} {w}. The pay is the region's average: {r}",
                   },
                   $lang,
-                  { m: size(m2), r: region }
+                  { m: size(m2), w: where, r: region }
                 )}
               </caption>
               <thead>
@@ -997,8 +1040,11 @@
               })
             )}
           </p>
-          <details class="how">
-            <summary>{t({ bg: "Как е сметнато", en: "How it is worked out" }, $lang)}</summary>
+          <details class="method">
+            <summary class="disclose">
+              <span class="dc-caret" aria-hidden="true">›</span>
+              {t({ bg: "Как е сметнато", en: "How it is worked out" }, $lang)}
+            </summary>
             <p>
               {t(
                 {
@@ -1011,8 +1057,8 @@
             <p>
               {t(
                 {
-                  bg: "По НСИ средната брутна заплата в областта за {q} е {g}. Ние махаме осигуровките и данъка по закона за всяка година и вземаме едни и същи месеци.",
-                  en: "NSI give the oblast's average gross pay, now {g} for {q}. We take off contributions and tax under each year's law, and use the same months every year.",
+                  bg: "По НСИ средната брутна заплата в областта за {q} е {g}. Ние махаме осигуровките и данъка и вземаме едни и същи месеци от всяка година.",
+                  en: "NSI gives the region's average gross pay, now {g} for {q}. We take off contributions and tax, and use the same months of every year.",
                 },
                 $lang,
                 { g: eur(p.gross), q: at(p.refPeriod) }
@@ -1033,28 +1079,20 @@
     {/if}
 
     {#if sales}
-      <section id="nsi" class="desk">
-        <div class="say">
-          <h2>{t({ bg: "Колко жилища се продават", en: "How many homes are sold" }, $lang)}</h2>
-        </div>
-        <dl class="show facts">
-          <div>
-            <dt>
-              {t(
-                {
-                  bg: "промяна в броя на продажбите {w} за година",
-                  en: "change in the number of sales {w}, in a year",
-                },
-                $lang,
-                { w: where }
-              )}
-            </dt>
-            <dd class="v mono">{pct(sales.dealsPct)}</dd>
-            <dd class="ss">
-              {@render src(sales.dealsUrl, `${t(COPY.srcNsi, $lang)} · ${at(sales.dealsPeriod)}`)}
-            </dd>
-          </div>
-        </dl>
+      <section id="nsi">
+        <h2>{t({ bg: "Продажбите на жилища {w}", en: "Home sales {w}" }, $lang, { w: where })}</h2>
+        <p class="lead">
+          {tight(
+            t(SAID.sales[sales.dealsState], $lang, {
+              q: at(sales.dealsPeriod),
+              w: where,
+              p: share1(Math.abs(sales.dealsPct)),
+            })
+          )}
+        </p>
+        <p class="ss">
+          {@render src(sales.dealsUrl, `${t(COPY.srcNsi, $lang)} · ${at(sales.dealsPeriod)}`)}
+        </p>
       </section>
     {/if}
   {:else}
@@ -1132,10 +1170,12 @@
   }
   .big .mono {
     display: block;
+    font-family: var(--sans);
     font-size: var(--fs-hero);
-    font-weight: 600;
-    letter-spacing: -0.03em;
+    font-weight: 700;
+    letter-spacing: -0.02em;
     line-height: 1.05;
+    font-variant-numeric: tabular-nums;
   }
   .big .of {
     display: block;
@@ -1158,7 +1198,7 @@
     padding: 18px 16px 14px;
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: var(--radius-card);
+    border-radius: var(--radius);
   }
   .size label {
     display: block;
@@ -1243,6 +1283,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
+    align-content: flex-start;
     column-gap: 12px;
     padding: 10px 0;
     border-top: 1px solid var(--rule);
@@ -1257,19 +1298,17 @@
   }
   .sum .v,
   .facts .v {
+    font-family: var(--sans);
     font-size: var(--fs-figure);
-    font-weight: 600;
-    letter-spacing: -0.025em;
+    font-weight: 700;
+    letter-spacing: -0.02em;
     line-height: 1.1;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
   }
   /* A space in the mono face is a whole digit wide, which reads «96  740» as
      two numbers, and two of them side by side in a table as four. */
-  .big .mono,
-  .sum .v,
   .sum .next b,
-  .facts .v,
   .fig-table td,
   .near .mono {
     word-spacing: -0.3em;
@@ -1375,10 +1414,6 @@
   .fig-table th[scope="row"] {
     font-weight: 400;
   }
-  .fig-table tr.mark th,
-  .fig-table tr.mark td {
-    font-weight: 600;
-  }
   /* The bar is the year's figure drawn beside it, so the table is the chart. */
   .years .yr {
     width: 1%;
@@ -1463,7 +1498,6 @@
   .facts dd {
     margin: 0;
   }
-  .facts dd.ss,
   .facts dd.says {
     order: 2;
     margin-top: 6px;
@@ -1504,26 +1538,16 @@
     color: inherit;
   }
 
-  .how {
-    margin-top: 10px;
+  details.method {
+    margin-top: 12px;
   }
-  .how > summary {
-    font-size: var(--fs-meta);
-    color: var(--real-ink);
-    cursor: pointer;
-    padding: 4px 0;
-  }
-  .how p:not(.ss) {
+  .method p:not(.ss) {
     font-size: var(--fs-meta);
   }
   @media (pointer: coarse) {
     .near {
       row-gap: 16px;
     }
-    .how > summary {
-      padding-block: 12px;
-    }
-    .how > summary,
     .pick select {
       min-height: 44px;
       box-sizing: border-box;

@@ -28,9 +28,9 @@ import {
   plotSeries,
   marketVolumeSeries,
   marketPriceIndexSeries,
-  marketOtherPricesSeries,
+  marketGeneralPrices,
   marketPriceIndexRealSeries,
-  marketIndexReading,
+  marketPricePreliminary,
   marketRent,
   marketAverageDealSeries,
   marketOverburdenSeries,
@@ -44,7 +44,6 @@ import {
   rankedWithAverages,
   marketSupply,
   marketPriceToIncome,
-  PRICE_TO_INCOME_DECIMALS,
   marketHousingConditions,
   marketConditionsTable,
   CONDITIONS_DECIMALS,
@@ -912,7 +911,6 @@ test("each drawn series carries the level its own units are defined against", ()
     // An index: 100 is the base year, which is what the euro are read from.
     [100, "index", marketPriceIndexSeries(market)],
     [100, "indexReal", marketPriceIndexRealSeries(market)],
-    [100, "otherPrices", marketOtherPricesSeries(market)],
     // A signed change: zero is the reading, so the axis has to contain it by
     // definition rather than by whatever the data happened to do.
     // A share that CROSSES zero: a year below the rule is one the loan book
@@ -972,89 +970,48 @@ test("marketRent cites the publisher's page and queries the row", () => {
   assert.equal(marketRent(null), null);
 });
 
-test("marketIndexReading takes the base year off the payload and divides by its own base", () => {
-  // Two claims the page makes in prose, both of which used to be typed. The
-  // base year was the literal «2015» in the copy and in the chart's own text
-  // alternative; Eurostat rebase, and `I25_Q` is the same measurement putting
-  // today at 109 instead of 273 — so both would have kept rendering, beside a
-  // chart whose every digit was still right.
-  //
-  // **The series starts a decade before the base, and the fixture has to keep
-  // that gap.** Eurostat set the index to 100 at the base year and publish it
-  // from long before — 2005-Q1 against a 2015 base in the committed payload. A
-  // fixture whose first quarter falls inside its own base year cannot tell
-  // `block.base_year` apart from the year the record opens, and that conflation
-  // is the one `verify_copy.mjs` bans the WORDING of: called the start of the
-  // series, the base leaves ten years of quarters drawn to the left of the year
-  // the words call the beginning, all of them under the €100 rule with nothing to
-  // explain why.
-  const market = {
-    ref_period: "2026-Q1",
+test("the index carries the payload's base year, never the quarter its record opens at", () => {
+  // Eurostat set the index to 100 at the base year and publish it from a decade
+  // before, so a base read off the first quarter names 2005 as the year a home
+  // cost 100 €. And they rebase: `I25_Q` puts today at 109 instead of 273.
+  const block = (base_year) => ({
     price_index: {
-      base_year: 2015,
-      source_url: "https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_q/default/table",
-      api_url: "https://ec.europa.eu/eurostat/api/x/prc_hpi_q",
-      series_by_period: {
-        "2005-Q1": { total: 60 },
-        "2015-Q1": { total: 100 },
-        "2026-Q1": { total: 250 },
-      },
-    },
-    price_index_real: {
-      base_year: 2015,
-      source_url: "https://ec.europa.eu/eurostat/databrowser/view/tipsho30/default/table",
-      api_url: "https://ec.europa.eu/eurostat/api/x/tipsho30",
-      series_by_period: { "2015-Q1": 100, "2008-Q3": 170, "2026-Q1": 160 },
-    },
-  };
-  const r = marketIndexReading(market);
-  assert.equal(r.baseYear, 2015, "the base year is not read off the payload");
-  // Both lines carry it, and neither reads it off its own first quarter.
-  for (const [name, series] of [
-    ["nominal", marketPriceIndexSeries(market)],
-    ["deflated", marketPriceIndexRealSeries(market)],
-  ]) {
-    assert.equal(series.baseYear, 2015, `${name}'s base year is not the payload's base_year`);
-    assert.notEqual(
-      String(series.baseYear),
-      series.from.slice(0, 4),
-      `${name} takes its base year from the quarter the record opens at`
-    );
-  }
-  assert.equal(r.period, "2026-Q1");
-
-  // The shortfall is measured against the DEFLATED series' own maximum, and the
-  // period comes back with it so the sentence names a quarter the data carries.
-  assert.equal(r.realPeakPeriod, "2008-Q3");
-  assert.ok(Math.abs(r.realBelowPeakPct - ((170 - 160) / 170) * 100) < 1e-9);
-
-  // A rebasing moves the year the sentence names. Eurostat write the base year
-  // as 100 whichever year it is, so the level does not change: what changes is
-  // which year «за 100 €» is spoken about, and that is the half a literal gets
-  // wrong.
-  const rebased = marketIndexReading({
-    ...market,
-    price_index: {
-      ...market.price_index,
-      base_year: 2025,
+      base_year,
       series_by_period: { "2005-Q1": { total: 60 }, "2026-Q1": { total: 250 } },
     },
+    price_index_real: { base_year, series_by_period: { "2005-Q1": 90, "2026-Q1": 160 } },
   });
-  assert.equal(rebased.baseYear, 2025);
+  for (const base of [2015, 2025]) {
+    assert.equal(marketPriceIndexSeries(block(base)).baseYear, base);
+    assert.equal(marketPriceIndexRealSeries(block(base)).baseYear, base);
+  }
+  assert.equal(marketPriceIndexSeries(null).baseYear, null);
+});
 
-  // …and the quarter the deflated line makes its own high is the quarter the
-  // page has to say nothing about, rather than «0,0% под най-високото».
-  const atPeak = marketIndexReading({
-    ...market,
-    price_index_real: {
-      ...market.price_index_real,
-      series_by_period: { "2015-Q1": 100, "2008-Q3": 170, "2026-Q1": 180 },
-    },
-  });
-  assert.equal(atPeak.realPeakPeriod, "2026-Q1");
-  assert.equal(atPeak.realBelowPeakPct, null);
+test("what homes did is set beside the site's own inflation, on one base year or not at all", () => {
+  // `/inflacia/` answers what 100 € of 2015 is from this same index. Two bases
+  // in one sentence would compare 100 € of one year with 100 € of another.
+  const hicp = read("hicp_headline");
+  const market = read("house_market");
+  if (!hicp || !market) return; // no refresh in this checkout
+  const base = market.price_index.base_year;
+  const g = marketGeneralPrices(hicp, base);
+  assert.equal(g.value, hicp.latest_index.value);
+  assert.equal(g.refPeriod, hicp.latest_index.time);
+  assert.equal(g.apiUrl, hicp.api_url_index);
+  assert.equal(marketGeneralPrices({ ...hicp, index_base_year: base + 10 }, base), null);
+  assert.equal(marketGeneralPrices(hicp, null), null);
+  assert.equal(marketGeneralPrices(null, base), null);
+});
 
-  assert.equal(marketIndexReading(null).baseYear, null);
+test("a price change its publisher may still correct is marked, and a settled one is not", () => {
+  const market = {
+    price_index: { status_by_period: { "2026-Q2": { total: "p" }, "2022-Q1": { total: "b" } } },
+  };
+  assert.equal(marketPricePreliminary(market, "2026-Q2"), true);
+  assert.equal(marketPricePreliminary(market, "2022-Q1"), false, "a break is not a draft");
+  assert.equal(marketPricePreliminary(market, "2026-Q1"), false);
+  assert.equal(marketPricePreliminary(null, "2026-Q2"), false);
 });
 
 test("every market series a chart is drawn from contains zero in its scale", () => {
@@ -1072,12 +1029,6 @@ test("every market series a chart is drawn from contains zero in its scale", () 
     volume: marketVolumeSeries(market),
     index: marketPriceIndexSeries(market),
     indexReal: marketPriceIndexRealSeries(market),
-    // Ours, so it links the two queries it is worked from and has no one page.
-    otherPrices: {
-      ...marketOtherPricesSeries(market),
-      sourceUrl: marketPriceIndexSeries(market).sourceUrl,
-      apiUrl: marketOtherPricesSeries(market).derivedFrom[1],
-    },
     dealNew: marketAverageDealSeries(market, "new"),
     dealExisting: marketAverageDealSeries(market, "existing"),
     overburden: marketOverburdenSeries(structure),
@@ -1104,11 +1055,10 @@ test("every market series a chart is drawn from contains zero in its scale", () 
   }
 });
 
-test("the two index lines share a base, so one axis serves both", () => {
+test("the two index columns share a base, so one table serves both", () => {
   // The nominal index and the deflated one are the same statistic measured two
-  // ways, and the page draws them together. That only works while they are on
-  // ONE base: `tipsho30` on a different unit would still return a plausible
-  // line, three times flatter, and the pair would read as a collapse.
+  // ways, in two columns of one table. That only works while they are on ONE
+  // base: `tipsho30` on a different unit would still fill a plausible column.
   const market = read("house_market");
   if (!market) return;
 
@@ -1135,34 +1085,6 @@ test("the two index lines share a base, so one axis serves both", () => {
   // The deflated series has no purchase split, so asking for one must not
   // silently return the total under a new-build label.
   assert.equal(marketPriceIndexRealSeries(market).points.length, real.points.length);
-});
-
-test("the price of everything else is what the deflated index was divided by", () => {
-  // Drawn beside the paid price in place of the deflated line. Upside down, or
-  // over the wrong index, it still draws a rising line from about 100.
-  const market = read("house_market");
-  if (!market) return;
-
-  const paid = marketPriceIndexSeries(market);
-  const real = marketPriceIndexRealSeries(market);
-  const other = marketOtherPricesSeries(market);
-  assert.deepEqual(
-    other.points.map((p) => p.period),
-    paid.points.map((p) => p.period)
-  );
-  other.points.forEach((p, i) => {
-    const back = (p.value * real.points[i].value) / 100;
-    assert.ok(Math.abs(back - paid.points[i].value) < 1e-9, `${p.period}: ${back}`);
-  });
-  assert.equal(other.method, "computed_from_published_levels");
-  assert.deepEqual(other.derivedFrom, [paid.apiUrl, real.apiUrl]);
-
-  // A quarter only one of the two carries has no quotient, and draws no point.
-  const gap = structuredClone(market);
-  const [first] = Object.keys(gap.price_index_real.series_by_period);
-  delete gap.price_index.series_by_period[first];
-  assert.equal(marketOtherPricesSeries(gap).points.length, other.points.length - 1);
-  assert.deepEqual(marketOtherPricesSeries(null).points, []);
 });
 
 test("Eurostat's flags reach the page at the periods they are on, and nowhere else", () => {
@@ -1720,89 +1642,44 @@ test("the published supply lines start at the base year and the price line avera
 // House prices against income
 // ---------------------------------------------------------------------------
 
-/** `price_to_income` as `house_market_structure.json` carries it, four members. */
-function priceToIncome() {
-  return {
-    price_to_income: {
-      dataset: "tipsho60",
-      source_url: "https://example.invalid/tipsho60",
-      api_url: "https://example.invalid/api/tipsho60",
-      ref_period: "2025",
-      series_by_geo: {
-        // Both aggregates above every member, so a ranking that let one in
-        // would push every country down a place.
-        EU27_2020: { 2024: 150, 2025: 200 },
-        EA21: { 2024: 150, 2025: 190 },
-        BG: { 2008: 184.64, 2024: 60.1, 2025: 64.04 },
-        PT: { 2024: 130, 2025: 136.97 },
-        // Prints «64» beside Bulgaria's «64».
-        LV: { 2024: 70, 2025: 63.6 },
-        RO: { 2024: 50, 2025: 47.01 },
-      },
-      status_by_geo: { BG: { 2025: "dp" }, EU27_2020: { 2024: "e" } },
-      // NOT the ratio rescaled: a peak read off the ratio instead gives
-      // another percentage, which is the only way to tell which was read.
-      index_bg: {
-        unit: "index_2025=100",
-        base_year: 2025,
-        series_by_period: { 2008: 300, 2023: 80, 2024: 90, 2025: 100 },
-        status_by_period: { 2025: "dp" },
-      },
-    },
-  };
-}
+/** `price_to_income` as `house_market_structure.json` carries it. */
+const priceToIncome = (bg) => ({
+  price_to_income: {
+    source_url: "https://example.invalid/tipsho60",
+    api_url: "https://example.invalid/api/tipsho60",
+    ref_period: "2025",
+    series_by_geo: { EU27_2020: { 2024: 150, 2025: 200 }, BG: bg, PT: { 2025: 136.97 } },
+    status_by_geo: { BG: { 2025: "dp" }, EU27_2020: { 2024: "e" } },
+  },
+});
 
-test("the price-to-income rank is distance from each member's own average, aggregates beside", () => {
-  const p = marketPriceToIncome(priceToIncome());
+test("prices against incomes are Bulgaria's distance from its own average, and nobody's rank", () => {
+  const p = marketPriceToIncome(
+    priceToIncome({ 2008: 184.64, 2023: 58.7, 2024: 60.1, 2025: 64.04 })
+  );
   assert.equal(p.year, "2025");
   assert.deepEqual(
-    p.rows.map((r) => [r.geo, r.rank]),
+    p.lines.map((l) => [l.geo, l.flags]),
     [
-      ["PT", 1],
-      ["BG", 2],
-      ["LV", 2],
-      ["RO", 4],
+      ["EU27_2020", { 2024: "e" }],
+      ["BG", { 2025: "dp" }],
     ]
   );
-  assert.equal(PRICE_TO_INCOME_DECIMALS, 0);
-  assert.equal(p.of, 4);
-  assert.deepEqual(p.bg, { geo: "BG", value: 64.04, rank: 2, flag: "dp" });
-  assert.deepEqual(p.eu, { geo: "EU27_2020", value: 200 });
-  assert.deepEqual(p.euroArea, { geo: "EA21", value: 190 });
-});
-
-test("the fall from the peak is Bulgaria's fixed-base index, and the chart starts at zero", () => {
-  const p = marketPriceToIncome(priceToIncome());
-  assert.ok(near(p.bgIndex.belowPeakPct, (1 - 100 / 300) * 100, 1e-9));
-  assert.ok(near(p.bgIndex.aboveTroughPct, 25, 1e-9));
-  assert.equal(p.bgIndex.peak.period, "2008");
-  assert.equal(p.bgIndex.baseYear, 2025);
-  assert.deepEqual(p.bgIndex.flags, { 2025: "dp" });
-  assert.deepEqual(
-    p.lines.map((l) => l.geo),
-    ["EU27_2020", "BG"]
-  );
-  assert.deepEqual(p.lines[0].flags, { 2024: "e" });
   assert.equal(p.scale.min, 0);
   assert.equal(p.scale.max, 200);
-  assert.equal(marketPriceToIncome(null).bgIndex.belowPeakPct, null);
-});
+  const { offPct, from, peak, trough, risingSince } = p.reading;
+  assert.deepEqual(
+    [offPct, from, peak.period, trough.period, risingSince],
+    [-36, "2008", "2008", "2023", "2023"]
+  );
+  assert.ok(!("rows" in p), "a ranking of the members reads as where homes are cheap");
 
-test("the published price-to-income rank agrees with an independent sort of the payload", () => {
-  const structure = read("house_market_structure");
-  if (!structure?.price_to_income) return; // no refresh in this checkout
-  const block = structure.price_to_income;
-  const year = block.ref_period;
-  const members = Object.entries(block.series_by_geo)
-    .filter(([geo]) => !geo.startsWith("EU") && !geo.startsWith("EA"))
-    .map(([geo, s]) => [geo, Math.round(s[year])]);
-  const bg = members.find(([geo]) => geo === "BG")[1];
-  const p = marketPriceToIncome(structure);
-  assert.equal(p.bg.rank, 1 + members.filter(([, v]) => v > bg).length);
-  assert.equal(p.of, members.length);
-  const index = block.index_bg.series_by_period;
-  const peak = Math.max(...Object.values(index));
-  assert.ok(near(p.bgIndex.belowPeakPct, (1 - index[year] / peak) * 100, 1e-9));
+  // «Оттогава растат» needs a lowest year after the highest, and a year after it.
+  const reading = (bg) => marketPriceToIncome(priceToIncome(bg)).reading;
+  assert.equal(reading({ 2008: 184, 2024: 60, 2025: 59 }).risingSince, null, "still falling");
+  assert.equal(reading({ 2003: 58, 2008: 184, 2025: 64 }).risingSince, null, "lowest came first");
+  assert.equal(reading({ 2008: 184, 2025: 120 }).offPct, 20);
+  assert.equal(marketPriceToIncome(null).reading, null);
 });
 
 // ---------------------------------------------------------------------------
@@ -2184,9 +2061,6 @@ test("each tile quotes the figure its own section reads, at that section's perio
   const eu = marketEuComparison(p.houseMarket);
   assert.equal(first.rank.rank, eu.nominal.rankings.year.bg.rank);
   assert.equal(first.rank.of, eu.nominal.rankings.year.of);
-  const volume = marketVolume(p.houseMarket);
-  assert.equal(first.sales.value, volume.deals.value);
-  assert.equal(first.sales.changePct.value, volume.changePct.value);
   assert.equal(first.rate.value, p.mortgage.new_business.value_pct);
 
   // The years are the city table's, so the page has one measure of them: the
@@ -2198,22 +2072,6 @@ test("each tile quotes the figure its own section reads, at that section's perio
   const most = Math.max(...Object.values(years));
   assert.equal(first.years.highest.latest.value, most);
   assert.ok(most > first.years.value, "the tile's second line is not above its first");
-});
-
-test("the quarter НСИ are ahead, the sentence does not carry the older quarter's sales", () => {
-  // НСИ publish a week before Eurostat. That week a sales clause at the older
-  // quarter would read as the headline's own.
-  const p = firstScreenPayloads();
-  const nsi = p.nsiHousing.national_price_index_yoy;
-  const at = (ref_period) =>
-    marketFirstScreen({
-      ...p,
-      nsiHousing: { ...p.nsiHousing, national_price_index_yoy: { ...nsi, ref_period } },
-    });
-  assert.equal(at(p.houseMarket.ref_period).sales.atPriceQuarter, true);
-  const ahead = at("2099-Q1");
-  assert.equal(ahead.prices.period, "2099-Q1");
-  assert.equal(ahead.sales.atPriceQuarter, false);
 });
 
 test("the loan rate a year earlier is the same month of the year before, never across the splice", () => {
@@ -2235,29 +2093,11 @@ test("the loan rate a year earlier is the same month of the year before, never a
   assert.equal(marketFirstScreen({ mortgage: nb("2025-03") }).rate.yearAgo, null);
 });
 
-test("a tile whose figure is ours says which part of it is, and no other does", () => {
+test("a tile whose figure is ours says so, and no other does", () => {
   // Eurostat permit a derivation on condition the reader is told, and a tile is
-  // where most of them stop. `ours` is what the tile prints it from: "all" of
-  // the figure, or the "change" under a count that is Eurostat's own.
-  const p = firstScreenPayloads();
-  const first = marketFirstScreen(p);
-  assert.deepEqual(Object.fromEntries(Object.entries(first).map(([tile, f]) => [tile, f.ours])), {
-    prices: null,
-    deal: "all",
-    years: "all",
-    sales: "change",
-    rate: null,
-    rank: null,
-  });
-  // A quarter with no year-earlier count prints no change, so none is claimed.
-  const { deals, ref_period: quarter } = p.houseMarket;
-  const alone = { [quarter]: deals.series_by_period[quarter] };
-  const bare = marketFirstScreen({
-    ...p,
-    houseMarket: { ...p.houseMarket, deals: { ...deals, series_by_period: alone } },
-  });
-  assert.equal(bare.sales.changePct.value, null);
-  assert.equal(bare.sales.ours, null);
+  // where most of them stop. `ours` is what the tile prints it from.
+  const { deal, years, rate, rank } = marketFirstScreen(firstScreenPayloads());
+  assert.deepEqual([deal.ours, years.ours, rate.ours, rank.ours], ["all", "all", null, null]);
 });
 
 test("the rate's history is the published months, with the splice marked as a break", () => {
@@ -2281,5 +2121,4 @@ test("an absent payload gives empty tiles, never a throw", () => {
   assert.equal(first.rank, null);
   assert.equal(first.rate.value, null);
   assert.equal(first.rate.yearAgo, null);
-  assert.equal(first.sales.ours, null);
 });

@@ -55,13 +55,13 @@ export const HOME_SIZES = Object.freeze({ min: 30, max: 150, step: 5 });
 export const SQUARES_EXAMPLE = 100_000;
 
 /**
- * Up to this many districts, the city's price is said to rest on few.
+ * From this many districts up, a change over a year is printed.
  *
- * Read off the payload: in a year with ten or fewer, a city's price strayed
- * from the year's usual move by about 9 points on average, and with eleven or
- * more by about 5, however many more there were.
+ * The figure is the middle district's, so in a short list one new district
+ * slides it a rank: under twenty the median and the mean of the same districts
+ * moved in opposite directions in 38 of the published years.
  */
-const FEW_DISTRICTS = 10;
+const ENOUGH_DISTRICTS = 20;
 
 /** A city page's Bulgarian path. The English one is `stores.js#langHref`'s. */
 export const cityHref = (code) => `/market/${code}/`;
@@ -157,24 +157,25 @@ export function cityPriceNow(cityPrice, code, m2 = HOME.m2Default) {
     min,
     max,
     districts,
-    few: districts !== null && districts <= FEW_DISTRICTS,
+    few: districts !== null && districts < ENOUGH_DISTRICTS,
     pageDate: city.snapshot_date ?? null,
     sourceUrl: city.source_url ?? null,
     m2,
-    homePrice: eurPerM2 * m2,
-    homeMin: min === null ? null : min * m2,
-    homeMax: max === null ? null : max * m2,
+    // Off the price as printed, so a reader who multiplies it agrees.
+    homePrice: Math.round(eurPerM2) * m2,
+    homeMin: min === null ? null : Math.round(min) * m2,
+    homeMax: max === null ? null : Math.round(max) * m2,
   };
 }
 
 /**
  * The yearly medians as a series, each year with the districts behind it.
  *
- * **A change is printed only where the payload says a trend may be.** Below
- * five consecutive years of comparable coverage `trend_publishable` is false
- * (docs/sources/imot.md), and a city whose newest two years are its only two
- * would otherwise lead its page with a «+X% за година» drawn from them. The
- * levels are still shown: the data is not in doubt, the trend is.
+ * **A change is printed only where one can be read.** The payload has to say a
+ * trend may be (`trend_publishable`, five consecutive years of comparable
+ * coverage, docs/sources/imot.md) and the city has to have `ENOUGH_DISTRICTS`
+ * behind its price. The levels are shown for every city: they are not in doubt,
+ * the change is.
  *
  * `move` is the newest change as a reader holds it: the year before's price,
  * the euro between the two, and which way, decided here so a verb never names
@@ -191,7 +192,7 @@ export function cityHistory(cityPrice, code) {
   const series = plotSeries(
     Object.fromEntries(rows.map((h) => [String(h.year), h.eur_per_m2_median]))
   );
-  const trend = city?.trend_publishable === true;
+  const trend = city?.trend_publishable === true && city?.n_districts >= ENOUGH_DISTRICTS;
   const years = rows.map((h, i) => {
     const before = rows[i - 1];
     const follows = before && before.year === h.year - 1;
@@ -278,7 +279,14 @@ export function cityNsi(nsiHousing, code) {
   const all = marketCities(nsiHousing);
   const city = all.cities.find((c) => c.code === code);
   if (!city || (!Number.isFinite(city.pricePct) && !Number.isFinite(city.dealsPct))) return null;
-  return { ...city, priceUrl: all.priceUrl, dealsUrl: all.dealsUrl };
+  const deals = city.dealsPct;
+  return {
+    ...city,
+    // The state is the figure's as it is printed, so «0,0% повече» is not said.
+    dealsState: Math.abs(deals ?? 0) < 0.05 ? "flat" : deals > 0 ? "up" : "down",
+    priceUrl: all.priceUrl,
+    dealsUrl: all.dealsUrl,
+  };
 }
 
 /**
@@ -575,6 +583,7 @@ export function cityTable(payloads) {
     payPeriod: afford.latestYear ? `${afford.latestYear}-${afford.quarter}` : null,
     payPreliminary: rows.some((row) => row.payPreliminary),
     changeYear: changeYears.length === 1 ? changeYears[0] : null,
+    changeFrom: ENOUGH_DISTRICTS,
     nsiPricePeriod: nsi.pricePeriod,
     nsiDealsPeriod: nsi.dealsPeriod,
     nsiCount: nsi.cities.length,
