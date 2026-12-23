@@ -894,6 +894,9 @@ def test_a_refresh_that_did_not_merge_itself_is_named_the_next_day() -> None:
     job = text.split("\n  waiting:\n")[1].split("\n  deployed:\n")[0]
 
     assert "pulls.list" in job and "days >= 1) core.setFailed(" in job
+    # Held is a person's decision for a week, and then one nobody has taken: the
+    # figures behind the label are as unread as those behind a red run.
+    assert "if (held && days >= 7) core.setFailed(" in job
     held = re.search(r"const HELD = \[(.+)\];", job)
     assert held and set(re.findall(r"'([^']+)'", held[1])) == HOLD_LABELS
     assert re.search(r"^\s+pull-requests: read\s*$", job, re.M), (

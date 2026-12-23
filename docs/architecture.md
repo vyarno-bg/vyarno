@@ -404,8 +404,10 @@ red does not stand in for another.
 **What is left waiting is reported, by name.** `freshness-check.yml` reports and
 never merges: it takes `pull-requests: read`, and `test_cli_dispatch.py` asserts
 it never takes write. Its `waiting` job is red the day after a `data/*` pull
-request should have merged itself and did not, and passes over one a person
-holds. The rest is weekly, because it moves in weeks:
+request should have merged itself and did not. One labelled `hold` or
+`needs-review` is a person's decision and it only names it, until a week has
+gone by with nobody taking it, when it is red too. The rest is weekly, because
+it moves in weeks:
 
 - a payload a week past **the cadence its own manifest row declares**, read from
   `payload-cadence.mjs --alert` so that one flat threshold cannot creep back in.
