@@ -224,6 +224,23 @@ const FRESH_DEVICE = () => {
 };
 
 /**
+ * Leave a page on a set clock its own loading record. Playwright's clock takes
+ * the whole of `performance` with it, and a page asks that how it was opened and
+ * whether its files came: without an answer it lets go of the reader's place.
+ */
+async function keepRecord(context) {
+  await context.addInitScript(() => (globalThis.loadingRecord = performance));
+  const { clock } = context;
+  const set = clock.setFixedTime.bind(clock);
+  clock.setFixedTime = async (time) => {
+    await set(time);
+    await context.addInitScript(() => {
+      performance.getEntriesByType = (type) => globalThis.loadingRecord.getEntriesByType(type);
+    });
+  };
+}
+
+/**
  * One browser context for the file, and a page per test inside it.
  *
  * `browser.newPage()` is not a page, it is a context WITH a page — a private
@@ -244,6 +261,7 @@ let shared = null;
 function sharedContext() {
   shared ??= browser.newContext({ viewport: VIEWPORT }).then(async (context) => {
     await context.addInitScript(FRESH_DEVICE);
+    await keepRecord(context);
     // Playwright keeps one clock per context and no call sets it back, so a
     // test that moves it takes the context along and the next page gets a new one.
     const { clock } = context;
@@ -265,6 +283,7 @@ async function newPage(options) {
     ? await browser.newPage({ viewport: VIEWPORT, ...options })
     : await (await sharedContext()).newPage();
   if (alone) {
+    await keepRecord(page.context());
     if (held) await page.clock.setFixedTime(Date.now());
     return page;
   }
