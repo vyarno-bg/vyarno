@@ -16,6 +16,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
+import { sofiaDay } from "../src/lib/view/freshness.js";
 
 export const SITE = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const DIST = join(SITE, "dist");
@@ -73,4 +74,5 @@ export async function servedText(...page) {
  * comparing against the raw template would fail on the slot and say nothing
  * about the credit.
  */
-export const attribution = (lang) => t(COPY.footerNote, lang, { year: new Date().getFullYear() });
+export const attribution = (lang) =>
+  t(COPY.footerNote, lang, { year: sofiaDay(Date.now()).slice(0, 4) });

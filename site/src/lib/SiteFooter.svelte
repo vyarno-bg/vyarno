@@ -41,6 +41,7 @@
   import { SUPPORT_COPY, footerDonateLink } from "./support.js";
   import { BUILD_ID } from "./build.js";
   import { DIRECTORY, TABS, toolsIn } from "./nav.js";
+  import { sofiaDay } from "./view/freshness.js";
   import VisitsLine from "./VisitsLine.svelte";
 
   /**
@@ -69,7 +70,8 @@
   const here = (id) => (id === page ? "page" : undefined);
 
   /**
-   * The year in the attribution line, from the reader's own clock.
+   * The year in the attribution line: the reader's clock, on Sofia's day as
+   * every other date on the page is.
    *
    * Read at render rather than baked at build: `prerender.mjs` freezes this
    * component into every page's HTML, so a build-time constant would keep
@@ -77,7 +79,7 @@
    * that republishes when the DATA moves could be a long time after January.
    * The client mounts over the prerendered shell and corrects it either way.
    */
-  const YEAR = new Date().getFullYear();
+  const YEAR = sofiaDay(Date.now()).slice(0, 4);
 </script>
 
 <footer class="site">

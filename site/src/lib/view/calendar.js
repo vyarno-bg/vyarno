@@ -86,8 +86,9 @@ export const aheadByMonth = (entries) =>
   grouped(entries, (entry) => entry.days[0]?.from.slice(0, 7) ?? null);
 
 /**
- * Whether a row or an entry is past the line the weekly alert names a payload
- * at. `today` is the reader's day in Sofia; with none, at build, nothing is.
+ * Whether a row or an entry is past the last day it is on time
+ * (`view/releases.js#onTimeThrough`). `today` is the reader's day in Sofia;
+ * with none, at build, nothing is.
  */
 export const releaseIsLate = (item, today) =>
   Boolean(today && item?.lateAfter && today > item.lateAfter);

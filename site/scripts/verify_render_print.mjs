@@ -104,8 +104,8 @@ test("every source address prints, once, at the first link to it", { skip }, asy
   // Asserted through the rendered pseudo-element rather than through the
   // stylesheet, over the links the sheet carries, in the order it carries them.
   // Not `/sdelka/` and not `/kalendar/`, which link no address twice.
-  // `/ceni/` does since the euro and with a row's story open, whose link in
-  // words is the extract its row's link already printed.
+  // `/ceni/` does past the twelve months and with a row's story open, whose
+  // link in words is the extract its row's link already printed.
   for (const [path, floor] of [
     ["/market/", 20],
     ["/", 20],
@@ -121,7 +121,7 @@ test("every source address prints, once, at the first link to it", { skip }, asy
       if (path === "/salary/") await page.locator("#salPay").fill("1850");
       if (path === "/ceni/") {
         await searchPrices(page, "хляб");
-        await page.getByRole("button", { name: "от еврото насам" }).click();
+        await page.locator("main.prices .seg button").nth(1).click();
         await page.locator("table.plist tbody.ref button.opens").click();
       }
       await printing(page);

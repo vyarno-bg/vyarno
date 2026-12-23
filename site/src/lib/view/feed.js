@@ -77,7 +77,7 @@ export function atomFeed(rows, lang) {
     return [
       "  <entry>",
       `    <id>tag:vyarno.bg,2026:${escape(row.file)}/${escape(row.period ?? row.asOf)}</id>`,
-      `    <title>${escape(`${row.name[lang]}, ${period}${said}`)}</title>`,
+      `    <title>${escape(`${row.name[lang]}, ${period}${row.mark?.[lang] ?? ""}${said}`)}</title>`,
       `    <updated>${stamp(row.asOf)}</updated>`,
       `    <link rel="alternate" type="text/html" href="${escape(href)}"/>`,
       `    <summary>${escape(`${what}${read}`)}</summary>`,

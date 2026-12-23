@@ -17,11 +17,12 @@
  *     page says beside the list that the days are the usual ones.
  *
  * **Nothing here reads a clock.** The rows are built once, at build time, into
- * the page. `lateAfter` is the last day a row is on time by the line the
- * weekly alert uses; past it is `view/calendar.js#releaseIsLate`, asked in the
- * reader's tab, because a verdict baked into the build goes stale before the
- * next one. That module is everything the page runs, kept apart so the page
- * does not ship the view modules a figure is chosen through.
+ * the page. `lateAfter` is the last day a row is on time, counted from the
+ * days printed beside it (`onTimeThrough`); past it is
+ * `view/calendar.js#releaseIsLate`, asked in the reader's tab, because a
+ * verdict baked into the build goes stale before the next one. That module is
+ * everything the page runs, kept apart so the page does not ship the view
+ * modules a figure is chosen through.
  *
  * One of the modules under `src/lib/view/`, paired with
  * `scripts/verify_view_releases.mjs`.
@@ -29,16 +30,8 @@
 import { COPY, t } from "../content.js";
 import { PAYLOADS } from "../payloads.js";
 import { PRICE_NAMES } from "../price-names.js";
-import {
-  dateLong,
-  euro,
-  integer,
-  number,
-  percentShare,
-  percentSigned,
-  yearText,
-} from "../format.js";
-import { alertAfterDays } from "./freshness.js";
+import { dateLong, euro, integer, percentShare, percentSigned, yearText } from "../format.js";
+import { RELEASE_SLIP_DAYS, alertAfterDays } from "./freshness.js";
 import { benefitsRules } from "./benefits.js";
 import { oneChildBack, toolFigures } from "./nav.js";
 import { headlineMovers, priceList } from "./prices.js";
@@ -105,7 +98,7 @@ function fastestGroup({ hicpCategories = null }) {
   if (!top || divisionRateState(top.annual_rate_pct) !== "up") return null;
   return {
     of: both((lang) => top[`${lang}_name`]),
-    value: both((lang) => `${number(top.annual_rate_pct, 1, lang)}%`),
+    value: both((lang) => percentShare(top.annual_rate_pct, 1, lang)),
     what: both((lang) => t(COPY.calFigFastest, lang, { name: top[`${lang}_name`] })),
   };
 }
@@ -217,7 +210,7 @@ function consumerRate({ mortgage = null, credit = null }) {
   if (!row) return null;
   return {
     of: COPY.calOfConsumer,
-    value: both((lang) => `${number(row.value, 2, lang)}%`),
+    value: both((lang) => percentShare(row.value, 2, lang)),
     what: COPY.calFigConsumer,
   };
 }
@@ -227,7 +220,7 @@ function jobless(payloads) {
   const { unemployment } = countryFirstScreen(payloads);
   if (!unemployment) return null;
   return {
-    value: both((lang) => `${number(unemployment.value, 1, lang)}%`),
+    value: both((lang) => percentShare(unemployment.value, 1, lang)),
     what: COPY.howKUnempShare,
   };
 }
@@ -369,6 +362,16 @@ const LANDS_JANUARY = Object.freeze({
 const landsFor = (key, period) =>
   (String(period).endsWith("-01") && LANDS_JANUARY[key]) || LANDS[key];
 
+/**
+ * What a row waits for next: the period after its own, or, once a first count
+ * is in, that same period again. The full figure comes with the groups', on
+ * the days theirs does, so `as` is the key it lands by.
+ */
+const waitsFor = ({ key, cadenceDays }, period, isFlash) =>
+  isFlash
+    ? { period, step: 1, unit: "month", as: "hicpCategories" }
+    : { ...nextPeriod(period, cadenceDays), as: key };
+
 /** The table's longest gap between two windows of one release is a year's. */
 const WALK_DAYS = 800;
 
@@ -436,6 +439,26 @@ export function releaseOf(arm, sourceUrl) {
 }
 
 /**
+ * What a payload says of its own newest figure, in the words every other page
+ * prints after that period: Eurostat's first estimate, or a quarter НСИ have
+ * still to close.
+ */
+const markOf = (payload) =>
+  payload?.is_flash ? COPY.srcFlash : payload?.is_preliminary ? COPY.srcPrelim : null;
+
+/**
+ * The last day a row is on time: a week past the last of the days printed on
+ * it. The weekly alert counts from when we last read the file, which can fall
+ * before a printed day or months after it; a row that prints no days has only
+ * that. A law ends on its own last day.
+ */
+function onTimeThrough({ days, lapse, asOf, cadenceDays }) {
+  if (lapse) return lapse;
+  if (days.length) return addDays(days.at(-1).to, RELEASE_SLIP_DAYS);
+  return asOf ? addDays(asOf, alertAfterDays(cadenceDays)) : null;
+}
+
+/**
  * Every payload's row, in the manifest's order.
  *
  * @param {Record<string, object|null>} payloads  keyed by `PAYLOADS[].key`
@@ -451,8 +474,9 @@ export function releaseRows(payloads, windows) {
     const [arm = null] = armsOf(entry.file, windows);
     const release = arm?.releases ? releaseOf(arm, payload?.source_url) : null;
     const lapse = payload ? (entry.lapsesAfter?.(payload) ?? null) : null;
-    const byAge = asOf ? addDays(asOf, alertAfterDays(entry.cadenceDays)) : null;
-    const next = entry.refPeriodIsDayDate ? null : nextPeriod(period, entry.cadenceDays);
+    const next = entry.refPeriodIsDayDate
+      ? null
+      : waitsFor(entry, period, Boolean(payload?.is_flash));
     // A statute is due the day after its last, whenever we read it.
     const due = lapse ? addDays(lapse, 1) : asOf ? addDays(asOf, entry.cadenceDays) : null;
     // A survey taken every few years is out years after the year it is about,
@@ -461,7 +485,7 @@ export function releaseRows(payloads, windows) {
       next?.step > 1
         ? []
         : release
-          ? landingDays(release, next?.period, asOf, landsFor(entry.key, next?.period))
+          ? landingDays(release, next?.period, asOf, landsFor(next?.as, next?.period))
           : lapse
             ? [{ from: due, to: due }]
             : due
@@ -474,10 +498,10 @@ export function releaseRows(payloads, windows) {
       href: lead?.href ?? null,
       period,
       periodIsDay: Boolean(entry.refPeriodIsDayDate),
-      flash: Boolean(payload?.is_flash),
+      mark: markOf(payload),
       asOf,
       figure: (payload && lead?.figure?.(payloads, tiles)) || null,
-      lateAfter: [byAge, lapse].filter(Boolean).sort()[0] ?? null,
+      lateAfter: onTimeThrough({ days, lapse, asOf, cadenceDays: entry.cadenceDays }),
       due,
       arm: arm?.arm ?? null,
       next: {

@@ -18,7 +18,7 @@ import { published } from "./published-payload.mjs";
 import {
   EVERYDAY,
   LIST_FIRST,
-  WINDOWS as KINDS,
+  WINDOWS as ORDER,
   headlineMovers,
   inGroup,
   longList,
@@ -32,6 +32,7 @@ import {
   rowMatches,
   sortedRows,
 } from "../src/lib/view/prices.js";
+import { COPY, t } from "../src/lib/content.js";
 import { PRICE_NAMES } from "../src/lib/price-names.js";
 import { euro, percentSigned } from "../src/lib/format.js";
 import { REUSE } from "../src/lib/reuse.js";
@@ -39,6 +40,8 @@ import { REUSE } from "../src/lib/reuse.js";
 const ITEMS = published("hicp_items");
 const ROWS = ITEMS ? priceRows(ITEMS, PRICE_NAMES) : [];
 const { windows: WINDOWS, splits: SPLITS } = priceList({ hicpItems: ITEMS }, PRICE_NAMES);
+/** The windows offered this month, in their order: a year from the euro two are one. */
+const KINDS = ORDER.filter((w) => WINDOWS[w]);
 /** The rows the page opens on, as its ids. */
 const DAILY = ROWS.filter((r) => inGroup(r, EVERYDAY)).map((r) => r.code.toLowerCase());
 const noData = skip || (!ITEMS && "no hicp_items.json");
@@ -338,13 +341,12 @@ test(
       assert.equal(await windows.first().getAttribute("aria-pressed"), "true");
       assert.equal(await first(), lead("rise", "y1"));
 
-      const since = page.locator("main.prices .seg button", { hasText: "от еврото насам" });
-      await since.click();
-      assert.equal(await since.getAttribute("aria-pressed"), "true");
-      assert.equal(await first(), lead("rise", "euro"));
+      await windows.nth(1).click();
+      assert.equal(await windows.nth(1).getAttribute("aria-pressed"), "true");
+      assert.equal(await first(), lead("rise", KINDS[1]));
 
       await page.selectOption("main.prices select", "fall");
-      assert.equal(await first(), lead("fall", "euro"));
+      assert.equal(await first(), lead("fall", KINDS[1]));
       await page.selectOption("main.prices select", "tree");
       assert.equal(await first(), ROWS[0].code.toLowerCase());
       assert.deepEqual(errors, [], errors.join(" | "));
@@ -1001,7 +1003,7 @@ test(
   async () => {
     // The figure a reader reads is a percentage; what they live with is euros.
     // The sentences and the bars are the view's (`view/prices.js#priceStory`).
-    const late = ROWS.find((r) => r.change.long === null && r.change.euro !== null);
+    const late = ROWS.find((r) => priceStory(r, WINDOWS).late);
     await withApp(async (page, errors) => {
       await live(page);
       await page.locator("main.prices .whole button").click();
@@ -1115,9 +1117,14 @@ test(
       assert.equal(await page.locator("#list").evaluate((el) => el.tagName), "TABLE");
       // The two changes worked out from the index are named; Eurostat's rate is not.
       const changed = file.head["Променено"];
-      assert.ok(changed.includes("„Промяна, от еврото насам, %“"), changed);
+      const since = WINDOWS.euro
+        ? COPY.prcWinEuro.bg
+        : t(COPY.prcWinLong, "bg", { y: WINDOWS.long.year });
+      const column = `„${t(COPY.prcCsvChange, "bg", { w: since })}“`;
+      assert.ok(changed.includes(column), changed);
       assert.ok(!changed.includes("12 месеца"), changed);
-      assert.match(file.head["Цитиране"], /„Промяна, от еврото насам, %“.* изчислен. от Вярно/);
+      const cited = file.head["Цитиране"].split(column)[1];
+      assert.match(cited ?? "", /изчислен. от Вярно/, file.head["Цитиране"]);
       // And the rows whose name is our translation, by code: no row opens in a file.
       assert.match(changed, /наш превод: CP00\.$/);
       assert.equal(file.head["Отговорност"], REUSE.eurostat.disclaimer.bg);

@@ -340,6 +340,15 @@ const DIRECTION_WORD = new RegExp(
 );
 
 /**
+ * The words printed beside one signed figure: a tile's, a row's of
+ * `/kalendar/`, an axis's on `/evropa/`. They hold no slot, and a noun names a
+ * direction there as a verb does: «−2,3% поскъпване на жилищата».
+ */
+const BESIDE_A_FIGURE = /^(navFig|calFig|calOf|euFig|euAxis)/;
+const DIRECTION_NOUN =
+  /поскъпван|поевтиняван|увеличени|намалени|(ръст|спад)(ът|а|ове)?(?!\p{L})|\b(increases?|decreases?|growth|decline)\b/iu;
+
+/**
  * Keys allowed to fix a direction, each with the reason it may.
  *
  * **A key goes on here only with a sentence saying why**, and the test asserts
@@ -387,11 +396,13 @@ test("no COPY string fixes a direction the data is free to reverse", () => {
     if (key in DIRECTION_ALLOWED) continue;
     for (const lang of ["bg", "en"]) {
       const text = value[lang] ?? "";
-      if (!/\{\{?[a-zA-Z_]\w*\}\}?/.test(text)) continue;
+      const label = BESIDE_A_FIGURE.test(key);
+      if (!label && !/\{\{?[a-zA-Z_]\w*\}\}?/.test(text)) continue;
       // Slots come out before the words are judged: `{now}` and `{lowAt}` are
       // placeholder NAMES, and a rule that read them would report the caption
       // that interpolates a period as one asserting a direction.
-      const found = DIRECTION_WORD.exec(withoutTags(withoutSlots(text)));
+      const words = withoutTags(withoutSlots(text));
+      const found = DIRECTION_WORD.exec(words) ?? (label && DIRECTION_NOUN.exec(words));
       if (found) offenders.push(`COPY.${key}.${lang} fixes "${found[0]}": ${text}`);
     }
   }
