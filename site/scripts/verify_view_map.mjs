@@ -33,6 +33,9 @@ test("the price map paints each town's own price, and links the page that prints
     assert.equal(row.value, page.price.eurPerM2, `${row.code} differs from its own page`);
     assert.equal(row.href, `/market/${row.code}/`);
     assert.equal(row.bgName, page.price.bgName);
+    // The year named beside the change is the one it is measured from.
+    const { move } = page.history;
+    assert.deepEqual(row.change ?? null, move && { pct: move.pct, since: move.year }, row.code);
   }
   // Every price the payload has is on the map, and no price is on it twice.
   assert.deepEqual(

@@ -30,7 +30,7 @@ import {
   marketPriceIndexSeries,
   marketGeneralPrices,
   marketPriceIndexRealSeries,
-  marketPricePreliminary,
+  nsiHousingPreliminary,
   marketRent,
   marketAverageDealSeries,
   marketOverburdenSeries,
@@ -380,6 +380,11 @@ test("marketDealInYearsOfPay divides a quarter's deal by THAT quarter's wage", (
   // A deal quarter НСИ have no cell for keeps the newest wage, under its own date.
   const later = { ...HOUSE_MARKET, ref_period: "2026-Q3" };
   assert.equal(marketDealInYearsOfPay(later, sectorSalary).wagePeriod, "2026-Q2");
+
+  // Preliminary is said of НСИ's newest quarter and never of the one before it.
+  const draft = { ...sectorSalary, is_preliminary: true };
+  assert.equal(marketDealInYearsOfPay(later, draft).wagePreliminary, true);
+  assert.equal(marketDealInYearsOfPay(later, sectorSalary).wagePreliminary, false);
 });
 
 test("marketCities dates each column by its own workbook and each row by its own cell", () => {
@@ -727,6 +732,9 @@ test("the window is the years both publishers cover, whichever is ahead", () => 
   };
   const ahead = marketCityAffordability(CITY_PRICE, wagesAhead, PAYROLL);
   assert.equal(ahead.latestYear, 2022, "НСИ publishing first empties the table");
+  // `is_preliminary` is about the newest quarter, which this table is not on.
+  assert.equal(a.preliminary, true);
+  assert.equal(ahead.preliminary, false);
   assert.ok(ahead.rows.length >= 3);
 
   // имот.bg a year ahead: the same, from the other side.
@@ -748,14 +756,19 @@ test("the window is the years both publishers cover, whichever is ahead", () => 
 
 test("an област with no row is named rather than dropped", () => {
   // A table of three under a heading saying «по градове» reads as the country.
-  // Both absences are here, and they reach the page in one sentence: the област
-  // имот.bg serve no page for, and the one whose archive starts after the year
-  // this table does.
+  // Each absence keeps its own reason, since the sentence printed for one is
+  // false of the others: an archive that starts after this table does, an област
+  // with no city of its own, and a city a refresh came back without.
   const a = marketCityAffordability(CITY_PRICE, REGION_SALARY, PAYROLL);
-  assert.deepEqual(
-    a.omitted.map((o) => o.code),
-    ["smolyan", "sofia-oblast"]
+  const why = (r) => Object.fromEntries(r.omitted.map((o) => [o.code, o.why]));
+  assert.deepEqual(why(a), { smolyan: "short", "sofia-oblast": "noTown" });
+  const but = (change) => ({ ...CITY_PRICE, cities: CITY_PRICE.cities.flatMap(change) });
+  const skipped = but((c) => (c.code === "vratsa" ? [] : c));
+  assert.equal(why(marketCityAffordability(skipped, REGION_SALARY, PAYROLL)).vratsa, "noPrice");
+  const behind = but((c) =>
+    c.code === "vratsa" ? { ...c, historical: c.historical.slice(0, -1) } : c
   );
+  assert.equal(why(marketCityAffordability(behind, REGION_SALARY, PAYROLL)).vratsa, "noPrice");
   // Every област НСИ publish is accounted for: a row or a name, never gone.
   assert.deepEqual(
     [...a.rows.map((r) => r.code), ...a.omitted.map((o) => o.code)].sort(),
@@ -785,8 +798,48 @@ test("the affordability rows are ordered by the newest reading", () => {
   );
   // Two of the three got dearer against pay and София got easier, which is what
   // makes this count a count rather than the number of rows.
-  assert.equal(a.worse, 2);
+  assert.deepEqual(a.against, { state: "dearer", cities: 2 });
   assert.ok(rowFor(a, "sofiya").changePct < 0);
+  // At a tenth of today's prices every city went the other way, and the sentence
+  // says so rather than that prices rose more in none of them.
+  const cut = {
+    ...CITY_PRICE,
+    cities: CITY_PRICE.cities.map((c) => ({
+      ...c,
+      historical: c.historical.map((h) =>
+        h.year === a.latestYear ? { ...h, eur_per_m2_median: h.eur_per_m2_median / 10 } : h
+      ),
+    })),
+  };
+  assert.deepEqual(marketCityAffordability(cut, REGION_SALARY, PAYROLL).against, {
+    state: "cheaper",
+    cities: 3,
+  });
+});
+
+test("the city a home takes the most years in need not reach back to the base year", () => {
+  // The tile says «най-много в …» over a table of every city, so a city left out
+  // of the comparison over time still counts for what a home takes today.
+  const usual = marketCityAffordability(CITY_PRICE, REGION_SALARY, PAYROLL);
+  assert.equal(usual.most.code, "varna");
+  const dear = {
+    ...CITY_PRICE,
+    cities: CITY_PRICE.cities.map((c) =>
+      c.code === "smolyan"
+        ? { ...c, historical: [{ year: usual.latestYear, eur_per_m2_median: 9000 }] }
+        : c
+    ),
+  };
+  const a = marketCityAffordability(dear, REGION_SALARY, PAYROLL);
+  assert.ok(!a.rows.some((r) => r.code === "smolyan"));
+  assert.equal(a.most.code, "smolyan");
+  assert.ok(a.most.latest.value > a.rows[0].latest.value);
+  const first = marketFirstScreen({
+    cityPrice: dear,
+    regionSalary: REGION_SALARY,
+    payroll: PAYROLL,
+  });
+  assert.equal(first.years.highest.bgName, "Смолян");
 });
 
 test("the live payloads still carry the affordability wiring's own fields", () => {
@@ -1006,12 +1059,55 @@ test("what homes did is set beside the site's own inflation, on one base year or
 
 test("a price change its publisher may still correct is marked, and a settled one is not", () => {
   const market = {
-    price_index: { status_by_period: { "2026-Q2": { total: "p" }, "2022-Q1": { total: "b" } } },
+    price_index: {
+      rate_ref_period: "2026-Q2",
+      status_by_period: { "2026-Q2": { total: "p" }, "2022-Q1": { total: "b" } },
+    },
   };
-  assert.equal(marketPricePreliminary(market, "2026-Q2"), true);
-  assert.equal(marketPricePreliminary(market, "2022-Q1"), false, "a break is not a draft");
-  assert.equal(marketPricePreliminary(market, "2026-Q1"), false);
-  assert.equal(marketPricePreliminary(null, "2026-Q2"), false);
+  // Where Eurostat have the quarter, their letter decides, newest or not.
+  assert.equal(nsiHousingPreliminary("2026-Q2", "2026-Q2", market), true);
+  assert.equal(
+    nsiHousingPreliminary("2022-Q1", "2026-Q2", market),
+    false,
+    "a break is not a draft"
+  );
+  assert.equal(nsiHousingPreliminary("2026-Q1", "2026-Q2", market), false);
+  const settled = { price_index: { rate_ref_period: "2026-Q2", status_by_period: {} } };
+  assert.equal(nsiHousingPreliminary("2026-Q2", "2026-Q2", settled), false);
+
+  // НСИ publish first, so for a week or more every quarter is one Eurostat have
+  // not flagged. Unflagged there is unknown rather than settled.
+  assert.equal(nsiHousingPreliminary("2026-Q3", "2026-Q3", market), true);
+
+  // The menu, the calendar and the city pages do not load Eurostat's file.
+  assert.equal(nsiHousingPreliminary("2026-Q3", "2026-Q3"), true);
+  assert.equal(nsiHousingPreliminary("2026-Q2", "2026-Q3"), false);
+  assert.equal(nsiHousingPreliminary(null, null), false);
+
+  const nsi = {
+    national_price_index_yoy: { ref_period: "2026-Q3", value_pct: { total: 11.8 } },
+    city_price_index_yoy: {
+      ref_period: "2026-Q3",
+      cities: [
+        { code: "sofiya", ref_period: "2026-Q3", value_pct: 9.4 },
+        { code: "ruse", ref_period: "2026-Q1", value_pct: 5 },
+      ],
+    },
+    city_deals_yoy: {
+      ref_period: "2026-Q2",
+      cities: [{ code: "sofiya", ref_period: "2026-Q2", value_pct: -3 }],
+    },
+  };
+  assert.equal(marketHeadlinePrice(nsi, market).preliminary, true);
+  assert.equal(marketHeadlinePrice(nsi).preliminary, true);
+  assert.equal(marketHeadlinePrice(null).preliminary, false);
+  assert.deepEqual(
+    marketCities(nsi, market).cities.map((c) => [c.pricePreliminary, c.dealsPreliminary]),
+    [
+      [true, true],
+      [false, false],
+    ]
+  );
 });
 
 test("every market series a chart is drawn from contains zero in its scale", () => {
@@ -1400,6 +1496,14 @@ test("every member outside the count is named, whatever kept it out", () => {
       assert.deepEqual(r.unpublished, ["EL"], `${side} ${h}`);
     }
   }
+  // The list is typed in the pipeline and a series arrives without an edit, so
+  // for a while a country is on both, ranked and said to have no figure.
+  const arrived = {
+    ...block,
+    series_by_geo: { ...block.series_by_geo, EL: block.series_by_geo.BG },
+  };
+  const { year } = marketEuComparison({ price_index_eu: arrived }).nominal.rankings;
+  assert.ok(![...year.unpublished].includes("EL"), "a member with a series is said to have none");
 });
 
 test("ties are the ones a reader sees, at the printed decimal", () => {
@@ -1590,6 +1694,12 @@ test("the permit count is the annual cube's, dated by its own year", () => {
   assert.equal(annual.apiUrl, "https://example.invalid/api/sts_cobp_a", "cited the quarterly cube");
   assert.equal(annual.unit, "thousand_dwellings");
   assert.deepEqual(annual.flags, { 2025: "p" });
+  // «Най-много бяха през 2025 г.» about 2025 compares a year with itself.
+  assert.equal(annual.latestIsMost, true);
+  const market = supplyMarket();
+  market.building_permits.annual.dwellings_thousands_by_year["2023"] = 64.2;
+  assert.equal(marketSupply(market).permits.annual.latestIsMost, false);
+  assert.equal(marketSupply(null).permits.annual.latestIsMost, false);
 });
 
 test("cost and new-build prices share the cost index's base, over the quarters both carry", () => {
@@ -1678,6 +1788,8 @@ test("prices against incomes are Bulgaria's distance from its own average, and n
   const reading = (bg) => marketPriceToIncome(priceToIncome(bg)).reading;
   assert.equal(reading({ 2008: 184, 2024: 60, 2025: 59 }).risingSince, null, "still falling");
   assert.equal(reading({ 2003: 58, 2008: 184, 2025: 64 }).risingSince, null, "lowest came first");
+  const turned = { 2008: 184, 2022: 59.5, 2023: 60.1, 2024: 64, 2025: 62 };
+  assert.equal(reading(turned).risingSince, null, "above the lowest year, and falling again");
   assert.equal(reading({ 2008: 184, 2025: 120 }).offPct, 20);
   assert.equal(marketPriceToIncome(null).reading, null);
 });
@@ -1959,7 +2071,10 @@ test("the области rank by their change since the first year, highest firs
     ]
   );
   assert.equal(p.of, 3);
-  assert.deepEqual(p.grew, ["sofiya"]);
+  assert.deepEqual(
+    p.grew.map((r) => r.code),
+    ["sofiya"]
+  );
   assert.ok(near(p.rows[0].changePct, 7, 1e-9));
   assert.ok(near(p.rows[1].changePct, -50, 1e-9));
   assert.ok(near(p.rows[1].workingAgeChangePct, ((55 - 120) / 120) * 100, 1e-9));
@@ -1980,19 +2095,24 @@ test("each age group is a share of its own total in the newest year", () => {
   assert.ok(near(p.national.over65Pct, (310 / 1320) * 100, 1e-9));
 });
 
-test("the two Софии are named as the picker names them, and not at all without names", () => {
+test("the two Софии are named as the picker names them, and an област with no name has no row", () => {
   const p = marketRegionPopulation(population(), POPULATION_NAMES);
   const by = Object.fromEntries(p.rows.map((r) => [r.code, [r.bgName, r.enName]]));
   assert.deepEqual(by.sofiya, ["София", "Sofia"]);
   assert.deepEqual(by["sofia-oblast"], ["Софийска област", "Sofia region"]);
+  // Without НСИ's file the city's own name does, and имот.bg's «София» is the
+  // capital where НСИ's is the област around it.
+  const cities = [{ code: "sofiya", bg_name: "София", en_name: "Sofia" }];
+  const byCity = marketRegionPopulation(population(), null, { cities });
   assert.deepEqual(
-    marketRegionPopulation(population()).rows.map((r) => [r.bgName, r.enName]),
-    [
-      [null, null],
-      [null, null],
-      [null, null],
-    ]
+    byCity.rows.map((r) => [r.code, r.bgName, r.enName]),
+    [["sofiya", "София", "Sofia"]]
   );
+  // Counted all the same, or «в {n} от {of} области» is about another set.
+  assert.equal(byCity.of, 3);
+  const none = marketRegionPopulation(population());
+  assert.deepEqual(none.rows, []);
+  assert.equal(none.grew.length, 1);
 });
 
 test("one област's lines share a scale from zero and carry their own flags", () => {

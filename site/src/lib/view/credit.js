@@ -222,14 +222,9 @@ export function peakWorthNaming(series) {
 }
 
 /**
- * The same question for a dip, and the sentence it gates is longer-lived.
- *
- * `/credit/` says the floating share fell to a trough and «после делът се върна
- * нагоре». The recovery is the half that can go false without any number in the
- * sentence looking wrong — a fresh low arriving as the latest reading leaves
- * every printed figure correct and the verb describing a return that has not
- * happened. The chart's own trough marker already refuses that case; this is
- * what lets the prose refuse it too.
+ * The same question for a dip: whether `/credit/`'s chart of the floating share
+ * marks its lowest month and names the mark in the key. The newest point has a
+ * mark of its own, and two on one point say nothing apart.
  *
  * @param {{trough?:{value:number}, first?:{value:number}, latest?:{value:number}}|null} series
  * @returns {boolean}
@@ -470,9 +465,14 @@ export function creditBusinessSpread(credit, mortgage) {
   const only = (entries) => Object.fromEntries(shared.map((period) => [period, entries[period]]));
   const business = plotLevels(only(businessBy));
   const home = plotLevels(only(homeBy));
-  const points = shared.map((period) => ({ period, value: businessBy[period] - homeBy[period] }));
+  const points = shared.map((period) => {
+    const value = businessBy[period] - homeBy[period];
+    // Off the figure as printed: «с 0,00 € повече» is not more.
+    return { period, value, same: Math.abs(value) < 0.005 };
+  });
   const latest = points[points.length - 1];
-  const widest = points.reduce((best, p) => (best.value >= p.value ? best : p));
+  const widest = points.reduce((best, p) => (best.value > p.value ? best : p));
+  const narrowest = points.reduce((worst, p) => (worst.value < p.value ? worst : p));
   return {
     business: sourced(block?.value_pct, block),
     home: sourced(homeBlock?.value_pct, homeBlock),
@@ -485,12 +485,13 @@ export function creditBusinessSpread(credit, mortgage) {
       points,
       latest,
       widest,
-      narrowest: points.reduce((worst, p) => (worst.value <= p.value ? worst : p)),
-      // Whether today is the record, decided here rather than in the template.
-      // The section has two phrasings and this picks between them, which is a
-      // choice a test can hold: written inline it would be a comparison of two
-      // figures with no unit test able to reach the month it flips.
+      narrowest,
+      // Which of three sentences the section says, since one naming the newest
+      // month as the record would print its figure twice. Neither, and no
+      // sentence, where the gap never moved.
+      moved: widest.value > narrowest.value,
       latestIsWidest: latest.period === widest.period,
+      latestIsNarrowest: latest.period === narrowest.period,
     },
     from: business.from,
     to: business.to,
@@ -541,14 +542,17 @@ export function creditArrears(credit) {
  * They arrive together because separately none of them means anything. 21% on a
  * carried card balance is a number; 21% against 2.4% on a mortgage and 1.6% on
  * a deposit is a comparison, which is the strongest form this site is allowed
- * (P6). The order is the order the page draws them: dearest first, because that
- * is the one a reader is most likely not to know.
+ * (P6). The order is the order the page draws them: the loans dearest first,
+ * because that is the one a reader is most likely not to know, and then what
+ * is paid on savings. Off the rates themselves: an overdraft has been dearer
+ * than a consumer loan and cheaper, and will be again.
  *
  * @param {object|null} credit
  */
 export function creditProducts(credit) {
-  const order = ["card", "consumer", "overdraft", "deposit_term", "deposit_overnight"];
-  return order
+  const rateOf = (key) => credit?.[key]?.value_pct ?? -Infinity;
+  const lending = ["card", "consumer", "overdraft"];
+  return [...lending.sort((a, b) => rateOf(b) - rateOf(a)), "deposit_term", "deposit_overnight"]
     .map((key) => {
       const block = credit?.[key] ?? null;
       if (!block) return null;

@@ -370,23 +370,33 @@ test("the page's view reads its two payloads and the reader's one switch", () =>
 
 const euCompare = published("eu_compare");
 
-test("the comparison offers the other 26 and opens on one with every figure", () => {
+test("the comparison offers every other member and opens on one with every figure", () => {
   if (!euCompare) return;
+  const { members, price_level: prices } = euCompare;
+  assert.equal(members.length, 27);
   for (const lang of ["bg", "en"]) {
     const others = euOthers(euCompare, lang);
-    assert.equal(others.length, 26);
-    assert.ok(!others.includes("BG"));
+    assert.deepEqual(
+      [...others, "BG", ...prices.missing].sort(),
+      [...members].sort(),
+      "a member is neither offered nor named as late"
+    );
     const names = others.map((code) => COPY[`geo${code}`][lang]);
     assert.deepEqual(
       names,
       [...names].sort((a, b) => a.localeCompare(b, lang))
     );
-    for (const code of EU_FIRST_ASKED) assert.ok(others.includes(code), code);
   }
-  // An example with a hole in it would teach nobody what the bars are.
-  const example = euSideBySide(euCompare, EU_FIRST_ASKED[0]);
+  for (const code of EU_FIRST_ASKED) assert.ok(members.includes(code), code);
+  // An example with a hole in it would teach nobody what the bars are. A month
+  // it is late with is Eurostat's to fill, and the bars name it as late.
+  const [code] = EU_FIRST_ASKED;
+  const example = euSideBySide(euCompare, code);
   assert.equal(example.length, EU_FIGURES.length);
-  for (const f of example) assert.ok(Number.isFinite(f.rows[1].value), `${f.key}: no example`);
+  for (const f of example) {
+    const late = euCompare[f.key].missing.includes(code);
+    assert.equal(Number.isFinite(f.rows[1].value), !late, `${f.key}: no example`);
+  }
 });
 
 test("every figure the page draws has Bulgaria in it, ranked among most members", () => {
@@ -395,25 +405,60 @@ test("every figure the page draws has Bulgaria in it, ranked among most members"
     const r = euRanking(euCompare, key);
     assert.ok(r, `${key}: no ranking`);
     assert.equal(r.of + r.missing.length + r.excused.length, 27, `${key}: members unaccounted`);
-    assert.ok(r.of >= 22, `${key}: ranked among ${r.of}`);
+    // As many as the pipeline publishes a figure without (`EU_COMPARE_MISSING_MAX`).
+    assert.ok(r.missing.length <= 3, `${key}: no figure for ${r.missing}`);
   }
 });
 
-test("Bulgaria's inflation is the calculator's at the month both carry", () => {
-  const headline = published("hicp_headline");
-  if (!euCompare || !headline) return;
-  const r = euRanking(euCompare, "inflation");
-  if (headline.is_flash || headline.ref_period !== r.period) return;
-  assert.equal(r.bg.value, headline.headline_rate_pct);
-});
+/**
+ * Bulgaria's inflation and unemployment here are the ones the rest of the site
+ * reads, each from a file of its own. Asked only of files read on one day:
+ * Eurostat correct months they have published, so between two days each file is
+ * right, they differ, and the two refreshes would hold each other back.
+ */
+function assertOneBulgaria({ euCompare: eu, headline, unemployment }) {
+  const rate = euRanking(eu, "inflation");
+  if (!headline.is_flash && headline.ref_period === rate.period && headline.as_of === eu.as_of) {
+    assert.equal(rate.bg.value, headline.headline_rate_pct, `inflation in ${rate.period}`);
+  }
+  const jobless = euRanking(eu, "unemployment");
+  const own = unemployment.series_by_period?.[jobless.period];
+  if (Number.isFinite(own) && unemployment.as_of === eu.as_of) {
+    assert.equal(jobless.bg.value, own, `unemployment in ${jobless.period}`);
+  }
+}
 
-test("Bulgaria's unemployment is /how/'s at the month both carry", () => {
-  const unemployment = published("unemployment");
-  if (!euCompare || !unemployment) return;
-  const r = euRanking(euCompare, "unemployment");
-  // A month only one of them carries is a refresh between two releases.
-  const own = unemployment.series_by_period?.[r.period];
-  if (Number.isFinite(own)) assert.equal(r.bg.value, own);
+test("Bulgaria's inflation and unemployment are the calculator's and /how/'s, read the same day", () => {
+  const files = {
+    euCompare,
+    headline: published("hicp_headline"),
+    unemployment: published("unemployment"),
+  };
+  if (!Object.values(files).every(Boolean)) return;
+  assertOneBulgaria(files);
+
+  const unemployment = {
+    ...PAYLOAD.inflation,
+    ref_period: "2026-10",
+    values: { BG: 3.4, RO: 6 },
+    missing: [],
+  };
+  const built = (own, asOf = "2026-12-17") => ({
+    euCompare: { ...PAYLOAD, as_of: "2026-12-17", unemployment },
+    headline: { as_of: asOf, ref_period: "2026-11", is_flash: false, headline_rate_pct: own.rate },
+    unemployment: { as_of: asOf, series_by_period: { "2026-10": own.jobless } },
+  });
+  assertOneBulgaria(built({ rate: 6, jobless: 3.4 }));
+  assert.throws(
+    () => assertOneBulgaria(built({ rate: 6.1, jobless: 3.4 })),
+    /inflation in 2026-11/
+  );
+  assert.throws(
+    () => assertOneBulgaria(built({ rate: 6, jobless: 3.3 })),
+    /unemployment in 2026-10/
+  );
+  // October corrected between the two readings: both files are right.
+  assertOneBulgaria(built({ rate: 6.1, jobless: 3.3 }, "2027-01-08"));
 });
 
 test("Bulgaria's minimum wage is the law's of the same day, in whole euro", () => {

@@ -2644,8 +2644,8 @@ export const COPY = {
   // A snippet is read with no page around it, so the rank says which end is
   // first and the price says it is the one asked in a listing.
   cityDescription: {
-    bg: "Обявена цена на кв. м {in}: {price} (имот.bg, {date}). На {nth} място по цена от {count} града. Виж и цените от {from} г. насам, и вноската по кредит.",
-    en: "Asking price per m² {in}: {price} (imot.bg, {date}). {nth} of {count} cities by price. Prices since {from} and the monthly payment on a loan.",
+    bg: "Обявена цена на кв. м {in}: {price} (имот.bg, {date}). На {nth} място от {count} града, подредени от най-скъпия надолу. Виж цените от {from} г. и вноската по кредит.",
+    en: "Asking price per m² {in}: {price} (imot.bg, {date}). {nth} of {count} cities, most expensive first. Prices since {from} and the monthly payment on a loan.",
   },
   citySummary: {
     bg: "Колко искат за квадратен метър {in} и как се е променила цената през годините, къде е градът спрямо останалите, колко годишни заплати струва едно жилище и каква е вноската по кредит, с източник и дата.",
@@ -2686,7 +2686,8 @@ export const COPY = {
   },
   mapPriceOf: { bg: "€ на кв. м в града", en: "€ per m² in the city" },
   mapPriceSaid: { bg: "{e} на кв. м", en: "{e} per m²" },
-  mapPriceMoved: { bg: "{e} на кв. м, {p} за година", en: "{e} per m², {p} in a year" },
+  // The year it is against and never «за година»: in January that is days ago.
+  mapPriceMoved: { bg: "{e} на кв. м, {p} спрямо {y} г.", en: "{e} per m², {p} against {y}" },
   mapNoTown: {
     bg: "няма свой областен град",
     en: "has no main city of its own",
@@ -2889,7 +2890,7 @@ export const COPY = {
     bg: "Пренаселените жилища и 25–34-годишните при родителите си, във всяка държава от ЕС",
     en: "Overcrowded homes and people aged 25 to 34 living with their parents, in every EU member",
   },
-  mktColCrowded: { bg: "Пренаселени", en: "Overcrowded" },
+  mktColCrowded: { bg: "В пренаселено жилище", en: "In overcrowded homes" },
   mktColWithParents: {
     bg: "При родителите, на 25–\u206034\u00a0г.",
     en: "With parents, aged 25 to 34",
@@ -2915,7 +2916,7 @@ export const COPY = {
   },
   mktKeyPeopleAll: { bg: "всички", en: "everybody" },
   mktKeyPeopleWorking: { bg: "на 15–64 г.", en: "aged 15 to 64" },
-  mktKeyPeopleOld: { bg: "на 65 и повече г.", en: "aged 65 and over" },
+  mktKeyPeopleOld: { bg: "на 65 г. и повече", en: "aged 65 and over" },
   mktChartPeople: {
     bg: "Хората {in} {place} на 1 януари, от {from} до {to}: всички от {allFrom} до {allTo}, на 15–64 години от {wFrom} до {wTo}, на 65 и повече години от {oFrom} до {oTo}.",
     en: "People in {place} on 1 January, from {from} to {to}: everybody from {allFrom} to {allTo}, aged 15 to 64 from {wFrom} to {wTo}, aged 65 and over from {oFrom} to {oTo}.",
@@ -3054,6 +3055,14 @@ export const COPY = {
   mktOpenCityDeals: {
     bg: "виж по градове с колко са се променили продажбите за година, за всички {n} тримесечия",
     en: "see how much sales changed in a year in each city, for all {n} quarters",
+  },
+  mktCityBreak: {
+    bg: "От {year} г. НСИ смята тези цени по данни от Имотния регистър, затова годините преди и след това не са напълно сравними.",
+    en: "Since {year} NSI has worked these prices out from the Property Register, so the years before and after are not fully comparable.",
+  },
+  mktLateQuarter: {
+    bg: "Данните за {period} са предварителни.",
+    en: "The figures for {period} are preliminary.",
   },
   mktOpenDealSums: {
     bg: "виж платеното общо и броя на жилищата",
@@ -3212,9 +3221,10 @@ export const COPY = {
     en: "Asking prices on imot.bg on {d}",
   },
   mktM2ColPrice: { bg: "Обявена цена на кв.\u00a0м", en: "Asking price per\u00a0m²" },
-  mktM2ColChange: { bg: "Спрямо {year}\u00a0г.", en: "Since {year}" },
+  mktM2ColChange: { bg: "Спрямо {year}\u00a0г.", en: "Against {year}" },
+  mktM2ColChangeAny: { bg: "Спрямо предишната година", en: "Against the year before" },
   mktM2ColYears: {
-    bg: "Години заплата за {m}\u00a0кв.\u00a0м",
+    bg: "Години заплата, {m}\u00a0кв.\u00a0м",
     en: "Years of pay for {m}\u00a0m²",
   },
   mktAffordOpenYears: {
@@ -3229,14 +3239,21 @@ export const COPY = {
     bg: "Години средна заплата на ръка за едно жилище",
     en: "Years of average take-home pay for one home",
   },
-  // The области with no row, in one sentence for all of them. It names what is
-  // missing — enough districts at the year this table starts — and not why
-  // имот.bg do not carry one: «не публикуват цени за Смолян» is false, they
-  // publish this year's, and «архивът им не стига дотам» is a claim about their
-  // archive rather than about what we read out of it.
-  mktAffordNoRow: {
-    bg: "{places} ги няма в таблицата: за {year} г. там има цени за твърде малко квартали и сравнението с днес не е сигурно.",
-    en: "{places} are not in the table: in {year} too few districts there had a price to compare with today's.",
+  // The области with no row, one sentence a reason and each for one place or
+  // for many. They name what is missing and not why имот.bg do not carry it:
+  // «не публикуват цени за Смолян» is false, they publish this year's, and
+  // «архивът им не стига дотам» is a claim about their archive.
+  mktAffordShort: {
+    bg: "В таблицата няма ред за {places}: за {from} г. там има цени за твърде малко квартали и сравнението с днес не е сигурно.",
+    en: "There is no row for {places}: in {from} too few districts there had a price to compare with today's.",
+  },
+  mktAffordNoPrice: {
+    bg: "В таблицата няма ред за {places}: за {now} г. нямаме цена от имот.bg.",
+    en: "There is no row for {places}: we have no price from imot.bg for {now}.",
+  },
+  mktAffordNoTown: {
+    bg: "В таблицата няма ред за {places}: тя няма свой областен град.",
+    en: "There is no row for {places}: it has no main city of its own.",
   },
   // НСИ's name, for a caption that is otherwise Bulgarian. A Latin "NSI" inside
   // Bulgarian caption text is the defect `srcEurostat` exists to prevent.
@@ -3642,10 +3659,10 @@ export const COPY = {
   // The worked example, on the page until a figure is typed. It names the home,
   // the price and whose arithmetic the price is before it gives a payment.
   crdEgK: { bg: "Пример:", en: "Example:" },
-  crdEgPay: {
-    bg: "кредит от {loan} € за жилище на средна цена",
-    en: "a loan of €{loan} on the average home",
-  },
+  crdEgPay: { bg: "кредит от {loan} €", en: "a loan of €{loan}" },
+  // One line on a phone with the example before it, so the figure under it is
+  // on the first screen.
+  crdEgOwn: { bg: "Напиши своя", en: "Type yours" },
   crdEgBorrow: { bg: "вноска от {pay} на месец", en: "a payment of {pay} a month" },
   crdEgWhence: { bg: "Жилищата, продадени през {p},", en: "Homes sold in {p}" },
   crdEgPrice: { bg: "са стрували средно {price}", en: "cost {price} on average" },
@@ -3911,6 +3928,20 @@ export const COPY = {
   // Every slot here is a figure, including the direction: which of the two
   // rates is the higher one is a fact about this month's payload, so the
   // label says «{from}% срещу {to}%» and leaves the reading to the numbers.
+  // What a firm pays against a home buyer, at its most and its least. Written
+  // over the signed gap, so they hold in a year when firms pay less.
+  crdGapEnds: {
+    bg: "От {from} насам най-много спрямо тях са плащали през {mostAt}: {most}, а най-малко през {leastAt}: {least}.",
+    en: "Since {from} firms have paid the most compared with home buyers in {mostAt}: {most}, and the least in {leastAt}: {least}.",
+  },
+  crdGapMost: {
+    bg: "Това е най-много от {from} насам, а най-малко са плащали през {leastAt}: {least}.",
+    en: "That is the most since {from}. The least was in {leastAt}: {least}.",
+  },
+  crdGapLeast: {
+    bg: "Това е най-малко от {from} насам, а най-много са плащали през {mostAt}: {most}.",
+    en: "That is the least since {from}. The most was in {mostAt}: {most}.",
+  },
   crdChartSpread: {
     bg: "Две лихви по нови кредити от {from} до {to}: за фирма от {bFrom}% до {bTo}%, за жилище от {hFrom}% до {hTo}%. Разликата между тях се движи от {min} пункта през {minAt} до {max} пункта през {maxAt}",
     en: "Two rates on new lending from {from} to {to}: to a company from {bFrom}% to {bTo}%, for a home from {hFrom}% to {hTo}%. The difference between them runs from {min} points in {minAt} to {max} points in {maxAt}.",

@@ -1197,6 +1197,17 @@ test("no period reaches a reader in the notation the pipeline keys it by", { ski
           "this page goes through, and it returns the same string for an annual series — so a " +
           "period that skips it is invisible until the series stops being annual."
       );
+
+      // The line to cite a table by, which leaves the page as a sentence: a
+      // year in it takes its «г.», where a source line prints the year alone.
+      const cited = await page.evaluate(async () => {
+        const all = [...document.querySelectorAll("main.market .takeaway")];
+        for (const one of all) one.querySelectorAll("button")[1].click();
+        await new Promise((r) => setTimeout(r, 100));
+        return all.map((one) => one.querySelector(".cited").textContent);
+      });
+      assert.ok(cited.length > 5, `only ${cited.length} tables can be cited`);
+      for (const line of cited) assert.match(line, /\d{4}\sг\. Евростат/, line);
       assert.deepEqual(errors, [], errors.join(" | "));
     },
     "/market/",

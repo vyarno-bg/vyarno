@@ -586,6 +586,7 @@ test("the page opens on a worked example that gives way to the first digit", { s
     assert.equal(await eg.count(), 0, "the example is still labelled over the reader's own sum");
     assert.ok(Math.abs((await answer(page)) - annuity(5, PUBLISHED_RATE, 25)) < 0.006);
     // Emptied, the box is as it was found; unreadable, it is not answered.
+
     await page.fill("#crAmount", "");
     assert.equal(await eg.count(), 1);
     await page.fill("#crAmount", "сто хиляди");
@@ -721,8 +722,16 @@ test("at the edge of every box the answer is one loan, top to bottom", { skip },
     await agrees(1, "300 € for 1 year at 0%");
     assert.equal(await answer(page), 3600);
     await type("crPayment", "");
+    // A nought keeps the example, labelled as one, and the box says why.
+    const noted = (box) => page.locator(`#${box}-note p`).count();
     await type("crNet", "0");
-    assert.equal(await page.locator(".answer .figure").count(), 0, "pay of 0 is an example");
+    assert.equal(await page.locator(".answer .eg").count(), 1, "pay of 0 empties the page");
+    assert.equal(await noted("crNet"), 1);
+    await page.locator(".ask .side .segbtn").nth(0).click();
+    assert.equal(await noted("crNet"), 0, "pay is optional here");
+    await type("crAmount", "0");
+    assert.equal(await page.locator(".answer .eg").count(), 1, "a loan of 0 empties the page");
+    assert.equal(await noted("crAmount"), 1);
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/credit/");
 });

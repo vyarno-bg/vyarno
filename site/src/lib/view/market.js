@@ -41,6 +41,7 @@ import {
 // the one a reader has already been shown, with nothing on either page saying so.
 import { HOME } from "../content.js";
 import { imotDay } from "../payloads.js";
+import { divisionRateState } from "./basket.js";
 import { regionDisplayName, SOFIA_CITY_CODE } from "./region.js";
 import { creditRates } from "./credit.js";
 
@@ -264,7 +265,8 @@ export function marketStructure(structure) {
  * @param {object|null} houseMarket
  * @param {object|null} sectorSalary
  * @returns {SourcedFigure & {monthlyGrossEur: number|null, dealPeriod: string|null,
- *                            wagePeriod: string|null, wageUrl: string|null}}
+ *                            wagePeriod: string|null, wagePreliminary: boolean,
+ *                            wageUrl: string|null}}
  */
 export function marketDealInYearsOfPay(houseMarket, sectorSalary) {
   const period = houseMarket?.ref_period ?? null;
@@ -273,6 +275,7 @@ export function marketDealInYearsOfPay(houseMarket, sectorSalary) {
   const sameQuarter = all?.series_by_period?.[period ?? ""];
   const aligned = Number.isFinite(sameQuarter);
   const wage = aligned ? sameQuarter : (all?.value_eur ?? null);
+  const wagePeriod = aligned ? period : (sectorSalary?.ref_period ?? null);
   return {
     ...sourced(dealInYearsOfPay(deal, wage), houseMarket?.value ?? null, {
       refPeriod: period,
@@ -286,10 +289,21 @@ export function marketDealInYearsOfPay(houseMarket, sectorSalary) {
     }),
     monthlyGrossEur: wage,
     dealPeriod: period,
-    wagePeriod: aligned ? period : (sectorSalary?.ref_period ?? null),
+    wagePeriod,
+    wagePreliminary:
+      sectorSalary?.is_preliminary === true && wagePeriod === sectorSalary?.ref_period,
     wageUrl: sectorSalary?.source_url ?? null,
   };
 }
+
+/**
+ * The first year НСИ work the city price indices out from the Property Register.
+ *
+ * Their own footnote on HPI_2.6 calls it a break in the series («прекъснат
+ * динамичен ред»). It is a fact about their method that no payload carries, so
+ * it changes when that footnote does and never with a refresh.
+ */
+export const NSI_REGISTER_YEAR = 2022;
 
 /**
  * The six cities, price movement beside sales movement.
@@ -317,11 +331,12 @@ export function marketDealInYearsOfPay(houseMarket, sectorSalary) {
  * one, which is the failure that needs no wrong number to mislead.
  *
  * @param {object|null} nsiHousing
+ * @param {object|null} [houseMarket]  where the page has it, for its flag
  * @returns {{pricePeriod: string|null, dealsPeriod: string|null,
  *            priceUrl: string|null, dealsUrl: string|null,
  *            cities: Array<object>}}
  */
-export function marketCities(nsiHousing) {
+export function marketCities(nsiHousing, houseMarket = null) {
   const price = nsiHousing?.city_price_index_yoy ?? null;
   const deals = nsiHousing?.city_deals_yoy ?? null;
   const dealsBy = new Map((deals?.cities ?? []).map((c) => [c.code, c]));
@@ -333,8 +348,11 @@ export function marketCities(nsiHousing) {
       nameEn: c.name_en,
       pricePct: c.value_pct ?? null,
       pricePeriod: c.ref_period ?? null,
+      pricePreliminary: nsiHousingPreliminary(c.ref_period, price.ref_period, houseMarket),
       dealsPct: d?.value_pct ?? null,
       dealsPeriod: d?.ref_period ?? null,
+      // Eurostat's letter is on the price index, and says nothing of a count.
+      dealsPreliminary: nsiHousingPreliminary(d?.ref_period, deals?.ref_period),
       // Each city's own history. The cross-city table prints the newest
       // quarter; whether Русе has been falling for a year or for six is what
       // the quarters before it answer, in the numbers tables under it.
@@ -399,25 +417,38 @@ export function marketNsiNationalRate(nsiHousing) {
  * nothing else there. Eurostat's keeps its column in the rate table as the check.
  *
  * @param {object|null} nsiHousing
- * @returns {SourcedFigure & {period: string|null}}
+ * @param {object|null} [houseMarket]  where the page has it, for its flag
+ * @returns {SourcedFigure & {period: string|null, preliminary: boolean}}
  */
-export function marketHeadlinePrice(nsiHousing) {
+export function marketHeadlinePrice(nsiHousing, houseMarket = null) {
   const rate = marketNsiNationalRate(nsiHousing);
-  return { ...rate, period: rate.refPeriod };
+  return {
+    ...rate,
+    period: rate.refPeriod,
+    preliminary: nsiHousingPreliminary(rate.refPeriod, rate.refPeriod, houseMarket),
+  };
 }
 
 /**
- * Whether the country's price change at a quarter is one НСИ may still correct.
+ * Whether НСИ may still correct a housing change they print for `period`.
  *
- * Their workbook says so in a line the payload does not carry; Eurostat publish
- * the same figure for the same quarter with a `p` on it, and that letter is.
+ * Each of their housing workbooks says it in a footnote about its newest quarter
+ * («Предварителни данни за трето тримесечие»), which the payload does not carry.
+ * Eurostat flag the same figure and their letter decides once they have the
+ * quarter; before that, or on a page that does not load them, the newest is.
  *
- * @param {object|null} houseMarket
  * @param {string|null} period
+ * @param {string|null} newest  `ref_period` of the НСИ block `period` is from
+ * @param {object|null} [houseMarket]
  */
-export function marketPricePreliminary(houseMarket, period) {
-  const flag = houseMarket?.price_index?.status_by_period?.[period ?? ""]?.total;
-  return typeof flag === "string" && flag.includes("p");
+export function nsiHousingPreliminary(period, newest, houseMarket = null) {
+  if (!period) return false;
+  const index = houseMarket?.price_index;
+  if (period <= (index?.rate_ref_period ?? "")) {
+    const flag = index.status_by_period?.[period]?.total;
+    return typeof flag === "string" && flag.includes("p");
+  }
+  return period === newest;
 }
 
 /**
@@ -846,6 +877,9 @@ export function marketRent(hicpCategories) {
   };
 }
 
+/** Софийска област, whose offices sit in the capital: it has no city of its own. */
+const SOFIA_REGION_CODE = "sofia-oblast";
+
 /**
  * How many years of the local average pay one home costs, in every city with
  * both halves published.
@@ -877,18 +911,20 @@ export function marketRent(hicpCategories) {
  * for Софийска област and their archive reaches back further for some cities
  * than others, so НСИ's области outnumber the rows. A reader who knows their
  * own place is absent and cannot find out that it is absent has been told the
- * table is the country. Why имот.bg carry no price is not recorded, because the
- * page does not say: the two absences differ in what имот.bg publish today and
- * not in what this table could be built from.
+ * table is the country. `why` keeps the reasons apart, because each is false of
+ * the others: `noTown` is an област with no city of its own to price, `noPrice`
+ * a city имот.bg give no price for this year, and `short` one whose archive
+ * starts after the base year.
  *
  * @param {object|null} cityPrice     data.cityPrice (city_price.json)
  * @param {object|null} regionSalary  data.regionSalary (region_salary.json)
  * @param {object|null} payroll       data.payroll (payroll.json)
  * @returns {{rows: Array<object>, omitted: Array<object>, quarter: string|null,
  *            baseYear: number|null, latestYear: number|null, years: number[],
- *            refPeriod: string|null, m2: number, worse: number,
+ *            refPeriod: string|null, preliminary: boolean, m2: number,
+ *            against: {state: "dearer"|"cheaper", cities: number},
  *            medianChangePct: number|null, aboveCapital: Array<object>,
- *            capital: object|null,
+ *            capital: object|null, most: object|null,
  *            priceUrl: string|null, wageUrl: string|null,
  *            wageUrlBg: string|null}}
  */
@@ -901,10 +937,12 @@ export function marketCityAffordability(cityPrice, regionSalary, payroll) {
     latestYear: null,
     years: [],
     refPeriod: null,
+    preliminary: false,
     m2: HOME.m2Default,
-    worse: 0,
+    against: { state: "dearer", cities: 0 },
     medianChangePct: null,
     aboveCapital: [],
+    most: null,
     priceUrl: null,
     wageUrl: null,
     wageUrlBg: null,
@@ -966,6 +1004,9 @@ export function marketCityAffordability(cityPrice, regionSalary, payroll) {
   const m2 = HOME.m2Default;
 
   const rows = [];
+  // Every city with this year's figure, including one with no row for want of
+  // the base year: where a home takes the most years is a question about now.
+  const today = [];
   const omitted = [];
   for (const region of regions) {
     const code = region?.code ?? "";
@@ -979,7 +1020,7 @@ export function marketCityAffordability(cityPrice, regionSalary, payroll) {
       enName: regionDisplayName(region?.en_name, "en"),
     };
     if (!city) {
-      omitted.push({ ...names });
+      omitted.push({ ...names, why: code === SOFIA_REGION_CODE ? "noTown" : "noPrice" });
       continue;
     }
 
@@ -991,8 +1032,13 @@ export function marketCityAffordability(cityPrice, regionSalary, payroll) {
     // cover, and the digits either side of it would be right.
     const first = points[0] ?? null;
     const last = points[points.length - 1] ?? null;
-    if (!first || !last || first.year !== baseYear || last.year !== latestYear) {
-      omitted.push({ ...names });
+    if (last?.year !== latestYear) {
+      omitted.push({ ...names, why: "noPrice" });
+      continue;
+    }
+    today.push({ ...names, latest: last });
+    if (first.year !== baseYear) {
+      omitted.push({ ...names, why: "short" });
       continue;
     }
 
@@ -1007,9 +1053,12 @@ export function marketCityAffordability(cityPrice, regionSalary, payroll) {
 
   // Most years first, which is the order the finding is in: the capital is not
   // at the top of it. Ties by код, so the order is stable across builds.
-  rows.sort((a, b) => b.latest.value - a.latest.value || a.code.localeCompare(b.code));
+  const byYears = (a, b) => b.latest.value - a.latest.value || a.code.localeCompare(b.code);
+  rows.sort(byYears);
 
   const capital = rows.find((row) => row.code === SOFIA_CITY_CODE) ?? null;
+  const went = (way) => rows.filter((row) => divisionRateState(row.changePct) === way).length;
+  const [dearer, cheaper] = [went("up"), went("down")];
 
   return {
     rows,
@@ -1019,13 +1068,22 @@ export function marketCityAffordability(cityPrice, regionSalary, payroll) {
     latestYear,
     years,
     refPeriod,
+    // Of the newest wage the table divides by, which is an older and settled
+    // quarter while имот.bg's archive trails НСИ's year.
+    preliminary: regionSalary?.is_preliminary === true && latestYear === refYear,
     m2,
-    worse: rows.filter((row) => row.changePct > 0).length,
+    // Which way most of the cities went against pay, and how many of them:
+    // counted off the changes as the table prints them.
+    against:
+      cheaper > dearer
+        ? { state: "cheaper", cities: cheaper }
+        : { state: "dearer", cities: dearer },
     medianChangePct: median(rows.map((row) => row.changePct)),
     aboveCapital: capital
       ? rows.filter((row) => row.code !== capital.code && row.latest.value >= capital.latest.value)
       : [],
     capital,
+    most: today.sort(byYears)[0] ?? null,
     priceUrl: cityPrice?.source_url ?? null,
     wageUrl: regionSalary?.source_url ?? null,
     wageUrlBg: regionSalary?.source_url_bg ?? null,
@@ -1186,7 +1244,11 @@ function euRanking(block, horizon, neighbour) {
     eu: aggregate(EU_AVERAGE),
     euroArea: aggregate(EURO_AREA),
     missing: members.filter((geo) => !row(geo)).sort(),
-    unpublished: Object.keys(block?.not_published ?? {}).sort(),
+    // The pipeline types the list, so a member whose series has since arrived
+    // is still on it, and is ranked above by its own figure.
+    unpublished: Object.keys(block?.not_published ?? {})
+      .filter((geo) => !series[geo])
+      .sort(),
     sourceUrl: block?.source_url ?? null,
     apiUrl: verbatim ? (block?.api_url_rate ?? null) : (block?.api_url ?? null),
     method: verbatim
@@ -1303,6 +1365,9 @@ export function marketSupply(houseMarket) {
   const prices = houseMarket?.price_index ?? null;
 
   const baseYear = cost?.base_year ?? null;
+  const yearly = sourcedSeries(annual?.dwellings_thousands_by_year, annual, {
+    unit: annual?.unit,
+  });
   const newBuild = rebaseToYear(field(prices?.series_by_period, "new"), baseYear) ?? {};
   const costSeries = cost?.series_by_period ?? {};
   const shared = Object.keys(costSeries)
@@ -1336,9 +1401,12 @@ export function marketSupply(houseMarket) {
     permits: {
       ...supplyQuarter(permits),
       annual: {
-        ...sourcedSeries(annual?.dwellings_thousands_by_year, annual, { unit: annual?.unit }),
+        ...yearly,
         flags: flagsFor(annual?.status_by_year, null),
         refPeriod: annual?.ref_period ?? null,
+        // The newest year is the most since the record starts: named as its own
+        // peak, it would be compared with itself.
+        latestIsMost: yearly.latest !== null && yearly.latest.value >= yearly.peak.value,
       },
     },
     cost: supplyQuarter(cost),
@@ -1367,8 +1435,9 @@ export function marketSupply(houseMarket) {
  * 137 in one list read as Bulgaria being the cheap one.
  *
  * `reading` is Bulgaria's line in the words a sentence needs: how far from its
- * average, since when, the two ends, and whether prices have outrun incomes
- * since the lowest year, null unless that year came after the highest.
+ * average, since when, the two ends, and whether prices are outrunning incomes
+ * since the lowest year, null unless that year came after the highest and the
+ * newest one went on rising.
  *
  * @param {object|null} structure  house_market_structure.json
  */
@@ -1396,7 +1465,9 @@ export function marketPriceToIncome(structure) {
           peak,
           trough,
           risingSince:
-            trough.period > peak.period && latest.value > trough.value ? trough.period : null,
+            trough.period > peak.period && latest.value > bg.points.at(-2).value
+              ? trough.period
+              : null,
         }
       : null,
     sourceUrl: block?.source_url ?? null,
@@ -1585,12 +1656,15 @@ const POPULATION_GROUPS = Object.freeze(["Y_LT15", "Y15-64", "Y_GE65"]);
  * figure is two published counts divided, a change on the first year or a
  * group's share of its own total, and `method` says which. Names are НСИ's
  * from `region_salary.json`, through the picker's renamer, so the two Софии
- * read as they do in the picker; without that payload a row carries its code.
+ * read as they do in the picker, and without that payload the name of the
+ * област's own city, which is the same word. An област neither names is
+ * counted and has no row: its code is not a name.
  *
  * @param {object|null} structure  house_market_structure.json
  * @param {object|null} [regionSalary]  region_salary.json, for the names only
+ * @param {object|null} [cityPrice]  city_price.json, for the names only
  */
-export function marketRegionPopulation(structure, regionSalary = null) {
+export function marketRegionPopulation(structure, regionSalary = null, cityPrice = null) {
   const block = structure?.population ?? null;
   const year = block?.ref_period ?? null;
   const from = Object.keys(block?.national?.TOTAL ?? {}).sort()[0] ?? null;
@@ -1614,17 +1688,25 @@ export function marketRegionPopulation(structure, regionSalary = null) {
   const described = Object.fromEntries(
     Object.entries(block?.series_by_region ?? {}).map(([code, byAge]) => [code, describe(byAge)])
   );
-  const names = new Map(
-    (Array.isArray(regionSalary?.regions) ? regionSalary.regions : []).map((r) => [r?.code, r])
-  );
-  const rows = rankDescending(
+  // The renamer reads НСИ's labels, whose bare «София» is the област, so the
+  // capital's own name from имот.bg does not go through it.
+  const listed = (rows, name) =>
+    (Array.isArray(rows) ? rows : []).map((r) => [
+      r?.code,
+      { bgName: name(r?.bg_name, "bg"), enName: name(r?.en_name, "en") },
+    ]);
+  const names = new Map([
+    ...listed(cityPrice?.cities, (name) => String(name ?? "")),
+    ...listed(regionSalary?.regions, regionDisplayName),
+  ]);
+  const ranked = rankDescending(
     Object.fromEntries(Object.entries(described).map(([code, d]) => [code, d.changePct])),
     POPULATION_CHANGE_DECIMALS
   ).map(({ key, rank }) => ({
     code: key,
     nuts3: block?.nuts3_by_region?.[key] ?? null,
-    bgName: names.has(key) ? regionDisplayName(names.get(key)?.bg_name, "bg") : null,
-    enName: names.has(key) ? regionDisplayName(names.get(key)?.en_name, "en") : null,
+    bgName: names.get(key)?.bgName ?? "",
+    enName: names.get(key)?.enName ?? "",
     rank,
     ...described[key],
   }));
@@ -1632,9 +1714,9 @@ export function marketRegionPopulation(structure, regionSalary = null) {
   return {
     year,
     from,
-    rows,
-    of: rows.length,
-    grew: rows.filter((r) => r.changePct > 0).map((r) => r.code),
+    rows: ranked.filter((r) => r.bgName && r.enName),
+    of: ranked.length,
+    grew: ranked.filter((r) => r.changePct > 0),
     national: describe(block?.national ?? null),
     definition: block?.note ?? null,
     sourceUrl: block?.source_url ?? null,
@@ -1697,7 +1779,6 @@ export function marketFirstScreen({
   regionSalary = null,
   payroll = null,
 } = {}) {
-  const headline = marketHeadlinePrice(nsiHousing);
   const nominal = marketEuComparison(houseMarket, EU_NEIGHBOUR).nominal.rankings.year;
   const deal = marketAverageDeal(houseMarket);
   const afford = marketCityAffordability(cityPrice, regionSalary, payroll);
@@ -1710,12 +1791,9 @@ export function marketFirstScreen({
     from <= splice.last_month_before &&
     aar.refPeriod >= splice.first_month_after;
   const yearAgoMonth = year && month ? `${Number(year) - 1}-${month}` : null;
-  const highest = afford.rows[0] ?? null;
+  const highest = afford.most;
   return {
-    prices: {
-      ...headline,
-      preliminary: marketPricePreliminary(houseMarket, headline.period),
-    },
+    prices: marketHeadlinePrice(nsiHousing, houseMarket),
     deal: { ...deal.avg, newBuild: deal.newBuild, existing: deal.existing, ours: "all" },
     years: afford.capital
       ? {
@@ -1726,6 +1804,7 @@ export function marketFirstScreen({
           highest: highest && highest.code !== afford.capital.code ? highest : null,
           m2: afford.m2,
           refPeriod: afford.latestYear ? `${afford.latestYear}-${afford.quarter}` : null,
+          preliminary: afford.preliminary,
           priceUrl: afford.priceUrl,
           ours: "all",
         }

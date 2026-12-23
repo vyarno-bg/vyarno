@@ -96,6 +96,11 @@
   const share1 = (x) => percentShare(x, 1, $lang);
   const at = (p) => periodMonths(p, $lang);
   const imot = $derived($lang === "en" ? "imot.bg" : "имот.bg");
+  /** НСИ on a source line, and that they may still correct the figure over it. */
+  const nsiSaid = (preliminary, period = null) =>
+    t(COPY.srcNsi, $lang) +
+    (period ? ` · ${at(period)}` : "") +
+    (preliminary ? t(COPY.srcPrelim, $lang) : "");
   // A unit stays on the line of the number it measures: «70 кв. м» breaks
   // before its «м» in a box 150px wide, and «2025 г.» before its «г.».
   const tight = (s) =>
@@ -114,9 +119,12 @@
     RK_H = 64;
   const rankScale = $derived({ min: 0, max: page?.standing?.dearest.eurPerM2 ?? 1 });
 
-  /** Six cities: НСИ count sales in the ones over 120 000 people. */
-  const sales = $derived(Number.isFinite(page?.nsi?.dealsPct) ? page.nsi : null);
   const history = $derived(page?.history ?? null);
+  /** Six cities: НСИ publish sales and prices paid for the ones over 120 000 people. */
+  const sales = $derived(Number.isFinite(page?.nsi?.dealsPct) ? page.nsi : null);
+  const paid = $derived(Number.isFinite(page?.nsi?.pricePct) ? page.nsi : null);
+  /** The two rises beside each other, or НСИ's down in its own section. */
+  const beside = $derived(Boolean(paid && history?.move?.yearApart));
   const series = $derived(history?.series ?? { points: [], min: 0, max: 0 });
   const axis = $derived(niceTicks(0, series.max, 4));
   // `yearTicks` places a year where a LINE's point is; a column's centre is
@@ -155,7 +163,7 @@
   const CMP = {
     eurPerM2: { label: { bg: "Цена на кв. м", en: "Price per m²" }, show: eur },
     lastChange: {
-      label: { bg: "Промяна в цената за година", en: "Change in the price in a year" },
+      label: { bg: "Спрямо цената през {y} г.", en: "Against the {y} price" },
       show: pct,
     },
     homePrice: { label: { bg: "Жилище от {m}", en: "A {m} home" }, show: eur },
@@ -183,6 +191,20 @@
       up: { bg: "с {e} повече, отколкото през {y} г.", en: "{e} more than in {y}" },
       down: { bg: "с {e} по-малко, отколкото през {y} г.", en: "{e} less than in {y}" },
       flat: { bg: "почти колкото през {y} г.", en: "about the same as in {y}" },
+    },
+    paid: {
+      up: {
+        bg: "Платените цени {w} през {q} са с {p} по-високи, отколкото година по-рано.",
+        en: "Prices paid {w} in {q} were {p} higher than a year earlier.",
+      },
+      down: {
+        bg: "Платените цени {w} през {q} са с {p} по-ниски, отколкото година по-рано.",
+        en: "Prices paid {w} in {q} were {p} lower than a year earlier.",
+      },
+      flat: {
+        bg: "Платените цени {w} през {q} са колкото година по-рано.",
+        en: "Prices paid {w} in {q} were the same as a year earlier.",
+      },
     },
     sales: {
       up: {
@@ -258,7 +280,7 @@
           </th>
           {#if history.trendPublishable}
             <th scope="col" class="num">
-              {t({ bg: "За година", en: "In a year" }, $lang)}
+              {t({ bg: "Спрямо предишната година", en: "Against the year before" }, $lang)}
             </th>
           {/if}
           <th scope="col" class="num">{t({ bg: "Квартали", en: "Districts" }, $lang)}</th>
@@ -296,7 +318,9 @@
         { href: "#history", label: t({ bg: "По години", en: "By year" }, $lang) },
         { href: "#compare", label: t({ bg: "Сравни", en: "Compare" }, $lang) },
         ...(page.pay ? [{ href: "#pay", label: t({ bg: "Заплати", en: "Pay" }, $lang) }] : []),
-        ...(sales ? [{ href: "#nsi", label: t({ bg: "Сделки", en: "Sales" }, $lang) }] : []),
+        ...(sales || (paid && !beside)
+          ? [{ href: "#nsi", label: t({ bg: "Сделки", en: "Sales" }, $lang) }]
+          : []),
       ]}
     />
 
@@ -320,8 +344,8 @@
             )}
           </span>
         </p>
-        {#if moved && Number.isFinite(page.nsi?.pricePct)}
-          {@const n = page.nsi}
+        {#if beside}
+          {@const n = paid}
           <!-- Two rises that are not each other's correction, side by side and
                each under whose it is: apart on the page, the smaller one reads
                as a mistake in the larger. -->
@@ -342,7 +366,7 @@
                     { p: at(n.pricePeriod) }
                   )
                 )}
-                {@render src(n.priceUrl, t(COPY.srcNsi, $lang))}
+                {@render src(n.priceUrl, nsiSaid(n.pricePreliminary))}
               </dd>
             </div>
           </dl>
@@ -364,8 +388,8 @@
           <p class="few">
             {t(
               {
-                bg: "Тук имот.bg има цени само за {n} квартала. Твърде малко са, за да се каже с колко се е променила цената за година.",
-                en: "imot.bg has prices for only {n} districts here. That is too few to say how much the price changed in a year.",
+                bg: "Тук имот.bg има цени само за {n} квартала. Твърде малко са, за да се каже с колко се е променила цената спрямо миналата година.",
+                en: "imot.bg has prices for only {n} districts here. That is too few to say how much the price has changed since last year.",
               },
               $lang,
               { n: page.price.districts }
@@ -475,23 +499,25 @@
 
         {#if page.loan?.afford}
           {@const a = page.loan.afford}
+          {@const line = a.covers
+            ? {
+                bg: "При една такава заплата за вноската отиват {s} от всеки 100 €. Нашата граница е {c} от 100 €, а с нея заплатата стига за жилище от {m} кв. м {w}.",
+                en: "On one such wage the payment takes {s} of every €100. Our line is {c} of €100: that means a home of up to {m} m² {w}.",
+              }
+            : {
+                bg: "Една такава заплата не стига за вноската. Нашата граница е {c} от 100 €, а с нея заплатата стига за жилище от {m} кв. м {w}.",
+                en: "One such wage does not cover the payment. Our line is {c} of €100: that means a home of up to {m} m² {w}.",
+              }}
           <!-- The line is this site's and stricter than the БНБ's, so it is
                named as ours; what fits under it is the sum a reader can use. -->
           <p class="line">
             {tight(
-              t(
-                {
-                  bg: "При една такава заплата за вноската отиват {s} от всеки 100 €. Нашата граница е {c} от 100 €, а с нея заплатата стига за жилище от {m} кв. м {w}.",
-                  en: "On one such wage the payment takes {s} of every €100. Our line is {c} of €100: that means a home of up to {m} m² {w}.",
-                },
-                $lang,
-                {
-                  s: eur(a.sharePct),
-                  c: eur(a.capPct),
-                  m: integer(Math.floor(a.maxM2), $lang),
-                  w: where,
-                }
-              )
+              t(line, $lang, {
+                s: eur(a.sharePct),
+                c: eur(a.capPct),
+                m: integer(Math.floor(a.maxM2), $lang),
+                w: where,
+              })
             )}
           </p>
         {/if}
@@ -667,7 +693,7 @@
                 b: eur(series.latest?.value),
               }
             )}
-            {#if series.peak?.period !== series.latest?.period}
+            {#if series.peak && Math.round(series.peak.value) > Math.round(series.latest.value)}
               {t(
                 { bg: "Най-много са искали през {y} г.: {p}.", en: "The most was in {y}: {p}." },
                 $lang,
@@ -706,8 +732,8 @@
           <p class="lead">
             {t(
               {
-                bg: "Данните за {c} започват от {y}\u00a0г. Две години са малко, за да се види накъде върви цената, затова тук са само числата.",
-                en: "The data for {c} start in {y}. Two years are too few to see where the price is going, so here are the figures alone.",
+                bg: "Данните за {c} започват от {y}\u00a0г. Толкова малко години не стигат, за да се види накъде върви цената, затова тук са само числата.",
+                en: "The data for {c} start in {y}. So few years cannot show where the price is going, so here are the figures alone.",
               },
               $lang,
               { c: name, y: history.years[0]?.year ?? "" }
@@ -747,8 +773,8 @@
                 role="img"
                 aria-label={t(
                   {
-                    bg: "Обявената цена на кв. м {w}, по години от {a} до {b}: от {lo} до {hi}, последно {last}.",
-                    en: "The asking price per m² {w}, year by year from {a} to {b}: from {lo} to {hi}, latest {last}.",
+                    bg: "Обявената цена на кв. м {w}, по години от {a} до {b}. Най-ниска: {lo}, най-висока: {hi}, последна: {last}.",
+                    en: "The asking price per m² {w}, year by year from {a} to {b}. Lowest {lo}, highest {hi}, latest {last}.",
                   },
                   $lang,
                   {
@@ -893,7 +919,14 @@
                 <tbody>
                   {#each compared as row (row.key)}
                     <tr>
-                      <th scope="row">{t(CMP[row.key].label, $lang, { m: size(m2) })}</th>
+                      <th scope="row">
+                        {tight(
+                          t(CMP[row.key].label, $lang, {
+                            m: size(m2),
+                            y: history.move?.year ?? "",
+                          })
+                        )}
+                      </th>
                       <td class="num">{CMP[row.key].show(row.a)}</td>
                       <td class="num">{CMP[row.key].show(row.b)}</td>
                     </tr>
@@ -1029,7 +1062,7 @@
               $lang === "en" ? p.wageUrl : p.wageUrlBg,
               t(COPY.howSrc, $lang, {
                 s: t({ bg: "Заплати: НСИ", en: "Pay: NSI" }, $lang),
-                p: at(p.refPeriod),
+                p: at(p.refPeriod) + (p.preliminary ? t(COPY.srcPrelim, $lang) : ""),
               })
             )}
           </p>
@@ -1071,21 +1104,37 @@
       </section>
     {/if}
 
-    {#if sales}
+    {#if sales || (paid && !beside)}
       <section id="nsi">
         <h2>{t({ bg: "Продажбите на жилища {w}", en: "Home sales {w}" }, $lang, { w: where })}</h2>
-        <p class="lead">
-          {tight(
-            t(SAID.sales[sales.dealsState], $lang, {
-              q: at(sales.dealsPeriod),
-              w: where,
-              p: share1(Math.abs(sales.dealsPct)),
-            })
-          )}
-        </p>
-        <p class="src">
-          {@render src(sales.dealsUrl, `${t(COPY.srcNsi, $lang)} · ${at(sales.dealsPeriod)}`)}
-        </p>
+        {#if sales}
+          <p class="lead">
+            {tight(
+              t(SAID.sales[sales.dealsState], $lang, {
+                q: at(sales.dealsPeriod),
+                w: where,
+                p: share1(Math.abs(sales.dealsPct)),
+              })
+            )}
+          </p>
+          <p class="src">
+            {@render src(sales.dealsUrl, nsiSaid(sales.dealsPreliminary, sales.dealsPeriod))}
+          </p>
+        {/if}
+        {#if paid && !beside}
+          <p class="lead">
+            {tight(
+              t(SAID.paid[paid.priceState], $lang, {
+                q: at(paid.pricePeriod),
+                w: where,
+                p: share1(Math.abs(paid.pricePct)),
+              })
+            )}
+          </p>
+          <p class="src">
+            {@render src(paid.priceUrl, nsiSaid(paid.pricePreliminary, paid.pricePeriod))}
+          </p>
+        {/if}
       </section>
     {/if}
   {:else}

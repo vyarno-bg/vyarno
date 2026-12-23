@@ -1536,6 +1536,7 @@ developer's margin, and the cost index carries none of them.
 ratio[geo][y]  = (P[y] / Y[y]) / mean over the cube's years of (P / Y) × 100   Eurostat's own
 offAverage     = round(ratio[BG][latest]) − 100                               ours, a subtraction
 risingSince    = the lowest year, only when it came after the highest
+                 and the newest year is above the one before it
 ```
 
 `P` is the house price index and `Y` adjusted gross disposable income per head
@@ -1547,7 +1548,8 @@ Bulgaria being the cheap one.
 
 The sentence says how far Bulgaria is from its own average and since when prices
 have outrun incomes. The second half has no year to name while the lowest
-reading is older than the highest, or is the newest, and then it is not printed.
+reading is older than the highest, or once the ratio stops rising, and then it is
+not printed.
 
 ### Overcrowding and leaving home
 
@@ -1605,7 +1607,7 @@ or feed the staleness banner, and are not listed per block below.
 | `value.series_by_period.{new,existing}` | the average-deal table's other two «Платено общо» cells, at `ref_period` |
 | `price_index.series_by_period.total` | the index chart and its numbers table, the published level read as euro per 100 € of the base year |
 | `price_index.annual_rate_pct.{total,new,existing}` | the total, in §prices' disclosure, as the check on НСИ's copy; the split is НСИ's in the table |
-| `price_index.status_by_period` | the break rules on the INDEX chart, its flag column, and the key. Never the rate: this is `I15_Q`'s map and the rate is `RCH_A`, flagged separately |
+| `price_index.status_by_period` | the break rules on the INDEX chart, its flag column, and the key. Of the rate it marks one thing, the `p` on a quarter НСИ may still correct, which both units carry alike (`view/market.js#nsiHousingPreliminary`): this is `I15_Q`'s map and the rate is `RCH_A`, flagged separately |
 | `price_index.base_year` | «жилище, което през {year} г. струваше 100 €», the disclosure and the chart's text alternative |
 | `price_index_real.series_by_period` | its own column in the index numbers table |
 | `price_index_real.status_by_period` | the flag key |
@@ -1681,6 +1683,7 @@ Eurostat's code for each област, which the query under the table carries.
 | Field | Where it goes |
 |---|---|
 | `national_price_index_yoy.value_pct.{total,new,existing}` | the price column of §prices' table; the total also as the opening sentence and the market tool's tile, all through `view/market.js#marketHeadlinePrice` |
+| `national_price_index_yoy.ref_period`, `city_price_index_yoy.ref_period`, `city_deals_yoy.ref_period` | the newest quarter of each workbook, which НСИ's footnotes call preliminary and the source lines do too |
 | `city_price_index_yoy.cities[].{value_pct, ref_period}` | the same column, a row per city, a cell carrying its own quarter where that is not the table's |
 | `city_price_index_yoy.cities[].series_by_period` | the city price numbers table in §prices' disclosure |
 | `city_deals_yoy.cities[].{value_pct, ref_period}` | the sales column beside it |
@@ -1780,7 +1783,7 @@ formulas with the article behind each, and the calculations of НОИ's own that
 | construction cost is set against the new-dwelling price index on one base, over the quarters both carry | `view/market.js#marketSupply` rebases the `new` field through `mirror.js#rebaseToYear` at `construction_cost.base_year` |
 | a price-to-income level is a distance from the country's own past, so the members are never ranked by it | `view/market.js#marketPriceToIncome` returns Bulgaria and the EU average and no order of the members |
 | a change in a share is the difference a reader gets from the two printed shares | `view/market.js#marketHousingConditions` subtracts through `mirror.js#changePoints` at `CONDITIONS_DECIMALS`, which has no default |
-| an област's population is named as the picker names it | `view/market.js#marketRegionPopulation` reads the names through `view/region.js#regionDisplayName`, and carries none without `region_salary.json` |
+| an област's population is named as the picker names it | `view/market.js#marketRegionPopulation` reads the names through `view/region.js#regionDisplayName`, without `region_salary.json` takes the city's from `city_price.json`, and gives an област neither names no row |
 | a city's page counts its област's people, never the city's, and Sofia's are Sofia-city's | `view/city.js#cityPeople` reads `marketRegionPopulation`'s row under the city's own code and returns nothing without the област's name; `verify_view_city.mjs` walks every payload city through it |
 | the sector card can never become a sector rank | `mirror.js#meanRungPosition` takes no anchor, so there is no parameter to hand it a sector average through |
 | a sum's square metres are at the price the city's own page prints | `view/squares.js#squaresPage` reads its prices through `view/map.js#priceMap`; `verify_view_squares.mjs` multiplies every figure back |

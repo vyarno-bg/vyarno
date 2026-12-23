@@ -50,7 +50,6 @@
     marketOverburdenSeries,
     marketGeneralPrices,
     marketPriceIndexRealSeries,
-    marketPricePreliminary,
     marketDealInYearsOfPay,
     marketRent,
     marketBorrowedShare,
@@ -65,6 +64,7 @@
     marketRegionPopulationLines,
     rankedWithAverages,
     EU_HORIZONS,
+    NSI_REGISTER_YEAR,
   } from "./lib/view/market.js";
   import {
     bgWith,
@@ -228,7 +228,7 @@
     new Intl.ListFormat(lang, { style: "long", type: "conjunction" }).format(
       codes.map((code) => geo(code)[lang])
     );
-  const cities = $derived(marketCities(data.nsiHousing));
+  const cities = $derived(marketCities(data.nsiHousing, data.houseMarket));
   /**
    * The cross-city years-of-pay table, joined in the reader's own tab.
    *
@@ -294,7 +294,9 @@
    * place the chart draws: the country until a reader presses a name. The
    * country's row sorts among the области by its figures and last by name.
    */
-  const people = $derived(marketRegionPopulation(data.houseMarketStructure, data.regionSalary));
+  const people = $derived(
+    marketRegionPopulation(data.houseMarketStructure, data.regionSalary, data.cityPrice)
+  );
   let peoplePick = $state("BG");
   const peopleLines = $derived(marketRegionPopulationLines(data.houseMarketStructure, peoplePick));
   let peopleSort = $state({ key: "change", dir: "desc" });
@@ -461,6 +463,9 @@
     preliminary
       ? { bg: when(p).bg + COPY.srcPrelim.bg, en: when(p).en + COPY.srcPrelim.en }
       : when(p);
+  /** That a table's newest quarter may still change, or nothing once it may not. */
+  const lateQuarter = (p, preliminary) =>
+    preliminary ? filled(COPY.mktLateQuarter, (lang) => ({ period: periodMonths(p, lang) })) : null;
   /** A series' own window, as the `{bg, en}` period a source line prints. */
   const spanned = (series) => ({
     bg: `${periodLong(series.from, "bg")} – ${periodLong(series.to, "bg")}`,
@@ -472,6 +477,11 @@
     bg: t(key, "bg", slots("bg")),
     en: t(key, "en", slots("en")),
   });
+  /** Notes as one paragraph, the ones with nothing to say left out. */
+  const joined = (...notes) => {
+    const said = notes.filter(Boolean);
+    return { bg: said.map((n) => n.bg).join(" "), en: said.map((n) => n.en).join(" ") };
+  };
   /** A disclosure label with its own row count in it, never a written figure. */
   const countLabel = (key, n) => filled(key, () => ({ n: fmt0(n) }));
 
@@ -594,6 +604,7 @@
     t(row.change ? COPY.mapPriceMoved : COPY.mapPriceSaid, $lang, {
       e: money(row.value),
       p: row.change ? pct(row.change.pct) : "",
+      y: row.change ? row.change.since : "",
     });
 
   /** A dataset's code, read off its query: `…/data/prc_hpi_q?…` is prc_hpi_q. */
@@ -620,7 +631,12 @@
    * the one publisher on this page whose terms let a file carry a column of
    * ours (`lib/reuse.js#eurostatFile`).
    */
-  const take = (spec) => eurostatFile(spec, "/market/");
+  const take = (spec) => {
+    // Away from the page the year is in a sentence, so it takes its «г.».
+    const { bg, en } = spec.period;
+    const period = { bg: bg.replace(/(\d{4})$/, "$1\u00a0г."), en };
+    return eurostatFile({ ...spec, period }, "/market/");
+  };
   const PERIOD = { bg: "период", en: "period" };
   const GEO_CODE = { bg: "код", en: "code" };
   const readMarket = $derived(data.houseMarket?.as_of ?? null);
@@ -809,7 +825,7 @@
           { nuts3: "BG", bgName: COPY.geoBG.bg, enName: COPY.geoBG.en, ...people.national },
         ].map((row) => [
           row.nuts3,
-          (lang === "bg" ? row.bgName : row.enName) ?? row.code,
+          lang === "bg" ? row.bgName : row.enName,
           row.population,
           round1(row.changePct),
           round1(row.workingAgePct),
@@ -1470,7 +1486,7 @@
           items: [
             {
               who: COPY.mktSrcImotNsi,
-              when: when(first.years.refPeriod),
+              when: whenMaybe(first.years.refPeriod, first.years.preliminary),
               href: first.years.priceUrl,
             },
           ],
@@ -1569,12 +1585,14 @@
               {money(row.eurPerM2)}
             </a>
           </td>
-          <td class="num">
-            {pct(row.lastChange?.pct ?? null)}
-            {#if row.lastChange && row.lastChange.year !== m2.changeYear}
-              {@render cellPeriod(yearCol(row.lastChange.year))}
-            {/if}
-          </td>
+          {#if m2.changes}
+            <td class="num">
+              {pct(row.lastChange?.pct ?? null)}
+              {#if row.lastChange && m2.changeSince === null}
+                {@render cellPeriod(yearCol(row.lastChange.year))}
+              {/if}
+            </td>
+          {/if}
           <td class="num">
             {fmt(row.years)}
             {#if row.payPeriod && row.payPeriod !== m2.payPeriod}
@@ -1589,11 +1607,18 @@
           cols: [
             { label: COPY.mktColCity, sort: "name" },
             { label: COPY.mktM2ColPrice, sort: "price", num: true },
-            {
-              label: filled(COPY.mktM2ColChange, () => ({ year: m2.changeYear - 1 })),
-              sort: "change",
-              num: true,
-            },
+            ...(m2.changes
+              ? [
+                  {
+                    label:
+                      m2.changeSince === null
+                        ? COPY.mktM2ColChangeAny
+                        : filled(COPY.mktM2ColChange, () => ({ year: m2.changeSince })),
+                    sort: "change",
+                    num: true,
+                  },
+                ]
+              : []),
             {
               label: filled(COPY.mktM2ColYears, () => ({ m: fmt0(m2.m2) })),
               sort: "years",
@@ -1612,7 +1637,7 @@
             { who: COPY.howSrcImot, when: onDay(m2.asOf), href: m2.priceUrl },
             {
               who: COPY.srcNsi,
-              when: when(m2.payPeriod),
+              when: whenMaybe(m2.payPeriod, m2.payPreliminary),
               what: COPY.mktSrcWages,
               href: $lang === "bg" ? m2.wageUrlBg : m2.wageUrl,
             },
@@ -1670,7 +1695,7 @@
           <span class="l-bg">
             Жилище, което през {indexSeries.baseYear}&nbsp;г. струваше 100&nbsp;€, днес струва
             <b>{per100(indexSeries.latest.value)}</b>.
-            {#if general}Всичко, което купуваме, взето заедно, поскъпна от 100&nbsp;€ на
+            {#if general}Всичко, което купуваме, взето заедно, от 100&nbsp;€ стана
               <b>{per100(general.value)}</b>.{/if}
           </span>
           <span class="l-en">
@@ -1769,13 +1794,13 @@
                   <td class="num">
                     {pct(c.pricePct)}
                     {#if c.pricePeriod !== nsiNational.refPeriod}{@render cellPeriod(
-                        c.pricePeriod
+                        whenMaybe(c.pricePeriod, c.pricePreliminary)
                       )}{/if}
                   </td>
                   <td class="num">
                     {pct(c.dealsPct)}
                     {#if c.dealsPeriod !== nsiNational.refPeriod}{@render cellPeriod(
-                        c.dealsPeriod
+                        whenMaybe(c.dealsPeriod, c.dealsPreliminary)
                       )}{/if}
                   </td>
                 </tr>
@@ -1787,10 +1812,7 @@
           [
             {
               who: COPY.srcNsi,
-              when: whenMaybe(
-                nsiNational.refPeriod,
-                marketPricePreliminary(data.houseMarket, nsiNational.refPeriod)
-              ),
+              when: whenMaybe(first.prices.period, first.prices.preliminary),
               what: COPY.mktSrcPrices,
               href: nsiNational.sourceUrl,
             },
@@ -1813,29 +1835,34 @@
     <div class="more">
       <details class="method">
         {@render howHead()}
+        {#if priceRate.total.value != null}
+          {@render note({
+            bg:
+              `Цените са от сделките, а не от обявите. НСИ ги смята, а Евростат публикува числото ` +
+              `за страната. Последното там е за ${periodMonths(priceRate.period, "bg")}: ` +
+              `${percentSigned(priceRate.total.value, 1, "bg")}.`,
+            en:
+              `The prices are from sales, not from listings. NSI works them out and Eurostat ` +
+              `publishes the country's figure. The latest there is for ` +
+              `${periodMonths(priceRate.period, "en")}: ` +
+              `${percentSigned(priceRate.total.value, 1, "en")}.`,
+          })}
+        {/if}
+        {#if indexSeries.baseYear}
+          {@render note({
+            bg:
+              `На графиката 100 € е средното за ${indexSeries.baseYear}\u00a0г., но данните ` +
+              `започват по-рано. Вляво има тримесечия под 100 €, защото тогава жилищата са ` +
+              `стрували по-малко.`,
+            en:
+              `On the chart €100 is the average for ${indexSeries.baseYear}, but the data ` +
+              `starts earlier. To its left there are quarters below €100, because homes ` +
+              `cost less then.`,
+          })}
+        {/if}
         {@render note({
-          bg:
-            `Цените са от сделките, а не от обявите. НСИ ги смята, а Евростат публикува същото ` +
-            `число за страната: за ${periodMonths(priceRate.period, "bg")} е ` +
-            `${percentSigned(priceRate.total.value, 1, "bg")}.`,
-          en:
-            `The prices are from sales, not from listings. NSI works them out and Eurostat publishes ` +
-            `the same figure for the country: for ${periodMonths(priceRate.period, "en")} it is ` +
-            `${percentSigned(priceRate.total.value, 1, "en")}.`,
-        })}
-        {@render note({
-          bg:
-            `На графиката 100 € е средното за ${indexSeries.baseYear}\u00a0г., но данните ` +
-            `започват по-рано. Вляво има тримесечия под 100 €, защото тогава жилищата са ` +
-            `стрували по-малко.`,
-          en:
-            `On the chart €100 is the average for ${indexSeries.baseYear}, but the data ` +
-            `starts earlier. To its left there are quarters below €100, because homes ` +
-            `cost less then.`,
-        })}
-        {@render note({
-          bg: `В таблицата долу има и колона, в която общото поскъпване е махнато от цените на жилищата. Това общо поскъпване Евростат го смята отделно, за всички разходи на домакинствата, и то е по-голямо от инфлацията, която показваме другаде.`,
-          en: `The table below also has a column with the general rise in prices taken out of home prices. That general rise comes from a separate Eurostat calculation covering all household spending, and it is bigger than the inflation we show elsewhere.`,
+          bg: `В таблицата долу има и колона, в която общото поскъпване е махнато от цените на жилищата. Това общо поскъпване Евростат го смята отделно, за всички разходи на домакинствата, и не е инфлацията, която показваме другаде.`,
+          en: `The table below also has a column with the general rise in prices taken out of home prices. That general rise comes from a separate Eurostat calculation covering all household spending, and it is not the inflation we show elsewhere.`,
         })}
         {#if volume.changePct.value != null}
           {@render ourSum(
@@ -1885,6 +1912,10 @@
                 href: cities.priceUrl,
               },
             ],
+            explain: joined(
+              filled(COPY.mktCityBreak, () => ({ year: NSI_REGISTER_YEAR })),
+              lateQuarter(cities.cities[0].pricePeriod, cities.cities[0].pricePreliminary)
+            ),
           })}
         {/if}
         {#if cities.cities[0]?.dealsSeries.points.length > 2}
@@ -1904,6 +1935,7 @@
                 href: cities.dealsUrl,
               },
             ],
+            explain: lateQuarter(cities.cities[0].dealsPeriod, cities.cities[0].dealsPreliminary),
           })}
         {/if}
         {@render tables([
@@ -1940,13 +1972,15 @@
         </p>
         <p>
           <span class="l-bg">
-            От {afford.baseYear}&nbsp;г. насам обявените цени се качиха повече от заплатите в {fmt0(
-              afford.worse
-            )}
+            От {afford.baseYear}&nbsp;г. насам жилищата {afford.against.state === "dearer"
+              ? "поскъпнаха"
+              : "поевтиняха"} спрямо заплатите в {fmt0(afford.against.cities)}
             от {fmt0(afford.rows.length)} града.
           </span>
           <span class="l-en">
-            Since {afford.baseYear} asking prices have risen more than pay in {fmt0(afford.worse)} of
+            Since {afford.baseYear} homes have become {afford.against.state} against pay in {fmt0(
+              afford.against.cities
+            )} of
             {fmt0(afford.rows.length)} cities.
           </span>
         </p>
@@ -1961,7 +1995,7 @@
         {#snippet affordCaption()}{@render both(COPY.mktAffordCaption)}{/snippet}
         {@render listTable({
           id: "afford",
-          name: t(COPY.mktAffordTblYears, $lang),
+          name: t(COPY.mktAffordCaption, $lang),
           caption: affordCaption,
           cols: [
             { label: COPY.mktColCity },
@@ -1980,7 +2014,7 @@
             { who: COPY.howSrcImot, when: onDay(m2.asOf), href: afford.priceUrl },
             {
               who: COPY.srcNsi,
-              when: when(afford.refPeriod),
+              when: whenMaybe(first.years.refPeriod, afford.preliminary),
               what: COPY.mktSrcWages,
               href: $lang === "bg" ? afford.wageUrlBg : afford.wageUrl,
             },
@@ -2008,23 +2042,27 @@
             head: COPY.mktAffordCol,
             from: [
               { who: COPY.howSrcImot, when: onDay(m2.asOf), href: afford.priceUrl },
-              { who: COPY.srcNsi, when: when(afford.refPeriod), href: afford.wageUrl },
+              {
+                who: COPY.srcNsi,
+                when: whenMaybe(first.years.refPeriod, afford.preliminary),
+                href: afford.wageUrl,
+              },
             ],
           })}
           <!-- The области with no row: a reader who lives in one and cannot find
                out that it is missing has been told something false by omission. -->
-          {#if afford.omitted.length}
-            {@render note({
-              bg: t(COPY.mktAffordNoRow, "bg", {
-                places: namesJoined(afford.omitted, "bg"),
-                year: afford.baseYear,
-              }),
-              en: t(COPY.mktAffordNoRow, "en", {
-                places: namesJoined(afford.omitted, "en"),
-                year: afford.baseYear,
-              }),
-            })}
-          {/if}
+          {#each [["short", COPY.mktAffordShort], ["noPrice", COPY.mktAffordNoPrice], ["noTown", COPY.mktAffordNoTown]] as [why, said] (why)}
+            {@const places = afford.omitted.filter((row) => row.why === why)}
+            {#if places.length}
+              {@render note(
+                filled(said, (lang) => ({
+                  places: namesJoined(places, lang),
+                  from: afford.baseYear,
+                  now: afford.latestYear,
+                }))
+              )}
+            {/if}
+          {/each}
         </details>
       </div>
     </section>
@@ -2058,15 +2096,15 @@
                 )}
                 <b>{fmt0(Math.abs(offPct))}%</b>
                 {offPct < 0 ? "под" : "над"}{/if} средното за годините от {from}&nbsp;г. насам.
-              Най-високи бяха през {peak.period}&nbsp;г., а най-ниски през
+              Спрямо доходите бяха най-високи през {peak.period}&nbsp;г. и най-ниски през
               {trough.period}&nbsp;г. {#if risingSince}Оттогава растат по-бързо от доходите.{/if}
             </span>
             <span class="l-en">
               Compared with people's incomes, home prices in Bulgaria in {pti.year} were {#if offPct === 0}at{:else}<b>
                   {fmt0(Math.abs(offPct))}%
                 </b>
-                {offPct < 0 ? "below" : "above"}{/if} their average since {from}. They were highest
-              in {peak.period}
+                {offPct < 0 ? "below" : "above"}{/if} their average since {from}. Against incomes
+              they were highest in {peak.period}
               and lowest in {trough.period}. {#if risingSince}Since then they have risen faster than
                 incomes.{/if}
             </span>
@@ -2192,16 +2230,17 @@
         <details class="method">
           {@render howHead()}
           <!-- The register comparison decides whether a reader trusts the rest of
-               the page: it counts more than twice as many deeds. -->
+               the page: its figure is the one in the news, and it counts deeds
+               for much that is not a home. -->
           {@render note({
             bg:
               `Броят се апартаментите и къщите, купени от домакинства на пазарна цена. Дарения, ` +
               `наследства и продажби между роднини на занижена цена не влизат. Имотният регистър ` +
-              `брои и земя, гаражи, магазини и офиси, затова неговото число е много по-голямо.`,
+              `брои и земя, гаражи, магазини и офиси, затова неговото число е по-голямо.`,
             en:
               `The count is of flats and houses bought by households at a market price. Gifts, ` +
               `inheritances and discounted sales between relatives are left out. The land register ` +
-              `also counts land, garages, shops and offices, so its figure is much bigger.`,
+              `also counts land, garages, shops and offices, so its figure is bigger.`,
           })}
           {@render ourSum(
             {
@@ -2296,11 +2335,11 @@
             {@render ourSum(
               {
                 bg:
-                  `${euro(deal.avg.value, "bg")} са колкото средната брутна заплата в страната за ${fmt(dealYears.value)} години (НСИ, ${periodMonths(dealYears.wagePeriod, "bg")}). В таблицата по градове годините са сметнати със ` +
-                  `заплатата на ръка и с обявените цени, затова са повече.`,
+                  `${euro(deal.avg.value, "bg")} са колкото средната брутна заплата в страната за ${fmt(dealYears.value)} години (НСИ, ${periodMonths(dealYears.wagePeriod, "bg")}${dealYears.wagePreliminary ? ", предварителни данни" : ""}). В таблицата по градове годините са сметнати със ` +
+                  `заплатата на ръка и с обявените цени, затова числата са други.`,
                 en:
-                  `going by NSI's wage figure for ${periodMonths(dealYears.wagePeriod, "en")}, ${euro(deal.avg.value, "en")} is ${fmt(dealYears.value)} years of the country's ` +
-                  `average gross wage. The city table uses take-home pay and asking prices, so its years come out higher.`,
+                  `going by NSI's ${dealYears.wagePreliminary ? "preliminary " : ""}wage figure for ${periodMonths(dealYears.wagePeriod, "en")}, ${euro(deal.avg.value, "en")} is ${fmt(dealYears.value)} years of the country's ` +
+                  `average gross wage. The city table uses take-home pay and asking prices, so its figures differ.`,
               },
               dealYears.derivedFrom
             )}
@@ -2455,14 +2494,15 @@
           <p class="answer">
             <span class="l-bg">
               През {annual.to}&nbsp;г. разрешение за строеж получиха
-              <b>{fmt(annual.latest.value)} хил.</b> нови жилища. Най-много бяха през {annual.peak
-                .period}&nbsp;г.: {fmt(annual.peak.value)} хил.
+              <b>{fmt(annual.latest.value)} хил.</b> нови жилища.
+              {#if annual.latestIsMost}Това е най-много от {annual.from}&nbsp;г. насам.{:else}Най-много
+                бяха през {annual.peak.period}&nbsp;г.: {fmt(annual.peak.value)} хил.{/if}
             </span>
             <span class="l-en">
               In {annual.to} building permits were issued for
               <b>{fmt(annual.latest.value)} thousand</b>
-              new homes. The highest figure was {fmt(annual.peak.value)} thousand, in {annual.peak
-                .period}.
+              new homes. {#if annual.latestIsMost}That is the most since {annual.from}.{:else}The
+                highest figure was {fmt(annual.peak.value)} thousand, in {annual.peak.period}.{/if}
             </span>
           </p>
           {#if quarter.value != null}
@@ -2890,13 +2930,13 @@
       <p class="answer">
         <span class="l-bg">
           За всички купувачи в страната заедно: на всеки 100&nbsp;€, платени за жилища през
-          {period}&nbsp;г., се падат между <b>{euro(low, "bg")}</b> и
+          {period}&nbsp;г., се падат {#if low < 0}най-много{:else}между <b>{euro(low, "bg")}</b> и{/if}
           <b>{euro(high, "bg")}</b> жилищни кредити. Част от тях са за ремонт, парцел или строеж.
         </span>
         <span class="l-en">
-          Across all buyers in the country, for every €100 paid for homes in {period} there were between
-          <b>{euro(low, "en")}</b>
-          and <b>{euro(high, "en")}</b> of home loans. Some of those are for repairs, plots or self-building.
+          Across all buyers in the country, for every €100 paid for homes in {period} there were {#if low < 0}at
+            most{:else}between <b>{euro(low, "en")}</b> and{/if}
+          <b>{euro(high, "en")}</b> of home loans. Some of those are for repairs, plots or self-building.
         </span>
       </p>
       <p>
@@ -3350,7 +3390,7 @@
   {#if people.rows.length && people.national.population != null}
     {@const n = people.national}
     {@const moved = way(n.changePct)}
-    {@const grew = people.rows.filter((r) => people.grew.includes(r.code))}
+    {@const grew = people.grew}
     {@const named = grew.every((r) => r.bgName && r.enName)}
     {@const [all, working, old] = peopleLines.lines}
     {@const millions = peopleLines.scale.max >= 2e6}
@@ -3374,14 +3414,16 @@
                   abs1(n.changePct)
                 )}
                 {abs1(n.changePct)}% {moved === "up" ? "повече" : "по-малко"}, отколкото{/if} през {people.from}&nbsp;г.
-              {#if named && grew.length && grew.length < people.of}Само {bgIn(grew[0].bgName)}
+              {#if grew.length > 3}В {grew.length} от {people.of} области хората са повече, отколкото
+                тогава.{:else if named && grew.length}Само {bgIn(grew[0].bgName)}
                 {namesJoined(grew, "bg")} хората са повече, отколкото тогава.{:else if !grew.length}Във
                 всяка област са по-малко, отколкото тогава.{/if}
             </span>
             <span class="l-en">
               <b>{fmt0(n.population)}</b> people on 1 January {people.year}, {#if moved === "flat"}as
                 many as{:else}{abs1(n.changePct)}% {moved === "up" ? "more" : "fewer"} than{/if} in {people.from}.
-              {#if named && grew.length && grew.length < people.of}Only {namesJoined(grew, "en")}
+              {#if grew.length > 3}In {grew.length} of {people.of} regions there are more people than
+                then.{:else if named && grew.length}Only {namesJoined(grew, "en")}
                 {grew.length === 1 ? "has" : "have"} more people than then.{:else if !grew.length}Every
                 region has fewer than then.{/if}
             </span>
@@ -3433,7 +3475,7 @@
                 aria-pressed={row.code === peoplePick}
                 onclick={() => draw(row.code)}
               >
-                {@render both({ bg: row.bgName ?? row.code, en: row.enName ?? row.code })}
+                {@render both({ bg: row.bgName, en: row.enName })}
               </button>
             </th>
             <td class="num">{fmt0(row.population)}</td>
@@ -3453,7 +3495,7 @@
             ],
             rows: peopleRows,
             near: nearRows(peopleRows, (row) => row.national || row.code === peoplePick, 5, 1),
-            more: countLabel(COPY.mktAllRegions, people.of),
+            more: countLabel(COPY.mktAllRegions, people.rows.length),
             marked: (row) => row.code === peoplePick,
             quiet: (row) => row.national,
             cell: peopleCells,

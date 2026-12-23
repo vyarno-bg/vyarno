@@ -185,13 +185,36 @@ test("the year's move is the difference of the two prices as they are printed", 
     assert.equal(move.year, now.year - 1);
     assert.equal(move.pct, lastChange.pct);
     assert.equal(move.eur, Math.round(now.eurPerM2) - Math.round(before.eurPerM2), code);
-    assert.equal(move.state, move.pct > 0 ? "up" : "down", `${code} ${move.pct}`);
+    const flat = Math.abs(move.pct) < 0.05;
+    assert.equal(move.state, flat ? "flat" : move.pct > 0 ? "up" : "down", `${code} ${move.pct}`);
     seen += 1;
   }
   assert.ok(seen > 0, "no city on the committed payload has a move to read");
   const fall = { ...CITY_X, historical: [YEAR(2025, 1500.4), YEAR(2026, 1400.6)] };
   const { move } = cityHistory({ cities: [fall] }, "x");
   assert.deepEqual([move.eur, move.state], [-99, "down"]);
+});
+
+test("a change of a few days is not set beside НСИ's twelve months", () => {
+  // имот.bg open a page for the new year in January, and it differs from last
+  // year's by days: +0,2% beside НСИ's +11,8% is a contradiction we made.
+  const at = (snapshot_date, last = 2027) =>
+    cityHistory(
+      {
+        cities: [
+          { ...CITY_X, snapshot_date, historical: [YEAR(last - 1, 2000), YEAR(last, 2004)] },
+        ],
+      },
+      "x"
+    ).move;
+  const january = at("7.1.2027");
+  assert.deepEqual([january.year, january.eur, january.yearApart], [2026, 4, false]);
+  assert.equal(at("30.6.2027").yearApart, false);
+  assert.equal(at("1.7.2027").yearApart, true);
+  assert.equal(at("3.12.2027").yearApart, true);
+  // A year typed ahead of the page it was read off is days apart too.
+  assert.equal(at("3.12.2026").yearApart, false);
+  assert.equal(at(undefined).yearApart, false);
 });
 
 test("one size of home runs through every sum on the page, and only through sums", () => {
@@ -331,6 +354,22 @@ test("each row of /market/#m2 is its city page's own figures, НСИ's only wher
     assert.deepEqual([row.years, row.nsiPricePct, row.nsiDealsPct], [null, null, null]);
   }
   assert.deepEqual(cityTable(null).rows, []);
+
+  // The column is headed with the year its changes are against, which there is
+  // one of only while every city is on the same year.
+  const row = (code, year) => ({
+    ...CITY_X,
+    code,
+    eur_per_m2_median: 1000,
+    historical: [YEAR(year - 1, 1000), YEAR(year, 1100)],
+  });
+  const heads = (...cities) => {
+    const { changes, changeSince } = cityTable({ cityPrice: { cities } });
+    return [changes, changeSince];
+  };
+  assert.deepEqual(heads(row("varna", 2027), row("ruse", 2027)), [true, 2026]);
+  assert.deepEqual(heads(row("varna", 2027), row("ruse", 2026)), [true, null]);
+  assert.deepEqual(heads({ ...row("varna", 2027), trend_publishable: false }), [false, null]);
 });
 
 test("the loan is the AAR under the БНБ limits on the day, against our 30% line", () => {
@@ -350,6 +389,12 @@ test("the loan is the AAR under the БНБ limits on the day, against our 30% li
   assert.notEqual(loan.rate.value, mortgage.new_business.aprc?.value_pct);
   assert.equal(loan.downPaymentPct, mortgage.lending_limits.min_down_payment_pct);
   assert.equal(loan.afford.capPct, 30, "the line moved off 30% of net");
+  // «103 € от всеки 100 €» is what a wage under the payment would read as.
+  const on = (net) =>
+    cityLoan({ cityPrice: PAYLOADS.cityPrice, mortgage, code: "varna", net, today: "" }).afford;
+  assert.equal(on(loan.payment * 1.01).covers, true);
+  assert.equal(on(loan.payment / 1.004).covers, true, "100 of 100 is still the whole wage");
+  assert.equal(on(loan.payment / 1.03).covers, false);
 
   // A decision dated ahead binds from its day and not before. Both sets by
   // hand: the payload's own becomes the second one on that day.
@@ -504,6 +549,11 @@ test("two cities compare figure for figure, and across windows nowhere", () => {
   assert.equal(byKey.years.a, varna.pay.years);
   assert.equal(byKey.payment.b, sofia.loan.payment);
   assert.ok(!("sinceBaseline" in byKey), "two baselines decades apart, side by side");
+  // The row is headed with the year both are against, so it needs one.
+  const since = (year) => ({ ...varna, history: { lastChange: { year, pct: 3 } } });
+  const keys = (a, b) => cityCompare(a, b).map((r) => r.key);
+  assert.ok(keys(since(2026), since(2026)).includes("lastChange"));
+  assert.ok(!keys(since(2027), since(2026)).includes("lastChange"), "two windows in one row");
   for (const r of rows) assert.ok(Number.isFinite(r.a) && Number.isFinite(r.b), r.key);
 
   // The sentence over the table is about the second city: Sofia is the dearer.
