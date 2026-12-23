@@ -440,6 +440,9 @@
   /* Three columns once each holds its longest line, and their rows level. What
      the box does not mean stands beside it. */
   @media screen and (min-width: 56em) {
+    :global(html[data-lang="bg"]) .hold {
+      min-height: 6.8rem;
+    }
     .ask {
       display: grid;
       grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
@@ -514,7 +517,7 @@
     white-space: normal;
   }
   .receipt .less th {
-    padding-left: 12px;
+    padding-left: 8px;
     color: var(--ink-2);
   }
   .receipt .sum th,

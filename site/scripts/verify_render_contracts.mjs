@@ -58,7 +58,7 @@ for (const lang of ["bg", "en"]) {
       const example = { cost: euro(EXAMPLE_COST, lang) };
       assert.equal(
         await lead(page),
-        `${say(COPY.ctrExample, lang, example)} ${COPY.salEgYours[lang]}`
+        `${say(COPY.ctrExample, lang, example)} ${COPY.ctrEgYours[lang]}`
       );
       assert.deepEqual(await cards(page), expected(EXAMPLE_COST, lang));
 

@@ -565,16 +565,30 @@
   /* What the two questions come to, so the served answer does not move when
      they arrive. */
   .hold {
-    min-height: 14.6rem;
+    min-height: 15.3rem;
+  }
+  :global(html[data-lang="en"]) .hold {
+    min-height: 18rem;
   }
   @media screen and (max-width: 24em) {
     .hold {
-      min-height: 15.9rem;
+      min-height: 16.5rem;
+    }
+    :global(html[data-lang="en"]) .hold {
+      min-height: 19.3rem;
+    }
+  }
+  @media screen and (min-width: 40em) {
+    :global(html[data-lang]) .hold {
+      min-height: 16.25rem;
     }
   }
   @media screen and (min-width: 64em) {
-    .hold {
-      min-height: 15.6rem;
+    :global(html[data-lang]) .hold {
+      min-height: 18.3rem;
+    }
+    :global(html[data-lang="en"]) .hold {
+      min-height: 19.8rem;
     }
   }
   fieldset {
@@ -595,8 +609,6 @@
   }
   .hint {
     margin: -4px 0 8px;
-    font-size: var(--fs-small);
-    color: var(--muted);
   }
   .kids {
     display: grid;

@@ -2050,7 +2050,12 @@
   .lead,
   .answer {
     font-size: var(--fs-strong);
+    line-height: 1.45;
     color: var(--ink);
+  }
+  /* As near the title as the sentence under any other. */
+  .lead {
+    margin-top: 6px;
   }
   .lead b,
   .answer b {
@@ -2366,6 +2371,12 @@
   }
   .onward {
     margin-top: 16px;
+  }
+  /* A finger's link brings 11px of its own. */
+  @media (pointer: coarse) {
+    .onward {
+      margin-top: 5px;
+    }
   }
 
   /* The stat blocks. A wrapping flex row because the count per section is 1, 2
