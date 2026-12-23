@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+from vyarno_pipeline.credit import at_bnb_precision
 from vyarno_pipeline.mortgage import (
     APRC_BELOW_AAR_TOLERANCE_PP,
     BNB_LENDING_LIMITS,
@@ -506,7 +507,7 @@ def _fixation_row(**over):
     row = {
         "period": "2026-06",
         "total_eur_m": 100.0,
-        "total_rate_pct": 2.4,
+        "total_rate_pct": 2.406,
         "volume_eur_m": dict(zip(FIXATION_BUCKETS, [99.0, 1.0, 0.0, 0.0])),
         "rate_pct": dict(zip(FIXATION_BUCKETS, [2.4, 3.0, 0.0, 2.5])),
     }
@@ -530,10 +531,36 @@ def test_a_bucket_that_was_lent_into_must_carry_a_plausible_rate():
         validate_fixation_rows(rows)
     # A bucket nobody lent into prints 0, and 0 is not a rate to be judged.
     rows[2] = _fixation_row(
+        total_rate_pct=2.4,
         volume_eur_m=dict(zip(FIXATION_BUCKETS, [100.0, 0.0, 0.0, 0.0])),
         rate_pct=dict(zip(FIXATION_BUCKETS, [2.4, 0.0, 0.0, 0.0])),
     )
     validate_fixation_rows(rows)
+
+
+@pytest.mark.parametrize(
+    "rates",
+    [[2.4, 2.5, 0.0, 3.0], [2.4, 0.3, 0.0, 2.5]],
+    ids=["two-buckets-swapped", "a-decimal-point-in-a-thin-one"],
+)
+def test_the_four_rates_blend_to_the_one_bnb_print_for_the_whole(rates: list[float]):
+    """Every rate here is one a bucket has had, and no amount is out of place."""
+    rows = [_fixation_row(period=f"2025-{m:02d}") for m in range(1, 13)] * 3
+    rows[4] = _fixation_row(rate_pct=dict(zip(FIXATION_BUCKETS, rates)))
+    with pytest.raises(MortgageValidationError, match="buckets blend to"):
+        validate_fixation_rows(rows)
+
+
+def test_the_blend_leaves_room_for_rounding_and_no_more():
+    rows = [_fixation_row(period=f"2025-{m:02d}") for m in range(1, 13)] * 3
+    validate_fixation_rows([*rows, _fixation_row(total_rate_pct=2.4068)])
+    with pytest.raises(MortgageValidationError, match="buckets blend to"):
+        validate_fixation_rows([*rows, _fixation_row(total_rate_pct=2.4072)])
+
+
+def test_bnb_s_own_workbook_blends_in_every_month_it_carries():
+    rows = [at_bnb_precision(r) for r in parse_housing_fixation_xlsx(FIXATION_XLSX.read_bytes())]
+    validate_fixation_rows(rows * (1 + MIN_SERIES_MONTHS // len(rows)))
 
 
 def test_pure_new_lending_and_renegotiation_partition_new_business():

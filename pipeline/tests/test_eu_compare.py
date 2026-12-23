@@ -371,35 +371,63 @@ def test_the_gate_refuses_a_pay_history_that_changes_slice(
 # --- against the rest of the site ---------------------------------------------
 
 
+SITE_HEADLINE = {
+    "as_of": AS_OF.isoformat(),
+    "ref_period": "2026-11",
+    "is_flash": False,
+    "headline_rate_pct": 6.0,
+}
+SITE_JOBLESS = {"as_of": AS_OF.isoformat(), "series_by_period": {"2026-09": 3.4, "2026-10": 3.4}}
+
+
 def test_bulgaria_s_rates_are_the_site_s_own_at_a_month_both_carry(payload: dict) -> None:
-    headline = {"ref_period": "2026-11", "is_flash": False, "headline_rate_pct": 6.0}
-    jobless = {"series_by_period": {"2026-09": 3.4, "2026-10": 3.4}}
-    validate_eu_compare_against_site(payload, headline, jobless)
+    held = validate_eu_compare_against_site(payload, SITE_HEADLINE, SITE_JOBLESS)
+    assert held == ["hicp_headline.json", "unemployment.json"]
 
     with pytest.raises(ValidationError, match=r"6.0% here and 5.9% in hicp_headline.json"):
-        validate_eu_compare_against_site(payload, {**headline, "headline_rate_pct": 5.9}, jobless)
+        validate_eu_compare_against_site(
+            payload, {**SITE_HEADLINE, "headline_rate_pct": 5.9}, SITE_JOBLESS
+        )
     with pytest.raises(ValidationError, match=r"3.4% here and 3.5% in unemployment.json"):
-        validate_eu_compare_against_site(payload, headline, {"series_by_period": {"2026-10": 3.5}})
+        validate_eu_compare_against_site(
+            payload, SITE_HEADLINE, {**SITE_JOBLESS, "series_by_period": {"2026-10": 3.5}}
+        )
 
 
 def test_a_flash_or_another_month_compares_nothing(payload: dict) -> None:
     """The headline may be December's flash while the ranking holds November."""
-    validate_eu_compare_against_site(
-        payload, {"ref_period": "2026-11", "is_flash": True, "headline_rate_pct": 5.0}, None
+    for headline in ({"is_flash": True}, {"ref_period": "2026-12"}):
+        other = {**SITE_HEADLINE, "headline_rate_pct": 5.0, **headline}
+        assert validate_eu_compare_against_site(payload, other, None) == []
+    later = {**SITE_JOBLESS, "series_by_period": {"2026-11": 9.9}}
+    assert validate_eu_compare_against_site(payload, None, later) == []
+
+
+def test_a_month_eurostat_corrected_between_two_runs_holds_neither_file_back(
+    payload: dict,
+) -> None:
+    """A seasonally adjusted month is revised by the release after it. The
+    unemployment refresh and this one would each be refused against the other's
+    committed file, and neither could merge first."""
+    before = {"as_of": "2026-12-01"}
+    held = validate_eu_compare_against_site(
+        payload,
+        {**SITE_HEADLINE, "headline_rate_pct": 5.9, **before},
+        {"series_by_period": {"2026-10": 3.5}, **before},
     )
-    validate_eu_compare_against_site(
-        payload, {"ref_period": "2026-12", "is_flash": False, "headline_rate_pct": 5.0}, None
-    )
-    validate_eu_compare_against_site(payload, None, {"series_by_period": {"2026-11": 9.9}})
+    assert held == []
 
 
 @respx.mock
-def test_the_arm_writes_nothing_when_bulgaria_disagrees_with_the_site(tmp_path: Path) -> None:
+def test_the_arm_writes_nothing_when_bulgaria_disagrees_with_the_site(
+    tmp_path: Path, monkeypatch
+) -> None:
     """The reconciliation runs inside the arm, against the payloads on disk."""
     _serve(_live_responses())
     (tmp_path / "hicp_headline.json").write_text(
-        json.dumps({"ref_period": "2026-11", "is_flash": False, "headline_rate_pct": 5.9})
+        json.dumps({**SITE_HEADLINE, "headline_rate_pct": 5.9})
     )
+    monkeypatch.setattr(clock, "today", lambda: AS_OF)
     result = CliRunner().invoke(
         cli.main,
         ["refresh", "--source", "eu-compare", "--out", str(tmp_path), "--skip-link-check"],

@@ -351,6 +351,9 @@ def cross_check_outstanding(
 # up to the total БНБ prints beside them. The slack is rounding on five printed
 # figures, not a modelling allowance: a ten-thousandth of a month's lending.
 FIXATION_SUM_TOLERANCE_EUR_M = 0.05
+# БНБ's rate for the whole is their four rates weighted by their four amounts, to
+# the four decimals they store: within 0.00012 in all 238 months to 2026-10.
+FIXATION_BLEND_TOLERANCE_PP = 0.001
 
 # A BUCKET is not a market average and cannot be bounded like one. The thin ones
 # hold a single month's slice — «над 10 години» has taken as little as €24,000,
@@ -422,6 +425,15 @@ def validate_fixation_rows(rows: list[dict[str, Any]]) -> None:
                     f"BNB fixation split: {row['period']} {bucket} lent {volume} m at "
                     f"{rate}%, outside [{RATE_MIN_PCT}, {BUCKET_RATE_MAX_PCT}]%."
                 )
+        # The one check here a swapped pair of rates cannot pass, or a decimal
+        # point in a bucket too thin to move anything else.
+        blend = sum(v * (row["rate_pct"][b] or 0) for b, v in parts.items()) / summed
+        if abs(blend - row["total_rate_pct"]) > FIXATION_BLEND_TOLERANCE_PP:
+            raise MortgageValidationError(
+                f"BNB fixation split: {row['period']} buckets blend to {blend:.4f}% by "
+                f"volume against a printed {row['total_rate_pct']}% for the whole. A rate "
+                f"sits beside another bucket's amount, or one was misread."
+            )
 
 
 def cross_check_fixation_rates(

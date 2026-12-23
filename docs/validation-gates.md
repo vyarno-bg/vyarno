@@ -119,6 +119,15 @@ few tenths of a point, by method. The precise check is gate 2; this one is a
 band a real error cannot slip through. See [`math.md`](./math.md) §"Two
 reconciliations".
 
+**`validate_rates_from_index` asks the same of each row, and is exact.** Every
+published 12-month rate, the headline's, the divisions', the groups' and the item
+list's, is the change of that row's own index over the same twelve months, within
+**±0.15 pp**: Eurostat print the rate to one decimal and the index to two, and
+over every Bulgarian code and month from 2001 to 2026-11 the widest gap is 0.106.
+A rate off another code's row or another month is caught there however little it
+weighs. No weight comes into it, so a January reweighting cannot trip it. It runs
+last of the figure gates, once the coverage gates have said which months exist.
+
 **What to do when it trips:** something is badly wrong — a weight vector off by
 an order of magnitude, a rate cube from the wrong country, a headline from a
 different month. Gate 2 will usually have fired first.
@@ -462,10 +471,14 @@ ranking with something missing or swapped. Per block:
 
 `validate_eu_compare_against_site` then holds Bulgaria's inflation against
 `hicp_headline.json` and its unemployment against `unemployment.json`, at a
-month both carry and the headline is not a flash. They are one cell of one cube
-read by two arms, so any difference is a filter one of them got wrong. The arm
-reads both files off disk and says PARTIAL when one is absent;
-`test_published_contracts.py` asks the same question of the committed files.
+month both carry, where the headline is not a flash and both files were read on
+one day. They are one cell of one cube read by two arms, so any difference then
+is a filter one of them got wrong. **Read on two days, a difference is no
+error**: Eurostat revise a seasonally adjusted month in the release after it, and
+a gate that refused the corrected file against the older one would refuse the
+other arm's refresh for the same reason, with neither able to go first. The arm
+reads both files off disk and says PARTIAL, naming what it held;
+`test_published_contracts.py` asks the same of the committed files.
 
 `validate_pay_history` holds the one block that is Bulgaria alone: each span
 carries every year the connector asks for, and no year is under the one before
@@ -653,14 +666,15 @@ each of those produces a figure that looks entirely reasonable on the page —
 one check catches all three. Verified by mutation: swapping the two purchase
 types and shifting the quarter by one each trip it.
 
-It compares at the newest quarter **both** carry rather than at each payload's
-own latest, because Eurostat disseminate a few days behind НСИ publishing and a
-refresh landing between them would otherwise fail on a quarter one side simply
-does not have — a false alarm teaches whoever sees it to distrust the gate. **No
-overlap at all is still a failure**: two non-overlapping windows on the same
-series mean one of them is not what it is taken for.
+It compares every quarter **both** carry. **While one of the two is a release
+ahead, the newest shared quarter may differ**: Eurostat disseminate a few days
+behind НСИ, the release that adds a quarter may correct the one before it, and
+refused on that neither file could go first. A misread is not let by with it,
+because it moves the older quarters too. **No overlap at all is still a
+failure**: two non-overlapping windows on the same series mean one of them is
+not what it is taken for.
 
-Measured 2026-08-12 they agree exactly: 14.8 / 12.5 / 16.3 for total, new and
+Measured 2026-12-23 they agree exactly at all 46 shared quarters, total, new and
 existing. **If it fails, the bug is ours. Do not soften it into a band.**
 
 The gate is skipped, loudly, when `house_market.json` is not in the output
@@ -751,7 +765,7 @@ withdrew it, a person commits the older payload by hand, with the reason.
 
 ## Mortgage gates (`--source mortgage`)
 
-All ten are hard-required; none degrades. The arm writes a complete
+All eleven are hard-required; none degrades. The arm writes a complete
 `mortgage.json` or exits non-zero having written nothing.
 
 | Gate | What it catches | Exit |
@@ -762,6 +776,7 @@ All ten are hard-required; none degrades. The arm writes a complete
 | **APRC ≥ AAR − 0.05 pp** | The two ЕЦБ series being swapped (`DATA_TYPE_MIR` `R` vs `C`). Fees cannot be negative. The 0.05 pp (`APRC_BELOW_AAR_TOLERANCE_PP`) absorbs the two series rounding independently of each other, and nothing else — a genuine swap puts the pair 0.3 pp the wrong way round | 3 |
 | **БНБ vs ЕЦБ cross-check** (≤0.30 pp) | Either side's outstanding-stock read drifting. They are the same data — БНБ reports MIR to the ЕЦБ — so disagreement means one read is broken | 3 |
 | **Fixation buckets sum** (≤0.05 m) | A bucket dropping out of `s_ir_loan_nbf_hh_bg.xlsx`, or a column drifting out of the housing block. It cannot see a REORDERED block — every total stays intact — which is why `bnb.py` asserts the four bucket labels as well | 3 |
+| **Fixation rates blend** (≤0.001 pp) | A rate beside another bucket's amount, or a decimal point in a bucket too thin to move the sum. The four rates weighted by their four amounts are the rate БНБ print for the whole, to the four decimals they store: within 0.00012 pp in all 238 months to 2026-10 | 3 |
 | **Bucket rate bounds** [0.25%, 16%] | A decimal point, and not a column: the consumer block in the same workbook reads 8.7–13.4%, inside this range. Wider than the headline band because a bucket is one month's slice and can be a single loan — measured, buckets run 1.76% to 14.82% while the month's own total never passes 9.45% | 3 |
 | **Fixation cross-check** (≤0.30 pp) | The workbook column and the ЕЦБ series key ceasing to describe the same bucket. MIR's euro leg carries no volume by fixation, so the SPLIT has one source and only the rates beside it can be confirmed this way | 3 |
 | **New-business volume cross-check** (≤1%) | Either publisher reading a different month or a different column for how much was lent, the lev months reaching the payload unconverted, and the loans in euro left out of the months before the changeover. The one VOLUME in the payload two publishers answer for: the published euro series against the printed total of the four БНБ buckets, every month both carry. The two sit within 0.557% from 2020-01, while the lev leg alone is 1.86–16.90% off and unconverted lev about 90% | 3 |
@@ -875,13 +890,14 @@ admits every cell in the workbook.
 → gate: item months (every row at 2026-11, no hole inside a window)...
 → gate: item weights (each level sums to the one above it, each aggregate pair to the basket)...
 → gate: item chain (every complete family rebuilds its parent since 2025-12, within what rounding explains)...
+→ gate: rates from the index (439 published 12-month rates, each against its own index over the year, ±0.15 pp)...
 → gate: every figure at its publisher's precision...
 → gate: link status (95 URLs — the headline's own, both extracts per division plus a sampled group, per division its deepest item, each aggregate and the total, body inspection)...
 → publishing to ../data/published/
 OK: wrote hicp_categories.json (13 divisions + 46 groups, 2026 weights) + hicp_items.json (374 items) + hicp_headline.json (headline 6.0% / 2026-11)
 ```
 
-**Fourteen gate lines is the pass condition.** A run that publishes with fewer has
+**Fifteen gate lines is the pass condition.** A run that publishes with fewer has
 skipped one — usually `--skip-link-check`.
 
 ## A good HICP flash run
@@ -963,13 +979,13 @@ Three rules keep this honest:
   proved only where an arm is run against a recorded response with one wrong
   value in it, which today is the HICP, mortgage and payroll arms.
 - **Do not widen a tolerance to make a test pass.** The tolerances (0.02 pp
-  chain, 0.5 pp basket sum, 0.02 pp group sums, 0.30 pp БНБ↔ЕЦБ, [0.25%, 12%]
-  rate bounds, half a point on the weights summing to 100, a cent on the
-  average deal, 0.2 pp on the tenure split, 150 days from the close of the
-  reference month) are pinned by their own tests so that widening one is a
-  visible, deliberate act. A tolerance is pinned by a value just inside it and
-  one just outside: a test that is whole points out passes under a band ten
-  times wider. If a gate trips on real data, the cause is upstream.
+  chain, 0.5 pp basket sum, 0.15 pp rate from index, 0.02 pp group sums, 0.30 pp
+  БНБ↔ЕЦБ, [0.25%, 12%] rate bounds, half a point on the weights summing to 100,
+  a cent on the average deal, 0.2 pp on the tenure split, 150 days from the
+  close of the reference month) are pinned by their own tests so that widening
+  one is a visible, deliberate act. A tolerance is pinned by a value just inside
+  it and one just outside: a test that is whole points out passes under a band
+  ten times wider. If a gate trips on real data, the cause is upstream.
 - **A tolerance that fails on correct data is a wrong formula, not a tight
   number.** Before retuning, check whether you are measuring the identity the
   data actually satisfies.

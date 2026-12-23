@@ -349,13 +349,57 @@ def test_the_two_publishers_house_price_index_must_agree(workbooks):
         validate_hpi_across_publishers(payload, shifted)
 
 
+@pytest.mark.parametrize("ahead", ["nsi", "eurostat"])
+def test_a_quarter_corrected_by_the_next_release_holds_neither_publisher_back(
+    workbooks, ahead: str
+):
+    """НСИ add a quarter and correct the one before it. Whichever file arrives
+    first meets the other without either, and refusing it refuses both."""
+    payload = build_nsi_housing_payload(workbooks, date(2026, 8, 12))
+    released = payload["national_price_index_yoy"]["series_by_period"]
+    *_, corrected, newest = sorted(released)
+    stale = {p: dict(v) for p, v in released.items() if p != newest}
+    stale[corrected]["total"] += 0.2
+
+    def check(older: dict) -> None:
+        nsi, estat = (released, older) if ahead == "nsi" else (older, released)
+        validate_hpi_across_publishers(
+            {"national_price_index_yoy": {"series_by_period": nsi}},
+            {"price_index": {"annual_rate_pct": estat}},
+        )
+
+    check(stale)
+    # With the release in both files the same difference is a misread.
+    with pytest.raises(ValidationError, match=f"at {corrected}"):
+        check({**stale, newest: released[newest]})
+    # And whatever moved an older quarter was no correction to the newest one.
+    first = min(released)
+    with pytest.raises(ValidationError, match=f"at {first}"):
+        check({**stale, first: {**released[first], "new": 99.0}})
+    # A column or a quarter read wrong moves the older quarters too.
+    swapped = {p: {**v, "new": v["existing"], "existing": v["new"]} for p, v in stale.items()}
+    with pytest.raises(ValidationError, match="same statistic"):
+        check(swapped)
+
+
+def test_an_older_quarter_counts_as_much_as_the_newest(workbooks):
+    """Both files draw the whole series, so a cell misread in its middle reaches
+    a reader with the newest quarter right."""
+    payload = build_nsi_housing_payload(workbooks, date(2026, 8, 12))
+    released = payload["national_price_index_yoy"]["series_by_period"]
+    middle = sorted(released)[len(released) // 2]
+    misread = {**released, middle: {**released[middle], "total": 99.0}}
+    with pytest.raises(ValidationError, match=f"at {middle}"):
+        validate_hpi_across_publishers(payload, {"price_index": {"annual_rate_pct": misread}})
+
+
 def test_two_series_that_share_no_quarter_are_refused(workbooks):
     """Not a tolerance question — non-overlapping windows on one series.
 
-    The gate compares at the newest SHARED quarter so a refresh landing between
-    the two publishers' releases reconciles on the previous one instead of
-    failing. That leniency has a floor: no overlap at all means one of the two
-    is not the series it is taken for.
+    The gate compares the quarters both carry, so a refresh landing between the
+    two publishers' releases is held to the ones before it. That leniency has a
+    floor: no overlap at all means one of the two is not the series it is taken
+    for.
     """
     payload = build_nsi_housing_payload(workbooks, date(2026, 8, 12))
     with pytest.raises(ValidationError, match="share no quarter"):

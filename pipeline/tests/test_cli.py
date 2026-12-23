@@ -587,6 +587,19 @@ def test_refresh_aborts_on_coverage_failure(tmp_path: Path, cubes):
     assert not (tmp_path / "hicp_categories.json").exists()
 
 
+@respx.mock
+def test_a_believable_rate_that_is_not_the_row_s_own_refuses_the_publish(tmp_path: Path, cubes):
+    """Half a point on one group moves no basket sum anybody would notice."""
+    _set_value(cubes["rch"], "CP011", 2.7)  # Eurostat print 2.2
+    _mock(cubes)
+
+    result = _run(tmp_path, "--skip-link-check")
+
+    assert result.exit_code == 3, result.output
+    assert "rate from index: CP011" in result.output
+    assert not (tmp_path / "hicp_categories.json").exists()
+
+
 def _drop_cell(cube: dict, code: str, period: str) -> None:
     """Remove one code's observation at one month, leaving every other cell."""
     dims, sizes = cube["id"], cube["size"]

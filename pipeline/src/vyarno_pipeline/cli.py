@@ -243,6 +243,7 @@ from vyarno_pipeline.transform import (
 from vyarno_pipeline.validate import (
     BASKET_SUM_TOLERANCE_PP,
     CHAIN_TOLERANCE_PP,
+    RATE_FROM_INDEX_TOLERANCE_PP,
     ValidationError,
     validate_benefits,
     validate_chain_reconciliation,
@@ -264,6 +265,7 @@ from vyarno_pipeline.validate import (
     validate_nsi_housing,
     validate_pay_history,
     validate_payroll,
+    validate_rates_from_index,
     validate_reconciliation,
     validate_reference_month,
     validate_region_salary,
@@ -1141,6 +1143,19 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
                 f"{int(headline_period[:4]) - 1}-12, within what rounding explains)..."
             )
             validate_item_chain(items, raw_index, headline_period)
+            rates = [("CP00", headline_rate)]
+            for division in cats.values():
+                rates += [(r.cp_code, r.annual_rate_pct) for r in (division, *division.groups)]
+            rates += [
+                (r["cp_code"], r["annual_rate_pct"])
+                for r in (items["total"], *items["aggregates"], *items["items"])
+                if r["annual_rate_pct"] is not None
+            ]
+            click.echo(
+                f"→ gate: rates from the index ({len(rates)} published 12-month rates, each "
+                f"against its own index over the year, ±{RATE_FROM_INDEX_TOLERANCE_PP} pp)..."
+            )
+            validate_rates_from_index(rates, raw_index, headline_period)
         click.echo("→ gate: every figure at its publisher's precision...")
         validate_no_float_noise([c.model_dump(mode="json") for c in cats.values()], "hicp")
         if items is not None:
@@ -3098,15 +3113,16 @@ def _refresh_eu_compare(out: Path, skip_link_check: bool, as_of: date) -> None:
             for name in (HICP_HEADLINE_FILE, UNEMPLOYMENT_FILE)
             if (out / name).exists()
         }
-        validate_eu_compare_against_site(
+        held = validate_eu_compare_against_site(
             payload, on_disk.get(HICP_HEADLINE_FILE), on_disk.get(UNEMPLOYMENT_FILE)
         )
-        if len(on_disk) == 2:
+        if len(held) == 2:
             click.echo("  gate: Bulgaria's inflation and unemployment are the site's own")
         else:
             click.echo(
-                f"  gate PARTIAL: {out} lacks {HICP_HEADLINE_FILE} or {UNEMPLOYMENT_FILE}, "
-                f"so Bulgaria's row was held against what is there and no more.",
+                f"  gate PARTIAL: Bulgaria's row was held against {held or 'nothing'}. "
+                f"{HICP_HEADLINE_FILE} and {UNEMPLOYMENT_FILE} answer for it where they are "
+                f"in {out}, were read on {as_of} and carry the same month.",
                 err=True,
             )
         if not skip_link_check:
