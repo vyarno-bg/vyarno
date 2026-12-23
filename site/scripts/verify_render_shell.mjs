@@ -869,7 +869,7 @@ test(
 
       const row = await page.locator(".m-more .q-home .r-row").innerText();
       assert.match(row, /лихва 3,50%/, `the rate is not in the sentence: ${row}`);
-      assert.match(row, /20 години/, `the term is not in the sentence: ${row}`);
+      assert.match(row, /Срок 20\sг\./, `the term is not in the sentence: ${row}`);
       // Ticked off and on again, the box still holds the rate the sentence says.
       await homeToggle.uncheck();
       await homeToggle.check();

@@ -94,22 +94,24 @@ const plain = (s) =>
     .replace(/[\u00a0\u202f\s]+/g, " ")
     .trim();
 
+/** `s` without `what`, or whatever taking it out has put together. */
+export function cut(s, what) {
+  for (let was; was !== s;) [was, s] = [s, s.replace(what, "")];
+  return s;
+}
+
 /** What stands before the heading of a table that came out with no rows under it. */
 export const NO_ROWS = "[a table with no rows]";
 
 /** Its visible text, a line to a block, then the text only a screen reader gets. */
 export function blocksOf(html) {
-  const body = html
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<(script|style)\b[\s\S]*?<\/\1>/g, "")
+  const body = cut(html, /<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>/g)
     .replace(
       /<table\b(?:(?!<td\b|<\/table>)[\s\S])*<\/table>/g,
       (table) => `<p>${NO_ROWS} ${table.replace(/<[^>]*>/g, " ")}</p>`
     )
     .replace(/\s+/g, " ");
-  const seen = body
-    .replace(new RegExp(`</?(?:${BLOCK})\\b[^>]*>`, "g"), "\n")
-    .replace(/<[^>]*>/g, "");
+  const seen = cut(body.replace(new RegExp(`</?(?:${BLOCK})\\b[^>]*>`, "g"), "\n"), /<[^>]*>/g);
   const said = [...body.matchAll(SPOKEN)].map((m) => m[1]);
   return [...seen.split("\n"), ...said].map(plain).filter(Boolean);
 }

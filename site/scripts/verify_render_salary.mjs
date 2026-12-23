@@ -584,7 +584,7 @@ test("the page is on the new rules before and after their first midnight", { ski
         async (page, errors) => {
           await page.locator("#salPay").fill(String(over));
           assert.equal(await answered(page), bgPayrollBreakdown(over, eve.next).net);
-          assert.match(await text(page, "h1"), new RegExp(` ${eve.year + 1}( г\\.)?\\?$`));
+          assert.match(await text(page, "h1"), new RegExp(` ${eve.year + 1}(\\sг\\.)?\\?$`));
           assert.match(await page.title(), new RegExp(`${eve.year + 1}`));
           const cap = euro(eve.next.maxInsurable, lang);
           assert.ok((await text(page, "#payslip .intro")).includes(flat(cap)));
@@ -730,7 +730,10 @@ test("each source line opens, for each figure, the act that prints it", { skip }
           if (own[of]) {
             const { gazette_issue: issue, gazette_date: date, source_url: url } = own[of];
             assert.deepEqual(links, [url], `${route}${section}: «${said}»`);
-            const act = t(COPY.salCiteDv, lang, { issue, year: date.slice(0, 4) });
+            const act = t(COPY.salCiteDv, lang, { issue, year: date.slice(0, 4) }).replace(
+              /\s/g,
+              " "
+            );
             assert.ok(said.includes(act), `${route}${section}: «${said}» is not ${act}`);
           } else {
             assert.doesNotMatch(said, /вестник|Gazette/, `${route}${section}: «${said}»`);

@@ -28,11 +28,17 @@ const LANGS = ["bg", "en"];
 /** A city with every figure there is, and one НСИ publish nothing for. */
 const CITIES = ["sofiya", "vidin"];
 
-/** What a reader who takes `pay` home has typed, as each page hands it on. */
-const typedOn = (pay) => ({
+/**
+ * What a reader who takes `pay` home has typed, as each page hands it on. The
+ * raise is half of what prices moved by: under them when they rise, and over
+ * them when they fall.
+ */
+const typedOn = (pay, { hicpHeadline }) => ({
   app: [
     {
-      earners: [{ amount: pay, raiseText: "5" }],
+      earners: [
+        { amount: pay, raiseText: (Math.abs(hicpHeadline.headline_rate_pct) / 2).toFixed(1) },
+      ],
       earnersDirty: true,
       raiseDirty: true,
       payBasis: "net",
@@ -108,7 +114,7 @@ async function read(payloads, { day = TODAY, pay = null, served = false, pages =
         if (served) keep(`${at}, served`, await pageText(page));
         const opened = await pageText({ ...page, day });
         keep(at, opened);
-        for (const [i, typed] of ((pay && typedOn(pay)[name]) ?? []).entries()) {
+        for (const [i, typed] of ((pay && typedOn(pay, payloads)[name]) ?? []).entries()) {
           const answered = await pageText({ ...page, day, typed });
           // A page refuses a set of fields it does not know, and opens as it was.
           assert.notDeepEqual(answered, opened, `${name} did not take what \`typedOn\` hands it`);
@@ -313,9 +319,9 @@ test("a figure in a sentence comes from the data", () => {
 
 // ─── 3 · no year left behind ─────────────────────────────────────────────────
 
-/** Days of ours that are not the calendar's: the build's, and when somebody read the acts. */
+/** Digits that say no year of the data: a sum, the day of the build, the day the acts were read. */
 const OUR_DAYS =
-  /https?:\S+|(?:Вярно|Vyarno) \d{4}|\d{4}-\d\d-\d\d$|(?:прочетохме на|Към|as read on|As of) \d[^,]*20\d\d/g;
+  /https?:\S+|€\s?\d[\d,.]*|\d[\d\s]*(?:,\d+)?\s€|(?:Вярно|Vyarno) \d{4}|\d{4}-\d\d-\d\d$|(?:прочетохме на|Към|as read on|As of) \d[^,]*20\d\d/g;
 
 test("a year on, no page still says this year's", async () => {
   const [year, later] = [Number(TODAY.slice(0, 4)), await LATER];
@@ -396,6 +402,11 @@ const FIXED = [
   {
     why: "chosen from the count beside it, and prices outran pay in most cities in both worlds",
     bg: ["спрямо заплатите в"],
+  },
+  {
+    why: "both ways at once, or a place, and the count in it is what turns",
+    bg: ["По-скъпо е в # от останалите # града", "място от # града, подредени"],
+    en: ["more expensive in # of the other # cities"],
   },
   {
     why: "what was lent, before what was repaid",

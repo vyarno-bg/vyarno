@@ -8,9 +8,9 @@
  * a constant are here with the rest: a sentence can be wrong from those too.
  */
 import { readFileSync, readdirSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import { parse } from "svelte/compiler";
-import { blocksOf } from "./page-text.mjs";
+import { blocksOf, cut } from "./page-text.mjs";
 
 const SITE = resolve(import.meta.dirname, "..");
 const SRC = join(SITE, "src");
@@ -25,8 +25,7 @@ const INLINE = new Set(
 const SAID = new Set(["alt", "aria-label", "aria-valuetext", "placeholder", "title"]);
 const ABBR = /(?<!\p{L})(?:чл|ал|т|бр|г|кв|изм|обн|art|arts|para|items?|No)\.\s/giu;
 const sentences = (text) =>
-  text
-    .replace(/<[^>]+>/g, "")
+  cut(text, /<[^>]+>/g)
     .replace(/\{\w+\}/g, "{}")
     .replace(/[\s\u2060]+/g, " ")
     .replace(ABBR, (m) => `${m.slice(0, -1)}\u0001`)
@@ -101,10 +100,11 @@ function readEntry(html, keep) {
 /** Every text the site is written from, a sentence at a time, with the files it is in. */
 function everySentence() {
   const once = new Map();
-  const from = (file) => (said) => {
-    for (const s of sentences(said)) {
-      once.set(s, new Set([...(once.get(s) ?? []), relative(SITE, file)]));
-    }
+  const from = (file) => {
+    const at = relative(SITE, file).split(sep).join("/");
+    return (said) => {
+      for (const s of sentences(said)) once.set(s, new Set([...(once.get(s) ?? []), at]));
+    };
   };
   for (const file of files(SRC, /\.(?:svelte|js)$/)) readSource(file, from(file));
   for (const file of files(SITE, /\.html$/)) readEntry(readFileSync(file, "utf8"), from(file));

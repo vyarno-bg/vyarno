@@ -378,11 +378,12 @@ test("the method's rates are the law in force's, with the month's ceiling", () =
   assert.equal(rulesOn("2028-01-10").ceilingMonth, "2027-12");
 });
 
-test("the shipped payloads answer all three cases, today and through next January", () => {
+test("the shipped payloads answer all three cases, today and into the year they carry", () => {
   const benefits = published("payroll_benefits");
   const payroll = published("payroll");
-  const nextYear = Number(benefits.as_of.slice(0, 4)) + 1;
-  for (const today of ["", benefits.as_of, `${nextYear}-01-31`]) {
+  // The year after comes into the file with its own act, in the last weeks of December.
+  const next = benefits.next ? [`${benefits.next.effective_year}-01-31`] : [];
+  for (const today of ["", benefits.as_of, ...next]) {
     const now = { benefits, payroll, today, pay: gross(1000) };
     for (const [kind, got] of [
       ["sick", sickPanel({ ...now, daysOff: 5 })],
