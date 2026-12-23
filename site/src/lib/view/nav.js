@@ -40,7 +40,7 @@ import { marketHeadlinePrice } from "./market.js";
 import { creditRates } from "./credit.js";
 import { EXAMPLE_DAYS, EXAMPLE_PAY, caseDay, sickPanel } from "./benefits.js";
 import { payrollNotice, payrollShown } from "./payroll.js";
-import { sinceEuro } from "./prices.js";
+import { moneyAfter } from "./prices.js";
 import { minimumWageNet } from "./salary.js";
 import { reliefShown, reliefTable } from "./taxback.js";
 import { SOFIA_CITY_CODE } from "./region.js";
@@ -112,17 +112,16 @@ function inflationFigure(headline) {
   };
 }
 
-/**
- * Everything in the basket since the euro: `/ceni/`'s first row, «Всички стоки
- * и услуги», off the all-items index the calculator already fetches.
+/** * What a year did to 100 €: `/ceni/`'s first row, «Всички стоки и услуги», over
+ * the window it opens on. In money, because the percent is the entry beside it.
  */
 function pricesFigure(headline) {
-  const since = sinceEuro(headline);
-  if (!since) return null;
+  const now = moneyAfter({ change: { y1: headline?.headline_rate_pct } }, "y1");
+  if (now === null || !headline.ref_period) return null;
   return {
-    value: both((lang) => percentSigned(since.value, 1, lang)),
+    value: both((lang) => euro(now, lang, 2)),
     what: COPY.navFigPrices,
-    source: source(COPY.navWhoEurostat, (lang) => periodLong(since.to, lang)),
+    source: source(COPY.navWhoEurostat, (lang) => periodLong(headline.ref_period, lang)),
   };
 }
 

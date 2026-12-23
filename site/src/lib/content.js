@@ -441,7 +441,10 @@ export const COPY = {
     bg: "официална инфлация за 12 месеца",
     en: "official inflation over 12 months",
   },
-  navFigPrices: { bg: "средно поскъпване от еврото насам", en: "average rise since the euro" },
+  navFigPrices: {
+    bg: "струва днес това, което преди година беше 100 €",
+    en: "now buys what cost €100 a year ago",
+  },
   navFigSalary: {
     bg: "на ръка при минимална заплата {gross} бруто",
     en: "take-home on a minimum wage of {gross} gross",
@@ -489,7 +492,10 @@ export const COPY = {
     bg: "днес са колкото {sum} € в края на {y} г.",
     en: "today buys what €{sum} did at the end of {y}",
   },
-  navFigEurope: { bg: "от средните за ЕС са цените у нас", en: "of the EU's average prices" },
+  navFigEurope: {
+    bg: "са цените у нас, ако средните в ЕС са 100%",
+    en: "is the price level here, with the EU average at 100%",
+  },
   // The deal's sample, in the words of the boxes a reader would leave as they
   // are on `/sdelka/` to get the same receipt, and the four acts its lines
   // cite, short enough for a tile half a phone wide.
