@@ -36,7 +36,7 @@
   import ExampleLine from "./components/ExampleLine.svelte";
   import DataLate from "./components/DataLate.svelte";
   import WageMap from "./components/WageMap.svelte";
-  import FieldNote from "./components/FieldNote.svelte";
+  import FieldNote, { amountNote } from "./components/FieldNote.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
   import RememberInputs from "./components/RememberInputs.svelte";
   import { scrollCue } from "./lib/scrollCue.js";
@@ -72,7 +72,6 @@
     provisionText,
     rateText,
     spaced,
-    unreadable,
     yearText,
   } from "./lib/format.js";
 
@@ -96,9 +95,7 @@
   let typed = $state("");
   const amount = $derived(parseAmount(typed));
   const pay = $derived({ basis, amounts: [amount] });
-  const fieldNote = $derived(
-    unreadable(typed, parseAmount) ? COPY.fieldNotNumber : amount === 0 ? COPY.fieldPayZero : null
-  );
+  const fieldNote = $derived(amount === 0 ? COPY.fieldPayZero : amountNote(typed));
 
   // Whether the relief for lost working capacity is theirs. It says something
   // about their health, so it is stored nowhere, not even for the other language.
