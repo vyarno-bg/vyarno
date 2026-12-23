@@ -2816,7 +2816,7 @@ test(
       const opened = await more.innerText();
       assert.match(
         opened,
-        /как са разпределени заплатите в един сектор/,
+        /как са разпределени заплатите в един бранш/,
         "nothing says why there is a comparison here and not a rank"
       );
       assert.match(opened, /на трудов договор и на държавна служба/, "the coverage line is absent");
