@@ -2578,6 +2578,24 @@ test("a page that cannot be drawn over leaves the served one standing", { skip }
   }, "/legal/");
 });
 
+test("a page on a set clock still knows how it was opened", { skip }, async () => {
+  // Every suite runs on one from the day a payload is late (`render-clock.mjs`),
+  // and the two tests that need the answer went red on that day alone.
+  await withApp(
+    async (page) => {
+      const [opened, files] = await page.evaluate(() => [
+        performance.getEntriesByType("navigation")[0]?.type,
+        performance.getEntriesByType("resource").length,
+      ]);
+      assert.equal(opened, "navigate");
+      assert.ok(files > 0, "the page cannot tell which of its files came");
+    },
+    "/credit/",
+    {},
+    (page) => page.clock.setFixedTime(new Date("2027-02-20T10:00:00Z"))
+  );
+});
+
 test("a page whose files are not there yet asks for itself again, once", { skip }, async () => {
   // Around a release a page can be of one build and its files of another. What
   // is missing is the calculator or its style, and both are there on the next
