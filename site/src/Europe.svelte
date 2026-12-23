@@ -124,8 +124,8 @@
 
   /** The page's picture: a hundred in the EU, and what stands for it here. */
   const HUNDRED = [
-    ["prices", { bg: "Едни и същи неща струват", en: "The same things cost" }],
-    ["pay", { bg: "Средната заплата на ръка е", en: "The average take-home pay is" }],
+    ["prices", { bg: "Едни и същи покупки", en: "The same shopping" }],
+    ["pay", { bg: "Средна заплата на ръка", en: "Average take-home pay" }],
   ];
 
   // The box each ranking is drawn in: a hundred units across, one unit a row.
@@ -319,8 +319,8 @@
         През {when(r, "bg")} без работа са <b>{v("bg")}</b> от хората, които работят или търсят
         работа. Средно в ЕС: {eu("bg")}.
       {:else}
-        Всичко, което страната произвежда за година, разделено на хората в нея, е <b>{v("bg")}</b> от
-        средното за ЕС. Това е БВП на човек и не е заплата.
+        БВП на човек показва колко произвежда страната за година, разделено на всички хора в нея, а
+        не колко взимат. В България е <b>{v("bg")}</b> от средното за ЕС.
       {/if}
       {#if r.missing.length}
         За {names(r.missing, "bg")} още няма число.
@@ -425,8 +425,8 @@
   </p>
   <p class="cap note">
     <span class="l-bg">
-      Подредбата е наша, от най-високото към най-ниското; еднаквите числа делят място. Средното за
-      ЕС го смята Евростат.
+      Подредбата е наша, от най-високото към най-ниското. Държавите с еднакво число са на едно и
+      също място. Средното за ЕС го смята Евростат.
       {#if letters.length}
         {COPY.mktFlagsLead.bg}
         {letters.map((f) => FLAG[f].bg).join("; ")}.
@@ -459,14 +459,14 @@
     <div class="pair opening">
       <div>
         <h1>
-          <span class="l-bg">България в ЕС</span>
-          <span class="l-en">Bulgaria in the EU</span>
+          <span class="l-bg">Къде сме спрямо Европа?</span>
+          <span class="l-en">Where does Bulgaria stand in Europe?</span>
         </h1>
         <p class="lead">
           <span class="l-bg">
-            Каквото в ЕС струва средно 100&nbsp;€, в България струва около
-            <b>{euro(first.prices.value, "bg")}</b>. А когато средната заплата на ръка в ЕС е
-            100&nbsp;€, в България е около <b>{euro(first.pay.value, "bg")}</b>.
+            За каквото в ЕС плащат средно 100&nbsp;€, в България плащаме около
+            <b>{euro(first.prices.value, "bg")}</b>. А на всеки 100&nbsp;€ средна заплата на ръка в
+            ЕС се падат около <b>{euro(first.pay.value, "bg")}</b> в България.
           </span>
           <span class="l-en">
             What costs €100 on average in the EU costs about
@@ -529,8 +529,8 @@
     </div>
   {:else}
     <h1>
-      <span class="l-bg">България в ЕС</span>
-      <span class="l-en">Bulgaria in the EU</span>
+      <span class="l-bg">Къде сме спрямо Европа?</span>
+      <span class="l-en">Where does Bulgaria stand in Europe?</span>
     </h1>
   {/if}
 
@@ -663,10 +663,10 @@
               {#if r.key === "price_level"}
                 <p>
                   <span class="l-bg">
-                    Една и съща кошница от стоки и услуги, оценена във всяка държава. Това е средно
-                    за цялата кошница: някои неща са по-близо до цените в ЕС, други по-далеч.
-                    Последната година е оценка, която Евростат преразглежда, когато съберат всички
-                    цени.
+                    Евростат сравнява колко струва една и съща кошница от стоки и услуги във всяка
+                    държава. Това е средно за цялата кошница: някои неща са по-близо до цените в ЕС,
+                    други по-далеч. Числото за последната година е предварително и се преизчислява,
+                    когато съберат всички цени.
                   </span>
                   <span class="l-en">
                     One and the same basket of goods and services, priced in every country. It is an
@@ -695,10 +695,10 @@
               {:else if r.key === "minimum_wage"}
                 <p>
                   <span class="l-bg">
-                    Заплатата е бруто, към 1 януари или 1 юли, в цели евро. „Колко купува там“ е в
-                    стандарта на покупателната способност (СПС): 1 СПС купува едно и също във всяка
-                    държава, колкото 1&nbsp;€ при средните цени в ЕС. Евростат не смята средна
-                    минимална заплата за ЕС. <a href={langHref("/salary/", $lang)}>
+                    Заплатата е бруто, към 1 януари или 1 юли, в цели евро. „Според цените там“ е в
+                    стандарта на покупателната способност (СПС): с 1 СПС се купува едно и също във
+                    всяка държава, колкото с 1&nbsp;€ при средните цени в ЕС. Евростат не смята
+                    средна минимална заплата за ЕС. <a href={langHref("/salary/", $lang)}>
                       Колко остава на ръка от минималната
                     </a>
                   </span>
@@ -715,7 +715,7 @@
                     Цените спрямо същия месец година по-рано, мерени по еднакви правила в целия ЕС.
                     Това е числото, с което смята калкулаторът и което е на
                     <a href="{langHref('/how/', $lang)}#inflation">„Инфлация, заплати и данъци“</a>;
-                    там понякога има бърза оценка за по-нов месец, за който ЕС още няма число.
+                    там понякога има първа оценка за по-нов месец, за който ЕС още няма число.
                   </span>
                   <span class="l-en">
                     Prices against the same month a year earlier, measured by the same rules across
@@ -765,12 +765,12 @@
   <nav class="onward" aria-label={t(COPY.euOnwardK, $lang)}>
     <p>
       <a class="tap" href={langHref("/how/", $lang)}>
-        <span class="l-bg">Числата за България поотделно →</span>
-        <span class="l-en">Bulgaria's own figures →</span>
+        <span class="l-bg">Инфлация, заплати и данъци в България →</span>
+        <span class="l-en">Inflation, pay and tax in Bulgaria →</span>
       </a>
       <span class="sub">
-        <span class="l-bg">инфлация, заплати, данъци и безработица, с историята им</span>
-        <span class="l-en">inflation, pay, tax and unemployment, with their history</span>
+        <span class="l-bg">колко са сега и как са се променяли</span>
+        <span class="l-en">what they are now and how they have changed</span>
       </span>
     </p>
     <p>
@@ -779,7 +779,7 @@
         <span class="l-en">House prices across the EU →</span>
       </a>
       <span class="sub">
-        <span class="l-bg">как се менят у нас и в другите 26</span>
+        <span class="l-bg">как се променят у нас и в другите 26 държави</span>
         <span class="l-en">how they move here and in the other 26</span>
       </span>
     </p>

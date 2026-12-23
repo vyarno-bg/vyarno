@@ -158,7 +158,7 @@ export const SUPPORT_COPY = Object.freeze({
    * places below that state it.
    */
   line: {
-    bg: "Вярно е безплатно за всички и няма платена версия. С дарения се плаща само адресът vyarno.bg.",
+    bg: "Вярно е безплатно за всички и няма платена версия. Даренията отиват само за адреса vyarno.bg.",
     en: "Vyarno is free for everyone and has no paid version. Donations pay for one thing, the address vyarno.bg.",
   },
 
@@ -189,14 +189,14 @@ export const SUPPORT_COPY = Object.freeze({
    */
   explainK: { bg: "Кой плаща за това?", en: "Who pays for this?" },
   explainBody: {
-    bg: "Няма платена версия и нищо не е запазено за тези, които плащат. Нито едно число тук не зависи от това кой плаща: кои данни показваме, как ги смятаме и колко достъпно излиза едно жилище се решава от източника и от метода, и от нищо друго. С дарения се плаща само адресът vyarno.bg.",
-    en: "There is no paid version, and nothing is held back for whoever pays. No figure here depends on who is paying: which data we show, how we compute it and how affordable a home comes out are decided by the source and the method, and by nothing else. Donations pay for one thing, the address vyarno.bg.",
+    bg: "Няма платена версия и нищо не е запазено за тези, които плащат. Никое число не зависи от това кой е дарил: взимаме го от официалните данни, а как го смятаме, пише до него. Даренията отиват само за адреса vyarno.bg.",
+    en: "There is no paid version, and nothing is held back for whoever pays. No figure depends on who gave: we take it from the official data, and how we work it out is written beside it. Donations pay for one thing, the address vyarno.bg.",
   },
 
   /** The link that closes the explainer item, and the only route it offers. */
   moreK: {
-    bg: "Какво покриват даренията и какво не купуват",
-    en: "What donations cover, and what they do not buy",
+    bg: "За какво отиват даренията",
+    en: "What donations pay for",
   },
 
   /**
@@ -212,12 +212,12 @@ export const SUPPORT_COPY = Object.freeze({
 
   /** What the money is for: the answer to the heading, and the whole list. */
   body: {
-    bg: "С дарения се плаща само адресът vyarno.bg. Сървърът е безплатен, а заплати, фирма и инвеститори няма.",
+    bg: "Даренията отиват само за адреса vyarno.bg. Сървърът е безплатен. Никой не взима заплата от това, няма фирма и няма инвеститори.",
     en: "Donations pay for one thing, the address vyarno.bg. The server is free, and there are no salaries, no company and no investors.",
   },
 
   /** What a donation does not buy. Rule 4, said to the reader. */
-  buysK: { bg: "Дарението не купува нищо", en: "A donation buys nothing" },
+  buysK: { bg: "Срещу дарението не получаваш нищо", en: "You get nothing for a donation" },
   buys: {
     bg: "Няма платена версия и никое число не зависи от това кой е дарил. Ако не дариш, за теб нищо не се променя.",
     en: "There is no paid version, and no figure depends on who gave. If you don't give, nothing changes for you.",
@@ -235,7 +235,7 @@ export const SUPPORT_COPY = Object.freeze({
    * arrives with every channel open.
    */
   pending: {
-    bg: "Каналите за дарение още не са отворени.",
+    bg: "Още няма къде да дариш.",
     en: "The donation channels are not open yet.",
   },
 
@@ -248,7 +248,7 @@ export const SUPPORT_COPY = Object.freeze({
    * there rather than restating the retention period, so the two cannot drift.
    */
   offsite: {
-    bg: "Плаща се там, а не на този сайт. Номерът на картата ти не стига до нас. Платформата ни изпраща име или псевдоним, имейл, съобщение, сума и дата.",
+    bg: "Плащането става на техния сайт и номерът на картата ти не стига до нас. Платформата ни изпраща име или псевдоним, имейл, съобщение, сума и дата.",
     en: "You pay there and not on this site. Your card number never reaches us. The platform sends us a name or alias, an e-mail address, a message, the amount and the date.",
   },
   privacyK: { bg: "Какво правим с тези данни", en: "What we do with those details" },
@@ -264,7 +264,7 @@ export const SUPPORT_COPY = Object.freeze({
    */
   otherK: { bg: "По-полезно от пари", en: "More useful than money" },
   other: {
-    bg: "Пиши ни, ако видиш сгрешено число. Кажи на някого, че сайтът съществува. Ако се занимаваш с програмиране, кодът е отворен и можеш да го поправиш.",
+    bg: "Пиши ни, ако видиш сгрешено число. Кажи и на други за сайта. Ако се занимаваш с програмиране, кодът е отворен и можеш да го поправиш.",
     en: "Write to us when you see a wrong figure. Tell someone the site exists. If you write software, the code is open and you can fix it.",
   },
   issuesK: { bg: "Съобщи за грешка в GitHub", en: "Report an error on GitHub" },

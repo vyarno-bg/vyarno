@@ -160,7 +160,7 @@
           {t(COPY.calNote, l)}
           {#each calendars as official (official.href.bg)}
             <a class="ext" href={official.href[l]} target="_blank" rel="noopener noreferrer">
-              {official.name[l]} ↗
+              {official.name[l]}&nbsp;↗
             </a>
           {/each}
         </span>

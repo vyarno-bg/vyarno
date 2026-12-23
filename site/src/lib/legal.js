@@ -422,7 +422,7 @@ export const UPSTREAMS = [
     // a source for data nobody can locate, which is the defect
     // `verify_wiring.mjs` guards from the method drawer's side.
     provides: {
-      bg: "Инфлацията в България (хармонизираният индекс на потребителските цени, ХИПЦ): общата, по години, по 13-те групи и по отделни стоки и услуги, с теглата им. Безработицата. Сравненията с другите държави от ЕС. За жилищата: колко са купени и на каква цена, разрешителните за строеж, кой живее в свое, преброените жилища и населението по области. Средната заплата в по-стари години. Как се различават заплатите помежду си идва от изследването на структурата на заплатите.",
+      bg: "Инфлацията в България (хармонизираният индекс на потребителските цени, ХИПЦ): общата, по години, по 13-те групи и по отделни стоки и услуги, с теглата им. Безработицата. Сравненията с другите държави от ЕС. За жилищата: колко са купени и на каква цена, разрешителните за строеж, кой живее в свое, преброените жилища и населението по области. Средната заплата в по-стари години. Разликите между заплатите са от изследването на структурата на заплатите.",
       en: "Inflation in Bulgaria (the Harmonised Index of Consumer Prices, HICP): the total, by year, by the 13 groups and by single goods and services, with their weights. Unemployment. The comparisons with the other EU countries. On homes: how many were bought and at what price, building permits, who owns the home they live in, the homes counted in the census and the population by region. The average pay of earlier years. How far apart people's pay is comes from the Structure of Earnings Survey.",
     },
     requires: {
@@ -526,7 +526,7 @@ export const UPSTREAMS = [
     // two decades between София and Смолян, so both are per-city fields in
     // `city_price.json` and both are printed beside the figure they belong to.
     provides: {
-      bg: "Средните обявени цени на квадратен метър по квартали, които самият сайт изчислява и публикува, за всеки от градовете, които покрива, плюс по едно архивно четене за всяка година назад, докъдето стига архивът им за този град. Това са цени по обяви, не по сделки. Разликата е важна и е написана до числото.",
+      bg: "Средните обявени цени на квадратен метър по квартали, които самият сайт изчислява и публикува, за всеки от градовете, които покрива, и по една по-стара цена за всяка година назад, докъдето стига архивът им за този град. Това са цени по обяви, не по сделки. Разликата е важна и е написана до числото.",
       en: "The average asking price per square metre by district, which the site itself computes and publishes, for each city it covers, plus one archived snapshot per year back as far as their archive for that city goes. These are asking prices, not transaction prices. That distinction matters and is stated next to the figure.",
     },
     requires: {
@@ -599,8 +599,8 @@ const DOC_BODIES = [
         h: { bg: "Какво можеш да правиш", en: "What you may do" },
         p: [
           {
-            bg: "Можеш да заредиш и да ползваш сайта в браузър, колкото пъти искаш, без регистрация и безплатно, за каквото ти е нужно, лично или работно, включително с търговска цел. Няма платена версия, няма заключени функции и нищо не се отключва срещу пари: това, което виждаш, е всичко, което има. Можеш да цитираш отделно число в статия, презентация или разговор, ако посочиш и източника, от който то идва, и датата, за която се отнася. Не просто го допускаме. Точно за това е направен сайтът: цитат с посочен източник е ползването, което искаме.",
-            en: "You may load and use the site in a browser as often as you like, with no account and at no cost, for whatever you need it for, personal or professional, commercial use included. There is no paid version, no locked features and nothing that money would unlock: what you see is all there is. You may quote an individual figure in an article, a presentation or a conversation, provided you also name the source it comes from and the date it refers to. This is encouraged rather than tolerated: sourced quotation is exactly the use the site was built for.",
+            bg: "Можеш да заредиш и да ползваш сайта в браузър, колкото пъти искаш, без регистрация и безплатно, за каквото ти е нужно, лично или работно, включително с търговска цел. Няма платена версия, няма заключени функции и нищо не се отключва срещу пари: това, което виждаш, е всичко, което има. Можеш да цитираш отделно число в статия, презентация или разговор, ако посочиш и източника, от който то идва, и датата, за която се отнася. Точно за това е направен сайтът.",
+            en: "You may load and use the site in a browser as often as you like, with no account and at no cost, for whatever you need it for, personal or professional, commercial use included. There is no paid version, no locked features and nothing that money would unlock: what you see is all there is. You may quote an individual figure in an article, a presentation or a conversation, provided you also name the source it comes from and the date it refers to. That is what the site was made for.",
           },
         ],
       },
@@ -608,20 +608,20 @@ const DOC_BODIES = [
         h: { bg: "Какво не можеш", en: "What you may not do" },
         p: [
           {
-            bg: "Да натоварваш сайта по начин, различен от нормално ползване от човек с браузър: обхождане с бот, скриптово изтегляне в цикъл, повтарящо се теглене на файловете с данни. Вярно се доставя от мрежа за съдържание, а не от собствена машина, и това е молба за възпитание, а не защита на нещо тайно. Виж следващия абзац за по-добрия начин.",
-            en: "Loading the site in any way other than ordinary use by a person with a browser: crawling with a bot, scripted downloading in a loop, repeatedly pulling the data files. Vyarno is delivered by a content network rather than a machine of its own, and this is a request for courtesy rather than protection of anything secret. The next paragraph has the better route.",
+            bg: "Да натоварваш сайта по начин, различен от нормално ползване от човек с браузър: обхождане с бот, скриптово изтегляне в цикъл, повтарящо се теглене на файловете с данни. Вярно се доставя от мрежа за съдържание, а не от собствена машина, затова просто те молим да не го натоварваш: тук няма нищо тайно. Виж следващия абзац за по-добрия начин.",
+            en: "Loading the site in any way other than ordinary use by a person with a browser: crawling with a bot, scripted downloading in a loop, repeatedly pulling the data files. Vyarno is delivered by a content network rather than a machine of its own, so we simply ask you not to overload it: nothing here is secret. The next paragraph has the better route.",
           },
           {
-            bg: "Представяне на наши числа като чужди или на чужди като наши, вграждане на съдържание оттук, което премахва посочването на източника, както и ползване на името „Вярно“, домейна или знака по начин, който създава впечатление за връзка или одобрение. Можеш да кажеш, че работата ти стъпва на Вярно: това е вярно и е добре дошло. Не можеш да наречеш своя версия „Вярно“.",
-            en: "Presenting our figures as someone else's or someone else's as ours, embedding that removes the source attribution, and using the name “Вярно”, the domain or the mark in a way that suggests a connection or an endorsement. You may say your work is based on Vyarno: that is accurate and welcome. You may not call your own version “Вярно”.",
+            bg: "Представяне на наши числа като чужди или на чужди като наши, вграждане на съдържание оттук, което премахва посочването на източника, както и ползване на името „Вярно“, домейна или знака по начин, който създава впечатление за връзка или одобрение. Можеш да напишеш, че ползваш числа от Вярно, и ще се радваме. Не можеш да наречеш своя версия „Вярно“.",
+            en: "Presenting our figures as someone else's or someone else's as ours, embedding that removes the source attribution, and using the name “Вярно”, the domain or the mark in a way that suggests a connection or an endorsement. You may say you took your figures from Vyarno, and we will be glad. You may not call your own version “Вярно”.",
           },
           {
-            bg: `Ако ти трябва достъп до данните по машинен път, вземи ги от хранилището, вместо да ги извличаш от сайта. Кодът е отворен (Apache-2.0), а публикуваните файлове с данни са в git с история, схема и дата на обновяване: ${REPO_SLUG}. Така получаваш повече, отколкото дава извличането от сайта, и никой не плаща за това с трафик.`,
-            en: `If you need machine access to the data, take it from the repository rather than scraping it from the site. The code is open (Apache-2.0) and the published data files are in git with their history, schema and refresh date: ${REPO_SLUG}. You get more than scraping would give you, and nobody pays for it in traffic.`,
+            bg: `Ако данните ти трябват за програма, вземи ги от хранилището с кода, вместо да ги теглиш от сайта. Кодът е отворен (Apache-2.0), а публикуваните файлове с данни са в git с история, схема и дата на обновяване: ${REPO_SLUG}. Там има повече, отколкото на сайта, и не го натоварваш.`,
+            en: `If you need machine access to the data, take it from the repository rather than scraping it from the site. The code is open (Apache-2.0) and the published data files are in git with their history, schema and refresh date: ${REPO_SLUG}. There is more there than on the site, and you do not load it.`,
             html: false,
           },
           {
-            bg: "Едно уточнение за самите числа: те не са наши и не можем да ти ги преотстъпим. Отвореният лиценз покрива кода, не статистиката: всяко число носи адреса на своя източник, а за него важат условията на съответния издател. Виж раздел „Източници“ по-долу.",
+            bg: "Едно уточнение за самите числа: те не са наши и не можем да ти ги преотстъпим. Отвореният лиценз покрива кода, не статистиката: до всяко число има връзка към източника му, а за него важат условията на съответния издател. Виж раздел „Източници“ по-долу.",
             en: "One thing about the figures themselves: they are not ours and we cannot license them to you. The open licence covers the code, not the statistics: every figure carries the address of its source, and that publisher's terms are what govern it. See the “Sources” section below.",
           },
         ],
@@ -643,8 +643,8 @@ const DOC_BODIES = [
         h: { bg: "Точност, наличност и отговорност", en: "Accuracy, availability and liability" },
         p: [
           {
-            bg: "Полагаме сериозни усилия числата да са верни: всяко публикуване минава през автоматични проверки, а всяко число носи източник и дата. Но статистиката се ревизира от органите, които я произвеждат, обявените цени не са цени по сделки, а разпределението на заплатите е моделирано по изследване. Затова сайтът се предоставя такъв, какъвто е, без гаранция за точност, пълнота или пригодност за конкретна цел, и не носим отговорност за решения, взети въз основа на показаното.",
-            en: "We take real care that the figures are right: every publication passes automated checks, and every figure carries a source and a date. But statistics are revised by the bodies that produce them, asking prices are not transaction prices, and the pay distribution is modelled from a survey. The site is therefore provided “as is”, without warranty of accuracy, completeness or fitness for a particular purpose, and we are not liable for decisions taken on the basis of what it shows.",
+            bg: "Полагаме сериозни усилия числата да са верни: данните минават през автоматични проверки, преди да ги публикуваме, а до всяко число пише откъде е и за коя дата. Но статистиката се ревизира от органите, които я произвеждат, обявените цени не са цени по сделки, а разпределението на заплатите е моделирано по изследване. Затова сайтът се предоставя такъв, какъвто е, без гаранция за точност, пълнота или пригодност за конкретна цел, и не носим отговорност за решения, взети въз основа на показаното.",
+            en: "We take real care that the figures are right: the data passes automated checks before we publish it, and beside each figure is where it is from and what date it is for. But statistics are revised by the bodies that produce them, asking prices are not transaction prices, and the pay distribution is modelled from a survey. The site is therefore provided “as is”, without warranty of accuracy, completeness or fitness for a particular purpose, and we are not liable for decisions taken on the basis of what it shows.",
           },
           {
             bg: "Не обещаваме непрекъснат достъп. Може да променим, спрем или премахнем част от сайта. Обновяването на данните върви по график, а една част от него на ръка. Датата на последното обновяване е винаги видима на страницата: ако е остаряла, сайтът го казва сам, вместо да го скрие.",
@@ -660,8 +660,8 @@ const DOC_BODIES = [
         h: { bg: "Приложимо право", en: "Governing law" },
         p: [
           {
-            bg: "Приложимо е правото на Република България. Не посочваме кой съд е компетентен: за потребител това се урежда от закона (Регламент (ЕС) 1215/2012 му дава правото да съди и да бъде съден по местоживеенето си), а клауза, която казва друго, е недействителна. По-честно е да не я пишем, отколкото да я напишем и после да я оттеглим в същото изречение.",
-            en: "Bulgarian law applies. We do not nominate a court: for a consumer that is settled by law (Regulation (EU) 1215/2012 gives them the right to sue and be sued where they are domiciled), and a clause saying otherwise is ineffective. Not writing one is more honest than writing one and taking it back in the same sentence.",
+            bg: "Приложимо е правото на Република България. Не посочваме кой съд е компетентен: за потребител това се урежда от закона (Регламент (ЕС) 1215/2012 му дава правото да съди и да бъде съден по местоживеенето си), а клауза, която казва друго, е недействителна. Затова не пишем такава.",
+            en: "Bulgarian law applies. We do not nominate a court: for a consumer that is settled by law (Regulation (EU) 1215/2012 gives them the right to sue and be sued where they are domiciled), and a clause saying otherwise is ineffective. So we do not write one.",
           },
           {
             bg: "Ако имаш възражение като потребител, можеш да се обърнеш и към Комисията за защита на потребителите (данните са по-долу).",
@@ -739,20 +739,20 @@ const DOC_BODIES = [
         h: { bg: "Какво вижда хостът", en: "What the host sees" },
         p: [
           {
-            bg: "Тук сме точни, защото „не събираме нищо“ лесно става неточно. Като всеки уеб сървър, машината, която доставя страницата, записва обичайния ред в журнала си: IP адрес, час, поискан адрес и вид браузър. Това е необходимо, за да стигне страницата до теб и да се защитим от злоупотреба. Освен този ред от посещението ти остава само броят, описан в следващия раздел.",
-            en: "We are precise here, because “we collect nothing” slips easily into being untrue. Like every web server, the machine that delivers the page records the ordinary log line: IP address, timestamp, requested URL and browser type. That is what it takes to get the page to you and to defend against abuse. Besides that line, all that is left of your visit is the count described in the next section.",
+            bg: "Няма да кажем „не събираме нищо“, защото не е съвсем вярно. Като всеки уеб сървър, машината, която доставя страницата, записва обичайния ред в журнала си: IP адрес, час, поискан адрес и вид браузър. Това е необходимо, за да стигне страницата до теб и да се защитим от злоупотреба. Освен този ред от посещението ти остава само броят, описан в следващия раздел.",
+            en: "We will not say “we collect nothing”, because that is not quite true. Like every web server, the machine that delivers the page records the ordinary log line: IP address, timestamp, requested URL and browser type. That is what it takes to get the page to you and to defend against abuse. Besides that line, all that is left of your visit is the count described in the next section.",
           },
           {
             bg: "Тези редове може да ги четем обобщено: колко посещения има, кои страници се отварят и откъде идват хората. Това е броене, а не проследяване: не изграждаме профил за теб, не свързваме журнала с друг източник и не го предоставяме на трети лица. Ние самите не държим такъв журнал и не можем да го изтеглим: страницата се доставя от Cloudflare, Inc., планът, по който я доставяме, не дава достъп до записите за отделните заявки, и това, което виждаме, са готовите броячи в таблото на хоста: числа, не редове.",
             en: "We may read those lines in aggregate: how many visits there are, which pages get opened and where people arrive from. That is counting, not tracking: we build no profile of you, we join the log to no other source, and we pass it to no third party. We hold no such log ourselves and cannot download one: the page is delivered by Cloudflare, Inc., the plan we deliver it on gives no access to per-request records, and what we see is the host's finished counters: figures, not lines.",
           },
           {
-            bg: "Колко дълго остава този запис, определя политиката на хоста, а не наша настройка: Cloudflare обработва данните за заявките в свои центрове за данни в Европейския съюз и в САЩ „за ограничен период от време“ и не публикува този период в дни. Нямаме как да го удължим и не искаме: няма наше копие, няма архив и няма файл, който да го надживее. Част от обработката се извършва извън ЕС. Това е достатъчно съществено, за да се каже направо, а не да се премълчи: прехвърлянето е уредено със стандартните договорни клаузи на Европейската комисия, а Cloudflare е сертифицирана и по Рамката за защита на личните данни ЕС-САЩ.",
-            en: "How long that record survives is set by the host's policy rather than by a setting of ours: Cloudflare processes request data in its own data centres in the European Union and the United States “for a limited period of time”, and publishes no figure in days. We have no way to extend it and no wish to: there is no copy of ours, no archive, and no file that outlives it. Part of the processing therefore happens outside the EU. That is significant enough to state plainly rather than leave out: the transfer runs on the European Commission's Standard Contractual Clauses, and Cloudflare is additionally certified under the EU-U.S. Data Privacy Framework.",
+            bg: "Колко дълго остава този запис, определя политиката на хоста, а не наша настройка: Cloudflare обработва данните за заявките в свои центрове за данни в Европейския съюз и в САЩ „за ограничен период от време“ и не публикува този период в дни. Нямаме как да го удължим и не искаме: нямаме нито копие, нито архив. Част от обработката се извършва извън ЕС. Казваме го направо, защото е важно: прехвърлянето е уредено със стандартните договорни клаузи на Европейската комисия, а Cloudflare е сертифицирана и по Рамката за защита на личните данни ЕС-САЩ.",
+            en: "How long that record survives is set by the host's policy rather than by a setting of ours: Cloudflare processes request data in its own data centres in the European Union and the United States “for a limited period of time”, and publishes no figure in days. We have no way to extend it and no wish to: we have neither a copy nor an archive. Part of the processing therefore happens outside the EU. We say so plainly because it matters: the transfer runs on the European Commission's Standard Contractual Clauses, and Cloudflare is additionally certified under the EU-U.S. Data Privacy Framework.",
           },
           {
-            bg: "Още едно нещо, което не личи от кода на страницата: ако заявка към сайта се провали (прекъсната връзка, изтекло време, отказан сертификат), браузърът ти може да изпрати кратък технически доклад за самата грешка на адрес за докладване на хоста. Докладът съдържа неуспелия адрес, вида на грешката и часа; изпраща се само при грешка и стига до същия хост, който доставя страницата. Механизмът е негов, не наш, и не докосва числата, които въвеждаш: те не напускат браузъра ти при никакви обстоятелства.",
-            en: "One more thing the page's own code does not show: if a request to the site fails (a dropped connection, a timeout, a refused certificate), your browser may send a short technical report about that failure to a reporting address belonging to the host. The report carries the URL that failed, the kind of failure and the time; it is sent only on a failure and it reaches the same host that delivers the page. The mechanism is the host's rather than ours, and it does not touch the figures you type: those leave your browser under no circumstances.",
+            bg: "Още едно нещо, което не личи от кода на страницата: ако заявка към сайта се провали (прекъсната връзка, изтекло време, отказан сертификат), браузърът ти може да изпрати кратък технически доклад за самата грешка на адрес за докладване на хоста. Докладът съдържа неуспелия адрес, вида на грешката и часа; изпраща се само при грешка и стига до същия хост, който доставя страницата. Механизмът е негов, не наш, и числата, които въвеждаш, не влизат в доклада: те не напускат браузъра ти.",
+            en: "One more thing the page's own code does not show: if a request to the site fails (a dropped connection, a timeout, a refused certificate), your browser may send a short technical report about that failure to a reporting address belonging to the host. The report carries the URL that failed, the kind of failure and the time; it is sent only on a failure and it reaches the same host that delivers the page. The mechanism is the host's rather than ours, and the figures you type are not in the report: they do not leave your browser.",
           },
         ],
       },
@@ -848,8 +848,8 @@ const DOC_BODIES = [
             en: "The data controller for the purposes of the GDPR is the person identified in the “Identification” section below. The legal basis for briefly logging requests and for counting visits is the legitimate interest in delivering the page, protecting it from abuse, and judging in aggregate whether anyone is using it at all. There is one recipient, and it processes as our processor, solely on our instructions, under a GDPR art. 28 contract: the host, Cloudflare, Inc., which delivers the page and runs the counter for us. There is no other recipient; for a donation, the section above applies.",
           },
           {
-            bg: "ОРЗД ти дава право на достъп, коригиране, изтриване, ограничаване, преносимост и възражение. Тук те опират в необичайна практическа граница: освен записа на заявките, който стои при хоста, отпечатъка на брояча за деня, който сам по себе си не ни казва кой си, и (при дарение) записа за дарението, ние не държим нищо, свързано с теб, така че няма към какво друго да се приложат. Срещу броенето можеш да възразиш с едно натискане: „Не ме брой на това устройство“ на страницата с посетителите. Ако все пак искаш да упражниш някое от тях или просто да провериш какво имаме, пиши на contact@vyarno.bg. Отговаряме в срок до един месец.",
-            en: "The GDPR gives you rights of access, rectification, erasure, restriction, portability and objection. Here they meet an unusual practical limit: apart from the request record the host holds, the counter's fingerprint for the day, which on its own does not tell us who you are, and, if you have donated, the record of that donation, we hold nothing connected to you, so there is nothing else for them to attach to. You can object to being counted with one press: “Don't count me on this device” on the visitors page. If you would like to exercise one anyway, or simply to check what we have, write to contact@vyarno.bg. We answer within one month.",
+            bg: "ОРЗД ти дава право на достъп, коригиране, изтриване, ограничаване, преносимост и възражение. Тук те засягат много малко данни: освен записа на заявките, който стои при хоста, отпечатъка на брояча за деня, който сам по себе си не ни казва кой си, и (при дарение) записа за дарението, ние не държим нищо, свързано с теб, така че няма към какво друго да се приложат. Срещу броенето можеш да възразиш с едно натискане: „Не ме брой на това устройство“ на страницата с посетителите. Ако все пак искаш да упражниш някое от тях или просто да провериш какво имаме, пиши на contact@vyarno.bg. Отговаряме в срок до един месец.",
+            en: "The GDPR gives you rights of access, rectification, erasure, restriction, portability and objection. Here they reach very little data: apart from the request record the host holds, the counter's fingerprint for the day, which on its own does not tell us who you are, and, if you have donated, the record of that donation, we hold nothing connected to you, so there is nothing else for them to attach to. You can object to being counted with one press: “Don't count me on this device” on the visitors page. If you would like to exercise one anyway, or simply to check what we have, write to contact@vyarno.bg. We answer within one month.",
           },
           {
             bg: "Ако смяташ, че обработваме данни неправомерно, имаш право на жалба до Комисията за защита на личните данни (данните са по-долу).",
@@ -871,8 +871,8 @@ const DOC_BODIES = [
         p: [
           {
             // Quoted off the key the front page renders, so the two cannot drift.
-            bg: `На първата страница пише: „${COPY.privacy.bg}“ Това е обещание, което трябва да остане вярно. Ако някога построим нещо, което го променя, текстът там се променя в същото издание, а не по-късно. Обещанието не бива да надживява истината.`,
-            en: `The front page says: “${COPY.privacy.en}” That is a promise that has to stay true. If we ever build something that changes it, those words change in the same release, not later. A promise must not outlive the truth.`,
+            bg: `На първата страница пише: „${COPY.privacy.bg}“ Това е обещание, което трябва да остане вярно. Ако някога построим нещо, което го променя, текстът там се променя в същото издание, а не по-късно. Няма да оставим обещание, което вече не е вярно.`,
+            en: `The front page says: “${COPY.privacy.en}” That is a promise that has to stay true. If we ever build something that changes it, those words change in the same release, not later. We will not leave up a promise that is no longer true.`,
           },
         ],
       },
@@ -906,12 +906,12 @@ const DOC_BODIES = [
             en: "Vyarno is one natural person's personal project, provided free of charge, and it sells nothing. Several points of art. 4 of the Bulgarian E-Commerce Act are owed only on entry in a register, under a licensing regime, or on VAT registration. None of those conditions is met here, and none of them turns on whether the service is paid for. The rest are owed by every provider and stand below: a name, an activity, two working contact routes and a correspondence address on request.",
           },
           {
-            bg: "Адресът се дава при поискване, а не се отпечатва тук, защото доставчикът е физическо лице и постоянният му адрес е домашен. Пътят до него е публикуван и се отговаря по него; ако това някога спре да е вярно, правилният отговор е да се отпечата адресът, а не да се смекчи изречението.",
-            en: "The address is given on request rather than printed here, because the provider is a natural person and their permanent address is a home address. The route to it is published and it is answered; if that ever stops being true, the right answer is to print the address, not to soften the sentence.",
+            bg: "Адресът се дава при поискване, а не се отпечатва тук, защото доставчикът е физическо лице и постоянният му адрес е домашен. Пиши ни на пощата по-долу и ще го получиш.",
+            en: "The address is given on request rather than printed here, because the provider is a natural person and their permanent address is a home address. Write to the e-mail address below and you will get it.",
           },
           {
-            bg: "Няма редове, отбелязани като „предстои“, и това е нарочно: ред, на който с години пише „предстои“, не се различава от пропуск. Ако някой ден Вярно започне да получава плащания, законът иска повече: вписване в регистър, а при нужда и регистрация по ЗДДС. Тогава се появяват тук в същото издание, в което дойде и първото плащане.",
-            en: "No row here is marked “pending”, and that is deliberate: a row that reads “pending” for years is indistinguishable from an oversight. If Vyarno ever starts taking payment the law asks for more: a register entry, and VAT registration where it applies. Those appear here in the same release as the first payment, not later.",
+            bg: "Ако някой ден Вярно започне да получава плащания, законът иска повече: вписване в регистър, а при нужда и регистрация по ЗДДС. Ще ги добавим тук още с първото плащане.",
+            en: "If Vyarno ever starts taking payment the law asks for more: a register entry, and VAT registration where it applies. We will add them here with the first payment, not later.",
           },
         ],
         render: "identity",
@@ -990,7 +990,7 @@ const DOC_BODIES = [
         h: { bg: "Уговорка за преизчислените числа", en: "Disclaimer on the figures we recompute" },
         p: [
           {
-            bg: "Ценовият индекс на Евростат стои тук такъв, какъвто е публикуван: не го пребазираме и не го преизчисляваме. Наш е само изборът кои четения показваме: за всяка година вземаме декемврийското, а годините без декември изпадат. Теглата на групите в кошницата са на Евростат, но изчислени от 100, а не от 1000, както ги публикува.",
+            bg: "Ценовият индекс на Евростат стои тук такъв, какъвто е публикуван: не го пребазираме и не го преизчисляваме. Ние само избираме кои месеци да покажем: от всяка година взимаме декември, а година без декември не влиза. Теглата на групите в кошницата са на Евростат, но изчислени от 100, а не от 1000, както ги публикува.",
             en: "Eurostat's price index stands here as published: we do not rebase it and we do not recompute it. What is ours is only the choice of which readings to show: for each year we take the December one, and a year without a December drops out. The basket weights are Eurostat's, shown out of 100 rather than out of the 1,000 it publishes them on.",
           },
           {

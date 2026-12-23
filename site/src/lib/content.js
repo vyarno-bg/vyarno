@@ -441,8 +441,8 @@ export const COPY = {
   // far, so one line under the two lists says so for all of them.
   calH1: { bg: "Кога излизат новите данни", en: "When the new figures come out" },
   calLede: { bg: "Най-скоро: {when}, „{names}“.", en: "Next up: {when}, “{names}”." },
-  calNextH: { bg: "Следващите", en: "Coming up" },
-  calLatestH: { bg: "Последно обновени", en: "Updated last" },
+  calNextH: { bg: "Какво предстои", en: "Coming up" },
+  calLatestH: { bg: "Последно обновени данни", en: "Updated last" },
   calFor: { bg: "за {p}", en: "for {p}" },
   calNear: { bg: "чакаме ги тези дни", en: "expected about now" },
   calLate: { bg: "закъсняват", en: "running late" },
@@ -452,12 +452,12 @@ export const COPY = {
   calAnd: { bg: "и", en: "and" },
   // After the period of a release that comes in two parts.
   calTwice: {
-    bg: "първо приблизително число, после точното",
+    bg: "първо приблизителни данни, после точните",
     en: "a first estimate, then the full figure",
   },
-  calFlash: { bg: "първа сметка, ще се уточнява", en: "a first count, to be revised" },
+  calFlash: { bg: "първи данни, ще се уточняват", en: "first figures, to be revised" },
   calNote: {
-    bg: "Това са дните, в които числата обикновено излизат. Точния ден обявяват самите институции:",
+    bg: "Обикновено данните излизат в тези дни. Точния ден обявяват самите институции:",
     en: "These are the days the figures usually come out. The exact day is set by the institutions:",
   },
   calOfficialEurostat: { bg: "Евростат", en: "Eurostat" },
@@ -472,7 +472,7 @@ export const COPY = {
   },
   calHowH: { bg: "Откъде знаем дните", en: "How we know the days" },
   calHowBody: {
-    bg: "Гледаме в кои дни е излизало всяко число досега. То може да дойде и по-рано, и по-късно. Ако се забави повече от седмица, до него пише „закъсняват“. Датата над обновените е денят, в който сме взели числата, а те може да са излезли и по-рано.",
+    bg: "Гледаме в кои дни са излизали данните досега. Може да излязат и по-рано, и по-късно. Ако се забавят повече от седмица, до тях пише „закъсняват“. Датата над обновените е денят, в който сме ги изтеглили, а може да са излезли и по-рано.",
     en: "We look at the days each figure has come out on so far. It can arrive earlier or later. If it is more than a week overdue, it is marked “running late”. The date above the updated ones is the day we collected the figures, which may have come out before that.",
   },
   // «Последно обновени» as Atom (`scripts/gen-feed.mjs`). The title is also
@@ -480,12 +480,12 @@ export const COPY = {
   // The link names the app a reader would need: a feed alone means nothing to
   // somebody who has never followed one.
   calFeed: {
-    bg: "Новите числа в приложението ти за новини (RSS)",
-    en: "The new figures in your news app (RSS)",
+    bg: "Получавай новите данни в приложението си за новини (RSS)",
+    en: "Get the new figures in your news app (RSS)",
   },
-  calFeedTitle: { bg: "Вярно · новите числа", en: "Vyarno · new figures" },
+  calFeedTitle: { bg: "Вярно · новите данни", en: "Vyarno · new figures" },
   calFeedSubtitle: {
-    bg: "Всяко ново издание на официалните числа, които показва Вярно, с деня, в който го изтеглихме.",
+    bg: "Новите официални данни във Вярно, с деня, в който сме ги изтеглили.",
     en: "Each new release of the official figures Vyarno shows, with the day we fetched it.",
   },
   // No full stop: a Bulgarian date already ends in «г.».
@@ -547,7 +547,7 @@ export const COPY = {
   // shared with `/how/` left two pages of different figures — the country's
   // statistics and what housing costs — subtitled the same, which is a header
   // that does not answer the question it is there for.
-  taglineFigures: { bg: "числата", en: "the numbers" },
+  taglineFigures: { bg: "инфлация, заплати, данъци", en: "inflation, pay, tax" },
   // Two words where the route chip is one: the chip shares a 360px bar with
   // three other routes and two toggles, and this line has the wordmark's own
   // column to itself. «имоти» is the topic a reader would name out loud;
@@ -557,7 +557,7 @@ export const COPY = {
   taglineLegal: { bg: "правна информация", en: "legal information" },
   taglineSupport: { bg: "подкрепа", en: "support" },
   taglineAll: { bg: "всичко на едно място", en: "everything in one place" },
-  taglineCalendar: { bg: "кога излизат числата", en: "release calendar" },
+  taglineCalendar: { bg: "кога излизат данните", en: "release calendar" },
   taglineVisits: { bg: "посетители", en: "visitors" },
 
   // `/posetiteli/` and the footer's line (`view/visits.js` picks which). The
@@ -575,7 +575,7 @@ export const COPY = {
     en: "Counting started today. The day's number will be here tomorrow.",
   },
   visitsFailed: {
-    bg: "Числата не се отвориха. Опитай пак след малко.",
+    bg: "Не успяхме да заредим числата. Опитай пак след малко.",
     en: "The numbers did not load. Try again in a moment.",
   },
   visitsPerson: { bg: "човек", en: "person" },
@@ -594,7 +594,7 @@ export const COPY = {
     en: "How many people used Vyarno each day from {a} to {b}. The most: {p} on {d}.",
   },
   visitsKeyToday: { bg: "днес, още не е свършил", en: "today, not over yet" },
-  visitsKeyShort: { bg: "непреброен докрай ден", en: "a day not counted in full" },
+  visitsKeyShort: { bg: "ден, който не сме броили докрай", en: "a day not counted in full" },
   visitsGap: { bg: "не е броено", en: "not counted" },
   visitsTodayShort: { bg: "днес", en: "today" },
   visitsAvg: { bg: "Средно на ден", en: "On an average day" },
@@ -607,7 +607,7 @@ export const COPY = {
   visitsColDay: { bg: "Ден", en: "Day" },
   visitsColPeople: { bg: "Хора", en: "People" },
   visitsColOpened: { bg: "Отворени страници", en: "Pages opened" },
-  visitsPagesH: { bg: "Какво отварят", en: "What they open" },
+  visitsPagesH: { bg: "Кои страници отварят", en: "Which pages they open" },
   visitsFromH: { bg: "Откъде идват", en: "Where they come from" },
   visitsPer100: { bg: "От всеки 100 души на ден", en: "Out of every 100 people a day" },
   visitsUnder1: { bg: "под 1", en: "under 1" },
@@ -2030,16 +2030,8 @@ export const COPY = {
     bg: "Част от данните не се заредиха, виж кои по-долу.",
     en: "Some of the data did not load, see which below.",
   },
-  // What is still true while it is up, and it is the opposite of the late
-  // hint's: there is no last-published figure standing in, because nothing is
-  // standing in at all. Said plainly, because a reader who sees a gap where a
-  // table was is entitled to know it is a gap rather than a zero.
-  //
-  // **A pair, because the hint carries a pronoun back to the count above it.**
-  // Both languages break on it — «Един … не се зареди. Числата от ТЯХ липсват»
-  // refers a plural pronoun to a singular subject, and "One dataset did not
-  // load. THEIR figures" does the same. One late payload is the commonest shape
-  // this takes, so the singular is the sentence most readers would get.
+  // No last-published figure stands in for a missing one, and a reader who
+  // sees a gap where a table was is entitled to know it is not a zero.
   dataGoneHint: {
     bg: "Тези числа липсват и не сме сложили други вместо тях.",
     en: "Those figures are missing, and we have put nothing in their place.",
@@ -2297,8 +2289,8 @@ export const COPY = {
     en: "the 13 groups added up, each by its share",
   },
   howKContrib: {
-    bg: "осигуровки за сметка на работника",
-    en: "employee social contributions",
+    bg: "осигуровки, които се удържат от теб",
+    en: "contributions taken from your pay",
   },
   // Both say where the rate applies, because a reader adds 13.78% and 10% to
   // 23.78% and quotes that, when the tax is 10% of what the contributions leave.
@@ -2322,7 +2314,7 @@ export const COPY = {
     bg: "средна лихва по новите жилищни кредити",
     en: "average rate on new home loans",
   },
-  howKEurM2: { bg: "искана цена на кв. м в София", en: "asking price per m² in Sofia" },
+  howKEurM2: { bg: "цена на кв. м в обявите за София", en: "asking price per m² in Sofia" },
   // It names the denominator, which a reader otherwise takes to be everyone of
   // working age. `/kalendar/` says it too, under the row's name.
   howKUnempShare: {
@@ -2381,12 +2373,12 @@ export const COPY = {
   },
   // While the newest month belongs to a year with no December yet.
   howYearOpen: {
-    bg: "{y} г. я няма, защото още няма число за декември.",
+    bg: "{y} г. я няма, защото данните за декември още не са излезли.",
     en: "{y} is missing until its December figure is out.",
   },
   howAxisTen: {
-    bg: "Десет души на заплата, наредени от най-ниската до най-високата: до колко евро взима всеки на ръка на месец.",
-    en: "Ten people on a salary, lined up from the lowest pay to the highest, and how many euros each takes home a month at most.",
+    bg: "Десет души, наредени от най-ниската до най-високата заплата. Под всеки пише колко взима на ръка на месец.",
+    en: "Ten people, lined up from the lowest pay to the highest. Under each is what they take home a month.",
   },
   // Whom Eurostat's survey asks (docs/sources/eurostat.md): the ten are not
   // everybody on a salary, and a reader takes them to be.
@@ -2404,17 +2396,17 @@ export const COPY = {
   howTenLower: { bg: "петима взимат под {v}", en: "five take home under {v}" },
   howTenUpper: { bg: "петима взимат над {v}", en: "five take home over {v}" },
   howAxisHundred: {
-    bg: "100 € от заплатата, както е по договор",
+    bg: "От 100 € заплата по договор",
     en: "€100 of pay, as the contract states it",
   },
-  howPartNet: { bg: "стигат до теб", en: "reach you" },
+  howPartNet: { bg: "остават за теб", en: "you keep" },
   howPartContrib: {
     bg: "осигуровки: пенсия, здраве, болнични, безработица",
     en: "contributions: pension, health, sick pay, unemployment",
   },
   howPartTax: { bg: "данък", en: "income tax" },
   howPartEmployer: {
-    bg: "плаща работодателят отделно, върху тези 100 €",
+    bg: "плаща работодателят отделно, над тези 100 €",
     en: "paid by the employer separately, on top of the €100",
   },
   howPartAbout: { bg: "около {v}", en: "about {v}" },
@@ -2430,15 +2422,15 @@ export const COPY = {
   // answers, and the table it holds.
   howMoreBasket: { bg: "Как е разделена кошницата", en: "How the basket is divided" },
   howMoreNumbers: {
-    bg: "Как е сметнато и числата в таблица",
+    bg: "Как е сметнато, с таблица",
     en: "How it is worked out, and the numbers as a table",
   },
   howMoreWork: {
-    bg: "Кой се брои за безработен и числата по месеци",
+    bg: "Кой се брои за безработен, с таблица по месеци",
     en: "Who counts as unemployed, and the figures by month",
   },
   howWhyYours: {
-    bg: "Защо твоята инфлация е различна и числата по години",
+    bg: "Защо твоята инфлация е различна, с таблица по години",
     en: "Why your own inflation is different, and the figures by year",
   },
   // The two sections that are stops rather than subjects: each says what the
@@ -2498,7 +2490,7 @@ export const COPY = {
   // Eurostat with a figure from a Bulgarian budget act, on the one column whose
   // whole job is telling a measurement from a model.
   howAtMinWage: { bg: "минималната заплата", en: "the minimum wage" },
-  howAtCeiling: { bg: "таванът", en: "the ceiling" },
+  howAtCeiling: { bg: "таванът за осигуровките", en: "the ceiling for contributions" },
 
   // Captions. `{s}` is the publisher, `{p}` the period the figure describes —
   // never the day we fetched it, which is a different fact and is in the data
@@ -2509,7 +2501,7 @@ export const COPY = {
   // (`readout.js`). The name says what the chart shows; this says how to read
   // one point of it.
   readoutHint: {
-    bg: "Стрелките наляво и надясно четат картинката точка по точка.",
+    bg: "Със стрелките наляво и надясно минаваш по точките на графиката.",
     en: "The left and right arrow keys read the chart point by point.",
   },
   // A section and the scroll box in it are two landmarks, and under one name a
@@ -3193,8 +3185,8 @@ export const COPY = {
   // possessive standing before the noun is the English shape carried across,
   // and one clitic covers both nouns, as it would be said out loud.
   howToCalculatorSub: {
-    bg: "с разходите и заплатата си, тук в браузъра",
-    en: "with your own spending and pay, here in the browser",
+    bg: "по твоите разходи и твоята заплата",
+    en: "from your own spending and pay",
   },
   howToMarketK: { bg: "Пазарът на жилища", en: "The property market" },
   howToMarketSub: {
@@ -3978,7 +3970,7 @@ export const COPY = {
   },
   howToSalaryK: { bg: "Сметни своята заплата", en: "Work out your own pay" },
   howToOldMoney: {
-    bg: "Колко струват днес парите отпреди години?",
+    bg: "На колко се равняват днес парите отпреди години?",
     en: "What is money from years ago worth today?",
   },
   // `/how/`'s three sections with a counterpart on `/evropa/`, each to its
@@ -5122,10 +5114,10 @@ export const COPY = {
   },
 
   // `/evropa/`, Bulgaria among the 27 (`src/Europe.svelte`).
-  euTagline: { bg: "България в ЕС", en: "Bulgaria in the EU" },
+  euTagline: { bg: "България и Европа", en: "Bulgaria and Europe" },
   // Each figure's name over its three bars, in its file and in its chart's name.
-  // БВП and инфлация stand beside what they are, never instead of it.
-  euFigPriceLevel: { bg: "Каквото в ЕС струва 100 €", en: "What costs €100 in the EU" },
+  // Инфлация stands beside what it is; БВП is explained once, in its section.
+  euFigPriceLevel: { bg: "Покупка, която в ЕС струва 100 €", en: "What costs €100 in the EU" },
   euFigNetEarnings: { bg: "Заплата на ръка за година", en: "Take-home pay for a year" },
   euFigMinimumWage: { bg: "Минимална заплата на месец", en: "Monthly minimum wage" },
   euFigInflation: {
@@ -5136,10 +5128,7 @@ export const COPY = {
     bg: "Хора без работа (безработица)",
     en: "People out of work (unemployment)",
   },
-  euFigGdp: {
-    bg: "БВП на човек (колко произвежда страната)",
-    en: "GDP per person (what the country produces)",
-  },
+  euFigGdp: { bg: "БВП на човек", en: "GDP per person" },
   // What a ranking's bars are, over the chart: its axis said in words.
   euAxisPriceLevel: {
     bg: "цените спрямо средните в ЕС, които са 100%",
@@ -5195,7 +5184,7 @@ export const COPY = {
     en: "{what}, {when}: {of} countries from highest to lowest, from {top} at {topV} to {bottom} at {bottomV}. Bulgaria: {bgV}. {place}.",
   },
   euReadoutHint: {
-    bg: "Стрелките нагоре и надолу четат държавите една по една.",
+    bg: "Със стрелките нагоре и надолу минаваш през държавите една по една.",
     en: "The up and down arrow keys read the members one by one.",
   },
   // The comparison: Bulgaria, one country of the reader's choosing, and the EU.
@@ -5208,15 +5197,15 @@ export const COPY = {
   euShortEu: { bg: "ЕС", en: "EU" },
   euUnitK: { bg: "Как да се сравнят заплатите", en: "How to compare the pay" },
   euUnitEur: { bg: "в евро", en: "in euro" },
-  euUnitPps: { bg: "колко купува там", en: "what it buys there" },
+  euUnitPps: { bg: "според цените там", en: "what it buys there" },
   euTbl: { bg: "{what}: всяка държава и ЕС", en: "{what}: every member and the EU" },
   euOpenAll: { bg: "Виж всички {n} държави", en: "See all {n} countries" },
   euFileWhat: { bg: "{what}, по държави от ЕС", en: "{what}, by EU member" },
   euWhatK: {
-    bg: "Какво точно мери това и числата в таблица",
+    bg: "Какво точно се мери, с таблица",
     en: "What exactly this measures, and the numbers as a table",
   },
-  euOnwardK: { bg: "Още за числата", en: "More on the numbers" },
+  euOnwardK: { bg: "Виж и", en: "See also" },
 
   // --- /inflacia/: a sum from an earlier year ------------------------------
   omTagline: { bg: "преди и сега", en: "then and now" },
@@ -5294,7 +5283,7 @@ export const COPY = {
   // ---- /za-decata/: the child tax relief -----------------------------------
   // The words people search with, and nobody types the year.
   tbkTitle: {
-    bg: "Данъчно облекчение за деца: колко ти се връща и докога | Вярно",
+    bg: "Данъчно облекчение за деца: колко е и докога се подава | Вярно",
     en: "Child tax relief in Bulgaria: how much and by when | Vyarno",
   },
   tbkTagline: { bg: "парите за децата", en: "money for children" },
