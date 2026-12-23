@@ -475,7 +475,7 @@ test("the page that could not load says so and states no date", { skip }, async 
           .locator(".data-strip")
           .innerText()
           .catch(() => ""),
-        /Числата са към/i,
+        /Данните са към/i,
         "the as-of line is drawn over a page with no figures on it"
       );
       const card = await page.locator(".load-fail").innerText();
@@ -816,7 +816,7 @@ test(
       await page.waitForTimeout(300);
 
       const row = await page.locator(".m-more .q-home .r-row").innerText();
-      assert.match(row, /3,5% лихва/, `the rate is not in the sentence: ${row}`);
+      assert.match(row, /лихва 3,50%/, `the rate is not in the sentence: ${row}`);
       assert.match(row, /20 години/, `the term is not in the sentence: ${row}`);
       assert.deepEqual(errors, [], errors.join(" | "));
     });
@@ -1073,7 +1073,7 @@ test("switched on, the figures survive a reload", { skip }, async () => {
 test("a remembered official basket comes back as the one published today", { skip }, async () => {
   // A device saved the official basket's weights on the day it was ticked.
   // Restored verbatim after Eurostat's annual reweighting, the page goes on
-  // calling last year's basket «официалната кошница». A basket the reader
+  // calling last year's basket «средно за България». A basket the reader
   // moved a slider on is theirs and comes back as they left it.
   await withApp(async (page, errors) => {
     const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem("vyarno_inputs")));

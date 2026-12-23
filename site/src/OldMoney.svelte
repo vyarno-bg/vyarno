@@ -187,14 +187,16 @@
 <main id="main" class="old wrap">
   <h1>
     <span class="l-bg">
-      Калкулатор за инфлация: <span class="whole">колко струват днес парите отпреди години</span>
+      Калкулатор за инфлация: <span class="whole">
+        на колко се равняват днес парите отпреди години
+      </span>
     </span>
     <span class="l-en">
       Inflation calculator: <span class="whole">what money from years ago is worth today</span>
     </span>
   </h1>
   <p class="lede">
-    <span class="l-bg">Напиши сума и година и виж колко струва същото днес.</span>
+    <span class="l-bg">Напиши сума и година и виж на колко се равнява днес.</span>
     <span class="l-en">Type a sum and a year and see what the same costs today.</span>
     <!-- The other question the menu's word may have meant. -->
     <a class="tap" href={langHref("/", $lang)}>{t(COPY.omMine, $lang)}</a>
@@ -215,7 +217,9 @@
           </div>
           <noscript>
             <p class="nojs">
-              <span class="l-bg">Своя сума се смята с JavaScript. Без него виж таблицата.</span>
+              <span class="l-bg">
+                За да сметнеш своя сума, трябва JavaScript. Без него виж таблицата.
+              </span>
               <span class="l-en">Your own sum needs JavaScript. Without it, see the table.</span>
             </p>
           </noscript>
@@ -523,8 +527,9 @@
           <li>
             <span class="l-bg">
               <b>Заплатата.</b> До 2007 г. е средната на Евростат за пълен работен ден, от 2008 до 2019
-              г. е тази, с която Евростат сравнява заплатите в ЕС, а от 2020 г. е на НСИ. Мерят почти
-              едно и също, затова малка разлика около 2008 и 2020 г. не е непременно истинска.
+              г. е тази, с която Евростат сравнява заплатите в ЕС, а от 2020 г. е на НСИ. Трите мерят
+              почти едно и също, но не съвсем, затова малка промяна около 2008 и 2020 г. може да е само
+              от това.
             </span>
             <span class="l-en">
               <b>Pay.</b> To 2007 it is Eurostat's average for full-time work, from 2008 to 2019 the one
@@ -534,8 +539,8 @@
           </li>
           <li>
             <span class="l-bg">
-              <b>Жилището.</b> Искани цени от обявите в имот.bg, а не цени по сделки. Взимаме средата
-              между средните цени на кварталите.
+              <b>Жилището.</b> Цените са от обявите в имот.bg, а не от сделките. Подреждаме кварталите
+              по средната им цена и взимаме този по средата.
             </span>
             <span class="l-en">
               <b>The home.</b> Asking prices from the listings on imot.bg, not what homes sold for. We

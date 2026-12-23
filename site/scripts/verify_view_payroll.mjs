@@ -419,18 +419,18 @@ test("earnerRanks ranks PEOPLE, never the household total", () => {
   assert.deepEqual(earnerRanks({ nets: [900], ladder: [] }), [], "ranked against no ladder");
 });
 
-test("a pay on the floored rung is ranked as a bound, and the range says so", () => {
+test("nobody tied on the floored rung is counted as paid more", () => {
   // The minimum wage floors several cuts to one rung, and a pay on it ties
-  // with everyone paid the same. «пред 10%» there claims a lead over them; the
-  // sentence the row picks has to know the figure is a bound.
+  // with everyone paid the same. Counted from the rung's lowest cut, a minimum
+  // wage is told that 99 in 100 take home more, its own colleagues among them.
   const floored = [
     481.26, 481.26, 548.62, 640.96, 732.06, 828.98, 986.5, 1188.34, 1477.62, 2033.15, 4466.21,
   ];
   const [onFloor, above] = earnerRanks({ nets: [481.26, 1000], ladder: floored });
-  assert.deepEqual([onFloor.ahead, onFloor.bottom], [10, true]);
-  assert.equal(above.bottom, false);
-  assert.deepEqual(rankRange([onFloor, above]), { low: 10, high: above.ahead, bottom: true });
-  assert.deepEqual(rankRange([above]), { low: above.ahead, high: above.ahead, bottom: false });
+  assert.deepEqual([onFloor.ahead, onFloor.more], [10, 90]);
+  assert.equal(above.more, 100 - above.ahead);
+  assert.deepEqual(rankRange([onFloor, above]), { low: above.more, high: 90 });
+  assert.deepEqual(rankRange([above]), { low: above.more, high: above.more });
   assert.equal(rankRange([]), null);
 });
 

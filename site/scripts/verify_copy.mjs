@@ -358,13 +358,14 @@ const DIRECTION_ALLOWED = {
   gapAbove: "state: mirror.js#wageGap decides above/below/equal from the two pays compared",
   gapBelow: "state: the below branch of the same",
   // structural — a question, and the signed figure after it is its answer
-  shareLineMine: "structural: «колко поскъпна» is asked, and {p}% answers it with its own sign",
-  shareLineNoBasket: "structural: the same question, answered for the average basket alone",
+  shareLineMine: "structural: «с колко поскъпна» is asked, and {p}% answers it with its own sign",
+  shareLineNoBasket: "structural: the same question, answered for the country alone",
+  shareCardKicker: "structural: the same question, as the heading over the signed figure",
+  shareCardKickerOfficial: "structural: the same heading over the country's figure",
   // state — read off the two figures the sentence compares
   statMedianVsMean: "state: rendered only where the published mean sits a euro above the median",
   // state — view/basket.js#divisionRateState, on the rate a year of cash is held at
-  leftCash:
-    "state: divisionRateState's up branch, and «пак изостават» sits inside its own condition",
+  leftCash: "state: divisionRateState's up branch, and «пак губиш» sits inside its own condition",
   leftCashDown: "state: the down branch of the same",
   // state — the two /kalendar/ rows that quote a rise, each only where it is one
   statFastK: "state: picked only where the fastest group's rate is above zero",
@@ -789,7 +790,7 @@ test("the unplaced-money copy describes and never advises", () => {
   // advice, and the line between the two is the imperative mood.
   //
   // The control that states the share covers the same ground from the other
-  // end — «харча ≈ 70%» and «30% остават извън кошницата» are one sentence cut
+  // end — «харча ≈ 70%» and «30% не са разпределени» are one sentence cut
   // in half — so it is held to the same rule. A slider is where the pull is
   // strongest: an interface that watches a reader set money aside is one
   // sentence away from having an opinion about it.
@@ -1095,8 +1096,9 @@ test("the one-year projection names itself an assumption", () => {
   // runs the last twelve months' rate forward over the next twelve, and it is
   // rendered in the same card as figures taken verbatim from Eurostat.
   const [bg, en] = pair("leftAssume");
-  assert.ok(bg.includes("допускане"), "the BG caveat does not name itself an assumption");
-  assert.ok(/assumption/i.test(en), "the EN caveat does not name itself an assumption");
+  assert.match(bg, /смятаме, че/i, "the BG caveat does not name itself an assumption");
+  assert.match(bg, /не прогноза/, "the BG caveat could be read as a forecast");
+  assert.match(en, /we assume/i, "the EN caveat does not name itself an assumption");
 });
 
 test("a hand-made preset says so where its number is read", () => {
@@ -1249,11 +1251,11 @@ function drawerBlock() {
   return src.slice(src.indexOf("</script>")).replace(/<!--[\s\S]*?-->/g, " ");
 }
 
-/** The `Спестеното.` item of the drawer — the savings explanation. */
+/** The `Спестяванията.` item of the drawer — the savings explanation. */
 function savingsItem() {
-  const m = /<b>Спестеното\.<\/b>[\s\S]*?<\/li>/.exec(drawerBlock());
+  const m = /<b>Спестяванията\.<\/b>[\s\S]*?<\/li>/.exec(drawerBlock());
   assert.ok(m, "the savings drawer item is gone");
-  return m[0];
+  return m[0].replace(/\s+/g, " ");
 }
 
 test("the explainer names both inflation rates, and what really parts them", () => {
@@ -1388,8 +1390,8 @@ test("the savings copy does not call our reconstruction the official figure", ()
     );
   }
   for (const required of [
-    "13-те групи с официалните им тегла",
-    "the 13 groups at their official weights",
+    "13-те групи според средните разходи в страната",
+    "the 13 groups by the country's average spending",
   ]) {
     assert.ok(
       block.replace(/\s+/g, " ").includes(required),
@@ -1414,17 +1416,19 @@ test("the savings copy follows the basis it actually used", () => {
   }
 });
 
-test("a rank is said from the bottom, never as a top one", () => {
-  // `percentile()` returns a position FROM THE BOTTOM. "Top 63%" for a
-  // below-median income reads as an achievement and is false — and the
-  // arithmetic can be perfectly correct while the words invert it. The marker's
-  // wiring is held in verify_wiring.mjs; these are the words.
-  for (const key of ["pctCorner", "pctCornerFromBottom", "pctEarnerLine"]) {
+test("a place on the pay ladder is said as how many take home more", () => {
+  // The card asks «Колко хора взимат повече от теб?» and the number has to be
+  // the answer to that and not its complement: `ahead` under this label tells a
+  // minimum wage that 10 in 100 are paid more. "Top 63%" stays banned, because
+  // for a pay under the middle it reads as an achievement and is false.
+  const [cardBg, cardEn] = pair("pctK");
+  const [lineBg, lineEn] = pair("pctEarnerLine");
+  for (const bg of [cardBg, lineBg]) assert.match(bg, /повече/i, `the wrong side is named: ${bg}`);
+  for (const en of [cardEn, lineEn]) assert.match(en, /more/i, `the wrong side is named: ${en}`);
+  for (const key of ["pctK", "pctCorner", "pctEarnerLine"]) {
     const [bg, en] = pair(key);
-    assert.match(bg, /пред /i, `COPY.${key}.bg must say the rank from the bottom: ${bg}`);
-    assert.match(en, /ahead of/i, `COPY.${key}.en must say the rank from the bottom: ${en}`);
-    assert.doesNotMatch(bg, /топ/i, `COPY.${key}.bg uses the inverted framing: ${bg}`);
-    assert.doesNotMatch(en, /top /i, `COPY.${key}.en uses the inverted framing: ${en}`);
+    assert.doesNotMatch(bg, /топ|пред /i, `COPY.${key}.bg uses the inverted framing: ${bg}`);
+    assert.doesNotMatch(en, /top |ahead/i, `COPY.${key}.en uses the inverted framing: ${en}`);
   }
 });
 
@@ -1493,7 +1497,7 @@ test("the percentile caveat says the rank is the country's, not the reader's о�
 const CURRENCY = /€|(?<!\p{L})(EUR|евро|лв)(?!\p{L})/iu;
 
 /**
- * Second person, in either language — «твоята кошница» addressed to a stranger.
+ * Second person, in either language — «при теб» addressed to a stranger.
  *
  * `\p{L}*` and not `\w*` for the stem endings. `\w` is `[A-Za-z0-9_]` even
  * under the `u` flag, so `тво\w*` matches «тво» and then refuses «твоята»,
@@ -1608,7 +1612,7 @@ test("the share card carries its source, its period and the domain", () => {
 test("the copy that leaves the device speaks in the first person", () => {
   // Every other sentence in the app says «ти» because it is talking to the
   // reader. These are spoken BY the reader to somebody who has never opened
-  // the site, and «твоята кошница» arriving in a stranger's chat addresses the
+  // the site, and «при теб» arriving in a stranger's chat addresses the
   // wrong person entirely.
   //
   // The set is the two key lists the share surfaces are actually assembled
@@ -1644,26 +1648,16 @@ test("the copy that leaves the device speaks in the first person", () => {
   }
 });
 
-test("the share surfaces call the comparison figure a basket", () => {
-  // «Средната за България» beside a reader's own rate says average of what to
-  // nobody, on the one surface with no link to check it against.
-  //
-  // So the rule is the noun rather than a particular phrase, which leaves the
-  // wording free and pins what it has to say. Bulgarian «кошница» inflects, so
-  // the stem is what is matched.
-  const basket = { bg: /кошниц/i, en: /basket/i };
+test("the share surfaces say whose average the comparison figure is", () => {
+  // «Средната» beside a reader's own rate says average of what to nobody, on
+  // the one surface with no link to check it against. So it is the country's
+  // by name, in both languages, wherever it leaves the device.
   const offenders = [];
   for (const key of ["shareLineMine", "shareLineNoBasket", "shareCardAverage"]) {
-    for (const lang of ["bg", "en"]) {
-      if (!basket[lang].test(COPY[key][lang])) offenders.push(`COPY.${key}.${lang}`);
-    }
+    if (!/средно за България/i.test(COPY[key].bg)) offenders.push(`COPY.${key}.bg`);
+    if (!/average (in|for) Bulgaria/i.test(COPY[key].en)) offenders.push(`COPY.${key}.en`);
   }
-  assert.deepEqual(
-    offenders,
-    [],
-    `a share surface names the comparison figure without saying it is a basket, ` +
-      `so nobody can tell average of what: ${offenders.join(", ")}`
-  );
+  assert.deepEqual(offenders, [], `an average with no country: ${offenders.join(", ")}`);
 });
 
 test("the chat links say the picture stays behind", () => {
@@ -1713,7 +1707,7 @@ test("the share note states the boundary rather than advertising it", () => {
   for (const lang of ["bg", "en"]) {
     const note = COPY.shareNote[lang];
     const named =
-      lang === "bg" ? ["Заплата", "наем", "спестявания"] : ["Salary", "rent", "savings"];
+      lang === "bg" ? ["Заплата", "наем", "спестявания"] : ["salary", "rent", "savings"];
     for (const word of named) assert.ok(note.includes(word), `${lang}: ${note}`);
     assert.doesNotMatch(note, /100%|напълно|гарантирано|completely|fully guaranteed/i, note);
   }
@@ -1802,87 +1796,21 @@ test("no page writes a live figure into its prose", () => {
   }
 });
 
-test("the staleness banner has a sentence for the count it is about to print", () => {
-  // One late payload out of eight is the commonest way this banner fires, and
-  // the plural sentence does not survive it in either language: «1 от числата
-  // СА закъснели» needs the participle in the singular, and "1 of the figures
-  // are overdue" needs "is". So the singular is its own string rather than the
-  // plural with a number substituted, and neither may carry the other's verb.
-  const [oneBg, oneEn] = pair("dataStaleOne");
-  const [manyBg, manyEn] = pair("dataStale");
-
-  assert.ok(!oneBg.includes("{n}"), "the singular staleness line still interpolates a count");
-  assert.ok(!oneEn.includes("{n}"), "the English singular staleness line still counts");
-  assert.ok(manyBg.includes("{n}") && manyEn.includes("{n}"), "the plural line lost its count");
-
-  assert.match(oneBg, /закъсняло/, "the Bulgarian singular does not agree with one figure");
-  assert.match(manyBg, /закъснели/, "the Bulgarian plural does not agree with several");
-  assert.match(oneEn, /\bis\b/, "the English singular says «are» about one figure");
-  assert.match(manyEn, /\bare\b/, "the English plural says «is» about several");
-
-  // And the banner has to choose between them, or the pair is decoration.
-  const banner = readFileSync(join(SRC, "components", "DataBanner.svelte"), "utf8").replace(
-    /\s+/g,
-    " "
-  );
-  assert.match(
-    banner,
-    /late\.length === 1 \? COPY\.dataStaleOne : COPY\.dataStale/,
-    "DataBanner renders one staleness sentence for every count"
-  );
-
-  // The same rule for the OTHER way a figure goes wrong. A payload that never
-  // arrived gets its own sentence, and its hint carries a pronoun back to the
-  // count — «Един … не се зареди. Числата от ТЯХ липсват» refers a plural
-  // pronoun to a singular subject, and "One dataset did not load. THEIR
-  // figures" does the same. Both halves are a pair and both are chosen here.
-  const [goneOneBg, goneOneEn] = pair("dataGoneBannerOne");
-  const [goneManyBg, goneManyEn] = pair("dataGoneBanner");
-  assert.ok(
-    !goneOneBg.includes("{n}"),
-    "the singular missing-data line still interpolates a count"
-  );
-  assert.ok(!goneOneEn.includes("{n}"), "the English singular missing-data line still counts");
-  assert.ok(
-    goneManyBg.includes("{n}") && goneManyEn.includes("{n}"),
-    "the plural missing-data line lost its count"
-  );
-  // The negative lookahead is the whole assertion: «заредиха» CONTAINS
-  // «зареди», and `\b` cannot separate them — JS word boundaries are ASCII, so
-  // there is none between a Cyrillic letter and the space after it.
-  assert.match(
-    goneOneBg,
-    /не се зареди(?!ха)/,
-    "the Bulgarian singular does not agree with one payload"
-  );
-  assert.match(goneManyBg, /не се заредиха/, "the Bulgarian plural does not agree with several");
-
-  const [hintOneBg, hintOneEn] = pair("dataGoneHintOne");
-  const [hintManyBg, hintManyEn] = pair("dataGoneHint");
-  assert.match(hintOneBg, /от него/, "the Bulgarian singular hint refers to several payloads");
-  assert.match(hintManyBg, /от тях/, "the Bulgarian plural hint refers to one payload");
-  assert.match(hintOneEn, /\bIts\b/, "the English singular hint says «their» about one payload");
-  assert.match(hintManyEn, /\bTheir\b/, "the English plural hint says «its» about several");
-
-  for (const chooser of [
-    /gone\.length === 1 \? COPY\.dataGoneBannerOne : COPY\.dataGoneBanner/,
-    /gone\.length === 1 \? COPY\.dataGoneHintOne : COPY\.dataGoneHint/,
-  ]) {
-    assert.match(banner, chooser, "DataBanner does not choose the missing-data pair by its count");
+test("a late or missing payload is told without a count", () => {
+  // One payload out of nine is the commonest shape of either warning, and a
+  // counted sentence does not survive it in either language: «1 от числата СА
+  // закъснели», "1 of the figures ARE overdue". «Част от данните» is true of one
+  // and of eight, so there is one sentence for each state and no chooser.
+  for (const key of ["dataStale", "dataLate", "dataGone", "dataGoneBanner", "dataGoneHint"]) {
+    for (const text of pair(key)) {
+      assert.ok(!text.includes("{n}"), `COPY.${key} counts the payloads: ${text}`);
+    }
   }
-
-  // `DataLate` carries the same pair on the three pages with no panel, where it
-  // NAMES the payloads instead of counting them.
-  const late = readFileSync(join(SRC, "components", "DataLate.svelte"), "utf8").replace(
-    /\s+/g,
-    " "
-  );
-  for (const chooser of [
-    /gone\.length === 1 \? COPY\.dataGoneOne : COPY\.dataGoneSome/,
-    /gone\.length === 1 \? COPY\.dataGoneHintOne : COPY\.dataGoneHint/,
-  ]) {
-    assert.match(late, chooser, "DataLate does not choose the missing-data pair by its count");
-  }
+  // Late and missing are two states, and only the second may say it is gone.
+  assert.match(COPY.dataGone.bg, /не се заредиха/);
+  assert.match(COPY.dataGoneBanner.bg, /не се заредиха/);
+  assert.match(COPY.dataLate.bg, /закъсняват/);
+  assert.match(COPY.dataStale.bg, /закъсняват/);
 });
 
 test("no prose freezes a date or a count the payloads already carry", () => {

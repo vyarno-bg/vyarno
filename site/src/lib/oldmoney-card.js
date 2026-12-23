@@ -15,15 +15,14 @@ import { SHARE_DOMAIN } from "./view/share.js";
 const PAD = 64;
 const WIDTH = SHARE_CARD.width - PAD * 2;
 /** Fixed baselines, so the card is one picture whatever year is on it. */
-const Y = Object.freeze({ head: 66, rule: 104, kicker: 162, figure: 276, now: 276, foot: 600 });
+const Y = Object.freeze({ head: 66, rule: 104, kicker: 162, figure: 276, foot: 600 });
 const BARS = Object.freeze({ top: 326, height: 190, years: 548 });
 
 /** Every string on the card, apart from the drawing so a test can read it. */
 export function oldMoneyCardText({ share, lang }) {
   return {
-    kicker: t(COPY.omCardKicker, lang, { sum: share.sum, y: yearText(share.year) }),
+    kicker: t(COPY.omThen, lang, { sum: share.sum, y: yearText(share.year) }),
     figure: euro(share.now, lang),
-    now: t(COPY.omCardNow, lang),
     source: t(COPY.omCardSource, lang, { m: periodLong(share.month, lang) }),
     address: `${SHARE_DOMAIN}${lang === "en" ? "/en" : ""}/inflacia`,
   };
@@ -55,11 +54,7 @@ export function drawOldMoneyCard(canvas, { share, lang, palette }) {
   ctx.font = `700 124px ${palette.sans}`;
   ctx.letterSpacing = "-3.7px";
   ctx.fillText(text.figure, PAD, Y.figure);
-  const width = ctx.measureText(text.figure).width;
   ctx.letterSpacing = "0px";
-  ctx.fillStyle = palette.ink2;
-  ctx.font = `400 34px ${palette.sans}`;
-  ctx.fillText(text.now, PAD + width + 28, Y.now);
 
   const n = share.path.length;
   const scale = { min: 0, max: Math.max(...share.path.map((p) => p.value)) };

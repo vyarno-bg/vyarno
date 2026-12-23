@@ -293,23 +293,23 @@ test("the ladder ranks each earner, and marks each of them", { skip }, async () 
     assert.match(text, /заплата 2/i, "the second income has no line of its own");
     // Two equal earners sit at the same rung, so the corner states one figure
     // rather than a range — and it is each of theirs, not their sum's.
-    const alone = /заплата 1[^\n]*пред (\d+) от 100/i.exec(text)?.[1];
+    const alone = /заплата 1[^\n]*повече взимат (\d+) от 100/i.exec(text)?.[1];
     assert.ok(alone, `no rank was rendered for the first income: ${text.replace(/\s+/g, " ")}`);
     assert.equal(
       Number(alone),
-      one.ahead,
-      `€900 was ranked at the ${alone}th percentile, where one earner on €900 sits at ` +
-        `${one.ahead} and their €1,800 household total at ${together.ahead}`
+      one.more,
+      `${alone} in 100 were said to take home more than €900, where it is ${one.more}, ` +
+        `and ${together.more} for the household's €1,800`
     );
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
 
-test("the minimum wage reads as a bound, whichever box it is typed into", { skip }, async () => {
+test("the minimum wage gets one place, whichever box it is typed into", { skip }, async () => {
   // A pay on the floored rung ties with everyone paid the same. Read as a
-  // position, the minimum wage typed as a gross ranks 1 and its own payslip's
-  // net, a cent above the unrounded rung, ranks 10: one pay, two answers. Both
-  // boxes have to give one, and it is a bound.
+  // position, the minimum wage typed as a gross is told 99 in 100 take home more
+  // and its own payslip's net, a cent above the unrounded rung, 90: one pay, two
+  // answers.
   const params = payrollParams(payrollToday());
   const ladder = buildLadder(
     published("salary_dist"),
@@ -318,7 +318,7 @@ test("the minimum wage reads as a bound, whichever box it is typed into", { skip
   );
   const slip = bgPayrollBreakdown(params.minWageGross, params).net;
   const [r] = earnerRanks({ nets: [slip], ladder });
-  assert.ok(r?.bottom, "the shipped ladder no longer puts the minimum wage on its lowest rung");
+  assert.equal(r?.more, 90, "the shipped ladder no longer floors its tenth cut at this wage");
 
   for (const [basis, amount] of [
     ["на ръка", slip],
@@ -331,10 +331,9 @@ test("the minimum wage reads as a bound, whichever box it is typed into", { skip
       const text = (await page.locator(".m-more .q-place").innerText()).replace(/\s+/g, " ");
       assert.match(
         text,
-        new RegExp(`сред най-ниско платените ${r.ahead} от 100`),
+        new RegExp(`${r.more} от 100 работещи в страната взимат повече`),
         `${basis}: ${text}`
       );
-      assert.doesNotMatch(text, /(^|\s)пред \d/i, `${basis} claims a lead: ${text}`);
       assert.deepEqual(errors, [], errors.join(" | "));
     });
   }

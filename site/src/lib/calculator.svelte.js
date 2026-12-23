@@ -1279,11 +1279,8 @@ export class Calculator {
   // Sofia salary to the 99th percentile — two people on €900 each are not a
   // person on €1,800. See view/payroll.js#earnerRanks.
   //
-  // Position from the BOTTOM: "you're ahead of {ahead}% of earners".
-  // ladderPosition() returns 1 = bottom 1%, 99 = top 1%. We render that directly
-  // (NOT `100 - rank` / "top N%") so higher income → bigger number → the
-  // marker moves right and a below-median income never reads as an
-  // achievement. `pctAhead` clamps to [1,99] so the extremes don't show 0%.
+  // Each row carries `ahead`, which places the marker and so grows with the pay,
+  // and `more`, the number of 100 who take home more.
   ranks = $derived(earnerRanks({ nets: this.nets, ladder: this.ladder }));
   /** The span the row's corner states when there is more than one earner. */
   rankRange = $derived(earnerRankRange(this.ranks));

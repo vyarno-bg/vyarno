@@ -40,15 +40,14 @@
   const ranked = $derived(calc.earnersDirty && !calc.onPension);
   const answered = $derived(ranked && calc.ranks.length > 0);
   // A RANGE where there are several incomes, because no single figure is true of
-  // all of them. A pay on the lowest rung is a bound, «сред най-ниско платените 10», never a
-  // lead over the people paid the same (`view/payroll.js#rankRange`).
+  // all of them.
   const cornerText = $derived.by(() => {
     if (!answered) return "—";
-    const { low, high, bottom } = calc.rankRange;
-    if (bottom && low === high) return t(COPY.pctCornerBottom, $lang, { r: low });
-    if (bottom) return t(COPY.pctCornerFromBottom, $lang, { low, high });
+    const { low, high } = calc.rankRange;
     return t(COPY.pctCorner, $lang, { r: low === high ? low : `${low}–${high}` });
   });
+
+  const topOne = $derived(answered && calc.rankRange.high === 1);
 
   const GAP = { above: COPY.gapAbove, below: COPY.gapBelow, equal: COPY.gapEqual };
 </script>
@@ -77,7 +76,8 @@
     {#if answered}
       <p class="lead-money">
         <b class="mono">{cornerText}</b>
-        <span class="l-bg">{COPY.pctK.bg}</span><span class="l-en">{COPY.pctK.en}</span>
+        <span class="l-bg">{t(topOne ? COPY.pctKOne : COPY.pctK, "bg")}</span>
+        <span class="l-en">{t(topOne ? COPY.pctKOne : COPY.pctK, "en")}</span>
       </p>
     {/if}
   </div>
@@ -101,17 +101,17 @@
           {#each calc.ranks as r (r.index)}
             <div class="rr-t">
               <span class="l-bg">
-                {@html t(r.bottom ? COPY.pctEarnerLineBottom : COPY.pctEarnerLine, "bg", {
+                {@html t(COPY.pctEarnerLine, "bg", {
                   n: fmt0(r.ordinal),
                   s: fmt0(r.net),
-                  r: fmt0(r.ahead),
+                  r: fmt0(r.more),
                 })}
               </span>
               <span class="l-en">
-                {@html t(r.bottom ? COPY.pctEarnerLineBottom : COPY.pctEarnerLine, "en", {
+                {@html t(COPY.pctEarnerLine, "en", {
                   n: fmt0(r.ordinal),
                   s: fmt0(r.net),
-                  r: fmt0(r.ahead),
+                  r: fmt0(r.more),
                 })}
               </span>
             </div>

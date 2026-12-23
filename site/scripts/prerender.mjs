@@ -52,7 +52,7 @@
  * `<span class="l-en">` — and the rule in `tokens.css` hides whichever one
  * `html[data-lang]` does not name. That rule is CSS, so it reaches a browser
  * and Googlebot and nothing else. An agent that fetches the HTML and strips the
- * tags gets both halves run together: «Колко поскъпна животът ти? How much
+ * tags gets both halves run together: «С колко ти поскъпна животът? How much
  * more does your life cost?» is one `<h1>`, and every heading and sentence under
  * it reads the same way. An agent that quotes a page is exactly that kind of
  * consumer, and doubled prose is the worst input it could be handed.

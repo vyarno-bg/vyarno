@@ -115,7 +115,8 @@ falling things and it is lower.
 Your number is worked out the way you would do it with last year's receipts: what
 you spend on each group today, divided by how much that group rose, is what the
 same things cost before. Add those up, compare the two bills, and that is your
-inflation. The number set beside it as "the average basket" is Eurostat's own.
+inflation. The number set beside it as "average for
+Bulgaria" is Eurostat's own.
 
 One footnote: for about two weeks after a flash release the national rate is a
 month ahead of the groups, because that is the order Eurostat publish them in.

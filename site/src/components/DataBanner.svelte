@@ -69,28 +69,8 @@
 
   const fmtDate = (value) => dateShort(value, $lang);
 
-  /**
-   * The plural or the singular sentence, chosen by the count.
-   *
-   * One late payload out of eight is the commonest shape of this banner, and
-   * both languages break on it — Bulgarian needs the participle to agree in the
-   * singular, English needs "is". Picked here rather than inside the string
-   * because neither language builds the singular by editing the plural.
-   */
   const late = $derived(notice?.late ?? []);
   const gone = $derived(notice?.gone ?? []);
-  const staleCopy = $derived(late.length === 1 ? COPY.dataStaleOne : COPY.dataStale);
-  /**
-   * The same singular/plural choice for the absent ones.
-   *
-   * These COUNT rather than name, which is the split `DataLate` argues: the
-   * panel directly below this lists every payload with its own state, so the
-   * banner's job is to send a reader who never opens it there.
-   */
-  const goneCopy = $derived(gone.length === 1 ? COPY.dataGoneBannerOne : COPY.dataGoneBanner);
-  // Picked by the same count as the sentence above it: the hint's pronoun has
-  // to agree, in both languages.
-  const goneHint = $derived(gone.length === 1 ? COPY.dataGoneHintOne : COPY.dataGoneHint);
 </script>
 
 <!-- What the page is dated by. The rate where there is one, because it is the
@@ -146,12 +126,12 @@
           <span class="mark" aria-hidden="true">⚠</span>
           <span class="said">
             <span class="l-bg">
-              {t(goneCopy, "bg", { n: gone.length })}
-              {t(goneHint, "bg")}
+              {t(COPY.dataGoneBanner, "bg")}
+              {t(COPY.dataGoneHint, "bg")}
             </span>
             <span class="l-en">
-              {t(goneCopy, "en", { n: gone.length })}
-              {t(goneHint, "en")}
+              {t(COPY.dataGoneBanner, "en")}
+              {t(COPY.dataGoneHint, "en")}
             </span>
           </span>
         </div>
@@ -164,11 +144,11 @@
           <span class="mark" aria-hidden="true">⚠</span>
           <span class="said">
             <span class="l-bg">
-              {t(staleCopy, "bg", { n: late.length, date: fmtDate(notice.lateSince) })}
+              {t(COPY.dataStale, "bg", { date: fmtDate(notice.lateSince) })}
               {t(COPY.dataStaleHint, "bg")}
             </span>
             <span class="l-en">
-              {t(staleCopy, "en", { n: late.length, date: fmtDate(notice.lateSince) })}
+              {t(COPY.dataStale, "en", { date: fmtDate(notice.lateSince) })}
               {t(COPY.dataStaleHint, "en")}
             </span>
             <WhenNext />

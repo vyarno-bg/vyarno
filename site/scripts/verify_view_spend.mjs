@@ -204,7 +204,7 @@ test("over-allocating is reported as over, and still measured on what was typed"
 });
 
 test("a leftover under €1 is rounding, and says nothing", () => {
-  // «€0 остават извън кошницата» on a basket that happens to balance is noise
+  // «0 € не са разпределени» on a basket that happens to balance is noise
   // on a card that is otherwise all signal.
   const b = basketBudget({ spendMode: "eur", amounts: [1249.4], spendable: 1250 });
   assert.equal(b.hasLeftover, false);
