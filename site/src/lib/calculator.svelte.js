@@ -78,6 +78,7 @@ import {
   EURO_BASE_YEAR,
   anchorYears as offeredAnchorYears,
   euroWindow as publishedEuroWindow,
+  shortWindows as offeredShortWindows,
   basketSumQuery,
   moveShare,
   officialBasketWeights,
@@ -582,9 +583,10 @@ export class Calculator {
 
     this.#restorePay(saved);
     this.raiseDirty = saved.raiseDirty;
-    // A year the list has stopped offering would leave the select blank.
+    // A window the payload does not answer would leave the select blank.
     this.anchor =
-      saved.anchor === EURO_BASE_YEAR || this.anchorYears.includes(saved.anchor)
+      (saved.anchor === EURO_BASE_YEAR && this.euroWindow) ||
+      this.anchorYears.includes(saved.anchor)
         ? saved.anchor
         : "y1";
     this.rent = saved.rent;
@@ -1412,6 +1414,8 @@ export class Calculator {
   anchorKind = $derived(kindOfAnchor(this.anchor));
   /** The since-the-euro window's two months, or null where it is not offered. */
   euroWindow = $derived(publishedEuroWindow(this.categories));
+  /** Which of "y1" and "euro" the select lists (`view/basket.js#shortWindows`). */
+  shortWindows = $derived(offeredShortWindows(this.euroWindow, this.anchor));
 
   // ---------------------------------------------------------------------
   // Per-division readings

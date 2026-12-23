@@ -33,6 +33,7 @@ import {
   FIRST_ANCHOR_YEAR,
   anchorKind,
   euroWindow,
+  shortWindows,
   EURO_BASE_YEAR,
 } from "../src/lib/view/basket.js";
 import { officialInflation, rateFor } from "../src/lib/mirror.js";
@@ -492,6 +493,19 @@ test("the euro's December is one option, never a year in the list as well", () =
   const cats = [{ ...sinceEuro("CP01", "2026-12", { 2023: 90, 2026: 150 }), groups: [] }];
   assert.deepEqual(anchorYears(cats), [2024, 2023]);
   assert.ok(euroWindow(cats), "and the window it was left to is not on offer either");
+});
+
+test("a year after the euro's December the select lists that window once", () => {
+  // Twelve months and since the euro are then the same two months, for the one
+  // release. A reader whose device remembers the euro's keeps it, by its name.
+  const at = (to, anchor) =>
+    shortWindows(euroWindow([{ ...sinceEuro("CP01", to), groups: [] }]), anchor);
+  for (const to of ["2026-11", "2027-01"]) {
+    for (const anchor of ["y1", EURO_BASE_YEAR]) assert.deepEqual(at(to, anchor), ["y1", "euro"]);
+  }
+  for (const anchor of ["y1", 2020]) assert.deepEqual(at("2026-12", anchor), ["y1"]);
+  assert.deepEqual(at("2026-12", EURO_BASE_YEAR), ["euro"]);
+  assert.deepEqual(at("2025-12", "y1"), ["y1"], "a window nothing has been published for");
 });
 
 test("the shipped payload answers since the euro for every division and group", () => {

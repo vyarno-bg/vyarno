@@ -330,6 +330,25 @@ export function euroWindow(categories) {
   return rows.every(answers) ? { from, to } : null;
 }
 
+/** Whether two months are a year to the month, as the twelve months always are. */
+export const isAYear = ({ from, to }) => from === `${Number(to.slice(0, 4)) - 1}${to.slice(4)}`;
+
+/**
+ * The windows the select lists before the year-ends. In the release a year past
+ * the euro's December the two are the same months, and one figure listed twice
+ * reads as two. The twelve months stay, being Eurostat's own, unless the reader
+ * is on the euro's: a select without its own value in it is drawn blank.
+ *
+ * @param {{from:string, to:string}|null} euro  `euroWindow(categories)`
+ * @param {'y1'|number|string} anchor  the one in force
+ * @returns {Array<'y1'|'euro'>}
+ */
+export function shortWindows(euro, anchor) {
+  if (!euro) return ["y1"];
+  if (!isAYear(euro)) return ["y1", "euro"];
+  return anchorKind(anchor) === "euro" ? ["euro"] : ["y1"];
+}
+
 /** The end of a share rail: room for whoever spends most of it on one thing. */
 export const RAIL_MAX_PCT = 80;
 
