@@ -62,7 +62,7 @@
         значи плащаш с <b>22 €</b> повече. Така смятаме всяка от 13-те групи и събираме разликите.
       </span>
       <span class="l-en">
-        <b>Your inflation.</b> How much each of the 13 groups rose is taken as published from
+        <b>Your inflation.</b> The price rise for each of the 13 groups comes straight from
         Eurostat. We use it to find what the things you buy now used to cost.
         <i>Example:</i>
         you spend €300 a month on food and it is up 8%. The same food used to cost €278 (300 ÷ 1.08),
@@ -88,10 +88,10 @@
         преди със 71 €. Така че всъщност купуваш със <b>7,1%</b> повече отпреди, а не със 7,5%.
       </span>
       <span class="l-en">
-        <b>Pay against prices.</b> Your pay grows, but prices grow right along with it, and the new
-        money is spent at the new prices. <i>Example:</i> instead of €1,000 you take home €1,127.
+        <b>Pay against prices.</b> Your pay goes up, but prices go up along with it, and you spend
+        the extra money at the new prices. <i>Example:</i> instead of €1,000 you take home €1,127.
         But the same trolley of shopping that used to cost €1,000 now costs €1,052. That leaves €75
-        over, and it too is spent at the new, higher prices, so it does the work €71 used to do. So
+        over, but you spend that at the new, higher prices too, so it buys what €71 used to buy. So
         you can really buy <b>7.1%</b> more than before, not 7.5%.
       </span>
     </li>
@@ -142,11 +142,12 @@
       <span class="l-en">
         <b>A home.</b> imot.bg publishes one average <b>asking</b> price per square metre for each
         district of a city (what sellers ask, not what buyers paid). We line the districts up from
-        cheapest to most expensive, take the middle one (that is the median) and multiply its price
-        by the size you picked. If you enter your own price, we use that. “<b>Years</b>” means: that
-        many years of your entire pay, down to the last euro, would go to the home. The payment is
-        the ordinary equal monthly bank instalment on a loan of {fmt0(100 - downPayPct)}% of the
-        price (the other {fmt0(downPayPct)}% being your own money), at your rate and your term.
+        cheapest to dearest, take the middle one (the median) and multiply its price by the size you
+        picked. If you enter your own price, we use that. We also show how many years it would take
+        if your whole pay went on the home, down to the last euro. The payment is for a loan of {fmt0(
+          100 - downPayPct
+        )}% of the price (the other {fmt0(downPayPct)}% is your own money), at your rate and over
+        your term, the same every month.
       </span>
     </li>
   </ol>

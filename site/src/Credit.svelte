@@ -822,7 +822,7 @@
                         Напиши дохода си и тук ще видиш каква част от него отива за вноската.
                       </span>
                       <span class="l-en">
-                        Type your income and the share of it the payment takes appears here.
+                        Type your income to see here how much of it the payment takes.
                       </span>
                     </JumpTo>
                   </p>
@@ -860,8 +860,8 @@
                         пари.
                       </span>
                       <span class="l-en">
-                        Type the home's price and how much of your own money the bank wants appears
-                        here.
+                        Type the price of the home to see here how much of it has to be your own
+                        money.
                       </span>
                     </JumpTo>
                   </p>
@@ -931,7 +931,7 @@
                names any year under a pointer, a finger or the arrow keys. -->
               <h3 class="sub">
                 <span class="l-bg">Колко от вноските за всяка година отива за лихва</span>
-                <span class="l-en">How much of each year goes to interest</span>
+                <span class="l-en">How much of each year's payments goes on interest</span>
               </h3>
               <figure class="chart split-fig">
                 <div
@@ -1035,8 +1035,8 @@
             на разходите: в него са и задължителните такси.
           </span>
           <span class="l-en">
-            The payment is worked out from the interest rate. Compare two offers by the APRC, the
-            yearly cost with the compulsory fees in it.
+            The payment is worked out from the interest rate. When you compare two offers, look at
+            the APRC, the annual percentage rate of charge: it includes the compulsory fees too.
           </span>
         </p>
         <p>
@@ -1373,8 +1373,8 @@
             </span>
             <span class="l-en">
               BNB counts variable-rate loans and loans fixed for up to a year together. So the first
-              row does not mean the rate holds for a year, but that the bank may change it within
-              one.
+              row does not mean the rate is safe for a year. It means the bank may change it before
+              the year is over.
             </span>
           </p>
           <!-- Why the dip happened, and only where the dip is history: the
@@ -1464,7 +1464,7 @@
             Колко пари трябват в деня на сделката →
           </a>
           <a href={langHref("/sdelka/", "en")} class="l-en">
-            How much cash the day of the deal takes →
+            How much cash you need on the day of the deal →
           </a>
         </p>
         <details class="read">
@@ -1516,8 +1516,8 @@
           най-евтиният начин да вземеш пари назаем.
         </span>
         <span class="l-en">
-          The home itself stands behind a home loan, which is why it is usually the cheapest way to
-          borrow.
+          With a home loan the home itself is the bank's security, which is why it is usually the
+          cheapest way to borrow.
         </span>
       </p>
     </div>
@@ -1730,7 +1730,8 @@
                 </span>
                 <span class="l-en">
                   When somebody agrees a new rate on an old loan, the statistics count it as a new
-                  one. So a record month for home loans in the news adds both together.
+                  one. So when you hear of a “record month for home loans” in the news, it includes
+                  both new loans and old ones with a new rate.
                 </span>
               </p>
             </div>
@@ -1745,7 +1746,7 @@
               <span class="l-en">How much households owe</span>
             </h3>
             {@render stat(
-              owed.totalEurM === null ? "—" : `${bn(owed.totalEurM)} ${t(COPY.crdBn, $lang)}`,
+              owed.totalEurM === null ? "—" : t(COPY.crdBn, $lang, { x: bn(owed.totalEurM) }),
               t(COPY.crdKOwed, $lang),
               COPY.crdWhoseBnb,
               owed.refPeriod,
@@ -1908,7 +1909,7 @@
           <section id="savings">
             <h3>
               <span class="l-bg">Колко имат домакинствата в банките и колко дължат</span>
-              <span class="l-en">What they have against what they owe</span>
+              <span class="l-en">What households have in the bank and what they owe</span>
             </h3>
             <!-- The ratio is ours, so it is not a `.stat`: every one of those is a
                publisher's figure with a link out to it. Both sides of the
@@ -1938,7 +1939,10 @@
                   )}
                 </span>
                 <span class="l-en">
-                  ours: <a href={httpUrl(ecbPage(savings.depositsSourceUrl))} rel="noopener">
+                  our arithmetic: <a
+                    href={httpUrl(ecbPage(savings.depositsSourceUrl))}
+                    rel="noopener"
+                  >
                     the money
                   </a>
                   divided by
@@ -1953,7 +1957,7 @@
                 {@render stat(
                   savings.depositsEurM === null
                     ? "—"
-                    : `${bn(savings.depositsEurM)} ${t(COPY.crdBn, $lang)}`,
+                    : t(COPY.crdBn, $lang, { x: bn(savings.depositsEurM) }),
                   t(COPY.crdKHeld, $lang),
                   COPY.crdWhoseEcb,
                   savings.refPeriod,
@@ -1962,7 +1966,7 @@
                 {@render stat(
                   savings.loansEurM === null
                     ? "—"
-                    : `${bn(savings.loansEurM)} ${t(COPY.crdBn, $lang)}`,
+                    : t(COPY.crdBn, $lang, { x: bn(savings.loansEurM) }),
                   t(COPY.crdKHeldOwed, $lang),
                   COPY.crdWhoseEcb,
                   savings.refPeriod,
@@ -2070,8 +2074,11 @@
                   <span class="l-en">
                     The debt here is {number(savings.crossCheckPct, 1, "en")}% larger than BNB
                     counts it, because the ECB puts community centres, churches and trade unions in
-                    with households. Both amounts are the ECB's, so like is divided by like. It has
-                    them for Bulgaria from {periodLong(savings.startsAt, "en")}.
+                    with households. Both amounts here are the ECB's, so they are counted in the
+                    same way. The figures for Bulgaria start in {periodLong(
+                      savings.startsAt,
+                      "en"
+                    )}.
                   </span>
                 </p>
               </div>
@@ -2245,8 +2252,8 @@
                     )}
                   </span>
                   <span class="l-en">
-                    They are {number(Math.abs(spread.gap.latest.value), 2, "en")} points apart (ours:
-                    the firms' rate minus the home loans', for {periodLong(
+                    They are {number(Math.abs(spread.gap.latest.value), 2, "en")} points apart (our arithmetic:
+                    the company rate minus the home loan rate, for {periodLong(
                       spread.gap.latest.period,
                       "en"
                     )}). The gap was narrowest at {signed(spread.gap.narrowest.value, 2, "en")} in {periodLong(
@@ -2267,9 +2274,9 @@
                       : "—"}%.
                   </span>
                   <span class="l-en">
-                    The two rates are under no obligation to move together. A company loan follows
-                    the ECB's rate sooner, while home loans are paid for with the money households
-                    keep in the banks, which in a current account earns {overnight
+                    The two rates do not always move together. The company rate follows the ECB's
+                    rate more quickly. Banks make home loans from the money people keep with them,
+                    and on money in a current account they pay {overnight
                       ? number(overnight.value, 2, "en")
                       : "—"}%.
                   </span>
@@ -2405,9 +2412,9 @@
                     лихвите горе. БНБ има и свое число, смятано по друг начин.
                   </span>
                   <span class="l-en">
-                    The news usually quotes the figure for every loan together. These land about
-                    five months after the quarter, so they are older than the rates above. BNB has a
-                    figure of its own, worked out another way.
+                    The news usually quotes the figure for every loan together. The figures here
+                    come out about five months after the end of the quarter, so they are older than
+                    the rates above. BNB has a figure of its own, worked out another way.
                   </span>
                 </p>
               </div>

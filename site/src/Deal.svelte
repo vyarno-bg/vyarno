@@ -501,7 +501,7 @@
       <div class="body">
         <h3>
           <span class="l-bg">Върху каква сума се плаща</span>
-          <span class="l-en">What the charges are on</span>
+          <span class="l-en">What the charges are based on</span>
         </h3>
         <p>
           <span class="l-bg">
@@ -530,12 +530,10 @@
             )} (чл. 11, ал. 2 и чл. 12) и се закръглява до цент (чл. 13). Така е превърнат всеки ред.
           </span>
           <span class="l-en">
-            The tariff was promulgated in leva and has not been reissued in euro. The euro act reads
-            every lev amount in an act in force as a euro amount at the rate of {number(
-              table.bgnPerEur,
-              5,
-              "en"
-            )} (art. 11(2) and 12) and rounds it to the cent (art. 13). Each row was converted that way.
+            The tariff was published in leva and there is no new one in euro yet. Under the Euro
+            Adoption Act, every lev amount in a law, ordinance or tariff in force is converted to
+            euro at the rate of {number(table.bgnPerEur, 5, "en")} (art. 11(2) and 12) and rounded to
+            the cent (art. 13). Each row was converted that way.
           </span>
         </p>
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -595,15 +593,10 @@
             {pct(law.vatPct, "bg")}%.
           </span>
           <span class="l-en">
-            The percentage is of the part above the row's lower bound. The fee is at most {euro(
-              table.capCents / 100,
-              "en",
-              2
-            )} ({number(table.capSt / 100, 0, "en")} leva). When the notary also writes the draft of the
-            deed, the same fee is paid once more (item 20(a)). A notary registered for VAT adds {pct(
-              law.vatPct,
-              "en"
-            )}%.
+            The percentage applies only to the part above the amount in the first column. The fee is
+            at most {euro(table.capCents / 100, "en", 2)} ({number(table.capSt / 100, 0, "en")} leva).
+            When the notary also writes the draft of the deed, the same fee is paid once more (item 20(a)).
+            A notary registered for VAT adds {pct(law.vatPct, "en")}%.
           </span>
         </p>
 
@@ -622,13 +615,13 @@
             се смята по същото правило.
           </span>
           <span class="l-en">
-            {pct(law.registry.rateMilli / 10, "en")}% of the amount the deed was charged on, and no
-            less than {euro(table.registryMinCents / 100, "en", 2)} ({number(
+            {pct(law.registry.rateMilli / 10, "en")}% of the amount the deed fee is worked out on,
+            but no less than {euro(table.registryMinCents / 100, "en", 2)} ({number(
               table.registryMinSt / 100,
               0,
               "en"
-            )} leva), under the Registry Agency's tariff, art. 2(1). A mortgage is registered under the
-            same rule.
+            )} leva), under the Registry Agency's tariff, art. 2(1). The fee for registering a mortgage
+            is worked out by the same rule.
           </span>
         </p>
 
@@ -652,10 +645,10 @@
             Each municipality sets its rate between {pct(law.transfer.minPct, "en")}% and {pct(
               law.transfer.maxPct,
               "en"
-            )}% (Local Taxes and Fees Act, art. 47(2)). In Sofia it is {pct(
+            )}% (Local Taxes and Fees Act, art. 47(2)). In Sofia it has been {pct(
               law.transfer.sofia.pct,
               "en"
-            )}% from {dateShort(law.transfer.sofia.from, "en")}. Other municipalities' rates are in
+            )}% since {dateShort(law.transfer.sofia.from, "en")}. Other municipalities' rates are in
             their council's ordinance, and the sum uses the highest until you enter your
             municipality's. The buyer pays the tax unless you agreed otherwise or the buyer is
             abroad (art. 45).
@@ -681,11 +674,11 @@
           </span>
           <span class="l-en">
             The loan is the largest share of the price the central bank (BNB) allows on the date of
-            the deal. The payment uses the same formula as the calculator, with the annual rate on
-            new home loans in Bulgaria according to the ECB. The APRC is not in the formula: it
-            includes the loan's charges and is for comparing offers. The mortgage deed is priced on
-            the amount of the loan (Notaries Act, art. 97(1)(7)). If the bank registers a larger sum
-            covering interest and costs, the fees grow.
+            the deal. The payment uses the same formula as the loan calculator, with the annual rate
+            on new home loans in Bulgaria according to the ECB. The APRC is not in the formula: it
+            includes the loan's charges and is for comparing offers. The fee for the mortgage deed
+            is worked out on the amount of the loan (Notaries Act, art. 97(1)(7)). If the bank
+            registers a larger sum covering interest and costs, the fees are higher.
           </span>
         </p>
 
@@ -708,18 +701,18 @@
             ал. 1, т. 26).
           </span>
           <span class="l-en">
-            Income from the sale is not taxed (Personal Income Tax Act, art. 13(1)(1)) if in the
-            same year you sell one home that has been yours for more than {law.sale.homeYears} years,
-            or up to
+            Income from the sale is not taxed (Personal Income Tax Act, art. 13(1)(1)) if during the
+            year you sell one home that has been yours for more than {law.sale.homeYears} years, or up
+            to
             {law.sale.anyPerYear} properties of any kind that have been yours for more than {law
-              .sale.anyYears} years. The period has to have run out: a sale on the anniversary itself
-            is taxed. A period that ends on a day the month does not have ends on the month's last day.
-            Otherwise the tax is {pct(law.sale.ratePct, "en")}% (art. 48(1)) of the gain, after the
-            law deducts {pct(law.sale.expensesPct, "en")}% of it as expenses (art. 33(1)). The
-            exemption does not cover income from business as a trader, sole traders included. The
-            municipal tax is not the seller's unless you agreed otherwise or the buyer is abroad
-            (Local Taxes and Fees Act, art. 45). An inherited property is sold without tax (Personal
-            Income Tax Act, art. 13(1)(26)).
+              .sale.anyYears} years. The full period must have passed: if you sell exactly on the anniversary,
+            you still pay the tax. If the month in which the period ends has no such date, it ends on
+            the last day of that month. Otherwise the tax is {pct(law.sale.ratePct, "en")}% (art.
+            48(1)) of the gain, after the law deducts {pct(law.sale.expensesPct, "en")}% of it as
+            expenses (art. 33(1)). The exemption does not cover income from business as a trader,
+            sole traders included. The seller does not pay the municipal tax unless you agreed
+            otherwise or the buyer is abroad (Local Taxes and Fees Act, art. 45). An inherited
+            property is sold without tax (Personal Income Tax Act, art. 13(1)(26)).
           </span>
         </p>
       </div>
@@ -742,8 +735,8 @@
             разход, а не на купувача.
           </span>
           <span class="l-en">
-            The deal's fees, if you agreed the seller pays them. The buyer's lines are then the
-            seller's.
+            The deal's fees, if you agreed the seller pays them. They are then the seller's cost,
+            not the buyer's.
           </span>
         </li>
         <li>
@@ -771,7 +764,7 @@
             Имот, купен преди 1998 г.: по закон цената му се преизчислява с инфлацията.
           </span>
           <span class="l-en">
-            A purchase from before 1998, whose price the law restates for inflation.
+            A property bought before 1998: by law its purchase price is adjusted for inflation.
           </span>
         </li>
         <li>
@@ -1010,10 +1003,10 @@
                     )}%; попълнен е най-високият, колкото е и в София
                   </span>
                   <span class="l-en">
-                    each municipality sets it between {pct(law.transfer.minPct, "en")}% and {pct(
+                    each municipality sets its own, from {pct(law.transfer.minPct, "en")}% and {pct(
                       law.transfer.maxPct,
                       "en"
-                    )}%; it starts at the highest, which is also Sofia's
+                    )}%; the highest is filled in, which is also Sofia's
                   </span>
                 </span>
               </label>
@@ -1065,8 +1058,8 @@
                 адвокат, тази втора такса я няма.
               </span>
               <span class="l-en">
-                The draft then costs the deed fee once more. When a lawyer writes the draft, this
-                fee drops out.
+                You then pay the deed fee a second time, for the draft. If a lawyer writes the
+                draft, there is no second fee.
               </span>
             </p>
             {#if buyer?.reliefOffered}

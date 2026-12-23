@@ -735,8 +735,9 @@
           </span>
           <span class="l-en">
             The take-home figure is NSI's gross less the contributions and tax at the
-            {yearText(rates.year)} rates. It is not the average people there take home: contributions
-            stop at {euro(rates.maxInsurable, "en")}, so high wages come out differently.
+            {yearText(rates.year)} rates. It is not the average take-home pay there: no contributions
+            are paid above {euro(rates.maxInsurable, "en")}, so the sums for high wages work out
+            differently.
             <a href="{langHref('/legal/', 'en')}#sources">{COPY.oursMoreK.en} →</a>
           </span>
         </p>

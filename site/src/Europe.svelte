@@ -333,10 +333,10 @@
     </span>
     <span class="l-en">
       {#if r.key === "price_level"}
-        {geo(top.geo).en} costs the most: what is {euro(top.value, "en")} there is about
+        {geo(top.geo).en} is the most expensive: what costs {euro(top.value, "en")} there costs about
         <b>{euro(r.bg.value, "en")}</b> in Bulgaria.
       {:else if r.key === "net_earnings"}
-        A person without children on the average wage takes home <b>{v("en")}</b> in Bulgaria for a
+        In Bulgaria, a person without children on the average wage takes home <b>{v("en")}</b> for a
         whole year. The EU average is {eu("en")}. Public administration, schools and hospitals are
         not included.
       {:else if r.key === "minimum_wage" && r.unit === "pps"}
@@ -349,11 +349,11 @@
         In the 12 months to {when(r, "en")} prices in Bulgaria {r.bg.value < 0 ? "fell" : "rose"} by
         <b>{fig(r, Math.abs(r.bg.value), "en")}</b>. The EU average: {eu("en")}.
       {:else if r.key === "unemployment"}
-        In {when(r, "en")} <b>{v("en")}</b> of the people working or looking for work were out of
+        In {when(r, "en")}, <b>{v("en")}</b> of the people working or looking for work were out of
         work. The EU average: {eu("en")}.
       {:else}
-        Everything the country produces in a year, divided by the people in it, is <b>{v("en")}</b> of
-        the EU average. That is GDP per person, and it is not pay.
+        GDP per person is what the country produces in a year divided by everyone in it, not what
+        people earn. In Bulgaria it is <b>{v("en")}</b> of the EU average.
       {/if}
       {#if r.missing.length}
         There is no figure yet for {names(r.missing, "en")}.
@@ -472,8 +472,8 @@
           </span>
           <span class="l-en">
             What costs €100 on average in the EU costs about
-            <b>{euro(first.prices.value, "en")}</b> in Bulgaria. When the average take-home pay in
-            the EU is €100, in Bulgaria it is about <b>{euro(first.pay.value, "en")}</b>.
+            <b>{euro(first.prices.value, "en")}</b> in Bulgaria. For every €100 of average take-home
+            pay in the EU, the average in Bulgaria is about <b>{euro(first.pay.value, "en")}</b>.
           </span>
         </p>
       </div>
@@ -671,10 +671,10 @@
                     се преизчислява, когато се съберат всички цени.
                   </span>
                   <span class="l-en">
-                    One and the same basket of goods and services, priced in every country. It is an
-                    average over the whole basket: some things are closer to EU prices, others
-                    further off. The newest year is an estimate Eurostat revises once every price is
-                    in.
+                    Eurostat compares what the same basket of goods and services costs in each
+                    country. This is an average for the whole basket: some things are closer to EU
+                    prices, others further off. The figure for the latest year is provisional and is
+                    worked out again once all the prices are in.
                   </span>
                 </p>
               {:else if r.key === "net_earnings"}
@@ -687,10 +687,11 @@
                     тя е за всички наети.
                   </span>
                   <span class="l-en">
-                    Eurostat works the average wage out with the year's bonuses in it and without
-                    public administration, education, healthcare and farming, then takes off the tax
-                    and contributions of a person without children. NSI's average in
-                    <a href="{langHref('/how/', $lang)}#ladder">“Inflation, pay and tax”</a> is another
+                    Eurostat's average wage includes the year's bonuses and leaves out public
+                    administration, education, healthcare and farming. The tax and contributions of
+                    a person without children are then taken off. The average from Bulgaria's
+                    National Statistical Institute (NSI) in
+                    <a href="{langHref('/how/', $lang)}#ladder">“Inflation, pay and tax”</a> is a different
                     one: it covers every employee.
                   </span>
                 </p>
@@ -709,8 +710,11 @@
                   <span class="l-en">
                     Pay is gross, as at 1 January or 1 July, in whole euros. “What it buys there” is
                     in the purchasing power standard (PPS): 1 PPS buys the same in every country, as
-                    much as €1 at average EU prices. Eurostat works out no EU average.
-                    <a href={langHref("/salary/", $lang)}>What the minimum wage leaves take-home</a>
+                    much as €1 at average EU prices. Eurostat does not work out an average minimum
+                    wage for the EU.
+                    <a href={langHref("/salary/", $lang)}>
+                      How much of the minimum wage you take home
+                    </a>
                   </span>
                 </p>
               {:else if r.key === "inflation"}
