@@ -619,7 +619,9 @@ test("payload-cadence.mjs prints the cadence, and the alert's line only when ask
     JSON.parse(run().stdout),
     table((d) => d)
   );
-  assert.deepEqual(JSON.parse(run("--alert").stdout), table(alertAfterDays));
+  // имот.bg is read by hand, and the owner is asked for it on a line of its own.
+  const alert = { ...table(alertAfterDays), city_price: 30 };
+  assert.deepEqual(JSON.parse(run("--alert").stdout), alert);
   // A misspelt flag printing the cadence would bring the false alarm back unseen.
   const typo = run("--alerts");
   assert.notEqual(typo.status, 0);

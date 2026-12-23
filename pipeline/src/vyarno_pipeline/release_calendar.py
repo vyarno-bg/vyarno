@@ -660,6 +660,26 @@ NOT_WATCHED: dict[str, str] = {
     ),
 }
 
+# What a person has to read again, and by when: a decision, an act or a page of
+# terms that no publisher serves as data. The Monday run of `freshness-check.yml`
+# is red from a row's day until somebody has read it and moved the day on.
+HAND_READ: tuple[tuple[date, str], ...] = (
+    (date(2027, 3, 31), "БНБ's lending limits, each quarter: mortgage.py#BNB_LENDING_LIMITS"),
+    (date(2027, 6, 20), "the acts behind /sdelka/, twice a year: deal-law.js#DEAL_LAW_READ"),
+    (date(2027, 7, 30), 'the licences, each year: docs/legal.md §"Standing commitments"'),
+    (date(2027, 12, 1), "next year's declared days off: benefits.py#ONE_OFF_DAYS_OFF"),
+)
+
+
+def hand_reads_due(today: date) -> list[str]:
+    """What is to be read again on `today`, one line for each."""
+    return [
+        f"read again, then move its day in release_calendar.py#HAND_READ: {what}"
+        for due, what in HAND_READ
+        if due <= today
+    ]
+
+
 # What `make refresh-local` runs from a person's own machine. имот.bg refuse a
 # datacenter address and ДВ time out from GitHub's; НСИ refused runners in
 # November and December 2026, so its three arms have the same way out. No other

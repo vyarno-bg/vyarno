@@ -107,6 +107,8 @@ function newestSetYear(p) {
  * - `cadenceDays` how long after a refresh a newer upstream figure is expected.
  *                 Past it the row is "due"; past 1.5× it is "overdue" and the
  *                 page raises the banner. See `view/freshness.js#payloadStatus`.
+ * - `alertDays`   optional: the age past which the Monday check names the row,
+ *                 where a person refreshes it. No page reads it.
  * - `lapsesAfter` optional: the last day the payload's own figures apply on,
  *                 dug out of the payload. For a statute, which the calendar
  *                 supersedes however recently it was fetched; past that day
@@ -351,6 +353,10 @@ export const PAYLOADS = Object.freeze(
       // because a €/m² average moves slowly enough that a month's lag is not a
       // wrong number, only a slightly old one.
       cadenceDays: 92,
+      // Nothing fetches this file, so the owner is asked once it is a month
+      // old: long before a reader is told, and with the page calling it late
+      // no sooner.
+      alertDays: 30,
       // «В обявите» in the name, because the calendar, the data panel and the
       // late notice quote it beside a figure that is an asking price.
       name: { bg: "Цени в обявите за жилища по градове", en: "Asking prices for homes by city" },

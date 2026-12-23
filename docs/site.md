@@ -204,7 +204,7 @@ site/
 │   ├── d1-stand-in.mjs            # …and the database it is run over, SQLite in memory
 │   ├── verify_suites.mjs          # every suite on disk is named by a runner
 │   ├── verify_docs_map.mjs        # this tree names the files that are there
-│   ├── verify_tree_dates.mjs      # no committed payload is past its dates; run apart, required by nothing
+│   ├── verify_tree_dates.mjs      # no payload or security.txt is past its dates; run apart, required by nothing
 │   ├── render-dist.mjs            # dist/ readers, shared, no browser
 │   ├── render-harness.mjs         # serveDist · openApp · withApp · skip
 │   ├── render-clock.mjs           # the day the browser suites run on: never past the last one the data was on time

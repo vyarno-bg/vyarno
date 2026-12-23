@@ -11,9 +11,9 @@
 # writing in. SECURITY.md in the repo root is the same policy for that audience.
 #
 # `Expires` is mandatory under RFC 9116 §2.5.5 and a file past its expiry is
-# to be treated as stale. `verify_static_assets.mjs` fails while it is within
-# 30 days of expiring, so this gets renewed by a test going red rather than by
-# someone remembering.
+# to be treated as stale. `verify_tree_dates.mjs` fails while it is within 30
+# days of expiring, every Monday, so this gets renewed by a check going red
+# rather than by someone remembering.
 
 Contact: mailto:contact@vyarno.bg
 Expires: 2027-07-26T00:00:00.000Z

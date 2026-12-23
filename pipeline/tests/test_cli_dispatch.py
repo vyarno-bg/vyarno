@@ -38,6 +38,7 @@ import respx
 from click.testing import CliRunner
 
 from vyarno_pipeline import cli
+from vyarno_pipeline.automerge import HOLD_LABELS
 from vyarno_pipeline.refresh_report import Report, github_output, owns
 
 # Every arm, and the `--source` value that should reach it. This mapping is the
@@ -845,13 +846,13 @@ def test_only_the_weekly_alert_allows_for_a_release_that_slipped() -> None:
     assert asks("watch.yml") == [""]
 
 
-def test_the_weekly_check_reads_the_data_pull_requests_and_never_merges_them() -> None:
+def test_a_refresh_that_did_not_merge_itself_is_named_the_next_day() -> None:
     """Every arm but one opens a PR, and a payload reaches a reader through a merge.
 
-    A refresh PR merges itself on green CI, so the ones the weekly check finds
-    open are held, red, or never armed, and each is a figure no reader is
-    getting. Reporting them beside the stale payloads is what makes a staleness
-    alert actionable rather than merely true.
+    A refresh PR merges itself on green CI within minutes, so one a day old is
+    red or was never armed, and it is a figure no reader is getting. A label
+    `automerge.py` holds is a person's decision and is passed over, so the two
+    lists have to be one.
 
     This workflow may read the pull requests and may never take a write scope
     over them: what merges is `automerge.py` under branch protection, and a
@@ -860,26 +861,24 @@ def test_the_weekly_check_reads_the_data_pull_requests_and_never_merges_them() -
     text = (
         Path(__file__).resolve().parents[2] / ".github" / "workflows" / "freshness-check.yml"
     ).read_text("utf-8")
+    job = text.split("\n  waiting:\n")[1].split("\n  deployed:\n")[0]
 
-    assert "pulls.list" in text, (
-        "freshness-check.yml no longer reads the open pull requests, so a stale "
-        "payload is reported with no indication that its refresh is already "
-        "written and waiting for a merge."
+    assert "pulls.list" in job and "days >= 1) core.setFailed(" in job
+    held = re.search(r"const HELD = \[(.+)\];", job)
+    assert held and set(re.findall(r"'([^']+)'", held[1])) == HOLD_LABELS
+    assert re.search(r"^\s+pull-requests: read\s*$", job, re.M), (
+        "the waiting job does not take `pull-requests: read`, so it can see nothing."
     )
-    assert re.search(r"^\s+pull-requests: read\s*$", text, re.M), (
-        "freshness-check.yml does not take `pull-requests: read` — the listing "
-        "step cannot see anything."
-    )
-    assert not re.search(r"^\s+pull-requests: write\s*$", text, re.M), (
-        "freshness-check.yml has taken a write scope over pull requests. This "
-        "workflow reports what has not merged; it must not become a second route "
-        "to main beside automerge.py (docs/architecture.md)."
+    assert not re.search(r": write\s*$", text, re.M), (
+        "freshness-check.yml has taken a write scope. This workflow reports what "
+        "has not merged; it must not become a second route to main beside "
+        "automerge.py (docs/architecture.md)."
     )
     for forbidden in ("pulls.merge", "enablePullRequestAutoMerge", "gh pr merge"):
         assert forbidden not in text, (
             f"freshness-check.yml calls {forbidden}. Merging belongs to "
             f"automerge.py, which arms only a PR branch protection is holding; "
-            f"a weekly report that merges skips that guard."
+            f"a report that merges skips that guard."
         )
 
 
@@ -890,7 +889,8 @@ def test_the_live_site_is_asked_on_a_schedule_and_no_job_hides_another() -> None
     keep the old ones, so `freshness-check.yml` asks the origin: `deployed`
     daily, because a week is too long to serve stale figures unnoticed, and
     `headers` weekly beside the payload ages. `visits` is daily too, because a
-    day the counter missed cannot be counted later. Each is its own job with no
+    day the counter missed cannot be counted later, and `waiting`, because a
+    refresh nobody merged is a figure a day late. Each is its own job with no
     `needs:`, so a dashboard finding that stays red for weeks cannot stand in
     for a failed deploy. The daily cron is told apart by comparing
     `github.event.schedule` with its own text, which breaks in silence when one
@@ -919,15 +919,16 @@ def test_the_live_site_is_asked_on_a_schedule_and_no_job_hides_another() -> None
     assert "check-live-version.mjs" in ran["deployed"]
     assert "check:headers" in ran["headers"]
     assert "check-live-visits.mjs" in ran["visits"]
+    for name, body in ran.items():
+        assert "needs:" not in body, f"{name} waits on another job, which can hide it"
     for name in ("deployed", "headers", "visits"):
-        assert "needs:" not in ran[name], f"{name} waits on another job, which can hide it"
         assert "ref: main" in ran[name], f"{name} must compare the origin with main"
 
     skipped = {
         name: re.findall(r"^    if: github\.event\.schedule != '([^']+)'\s*$", body, re.M)
         for name, body in ran.items()
     }
-    for name in ("deployed", "visits"):
+    for name in ("deployed", "visits", "waiting"):
         assert skipped[name] == [], f"{name} must answer every trigger"
     assert skipped["check"] == skipped["headers"], skipped
     assert len(skipped["check"]) == 1, skipped
@@ -946,22 +947,19 @@ def test_the_live_site_is_asked_on_a_schedule_and_no_job_hides_another() -> None
     )
 
 
-def test_the_weekly_check_asks_the_payroll_table_about_the_calendar() -> None:
-    """The December notice exists only if this workflow prints it.
+def test_what_waits_for_a_person_is_asked_weekly_and_holds_back_no_figure() -> None:
+    """A date only a person can move is in no required check, and is in a mail.
 
-    `payroll.calendar_gap` is tested where it lives, and a function nothing
-    schedules warns nobody: the tripwire in `test_payroll.py` is silent until
-    1 January. Deleting the step, or printing the answer without failing on it,
-    leaves nothing to tell a person in December.
-
-    That tripwire reads the date, so CI runs it in a job of its own and in no
-    other: inside a required one it would hold back every data refresh over an
-    act the data has nothing to do with. The five required names are the ones
-    branch protection waits for, and this is not among them.
+    `payroll.calendar_gap`, `hand_reads_due` and `verify:dates` are tested where
+    they live, and a function nothing schedules warns nobody. All three read the
+    date, so inside a required check any of them would hold back every data
+    refresh over an act, a text or a file the data has nothing to do with: CI
+    asks in a job of its own, and the Monday run is the one that tells somebody.
+    Each step runs whatever the one before it found, or a red one hides the next.
+    The five required names are the ones branch protection waits for.
     """
-    ci = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ci.yml").read_text(
-        "utf-8"
-    )
+    workflows = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+    ci = (workflows / "ci.yml").read_text("utf-8")
     job = ci.split("\n  calendar:\n")[1].split("\n  data:\n")[0]
     assert "pytest -q -m calendar" in job and "continue-on-error: true" in job
     assert "npm run verify:dates" in job
@@ -970,18 +968,18 @@ def test_the_weekly_check_asks_the_payroll_table_about_the_calendar() -> None:
     required = ci.split("THESE FIVE `name:` VALUES")[1].split("# A renamed job")[0]
     assert name not in required and required.count(" · ") == 5
 
-    text = (
-        Path(__file__).resolve().parents[2] / ".github" / "workflows" / "freshness-check.yml"
-    ).read_text("utf-8")
-    assert "calendar_gap(clock.today())" in text, (
-        "freshness-check.yml no longer calls payroll.calendar_gap, so nothing "
-        "says in December that the payroll table has no entry for January."
-    )
-    report = text[text.index("- name: Report") :]
-    assert "PAYROLL_GAP: ${{ steps.payroll.outputs.gap }}" in report
-    assert re.search(
-        r'-n "\$\{PAYROLL_GAP\}" \]\]; then\n\s+echo "::error::.*\n\s+FAIL=1', report
-    ), "freshness-check.yml prints the payroll gap without failing the run on it."
+    text = (workflows / "freshness-check.yml").read_text("utf-8")
+    check = text.split("\n  check:\n")[1].split("\n  waiting:\n")[0]
+    steps = re.split(r"^      - name: ", check, flags=re.M)
+    for asked, fails in (
+        ("payload-cadence.mjs --alert", "sys.exit(1 if old else 0)"),
+        ("calendar_gap(today), *hand_reads_due(today)", "sys.exit(1 if owed else 0)"),
+        ("run: node --test site/scripts/verify_tree_dates.mjs\n", ""),
+    ):
+        step = next((step for step in steps if asked in step), None)
+        assert step, f"the Monday run no longer asks `{asked}`"
+        assert fails in step, f"`{asked}` can answer and leave the run green"
+        assert "if: always()" in step or step is steps[2], f"a red step hides `{asked}`"
 
 
 def test_every_payload_an_arm_writes_is_owned_by_that_arm() -> None:

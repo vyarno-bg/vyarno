@@ -20,7 +20,7 @@ import ast
 import json
 import re
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -33,12 +33,14 @@ from vyarno_pipeline.release_calendar import (
     BACKSTOP,
     ECB_BASE,
     ESTAT_BASE,
+    HAND_READ,
     NOT_WATCHED,
     SWEEP_CRON,
     SWEEP_HOURS,
     SWEEP_MINUTE,
     WATCH_CRON,
     WATCHED,
+    hand_reads_due,
     payload_stems,
     releases_due,
     site_export,
@@ -125,6 +127,13 @@ def test_every_arm_has_a_backstop() -> None:
         f"`watch.yml` breaks, that arm stops publishing and only the weekly "
         f"freshness check ever notices."
     )
+
+
+def test_a_reading_is_asked_of_a_person_from_its_own_day_and_until_it_is_moved() -> None:
+    days = [due for due, _ in HAND_READ]
+    assert hand_reads_due(min(days) - timedelta(days=1)) == []
+    assert len(hand_reads_due(min(days))) == days.count(min(days))
+    assert len(hand_reads_due(max(days) + timedelta(days=400))) == len(HAND_READ)
 
 
 def test_the_watcher_polls_every_hour_a_window_can_reach() -> None:

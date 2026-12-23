@@ -352,7 +352,8 @@ test("security.txt has the two fields RFC 9116 makes mandatory", () => {
   assert.match(
     SECURITY,
     /^Expires: \d{4}-\d{2}-\d{2}T/m,
-    "security.txt has no Expires field — RFC 9116 §2.5.5 requires it"
+    "security.txt has no Expires field — RFC 9116 §2.5.5 requires it. Whether that " +
+      "day is close is verify_tree_dates.mjs's to ask"
   );
   assert.match(
     SECURITY,
@@ -363,20 +364,6 @@ test("security.txt has the two fields RFC 9116 makes mandatory", () => {
     SECURITY,
     /^Canonical: https:\/\/vyarno\.bg\/\.well-known\/security\.txt$/m,
     "security.txt has no Canonical field"
-  );
-});
-
-test("security.txt is not expiring, and goes red before it expires", () => {
-  // 30 days of warning, so this is renewed by a test going red rather than by
-  // someone remembering.
-  const expires = Date.parse(/^Expires: (.+)$/m.exec(SECURITY)[1]);
-  const daysLeft = Math.floor((expires - Date.now()) / 86400000);
-  assert.ok(
-    daysLeft > 30,
-    `security.txt expires in ${daysLeft} days. Past its Expires a consumer ` +
-      "must treat the file as stale (RFC 9116 §2.5.5), so it stops working " +
-      "while still serving 200. Push the date out a year and re-check the " +
-      "address still reaches someone."
   );
 });
 
