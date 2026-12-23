@@ -992,6 +992,7 @@
 
 {#snippet nsiLine(table)}
   {@const href = httpUrl($lang === "bg" ? table.sourceUrlBg : table.sourceUrl)}
+  <!-- The period closes with «г.» in Bulgarian, so only English needs a stop. -->
   <p class="src">
     {t(COPY.salSource, $lang)}
     {#if href}
@@ -1002,8 +1003,8 @@
       <span>
         {t(COPY.salPresetNsi, $lang, { period: periodMonths(table.refPeriod, $lang) })}
       </span>
-    {/if}
-    {#if table.isPreliminary}<span>{t(COPY.salPrelim, $lang)}</span>{/if}
+    {/if}{#if table.isPreliminary}{$lang === "en" ? "." : ""}
+      <span>{t(COPY.salPrelim, $lang)}</span>{/if}
   </p>
 {/snippet}
 
