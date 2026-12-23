@@ -1,212 +1,309 @@
 /**
- * The site's tools, and the one list of them.
+ * The menus, and the one list every one of them is drawn from.
  *
- * The masthead, the phone's tab bar, the housing row, the questions beside the
- * calculator's answer, the two under every other answer, `/vsichko/` and the
- * footer all read this file, so a page is added to every one of them by adding
- * one entry here. A list on each surface is a chance for a page to be missing
- * from the one a reader uses, and for one page to go by three names.
+ * The masthead's bar and its panels, the phone's tab bar, the row under the
+ * masthead, `/vsichko/`, the calculator's list, the two questions under every
+ * other answer and the footer all read this file, so an answer joins them all
+ * by one entry here. A list on each surface is a chance for an answer to be
+ * missing from the one a reader uses, and to go by three names.
  *
- * `verify_render_prerender.mjs` holds it from both ends: every page the build
- * writes is reached from an entry here or from `/vsichko/`, and every entry
- * reaches a page the build writes, or an id on one.
+ * An entry is an ANSWER and not a page: `/salary/` holds four that people come
+ * for with four different words, so an entry's `href` may carry an anchor.
+ * `verify_render_prerender.mjs` holds the list from both ends: every page the
+ * build writes is reached from here or from `/vsichko/`, and every address
+ * here is a page the build writes and an id that page serves.
  *
  * Labels and questions are COPY keys, so the copy rules reach them.
  */
 import { COPY } from "./content.js";
 import { cityCodeFromPath } from "./city-path.js";
 
-/** The three groups, in the order every surface draws them. */
-export const GROUPS = Object.freeze([
-  { id: "money", label: COPY.navGroupMoney },
-  // A group the masthead draws as one entry has an address: the entry opens on
-  // the group's pages, and with JavaScript off it is this link. Housing's is
-  // the hub, whose row carries them all; the numbers' is their first page,
-  // whose sections link on to the rest.
-  { id: "housing", label: COPY.navHousing, href: "/market/", icon: "house" },
-  { id: "numbers", label: COPY.navNumbers, href: "/how/", icon: "bars" },
-]);
-
 /**
- * The tools whose tile and menu entry carry a live figure, so that their line
- * is held while it loads. Which figure is `view/nav.js#toolFigures`, and a page
- * nobody opened a menu on does not download it.
- */
-export const FIGURED = Object.freeze([
-  "calc",
-  "prices",
-  "oldmoney",
-  "salary",
-  "benefits",
-  "taxback",
-  "market",
-  "cities",
-  "squares",
-  "deal",
-  "credit",
-  "europe",
-]);
-
-/**
- * Every tool, in its group's order. `href` is the Bulgarian path; every
- * surface writes it through `stores.js#langHref`. `asks` is the question the
- * page answers, which is how it is offered to somebody who has not met it.
- * `next` is what a reader asks once this page has answered them, by id.
+ * Every answer, in the order every surface draws them.
  *
- * «Градове» is an id on the hub rather than a page: the hub's list of cities
- * is where a reader picks one, and each city's page is a child of that list.
+ * `tab`     the word it is found under (`TABS`).
+ * `href`    the Bulgarian path; every surface writes it through
+ *           `stores.js#langHref`.
+ * `asks`    the question it answers, which is how it is offered to somebody who
+ *           has not met it.
+ * `figure`  the live figure beside it, by its name in `view/nav.js#toolFigures`.
+ * `next`    what a reader asks once this one is answered, by id. An answer
+ *           inside a page leads where its page does unless it says otherwise.
+ * `short`   what a phone's row says for a label that does not fit it whole: a
+ *           shorter word, or the same words on two lines.
+ * `wide`    left out of that row, which holds five.
+ *
+ * A page's own entry stands before the anchors on it, because a page opened
+ * with no anchor is that entry.
  */
 export const TOOLS = Object.freeze(
   [
     {
       id: "calc",
-      group: "money",
+      tab: "prices",
       href: "/",
       icon: "calc",
-      label: COPY.navCalc,
-      asks: COPY.navCalcAsks,
+      label: COPY.navMine,
+      short: COPY.navMineShort,
+      asks: COPY.navMineAsks,
     },
     {
       id: "prices",
-      group: "money",
+      tab: "prices",
       href: "/ceni/",
-      icon: "tag",
-      label: COPY.navPrices,
-      asks: COPY.navPricesAsks,
+      icon: "basket",
+      label: COPY.navGoods,
+      asks: COPY.navGoodsAsks,
+      figure: "prices",
       next: ["calc", "oldmoney"],
     },
     {
+      id: "how",
+      tab: "prices",
+      href: "/how/",
+      icon: "trend",
+      label: COPY.navInflation,
+      asks: COPY.navInflationAsks,
+      figure: "inflation",
+      // Somebody with cash at home or an old debt looks for it under this word.
+      next: ["oldmoney", "calendar"],
+    },
+    {
       id: "oldmoney",
-      group: "money",
+      tab: "prices",
       href: "/inflacia/",
       icon: "past",
-      label: COPY.navOldMoney,
-      asks: COPY.navOldMoneyAsks,
+      label: COPY.navBefore,
+      asks: COPY.navBeforeAsks,
+      figure: "oldmoney",
       next: ["calc", "prices"],
-      // For the reason «Обезщетения» gives below.
-      under: "prices",
-    },
-    {
-      id: "salary",
-      group: "money",
-      href: "/salary/",
-      icon: "payslip",
-      label: COPY.navSalary,
-      asks: COPY.navSalaryAsks,
-      next: ["calc", "benefits"],
-    },
-    {
-      id: "benefits",
-      group: "money",
-      href: "/obezshteteniya/",
-      icon: "umbrella",
-      label: COPY.navBenefits,
-      asks: COPY.navBenefitsAsks,
-      next: ["salary", "taxback"],
-      // Five tabs are the most a phone holds and five words the wide bar, so
-      // it has no entry of its own: it sits under «Заплата» (`BAR`).
-      under: "salary",
-    },
-    {
-      id: "contracts",
-      group: "money",
-      href: "/honorar/",
-      icon: "contract",
-      label: COPY.navContracts,
-      asks: COPY.navContractsAsks,
-      next: ["salary", "benefits"],
-      under: "salary",
-    },
-    {
-      id: "taxback",
-      group: "money",
-      href: "/za-decata/",
-      icon: "child",
-      label: COPY.navTaxback,
-      asks: COPY.navTaxbackAsks,
-      next: ["salary", "benefits"],
-      under: "salary",
-    },
-    {
-      id: "market",
-      group: "housing",
-      href: "/market/",
-      icon: "trend",
-      label: COPY.navMarket,
-      asks: COPY.navMarketAsks,
-    },
-    {
-      id: "cities",
-      group: "housing",
-      href: "/market/#m2",
-      icon: "pin",
-      label: COPY.navCities,
-      asks: COPY.navCitiesAsks,
-    },
-    {
-      id: "squares",
-      group: "housing",
-      href: "/kvadrati/",
-      icon: "square",
-      label: COPY.navSquares,
-      asks: COPY.navSquaresAsks,
-      next: ["credit", "rentbuy"],
-    },
-    {
-      id: "rentbuy",
-      group: "housing",
-      href: "/naem-ili-pokupka/",
-      icon: "fork",
-      label: COPY.navRent,
-      asks: COPY.navRentAsks,
-      next: ["credit", "deal"],
-    },
-    {
-      id: "deal",
-      group: "housing",
-      href: "/sdelka/",
-      icon: "key",
-      label: COPY.navDeal,
-      asks: COPY.navDealAsks,
-      next: ["credit", "rentbuy"],
-    },
-    {
-      id: "credit",
-      group: "housing",
-      href: "/credit/",
-      icon: "percent",
-      label: COPY.navCredit,
-      asks: COPY.navCreditAsks,
-      next: ["deal", "rentbuy"],
-    },
-    {
-      id: "how",
-      group: "numbers",
-      href: "/how/",
-      icon: "bars",
-      label: COPY.navHow,
-      asks: COPY.navNumbersAsks,
     },
     {
       id: "europe",
-      group: "numbers",
+      tab: "prices",
       href: "/evropa/",
-      icon: "eu",
+      icon: "globe",
       label: COPY.navEurope,
       asks: COPY.navEuropeAsks,
+      figure: "europe",
+      next: ["averages", "how"],
     },
     {
       id: "calendar",
-      group: "numbers",
+      tab: "prices",
       href: "/kalendar/",
       icon: "calendar",
       label: COPY.navCalendar,
       asks: COPY.navCalendarAsks,
+      wide: true,
+      next: ["how", "averages"],
+    },
+    {
+      id: "salary",
+      tab: "salary",
+      href: "/salary/",
+      icon: "payslip",
+      label: COPY.navNet,
+      asks: COPY.navNetAsks,
+      next: ["raise", "taxback"],
+    },
+    {
+      id: "minwage",
+      tab: "salary",
+      href: "/salary/#min-wage",
+      icon: "coin",
+      label: COPY.navMinWage,
+      asks: COPY.navMinWageAsks,
+      figure: "salary",
+      wide: true,
+    },
+    {
+      id: "raise",
+      tab: "salary",
+      href: "/#q-raise-h",
+      icon: "steps",
+      label: COPY.navRaise,
+      asks: COPY.navRaiseAsks,
+    },
+    {
+      id: "averages",
+      tab: "salary",
+      href: "/salary/#averages",
+      icon: "people",
+      label: COPY.navAverage,
+      asks: COPY.navAverageAsks,
+      next: ["europe", "raise"],
+    },
+    {
+      id: "contracts",
+      tab: "salary",
+      href: "/honorar/",
+      icon: "contract",
+      label: COPY.navContract,
+      asks: COPY.navContractAsks,
+      next: ["salary", "benefits"],
+    },
+    {
+      id: "jobless",
+      tab: "salary",
+      href: "/obezshteteniya/#unemployment",
+      icon: "briefcase",
+      label: COPY.navJobless,
+      asks: COPY.navJoblessAsks,
+    },
+    {
+      id: "benefits",
+      tab: "family",
+      href: "/obezshteteniya/",
+      icon: "cross",
+      label: COPY.navSick,
+      asks: COPY.navSickAsks,
+      figure: "benefits",
+      next: ["salary", "taxback"],
+    },
+    {
+      id: "maternity",
+      tab: "family",
+      href: "/obezshteteniya/#maternity",
+      icon: "pram",
+      label: COPY.navMaternity,
+      asks: COPY.navMaternityAsks,
+    },
+    {
+      id: "taxback",
+      tab: "family",
+      href: "/za-decata/",
+      icon: "child",
+      label: COPY.navTaxback,
+      asks: COPY.navTaxbackAsks,
+      figure: "taxback",
+      next: ["maternity", "salary"],
+    },
+    {
+      id: "telk",
+      tab: "family",
+      href: "/salary/#telk",
+      icon: "wheelchair",
+      label: COPY.navTelk,
+      asks: COPY.navTelkAsks,
+    },
+    {
+      id: "market",
+      tab: "homes",
+      href: "/market/",
+      icon: "pin",
+      label: COPY.navHomePrices,
+      asks: COPY.navHomePricesAsks,
+      figure: "market",
+      next: ["squares", "budget"],
+    },
+    {
+      id: "squares",
+      tab: "homes",
+      href: "/kvadrati/",
+      icon: "square",
+      label: COPY.navSpace,
+      asks: COPY.navSpaceAsks,
+      figure: "squares",
+      next: ["budget", "credit"],
+    },
+    {
+      id: "budget",
+      tab: "homes",
+      href: "/#q-home-h",
+      icon: "wallet",
+      label: COPY.navBudget,
+      asks: COPY.navBudgetAsks,
+    },
+    {
+      id: "rent",
+      tab: "homes",
+      href: "/#q-rent-h",
+      icon: "door",
+      label: COPY.navRent,
+      asks: COPY.navRentAsks,
+    },
+    {
+      id: "deal",
+      tab: "homes",
+      href: "/sdelka/",
+      icon: "key",
+      label: COPY.navDeal,
+      short: COPY.navDealShort,
+      asks: COPY.navDealAsks,
+      figure: "deal",
+      next: ["market", "credit"],
+    },
+    {
+      id: "selling",
+      tab: "homes",
+      href: "/sdelka/#sell",
+      icon: "sign",
+      label: COPY.navSelling,
+      asks: COPY.navSellingAsks,
+      wide: true,
+    },
+    {
+      id: "credit",
+      tab: "loans",
+      href: "/credit/",
+      icon: "note",
+      label: COPY.navPayment,
+      asks: COPY.navPaymentAsks,
+      next: ["budget", "rentbuy"],
+    },
+    {
+      id: "borrow",
+      tab: "loans",
+      href: "/credit/#capacity",
+      icon: "bank",
+      label: COPY.navBorrow,
+      asks: COPY.navBorrowAsks,
+    },
+    {
+      id: "rentbuy",
+      tab: "loans",
+      href: "/naem-ili-pokupka/",
+      icon: "fork",
+      label: COPY.navRentOrBuy,
+      asks: COPY.navRentOrBuyAsks,
+      next: ["rent", "credit"],
+    },
+    {
+      id: "rates",
+      tab: "loans",
+      href: "/credit/#glance",
+      icon: "percent",
+      label: COPY.navRates,
+      asks: COPY.navRatesAsks,
+      figure: "credit",
+      next: ["oldmoney", "credit"],
     },
   ].map(Object.freeze)
 );
 
-/** `/vsichko/`: in no group, because it is the page that lists them. */
+const tool = (id) => TOOLS.find((each) => each.id === id);
+
+/** A tab's answers, in order. */
+export const toolsIn = (id) => TOOLS.filter((each) => each.tab === id);
+
+/**
+ * The five words, in the order every surface draws them: the phone's tab bar
+ * and the wide screen's bar are this one list, so nobody learns two menus. Five
+ * is the most a thumb tells apart and the most a 960px bar holds. `href` is
+ * where a tab goes, which is its first answer.
+ */
+export const TABS = Object.freeze(
+  [
+    { id: "prices", label: COPY.navPrices, icon: "tag" },
+    { id: "salary", label: COPY.navSalary, icon: "payslip" },
+    { id: "family", label: COPY.navFamily, icon: "umbrella" },
+    { id: "homes", label: COPY.navHomes, icon: "house" },
+    { id: "loans", label: COPY.navLoans, icon: "percent" },
+  ].map((tab) => Object.freeze({ ...tab, href: toolsIn(tab.id)[0].href }))
+);
+
+/** `/vsichko/`: under no tab, because it is the page that lists them. */
 export const DIRECTORY = Object.freeze({
   id: "all",
   href: "/vsichko/",
@@ -214,100 +311,89 @@ export const DIRECTORY = Object.freeze({
   label: COPY.navAll,
 });
 
-/** A group's tools, in order. */
-export const toolsIn = (id) =>
-  TOOLS.filter((tool) => tool.group === id || tool.id === id || tool.under === id);
+/**
+ * Answers with no entry of their own, which `/vsichko/` names in a line under
+ * their tab. `as` is the entry marked for a reader who arrives at one whose
+ * page would mark another tab.
+ */
+export const ALSO = Object.freeze({
+  prices: [
+    { href: "/#q-cash-h", label: COPY.navAlsoSavings },
+    { href: "/how/#work", label: COPY.navAlsoUnemployment },
+  ],
+  salary: [
+    { href: "/#q-place-h", label: COPY.navAlsoPlace, as: "averages" },
+    { href: "/salary/#employer", label: COPY.navAlsoEmployer },
+  ],
+  family: [],
+  homes: [],
+  loans: [
+    { href: "/credit/#deposits", label: COPY.navAlsoDeposits },
+    { href: "/credit/#other", label: COPY.navAlsoCards },
+  ],
+});
 
 /**
- * What the calculator offers beside its own answer: every page but itself and
- * the calendar, which answers a question about our figures rather than about
- * somebody's money and is linked from every line that dates one.
+ * What the calculator's page offers besides itself, under the five words. The
+ * answers on that page are above the list, so it leaves them out.
  */
-export const OTHERS = TOOLS.filter((tool) => tool.id !== "calc" && tool.id !== "calendar");
-
-/** What a tool's answer leads to: the tools its `next` names, in that order. */
-export const nextFrom = (id) =>
-  TOOLS.find((tool) => tool.id === id).next.map((to) => TOOLS.find((tool) => tool.id === to));
-
-/**
- * The masthead's entries, which on a phone are the tab bar's five tabs.
- *
- * Each money tool is an entry of its own or sits `under` one, housing is one
- * entry for all its own, and the fifth differs by width: «Числата» where a
- * desktop bar has room, and «Всичко» on a phone, where five tabs is the most a
- * thumb can tell apart and the directory is the way to everything a tab does
- * not name. One list with a width on each entry rather than two lists, so the
- * order cannot fork.
- *
- * `on`: "both", "wide" (the desktop bar only) or "phone" (the tab bar only).
- * `menu`: a group, or a tool with another `under` it, drawn on a wide screen as
- * a button over `toolsIn(id)`, so a page joins the menu by its entry in TOOLS
- * and nothing else.
- */
-export const BAR = Object.freeze(
-  [
-    ...toolsIn("money")
-      .filter((tool) => !tool.under)
-      .map((tool) => ({ ...tool, on: "both", menu: toolsIn(tool.id).length > 1 })),
-    { ...GROUPS[1], on: "both", menu: true },
-    // The group rather than its first page: five words is what a 960px bar
-    // holds beside the controls, and a menu takes the group's next page
-    // without a sixth.
-    { ...GROUPS[2], on: "wide", menu: true },
-    { ...DIRECTORY, on: "phone" },
-  ].map(Object.freeze)
+export const OTHERS = Object.freeze(
+  TABS.map((tab) => ({
+    ...tab,
+    tools: toolsIn(tab.id).filter((each) => each.href.split("#")[0] !== "/"),
+  }))
 );
 
-/**
- * The entry a Bulgarian path is, or null: a tool, the directory, or for a city
- * page «Градове». `/legal/`, `/support/` and `/404.html` are none of them.
- *
- * @param {string|null} page
- */
-export function toolAt(page) {
-  if (!page) return null;
-  if (page === DIRECTORY.href) return DIRECTORY;
-  const exact = TOOLS.find((tool) => tool.href === page);
-  if (exact) return exact;
-  return cityCodeFromPath(page) ? TOOLS.find((tool) => tool.id === "cities") : null;
+/** What the page's answer leads to; `hash` where the reader is on one inside it. */
+export function nextFrom(id, hash = "") {
+  const page = tool(id);
+  return (toolAt(page.href, hash)?.next ?? page.next).map(tool);
 }
 
 /**
- * The entry a page shares with others, or null: the row under the masthead is
- * that entry's pages, `toolsIn(entry.id)`. Only an entry a phone has a tab for,
- * since a tab opens one page and says nothing of the others under it; the
- * numbers have none, and «Всичко» lists them.
+ * The entry an address is, or null: the one with its anchor, else the page's
+ * own, and for a city's page the homes' prices. `/legal/`, `/support/`,
+ * `/posetiteli/` and `/404.html` are none of them.
  *
- * @param {string|null} page
+ * @param {string|null} page  the Bulgarian path
+ * @param {string} [hash]     `location.hash`, "#" included
+ * @param {boolean} [wide]    whether a `wide` entry is drawn; where it is not,
+ *                            its page's own entry stands for it
  */
-export function rowAt(page) {
-  const at = toolAt(page);
+export function toolAt(page, hash = "", wide = true) {
+  if (!page) return null;
+  if (page === DIRECTORY.href) return DIRECTORY;
+  if (hash) {
+    const also = Object.values(ALSO)
+      .flat()
+      .find((each) => each.as && each.href === page + hash);
+    const named = TOOLS.find((each) => each.href === page + hash) ?? tool(also?.as);
+    if (named && (wide || !named.wide)) return named;
+  }
   return (
-    BAR.find((item) => item.menu && item.on === "both" && toolsIn(item.id).includes(at)) ?? null
+    TOOLS.find((each) => each.href === page) ?? (cityCodeFromPath(page) ? tool("market") : null)
   );
 }
 
+/** The tab an address is under, or null. The row under the masthead is its answers. */
+export function tabAt(page, hash = "") {
+  const at = toolAt(page, hash);
+  return TABS.find((tab) => tab.id === at?.tab) ?? null;
+}
+
 /**
- * How a link is current on a page: `"page"` when it goes to the page itself,
- * `"true"` when it names the section the page is in, null when neither. The
+ * How a link is current at an address: `"page"` when it goes to the page
+ * itself, `"true"` when it names what the page is under, null when neither. The
  * two values are `aria-current`'s own, and the difference is what a screen
- * reader says: «Жилище» on `/credit/` is the section, not the page.
+ * reader says: «Имоти» on `/sdelka/` is the section, not the page.
  *
- * «Всичко» is the section of every page that no other tab names, which is
- * the numbers pages, `/legal/`, `/support/` and itself. The 404 is nobody's.
- *
- * @param {{id: string, href: string, menu?: boolean}} item  a BAR entry or a tool
- * @param {string|null} page
+ * @param {{id: string, href: string, tab?: string}} item  a tab, an entry or the directory
  * @returns {"page"|"true"|null}
  */
-export function currentness(item, page) {
-  if (!page) return null;
-  if (item.href === page) return "page";
-  const at = toolAt(page);
-  if (item.menu) return at && toolsIn(item.id).includes(at) ? "true" : null;
-  if (item.id === DIRECTORY.id) {
-    const tabbed = BAR.some((tab) => tab.on !== "wide" && tab !== item && currentness(tab, page));
-    return tabbed ? null : "true";
-  }
-  return at && at === TOOLS.find((tool) => tool.id === item.id) ? "true" : null;
+export function currentness(item, page, hash = "", wide = true) {
+  const at = toolAt(page, hash, wide);
+  if (!at) return null;
+  const mine = item === at || (!item.tab && item.id === at.tab);
+  if (!mine) return null;
+  return item.href.split("#")[0] === page ? "page" : "true";
 }

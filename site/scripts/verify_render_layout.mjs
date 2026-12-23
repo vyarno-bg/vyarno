@@ -24,19 +24,14 @@ test("the country page is reachable from the masthead and from the footer", { sk
   //
   // Two routes, and the pair is the assertion: a reader who never scrolls has
   // only the header, and one who read to the end of a long page has only the
-  // footer. The header's is the first entry under «Числата», one press on the
-  // bar the reader starts at rather than a scroll, and with JavaScript off the
-  // word is the link itself.
+  // footer. The header's is the entry under «Цени» that says it is about
+  // inflation, one press on the bar the reader starts at rather than a scroll,
+  // and with JavaScript off it is in the row under that bar.
   await withApp(async (page, errors) => {
-    const menu = page.locator('header.site button[aria-controls="numbers-panel"]');
-    assert.ok(await menu.isVisible(), "the calculator's header carries no «Числата»");
+    const menu = page.locator('header.site button[aria-controls="prices-panel"]');
+    assert.ok(await menu.isVisible(), "the calculator's header carries no «Цени»");
     await menu.click();
-    const inHeader = page.locator("#numbers-panel a").first();
-    assert.equal(
-      await inHeader.getAttribute("href"),
-      "/how/",
-      "«Числата» does not open on the route to /how/"
-    );
+    const inHeader = page.locator('#prices-panel a[href="/how/"]');
     assert.ok((await inHeader.innerText()).trim(), "the header's route to /how/ has no label");
 
     const inFooter = page.locator('footer.site a[href="/how/"]');
@@ -62,8 +57,8 @@ test("the country page is reachable from the masthead and from the footer", { sk
  * Every entry, in both languages, at the two widths that decide the bar.
  *
  * The bar is decided by WORDS, and the languages differ: "Vyarno" is 18px
- * wider than «Вярно» before a control is drawn, and "Everything" is the
- * widest tab. A bar that fits `/` in Bulgarian is no evidence for any other
+ * wider than «Вярно» before a control is drawn, and "Everything" is wider than
+ * «Всичко» beside it. A bar that fits `/` in Bulgarian is no evidence for any other
  * page, which is how it once ran off the right edge of every English page
  * unnoticed, so the list is every route and the language is half of a case.
  * 320px is the narrowest phone still in use.
@@ -185,8 +180,8 @@ for (const path of BAR_ROUTES) {
               `on ${path} at 360px the top row has wrapped: ${bar.rowGap}px of ` +
                 "clear air between two of its controls"
             );
-            // Drawn: the tagline is the page's own name on most entries, and
-            // on a phone the only thing at the top that says which page this is.
+            // Drawn: on a page outside the menu the tagline is the only thing at
+            // the top of a phone that says which page this is.
             assert.equal(bar.taglineShown, true, `${path} hides the tagline at 360px`);
           }
           assert.deepEqual(errors, [], errors.join(" | "));

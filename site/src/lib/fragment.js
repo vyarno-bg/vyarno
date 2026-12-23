@@ -1,60 +1,138 @@
 /**
- * An entry that waits for its payloads swaps the prerendered markup after the
- * browser resolved the URL's fragment against it, and that can leave the reader
- * at the top with `#pay` still in the address bar. A reader who is still at the
- * top is put back on the section; one who scrolled in the meantime is not moved.
+ * Where an address takes the reader inside a page.
  *
- * A fragment that names a disclosure, or something folded inside one, opens it:
- * a link to a method note that lands on a closed `<details>` shows the reader
- * one line and none of what they were sent for. The same holds for a fragment
- * followed later on the page, so the address bar and the open note agree.
+ * A fragment names an answer rather than a place: what it points at may be a
+ * section, a note folded in a disclosure, or one half of the page's own switch
+ * («Майчинство»), and a menu entry that lands on the page and not on the answer
+ * is a menu that lies. So the fold is opened, the switch is pressed, and the
+ * reader is kept on it while the page settles.
+ *
+ * The keeping is the hard half. The browser jumps against the prerendered page;
+ * the live one then replaces it, and an answer card two screens taller than the
+ * room held for it left `/credit/#glance` 1,700px short on a phone.
+ *
+ * **A reader who has scrolled by themselves is never moved.** `head-first.js`
+ * says so for the time before this module runs, and a hand on the page ends the
+ * keeping after it.
+ */
+import { writable } from "svelte/store";
+
+const browser = typeof window !== "undefined";
+const byId = (id) => (id ? document.getElementById(id) : null);
+
+/** The address's fragment, "#" included, for whatever marks where the reader is. */
+export const fragment = writable(browser ? location.hash : "");
+
+/** What a reader does to a page that a page never does to itself. */
+const HANDS = ["wheel", "touchmove", "pointerdown", "keydown"];
+
+const SWITCH = "button[aria-pressed], input:is([type=checkbox], [type=radio])";
+
+/** Whether a fragment names one half of a switch, which is a state and no place. */
+export const isSwitch = (el) => Boolean(el?.matches(SWITCH));
+
+/**
+ * To be called once the live page is in. An address with no fragment, or one
+ * that names nothing here, changes nothing.
  */
 export function landOnFragment() {
-  const target = reveal(location.hash.slice(1));
-  if (target && scrollY === 0) target.scrollIntoView();
-  // The browser's own jump was made against the prerender, before the bars
-  // that stay stuck had measured themselves, so it can leave the target under
-  // them. Re-seated once they have, and only then: a reader who scrolled away
-  // has the target somewhere else.
-  if (target) requestAnimationFrame(() => underBars(target) && target.scrollIntoView());
-  if (!listening) {
-    listening = true;
-    addEventListener("hashchange", () => {
-      // The browser has scrolled already, onto a closed disclosure's one line;
-      // opened, the note is taller and the reader is put back on its start.
-      const opened = reveal(location.hash.slice(1), true);
-      opened?.scrollIntoView();
-    });
-  }
+  if (location.hash) show(sectionId(location.hash.slice(1)), !movedAlready());
+  if (listening) return;
+  listening = true;
+  addEventListener("hashchange", ({ oldURL }) => {
+    const id = sectionId(location.hash.slice(1));
+    if (id) show(id, false);
+    else release(oldURL);
+  });
 }
 
 let listening = false;
 
-/** Whether the top of `el` is in the window but covered by the stuck bars. */
-function underBars(el) {
-  const root = getComputedStyle(document.documentElement);
-  const bars = ["--masthead-h", "--move-h"]
-    .map((name) => parseFloat(root.getPropertyValue(name)) || 0)
-    .reduce((a, b) => a + b);
-  const top = el.getBoundingClientRect().top;
-  return top > -1 && top < bars;
+/**
+ * Whether the reader's place is their own already: they put a hand on the page
+ * before it was live, or the browser gave them back the place a reload or
+ * «Назад» left. That one can be lost at the swap, and then the top is nobody's
+ * place.
+ */
+function movedAlready() {
+  if ("hands" in document.documentElement.dataset) return true;
+  const [entry] = performance.getEntriesByType("navigation");
+  return entry?.type !== "navigate" && scrollY > 0;
 }
 
 /**
- * The element a fragment names, with every closed `<details>` it is or sits in
- * opened. With `onlyIfOpened`, null unless one had to be.
- *
- * @param {string} fragment  `location.hash` without its `#`
- * @param {boolean} [onlyIfOpened]
- * @returns {HTMLElement|null}
+ * Open and press what `id` names. With `keep`, or where that changed the page
+ * under the browser's own jump, put the reader on it and keep them there.
  */
-function reveal(fragment, onlyIfOpened = false) {
-  const id = sectionId(fragment);
-  const target = id ? document.getElementById(id) : null;
-  if (!target) return null;
-  const opened = unfold(target);
-  return opened || !onlyIfOpened ? target : null;
+function show(id, keep) {
+  const target = byId(id);
+  const opened = target && unfold(target);
+  const pressed = isSwitch(target) && press(target);
+  if (keep || opened || pressed) hold(id);
 }
+
+/** Whether a switch had to be pressed. */
+function press(el) {
+  if (el.matches("[aria-pressed=true], :checked")) return false;
+  el.click();
+  return true;
+}
+
+/** The address no longer names the switch it named: the page opens on its first half. */
+function release(from) {
+  const was = byId(sectionId(new URL(from).hash.slice(1)));
+  if (was?.matches("input:checked")) was.click();
+  else if (isSwitch(was)) press(halvesOf(was)[0]);
+}
+
+const halvesOf = (button) => [...button.parentElement.querySelectorAll("button[aria-pressed]")];
+
+let letGo = () => {};
+
+/**
+ * Keep the reader on `id` until they move: seated again whenever the page
+ * changes height, since what grows over a section pushes it away.
+ */
+function hold(id) {
+  letGo();
+  const seen = {};
+  const seat = () => {
+    const el = byId(id);
+    if (!el) return;
+    // A switch is a state of the page's first screen, so the reader gets that
+    // screen, moved only as far as it takes to see the switch.
+    if (isSwitch(el)) scrollTo(0, 0);
+    el.scrollIntoView({ block: isSwitch(el) ? "nearest" : "start" });
+    Object.assign(seen, layout(el), { y: scrollY });
+  };
+  // A scrollbar and a find-in-page raise none of the hands, and a page that
+  // scrolled without having changed was scrolled by its reader.
+  const scrolled = () => {
+    const el = byId(id);
+    const now = el && layout(el);
+    if (now && now.at === seen.at && now.tall === seen.tall && Math.abs(scrollY - seen.y) > 1) {
+      letGo();
+    }
+  };
+  const sizes = new ResizeObserver(seat);
+  const held = new AbortController();
+  letGo = () => {
+    sizes.disconnect();
+    held.abort();
+  };
+  for (const hand of HANDS) {
+    addEventListener(hand, letGo, { capture: true, passive: true, signal: held.signal });
+  }
+  addEventListener("scroll", scrolled, { passive: true, signal: held.signal });
+  seat();
+  sizes.observe(document.body);
+}
+
+/** Where `el` stands on the page, wherever the window is. */
+const layout = (el) => ({
+  at: Math.round(el.getBoundingClientRect().top + scrollY),
+  tall: document.documentElement.scrollHeight,
+});
 
 /**
  * Open whatever an element is folded inside, so that sending a reader to it
@@ -84,10 +162,51 @@ export function unfold(target) {
  * A fragment as an id. A stray «%» makes `decodeURIComponent` throw, and the
  * link that carried it was not ours to fix.
  */
-function sectionId(fragment) {
+function sectionId(name) {
   try {
-    return decodeURIComponent(fragment);
+    return decodeURIComponent(name);
   } catch {
-    return fragment;
+    return name;
   }
+}
+
+/**
+ * A press on the page's own switch, or a link back to the page the reader is
+ * on.
+ *
+ * The switch and the menu name the same answers, so the address follows the
+ * switch and the menu's mark follows the address. And a link to this very page
+ * is «Моите разходи» over the calculator, tapped to get back to the top of it:
+ * the browser would load the page again and throw away what was typed.
+ */
+function clicked(event) {
+  if (event.defaultPrevented) return;
+  const half = event.target.closest?.("main button[aria-pressed]");
+  if (half) return named(half);
+  const link = event.target.closest?.("a[href]");
+  const plain = !event.button && !event.metaKey && !event.ctrlKey;
+  if (!link || !plain || event.shiftKey || event.altKey || link.target) return;
+  if (link.href.includes("#") || link.href !== location.href.split("#")[0]) return;
+  if (!("live" in (byId("app")?.dataset ?? {}))) return;
+  event.preventDefault();
+  const from = location.href;
+  if (location.hash) history.pushState(null, "", link.href);
+  fragment.set("");
+  release(from);
+  letGo();
+  scrollTo(0, 0);
+}
+
+function named(half) {
+  const names = halvesOf(half).map((each) => each.id && `#${each.id}`);
+  const to = half.id ? `#${half.id}` : names.includes(location.hash) ? "" : null;
+  if (to === null || to === location.hash) return;
+  history.replaceState(history.state, "", to || location.pathname + location.search);
+  fragment.set(to);
+}
+
+if (browser) {
+  addEventListener("hashchange", () => fragment.set(location.hash));
+  // On the window, after everything on the page has had the click.
+  addEventListener("click", clicked);
 }

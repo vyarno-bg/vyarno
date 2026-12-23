@@ -1,10 +1,12 @@
 <!--
   Where an answer leads: the two questions a reader has next, drawn as the
-  calculator draws its own list. Which two is `nav.js`'s to say.
+  calculator draws its own list. Which two is `nav.js`'s to say, and on an answer
+  inside a page they are that answer's.
 -->
 <script>
   import { COPY, t } from "./content.js";
   import { nextFrom } from "./nav.js";
+  import { fragment } from "./fragment.js";
   import { lang } from "./stores.js";
   import AskLinks from "./AskLinks.svelte";
 
@@ -14,7 +16,7 @@
 
 <nav class="onward" aria-labelledby="next-h">
   <h2 id="next-h">{t(COPY.othersHead, $lang)}</h2>
-  <AskLinks tools={nextFrom(from)} />
+  <AskLinks tools={nextFrom(from, $fragment)} />
 </nav>
 
 <style>

@@ -17,7 +17,7 @@
 
 {#each langs as l (l)}
   <a class="when-next {lang ? '' : `l-${l}`}" href={langHref("/kalendar/", l)}>
-    {COPY.navCalendarAsks[l]} →
+    {COPY.whenNext[l]} →
   </a>
 {/each}
 

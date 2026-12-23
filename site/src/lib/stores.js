@@ -166,7 +166,7 @@ function atRoot() {
  * The language the root was left in, or the one it was linked from, or `null`.
  *
  * Asked before the stored choice, because «EN» pressed by mistake stays stored:
- * the way back to `/`, and a tap on «Калкулатор» from a Bulgarian page, would
+ * the way back to `/`, and a tap on the wordmark from a Bulgarian page, would
  * each open in English for a reader who had already undone it.
  */
 function arrivedIn() {

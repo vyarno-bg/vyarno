@@ -40,7 +40,7 @@
   import { CONTACT, FACEBOOK_URL, LEGAL_NAV, REPO_URL } from "./legal-nav.js";
   import { SUPPORT_COPY, footerDonateLink } from "./support.js";
   import { BUILD_ID } from "./build.js";
-  import { DIRECTORY, GROUPS, toolsIn } from "./nav.js";
+  import { DIRECTORY, TABS, toolsIn } from "./nav.js";
   import VisitsLine from "./VisitsLine.svelte";
 
   /**
@@ -66,20 +66,6 @@
    */
   const DONATE = footerDonateLink();
 
-  /**
-   * The manifest's groups, each a row headed by its name, and the directory
-   * closing the last: the masthead's order, the masthead's names.
-   *
-   * **The calculator is in it, and the footer is the reason.** A reader who
-   * arrived at `/legal/` from a search result and scrolled to the bottom of a
-   * 12,000px document is far from the masthead, and needs every page from
-   * here, the one the site is for included.
-   */
-  const PAGE_ROWS = GROUPS.map((group, i) => ({
-    id: group.id,
-    label: group.label,
-    links: [...toolsIn(group.id), ...(i === GROUPS.length - 1 ? [DIRECTORY] : [])],
-  }));
   const here = (id) => (id === page ? "page" : undefined);
 
   /**
@@ -103,18 +89,19 @@
     `space-between`, so the licence-condition credit competed for space with a
     build hash and lost it first at every width.
 
-    **The navigation zone is a table of three labelled rows, not eleven links in
-    a line.** A page of this site, a legal document and an address on somebody
-    else's service are three kinds of destination, and drawn identically they are
-    eleven things a reader has to read to find the one they came for. The label
+    **The navigation zone is a table of labelled rows, not links in a line.** An
+    answer of this site, a legal document and an address on somebody else's
+    service are three kinds of destination, and drawn identically they are thirty
+    things a reader has to read to find the one they came for. The label
     column is the register `Legal.svelte` gives a `dt` — 11px mono, uppercase,
     `--muted` — because that is already this site's way of saying "what follows is
     of this kind", and a footer is not the place to invent a second one.
 
     The landmarks underneath: the `nav` labels serve a screen reader and the
-    visible headings serve everybody. The site's own pages are one landmark of
-    three rows, laid on the footer's grid as a subgrid so its labels share the
-    column every other label is in.
+    visible headings serve everybody. The site's own answers are one landmark,
+    laid on the footer's grid as a subgrid so its labels share the column every
+    other label is in: the menu's words in the menu's order, under the way to the
+    page that lists them with their questions.
   -->
   <div class="wrap foot">
     <!--
@@ -124,13 +111,17 @@
       distinction the marked links below are kept out of it for.
     -->
     <nav class="pages" aria-label={t(COPY.footerRoutesK, $lang)}>
-      {#each PAGE_ROWS as row (row.id)}
+      <a class="every tap" href={langHref(DIRECTORY.href, $lang)} aria-current={here(DIRECTORY.id)}>
+        <span class="l-bg">{COPY.othersAll.bg}</span>
+        <span class="l-en">{COPY.othersAll.en}</span>
+      </a>
+      {#each TABS as tab (tab.id)}
         <p class="glabel mono">
-          <span class="l-bg">{row.label.bg}</span>
-          <span class="l-en">{row.label.en}</span>
+          <span class="l-bg">{tab.label.bg}</span>
+          <span class="l-en">{tab.label.en}</span>
         </p>
         <div class="routes">
-          {#each row.links as tool (tool.id)}
+          {#each toolsIn(tab.id) as tool (tool.id)}
             <a
               class="route-link tap"
               href={langHref(tool.href, $lang)}
@@ -300,9 +291,21 @@
 
 <style>
   footer.site {
-    margin-top: 44px;
+    margin-top: clamp(28px, 4vw, 44px);
     border-top: 1px solid var(--line);
     background: var(--paper-2);
+  }
+  /* A page shorter than the window ends at its bottom edge: stuck under it, the
+     footer goes as far down as the page allows. */
+  @media screen {
+    :global(#app) {
+      min-height: calc(100vh - var(--tabbar-h, 0px));
+      min-height: calc(100svh - var(--tabbar-h, 0px));
+    }
+    footer.site {
+      position: sticky;
+      top: 100vh;
+    }
   }
   /* **A label column and a links column, so a group announces its kind before a
      reader reads its items.** `minmax(min-content, auto)` on the first track and
@@ -364,7 +367,7 @@
     color: var(--muted);
     line-height: 1.6;
   }
-  /* One landmark, three rows of the footer's own grid. */
+  /* One landmark on the footer's own grid. */
   .pages {
     display: grid;
     grid-column: 1 / -1;
@@ -376,6 +379,22 @@
     .pages {
       grid-template-columns: 1fr;
       row-gap: 4px;
+    }
+  }
+  .every {
+    grid-column: 1 / -1;
+    justify-self: start;
+    font-size: var(--fs-body);
+    font-weight: 600;
+    color: var(--ink);
+    text-underline-offset: 3px;
+  }
+  /* A phone has the menu under the thumb on every line of the page, so the
+     whole of it again is a screen of links between a reader and the documents.
+     They stay in the markup, and the page that lists them is one tap. */
+  @media screen and (max-width: 959.98px) {
+    .pages > :not(.every) {
+      display: none;
     }
   }
   /* Each group wraps inside its own cell, so a group never interleaves with

@@ -1369,7 +1369,7 @@ test("the language control navigates, and the path survives it", { skip }, async
 test("a mistaken «EN» is undone by going back, and stays undone", { skip }, async () => {
   // The choice stays stored after the reader goes back, and the root is the one
   // address that asks what is stored: it came back in English, and so did a tap
-  // on «Калкулатор» from the Bulgarian page a reader had gone back to.
+  // on the wordmark from a Bulgarian page a reader had gone back to.
   const live = () => document.querySelector("#app[data-live]") !== null;
   for (const from of ["/", "/how/"]) {
     await withApp(async (page, errors) => {

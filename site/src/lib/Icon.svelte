@@ -62,13 +62,13 @@
     ],
     // An umbrella: what is paid when the pay stops.
     umbrella: ["M3.5 12.5a8.5 8.5 0 0 1 17 0z", "M12 4V2.75", "M12 12.5v6a2.25 2.25 0 0 0 4.5 0"],
-    // A house with a door, for the housing pages together.
+    // A house with a door: homes.
     house: [
       "M3.5 10.5 12 3.8l8.5 6.7",
       "M5.5 9v10a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9",
       "M10 20.5v-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5",
     ],
-    // A line rising over an axis: the market's prices over time.
+    // A line rising over an axis: prices over time.
     trend: ["M4 4v15a1 1 0 0 0 1 1h15", "m7.5 15 3.5-4 3 2.5 5-6", "M15.5 7.5H19V11"],
     // A map pin.
     pin: ["M12 21s-6.5-5.4-6.5-11a6.5 6.5 0 0 1 13 0c0 5.6-6.5 11-6.5 11z", ring(12, 10, 2.25)],
@@ -94,15 +94,6 @@
     key: [ring(8, 16, 4.25), "M11 13 20 4", "m17 7 2.5 2.5", "m14.5 9.5 2 2"],
     // The rate a loan is priced at.
     percent: ["M18.5 5.5l-13 13", ring(7.5, 7.5, 2.25), ring(16.5, 16.5, 2.25)],
-    // Bars on a baseline: the country's figures.
-    bars: ["M4 20h16", "M7 16.5v-4", "M11 16.5V6.5", "M15 16.5v-7", "M19 16.5V10"],
-    // Twelve points on a ring, as on the Union's flag: Bulgaria among the 27.
-    eu: Array.from({ length: 12 }, (_, i) =>
-      dot(
-        Math.round((12 + 7.5 * Math.sin((i * Math.PI) / 6)) * 100) / 100,
-        Math.round((12 - 7.5 * Math.cos((i * Math.PI) / 6)) * 100) / 100
-      )
-    ),
     // A wall calendar: two rings, the month's bar, four days.
     calendar: [
       "M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z",
@@ -114,6 +105,80 @@
       dot(15.5, 14),
       dot(8.5, 17),
     ],
+    // A shopping basket: goods, one by one.
+    basket: [
+      "M3.5 10h17",
+      "M5 10l1.3 8.3a2 2 0 0 0 2 1.7h7.4a2 2 0 0 0 2-1.7L19 10",
+      "m8 10 3-6",
+      "m16 10-3-6",
+      "M10 13.5v3",
+      "M14 13.5v3",
+    ],
+    // The globe: the country among the others.
+    globe: [
+      ring(12, 12, 8.5),
+      "M3.5 12h17",
+      "M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5s1.2-6.2 3.6-8.5z",
+    ],
+    // One coin with the euro on it: the least a wage can be.
+    coin: [ring(12, 12, 8.5), "M15 8.9a3.9 3.9 0 1 0 0 6.2", "M7 10.6h5.5", "M7 13.4h5.5"],
+    // Steps going up: a raise.
+    steps: ["M3.5 19.5h4.25v-4.75H12V10h4.25V5.25h4.25"],
+    // Two people: what the others get.
+    people: [
+      ring(9, 8, 3.25),
+      "M3 19.5a6 6 0 0 1 12 0",
+      "M15.5 4.9a3.25 3.25 0 0 1 0 6.2",
+      "M17.25 13.9a6 6 0 0 1 3.75 5.6",
+    ],
+    // A briefcase struck out: no work to go to.
+    briefcase: [
+      "M9 6.5V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v1.5",
+      "M10 6.5h9a1.5 1.5 0 0 1 1.5 1.5v9",
+      "M17.5 20H5a1.5 1.5 0 0 1-1.5-1.5V8A1.5 1.5 0 0 1 5 6.5",
+      "m3.5 3.5 17 17",
+    ],
+    // The cross over a surgery's door: a sick note.
+    cross: [
+      "M10 3.5h4a.75.75 0 0 1 .75.75v5h5a.75.75 0 0 1 .75.75v4a.75.75 0 0 1-.75.75h-5v5a.75.75 0 0 1-.75.75h-4a.75.75 0 0 1-.75-.75v-5h-5a.75.75 0 0 1-.75-.75v-4a.75.75 0 0 1 .75-.75h5v-5A.75.75 0 0 1 10 3.5z",
+    ],
+    // A pram.
+    pram: [
+      "M2.75 4.5H5l2 6.5",
+      "M7 11h13.5a6.5 6.5 0 0 1-6.5 6h-.5A6.5 6.5 0 0 1 7 11z",
+      "M13.5 11V3.75A7 7 0 0 1 20.5 11",
+      ring(10, 20, 1.25),
+      ring(17, 20, 1.25),
+    ],
+    // A wheelchair and who is in it.
+    wheelchair: [
+      ring(10.5, 4.5, 1.5),
+      "M10.5 8.5V14h5l2.5 5h2",
+      "M10.5 11h4",
+      "M7.75 11.7a5 5 0 1 0 6.9 6.3",
+    ],
+    // A wallet: what there is in the pocket for a home.
+    wallet: [
+      "M18.5 8.5V6A1.5 1.5 0 0 0 17 4.5H5.5a2 2 0 0 0 0 4H19a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H5.5a2 2 0 0 1-2-2v-11",
+      dot(16.5, 14),
+    ],
+    // A door: a place that is somebody else's.
+    door: [
+      "M4 20.5h16",
+      "M6.5 20.5V5A1.5 1.5 0 0 1 8 3.5h8A1.5 1.5 0 0 1 17.5 5v15.5",
+      dot(14, 12.5),
+    ],
+    // A board on a post: for sale.
+    sign: ["M5.5 3v18", "M3 6h17.5", "M10 6v3", "M17 6v3", "M8 9h11.5v6.5H8z"],
+    // A banknote: what goes to the bank every month.
+    note: [
+      "M4.5 6.5h15A1.5 1.5 0 0 1 21 8v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16V8a1.5 1.5 0 0 1 1.5-1.5z",
+      ring(12, 12, 2.5),
+      dot(6.5, 12),
+      dot(17.5, 12),
+    ],
+    // A bank: how much it would lend.
+    bank: ["M4 9.5 12 4l8 5.5z", "M6.5 12.5V17", "M12 12.5V17", "M17.5 12.5V17", "M4 20h16"],
     // Four tiles: everything on one page.
     grid: [
       "M5.5 4h3a1.5 1.5 0 0 1 1.5 1.5v3A1.5 1.5 0 0 1 8.5 10h-3A1.5 1.5 0 0 1 4 8.5v-3A1.5 1.5 0 0 1 5.5 4z",

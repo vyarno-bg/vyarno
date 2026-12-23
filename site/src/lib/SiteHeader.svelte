@@ -12,18 +12,19 @@
              /404.html, which has no counterpart in the other tree.
     tagline  the {bg, en} pair under the wordmark.
 
-  The entries are `nav.js#BAR`, and this file draws them twice over from ONE
+  The five words are `nav.js#TABS`, and this file draws them twice over from ONE
   list of links: as a row of words on a wide screen, and as a tab bar fixed to
   the bottom of a phone, where a thumb is. One DOM for both, so a crawler and a
-  screen reader meet each destination once.
+  screen reader meet each destination once. Under the bar stands the row of the
+  tab's own answers, on both.
 
   **EVERY DESTINATION IS A WORD, and nothing is folded behind a `☰`.** The tap
   a disclosure costs is not the objection; `☰` has to be recognised before it
   can be used and a word does not, and this site is read by people who came for
-  one number. The tab bar's icons sit above their words, never instead of them.
-  The disclosures are the wide screen's entries with several pages: each a
-  labelled button over them, and where a phone has a tab for the entry they are
-  also the row under the bar on each of them.
+  one number. The icons sit above their words, never instead of them. On a wide
+  screen each word is a labelled button over its answers and their questions.
+  A phone's top bar carries «Всичко», the way to every answer a tab's word did
+  not give away.
 
   EVERY TARGET IS AT LEAST 44x44 CSS PX, on both layouts.
 -->
@@ -38,7 +39,8 @@
     toggleTheme,
   } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
-  import { BAR, currentness, FIGURED, rowAt, toolsIn } from "$lib/nav.js";
+  import { currentness, DIRECTORY, tabAt, TABS, toolsIn } from "$lib/nav.js";
+  import { fragment, isSwitch } from "$lib/fragment.js";
   import { loadAll } from "$lib/data.js";
   import { sofiaDay } from "$lib/view/freshness.js";
   import Icon from "$lib/Icon.svelte";
@@ -54,10 +56,12 @@
   /**
    * Where the layout changes, measured rather than picked off a device list: the
    * width at which the wordmark, the five words and the two controls fit one row
-   * at 44px in BOTH languages, English being the wider. Below it the words are
-   * the tab bar. The CSS below repeats it, and has to.
+   * at 44px in BOTH languages. Below it the words are the tab bar. The CSS below
+   * repeats it, and has to.
    */
   const WIDE = "(min-width: 960px)";
+  /** Where the row under the bar has room for every answer and not a phone's five or six. */
+  const ROOMY = "(min-width: 600px)";
 
   /**
    * Where the language control points, and it is this page's own address.
@@ -76,7 +80,22 @@
    */
   const brandHref = $derived(page === "/" ? "#main" : langHref("/", $lang));
 
-  const shared = $derived(rowAt(page));
+  /**
+   * The answer the reader is on. The address says which, anchor included:
+   * `/#q-rent-h` is «Наем» under «Имоти» and plain `/` is «Моите разходи» under
+   * «Цени», and a reader who tapped one word has to find that word marked. The
+   * served page has no anchor to read, so it marks the page's own.
+   */
+  let roomy = $state(true);
+  onMount(() => {
+    const room = matchMedia(ROOMY);
+    const measure = () => (roomy = room.matches);
+    measure();
+    room.addEventListener("change", measure);
+    return () => room.removeEventListener("change", measure);
+  });
+  const mark = $derived((item) => currentness(item, page, $fragment, roomy) ?? undefined);
+  const shared = $derived(tabAt(page, $fragment));
 
   /**
    * The section the reader is looking at, or "" near the top of the page.
@@ -94,22 +113,24 @@
    *   - anything with no box of its own. An id inside an `<svg>` is usually a
    *     `<pattern>` or a `<clipPath>`, which reports a top of 0 and therefore
    *     beat every real section on `/how/` — a fragment naming a gradient;
-   *   - the calculator. Its cards are mounted by the bundle, so the browser
-   *     resolves the fragment before the element exists and does not come back
-   *     to it. Its figures go across another way: `stores.js#carryAcrossLanguage`.
+   *   - the calculator, whose cards are not in the served page at their place.
+   *     Its figures go across another way: `stores.js#carryAcrossLanguage`.
    *
    * Form controls are skipped too: landing on a text box is not landing on a
-   * section. And a place a link named whose start is still on screen goes
-   * across as named: `/ceni/` lands a row under the masthead, below the line
-   * read here, so the row above it would be carried instead.
+   * section. And a place a link named goes across as named while its start is
+   * on screen: `/ceni/` lands a row under the masthead, below the line read
+   * here, so the row above it would be carried instead. One half of the page's
+   * switch goes across wherever the reader is, being what the page shows.
    */
   function nearestSectionId() {
-    if (typeof document === "undefined" || page === "/") return "";
+    if (typeof document === "undefined") return "";
+    const named = document.getElementById(location.hash.slice(1));
+    if (isSwitch(named)) return named.id;
+    const box = named?.parentElement?.closest("main") && named.getBoundingClientRect();
     const reading = scrollY + 80;
     if (reading < 240) return "";
-    const named = location.hash && document.getElementById(location.hash.slice(1));
-    const box = named?.parentElement?.closest("main") && named.getBoundingClientRect();
     if (box && box.height && box.top >= 0 && box.top < innerHeight) return named.id;
+    if (page === "/") return "";
     let found = "";
     for (const el of document.querySelectorAll("main [id]")) {
       if (/^(input|select|textarea|button)$/i.test(el.tagName)) continue;
@@ -189,8 +210,7 @@
   });
 
   /**
-   * A group on a wide screen («Жилище», «Числата»): a button that opens its
-   * pages, `nav.js#BAR`'s `menu` entries with `toolsIn` for the panel.
+   * A word on a wide screen: a button that opens its answers.
    *
    * A REAL DISCLOSURE, because it hides destinations: it opens on a click and
    * on Enter or Space, says so in `aria-expanded`, and closes on Escape, on a
@@ -198,10 +218,9 @@
    * Hover does not open it: a panel that opens under a passing pointer and
    * closes on the click meant for it is a control that fights the reader.
    *
-   * Built only once the bundle runs. Served, the entry is the group's own link
-   * (`nav.js#GROUPS` says where each goes), so a reader without JavaScript
-   * loses one click and nothing else. Both are drawn the same size, so the
-   * swap moves nothing.
+   * Built only once the bundle runs. Served, the word is the link to its first
+   * answer, so a reader without JavaScript loses one click and nothing else.
+   * Both are drawn the same size, so the swap moves nothing.
    *
    * The panels' figures are fetched on the first open and not before, and so
    * is the arithmetic behind them: a third of the site's, which nobody needs
@@ -303,53 +322,48 @@
          Bulgarian page would arrive at a document that declares `bg`. -->
     <nav class="routes" aria-label={t(COPY.routesNavK, $lang)}>
       <ul>
-        {#each BAR as item (item.id)}
-          {@const now = currentness(item, page)}
-          <li class="item {item.on}" class:built={item.menu && mounted}>
+        {#each TABS as tab (tab.id)}
+          <li class="item" class:built={mounted}>
             {#each ["bg", "en"] as l (l)}
-              <a class="route l-{l}" href={langHref(item.href, l)} aria-current={now ?? undefined}>
-                <span class="glyph"><Icon name={item.icon} /></span>
-                <span class="word">{item.label[l]}</span>
-                {#if item.menu}<span class="chev"><Icon name="chevron" size={16} /></span>{/if}
+              <a class="route l-{l}" href={langHref(tab.href, l)} aria-current={mark(tab)}>
+                <span class="glyph"><Icon name={tab.icon} /></span>
+                <span class="word">{tab.label[l]}</span>
+                <span class="chev"><Icon name="chevron" size={16} /></span>
               </a>
             {/each}
-            {#if item.menu && mounted}
-              <div class="disclosure" bind:this={menus[item.id]}>
+            {#if mounted}
+              <div class="disclosure" bind:this={menus[tab.id]}>
                 <button
                   class="route"
-                  aria-expanded={open === item.id}
-                  aria-controls="{item.id}-panel"
-                  aria-current={now ?? undefined}
-                  bind:this={menuButtons[item.id]}
-                  onclick={() => toggle(item.id)}
+                  aria-expanded={open === tab.id}
+                  aria-controls="{tab.id}-panel"
+                  aria-current={mark(tab)}
+                  bind:this={menuButtons[tab.id]}
+                  onclick={() => toggle(tab.id)}
                 >
-                  <span class="word">{t(item.label, $lang)}</span>
+                  <span class="word">{t(tab.label, $lang)}</span>
                   <span class="chev"><Icon name="chevron" size={16} /></span>
                 </button>
-                <div class="panel" id="{item.id}-panel" hidden={open !== item.id}>
+                <div class="panel" id="{tab.id}-panel" hidden={open !== tab.id}>
                   <ul>
-                    {#each toolsIn(item.id) as tool (tool.id)}
-                      {@const fig = figures?.[tool.id]}
+                    {#each toolsIn(tab.id) as tool (tool.id)}
+                      {@const fig = figures?.[tool.figure]}
                       <li>
                         <a
                           class="entry"
                           href={langHref(tool.href, $lang)}
-                          aria-current={currentness(tool, page) ?? undefined}
+                          aria-current={mark(tool)}
+                          onclick={() => (open = null)}
                         >
                           <span class="badge"><Icon name={tool.icon} /></span>
                           <span class="text">
                             <span class="name">{t(tool.label, $lang)}</span>
                             <span class="asks">{t(tool.asks, $lang)}</span>
-                            {#if FIGURED.includes(tool.id)}
+                            {#if tool.figure}
+                              <!-- No publisher: the page it opens and
+                                   `/vsichko/` both cite it. -->
                               <span class="fig">
-                                {#if fig}
-                                  <b>{fig.value[$lang]}</b>
-                                  {fig.what[$lang]}
-                                  {#if fig.assumes}
-                                    <span class="assumes">{fig.assumes[$lang]}</span>
-                                  {/if}
-                                  <small>{fig.source[$lang]}</small>
-                                {/if}
+                                {#if fig}<b>{fig.value[$lang]}</b> {fig.what[$lang]}{/if}
                               </span>
                             {/if}
                           </span>
@@ -357,6 +371,13 @@
                       </li>
                     {/each}
                   </ul>
+                  <a
+                    class="every tap"
+                    href={langHref(DIRECTORY.href, $lang)}
+                    onclick={() => (open = null)}
+                  >
+                    {t(COPY.othersAll, $lang)} →
+                  </a>
                 </div>
               </div>
             {/if}
@@ -365,6 +386,14 @@
       </ul>
     </nav>
     <div class="controls">
+      <!-- A phone's one tap to the whole list. A place like the five under the
+           thumb, so it is drawn as they are and not as the switches beside it. -->
+      {#each ["bg", "en"] as l (l)}
+        <a class="all l-{l}" href={langHref(DIRECTORY.href, l)} aria-current={mark(DIRECTORY)}>
+          <Icon name={DIRECTORY.icon} size={20} />
+          <span>{DIRECTORY.label[l]}</span>
+        </a>
+      {/each}
       <button class="pill" onclick={toggleTheme} aria-label={t(COPY.themeToggle, $lang)}>
         <Icon name={$theme === "dark" ? "sun" : "moon"} size={20} />
       </button>
@@ -393,9 +422,9 @@
   </div>
 </header>
 {#if shared}
-  <!-- The pages under one tab, one tap apart: a buyer moves between the market,
-       a city, the deal and the loan and back. Not the hub's own section chips,
-       which move within `/market/`. A sibling of the header rather than inside
+  <!-- The answers under one tab, one tap apart: a buyer moves between the
+       prices, a city, the costs of the deal and back. Not a page's own section
+       chips, which move within it. A sibling of the header rather than inside
        it, so it sticks on a phone, where the bar above it scrolls away. -->
   <nav
     class="sub"
@@ -404,18 +433,16 @@
     bind:this={sub}
   >
     <div class="wrap">
-      <ul class="seg" class:pairs={toolsIn(shared.id).length % 3 !== 0}>
+      <ul class="seg" class:pairs={toolsIn(shared.id).length === 4}>
         {#each toolsIn(shared.id) as tool (tool.id)}
-          {@const now = currentness(tool, page)}
-          <li>
+          <li class:wide={tool.wide}>
             {#each ["bg", "en"] as l (l)}
-              <a
-                class="part tap l-{l}"
-                href={langHref(tool.href, l)}
-                aria-current={now ?? undefined}
-              >
+              <a class="part tap l-{l}" href={langHref(tool.href, l)} aria-current={mark(tool)}>
                 <span class="glyph"><Icon name={tool.icon} size={18} /></span>
-                <span>{tool.label[l]}</span>
+                <span class:whole={tool.short}>{tool.label[l]}</span>
+                {#if tool.short}
+                  <span class="brief">{tool.short[l]}</span>
+                {/if}
               </a>
             {/each}
           </li>
@@ -433,6 +460,15 @@
    * class plus Svelte's scoping class is (0,2,0) and loses to it; two classes
    * win, and the hidden language is drawn beside the other.
    */
+  /* Whatever a link names lands under the bars and not behind them. `:where`,
+     so a page with something of its own to clear says so in one class; and a
+     card's heading brings the edge of its card. */
+  :global(:where(main [id])) {
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
+  }
+  :global(:where(main .m-card > [id])) {
+    scroll-margin-top: calc(var(--masthead-h, 0px) + 1.75rem);
+  }
   header.site {
     position: relative;
     z-index: 50;
@@ -463,13 +499,14 @@
     letter-spacing: -0.01em;
     text-decoration: none;
   }
+  .brand svg {
+    flex: none;
+  }
   .brand .wm {
     display: flex;
     flex-direction: column;
     line-height: 1;
   }
-  /* The tagline names the page on every entry but two, and on a phone it is
-     the only thing at the top that does: the tab bar names the section. */
   .brand small {
     display: block;
     margin-top: 3px;
@@ -479,6 +516,12 @@
     color: var(--muted);
     letter-spacing: 0.06em;
     text-transform: uppercase;
+  }
+  /* Untracked, the longest of them is one line beside «Всичко» at 360px. */
+  @media (max-width: 399px) {
+    .brand small {
+      letter-spacing: 0;
+    }
   }
   /* Room for the longest page name, so the menu stands in one place from page
      to page. A width and not a least one: the name may still be in a wider
@@ -526,6 +569,24 @@
     align-items: center;
     margin-left: auto;
   }
+  .all {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 44px;
+    height: 44px;
+    font-size: min(var(--fs-micro), 13px);
+    line-height: 14px;
+    font-weight: 500;
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+  .all[aria-current] {
+    color: var(--real-ink);
+    font-weight: 700;
+  }
   /* The two switches, round so they read as switches beside the words, and
      edged at 3:1 because a reader finds them by their edge. */
   .pill {
@@ -555,15 +616,25 @@
    * it through: the bar is drawn that tall, the body is padded by it so the
    * last line of every page clears it, and the scroll padding is set from it so
    * a control tabbed to or a field scrolled to is never under it. In px, with
-   * the label capped at 13px, so five words still fit a 360px phone at 200%
-   * text rather than pushing the page sideways; below 360px, at 12px.
+   * the labels capped, so that five words fit a phone at 200% text rather than
+   * pushing the page sideways.
    */
   @media screen and (max-width: 959.98px) {
     :global(:root) {
       --tabbar-h: calc(62px + env(safe-area-inset-bottom, 0px));
     }
     :global(:root:has(nav.sub)) {
-      --masthead-h: 59px;
+      --masthead-h: 55px;
+    }
+    /* Low, both of them: over the page's first answer they are a seventh of a
+       740px screen. A long tagline takes a second line before the controls take
+       a second row. */
+    .bar {
+      column-gap: 10px;
+      min-height: 54px;
+    }
+    .brand {
+      flex: 1 1 7rem;
     }
     :global(body) {
       padding-bottom: var(--tabbar-h);
@@ -579,37 +650,45 @@
       padding: 0 var(--gutter) env(safe-area-inset-bottom, 0px);
       background: var(--surface);
       border-top: 1px solid var(--control-line);
+      visibility: var(--tabs-while-typing, visible);
+      transform: translateY(var(--tabs-down, 0));
       transition:
         transform 0.18s ease-out,
         visibility 0.18s;
     }
     /* Out of the keyboard's way. A tab bar riding on the on-screen keyboard
        covers the field being typed into on a short phone, and a reader typing
-       a salary is not about to change page. Boxes, radios and sliders raise no
-       keyboard and keep the bar. */
+       a salary is not about to change page. The row goes too, or the box
+       brought to the top of the window stands a row lower and its answer is
+       behind the keyboard. Boxes, radios and sliders raise no keyboard. */
     :global(
-        html:has(
-          :is(
-            input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"]),
-            textarea
-          ):focus
-        )
+      html:has(
+        :is(
+          input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"]),
+          textarea
+        ):focus
       )
-      .routes {
-      transform: translateY(100%);
-      visibility: hidden;
+    ) {
+      --masthead-h: 0px !important;
+      --row-stays: static;
+      --tabs-while-typing: hidden;
+      --tabs-down: 100%;
+    }
+    /* And for the basket's own strip, which carries the answer to the top of
+       the window (`BasketReadout.svelte`) and would be behind the row. */
+    :global(html[data-pinned]) {
+      --row-stays: static;
     }
     .routes ul {
       display: flex;
       justify-content: space-between;
       height: 61px;
     }
+    /* As much air beside each word as beside every other, so the one of three
+       words is held as far from its neighbours as they are from theirs. */
     .item {
       flex: 1 1 auto;
       min-width: 44px;
-    }
-    .wide {
-      display: none;
     }
     .route {
       flex: 1;
@@ -642,14 +721,22 @@
       display: none;
     }
   }
-  /* Below 360px five words at 13px between 16px edges met: «Заплата» ran
-     into «Жилище». */
+  /* With the text raised, five words at 13px meet on a 360px phone. */
+  @media screen and (max-width: 374.98px) {
+    .route {
+      font-size: min(var(--fs-fine), 12px);
+    }
+  }
+  /* And at 12px, on a 320px one, «Болнични и деца» stands 5px from its
+     neighbours. */
+  @media screen and (max-width: 339.98px) {
+    .route {
+      font-size: min(var(--fs-micro), 11px);
+    }
+  }
   @media screen and (max-width: 359.98px) {
     .routes {
       padding-inline: 8px;
-    }
-    .route {
-      font-size: min(var(--fs-fine), 12px);
     }
   }
 
@@ -680,14 +767,14 @@
       align-items: center;
       gap: 2px;
     }
-    .phone,
+    .all,
     .route .glyph {
       display: none;
     }
     .route {
       gap: 4px;
       height: 44px;
-      padding: 0 16px;
+      padding: 0 14px;
       border-radius: var(--radius-pill);
       font-size: var(--fs-body);
       font-weight: 500;
@@ -724,7 +811,7 @@
       top: calc(100% + 10px);
       left: 50%;
       translate: calc(-50% + var(--nudge, 0px)) 0;
-      width: min(46rem, calc(100vw - 2 * var(--gutter)));
+      width: min(50rem, calc(100vw - 2 * var(--gutter)));
       padding: 8px;
       background: var(--surface);
       border: 1px solid var(--line);
@@ -735,24 +822,22 @@
       display: none;
     }
     /* Top-aligned, each entry the height of its row: the bar's own list
-       centres its items, and an entry with a longer figure beside a shorter
-       one would leave the shorter floating halfway down. */
+       centres its items, and an entry with a figure beside one without would
+       leave the shorter floating halfway down. */
     .panel ul {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       align-items: stretch;
       gap: 4px;
     }
     .panel li {
       display: flex;
-    }
-    /* An odd count ends on one entry across both columns, not beside a hole. */
-    .panel li:last-child:nth-child(odd) {
-      grid-column: 1 / -1;
+      min-width: 0;
     }
     .entry {
       display: flex;
       flex: 1;
+      min-width: 0;
       gap: 14px;
       align-items: flex-start;
       padding: 14px;
@@ -791,44 +876,56 @@
       line-height: 1.4;
       color: var(--ink-2);
     }
+    /* Its line is held from the first open, so the figures arrive into it. A
+       second one breaks in the middle, clear of the day it ends on. */
     .fig {
-      min-height: 2.6em;
-      margin-top: 4px;
+      text-wrap: balance;
+      min-height: 1.4em;
+      margin-top: 2px;
       font-size: var(--fs-small);
-      line-height: 1.3;
+      line-height: 1.4;
       color: var(--ink-2);
     }
     .fig b {
-      font-family: var(--mono);
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
       color: var(--ink);
     }
-    .fig small,
-    .assumes {
+    .every {
       display: block;
+      margin: 8px 6px 0;
+      padding: 12px 8px 6px;
+      border-top: 1px solid var(--line);
+      font-size: var(--fs-body);
+      color: var(--real-ink);
+      text-decoration: none;
     }
-    .fig small {
-      font-size: var(--fs-fine);
-      color: var(--muted);
+    .every:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
     }
   }
 
-  /* ---- The row of one tab's pages ----------------------------------------- */
+  /* ---- The row of one tab's answers --------------------------------------- */
   .sub {
-    position: sticky;
+    position: var(--row-stays, sticky);
     top: 0;
     z-index: 45;
-    padding-block: 6px;
-    background: var(--hdr);
+    padding-block: 4px;
+    background: var(--paper);
     border-bottom: 1px solid var(--line);
   }
   .sub.loose {
     position: static;
   }
-  /* Each segment as wide as its word, so six fit a 360px phone, and a second
-     line where enlarged text leaves them no room on one. */
+  .sub .wrap {
+    container-type: inline-size;
+  }
+  /* Each segment as wide as its word, so five fit a 360px phone. The switches in
+     `card.css` share the class and clip; here that would cut the focus ring. */
   .seg {
     display: flex;
+    overflow: visible;
     flex-wrap: wrap;
     gap: 2px;
     padding: 2px;
@@ -853,6 +950,7 @@
     color: var(--ink-2);
     font-size: min(var(--fs-meta), 16px);
     font-weight: 500;
+    line-height: 1.15;
     text-decoration: none;
     white-space: nowrap;
   }
@@ -860,53 +958,72 @@
     color: var(--ink);
     background: var(--wash);
   }
+  /* Filled and no heavier, or every word after it stands elsewhere on the next
+     page of the row. */
   .part[aria-current] {
     color: var(--surface);
     background: var(--ink);
-    font-weight: 600;
   }
-  /* The icons once a segment has room for one beside its word. */
-  .part .glyph {
+  .part .glyph,
+  .brief {
     display: none;
   }
-  @media screen and (min-width: 600px) {
-    .part .glyph {
-      display: flex;
-    }
-  }
-  /* Six words at 14px are wider than a 390px phone, and at 13px than a 360px
-     one. Each step is the largest that keeps the row one line, and under them
-     the row is two lines of three rather than five words and a stray. */
-  @media screen and (max-width: 411.98px) {
+  /* The longest five keep 10px between them at 14px from a 410px phone up, at
+     13px from 370px and at 12px from 360px. Of the row and in `rem`, so raised
+     text takes the step its words need. */
+  @container (max-width: 24.4rem) {
     .part {
       padding: 0 3px;
       font-size: min(var(--fs-small), 16px);
     }
   }
-  @media screen and (max-width: 371.98px) {
+  @container (max-width: 21.8rem) {
     .part {
       font-size: min(var(--fs-fine), 16px);
     }
   }
-  @media screen and (max-width: 353.98px) {
-    .seg {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Under them the row is two lines, three words and two, or two and two,
+     rather than four words and a stray. */
+  @container (max-width: 21rem) {
+    .seg li {
+      flex-basis: 30%;
     }
-    /* A group of two or four, where three to a row leave a hole. */
-    .seg.pairs {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .seg.pairs li {
+      flex-basis: 40%;
     }
     .part {
       font-size: min(var(--fs-small), 16px);
     }
   }
+  /* The icons once every segment has room for one beside its word. */
+  @container (min-width: 44rem) {
+    .part .glyph {
+      display: flex;
+    }
+  }
+  /* Its frame stands out into the gutter, so its first word is what lines up
+     with the page. */
+  @media screen and (max-width: 599.98px) {
+    .sub .wrap {
+      padding-inline: 10px;
+    }
+    .seg .wide,
+    .whole {
+      display: none;
+    }
+    .brief {
+      display: block;
+      text-align: center;
+      white-space: pre-line;
+    }
+  }
   @media screen and (min-width: 960px) {
     .sub {
       top: 65px;
+      padding-block: 6px;
     }
     .seg {
-      display: inline-flex;
+      width: fit-content;
     }
     .part {
       padding: 0 18px;
