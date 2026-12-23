@@ -5,9 +5,9 @@
    *
    * ONE FIELD AND THREE FIGURES. The amount is what the other side spends, all
    * in, because that is the only sum the three have in common: a gross salary
-   * and a fee of the same size do not cost the same. Beside each figure stands
-   * what it insures the person for, from the acts, and nothing says which to
-   * take (P6).
+   * and a fee of the same size do not cost the same. So each card says what its
+   * own contract states, and under it what the person is insured for, from the
+   * acts. Nothing says which to take (P6).
    *
    * What the acts settle by a fact the page does not ask for is answered with
    * the amount it starts at (`view/contracts.js`). The page opens on a round
@@ -15,12 +15,14 @@
    * reader types is computed in their tab and goes nowhere.
    */
   import { onMount } from "svelte";
-  import { lang, offerToLanguageSwitch, takeCarriedFor } from "./lib/stores.js";
+  import { lang, langHref, offerToLanguageSwitch, takeCarriedFor } from "./lib/stores.js";
   import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
   import FieldNote, { amountNote } from "./components/FieldNote.svelte";
+  import JumpTo from "./components/JumpTo.svelte";
+  import PayrollNote from "./lib/PayrollNote.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
@@ -34,7 +36,16 @@
     contractRules,
     EXAMPLE_COST,
   } from "./lib/view/contracts.js";
-  import { dateLong, euro, httpUrl, integer, number, parseAmount, yearText } from "./lib/format.js";
+  import {
+    euro,
+    euroSpan,
+    httpUrl,
+    integer,
+    number,
+    parseAmount,
+    provisionText,
+    yearText,
+  } from "./lib/format.js";
 
   const { prerender = false, payloads = null, servedLang = null } = $props();
 
@@ -70,14 +81,13 @@
   const whole = (x) => euro(x, $lang);
   /** Whole euro where the amount is one, cents where it is not. */
   const sum = (x) => euro(x, $lang, Number.isInteger(x) ? 0 : 2);
-  /** «973–979 €», and one figure where the two ends round to it. */
-  const span = (low, high) => {
-    const [a, b] = [integer(low, $lang), integer(high, $lang)];
-    if (a === b) return whole(low);
-    return $lang === "bg" ? `${a}–${whole(high)}` : `${whole(low)}–${b}`;
-  };
+  const span = (low, high) => euroSpan(low, high, $lang);
+  const monthly = (base) => says(COPY.ctrPensionOn, { base });
 
-  /** The three in one shape: the figure or the line that stands in for it. */
+  /**
+   * The three in one shape: a figure with the rows under it, or the line that
+   * stands in for it, which has no contract to insure anybody by.
+   */
   const three = $derived.by(() => {
     if (!answers) return [];
     const { salary, civil, self, selfWithSickness } = answers;
@@ -89,6 +99,7 @@
         stands: salary.from ? says(COPY.ctrSalaryFrom, { from: whole(salary.from) }) : "",
         leave: says(COPY.ctrLeaveYes),
         sick: says(COPY.ctrInsured),
+        states: [COPY.ctrStatesK, salary.from ? null : span(salary.low.gross, salary.high.gross)],
         pension: salary.from ? null : span(salary.low.insuredOn, salary.high.insuredOn),
         jobless: says(COPY.ctrInsured),
         receipt: salary.from ? null : contractReceipt(cost, salary.high),
@@ -100,6 +111,7 @@
         stands: civil.from ? says(COPY.ctrCivilFrom, { from: whole(civil.from) }) : "",
         leave: says(COPY.ctrLeaveNo),
         sick: says(COPY.ctrNotInsured),
+        states: [COPY.ctrStatesK, civil.from ? null : whole(civil.gross)],
         pension: civil.from ? null : whole(civil.insuredOn),
         jobless: says(COPY.ctrNotInsured),
         receipt: civil.from ? null : contractReceipt(cost, civil),
@@ -114,6 +126,7 @@
           selfWithSickness.onHand > 0
             ? says(COPY.ctrSickChoice, { net: whole(selfWithSickness.onHand) })
             : says(COPY.ctrNotInsured),
+        states: [COPY.ctrFeeK, whole(cost)],
         pension: self.owed ? null : whole(self.insuredOn),
         jobless: says(COPY.ctrNotInsured),
         receipt: self.owed ? null : contractReceipt(cost, self),
@@ -164,54 +177,62 @@
             />
           </span>
           <FieldNote id="ctrCost-note" copy={note} />
-          <p class="note" id="ctrCost-hint">{says(COPY.ctrHint)}</p>
         </div>
       {/if}
     </div>
+    <p class="note" id="ctrCost-hint">
+      {says(COPY.ctrHint)}
+      <a href={langHref("/salary/#employer", $lang)}>{says(COPY.ctrToEmployerK)}</a>
+    </p>
 
     {#if answers}
       <div class="head" class:example>
         <p class="lead" aria-live="polite">
           {says(example ? COPY.ctrExample : COPY.ctrYours, { cost: sum(cost) })}
+          {#if example && !prerender}
+            <JumpTo to="ctrCost">{says(COPY.salEgYours)}</JumpTo>
+          {/if}
         </p>
-        {#if law.ahead}
-          <p class="when">
-            {says(COPY.ctrRulesFrom, { from: dateLong(law.ahead.from, $lang) })}
-          </p>
-        {/if}
+        <PayrollNote note={{ ahead: law.ahead }} />
       </div>
       <ul class="three" style:--longest={longest}>
         {#each three as c (c.key)}
           <li data-contract={c.key}>
             <h2>{says(c.name)}</h2>
             {#if c.keep}
-              <strong data-answer>{c.keep}</strong>
+              <p class="keep">
+                <strong data-answer>{c.keep}</strong>
+                <span>{says(COPY.salBasisNet)}</span>
+              </p>
+              <dl>
+                <div data-row="states">
+                  <dt>{says(c.states[0])}</dt>
+                  <dd>{monthly(c.states[1])}</dd>
+                </div>
+                <div data-row="pension">
+                  <dt>{says(COPY.ctrPensionK)}</dt>
+                  <dd>{monthly(c.pension)}</dd>
+                </div>
+                <div data-row="sick">
+                  <dt>{says(COPY.ctrSickK)}</dt>
+                  <dd>{c.sick}</dd>
+                </div>
+                <div data-row="jobless">
+                  <dt>{says(COPY.ctrJoblessK)}</dt>
+                  <dd>{c.jobless}</dd>
+                </div>
+                <div data-row="leave">
+                  <dt>{says(COPY.ctrLeaveK)}</dt>
+                  <dd>{c.leave}</dd>
+                </div>
+              </dl>
             {:else}
               <p class="stands">{c.stands}</p>
             {/if}
-            <dl>
-              <div>
-                <dt>{says(COPY.ctrPensionK)}</dt>
-                <dd>
-                  {c.pension ? says(COPY.ctrPensionOn, { base: c.pension }) : "—"}
-                </dd>
-              </div>
-              <div>
-                <dt>{says(COPY.ctrSickK)}</dt>
-                <dd>{c.sick}</dd>
-              </div>
-              <div>
-                <dt>{says(COPY.ctrJoblessK)}</dt>
-                <dd>{c.jobless}</dd>
-              </div>
-              <div>
-                <dt>{says(COPY.ctrLeaveK)}</dt>
-                <dd>{c.leave}</dd>
-              </div>
-            </dl>
           </li>
         {/each}
       </ul>
+      <p class="authors">{says(COPY.ctrAuthors)}</p>
     {/if}
 
     {#if !prerender}<div class="promise"><PrivacyLine /></div>{/if}
@@ -220,7 +241,9 @@
       <div class="folds">
         {#if receipts.length}
           <details class="fold">
-            <summary>{says(COPY.ctrWorkK)}</summary>
+            <summary class="disclose">
+              {says(COPY.ctrWorkK)}<span class="dc-caret" aria-hidden="true">›</span>
+            </summary>
             <div
               class="scroll"
               role="region"
@@ -257,10 +280,17 @@
                 </tbody>
               </table>
             </div>
+            <p>
+              {says(COPY.ctrAssumeSpan, {
+                rate: number(100 * law.params.workAccident.min, 1, $lang),
+              })}
+            </p>
           </details>
         {/if}
         <details class="fold">
-          <summary>{says(COPY.ctrAssumeK)}</summary>
+          <summary class="disclose">
+            {says(COPY.ctrAssumeK)}<span class="dc-caret" aria-hidden="true">›</span>
+          </summary>
           <ul class="rules">
             <li>{says(COPY.ctrAssumeOnly)}</li>
             <li>{says(COPY.ctrAssumeSteady, { min: sum(law.fee.selfMin) })}</li>
@@ -269,7 +299,7 @@
                 rate: number(100 * law.fee.expensesRate, 0, $lang),
               })}
             </li>
-            <li>{says(COPY.ctrAssumeSpan)}</li>
+            <li>{says(COPY.salFloor)}</li>
             <li>{says(COPY.ctrAssumeChoice)}</li>
             <li>{says(COPY.ctrAssumeCosts)}</li>
           </ul>
@@ -289,7 +319,6 @@
 
 <SiteFooter page="contracts" />
 
-<!-- An act by its Bulgarian name in both languages: it is what the link opens. -->
 {#snippet cite(c)}
   {@const title = c.gazette_issue
     ? t(COPY.salCiteDv, $lang, {
@@ -298,11 +327,11 @@
       })
     : undefined}
   {#if httpUrl(c.source_url)}
-    <a class="cite" lang="bg" href={httpUrl(c.source_url)} {title} rel="noopener">
-      {c.provision} ↗
+    <a class="cite" href={httpUrl(c.source_url)} {title} rel="noopener">
+      {provisionText(c.provision, $lang)} ↗
     </a>
   {:else}
-    <span class="cite" lang="bg" {title}>{c.provision}</span>
+    <span class="cite" {title}>{provisionText(c.provision, $lang)}</span>
   {/if}
 {/snippet}
 
@@ -315,10 +344,10 @@
   .ask {
     max-width: 30rem;
   }
-  /* What the box and its two lines come to, so the served example does not
-     move when they arrive. */
+  /* What the label and the box come to, so the served example does not move
+     when they arrive. */
   .hold {
-    min-height: 9.5rem;
+    min-height: 6.75rem;
   }
   .field label {
     font-size: var(--fs-lead);
@@ -330,12 +359,14 @@
     line-height: 1.45;
     color: var(--muted);
   }
+  .note a {
+    color: var(--real-ink);
+  }
   .head {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    justify-content: space-between;
-    gap: 2px 20px;
+    gap: 2px 12px;
     border-top: 2px solid var(--ink);
     margin-top: 10px;
     padding-top: 12px;
@@ -348,11 +379,13 @@
     font-size: var(--fs-h3);
     line-height: 1.3;
   }
-  .when {
-    margin: 0;
+  .example .lead {
     font-size: var(--fs-meta);
-    font-weight: 600;
-    color: var(--real-ink);
+    color: var(--ink-2);
+  }
+  .head :global(.payroll-note) {
+    flex: 1 0 100%;
+    margin: 0;
   }
   .three {
     display: grid;
@@ -379,8 +412,14 @@
     line-height: 1.3;
     font-weight: 600;
   }
+  .keep {
+    margin: 0;
+    font-size: var(--fs-meta);
+    color: var(--ink-2);
+  }
   .three strong {
     font-size: var(--fs-figure);
+    color: var(--ink);
     line-height: 1.15;
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
@@ -410,18 +449,40 @@
     margin: 0;
     font-size: var(--fs-meta);
   }
-  /* Three columns once each holds its longest line, and their rows level. The
-     promise is back beside the box: only a phone needs its room for the answer. */
+  .authors {
+    max-width: var(--measure);
+    margin: 12px 0 0;
+    line-height: 1.5;
+  }
+  /* Three columns once each holds its longest line, and their rows level. What
+     the box does not mean stands beside it, with the promise about it. */
   @media screen and (min-width: 56em) {
     .tool {
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+      column-gap: 2.5rem;
     }
-    .tool > :is(.ask, .promise) {
-      order: -1;
+    .tool > :global(*) {
+      grid-column: 1 / -1;
     }
-    .promise :global(.keeps) {
-      margin-bottom: 4px;
+    .tool > .ask {
+      grid-area: 1 / 1 / span 2;
+    }
+    .tool > .note {
+      grid-area: 1 / 2;
+      align-self: end;
+      max-width: 34rem;
+      font-size: var(--fs-meta);
+    }
+    .tool > .promise {
+      grid-area: 2 / 2;
+    }
+    .hold {
+      min-height: 5.6rem;
+    }
+    .head :global(.payroll-note) {
+      flex: none;
+      margin-left: auto;
     }
     .three {
       container-type: inline-size;
@@ -440,6 +501,7 @@
     /* What a third of the row holds: a salary's «10 505–10 544 €» at the full
        size is wider than its card. */
     .three strong {
+      display: block;
       font-size: min(var(--fs-hero), calc(((100cqi - 32px) / 3 - 44px) / (0.58 * var(--longest))));
       line-height: 1.05;
     }
@@ -465,26 +527,15 @@
   .folds {
     margin-top: 16px;
   }
-  .fold > summary {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    font-size: var(--fs-meta);
-    color: var(--real-ink);
-    cursor: pointer;
+  .fold + .fold {
+    margin-top: 10px;
   }
-  .fold > summary:hover {
-    color: var(--ink);
+  .fold > :global(summary + *) {
+    margin-top: 12px;
   }
-  /* The caret a flex summary loses. */
-  .fold > summary::before {
-    content: "›";
-    width: 1rem;
-    font-size: var(--fs-h3);
-    line-height: 1;
-  }
-  .fold[open] > summary::before {
-    transform: rotate(90deg) translate(1px, 4px);
+  .fold > p {
+    max-width: var(--measure);
+    line-height: 1.5;
   }
   .scroll {
     max-width: 44rem;

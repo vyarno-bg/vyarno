@@ -5,8 +5,9 @@
  *
  * The arithmetic is `verify_taxback.mjs`'s and the pair of laws it runs on
  * `verify_view_contracts.mjs`'s. What only a page shows is that the example is
- * called one, that a case the acts leave open prints a sentence and no figure,
- * and that the mark of a law ahead goes on the day it names.
+ * called one, that each card says what its own contract states, that a case the
+ * acts leave open prints a sentence and no figure, and that the mark of a law
+ * ahead goes on the day it names.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -19,7 +20,7 @@ import {
   contractRules,
   EXAMPLE_COST,
 } from "../src/lib/view/contracts.js";
-import { dateLong, euro, integer, number } from "../src/lib/format.js";
+import { dateLong, euro, euroSpan, number } from "../src/lib/format.js";
 
 const rules = needsBuild ? null : await shipped("payroll_tax_rules");
 const payroll = needsBuild ? null : await shipped("payroll");
@@ -39,12 +40,8 @@ const lead = (page) => page.locator(".head .lead").textContent().then(flat);
 /** The three figures for `cost`, as the page prints them. */
 function expected(cost, lang, day) {
   const { salary, civil, self } = contractAnswers(cost, law(day));
-  const [low, high] = [salary.low?.onHand, salary.high?.onHand].map((x) =>
-    x === undefined ? null : integer(x, lang)
-  );
-  const span = lang === "bg" ? `${low}–${high} €` : `€${low}–${high}`;
   return [
-    salary.from ? null : low === high ? flat(euro(salary.low.onHand, lang)) : span,
+    salary.from ? null : flat(euroSpan(salary.low.onHand, salary.high.onHand, lang)),
     civil.from ? null : flat(euro(civil.onHand, lang)),
     self.owed ? null : flat(euro(self.onHand, lang)),
   ];
@@ -59,7 +56,10 @@ for (const lang of ["bg", "en"]) {
       assert.equal(await page.title(), say(COPY.ctrTitle, lang));
       assert.equal(await page.inputValue("#ctrCost"), "", "an amount nobody typed is in the box");
       const example = { cost: euro(EXAMPLE_COST, lang) };
-      assert.equal(await lead(page), say(COPY.ctrExample, lang, example));
+      assert.equal(
+        await lead(page),
+        `${say(COPY.ctrExample, lang, example)} ${COPY.salEgYours[lang]}`
+      );
       assert.deepEqual(await cards(page), expected(EXAMPLE_COST, lang));
 
       await page.fill("#ctrCost", "2400");
@@ -85,6 +85,8 @@ test("an amount the acts settle by something else gets words and no figure", { s
     const { salary, civil } = contractAnswers(700, law());
     await page.fill("#ctrCost", "700");
     assert.deepEqual((await cards(page)).slice(0, 2), [null, null]);
+    // No contract to state a sum or to insure anybody by.
+    assert.equal(await page.locator("[data-contract] dl").count(), 1);
     const stands = (key) => card(page, key).locator(".stands").textContent().then(flat);
     assert.equal(
       await stands("salary"),
@@ -110,44 +112,56 @@ test("an amount the acts settle by something else gets words and no figure", { s
   }, ROUTE.bg);
 });
 
-test("each contract says what it insures, and only the salary insures all", { skip }, async () => {
-  await withApp(async (page) => {
-    const says = async (key) =>
-      Object.fromEntries(
-        await card(page, key)
-          .locator("dl > div")
-          .evaluateAll((all) =>
-            all.map((div) =>
-              [...div.children].map((el) => el.textContent.replace(/\s+/g, " ").trim())
+test(
+  "each contract says what it states and insures, and only a salary insures all",
+  { skip },
+  async () => {
+    await withApp(async (page) => {
+      const { salary: pay, civil: fee, selfWithSickness } = contractAnswers(EXAMPLE_COST, law());
+      const says = async (key) =>
+        Object.fromEntries(
+          await card(page, key)
+            .locator("dl > div")
+            .evaluateAll((all) =>
+              all.map((div) =>
+                [...div.children].map((el) => el.textContent.replace(/\s+/g, " ").trim())
+              )
             )
-          )
+        );
+      const [sick, jobless, leave] = [COPY.ctrSickK, COPY.ctrJoblessK, COPY.ctrLeaveK].map(
+        (c) => c.bg
       );
-    const [sick, jobless, leave] = [COPY.ctrSickK, COPY.ctrJoblessK, COPY.ctrLeaveK].map(
-      (c) => c.bg
-    );
-    const [yes, no] = [COPY.ctrInsured.bg, COPY.ctrNotInsured.bg];
-    const salary = await says("salary");
-    assert.deepEqual(
-      [salary[sick], salary[jobless], salary[leave]],
-      [yes, yes, COPY.ctrLeaveYes.bg]
-    );
-    const civil = await says("civil");
-    assert.deepEqual([civil[sick], civil[jobless], civil[leave]], [no, no, COPY.ctrLeaveNo.bg]);
-    const own = await says("self");
-    const { selfWithSickness } = contractAnswers(EXAMPLE_COST, law());
-    assert.equal(
-      own[sick],
-      say(COPY.ctrSickChoice, "bg", { net: euro(selfWithSickness.onHand, "bg") })
-    );
-    assert.deepEqual([own[jobless], own[leave]], [no, COPY.ctrLeaveNo.bg]);
-  }, ROUTE.bg);
-});
+      const [yes, no] = [COPY.ctrInsured.bg, COPY.ctrNotInsured.bg];
+      // The box takes what is paid in all, and the paper on the table says less.
+      const states = (sum) => say(COPY.ctrPensionOn, "bg", { base: sum });
+      const salary = await says("salary");
+      assert.equal(
+        salary[COPY.ctrStatesK.bg],
+        states(euroSpan(pay.low.gross, pay.high.gross, "bg"))
+      );
+      assert.deepEqual(
+        [salary[sick], salary[jobless], salary[leave]],
+        [yes, yes, COPY.ctrLeaveYes.bg]
+      );
+      const civil = await says("civil");
+      assert.equal(civil[COPY.ctrStatesK.bg], states(euro(fee.gross, "bg")));
+      assert.deepEqual([civil[sick], civil[jobless], civil[leave]], [no, no, COPY.ctrLeaveNo.bg]);
+      const own = await says("self");
+      assert.equal(own[COPY.ctrFeeK.bg], states(euro(EXAMPLE_COST, "bg")));
+      assert.equal(
+        own[sick],
+        say(COPY.ctrSickChoice, "bg", { net: euro(selfWithSickness.onHand, "bg") })
+      );
+      assert.deepEqual([own[jobless], own[leave]], [no, COPY.ctrLeaveNo.bg]);
+    }, ROUTE.bg);
+  }
+);
 
 test("rules that are not in force yet carry their day until it comes", { skip }, async () => {
   if (!rules.next) return;
   const first = rules.next.effective_from;
   const eve = new Date(Date.parse(first) - 86400000).toISOString().slice(0, 10);
-  const mark = say(COPY.ctrRulesFrom, "bg", { from: dateLong(first, "bg") });
+  const mark = say(COPY.lawFrom, "bg", { from: dateLong(first, "bg") });
   const head = (page) => page.locator(".head").textContent().then(flat);
   await onDay(eve, async (page) => {
     assert.ok((await head(page)).includes(mark));
