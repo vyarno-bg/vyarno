@@ -7,9 +7,8 @@
  * is carving them out of the wrong one. Point the base at the whole take-home
  * in euro mode and every per-division figure inflates by the ratio between
  * what was typed and what was earned — thirteen numbers a reader never entered,
- * all of them inside the band a reviewer would call plausible. Housing is
- * subtracted before any of it, because rent and a mortgage payment are money
- * already committed.
+ * all of them inside the band a reviewer would call plausible. The rent is
+ * subtracted before any of it, because it is money already committed.
  *
  * One of the `verify_view_*.mjs` suites; `docs/testing-strategy.md` §"Where a
  * test belongs" says which of them a new case goes in.
@@ -32,33 +31,16 @@ import { near } from "./near.mjs";
 const read = published;
 
 // ---------------------------------------------------------------------------
-// Housing carve-out
+// The rent's carve-out
 // ---------------------------------------------------------------------------
 
-test("housingCarveOut subtracts rent AND the mortgage — a person can carry both", () => {
-  const r = housingCarveOut({ salary: 2000, homeOn: true, monthlyMortgage: 600, rent: 300 });
-  assert.equal(r.housingCost, 900);
-  assert.equal(r.spendable, 1100);
-});
-
-test("housingCarveOut ignores the mortgage when the home block is off", () => {
-  const r = housingCarveOut({ salary: 2000, homeOn: false, monthlyMortgage: 600, rent: 300 });
-  assert.equal(r.housingCost, 300);
-  assert.equal(r.spendable, 1700);
-});
-
-test("housingCarveOut never returns a negative spendable", () => {
-  const r = housingCarveOut({ salary: 500, homeOn: true, monthlyMortgage: 900, rent: 200 });
-  assert.equal(r.spendable, 0);
-});
-
-test("housingCarveOut carves out no payment that is not a number of euros", () => {
-  // A term box emptied to retype prices a zero-year annuity, which is an
-  // infinite payment, and carved out it put every division of the basket at
-  // €0 until the reader finished typing.
-  const r = housingCarveOut({ salary: 2000, homeOn: true, monthlyMortgage: Infinity, rent: 300 });
-  assert.equal(r.housingCost, 300);
-  assert.equal(r.spendable, 1700);
+test("housingCarveOut takes the rent out, and never past the take-home", () => {
+  assert.deepEqual(housingCarveOut({ salary: 2000, rent: 300 }), {
+    housingCost: 300,
+    spendable: 1700,
+  });
+  assert.equal(housingCarveOut({ salary: 500, rent: 900 }).spendable, 0);
+  assert.equal(housingCarveOut({ salary: 2000, rent: undefined }).spendable, 2000);
 });
 
 // ---------------------------------------------------------------------------
@@ -265,12 +247,7 @@ test("exposedSpend reduces to the whole take-home when nothing is left over", ()
   // The load-bearing property: this must not move the headline € figure for
   // the readers who never asked for any of this. In share mode
   // spendBase === salary − housingCost, so the sum is the salary again.
-  const { housingCost, spendable } = housingCarveOut({
-    salary: 2000,
-    homeOn: false,
-    monthlyMortgage: 0,
-    rent: 450,
-  });
+  const { housingCost, spendable } = housingCarveOut({ salary: 2000, rent: 450 });
   const b = basketBudget({ spendMode: "pct", amounts: [22, 6, 4], spendable });
   assert.equal(exposedSpend({ salary: 2000, housingCost, spendBase: b.spendBase }), 2000);
 });
@@ -281,12 +258,7 @@ test("housing above the take-home does not price the rise off the rent", () => {
   // повече всеки месец», priced off more money than they had said they earn.
   // `spendable` clamps at zero, so the sum ran to the rent; the excess is the
   // clamp showing through rather than spending anybody claimed.
-  const { housingCost, spendable } = housingCarveOut({
-    salary: 1450,
-    homeOn: false,
-    monthlyMortgage: 0,
-    rent: 5000,
-  });
+  const { housingCost, spendable } = housingCarveOut({ salary: 1450, rent: 5000 });
   assert.equal(spendable, 0);
   const b = basketBudget({ spendMode: "pct", amounts: [22, 6, 4], spendable });
   assert.equal(exposedSpend({ salary: 1450, housingCost, spendBase: b.spendBase }), 1450);
@@ -296,12 +268,7 @@ test("exposedSpend charges the rise only on money that is actually spent", () =>
   // €2,000 pay, €450 rent, €900 of basket entered: prices apply to €1,350, not
   // to the €650 sitting in the account. Feeding `salary` here overstated what
   // the same life costs by exactly the amount the reader put aside.
-  const { housingCost, spendable } = housingCarveOut({
-    salary: 2000,
-    homeOn: false,
-    monthlyMortgage: 0,
-    rent: 450,
-  });
+  const { housingCost, spendable } = housingCarveOut({ salary: 2000, rent: 450 });
   const b = basketBudget({ spendMode: "eur", amounts: [500, 300, 100], spendable });
   assert.equal(exposedSpend({ salary: 2000, housingCost, spendBase: b.spendBase }), 1350);
 });
@@ -313,12 +280,7 @@ test("exposedSpend follows a stated share the same way it follows typed euros", 
   // housing plus €1,085 of basket, not to the whole €2,000. The two ways of
   // saying "I don't spend everything" have to reach it identically — a euro
   // basket of €1,085 against the same pay gives the same €1,535 below.
-  const { housingCost, spendable } = housingCarveOut({
-    salary: 2000,
-    homeOn: false,
-    monthlyMortgage: 0,
-    rent: 450,
-  });
+  const { housingCost, spendable } = housingCarveOut({ salary: 2000, rent: 450 });
   const stated = basketBudget({
     spendMode: "pct",
     amounts: [22, 6, 4],
@@ -334,7 +296,7 @@ test("exposedSpend follows a stated share the same way it follows typed euros", 
   );
 });
 
-test("exposedSpend keeps housing in — rent and a mortgage payment are spending", () => {
+test("exposedSpend keeps the rent in: it is spending", () => {
   assert.equal(exposedSpend({ salary: 2000, housingCost: 600, spendBase: 0 }), 600);
   assert.equal(exposedSpend({ salary: 2000, housingCost: 0, spendBase: 0 }), 0);
   assert.equal(exposedSpend({ salary: 2000, housingCost: undefined, spendBase: undefined }), 0);

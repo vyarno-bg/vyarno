@@ -36,7 +36,6 @@ import {
   divisionRate,
   officialSplit,
   contributions,
-  personalInflationDetailed,
   buildLadder,
   composeLadder,
   flooredCuts,
@@ -168,27 +167,32 @@ test("latestIndexYear picks the highest year key, not the last inserted", () => 
 // personalInflation / officialInflation
 // ---------------------------------------------------------------------------
 
-test("personalInflation is Σ(w·r)/Σw — normalised, so sliders need not sum to 100", () => {
+test("personalInflation is today's bill over what the same bill used to be", () => {
+  // 100 € on each today: 95.06 € of food and 98.62 € of transport a year ago.
   const cats = [FOOD, TRANSPORT];
-  const got = personalInflation([50, 50], cats, "y1");
-  assert.ok(near(got, (5.2 + 1.4) / 2), got);
-  // Same shape, doubled weights → same answer (normalisation).
-  assert.ok(near(personalInflation([100, 100], cats, "y1"), got));
+  const then = 100 / 1.052 + 100 / 1.014;
+  const got = personalInflation([100, 100], cats, null, "y1");
+  assert.ok(near(got, 100 * (200 / then - 1), 1e-9), got);
+  // Shares or euro, and whatever they come to: the answer is one.
+  assert.ok(near(personalInflation([50, 50], cats, null, "y1"), got));
+  // Weighting the rises by today's money instead reads higher, and its rows
+  // then miss the sum over them.
+  assert.ok(got < (5.2 + 1.4) / 2);
 });
 
 test("personalInflation weights the categories the user actually spends on", () => {
   // All weight on transport → the transport rate, nothing from food.
-  assert.ok(near(personalInflation([0, 100], [FOOD, TRANSPORT], "y1"), 1.4));
+  assert.ok(near(personalInflation([0, 100], [FOOD, TRANSPORT], null, "y1"), 1.4));
 });
 
-test("personalInflation returns the official fallback when Σw = 0", () => {
+test("personalInflation returns the fallback when nothing is spent", () => {
   // Every slider at zero must not divide by zero or render NaN.
-  assert.equal(personalInflation([0, 0], [FOOD, TRANSPORT], "y1", 3.7), 3.7);
+  assert.equal(personalInflation([0, 0], [FOOD, TRANSPORT], [null, null], "y1", 3.7), 3.7);
 });
 
 test("personalInflation honours the year anchor, not just y1", () => {
-  const got = personalInflation([50, 50], [FOOD, TRANSPORT], 2020);
-  assert.ok(near(got, (59.9 + 31.5) / 2, 1e-9), got);
+  const got = personalInflation([50, 50], [FOOD, TRANSPORT], null, 2020);
+  assert.ok(near(got, 100 * (100 / (50 / 1.599 + 50 / 1.315) - 1), 1e-9), got);
 });
 
 test("officialInflation uses the published basket weights", () => {
@@ -847,8 +851,9 @@ test("divisionRate follows a hand-made split", () => {
   assert.ok(near(divisionRate(CAR, [0, 0, 5], "y1"), 0.3, 1e-9));
   // Someone who only fuels a car sits at the +17.3% end.
   assert.ok(near(divisionRate(CAR, [0, 10, 0], "y1"), 17.3, 1e-9));
-  // A 50/50 between the two is the plain average of the two rates.
-  assert.ok(near(divisionRate(CAR, [0, 5, 5], "y1"), (17.3 + 0.3) / 2, 1e-9));
+  // 5 € on each today cost 4.26 € and 4.99 € a year ago.
+  const then = 5 / 1.173 + 5 / 1.003;
+  assert.ok(near(divisionRate(CAR, [0, 5, 5], "y1"), 100 * (10 / then - 1), 1e-9));
 });
 
 test("divisionRate honours the year anchor for groups, not just for divisions", () => {
@@ -889,23 +894,31 @@ test("officialSplit distributes a division's amount by Eurostat's own shares", (
   assert.ok(near(officialSplit(CAR, 200)[1], 118.0, 1e-9));
 });
 
-test("contributions decompose personal inflation EXACTLY", () => {
-  // The claim the UI makes in words — "they add up to exactly your number" —
+test("contributions add up to the headline, in points and in euro", () => {
+  // The claim the UI makes in words, that the rows add up to the sum above,
   // must be true to floating-point precision, or the ranked view is a lie.
   const divisions = [FOOD, TRANSPORT, CAR];
   const amounts = [40, 25, 35];
   const splits = [null, null, [0, 0, 35]]; // a non-driver's transport
-  const pi = personalInflationDetailed(amounts, divisions, splits, "y1", 0);
-  const rows = contributions({ divisions, amounts, splits, anchor: "y1", spendable: 1500 });
-  const summed = rows.reduce((s, r) => s + r.contributionPp, 0);
-  assert.ok(near(summed, pi, 1e-9), `Σ contributions ${summed} !== π ${pi}`);
+  const spendable = 1500;
+  const pi = personalInflation(amounts, divisions, splits, "y1", 0);
+  const sum = (rows, of) => rows.reduce((s, r) => s + r[of], 0);
+  const mine = contributions({ divisions, amounts, splits, anchor: "y1", spendable, total: pi });
+  assert.ok(near(sum(mine, "contributionPp"), pi, 1e-9));
+  assert.ok(near(sum(mine, "eurPerMonth"), spendable - spendable / (1 + pi / 100), 1e-9));
+  for (const r of mine) assert.ok(near(r.spendEur - r.thenEur, r.eurPerMonth, 1e-9));
+  // The average basket's headline is Eurostat's and not the rows' own sum; the
+  // rows are brought to it, or a reader's calculator finds them short.
+  const theirs = contributions({ divisions, amounts, splits, anchor: "y1", spendable, total: 6 });
+  assert.ok(near(sum(theirs, "contributionPp"), 6, 1e-9));
+  assert.ok(near(sum(theirs, "eurPerMonth"), spendable - spendable / 1.06, 1e-9));
 });
 
 test("contributions rank by euro-weighted impact, not by headline rate", () => {
   // CAR has the highest rate but a small share here; FOOD's share carries it.
   //
-  // Handed in an order the answer disagrees with: CAR contributes 0.55 points
-  // here, TRANSPORT 0.28 and FOOD 3.90, so the ranking is neither the order
+  // Handed in an order the answer disagrees with: CAR contributes about 0.5
+  // points here, TRANSPORT 0.3 and FOOD 3.9, so the ranking is neither the order
   // they arrived in nor its reverse. `view/results.js#rankedSplit` takes the
   // first eight rows of this list and sums the remainder into one line, so a
   // list that came back in the order it went in draws the wrong groups and
@@ -957,36 +970,15 @@ test("contributions go NEGATIVE for a group whose prices fell", () => {
   assert.ok(falling.eurPerMonth < 0);
 });
 
-test("contributions and personalInflationDetailed degrade on an empty basket", () => {
+test("contributions are no rows at all for an empty basket", () => {
   assert.deepEqual(contributions({ divisions: [FOOD], amounts: [0], anchor: "y1" }), []);
-  assert.equal(personalInflationDetailed([0, 0], [FOOD, TRANSPORT], [null, null], "y1", 4.2), 4.2);
 });
 
-test("personalInflationDetailed equals personalInflation when nothing is split", () => {
-  // The detailed mode is an extension of the simple one, not a second
-  // calculator: a user who never opens a division must see the same number.
-  const divisions = [FOOD, TRANSPORT, CAR];
-  const amounts = [40, 25, 35];
-  assert.ok(
-    near(
-      personalInflationDetailed(amounts, divisions, [null, null, null], "y1", 0),
-      personalInflation(amounts, divisions, "y1", 0),
-      1e-12
-    )
-  );
-});
-
-test("personalInflationDetailed ignores negative amounts rather than crediting them", () => {
+test("personalInflation ignores negative amounts rather than crediting them", () => {
   // A negative spend is meaningless; treating it as a negative weight would
   // let a stray minus sign invert someone's whole basket.
-  const a = personalInflationDetailed([50, 50], [FOOD, TRANSPORT], [null, null], "y1", 0);
-  const b = personalInflationDetailed(
-    [50, 50, -20],
-    [FOOD, TRANSPORT, CAR],
-    [null, null, null],
-    "y1",
-    0
-  );
+  const a = personalInflation([50, 50], [FOOD, TRANSPORT], null, "y1");
+  const b = personalInflation([50, 50, -20], [FOOD, TRANSPORT, CAR], null, "y1");
   assert.ok(near(a, b, 1e-12));
 });
 

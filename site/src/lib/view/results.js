@@ -6,8 +6,8 @@
  * prints a rate no publisher stands behind. `headlineRate` therefore takes
  * only the headline payload: there is no parameter to hand it the categories
  * through. Savings are deflated by the published all-items index rather than
- * by the reader's basket, and the ranked column has to add up to what the
- * sentence above it promises with the folded tail included.
+ * by the reader's basket, and the ranked column has to add up to the sum above
+ * it with the folded tail included.
  *
  * One of the modules under `src/lib/view/`, paired with
  * `scripts/verify_view_results.mjs`; `docs/site.md` §"`src/lib/view/` — one
@@ -18,10 +18,11 @@ import {
   allItemsCumulativeSince2020,
   cashErosion,
   officialCumulativeSince2020,
+  officialInflation,
   rateFor,
 } from "../mirror.js";
 import { percentSigned } from "../format.js";
-import { allItemsIndexQuery, divisionRateState } from "./basket.js";
+import { divisionRateState } from "./basket.js";
 
 /**
  * Eurostat's official all-items 12-month rate, exactly as published.
@@ -139,32 +140,56 @@ export const SAVINGS_EXAMPLE_EUR = 1000;
 export const SAVINGS_BASE_YEAR = 2020;
 
 /**
- * Which basket `off` is at a since-anchor, and Eurostat's all-items change over
- * the same window. Today's weights carried back past the December they are
- * chained to part from Eurostat's re-weighted index (docs/math.md §"Two
- * since-2020 cumulatives"). `allItems` is null where its link could not return
- * the digits: another month, another base, or no such December.
+ * What the average basket did over the chosen window: Eurostat's own all-items
+ * figure, so `/`, the strip over it and `/inflacia/` answer one question with
+ * one number. `url` is the extract that returns it.
+ *
+ * Eurostat publishes the all-items rate two weeks before the groups, and for
+ * that fortnight it is another month's than the rows under it. The average is
+ * then put together from the groups, and has no single extract to link to.
  *
  * @param {object} args
  * @param {object|null} args.headline  published hicp_headline.json
  * @param {Array} args.categories      published hicp_categories.json entries
  * @param {'y1'|number} args.anchor
- * @returns {null | {reweighted:boolean, allItems: null | {pct:number, url:string}}}
+ * @returns {{pct:number, url:string}}
  */
-export function averageBasketSince({ headline, categories, anchor }) {
+export function averageRate({ headline, categories, anchor }) {
   const rows = categories ?? [];
-  const month = rows[0]?.latest_index?.time;
-  if (anchor === "y1" || !month) return null;
-  const reweighted = Number(anchor) < Number(month.slice(0, 4)) - 1;
-  const base = headline?.index_by_year?.[String(anchor)];
-  const sameWindow =
-    base > 0 &&
-    Number.isFinite(headline.latest_index?.value) &&
-    headline.latest_index.time === month &&
-    rows.every((r) => r?.latest_index?.time === month);
-  const sameBase = rows.every((r) => r?.index_base_year === headline?.index_base_year);
-  const url = sameWindow && sameBase ? allItemsIndexQuery(rows) : "";
-  return { reweighted, allItems: url ? { pct: rateFor(headline, anchor), url } : null };
+  if (!rows.length) return { pct: 0, url: "" };
+  const isY1 = anchor === "y1";
+  const theirs = isY1
+    ? headline?.ref_period === rows[0].ref_period
+    : headline?.latest_index?.time === rows[0].latest_index?.time &&
+      headline?.index_by_year?.[String(anchor)] > 0;
+  const pct = theirs
+    ? isY1
+      ? headline.headline_rate_pct
+      : rateFor(headline, anchor)
+    : officialInflation(rows, anchor);
+  if (!Number.isFinite(pct)) return { pct: officialInflation(rows, anchor), url: "" };
+  return { pct, url: theirs ? ((isY1 ? headline.api_url : headline.api_url_index) ?? "") : "" };
+}
+
+/**
+ * How the reader's basket did against the average one, as the words over the two
+ * printed rates.
+ *
+ * Told by `alike`, the average basket worked out the way the reader's is: past a
+ * January Eurostat re-weights theirs, and that alone is a point or two over five
+ * years. Too close to call is "close", and so is a gap the printed rates would deny.
+ *
+ * @param {object} args
+ * @param {number} args.mine     the reader's rate, percent
+ * @param {number} args.average  `averageRate`, the figure printed beside it
+ * @param {number} args.alike    `mirror.js#personalInflation` at official weights
+ * @returns {'dearer'|'cheaper'|'close'}
+ */
+export function basketVerdict({ mine, average, alike }) {
+  const gap = mine - alike;
+  const close = Math.abs(gap) < Math.max(0.5, Math.abs(average) * 0.05);
+  if (close || !ratesPrintApart(mine, average) || gap > 0 !== mine > average) return "close";
+  return gap > 0 ? "dearer" : "cheaper";
 }
 
 /**
@@ -174,32 +199,25 @@ export function averageBasketSince({ headline, categories, anchor }) {
 export const RANK_ROWS_SHOWN = 5;
 
 /**
- * Split `mirror.js#contributions` output into the rows the ranked view draws
- * and one remainder, such that the two together still sum to π.
+ * `mirror.js#contributions` as the rows the ranked view draws and what the
+ * folded ones come to, so the column reaches the sum over it either way.
  *
- * The lead sentence over that list says the rows add up to exactly the user's
- * number, and `contributions` makes that true of all of them: Σ contributionPp
- * === π, exactly. The list is capped for readability, though —
- * and on the default Bulgarian basket twelve divisions score above the
- * rendering threshold, so the visible column summed to 5.1 points against a
- * stated 5.4. The sentence was false on screen while every formula behind it
- * was right (docs/site.md §"A correct formula fed the wrong number" rule 4).
+ * A group nobody spends on is no row at all. One group is never folded alone:
+ * it takes the line its own name would.
  *
- * So the remainder is returned rather than dropped, and it is computed from
- * the WHOLE list minus what is shown — not from the rows that happened to
- * clear the per-row display threshold. A row too small to draw still carries
- * points, and they belong in the total or the identity breaks again.
- *
- * @param {Array<{contributionPp:number}>} ranked  contributions(), sorted
+ * @param {Array<{share:number, eurPerMonth:number}>} ranked  contributions(), sorted
  * @param {number} [limit]  rows to draw
- * @returns {{shown:Array, restN:number, restPp:number}}
+ * @returns {{shown:Array, count:number, rest:{n:number, eurPerMonth:number}}}
  */
 export function rankedSplit(ranked, limit = RANK_ROWS_SHOWN) {
-  const rows = ranked ?? [];
-  const shown = rows.filter((r) => Math.abs(r.contributionPp) >= 0.005).slice(0, limit);
-  const total = rows.reduce((s, r) => s + r.contributionPp, 0);
-  const drawn = shown.reduce((s, r) => s + r.contributionPp, 0);
-  return { shown, restN: rows.length - shown.length, restPp: total - drawn };
+  const rows = (ranked ?? []).filter((r) => r.share > 0);
+  const at = rows.length === limit + 1 ? rows.length : limit;
+  const folded = rows.slice(at);
+  return {
+    shown: rows.slice(0, at),
+    count: rows.length,
+    rest: { n: folded.length, eurPerMonth: folded.reduce((s, r) => s + r.eurPerMonth, 0) },
+  };
 }
 
 /**

@@ -111,25 +111,26 @@ honest reason: **your basket is not the average basket.** Spend more than averag
 on things rising fast and your inflation is higher; spend more on flat or
 falling things and it is lower.
 
-Both are Eurostat's, at the month each of them names, and the difference between
-them is the basket mix. Two footnotes rather than exceptions: the figure set
-beside yours is Eurostat's divisions recombined at their own weights, so it can
-sit a little off the all-items headline in the strip — the page shows both and
-says why. And for about two weeks after a flash release the national rate is a
-month ahead of the divisions, because that is the order Eurostat publish them
-in. Every figure states its own month. You can click through to verify
-either.
+Your number is worked out the way you would do it with last year's receipts: what
+you spend on each group today, divided by how much that group rose, is what the
+same things cost before. Add those up, compare the two bills, and that is your
+inflation. The number set beside it as "the average basket" is Eurostat's own.
+
+One footnote: for about two weeks after a flash release the national rate is a
+month ahead of the groups, because that is the order Eurostat publish them in.
+Every figure states its own month. You can click through to verify either.
 
 ## 5b. Why НСИ sometimes reports a slightly different number
 
 Bulgaria has **two** official inflation numbers. We show Eurostat's
 **harmonised** index (HICP / ХИПЦ) — the EU-wide measure Bulgaria adopted the
 euro under. НСИ, the national statistics office, also publishes its own
-**national** index (CPI / ИПЦ), computed a slightly different way: a different
-basket and a different treatment of housing. For the same month the two are
-close but not identical.
+**national** index (CPI / ИПЦ). The goods and the prices in the two are the same.
+What differs is how much each thing counts: the national one goes by what
+Bulgarian households spend, and the harmonised one also counts what foreigners
+spend here. Some months the two are a tenth apart, some months more.
 
-Both are correct; they measure with a slightly different ruler. We deliberately
+Both are correct. We deliberately
 show **one** number for clarity rather than two that compete, but we say so out
 loud in the app's "How does this work?" panel so nobody thinks one source is
 wrong. We do not fetch or publish the national CPI.
@@ -143,8 +144,8 @@ hide it.
 Eurostat re-does the basket recipe every January and links the new year to the
 old one at December, so a "last 12 months" figure spans two recipes while a
 simple weighted average uses only this year's. The two land about 0.15 points
-apart. Neither is wrong — they answer slightly different questions — so **the app
-shows both and never presents one as the other.**
+apart. Neither is wrong — they answer slightly different questions — so **the
+calculator prints Eurostat's, and `/how/` shows both and says which is which.**
 
 The exact version *does* hold, and it is what the pipeline checks before
 publishing: within a single year, the official all-items index is exactly the

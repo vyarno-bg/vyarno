@@ -33,13 +33,8 @@
     calc.householdNet > 0 ? costLine({ ratePct: calc.pi, extraEur: calc.extra }) : null
   );
   const mineInk = $derived(
-    calc.nearOfficial ? "var(--ink)" : calc.dpi > 0 ? "var(--erode)" : "var(--real-ink)"
+    { dearer: "var(--erode)", cheaper: "var(--real-ink)", close: "var(--ink)" }[calc.verdict]
   );
-  // The average bar's name, cut to a cell as the strip's other names are: past
-  // a January re-weighting it is today's weights (`view/results.js#averageBasketSince`).
-  const today = $derived(Boolean(calc.averageSince?.reweighted));
-  const averageName = $derived(today ? COPY.readoutAverageToday : COPY.readoutAverage);
-  const averageLine = $derived(today ? COPY.readoutAverageToday : COPY.readoutLineAverage);
 
   let zone = $state();
   let strip = $state();
@@ -110,11 +105,11 @@
       <b class="mono" style="color: {mineInk}">{number(calc.pi, 1, l)}%</b> ·
     </span>
     <span class="pair">
-      {averageLine[l]} <b class="mono">{number(calc.off, 1, l)}%</b>
+      {COPY.readoutLineAverage[l]} <b class="mono">{number(calc.average.pct, 1, l)}%</b>
     </span>
   {:else}
     <span class="pair">
-      {averageLine[l]} <b class="mono">{number(calc.pi, 1, l)}%</b>
+      {COPY.readoutLineAverage[l]} <b class="mono">{number(calc.pi, 1, l)}%</b>
     </span>
   {/if}
 {/snippet}
@@ -144,10 +139,10 @@
           </span>
         </span>
         <span class="cell">
-          <span class="fig average mono">{fmt(calc.off)}%</span>
+          <span class="fig average mono">{fmt(calc.average.pct)}%</span>
           <span class="lab">
-            <span class="l-bg">{averageLine.bg}</span>
-            <span class="l-en">{averageLine.en}</span>
+            <span class="l-bg">{COPY.readoutLineAverage.bg}</span>
+            <span class="l-en">{COPY.readoutLineAverage.en}</span>
           </span>
         </span>
       {:else}
@@ -156,8 +151,8 @@
         <span class="cell">
           <span class="fig mine mono">{fmt(calc.pi)}%</span>
           <span class="lab">
-            <span class="l-bg">{averageName.bg}</span>
-            <span class="l-en">{averageName.en}</span>
+            <span class="l-bg">{COPY.readoutAverage.bg}</span>
+            <span class="l-en">{COPY.readoutAverage.en}</span>
           </span>
         </span>
       {/if}

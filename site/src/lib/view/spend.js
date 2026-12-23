@@ -6,9 +6,8 @@
  * carving them out of the wrong one. Point the base at the whole take-home in
  * euro mode and every per-division figure inflates by the ratio between what
  * was typed and what was earned — thirteen numbers the reader never entered,
- * every one of them inside the band a reviewer would call plausible. Housing
- * comes out first, because rent and a mortgage payment are money already
- * committed.
+ * every one of them inside the band a reviewer would call plausible. The rent
+ * comes out first, because it is money already committed.
  *
  * One of the modules under `src/lib/view/`, paired with
  * `scripts/verify_view_spend.mjs`; `docs/site.md` §"`src/lib/view/` — one
@@ -19,20 +18,13 @@ import { monthlySavingsErosion } from "../mirror.js";
 import { headlineRate } from "./results.js";
 
 /**
- * What the per-division € column is carved out of: take-home minus the housing
- * payments already committed. A person can carry both — buying while still
- * renting until the deal closes.
+ * What the per-division € column is carved out of: take-home minus the rent.
  *
- * A payment that is not a finite number of euros is not committed money: with
- * the term box emptied mid-edit the annuity is infinite, and carved out it put
- * all thirteen of the basket's € figures at zero until the reader finished.
- *
- * @param {{salary:number, homeOn:boolean, monthlyMortgage:number, rent:number}} args
+ * @param {{salary:number, rent:number}} args
  * @returns {{housingCost:number, spendable:number}}
  */
-export function housingCarveOut({ salary, homeOn, monthlyMortgage, rent }) {
-  const mortgage = homeOn && Number.isFinite(monthlyMortgage) ? Math.max(0, monthlyMortgage) : 0;
-  const housingCost = mortgage + (rent > 0 ? rent : 0);
+export function housingCarveOut({ salary, rent }) {
+  const housingCost = rent > 0 ? rent : 0;
   return { housingCost, spendable: Math.max(0, (salary || 0) - housingCost) };
 }
 
@@ -168,9 +160,9 @@ export function basketBudget({ spendMode, amounts, spendable, spendSharePct }) {
  * puts money aside that overstates the damage: unspent money does not get more
  * expensive.
  *
- * Housing stays in, because rent and a mortgage payment are spending; they are
- * carved out of the *basket* column so the thirteen divisions describe what is
- * left, not because they are outside the reader's outlay.
+ * The rent stays in, because it is spending; it is carved out of the *basket*
+ * column so the thirteen divisions describe what is left, not because it is
+ * outside the reader's outlay.
  *
  * **This reduces to `salary` exactly whenever nothing is left unplaced** — in
  * share mode at the default 100% claim, `spendBase` is `salary − housingCost`

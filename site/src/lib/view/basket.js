@@ -129,25 +129,6 @@ export function basketSumQuery(categories) {
 }
 
 /**
- * The extract that returns Eurostat's all-items index, for the figure a
- * since-anchor prints beside the average basket.
- *
- * A division's own `api_url_index` with only `coicop18` swapped for TOTAL,
- * Eurostat's all-items code, for `basketSumQuery`'s reason: endpoint,
- * geography, unit and window stay the pipeline's.
- *
- * @param {Array<{api_url_index?:string}>} categories
- * @returns {string} empty where no row carries an index extract
- */
-export function allItemsIndexQuery(categories) {
-  const base = (categories ?? []).find(
-    (c) => typeof c?.api_url_index === "string" && c.api_url_index.startsWith("https://")
-  );
-  const swapped = base?.api_url_index.replace(/([?&]coicop18=)[^&]*/, "$1TOTAL");
-  return swapped && swapped !== base.api_url_index ? swapped : "";
-}
-
-/**
  * Which way a published rate points, as a state the component turns into words.
  *
  * Three surfaces print a rate under a fixed verb: the rank row's «поскъпна с
@@ -233,6 +214,14 @@ export function basketByRise(categories) {
 export const EURO_BASE_YEAR = 2025;
 
 /**
+ * The first year-end the calculator counts from. What a household buys today is
+ * no measure of 2005, so an older year is `/inflacia/`'s question, which it
+ * answers on Eurostat's own index; 2020 is where `/ceni/` and the savings card
+ * start too.
+ */
+export const FIRST_ANCHOR_YEAR = 2020;
+
+/**
  * The year anchors the payload can actually answer, newest first.
  *
  * **The intersection across every published code, not the first one's keys.**
@@ -243,12 +232,6 @@ export const EURO_BASE_YEAR = 2025;
  * percentage rather than as an error. Gate 5 refuses to publish such a payload;
  * this is the same rule stated where the option list is built, so the site
  * offers what its data can answer rather than what a constant here says it can.
- *
- * That is also why there is no floor written down on this side. How far back
- * the history reaches, and the hyperinflation argument for stopping where it
- * does, is `sources/eurostat.py#INDEX_SINCE_YEAR` — one place, upstream of the
- * payload, rather than a second copy that can disagree with the file it
- * describes.
  *
  * The newest year-end is excluded: `latest_index` is the numerator of every one
  * of these, and against its own December the answer is the months since it,
@@ -266,7 +249,9 @@ export function anchorYears(categories) {
   const shared = [...years[0]].filter((y) => years.every((set) => set.has(y))).map(Number);
   if (!shared.length) return [];
   const newest = Math.max(...shared);
-  return shared.filter((y) => y < newest && y !== EURO_BASE_YEAR).sort((a, b) => b - a);
+  return shared
+    .filter((y) => y >= FIRST_ANCHOR_YEAR && y < newest && y !== EURO_BASE_YEAR)
+    .sort((a, b) => b - a);
 }
 
 /**
@@ -300,25 +285,36 @@ export function euroWindow(categories) {
   return rows.every(answers) ? { from, to } : null;
 }
 
+/** The end of a share rail: room for whoever spends most of it on one thing. */
+export const RAIL_MAX_PCT = 80;
+
 /**
- * The same years, grouped by decade — what the dropdown is built from.
+ * One share moved, and the other twelve making room for it in the proportions
+ * they had: the thirteen are always a hundred, so the number beside a rail is
+ * the one under the thumb. A split inside a division moves with it. Where the
+ * others hold nothing, the room is shared out by Eurostat's own weights.
  *
- * **A phone is why.** Twenty-odd bare four-digit numbers in one run is a list a
- * reader scans rather than reads, and the native picker they meet it in shows
- * five rows at a time. A decade heading every ten rungs turns the spin into
- * navigation, and it is the one grouping that needs no editorial claim: which
- * decade a year is in is arithmetic, so nothing here can go stale against the
- * data the way a label naming an era would.
- *
- * @param {number[]} years  newest first, as `anchorYears` returns them
- * @returns {Array<{decade:number, years:number[]}>} newest decade first
+ * @param {object} args
+ * @param {number[]} args.weights
+ * @param {Array<number[]|null>} args.splits
+ * @param {number} args.index       the share that was moved
+ * @param {number} args.to          where to, percent
+ * @param {number[]} args.official  `officialBasketWeights`
+ * @returns {{weights:number[], splits:Array<number[]|null>}}
  */
-export function anchorYearDecades(years) {
-  const out = [];
-  for (const year of years ?? []) {
-    const decade = Math.floor(year / 10) * 10;
-    if (out.at(-1)?.decade !== decade) out.push({ decade, years: [] });
-    out.at(-1).years.push(year);
-  }
-  return out;
+export function moveShare({ weights, splits, index, to, official }) {
+  const target = Math.min(100, Math.max(0, to || 0));
+  const total = (list) => list.reduce((sum, x) => sum + Math.max(0, x), 0);
+  const others = (list) => list.map((w, i) => (i === index ? 0 : Math.max(0, w)));
+  const from = total(others(weights)) > 0 ? others(weights) : others(official);
+  const scale = (100 - target) / (total(from) || 1);
+  const next = from.map((w, i) => (i === index ? target : w * scale));
+  return {
+    weights: next,
+    splits: splits.map((split, i) =>
+      split && next[i] > 0 && total(split) > 0
+        ? split.map((x) => (Math.max(0, x) * next[i]) / total(split))
+        : split
+    ),
+  };
 }

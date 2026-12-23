@@ -5,7 +5,6 @@
    * screen (`card.css`), so it holds what those two change and nothing else;
    * every other answer sits with the question it needs (`MoreAnswers.svelte`).
    */
-  import { rankedSplit } from "../lib/view/results.js";
   import RankedContributions from "./RankedContributions.svelte";
   import ResultsSummary from "./ResultsSummary.svelte";
 
@@ -18,11 +17,9 @@
 
   <RankedContributions
     ranked={calc.ranked}
-    {rankedSplit}
     enteredTotal={calc.enteredTotal}
     householdNet={calc.householdNet}
-    housing={calc.housingCost > 0}
-    pi={calc.pi}
+    rentExtra={calc.rentExtra}
     estatCatUrl={calc.estatCatUrl}
   />
 </div>

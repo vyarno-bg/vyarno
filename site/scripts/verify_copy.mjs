@@ -354,10 +354,6 @@ const DIRECTION_WORD = new RegExp(
  */
 const DIRECTION_ALLOWED = {
   // state — view/basket.js#divisionRateState
-  rankRow: "state: divisionRateState picks up/down/flat for the row's own rate",
-  rankRowDown: "state: the down branch of the same",
-  rankRowNoPay: "state: the same, on the no-salary variant",
-  rankRowNoPayDown: "state: the down branch of the no-salary variant",
   // state — read off the sign of a reader's gap to a published average
   gapAbove: "state: mirror.js#wageGap decides above/below/equal from the two pays compared",
   gapBelow: "state: the below branch of the same",
@@ -854,13 +850,12 @@ test("the no-housing unplaced-money copy never mentions housing by name", () => 
   }
 });
 
-test("the with-housing unplaced-money copy names the housing amount", () => {
+test("the with-housing unplaced-money copy names the rent and its amount", () => {
   // The split exists so that, when `housingCost > 0`, the denominator is
   // spelled out instead of hidden. The two *WithHousing variants must use
   // the `{h}` placeholder that LeftoverRow fills with `calc.housingCost`,
-  // and they must mention housing in both languages — the no-housing rule
+  // and they must say it is the rent in both languages — the no-housing rule
   // above is silent about them on purpose.
-  const cyrHousing = /(?<![а-яё])жилищ[а-яё]*/i;
   for (const key of ["leftLeadWithHousing", "leftOverWithHousing", "spendShareLeadWithHousing"]) {
     const entry = COPY[key];
     assert.ok(entry, `COPY.${key} is gone — the unplaced-money row lost a line`);
@@ -869,12 +864,12 @@ test("the with-housing unplaced-money copy names the housing amount", () => {
       `COPY.${key} lost its {h} placeholder — LeftoverRow fills it with the housing amount`
     );
     assert.ok(
-      cyrHousing.test(entry.bg),
-      `COPY.${key}.bg must name housing when housing is in the base: ${entry.bg}`
+      /(?<![а-яё])наем/i.test(entry.bg),
+      `COPY.${key}.bg must name the rent when it is in the base: ${entry.bg}`
     );
     assert.ok(
-      /\bhous(e|ing)\b/i.test(entry.en),
-      `COPY.${key}.en must name housing when housing is in the base: ${entry.en}`
+      /\brent\b/i.test(entry.en),
+      `COPY.${key}.en must name the rent when it is in the base: ${entry.en}`
     );
   }
 });
@@ -1007,48 +1002,11 @@ test("the salary default is never called a median", () => {
   }
 });
 
-test("every euro amount in the carve-out copy carries its unit", () => {
-  // The EN carve-out lines once read "a {mort}/mo mortgage" — a bare number on
-  // a page where every other figure carries its currency, while the BG side
-  // said «{mort} €/мес».
-  for (const key of ["basketCarved", "rentCarved", "housingCarved"]) {
-    const entry = COPY[key];
-    assert.ok(entry, `COPY.${key} is gone`);
-    for (const lang of ["bg", "en"]) {
-      for (const [, placeholder] of entry[lang].matchAll(/\{(mort|rent|total)\}/g)) {
-        const around = entry[lang].slice(
-          Math.max(0, entry[lang].indexOf(`{${placeholder}}`) - 6),
-          entry[lang].indexOf(`{${placeholder}}`) + placeholder.length + 12
-        );
-        assert.ok(
-          around.includes("€"),
-          `COPY.${key}.${lang} prints {${placeholder}} without a currency ` +
-            `beside it: …${around}…`
-        );
-      }
-    }
-  }
-});
-
-test("the both-housing carve-out names the combined figure", () => {
-  // Rent and a mortgage payment can be live at once — somebody renting while
-  // pricing a home is who the home block is for. Two sentences there each say
-  // the € column is the remainder after their own payment and neither names
-  // the other, so the reader is left choosing between three bases and only the
-  // sum is right. This is what makes the sum expressible in the sentence.
-  for (const lang of ["bg", "en"]) {
-    const line = COPY.housingCarved[lang];
-    for (const slot of ["{rent}", "{mort}", "{total}"]) {
-      assert.ok(line.includes(slot), `COPY.housingCarved.${lang} has no ${slot} slot: ${line}`);
-    }
-    // The two components say the € column is what is left after BOTH of them,
-    // in one clause. A sentence that keeps the singular has kept the ambiguity
-    // and only added a number to it.
-    assert.ok(
-      /(след тях|after them)/.test(line),
-      `COPY.housingCarved.${lang} still names one payment's remainder: ${line}`
-    );
-  }
+test("the carve-out line prints the rent with its currency", () => {
+  // A bare number on a page where every other figure carries its unit is the
+  // one thing a reader has to guess at.
+  assert.match(COPY.rentCarved.bg, /\{rent\} €/);
+  assert.match(COPY.rentCarved.en, /€\{rent\}/);
 });
 
 // ---------------------------------------------------------------------------
@@ -1369,27 +1327,20 @@ function savingsItem() {
   return m[0];
 }
 
-test("the explainer names both HICP and the national CPI, and says why they differ", () => {
-  // vyarno.bg shows Eurostat's harmonised HICP; НСИ publishes a national CPI
-  // (ИПЦ) computed slightly differently, and for the same month the two differ
-  // by a decimal or two. A reader who saw НСИ's number in the press would
-  // otherwise conclude one of them is lying.
-  const band = EXPLAINER;
-  assert.ok(band.includes("explain-band"), "the explain-band section is gone");
-
-  assert.ok(
-    band.includes("HICP") && band.includes("CPI"),
-    "the English explainer no longer names both HICP and the national CPI"
-  );
-  assert.ok(
-    band.includes("ХИПЦ") && band.includes("ИПЦ"),
-    "the Bulgarian explainer no longer names both ХИПЦ (harmonised) and ИПЦ (national)"
-  );
-  assert.ok(
-    band.includes("harmonised") && band.includes("national"),
-    "the note drops the acronyms without explaining that the difference is " +
-      "method (EU-harmonised vs national), not error"
-  );
+test("the explainer names both inflation rates, and what really parts them", () => {
+  // НСИ's own release says it: one basket of goods, the same prices, different
+  // weights. «Different treatment of housing» and «a tenth or two» are neither,
+  // and somebody who heard the other number on the news came here to be told.
+  assert.ok(EXPLAINER.includes("explain-band"), "the explain-band section is gone");
+  const at = EXPLAINER.indexOf("по новините");
+  const said = EXPLAINER.slice(at, EXPLAINER.indexOf("<h3", at));
+  for (const name of ["ХИПЦ", "ИПЦ", "HICP", "CPI", "хармонизирана", "harmonised"]) {
+    assert.ok(said.includes(name), `the news paragraph never says «${name}»`);
+  }
+  for (const cause of [/чужденц/, /foreigners/]) {
+    assert.match(said, cause, "the weights differ by whose spending is counted: say whose");
+  }
+  assert.doesNotMatch(said, /десети|a tenth|жилищ|housing/i);
 });
 
 test("the explainer writes no live figure into its prose", () => {
@@ -1419,60 +1370,14 @@ test("the explainer writes no live figure into its prose", () => {
   }
 });
 
-test("the explainer accounts for the headline-versus-basket gap", () => {
-  // Σ(w·r) over the published divisions runs about 0.16 pp above Eurostat's
-  // all-items headline, because HICP re-weights the basket every January and a
-  // 12-month window crosses that link. The explainer must not state the
-  // opposite — "the only difference is the basket, not the time" — which reads
-  // as an arithmetic error on the one page whose whole promise is that the
-  // maths adds up (docs/README.md §"Who this is for", property 3: where two
-  // numbers differ, show
-  // both AND why).
-  const band = EXPLAINER.toLowerCase();
-  assert.ok(
-    !band.includes("разликата е само кошницата"),
-    "the explainer still claims the basket is the ONLY difference between the " +
-      "headline and the sum of the divisions — it is not"
+test("the explainer says when the two figures it compares are of two months", () => {
+  // Eurostat publishes the all-items rate about two weeks before the per-group
+  // figures, and for that fortnight «why is my number different» has a second
+  // answer. The sentence belongs in both languages and only on those days.
+  const branches = EXPLAINER.match(
+    /\{monthsSplit\s*\?\s*t\(COPY\.explainSplitMonth, "(bg|en)", \{[\s\S]*?\}\)\s*:\s*""\}/g
   );
-  for (const needle of ["януари", "тегл", "january", "weight"]) {
-    assert.ok(
-      band.includes(needle),
-      `the explainer never mentions "${needle}" — the annual re-weighting is the ` +
-        "reason the two figures differ, and a non-economist cannot be expected " +
-        "to infer it"
-    );
-  }
-});
-
-test("the explainer's 'same month' reassurance follows the months it is about", () => {
-  // The paragraph answering "why is my number different from the official one"
-  // closes by telling the reader the two are at least comparable, and what
-  // makes them comparable is being the same month. Eurostat's flash publishes
-  // the all-items rate about two weeks ahead of the per-group figures, so for
-  // that fortnight they are not — and a flat "both are for the same latest
-  // month" is then false in the one paragraph a doubting reader opened to
-  // check. Static copy cannot be right in both states, so the claim branches.
-  const band = EXPLAINER;
-  assert.ok(band.includes("explain-band"), "the explain-band section is gone");
-  for (const claim of ["explainSameMonth", "explainSplitMonth"]) {
-    assert.ok(band.includes(claim), `the explainer no longer renders COPY.${claim}`);
-  }
-  assert.equal(
-    band.split("monthsSplit").length - 1 >= 3,
-    true,
-    "the months claim must branch in BOTH language spans, not just one — a hardcoded " +
-      "sentence in the other renders the wrong month for every reader of that language"
-  );
-  for (const hardcoded of [
-    "И двете са за един и същ най-нов месец",
-    "Both are for the same latest month",
-  ]) {
-    assert.ok(
-      !band.includes(hardcoded),
-      `"${hardcoded}" is written into the explainer as a literal — it is a claim about ` +
-        "two months that can be false, so it belongs behind the branch"
-    );
-  }
+  assert.equal(branches?.length, 2, "the split-month sentence does not follow the months");
 });
 
 /**
@@ -1499,8 +1404,8 @@ test("every formula in the published method is read out loud first, in both lang
   // it is not met by publishing algebra a reader cannot enter. The block is
   // for whoever wants to re-derive a figure by hand, and that is a wider set of
   // people than those who read Σ notation fluently — dropped straight into
-  // `π = Σ (wᵢ ÷ Σw) × rᵢ`, someone who could have followed "each group's rise,
-  // weighted by your share, added up" leaves instead, and the method is
+  // `π = Σ wᵢ ÷ Σ (wᵢ ÷ (1 + rᵢ)) − 1`, someone who could have followed "what the
+  // same things used to cost, against what they cost now" leaves instead, and the method is
   // published at them rather than to them.
   //
   // So: every `<b>` label in either language span is followed by prose before
@@ -1515,9 +1420,9 @@ test("every formula in the published method is read out loud first, in both lang
     const labels = [...span.matchAll(/<b\s*>([\s\S]*?)<\/b\s*>([\s\S]*?)(?=<code|<b\s*>|$)/g)];
     assert.equal(
       labels.length,
-      4,
-      `the ${lang} method block labels ${labels.length} figures, expected 4 — ` +
-        "one per figure on the results card"
+      5,
+      `the ${lang} method block labels ${labels.length} figures, expected 5: ` +
+        "one per figure the calculator prints"
     );
     for (const [, label, gloss] of labels) {
       const prose = gloss
@@ -1537,14 +1442,9 @@ test("every formula in the published method is read out loud first, in both lang
 });
 
 test("the savings copy does not call our reconstruction the official figure", () => {
-  // The savings card deflates by Σw·(Iᵢ(now)/Iᵢ(2020) − 1) at Eurostat's current
-  // weights — about 41.8% today. Eurostat's own chain-linked all-items index
-  // over the same span is about 39.9%. Describing ours as «общото официално
-  // поскъпване за страната» claims the second while computing the first: it is
-  // built from official figures but it is not an official figure, and the page
-  // already has an honest name for exactly this construction. docs/site.md
-  // §"A correct formula fed the wrong number" rule 4 — the arithmetic can be
-  // right while the sentence around it is false.
+  // Without Eurostat's index the card adds up the thirteen divisions at today's
+  // weights, about two points over their all-items rise since 2020: built from
+  // official figures, and not an official figure.
   const block = savingsItem();
   for (const banned of [
     "общото официално поскъпване за страната",
@@ -1558,10 +1458,13 @@ test("the savings copy does not call our reconstruction the official figure", ()
         "~1.9 pp from Eurostat's published all-items cumulative; name it for what it is."
     );
   }
-  for (const required of ["средната кошница за България", "the average Bulgarian basket"]) {
+  for (const required of [
+    "13-те групи с официалните им тегла",
+    "the 13 groups at their official weights",
+  ]) {
     assert.ok(
       block.replace(/\s+/g, " ").includes(required),
-      `the savings copy no longer says which basket it deflates by ("${required}" missing)`
+      `the savings copy no longer says what it deflates by ("${required}" missing)`
     );
   }
 });
@@ -1851,19 +1754,8 @@ test("the copy that leaves the device speaks in the first person", () => {
 });
 
 test("the share surfaces call the comparison figure a basket", () => {
-  // The second number on every share surface is `mirror.js#officialInflation` —
-  // Σ(weight × rate) over the thirteen published divisions — and it is NOT the
-  // all-items rate Eurostat publishes. The two differ by the December chain
-  // link, and by a whole month while the flash is ahead of the divisions: 5,4%
-  // against 4,1% when this was written.
-  //
-  // «Средната за България» / "the national average" named the second thing and
-  // carried the first, to a stranger, on the only surface with no link to check
-  // it against. The results card has already been through this: the same figure
-  // used to be «официалната кошница» and is «средната кошница за България»
-  // because readers took it for the headline — and the share strings
-  // then reached for a name that reads as the headline harder than the one that
-  // was rejected.
+  // «Средната за България» beside a reader's own rate says average of what to
+  // nobody, on the one surface with no link to check it against.
   //
   // So the rule is the noun rather than a particular phrase, which leaves the
   // wording free and pins what it has to say. Bulgarian «кошница» inflects, so
@@ -1879,7 +1771,7 @@ test("the share surfaces call the comparison figure a basket", () => {
     offenders,
     [],
     `a share surface names the comparison figure without saying it is a basket, ` +
-      `so it reads as Eurostat's published all-items rate: ${offenders.join(", ")}`
+      `so nobody can tell average of what: ${offenders.join(", ")}`
   );
 });
 

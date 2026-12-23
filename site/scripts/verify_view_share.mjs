@@ -55,7 +55,7 @@ const EURO_WINDOW = { from: `${EURO_BASE_YEAR}-12`, to: "2026-06" };
 const shareArgs = (over = {}) => ({
   pi: 7.24,
   official: 5.2,
-  near: false,
+  verdict: "dearer",
   anchor: "y1",
   euroWindow: EURO_WINDOW,
   ranked: SHARE_RANKED,
@@ -112,7 +112,7 @@ test("sharePayload cannot be handed a salary", () => {
   assert.deepEqual(params, [
     "pi",
     "official",
-    "near",
+    "verdict",
     "activePreset",
     "anchor",
     "euroWindow",
@@ -126,15 +126,11 @@ test("sharePayload cannot be handed a salary", () => {
 });
 
 test("the share verdict is the results card's verdict, not a second opinion", () => {
-  // `near` is the caller's, so the picture and the sentence above it cannot
-  // reach opposite conclusions about one basket. Recompute it here and the two
-  // drift the first time the band moves.
-  assert.equal(sharePayload(shareArgs({ near: true })).verdict, "close");
-  assert.equal(sharePayload(shareArgs({ near: false })).verdict, "dearer");
-  assert.equal(sharePayload(shareArgs({ pi: 3.1, near: false })).verdict, "cheaper");
-  // A basket weighted onto the groups that are falling is negative, and still
-  // ranks against the average rather than against zero.
-  assert.equal(sharePayload(shareArgs({ pi: -1.2, near: false })).verdict, "cheaper");
+  // The word is the caller's, so the picture and the sentence above it cannot
+  // disagree about one basket.
+  for (const verdict of ["close", "dearer", "cheaper"]) {
+    assert.equal(sharePayload(shareArgs({ verdict })).verdict, verdict);
+  }
 });
 
 test("sharePayload withholds itself when nothing has been measured", () => {
@@ -153,16 +149,16 @@ test("no share sentence carries a currency, in either language", () => {
   // verdict, because one variant is all it takes.
   const anchors = ["y1", 2020, 2023, EURO_BASE_YEAR];
   const verdicts = [
-    { near: true },
-    { near: false },
-    { pi: 3.1, near: false },
-    { pi: -1.2, near: false },
+    { verdict: "close" },
+    { verdict: "dearer" },
+    { pi: 3.1, verdict: "cheaper" },
+    { pi: -1.2, verdict: "cheaper" },
     // The state every visitor arrives in: the official weights, so `pi` and
     // `official` are one number and the sentence is a different one. It is in
     // this sweep rather than only in its own test because the sweep is what
     // checks EVERY sentence at every anchor for a currency and an unfilled
     // slot, and a branch outside it is a branch outside that guarantee.
-    { activePreset: "official", pi: 5.2, near: true },
+    { activePreset: "official", pi: 5.2, verdict: "close" },
   ];
   for (const anchor of anchors) {
     for (const over of verdicts) {
@@ -231,7 +227,7 @@ test("a basket the reader has not described is not sent as theirs", () => {
   // the same number, so the reader's sentence would print one rate twice,
   // «При мен 5,2%, при средната кошница за България 5,2%», and none of it is
   // about the sender.
-  const official = sharePayload(shareArgs({ activePreset: "official", pi: 5.2, near: true }));
+  const official = sharePayload(shareArgs({ activePreset: "official", pi: 5.2, verdict: "close" }));
   assert.equal(official.ownBasket, false);
 
   for (const lang of ["bg", "en"]) {
