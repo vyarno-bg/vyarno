@@ -200,13 +200,16 @@ function taxbackFigure(taxRules, today) {
 }
 
 /** House prices over a year: `/market/`'s first line, through the one function both read. */
-function marketFigure(nsiHousing) {
-  const { value, period } = marketHeadlinePrice(nsiHousing);
+function marketFigure(nsiHousing, houseMarket) {
+  const { value, period, preliminary } = marketHeadlinePrice(nsiHousing, houseMarket);
   if (value === null || !period) return null;
   return {
     value: both((lang) => percentSigned(value, 1, lang)),
     what: COPY.navFigMarket,
-    source: source(COPY.navWhoNsi, (lang) => periodMonths(period, lang)),
+    source: source(
+      COPY.navWhoNsi,
+      (lang) => periodMonths(period, lang) + (preliminary ? COPY.srcPrelim[lang] : "")
+    ),
   };
 }
 
@@ -310,7 +313,7 @@ export function toolFigures(payloads, today = "") {
     salary: salaryFigure(read("payroll"), today),
     benefits: benefitsFigure(read("benefits"), read("payroll"), today),
     taxback: taxbackFigure(read("taxRules"), today),
-    market: marketFigure(read("nsiHousing")),
+    market: marketFigure(read("nsiHousing"), payloads?.houseMarket),
     cities: citiesFigure(read("cityPrice")),
     squares: squaresFigure(read("cityPrice")),
     deal: dealFigure(today),

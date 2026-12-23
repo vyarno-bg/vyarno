@@ -17,6 +17,7 @@ import { ALSO, currentness, nextFrom, TABS, tabAt, toolAt, TOOLS } from "../src/
 import { DEAL_EXAMPLE_PRICE, quotable, toolFigures } from "../src/lib/view/nav.js";
 import { dealLawInForce } from "../src/lib/view/deal.js";
 import { TRANSFER_TAX } from "../src/lib/deal-law.js";
+import { COPY } from "../src/lib/content.js";
 import { buyerCosts } from "../src/lib/mirror.js";
 import { decimalText, euro, percentSigned, periodMonths } from "../src/lib/format.js";
 import { EXAMPLE_PAY, sickPanel } from "../src/lib/view/benefits.js";
@@ -251,8 +252,8 @@ test("every figure names its publisher and the period it describes", () => {
   assert.equal(f.inflation.source.bg, "Евростат, ноември 2026\u00a0г.");
   assert.equal(f.inflation.source.en, "Eurostat, November 2026");
   assert.equal(f.prices.source.bg, "Евростат, ноември 2026\u00a0г.");
-  assert.equal(f.market.source.bg, "НСИ, април–юни 2026\u00a0г.");
-  assert.equal(f.market.source.en, "NSI, April–June 2026");
+  assert.equal(f.market.source.bg, "НСИ, април–юни 2026\u00a0г. (предварителни данни)");
+  assert.equal(f.market.source.en, "NSI, April–June 2026 (preliminary)");
   assert.equal(f.credit.source.en, "ECB, October 2026");
   assert.equal(f.europe.source.bg, "Евростат, 2025\u00a0г.");
   assert.equal(f.europe.source.en, "Eurostat, 2025");
@@ -273,12 +274,22 @@ test("the market tile is the figure /market/ opens on, not Eurostat's copy of it
     as_of: "2026-12-20",
     price_index: { rate_ref_period: "2026-Q1", annual_rate_pct: { "2026-Q1": { total: 18.1 } } },
   };
-  const payloads = { ...ALL, houseMarket };
-  const tile = toolFigures(payloads, TODAY).market;
-  const first = marketFirstScreen(payloads).prices;
-  for (const lang of ["bg", "en"]) {
-    assert.equal(tile.value[lang], percentSigned(first.value, 1, lang), lang);
-    assert.ok(tile.source[lang].endsWith(periodMonths(first.period, lang)), tile.source[lang]);
+  const closed = structuredClone(houseMarket);
+  Object.assign(closed.price_index, { rate_ref_period: "2026-Q2", status_by_period: {} });
+  for (const [market, open] of [
+    [houseMarket, true],
+    // Eurostat's copy of the quarter carries no letter: НСИ have closed it.
+    [closed, false],
+  ]) {
+    const page = { ...ALL, houseMarket: market };
+    const tile = toolFigures(page, TODAY).market;
+    const first = marketFirstScreen(page).prices;
+    assert.equal(first.preliminary, open);
+    for (const lang of ["bg", "en"]) {
+      assert.equal(tile.value[lang], percentSigned(first.value, 1, lang), lang);
+      const when = periodMonths(first.period, lang) + (open ? COPY.srcPrelim[lang] : "");
+      assert.ok(tile.source[lang].endsWith(when), tile.source[lang]);
+    }
   }
 });
 

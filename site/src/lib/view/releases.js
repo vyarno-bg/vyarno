@@ -39,7 +39,7 @@ import { divisionRateState, fastestRisingDivision } from "./basket.js";
 import { payrollNotice } from "./payroll.js";
 import { salaryAverages, salaryPresets } from "./salary.js";
 import { SOFIA_CITY_CODE } from "./region.js";
-import { marketStructure, marketVolume } from "./market.js";
+import { marketHeadlinePrice, marketStructure, marketVolume } from "./market.js";
 import { creditGlance } from "./credit.js";
 import { countryFirstScreen } from "./country.js";
 import { euFigureText, euPeriodText, europeFirstScreen } from "./europe.js";
@@ -441,10 +441,18 @@ export function releaseOf(arm, sourceUrl) {
 /**
  * What a payload says of its own newest figure, in the words every other page
  * prints after that period: Eurostat's first estimate, or a quarter НСИ have
- * still to close.
+ * still to close. The housing file holds no mark of its own, so there it is what
+ * `/market/` says of the same quarter.
  */
-const markOf = (payload) =>
-  payload?.is_flash ? COPY.srcFlash : payload?.is_preliminary ? COPY.srcPrelim : null;
+function markOf(key, payloads) {
+  const payload = payloads?.[key];
+  if (payload?.is_flash) return COPY.srcFlash;
+  const open =
+    key === "nsiHousing"
+      ? marketHeadlinePrice(payload ?? null, payloads.houseMarket ?? null).preliminary
+      : payload?.is_preliminary;
+  return open ? COPY.srcPrelim : null;
+}
 
 /**
  * The last day a row is on time: a week past the last of the days printed on
@@ -498,7 +506,7 @@ export function releaseRows(payloads, windows) {
       href: lead?.href ?? null,
       period,
       periodIsDay: Boolean(entry.refPeriodIsDayDate),
-      mark: markOf(payload),
+      mark: markOf(entry.key, payloads),
       asOf,
       figure: (payload && lead?.figure?.(payloads, tiles)) || null,
       lateAfter: onTimeThrough({ days, lapse, asOf, cadenceDays: entry.cadenceDays }),
