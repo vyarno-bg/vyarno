@@ -10,19 +10,10 @@ import "./lib/fig-table.css";
 import "./lib/chart.css";
 import "./lib/desk.css";
 import "./lib/print.js";
-import "./lib/keep-served.js";
-import { mount } from "svelte";
 import Visits from "./Visits.svelte";
 import { readNumbers, startAnalytics } from "./lib/analytics.js";
-import { landOnFragment } from "./lib/fragment.js";
-
-const target = document.getElementById("app");
+import { swapIn } from "./lib/swap.js";
 
 startAnalytics();
 
-readNumbers().then((answer) => {
-  target.replaceChildren();
-  mount(Visits, { target, props: { answer } });
-  target.dataset.live = "";
-  landOnFragment();
-});
+readNumbers().then((answer) => swapIn(Visits, { answer }));

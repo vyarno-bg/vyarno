@@ -219,6 +219,7 @@ site/
 │   ├── verify_render_basket.mjs   # the thirteen rows, presets, chips
 │   ├── verify_render_results.mjs  # headline · verdict · ladder · working
 │   ├── verify_render_layout.mjs   # phone · tablet · wide, the routes, the keyboard journey
+│   ├── verify_render_swap.mjs     # what a reader did to the served page is there on the live one
 │   ├── verify_render_nav.mjs      # the tab bar, the row of a tab's pages, the menus, the
 │   │                              # calculator's questions, the directory's tiles
 │   ├── verify_render_calendar.mjs # /kalendar/: each figure on its page, late by the reader's clock, the feed parsed
@@ -308,7 +309,8 @@ site/
         ├── fragment.js   # the section a URL names, kept across the swap
         ├── scrollCue.js  # a table's edge fade where there is no scroll timeline
         ├── typing.js     # the answer kept over a phone's keyboard
-        ├── keep-served.js  # the served page back, if ours cannot be drawn
+        ├── swap.js       # the live page over the served one, and what the
+        │                 # reader did to the served one done again
         ├── print.js      # print.css, and which link prints a repeated address
         ├── legal.js      # the four legal documents + the ЗЕТ чл. 4 identity
         ├── legal-nav.js  # contact addresses + document names (every page)
@@ -456,13 +458,12 @@ the rendered text against the payload the page fetched.
    serves everything from `site/`.
 2. `src/main.js` imports `tokens.css` and calls `fetchPayloads()`, which is
    `loadAll()` from `$lib/data.js` for the calculator's route. The prerendered
-   page stays on screen meanwhile; once the payloads resolve, `main.js` empties
-   `#app` and mounts `App.svelte` with them in one task, so nothing a reader
-   can see moves when the figures arrive. `/how/`, `/market/`, `/credit/`,
-   `/salary/`, `/obezshteteniya/`, `/honorar/`, `/za-decata/`, `/sdelka/`,
-   `/naem-ili-pokupka/`, `/ceni/`, `/evropa/` and `/inflacia/` boot
-   the same way. `/kvadrati/` does too, and hands its component what was typed
-   into the served box while the bundle loaded.
+   page stays on screen meanwhile; once the payloads resolve, `swap.js`
+   empties `#app` and mounts `App.svelte` with them in one task, so nothing a
+   reader can see moves when the figures arrive. Whatever they did meanwhile is
+   done again on the live page: a note opened, a box filled, a city picked, the
+   focus, the line being read. **Every entry draws its page through `swapIn`**,
+   whether it fetches anything or not.
 3. `App.svelte` constructs a `Calculator` seeded with them, and its `onMount`
    calls `calc.load(payloads)`, which dates them against the reader's clock.
 4. `data.js` does `Promise.all` of one `fetch('/data/published/<name>.json',

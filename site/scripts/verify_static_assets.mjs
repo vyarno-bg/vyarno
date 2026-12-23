@@ -56,9 +56,9 @@ const LLMS = read("public", "llms.txt");
 /**
  * A module with its comments blanked, so an assertion lands on what runs.
  *
- * Every bootstrap this file reads explains `replaceChildren()` in its own doc
- * comment, above the line that calls it — which is how a bootstrap that lost
- * the call still satisfies a regex looking for it. A comment describing a rule
+ * `lib/swap.js` explains `mount()` in its own doc comment, above the line that
+ * empties the page for it — which is how a file that lost the call would still
+ * satisfy a regex looking for it. A comment describing a rule
  * must never be what satisfies the test for the rule (`verify_wiring.mjs`
  * §`live`).
  */
@@ -845,7 +845,7 @@ test("every page names both languages of itself, and each one names it back", ()
 // The step itself needs a Vite build and belongs to `verify_render_prerender.mjs`, which
 // has one. What is checkable without a build is the contract between the three
 // files that have to agree — `index.html` offers a mount point, the build step
-// writes the shell into it, `main.js` empties it before mounting — and the
+// writes the shell into it, `lib/swap.js` empties it before mounting — and the
 // string surgery in the middle.
 // ---------------------------------------------------------------------------
 
@@ -876,8 +876,8 @@ const MAINS = {
 test("every prerendered page has a mount point, and one place that empties it", () => {
   // Both halves, for every page the build writes into. `PRERENDERED` is the
   // list, so a page added there without an entry file to write into — or
-  // whose bootstrap forgot the `replaceChildren()` — is a red test rather
-  // than a page rendered twice, once frozen at build time and once live.
+  // whose bootstrap mounts by itself — is a red test rather than a page
+  // rendered twice, once frozen at build time and once live.
   for (const { name, pages } of PRERENDERED) {
     // Both addresses a component answers at. A row whose English entry lost its
     // mount point fails the build, and the Bulgarian one beside it would have
@@ -891,21 +891,19 @@ test("every prerendered page has a mount point, and one place that empties it", 
           "injection and the mount target move together."
       );
     }
-    const bootstrap = MAINS[name];
-    assert.ok(bootstrap, `${name} is prerendered and this test does not know its entry point`);
-    assert.match(
-      code(read("src", bootstrap)),
-      /replaceChildren\(\)[\s\S]*mount\(/,
-      `${bootstrap} mounts without emptying its target first. \`mount()\` ` +
-        "appends, and the built page arrives with the prerendered markup " +
-        "already in #app — the reader would get every heading twice."
-    );
-    assert.match(
-      read("src", bootstrap),
-      /^import "\.\/lib\/keep-served\.js";$/m,
-      `${bootstrap} empties the served page with nothing to put it back if ours fails`
+    assert.ok(MAINS[name], `${name} is prerendered and this test does not know its entry point`);
+  }
+  for (const bootstrap of [...Object.values(MAINS), "city-main.js"]) {
+    const src = code(read("src", bootstrap));
+    assert.match(src, /\bswapIn\(\w+/, `${bootstrap} never draws its page over the served one`);
+    assert.doesNotMatch(
+      src,
+      /\bmount\b/,
+      `${bootstrap} mounts by itself. \`mount()\` appends, so the reader would get every ` +
+        "heading twice, and whatever they had opened or typed would be gone."
     );
   }
+  assert.match(code(read("src", "lib", "swap.js")), /replaceChildren\(\)[\s\S]*mount\(/);
 });
 
 test("injecting the shell refuses a page it cannot place it in", () => {
@@ -913,7 +911,7 @@ test("injecting the shell refuses a page it cannot place it in", () => {
   assert.equal(
     injectPrerender(page, "<h1>Вярно</h1>"),
     '<body><div id="app"><h1>Вярно</h1></div><noscript>x</noscript></body>',
-    "the shell has to land inside #app, where main.js empties it again"
+    "the shell has to land inside #app, where lib/swap.js empties it again"
   );
 
   // Prose, run through `String.replace`. `$&` and `$1` are capture references
@@ -1745,8 +1743,6 @@ test("a city template that loses a slot fails the build, not the page", () => {
     /__CITY_NEW__ is in the template/
   );
   assert.throws(() => fillCityHead(html, CITY_PAYLOADS, "atlantis", "bg"), /no price/);
-  // …and the one script that mounts every city empties the prerender first.
-  assert.match(code(read("src", "city-main.js")), /replaceChildren\(\)[\s\S]*mount\(/);
 });
 
 test("every city page is in the sitemap, in both trees, dated by what it reads", () => {

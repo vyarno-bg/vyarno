@@ -92,7 +92,7 @@ test("a payload that stopped refreshing says so on the country page", { skip }, 
 });
 
 test("the country page mounts over its prerender rather than beside it", { skip }, async () => {
-  // The failure `how-main.js`'s `replaceChildren()` prevents, checked on the
+  // The failure `lib/swap.js`'s `replaceChildren()` prevents, checked on the
   // page rather than on the file: `mount()` appends, and this entry arrives
   // with the whole prerendered page already in `#app`. Left in place a reader
   // gets every heading and every table twice — the second copy live and the
