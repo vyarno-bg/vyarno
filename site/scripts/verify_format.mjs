@@ -16,7 +16,9 @@ import {
   euro,
   euroOrder,
   euroSpan,
+  moneyExact,
   percentShare,
+  rateText,
   percentSigned,
   signed,
   dateShort,
@@ -151,7 +153,7 @@ test("every ЕЦБ series the payloads carry has a page to open, and nothing els
 
 test("integer() rounds rather than truncating", () => {
   assert.equal(integer(1999.6, "en"), "2,000");
-  assert.equal(integer(-0.6, "en"), "-1");
+  assert.equal(integer(-0.6, "en"), "−1");
 });
 
 test("a figure that prints as zero prints without a sign", () => {
@@ -161,8 +163,10 @@ test("a figure that prints as zero prints without a sign", () => {
   assert.equal(integer(-0.4, "en"), "0");
   assert.equal(number(-0, 2, "en"), "0.00");
   // A digit that is not zero keeps the sign it rounds to.
-  assert.equal(number(-0.05, 1, "en"), "-0.1");
-  assert.equal(number(-12.34, 1, "bg"), "-12,3");
+  assert.equal(number(-0.05, 1, "en"), "−0.1");
+  // And the sign is `signed`'s minus: the hyphen reads as a dash beside a figure.
+  assert.equal(number(-12.34, 1, "bg"), "−12,3");
+  assert.equal(integer(-1234, "en"), "−1,234");
 });
 
 test("a decimal typed in either notation parses to the same number", () => {
@@ -339,6 +343,12 @@ test("a field is handed the number back in the reader's own notation", () => {
   // The rate box sits directly above a hint reading «2,41%». It showed "2.41".
   assert.equal(decimalText(2.41, "bg"), "2,41");
   assert.equal(decimalText(2.41, "en"), "2.41");
+  // A law's rate, however many decimals the act gives it: 0.07 × 100 is not 7.
+  assert.deepEqual(
+    [0.1, 0.07, 0.125, 0.0033, 1].map((rate) => rateText(rate, "bg")),
+    ["10", "7", "12,5", "0,33", "100"]
+  );
+  assert.equal(rateText(0.125, "en"), "12.5");
   assert.equal(decimalText(25, "bg"), "25");
   // Empty, never "NaN" or "—": this goes back into an input the reader edits.
   assert.equal(decimalText(NaN, "bg"), "");
@@ -648,6 +658,10 @@ test("the euro sign goes where each language puts it, in a figure and in a sente
   assert.equal(euro(-522.5, "en", 2), "−€522.50", "the minus stands outside the sign");
   assert.equal(euro(-0.2, "en"), "€0", "a minus on a zero names no direction");
   assert.equal(euro(NaN, "bg"), "—");
+  assert.deepEqual(
+    [1500, 1499.9999999, 398.81, 62.5, null].map((x) => moneyExact(x, "en")),
+    ["€1,500", "€1,500", "€398.81", "€62.50", "—"]
+  );
 
   assert.equal(
     euroOrder("около <b>€12\u00a0345</b> на месец", "bg"),
