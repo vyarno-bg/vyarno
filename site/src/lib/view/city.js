@@ -22,6 +22,7 @@ import { payrollParams } from "../mirror.js";
 import { imotDay } from "../payloads.js";
 import { divisionRateState } from "./basket.js";
 import { creditRates } from "./credit.js";
+import { payrollShown } from "./payroll.js";
 import {
   clampTerm,
   downPaymentAhead,
@@ -338,7 +339,7 @@ export function cityPay(
   const points = yearsOfPayPoints(city, region, {
     quarter: afford.quarter,
     years: afford.years,
-    params: payrollParams(payroll),
+    params: payrollParams(payrollShown(payroll, "")),
     m2,
   });
   const latest = points.at(-1);

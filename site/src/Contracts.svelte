@@ -577,12 +577,19 @@
     dl {
       grid-row: span 5;
     }
-    /* What a third of the row holds: a salary's «10 505–10 544 €» at the full
-       size is wider than its card. */
     .three strong {
       display: block;
-      font-size: min(var(--fs-hero), calc(((100cqi - 32px) / 3 - 44px) / (0.58 * var(--longest))));
       line-height: 1.05;
+    }
+    /* What a third of the row holds: a salary's «10 505–10 544 €» at the full
+       size is wider than its card. Asked for first, as in OldMoney.svelte. */
+    @supports (width: 1cqi) {
+      .three strong {
+        font-size: min(
+          var(--fs-hero),
+          calc(((100cqi - 32px) / 3 - 44px) / (0.58 * var(--longest)))
+        );
+      }
     }
     .stands {
       grid-row: 2 / -1;

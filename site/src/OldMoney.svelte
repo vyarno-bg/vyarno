@@ -623,10 +623,14 @@
     margin-bottom: 10px;
   }
   /* On one line whatever was typed: past the card's width a million's «€» stood
-     on a line of its own. 0.55em is the widest a character of a sum comes to. */
-  .answer .figure strong {
-    font-size: min(var(--fs-hero), calc(100cqi / (0.55 * var(--long))));
-    white-space: nowrap;
+     on a line of its own. 0.55em is the widest a character of a sum comes to.
+     Asked for first, because a declaration that holds a var() is refused too
+     late for the size above it: Safari 15 drew the answer as body text. */
+  @supports (width: 1cqi) {
+    .answer .figure strong {
+      font-size: min(var(--fs-hero), calc(100cqi / (0.55 * var(--long))));
+      white-space: nowrap;
+    }
   }
   .answer .src {
     margin: 0;

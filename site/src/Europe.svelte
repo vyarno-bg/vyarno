@@ -495,8 +495,8 @@
         <p class="lead">
           <span class="l-bg">
             За каквото в ЕС плащат средно 100&nbsp;€, в България плащаме около
-            <b>{euro(first.prices.value, "bg")}</b>. А на всеки 100&nbsp;€ от средната заплата на
-            ръка в ЕС в България се падат около <b>{euro(first.pay.value, "bg")}</b>.
+            <b>{euro(first.prices.value, "bg")}</b>. А ако средната заплата на ръка в ЕС е
+            100&nbsp;€, в България е около <b>{euro(first.pay.value, "bg")}</b>.
           </span>
           <span class="l-en">
             What costs €100 on average in the EU costs about

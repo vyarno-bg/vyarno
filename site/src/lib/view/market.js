@@ -44,6 +44,7 @@ import { imotDay } from "../payloads.js";
 import { divisionRateState } from "./basket.js";
 import { regionDisplayName, SOFIA_CITY_CODE } from "./region.js";
 import { creditRates } from "./credit.js";
+import { payrollShown } from "./payroll.js";
 
 /**
  * A figure with everything the page has to print beside it.
@@ -993,7 +994,8 @@ export function marketCityAffordability(cityPrice, regionSalary, payroll) {
     )
   );
   const shared = [...wageYears].filter((year) => priceYears.has(year) && year <= refYear).sort();
-  const params = payrollParams(payroll);
+  // The set of the build's day, as every pay on the site is worked out.
+  const params = payrollParams(payrollShown(payroll, ""));
   if (shared.length < 2 || !params) return empty;
   const baseYear = shared[0];
   const latestYear = shared[shared.length - 1];
