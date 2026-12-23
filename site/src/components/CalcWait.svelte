@@ -29,7 +29,7 @@
     </div>
     <div class="field ghost" aria-hidden="true">
       <div class="box"></div>
-      <span class="earner-add act add">{@render bars(COPY.earnerAdd)}</span>
+      <span class="earner-add add">{@render bars(COPY.earnerAdd)}</span>
     </div>
     <PrivacyLine />
     <!-- Without scripts this page is the heading, this card and the country's
@@ -76,8 +76,10 @@
     border: 2px solid var(--line);
     border-radius: var(--radius);
   }
-  .add.add {
-    border-color: transparent;
+  /* `.act` is a link's or a button's look, and this is neither. */
+  .add {
+    display: inline-block;
+    font-size: var(--fs-small);
   }
   .shape {
     display: block;
